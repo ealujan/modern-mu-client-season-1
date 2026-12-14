@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
+#include "Render/EditRows.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -200,10 +201,6 @@ constexpr float FocusedBandAlpha = 0.7f;
 constexpr float BandAlpha = 0.3f;
 constexpr Render::PackedColor ChosenRowTextColor = Ui::KitColors::Black;
 constexpr Render::PackedColor RowTextColor = Ui::KitColors::Pearl;
-// 0x468320: the selection's background is 0xff969696 and the caret's pixels 0xffc8c8c8 (the caret's width, its height
-// and its blink are Ui::ViewOfTheEdit's).
-constexpr Render::PackedColor FocusedSelectionBackground{0xff969696u};
-constexpr Render::PackedColor CaretColor{0xffc8c8c8u};
 // 0x468970: the multiline EDIT's bar, 13 wide (+0xd4, 0x41500000), with the track from y + 9 to y + h − 9, the
 // arrows at x + w − 15 (0x6b87bc), at y − 4 (0x6b8a44) and at y + h − 9 (0x6b887c); the edges at x + w − 13 − 2 and
 // x + w − 3.
@@ -212,75 +209,6 @@ constexpr std::int32_t EditBarEnd = 9;
 constexpr double EditArrowInset = 15.0;
 constexpr std::int32_t EditArrowRise = 4;
 constexpr std::int32_t EditArrowDrop = 9;
-
-struct OldEditTextLayout
-{
-    std::int32_t pixelLeft;
-    std::int32_t pixelTop;
-    std::int32_t visibleColumns;
-    std::int32_t caretTextColumn;
-    bool caretVisible;
-};
-
-void DrawOldEditTextColumns(const OldWindowDrawContext& context, std::string_view text, const OldEditTextLayout& layout,
-                            std::int32_t firstColumn, std::int32_t columns, Render::Text::TextColors colors)
-{
-    if (columns <= 0)
-        return;
-    context.text.DrawColumnsAtPixels(layout.pixelLeft + EditTextMargin + firstColumn, layout.pixelTop, text,
-                                     Render::Text::TextStyle{.font = Render::Text::FontKind::Normal, .colors = colors},
-                                     firstColumn, columns);
-}
-
-void DrawOldEditTextSpan(const OldWindowDrawContext& context, std::string_view text, const OldEditTextLayout& layout,
-                         std::int32_t firstColumn, std::int32_t columns, Render::Text::TextColors colors)
-{
-    if (!layout.caretVisible || layout.caretTextColumn < firstColumn || layout.caretTextColumn >= firstColumn + columns)
-    {
-        DrawOldEditTextColumns(context, text, layout, firstColumn, columns, colors);
-        return;
-    }
-    const std::int32_t beforeCaret = layout.caretTextColumn - firstColumn;
-    DrawOldEditTextColumns(context, text, layout, firstColumn, beforeCaret, colors);
-    DrawOldEditTextColumns(context, text, layout, layout.caretTextColumn + 1, columns - beforeCaret - 1, colors);
-}
-
-// From `firstByte` to `lastByte` (in bytes of `text`).
-void DrawOldEditSelection(const OldWindowDrawContext& context, const OldEdit& edit, std::string_view text,
-                          const OldEditTextLayout& layout, std::size_t firstByte, std::size_t lastByte)
-{
-    const std::int32_t start = context.text.Measure(context.dcFont, text.substr(0, firstByte)).width;
-    const std::int32_t end = context.text.Measure(context.dcFont, text.substr(0, lastByte)).width;
-    const std::int32_t selectionBegin = std::clamp(start, 0, layout.visibleColumns);
-    const std::int32_t selectionEnd = std::clamp(end, selectionBegin, layout.visibleColumns);
-    DrawOldEditTextSpan(context, text, layout, 0, selectionBegin, Render::Text::TextColors{.text = edit.textColor});
-    DrawOldEditTextSpan(context, text, layout, selectionBegin, selectionEnd - selectionBegin,
-                        Render::Text::TextColors{.text = edit.textColor, .background = FocusedSelectionBackground});
-    DrawOldEditTextSpan(context, text, layout, selectionEnd, layout.visibleColumns - selectionEnd,
-                        Render::Text::TextColors{.text = edit.textColor});
-}
-
-void DrawOldEditText(const OldWindowDrawContext& context, const OldEdit& edit, std::string_view text,
-                     const OldEditTextLayout& layout, bool focused, std::size_t selectionBegin,
-                     std::size_t selectionEnd)
-{
-    if (focused && selectionBegin < selectionEnd)
-    {
-        DrawOldEditSelection(context, edit, text, layout, selectionBegin, selectionEnd);
-        return;
-    }
-    DrawOldEditTextSpan(context, text, layout, 0, layout.visibleColumns,
-                        Render::Text::TextColors{.text = edit.textColor});
-}
-
-void DrawOldEditCaret(const OldWindowDrawContext& context, const OldEdit& edit, std::string_view text,
-                      const OldEditTextLayout& layout)
-{
-    if (!layout.caretVisible)
-        return;
-    DrawOldEditTextColumns(context, text, layout, layout.caretTextColumn, 1,
-                           Render::Text::TextColors{.text = edit.backgroundColor, .background = CaretColor});
-}
 
 using Math::F32;
 
@@ -848,31 +776,37 @@ struct EditPaint
     bool caretOn = false;
 };
 
+// The EDIT's colors and the font its DC measures in now (the letters are drawn in the normal one).
+Render::EditInk InkOf(const OldWindowDrawContext& context, const OldEdit& edit)
+{
+    return Render::EditInk{.text = edit.textColor, .background = edit.backgroundColor, .measureFont = context.dcFont};
+}
+
+// The caret and the selection from `first` of a row: no selection without the focus.
+Render::EditMarks MarksOf(const OldEdit& edit, bool caretOn, bool focused, std::size_t first)
+{
+    return Render::EditMarks{.caretOn = caretOn,
+                             .caret = Render::EditRelative(edit.text.Cursor(), first),
+                             .selectionBegin = focused ? Render::EditRelative(edit.text.SelectionBegin(), first) : 0,
+                             .selectionEnd = focused ? Render::EditRelative(edit.text.SelectionEnd(), first) : 0};
+}
+
 void DrawTheSingleLine(const OldWindowDrawContext& context, OldEdit& edit, const std::string& text,
                        std::int32_t textWidth, const EditPaint& paint)
 {
     // What the Windows EDIT paints starts at its first byte in view (ViewOfTheEdit followed the caret) and ends at its
-    // right margin (*inferred*, P-C181); the bitmap's width is still the whole text's.
-    const std::int32_t window = Truncate(static_cast<double>(edit.base.width) * RatioX(context.sprites.Screen()));
+    // right margin (*inferred*, P-C181); the bitmap's width is still the whole text's. With ES_PASSWORD, the text is
+    // measured in bold and the caret in the normal font the DC has now.
     const std::size_t first = edit.text.FirstShown();
-    const std::string_view shown = std::string_view(text).substr(first);
-    const auto relative = [first](std::size_t offset) { return offset > first ? offset - first : std::size_t{0}; };
-    const std::int32_t shownWidth =
-        first == 0
-            ? textWidth
-            : context.text.Measure(edit.text.Masked() ? Render::Text::FontKind::Bold : context.dcFont, shown).width;
-    const std::int32_t textRight = std::min(paint.width, window - EditRightMargin);
-    const std::int32_t visibleTextWidth = std::min(shownWidth, std::max(textRight - EditTextMargin, 0));
-    // The caret's column (GetCaretPos): with ES_PASSWORD, that of the '*' in the normal font the DC has now.
-    const std::int32_t cursorWidth =
-        context.text.Measure(context.dcFont, shown.substr(0, relative(edit.text.Cursor()))).width;
-    const std::int32_t caretColumn = EditTextMargin + cursorWidth + 1;
-    const OldEditTextLayout textLayout{paint.left, paint.top, visibleTextWidth, caretColumn - EditTextMargin,
-                                       paint.caretOn && caretColumn < paint.width};
-    DrawOldEditText(context, edit, shown, textLayout, paint.focused, relative(edit.text.SelectionBegin()),
-                    relative(edit.text.SelectionEnd()));
-    // 0x468320 changes the ink pixels' color to the background and the others' to c8.
-    DrawOldEditCaret(context, edit, shown, textLayout);
+    const Render::EditSingleLine line{
+        .area = {paint.left, paint.top, paint.width},
+        .window = Truncate(static_cast<double>(edit.base.width) * RatioX(context.sprites.Screen())),
+        .textWidth = textWidth,
+        .textFont = edit.text.Masked() ? Render::Text::FontKind::Bold : context.dcFont,
+        .first = first,
+        .marks = MarksOf(edit, paint.caretOn, paint.focused, first),
+        .ink = InkOf(context, edit)};
+    Render::DrawEditSingleLine(context.text, text, line);
 }
 
 // What the multiline Windows EDIT paints: the whole rows that fit in the height from the first in view, each as tall
@@ -889,19 +823,13 @@ void DrawTheLines(const OldWindowDrawContext& context, OldEdit& edit, const std:
             break;
         const std::string_view line = lines[static_cast<std::size_t>(at)];
         const auto lineStart = static_cast<std::size_t>(line.data() - value.data());
-        const auto relative = [&](std::size_t offset)
-        { return std::min(offset > lineStart ? offset - lineStart : std::size_t{0}, line.size()); };
-        const std::int32_t lineWidth = context.text.Measure(context.dcFont, line).width;
-        const std::int32_t cursorWidth =
-            context.text.Measure(context.dcFont, line.substr(0, relative(edit.text.Cursor()))).width;
-        const std::int32_t caretColumn = EditTextMargin + cursorWidth + 1;
-        const OldEditTextLayout lineLayout{paint.left, paint.top + Truncate(static_cast<double>(row) * lineHeight),
-                                           std::min(lineWidth, std::max(paint.width - EditTextMargin, 0)),
-                                           caretColumn - EditTextMargin,
-                                           paint.caretOn && at == caretLine && caretColumn < paint.width};
-        DrawOldEditText(context, edit, line, lineLayout, paint.focused, relative(edit.text.SelectionBegin()),
-                        relative(edit.text.SelectionEnd()));
-        DrawOldEditCaret(context, edit, line, lineLayout);
+        Render::DrawEditRow(
+            context.text, line,
+            Render::EditRow{.area = {paint.left, paint.top, paint.width},
+                            .index = row,
+                            .rowHeight = lineHeight,
+                            .marks = MarksOf(edit, paint.caretOn && at == caretLine, paint.focused, lineStart),
+                            .ink = InkOf(context, edit)});
     }
 }
 } // namespace
@@ -920,29 +848,24 @@ void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool foc
     const OldWindowBase& base = edit.base;
     // 0x468477: the EDIT's +0x4c, the subclass's filter (OldEdit::filter).
     if (shown.blackUnder)
-    {
-        sprites.SetColor(Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f});
-        sprites.ColorQuad(ToFloat(base.x), ToFloat(base.y), ToFloat(base.width), edit.caretHeight);
-        WhiteWithTexture(sprites);
-    }
+        Render::DrawEditBlackUnder(sprites, ToFloat(base.x), ToFloat(base.y), ToFloat(base.width), edit.caretHeight);
+    // The measures are the view's again (pure reads of the font; the view does not hand them over, and this draw goes
+    // when the last EDIT moves to a document).
     const std::string text = edit.text.Shown();
     const std::int32_t textWidth = edit.text.Masked() ? context.text.Measure(Render::Text::FontKind::Bold, text).width
                                                       : context.text.Measure(context.dcFont, text).width;
     const std::vector<std::string_view> lines = EditLines(edit, context.text);
     const auto lineCount = static_cast<std::int32_t>(lines.size());
     const std::int32_t caretLine = EditCaretLine(edit, lines);
-    const auto [width, height] = EditBitmapOf(edit, textWidth, lineCount, rx, ry);
+    const Render::EditBitmapSize bitmap = EditBitmapOf(edit, textWidth, lineCount, rx, ry);
     // 0x4688d8..0x468915: 0x554000 at (ftol(x · rx), ftol(y · ry)), in pixels.
     const EditPaint paint{.left = Truncate(static_cast<double>(base.x) * rx),
                           .top = Truncate(static_cast<double>(base.y) * ry),
-                          .width = width,
-                          .height = height,
+                          .width = bitmap.width,
+                          .height = bitmap.height,
                           .focused = focused,
                           .caretOn = shown.caretColumn >= 0};
-    sprites.SetColor(ColorOf(edit.backgroundColor));
-    sprites.ColorQuad(F32(static_cast<double>(paint.left) / rx), F32(static_cast<double>(paint.top) / ry),
-                      F32(static_cast<double>(width) / rx), F32(static_cast<double>(height) / ry));
-    WhiteWithTexture(sprites);
+    Render::DrawEditBox(sprites, paint.left, paint.top, bitmap, rx, ry, ColorOf(edit.backgroundColor));
     if (edit.multiline == 0)
         DrawTheSingleLine(context, edit, text, textWidth, paint);
     else

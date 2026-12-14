@@ -13,8 +13,9 @@ larger or smaller ones: the game's font ([Video] FontFile) rasterized at that em
 windows' scale like the rest of the window. It is inherited, so a window can set it once.
 
 A `mu-edit` draws a text field (the EDIT of the old windows) from the game's state of it: `text`, `masked`,
-`multiline`, `first-column`, `caret-row`, `caret-column`, `selection-start`, `selection-end` and `black-under`, which the
-window's model gives; its `left`, `top`, `width` and `height` are the field's. `text-color` and `background` (0xAABBGGRR
+`multiline`, `first-column`, `caret-row`, `caret-column`, `selection-start`, `selection-end`, `black-under`, `row-height`, `visible-lines` and `line-count`, which the
+window's model gives (the last three are what the game measured once and keeps, so the rows keep their height after a
+resize); its `left`, `top`, `width` and `height` are the field's. `text-color` and `background` (0xAABBGGRR
 in hex) are the document's own. The keys, the focus and the selection stay the game's: the element only draws, as the
 original does, and a skin changes how it looks, not what it does.
 

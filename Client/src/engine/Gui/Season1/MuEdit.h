@@ -14,10 +14,10 @@
 #include <string>
 
 // season1's <mu-edit text="..." masked multiline first-column="0" caret-row="0" caret-column="-1" selection-start="0"
-// selection-end="0" black-under text-color="ffffffff" background="ff000000" mode="..." canvas="...">: an EDIT as
-// 0x468320 draws it (OldDraw::DrawTheOldEdit), from the game's field state (Ui::EditView). Its box is the EDIT's: its
-// left and top, and its width and height, in reference units. The game keeps the keys, the focus, the caret and the
-// selection; the element only draws.
+// selection-end="0" black-under row-height="0" visible-lines="0" line-count="0" text-color="ffffffff"
+// background="ff000000" mode="..." canvas="...">: an EDIT as 0x468320 draws it (OldDraw::DrawTheOldEdit), from the
+// game's field state (Ui::EditView). Its box is the EDIT's: its left and top, and its width and height, in reference
+// units. The game keeps the keys, the focus, the caret and the selection; the element only draws.
 //
 // - `text` is UTF-8, as RmlUi reads documents, and the fonts draw the game's Windows-1252 bytes, encoded as XP does
 //   (Core::EncodeWindows1252Xp): positions count those bytes, so an accented letter is one column. A multiline field's
@@ -27,6 +27,10 @@
 //   `caret-row` (a multiline field's, from its first row in view). The selection is `selection-start` to
 //   `selection-end` in characters of `text`, none when they are equal. `black-under` draws the black 0x468477 draws
 //   first.
+// - `row-height` (+0xac, the height of "Q" the game measured when it first drew the field), `visible-lines` (+0xd0, the
+//   rows that fit when it was made) and `line-count` (all of a multiline field's rows, not only those in view) are the
+//   game's own: its fonts follow the screen and they do not, so a field drawn before a resize keeps its rows' height,
+//   and the element does not measure them again.
 // - `text-color` and `background` are 0xAABBGGRR dwords in hex, the EDIT's +0x9c and +0xa0: the box and the caret's
 //   letter are `background`, the letters `text-color`. The document fixes them (each owner fixes its own).
 // The pixel arithmetic is the original's, on the canvas's area as mu-text's, and it measures with the services' fonts.
@@ -59,6 +63,9 @@ private:
     int m_caretColumn = -1;
     int m_selectionStart = 0;
     int m_selectionEnd = 0;
+    int m_rowHeight = 0;
+    int m_visibleLines = 0;
+    int m_lineCount = 0;
     Render::PackedColor m_textColor{0xffffffffu};
     Render::PackedColor m_backgroundColor{0xff000000u};
     Render::SpriteBatch m_batch;

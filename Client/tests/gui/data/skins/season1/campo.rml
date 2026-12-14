@@ -21,6 +21,7 @@
              data-attr-masked="masked" data-attr-multiline="multiline" data-attr-first-column="firstColumn"
              data-attr-caret-row="caretRow" data-attr-caret-column="caretColumn"
              data-attr-selection-start="selectionStart" data-attr-selection-end="selectionEnd"
-             data-attr-black-under="blackUnder"/>
+             data-attr-black-under="blackUnder" data-attr-row-height="rowHeight"
+             data-attr-visible-lines="visibleLines" data-attr-line-count="lineCount"/>
 </body>
 </rml>

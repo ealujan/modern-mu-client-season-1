@@ -193,5 +193,26 @@ TEST_F(EditViewTest, TheBlackUnderFollowsTheFilterFlag)
 
     EXPECT_TRUE(View(edit, true).blackUnder);
 }
+
+TEST_F(EditViewTest, TheViewKeepsWhatTheGameMeasuredOnceNotWhatTheScreenGivesNow)
+{
+    OldEdit edit = Body("uno\r\ndos\r\ntres\r\ncuatro\r\ncinco\r\nseis");
+    const int visibleLines = edit.visibleLines;
+    View(edit, true);
+    edit.caretHeight = 21.0f; // what a first draw on a bigger screen left; the view does not measure it again
+
+    const EditView view = View(edit, true);
+
+    EXPECT_EQ(view.rowHeight, 21);
+    EXPECT_EQ(view.visibleLines, visibleLines);
+    EXPECT_EQ(view.lineCount, 6);
+}
+
+TEST_F(EditViewTest, ASingleLineFieldHasNoRowCount)
+{
+    OldEdit edit = Field("Lorencia");
+
+    EXPECT_EQ(View(edit, true).lineCount, 0);
+}
 } // namespace
 } // namespace Client::Ui

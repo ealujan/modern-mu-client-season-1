@@ -8,11 +8,15 @@
 #include "Gui/GuiModel.h"
 #include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Frame/SceneText.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/GuiDrawList.h"
 #include "Render/PackedColor.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
+#include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/TextBox.h"
 #include "Render/Text/TextCache.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
@@ -143,6 +147,7 @@ std::vector<FieldCase> Fields()
                       {
                           OldEdit edit = FieldOf(std::string(40, 'a') + "b");
                           edit.text.ShowFrom(25);
+                          edit.text.SetCursor(30);
                           return edit;
                       }});
     fields.push_back({"EightMasked", [](Core::PixelSize) { return FieldOf("12345678", true); }});
@@ -172,6 +177,9 @@ std::vector<FieldCase> Fields()
                           edit.filter = 8;
                           return edit;
                       }});
+    // The bytes Windows-1252 leaves undefined (0x81, 0x8d, 0x8f, 0x90, 0x9d) go through the document and back.
+    fields.push_back({"UndefinedBytes",
+                      [](Core::PixelSize screen) { return RowsOf("a\x81\r\n\x8d\x8f\x90\x9d", screen); }, true, true});
     return fields;
 }
 
@@ -193,10 +201,46 @@ Tests::TextureNamer NamerOf(const Tests::FakeTextureStore& store)
     };
 }
 
+// CodedLetters at a height of the test's choosing: the game's fonts grow with the screen (FontHeightFor), and a field
+// keeps the height of "Q" it measured when it was first drawn.
+class SizedLetters final : public Render::Text::IGlyphRasterizer
+{
+public:
+    explicit SizedLetters(int height) : m_height(height) {}
+
+    [[nodiscard]] Render::Text::TextExtent Measure(FontKind font, std::string_view text) const override
+    {
+        return {m_letters.Measure(font, text).width, m_height};
+    }
+
+    void DrawInk(FontKind font, std::string_view text, int firstColumn, Render::Text::InkMask ink) const override
+    {
+        m_letters.DrawInk(font, text, firstColumn, ink);
+    }
+
+private:
+    Tests::CodedLetters m_letters;
+    int m_height;
+};
+
+// The letters' height at a screen: 13 rows at 1024 x 768, as CodedLetters, in proportion to the height.
+int LetterHeightAt(Core::PixelSize screen)
+{
+    return Tests::CodedLetters::Height * screen.height / Xga.height;
+}
+
+Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+SizedLettersFor(const Render::ScreenLayout& layout)
+{
+    return std::unique_ptr<Render::Text::IGlyphRasterizer>(
+        std::make_unique<SizedLetters>(LetterHeightAt(layout.Screen())));
+}
+
 // The ported side: a batch on the canvas, and the letters the game draws with, in CodedLetters.
 struct PortedSide
 {
-    explicit PortedSide(const Render::CanvasTransform& canvas) : cache(letters, store), drawer(cache, batch, log)
+    explicit PortedSide(const Render::CanvasTransform& canvas, int letterHeight = Tests::CodedLetters::Height)
+        : letters(letterHeight), cache(letters, store), drawer(cache, batch, log)
     {
         batch.Begin(canvas.screen);
         batch.SetCanvas(canvas);
@@ -209,7 +253,7 @@ struct PortedSide
 
     Tests::RecordingSink sink;
     Core::Log log{sink, Core::LogLevel::Debug};
-    Tests::CodedLetters letters;
+    SizedLetters letters;
     Tests::FakeTextureStore store;
     Render::SpriteBatch batch;
     Render::Text::TextCache cache;
@@ -224,13 +268,15 @@ protected:
     void Open(Core::PixelSize screen)
     {
         m_screen = screen;
-        auto host = GuiHost::Create(GuiServices{.textures = m_store,
-                                                .clock = m_clock,
-                                                .log = m_log,
-                                                .dataRoot = Tests::RepoDataDir(),
-                                                .skins = m_skins,
-                                                .fonts = Tests::CodedLettersFor},
-                                    screen);
+        auto host = GuiHost::Create(
+            GuiServices{.textures = m_store,
+                        .clock = m_clock,
+                        .log = m_log,
+                        .dataRoot = Tests::RepoDataDir(),
+                        .skins = m_skins,
+                        .fonts = m_sizedFonts ? Render::Frame::RasterizerFactory(SizedLettersFor)
+                                              : Render::Frame::RasterizerFactory(Tests::CodedLettersFor)},
+            screen);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
         BindTheView();
@@ -250,24 +296,35 @@ protected:
         m_model.Bind("selectionStart", &m_view.selectionStart);
         m_model.Bind("selectionEnd", &m_view.selectionEnd);
         m_model.Bind("blackUnder", &m_view.blackUnder);
+        m_model.Bind("rowHeight", &m_view.rowHeight);
+        m_model.Bind("visibleLines", &m_view.visibleLines);
+        m_model.Bind("lineCount", &m_view.lineCount);
     }
 
     // What the document gives a field after ViewOfTheEdit, and what the ported draw gives a copy of it.
     void ExpectTheSameQuads(const FieldCase& field)
     {
-        const Render::CanvasTransform canvas = Tests::HudOf(m_screen);
         OldEdit shownEdit = field.make(m_screen);
-        PortedSide viewSide(canvas);
+        OldEdit portedEdit = field.make(m_screen);
+        ExpectTheSameQuads(field, shownEdit, portedEdit);
+    }
+
+    // The same for two copies of a field that have already been drawn, as they stand now.
+    void ExpectTheSameQuads(const FieldCase& field, OldEdit& shownEdit, OldEdit& portedEdit)
+    {
+        const Render::CanvasTransform canvas = Tests::HudOf(m_screen);
+        const int letterHeight = m_sizedFonts ? LetterHeightAt(m_screen) : Tests::CodedLetters::Height;
+        PortedSide viewSide(canvas, letterHeight);
         m_view = Ui::ViewOfTheEdit(shownEdit, field.focused, viewSide.Context());
-        for (const char* name : {"text", "masked", "multiline", "firstColumn", "caretRow", "caretColumn",
-                                 "selectionStart", "selectionEnd", "blackUnder"})
+        for (const char* name :
+             {"text", "masked", "multiline", "firstColumn", "caretRow", "caretColumn", "selectionStart", "selectionEnd",
+              "blackUnder", "rowHeight", "visibleLines", "lineCount"})
             m_model.Changed(name);
         m_list.ClearCommands();
         m_host->Update();
         m_host->Render(m_window, canvas, m_list);
 
-        OldEdit portedEdit = field.make(m_screen);
-        PortedSide ported(canvas);
+        PortedSide ported(canvas, letterHeight);
         Ui::OldDraw::DrawTheOldEdit(ported.Context(), portedEdit, field.focused);
 
         const auto drawn = Tests::VerticesOf(m_list, NamerOf(m_store));
@@ -275,6 +332,9 @@ protected:
         if (field.bar)
         {
             ASSERT_GT(expected.size(), BarVertices);
+            // What is dropped is the bar's art and its track, not a letter of the field.
+            for (auto at = expected.end() - static_cast<std::ptrdiff_t>(BarVertices); at != expected.end(); ++at)
+                EXPECT_NE(at->texture.rfind("text '", 0), 0u) << "a letter among the bar's quads";
             expected.resize(expected.size() - BarVertices);
         }
         EXPECT_FALSE(expected.empty());
@@ -284,6 +344,8 @@ protected:
 
     Tests::RecordingSink m_sink;
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    // Whether the letters' height follows the screen (SizedLetters), as the game's fonts do.
+    bool m_sizedFonts = false;
     Tests::FakeClock m_clock;
     Tests::FakeTextureStore m_store;
     Gui::FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
@@ -349,7 +411,7 @@ TEST_F(Season1EditTest, TheScrolledFieldReallyScrolls)
 
     const EditView view = Ui::ViewOfTheEdit(edit, true, side.Context());
 
-    EXPECT_GT(view.firstColumn, 0);
+    EXPECT_EQ(view.firstColumn, 25);
 }
 
 TEST_F(Season1EditTest, AnEditFollowsTheInterfaceSize)
@@ -358,9 +420,57 @@ TEST_F(Season1EditTest, AnEditFollowsTheInterfaceSize)
     Open(FullHd);
     ASSERT_FALSE(HasFatalFailure());
 
-    for (const std::size_t field : {1u, 3u, 7u})
-        ExpectTheSameQuads(Fields()[field]);
+    for (const FieldCase& field : Fields())
+        ExpectTheSameQuads(field);
 }
+
+// A field measures the height of "Q" the first time it is drawn and keeps it (+0xac), and the rows that fit (+0xd0)
+// when it is made: after a resize the game's fonts are taller, and the field keeps drawing as it did.
+struct ResizedCase
+{
+    std::size_t field;
+    Core::PixelSize later;
+};
+
+void PrintTo(const ResizedCase& resized, std::ostream* out)
+{
+    *out << Fields()[resized.field].name << "Then" << (resized.later.width == FullHd.width ? "At1920" : "At1600");
+}
+
+class Season1EditResizeTest : public Season1EditTest, public ::testing::WithParamInterface<ResizedCase>
+{
+};
+
+TEST_P(Season1EditResizeTest, AFieldDrawnBeforeAResizeKeepsItsRowHeight)
+{
+    m_sizedFonts = true;
+    Open(Xga);
+    ASSERT_FALSE(HasFatalFailure());
+    const FieldCase field = Fields()[GetParam().field];
+    OldEdit shownEdit = field.make(Xga);
+    OldEdit portedEdit = field.make(Xga);
+    PortedSide before(Tests::HudOf(Xga), LetterHeightAt(Xga));
+    static_cast<void>(Ui::ViewOfTheEdit(shownEdit, field.focused, before.Context()));
+    PortedSide beforePorted(Tests::HudOf(Xga), LetterHeightAt(Xga));
+    Ui::OldDraw::DrawTheOldEdit(beforePorted.Context(), portedEdit, field.focused);
+    ASSERT_GT(shownEdit.caretHeight, 0.0f);
+
+    m_host->Resize(GetParam().later);
+    m_screen = GetParam().later;
+
+    ExpectTheSameQuads(field, shownEdit, portedEdit);
+    EXPECT_EQ(shownEdit.caretHeight, static_cast<float>(LetterHeightAt(Xga)));
+}
+
+INSTANTIATE_TEST_SUITE_P(Fields, Season1EditResizeTest,
+                         ::testing::Values(ResizedCase{7, FullHd}, ResizedCase{7, Resized}, ResizedCase{8, FullHd},
+                                           ResizedCase{9, Resized}, ResizedCase{11, FullHd}, ResizedCase{11, Resized}),
+                         [](const ::testing::TestParamInfo<ResizedCase>& parameter)
+                         {
+                             std::ostringstream name;
+                             PrintTo(parameter.param, &name);
+                             return name.str();
+                         });
 
 TEST_F(Season1EditTest, AnEditFollowsAResize)
 {
@@ -369,8 +479,8 @@ TEST_F(Season1EditTest, AnEditFollowsAResize)
     m_host->Resize(Resized);
     m_screen = Resized;
 
-    for (const std::size_t field : {1u, 3u, 7u})
-        ExpectTheSameQuads(Fields()[field]);
+    for (const FieldCase& field : Fields())
+        ExpectTheSameQuads(field);
 }
 } // namespace
 } // namespace Client::Gui

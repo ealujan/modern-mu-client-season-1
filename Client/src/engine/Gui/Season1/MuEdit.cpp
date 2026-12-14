@@ -6,8 +6,8 @@
 #include "Gui/Season1/ElementTextDrawer.h"
 #include "Gui/Season1/Season1Attributes.h"
 #include "Gui/Season1/Season1Services.h"
-#include "Math/X87.h"
 #include "Render/CanvasTransform.h"
+#include "Render/EditRows.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/GuiDrawList.h"
 #include "Render/PackedColor.h"
@@ -16,7 +16,6 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextCache.h"
-#include "Render/Text/TextStyle.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
@@ -37,22 +36,8 @@ namespace Client::Gui
 {
 namespace
 {
-using Math::F32;
 using Render::Text::FontKind;
-using Render::Text::TextColors;
 
-// 0x468320: the caret 1.5 wide without IME (+0xa8, 0x3fc00000) and the bitmap box 1.5 wider than the text and the
-// caret (0x6b8b94); the caret's height, that of "Q" (0x6c7af4).
-constexpr double CaretWidth = 1.5;
-constexpr double BoxSlack = 1.5;
-constexpr std::string_view CaretSample = "Q";
-// What the Windows EDIT leaves before the text and after it (observed on XP, 11-edit-win32.md), and the caret's column
-// after its letters (GetCaretPos).
-constexpr int TextMargin = 3;
-constexpr int RightMargin = 2;
-constexpr int CaretGap = 1;
-constexpr Render::PackedColor SelectionBackground{0xff969696u};
-constexpr Render::PackedColor CaretColor{0xffc8c8c8u};
 constexpr std::uint32_t ByteMask = 0xffu;
 constexpr float MaxByte = 255.0f;
 constexpr int BitsPerByte = 8;
@@ -85,79 +70,6 @@ Render::Color GlColorOf(Render::PackedColor color)
                          .alpha = channel(3 * BitsPerByte)};
 }
 
-// Where a row's letters go and what shows: its pixel place, the columns that fit, and the caret's column in them.
-struct RowLayout
-{
-    int pixelLeft = 0;
-    int pixelTop = 0;
-    int visibleColumns = 0;
-    int caretTextColumn = 0;
-    bool caretVisible = false;
-};
-
-// OldDraw::DrawTheOldEdit's letters: the row's text in `colors` by spans of columns, leaving the caret's column out
-// for the caret to draw.
-class RowPainter
-{
-public:
-    RowPainter(Render::Frame::TextCacheDrawer& drawer, Render::PackedColor text, Render::PackedColor background)
-        : m_drawer(drawer), m_text(text), m_background(background)
-    {
-    }
-
-    // The row, with its selection from `selectionBegin` to `selectionEnd` (bytes of `row`; none if equal), and the
-    // caret.
-    void Row(std::string_view row, const RowLayout& layout, std::size_t selectionBegin, std::size_t selectionEnd) const
-    {
-        if (selectionBegin < selectionEnd)
-            Selection(row, layout, selectionBegin, selectionEnd);
-        else
-            Span(row, layout, 0, layout.visibleColumns, TextColors{.text = m_text});
-        if (layout.caretVisible)
-            Columns(row, layout, layout.caretTextColumn, 1, TextColors{.text = m_background, .background = CaretColor});
-    }
-
-private:
-    void Columns(std::string_view row, const RowLayout& layout, int firstColumn, int columns, TextColors colors) const
-    {
-        if (columns <= 0)
-            return;
-        m_drawer.DrawColumnsAtPixels(layout.pixelLeft + TextMargin + firstColumn, layout.pixelTop, row,
-                                     Render::Text::TextStyle{.font = FontKind::Normal, .colors = colors}, firstColumn,
-                                     columns);
-    }
-
-    // The span, without the caret's column when it shows.
-    void Span(std::string_view row, const RowLayout& layout, int firstColumn, int columns, TextColors colors) const
-    {
-        if (!layout.caretVisible || layout.caretTextColumn < firstColumn ||
-            layout.caretTextColumn >= firstColumn + columns)
-        {
-            Columns(row, layout, firstColumn, columns, colors);
-            return;
-        }
-        const int beforeCaret = layout.caretTextColumn - firstColumn;
-        Columns(row, layout, firstColumn, beforeCaret, colors);
-        Columns(row, layout, layout.caretTextColumn + 1, columns - beforeCaret - 1, colors);
-    }
-
-    void Selection(std::string_view row, const RowLayout& layout, std::size_t firstByte, std::size_t lastByte) const
-    {
-        const int start = m_drawer.Measure(FontKind::Normal, row.substr(0, firstByte)).width;
-        const int end = m_drawer.Measure(FontKind::Normal, row.substr(0, lastByte)).width;
-        const int selectionBegin = std::clamp(start, 0, layout.visibleColumns);
-        const int selectionEnd = std::clamp(end, selectionBegin, layout.visibleColumns);
-        Span(row, layout, 0, selectionBegin, TextColors{.text = m_text});
-        Span(row, layout, selectionBegin, selectionEnd - selectionBegin,
-             TextColors{.text = m_text, .background = SelectionBackground});
-        Span(row, layout, selectionEnd, layout.visibleColumns - selectionEnd, TextColors{.text = m_text});
-    }
-
-    Render::Frame::TextCacheDrawer& m_drawer;
-    Render::PackedColor m_text;
-    Render::PackedColor m_background;
-};
-
 // The field's box and the screen's ratios, as the draw reads them.
 struct Field
 {
@@ -167,7 +79,10 @@ struct Field
     float y = 0.0f;
     float width = 0.0f;
     float height = 0.0f;
-    int caretHeight = 0;
+    // The game's +0xac and +0xd0, and the rows of a multiline field.
+    int rowHeight = 0;
+    int visibleLines = 0;
+    int lineCount = 0;
 
     [[nodiscard]] int Left() const
     {
@@ -184,11 +99,21 @@ struct Field
     }
 };
 
-// The characters of a row as the draw shows from `first`: its bytes from there. A position before it is its first.
-std::size_t Relative(std::size_t offset, std::size_t first)
+// What the document shows of the field this draw.
+struct Shown
 {
-    return offset > first ? offset - first : std::size_t{0};
-}
+    std::string_view text;
+    bool masked = false;
+    bool multiline = false;
+    bool blackUnder = false;
+    int firstColumn = 0;
+    int caretRow = 0;
+    int caretColumn = -1;
+    std::size_t selectionStart = 0;
+    std::size_t selectionEnd = 0;
+    Render::PackedColor textColor{};
+    Render::PackedColor backgroundColor{};
+};
 
 std::vector<std::string_view> RowsOf(std::string_view text)
 {
@@ -215,6 +140,112 @@ std::optional<int> NumberIn(std::string_view text)
         return std::nullopt;
     return number;
 }
+
+// The ported draw's quads in the field's pixels: the box, then the letters, by Render's EDIT arithmetic (the ported
+// windows draw through it too).
+class FieldPainter
+{
+public:
+    FieldPainter(Render::Frame::TextCacheDrawer& drawer, Render::SpriteBatch& batch, const Field& field,
+                 const Shown& shown)
+        : m_drawer(drawer), m_batch(batch), m_field(field), m_shown(shown)
+    {
+    }
+
+    void Paint() const
+    {
+        if (m_shown.blackUnder)
+            Render::DrawEditBlackUnder(m_batch, m_field.x, m_field.y, m_field.width,
+                                       static_cast<float>(m_field.rowHeight));
+        if (m_shown.multiline)
+            Rows();
+        else
+            SingleLine();
+    }
+
+private:
+    [[nodiscard]] Render::EditField BitmapField() const
+    {
+        return Render::EditField{.multiline = m_shown.multiline ? 1 : 0,
+                                 .width = static_cast<double>(m_field.width),
+                                 .height = static_cast<double>(m_field.height),
+                                 .visibleLines = m_field.visibleLines,
+                                 .rowHeight = static_cast<double>(m_field.rowHeight)};
+    }
+
+    [[nodiscard]] Render::EditInk Ink() const
+    {
+        return Render::EditInk{
+            .text = m_shown.textColor, .background = m_shown.backgroundColor, .measureFont = FontKind::Normal};
+    }
+
+    void Box(Render::EditBitmapSize bitmap) const
+    {
+        Render::DrawEditBox(m_batch, m_field.Left(), m_field.Top(), bitmap, m_field.ratioX, m_field.ratioY,
+                            GlColorOf(m_shown.backgroundColor));
+    }
+
+    // ES_AUTOHSCROLL: the text whole, from `firstColumn` on. With ES_PASSWORD, the text is measured in bold and the
+    // caret in the normal font. The positions are characters of the whole text.
+    void SingleLine() const
+    {
+        const FontKind measured = m_shown.masked ? FontKind::Bold : FontKind::Normal;
+        const int textWidth = m_drawer.Measure(measured, m_shown.text).width;
+        const Render::EditBitmapSize bitmap =
+            Render::BitmapOfTheEdit(BitmapField(), textWidth, 0, m_field.ratioX, m_field.ratioY);
+        Box(bitmap);
+        const auto first = static_cast<std::size_t>(std::max(m_shown.firstColumn, 0));
+        const Render::EditMarks marks{
+            .caretOn = m_shown.caretColumn >= 0,
+            .caret = Render::EditRelative(static_cast<std::size_t>(std::max(m_shown.caretColumn, 0)), first),
+            .selectionBegin = Render::EditRelative(m_shown.selectionStart, first),
+            .selectionEnd = Render::EditRelative(m_shown.selectionEnd, first)};
+        Render::DrawEditSingleLine(m_drawer, m_shown.text,
+                                   Render::EditSingleLine{.area = {m_field.Left(), m_field.Top(), bitmap.width},
+                                                          .window = m_field.Window(),
+                                                          .textWidth = textWidth,
+                                                          .textFont = measured,
+                                                          .first = first,
+                                                          .marks = marks,
+                                                          .ink = Ink()});
+    }
+
+    // The rows in view, each as tall as the "Q" the game measured, with the caret in its row. With fewer rows than
+    // fit (+0xd0), the bitmap is as tall as they are.
+    void Rows() const
+    {
+        const std::vector<std::string_view> rows = RowsOf(m_shown.text);
+        const Render::EditBitmapSize bitmap =
+            Render::BitmapOfTheEdit(BitmapField(), 0, m_field.lineCount, m_field.ratioX, m_field.ratioY);
+        Box(bitmap);
+        std::size_t rowStart = 0;
+        for (std::size_t at = 0; at < rows.size(); ++at)
+        {
+            Row(rows[at], at, rowStart, bitmap.width);
+            rowStart += rows[at].size() + 1;
+        }
+    }
+
+    void Row(std::string_view row, std::size_t at, std::size_t rowStart, int width) const
+    {
+        const bool caretRow = static_cast<int>(at) == m_shown.caretRow && m_shown.caretColumn >= 0;
+        const Render::EditMarks marks{.caretOn = caretRow,
+                                      .caret = static_cast<std::size_t>(std::max(m_shown.caretColumn, 0)),
+                                      .selectionBegin = Render::EditRelative(m_shown.selectionStart, rowStart),
+                                      .selectionEnd = Render::EditRelative(m_shown.selectionEnd, rowStart)};
+        Render::DrawEditRow(m_drawer, row,
+                            Render::EditRow{.area = {m_field.Left(), m_field.Top(), width},
+                                            .index = static_cast<int>(at),
+                                            .rowHeight = static_cast<double>(m_field.rowHeight),
+                                            .marks = marks,
+                                            .ink = Ink()});
+    }
+
+    Render::Frame::TextCacheDrawer& m_drawer;
+    Render::SpriteBatch& m_batch;
+    const Field& m_field;
+    const Shown& m_shown;
+};
 } // namespace
 
 MuEdit::MuEdit(const Rml::String& tagName) : Rml::Element(tagName) {}
@@ -278,6 +309,12 @@ void MuEdit::ReadAttributes(const Rml::ElementAttributes& changed)
         m_selectionStart = NumberAttribute("selection-start", 0);
     if (Changed(changed, "selection-end"))
         m_selectionEnd = NumberAttribute("selection-end", 0);
+    if (Changed(changed, "row-height"))
+        m_rowHeight = NumberAttribute("row-height", 0);
+    if (Changed(changed, "visible-lines"))
+        m_visibleLines = NumberAttribute("visible-lines", 0);
+    if (Changed(changed, "line-count"))
+        m_lineCount = NumberAttribute("line-count", 0);
     if (Changed(changed, "text-color") || Changed(changed, "background"))
         ReadColors();
 }
@@ -308,159 +345,6 @@ void MuEdit::OnRender()
     Paint(m_drawer.On(*cache, m_batch, season1.Log()));
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
 }
-} // namespace Client::Gui
-
-namespace Client::Gui
-{
-namespace
-{
-// What the document shows of the field this draw.
-struct Shown
-{
-    std::string_view text;
-    bool masked = false;
-    bool multiline = false;
-    bool blackUnder = false;
-    int firstColumn = 0;
-    int caretRow = 0;
-    int caretColumn = -1;
-    std::size_t selectionStart = 0;
-    std::size_t selectionEnd = 0;
-    Render::PackedColor textColor{};
-    Render::PackedColor backgroundColor{};
-};
-
-// The ported draw's quads in the field's pixels: the box, then the letters.
-class FieldPainter
-{
-public:
-    FieldPainter(Render::Frame::TextCacheDrawer& drawer, Render::SpriteBatch& batch, const Field& field,
-                 const Shown& shown)
-        : m_drawer(drawer), m_batch(batch), m_field(field), m_shown(shown),
-          m_rows(drawer, shown.textColor, shown.backgroundColor)
-    {
-    }
-
-    void Paint() const
-    {
-        // 0x468477: the EDIT's +0x4c & 8, the black before (glColor3f(0, 0, 0)).
-        if (m_shown.blackUnder)
-        {
-            m_batch.SetColor(Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f});
-            m_batch.ColorQuad(m_field.x, m_field.y, m_field.width, static_cast<float>(m_field.caretHeight));
-            WhiteWithTexture();
-        }
-        if (m_shown.multiline)
-            Rows();
-        else
-            SingleLine();
-    }
-
-private:
-    void WhiteWithTexture() const
-    {
-        m_batch.SetColor(Render::Color{});
-        m_batch.EnableTexture();
-    }
-
-    // 0x4688d8..0x468915: the box in `background`, at (ftol(x · rx), ftol(y · ry)) and the bitmap's size, in pixels.
-    void Box(int width, int height) const
-    {
-        m_batch.SetColor(GlColorOf(m_shown.backgroundColor));
-        m_batch.ColorQuad(F32(static_cast<double>(m_field.Left()) / m_field.ratioX),
-                          F32(static_cast<double>(m_field.Top()) / m_field.ratioY),
-                          F32(static_cast<double>(width) / m_field.ratioX),
-                          F32(static_cast<double>(height) / m_field.ratioY));
-        WhiteWithTexture();
-    }
-
-    [[nodiscard]] int WidthOf(std::string_view text, FontKind font) const
-    {
-        return m_drawer.Measure(font, text).width;
-    }
-
-    // 0x4685ee..0x468622: the bitmap's width, ftol(+0xa8 + 1.5 + cx), up to ftol(w · rx).
-    [[nodiscard]] int SingleLineWidth(int textWidth) const
-    {
-        const int width = Truncate(CaretWidth + BoxSlack + static_cast<double>(textWidth));
-        const double edge = static_cast<double>(m_field.width) * m_field.ratioX;
-        return static_cast<double>(width) > edge ? Truncate(edge) : width;
-    }
-
-    // ES_AUTOHSCROLL: what the Windows EDIT paints starts at its first byte in view and ends at its right margin
-    // (*inferred*, P-C181); the bitmap's width is still the whole text's. With ES_PASSWORD, the text is measured in
-    // bold and the caret in the normal font.
-    void SingleLine() const
-    {
-        const FontKind measured = m_shown.masked ? FontKind::Bold : FontKind::Normal;
-        const int width = SingleLineWidth(WidthOf(m_shown.text, measured));
-        Box(width, Truncate(static_cast<double>(m_field.height) * m_field.ratioY));
-        const std::size_t first =
-            std::min(static_cast<std::size_t>(std::max(m_shown.firstColumn, 0)), m_shown.text.size());
-        const std::string_view shown = m_shown.text.substr(first);
-        const int shownWidth = first == 0 ? WidthOf(m_shown.text, measured) : WidthOf(shown, measured);
-        const int textRight = std::min(width, m_field.Window() - RightMargin);
-        RowLayout layout{.pixelLeft = m_field.Left(),
-                         .pixelTop = m_field.Top(),
-                         .visibleColumns = std::min(shownWidth, std::max(textRight - TextMargin, 0))};
-        PlaceCaret(layout, shown, Relative(static_cast<std::size_t>(std::max(m_shown.caretColumn, 0)), first), width,
-                   m_shown.caretColumn >= 0);
-        m_rows.Row(shown, layout, Relative(m_shown.selectionStart, first), Relative(m_shown.selectionEnd, first));
-    }
-
-    // The caret's column (GetCaretPos): after the letters before it, in the normal font.
-    void PlaceCaret(RowLayout& layout, std::string_view row, std::size_t caretByte, int width, bool caretOn) const
-    {
-        const int cursorWidth = WidthOf(row.substr(0, caretByte), FontKind::Normal);
-        const int caretColumn = TextMargin + cursorWidth + CaretGap;
-        layout.caretTextColumn = caretColumn - TextMargin;
-        layout.caretVisible = caretOn && caretColumn < width;
-    }
-
-    // What the multiline Windows EDIT paints: the rows, each as tall as "Q" (*inferred*, P-C217), with the single-line
-    // one's margin and caret (the caret's column in the caret's row). With fewer rows than fit, the bitmap is as tall
-    // as they are (0x468638..0x468687).
-    void Rows() const
-    {
-        const std::vector<std::string_view> rows = RowsOf(m_shown.text);
-        const auto lineHeight = static_cast<double>(m_field.caretHeight);
-        const double fit =
-            lineHeight != 0.0
-                ? static_cast<double>(Truncate(static_cast<double>(m_field.height) * m_field.ratioY / lineHeight))
-                : 0.0;
-        const int width = Truncate(static_cast<double>(m_field.width) * m_field.ratioX);
-        const int height = static_cast<double>(rows.size()) < fit
-                               ? Truncate(static_cast<double>(rows.size()) * lineHeight)
-                               : Truncate(static_cast<double>(m_field.height) * m_field.ratioY);
-        Box(width, height);
-        std::size_t rowStart = 0;
-        for (std::size_t at = 0; at < rows.size(); ++at)
-        {
-            Row(rows[at], at, rowStart, width);
-            rowStart += rows[at].size() + 1;
-        }
-    }
-
-    void Row(std::string_view row, std::size_t at, std::size_t rowStart, int width) const
-    {
-        const int top = m_field.Top() + Truncate(static_cast<double>(at) * static_cast<double>(m_field.caretHeight));
-        RowLayout layout{.pixelLeft = m_field.Left(),
-                         .pixelTop = top,
-                         .visibleColumns = std::min(WidthOf(row, FontKind::Normal), std::max(width - TextMargin, 0))};
-        const bool caretRow = static_cast<int>(at) == m_shown.caretRow;
-        PlaceCaret(layout, row, static_cast<std::size_t>(std::max(m_shown.caretColumn, 0)), width,
-                   caretRow && m_shown.caretColumn >= 0);
-        const auto within = [&](std::size_t offset) { return std::min(Relative(offset, rowStart), row.size()); };
-        m_rows.Row(row, layout, within(m_shown.selectionStart), within(m_shown.selectionEnd));
-    }
-
-    Render::Frame::TextCacheDrawer& m_drawer;
-    Render::SpriteBatch& m_batch;
-    const Field& m_field;
-    const Shown& m_shown;
-    RowPainter m_rows;
-};
-} // namespace
 
 void MuEdit::Paint(Render::Frame::TextCacheDrawer& drawer)
 {
@@ -472,8 +356,9 @@ void MuEdit::Paint(Render::Frame::TextCacheDrawer& drawer)
                       .y = Reference(*this, Rml::PropertyId::Top),
                       .width = Reference(*this, Rml::PropertyId::Width, false),
                       .height = Reference(*this, Rml::PropertyId::Height, false),
-                      // 0x468444: GetTextExtentPointA of "Q", in pixels.
-                      .caretHeight = drawer.Measure(FontKind::Normal, CaretSample).height};
+                      .rowHeight = m_rowHeight,
+                      .visibleLines = m_visibleLines,
+                      .lineCount = m_lineCount};
     const Shown shown{.text = *m_text,
                       .masked = m_masked,
                       .multiline = m_multiline,

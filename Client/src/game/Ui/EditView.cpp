@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
+#include "Render/EditRows.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -18,7 +19,6 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace Client::Ui
@@ -30,10 +30,7 @@ using OldDraw::RatioY;
 using OldDraw::ToFloat;
 using OldDraw::Truncate;
 
-// 0x468320: the caret 1.5 wide without IME (+0xa8, 0x3fc00000) and the bitmap box 1.5 wider than the text and the
-// caret (0x6b8b94); the caret's height, that of "Q" (0x6c7af4); on with the remainder mod 24 below 12.
-constexpr double CaretWidth = 1.5;
-constexpr double BoxSlack = 1.5;
+// 0x468320: the caret's height, that of "Q" (0x6c7af4); on with the remainder mod 24 below 12.
 constexpr std::string_view CaretSample = "Q";
 constexpr std::int32_t BlinkPeriod = 0x18;
 constexpr std::int32_t BlinkOn = 0xc;
@@ -135,26 +132,20 @@ void ViewOfTheSingleLine(EditView& view, const OldEdit& edit, const std::string&
 }
 } // namespace
 
-std::pair<std::int32_t, std::int32_t> EditBitmapOf(const OldEdit& edit, std::int32_t textWidth, std::int32_t lineCount,
-                                                   double rx, double ry)
+namespace OldDraw
+{
+Render::EditBitmapSize EditBitmapOf(const OldEdit& edit, std::int32_t textWidth, std::int32_t lineCount, double rx,
+                                    double ry)
 {
     const OldWindowBase& base = edit.base;
-    if (edit.multiline == 0)
-    {
-        // 0x4685ee..0x468622: the bitmap's width, ftol(+0xa8 + 1.5 + cx), up to ftol(w · rx); the height, ftol(h · ry).
-        std::int32_t width = Truncate(CaretWidth + BoxSlack + static_cast<double>(textWidth));
-        const double edge = static_cast<double>(base.width) * rx;
-        if (static_cast<double>(width) > edge)
-            width = Truncate(edge);
-        return {width, Truncate(static_cast<double>(base.height) * ry)};
-    }
-    // 0x468638..0x468687: with +0xc4, the whole width (ftol(w · rx), in one or two textures); with 1 and fewer rows
-    // than +0xd0, ftol(rows · +0xac) high, and otherwise ftol(h · ry).
-    const std::int32_t width = Truncate(static_cast<double>(base.width) * rx);
-    if (edit.multiline == 1 && lineCount < edit.visibleLines)
-        return {width, Truncate(static_cast<double>(lineCount) * static_cast<double>(edit.caretHeight))};
-    return {width, Truncate(static_cast<double>(base.height) * ry)};
+    const Render::EditField field{.multiline = edit.multiline,
+                                  .width = static_cast<double>(base.width),
+                                  .height = static_cast<double>(base.height),
+                                  .visibleLines = edit.visibleLines,
+                                  .rowHeight = static_cast<double>(edit.caretHeight)};
+    return Render::BitmapOfTheEdit(field, textWidth, lineCount, rx, ry);
 }
+} // namespace OldDraw
 
 EditView ViewOfTheEdit(OldEdit& edit, bool focused, const OldWindowDrawContext& context)
 {
@@ -182,6 +173,9 @@ EditView ViewOfTheEdit(OldEdit& edit, bool focused, const OldWindowDrawContext& 
     view.masked = edit.text.Masked();
     view.multiline = edit.multiline != 0;
     view.blackUnder = (edit.filter & EditBlackFlag) != 0;
+    view.rowHeight = static_cast<int>(edit.caretHeight);
+    view.visibleLines = edit.visibleLines;
+    view.lineCount = edit.multiline == 0 ? 0 : lineCount;
     if (edit.multiline == 0)
     {
         // ES_AUTOHSCROLL: what the Windows EDIT paints starts at its first byte in view and ends at its right margin
@@ -191,7 +185,7 @@ EditView ViewOfTheEdit(OldEdit& edit, bool focused, const OldWindowDrawContext& 
     }
     else
     {
-        const std::int32_t height = EditBitmapOf(edit, textWidth, lineCount, rx, ry).second;
+        const std::int32_t height = OldDraw::EditBitmapOf(edit, textWidth, lineCount, rx, ry).height;
         ViewOfTheRows(view, edit, lines, caretLine, height, caretOn);
     }
     if (!focused || view.selectionStart >= view.selectionEnd)
