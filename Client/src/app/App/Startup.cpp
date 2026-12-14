@@ -3,6 +3,7 @@
 #include "App/CommandLine.h"
 #include "App/CommandLineSystem.h"
 #include "App/Config.h"
+#include "Core/ConsoleText.h"
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "FrontEnd/Credentials.h"
@@ -37,7 +38,7 @@ Core::Expected<CommandLine, CommandLineExit> ParseArguments(std::span<char* cons
 
 int PrintTheEarlyExit(const CommandLineExit& exit, std::FILE* output, std::FILE* errors)
 {
-    std::fputs(exit.text.c_str(), exit.exitCode == EXIT_SUCCESS ? output : errors);
+    Core::WriteText(exit.exitCode == EXIT_SUCCESS ? output : errors, exit.text);
     return exit.exitCode;
 }
 
