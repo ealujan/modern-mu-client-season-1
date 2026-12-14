@@ -54,12 +54,15 @@ struct GpuModelUniforms
     friend bool operator==(const GpuModelUniforms&, const GpuModelUniforms&) = default;
 };
 
-// What Gui.vert.hlsl and Gui.frag.hlsl are given for a command: the screen's size and the command's translation,
-// whether it has a texture, and its blend's alpha reference (Render::AlphaReferenceOf).
+// What Gui.vert.hlsl and Gui.frag.hlsl are given for a command: the screen's size and the command's translation, the
+// sprites' projection and whether its blend's vertices are the ported 2D's (Render::UsesSpriteSpace), whether it has a
+// texture, and its blend's alpha reference (Render::AlphaReferenceOf).
 struct GpuGuiUniforms
 {
     glm::vec2 screen{1.0f};
     glm::vec2 translation{0.0f};
+    glm::mat4 projection{1.0f};
+    bool spriteSpace = false;
     bool textured = false;
     float alphaReference = AlphaReferenceOf(GuiBlend::Premultiplied);
 
