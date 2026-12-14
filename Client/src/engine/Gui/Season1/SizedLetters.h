@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Gui/GuiRenderInterface.h"
+#include "Render/GuiDrawList.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 
@@ -17,7 +18,8 @@
 namespace Client::Gui
 {
 // What the texture shows: `columns` columns of the text from its column `firstColumn` (a negative one leaves that many
-// background columns first, as CenterInBox's), `rows` rows tall, in the style's colors, at `pixelsPerEm`.
+// background columns first, as CenterInBox's), `rows` rows tall, in the style's colors, at `pixelsPerEm`, the colors
+// multiplied by their alpha for Premultiplied and as they are for the ported 2D's blends.
 struct LetteredText
 {
     int pixelsPerEm = 0;
@@ -26,6 +28,7 @@ struct LetteredText
     int firstColumn = 0;
     int columns = 0;
     int rows = 0;
+    Render::GuiBlend blend = Render::GuiBlend::Premultiplied;
 };
 
 class SizedLetters
@@ -53,6 +56,7 @@ private:
         int firstColumn = 0;
         int columns = 0;
         int rows = 0;
+        Render::GuiBlend blend = Render::GuiBlend::Premultiplied;
     };
 
     [[nodiscard]] bool Shows(const LetteredText& shown) const;

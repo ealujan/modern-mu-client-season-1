@@ -64,8 +64,9 @@ void main()
 )";
 
 // The GUI's program (GlGuiRenderer): a GuiVertex's pixel position from the top left plus the command's translation,
-// mapped to clip space with the screen size; premultiplied vertex color (normalized bytes, r first) times the texel, or
-// alone without a texture. The same arithmetic as the SDL GPU's GUI shader, so that both draw the same pixels.
+// mapped to clip space with the screen size; vertex color (normalized bytes, r first) times the texel, or alone without
+// a texture, discarded at or below the command's alpha reference (Render::AlphaReferenceOf), as the sprite program's
+// alpha test. The same arithmetic as the SDL GPU's GUI shader, so that both draw the same pixels.
 inline constexpr unsigned GuiPositionLocation = 0;
 inline constexpr unsigned GuiColorLocation = 1;
 inline constexpr unsigned GuiUvLocation = 2;
@@ -73,6 +74,7 @@ inline constexpr unsigned GuiUvLocation = 2;
 inline constexpr const char* GuiScreenUniform = "screen";
 inline constexpr const char* GuiTranslationUniform = "translation";
 inline constexpr const char* GuiTexturedUniform = "textured";
+inline constexpr const char* GuiAlphaReferenceUniform = "alphaReference";
 
 inline constexpr std::string_view GuiVertexShader = R"(#version 330 core
 layout(location = 0) in vec2 position;
@@ -100,10 +102,16 @@ in vec2 fragmentUv;
 in vec4 fragmentColor;
 uniform sampler2D image;
 uniform bool textured;
+uniform float alphaReference;
 out vec4 outputColor;
 void main()
 {
-    outputColor = textured ? texture(image, fragmentUv) * fragmentColor : fragmentColor;
+    vec4 color = textured ? texture(image, fragmentUv) * fragmentColor : fragmentColor;
+    if (color.a <= alphaReference)
+    {
+        discard;
+    }
+    outputColor = color;
 }
 )";
 

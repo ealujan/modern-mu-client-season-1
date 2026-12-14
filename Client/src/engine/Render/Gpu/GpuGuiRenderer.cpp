@@ -58,7 +58,11 @@ void GpuGuiRenderer::Queue(GpuFrameQueue& queue, const GuiDrawList& list, const 
             continue;
         }
         GpuQueuedDraw draw;
-        draw.gui = GpuGuiUniforms{.screen = size, .translation = command.translation, .textured = texture != nullptr};
+        draw.guiBlend = command.blend;
+        draw.gui = GpuGuiUniforms{.screen = size,
+                                  .translation = command.translation,
+                                  .textured = texture != nullptr,
+                                  .alphaReference = AlphaReferenceOf(command.blend)};
         draw.texture = std::move(texture);
         draw.scissor = command.scissor;
         draw.viewport = viewport;

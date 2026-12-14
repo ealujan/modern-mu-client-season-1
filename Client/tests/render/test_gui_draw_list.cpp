@@ -14,12 +14,14 @@ namespace
 {
 using Client::Render::FirstGuiImageTextureSlot;
 using Client::Render::FirstGuildUnionMarkTextureSlot;
+using Client::Render::FirstGuiStraightTextTextureSlot;
 using Client::Render::FirstGuiTextTextureSlot;
 using Client::Render::GuiDrawCommand;
 using Client::Render::GuiDrawList;
 using Client::Render::GuiImageTextureSlotCount;
 using Client::Render::GuildUnionMarkTextureSlotCount;
 using Client::Render::GuiScissor;
+using Client::Render::GuiStraightTextTextureSlotCount;
 using Client::Render::GuiTextTextureSlotCount;
 using Client::Render::GuiVertex;
 using Client::Render::TextureSlot;
@@ -91,6 +93,7 @@ TEST(GuiDrawList, TheGuiSlotsFollowTheAllianceMarks)
     EXPECT_EQ(FirstGuiImageTextureSlot.value, FirstGuildUnionMarkTextureSlot.value + GuildUnionMarkTextureSlotCount);
     EXPECT_EQ(FirstGuiTextTextureSlot.value, FirstGuiImageTextureSlot.value + GuiImageTextureSlotCount);
     EXPECT_EQ(GuiImageTextureSlotCount + GuiTextTextureSlotCount, 1280u);
-    EXPECT_EQ(TextureSlotCount, FirstGuiTextTextureSlot.value + GuiTextTextureSlotCount);
+    EXPECT_EQ(FirstGuiStraightTextTextureSlot.value, FirstGuiTextTextureSlot.value + GuiTextTextureSlotCount);
+    EXPECT_EQ(TextureSlotCount, FirstGuiStraightTextTextureSlot.value + GuiStraightTextTextureSlotCount);
 }
 } // namespace

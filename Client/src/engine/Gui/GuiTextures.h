@@ -20,7 +20,7 @@
 
 // The GUI's textures in the GUI image slots (Render/TextureSlot.h): the art a document names in the game's Data folder
 // and the pages RmlUi generates for its fonts. Each takes the first free slot and gives it back when released. A GUI
-// text slot, which season1's mu-text fills, is named "slot:<n>".
+// text slot, premultiplied or straight, which season1's mu-text fills, is named "slot:<n>".
 namespace Client::Gui
 {
 struct GuiTexture
@@ -31,8 +31,12 @@ struct GuiTexture
     Core::PixelSize size;
 };
 
-// A document's "Data/..." (any case) names a file of the game's Data folder, not one of the skin's.
+// A document's "Data/..." (any case) names a file of the game's Data folder, not one of the skin's; so does
+// "straight:Data/...", the same file as the ported 2D draws it (GuiTextures::Load).
 [[nodiscard]] bool IsDataSource(std::string_view source);
+
+// "straight:<source>", the source that asks for `source`'s art without premultiplying it.
+[[nodiscard]] std::string StraightSource(std::string_view source);
 
 // "slot:<n>", the source that names GUI text slot `slot` (GuiTextures::Load).
 [[nodiscard]] std::string SlotSource(Render::TextureSlot slot);
@@ -52,8 +56,12 @@ public:
     GuiTextures& operator=(GuiTextures&&) = delete;
 
     // "Data/Interface/x.jpg" is the Data folder's Interface\x.OZJ and "x.tga" its OZT
-    // (Data::Textures::TextureLoaderOf). An OZT's colors are multiplied by its alpha, as RmlUi blends. None, with the
-    // reason in the log, if the source is not under Data/, cannot be read, or no slot is free.
+    // (Data::Textures::TextureLoaderOf). An OZT's colors are multiplied by its alpha, as RmlUi blends, and the art is
+    // sampled Nearest and repeated, so a decorator's `repeat` tiles it. None, with the reason in the log, if the source
+    // is not under Data/, cannot be read, or no slot is free.
+    //
+    // "straight:Data/..." is the same art with the file's colors, sampled Nearest and clamped as every Interface entry
+    // of the game's texture sets: what the GUI's ported 2D blends draw (Render::GuiBlend).
     //
     // "slot:<n>" is GUI text slot n as mu-text's cache filled it: nothing is loaded, Release leaves it, and its size is
     // the text box's (256 × 32). None, with the reason in the log, for a slot outside the GUI text slots.
