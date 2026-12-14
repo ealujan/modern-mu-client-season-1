@@ -2,6 +2,7 @@
 
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
+#include "Platform/WindowPlan.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
@@ -28,8 +29,8 @@ enum class WindowGraphics : std::uint8_t
     None,
 };
 
-// The window does not resize, like the original's: its size is a valid resolution (Platform/WindowPlan.h), which Main
-// checks before creating it.
+// The player does not resize the window, like the original's; the options change it with ChangeScreen. Its size is a
+// valid resolution (Platform/WindowPlan.h), which Main checks before creating it.
 struct WindowOptions
 {
     // The original's reference resolution (D-C11).
@@ -73,6 +74,11 @@ public:
     // Does nothing without OpenGL.
     void Swap();
     [[nodiscard]] Core::PixelSize PixelSize() const;
+    // The options' screen while the game runs, by Create's rules: Windowed leaves fullscreen and takes the plan's size,
+    // centered on its display; Borderless covers the desktop; Fullscreen takes the display's closest mode. It waits for
+    // the window manager, so the next frame reads the size the window got. On an error the window gets back the
+    // fullscreen state, mode, size and position it had.
+    [[nodiscard]] Core::Expected<void, std::string> ChangeScreen(const WindowPlan& plan);
     // So PumpEvents drops other windows' events.
     [[nodiscard]] SDL_WindowID Id() const;
     // The refresh interval of the display the window is on (SDL_GetCurrentDisplayMode), rounded to the nanosecond.
