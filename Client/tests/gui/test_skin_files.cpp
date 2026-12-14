@@ -283,8 +283,9 @@ protected:
         m_model.Bind("flag", &m_flag);
     }
 
-    // The three windows of `skin`, opened as a set that passes every press.
-    Core::Expected<std::vector<WindowId>, std::string> OpenIn(std::string_view skin, const ISkinFiles& skins)
+    // The three windows of `skin`, opened as a set that passes every press unless `input` says otherwise.
+    Core::Expected<std::vector<WindowId>, std::string> OpenIn(std::string_view skin, const ISkinFiles& skins,
+                                                              GuiInput input = GuiInput::Passes)
     {
         auto host = GuiHost::Create(GuiServices{.textures = m_store,
                                                 .clock = m_clock,
@@ -298,7 +299,7 @@ protected:
             return Core::Unexpected(host.Error());
         }
         m_host = std::move(host).Value();
-        auto set = m_host->OpenSet(Capas, m_model, GuiInput::Passes);
+        auto set = m_host->OpenSet(Capas, m_model, input);
         if (set.HasValue())
         {
             m_host->Update();
@@ -442,7 +443,8 @@ TEST_F(SkinSetTest, APassingSetTakesNoInput)
     EXPECT_FALSE(m_host->Wheel(1.0f));
 }
 
-// tarde's capa-2 takes the mouse only once the model sets a class, after the load check passed it.
+// tarde's capa-2 takes the mouse only once the model sets a class, after the load check passed it; its div is also
+// focusable, so a Tab would be taken by a window that takes input.
 TEST_F(SkinSetTest, AMemberThatTakesTheMouseLaterNeverTakesAPress)
 {
     const auto set = OpenIn("tarde", m_skins);
@@ -458,8 +460,41 @@ TEST_F(SkinSetTest, AMemberThatTakesTheMouseLaterNeverTakesAPress)
     EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));
     EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, false));
     EXPECT_FALSE(m_host->Wheel(1.0f));
-    EXPECT_FALSE(m_host->Key(Input::Key::Enter, true, Input::InputState{}));
+    EXPECT_FALSE(m_host->Key(Input::Key::Tab, true, Input::InputState{}));
     EXPECT_TRUE(InCapa(set.Value()[1], Capa2Moved));
+}
+
+// The same skin and toggle in a set that takes input: the class took effect (the press is taken) and the focusable
+// div takes the Tab, which is what the test above relies on to mean anything.
+TEST_F(SkinSetTest, TardesClassTakesThePressInASetThatTakesInput)
+{
+    const auto set = OpenIn("tarde", m_skins, GuiInput::Takes);
+    ASSERT_TRUE(set.HasValue()) << set.Error();
+    EXPECT_FALSE(m_host->MouseMove(Capa2Moved));
+
+    m_flag = true;
+    m_model.Changed("flag");
+    m_host->Update();
+
+    EXPECT_TRUE(m_host->MouseMove(Capa2Moved));
+    EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, true));
+    EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, false));
+    EXPECT_TRUE(m_host->Key(Input::Key::Tab, true, Input::InputState{}));
+}
+
+// Only a skin's own member may be empty: season1's must exist, or the set is an error and not a blank window.
+TEST_F(SkinSetTest, ASetWhoseSeason1MemberIsMissingIsAnError)
+{
+    const Tests::TemporaryFolder folder{"skin-set-missing"};
+    std::filesystem::copy(std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins", folder.Path() / "skins",
+                          std::filesystem::copy_options::recursive);
+    std::filesystem::remove(folder.Path() / "skins/season1/capa-2.rml");
+    const FolderSkinFiles skins{folder.Path()};
+
+    const auto set = OpenIn("vacia", skins);
+
+    ASSERT_FALSE(set.HasValue());
+    EXPECT_NE(set.Error().find("skins/season1/capa-2.rml"), std::string::npos) << set.Error();
 }
 
 TEST_F(SkinSetTest, ReopeningAMemberReopensTheSet)
