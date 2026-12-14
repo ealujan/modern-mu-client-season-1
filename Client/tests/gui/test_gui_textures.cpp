@@ -3,6 +3,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/Sampling.h"
 #include "Render/Text/TextBox.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
@@ -108,6 +109,16 @@ TEST_F(GuiTexturesTest, ASlotOutsideTheTextSlotsIsRefusedInTheLog)
 
     ASSERT_EQ(m_sink.lines.size(), 1u);
     EXPECT_NE(m_sink.lines[0].find("slot:21"), std::string_view::npos);
+}
+
+TEST_F(GuiTexturesTest, AGeneratedTextureSamplesLinearUnlessAskedOtherwise)
+{
+    const std::optional<GuiTexture> page = m_textures.Generate(OnePixel, {1, 1});
+    const std::optional<GuiTexture> letters = m_textures.Generate(OnePixel, {1, 1}, Data::Textures::Filter::Nearest);
+
+    ASSERT_TRUE(page.has_value() && letters.has_value());
+    EXPECT_EQ(m_store.Find(page->slot)->sampling.filter, Data::Textures::Filter::Linear);
+    EXPECT_EQ(m_store.Find(letters->slot)->sampling.filter, Data::Textures::Filter::Nearest);
 }
 
 TEST_F(GuiTexturesTest, EachTextureTakesTheFirstFreeSlot)

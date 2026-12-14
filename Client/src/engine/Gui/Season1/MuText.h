@@ -1,15 +1,19 @@
 #pragma once
 
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
 #include "Gui/Season1/BatchGeometry.h"
+#include "Gui/Season1/SizedLetters.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextCache.h"
 #include "Render/Text/TextStyle.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/PropertyIdSet.h>
 #include <RmlUi/Core/Types.h>
 
 #include <cstdint>
@@ -36,8 +40,21 @@
 //
 // The GUI's draw list has one blend, premultiplied alpha with no alpha test, until it gets a blend field (the bar's
 // plan): "alpha" is drawn without the ported alpha test, and "alpha-notest" is a warning, once, drawn as alpha.
+//
+// A skin's letters: the RCSS property `mu-letter-size: <em>` (inherited, 0 by default for the game's letters above)
+// asks for letters whose em is that many reference units of the letters' scale (Render::ScreenLayout::WindowsScale,
+// the one the game's letters grow with), so they follow the interface size as a mockup's do. The game's font is
+// rasterized at that many pixels per em, rounded (Season1Services::Letters), and the text is one texture of its own
+// size (SizedLetters), drawn pixel for pixel at the nearest pixel of its exact place, not at whole units; `align` and
+// `box` place it as above, measured in those letters. A host without fonts at the size draws the game's letters and
+// warns once.
 namespace Client::Gui
 {
+class GuiContext;
+
+// Registers `mu-letter-size` with RmlUi, which gives it its id again after each Initialise.
+void RegisterLetterSizeProperty();
+
 class MuText final : public Rml::Element
 {
 public:
@@ -46,14 +63,29 @@ public:
 protected:
     void OnRender() override;
     void OnAttributeChange(const Rml::ElementAttributes& changed) override;
+    void OnPropertyChange(const Rml::PropertyIdSet& changed) override;
 
 private:
+    // The columns a text in the skin's letters shows, and the area pixel its quad starts at.
+    struct LetteredColumns
+    {
+        int firstColumn = 0;
+        int columns = 0;
+        double left = 0.0;
+    };
+
     void ReadStyle();
     void ReadAlign();
     void ReadBox();
     [[nodiscard]] Render::Frame::TextCacheDrawer& Drawer(Render::Text::TextCache& cache, Core::Log& log);
     // The text at (x, y) of the reference, as `align` and `box` place it.
     void DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y);
+    // In the skin's letters, if the host has fonts at their size; false to draw the game's. True too, with nothing
+    // drawn, for an element RmlUi has no render manager for.
+    [[nodiscard]] bool DrawInLetters(const GuiContext& context);
+    // As `align` and `box` place the text from area pixel `x`.
+    [[nodiscard]] LetteredColumns ColumnsAt(const Render::Text::IGlyphRasterizer& letters, double x,
+                                            Core::PixelSize area) const;
 
     // In Windows-1252; none if the attribute is not UTF-8.
     std::optional<std::string> m_text{std::string()};
@@ -62,9 +94,12 @@ private:
     // Reference columns; 0 for no box.
     std::uint32_t m_box = 0;
     Render::Color m_tint{};
+    // mu-letter-size; 0 or less for the game's letters.
+    float m_letterSize = 0.0f;
     Render::SpriteBatch m_batch;
     // Made with the host's cache the first time there is one: the cache lives as long as the host.
     std::optional<Render::Frame::TextCacheDrawer> m_drawer;
+    SizedLetters m_letters;
     BatchGeometry m_geometry;
 };
 } // namespace Client::Gui

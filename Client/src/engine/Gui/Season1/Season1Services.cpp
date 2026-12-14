@@ -5,14 +5,17 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
+#include "Gui/GuiRenderInterface.h"
 #include "Gui/GuiTextures.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ITextureStore.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/SizedRasterizerFactory.h"
 #include "Render/Text/TextCache.h"
 #include "Render/TextureSlot.h"
 
+#include <format>
 #include <memory>
 #include <span>
 #include <string>
@@ -42,8 +45,10 @@ void Season1Services::PremultipliedStore::Release(Render::TextureSlot slot)
     m_store.Release(slot);
 }
 
-Season1Services::Season1Services(Render::ITextureStore& store, Render::Frame::RasterizerFactory fonts, Core::Log& log)
-    : m_store(store), m_fonts(std::move(fonts)), m_log(log)
+Season1Services::Season1Services(Render::ITextureStore& store, GuiRenderInterface& render,
+                                 Render::Frame::RasterizerFactory fonts, Render::Text::SizedRasterizerFactory letters,
+                                 Core::Log& log)
+    : m_store(store), m_render(render), m_fonts(std::move(fonts)), m_letters(std::move(letters)), m_log(log)
 {
 }
 
@@ -54,6 +59,7 @@ void Season1Services::Follow(Core::PixelSize screen)
         return;
     }
     m_screen = screen;
+    m_sized.clear();
     auto opened = m_fonts(Render::ScreenLayout::For(screen));
     if (!opened.HasValue())
     {
@@ -79,9 +85,37 @@ Render::Text::TextCache* Season1Services::Text()
     return m_cache.get();
 }
 
+const Render::Text::IGlyphRasterizer* Season1Services::Letters(int pixelsPerEm)
+{
+    if (const auto opened = m_sized.find(pixelsPerEm); opened != m_sized.end())
+    {
+        return opened->second.get();
+    }
+    std::unique_ptr<Render::Text::IGlyphRasterizer>& sized = m_sized[pixelsPerEm];
+    if (!m_letters)
+    {
+        WarnOnce("mu-text: the host has no fonts at the size mu-letter-size asks for, drawn in the game's letters");
+        return nullptr;
+    }
+    auto opened = m_letters(pixelsPerEm);
+    if (!opened.HasValue())
+    {
+        WarnOnce(std::format("mu-text: the fonts at {} pixels per em do not open, drawn in the game's letters: {}",
+                             pixelsPerEm, opened.Error()));
+        return nullptr;
+    }
+    sized = std::move(opened).Value();
+    return sized.get();
+}
+
 Core::Log& Season1Services::Log() const
 {
     return m_log;
+}
+
+GuiRenderInterface& Season1Services::Render() const
+{
+    return m_render;
 }
 
 void Season1Services::WarnOnce(const std::string& warning)

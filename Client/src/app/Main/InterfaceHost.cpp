@@ -63,7 +63,8 @@ std::optional<InterfaceHost> OpenInterfaceHost(const App::Startup& startup, cons
                                                       .dataRoot = startup.config.dataPath.value_or(""),
                                                       .skins = *gui.skins,
                                                       .skin = std::move(skin),
-                                                      .fonts = App::FontFactory(startup.config, scenes.fonts)},
+                                                      .fonts = App::FontFactory(startup.config, scenes.fonts),
+                                                      .letters = App::SizedFontFactory(startup.config, scenes.fonts)},
                                      screen);
     if (!host.HasValue())
     {

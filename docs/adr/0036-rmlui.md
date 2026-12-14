@@ -79,6 +79,14 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   rest is saved to `muret-client.ini` when the panel closes and waits for the next start, which a line of the panel
   says. The host gets each event first (`GuiHost::Offer`) and what no window takes reaches the game; at the login the
   account window gets no keys while the panel is open, and Esc closes an open list before the panel.
+- **The panel's letters at the mockup's size (`mu-letter-size`).** A season1 `mu-text` draws the game's letters at the
+  original's size unless its style sets `mu-letter-size`, an em in units of the windows' scale. Then it is drawn in the
+  game's own font ([Video] FontFile), opened by `Render/Text`'s `FreeTypeRasterizer` at that em, never RmlUi's font
+  engine: the whole text is rasterized into one texture of its own size, drawn 1:1 at whole pixels, so the letters stay
+  1-bit and crisp, sampled Nearest as the game's text slots are. `opciones.rcss` sets it to the mockup's 21, 22 and 20
+  pixels at 1080p and 100 %. The larger letters move three things from the mockup's art: the fields and their lists
+  start 8 texels further left (their arrows stay), every slider is 88 texels wide, and the item glow's numbers are
+  smaller (7 units) so that "13" sits inside its button's bevel.
 
 ## The measured costs
 

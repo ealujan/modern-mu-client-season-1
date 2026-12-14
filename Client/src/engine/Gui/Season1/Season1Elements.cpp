@@ -17,5 +17,6 @@ void RegisterSeason1Elements()
     Rml::Factory::RegisterElementInstancer("mu-img", &images);
     Rml::Factory::RegisterElementInstancer("mu-text", &texts);
     Rml::Factory::RegisterElementInstancer("mu-rect", &rects);
+    RegisterLetterSizeProperty();
 }
 } // namespace Client::Gui

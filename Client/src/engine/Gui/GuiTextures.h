@@ -2,6 +2,7 @@
 
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/Sampling.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "EngineApi.h"
@@ -57,8 +58,10 @@ public:
     // "slot:<n>" is GUI text slot n as mu-text's cache filled it: nothing is loaded, Release leaves it, and its size is
     // the text box's (256 × 32). None, with the reason in the log, for a slot outside the GUI text slots.
     [[nodiscard]] std::optional<GuiTexture> Load(std::string_view source);
-    // `size.width` × `size.height` premultiplied RGBA pixels, row by row from the top.
-    [[nodiscard]] std::optional<GuiTexture> Generate(std::span<const std::uint8_t> rgba, Core::PixelSize size);
+    // `size.width` × `size.height` premultiplied RGBA pixels, row by row from the top, sampled with `filter`: RmlUi's
+    // font pages are Linear; letters rasterized at whole pixels (mu-text's) ask for Nearest, as the game's text does.
+    [[nodiscard]] std::optional<GuiTexture> Generate(std::span<const std::uint8_t> rgba, Core::PixelSize size,
+                                                     Data::Textures::Filter filter = Data::Textures::Filter::Linear);
     // A slot this did not hand out does nothing.
     void Release(Render::TextureSlot slot);
     // A number that changes when the file Load reads for `source` does (its last write, in the file clock's own ticks);

@@ -25,6 +25,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/FreeTypeRasterizer.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/SizedRasterizerFactory.h"
 #include "Render/Text/TextBox.h"
 #include "Ui/BarDragons.h"
 #include "gui/support/ManySizes.h"
@@ -49,10 +50,12 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <fstream>
 #include <ios>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -96,9 +99,9 @@ constexpr glm::vec2 SonidoTab{218.0f, 47.0f};
 constexpr glm::vec2 CerrarButton{180.0f, 236.0f};
 constexpr glm::vec2 CloseMark{297.0f, 14.0f};
 constexpr glm::vec2 EmptyStone{40.0f, 230.0f};
-// The volume's slider: its track from x 205 for 92 texels, the thumb centered 3.5 texels after the fill's end.
+// The volume's slider: its track from x 205 for 82 texels, the thumb centered 3.5 texels after the fill's end.
 constexpr float VolumeFillLeft = 205.0f;
-constexpr float VolumeTrack = 92.0f;
+constexpr float VolumeTrack = 82.0f;
 constexpr float VolumeY = 82.5f;
 constexpr float ThumbHalf = 0.5f;
 
@@ -162,6 +165,46 @@ Render::Frame::RasterizerFactory RecordingFonts(std::vector<std::string>& texts)
     return [&texts](const Render::ScreenLayout& layout)
                -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
     { return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<RecordingFont>(layout, texts)); };
+}
+
+// The fonts a skin's mu-letter-size asks for, one column a letter so that each text is one tile of its mask: like
+// RecordingFont, it writes down each text the first time a mu-text draws it, and in `ems` the em it was drawn at.
+class RecordingLetters final : public Render::Text::IGlyphRasterizer
+{
+public:
+    RecordingLetters(int pixelsPerEm, std::vector<std::string>& texts, std::map<std::string, int>& ems)
+        : m_pixelsPerEm(pixelsPerEm), m_texts(texts), m_ems(ems)
+    {
+    }
+
+    [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
+                                                   std::string_view text) const override
+    {
+        return {static_cast<int>(text.size()), m_pixelsPerEm};
+    }
+
+    void DrawInk(Render::Text::FontKind /*font*/, std::string_view text, int /*firstColumn*/,
+                 Render::Text::InkMask /*ink*/) const override
+    {
+        m_texts.emplace_back(text);
+        m_ems[std::string(text)] = m_pixelsPerEm;
+    }
+
+private:
+    int m_pixelsPerEm;
+    std::vector<std::string>& m_texts;
+    std::map<std::string, int>& m_ems;
+};
+
+Render::Text::SizedRasterizerFactory RecordingSizedFonts(std::vector<std::string>& texts,
+                                                         std::map<std::string, int>& ems)
+{
+    return
+        [&texts, &ems](int pixelsPerEm) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    {
+        return std::unique_ptr<Render::Text::IGlyphRasterizer>(
+            std::make_unique<RecordingLetters>(pixelsPerEm, texts, ems));
+    };
 }
 
 // Counts what reaches the game.
@@ -263,7 +306,8 @@ protected:
                                                           .log = m_log,
                                                           .dataRoot = Tests::RepoDataDir(),
                                                           .skins = m_skins.emplace(m_skinRoot),
-                                                          .fonts = RecordingFonts(m_texts)},
+                                                          .fonts = RecordingFonts(m_texts),
+                                                          .letters = RecordingSizedFonts(m_texts, m_ems)},
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
@@ -328,6 +372,8 @@ protected:
     std::filesystem::path m_skinRoot = InterfaceRoot();
     std::optional<Gui::FolderSkinFiles> m_skins;
     std::vector<std::string> m_texts;
+    // The em each text drawn in a skin's letters was drawn at, by its Windows-1252 bytes.
+    std::map<std::string, int> m_ems;
     Render::GuiDrawList m_list;
     CountingTarget m_target;
     Gui::GuiModel m_model{std::string(OptionsModelName)};
@@ -465,6 +511,67 @@ TEST_F(Season1Options, AVolumeChangedShowsNoRestartLine)
 
     EXPECT_FALSE(Drew(RestartLine));
 }
+
+// The mockup's letters at an interface size, in pixels per em: its title, the rest (tabs, labels, values, lists and
+// Cerrar) and its small lines (the hint and the restart line). They follow the windows' scale, which stops growing
+// at 1080p past 100 %.
+struct MockupLetters
+{
+    int percent = 100;
+    int title = 0;
+    int normal = 0;
+    int small = 0;
+    // The item glow's numbers, smaller to sit inside their buttons.
+    int glow = 0;
+};
+
+void PrintTo(const MockupLetters& letters, std::ostream* out)
+{
+    *out << letters.percent;
+}
+
+class Season1OptionsLetters : public Season1Options, public ::testing::WithParamInterface<MockupLetters>
+{
+};
+
+TEST_P(Season1OptionsLetters, TheLettersAreTheMockupsSize)
+{
+    const Tests::ScopedInterfaceScale scale(GetParam().percent);
+    OptionsView view = FullHdView();
+    view.interfaceSize = Render::MaxInterfaceScalePercent;
+    view.dropdown = "displayMode";
+    view.restartNeeded = true;
+    ASSERT_NO_FATAL_FAILURE(Open(view));
+
+    const int title = GetParam().title;
+    const int normal = GetParam().normal;
+    const int small = GetParam().small;
+    const std::map<std::string, int> expected{
+        {Windows1252("Opciones"), title},
+        {Windows1252("Gráficos"), normal},
+        {Windows1252("Tamaño de la interfaz"), normal},
+        {Windows1252("1920 x 1080"), normal},
+        {Windows1252("150 %"), normal},
+        {Windows1252("Pantalla completa"), normal},
+        {Windows1252("Cerrar"), normal},
+        {Windows1252("En 1920 x 1080 la interfaz no crece más allá de 115 %."), small},
+        {Windows1252(RestartLine), small},
+    };
+    std::map<std::string, int> drawn;
+    for (const auto& [text, em] : expected)
+    {
+        const auto found = m_ems.find(text);
+        drawn[text] = found == m_ems.end() ? 0 : found->second;
+    }
+    EXPECT_EQ(drawn, expected);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Season1Options, Season1OptionsLetters,
+    ::testing::Values(MockupLetters{.percent = 75, .title = 17, .normal = 16, .small = 15, .glow = 12},
+                      MockupLetters{.percent = 100, .title = 22, .normal = 21, .small = 20, .glow = 16},
+                      MockupLetters{.percent = 150, .title = 22, .normal = 21, .small = 20, .glow = 16}),
+    [](const ::testing::TestParamInfo<MockupLetters>& letters) { return std::format("At{}", letters.param.percent); });
 
 TEST_F(Season1Options, OpeningThePanelChangesNothing)
 {
@@ -797,13 +904,15 @@ void ExpectLoadsWithItsModel(std::string_view skin, std::string_view window, con
     Render::GuiDrawList list;
     const Gui::FolderSkinFiles skins{InterfaceRoot()};
     std::vector<std::string> texts;
+    std::map<std::string, int> ems;
     auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = store,
                                                       .clock = clock,
                                                       .log = log,
                                                       .dataRoot = Tests::RepoDataDir(),
                                                       .skins = skins,
                                                       .skin = std::string(skin),
-                                                      .fonts = RecordingFonts(texts)},
+                                                      .fonts = RecordingFonts(texts),
+                                                      .letters = RecordingSizedFonts(texts, ems)},
                                      FullHd);
     ASSERT_TRUE(host.HasValue()) << host.Error();
     const auto opened = host.Value()->Open(window, model->model);
@@ -869,6 +978,10 @@ std::vector<Picture> Pictures(int fullHdSize, int hdSize)
         view.interfaceSize = percent;
         pictures.push_back({.name = std::format("opciones-pantalla-{}", percent), .percent = percent, .view = view});
     }
+    // The widest value a field can show, which the arrow must not touch.
+    OptionsView fullScreen = pantalla;
+    fullScreen.displayMode = 2;
+    pictures.push_back({.name = "opciones-pantalla-completa-100", .view = fullScreen});
     OptionsView chosen = pantalla;
     chosen.resolution = hdSize;
     chosen.interfaceSize = Render::MaxInterfaceScalePercent;
@@ -906,6 +1019,387 @@ Render::Frame::RasterizerFactory FontFile(std::filesystem::path font)
         return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
     };
 }
+
+// The same font at the pixels per em a skin's mu-letter-size asks for.
+Render::Text::SizedRasterizerFactory SizedFontFile(std::filesystem::path font)
+{
+    return [font = std::move(font)](
+               int pixelsPerEm) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    {
+        auto opened = Render::Text::FreeTypeRasterizer::OpenAtEm(font, std::nullopt, pixelsPerEm);
+        if (!opened.HasValue())
+            return Core::Unexpected(opened.Error());
+        return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
+    };
+}
+
+// Where the real font's letters fall: the panel drawn at an interface size with DejaVu Sans (the pictures' font, the
+// mockup's), each text found on the draw list by the size of its texture. Skipped without the font file.
+struct Span
+{
+    float left = 0.0f;
+    float right = 0.0f;
+    float top = 0.0f;
+    float bottom = 0.0f;
+
+    [[nodiscard]] float Middle() const
+    {
+        return (left + right) / 2.0f;
+    }
+    [[nodiscard]] bool OverlapsRows(const Span& other) const
+    {
+        return top < other.bottom && other.top < bottom;
+    }
+};
+
+// The golds the arrows are drawn in, and the alpha of a list's selected row, as the mu-rects' premultiplied bytes.
+constexpr std::uint32_t ArrowGold = 0xff5eb2e0;
+constexpr std::uint32_t SelectedAlpha = 120;
+constexpr std::uint32_t AlphaShift = 24;
+// The room between a text and what lies after it, in pixels.
+constexpr float TextMargin = 3.0f;
+// The panel's art in texels: its width, and a button's bevel.
+constexpr float PanelTexels = 360.0f;
+constexpr float BevelTexels = 6.0f;
+// Where the rows' controls begin (the labels end before it) and where the first row does, in texels.
+constexpr float ControlsLeftTexels = 190.0f;
+constexpr float FirstRowTexels = 70.0f;
+constexpr float RowTexels = 27.0f;
+// The item glow's buttons: the first starts here, each is this wide, and one starts this far after the last.
+constexpr float GlowFirstTexel = 192.0f;
+constexpr float GlowTexels = 26.0f;
+constexpr float GlowPitchTexels = 29.0f;
+
+class Season1OptionsFit : public ::testing::TestWithParam<MockupLetters>
+{
+protected:
+    void SetUp() override
+    {
+        m_font = Core::ReadEnvironmentVariable(FontVariable).value_or(std::string(DefaultFont));
+        if (!std::filesystem::exists(m_font))
+            GTEST_SKIP() << m_font << " is missing: " << FontVariable << " names the font";
+        m_scale.emplace(GetParam().percent);
+    }
+
+    void Show(const OptionsView& view)
+    {
+        m_list.ClearCommands();
+        m_panel.reset();
+        m_host.reset();
+        m_model.emplace(std::string(OptionsModelName));
+        auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = m_store,
+                                                          .clock = m_clock,
+                                                          .log = m_log,
+                                                          .dataRoot = Tests::RepoDataDir(),
+                                                          .skins = m_skins.emplace(InterfaceRoot()),
+                                                          .fonts = FontFile(m_font),
+                                                          .letters = SizedFontFile(m_font)},
+                                         FullHd);
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+        m_panel.emplace(*m_model, view, m_sizes, FullHd, m_target, m_log);
+        const auto window = m_host->Open(OptionsWindow, *m_model);
+        ASSERT_TRUE(window.HasValue()) << window.Error();
+        m_host->Update();
+        m_host->Render(window.Value(), Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud), m_list);
+        m_frame = DrawnBounds(m_list);
+    }
+
+    // Pixels of one texel of the art, at this interface size.
+    [[nodiscard]] float Texel() const
+    {
+        return (m_frame.max.x - m_frame.min.x) / PanelTexels;
+    }
+    // y in pixels of a texel from the panel's top.
+    [[nodiscard]] float TexelY(float texel) const
+    {
+        return m_frame.min.y + texel * Texel();
+    }
+    // x in pixels of a texel from the panel's left.
+    [[nodiscard]] float TexelX(float texel) const
+    {
+        return m_frame.min.x + texel * Texel();
+    }
+
+    [[nodiscard]] Span SpanOf(const Render::GuiDrawCommand& command) const
+    {
+        Span span{std::numeric_limits<float>::max(), std::numeric_limits<float>::lowest(),
+                  std::numeric_limits<float>::max(), std::numeric_limits<float>::lowest()};
+        for (const Render::GuiVertex& vertex : m_list.Vertices(command.mesh))
+        {
+            span.left = std::min(span.left, vertex.position.x + command.translation.x);
+            span.right = std::max(span.right, vertex.position.x + command.translation.x);
+            span.top = std::min(span.top, vertex.position.y + command.translation.y);
+            span.bottom = std::max(span.bottom, vertex.position.y + command.translation.y);
+        }
+        return span;
+    }
+
+    // The quads drawn with a texture of these pixels.
+    [[nodiscard]] std::vector<Span> TexturedAs(int width, int height) const
+    {
+        std::vector<Span> found;
+        for (const Render::GuiDrawCommand& command : m_list.Commands())
+        {
+            const auto texture = command.texture ? m_store.Find(*command.texture) : std::nullopt;
+            if (texture && texture->texture.width == width && texture->texture.height == height)
+                found.push_back(SpanOf(command));
+        }
+        return found;
+    }
+
+    // The quads of `utf8` at `pixelsPerEm`: a text is one texture as wide as its letters, as tall as the em's cell.
+    [[nodiscard]] std::vector<Span> TextQuads(std::string_view utf8, int pixelsPerEm) const
+    {
+        const auto letters = Render::Text::FreeTypeRasterizer::OpenAtEm(m_font, std::nullopt, pixelsPerEm);
+        if (!letters.HasValue())
+        {
+            ADD_FAILURE() << letters.Error();
+            return {};
+        }
+        const Render::Text::TextExtent extent =
+            letters.Value()->Measure(Render::Text::FontKind::Normal, Windows1252(utf8));
+        return TexturedAs(extent.width, extent.height);
+    }
+
+    // The one quad of `utf8` at the panel's letters in the controls of row `row`, right of the labels.
+    [[nodiscard]] Span TextOf(std::string_view utf8, int row) const
+    {
+        std::vector<Span> quads = TextQuads(utf8, GetParam().normal);
+        const float rowTop = TexelY(FirstRowTexels + static_cast<float>(row) * RowTexels);
+        const float rowBottom = rowTop + RowTexels * Texel();
+        std::erase_if(quads, [&](const Span& quad)
+                      { return quad.left < TexelX(ControlsLeftTexels) || quad.top < rowTop || quad.top >= rowBottom; });
+        EXPECT_EQ(quads.size(), 1u) << utf8;
+        return quads.empty() ? Span{} : quads.front();
+    }
+
+    // The solid quads of a color, by their vertices' premultiplied bytes.
+    [[nodiscard]] std::vector<Span> SolidWhere(bool (*wanted)(std::uint32_t)) const
+    {
+        std::vector<Span> found;
+        for (const Render::GuiDrawCommand& command : m_list.Commands())
+        {
+            const std::span<const Render::GuiVertex> vertices = m_list.Vertices(command.mesh);
+            if (!command.texture && !vertices.empty() && wanted(vertices.front().premultipliedRgba))
+                found.push_back(SpanOf(command));
+        }
+        return found;
+    }
+
+    // The room between the right of `text` and the gold arrow of its field, which the text's rows run past.
+    [[nodiscard]] float RoomBeforeTheArrow(const Span& text) const
+    {
+        float arrow = std::numeric_limits<float>::max();
+        for (const Span& gold : SolidWhere([](std::uint32_t color) { return color == ArrowGold; }))
+        {
+            if (gold.OverlapsRows(text) && gold.left >= text.Middle())
+                arrow = std::min(arrow, gold.left);
+        }
+        return arrow - text.right;
+    }
+
+    // The room between the right of `utf8` in the list's selected row and the right of the row's highlight. The field's
+    // own text has the same pixels: the row's is the one inside the highlight.
+    [[nodiscard]] float RoomInTheSelectedRow(std::string_view utf8) const
+    {
+        const std::vector<Span> rows =
+            SolidWhere([](std::uint32_t color) { return (color >> AlphaShift) == SelectedAlpha; });
+        EXPECT_EQ(rows.size(), 1u) << utf8;
+        if (rows.size() != 1)
+            return 0.0f;
+        for (const Span& text : TextQuads(utf8, GetParam().normal))
+        {
+            if (text.OverlapsRows(rows.front()) && text.Middle() > rows.front().left &&
+                text.Middle() < rows.front().right)
+                return rows.front().right - text.right;
+        }
+        ADD_FAILURE() << utf8 << " is not drawn in the selected row";
+        return 0.0f;
+    }
+
+    std::optional<Tests::ScopedInterfaceScale> m_scale;
+    std::filesystem::path m_font;
+    std::vector<Platform::Resolution> m_sizes = Platform::ValidResolutions({});
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    std::optional<Gui::FolderSkinFiles> m_skins;
+    Render::GuiDrawList m_list;
+    CountingTarget m_target;
+    Bounds m_frame;
+    std::optional<Gui::GuiModel> m_model;
+    std::optional<OptionsPanel> m_panel;
+    std::unique_ptr<Gui::GuiHost> m_host;
+};
+
+// A value a field or a list can show, its row, the dropdown that lists it and the view that has it.
+struct Shown
+{
+    std::string text;
+    int row = 0;
+    OptionsView view;
+    std::string dropdown;
+};
+
+Shown ShownBy(std::string text, OptionsTab tab, int row, std::string dropdown,
+              const std::function<void(OptionsView&)>& set)
+{
+    Shown shown{.text = std::move(text), .row = row, .view = {}, .dropdown = std::move(dropdown)};
+    shown.view.tab = static_cast<int>(tab);
+    set(shown.view);
+    return shown;
+}
+
+std::vector<Shown> EveryFieldValue(std::span<const Platform::Resolution> sizes)
+{
+    std::vector<Shown> values;
+    for (std::size_t index = 0; index < sizes.size(); ++index)
+    {
+        values.push_back(ShownBy(std::format("{} x {}", sizes[index].width, sizes[index].height), OptionsTab::Pantalla,
+                                 0, "resolution",
+                                 [index](OptionsView& view) { view.resolution = static_cast<int>(index); }));
+    }
+    for (const int mode : {0, 1, 2})
+    {
+        constexpr std::array<std::string_view, 3> Modes{"Ventana", "Sin bordes", "Pantalla completa"};
+        values.push_back(ShownBy(std::string(Modes[static_cast<std::size_t>(mode)]), OptionsTab::Pantalla, 1,
+                                 "displayMode", [mode](OptionsView& view) { view.displayMode = mode; }));
+    }
+    for (const bool on : {true, false})
+    {
+        values.push_back(ShownBy(on ? "Activada" : "Desactivada", OptionsTab::Pantalla, 3, "vsync",
+                                 [on](OptionsView& view) { view.vsync = on; }));
+    }
+    for (const int fps : {0, 30, 60, 120, 144, 240})
+    {
+        values.push_back(ShownBy(fps == 0 ? "Sin límite" : std::format("{} FPS", fps), OptionsTab::Pantalla, 4,
+                                 "fpsLimit", [fps](OptionsView& view) { view.fpsLimit = fps; }));
+    }
+    for (const int dragons : {0, 1, 2})
+    {
+        constexpr std::array<std::string_view, 3> Names{"Automático", "Visibles", "Ocultos"};
+        values.push_back(ShownBy(std::string(Names[static_cast<std::size_t>(dragons)]), OptionsTab::Juego, 2,
+                                 "barDragons", [dragons](OptionsView& view) { view.barDragons = dragons; }));
+    }
+    return values;
+}
+
+// The gold arrow stays where it is: every value a field can show ends before it, at each interface size.
+TEST_P(Season1OptionsFit, EveryValueOfAFieldEndsBeforeItsArrow)
+{
+    for (const Shown& value : EveryFieldValue(m_sizes))
+    {
+        ASSERT_NO_FATAL_FAILURE(Show(value.view));
+
+        EXPECT_GE(RoomBeforeTheArrow(TextOf(value.text, value.row)), TextMargin) << value.text;
+    }
+}
+
+// The lists' rows hold the same values, inside the selected row's highlight.
+TEST_P(Season1OptionsFit, EveryValueOfAListEndsInsideItsRow)
+{
+    for (Shown value : EveryFieldValue(m_sizes))
+    {
+        value.view.dropdown = value.dropdown;
+        ASSERT_NO_FATAL_FAILURE(Show(value.view));
+
+        EXPECT_GE(RoomInTheSelectedRow(value.text), TextMargin) << value.text;
+    }
+}
+
+// The art of a slider's track, whose texture is 98 × 13 pixels, and the width every slider has in texels.
+constexpr int TrackTextureWidth = 98;
+constexpr int TrackTextureHeight = 13;
+constexpr float SliderTexels = 88.0f;
+constexpr float WidthTolerance = 1.0f;
+
+// The tracks of a tab's sliders (a tab without fields draws no other quad of that texture), by their row.
+std::map<int, Span> TracksByRow(const std::vector<Span>& quads)
+{
+    std::map<int, Span> tracks;
+    for (const Span& quad : quads)
+    {
+        const int row = static_cast<int>(quad.top);
+        const auto [at, added] = tracks.try_emplace(row, quad);
+        if (!added)
+        {
+            at->second.left = std::min(at->second.left, quad.left);
+            at->second.right = std::max(at->second.right, quad.right);
+        }
+    }
+    return tracks;
+}
+
+struct SliderTab
+{
+    OptionsTab tab;
+    std::size_t sliders = 0;
+};
+
+// Every slider of the panel is as wide as the interface size's, 88 texels, whatever its art.
+TEST_P(Season1OptionsFit, EverySliderIsTheSameWidth)
+{
+    for (const SliderTab& slider : {SliderTab{OptionsTab::Graficos, 2}, SliderTab{OptionsTab::Sonido, 1}})
+    {
+        OptionsView view;
+        view.tab = static_cast<int>(slider.tab);
+        ASSERT_NO_FATAL_FAILURE(Show(view));
+
+        const std::map<int, Span> tracks = TracksByRow(TexturedAs(TrackTextureWidth, TrackTextureHeight));
+        EXPECT_EQ(tracks.size(), slider.sliders);
+        for (const auto& [row, track] : tracks)
+            EXPECT_NEAR(track.right - track.left, SliderTexels * Texel(), WidthTolerance) << row;
+    }
+}
+
+// A slider's value, at its widest, starts after the track, at each interface size.
+TEST_P(Season1OptionsFit, ASlidersValueStartsAfterItsTrack)
+{
+    OptionsView view;
+    view.tab = static_cast<int>(OptionsTab::Graficos);
+    view.renderScale = 100;
+    view.sharpness = 100;
+    ASSERT_NO_FATAL_FAILURE(Show(view));
+
+    const std::map<int, Span> tracks = TracksByRow(TexturedAs(TrackTextureWidth, TrackTextureHeight));
+    ASSERT_EQ(tracks.size(), 2u);
+    const auto row = [&](int index) { return std::next(tracks.begin(), index)->second; };
+    EXPECT_GE(TextOf("100 %", 0).left - row(0).right, TextMargin);
+    EXPECT_GE(TextOf("100", 1).left - row(1).right, TextMargin);
+}
+
+// The item glow's numbers sit inside their buttons' bevels: the buttons start at texel 192, 26 texels wide, every 29.
+TEST_P(Season1OptionsFit, EachGlowNumberIsInsideItsButtonsBevel)
+{
+    OptionsView view;
+    view.tab = static_cast<int>(OptionsTab::Graficos);
+    ASSERT_NO_FATAL_FAILURE(Show(view));
+
+    constexpr std::array<std::string_view, 5> Numbers{"5", "7", "9", "11", "13"};
+    for (std::size_t button = 0; button < Numbers.size(); ++button)
+    {
+        const float left = TexelX(GlowFirstTexel + static_cast<float>(button) * GlowPitchTexels + BevelTexels);
+        const float right =
+            TexelX(GlowFirstTexel + static_cast<float>(button) * GlowPitchTexels + GlowTexels - BevelTexels);
+        // Smaller than the panel's letters; found in either size, so that the panel's own size shows what it overflows.
+        std::vector<Span> quads = TextQuads(Numbers[button], GetParam().glow);
+        std::ranges::copy(TextQuads(Numbers[button], GetParam().normal), std::back_inserter(quads));
+        const auto inside = std::ranges::find_if(quads, [&](const Span& quad)
+                                                 { return quad.Middle() > left && quad.Middle() < right; });
+        ASSERT_NE(inside, quads.end()) << Numbers[button];
+        EXPECT_GE(inside->left, left) << Numbers[button];
+        EXPECT_LE(inside->right, right) << Numbers[button];
+    }
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Season1Options, Season1OptionsFit,
+    ::testing::Values(MockupLetters{.percent = 75, .title = 17, .normal = 16, .small = 15, .glow = 12},
+                      MockupLetters{.percent = 100, .title = 22, .normal = 21, .small = 20, .glow = 16},
+                      MockupLetters{.percent = 150, .title = 22, .normal = 21, .small = 20, .glow = 16}),
+    [](const ::testing::TestParamInfo<MockupLetters>& letters) { return std::format("At{}", letters.param.percent); });
 
 // The capture at `percent` as RGBA rows from the top, or the page if there is none.
 std::vector<std::uint8_t> Capture(int percent)
@@ -988,7 +1482,8 @@ std::vector<Render::Gl::Rgba8> DrawPanel(const Platform::Sdl::GlFunctions& gl, c
                                                       .log = log,
                                                       .dataRoot = Tests::RepoDataDir(),
                                                       .skins = skins,
-                                                      .fonts = FontFile(font)},
+                                                      .fonts = FontFile(font),
+                                                      .letters = SizedFontFile(font)},
                                      FullHd);
     EXPECT_TRUE(host.HasValue()) << (host.HasValue() ? "" : host.Error());
     if (!host.HasValue())

@@ -4,6 +4,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/Sampling.h"
 #include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneText.h"
@@ -16,6 +17,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/SizedRasterizerFactory.h"
 #include "Render/Text/TextBox.h"
 #include "Render/Text/TextCache.h"
 #include "Render/Text/TextLayout.h"
@@ -26,6 +28,7 @@
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -111,6 +114,52 @@ Render::Frame::RasterizerFactory LayoutFonts(std::vector<int>* inkColumns)
     return [inkColumns](const Render::ScreenLayout& layout)
                -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
     { return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<LayoutFont>(layout, inkColumns)); };
+}
+
+// The fonts at an em a skin asks for: letters half the em wide, a cell 5/4 of it, and the ink of each letter its first
+// column, the cell's whole height. Writes down each em it is opened at, and how many texts it rasterized.
+class EmFont final : public Render::Text::IGlyphRasterizer
+{
+public:
+    EmFont(int pixelsPerEm, int& rasterized) : m_pixelsPerEm(pixelsPerEm), m_rasterized(rasterized) {}
+
+    [[nodiscard]] Render::Text::TextExtent Measure(FontKind /*font*/, std::string_view text) const override
+    {
+        return {static_cast<int>(text.size()) * LetterWidth(), m_pixelsPerEm * 5 / 4};
+    }
+
+    void DrawInk(FontKind /*font*/, std::string_view text, int firstColumn, Render::Text::InkMask ink) const override
+    {
+        ++m_rasterized;
+        const std::size_t rows = ink.size() / Render::Text::TextBoxWidth;
+        for (std::size_t letter = 0; letter < text.size(); ++letter)
+        {
+            const int column = static_cast<int>(letter) * LetterWidth() - firstColumn;
+            if (column < 0 || column >= Render::Text::TextBoxWidth)
+                continue;
+            for (std::size_t row = 0; row < rows; ++row)
+                ink[row * Render::Text::TextBoxWidth + static_cast<std::size_t>(column)] = 0xff;
+        }
+    }
+
+private:
+    [[nodiscard]] int LetterWidth() const
+    {
+        return m_pixelsPerEm / 2;
+    }
+
+    int m_pixelsPerEm;
+    int& m_rasterized;
+};
+
+Render::Text::SizedRasterizerFactory EmFonts(std::vector<int>& ems, int& rasterized)
+{
+    return [&ems, &rasterized](
+               int pixelsPerEm) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    {
+        ems.push_back(pixelsPerEm);
+        return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<EmFont>(pixelsPerEm, rasterized));
+    };
 }
 
 Render::CanvasTransform CenterOf(Core::PixelSize screen)
@@ -211,7 +260,9 @@ protected:
                                                 .log = m_log,
                                                 .dataRoot = Tests::RepoDataDir(),
                                                 .skins = m_skins,
-                                                .fonts = LayoutFonts(&m_inkColumns)},
+                                                .fonts = LayoutFonts(&m_inkColumns),
+                                                .letters = m_withLetters ? EmFonts(m_ems, m_rasterized)
+                                                                         : Render::Text::SizedRasterizerFactory{}},
                                     screen);
         if (!host.HasValue())
         {
@@ -259,6 +310,10 @@ protected:
     Tests::FakeTextureStore m_store;
     // Where each text the host's fonts rasterized starts in its box; before the host, which writes it.
     std::vector<int> m_inkColumns;
+    // Whether the host has fonts at a skin's size, each em they were opened at, and the texts they rasterized.
+    bool m_withLetters = true;
+    std::vector<int> m_ems;
+    int m_rasterized = 0;
     // Before the host, so it outlives it: the host releases its meshes from it.
     Render::GuiDrawList m_list;
     std::unique_ptr<GuiHost> m_host;
@@ -579,6 +634,208 @@ TEST_F(Season1ElementsTest, AUiImageWithoutArtIsItsColor)
     EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
     ASSERT_EQ(m_list.Commands().size(), 1u);
     EXPECT_FALSE(m_list.Commands().front().texture.has_value());
+}
+
+// A skin's letters (mu-letter-size): an em of 12 reference units of the letters' scale, which is 2.25 at 1920 × 1080.
+constexpr float LetterSize = 12.0f;
+constexpr int FullHdEm = 27;
+// EmFont's at FullHdEm: 13 columns a letter, 33 rows.
+constexpr int FullHdLetter = 13;
+constexpr int FullHdCell = 33;
+// An em of 45 at 1920 × 1080, whose cell (56 rows) is taller than the text box's 32; and 20 of its letters, 22 columns
+// each, wider than its 256.
+constexpr float TallLetterSize = 20.0f;
+constexpr std::string_view LongText = "abcdefghijklmnopqrst";
+constexpr int TallWidth = 440;
+constexpr int TallCell = 56;
+// The text at (100, 40) of the reference, on the center canvas at 1920 × 1080: (225, 90) of its area.
+constexpr std::string_view SizedPlace = "left: 100dp; top: 40dp;";
+constexpr float SizedX = 225.0f;
+constexpr float SizedY = 90.0f;
+
+std::string SizedText(std::string_view text, float size, std::string_view attributes = "")
+{
+    return std::format(R"(<mu-text text="{}" {} style="{} mu-letter-size: {};"/>)", text, attributes, SizedPlace, size);
+}
+
+// The quad of a sized text: its own pixels at a place of the area, the texture's whole.
+Render::OriginalQuad SizedQuad(float x, float y, int width, int height)
+{
+    return {.x = x, .y = y, .width = static_cast<float>(width), .height = static_cast<float>(height)};
+}
+
+// A screen, an interface size, and the em a letter size of 12 is on them.
+struct LetterSizeCase
+{
+    std::string_view name;
+    Core::PixelSize screen;
+    int interfacePercent = 100;
+    int pixelsPerEm = 0;
+};
+
+void PrintTo(const LetterSizeCase& letters, std::ostream* out)
+{
+    *out << letters.name;
+}
+
+class Season1LetterSizeTest : public Season1ElementsTest, public ::testing::WithParamInterface<LetterSizeCase>
+{
+};
+
+// The letters' scale is the windows' (ScreenLayout::WindowsScale): the fit up to 2.25 times the interface size, so the
+// em of 12 units is 20.25 at 75 %, 27 at 100 and 150 %, and 19.2 at 1024 × 768, rounded.
+TEST_P(Season1LetterSizeTest, MuLetterSizeIsAnEmOnTheLettersScale)
+{
+    const Tests::ScopedInterfaceScale scale(GetParam().interfacePercent);
+    ASSERT_TRUE(Draw(GetParam().screen, SizedText("Hello", LetterSize)));
+
+    EXPECT_EQ(m_ems, std::vector<int>{GetParam().pixelsPerEm});
+}
+
+INSTANTIATE_TEST_SUITE_P(Screens, Season1LetterSizeTest,
+                         ::testing::Values(LetterSizeCase{"FullHdAt75", FullHd, 75, 20},
+                                           LetterSizeCase{"FullHdAt100", FullHd, 100, FullHdEm},
+                                           LetterSizeCase{"FullHdAt150", FullHd, 150, FullHdEm},
+                                           LetterSizeCase{"XgaAt100", Xga, 100, 19}),
+                         [](const ::testing::TestParamInfo<LetterSizeCase>& letters)
+                         { return std::string(letters.param.name); });
+
+TEST_F(Season1ElementsTest, ATextWithoutALetterSizeAsksForNoOtherFonts)
+{
+    ASSERT_TRUE(Draw(FullHd, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp;"/>)"));
+
+    EXPECT_TRUE(m_ems.empty());
+}
+
+TEST_F(Season1ElementsTest, AnInheritedLetterSizeSizesTheTextsInside)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<div style="mu-letter-size: {};">)"
+                                         R"(<mu-text text="Hello" style="left: 100dp; top: 50dp;"/></div>)",
+                                         LetterSize)));
+
+    EXPECT_EQ(m_ems, std::vector<int>{FullHdEm});
+}
+
+// Crisp at any size: one quad as many pixels as its texture, wider than 256 columns and taller than 32 rows.
+TEST_F(Season1ElementsTest, ASizedTextIsOneQuadOfItsTexturesPixels)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText(LongText, TallLetterSize)));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.Quad(SizedQuad(SizedX, SizedY, TallWidth, TallCell));
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    ASSERT_TRUE(m_list.Commands().front().texture.has_value());
+    const auto texture = m_store.Find(*m_list.Commands().front().texture);
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_EQ(texture->texture.width, TallWidth);
+    EXPECT_EQ(texture->texture.height, TallCell);
+}
+
+// Fractional placement must not blur the 1-bit letters: the game's text slots sample Nearest too.
+TEST_F(Season1ElementsTest, ASizedTextsTextureSamplesNearest)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize)));
+
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    ASSERT_TRUE(m_list.Commands().front().texture.has_value());
+    const auto texture = m_store.Find(*m_list.Commands().front().texture);
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_EQ(texture->sampling.filter, Data::Textures::Filter::Nearest);
+}
+
+// The text color where a letter is, down to the last row past the text box's 32, and the background elsewhere, both
+// multiplied by their alpha as the GUI blends.
+TEST_F(Season1ElementsTest, ASizedTextIsItsColorWhereItsLettersAreAndItsBackgroundElsewhere)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText(LongText, TallLetterSize, R"(text-color="ff2040ff" background="80ff0000")")));
+
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    ASSERT_TRUE(m_list.Commands().front().texture.has_value());
+    const auto texture = m_store.Find(*m_list.Commands().front().texture);
+    ASSERT_TRUE(texture.has_value());
+    const auto pixel = [&texture](int column, int row)
+    {
+        const auto at = static_cast<std::size_t>((row * texture->texture.width + column) * 4);
+        const std::vector<std::uint8_t>& pixels = texture->texture.pixels;
+        return PackedRgba(pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]);
+    };
+    const std::uint32_t text = PackedRgba(0xff, 0x40, 0x20, 0xff);
+    const std::uint32_t background = PackedRgba(0, 0, 0x80, 0x80);
+    EXPECT_EQ(pixel(0, 0), text);
+    EXPECT_EQ(pixel(0, TallCell - 1), text);
+    EXPECT_EQ(pixel(TallWidth - 22, TallCell - 1), text);
+    EXPECT_EQ(pixel(1, 0), background);
+    EXPECT_EQ(pixel(TallWidth - 1, TallCell - 1), background);
+}
+
+// Its place to the pixel, not to whole units as 0x554180's: (100.4, 40.4) is (225.9, 90.9) of the area.
+TEST_F(Season1ElementsTest, ASizedTextLandsOnTheNearestPixelOfItsPlace)
+{
+    ASSERT_TRUE(Draw(FullHd, R"(<mu-text text="Hello" style="left: 100.4dp; top: 40.4dp; mu-letter-size: 12;"/>)"));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.Quad(SizedQuad(226.0f, 91.0f, 5 * FullHdLetter, FullHdCell));
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
+// Centered on its left: 225 less half of its 65 columns, rounded.
+TEST_F(Season1ElementsTest, AlignCenterCentersASizedTextOnItsLeft)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize, R"(align="center")")));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.Quad(SizedQuad(193.0f, SizedY, 5 * FullHdLetter, FullHdCell));
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
+// CenterInBox's columns in the box's pixels, with the background across it: 77 units are 173 pixels of the area.
+TEST_F(Season1ElementsTest, ABoxCentersASizedTextInIt)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText(Label, LetterSize, std::format(R"(box="{}")", LabelBox))));
+
+    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(173, 6 * FullHdLetter);
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.Quad(SizedQuad(SizedX, SizedY, placed.width, FullHdCell));
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
+TEST_F(Season1ElementsTest, ASizedTextIsRasterizedOnceWhileItStaysTheSame)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize)));
+    DrawAgain(FullHd);
+
+    EXPECT_EQ(m_rasterized, 1);
+}
+
+TEST_F(Season1ElementsTest, ASizedTextAsksForTheNewScreensEm)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize)));
+
+    m_host->Resize(Xga);
+    DrawAgain(Xga);
+
+    EXPECT_EQ(m_ems, (std::vector<int>{FullHdEm, 19}));
+}
+
+// A host without fonts at a skin's size draws the text in the game's letters.
+TEST_F(Season1ElementsTest, WithoutFontsAtTheSizeASizedTextIsInTheGamesLetters)
+{
+    m_withLetters = false;
+    ASSERT_TRUE(Draw(FullHd, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp; mu-letter-size: 12;"/>)"));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    QuadOf(batch, LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, "Hello"), 100, 50);
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
+TEST_F(Season1ElementsTest, WithoutFontsAtTheSizeTheWarningIsGivenOnce)
+{
+    m_withLetters = false;
+    ASSERT_TRUE(Draw(FullHd, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp; mu-letter-size: 12;"/>)"));
+    DrawAgain(FullHd);
+
+    EXPECT_EQ(LinesWith("drawn in the game's letters"), 1u);
 }
 } // namespace
 } // namespace Client::Gui
