@@ -4,9 +4,11 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
+#include "Data/Textures/TextureSet.h"
 #include "Render/Text/TextBox.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
+#include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 #include "support/TemporaryFolder.h"
 #include "support/TextureFiles.h"
@@ -78,6 +80,39 @@ TEST_F(GuiTexturesTest, AnOztsColorsAreMultipliedByItsAlpha)
     const auto red = static_cast<std::uint8_t>((file[2] * Tests::FileAlpha + White / 2) / White);
     EXPECT_EQ(uploaded->texture.pixels[0], red);
     EXPECT_EQ(uploaded->texture.pixels[3], Tests::FileAlpha);
+}
+
+// "straight:" asks for the art as its file has it, sampled as the game's Interface table samples it (Nearest and
+// Clamp): a texel of the bar's dragons whose alpha is below 255 keeps its colors.
+TEST_F(GuiTexturesTest, StraightArtKeepsItsColors)
+{
+    GuiTextures textures{m_store, Tests::RepoDataDir(), m_log};
+    const Data::Textures::TextureSetEntry entry{.path = "Interface/Menu04.tga"};
+    auto file = Data::Textures::LoadTextureSet(Tests::RepoDataDir(), std::span(&entry, 1));
+    ASSERT_TRUE(file.HasValue()) << Data::Textures::Describe(file.Error());
+    const std::vector<std::uint8_t>& filePixels = file.Value().front().texture.pixels;
+    std::optional<std::size_t> translucent;
+    for (std::size_t at = 0; at + 3 < filePixels.size() && !translucent.has_value(); at += 4)
+    {
+        // Below 255 and with a color its alpha would change.
+        if (filePixels[at + 3] > 0 && filePixels[at + 3] < White && filePixels[at] > 1)
+        {
+            translucent = at;
+        }
+    }
+    ASSERT_TRUE(translucent.has_value());
+
+    const std::optional<GuiTexture> texture = textures.Load("straight:Data/Interface/Menu04.tga");
+
+    ASSERT_TRUE(texture.has_value());
+    const auto uploaded = m_store.Find(texture->slot);
+    ASSERT_TRUE(uploaded.has_value());
+    const std::size_t at = *translucent;
+    const std::vector<std::uint8_t>& pixels = uploaded->texture.pixels;
+    EXPECT_EQ((std::array{pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]}),
+              (std::array{filePixels[at], filePixels[at + 1], filePixels[at + 2], filePixels[at + 3]}));
+    EXPECT_EQ(uploaded->sampling.filter, Data::Textures::Filter::Nearest);
+    EXPECT_EQ(uploaded->sampling.wrap, Data::Textures::Wrap::Clamp);
 }
 
 TEST_F(GuiTexturesTest, ArtOutsideTheDataFolderIsRefusedInTheLog)

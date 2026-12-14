@@ -4,11 +4,13 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
 #include "Gui/GuiContext.h"
+#include "Gui/Season1/BatchGeometry.h"
 #include "Gui/Season1/Season1Attributes.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Gui/Season1/SizedLetters.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/TextCacheDrawer.h"
+#include "Render/GuiDrawList.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -183,27 +185,27 @@ void MuText::OnRender()
     {
         return;
     }
-    if (m_letterSize > 0.0f && DrawInLetters(*context))
+    Season1Services& season1 = context->Season1();
+    const Render::GuiBlend blend = BlendOf(*this, season1);
+    if (m_letterSize > 0.0f && DrawInLetters(*context, blend))
     {
         return;
     }
-    Season1Services& season1 = context->Season1();
-    Render::Text::TextCache* cache = season1.Text();
+    Render::Text::TextCache* cache = season1.Text(blend);
     if (cache == nullptr)
     {
         season1.WarnOnce("mu-text: no fonts are open, no text is drawn");
         return;
     }
-    WarnIfNotAlpha(*this, season1);
     const Render::CanvasTransform canvas = CanvasOf(*this, *context);
     m_batch.Begin(canvas.screen);
     m_batch.SetCanvas(canvas);
-    m_batch.SetBlend(Render::BlendMode::Alpha);
+    SetBatchBlend(m_batch, blend);
     m_batch.SetColor(m_tint);
     const auto x = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Left)));
     const auto y = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Top)));
     DrawPlaced(Drawer(*cache, season1.Log()), x, y);
-    m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas());
+    m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
 }
 
 void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y)
@@ -225,7 +227,7 @@ void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y)
     drawer.Draw(x, y, *m_text, m_style);
 }
 
-bool MuText::DrawInLetters(const GuiContext& context)
+bool MuText::DrawInLetters(const GuiContext& context, Render::GuiBlend blend)
 {
     Season1Services& season1 = context.Season1();
     // The letters keep their pixels on a grown canvas, as the game's do (TextCacheDrawer).
@@ -242,7 +244,6 @@ bool MuText::DrawInLetters(const GuiContext& context)
         // Nothing can be drawn without a render manager, in these letters or the game's.
         return true;
     }
-    WarnIfNotAlpha(*this, season1);
     const double x = AreaPixel(Reference(*this, Rml::PropertyId::Left), drawn.area.width, Render::ReferenceWidth);
     const double y = AreaPixel(Reference(*this, Rml::PropertyId::Top), drawn.area.height, Render::ReferenceHeight);
     const LetteredColumns placed = ColumnsAt(*letters, x, drawn.area);
@@ -255,17 +256,18 @@ bool MuText::DrawInLetters(const GuiContext& context)
                              .text = *m_text,
                              .firstColumn = placed.firstColumn,
                              .columns = placed.columns,
-                             .rows = letters->Measure(m_style.font, *m_text).height};
+                             .rows = letters->Measure(m_style.font, *m_text).height,
+                             .blend = blend};
     const Rml::Texture texture = m_letters.TextureOf(*render, season1.Render(), *letters, shown);
     m_batch.Begin(drawn.screen);
     m_batch.SetCanvas(drawn);
-    m_batch.SetBlend(Render::BlendMode::Alpha);
+    SetBatchBlend(m_batch, blend);
     m_batch.SetColor(m_tint);
     m_batch.Quad(Render::OriginalQuad{.x = static_cast<float>(std::lround(placed.left)),
                                       .y = static_cast<float>(std::lround(y)),
                                       .width = static_cast<float>(shown.columns),
                                       .height = static_cast<float>(shown.rows)});
-    m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context.Canvas(), texture);
+    m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context.Canvas(), blend, texture);
     return true;
 }
 
@@ -332,9 +334,10 @@ void MuText::ReadBox()
 
 Render::Frame::TextCacheDrawer& MuText::Drawer(Render::Text::TextCache& cache, Core::Log& log)
 {
-    if (!m_drawer.has_value())
+    if (!m_drawer.has_value() || m_drawerCache != &cache)
     {
         m_drawer.emplace(cache, m_batch, log);
+        m_drawerCache = &cache;
     }
     return *m_drawer;
 }

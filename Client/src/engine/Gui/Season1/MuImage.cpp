@@ -1,8 +1,11 @@
 #include "Gui/Season1/MuImage.h"
 
 #include "Gui/GuiContext.h"
+#include "Gui/GuiTextures.h"
+#include "Gui/Season1/BatchGeometry.h"
 #include "Gui/Season1/Season1Attributes.h"
 #include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
 #include "Render/OriginalQuad.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -55,7 +58,7 @@ MuImage::MuImage(const Rml::String& tagName) : Rml::Element(tagName) {}
 void MuImage::OnAttributeChange(const Rml::ElementAttributes& changed)
 {
     Rml::Element::OnAttributeChange(changed);
-    if (Changed(changed, "src"))
+    if (Changed(changed, "src") || Changed(changed, "mode"))
     {
         m_textureDirty = true;
     }
@@ -81,13 +84,10 @@ void MuImage::OnRender()
     {
         return;
     }
+    const Render::GuiBlend blend = BlendOf(*this, context->Season1());
     if (m_textureDirty)
     {
-        const Rml::String source = GetAttribute<Rml::String>("src", "");
-        const Rml::ElementDocument* document = GetOwnerDocument();
-        m_texture = source.empty() ? Rml::Texture()
-                                   : render->LoadTexture(source, document != nullptr ? document->GetSourceURL() : "");
-        m_textureDirty = false;
+        LoadTexture(*render, blend);
     }
     if (m_texture && !HasSize(m_texture))
     {
@@ -97,8 +97,18 @@ void MuImage::OnRender()
     const glm::vec2 place{Reference(*this, Rml::PropertyId::Left), Reference(*this, Rml::PropertyId::Top)};
     const glm::vec2 extent{Reference(*this, Rml::PropertyId::Width, false),
                            Reference(*this, Rml::PropertyId::Height, false)};
-    Build(CanvasOf(*this, *context), place, extent);
-    m_geometry.Render(*this, m_vertices, m_batch.Commands(), context->Canvas(), m_texture);
+    Build(CanvasOf(*this, *context), place, extent, blend);
+    m_geometry.Render(*this, m_vertices, m_batch.Commands(), context->Canvas(), blend, m_texture);
+}
+
+void MuImage::LoadTexture(Rml::RenderManager& render, Render::GuiBlend blend)
+{
+    const Rml::String source = GetAttribute<Rml::String>("src", "");
+    const Rml::ElementDocument* document = GetOwnerDocument();
+    const Rml::String path = blend == Render::GuiBlend::Premultiplied ? source : StraightSource(source);
+    m_texture =
+        source.empty() ? Rml::Texture() : render.LoadTexture(path, document != nullptr ? document->GetSourceURL() : "");
+    m_textureDirty = false;
 }
 
 void MuImage::ReadUvs()
@@ -198,13 +208,13 @@ Render::Color MuImage::ColorNow()
                          .alpha = color.alpha / MaxByte * computed.opacity()};
 }
 
-void MuImage::Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm::vec2 extent)
+void MuImage::Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm::vec2 extent, Render::GuiBlend blend)
 {
     const Uvs uvs = UvsNow();
     const Render::Color color = ColorNow();
     m_batch.Begin(canvas.screen);
     m_batch.SetCanvas(canvas);
-    m_batch.SetBlend(Render::BlendMode::Alpha);
+    SetBatchBlend(m_batch, blend);
     m_batch.SetColor(color);
     switch (m_shape)
     {

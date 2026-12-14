@@ -1,20 +1,28 @@
 #include "Render/Gl/GlGuiRenderer.h"
 
 #include "Core/Expected.h"
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Render/Gl/GlFramebuffer.h"
+#include "Render/Gl/GlSpriteRenderer.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/GuiDrawList.h"
+#include "Render/OriginalQuad.h"
+#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "support/GlDrawTest.h"
+#include "support/GuiBlendCases.h"
+#include "support/RecordingSink.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <optional>
@@ -33,8 +41,11 @@ using Client::Render::GuiDrawList;
 using Client::Render::GuiMeshId;
 using Client::Render::GuiScissor;
 using Client::Render::GuiVertex;
+using Client::Render::OriginalQuad;
+using Client::Render::SpriteBatch;
 using Client::Render::TextureSlot;
 using Client::Render::Gl::GlGuiRenderer;
+using Client::Render::Gl::GlSpriteRenderer;
 using Client::Render::Gl::Rgba8;
 using Client::Render::Gl::TextureTable;
 using Client::Tests::FramebufferSide;
@@ -61,6 +72,8 @@ GuiMeshId AddRectangle(GuiDrawList& list, float left, float top, float right, fl
 }
 
 constexpr TextureSlot QuadrantsSlot = Client::Render::FirstGuiImageTextureSlot;
+constexpr TextureSlot AlphaColumnsSlot{static_cast<std::uint16_t>(QuadrantsSlot.value + 1)};
+constexpr auto Side = static_cast<float>(FramebufferSide);
 
 // A 2 × 2 texture with four distinct opaque texels, row 0 (the top) first: top left, top right, bottom left, bottom
 // right.
@@ -99,6 +112,25 @@ void ExpectNear(Rgba8 actual, Rgba8 expected)
         << ::testing::PrintToString(actual) << " contra " << ::testing::PrintToString(expected);
 }
 
+// The same picture, pixel for pixel; else how many pixels differ and the first.
+void ExpectSamePixels(const std::vector<Rgba8>& actual, const std::vector<Rgba8>& expected)
+{
+    ASSERT_EQ(actual.size(), expected.size());
+    std::size_t differing = 0;
+    std::optional<std::size_t> first;
+    for (std::size_t pixel = 0; pixel < actual.size(); ++pixel)
+    {
+        if (!(actual[pixel] == expected[pixel]))
+        {
+            ++differing;
+            first = first.value_or(pixel);
+        }
+    }
+    EXPECT_EQ(differing, 0u) << "the first at " << first.value_or(0) << ": "
+                             << ::testing::PrintToString(actual[first.value_or(0)]) << " contra "
+                             << ::testing::PrintToString(expected[first.value_or(0)]);
+}
+
 class GlGuiRendererTest : public Client::Tests::GlDrawTest
 {
 protected:
@@ -123,6 +155,12 @@ protected:
         m_gui->Draw(m_list, *m_textures, Screen);
         EXPECT_EQ(Gl().getError(), static_cast<GLenum>(GL_NO_ERROR));
         return m_framebuffer->ReadPixels();
+    }
+
+    void ClearToGray()
+    {
+        Gl().clearColor(0.5f, 0.5f, 0.5f, 1.0f);
+        Gl().clear(GL_COLOR_BUFFER_BIT);
     }
 
     std::optional<GlGuiRenderer> m_gui;
@@ -194,5 +232,41 @@ TEST_F(GlGuiRendererTest, ATexturedQuadSamplesItsTopLeftTexelAtTheTopLeft)
     ExpectNear(PixelAt(pixels, 36, 12), Rgba8{25, 200, 25, 255});
     ExpectNear(PixelAt(pixels, 12, 36), Rgba8{50, 50, 50, 255});
     ExpectNear(PixelAt(pixels, 36, 36), Rgba8{125, 250, 12, 255});
+}
+// Each blend the ported 2D has, over gray: the GUI's quad gives the pixels GlSpriteRenderer gives the SpriteBatch quad
+// with that blend and alpha test, the same texels in straight colors, alpha included.
+TEST_F(GlGuiRendererTest, TheGuiDrawsEachBlendAsTheSpriteBatch)
+{
+    const std::array textures{Client::Tests::AlphaColumns(AlphaColumnsSlot)};
+    ASSERT_TRUE(m_textures->Load(textures).HasValue());
+    Client::Core::Expected<GlSpriteRenderer, std::string> sprites = GlSpriteRenderer::Create(Gl());
+    ASSERT_TRUE(sprites.HasValue()) << sprites.Error();
+    Client::Tests::RecordingSink sink;
+    Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
+    ClearToGray();
+    const std::vector<Rgba8> gray = m_framebuffer->ReadPixels();
+    const GuiMeshId mesh = AddRectangle(m_list, 0, 0, Side, Side, Pack(255, 255, 255, 255));
+    for (const Client::Tests::GuiBlendCase& blend : Client::Tests::SpriteBlendCases)
+    {
+        SCOPED_TRACE(blend.name);
+        ClearToGray();
+        GuiDrawCommand command = Command(mesh);
+        command.texture = AlphaColumnsSlot;
+        command.blend = blend.gui;
+        m_list.ClearCommands();
+        m_list.Draw(command);
+        const std::vector<Rgba8> gui = DrawList();
+
+        ClearToGray();
+        SpriteBatch batch;
+        batch.Begin(Screen);
+        Client::Tests::SetSpriteBlend(batch, blend);
+        batch.Quad(OriginalQuad{.slot = AlphaColumnsSlot, .width = Side, .height = Side});
+        sprites.Value().Draw(batch, *m_textures, log);
+        ASSERT_EQ(Gl().getError(), static_cast<GLenum>(GL_NO_ERROR));
+
+        ExpectSamePixels(gui, m_framebuffer->ReadPixels());
+        EXPECT_FALSE(gui == gray) << "the quad left the gray as it was";
+    }
 }
 } // namespace

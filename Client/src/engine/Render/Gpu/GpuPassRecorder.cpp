@@ -59,9 +59,9 @@ static_assert(sizeof(GuiVertexUniforms) == 16);
 struct GuiFragmentUniforms
 {
     std::int32_t textured = 0;
+    float alphaReference = 0.0f;
     std::int32_t unused0 = 0;
     std::int32_t unused1 = 0;
-    std::int32_t unused2 = 0;
 };
 static_assert(sizeof(GuiFragmentUniforms) == 16);
 
@@ -107,7 +107,7 @@ void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuSpriteUniforms& unifo
 void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuGuiUniforms& uniforms)
 {
     const GuiVertexUniforms vertex{.screen = uniforms.screen, .translation = uniforms.translation};
-    const GuiFragmentUniforms fragment{.textured = Flag(uniforms.textured)};
+    const GuiFragmentUniforms fragment{.textured = Flag(uniforms.textured), .alphaReference = uniforms.alphaReference};
     SDL_PushGPUVertexUniformData(commands, FirstSlot, &vertex, sizeof(vertex));
     SDL_PushGPUFragmentUniformData(commands, FirstSlot, &fragment, sizeof(fragment));
 }
@@ -339,7 +339,7 @@ SDL_GPUGraphicsPipeline* GpuPassRecorder::PipelineOf(const GpuQueuedDraw& draw)
     }
     if (draw.kind == GpuDrawKind::Gui)
     {
-        return m_pipelines.Gui();
+        return m_pipelines.Gui(draw.guiBlend);
     }
     auto pipeline = draw.kind == GpuDrawKind::SkinnedModel ? m_pipelines.SkinnedModel(draw.modelPipeline)
                                                            : m_pipelines.Model(draw.modelPipeline);

@@ -60,6 +60,8 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   test discards what has alpha 0.25 or less, so a season1 element can differ from it there. A blend field on the
   command, with both backends' pipelines, comes with Step 4 (the bar), whose captures must match the ported pixels; the
   options panel has no ported version to match.
+  Since the bar (2026-12-14) the commands carry the original's five blends (`Render::GuiBlend`), set by season1's
+  `mode`.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

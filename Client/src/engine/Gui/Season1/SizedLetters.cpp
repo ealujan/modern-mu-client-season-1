@@ -4,6 +4,7 @@
 #include "Data/Textures/Texture.h"
 #include "Gui/GuiRenderInterface.h"
 #include "Gui/GuiTextures.h"
+#include "Render/GuiDrawList.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
 
@@ -32,7 +33,8 @@ std::size_t PixelIndex(int column, int row, int width)
 }
 
 // The text color where the letters ink a pixel, the background's elsewhere (0x465a00's rule), 256 columns at a time:
-// the rasterizer's ink is TextBoxWidth columns wide, and as tall as the mask it is given.
+// the rasterizer's ink is TextBoxWidth columns wide, and as tall as the mask it is given. Multiplied by their alpha for
+// a premultiplied text.
 Data::Textures::Texture PaintLetters(const Render::Text::IGlyphRasterizer& letters, const LetteredText& shown)
 {
     Data::Textures::Texture texture{.width = shown.columns,
@@ -60,7 +62,10 @@ Data::Textures::Texture PaintLetters(const Render::Text::IGlyphRasterizer& lette
             }
         }
     }
-    Premultiply(texture);
+    if (shown.blend == Render::GuiBlend::Premultiplied)
+    {
+        Premultiply(texture);
+    }
     return texture;
 }
 } // namespace
@@ -75,7 +80,8 @@ Rml::Texture SizedLetters::TextureOf(Rml::RenderManager& render, GuiRenderInterf
                             .text = std::string(shown.text),
                             .firstColumn = shown.firstColumn,
                             .columns = shown.columns,
-                            .rows = shown.rows};
+                            .rows = shown.rows,
+                            .blend = shown.blend};
         const Rml::Vector2i size(shown.columns, shown.rows);
         m_texture = render.MakeCallbackTexture(
             [pixels = PaintLetters(letters, shown).pixels, size,
@@ -95,6 +101,6 @@ bool SizedLetters::Shows(const LetteredText& shown) const
 {
     return m_texture && shown.pixelsPerEm == m_painted.pixelsPerEm && shown.style == m_painted.style &&
            shown.text == m_painted.text && shown.firstColumn == m_painted.firstColumn &&
-           shown.columns == m_painted.columns && shown.rows == m_painted.rows;
+           shown.columns == m_painted.columns && shown.rows == m_painted.rows && shown.blend == m_painted.blend;
 }
 } // namespace Client::Gui
