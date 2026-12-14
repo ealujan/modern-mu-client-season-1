@@ -11,7 +11,6 @@
 #include <array>
 #include <cstddef>
 #include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -67,9 +66,12 @@ public:
     BarWindows(BarWindows&&) = delete;
     BarWindows& operator=(BarWindows&&) = delete;
 
-    // The layer's fields from `view` (Changed for what differs), its window updated (GuiHost::Update(window)) and laid
-    // out on `canvas`: its zones answer from now on.
+    // The layer's fields from `view` (Changed for what differs), the four windows laid out on `canvas` (Place) and the
+    // layer's updated (GuiHost::Update(window)): its zones answer from now on.
     void Show(Hud::BarLayer layer, const Hud::BarView& view, const Render::CanvasTransform& canvas);
+    // Each of the four not on `canvas` laid out there (GuiHost::Place), with what it last showed: their zones answer
+    // there from now on.
+    void Place(const Render::CanvasTransform& canvas);
     // The layer's window, as last shown, into `list`.
     void Draw(Hud::BarLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
     // Whether the mouse is in that zone of any of the four (`index` -1 for a zone that is not one of a list, or for any
@@ -86,7 +88,5 @@ private:
     BarModel m_model;
     std::array<Gui::WindowId, LayerCount> m_windows{};
     std::size_t m_open = 0;
-    // The canvas each window was last laid out on by Show.
-    std::array<std::optional<Render::CanvasTransform>, LayerCount> m_placed;
 };
 } // namespace Client::GameGui
