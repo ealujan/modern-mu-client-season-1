@@ -645,19 +645,26 @@ TEST_F(GuiHostTest, AnUnknownZoneWarns)
     EXPECT_EQ(LinesWith("skins/ajena/zonas.rml", "nada"), 1u);
 }
 
-// zonas-lista.rml names `nada`, which the model lacks, inside a data-for: the template is in the document when it
-// loads, so it is checked then, as a zone named outright is, and the window does not open.
-TEST_F(GuiHostTest, AZoneInADataForIsCheckedAtLoad)
+// zonas-lista.rml names `nada`, which the model lacks, inside a data-for. RmlUi keeps a data-for's contents out of the
+// document until the list has items, so the window opens with an empty list and nothing to check; the zone is warned
+// about once, when a copy of it first reaches the layout (GuiZones::Collect), however many items and updates follow.
+TEST_F(GuiHostTest, AZoneInADataForIsCheckedWhenItsCopyAppears)
 {
-    std::vector<std::string> lista{"uno", "dos"};
+    std::vector<std::string> lista;
     m_zonas.Zone("skill");
     m_zonas.Bind("lista", &lista);
 
     const auto window = m_host->Open("zonas-lista", m_zonas);
 
-    ASSERT_FALSE(window.HasValue());
-    EXPECT_NE(window.Error().find("mu-zone=\"nada\""), std::string::npos) << window.Error();
-    EXPECT_EQ(window.Error().find("mu-zone=\"skill\""), std::string::npos) << window.Error();
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    m_host->Update();
+    EXPECT_EQ(LinesWith("mu-zone=\"nada\"", "no such zone"), 0u);
+    lista = {"uno", "dos"};
+    m_zonas.Changed("lista");
+    m_host->Update();
+    m_host->Update();
+    EXPECT_EQ(LinesWith("mu-zone=\"nada\"", "no such zone"), 1u);
+    EXPECT_EQ(LinesWith("mu-zone=\"skill\"", "no such zone"), 0u);
 }
 
 // chicas.rml: `vacia` is 0 dp wide, `porcentaje` and `en-px` are not in dp, `sin-ancho` has no width, `baja` is 0 dp

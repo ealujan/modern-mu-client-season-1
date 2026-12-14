@@ -16,13 +16,15 @@ Where the game asks whether the mouse is over a place of a window (a button of t
 document names it: an element with `mu-zone="<name>"`, and `mu-zone-index="<n>"` for one of a list, is that place, at
 its `left` and `top` (plus its parents') and its `width` and `height` in dp, while it is shown and whatever its
 `pointer-events`. Moving it moves the click. `contracts.md` lists the zones each window may name, and the fields of its
-record lists, which a `data-for` reads as `item.<name>`.
+record lists, which a `data-for` reads as `item.<name>`. A zone whose width or height is 0 or not in dp is warned about
+once: it counts as empty. A zone the model does not list is warned about once for its name, and a window that names one
+outright does not open; one inside a `data-for` is found when its copy first appears.
 
 In a `data-for` list, read `item.*` one element below the element that carries the `data-for` (a `div` with the
 `data-for`, and the `mu-text` that reads `item.name` inside it): RmlUi updates the views of one depth in no set order,
-so a list that shrinks, read at the element's own depth, logs "Data array index out of bounds". A zone whose width or
-height is 0 or not in dp is warned about once: it counts as empty.
+so a list that shrinks, read at the element's own depth, logs "Data array index out of bounds".
 
 An element's `src` names the art by its path (`Data/Interface/...`); `mode` chooses how the art is read. Do not write
-GuiTextures' own `straight:` prefix in a `src`: the element refuses it, in any case of the letters, and warns; the
-element is drawn without its art.
+GuiTextures' own `straight:` prefix in a `src`: season1's elements (`mu-img`, `mu-number`) refuse it, in any case of
+the letters, and warn; the element draws nothing, as for art that did not load. (RmlUi's own `<img>` and decorators
+still accept `straight:`.)

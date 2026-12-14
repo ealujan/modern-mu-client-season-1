@@ -674,19 +674,18 @@ TEST_F(Season1ElementsTest, MuRectInAlphaModeDrawsWithoutTheAlphaTestAsThePorted
 }
 
 // "straight:" is the name GuiTextures gives the art a mode asks for, not one for a document to write: the element says
-// so and draws without art, in any case of the letters.
+// so and draws nothing, as art that did not load does, in any case of the letters.
 TEST_F(Season1ElementsTest, ASrcWithTheStraightPrefixIsRefused)
 {
     ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="straight:{0}" style="{1}"/>)"
-                                         R"(<mu-img src="STRAIGHT:{0}" mode="alpha" style="{1}"/>)",
-                                         Stone, Place)));
+                                         R"(<mu-img src="STRAIGHT:{0}" mode="alpha" style="{1}"/>)"
+                                         R"(<mu-number value="12" size="9 10" src="straight:{2}" style="{1}"/>)",
+                                         Stone, Place, DigitsArt)));
     DrawAgain(FullHd);
 
     EXPECT_EQ(m_store.loadCalls, 0);
-    for (const Render::GuiDrawCommand& command : m_list.Commands())
-    {
-        EXPECT_FALSE(command.texture.has_value());
-    }
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith(R"(mu-number src="straight:)"), 1u);
     EXPECT_EQ(LinesWith(R"(mu-img src="straight:)"), 1u);
     EXPECT_EQ(LinesWith(R"(mu-img src="STRAIGHT:)"), 1u);
 }

@@ -47,8 +47,10 @@ namespace Client::Gui
 [[nodiscard]] std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml::String& utf8);
 
 // The element's `src` as the art `blend` draws (GuiTextures): premultiplied for Premultiplied, straight for the
-// others. No texture without `src`.
-[[nodiscard]] Rml::Texture ArtOf(const Rml::Element& element, Rml::RenderManager& render, Render::GuiBlend blend);
+// others. An empty texture without `src`; none at all, with a warning, for a `src` with the straight: prefix, which
+// the element refuses: it draws nothing, as for art that did not load.
+[[nodiscard]] std::optional<Rml::Texture> ArtOf(const Rml::Element& element, Rml::RenderManager& render,
+                                                Render::GuiBlend blend);
 
 // Whether art loaded: RmlUi loads it the first time it is asked, and a load that failed has no size.
 [[nodiscard]] bool HasSize(const Rml::Texture& texture);

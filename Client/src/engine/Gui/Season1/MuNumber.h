@@ -40,6 +40,9 @@ private:
     Render::Color m_tint{};
     Rml::Texture m_texture;
     bool m_textureDirty = true;
+    // `src` was refused (ArtOf): nothing is drawn.
+    bool m_artRefused = false;
+    bool m_hasSrc = false;
     Render::SpriteBatch m_batch;
     BatchGeometry m_geometry;
 };

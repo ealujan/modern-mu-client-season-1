@@ -53,6 +53,10 @@ void MuNumber::OnAttributeChange(const Rml::ElementAttributes& changed)
     {
         m_textureDirty = true;
     }
+    if (Changed(changed, "src"))
+    {
+        m_hasSrc = !GetAttribute<Rml::String>("src", "").empty();
+    }
     if (Changed(changed, "value"))
     {
         ReadValue();
@@ -80,7 +84,7 @@ void MuNumber::OnRender()
         context->Season1().WarnOnce(std::format("{} has no size=\"<w> <h>\", it is not drawn", GetTagName()));
         return;
     }
-    if (GetAttribute<Rml::String>("src", "").empty())
+    if (!m_hasSrc)
     {
         context->Season1().WarnOnce(std::format("{} has no src=\"Data/...\", it is not drawn", GetTagName()));
         return;
@@ -88,10 +92,12 @@ void MuNumber::OnRender()
     const Render::GuiBlend blend = BlendOf(*this, context->Season1());
     if (m_textureDirty)
     {
-        m_texture = ArtOf(*this, *render, blend);
+        const std::optional<Rml::Texture> art = ArtOf(*this, *render, blend);
+        m_artRefused = !art.has_value();
+        m_texture = art.value_or(Rml::Texture{});
         m_textureDirty = false;
     }
-    if (m_texture && !HasSize(m_texture))
+    if (m_artRefused || (m_texture && !HasSize(m_texture)))
     {
         return;
     }

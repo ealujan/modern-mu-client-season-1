@@ -97,9 +97,9 @@ void MuImage::OnRender()
     {
         LoadTexture(*render, blend);
     }
-    if (m_texture && !HasSize(m_texture))
+    if (m_artRefused || (m_texture && !HasSize(m_texture)))
     {
-        // Art that did not load: RmlUi would draw the quad untextured, and RmlUi's log says why.
+        // Art refused, or that did not load: RmlUi would draw the quad untextured, and RmlUi's log says why.
         return;
     }
     const glm::vec2 place{Reference(*this, Rml::PropertyId::Left), Reference(*this, Rml::PropertyId::Top)};
@@ -111,7 +111,9 @@ void MuImage::OnRender()
 
 void MuImage::LoadTexture(Rml::RenderManager& render, Render::GuiBlend blend)
 {
-    m_texture = ArtOf(*this, render, blend);
+    const std::optional<Rml::Texture> art = ArtOf(*this, render, blend);
+    m_artRefused = !art.has_value();
+    m_texture = art.value_or(Rml::Texture{});
     m_textureDirty = false;
 }
 
