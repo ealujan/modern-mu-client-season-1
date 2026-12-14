@@ -1,6 +1,7 @@
 #include "App/Startup.h"
 
 #include "App/CommandLine.h"
+#include "App/CommandLineSystem.h"
 #include "App/Config.h"
 #include "Core/Expected.h"
 #include "Core/Log.h"
@@ -107,7 +108,9 @@ std::optional<Startup> ReadStartup(CommandLine commandLine,
         {
             return std::nullopt;
         }
-        server->mainCheckFile = Protocol::Session::MainCheckFileName(rawCommandLine);
+        // A name the system cannot take leaves the path empty: the session answers the sum 0 with its warning.
+        server->mainCheckFile =
+            PathFromArgument(Protocol::Session::MainCheckFileName(rawCommandLine)).value_or(std::filesystem::path());
     }
     return Startup{.folder = folder,
                    .commandLine = std::move(commandLine),
