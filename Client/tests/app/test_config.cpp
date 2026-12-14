@@ -166,7 +166,7 @@ TEST(ConfigTest, RejectsASavedAccountThatDoesNotFit)
 
     const ConfigError notUtf8 = ErrorOf("[Login]\nID = user\xff\n");
     EXPECT_EQ(notUtf8.line, 2u);
-    EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8");
+    EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8: guardalo como UTF-8");
 }
 
 TEST(ConfigTest, ReportsTheLineOfAnError)
@@ -436,14 +436,41 @@ TEST(ConfigTest, RejectsAPathOrHostThatIsNotUtf8)
 {
     const ConfigError path = ErrorOf("[Data]\nPath = C:\\M\xDA\n");
     EXPECT_EQ(path.line, 2u);
-    EXPECT_EQ(path.message, "[Data] Path: no es UTF-8");
+    EXPECT_EQ(path.message, "[Data] Path: no es UTF-8: guardalo como UTF-8");
 
     // The host is not checked as UTF-8: it must be ASCII (ParseHost, test_server_address.cpp).
     EXPECT_EQ(ErrorOf("[Server]\nHost = \xDA\n").message,
               "[Server] Host: the host must be ASCII (a name with accents goes in punycode)");
     // An overlong form ("/" in two bytes) and a UTF-16 half (U+D800).
-    EXPECT_EQ(ErrorOf("[Log]\nPath = \xC0\xAF\n").message, "[Log] Path: no es UTF-8");
-    EXPECT_EQ(ErrorOf("[Log]\nPath = \xED\xA0\x80\n").message, "[Log] Path: no es UTF-8");
+    EXPECT_EQ(ErrorOf("[Log]\nPath = \xC0\xAF\n").message, "[Log] Path: no es UTF-8: guardalo como UTF-8");
+    EXPECT_EQ(ErrorOf("[Log]\nPath = \xED\xA0\x80\n").message, "[Log] Path: no es UTF-8: guardalo como UTF-8");
+}
+
+// Notepad's "Unicode" and PowerShell 5.1's `>` save UTF-16 with a BOM.
+TEST(ConfigTest, RejectsUtf16LittleEndianWithAHint)
+{
+    const ConfigError error = ErrorOf("\xFF\xFE[\0V\0i\0d\0e\0o\0]\0"sv);
+
+    EXPECT_EQ(error.line, 1u);
+    EXPECT_EQ(error.message, "el archivo está en UTF-16: guardalo como UTF-8");
+}
+
+TEST(ConfigTest, RejectsUtf16BigEndianWithAHint)
+{
+    const ConfigError error = ErrorOf("\xFE\xFF\0[\0V\0i\0d\0e\0o\0]"sv);
+
+    EXPECT_EQ(error.line, 1u);
+    EXPECT_EQ(error.message, "el archivo está en UTF-16: guardalo como UTF-8");
+}
+
+// Windows 7's Notepad saves as ANSI: 0xF1 is Windows-1252's "ñ".
+TEST(ConfigTest, AnAnsiPathSaysToSaveAsUtf8)
+{
+    const ConfigError error = ErrorOf("[Log]\nPath = C:\\Juegos\\Ca\xF1"
+                                      "ada\\mu.log\n");
+
+    EXPECT_EQ(error.line, 2u);
+    EXPECT_EQ(error.message, "[Log] Path: no es UTF-8: guardalo como UTF-8");
 }
 
 TEST(ConfigTest, RejectsControlCharacters)
