@@ -1,7 +1,10 @@
 #pragma once
 
+#include "Gui/GuiHost.h"
+
 #include <glm/ext/vector_float2.hpp>
 
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -27,6 +30,8 @@ public:
     // Whether `reference` is in a zone of that name, and of that index when it is 0 or more: left and top in, right and
     // bottom out. Zones may overlap, as the original's rectangles do: each answers for itself.
     [[nodiscard]] bool Contains(std::string_view name, int index, glm::vec2 reference) const;
+    // The box of the first zone with that name, and that index when it is 0 or more; none if there is none.
+    [[nodiscard]] std::optional<GuiBox> BoxOf(std::string_view name, int index) const;
 
 private:
     struct Box

@@ -55,6 +55,17 @@ enum class WindowId : std::uint32_t
 {
 };
 
+// A box in the reference units of a window's canvas: left and top in, right and bottom out.
+struct GuiBox
+{
+    float left = 0.0f;
+    float top = 0.0f;
+    float right = 0.0f;
+    float bottom = 0.0f;
+
+    friend bool operator==(const GuiBox&, const GuiBox&) = default;
+};
+
 // What an open window read, for the skin tools (GuiDevTools): the skin files its document read, with a skin's document
 // that did not load and gave way to season1's, and the "Data/..." art it loaded (art two windows share goes with the
 // one that loaded it).
@@ -125,6 +136,10 @@ public:
     // (GuiZones). The mouse is the game's: its whole pixel, in the reference units of the window's canvas, is in a box
     // from its left and top to before its right and bottom. False before the mouse moves, or for an unknown window.
     [[nodiscard]] bool InZone(WindowId window, std::string_view zone, int index = -1) const;
+    // The box InZone tests for that zone, in the reference units of the window's canvas, as its last layout left it:
+    // the first zone with that name when `index` is -1, else the one of that index. None for a zone the document
+    // lacks or does not show, and for an unknown window.
+    [[nodiscard]] std::optional<GuiBox> ZoneBox(WindowId window, std::string_view zone, int index = -1) const;
 
     // For the skin tools. Each open window's files, the last drawn first.
     [[nodiscard]] std::vector<GuiWindowFiles> OpenFiles() const;

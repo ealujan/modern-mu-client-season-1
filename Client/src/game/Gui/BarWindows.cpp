@@ -1,24 +1,23 @@
 #include "Gui/BarWindows.h"
 
 #include "Core/Expected.h"
+#include "Gui/DocumentLayers.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ViewFields.h"
 #include "Hud/BarView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 
-#include <algorithm>
 #include <array>
-#include <bit>
 #include <cstddef>
-#include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace Client::GameGui
 {
@@ -37,13 +36,6 @@ constexpr std::array<std::string_view, 15> BarZones{
     Hud::BarZone::Party,     Hud::BarZone::Character,    Hud::BarZone::Inventory, Hud::BarZone::Life,
     Hud::BarZone::Mana,      Hud::BarZone::Experience,   Hud::BarZone::Ag,        Hud::BarZone::Skill,
     Hud::BarZone::SkillList, Hud::BarZone::RavenOrder,   Hud::BarZone::QuickSlot};
-
-// A record list's variables: what the documents show and the records they read.
-struct SkillRecords
-{
-    std::vector<BarSkill>& shown;
-    std::vector<Gui::GuiRecord>& records;
-};
 
 struct HelpNames
 {
@@ -111,6 +103,18 @@ void EachSkillField(const SkillNames& names, Skill& shown, const BarSkill& view,
     visit(names.row, shown.row, view.row);
 }
 
+// Visits a skill's fields under the names a document reads in data-for (`item.<name>`).
+struct EachItemSkillField
+{
+    template <typename Skill, typename Visit> void operator()(Skill& shown, const BarSkill& view, Visit& visit) const
+    {
+        EachSkillField(ItemNames, shown, view, visit);
+    }
+};
+
+// A list of skills: what the documents show and the records they read.
+using SkillRecords = FieldList<BarSkill, EachItemSkillField>;
+
 // 20.
 template <typename Visit> void EachFondoField(BarView& shown, const BarView& view, Visit& visit)
 {
@@ -163,103 +167,8 @@ void EachFrenteField(BarView& shown, const BarView& view, const SkillRecords& li
     visit("cellY", shown.cellY, view.cellY);
     visit("lifeNumber", shown.lifeNumber, view.lifeNumber);
     visit("manaNumber", shown.manaNumber, view.manaNumber);
-    visit("quickSlotCount0", shown.quickSlotCounts[0], view.quickSlotCounts[0]);
-    visit("quickSlotCount1", shown.quickSlotCounts[1], view.quickSlotCounts[1]);
-    visit("quickSlotCount2", shown.quickSlotCounts[2], view.quickSlotCounts[2]);
+    EachArrayField("quickSlotCount", shown.quickSlotCounts, view.quickSlotCounts, visit);
 }
-
-// The same value: a float by its bits, so a NaN that stays is no change.
-template <typename T> bool Same(const T& a, const T& b)
-{
-    if constexpr (std::is_same_v<T, float>)
-        return std::bit_cast<std::uint32_t>(a) == std::bit_cast<std::uint32_t>(b);
-    else
-        return a == b;
-}
-
-bool SameSkill(const BarSkill& a, const BarSkill& b)
-{
-    bool same = true;
-    auto compare = [&same](std::string_view /*name*/, const auto& one, const auto& other)
-    { same = same && Same(one, other); };
-    EachSkillField(ItemNames, a, b, compare);
-    return same;
-}
-
-std::vector<Gui::GuiRecord> RecordsOf(const std::vector<BarSkill>& skills)
-{
-    std::vector<Gui::GuiRecord> records;
-    records.reserve(skills.size());
-    for (const BarSkill& skill : skills)
-    {
-        Gui::GuiRecord record;
-        auto add = [&record](std::string_view name, const auto& value, const auto& /*same*/)
-        { record.fields.emplace_back(std::string(name), Gui::GuiValue(value)); };
-        EachSkillField(ItemNames, skill, skill, add);
-        records.push_back(std::move(record));
-    }
-    return records;
-}
-
-std::vector<std::string> ItemFieldNames()
-{
-    std::vector<std::string> names;
-    auto add = [&names](std::string_view name, const auto& /*shown*/, const auto& /*view*/)
-    { names.emplace_back(name); };
-    BarSkill skill;
-    EachSkillField(ItemNames, skill, skill, add);
-    return names;
-}
-
-// Binds each field it visits to the variable the documents show.
-class Binder
-{
-public:
-    explicit Binder(Gui::GuiModel& model) : m_model(model) {}
-
-    template <typename T> void operator()(std::string_view name, T& shown, const T& /*view*/)
-    {
-        if constexpr (std::is_same_v<T, float>)
-            m_model.BindExact(std::string(name), &shown);
-        else
-            m_model.Bind(std::string(name), &shown);
-    }
-
-    void operator()(std::string_view name, const SkillRecords& list, const std::vector<BarSkill>& /*view*/)
-    {
-        m_model.Bind(std::string(name), &list.records, ItemFieldNames());
-    }
-
-private:
-    Gui::GuiModel& m_model;
-};
-
-// Copies each field it visits from the view, and marks those that changed.
-class Filler
-{
-public:
-    explicit Filler(Gui::GuiModel& model) : m_model(model) {}
-
-    template <typename T> void operator()(std::string_view name, T& shown, const T& view)
-    {
-        if (Same(shown, view))
-            return;
-        shown = view;
-        m_model.Changed(name);
-    }
-
-    void operator()(std::string_view name, const SkillRecords& list, const std::vector<BarSkill>& view)
-    {
-        if (std::ranges::equal(list.shown, view, SameSkill))
-            return;
-        list.shown = view;
-        list.records = RecordsOf(view);
-        m_model.Changed(name);
-    }
-
-private:
-    Gui::GuiModel& m_model;
-};
 
 template <typename Visit>
 void EachField(BarLayer layer, BarView& shown, const BarView& view, const SkillRecords& list,
@@ -292,9 +201,9 @@ std::size_t IndexOf(BarLayer layer)
 
 BarModel::BarModel()
 {
-    Binder bind(m_model);
-    const SkillRecords list{.shown = m_shown.skillList, .records = m_skillList};
-    const SkillRecords ravens{.shown = m_shown.ravenOrders, .records = m_ravenOrders};
+    FieldBinder bind(m_model);
+    const SkillRecords list{.shown = m_shown.skillList, .records = m_skillList, .each = {}};
+    const SkillRecords ravens{.shown = m_shown.ravenOrders, .records = m_ravenOrders, .each = {}};
     for (const BarLayer layer : Layers)
         EachField(layer, m_shown, m_shown, list, ravens, bind);
     for (const std::string_view zone : BarZones)
@@ -308,57 +217,49 @@ Gui::GuiModel& BarModel::Model()
 
 void BarModel::Fill(BarLayer layer, const BarView& view)
 {
-    Filler fill(m_model);
-    const SkillRecords list{.shown = m_shown.skillList, .records = m_skillList};
-    const SkillRecords ravens{.shown = m_shown.ravenOrders, .records = m_ravenOrders};
+    FieldFiller fill(m_model);
+    const SkillRecords list{.shown = m_shown.skillList, .records = m_skillList, .each = {}};
+    const SkillRecords ravens{.shown = m_shown.ravenOrders, .records = m_ravenOrders, .each = {}};
     EachField(layer, m_shown, view, list, ravens, fill);
 }
 
 Core::Expected<std::unique_ptr<BarWindows>, std::string> BarWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<BarWindows> windows(new BarWindows(host));
-    for (const std::string_view document : BarDocuments)
-    {
-        auto opened = host.Open(document, windows->m_model.Model());
-        if (!opened.HasValue())
-            return Core::Unexpected(std::move(opened).Error());
-        windows->m_windows[windows->m_open++] = opened.Value();
-    }
+    std::unique_ptr<BarWindows> windows(new BarWindows());
+    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), BarDocuments);
+    if (!layers.HasValue())
+        return Core::Unexpected(std::move(layers).Error());
+    windows->m_layers = std::move(layers).Value();
     return windows;
 }
 
-BarWindows::BarWindows(Gui::GuiHost& host) : m_host(host) {}
+BarWindows::BarWindows() = default;
 
-BarWindows::~BarWindows()
-{
-    for (std::size_t window = 0; window < m_open; ++window)
-        m_host.Close(m_windows[window]);
-}
+BarWindows::~BarWindows() = default;
 
 void BarWindows::Show(BarLayer layer, const BarView& view, const Render::CanvasTransform& canvas)
 {
     m_model.Fill(layer, view);
-    Place(canvas);
-    m_host.Update(m_windows[IndexOf(layer)]);
+    m_layers->Show(IndexOf(layer), canvas);
 }
 
 void BarWindows::Place(const Render::CanvasTransform& canvas)
 {
-    for (const Gui::WindowId window : std::span(m_windows).first(m_open))
-    {
-        if (m_host.CanvasOf(window) != canvas)
-            m_host.Place(window, canvas);
-    }
+    m_layers->Place(canvas);
 }
 
 void BarWindows::Draw(BarLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
 {
-    m_host.Render(m_windows[IndexOf(layer)], canvas, list);
+    m_layers->Draw(IndexOf(layer), canvas, list);
 }
 
 bool BarWindows::InZone(std::string_view zone, int index) const
 {
-    return std::ranges::any_of(std::span(m_windows).first(m_open), [this, zone, index](Gui::WindowId window)
-                               { return m_host.InZone(window, zone, index); });
+    return m_layers->InZone(zone, index);
+}
+
+std::optional<Gui::GuiBox> BarWindows::ZoneBox(std::string_view zone, int index) const
+{
+    return m_layers->ZoneBox(zone, index);
 }
 } // namespace Client::GameGui

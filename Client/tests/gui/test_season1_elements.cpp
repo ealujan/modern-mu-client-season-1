@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
+#include "Gui/GuiModel.h"
 #include "Gui/SkinFiles.h"
 #include "Math/X87.h"
 #include "Render/CanvasTransform.h"
@@ -45,6 +46,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <limits>
@@ -1286,6 +1288,79 @@ TEST_F(Season1ElementsTest, FromBottomDrawsAsTheDelay)
                               static_cast<double>(static_cast<float>(Height)) - static_cast<double>(Fill)),
                     static_cast<float>(Width), Fill);
     EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+}
+// marcas.rml: a mu-rect, a mu-img and a mu-text, each green by its attribute, with `data-attr-mark="marca"`; RCSS gives
+// the kind `rechazada` mu-tint #ff3319ff and `joya` #3399ff80.
+class Season1TintTest : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        auto host = GuiHost::Create(GuiServices{.textures = m_store,
+                                                .clock = m_clock,
+                                                .log = m_log,
+                                                .dataRoot = Tests::RepoDataDir(),
+                                                .skins = m_skins,
+                                                .fonts = LayoutFonts(nullptr)},
+                                    Xga);
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+        m_model.Bind("marca", &m_marca);
+        const auto window = m_host->Open("marcas", m_model);
+        ASSERT_TRUE(window.HasValue()) << window.Error();
+        m_window = window.Value();
+    }
+
+    // The colors of every vertex the document draws, each once.
+    [[nodiscard]] std::vector<std::uint32_t> Colors()
+    {
+        m_list.ClearCommands();
+        m_host->Update();
+        m_host->Render(m_window, CenterOf(Xga), m_list);
+        std::vector<std::uint32_t> colors = ColorsOf(m_list);
+        std::ranges::sort(colors);
+        colors.erase(std::ranges::unique(colors).begin(), colors.end());
+        return colors;
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    // Before the host, so they outlive it.
+    Render::GuiDrawList m_list;
+    GuiModel m_model{"marcas"};
+    std::string m_marca = "rechazada";
+    std::unique_ptr<GuiHost> m_host;
+    WindowId m_window{};
+};
+
+TEST_F(Season1TintTest, ATintPropertyColoursTheElement)
+{
+    // #ff3319ff, over the green of each element's own attribute.
+    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(255, 51, 25, 255)});
+}
+
+TEST_F(Season1TintTest, TheTintFollowsTheKind)
+{
+    ASSERT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(255, 51, 25, 255)});
+
+    m_marca = "normal";
+    m_model.Changed("marca");
+    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(0, 255, 0, 255)});
+
+    m_marca = "rechazada";
+    m_model.Changed("marca");
+    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(255, 51, 25, 255)});
+}
+
+TEST_F(Season1TintTest, AKindWithoutARuleKeepsTheAttributesColor)
+{
+    m_marca = "gris";
+    m_model.Changed("marca");
+
+    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(0, 255, 0, 255)});
 }
 } // namespace
 } // namespace Client::Gui
