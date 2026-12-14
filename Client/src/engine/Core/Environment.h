@@ -5,8 +5,8 @@
 #include <optional>
 #include <string>
 
-// The only place in ClientLib, besides the sockets, that branches on the system: std::getenv gives C4996 on MSVC,
-// which does not compile with /WX, and on Windows the value comes in UTF-16.
+// Why it is not std::getenv: that gives C4996 on MSVC, which does not compile with /WX, and on Windows the value comes
+// in UTF-16.
 namespace Client::Core
 {
 // `name` ends in \0 and is UTF-8. The value is UTF-8; nullopt when it is not set or is not valid text. On Windows it
