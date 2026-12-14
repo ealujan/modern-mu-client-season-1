@@ -26,8 +26,9 @@ constexpr DWORD BufferChars = 1024;
 std::optional<std::string> SystemTextIn(DWORD code, DWORD languageId)
 {
     std::array<wchar_t, BufferChars> buffer{};
-    const DWORD length = FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code,
-                                        languageId, buffer.data(), BufferChars, nullptr);
+    // MAX_WIDTH_MASK drops the message's own line breaks, so a text with several lines arrives as one.
+    constexpr DWORD flags = FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS | FORMAT_MESSAGE_MAX_WIDTH_MASK;
+    const DWORD length = FormatMessageW(flags, nullptr, code, languageId, buffer.data(), BufferChars, nullptr);
     if (length == 0 || length >= BufferChars)
     {
         return std::nullopt;
