@@ -65,7 +65,8 @@
 // naming their line: a line that is neither `[Section]` nor `Key = value`, a section or key that does not exist, a
 // repeated key or one without a value, a value that cannot be read, a \r without \n, a path with control characters or
 // that is not UTF-8, a host that is not visible ASCII (ParseHost), and a saved account that is not UTF-8, has control
-// characters or passes FrontEnd::MaxCredentialBytes in the code page.
+// characters or passes FrontEnd::MaxCredentialBytes in the code page. A file that starts with a UTF-16 BOM is an error
+// on line 1, and a text that is not UTF-8 says to save the file as UTF-8 (Windows 7's Notepad saves ANSI).
 //
 // The parser is our own, not inih (CODING_RULES §10; step 1 of CL3.4 in the CL3 plan). The vcpkg port (inih 62)
 // builds with its meson defaults. What rules it out: the line length is fixed at build time (max_line_length = 200)
@@ -82,6 +83,14 @@ inline constexpr int MaxWindowSize = 16384;
 // read whole.
 inline constexpr std::uintmax_t MaxConfigBytes = 64 * 1024;
 inline constexpr std::string_view DefaultConfigFileName = "muret-client.ini";
+// What the ini says when it is UTF-16 (Notepad's "Unicode", PowerShell 5.1's `>`), here and in WriteConfigChanges.
+inline constexpr std::string_view Utf16ConfigError = "el archivo está en UTF-16: guardalo como UTF-8";
+
+// A UTF-16 file starts with its BOM, FF FE (little endian) or FE FF (big endian). One without a BOM is not seen.
+[[nodiscard]] inline bool StartsWithUtf16Bom(std::string_view text)
+{
+    return text.starts_with("\xFF\xFE") || text.starts_with("\xFE\xFF");
+}
 
 struct ClientConfig
 {
