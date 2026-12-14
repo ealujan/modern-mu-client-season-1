@@ -1,0 +1,26 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 640dp;
+            height: 480dp;
+        }
+        div, mu-rect {
+            display: block;
+            position: absolute;
+            left: 100dp;
+            top: 50dp;
+            width: 64dp;
+            height: 48dp;
+        }
+        [mark=rechazada] {
+            mu-tint: #ff3319ff;
+        }
+    </style>
+</head>
+<body data-model="marcas">
+    <div data-attr-mark="marca">
+        <mu-rect color="0 1 0 1"/>
+    </div>
+</body>
+</rml>
