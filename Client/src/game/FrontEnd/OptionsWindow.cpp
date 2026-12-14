@@ -71,9 +71,6 @@ constexpr int CheckLabelLeft = 0x18;
 constexpr int CheckLabelTop = 4;
 constexpr int SliderLabelAbove = 0x12;
 constexpr int SliderValueLeft = 0x55;
-// 0x6468e0(9) and 0x6468e0(4).
-constexpr int VolumeMax = 9;
-constexpr int GlowMax = 4;
 
 constexpr std::size_t TitleText = Tables::Texts::OptionsText;
 constexpr std::array<std::size_t, 3> CheckTexts{386, 387, 919};

@@ -19,6 +19,8 @@ class ENGINE_API ScreenLayout
 {
 public:
     [[nodiscard]] static ScreenLayout For(Core::PixelSize screen);
+    // At `interfacePercent` instead of the process's: what a size the player has not picked yet would give.
+    [[nodiscard]] static ScreenLayout For(Core::PixelSize screen, int interfacePercent);
 
     [[nodiscard]] Core::PixelSize Screen() const
     {

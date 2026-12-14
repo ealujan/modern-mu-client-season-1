@@ -1,0 +1,417 @@
+#include "Gui/OptionsPanel.h"
+
+#include "Core/Expected.h"
+#include "Core/Log.h"
+#include "Core/PixelSize.h"
+#include "FrontEnd/OptionsWindow.h"
+#include "Gui/Contracts.h"
+#include "Gui/GuiModel.h"
+#include "Gui/OptionsTarget.h"
+#include "Kernel/LoopTiming.h"
+#include "Platform/DisplayMode.h"
+#include "Platform/Resolution.h"
+#include "Render/InterfaceScale.h"
+#include "Render/RenderScale.h"
+#include "Render/ScreenLayout.h"
+#include "Ui/BarDragons.h"
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <format>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace Client::GameGui
+{
+namespace
+{
+using OptionKind = FrontEnd::OptionsEvent::Kind;
+
+constexpr std::string_view TabAction = "tab";
+constexpr std::string_view SetAction = "set";
+constexpr std::string_view CloseAction = "close";
+constexpr std::string_view TabField = "tab";
+
+constexpr std::string_view Video = "Video";
+constexpr std::string_view Audio = "Audio";
+
+// The interface size moves in steps of this many percent.
+constexpr int InterfaceSizeStep = 5;
+constexpr int TabCount = static_cast<int>(OptionsTab::Juego) + 1;
+constexpr int LastDisplayMode = static_cast<int>(Platform::DisplayMode::Fullscreen);
+constexpr int LastBarDragons = static_cast<int>(Ui::BarDragons::Hidden);
+// [Video] BarDragons as the config reads it, in Ui::BarDragons' order.
+constexpr std::array<std::string_view, 3> BarDragonsNames{"auto", "shown", "hidden"};
+
+// How a set() value becomes the field's.
+enum class Rule : std::uint8_t
+{
+    // Shown and never set by a document: the panel keeps it.
+    ReadOnly,
+    Toggle,
+    // Clamped to low..high.
+    Slider,
+    // A slider that snaps to the nearest InterfaceSizeStep.
+    Steps,
+    // 0 (no cap), or a slider from low to high.
+    Cap,
+    // One of low..high; any other is refused.
+    Choice,
+    // One of the sizes; any other is refused.
+    Size,
+};
+
+// What a change reaches once the view holds it.
+struct Change
+{
+    const OptionsView& view;
+    std::span<const Platform::Resolution> sizes;
+    OptionsTarget& target;
+    OptionsOutcome& outcome;
+};
+
+void Save(const Change& change, std::string_view section, std::string_view key, std::string_view value)
+{
+    change.outcome.saved.push_back({std::string(section), std::string(key), std::string(value)});
+}
+
+void Save(const Change& change, std::string_view section, std::string_view key, int value)
+{
+    Save(change, section, key, std::to_string(value));
+}
+
+int Flag(bool on)
+{
+    return on ? 1 : 0;
+}
+
+void ResolutionChanged(const Change& change)
+{
+    const Platform::Resolution size = change.sizes[static_cast<std::size_t>(change.view.resolution)];
+    Save(change, Video, "Width", size.width);
+    Save(change, Video, "Height", size.height);
+    change.outcome.restartNeeded = true;
+}
+
+void DisplayModeChanged(const Change& change)
+{
+    Save(change, Video, "DisplayMode",
+         Platform::DisplayModeName(static_cast<Platform::DisplayMode>(change.view.displayMode)));
+    change.outcome.restartNeeded = true;
+}
+
+void InterfaceSizeChanged(const Change& change)
+{
+    Save(change, Video, "InterfaceScale", change.view.interfaceSize);
+    change.outcome.restartNeeded = true;
+}
+
+void VSyncChanged(const Change& change)
+{
+    change.target.SetVSync(change.view.vsync);
+    Save(change, Video, "VSync", change.view.vsync ? "on" : "off");
+}
+
+void FpsLimitChanged(const Change& change)
+{
+    change.target.SetFpsLimit(change.view.fpsLimit);
+    Save(change, Video, "MaxFps", change.view.fpsLimit);
+}
+
+void RenderScaleChanged(const Change& change)
+{
+    change.target.SetRenderScale(change.view.renderScale);
+    Save(change, Video, "RenderScale", change.view.renderScale);
+}
+
+void SharpnessChanged(const Change& change)
+{
+    change.target.SetSharpness(change.view.sharpness);
+    Save(change, Video, "Sharpness", change.view.sharpness);
+}
+
+void ItemGlowChanged(const Change& change)
+{
+    change.target.ApplyOption({.kind = OptionKind::GlowDetail, .value = change.view.itemGlow});
+    Save(change, Video, "ItemGlow", change.view.itemGlow);
+}
+
+void VolumeChanged(const Change& change)
+{
+    change.target.ApplyOption({.kind = OptionKind::Volume, .value = change.view.volume});
+    Save(change, Audio, "Volume", change.view.volume);
+}
+
+void SoundsChanged(const Change& change)
+{
+    change.target.SetSounds(change.view.sounds);
+    Save(change, Audio, "SoundOnOff", Flag(change.view.sounds));
+}
+
+void MusicChanged(const Change& change)
+{
+    change.target.SetMusic(change.view.music);
+    Save(change, Audio, "MusicOnOff", Flag(change.view.music));
+}
+
+// The server keeps the next three (C1 F3 30): the scenes send them when the old dialog did, and the config has none.
+void NoticeSoundChanged(const Change& change)
+{
+    change.target.ApplyOption({.kind = OptionKind::NoticeSound, .value = Flag(change.view.noticeSound)});
+}
+
+void AutoAttackChanged(const Change& change)
+{
+    change.target.ApplyOption({.kind = OptionKind::AutoAttack, .value = Flag(change.view.autoAttack)});
+}
+
+void HelpBarChanged(const Change& change)
+{
+    change.target.ApplyOption({.kind = OptionKind::SlidesOn, .value = Flag(change.view.helpBar)});
+}
+
+void BarDragonsChanged(const Change& change)
+{
+    const auto dragons = static_cast<std::size_t>(change.view.barDragons);
+    change.target.SetBarDragons(static_cast<Ui::BarDragons>(dragons));
+    Save(change, Video, "BarDragons", BarDragonsNames[dragons]);
+}
+
+using Member = std::variant<int OptionsView::*, bool OptionsView::*, std::vector<std::string> OptionsView::*>;
+
+struct Field
+{
+    std::string_view name;
+    Member member;
+    Rule rule = Rule::ReadOnly;
+    int low = 0;
+    int high = 0;
+    void (*changed)(const Change&) = nullptr;
+};
+
+// OptionsView's fields in its order, which is the model's.
+constexpr std::array<Field, 18> Fields{{
+    {.name = TabField, .member = &OptionsView::tab},
+    {.name = "resolution", .member = &OptionsView::resolution, .rule = Rule::Size, .changed = ResolutionChanged},
+    {.name = "resolutions", .member = &OptionsView::resolutions},
+    {.name = "displayMode",
+     .member = &OptionsView::displayMode,
+     .rule = Rule::Choice,
+     .high = LastDisplayMode,
+     .changed = DisplayModeChanged},
+    {.name = "interfaceSize",
+     .member = &OptionsView::interfaceSize,
+     .rule = Rule::Steps,
+     .low = Render::MinInterfaceScalePercent,
+     .high = Render::MaxInterfaceScalePercent,
+     .changed = InterfaceSizeChanged},
+    {.name = "interfaceSizeTop", .member = &OptionsView::interfaceSizeTop},
+    {.name = "vsync", .member = &OptionsView::vsync, .rule = Rule::Toggle, .changed = VSyncChanged},
+    {.name = "fpsLimit",
+     .member = &OptionsView::fpsLimit,
+     .rule = Rule::Cap,
+     .low = Kernel::MinFpsLimit,
+     .high = Kernel::MaxFpsLimit,
+     .changed = FpsLimitChanged},
+    {.name = "renderScale",
+     .member = &OptionsView::renderScale,
+     .rule = Rule::Slider,
+     .low = Render::MinRenderScalePercent,
+     .high = Render::MaxRenderScalePercent,
+     .changed = RenderScaleChanged},
+    {.name = "sharpness",
+     .member = &OptionsView::sharpness,
+     .rule = Rule::Slider,
+     .low = Render::MinSharpnessPercent,
+     .high = Render::MaxSharpnessPercent,
+     .changed = SharpnessChanged},
+    {.name = "itemGlow",
+     .member = &OptionsView::itemGlow,
+     .rule = Rule::Slider,
+     .high = FrontEnd::GlowMax,
+     .changed = ItemGlowChanged},
+    {.name = "volume",
+     .member = &OptionsView::volume,
+     .rule = Rule::Slider,
+     .high = FrontEnd::VolumeMax,
+     .changed = VolumeChanged},
+    {.name = "sounds", .member = &OptionsView::sounds, .rule = Rule::Toggle, .changed = SoundsChanged},
+    {.name = "music", .member = &OptionsView::music, .rule = Rule::Toggle, .changed = MusicChanged},
+    {.name = "noticeSound", .member = &OptionsView::noticeSound, .rule = Rule::Toggle, .changed = NoticeSoundChanged},
+    {.name = "autoAttack", .member = &OptionsView::autoAttack, .rule = Rule::Toggle, .changed = AutoAttackChanged},
+    {.name = "helpBar", .member = &OptionsView::helpBar, .rule = Rule::Toggle, .changed = HelpBarChanged},
+    {.name = "barDragons",
+     .member = &OptionsView::barDragons,
+     .rule = Rule::Choice,
+     .high = LastBarDragons,
+     .changed = BarDragonsChanged},
+}};
+
+const Field* SettableField(std::string_view name)
+{
+    const auto field = std::ranges::find(Fields, name, &Field::name);
+    return field != Fields.end() && field->rule != Rule::ReadOnly ? &*field : nullptr;
+}
+
+std::optional<int> Within(int value, int low, int high)
+{
+    return value >= low && value <= high ? std::optional<int>(value) : std::nullopt;
+}
+
+int NearestStep(int percent)
+{
+    return (percent + InterfaceSizeStep / 2) / InterfaceSizeStep * InterfaceSizeStep;
+}
+
+// The value a whole number gives the field, or nothing when it is not one of the field's choices.
+std::optional<int> Fitted(const Field& field, int value, std::size_t sizes)
+{
+    switch (field.rule)
+    {
+    case Rule::Slider:
+        return std::clamp(value, field.low, field.high);
+    case Rule::Steps:
+        return NearestStep(std::clamp(value, field.low, field.high));
+    case Rule::Cap:
+        return value <= 0 ? 0 : std::clamp(value, field.low, field.high);
+    case Rule::Choice:
+        return Within(value, field.low, field.high);
+    case Rule::Size:
+        return Within(value, 0, static_cast<int>(sizes) - 1);
+    case Rule::ReadOnly:
+    case Rule::Toggle:
+        break;
+    }
+    return std::nullopt;
+}
+
+// Gives the field a document's value, fitted to its range: whether that changed it, or why the value is refused.
+Core::Expected<bool, std::string> Assign(OptionsView& view, const Field& field, const Gui::GuiValue& value,
+                                         std::size_t sizes)
+{
+    if (field.rule == Rule::Toggle)
+    {
+        const bool* on = std::get_if<bool>(&value);
+        if (on == nullptr)
+            return Core::Unexpected<std::string>("takes true or false");
+        return std::exchange(view.*std::get<bool OptionsView::*>(field.member), *on) != *on;
+    }
+    const int* number = std::get_if<int>(&value);
+    if (number == nullptr)
+        return Core::Unexpected<std::string>("takes a whole number");
+    const std::optional<int> fitted = Fitted(field, *number, sizes);
+    if (!fitted)
+        return Core::Unexpected<std::string>("is not one of its choices");
+    return std::exchange(view.*std::get<int OptionsView::*>(field.member), *fitted) != *fitted;
+}
+
+std::string Describe(const Gui::GuiValue& value)
+{
+    return std::visit([](const auto& held) { return std::format("{}", held); }, value);
+}
+
+std::vector<std::string> SizeNames(std::span<const Platform::Resolution> sizes)
+{
+    std::vector<std::string> names;
+    names.reserve(sizes.size());
+    for (const Platform::Resolution size : sizes)
+    {
+        names.push_back(std::format("{} x {}", size.width, size.height));
+    }
+    return names;
+}
+} // namespace
+
+int InterfaceSizeTop(int width, int height)
+{
+    const Core::PixelSize screen{.width = width, .height = height};
+    int percent = Render::MinInterfaceScalePercent;
+    for (; percent < Render::MaxInterfaceScalePercent; percent += InterfaceSizeStep)
+    {
+        const Render::ScreenLayout layout = Render::ScreenLayout::For(screen, percent);
+        if (layout.HudScale() >= layout.FitScale())
+            break;
+    }
+    return percent;
+}
+
+OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, std::span<const Platform::Resolution> sizes,
+                           OptionsTarget& target, Core::Log& log)
+    : m_model(model), m_view(start), m_sizes(sizes.begin(), sizes.end()), m_target(target), m_log(log)
+{
+    m_view.resolutions = SizeNames(sizes);
+    for (const Field& field : Fields)
+    {
+        std::visit([&](auto member) { m_model.Bind(std::string(field.name), &(m_view.*member)); }, field.member);
+    }
+    for (const ActionContract& action : OptionsActions)
+    {
+        m_model.Action(std::string(action.name));
+    }
+}
+
+OptionsOutcome OptionsPanel::Step()
+{
+    OptionsOutcome outcome;
+    for (const Gui::GuiAction& action : m_model.TakeActions())
+    {
+        Take(action, outcome);
+    }
+    return outcome;
+}
+
+void OptionsPanel::Take(const Gui::GuiAction& action, OptionsOutcome& outcome)
+{
+    const std::size_t count = action.arguments.size();
+    if (action.name == CloseAction && count == 0)
+        outcome.closed = true;
+    else if (action.name == TabAction && count == 1)
+        ShowTab(action.arguments[0]);
+    else if (action.name == SetAction && count == 2)
+        Set(action.arguments[0], action.arguments[1], outcome);
+    else
+        m_log.Warning("{}: {} with {} arguments is none of its actions", m_model.Name(), action.name, count);
+}
+
+void OptionsPanel::ShowTab(const Gui::GuiValue& value)
+{
+    const int* tab = std::get_if<int>(&value);
+    if (tab == nullptr || !Within(*tab, 0, TabCount - 1))
+    {
+        m_log.Warning("{}: tab({}) is none of its {} tabs", m_model.Name(), Describe(value), TabCount);
+        return;
+    }
+    if (std::exchange(m_view.tab, *tab) != *tab)
+        m_model.Changed(TabField);
+}
+
+void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value, OptionsOutcome& outcome)
+{
+    const std::string* fieldName = std::get_if<std::string>(&name);
+    const Field* field = fieldName != nullptr ? SettableField(*fieldName) : nullptr;
+    if (field == nullptr)
+    {
+        m_log.Warning("{}: set({}, ...) names no field a document may set", m_model.Name(), Describe(name));
+        return;
+    }
+    const Core::Expected<bool, std::string> changed = Assign(m_view, *field, value, m_sizes.size());
+    if (!changed.HasValue())
+    {
+        m_log.Warning("{}: set({}, {}) is ignored: {} {}", m_model.Name(), field->name, Describe(value), field->name,
+                      changed.Error());
+        return;
+    }
+    if (changed.Value())
+    {
+        m_model.Changed(field->name);
+        field->changed(Change{.view = m_view, .sizes = m_sizes, .target = m_target, .outcome = outcome});
+    }
+}
+} // namespace Client::GameGui

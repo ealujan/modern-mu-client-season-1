@@ -39,6 +39,10 @@ struct OptionsSettings
     friend bool operator==(const OptionsSettings&, const OptionsSettings&) = default;
 };
 
+// The sliders' tops: 0x6468e0(9) and 0x6468e0(4).
+inline constexpr int VolumeMax = 9;
+inline constexpr int GlowMax = 4;
+
 // What changed in a step of 0x644730.
 struct OptionsEvent
 {
