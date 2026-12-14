@@ -500,6 +500,52 @@ TEST_F(FrameParityTest, GuiDrawListGivesTheSamePixelsOnBothBackends)
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 
+constexpr std::array EveryGuiBlend{Render::GuiBlend::Premultiplied, Render::GuiBlend::Alpha,
+                                   Render::GuiBlend::AlphaNoTest, Render::GuiBlend::Opaque, Render::GuiBlend::Additive};
+
+// The ported 2D's blends in the GUI's list, one quad of each and a premultiplied one, over the sprite background:
+// OpenGL and SDL GPU draw them alike, not a pixel apart, and they are drawn (not the picture of the same list
+// premultiplied).
+TEST_F(FrameParityTest, GuiBlendsMatchAcrossBackends)
+{
+    m_targets->RequireVulkanConventions();
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    constexpr float Cell = 60.0f;
+    constexpr float Pitch = 62.0f;
+    const auto frame = [](bool blended)
+    {
+        return [blended](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(PixelQuad(SmoothSlot, 0, 0, ParityWidth, ParityHeight));
+            canvas.flushSprites();
+            Render::GuiDrawList& gui = canvas.gui;
+            // Each channel at most its alpha, so a premultiplied color too.
+            const Render::GuiMeshId quad = AddGuiRectangle(gui, 0, 0, Cell, Cell, PackedGuiColor(200, 160, 120, 200));
+            for (std::size_t index = 0; index < EveryGuiBlend.size(); ++index)
+            {
+                Render::GuiDrawCommand command =
+                    GuiCommand(quad, {10.0f + Pitch * static_cast<float>(index), 30.0f}, GuiNearestSlot);
+                command.blend = blended ? EveryGuiBlend[index] : Render::GuiBlend::Premultiplied;
+                gui.Draw(command);
+            }
+            canvas.flushGui();
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures premultiplied = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), PictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), PictureBytes);
+    constexpr auto CellPixels = static_cast<std::size_t>(Cell * Cell);
+    EXPECT_GT(ComparePictures(pictures.openGl, premultiplied.openGl).differingPixels, CellPixels);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
 // The particles' selectors: 0 the nearest texture, 1 the linear one; any other names none.
 class ParticleSelectors final : public Render::ITextureSlots
 {

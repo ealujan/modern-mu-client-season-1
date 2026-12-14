@@ -71,6 +71,11 @@ void GuiRenderInterface::SetGeneratedFilter(Data::Textures::Filter filter)
     m_generatedFilter = filter;
 }
 
+void GuiRenderInterface::SetBlend(Render::GuiBlend blend)
+{
+    m_blend = blend;
+}
+
 std::vector<std::string> GuiRenderInterface::TakeSources(WindowId window)
 {
     std::vector<std::string> sources;
@@ -125,6 +130,7 @@ void GuiRenderInterface::RenderGeometry(Rml::CompiledGeometryHandle geometry, Rm
         .translation = glm::vec2{translation.x, translation.y} + glm::vec2{m_offset},
         .texture = SlotOf(texture),
         .scissor = Scissor(),
+        .blend = m_blend,
     });
 }
 
