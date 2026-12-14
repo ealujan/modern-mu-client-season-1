@@ -33,8 +33,10 @@ using Hud::BarView;
 // The places the game asks about (bar Task 5's table): the HUD buttons' clicks, the helps' rectangles that differ
 // from them, the skill bar's button and its list, the raven's orders and the quick slots.
 constexpr std::array<std::string_view, 15> BarZones{
-    "commands", "commandsHelp", "guild", "friends", "party",     "character",  "inventory", "life",
-    "mana",     "experience",   "ag",    "skill",   "skillList", "ravenOrder", "quickSlot"};
+    Hud::BarZone::Commands,  Hud::BarZone::CommandsHelp, Hud::BarZone::Guild,     Hud::BarZone::Friends,
+    Hud::BarZone::Party,     Hud::BarZone::Character,    Hud::BarZone::Inventory, Hud::BarZone::Life,
+    Hud::BarZone::Mana,      Hud::BarZone::Experience,   Hud::BarZone::Ag,        Hud::BarZone::Skill,
+    Hud::BarZone::SkillList, Hud::BarZone::RavenOrder,   Hud::BarZone::QuickSlot};
 
 // A record list's variables: what the documents show and the records they read.
 struct SkillRecords
@@ -335,14 +337,18 @@ BarWindows::~BarWindows()
 
 void BarWindows::Show(BarLayer layer, const BarView& view, const Render::CanvasTransform& canvas)
 {
-    const std::size_t index = IndexOf(layer);
     m_model.Fill(layer, view);
-    if (m_placed[index] != canvas)
+    Place(canvas);
+    m_host.Update(m_windows[IndexOf(layer)]);
+}
+
+void BarWindows::Place(const Render::CanvasTransform& canvas)
+{
+    for (const Gui::WindowId window : std::span(m_windows).first(m_open))
     {
-        m_host.Place(m_windows[index], canvas);
-        m_placed[index] = canvas;
+        if (m_host.CanvasOf(window) != canvas)
+            m_host.Place(window, canvas);
     }
-    m_host.Update(m_windows[index]);
 }
 
 void BarWindows::Draw(BarLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)

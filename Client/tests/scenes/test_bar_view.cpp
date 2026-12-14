@@ -395,7 +395,7 @@ TEST_F(BarViewTest, TheViewHoldsWhatTheBarDraws)
     auto scene = NewScene(Screen640);
     TheBusyState(*scene);
     std::vector<ShownLayer> shown;
-    const BarPorts ports = RecordingPorts(shown);
+    const BarPorts ports = RecordingPorts(shown, scene->mouse);
 
     const auto drawn = Hud(*scene, &ports);
 
@@ -426,7 +426,7 @@ TEST_F(BarViewTest, HelpsComeComposedInUtf8)
     scene->world.OwnCharacter().mana = 50;
     scene->mouse = {489, 432};
     std::vector<ShownLayer> shown;
-    const BarPorts ports = RecordingPorts(shown);
+    const BarPorts ports = RecordingPorts(shown, scene->mouse);
 
     const auto drawn = Hud(*scene, &ports);
 
@@ -449,7 +449,7 @@ TEST_F(BarViewTest, ACommandNumberOfMinusOneIsDrawn)
     scene->world.OwnCharacter().byte6a = 1;
     scene->world.Hero().skillIndex = 0;
     std::vector<ShownLayer> shown;
-    const BarPorts ports = RecordingPorts(shown);
+    const BarPorts ports = RecordingPorts(shown, scene->mouse);
 
     const auto drawn = Hud(*scene, &ports);
 

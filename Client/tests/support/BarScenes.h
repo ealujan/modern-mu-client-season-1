@@ -21,6 +21,7 @@
 #include "Ui/Widget.h"
 #include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
+#include "support/OriginalBarZones.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/WindowPanels.h"
 
@@ -66,10 +67,21 @@ struct ShownLayer
     Hud::BarView view;
 };
 
-// The ports of documents that hold no zone and keep each layer they are shown.
-inline Hud::BarPorts RecordingPorts(std::vector<ShownLayer>& shown)
+// The ports of documents that keep each layer they are shown, and whose zones are the table's (OriginalBarZones of the
+// last layer shown at Frente) at `mouse`, the game's mouse on the Hud canvas.
+inline Hud::BarPorts RecordingPorts(std::vector<ShownLayer>& shown, const Ui::Point& mouse)
 {
-    return Hud::BarPorts{.inZone = [](std::string_view /*zone*/, int /*index*/) { return false; },
+    return Hud::BarPorts{.inZone =
+                             [&shown, &mouse](std::string_view zone, int index)
+                         {
+                             Hud::BarView front;
+                             for (const ShownLayer& layer : shown)
+                             {
+                                 if (layer.layer == Hud::BarLayer::Frente)
+                                     front = layer.view;
+                             }
+                             return InOriginalBarZone(OriginalBarZones(front), zone, index, mouse);
+                         },
                          .show = [&shown](Hud::BarLayer layer, const Hud::BarView& view)
                          { shown.push_back(ShownLayer{.layer = layer, .view = view}); }};
 }
@@ -206,12 +218,13 @@ protected:
         return context;
     }
 
-    // The HUD's frame, with the bar's documents behind `ports` if there are some.
+    // The HUD's frame, with the bar's documents behind `ports`, or the table's at the scene's mouse.
     Core::Expected<void, std::string> Hud(BarScene& scene, const Hud::BarPorts* ports = nullptr)
     {
+        const OriginalBarPorts original(scene.mouse);
         Ui::GameHudContext context = Context(scene);
         Hud::ModuleStates states = Session::HudModuleStatesOf(context.world);
-        states.bar = ports;
+        states.bar = ports != nullptr ? ports : original.Ports();
         return Hud::DrawTheHud(context, states);
     }
 

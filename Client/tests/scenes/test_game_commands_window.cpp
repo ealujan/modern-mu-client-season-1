@@ -18,11 +18,13 @@
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Hud/GameUi.h"
+#include "Hud/ModuleStates.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
+#include "support/OriginalBarZones.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/UiInput.h"
@@ -162,7 +164,16 @@ protected:
     {
         // Each piece reads the mouse from the input on its canvas (ADR 0032).
         Client::Tests::MoveMouse(m_input, x, y);
+        m_barMouse = {x, y};
         return GameUiContext{.world = *m_world, .random = m_random, .input = m_input, .mouseX = x, .mouseY = y};
+    }
+
+    // The world's states with the bar's documents as the table, at the last UiContext's mouse.
+    Client::Hud::ModuleStates HudStates()
+    {
+        Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(*m_world);
+        states.bar = m_bar.Ports();
+        return states;
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
@@ -223,6 +234,9 @@ protected:
     SpriteBatch m_sprites;
     Client::Tests::RecordingTextDrawer m_text;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(CommandTexts());
+    // The game's mouse on the Hud canvas at the last UiContext, where the bar's documents find it.
+    Client::Ui::Point m_barMouse{};
+    Client::Tests::OriginalBarPorts m_bar{m_barMouse};
 };
 
 // D opens the commands (+4 of [0x6e592c]); the next step looks at the mouse from the corner no drawing has set yet,
@@ -243,8 +257,7 @@ TEST_P(GameCommandsWindowTest, TheDLetterOpensTheCommands)
 
     // The HUD's commands button closes it.
     Click();
-    ASSERT_TRUE(
-        Client::Hud::StepTheGameUi(UiContext(8, 0x1b4), Client::Session::HudModuleStatesOf(*m_world)).HasValue());
+    ASSERT_TRUE(Client::Hud::StepTheGameUi(UiContext(8, 0x1b4), HudStates()).HasValue());
     EXPECT_EQ(m_world->Panels().delegated.commands, 0);
 
     auto chaosCastle = std::make_unique<WorldState>();

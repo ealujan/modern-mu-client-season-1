@@ -496,6 +496,16 @@ void GuiHost::Place(WindowId window, const Render::CanvasTransform& canvas)
     m_state->render.Leave();
 }
 
+std::optional<Render::CanvasTransform> GuiHost::CanvasOf(WindowId window) const
+{
+    const auto open = std::ranges::find(m_state->windows, window, &Window::id);
+    if (open == m_state->windows.end())
+    {
+        return std::nullopt;
+    }
+    return open->canvas;
+}
+
 void GuiHost::Update()
 {
     m_state->DirtyChangedFields();

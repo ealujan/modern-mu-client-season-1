@@ -79,7 +79,8 @@ struct ModuleStates
     Pets::PetWindowState& petWindow;
     Movement::GameMovementState& movement;
     const Tables::TablesState& tables;
-    // The bar's documents, if the scene has them.
+    // The bar's documents, if the scene has them: the steps and the helps ask their zones, and each stage of the bar
+    // shows them its layer.
     const BarPorts* bar = nullptr;
 };
 } // namespace Client::Hud

@@ -23,6 +23,7 @@
 #include <format>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // The bar's zones in season1's documents (bar Task 5): at each pixel of the bar's band, each zone holds the mouse
@@ -81,7 +82,7 @@ protected:
         ASSERT_FALSE(HasFatalFailure());
         auto scene = NewScene(Xga);
         Tests::TheBusyState(*scene);
-        const Hud::BarPorts ports = Tests::RecordingPorts(m_layers);
+        const Hud::BarPorts ports = Tests::RecordingPorts(m_layers, scene->mouse);
         const auto drawn = Hud(*scene, &ports);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         ASSERT_EQ(m_layers.size(), 4u);
@@ -181,6 +182,27 @@ TEST_F(BarZonesTest, ZonesFollowAnInterfaceSize)
     ASSERT_NE(before, after);
     documents.host->Resize(FullHd);
     ExpectTheZones(documents, FullHd, EdgesAndSome(FullHd));
+}
+
+// The helps at 23 and 29 ask before their own layer is shown in the frame (the experience before barra-medidores, the
+// life before barra, the guild before barra-frente): the first layer shown on a canvas lays the four out on it.
+TEST_F(BarZonesTest, TheFirstLayerShownLaysTheFourOut)
+{
+    Tests::BarDocuments documents(FullHd);
+    ASSERT_NE(documents.windows, nullptr);
+    const Render::CanvasTransform hud = Tests::HudOf(FullHd);
+
+    documents.windows->Show(m_layers.front().layer, m_layers.front().view, hud);
+
+    for (const std::string_view name : {"experience", "life", "guild"})
+    {
+        const auto zone = std::ranges::find(m_zones, name, &OriginalBarZone::name);
+        ASSERT_NE(zone, m_zones.end()) << name;
+        const auto middleX = static_cast<float>(zone->left + zone->right) / 2.0f;
+        const auto middleY = static_cast<float>(zone->top + zone->bottom) / 2.0f;
+        static_cast<void>(documents.host->MouseMove({hud.X(middleX), hud.Y(middleY)}));
+        EXPECT_TRUE(documents.windows->InZone(name)) << name;
+    }
 }
 } // namespace
 } // namespace Client::GameGui
