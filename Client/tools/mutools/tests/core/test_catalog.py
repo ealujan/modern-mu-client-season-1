@@ -10,7 +10,7 @@ from mutools.core.errors import ErrorCode, MutoolsError
 def test_text_is_found_by_name_without_case(name: str, text_bytes: bytes) -> None:
     found = identify(name, text_bytes)
     assert found.format.name == "text"
-    assert found.file.encoding == "cp1252"
+    assert found.file.encoding == "windows-1252-xp"
     assert found.file.read_by_client is True
 
 

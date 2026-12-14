@@ -19,6 +19,7 @@ from mutools.core.formats.skill_format import SKILL_FORMAT
 from mutools.core.formats.slide_format import SLIDE_FORMAT
 from mutools.core.formats.text_format import TEXT_TABLE_SIZE, TextFormat
 from mutools.core.ports import CatalogFile, FormatCodec
+from mutools.core.xp1252 import NAME as XP_1252
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,39 +56,39 @@ _FORMATS = (
     FormatSpec(
         "text",
         TEXT_TABLE_SIZE,
-        (_client_file("Text.bmd", "cp1252"), _other_file("Texttest.bmd", "cp1252"), _other_file("TKOU.bmd", "gb2312")),
+        (_client_file("Text.bmd", XP_1252), _other_file("Texttest.bmd", XP_1252), _other_file("TKOU.bmd", "gb2312")),
         TextFormat(),
     ),
     _table(
         ITEM_FORMAT,
-        _client_file("item.bmd", "cp1252"),
+        _client_file("item.bmd", XP_1252),
         _other_file("itemtest.bmd", "cp949"),
         _other_file("n380.bmd", "gb2312"),
         model_folder="item",
     ),
     _table(
-        SKILL_FORMAT, _client_file("skill.bmd", "cp1252"), _other_file("Skilltest.bmd", "cp949"), model_folder="skill"
+        SKILL_FORMAT, _client_file("skill.bmd", XP_1252), _other_file("Skilltest.bmd", "cp949"), model_folder="skill"
     ),
     _table(GATE_FORMAT, _client_file("Gate.bmd"), _other_file("Gatetest.bmd")),
-    _table(FILTER_FORMAT, _client_file("Filter.bmd", "cp1252")),
-    _table(FILTER_NAME_FORMAT, _client_file("FilterName.bmd", "cp1252")),
+    _table(FILTER_FORMAT, _client_file("Filter.bmd", XP_1252)),
+    _table(FILTER_NAME_FORMAT, _client_file("FilterName.bmd", XP_1252)),
     _table(ITEM_SET_TYPE_FORMAT, _client_file("itemsettype.bmd"), _other_file("itemsettypetest.bmd")),
     _table(
         ITEM_SET_OPTION_FORMAT,
-        _client_file("itemsetoption.bmd", "cp1252"),
+        _client_file("itemsetoption.bmd", XP_1252),
         _other_file("itemsetoptiontest.bmd", "cp949"),
     ),
-    _table(CREDIT_FORMAT, _client_file("credit.bmd", "cp1252"), _other_file("credittest.bmd", "cp1252")),
-    _table(SLIDE_FORMAT, _client_file("slide.bmd", "cp1252"), _other_file("slidetest.bmd", "cp949")),
+    _table(CREDIT_FORMAT, _client_file("credit.bmd", XP_1252), _other_file("credittest.bmd", XP_1252)),
+    _table(SLIDE_FORMAT, _client_file("slide.bmd", XP_1252), _other_file("slidetest.bmd", "cp949")),
     _table(
         MOVE_REQUIREMENT_FORMAT,
-        _client_file("movereq.bmd", "cp1252"),
+        _client_file("movereq.bmd", XP_1252),
         _other_file("movereqtest.bmd", "gb2312"),
         _other_file("TKOUREQ.bmd", "gb2312"),
     ),
     _table(MONSTER_SKILL_FORMAT, _client_file("MonsterSkill.bmd"), _other_file("MonsterSkilltest.bmd")),
-    _table(DIALOG_FORMAT, _client_file("Dialog.bmd", "cp1252"), _other_file("Dialogtest.bmd", "cp949")),
-    _table(QUEST_FORMAT, _client_file("quest.bmd", "cp1252"), _other_file("questtest.bmd", "cp949")),
+    _table(DIALOG_FORMAT, _client_file("Dialog.bmd", XP_1252), _other_file("Dialogtest.bmd", "cp949")),
+    _table(QUEST_FORMAT, _client_file("quest.bmd", XP_1252), _other_file("questtest.bmd", "cp949")),
     MODEL_SPEC,
 )
 
