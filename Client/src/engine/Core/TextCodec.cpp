@@ -1,10 +1,12 @@
 #include "Core/TextCodec.h"
 
+#include "Core/CodePageTables.h"
 #include "Core/Expected.h"
 #include "Core/Utf8.h"
 #include "Core/Windows1252.h"
 #include "Core/Windows1252BestFit.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -123,6 +125,58 @@ void AppendCodePoint(std::string& text, char32_t codePoint)
     text.push_back(static_cast<char>(0x80 | (codePoint & 0x3f)));
 }
 
+struct PageTables
+{
+    const std::array<char32_t, 256>& decode;
+    const std::array<CodePages::EncodePair, 256>& encode;
+};
+
+// Windows-1252 is not here: it keeps the XP profile (decode table in Windows1252.h, best fit on encode).
+std::optional<PageTables> TablesOf(TextEncoding encoding)
+{
+    switch (encoding)
+    {
+    case TextEncoding::Windows1250:
+        return PageTables{CodePages::Windows1250Decode, CodePages::Windows1250Encode};
+    case TextEncoding::Windows1251:
+        return PageTables{CodePages::Windows1251Decode, CodePages::Windows1251Encode};
+    case TextEncoding::Windows1253:
+        return PageTables{CodePages::Windows1253Decode, CodePages::Windows1253Encode};
+    case TextEncoding::Windows1254:
+        return PageTables{CodePages::Windows1254Decode, CodePages::Windows1254Encode};
+    case TextEncoding::Windows1257:
+        return PageTables{CodePages::Windows1257Decode, CodePages::Windows1257Encode};
+    case TextEncoding::Windows1252:
+    case TextEncoding::Utf8:
+        break;
+    }
+    return std::nullopt;
+}
+
+std::string DecodeWithTable(const std::array<char32_t, 256>& table, std::span<const std::byte> bytes)
+{
+    std::string utf8;
+    for (const std::byte byte : bytes)
+    {
+        AppendCodePoint(utf8, table[std::to_integer<std::uint8_t>(byte)]);
+    }
+    return utf8;
+}
+
+// No best fit on these pages: a letter the page lacks is one '?', also outside the BMP (not UTF-16 here).
+std::vector<std::uint8_t> TableBytes(const PageTables& tables, char32_t codePoint, std::size_t& replaced)
+{
+    const auto found =
+        std::lower_bound(tables.encode.begin(), tables.encode.end(), codePoint,
+                         [](const CodePages::EncodePair& pair, char32_t value) { return pair.codePoint < value; });
+    if (found != tables.encode.end() && found->codePoint == codePoint)
+    {
+        return {found->byte};
+    }
+    ++replaced;
+    return {static_cast<std::uint8_t>('?')};
+}
+
 std::string DecodeWindows1252Bytes(std::span<const std::byte> bytes)
 {
     std::string utf8;
@@ -182,6 +236,20 @@ std::vector<std::uint8_t> Utf8Bytes(std::string_view text)
     return {text.begin(), text.end()};
 }
 
+std::vector<std::uint8_t> LetterBytes(TextEncoding encoding, std::string_view letter, char32_t codePoint,
+                                      std::size_t& replaced)
+{
+    if (encoding == TextEncoding::Utf8)
+    {
+        return Utf8Bytes(letter);
+    }
+    if (const auto tables = TablesOf(encoding); tables.has_value())
+    {
+        return TableBytes(*tables, codePoint, replaced);
+    }
+    return Windows1252Bytes(codePoint, replaced);
+}
+
 Expected<Encoded, std::string> EncodeText(TextEncoding encoding, std::string_view utf8, std::size_t maxBytes)
 {
     Encoded encoded;
@@ -195,9 +263,8 @@ Expected<Encoded, std::string> EncodeText(TextEncoding encoding, std::string_vie
             return Unexpected<std::string>("invalid UTF-8");
         }
         std::size_t replaced = 0;
-        const std::vector<std::uint8_t> bytes = encoding == TextEncoding::Utf8
-                                                    ? Utf8Bytes(utf8.substr(start, offset - start))
-                                                    : Windows1252Bytes(*codePoint, replaced);
+        const std::vector<std::uint8_t> bytes =
+            LetterBytes(encoding, utf8.substr(start, offset - start), *codePoint, replaced);
         if (bytes.size() > maxBytes - encoded.bytes.size())
         {
             encoded.cut = true;
@@ -237,12 +304,15 @@ std::string_view NameOf(TextEncoding encoding)
     return Names[0].name;
 }
 
-// The other single-byte pages are not implemented yet (B2): they decode and encode as windows-1252.
 std::string Decode(TextEncoding encoding, std::span<const std::byte> bytes)
 {
     if (encoding == TextEncoding::Utf8)
     {
         return DecodeUtf8(AsText(bytes));
+    }
+    if (const auto tables = TablesOf(encoding); tables.has_value())
+    {
+        return DecodeWithTable(tables->decode, bytes);
     }
     return DecodeWindows1252Bytes(bytes);
 }
