@@ -7,6 +7,7 @@
 #include "Core/WideText.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -27,7 +28,7 @@ HANDLE ConsoleOf(std::FILE* stream)
     {
         return nullptr;
     }
-    const intptr_t raw = _get_osfhandle(descriptor);
+    const std::intptr_t raw = _get_osfhandle(descriptor);
     if (raw == -1)
     {
         return nullptr;
@@ -37,7 +38,8 @@ HANDLE ConsoleOf(std::FILE* stream)
     return GetConsoleMode(handle, &mode) != 0 ? handle : nullptr;
 }
 
-bool WriteToConsole(HANDLE console, const std::wstring& text)
+// How many UTF-16 units reached the console before it stopped taking them.
+std::size_t WriteToConsole(HANDLE console, const std::wstring& text)
 {
     std::size_t done = 0;
     while (done < text.size())
@@ -46,29 +48,53 @@ bool WriteToConsole(HANDLE console, const std::wstring& text)
         DWORD written = 0;
         if (WriteConsoleW(console, text.data() + done, left, &written, nullptr) == 0 || written == 0)
         {
-            return false;
+            break;
         }
         done += written;
     }
-    return true;
+    return done;
+}
+
+// An allocation failure converting the text counts as "nothing reached the console".
+std::optional<std::wstring> WideOrNothing(std::string_view utf8) noexcept
+{
+    try
+    {
+        return Utf16FromUtf8(utf8);
+    }
+    catch (...)
+    {
+        return std::nullopt;
+    }
+}
+
+// True when anything reached the console: a repeat through the CRT would then show that part twice, so the rest of
+// a failed write is lost instead.
+bool TryConsole(std::FILE* stream, std::string_view utf8) noexcept
+{
+    const HANDLE console = ConsoleOf(stream);
+    if (console == nullptr)
+    {
+        return false;
+    }
+    const std::optional<std::wstring> wide = WideOrNothing(utf8);
+    if (!wide.has_value())
+    {
+        return false;
+    }
+    // What the CRT buffered goes first, so the order of the lines holds.
+    std::fflush(stream);
+    return WriteToConsole(console, *wide) > 0 || wide->empty();
 }
 } // namespace
 #endif
 
-void WriteText(std::FILE* stream, std::string_view utf8)
+void WriteText(std::FILE* stream, std::string_view utf8) noexcept
 {
 #ifdef _WIN32
-    if (const HANDLE console = ConsoleOf(stream); console != nullptr)
+    if (TryConsole(stream, utf8))
     {
-        if (const std::optional<std::wstring> wide = Utf16FromUtf8(utf8); wide.has_value())
-        {
-            // What the CRT buffered goes first, so the order of the lines holds.
-            std::fflush(stream);
-            if (WriteToConsole(console, *wide))
-            {
-                return;
-            }
-        }
+        return;
     }
 #endif
     std::fwrite(utf8.data(), 1, utf8.size(), stream);
