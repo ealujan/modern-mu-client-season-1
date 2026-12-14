@@ -2,6 +2,7 @@
 
 #include "App/ClientSettings.h"
 #include "App/Config.h"
+#include "App/IScreen.h"
 #include "Assets/GameModels.h"
 #include "Assets/SceneTextures.h"
 #include "Assets/TextureSets.h"
@@ -50,6 +51,7 @@
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
 #include "support/LetterMeasure.h"
+#include "support/FakeScreen.h"
 #include "support/LiveScreenSettings.h"
 #include "support/OptionsPanelHost.h"
 #include "support/RecordingSink.h"
@@ -96,7 +98,10 @@ struct Point
     float x = 0.0f;
     float y = 0.0f;
 };
+constexpr Point SonidoTab{351.7f, 123.6f};
 constexpr Point JuegoTab{415.0f, 123.6f};
+// Efectos' check on Sonido.
+constexpr Point SoundsCheck{441.7f, 175.3f};
 constexpr Point AutoAttackCheck{441.7f, 152.8f};
 // Aceptar, the first of the buttons under the rows.
 constexpr Point AceptarButton{275.8f, 281.1f};
@@ -120,6 +125,12 @@ constexpr std::array<std::uint8_t, 28> RecordedOptionPacket{0xc1, 0x1c, 0xf3, 0x
                                                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
 using Client::Tests::LiveScreenSettings;
+
+// The sizes the settings offer, the display's modes too.
+std::vector<Client::Platform::Resolution> ScreenSizes()
+{
+    return {{640, 480}, {800, 600}, {1024, 768}};
+}
 using Client::Tests::NewScreen;
 using Client::Tests::ScreenBefore;
 
@@ -130,7 +141,7 @@ std::vector<std::string> WentBack()
 
 std::vector<std::vector<Client::GameGui::SettingChange>> NewScreenSaved()
 {
-    return {{{"Video", "Width", "800"}, {"Video", "Height", "600"}}};
+    return {{{"Video", "Width", "800"}, {"Video", "Height", "600"}, {"Video", "DisplayMode", "windowed"}}};
 }
 
 // Main's routing (Platform::Sdl::PumpEvents with the host's offer): the game gets what no window took.
@@ -251,18 +262,18 @@ protected:
         return packets;
     }
 
-    // The client's settings over `file`, from a 640 × 480 config, with two more sizes to choose. They outlive the
-    // scene, as Main's do, whose panel saves to them when it goes.
+    // The client's settings over `file`, from a 640 × 480 config without audio (the sounds off, and no device), with
+    // two more sizes to choose, on `screen`. They outlive the scene, as Main's do, whose panel saves to them and sends
+    // the screen back through them when it goes.
     Client::App::ClientSettings* SettingsSavedIn(const std::filesystem::path& file)
     {
         Client::App::ClientConfig config;
         config.width = 640;
         config.height = 480;
-        return &clientSettings.emplace(config, file,
-                                       std::vector{Client::Platform::Resolution{640, 480},
-                                                   Client::Platform::Resolution{800, 600},
-                                                   Client::Platform::Resolution{1024, 768}},
-                                       online.log);
+        config.soundOnOff = false;
+        Client::App::ClientSettings& settings = clientSettings.emplace(config, file, ScreenSizes(), online.log);
+        settings.DriveScreen(&screen);
+        return &settings;
     }
 
     [[nodiscard]] std::ptrdiff_t RestartLines() const
@@ -282,6 +293,9 @@ protected:
     }
 
     LiveScreenSettings live;
+    Client::Tests::FakeScreen screen{
+        Client::App::DisplayOffer{.monitorModes = ScreenSizes(), .desktop = Client::Platform::Resolution{1024, 768}},
+        Screen};
     std::unique_ptr<Client::Tests::DataWorld> dataWorld = std::make_unique<Client::Tests::DataWorld>();
     Client::Tests::LoggedInSession online{&dataWorld->resources};
     Client::Tests::TemporaryFolder data{"options-panel-scenes"};
@@ -429,20 +443,20 @@ TEST_F(GameWithThePanel, TheEscAfterTheListClosesThePanel)
     EXPECT_EQ(World().Dialogs().current, 0);
 }
 
-// R29: a resolution chosen in the panel is in the config file the game started with once the panel is accepted, as
-// the config reads it.
-TEST_F(GameWithThePanel, AnAcceptedResolutionIsInTheConfig)
+// R29: a resolution chosen in the panel is in the config file the game started with once the player keeps it, as the
+// config reads it.
+TEST_F(GameWithThePanel, AKeptResolutionIsInTheConfig)
 {
     const std::filesystem::path file = data.Path() / "muret-client.ini";
     ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(file)));
     OpenThePanel();
-    ASSERT_TRUE(gui.PanelOpen());
-
     Click(ResolutionField);
     Click(SecondResolution);
     Click(AceptarButton);
+    ASSERT_TRUE(gui.KeepScreenOpen());
 
-    ASSERT_FALSE(gui.PanelOpen());
+    Tap(Key::Enter);
+
     const auto read = Client::App::ParseConfig(FileText(file));
     ASSERT_TRUE(read.HasValue()) << read.Error().message;
     EXPECT_EQ(read.Value().width, 800);
@@ -464,19 +478,65 @@ TEST_F(GameWithThePanel, LeavingTheGameWithThePanelOpenSavesNothing)
     EXPECT_FALSE(std::filesystem::exists(file));
 }
 
-// R30: a setting the game applies only when it starts again (the window, for now): the log says so once, when the
-// panel is accepted.
-TEST_F(GameWithThePanel, ASettingThatWaitsForARestartIsLoggedOnAceptar)
+// Review Focus 1: the window refused the resolution, so the config keeps the screen it has.
+TEST_F(GameWithThePanel, ARefusedResolutionIsNotInTheConfig)
 {
-    ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(data.Path() / "muret-client.ini")));
+    const std::filesystem::path file = data.Path() / "muret-client.ini";
+    ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(file)));
+    screen.Refuse("the window could not go windowed");
     OpenThePanel();
     Click(ResolutionField);
     Click(SecondResolution);
+
+    Click(AceptarButton);
+
+    ASSERT_EQ(screen.Changes().size(), 1U);
+    EXPECT_FALSE(std::filesystem::exists(file));
+}
+
+TEST_F(GameWithThePanel, ARefusedResolutionWaitsForNoRestart)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(data.Path() / "muret-client.ini")));
+    screen.Refuse("the window could not go windowed");
+    OpenThePanel();
+    Click(ResolutionField);
+    Click(SecondResolution);
+
+    Click(AceptarButton);
+
+    ASSERT_EQ(screen.Changes().size(), 1U);
+    EXPECT_EQ(RestartLines(), 0);
+}
+
+// R30: sounds turned on in a game that started without audio wait for the next start: the log says so once, when the
+// panel is accepted.
+TEST_F(GameWithThePanel, SoundsThatWaitForARestartAreLoggedOnAceptar)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(data.Path() / "muret-client.ini")));
+    OpenThePanel();
+    Click(SonidoTab);
+    Click(SoundsCheck);
     ASSERT_EQ(RestartLines(), 0);
 
     Click(AceptarButton);
 
     EXPECT_EQ(RestartLines(), 1);
+}
+
+// The countdown's way back reaches Main's window through the client's settings when the game is left.
+TEST_F(GameWithThePanel, LeavingTheGameWhileItAsksSendsTheWindowBack)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(data.Path() / "muret-client.ini")));
+    OpenThePanel();
+    Click(ResolutionField);
+    Click(SecondResolution);
+    Click(AceptarButton);
+    ASSERT_TRUE(gui.KeepScreenOpen());
+
+    scene.reset();
+
+    ASSERT_EQ(screen.Changes().size(), 2U);
+    EXPECT_EQ(screen.Changes().back().size, (Client::Platform::Resolution{640, 480}));
 }
 
 // An Aceptar the window took a new screen from asks whether to keep it, in place of the panel.
@@ -852,6 +912,19 @@ TEST_F(LoginWithThePanel, EnterKeepsTheNewScreen)
     ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
 
     Tap(Key::Enter);
+
+    EXPECT_FALSE(gui.KeepScreenOpen());
+    EXPECT_EQ(live.saves, NewScreenSaved());
+}
+
+// A press and its release inside one frame is still the Enter, as in the game (Q-C630).
+TEST_F(LoginWithThePanel, AnEnterPressedAndReleasedInOneFrameKeepsTheNewScreen)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Send(*gui.host, input, {.kind = InputEvent::Kind::KeyDown, .key = Key::Enter});
+    Send(*gui.host, input, {.kind = InputEvent::Kind::KeyUp, .key = Key::Enter});
+    Step();
 
     EXPECT_FALSE(gui.KeepScreenOpen());
     EXPECT_EQ(live.saves, NewScreenSaved());

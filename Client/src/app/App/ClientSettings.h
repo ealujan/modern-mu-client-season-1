@@ -5,6 +5,8 @@
 #include "Core/Log.h"
 #include "Gui/ClientSettings.h"
 #include "Gui/OptionsPanel.h"
+#include "Gui/OptionsTarget.h"
+#include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
 
@@ -27,6 +29,7 @@ class IRenderBackend;
 namespace Client::App
 {
 class GameLoop;
+class IScreen;
 
 [[nodiscard]] std::vector<ConfigChange> ConfigChangesOf(std::span<const GameGui::SettingChange> changes);
 
@@ -61,6 +64,10 @@ public:
     // The audio device the sounds and the music are muted on, which outlives it; nullptr (none, or no device) leaves
     // them silent, and turned on they wait for the next start.
     void DriveAudio(Audio::IAudioSwitches* audio);
+    // The window the screen changes on while the game runs (ChangeTheScreen), which outlives it: a scene that goes
+    // during the keep question sends the screen back through it. nullptr (none) refuses every screen. A config in
+    // fullscreen then shows the size of the mode the window got.
+    void DriveScreen(IScreen* screen);
 
     [[nodiscard]] std::vector<Platform::Resolution> Sizes() const override;
     void Fill(GameGui::OptionsView& view) const override;
@@ -71,16 +78,24 @@ public:
     [[nodiscard]] bool SetMusic(bool on) override;
     [[nodiscard]] bool TakesSoundsNow(bool on) const override;
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
-    [[nodiscard]] bool SetScreen(Platform::Resolution size, int displayMode) override;
-    [[nodiscard]] bool SetInterfaceSize(int percent) override;
+    // The next Fill shows the size chosen, or in fullscreen the mode the window got, and the window's display mode;
+    // the config gets the screen chosen, from the panel's Save.
+    [[nodiscard]] GameGui::ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override;
+    void SetInterfaceSize(int percent) override;
     void Save(const GameGui::OptionsView& view, std::span<const GameGui::SettingChange> changes) override;
 
 private:
+    // What the panel shows of a screen the window took: `chosen` is the size the player chose.
+    void ShowTheScreen(Platform::Resolution chosen, Platform::DisplayMode mode);
+    void ShowTheSize(Platform::Resolution size);
+    [[nodiscard]] Platform::Resolution WindowSize() const;
+
     std::filesystem::path m_file;
     std::vector<Platform::Resolution> m_sizes;
     Core::Log& m_log;
     GameGui::OptionsView m_saved;
     LiveVideo m_live;
     Audio::IAudioSwitches* m_audio = nullptr;
+    IScreen* m_screen = nullptr;
 };
 } // namespace Client::App

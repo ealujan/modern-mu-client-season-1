@@ -51,9 +51,10 @@ void SceneText::FollowScreenLayout(Core::PixelSize screen)
     {
         m_failedLayout = layout;
         const Core::PixelSize kept = m_layout.Screen();
-        m_log.Error("the fonts for {} × {} at a letter scale of {} do not open, those for {} × {} at {} stay: {}",
-                    screen.width, screen.height, layout.WindowsScale(), kept.width, kept.height,
-                    m_layout.WindowsScale(), rasterizer.Error());
+        m_log.Error(
+            "las fuentes para {} × {} con las letras a escala {} no abren, siguen las de {} × {} a escala {}: {}",
+            screen.width, screen.height, layout.WindowsScale(), kept.width, kept.height, m_layout.WindowsScale(),
+            rasterizer.Error());
         return;
     }
     // The cache drops the old rasterizer before it is destroyed.

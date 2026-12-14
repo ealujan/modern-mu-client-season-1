@@ -272,15 +272,14 @@ public:
     {
         return audioLive;
     }
-    bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
+    ScreenAnswer SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
     {
         ++calls;
-        return true;
+        return ScreenAnswer::Changed;
     }
-    bool SetInterfaceSize(int /*percent*/) override
+    void SetInterfaceSize(int /*percent*/) override
     {
         ++calls;
-        return true;
     }
 
     int calls = 0;

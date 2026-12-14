@@ -4,6 +4,7 @@
 #include "App/IScreen.h"
 #include "Core/Expected.h"
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
 #include "Platform/Resolution.h"
 #include "Platform/Sdl/SdlContext.h"
 #include "Platform/Sdl/SdlLog.h"
@@ -45,10 +46,13 @@ public:
     [[nodiscard]] std::vector<Platform::Resolution> Resolutions() const;
     // As Open reads it, without its warning when SDL gives no monitor modes: Open already gave it.
     [[nodiscard]] App::DisplayOffer ReadDisplay() const override;
+    // Logs the screen the window got, as Open does.
     [[nodiscard]] Core::Status ChangeScreen(const Platform::WindowPlan& plan) override;
+    [[nodiscard]] Core::PixelSize PixelSize() const override;
 
 private:
     std::unique_ptr<Platform::Sdl::SdlContext> m_sdl;
+    Core::Log& m_log;
     Platform::Sdl::SdlLog m_sdlLog;
     std::optional<Platform::Sdl::Window> m_window;
 };

@@ -85,8 +85,8 @@ struct Change
     std::span<const Platform::Resolution> sizes;
     OptionsTarget& target;
     OptionsOutcome& outcome;
-    // Where a row's config keys go: the outcome's, or the screen's.
-    std::vector<SettingChange>& saved;
+    // Set when the window refused the screen.
+    bool& screenRefused;
 };
 
 using Effect = void (*)(const Change&);
@@ -102,7 +102,7 @@ enum class Reach : std::uint8_t
 
 void Save(const Change& change, std::string_view section, std::string_view key, std::string_view value)
 {
-    change.saved.push_back({std::string(section), std::string(key), std::string(value)});
+    change.outcome.saved.push_back({std::string(section), std::string(key), std::string(value)});
 }
 
 void Save(const Change& change, std::string_view section, std::string_view key, int value)
@@ -183,15 +183,15 @@ void SaveBarDragons(const Change& change)
     Save(change, Video, "BarDragons", BarDragonsNames[static_cast<std::size_t>(change.view.barDragons)]);
 }
 
-// The size and the display mode go to the window together; one it cannot take now waits for the next start.
+// The size and the display mode go to the window together; one it refuses changes nothing. One it takes as it was
+// (borderless at another size) leaves nothing to keep or to give back: no question, and its keys are saved at once.
 void ApplyScreen(const Change& change)
 {
     const Platform::Resolution after = SizeAt(change.sizes, change.view.resolution);
-    if (!change.target.SetScreen(after, change.view.displayMode))
-    {
-        change.outcome.restartNeeded = true;
+    const ScreenAnswer answer = change.target.SetScreen(after, change.view.displayMode);
+    change.screenRefused = answer == ScreenAnswer::Refused;
+    if (answer != ScreenAnswer::Changed)
         return;
-    }
     change.outcome.screen = ScreenChange{.before = SizeAt(change.sizes, change.start.resolution),
                                          .after = after,
                                          .beforeMode = change.start.displayMode,
@@ -201,8 +201,7 @@ void ApplyScreen(const Change& change)
 
 void ApplyInterfaceSize(const Change& change)
 {
-    if (!change.target.SetInterfaceSize(change.view.interfaceSize))
-        change.outcome.restartNeeded = true;
+    change.target.SetInterfaceSize(change.view.interfaceSize);
 }
 
 void ApplyVSync(const Change& change)
@@ -377,6 +376,13 @@ bool Differs(const Field& field, const OptionsView& start, const OptionsView& vi
            std::visit([&](auto member) { return start.*member != view.*member; }, field.member);
 }
 
+// The field shows its value in `start` again, and the documents read it.
+void ShowTheStart(const Field& field, const OptionsView& start, OptionsView& view, Gui::GuiModel& model)
+{
+    std::visit([&](auto member) { view.*member = start.*member; }, field.member);
+    model.Changed(field.name);
+}
+
 // Each changed row reaches the game once, in the table's order.
 void ApplyChanged(const Change& change)
 {
@@ -392,8 +398,19 @@ void ApplyChanged(const Change& change)
     }
 }
 
-// The screen the window took now keeps its keys until the player keeps it; one that waits for a restart has nothing to
-// take back, and is saved with the rest.
+// Kept, a screen is saved whole, its size and its mode together whichever row changed: the next start opens what the
+// player kept, and not a size the panel showed for another mode.
+void HoldTheScreen(ScreenChange& screen)
+{
+    screen.saved = {{std::string(Video), "Width", std::to_string(screen.after.width)},
+                    {std::string(Video), "Height", std::to_string(screen.after.height)},
+                    {std::string(Video), "DisplayMode",
+                     std::string(Platform::DisplayModeName(static_cast<Platform::DisplayMode>(screen.afterMode)))}};
+}
+
+// The screen the window took now keeps its keys until the player keeps it. One it refused no longer differs
+// (OptionsPanel::DropTheRefusedScreen): the config keeps the screen the window has. One it took as it was saves its
+// rows at once.
 void SaveChanged(const Change& change)
 {
     std::optional<ScreenChange>& screen = change.outcome.screen;
@@ -401,16 +418,11 @@ void SaveChanged(const Change& change)
     {
         if (field.save == nullptr || !Differs(field, change.start, change.view))
             continue;
-        if (field.reach == Reach::Screen && screen.has_value())
-            field.save(Change{.start = change.start,
-                              .view = change.view,
-                              .sizes = change.sizes,
-                              .target = change.target,
-                              .outcome = change.outcome,
-                              .saved = screen->saved});
-        else
+        if (field.reach != Reach::Screen || !screen.has_value())
             field.save(change);
     }
+    if (screen.has_value())
+        HoldTheScreen(*screen);
 }
 
 // Sounds or music the panel changed that the audio cannot take now wait for the next start: what accept() would find.
@@ -709,16 +721,18 @@ void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value)
 void OptionsPanel::Accept(OptionsOutcome& outcome)
 {
     CloseDropdown();
+    bool screenRefused = false;
     const Change change{.start = m_start,
                         .view = m_view,
                         .sizes = m_sizes,
                         .target = m_target,
                         .outcome = outcome,
-                        .saved = outcome.saved};
+                        .screenRefused = screenRefused};
     ApplyChanged(change);
+    if (screenRefused)
+        DropTheRefusedScreen();
     SaveChanged(change);
     m_start = m_view;
-    m_acceptedWaits = m_acceptedWaits || outcome.restartNeeded;
     ShowRestart();
     outcome.closed = true;
 }
@@ -729,19 +743,27 @@ void OptionsPanel::Cancel(OptionsOutcome& outcome)
     CloseDropdown();
     for (const Field& field : Fields)
     {
-        if (!Differs(field, m_start, m_view))
-            continue;
-        std::visit([&](auto member) { m_view.*member = m_start.*member; }, field.member);
-        m_model.Changed(field.name);
+        if (Differs(field, m_start, m_view))
+            ShowTheStart(field, m_start, m_view, m_model);
     }
     ShowRestart();
     outcome.closed = true;
 }
 
-// Aceptar closes the panel: the line shows before it for the audio that would wait, and after it for what waited.
+// The panel shows the screen the window kept.
+void OptionsPanel::DropTheRefusedScreen()
+{
+    for (const Field& field : Fields)
+    {
+        if (field.reach == Reach::Screen && Differs(field, m_start, m_view))
+            ShowTheStart(field, m_start, m_view, m_model);
+    }
+}
+
+// The line shows before Aceptar, for the audio that would wait; once accepted, the log says so (OptionsPanelWindow).
 void OptionsPanel::ShowRestart()
 {
-    const bool needed = m_acceptedWaits || AudioWaits(m_start, m_view, m_target);
+    const bool needed = AudioWaits(m_start, m_view, m_target);
     if (std::exchange(m_view.restartNeeded, needed) != needed)
         m_model.Changed(RestartNeededField);
 }

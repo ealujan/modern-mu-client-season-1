@@ -129,7 +129,7 @@ std::unique_ptr<GameWindow> GameWindow::Open(const App::ClientConfig& config, Pl
 }
 
 GameWindow::GameWindow(std::unique_ptr<Platform::Sdl::SdlContext> sdl, Core::Log& log)
-    : m_sdl(std::move(sdl)), m_sdlLog(log)
+    : m_sdl(std::move(sdl)), m_log(log), m_sdlLog(log)
 {
 }
 
@@ -145,7 +145,17 @@ App::DisplayOffer GameWindow::ReadDisplay() const
 
 Core::Status GameWindow::ChangeScreen(const Platform::WindowPlan& plan)
 {
-    return m_window->ChangeScreen(plan);
+    auto changed = m_window->ChangeScreen(plan);
+    if (changed.HasValue())
+    {
+        LogTheScreen(*m_window, plan.mode, m_log);
+    }
+    return changed;
+}
+
+Core::PixelSize GameWindow::PixelSize() const
+{
+    return m_window->PixelSize();
 }
 
 std::vector<Platform::Resolution> GameWindow::Resolutions() const

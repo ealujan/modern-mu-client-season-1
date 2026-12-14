@@ -2,6 +2,7 @@
 
 #include "Gui/ClientSettings.h"
 #include "Gui/OptionsPanel.h"
+#include "Gui/OptionsTarget.h"
 #include "Platform/Resolution.h"
 
 #include <format>
@@ -43,15 +44,12 @@ public:
     {
         return true;
     }
-    bool SetScreen(Platform::Resolution size, int displayMode) override
+    GameGui::ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override
     {
         screens.push_back(std::format("{} x {}, {}", size.width, size.height, displayMode));
-        return true;
+        return GameGui::ScreenAnswer::Changed;
     }
-    bool SetInterfaceSize(int /*percent*/) override
-    {
-        return true;
-    }
+    void SetInterfaceSize(int /*percent*/) override {}
     void Save(const GameGui::OptionsView& /*view*/, std::span<const GameGui::SettingChange> changes) override
     {
         saves.emplace_back(changes.begin(), changes.end());

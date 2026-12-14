@@ -26,7 +26,6 @@
 #include "Network/IObfuscation.h"
 #include "Platform/Sdl/Clipboard.h"
 #include "Platform/Sdl/LocalTime.h"
-#include "Platform/Resolution.h"
 #include "Platform/Sdl/Window.h"
 #include "Platform/Sdl/WindowEvents.h"
 #include "Render/Frame/FrameCounts.h"
@@ -163,6 +162,18 @@ struct ClientRun
     DrawCostMeter& cost;
 };
 
+// The host's devices open only when there is a server, which they outlive.
+std::optional<App::GameClientServer> ServerOfTheStartup(const App::Startup& startup, std::optional<HostDevices>& host,
+                                                        const Network::IObfuscation& obfuscation)
+{
+    if (!startup.server)
+    {
+        return std::nullopt;
+    }
+    host.emplace();
+    return ServerOf(*startup.server, *host, obfuscation);
+}
+
 // After Start: the loop with text input while the scene asks for it, and the exit code of what stopped it: the
 // client's exit, or the backend's failure.
 int RunTheClient(const ClientRun& run, const App::Startup& startup, Platform::Sdl::Window& window,
@@ -193,10 +204,11 @@ int RunTheClient(const ClientRun& run, const App::Startup& startup, Platform::Sd
 }
 } // namespace
 
-int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Platform::Sdl::Window& window,
-              std::vector<Platform::Resolution> sizes, Render::IRenderBackend& backend, Core::IClock& clock,
-              Core::Log& log, Diagnostics::ICrashReporter* crashReporter)
+int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, GameWindow& gameWindow,
+              Render::IRenderBackend& backend, Core::IClock& clock, Core::Log& log,
+              Diagnostics::ICrashReporter* crashReporter)
 {
+    Platform::Sdl::Window& window = gameWindow.Window();
     DrawCostMeter cost;
     auto frames = backend.OpenFrames(App::FontFactory(startup.config, scenes.fonts));
     if (!frames.HasValue())
@@ -217,15 +229,13 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
     // The server's packet shape is chosen when building (MU_XOR_REMAP); it outlives the connection.
     const std::unique_ptr<const Network::IObfuscation> obfuscation = App::MakeObfuscation();
     std::optional<HostDevices> host;
-    std::optional<App::GameClientServer> server;
-    if (startup.server)
-    {
-        host.emplace();
-        server.emplace(ServerOf(*startup.server, *host, *obfuscation));
-    }
+    std::optional<App::GameClientServer> server = ServerOfTheStartup(startup, host, *obfuscation);
+    // Main's GameWindow outlives the settings, and they outlive the client: a scene that goes while the keep question
+    // counts down (OptionsPanelWindow::Close) sends the screen back through both.
     App::ClientSettings settings(startup.config, App::ConfigPathOf(startup.folder, startup.commandLine),
-                                 std::move(sizes), log);
+                                 gameWindow.Resolutions(), log);
     settings.DriveAudio(audio.get());
+    settings.DriveScreen(&gameWindow);
     App::GameClient client(scenes.data,
                            App::GameClientDevices{.frame = frames.Value().frame,
                                                   .textures = backend.Textures(),

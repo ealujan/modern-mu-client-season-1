@@ -3,17 +3,24 @@
 #include "App/Config.h"
 #include "App/ConfigWriter.h"
 #include "App/GameLoop.h"
+#include "App/IScreen.h"
+#include "App/ScreenChange.h"
 #include "Audio/IAudioSwitches.h"
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
 #include "Gui/OptionsPanel.h"
+#include "Gui/OptionsTarget.h"
+#include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
 #include "Render/IRenderBackend.h"
+#include "Render/InterfaceScale.h"
 
 #include <algorithm>
 #include <filesystem>
 #include <iterator>
 #include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -21,12 +28,16 @@ namespace Client::App
 {
 namespace
 {
+int IndexOf(std::span<const Platform::Resolution> sizes, Platform::Resolution size)
+{
+    return static_cast<int>(std::distance(sizes.begin(), std::ranges::find(sizes, size)));
+}
+
 // The client's settings of `config`, in a view whose resolution indexes `sizes`.
 GameGui::OptionsView ClientViewOf(const ClientConfig& config, std::span<const Platform::Resolution> sizes)
 {
     GameGui::OptionsView view;
-    const auto size = std::ranges::find(sizes, Platform::Resolution{config.width, config.height});
-    view.resolution = static_cast<int>(std::distance(sizes.begin(), size));
+    view.resolution = IndexOf(sizes, {config.width, config.height});
     view.displayMode = static_cast<int>(config.displayMode);
     view.interfaceSize = config.interfaceScale;
     view.vsync = config.vsync != Platform::VSyncMode::Off;
@@ -38,10 +49,10 @@ GameGui::OptionsView ClientViewOf(const ClientConfig& config, std::span<const Pl
     return view;
 }
 
-// The config's size among the sizes, which a size above the window's maximum (Platform::CappedResolution) is not.
-std::vector<Platform::Resolution> WithTheConfigSize(std::vector<Platform::Resolution> sizes, const ClientConfig& config)
+// The size among the sizes, in their order. The config's may be above the window's maximum
+// (Platform::CappedResolution), and a fullscreen mode the window got may be none of them.
+std::vector<Platform::Resolution> WithTheSize(std::vector<Platform::Resolution> sizes, Platform::Resolution size)
 {
-    const Platform::Resolution size{config.width, config.height};
     if (std::ranges::find(sizes, size) == sizes.end())
     {
         sizes.insert(std::ranges::upper_bound(sizes, size), size);
@@ -81,7 +92,7 @@ LiveVideo LiveVideoOf(Render::IRenderBackend& backend, GameLoop& loop, Core::Log
 
 ClientSettings::ClientSettings(const ClientConfig& config, std::filesystem::path file,
                                std::vector<Platform::Resolution> sizes, Core::Log& log)
-    : m_file(std::move(file)), m_sizes(WithTheConfigSize(std::move(sizes), config)), m_log(log),
+    : m_file(std::move(file)), m_sizes(WithTheSize(std::move(sizes), {config.width, config.height})), m_log(log),
       m_saved(ClientViewOf(config, m_sizes))
 {
     m_live.current = config.vsync.value_or(Platform::VSyncMode::On);
@@ -169,20 +180,71 @@ bool ClientSettings::TakesMusicNow(bool on) const
     return m_audio != nullptr ? m_audio->TakesMusicNow(on) : !on;
 }
 
-// The window and the interface size stay as the game started until the next start, which reads what the panel saved.
-bool ClientSettings::SetScreen(Platform::Resolution /*size*/, int /*displayMode*/)
+// A game that started in fullscreen shows the mode its window got, as a change to the same screen does (ShowTheScreen).
+void ClientSettings::DriveScreen(IScreen* screen)
 {
-    return false;
+    m_screen = screen;
+    if (m_screen != nullptr && m_saved.displayMode == static_cast<int>(Platform::DisplayMode::Fullscreen))
+        ShowTheSize(WindowSize());
 }
 
-bool ClientSettings::SetInterfaceSize(int /*percent*/)
+GameGui::ScreenAnswer ClientSettings::SetScreen(Platform::Resolution size, int displayMode)
 {
-    return false;
+    const auto mode = static_cast<Platform::DisplayMode>(displayMode);
+    const auto refused = [&](std::string_view why)
+    {
+        m_log.Warning("[Video] la ventana no pasa a {} × {} {}: {}; queda como estaba", size.width, size.height,
+                      Platform::DisplayModeName(mode), why);
+        return GameGui::ScreenAnswer::Refused;
+    };
+    if (m_screen == nullptr)
+        return refused("no hay ventana");
+    const Core::PixelSize sizeBefore = m_screen->PixelSize();
+    const int modeBefore = m_saved.displayMode;
+    const auto plan = ChangeTheScreen(*m_screen, size, mode);
+    if (!plan.HasValue())
+        return refused(plan.Error());
+    ShowTheScreen(size, plan.Value().mode);
+    const bool unchanged = m_screen->PixelSize() == sizeBefore && m_saved.displayMode == modeBefore;
+    return unchanged ? GameGui::ScreenAnswer::Unchanged : GameGui::ScreenAnswer::Changed;
 }
 
+// Fullscreen may get a mode larger than the size asked (the display's closest), which the panel shows: the size it
+// saves is then one the next start opens. Borderless covers the desktop whatever the size, so it shows the one chosen,
+// as windowed does.
+void ClientSettings::ShowTheScreen(Platform::Resolution chosen, Platform::DisplayMode mode)
+{
+    ShowTheSize(mode == Platform::DisplayMode::Fullscreen ? WindowSize() : chosen);
+    m_saved.displayMode = static_cast<int>(mode);
+}
+
+void ClientSettings::ShowTheSize(Platform::Resolution size)
+{
+    m_sizes = WithTheSize(std::move(m_sizes), size);
+    m_saved.resolution = IndexOf(m_sizes, size);
+}
+
+Platform::Resolution ClientSettings::WindowSize() const
+{
+    const Core::PixelSize size = m_screen->PixelSize();
+    return {size.width, size.height};
+}
+
+void ClientSettings::SetInterfaceSize(int percent)
+{
+    m_saved.interfaceSize = percent;
+    Render::SetInterfaceScalePercent(percent);
+}
+
+// The screen is what SetScreen showed: a view saved while the player has not kept a new one yet holds the screen
+// before.
 void ClientSettings::Save(const GameGui::OptionsView& view, std::span<const GameGui::SettingChange> changes)
 {
+    const int resolution = m_saved.resolution;
+    const int displayMode = m_saved.displayMode;
     m_saved = view;
+    m_saved.resolution = resolution;
+    m_saved.displayMode = displayMode;
     if (const auto written = WriteConfigChanges(m_file, ConfigChangesOf(changes)); !written.HasValue())
     {
         m_log.Warning("las opciones no se guardaron en la config: {}", written.Error());

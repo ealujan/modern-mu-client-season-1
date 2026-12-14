@@ -5,6 +5,7 @@
 #include "Gui/ClientSettings.h"
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
+#include "Gui/OptionsTarget.h"
 #include "Kernel/ISoundRequests.h"
 #include "Kernel/WorldState.h"
 #include "Platform/Resolution.h"
@@ -82,15 +83,14 @@ public:
     {
         return musicLive;
     }
-    bool SetScreen(Platform::Resolution size, int displayMode) override
+    ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override
     {
         calls.push_back(std::format("SetScreen({} x {}, {})", size.width, size.height, displayMode));
-        return screenLive;
+        return screenAnswer;
     }
-    bool SetInterfaceSize(int percent) override
+    void SetInterfaceSize(int percent) override
     {
         calls.push_back(std::format("SetInterfaceSize({})", percent));
-        return screenLive;
     }
     void Save(const OptionsView& /*view*/, std::span<const SettingChange> /*changes*/) override {}
 
@@ -100,8 +100,8 @@ public:
     // What TakesSoundsNow and TakesMusicNow answer, each from its own state.
     bool soundsLive = true;
     bool musicLive = true;
-    // What SetScreen and SetInterfaceSize answer.
-    bool screenLive = true;
+    // What SetScreen answers.
+    ScreenAnswer screenAnswer = ScreenAnswer::Changed;
 };
 
 // A WorldState on the stack overflows MSVC's Debug stack.
@@ -307,32 +307,25 @@ TEST_F(WorldOptionsTest, TheGamesScreenGoesToTheClientsSettings)
     WorldOptionsTarget target(*m_world, m_chat, &m_settings);
 
     static_cast<void>(target.SetScreen({800, 600}, 1));
-    static_cast<void>(target.SetInterfaceSize(125));
+    target.SetInterfaceSize(125);
 
     EXPECT_EQ(m_settings.calls, (std::vector<std::string>{"SetScreen(800 x 600, 1)", "SetInterfaceSize(125)"}));
 }
 
 TEST_F(WorldOptionsTest, TheGamesScreenIsWhatTheSettingsAnswer)
 {
-    m_settings.screenLive = false;
+    m_settings.screenAnswer = ScreenAnswer::Unchanged;
     WorldOptionsTarget target(*m_world, m_chat, &m_settings);
 
-    EXPECT_FALSE(target.SetScreen({800, 600}, 1));
+    EXPECT_EQ(target.SetScreen({800, 600}, 1), ScreenAnswer::Unchanged);
 }
 
-TEST_F(WorldOptionsTest, TheGamesInterfaceSizeIsWhatTheSettingsAnswer)
-{
-    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
-
-    EXPECT_TRUE(target.SetInterfaceSize(125));
-}
-
-TEST_F(WorldOptionsTest, WithoutSettingsTheGamesScreenWaitsForTheNextStart)
+// No window to change: the screen stays as it is.
+TEST_F(WorldOptionsTest, WithoutSettingsTheGamesScreenIsRefused)
 {
     WorldOptionsTarget target(*m_world, m_chat, nullptr);
 
-    EXPECT_FALSE(target.SetScreen({800, 600}, 1));
-    EXPECT_FALSE(target.SetInterfaceSize(125));
+    EXPECT_EQ(target.SetScreen({800, 600}, 1), ScreenAnswer::Refused);
 }
 
 // The selection keeps its options apart, without a world.
@@ -476,7 +469,7 @@ TEST_F(LocalOptionsTest, TheScreenGoesToTheClientsSettings)
     LocalOptionsTarget target(m_options, m_dragons, &m_settings);
 
     static_cast<void>(target.SetScreen({1024, 768}, 2));
-    static_cast<void>(target.SetInterfaceSize(90));
+    target.SetInterfaceSize(90);
 
     EXPECT_EQ(m_settings.calls, (std::vector<std::string>{"SetScreen(1024 x 768, 2)", "SetInterfaceSize(90)"}));
 }
@@ -485,23 +478,14 @@ TEST_F(LocalOptionsTest, TheScreenIsWhatTheSettingsAnswer)
 {
     LocalOptionsTarget target(m_options, m_dragons, &m_settings);
 
-    EXPECT_TRUE(target.SetScreen({1024, 768}, 2));
+    EXPECT_EQ(target.SetScreen({1024, 768}, 2), ScreenAnswer::Changed);
 }
 
-TEST_F(LocalOptionsTest, TheInterfaceSizeIsWhatTheSettingsAnswer)
-{
-    m_settings.screenLive = false;
-    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
-
-    EXPECT_FALSE(target.SetInterfaceSize(90));
-}
-
-TEST_F(LocalOptionsTest, WithoutSettingsTheScreenWaitsForTheNextStart)
+TEST_F(LocalOptionsTest, WithoutSettingsTheScreenIsRefused)
 {
     LocalOptionsTarget target(m_options, m_dragons, nullptr);
 
-    EXPECT_FALSE(target.SetScreen({1024, 768}, 2));
-    EXPECT_FALSE(target.SetInterfaceSize(90));
+    EXPECT_EQ(target.SetScreen({1024, 768}, 2), ScreenAnswer::Refused);
 }
 } // namespace
 } // namespace Client::GameGui

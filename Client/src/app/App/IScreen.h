@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Platform/Resolution.h"
 #include "Platform/WindowPlan.h"
 
@@ -27,5 +28,7 @@ public:
     [[nodiscard]] virtual DisplayOffer ReadDisplay() const = 0;
     // On an error the window keeps its size and mode.
     [[nodiscard]] virtual Core::Status ChangeScreen(const Platform::WindowPlan& plan) = 0;
+    // The window's size now, which a fullscreen plan may leave larger than its own: the display's closest mode.
+    [[nodiscard]] virtual Core::PixelSize PixelSize() const = 0;
 };
 } // namespace Client::App

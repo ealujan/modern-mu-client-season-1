@@ -22,7 +22,8 @@ class Log;
 // The options panel of the approved mockup, in place of the login's and the game's options windows: its view model as
 // a skin's document reads it and the actions the document may send. What the player changes there only shows until
 // Aceptar applies it: what the old windows changed through the same functions (OptionsTarget), the rest saved to the
-// config too, and what the game cannot change while it runs waits for a restart.
+// config too. The screen changes while the game runs, unless the window refuses it; only sounds or music turned on
+// when the game started without them wait for a restart.
 namespace Client::GameGui
 {
 class OptionsTarget;
@@ -43,7 +44,8 @@ enum class OptionsTab : std::uint8_t
 // resolutions name theirs, and interfaceSizeTop is its InterfaceSizeTop: a resolution chosen here waits for Aceptar.
 // displayMode is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons).
 // restartNeeded is true while the sounds or the music the panel changed would wait for the next start (its target's
-// TakesSoundsNow and TakesMusicNow), and once an accepted change waits for it, then stays so (R30). The panel fills
+// TakesSoundsNow and TakesMusicNow): the line shows before Aceptar, where the player decides, and the log records an
+// accepted wait (OptionsPanelWindow, R30). The panel fills
 // resolutions, resolutionsFirst, resolutionsShown, screen, interfaceSizeTop and restartNeeded itself, so the caller
 // leaves them out.
 struct OptionsView
@@ -84,7 +86,8 @@ struct SettingChange
 };
 
 // The window accept() changed while the game runs: its size and display mode (as OptionsView's) before and after, and
-// their config keys, held from OptionsOutcome::saved until the player keeps the new screen.
+// the config keys of the screen after, its size and its mode together, held from OptionsOutcome::saved until the player
+// keeps it.
 struct ScreenChange
 {
     Platform::Resolution before;
@@ -103,7 +106,7 @@ struct OptionsOutcome
     std::vector<SettingChange> saved;
     bool restartNeeded = false;
     bool closed = false;
-    // When accept() changed the resolution or the display mode and the window took them now.
+    // When accept() changed the resolution or the display mode and the window's size or mode changed with them.
     std::optional<ScreenChange> screen;
 };
 
@@ -162,6 +165,7 @@ private:
     void ShowResolutionsFrom(int first);
     void Set(const Gui::GuiValue& name, const Gui::GuiValue& value);
     void Accept(OptionsOutcome& outcome);
+    void DropTheRefusedScreen();
     void Cancel(OptionsOutcome& outcome);
     void ShowRestart();
 
@@ -172,8 +176,6 @@ private:
     std::vector<Platform::Resolution> m_sizes;
     OptionsTarget& m_target;
     Core::Log& m_log;
-    // An accepted change waits for the next start (R30).
-    bool m_acceptedWaits = false;
     // What scroll() moved short of a whole row, never toward rows past an end of the list.
     float m_scrolled = 0.0f;
 };
