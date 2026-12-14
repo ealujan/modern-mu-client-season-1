@@ -602,7 +602,7 @@ jobs:
           -R '^(OriginalAnglesTest|OriginalRetainedMathTest|RoundedMathTest|RoundedTransformsTest|HalfLifeMathTest|MakeObfuscationTest)\.'
 
       # An outside library has one owner or is shared (ADR 0028): Platform and Audio load the one libSDL3.so beside
-      # them, and no other binary defines SDL's, SDL3_mixer's, libjpeg-turbo's or FreeType's symbols. awk reads its
+      # them, and no other binary defines SDL's, SDL3_mixer's, libjpeg-turbo's, FreeType's or RmlUi's symbols. awk reads its
       # whole input: grep -q would close the pipe early and, with pipefail, fail at random.
       - name: Who owns each outside library (Linux)
         if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
@@ -627,6 +627,7 @@ jobs:
           only SDL3_mixer MIX_Init libAudio.so
           only libjpeg-turbo jpeg_read_header libEngine.so
           only FreeType FT_Init_FreeType libEngine.so
+          only RmlUi _ZN3Rml10GetVersionB5cxx11Ev libEngine.so
           for library in libPlatform.so libAudio.so libGpu.so; do
             readelf -d "$bin/$library" | awk '/NEEDED/ && /libSDL3\.so/ { found = 1 } END { exit !found }' \
               || { echo "::error::$library does not load libSDL3.so"; exit 1; }
