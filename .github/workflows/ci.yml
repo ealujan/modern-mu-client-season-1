@@ -250,13 +250,16 @@ jobs:
           python -m unittest discover -s Client/docs/research/scripts/tools -p 'test_commit_waves.py' -v
           python -m unittest discover -s Client/docs/research/scripts/tools -p 'test_dispatcher_cases.py' -v
 
+      - name: Code page tables tests
+        if: matrix.kind == 'includes'
+        run: python3 -I -m unittest discover -s Client/tools/codepages -p 'test_*.py' -v
+
       # Client refactor (AR0.1): an include that breaks the module layers, or a file without a module, fails. Since
       # AR7.1 there is no baseline. A function over 60 lines fails too, unless it is a listed exception (debt.13).
       - name: Client layers
         if: matrix.kind == 'includes'
         run: |
           python3 -I -m unittest discover -s Client/tools/architecture -p 'test_*.py' -v
-          python3 -I -m unittest discover -s Client/tools/codepages -p 'test_*.py' -v
           python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules Client/modules.tsv \
             --map Client/docs/research/coverage/module-map.tsv
           python3 -I Client/tools/architecture/check_function_size.py --src Client/src \

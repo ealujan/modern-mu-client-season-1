@@ -36,6 +36,10 @@ class GenerateTablesTest(unittest.TestCase):
     def test_feminine_ordinal_is_not_in_the_1253_encode_table(self) -> None:
         self.assertNotIn(0xAA, [code_point for code_point, _ in gen.encode_table(gen.decode_table(1253))])
 
+    def test_a_code_point_above_the_bmp_fails_loudly(self) -> None:
+        with self.assertRaises(ValueError):
+            gen.check_in_bmp(1250, [0x10000])
+
     def test_an_undefined_byte_outside_c1_without_an_override_fails_loudly(self) -> None:
         with self.assertRaises(ValueError):
             gen.undefined_byte_code_point(1250, 0xAA)

@@ -1,4 +1,4 @@
-"""Writes Client/src/engine/Core/CodePageTables.{h,cpp}'s table file from Python's own cp125x codecs."""
+"""Writes Client/src/engine/Core/CodePageTables.cpp (the tables; the .h is hand-written) from Python's cp125x codecs."""
 
 import argparse
 import sys
@@ -38,7 +38,16 @@ def decode_table(page: int) -> list[int]:
             table.append(ord(bytes([byte]).decode(codec)))
         except UnicodeDecodeError:
             table.append(undefined_byte_code_point(page, byte))
+    check_in_bmp(page, table)
     return table
+
+
+def check_in_bmp(page: int, decode: list[int]) -> None:
+    # The engine's UTF-8 writer and the tables' char32_t are fine above U+FFFF, but the XP profile (surrogate pairs)
+    # was only reasoned for the BMP, so a table that leaves it must be reviewed.
+    for byte, code_point in enumerate(decode):
+        if code_point > 0xFFFF:
+            raise ValueError(f"cp{page} byte 0x{byte:02x} maps to U+{code_point:X}, above the BMP")
 
 
 def encode_table(decode: list[int]) -> list[tuple[int, int]]:
