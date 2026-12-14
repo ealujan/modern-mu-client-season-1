@@ -377,8 +377,8 @@ instead: `Thanks` holds `T`, text 279 of the Spanish `Text.bmd`. `emote add` and
 `TRIGGER_TAKEN` and write the row all the same.
 
 The file is text. Its first line is `MuRet emotes 1`, and each row after it has tab-separated columns: the action, the
-elf's action, the keys per step, `loop` or `once`, and one or more triggers, in CP1252 as the chat sends them
-(`--encoding` for another). The client reads one of at most 64 KiB, and a row it cannot read stops it at start-up,
+elf's action, the keys per step, `loop` or `once`, and one or more triggers, in Windows-1252 as the chat sends them (`windows-1252-xp`, every byte 80..9F
+read as Windows XP reads it; `--encoding cp1252` for Python's). The client reads one of at most 64 KiB, and a row it cannot read stops it at start-up,
 with the line's number in its log. Whether GS 1.02 passes action 205 on to the players around, and what the original client does
 with it, is still to be checked in the VM.
 
