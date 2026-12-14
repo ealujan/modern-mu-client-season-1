@@ -33,7 +33,8 @@ read its README and headers).
   takes or returns text, or a reliance on the `activeCodePage` manifest.
 - Codec names, exactly: `windows-1252`, `windows-1250`, `windows-1251`, `windows-1253`, `windows-1254`, `windows-1257`,
   `utf-8` (ASCII case-insensitive). Defaults: `[Server] TextEncoding = windows-1252`,
-  `[Data] TextEncoding = windows-1252`, `[Interface] Language = es`.
+  `[Data] TextEncoding = windows-1252`, `[Interface] Language = en`.
+- Languages: English (main: default, fallback and the language our own texts are written in) and Spanish (`es.po`).
 - `windows-1252` is ADR 0016's XP profile: the 32-entry extension of `Core/Windows1252.cpp` and the 441 best-fit pairs.
 - Line ends: read LF and CRLF (a lone CR stays an error in the ini); an existing file keeps its end; a new file of ours
   gets CRLF on Windows and LF elsewhere; the original's formats (Macro.txt, gate.txt, MonsterSetBase.txt) and letters on
@@ -371,7 +372,8 @@ read its README and headers).
 **Files:**
 - Modify: mutools (a `text export-pot` command, the ai-native-cli skill's envelope), `Client/src/game/Tables/TextTable.cpp`
   (asks the catalog first)
-- Create: `Client/assets/Data/MuRet/Lang/game.pot` (generated), `es.po` (the current texts)
+- Create: `Client/assets/Data/MuRet/Lang/game.pot` (generated), `en.po` and `es.po` (first check the language of
+  Text.bmd's texts: the `.po` of that language is a copy; the other is a translation Claude drafts and Emanuel reviews)
 - Test: mutools tests; `Client/tests/gamelogic/` or the tables' test for the lookup
 
 **Interfaces:**
@@ -395,7 +397,7 @@ read its README and headers).
 - Produces: every RML text node goes through `Translate("skin", text)`; `GuiHost::SetCatalog(const I18n::Catalog*)`
   reloads the open documents and binds their models again.
 
-- [ ] Failing tests: a document with `Opciones` shows `Options` with an `en.po` that translates it; after
+- [ ] Failing tests: a document with `Options` shows `Opciones` with an `es.po` that translates it; after
   `SetCatalog`, an open document shows the new language and its bound model values are unchanged (Review Focus 5).
 - [ ] Implement (RmlUi's localisation page in Context7 first); commit `feat(gui): skins translated through the catalog`.
 
@@ -404,8 +406,8 @@ read its README and headers).
 **Files:**
 - Create: `Client/tools/i18n/extract.py` (builds `Client/assets/Data/MuRet/Lang/muret.pot` from `I18n::Text("ctx",
   "id")` calls and from the skins' RML text), its test
-- Modify: the player-facing texts in C++ (the options panel's rows and notes, error windows the player reads); log lines
-  stay as they are
+- Modify: the player-facing texts in C++ (the options panel's rows and notes, error windows the player reads), which
+  become English `msgid`s, and `es.po` that keeps today's Spanish for them; log lines stay as they are
 - Test: `Client/tools/i18n/test_extract.py`, the options panel tests
 
 **Interfaces:**
@@ -413,7 +415,7 @@ read its README and headers).
   translation); CI checks that `muret.pot` matches a fresh extraction, like `contracts.md`.
 
 - [ ] Failing tests: the extractor finds a call and an RML text and writes them with their `#:` references; a panel row
-  shows its English text under `en.po`.
+  shows its Spanish text under `es.po`.
 - [ ] Implement; commit `feat(i18n): the client's own texts are translatable`.
 
 ### Task D5: The language row
@@ -426,11 +428,11 @@ read its README and headers).
 
 **Interfaces:**
 - Consumes: D1 to D4.
-- Produces: `ClientConfig::language` (`es` by default; a code without a `.po` falls back to `es` with a warning); a
+- Produces: `ClientConfig::language` (`en` by default; a code without a `.po` falls back to `en` with a warning); a
   "Idioma" row listing the `.po` files found, applied on Aceptar like the panel's other rows.
 
 - [ ] Failing tests: the config default and round trip; the row lists `es` and `en` when both files exist; Aceptar
-  with `en` changes the open documents and saves `Language = en`.
+  with `es` changes the open documents and saves `Language = es`.
 - [ ] Implement; check the real client in the login, the selection and the game (captures to project files); commit
   `feat(options): choose the language`.
 
@@ -441,6 +443,5 @@ read its README and headers).
 - Order: drawing (C2) changes before any text source (C3-C5), so no screen ever shows UTF-8 bytes as Windows-1252.
 - Names: `Core::TextEncoding`, `Core::Decode`, `Core::Encode`, `Core::Encoded`, `Protocol::WireName`, `I18n::Catalog`
   are used with the same spelling in every task.
-- Open questions from the spec (a new ini's line end, the first languages, `.po` or JSON) change A6, C2 and D5 only;
-  each task names the default it takes until Emanuel answers. The oldest Windows is answered: Windows 10, with no call
-  Windows 7 lacks (spec, Constraints).
+- The spec's four questions are answered (spec, Answered questions): Windows 10, the system's line end for a new ini,
+  English (main) and Spanish, `.po`.
