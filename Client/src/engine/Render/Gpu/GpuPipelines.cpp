@@ -178,16 +178,14 @@ VertexLayout SpriteLayout()
                                         {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(SpriteVertex, color)}}}};
 }
 
-// GlGuiRenderer's attributes: the pixel position, the four color bytes read normalized (r first, as the little-endian
-// uint32 holds them) and the uv.
+// GlGuiRenderer's attributes: the pixel position, the four color floats and the uv.
 VertexLayout GuiLayout()
 {
-    static_assert(sizeof(GuiVertex) == 20);
-    return VertexLayout{
-        .pitch = sizeof(GuiVertex),
-        .attributes = {{{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GuiVertex, position)},
-                        {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, offsetof(GuiVertex, premultipliedRgba)},
-                        {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GuiVertex, uv)}}}};
+    static_assert(sizeof(GuiVertex) == 32);
+    return VertexLayout{.pitch = sizeof(GuiVertex),
+                        .attributes = {{{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GuiVertex, position)},
+                                        {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GuiVertex, color)},
+                                        {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GuiVertex, uv)}}}};
 }
 
 VertexLayout ModelLayout()

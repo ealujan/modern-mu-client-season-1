@@ -35,7 +35,7 @@ struct DocumentQuad
     std::string text;
     Render::BlendMode blend = Render::BlendMode::Alpha;
     bool alphaTest = true;
-    // The fan's six, as the batch keeps them: y up, and each color byte over 255.
+    // The fan's six, as the batch keeps them: y up, and the colors as floats.
     std::array<Render::SpriteVertex, 6> vertices{};
 };
 

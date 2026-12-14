@@ -24,12 +24,13 @@
 // outlives it.
 namespace Client::Tests
 {
-// A drawn vertex: where it lands (y from the top) and its UV as bits, its color in straight bytes, what draws it (the
-// art's file, a text's pixels or nothing) and its blend.
+// A drawn vertex: where it lands (x, then y up as the batch keeps it, as GL's pixels) and its UV, and its straight
+// color (red, green, blue, alpha), each as float bits, what draws it (the art's file, a text's pixels or nothing) and
+// its blend.
 struct DrawnVertex
 {
     std::array<std::uint32_t, 4> bits{};
-    std::uint32_t color = 0;
+    std::array<std::uint32_t, 4> color{};
     std::string texture;
     Render::GuiBlend blend = Render::GuiBlend::Premultiplied;
 
@@ -67,14 +68,15 @@ using PortedLayers = std::map<std::string, PortedLayer, std::less<>>;
 
 [[nodiscard]] std::string PortedLayerKey(Core::PixelSize screen, std::string_view state, Hud::BarLayer layer);
 
-// The recording, one record per line: "layer" (the screen as <width>x<height>, the state and the layer's name),
-// "quad" (its GUI blend, its color, its four corners' x, y, u and v as the shortest decimals that read back the same,
-// and its texture, "-" for none) and "leaves" (the color's four channels, the blend, the alpha test and the texture
-// switch). A line end of \r\n reads as \n.
+// The recording, one record per line, every float as the eight hex digits of its bits (a NaN has no stable text):
+// "layer" (the screen as <width>x<height>, the state and the layer's name), "quad" (its GUI blend, its color's four
+// channels, its four corners' x, y up, u and v, and its texture, "-" for none) and "leaves" (the color's four channels,
+// the blend, the alpha test and the texture switch). A line end of \r\n reads as \n.
 [[nodiscard]] PortedLayers ReadPortedLayers(const std::filesystem::path& path);
 
-// The vertices of `list`'s commands in the recording's terms: each index's vertex moved by its command's translation,
-// its color as the GUI keeps it, its texture named by `art` from `store`, the host's, and its blend.
+// The vertices of `list`'s commands in the recording's terms: each index's vertex moved by its command's translation
+// (a straight blend's mesh keeps -y, y up negated, so that the batch's y survives exactly), its color, its texture
+// named by `art` from `store`, the host's, and its blend.
 [[nodiscard]] std::vector<DrawnVertex> GuiVertices(const Render::GuiDrawList& list, const FakeTextureStore& store,
                                                    const BarArt& art);
 } // namespace Client::Tests

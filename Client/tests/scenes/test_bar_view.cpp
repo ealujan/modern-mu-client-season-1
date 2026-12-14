@@ -365,7 +365,7 @@ void ExpectTheSameDrawing(const HudDrawing& drawn, const HudDrawing& recorded, s
 
 // Each state draws, outside the bar's layers, what GameHud.cpp drew before the split: the same vertices with the same
 // texture, blend and alpha test, the same texts, rand() and sound. The layers are the documents' now
-// (test_season1_bar), and what follows each starts from the batch as its ported drawing left it.
+// (test_season1_bar); the batch state they leave for the next ported piece is TheNextPortedPieceGetsTheSameState's.
 TEST_F(BarViewTest, OutsideTheBarTheFrameDrawsAsBeforeTheSplit)
 {
     const auto recorded = ReadTheDrawings(SplitData());
