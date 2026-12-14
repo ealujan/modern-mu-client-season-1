@@ -110,7 +110,6 @@ game/Ui/GameWindowDrawing.cpp	DrawTheFrame	caller	0x471532	a helper: it draws on
 game/Ui/GameWindowDrawing.cpp	Quad	caller	0x5f0be0	a helper: it draws on the canvas its caller set
 game/Ui/HudPrimitives.cpp	DrawGauge	caller	0x6218f0	a helper: it draws on the canvas its caller set
 game/Ui/HudPrimitives.cpp	DrawHelp	caller	0x554346	a helper: it draws on the canvas its caller set
-game/Ui/HudPrimitives.cpp	DrawNumber	caller	0x62191e	a helper: it draws on the canvas its caller set
 game/Ui/HudText.cpp	DrawHudLine	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Ui/LetterWindowsDraw.cpp	DrawRightAligned	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Ui/LetterWindowsDraw.cpp	DrawTheChatRowsOfTheList	hud	0x4a5750	the letter and chat windows, old windows on the Hud canvas

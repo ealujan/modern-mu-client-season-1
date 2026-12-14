@@ -6,8 +6,10 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
 #include "Gui/SkinFiles.h"
+#include "Math/X87.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Render/CanvasTransform.h"
+#include "Render/DigitQuads.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/Gl/GlFramebuffer.h"
@@ -15,6 +17,7 @@
 #include "Render/Gl/GlSpriteRenderer.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/GuiDrawList.h"
+#include "Render/HelpBox.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -44,11 +47,15 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
+#include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -88,6 +95,11 @@ constexpr std::string_view GraficosWindows1252 = "Gr\xe1"
 // A button's label and its box in reference columns.
 constexpr std::string_view Label = "Cerrar";
 constexpr std::uint32_t LabelBox = 77;
+// The bar's art: FontTest's digits, the skills' 8-column atlas (a 256 × 256 buffer) and the life orb (53 × 48 in a 64 ×
+// 64 buffer).
+constexpr std::string_view DigitsArt = "Data/Interface/FontTest.tga";
+constexpr std::string_view SkillArt = "Data/Interface/Skill.jpg";
+constexpr std::string_view OrbArt = "Data/Interface/Menu_Red.jpg";
 
 // Normal letters 6 columns wide, bold ones 7, and the cell as tall as the layout's font: a placement shows the font
 // and the screen it was measured with. No ink: the tests look at the quads, and at the column each box's text starts
@@ -257,6 +269,96 @@ bool IsGuiTextSlot(std::optional<Render::TextureSlot> slot)
            slot->value < Render::FirstGuiTextTextureSlot.value + Render::GuiTextTextureSlotCount;
 }
 
+// A drawn vertex as its bits: a NaN of the original's arithmetic equals the same NaN.
+struct ExactVertex
+{
+    std::array<std::uint32_t, 4> bits{};
+
+    friend bool operator==(const ExactVertex&, const ExactVertex&) = default;
+};
+
+void PrintTo(const ExactVertex& vertex, std::ostream* out)
+{
+    const auto [x, y, u, v] = vertex.bits;
+    *out << std::format("({:.9g}, {:.9g}) uv ({:.9g}, {:.9g})", std::bit_cast<float>(x), std::bit_cast<float>(y),
+                        std::bit_cast<float>(u), std::bit_cast<float>(v));
+}
+
+std::vector<ExactVertex> Exactly(const std::vector<DrawnVertex>& drawn)
+{
+    std::vector<ExactVertex> exact;
+    for (const DrawnVertex& vertex : drawn)
+    {
+        exact.push_back({{Math::Bits(vertex.position.x), Math::Bits(vertex.position.y), Math::Bits(vertex.uv.x),
+                          Math::Bits(vertex.uv.y)}});
+    }
+    return exact;
+}
+
+// The GUI blend that draws a ported command: its blend, and for Alpha whether its alpha test is on.
+Render::GuiBlend GuiBlendOf(const Render::DrawCommand& command)
+{
+    switch (command.blend)
+    {
+    case Render::BlendMode::Alpha:
+        return command.alphaTest ? Render::GuiBlend::Alpha : Render::GuiBlend::AlphaNoTest;
+    case Render::BlendMode::Additive:
+        return Render::GuiBlend::Additive;
+    case Render::BlendMode::Opaque:
+        return Render::GuiBlend::Opaque;
+    }
+    return Render::GuiBlend::Premultiplied;
+}
+
+std::vector<Render::GuiBlend> BlendsOf(const Render::GuiDrawList& list)
+{
+    std::vector<Render::GuiBlend> blends;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        blends.push_back(command.blend);
+    }
+    return blends;
+}
+
+std::vector<Render::GuiBlend> BlendsOf(const Render::SpriteBatch& batch)
+{
+    std::vector<Render::GuiBlend> blends;
+    for (const Render::DrawCommand& command : batch.Commands())
+    {
+        blends.push_back(GuiBlendOf(command));
+    }
+    return blends;
+}
+
+// Each command's vertex colors in index order.
+std::vector<std::uint32_t> ColorsOf(const Render::GuiDrawList& list)
+{
+    std::vector<std::uint32_t> colors;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        const auto vertices = list.Vertices(command.mesh);
+        for (const std::uint32_t index : list.Indices(command.mesh))
+        {
+            colors.push_back(vertices[index].premultipliedRgba);
+        }
+    }
+    return colors;
+}
+
+// The batch's colors as a ported blend takes them: straight, in bytes.
+std::vector<std::uint32_t> StraightColorsOf(const Render::SpriteBatch& batch)
+{
+    constexpr float MaxByte = 255.0f;
+    const auto byte = [](float channel) { return static_cast<std::uint8_t>(std::lround(channel * MaxByte)); };
+    std::vector<std::uint32_t> colors;
+    for (const Render::SpriteVertex& vertex : batch.Vertices())
+    {
+        const Render::Color& color = vertex.color;
+        colors.push_back(PackedRgba(byte(color.red), byte(color.green), byte(color.blue), byte(color.alpha)));
+    }
+    return colors;
+}
+
 class Season1ElementsTest : public ::testing::Test
 {
 protected:
@@ -303,7 +405,8 @@ protected:
     {
         std::ofstream file(m_folder.Path() / DocumentName);
         file << "<rml><head><style>body { width: 640dp; height: 480dp; } "
-                "mu-img, mu-text, mu-rect { position: absolute; display: block; }</style></head><body>"
+                "mu-img, mu-text, mu-rect, mu-number, mu-help { position: absolute; display: block; }"
+                "</style></head><body>"
              << body << "</body></rml>";
     }
 
@@ -980,6 +1083,159 @@ TEST_F(Season1ElementsTest, WithoutFontsAtTheSizeTheWarningIsGivenOnce)
 
     EXPECT_EQ(LinesWith("drawn in the game's letters"), 1u);
 }
+
+// The bar's arithmetic (Ui::DrawNumber, Ui::DrawHelp and GameHud's quads), on the Hud canvas at 1024 × 768, where a
+// reference unit is 1.6 pixels.
+
+// 0x6218f0 at each size the bar uses: 9 × 10 (life, mana, AG) and 8 × 9 (the cell).
+TEST_F(Season1ElementsTest, NumberDrawsAsDrawNumber)
+{
+    constexpr std::array Numbers{0, 7, 123, 65535};
+    constexpr std::array<glm::vec2, 2> Sizes{{{9.0f, 10.0f}, {8.0f, 9.0f}}};
+    constexpr float Left = 571.0f;
+    constexpr float RowStep = 12.0f;
+    Render::SpriteBatch batch = BatchOn(HudOf(Xga));
+    batch.SetColor(Render::Color{.red = 1.0f, .green = 0.95f, .blue = 0.75f, .alpha = 1.0f});
+    std::string body;
+    float top = 300.0f;
+    for (const int number : Numbers)
+    {
+        for (const glm::vec2 size : Sizes)
+        {
+            body += std::format(R"(<mu-number value="{}" size="{} {}" src="{}" mode="alpha" tint="1 0.95 0.75 1" )"
+                                R"(style="left: {}dp; top: {}dp;"/>)",
+                                number, size.x, size.y, DigitsArt, Left, top);
+            Render::DrawDigits(batch, Render::TextureSlot{}, Left, top, number, size.x, size.y);
+            top += RowStep;
+        }
+    }
+    ASSERT_TRUE(Draw(Xga, body, Render::Canvas::Hud));
+
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+    EXPECT_EQ(ColorsOf(m_list), StraightColorsOf(batch));
+    ASSERT_EQ(m_list.Commands().size(), Numbers.size() * Sizes.size());
+    for (const Render::GuiDrawCommand& command : m_list.Commands())
+    {
+        EXPECT_TRUE(command.texture.has_value());
+        EXPECT_EQ(command.blend, Render::GuiBlend::Alpha);
+    }
+}
+
+// 0x554340 at the life orb's place, with a help whose Text.bmd format has an accent: the view brings it in UTF-8, and
+// the box is measured and the text drawn in the game's Windows-1252.
+TEST_F(Season1ElementsTest, HelpDrawsAsDrawHelp)
+{
+    constexpr std::string_view HelpUtf8 = "Man\xc3\xa1: 10 / 20";
+    constexpr std::string_view HelpWindows1252 = "Man\xe1: 10 / 20";
+    constexpr int X = 103;
+    constexpr int Y = 419;
+    ASSERT_TRUE(Draw(Xga,
+                     std::format(R"(<mu-help text="{}" mode="alpha" style="left: {}dp; top: {}dp;"/>)", HelpUtf8, X, Y),
+                     Render::Canvas::Hud));
+
+    Render::SpriteBatch batch = BatchOn(HudOf(Xga));
+    const LayoutFont font(Render::ScreenLayout::For(Xga));
+    Tests::FakeTextureStore store;
+    Render::Text::TextCache cache(font, store);
+    Render::Frame::TextCacheDrawer drawer(cache, batch, m_log);
+    const Render::Text::TextExtent extent = drawer.Measure(FontKind::Normal, HelpWindows1252);
+    Render::DrawHelpBox(batch, X, Y,
+                        static_cast<double>(extent.width) / static_cast<double>(Render::RatioX(batch.Screen())),
+                        static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(batch.Screen())));
+    batch.SetColor(Render::Color{});
+    batch.EnableTexture();
+    // White on a transparent background.
+    drawer.Draw(X, Y, HelpWindows1252, Render::Text::TextStyle{.font = FontKind::Normal, .colors = {}});
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+    EXPECT_EQ(BlendsOf(m_list), BlendsOf(batch));
+    EXPECT_EQ(ColorsOf(m_list), StraightColorsOf(batch));
+}
+
+// 0x5a6140's icon 12 of Skill.jpg: (12 % 8) · 32 and (12 / 8) · 36 texels in, 32 × 35 of them.
+TEST_F(Season1ElementsTest, CellMovesTheRect)
+{
+    ASSERT_TRUE(Draw(Xga,
+                     std::format(R"(<mu-img src="{}" mode="alpha" rect="0 0 32 35" cell="12 8 32 36" )"
+                                 R"(style="left: 304dp; top: 444dp; width: 32dp; height: 36dp;"/>)",
+                                 SkillArt),
+                     Render::Canvas::Hud));
+
+    // DrawSkillQuad's uvs, in texels of 1/256.
+    constexpr double Texel = 0.00390625;
+    constexpr int Index = 12;
+    constexpr int Columns = 8;
+    constexpr int Width = 32;
+    constexpr int Height = 36;
+    Render::SpriteBatch batch = BatchOn(HudOf(Xga));
+    batch.Quad(Render::ScaledQuad(
+        {}, 304.0f, 444.0f, 32.0f, 36.0f, Math::F32(static_cast<double>((Index % Columns) * Width) * Texel),
+        Math::F32(static_cast<double>((Index / Columns) * Height) * Texel),
+        Math::F32(static_cast<double>(Width) * Texel), Math::F32((static_cast<double>(Height) - 1.0) * Texel)));
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+}
+
+// 0x5a9840's life orb with each fraction missing; NaN is 0x5a9796's with a maximum of 0.
+TEST_F(Season1ElementsTest, OrbDrawsAsDrawOrb)
+{
+    const std::array<float, 4> missing{0.0f, 0.3f, 1.0f, std::numeric_limits<float>::quiet_NaN()};
+    Render::SpriteBatch batch = BatchOn(HudOf(Xga));
+    std::string body;
+    for (const float fraction : missing)
+    {
+        body += std::format(R"(<mu-img src="{}" mode="alpha" rect="0 0 53 48" shape="orb {}" )"
+                            R"(style="left: 97dp; top: 432dp; width: 53dp; height: 48dp;"/>)",
+                            OrbArt, fraction);
+        // DrawOrb's arithmetic: the pixels missing of 48, v over the 64-texel buffer, and the height less v.
+        const double pixels = static_cast<double>(fraction) * 48.0;
+        const float v = Math::F32(pixels * 0.015625);
+        batch.Quad(Render::ScaledQuad({}, 97.0f, Math::F32(pixels + 432.0), 53.0f,
+                                      Math::F32(48.0 - static_cast<double>(v)), 0.0f, v, 0.828125f, 0.75f));
+    }
+    ASSERT_TRUE(Draw(Xga, body, Render::Canvas::Hud));
+
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+}
+
+// 0x5abcd0's experience bar: 198 units at its fullest.
+TEST_F(Season1ElementsTest, FractionWidthDrawsAsTheExperience)
+{
+    constexpr std::array Fractions{0.0f, 0.5f, 0.999f};
+    Render::SpriteBatch batch = BatchOn(HudOf(Xga));
+    std::string body;
+    for (const float fraction : Fractions)
+    {
+        body += std::format(R"(<mu-rect color="0.92 0.8 0.34 1" mode="opaque" shape="fraction-width {}" )"
+                            R"(style="left: 221dp; top: 439dp; width: 198dp; height: 4dp;"/>)",
+                            fraction);
+        batch.ColorQuad(221.0f, 439.0f, Math::F32(static_cast<double>(fraction) * 198.0), 4.0f);
+    }
+    ASSERT_TRUE(Draw(Xga, body, Render::Canvas::Hud));
+
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+}
+
+// 0x5531d0's delay over the bar's skill icon, 32 × 36 at (304, 444).
+TEST_F(Season1ElementsTest, FromBottomDrawsAsTheDelay)
+{
+    constexpr float Fill = 12.5f;
+    constexpr int X = 304;
+    constexpr int Y = 444;
+    constexpr int Width = 32;
+    constexpr int Height = 36;
+    ASSERT_TRUE(Draw(Xga,
+                     std::format(R"(<mu-rect color="1 0.5 0.5 0.5" mode="alpha" shape="from-bottom {}" )"
+                                 R"(style="left: {}dp; top: {}dp; width: {}dp; height: {}dp;"/>)",
+                                 Fill, X, Y, Width, Height),
+                     Render::Canvas::Hud));
+
+    Render::SpriteBatch batch = BatchOn(HudOf(Xga));
+    batch.ColorQuad(static_cast<float>(X),
+                    Math::F32(static_cast<double>(static_cast<float>(Y)) +
+                              static_cast<double>(static_cast<float>(Height)) - static_cast<double>(Fill)),
+                    static_cast<float>(Width), Fill);
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+}
+
 // OpenGL draws a season1 document beside the game's own drawing of the same thing: the GUI's renderer and the 2D's, on
 // one 1024 × 768 framebuffer cleared to gray, with the fonts of FakeGlyphRasterizer.
 class Season1OnGlTest : public Tests::GlTest

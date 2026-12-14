@@ -1,9 +1,9 @@
 #include "Gui/Season1/MuImage.h"
 
 #include "Gui/GuiContext.h"
-#include "Gui/GuiTextures.h"
 #include "Gui/Season1/BatchGeometry.h"
 #include "Gui/Season1/Season1Attributes.h"
+#include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/OriginalQuad.h"
@@ -15,7 +15,6 @@
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/RenderManager.h>
 #include <RmlUi/Core/Texture.h>
@@ -25,6 +24,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <string_view>
@@ -35,21 +35,25 @@ namespace Client::Gui
 namespace
 {
 constexpr std::string_view PixelsShape = "pixels";
-constexpr std::string_view RotatedShape = "rotated ";
+constexpr std::string_view RotatedShape = "rotated";
+constexpr std::string_view OrbShape = "orb";
 constexpr std::string_view UiImageShape = "ui-image ";
 constexpr std::size_t RectValues = 4;
+constexpr std::size_t CellValues = 4;
 constexpr float MaxByte = 255.0f;
+// 2^24: every whole number up to it is a float.
+constexpr float LargestWhole = 16777216.0f;
 
-bool Changed(const Rml::ElementAttributes& changed, const char* name)
-{
-    return changed.find(name) != changed.end();
-}
+using Math::F32;
 
-// Loads it if it has not tried yet: a load that failed has no size.
-bool HasSize(const Rml::Texture& texture)
+// A whole number the attribute wrote, as a cell's index or columns.
+std::optional<int> WholeOf(float value)
 {
-    const Rml::Vector2i size = texture.GetDimensions();
-    return size.x > 0 && size.y > 0;
+    if (!(std::fabs(value) <= LargestWhole) || std::floor(value) != value)
+    {
+        return std::nullopt;
+    }
+    return static_cast<int>(value);
 }
 } // namespace
 
@@ -65,6 +69,10 @@ void MuImage::OnAttributeChange(const Rml::ElementAttributes& changed)
     if (Changed(changed, "rect") || Changed(changed, "uv"))
     {
         ReadUvs();
+    }
+    if (Changed(changed, "cell"))
+    {
+        ReadCell();
     }
     if (Changed(changed, "shape"))
     {
@@ -103,11 +111,7 @@ void MuImage::OnRender()
 
 void MuImage::LoadTexture(Rml::RenderManager& render, Render::GuiBlend blend)
 {
-    const Rml::String source = GetAttribute<Rml::String>("src", "");
-    const Rml::ElementDocument* document = GetOwnerDocument();
-    const Rml::String path = blend == Render::GuiBlend::Premultiplied ? source : StraightSource(source);
-    m_texture =
-        source.empty() ? Rml::Texture() : render.LoadTexture(path, document != nullptr ? document->GetSourceURL() : "");
+    m_texture = ArtOf(*this, render, blend);
     m_textureDirty = false;
 }
 
@@ -135,6 +139,25 @@ void MuImage::ReadUvs()
     }
 }
 
+void MuImage::ReadCell()
+{
+    m_cell.reset();
+    const Rml::String cell = GetAttribute<Rml::String>("cell", "");
+    if (cell.empty())
+    {
+        return;
+    }
+    const std::vector<float> values = NumbersOf(cell);
+    const std::optional<int> index = values.size() == CellValues ? WholeOf(values[0]) : std::nullopt;
+    const std::optional<int> columns = values.size() == CellValues ? WholeOf(values[1]) : std::nullopt;
+    if (!index.has_value() || !columns.has_value() || *columns <= 0)
+    {
+        WarnAboutAttribute(*this, "cell", cell, "a whole index, whole columns from 1 and a cell's width and height");
+        return;
+    }
+    m_cell = Cell{.index = *index, .columns = *columns, .width = values[2], .height = values[3]};
+}
+
 void MuImage::ReadShape()
 {
     const Rml::String shape = GetAttribute<Rml::String>("shape", "");
@@ -149,16 +172,19 @@ void MuImage::ReadShape()
         m_shape = Shape::Pixels;
         return;
     }
-    if (text.starts_with(RotatedShape))
+    if (const std::optional<float> degrees = NumberAfter(text, RotatedShape); degrees.has_value())
     {
-        if (const std::vector<float> degrees = NumbersOf(text.substr(RotatedShape.size())); degrees.size() == 1)
-        {
-            m_shape = Shape::Rotated;
-            m_degrees = degrees.front();
-            return;
-        }
+        m_shape = Shape::Rotated;
+        m_degrees = *degrees;
+        return;
     }
-    else if (text.starts_with(UiImageShape))
+    if (const std::optional<float> missing = NumberAfter(text, OrbShape); missing.has_value())
+    {
+        m_shape = Shape::Orb;
+        m_missing = *missing;
+        return;
+    }
+    if (text.starts_with(UiImageShape))
     {
         if (const std::vector<float> values = NumbersOf(text.substr(UiImageShape.size()));
             values.size() == UiImageValues)
@@ -168,7 +194,8 @@ void MuImage::ReadShape()
             return;
         }
     }
-    WarnAboutAttribute(*this, "shape", shape, "pixels, rotated <degrees> or ui-image and its nine numbers");
+    WarnAboutAttribute(*this, "shape", shape,
+                       "pixels, rotated <degrees>, orb <missing> or ui-image and its nine numbers");
 }
 
 void MuImage::ReadTint()
@@ -190,7 +217,12 @@ MuImage::Uvs MuImage::UvsNow() const
     const Rml::Vector2i size = m_texture.GetDimensions();
     const auto width = static_cast<float>(std::max(size.x, 1));
     const auto height = static_cast<float>(std::max(size.y, 1));
-    const auto& [x, y, w, h] = *m_rect;
+    auto [x, y, w, h] = *m_rect;
+    if (m_cell.has_value())
+    {
+        x += static_cast<float>(m_cell->index % m_cell->columns) * m_cell->width;
+        y += static_cast<float>(m_cell->index / m_cell->columns) * m_cell->height;
+    }
     return Uvs{.u = x / width, .v = y / height, .du = w / width, .dv = h / height};
 }
 
@@ -234,6 +266,9 @@ void MuImage::Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm:
     case Shape::Rotated:
         m_batch.RotatedQuad({}, place.x, place.y, extent.x, extent.y, m_degrees);
         break;
+    case Shape::Orb:
+        m_batch.Quad(OrbQuad(place, extent, uvs));
+        break;
     case Shape::UiImage:
         m_batch.Image(UiImageAt(place, extent, color));
         break;
@@ -249,6 +284,18 @@ void MuImage::Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm:
             vertex.v = uvs.v + vertex.v * uvs.dv;
         }
     }
+}
+
+Render::OriginalQuad MuImage::OrbQuad(glm::vec2 place, glm::vec2 extent, Uvs uvs) const
+{
+    // 0x5a9840: the pixels missing, and v those pixels in texels of the buffer.
+    const double pixels = static_cast<double>(m_missing) * static_cast<double>(extent.y);
+    const auto bufferHeight = static_cast<double>(std::max(m_texture.GetDimensions().y, 1));
+    const float v = F32(pixels / bufferHeight);
+    // The height loses v, not the pixels: the original's slip.
+    return Render::ScaledQuad({}, place.x, F32(static_cast<double>(place.y) + pixels), extent.x,
+                              F32(static_cast<double>(extent.y) - static_cast<double>(v)), uvs.u, uvs.v + v, uvs.du,
+                              uvs.dv);
 }
 
 Render::UiImage MuImage::UiImageAt(glm::vec2 place, glm::vec2 extent, Render::Color color) const
