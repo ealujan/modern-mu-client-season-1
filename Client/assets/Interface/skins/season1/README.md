@@ -10,3 +10,9 @@ and its chosen skin inside the executable, without these notes.
 A `mu-text` draws the game's letters at the original's size. The style property `mu-letter-size: <number>` asks for
 larger or smaller ones: the game's font ([Video] FontFile) rasterized at that em, in reference units that grow with the
 windows' scale like the rest of the window. It is inherited, so a window can set it once.
+
+Where the game asks whether the mouse is over a place of a window (a button of the bar, a skill of the list), the
+document names it: an element with `mu-zone="<name>"`, and `mu-zone-index="<n>"` for one of a list, is that place, at
+its `left` and `top` (plus its parents') and its `width` and `height` in dp, while it is shown and whatever its
+`pointer-events`. Moving it moves the click. `contracts.md` lists the zones each window may name, and the fields of its
+record lists, which a `data-for` reads as `item.<name>`.
