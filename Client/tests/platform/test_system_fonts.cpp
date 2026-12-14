@@ -43,7 +43,15 @@ TEST(SystemFontsTest, TheCaseDoesNotMatter)
 TEST(SystemFontsTest, AFaceWithFullwidthLettersMatchesItself)
 {
     EXPECT_TRUE(FontEntryNamesFace("ＭＳ ゴシック & MS UI Gothic (TrueType)", "ＭＳ ゴシック", false));
+}
+
+TEST(SystemFontsTest, AnAsciiFaceNextToFullwidthOnesFoldsItsCase)
+{
     EXPECT_TRUE(FontEntryNamesFace("ＭＳ ゴシック & MS UI Gothic (TrueType)", "ms ui gothic", false));
+}
+
+TEST(SystemFontsTest, APrefixOfAFullwidthFaceIsAnotherFace)
+{
     EXPECT_FALSE(FontEntryNamesFace("ＭＳ ゴシック & MS UI Gothic (TrueType)", "ＭＳ", false));
 }
 
