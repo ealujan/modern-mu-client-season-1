@@ -1,5 +1,6 @@
 #include "Session/ConnectionKeyFiles.h"
 
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Data/DataPath.h"
@@ -40,14 +41,14 @@ Core::Expected<std::vector<std::byte>, std::string> ReadKeyFile(const std::files
     {
         if (error)
         {
-            return Unexpected(std::format("no se pudo buscar {}: {}", name, error.message()));
+            return Unexpected(std::format("no se pudo buscar {}: {}", name, Core::ErrorText(error)));
         }
         return Unexpected(std::format("no está {}", name));
     }
     const std::filesystem::file_status status = std::filesystem::status(*path, error);
     if (error)
     {
-        return Unexpected(std::format("no se pudo leer {}: {}", name, error.message()));
+        return Unexpected(std::format("no se pudo leer {}: {}", name, Core::ErrorText(error)));
     }
     if (!std::filesystem::is_regular_file(status))
     {

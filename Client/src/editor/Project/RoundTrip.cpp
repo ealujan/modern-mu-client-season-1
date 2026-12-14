@@ -1,6 +1,7 @@
 #include "Project/RoundTrip.h"
 
 #include "Core/Ascii.h"
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Data/DataError.h"
@@ -155,7 +156,7 @@ ProjectError NotAFolder(const std::filesystem::path& folder)
 
 ProjectError Unlisted(const std::filesystem::path& folder, const std::error_code& error)
 {
-    return {ProjectErrorKind::Io, "cannot list " + Core::PathText(folder) + ": " + error.message(), folder, {}};
+    return {ProjectErrorKind::Io, "cannot list " + Core::PathText(folder) + ": " + Core::ErrorText(error), folder, {}};
 }
 
 struct Candidate

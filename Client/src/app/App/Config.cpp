@@ -15,6 +15,7 @@
 #include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 #include "Core/Ascii.h"
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Core/Windows1252BestFit.h"
@@ -579,7 +580,8 @@ Core::Expected<std::optional<std::string>, std::string> ReadConfigFile(const std
     }
     if (error)
     {
-        return Unexpected(std::format("no se pudo leer la config {}: {}", Core::PathText(path), error.message()));
+        return Unexpected(
+            std::format("no se pudo leer la config {}: {}", Core::PathText(path), Core::ErrorText(error)));
     }
     if (!std::filesystem::is_regular_file(status))
     {
@@ -588,7 +590,8 @@ Core::Expected<std::optional<std::string>, std::string> ReadConfigFile(const std
     const std::uintmax_t size = std::filesystem::file_size(path, error);
     if (error)
     {
-        return Unexpected(std::format("no se pudo leer la config {}: {}", Core::PathText(path), error.message()));
+        return Unexpected(
+            std::format("no se pudo leer la config {}: {}", Core::PathText(path), Core::ErrorText(error)));
     }
     if (size > MaxConfigBytes)
     {
@@ -777,7 +780,7 @@ std::optional<std::string> CheckTheDataFolder(const std::filesystem::path& dataP
     }
     if (error)
     {
-        return std::format("no se pudo leer la carpeta de datos {}: {}", folder, error.message());
+        return std::format("no se pudo leer la carpeta de datos {}: {}", folder, Core::ErrorText(error));
     }
     if (!std::filesystem::is_directory(status))
     {

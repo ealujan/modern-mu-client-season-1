@@ -22,6 +22,7 @@
 #include "Session/ModuleStates.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
@@ -2264,7 +2265,7 @@ void LoginScene::ReportParticleFailure(const Particles::ParticleDrawingFailure& 
     const std::error_code& backend = failure.error.backendError;
     m_context.log.Error("el dibujo de las partículas (0x548550) se corta en el lugar {}: error {}, fase {}{}{}",
                         failure.slot, static_cast<int>(failure.error.reason), static_cast<int>(failure.error.phase),
-                        backend ? ", " : "", backend ? backend.message() : std::string{});
+                        backend ? ", " : "", backend ? Core::ErrorText(backend) : std::string{});
 }
 
 // 0x50ba30 with the login's, at 0x50c91e: a 0x20a with +0x7c and +0x3e4 at 0 (0x517270). With class 4 it does not
