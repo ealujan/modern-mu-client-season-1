@@ -22,6 +22,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -30,6 +31,7 @@
 #include <ios>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -125,10 +127,13 @@ TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
     }
 
     std::ranges::sort(paths);
-    EXPECT_EQ(paths, (std::vector<std::string>{
-                         "skins/ajena/prueba.rml", "skins/ajena/zonas.rml", "skins/rota/prueba.rml",
-                         "skins/season1/escribe.rml", "skins/season1/exacto.rml", "skins/season1/lista.rml",
-                         "skins/season1/prueba.rml", "skins/season1/registros.rml", "skins/season1/zonas.rml"}));
+    EXPECT_EQ(paths,
+              (std::vector<std::string>{
+                  "skins/ajena/prueba.rml", "skins/ajena/zonas.rml", "skins/rota/capa-1.rml", "skins/rota/capa-2.rml",
+                  "skins/rota/capas.rcss", "skins/rota/prueba.rml", "skins/season1/capa-1.rml",
+                  "skins/season1/capa-2.rml", "skins/season1/capa-3.rml", "skins/season1/capas.rcss",
+                  "skins/season1/escribe.rml", "skins/season1/exacto.rml", "skins/season1/lista.rml",
+                  "skins/season1/prueba.rml", "skins/season1/registros.rml", "skins/season1/zonas.rml"}));
 }
 
 TEST(EmbeddedSkinFilesTest, ASkinIsAFolderOfTheTablesFiles)
@@ -257,6 +262,211 @@ TEST_F(SkinFallbackTest, WhenSeason1sDocumentFailsTooOpenIsTheError)
 
     ASSERT_FALSE(window.HasValue());
     EXPECT_NE(window.Error().find(Season1Prueba), std::string::npos) << window.Error();
+}
+
+// The test skins' capa-1, capa-2 and capa-3 (a window of the game drawn at three points of the frame, as the bar is):
+// season1's three boxes are at (10, 10), (30, 10) and (50, 10) dp; parcial brings capa-2 at (30, 40); rota's capa-1 is
+// a syntax error and its capa-2 is at (30, 40); toma's capa-2 has a div that takes the mouse.
+class SkinSetTest : public ::testing::Test
+{
+protected:
+    static constexpr std::array<std::string_view, 3> Capas{"capa-1", "capa-2", "capa-3"};
+    static constexpr glm::vec2 Capa1At{15.0f, 15.0f};
+    static constexpr glm::vec2 Capa2At{35.0f, 15.0f};
+    static constexpr glm::vec2 Capa3At{55.0f, 15.0f};
+    static constexpr glm::vec2 Capa2Moved{35.0f, 45.0f};
+
+    void SetUp() override
+    {
+        m_model.Zone("capa");
+    }
+
+    // The three windows of `skin`, opened as a set that passes every press.
+    Core::Expected<std::vector<WindowId>, std::string> OpenIn(std::string_view skin, const ISkinFiles& skins)
+    {
+        auto host = GuiHost::Create(GuiServices{.textures = m_store,
+                                                .clock = m_clock,
+                                                .log = m_log,
+                                                .dataRoot = Tests::RepoDataDir(),
+                                                .skins = skins,
+                                                .skin = std::string(skin)},
+                                    Render::ReferenceScreen);
+        if (!host.HasValue())
+        {
+            return Core::Unexpected(host.Error());
+        }
+        m_host = std::move(host).Value();
+        auto set = m_host->OpenSet(Capas, m_model, GuiInput::Passes);
+        if (set.HasValue())
+        {
+            m_host->Update();
+        }
+        return set;
+    }
+
+    [[nodiscard]] static Render::CanvasTransform Center()
+    {
+        return Render::ScreenLayout::For(Render::ReferenceScreen).Transform(Render::Canvas::Center);
+    }
+
+    // The commands the window draws on the 640 × 480 Center canvas, where a dp is a pixel.
+    [[nodiscard]] std::size_t CommandsOf(WindowId window)
+    {
+        m_list.ClearCommands();
+        m_host->Render(window, Center(), m_list);
+        return m_list.Commands().size();
+    }
+
+    // Whether the mouse at `pixel` is in the window's zone.
+    [[nodiscard]] bool InCapa(WindowId window, glm::vec2 pixel)
+    {
+        static_cast<void>(m_host->MouseMove(pixel));
+        return m_host->InZone(window, "capa");
+    }
+
+    [[nodiscard]] std::size_t WarningsWith(std::string_view text) const
+    {
+        std::size_t count = 0;
+        for (std::size_t line = 0; line < m_sink.lines.size(); ++line)
+        {
+            if (m_sink.levels[line] == Core::LogLevel::Warning && m_sink.lines[line].find(text) != std::string::npos)
+            {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    [[nodiscard]] std::size_t Warnings() const
+    {
+        return static_cast<std::size_t>(std::ranges::count(m_sink.levels, Core::LogLevel::Warning));
+    }
+
+    // Season1's set: every window is its box, at its place.
+    void ExpectSeason1sSet(const std::vector<WindowId>& set)
+    {
+        ASSERT_EQ(set.size(), 3u);
+        EXPECT_EQ(CommandsOf(set[0]), 1u);
+        EXPECT_EQ(CommandsOf(set[1]), 1u);
+        EXPECT_EQ(CommandsOf(set[2]), 1u);
+        EXPECT_TRUE(InCapa(set[0], Capa1At));
+        EXPECT_TRUE(InCapa(set[1], Capa2At));
+        EXPECT_TRUE(InCapa(set[2], Capa3At));
+        EXPECT_FALSE(InCapa(set[1], Capa2Moved));
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    // The model and its variables outlive the host's windows; the list outlives the host.
+    GuiModel m_model{"capas"};
+    Render::GuiDrawList m_list;
+    std::unique_ptr<GuiHost> m_host;
+};
+
+TEST_F(SkinSetTest, ASetTheSkinLacksIsSeason1s)
+{
+    const auto set = OpenIn("vacia", m_skins);
+
+    ASSERT_TRUE(set.HasValue()) << set.Error();
+    ExpectSeason1sSet(set.Value());
+    for (const GuiWindowFiles& window : m_host->OpenFiles())
+    {
+        EXPECT_FALSE(window.fellBack);
+    }
+    EXPECT_EQ(Warnings(), 0u);
+}
+
+TEST_F(SkinSetTest, ASkinThatBringsPartOfASetLeavesTheRestEmpty)
+{
+    const auto set = OpenIn("parcial", m_skins);
+
+    ASSERT_TRUE(set.HasValue()) << set.Error();
+    const std::vector<WindowId>& windows = set.Value();
+    ASSERT_EQ(windows.size(), 3u);
+    EXPECT_EQ(CommandsOf(windows[0]), 0u);
+    EXPECT_EQ(CommandsOf(windows[2]), 0u);
+    for (const glm::vec2 pixel : {Capa1At, Capa2At, Capa3At, Capa2Moved})
+    {
+        EXPECT_FALSE(InCapa(windows[0], pixel));
+        EXPECT_FALSE(InCapa(windows[2], pixel));
+    }
+    EXPECT_EQ(CommandsOf(windows[1]), 1u);
+    EXPECT_TRUE(InCapa(windows[1], Capa2Moved));
+    EXPECT_FALSE(InCapa(windows[1], Capa2At));
+    EXPECT_EQ(Warnings(), 0u);
+}
+
+TEST_F(SkinSetTest, ABrokenMemberTakesTheWholeSetToSeason1)
+{
+    const auto set = OpenIn("rota", m_skins);
+
+    ASSERT_TRUE(set.HasValue()) << set.Error();
+    ExpectSeason1sSet(set.Value());
+    EXPECT_EQ(WarningsWith("skins/rota/capa-1.rml"), 1u);
+    EXPECT_EQ(Warnings(), 1u);
+    const std::vector<GuiWindowFiles> files = m_host->OpenFiles();
+    ASSERT_EQ(files.size(), 3u);
+    for (const GuiWindowFiles& window : files)
+    {
+        EXPECT_TRUE(window.fellBack);
+    }
+}
+
+TEST_F(SkinSetTest, AMemberThatTakesTheMouseIsRefused)
+{
+    const auto set = OpenIn("toma", m_skins);
+
+    ASSERT_TRUE(set.HasValue()) << set.Error();
+    ExpectSeason1sSet(set.Value());
+    EXPECT_EQ(WarningsWith("skins/toma/capa-2.rml"), 1u);
+    EXPECT_EQ(WarningsWith("pointer-events"), 1u);
+    EXPECT_EQ(Warnings(), 1u);
+}
+
+TEST_F(SkinSetTest, APassingSetTakesNoInput)
+{
+    const auto set = OpenIn("vacia", m_skins);
+    ASSERT_TRUE(set.HasValue()) << set.Error();
+
+    EXPECT_TRUE(InCapa(set.Value()[0], Capa1At));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, false));
+    EXPECT_FALSE(m_host->Wheel(1.0f));
+}
+
+TEST_F(SkinSetTest, ReopeningAMemberReopensTheSet)
+{
+    const Tests::TemporaryFolder folder{"skin-set"};
+    std::filesystem::copy(std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins", folder.Path() / "skins",
+                          std::filesystem::copy_options::recursive);
+    const FolderSkinFiles skins{folder.Path()};
+    const auto set = OpenIn("rota", skins);
+    ASSERT_TRUE(set.HasValue()) << set.Error();
+    const std::vector<WindowId> ids = set.Value();
+    WriteFile(folder.Path() / "skins/rota/capa-1.rml",
+              R"(<rml><head><link type="text/rcss" href="capas.rcss"/></head>)"
+              R"(<body data-model="capas"><div style="left: 10dp; top: 70dp;" mu-zone="capa"></div></body></rml>)");
+
+    const auto reopened = m_host->Reopen(ids[2]);
+    m_host->Update();
+
+    ASSERT_TRUE(reopened.HasValue()) << reopened.Error();
+    EXPECT_TRUE(InCapa(ids[0], {15.0f, 75.0f}));
+    EXPECT_FALSE(InCapa(ids[0], Capa1At));
+    EXPECT_TRUE(InCapa(ids[1], Capa2Moved));
+    EXPECT_FALSE(InCapa(ids[1], Capa2At));
+    EXPECT_EQ(CommandsOf(ids[2]), 0u);
+    EXPECT_FALSE(InCapa(ids[2], Capa3At));
+    std::vector<WindowId> open;
+    for (const GuiWindowFiles& window : m_host->OpenFiles())
+    {
+        open.push_back(window.window);
+        EXPECT_FALSE(window.fellBack);
+    }
+    EXPECT_EQ(std::set<WindowId>(open.begin(), open.end()), std::set<WindowId>(ids.begin(), ids.end()));
 }
 } // namespace
 } // namespace Client::Gui

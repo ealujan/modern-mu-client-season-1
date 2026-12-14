@@ -317,13 +317,11 @@ void BarModel::Fill(BarLayer layer, const BarView& view)
 Core::Expected<std::unique_ptr<BarWindows>, std::string> BarWindows::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<BarWindows> windows(new BarWindows(host));
-    for (const std::string_view document : BarDocuments)
-    {
-        auto opened = host.Open(document, windows->m_model.Model());
-        if (!opened.HasValue())
-            return Core::Unexpected(std::move(opened).Error());
-        windows->m_windows[windows->m_open++] = opened.Value();
-    }
+    auto opened = host.OpenSet(BarDocuments, windows->m_model.Model(), Gui::GuiInput::Passes);
+    if (!opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
+    for (const Gui::WindowId window : opened.Value())
+        windows->m_windows[windows->m_open++] = window;
     return windows;
 }
 

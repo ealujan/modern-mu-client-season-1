@@ -57,7 +57,9 @@ private:
 class GAME_API BarWindows
 {
 public:
-    // The skin's four bar documents (season1's where it lacks one) bound to one model "bar". `host` outlives them.
+    // The bar's four documents bound to one model "bar", as one set that passes every press (GuiHost::OpenSet): the
+    // skin's when it brings any of them (the ones it lacks draw nothing and name no zone), season1's when it brings
+    // none or when one of the skin's does not load. `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<BarWindows>, std::string> Open(Gui::GuiHost& host);
     // Closes them.
     ~BarWindows();
