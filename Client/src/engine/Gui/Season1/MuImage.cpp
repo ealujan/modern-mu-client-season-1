@@ -40,7 +40,6 @@ constexpr std::string_view OrbShape = "orb";
 constexpr std::string_view UiImageShape = "ui-image ";
 constexpr std::size_t RectValues = 4;
 constexpr std::size_t CellValues = 4;
-constexpr float MaxByte = 255.0f;
 // 2^24: every whole number up to it is a float.
 constexpr float LargestWhole = 16777216.0f;
 
@@ -239,11 +238,9 @@ Render::Color MuImage::ColorNow()
         return *m_tint;
     }
     const Rml::ComputedValues& computed = GetComputedValues();
-    const Rml::Colourb color = computed.image_color();
-    return Render::Color{.red = color.red / MaxByte,
-                         .green = color.green / MaxByte,
-                         .blue = color.blue / MaxByte,
-                         .alpha = color.alpha / MaxByte * computed.opacity()};
+    Render::Color color = ColorOfBytes(computed.image_color());
+    color.alpha *= computed.opacity();
+    return color;
 }
 
 void MuImage::Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm::vec2 extent, Render::GuiBlend blend)

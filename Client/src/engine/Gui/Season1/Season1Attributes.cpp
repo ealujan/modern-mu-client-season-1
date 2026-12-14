@@ -248,6 +248,14 @@ void RegisterTintProperty()
                  .GetId();
 }
 
+Render::Color ColorOfBytes(const Rml::Colourb& color)
+{
+    return Render::Color{.red = static_cast<float>(color.red) / MaxByte,
+                         .green = static_cast<float>(color.green) / MaxByte,
+                         .blue = static_cast<float>(color.blue) / MaxByte,
+                         .alpha = static_cast<float>(color.alpha) / MaxByte};
+}
+
 std::optional<Render::Color> TintOf(Rml::Element& element)
 {
     const Rml::Property* property = element.GetProperty(TintId);
@@ -255,11 +263,7 @@ std::optional<Render::Color> TintOf(Rml::Element& element)
     {
         return std::nullopt;
     }
-    const auto color = property->Get<Rml::Colourb>();
-    return Render::Color{.red = static_cast<float>(color.red) / MaxByte,
-                         .green = static_cast<float>(color.green) / MaxByte,
-                         .blue = static_cast<float>(color.blue) / MaxByte,
-                         .alpha = static_cast<float>(color.alpha) / MaxByte};
+    return ColorOfBytes(property->Get<Rml::Colourb>());
 }
 
 Render::GuiBlend BlendOf(const Rml::Element& element, Season1Services& season1)
