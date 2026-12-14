@@ -28,6 +28,7 @@
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
+#include "support/TemporaryFolder.h"
 
 #include <gtest/gtest.h>
 
@@ -483,16 +484,39 @@ protected:
     std::size_t m_texts = 0;
 };
 
-std::vector<std::string> RecordedPresses()
+// The recorded frames, without the comments, each without its line end (\n, or \r\n where a checkout gave it).
+std::vector<std::string> RecordedPresses(const std::filesystem::path& path = PressesData())
 {
-    std::ifstream file(PressesData(), std::ios::binary);
+    std::ifstream file(path, std::ios::binary);
     std::vector<std::string> lines;
     for (std::string line; std::getline(file, line);)
     {
+        if (line.ends_with('\r'))
+            line.pop_back();
         if (!line.starts_with('#'))
             lines.push_back(line);
     }
     return lines;
+}
+
+// A Windows checkout (core.autocrlf) gives the recording CRLF line ends: its frames read the same.
+TEST(BarPressesDataTest, ACrlfCopyReadsTheSameFrames)
+{
+    const std::vector<std::string> recorded = RecordedPresses();
+    ASSERT_FALSE(recorded.empty());
+    const Client::Tests::TemporaryFolder folder("bar-presses");
+    const std::filesystem::path copy = folder.Path() / "presses.txt";
+    {
+        std::ofstream crlf(copy, std::ios::binary);
+        for (const std::string& frame : recorded)
+            crlf << frame << "\r\n";
+    }
+
+    const std::vector<std::string> fromCrlf = RecordedPresses(copy);
+
+    ASSERT_EQ(fromCrlf.size(), recorded.size());
+    const auto [crlfFrame, recordedFrame] = std::ranges::mismatch(fromCrlf, recorded);
+    EXPECT_TRUE(crlfFrame == fromCrlf.end()) << Escaped(*crlfFrame) << "\n" << Escaped(*recordedFrame);
 }
 
 // The scene opens the bar's four documents when it enters and closes them when it leaves.
