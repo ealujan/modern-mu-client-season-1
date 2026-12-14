@@ -105,6 +105,41 @@ TEST(CredentialsTest, TenBytesFit)
     EXPECT_TRUE(read.Value().account == tenBytes);
 }
 
+// The login window sends Windows-1252: the n with a tilde (UTF-8 C3 B1) is the one byte F1.
+TEST(CredentialsTest, ThePasswordGoesInWindows1252)
+{
+    const auto read = ReadCredentials(LookupIn(
+        {{std::string(AccountVariable), std::string(Account)}, {std::string(PasswordVariable), "contrase\303\261a"}}));
+
+    ASSERT_TRUE(read.HasValue()) << read.Error();
+    EXPECT_EQ(read.Value().password, "contrase\361a");
+}
+
+// The limit counts the encoded bytes: ten letters with a tilde n are eleven in UTF-8 and ten in the code page.
+TEST(CredentialsTest, TenLettersWithATildeNFit)
+{
+    const std::string tenLetters = "contrase\303\261a";
+    ASSERT_EQ(tenLetters.size(), Client::FrontEnd::MaxCredentialBytes + 1);
+
+    const auto read = ReadCredentials(
+        LookupIn({{std::string(AccountVariable), std::string(Account)}, {std::string(PasswordVariable), tenLetters}}));
+
+    ASSERT_TRUE(read.HasValue()) << read.Error();
+    EXPECT_EQ(read.Value().password.size(), Client::FrontEnd::MaxCredentialBytes);
+}
+
+// A value that is not UTF-8 is refused naming its variable, without the value.
+TEST(CredentialsTest, ATextThatIsNotUtf8IsRefusedNamingIt)
+{
+    const auto read = ReadCredentials(
+        LookupIn({{std::string(AccountVariable), std::string(Account)}, {std::string(PasswordVariable), "clave\xFF"}}));
+
+    ASSERT_FALSE(read.HasValue());
+    EXPECT_TRUE(Says(read.Error(), "no es UTF-8")) << read.Error();
+    EXPECT_TRUE(Says(read.Error(), PasswordVariable)) << read.Error();
+    EXPECT_FALSE(Says(read.Error(), AccountVariable)) << read.Error();
+}
+
 // The process's one reads the real environment: PATH is always there, and a made-up name is not. PATH's value is not
 // printed.
 TEST(CredentialsTest, SystemEnvironmentReadsTheProcess)
