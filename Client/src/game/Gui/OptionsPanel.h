@@ -82,13 +82,15 @@ struct SettingChange
     friend bool operator==(const SettingChange&, const SettingChange&) = default;
 };
 
-// The window accept() changed while the game runs: its size and display mode (as OptionsView's) before and after.
+// The window accept() changed while the game runs: its size and display mode (as OptionsView's) before and after, and
+// their config keys, held from OptionsOutcome::saved until the player keeps the new screen.
 struct ScreenChange
 {
     Platform::Resolution before;
     Platform::Resolution after;
     int beforeMode = 0;
     int afterMode = 0;
+    std::vector<SettingChange> saved;
 
     friend bool operator==(const ScreenChange&, const ScreenChange&) = default;
 };
@@ -116,6 +118,9 @@ inline constexpr std::array<ActionContract, 6> OptionsActions{{{"tab", "n"},
                                                                {"set", "field, value"},
                                                                {"accept", ""},
                                                                {"cancel", ""}}};
+
+// A size as the panel names it among the resolutions: "1920 x 1080".
+[[nodiscard]] GAME_API std::string ResolutionName(Platform::Resolution size);
 
 // The interface size past which the Hud no longer grows on a width × height screen: the first step from the smallest
 // size whose ceiling reaches the screen's fit (115 at 1920 × 1080).

@@ -90,6 +90,7 @@
 #include "support/ItemSetFiles.h"
 #include "support/GoldenDir.h"
 #include "support/LetterMeasure.h"
+#include "support/LiveScreenSettings.h"
 #include "support/OptionsPanelHost.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
@@ -371,7 +372,7 @@ struct Harness
                      Client::Kernel::WorldState* worldState = nullptr,
                      Client::Models::ClothWorld* sharedCloth = nullptr, bool withItemTable = true,
                      const Client::Kernel::WorldEntryResources* worldEntry = nullptr,
-                     Client::Gui::GuiHost* gui = nullptr)
+                     Client::Gui::GuiHost* gui = nullptr, Client::GameGui::IClientSettings* settings = nullptr)
         : log(sink, Client::Core::LogLevel::Debug), models(withWings),
           online(SessionWorld(selectionState, worldState, sharedCloth, worldEntry)), selection(selectionState),
           sharedRandom(sharedCloth)
@@ -431,7 +432,8 @@ struct Harness
                          .textMeasure = &letters,
                          .worldEntry = worldEntry,
                          .states = &states,
-                         .gui = gui},
+                         .gui = gui,
+                         .settings = settings},
             data, models, withSession ? &online.session : nullptr);
     }
 
@@ -3485,7 +3487,19 @@ TEST(CharacterSelectSceneTest, AtSixtyTheExitCountdownLastsFiveSeconds)
 // options panel over a chosen character.
 struct SelectionWithThePanel
 {
-    SelectionWithThePanel() : tested(true, false, false, nullptr, &world, nullptr, true, nullptr, gui.host.get()) {}
+    SelectionWithThePanel() : tested(true, false, false, nullptr, &world, nullptr, true, nullptr, gui.host.get(), &live)
+    {
+    }
+
+    // The panel's Aceptar over 800 x 600 in place of 640 x 480: the question for the new screen is open.
+    void AcceptANewResolution()
+    {
+        ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+        ClickOnThePanel(393.3f, 153.2f);
+        ClickOnThePanel(393.3f, 183.6f);
+        ClickOnThePanel(320.0f, 281.1f);
+        ASSERT_TRUE(gui.KeepScreenOpen());
+    }
 
     void OpenThePanel()
     {
@@ -3505,7 +3519,11 @@ struct SelectionWithThePanel
     // press and one for the release.
     void ClickOnThePanel(float x, float y)
     {
+        gui.host->Update();
+        tested.Step();
         Offer({.kind = InputEvent::Kind::Motion, .x = x, .y = y});
+        gui.host->Update();
+        tested.Step();
         Offer({.kind = InputEvent::Kind::ButtonDown, .button = Client::Input::MouseButton::Left});
         gui.host->Update();
         tested.Step();
@@ -3521,6 +3539,7 @@ struct SelectionWithThePanel
     }
 
     Client::Tests::OptionsPanelHost gui{PixelSize{640, 480}};
+    Client::Tests::LiveScreenSettings live;
     Client::Kernel::WorldState world;
     Harness tested;
 };
@@ -3542,6 +3561,21 @@ TEST(CharacterSelectSceneTest, EnterDoesNotEnterWithThePanelOpen)
     selection.tested.Tap(Key::Enter);
 
     EXPECT_EQ(selection.tested.scene->Next(), std::nullopt);
+}
+
+// The Enter that keeps a new screen is the question's: it does not enter the game.
+TEST(CharacterSelectSceneTest, EnterKeepsTheNewScreenAndDoesNotEnterTheGame)
+{
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.AcceptANewResolution());
+    const std::size_t sentBefore = selection.tested.online.socket.sent.size();
+
+    selection.tested.Tap(Key::Enter);
+
+    EXPECT_FALSE(selection.gui.KeepScreenOpen());
+    EXPECT_EQ(selection.live.screens, std::vector<std::string>{std::string(Client::Tests::NewScreen)});
+    EXPECT_EQ(selection.tested.scene->Next(), std::nullopt);
+    EXPECT_EQ(selection.tested.online.socket.sent.size(), sentBefore);
 }
 
 // Esc closes the panel and does not open the Esc window again with the same press.

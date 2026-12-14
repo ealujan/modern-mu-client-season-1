@@ -8,6 +8,7 @@
 #include "Core/Windows1252BestFit.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/SkinFiles.h"
@@ -46,6 +47,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -76,6 +78,7 @@ constexpr Core::PixelSize FullHd{1920, 1080};
 constexpr std::array<Platform::Resolution, 3> Sizes{{{1280, 720}, {1600, 900}, {1920, 1080}}};
 constexpr int FullHdSize = 2;
 constexpr std::string_view OptionsWindow = "opciones";
+constexpr std::string_view KeepWindow = "mantener";
 constexpr int NormalLetter = 6;
 
 // The panel's art is in texels of 5/6 of a reference unit, on the Hud canvas: at 1920 × 1080 and 100 % a reference
@@ -110,6 +113,12 @@ OptionsView FullHdView()
     OptionsView view;
     view.resolution = FullHdSize;
     return view;
+}
+
+// 1920 x 1080 accepted as 1600 x 900, in the same mode.
+ScreenChange ToSixteenByNine()
+{
+    return {.before = {1920, 1080}, .after = {1600, 900}, .beforeMode = 0, .afterMode = 0, .saved = {}};
 }
 
 OptionsView TabView(OptionsTab tab)
@@ -915,6 +924,7 @@ struct WindowModel
 
     Gui::GuiModel model;
     std::optional<OptionsPanel> options;
+    std::optional<KeepScreen> keep;
 };
 
 std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& target, Core::Log& log)
@@ -923,6 +933,12 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));
         opened->options.emplace(opened->model, FullHdView(), FullHdView(), Sizes, FullHd, target, log);
+        return opened;
+    }
+    if (window == KeepWindow)
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(KeepScreenModelName));
+        opened->keep.emplace(opened->model, ToSixteenByNine(), target, log);
         return opened;
     }
     return nullptr;
@@ -969,6 +985,80 @@ void ExpectLoadsWithItsModel(std::string_view skin, std::string_view window, con
     {
         EXPECT_FALSE(IsProblem(sink.levels[line])) << rml << ": " << sink.lines[line];
     }
+}
+
+// The question after a new screen, at 1920 x 1080 and 100 %, opened with its model and drawn on the Hud canvas.
+class Season1KeepScreen : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = m_store,
+                                                          .clock = m_clock,
+                                                          .log = m_log,
+                                                          .dataRoot = Tests::RepoDataDir(),
+                                                          .skins = m_skins,
+                                                          .fonts = RecordingFonts(m_texts),
+                                                          .letters = RecordingSizedFonts(m_texts, m_ems)},
+                                         FullHd);
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+        const auto window = m_host->Open(KeepWindow, m_model);
+        ASSERT_TRUE(window.HasValue()) << window.Error();
+        m_window = window.Value();
+        Draw();
+    }
+
+    void Draw()
+    {
+        m_list.ClearCommands();
+        m_host->Update();
+        m_host->Render(m_window, Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud), m_list);
+    }
+
+    [[nodiscard]] bool Drew(std::string_view utf8) const
+    {
+        return std::ranges::find(m_texts, Windows1252(utf8)) != m_texts.end();
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    Gui::FolderSkinFiles m_skins{InterfaceRoot()};
+    std::vector<std::string> m_texts;
+    std::map<std::string, int> m_ems;
+    Render::GuiDrawList m_list;
+    CountingTarget m_target;
+    Gui::GuiModel m_model{std::string(KeepScreenModelName)};
+    KeepScreen m_keep{m_model, ToSixteenByNine(), m_target, m_log};
+    // Last, so it goes first: it holds the model and its fields.
+    std::unique_ptr<Gui::GuiHost> m_host;
+    Gui::WindowId m_window{};
+};
+
+TEST_F(Season1KeepScreen, ItSaysWhereItGoesBackAndWhen)
+{
+    EXPECT_TRUE(Drew("Vuelve a 1920 x 1080 en 15 s."));
+}
+
+TEST_F(Season1KeepScreen, ItCountsTheSecondsDown)
+{
+    static_cast<void>(m_keep.Step(std::chrono::seconds{1}));
+
+    Draw();
+
+    EXPECT_TRUE(Drew("Vuelve a 1920 x 1080 en 14 s."));
+}
+
+// The question names a display mode as the panel does: its copy of the names must follow the document's.
+TEST(Season1OptionsSkins, TheQuestionNamesTheDisplayModesAsThePanelDoes)
+{
+    const std::string document = FileText(InterfaceRoot() / "skins" / "season1" / "opciones.rml");
+    const std::string shown = std::format("displayMode == 0 ? '{}' : (displayMode == 1 ? '{}' : '{}')",
+                                          DisplayModeName(0), DisplayModeName(1), DisplayModeName(2));
+
+    EXPECT_NE(document.find(shown), std::string::npos);
 }
 
 TEST(Season1OptionsSkins, EverySeason1DocumentLoadsWithItsModel)

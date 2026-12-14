@@ -40,3 +40,15 @@ Actions:
 - `set(field, value)`
 - `accept()`
 - `cancel()`
+
+## keepScreen
+
+| Field | Kind |
+| --- | --- |
+| `keepBefore` | string |
+| `keepSecondsLeft` | int |
+
+Actions:
+
+- `keep()`
+- `revert()`

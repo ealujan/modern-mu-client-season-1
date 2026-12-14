@@ -8,6 +8,7 @@
 #include "Hud/GameCommandsWindow.h"
 #include "Hud/GameUi.h"
 #include "Input/MouseMessageState.h"
+#include "Input/TextInputEvent.h"
 #include "Items/InventoryMoves.h"
 #include "Items/Out/ItemRequests.h"
 #include "Kernel/MouseState.h"
@@ -33,12 +34,16 @@
 #include "Ui/GameUiState.h"
 #include "Ui/Widget.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace Client::Scenes
 {
@@ -74,6 +79,13 @@ void OpenTheOptionsPanel(GameFrame& frame, Kernel::WorldState& world)
     frame.options.Open(GameGui::GameOptionsView(GameGui::OptionsSettingsOf(world, chat), world.GameUi().barDragons),
                        *frame.optionsTarget, frame.screen);
 }
+
+// A press and its release inside one frame is still the Enter the chat gets (Q-C630, as PrintScreenEdge).
+bool EnterEdge(Ui::GameUiState& ui, const Input::InputState& input)
+{
+    return Ui::LatchTheKey(ui.keyLatches[Ui::EnterKey.virtualKey],
+                           input.IsDown(Input::Key::Enter) || input.WasPressed(Input::Key::Enter));
+}
 } // namespace
 
 // The Esc menu's Opciones asked for it in the last step. Esc closes it as it closed dialog 0x93 (0x623f6a), with the
@@ -81,9 +93,10 @@ void OpenTheOptionsPanel(GameFrame& frame, Kernel::WorldState& world)
 // an open list of it goes first, and the next Esc closes it. Esc reaches it before the guards that kept it from dialog
 // 0x93 (the friends window, the camera tour, the item lock 0x78abb39): it is drawn over the old windows and the
 // dialogs, so the Esc closes it first and the next one reaches them as before, and its close moves no item and sends
-// nothing.
+// nothing. The question after a new screen takes Esc (back) and Enter (keep) the same way, before the chat reads Enter.
 Core::Expected<void, std::string> StepTheOptionsPanel(GameFrame& frame)
 {
+    frame.enterTaken = false;
     if (frame.context.world == nullptr)
         return {};
     Kernel::WorldState& world = *frame.context.world;
@@ -97,10 +110,31 @@ Core::Expected<void, std::string> StepTheOptionsPanel(GameFrame& frame)
         if (frame.options.Escape())
             world.RequestSound(Sound::ButtonClickSound);
     }
-    else if (frame.options.Step(frame.screen))
+    else if (frame.options.IsAsking() && EnterEdge(ui, *frame.input))
+    {
+        frame.enterTaken = frame.options.Enter();
+        if (frame.enterTaken)
+            world.RequestSound(Sound::ButtonClickSound);
+    }
+    else if (frame.options.Step(frame.screen, world.Time().Length())) // 0x623e70
         Hud::Dialogs::PressTheDialogButton(world);
     return {};
 }
+
+namespace
+{
+// The text events the chat reads in this step: all of them, but an Enter the options' question took.
+std::span<const Input::TextInputEvent> TypedForTheChat(GameFrame& frame,
+                                                       std::vector<Input::TextInputEvent>& withoutEnter)
+{
+    const std::span<const Input::TextInputEvent> typed = frame.input->TextInputEvents();
+    if (!std::exchange(frame.enterTaken, false))
+        return typed;
+    std::ranges::copy_if(typed, std::back_inserter(withoutEnter), [](const Input::TextInputEvent& event)
+                         { return event.kind != Input::TextInputEvent::Kind::Key || event.key != Input::Key::Enter; });
+    return withoutEnter;
+}
+} // namespace
 
 Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame)
 {
@@ -121,7 +155,9 @@ Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame)
     LatchTheRightButton(frame.context.world->GameUi(), input);
     LatchTheWheel(frame.context.world->GameUi(), input);
     // The text, editing and composition events, in the order InputState handled them.
-    if (auto typed = Chat::TypeTheGameInput(ChatContext(frame), input.TextInputEvents()); !typed.HasValue())
+    std::vector<Input::TextInputEvent> typedWithoutEnter;
+    if (auto typed = Chat::TypeTheGameInput(ChatContext(frame), TypedForTheChat(frame, typedWithoutEnter));
+        !typed.HasValue())
         return typed;
     // 0x637c4a..0x637c5c: with 0x5762eb4 at 0 (nobody grabbed the mouse: the chat record or an old window) and scene 5,
     // 0x623e70 before the scene's logic (0x636290), with the world loaded or not.

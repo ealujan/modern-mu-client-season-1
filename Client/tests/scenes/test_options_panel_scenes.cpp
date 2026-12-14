@@ -6,6 +6,7 @@
 #include "Assets/SceneTextures.h"
 #include "Assets/TextureSets.h"
 #include "Core/Expected.h"
+#include "Core/IClock.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
@@ -14,7 +15,10 @@
 #include "FrontEnd/ServerAddress.h"
 #include "FrontEnd/ServerListWindow.h"
 #include "FrontEnd/SessionState.h"
+#include "Gui/ClientSettings.h"
 #include "Gui/GuiHost.h"
+#include "Gui/KeepScreen.h"
+#include "Gui/OptionsPanel.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
@@ -46,6 +50,7 @@
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
 #include "support/LetterMeasure.h"
+#include "support/LiveScreenSettings.h"
 #include "support/OptionsPanelHost.h"
 #include "support/RecordingSink.h"
 #include "support/SceneDataFiles.h"
@@ -70,6 +75,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -112,6 +118,20 @@ constexpr Point OptionsButton{300.0f, 155.0f};
 constexpr std::array<std::uint8_t, 28> RecordedOptionPacket{0xc1, 0x1c, 0xf3, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
                                                             0x00, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x04, 0x08, 0x04, 0x00,
                                                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+
+using Client::Tests::LiveScreenSettings;
+using Client::Tests::NewScreen;
+using Client::Tests::ScreenBefore;
+
+std::vector<std::string> WentBack()
+{
+    return {std::string(NewScreen), std::string(ScreenBefore)};
+}
+
+std::vector<std::vector<Client::GameGui::SettingChange>> NewScreenSaved()
+{
+    return {{{"Video", "Width", "800"}, {"Video", "Height", "600"}}};
+}
 
 // Main's routing (Platform::Sdl::PumpEvents with the host's offer): the game gets what no window took.
 void Send(Client::Gui::GuiHost& host, Client::Input::InputState& input, const InputEvent& event)
@@ -250,6 +270,18 @@ protected:
         return std::ranges::count(online.sink.lines, "[info] opciones: lo guardado se aplica al reiniciar el juego");
     }
 
+    // The panel opened over live settings, 800 x 600 chosen in place of 640 x 480 and accepted: the question is open.
+    void AcceptANewResolution()
+    {
+        ASSERT_NO_FATAL_FAILURE(Enter(&live));
+        OpenThePanel();
+        Click(ResolutionField);
+        Click(SecondResolution);
+        Click(AceptarButton);
+        ASSERT_TRUE(gui.KeepScreenOpen());
+    }
+
+    LiveScreenSettings live;
     std::unique_ptr<Client::Tests::DataWorld> dataWorld = std::make_unique<Client::Tests::DataWorld>();
     Client::Tests::LoggedInSession online{&dataWorld->resources};
     Client::Tests::TemporaryFolder data{"options-panel-scenes"};
@@ -447,6 +479,98 @@ TEST_F(GameWithThePanel, ASettingThatWaitsForARestartIsLoggedOnAceptar)
     EXPECT_EQ(RestartLines(), 1);
 }
 
+// An Aceptar the window took a new screen from asks whether to keep it, in place of the panel.
+TEST_F(GameWithThePanel, AnAcceptedNewResolutionAsksToKeepIt)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    EXPECT_FALSE(gui.PanelOpen());
+}
+
+TEST_F(GameWithThePanel, EnterKeepsTheNewScreen)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Tap(Key::Enter);
+
+    EXPECT_FALSE(gui.KeepScreenOpen());
+    EXPECT_EQ(live.saves, NewScreenSaved());
+    EXPECT_EQ(live.screens, std::vector<std::string>{std::string(NewScreen)});
+}
+
+// The Enter is the question's: the chat does not open with it.
+TEST_F(GameWithThePanel, TheEnterThatKeepsDoesNotOpenTheChat)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Tap(Key::Enter);
+
+    EXPECT_FALSE(World().GameUi().chatOpen);
+}
+
+// A press and its release inside one frame is still the Enter (Q-C630): the chat gets it too, so the question must.
+TEST_F(GameWithThePanel, AnEnterPressedAndReleasedInOneFrameKeepsTheNewScreen)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Send(*gui.host, input, {.kind = InputEvent::Kind::KeyDown, .key = Key::Enter});
+    Send(*gui.host, input, {.kind = InputEvent::Kind::KeyUp, .key = Key::Enter});
+    Step();
+
+    EXPECT_FALSE(gui.KeepScreenOpen());
+    EXPECT_EQ(live.saves, NewScreenSaved());
+    EXPECT_FALSE(World().GameUi().chatOpen);
+}
+
+TEST_F(GameWithThePanel, EscGoesBackToTheScreenBefore)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Tap(Key::Escape);
+
+    EXPECT_FALSE(gui.KeepScreenOpen());
+    EXPECT_EQ(live.screens, WentBack());
+    EXPECT_TRUE(live.saves.empty());
+}
+
+// The Esc is the question's, as the panel's was: the menu does not open.
+TEST_F(GameWithThePanel, TheEscThatGoesBackDoesNotOpenTheMenu)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Tap(Key::Escape);
+
+    EXPECT_EQ(World().Dialogs().current, 0);
+}
+
+// The countdown is the game's time, a step at a time.
+TEST_F(GameWithThePanel, FifteenSecondsOfStepsGoBackToTheScreenBefore)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+    const Client::Core::Duration length = World().Time().Length();
+    const std::int64_t steps = (Client::GameGui::KeepScreenWait + length - Client::Core::Duration{1}) / length;
+
+    for (std::int64_t step = 1; step < steps; ++step)
+        Step();
+    ASSERT_TRUE(gui.KeepScreenOpen());
+    Step();
+
+    EXPECT_FALSE(gui.KeepScreenOpen());
+    EXPECT_EQ(live.screens, WentBack());
+    EXPECT_TRUE(live.saves.empty());
+}
+
+// Review Focus 3: the game left during the countdown (another character, a warp to the selection) goes back first.
+TEST_F(GameWithThePanel, LeavingTheGameWhileItAsksGoesBack)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    scene->Leave();
+
+    EXPECT_EQ(live.screens, WentBack());
+    EXPECT_TRUE(live.saves.empty());
+}
+
 // The login over a Data folder with its textures and empty tables, with the server list in: the bar, the Esc window
 // and the options as the player reaches them.
 class LoginWithThePanel : public ::testing::Test
@@ -467,10 +591,13 @@ protected:
         auto loaded = Client::Tables::LoadGameData(root);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         gameData = std::move(loaded).Value();
-        scene.emplace(
-            Client::Scenes::SceneContext{
-                .dataRoot = root, .textures = store, .log = log, .textMeasure = &letters, .gui = gui.host.get()},
-            gameData, loginModels, &session, "0.0.0", Client::Tests::FixedSeed);
+        scene.emplace(Client::Scenes::SceneContext{.dataRoot = root,
+                                                   .textures = store,
+                                                   .log = log,
+                                                   .textMeasure = &letters,
+                                                   .gui = gui.host.get(),
+                                                   .settings = &live},
+                      gameData, loginModels, &session, "0.0.0", Client::Tests::FixedSeed);
         const auto entered = scene->Enter();
         ASSERT_TRUE(entered.HasValue()) << entered.Error();
         socket.reads = {Client::Tests::Hello()};
@@ -574,6 +701,17 @@ protected:
         Type("pass0002");
     }
 
+    // 800 x 600 chosen in place of 640 x 480 and accepted: the question is open.
+    void AcceptANewResolution()
+    {
+        ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+        ClickOnThePanel(ResolutionField);
+        ClickOnThePanel(SecondResolution);
+        ClickOnThePanel(AceptarButton);
+        ASSERT_TRUE(gui.KeepScreenOpen());
+    }
+
+    LiveScreenSettings live;
     Client::Tests::OptionsPanelHost gui{Screen};
     Client::Tests::TemporaryFolder folder{"options-panel-login"};
     Client::Tests::RecordingSink sink;
@@ -707,5 +845,49 @@ TEST_F(LoginWithThePanel, OnceThePanelClosesTheLoginTakesTheKeysAgain)
     Tap(Key::Enter);
 
     EXPECT_EQ(session.State(), Client::FrontEnd::SessionState::WaitingLoginResult);
+}
+
+TEST_F(LoginWithThePanel, EnterKeepsTheNewScreen)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Tap(Key::Enter);
+
+    EXPECT_FALSE(gui.KeepScreenOpen());
+    EXPECT_EQ(live.saves, NewScreenSaved());
+}
+
+// The account window had the keys: Enter is the question's.
+TEST_F(LoginWithThePanel, TheEnterThatKeepsDoesNotSendTheLogin)
+{
+    ASSERT_NO_FATAL_FAILURE(ReachTheLogin());
+    TypeTheCredentials();
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Tap(Key::Enter);
+
+    EXPECT_EQ(session.State(), Client::FrontEnd::SessionState::WaitingCredentials);
+}
+
+TEST_F(LoginWithThePanel, EscGoesBackToTheScreenBefore)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Tap(Key::Escape);
+
+    EXPECT_FALSE(gui.KeepScreenOpen());
+    EXPECT_EQ(live.screens, WentBack());
+    EXPECT_TRUE(live.saves.empty());
+}
+
+// The Esc is the question's: the Esc window does not open with it.
+TEST_F(LoginWithThePanel, TheEscThatGoesBackLeavesTheEscapeWindowClosed)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Tap(Key::Escape);
+    ClickOn(EscapeOptionsButton());
+
+    EXPECT_FALSE(gui.PanelOpen());
 }
 } // namespace

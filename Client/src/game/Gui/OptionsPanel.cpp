@@ -85,6 +85,8 @@ struct Change
     std::span<const Platform::Resolution> sizes;
     OptionsTarget& target;
     OptionsOutcome& outcome;
+    // Where a row's config keys go: the outcome's, or the screen's.
+    std::vector<SettingChange>& saved;
 };
 
 using Effect = void (*)(const Change&);
@@ -100,7 +102,7 @@ enum class Reach : std::uint8_t
 
 void Save(const Change& change, std::string_view section, std::string_view key, std::string_view value)
 {
-    change.outcome.saved.push_back({std::string(section), std::string(key), std::string(value)});
+    change.saved.push_back({std::string(section), std::string(key), std::string(value)});
 }
 
 void Save(const Change& change, std::string_view section, std::string_view key, int value)
@@ -193,7 +195,8 @@ void ApplyScreen(const Change& change)
     change.outcome.screen = ScreenChange{.before = SizeAt(change.sizes, change.start.resolution),
                                          .after = after,
                                          .beforeMode = change.start.displayMode,
-                                         .afterMode = change.view.displayMode};
+                                         .afterMode = change.view.displayMode,
+                                         .saved = {}};
 }
 
 void ApplyInterfaceSize(const Change& change)
@@ -374,6 +377,42 @@ bool Differs(const Field& field, const OptionsView& start, const OptionsView& vi
            std::visit([&](auto member) { return start.*member != view.*member; }, field.member);
 }
 
+// Each changed row reaches the game once, in the table's order.
+void ApplyChanged(const Change& change)
+{
+    std::vector<Reach> applied;
+    for (const Field& field : Fields)
+    {
+        if (!Differs(field, change.start, change.view))
+            continue;
+        if (field.reach != Reach::Own && std::ranges::find(applied, field.reach) != applied.end())
+            continue;
+        field.apply(change);
+        applied.push_back(field.reach);
+    }
+}
+
+// The screen the window took now keeps its keys until the player keeps it; one that waits for a restart has nothing to
+// take back, and is saved with the rest.
+void SaveChanged(const Change& change)
+{
+    std::optional<ScreenChange>& screen = change.outcome.screen;
+    for (const Field& field : Fields)
+    {
+        if (field.save == nullptr || !Differs(field, change.start, change.view))
+            continue;
+        if (field.reach == Reach::Screen && screen.has_value())
+            field.save(Change{.start = change.start,
+                              .view = change.view,
+                              .sizes = change.sizes,
+                              .target = change.target,
+                              .outcome = change.outcome,
+                              .saved = screen->saved});
+        else
+            field.save(change);
+    }
+}
+
 std::optional<int> Within(int value, int low, int high)
 {
     return value >= low && value <= high ? std::optional<int>(value) : std::nullopt;
@@ -459,22 +498,22 @@ std::optional<float> RowsOf(const Gui::GuiValue& value)
     return part != nullptr && std::isfinite(*part) ? std::optional<float>(*part) : std::nullopt;
 }
 
-std::string SizeName(int width, int height)
-{
-    return std::format("{} x {}", width, height);
-}
-
 std::vector<std::string> SizeNames(std::span<const Platform::Resolution> sizes)
 {
     std::vector<std::string> names;
     names.reserve(sizes.size());
     for (const Platform::Resolution size : sizes)
     {
-        names.push_back(SizeName(size.width, size.height));
+        names.push_back(ResolutionName(size));
     }
     return names;
 }
 } // namespace
+
+std::string ResolutionName(Platform::Resolution size)
+{
+    return std::format("{} x {}", size.width, size.height);
+}
 
 int InterfaceSizeTop(int width, int height)
 {
@@ -498,7 +537,7 @@ OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, const
     // Until a document opens the list with its rows, it shows them all.
     m_view.resolutionsFirst = 0;
     m_view.resolutionsShown = static_cast<int>(m_sizes.size());
-    m_view.screen = SizeName(screen.width, screen.height);
+    m_view.screen = ResolutionName({.width = screen.width, .height = screen.height});
     m_view.interfaceSizeTop = InterfaceSizeTop(screen.width, screen.height);
     for (const Field& field : Fields)
     {
@@ -656,24 +695,19 @@ void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value)
         m_model.Changed(field->name);
 }
 
-// Each row that differs from the start is saved, and reaches the game once, in the table's order; what is applied then
-// becomes the start, so a second accept() before the panel goes finds nothing new.
+// Each row that differs from the start reaches the game and is saved; what is applied then becomes the start, so a
+// second accept() before the panel goes finds nothing new.
 void OptionsPanel::Accept(OptionsOutcome& outcome)
 {
     CloseDropdown();
-    const Change change{.start = m_start, .view = m_view, .sizes = m_sizes, .target = m_target, .outcome = outcome};
-    std::vector<Reach> applied;
-    for (const Field& field : Fields)
-    {
-        if (!Differs(field, m_start, m_view))
-            continue;
-        if (field.save != nullptr)
-            field.save(change);
-        if (field.reach != Reach::Own && std::ranges::find(applied, field.reach) != applied.end())
-            continue;
-        field.apply(change);
-        applied.push_back(field.reach);
-    }
+    const Change change{.start = m_start,
+                        .view = m_view,
+                        .sizes = m_sizes,
+                        .target = m_target,
+                        .outcome = outcome,
+                        .saved = outcome.saved};
+    ApplyChanged(change);
+    SaveChanged(change);
     m_start = m_view;
     if (outcome.restartNeeded && !std::exchange(m_view.restartNeeded, true))
         m_model.Changed(RestartNeededField);

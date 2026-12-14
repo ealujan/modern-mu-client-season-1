@@ -1672,7 +1672,13 @@ void LoginScene::StepTheOptions(const Input::InputState& input)
             CharacterWorld().RequestSound(ButtonClickSound);
         return;
     }
-    static_cast<void>(m_options.Step(m_screen));
+    if (m_options.IsAsking() && input.TakePress(Input::Key::Enter))
+    {
+        if (m_options.Enter())
+            CharacterWorld().RequestSound(ButtonClickSound);
+        return;
+    }
+    static_cast<void>(m_options.Step(m_screen, CharacterWorld().Time().Length())); // 0x65fc30
 }
 
 void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, const Input::InputState& input)

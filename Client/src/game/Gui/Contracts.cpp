@@ -50,20 +50,28 @@ std::string_view ArgumentsOf(std::string_view action, std::span<const ActionCont
     const auto found = std::ranges::find(actions, action, &ActionContract::name);
     return found != actions.end() ? found->arguments : std::string_view{};
 }
-} // namespace
 
-std::string ContractsText(const Gui::GuiModel& model, std::span<const ActionContract> actions)
+void AddModel(std::string& text, const ModelContract& contract)
 {
-    std::string text{Introduction};
-    text += std::format("\n## {}\n\n| Field | Kind |\n| --- | --- |\n", model.Name());
-    for (const Gui::GuiBinding& binding : model.Bindings())
+    text += std::format("\n## {}\n\n| Field | Kind |\n| --- | --- |\n", contract.model.Name());
+    for (const Gui::GuiBinding& binding : contract.model.Bindings())
     {
         text += std::format("| `{}` | {} |\n", binding.field, std::visit(KindName{}, binding.pointer));
     }
     text += "\nActions:\n\n";
-    for (const std::string& action : model.Actions())
+    for (const std::string& action : contract.model.Actions())
     {
-        text += std::format("- `{}({})`\n", action, ArgumentsOf(action, actions));
+        text += std::format("- `{}({})`\n", action, ArgumentsOf(action, contract.actions));
+    }
+}
+} // namespace
+
+std::string ContractsText(std::span<const ModelContract> models)
+{
+    std::string text{Introduction};
+    for (const ModelContract& contract : models)
+    {
+        AddModel(text, contract);
     }
     return text;
 }

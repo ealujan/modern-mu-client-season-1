@@ -191,6 +191,7 @@ address	file	function	what	class	test
 0x637cec	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::BlowTheClothWind	the cloth's wind and the logic step count on the 40 ms marks	hidden-counter	CharacterSelectSceneTest.AtSixtyTheClothWindCountsTheOriginalSteps
 0x63778c	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheNewUi	the new UI's windows (0x65fc30), with the step's milliseconds	stage	CharacterSelectSceneTest.AtSixtyTheExitCountdownLastsFiveSeconds
 0x65fc30	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheWindows	the milliseconds each window adds per step: the Esc window's countdown (0x647d40), the options' sliders	rate	CharacterSelectSceneTest.AtSixtyTheExitCountdownLastsFiveSeconds
+0x65fc30	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheOptions	the options' question after a new screen counts its 15 s down by the step's game time, MuRet's own, where the options window took the milliseconds	rate	KeepScreenTest.ItCountsTheTimeOfEachStep
 0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::NoticeTheSessionFailure	the session's failure notice, once	none	-
 0x6342e5	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::EnterWithTheList	world 54 and the bar, once the list arrives	none	-
 0x6342ea	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::LightTheTerrain	the light's copy and the waves, by the clock	none	-
@@ -215,6 +216,7 @@ address	file	function	what	class	test
 0x53c6a0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::DrawAfterCharacters	the joints' and the model effects' draws, whose drawn-frame work is Joints' and Effects' rows	stage	-
 0x63778c	game/Scenes/LoginScene.cpp	LoginScene::StepTheNewUi	the new UI's windows (0x65fc30), with the step's milliseconds	stage	LoginSceneSessionTest.AtSixtyTheExitCountdownLastsFiveSeconds
 0x65fc30	game/Scenes/LoginScene.cpp	LoginScene::StepTheWindow	the milliseconds each window adds per step: the Esc window's countdown (0x647d40), the options' sliders, the credits	rate	LoginSceneSessionTest.AtSixtyTheExitCountdownLastsFiveSeconds
+0x65fc30	game/Scenes/LoginScene.cpp	LoginScene::StepTheOptions	the options' question after a new screen counts its 15 s down by the step's game time, MuRet's own, where the options window took the milliseconds	rate	KeepScreenTest.ItCountsTheTimeOfEachStep
 0x50ba30	game/Scenes/LoginScene.cpp	LoginScene::DrawTheCharacter	the character's items on the drawn frames, whose amounts are ItemDrawing.cpp's and GameItemGlowEffects.cpp's rows	stage	-
 0x0	game/Scenes/LoginScene.cpp	LoginScene::CopyTheTailSprites	the sprites the character's tail made in this draw, moved to the scene's	none	-
 0x4ec200	game/Actors/CharacterAnimation.cpp	StepCharacterAnimation	the body's keys per step, without the world	rate	-
@@ -343,6 +345,7 @@ address	file	function	what	class	test
 0x635ae0	game/Scenes/GameDrawStages.cpp	CameraOfTheFrame	the camera's step on every draw with the world's time	stage	-
 0x5fb570	game/Scenes/GameDrawStages.cpp	PolygonOfTheFrame	the terrain polygon the frame's camera leaves, on every draw	none	-
 0x63750d	game/Scenes/GameSceneTail.cpp	RunTheEyePasses	the tail's passes on every draw; their emissions are rows of their own	none	-
+0x623e70	game/Scenes/GameSceneUi.cpp	StepTheOptionsPanel	the options' question after a new screen counts its 15 s down by the step's game time, MuRet's own, where dialog 0x93 stepped	rate	KeepScreenTest.ItCountsTheTimeOfEachStep
 0x600436	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheBodyCases	the body's cases on every draw with the world's joints; their emissions are MonsterBody*.cpp's rows	stage	-
 0x416a20	game/Pets/DarkSpirit.cpp	SpreadTheRavensStep	what the raven's step on a 40 ms mark moved, turned and animated, kept a step's share at a time; perched or after the jump, where the step left it	rate	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep
 0x416a20	game/Pets/DarkSpirit.cpp	GoOnWithTheRavensStep	between two marks the raven goes on with a step's share of the last change, or sits on the shoulder	rate	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep

@@ -22,7 +22,14 @@ struct ActionContract
     std::string_view arguments;
 };
 
-// The model's name, each field with its kind in the order they were bound, and each of the model's actions with its
-// arguments from `actions`.
-[[nodiscard]] GAME_API std::string ContractsText(const Gui::GuiModel& model, std::span<const ActionContract> actions);
+// A model and the arguments of its actions.
+struct ModelContract
+{
+    const Gui::GuiModel& model;
+    std::span<const ActionContract> actions;
+};
+
+// For each model in turn, its name, each field with its kind in the order they were bound, and each of its actions
+// with its arguments.
+[[nodiscard]] GAME_API std::string ContractsText(std::span<const ModelContract> models);
 } // namespace Client::GameGui

@@ -118,5 +118,7 @@ struct GameFrame
     // The options panel the Esc menu opens in place of dialog 0x93, and what it changes, which outlives its window.
     std::unique_ptr<GameGui::OptionsTarget> optionsTarget;
     GameGui::OptionsPanelWindow options;
+    // The step's Enter kept a new screen in the options' question: the chat does not read it.
+    bool enterTaken = false;
 };
 } // namespace Client::Scenes

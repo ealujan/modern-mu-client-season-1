@@ -701,7 +701,13 @@ void CharacterSelectScene::StepTheOptions(const Input::InputState& input)
             m_context.world->RequestSound(ButtonClickSound);
         return;
     }
-    static_cast<void>(m_options.Step(m_screen));
+    if (m_options.IsAsking() && input.TakePress(Input::Key::Enter))
+    {
+        if (m_options.Enter() && m_context.world != nullptr)
+            m_context.world->RequestSound(ButtonClickSound);
+        return;
+    }
+    static_cast<void>(m_options.Step(m_screen, Time().Length())); // 0x65fc30
 }
 
 void CharacterSelectScene::SubmitTheCreation()
