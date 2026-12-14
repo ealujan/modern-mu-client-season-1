@@ -12,7 +12,6 @@
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
 
-#include <algorithm>
 #include <memory>
 #include <span>
 #include <string>
@@ -30,38 +29,23 @@ Render::CanvasTransform HudOf(Core::PixelSize screen)
 {
     return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
 }
-
-// `changes` into `unsaved`, a key changed again taking its new value where it was.
-void Keep(std::vector<SettingChange>& unsaved, std::span<const SettingChange> changes)
-{
-    for (const SettingChange& change : changes)
-    {
-        const auto same = std::ranges::find_if(unsaved, [&change](const SettingChange& kept)
-                                               { return kept.section == change.section && kept.key == change.key; });
-        if (same != unsaved.end())
-            same->value = change.value;
-        else
-            unsaved.push_back(change);
-    }
-}
 } // namespace
 
-// The model first: the panel binds into it, and both outlive the window. A slider sets its field on every step it is
-// dragged: what the steps saved waits here until the panel closes, so the config is written once.
+// The model first: the panel binds into it, and both outlive the window. `start` is what the panel opened with, for a
+// panel built again on a new screen size.
 struct OptionsPanelWindow::Shown
 {
-    Shown(const OptionsView& start, std::span<const Platform::Resolution> sizes, Core::PixelSize size,
-          OptionsTarget& target, Core::Log& log)
-        : panel(model, start, sizes, size, target, log), screen(size)
+    Shown(const OptionsView& opened, const OptionsView& showing, std::span<const Platform::Resolution> sizes,
+          Core::PixelSize size, OptionsTarget& target, Core::Log& log)
+        : panel(model, opened, showing, sizes, size, target, log), start(opened), screen(size)
     {
     }
 
     Gui::GuiModel model{std::string(OptionsModelName)};
     OptionsPanel panel;
+    OptionsView start;
     Core::PixelSize screen;
     Gui::WindowId window{};
-    std::vector<SettingChange> unsaved;
-    bool restartNeeded = false;
 };
 
 OptionsPanelWindow::OptionsPanelWindow(Gui::GuiHost* host, IClientSettings* settings, Core::Log& log)
@@ -84,14 +68,14 @@ void OptionsPanelWindow::Open(const OptionsView& game, OptionsTarget& target, Co
         m_settings->Fill(start);
     else
         start.resolution = 0;
-    Show(start, screen);
+    Show(start, start, screen);
 }
 
-void OptionsPanelWindow::Show(const OptionsView& start, Core::PixelSize screen)
+void OptionsPanelWindow::Show(const OptionsView& start, const OptionsView& showing, Core::PixelSize screen)
 {
     const std::vector<Platform::Resolution> sizes =
         m_settings != nullptr ? m_settings->Sizes() : std::vector{Platform::Resolution{screen.width, screen.height}};
-    auto shown = std::make_unique<Shown>(start, sizes, screen, *m_target, m_log);
+    auto shown = std::make_unique<Shown>(start, showing, sizes, screen, *m_target, m_log);
     const auto window = m_host->Open(OptionsWindowName, shown->model);
     if (!window.HasValue())
     {
@@ -119,25 +103,25 @@ bool OptionsPanelWindow::Step(Core::PixelSize screen)
         return false;
     if (screen != m_shown->screen)
     {
+        const OptionsView start = m_shown->start;
         const OptionsView now = m_shown->panel.View();
         Close();
-        Show(now, screen);
+        Show(start, now, screen);
         if (m_shown == nullptr)
             return false;
     }
     const OptionsOutcome outcome = m_shown->panel.Step();
-    Keep(m_shown->unsaved, outcome.saved);
-    m_shown->restartNeeded = m_shown->restartNeeded || outcome.restartNeeded;
-    if (outcome.closed)
-        Close();
-    return outcome.closed;
+    if (!outcome.closed)
+        return false;
+    Save(outcome);
+    Close();
+    return true;
 }
 
 void OptionsPanelWindow::Close()
 {
     if (m_shown == nullptr)
         return;
-    Save(*m_shown);
     m_host->Close(m_shown->window);
     m_shown.reset();
 }
@@ -150,11 +134,11 @@ bool OptionsPanelWindow::Escape()
     return true;
 }
 
-void OptionsPanelWindow::Save(const Shown& shown)
+void OptionsPanelWindow::Save(const OptionsOutcome& outcome)
 {
-    if (!shown.unsaved.empty() && m_settings != nullptr)
-        m_settings->Save(shown.panel.View(), shown.unsaved);
-    if (shown.restartNeeded)
+    if (!outcome.saved.empty() && m_settings != nullptr)
+        m_settings->Save(m_shown->panel.View(), outcome.saved);
+    if (outcome.restartNeeded)
         m_log.Info("opciones: lo guardado se aplica al reiniciar el juego");
 }
 

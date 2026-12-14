@@ -241,6 +241,16 @@ public:
         ++calls;
         return true;
     }
+    bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
+    {
+        ++calls;
+        return true;
+    }
+    bool SetInterfaceSize(int /*percent*/) override
+    {
+        ++calls;
+        return true;
+    }
 
     int calls = 0;
 };
@@ -311,7 +321,7 @@ protected:
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
-        m_panel.emplace(m_model, view, sizes, FullHd, m_target, m_log);
+        m_panel.emplace(m_model, view, view, sizes, FullHd, m_target, m_log);
         const auto window = m_host->Open(OptionsWindow, m_model);
         ASSERT_TRUE(window.HasValue()) << window.Error();
         m_window = window.Value();
@@ -475,7 +485,7 @@ INSTANTIATE_TEST_SUITE_P(Season1Options, Season1OptionsHint,
                          [](const ::testing::TestParamInfo<HintCase>& hint)
                          { return std::format("At{}", hint.param.interfaceSize); });
 
-// The resolution chosen waits for a restart: the hint is about the screen the Hud is on.
+// The resolution chosen waits for Aceptar: the hint is about the screen the Hud is on.
 TEST_F(Season1Options, TheHintNamesTheCurrentScreenNotTheChosenOne)
 {
     OptionsView view;
@@ -486,19 +496,29 @@ TEST_F(Season1Options, TheHintNamesTheCurrentScreenNotTheChosenOne)
     EXPECT_TRUE(Drew("En 1920 x 1080 la interfaz no crece más allá de 115 %."));
 }
 
-// R30: the line above Cerrar, once a change waits for the next start.
+// R30: the line above Cerrar, once an accepted change waits for the next start.
 constexpr std::string_view RestartLine = "Se aplica al reiniciar el juego.";
 
-TEST_F(Season1Options, AResolutionChosenShowsTheRestartLine)
+TEST_F(Season1Options, ARestartNeededShowsTheRestartLine)
+{
+    OptionsView view = FullHdView();
+    view.restartNeeded = true;
+    ASSERT_NO_FATAL_FAILURE(Open(view));
+
+    EXPECT_TRUE(Drew(RestartLine));
+}
+
+TEST_F(Season1Options, AResolutionChosenShowsNoRestartLine)
 {
     OptionsView view = FullHdView();
     view.dropdown = "resolution";
     ASSERT_NO_FATAL_FAILURE(Open(view));
-    ASSERT_TRUE(Click({ResolutionField.x, FirstChoiceY}).restartNeeded);
+    (void)Click({ResolutionField.x, FirstChoiceY});
+    ASSERT_EQ(FieldOf<int>(m_model, "resolution"), 0);
 
     Draw();
 
-    EXPECT_TRUE(Drew(RestartLine));
+    EXPECT_FALSE(Drew(RestartLine));
 }
 
 TEST_F(Season1Options, AVolumeChangedShowsNoRestartLine)
@@ -836,6 +856,31 @@ TEST_F(Season1Options, TheCloseMarkClosesThePanel)
     EXPECT_TRUE(Click(CloseMark).closed);
 }
 
+// Cerrar and the X are Cancelar: what the panel changed reaches nothing.
+TEST_F(Season1Options, CerrarDropsTheChanges)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
+    (void)Click(SoundsCheck);
+    Draw();
+
+    const OptionsOutcome outcome = Click(CerrarButton);
+
+    EXPECT_TRUE(outcome.saved.empty());
+    EXPECT_EQ(m_target.calls, 0);
+}
+
+TEST_F(Season1Options, TheCloseMarkDropsTheChanges)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
+    (void)Click(SoundsCheck);
+    Draw();
+
+    const OptionsOutcome outcome = Click(CloseMark);
+
+    EXPECT_TRUE(outcome.saved.empty());
+    EXPECT_EQ(m_target.calls, 0);
+}
+
 // The actions a document calls in its data-event attributes, and the statements that are not a call.
 struct DocumentEvents
 {
@@ -877,7 +922,7 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     if (window == OptionsWindow)
     {
         auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));
-        opened->options.emplace(opened->model, FullHdView(), Sizes, FullHd, target, log);
+        opened->options.emplace(opened->model, FullHdView(), FullHdView(), Sizes, FullHd, target, log);
         return opened;
     }
     return nullptr;
@@ -1097,7 +1142,7 @@ protected:
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
-        m_panel.emplace(*m_model, view, m_sizes, FullHd, m_target, m_log);
+        m_panel.emplace(*m_model, view, view, m_sizes, FullHd, m_target, m_log);
         const auto window = m_host->Open(OptionsWindow, *m_model);
         ASSERT_TRUE(window.HasValue()) << window.Error();
         m_host->Update();
@@ -1476,7 +1521,7 @@ std::vector<Render::Gl::Rgba8> DrawPanel(const Platform::Sdl::GlFunctions& gl, c
     Render::GuiDrawList list;
     CountingTarget target;
     Gui::GuiModel model{std::string(OptionsModelName)};
-    OptionsPanel panel(model, picture.view, sizes, FullHd, target, log);
+    OptionsPanel panel(model, picture.view, picture.view, sizes, FullHd, target, log);
     auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = textures,
                                                       .clock = clock,
                                                       .log = log,

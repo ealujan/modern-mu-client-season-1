@@ -159,6 +159,17 @@ bool ClientSettings::SetMusic(bool on)
     return m_audio != nullptr ? m_audio->SetMusicOn(on) : !on;
 }
 
+// The window and the interface size stay as the game started until the next start, which reads what the panel saved.
+bool ClientSettings::SetScreen(Platform::Resolution /*size*/, int /*displayMode*/)
+{
+    return false;
+}
+
+bool ClientSettings::SetInterfaceSize(int /*percent*/)
+{
+    return false;
+}
+
 void ClientSettings::Save(const GameGui::OptionsView& view, std::span<const GameGui::SettingChange> changes)
 {
     m_saved = view;

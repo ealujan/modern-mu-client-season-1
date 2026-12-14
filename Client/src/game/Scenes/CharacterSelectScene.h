@@ -207,7 +207,8 @@ private:
     // 0x647e75: 0x65f690 with the options; the panel in their place.
     void OpenTheOptions();
     // The panel, before the windows: Esc closes it with sound 0x19 (0x41ed10, from CL10) and takes the press, an open
-    // list of it first and without sound; its close() closes it without sound, as the old close button did.
+    // list of it first and without sound; its accept() and cancel() close it without sound, as the old close button
+    // did.
     void StepTheOptions(const Input::InputState& input);
     // 0x65fc30 at the start of the step, like 0x637700 before 0x6342c0: each window with its turn.
     void StepTheWindows(const Input::InputState& input);

@@ -7,8 +7,8 @@
 #include <vector>
 
 // The client's own settings, which the original kept in the registry and MuRet keeps in the config file the game
-// started with: the window, the frame rate, the 3D's scale and the sound devices. The options panel shows them and
-// saves them here; app/ implements it, and the scenes get it in their context.
+// started with: the window, the interface size, the frame rate, the 3D's scale and the sound devices. The options panel
+// shows them and saves them here; app/ implements it, and the scenes get it in their context.
 namespace Client::GameGui
 {
 class IClientSettings
@@ -30,6 +30,10 @@ public:
     // change waits for the next start (they started off, or there is no audio, and they are asked on).
     [[nodiscard]] virtual bool SetSounds(bool on) = 0;
     [[nodiscard]] virtual bool SetMusic(bool on) = 0;
+    // The window's size and display mode (Platform::DisplayMode as an int), and the interface size in percent: false
+    // when the change waits for the next start.
+    [[nodiscard]] virtual bool SetScreen(Platform::Resolution size, int displayMode) = 0;
+    [[nodiscard]] virtual bool SetInterfaceSize(int percent) = 0;
     // Writes `changes` to the config file and keeps `view`'s client settings for the next Fill. A file that cannot be
     // written is logged and the game goes on.
     virtual void Save(const OptionsView& view, std::span<const SettingChange> changes) = 0;

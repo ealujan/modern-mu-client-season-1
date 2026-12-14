@@ -30,23 +30,52 @@ namespace
 constexpr Core::PixelSize Screen{640, 480};
 constexpr Core::PixelSize Wider{800, 600};
 
-class NoTarget final : public OptionsTarget
+// Counts what reaches the game. With no audio and a window that cannot change, those wait for the next start.
+class CountingTarget final : public OptionsTarget
 {
 public:
-    void ApplyOption(const OptionsEvent& /*event*/) override {}
-    void SetBarDragons(Ui::BarDragons /*dragons*/) override {}
-    void SetVSync(bool /*on*/) override {}
-    void SetFpsLimit(int /*fps*/) override {}
-    void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
-    // No audio: they wait for the next start.
+    void ApplyOption(const OptionsEvent& /*event*/) override
+    {
+        ++calls;
+    }
+    void SetBarDragons(Ui::BarDragons /*dragons*/) override
+    {
+        ++calls;
+    }
+    void SetVSync(bool /*on*/) override
+    {
+        ++calls;
+    }
+    void SetFpsLimit(int /*fps*/) override
+    {
+        ++calls;
+    }
+    void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override
+    {
+        ++calls;
+    }
     bool SetSounds(bool /*on*/) override
     {
+        ++calls;
         return false;
     }
     bool SetMusic(bool /*on*/) override
     {
+        ++calls;
         return false;
     }
+    bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
+    {
+        ++calls;
+        return false;
+    }
+    bool SetInterfaceSize(int /*percent*/) override
+    {
+        ++calls;
+        return false;
+    }
+
+    int calls = 0;
 };
 
 // Two sizes, the second one the config's; each save written down.
@@ -72,6 +101,14 @@ public:
     {
         return false;
     }
+    bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
+    {
+        return false;
+    }
+    bool SetInterfaceSize(int /*percent*/) override
+    {
+        return false;
+    }
     void Save(const OptionsView& /*view*/, std::span<const SettingChange> changes) override
     {
         saves.emplace_back(changes.begin(), changes.end());
@@ -93,7 +130,10 @@ constexpr Point SonidoTab{351.7f, 123.6f};
 constexpr std::array<Point, 3> GlowSegments{{{340.8f, 198.2f}, {365.0f, 198.2f}, {389.2f, 198.2f}}};
 // Efectos' check on Sonido.
 constexpr Point SoundsCheck{441.7f, 175.3f};
-constexpr Point CerrarButton{320.0f, 281.1f};
+// Cerrar, which the tests' skin makes Aceptar (Tests::AcceptingSkinFiles).
+constexpr Point AceptarButton{320.0f, 281.1f};
+// The X at the panel's top right, which cancels.
+constexpr Point CloseMark{417.5f, 96.1f};
 // The resolution's field on Pantalla, which opens its list.
 constexpr Point ResolutionField{393.3f, 153.2f};
 
@@ -149,7 +189,7 @@ protected:
 
     Input::InputState m_input;
     Tests::OptionsPanelHost m_gui{Screen};
-    NoTarget m_target;
+    CountingTarget m_target;
     FakeSettings m_settings;
 };
 
@@ -286,22 +326,20 @@ TEST_F(OptionsPanelWindowTest, ANewScreenSizeKeepsTheTab)
     EXPECT_TRUE(m_gui.PanelOpen());
 }
 
-// R30: built again on the new size, the panel still says that a change waits for the next start.
-TEST_F(OptionsPanelWindowTest, ANewScreenSizeKeepsTheRestartShown)
+// Built again on the new size, the panel still holds what waits for its accept().
+TEST_F(OptionsPanelWindowTest, WhatWaitsForAcceptOutlivesANewScreenSize)
 {
     OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
     window.Open(OptionsView{}, m_target, Screen);
-    Click(window, SonidoTab);
-    Click(window, SoundsCheck);
-    ASSERT_TRUE(window.View()->restartNeeded);
+    ChangeTheGlowThrice(window);
 
     static_cast<void>(window.Step(Wider));
+    Click(window, AceptarButton);
 
-    ASSERT_NE(window.View(), nullptr);
-    EXPECT_TRUE(window.View()->restartNeeded);
+    EXPECT_EQ(m_settings.saves, (std::vector<std::vector<SettingChange>>{{{"Video", "ItemGlow", "2"}}}));
 }
 
-// A slider dragged sets its field every step: the config is written when the panel closes, not on each step.
+// A slider dragged sets its field every step: nothing is applied or written until Aceptar.
 TEST_F(OptionsPanelWindowTest, NothingIsSavedWhileItIsOpen)
 {
     OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
@@ -312,22 +350,69 @@ TEST_F(OptionsPanelWindowTest, NothingIsSavedWhileItIsOpen)
     ASSERT_TRUE(window.IsOpen());
     EXPECT_EQ(window.View()->itemGlow, 2);
     EXPECT_TRUE(m_settings.saves.empty());
+    EXPECT_EQ(m_target.calls, 0);
 }
 
-TEST_F(OptionsPanelWindowTest, ItsCloseSavesTheLastValueOfEachKeyOnce)
+TEST_F(OptionsPanelWindowTest, AcceptSavesTheLastValueOfEachKeyOnce)
 {
     OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
     window.Open(OptionsView{}, m_target, Screen);
     ChangeTheGlowThrice(window);
 
-    Click(window, CerrarButton);
+    Click(window, AceptarButton);
 
     ASSERT_FALSE(window.IsOpen());
     EXPECT_EQ(m_settings.saves, (std::vector<std::vector<SettingChange>>{{{"Video", "ItemGlow", "2"}}}));
 }
 
-// Esc in the scenes.
-TEST_F(OptionsPanelWindowTest, ClosingItFromTheSceneSaves)
+TEST_F(OptionsPanelWindowTest, AcceptWithoutChangesSavesNothing)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+
+    Click(window, AceptarButton);
+
+    ASSERT_FALSE(window.IsOpen());
+    EXPECT_TRUE(m_settings.saves.empty());
+}
+
+TEST_F(OptionsPanelWindowTest, CancelSavesNothing)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    ChangeTheGlowThrice(window);
+
+    Click(window, CloseMark);
+
+    ASSERT_FALSE(window.IsOpen());
+    EXPECT_TRUE(m_settings.saves.empty());
+}
+
+// Esc in the scenes, with no list open: Cancelar.
+TEST_F(OptionsPanelWindowTest, EscWithoutAListSavesNothing)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    ChangeTheGlowThrice(window);
+
+    ASSERT_TRUE(window.Escape());
+
+    EXPECT_TRUE(m_settings.saves.empty());
+}
+
+TEST_F(OptionsPanelWindowTest, EscWithoutAListAppliesNothing)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    ChangeTheGlowThrice(window);
+
+    ASSERT_TRUE(window.Escape());
+
+    EXPECT_EQ(m_target.calls, 0);
+}
+
+// Its scene going away with it open: as Cancelar.
+TEST_F(OptionsPanelWindowTest, ClosingItFromTheSceneSavesNothing)
 {
     OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
     window.Open(OptionsView{}, m_target, Screen);
@@ -335,11 +420,11 @@ TEST_F(OptionsPanelWindowTest, ClosingItFromTheSceneSaves)
 
     window.Close();
 
-    EXPECT_EQ(m_settings.saves, (std::vector<std::vector<SettingChange>>{{{"Video", "ItemGlow", "2"}}}));
+    EXPECT_TRUE(m_settings.saves.empty());
+    EXPECT_EQ(m_target.calls, 0);
 }
 
-// The scene left with the panel open.
-TEST_F(OptionsPanelWindowTest, GoingAwayOpenSaves)
+TEST_F(OptionsPanelWindowTest, GoingAwayOpenSavesNothing)
 {
     {
         OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
@@ -347,32 +432,33 @@ TEST_F(OptionsPanelWindowTest, GoingAwayOpenSaves)
         ChangeTheGlowThrice(window);
     }
 
-    EXPECT_EQ(m_settings.saves, (std::vector<std::vector<SettingChange>>{{{"Video", "ItemGlow", "2"}}}));
-}
-
-TEST_F(OptionsPanelWindowTest, AClosedPanelWithoutChangesSavesNothing)
-{
-    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
-    window.Open(OptionsView{}, m_target, Screen);
-
-    window.Close();
-
     EXPECT_TRUE(m_settings.saves.empty());
 }
 
-// R30: Efectos waits for a restart. Turned off and on again, the log says so once, when the panel closes.
-TEST_F(OptionsPanelWindowTest, TheRestartIsLoggedOnceWhenItCloses)
+// R30: Efectos waits for a restart here (no audio). The log says so once, when the panel is accepted.
+TEST_F(OptionsPanelWindowTest, TheRestartIsLoggedOnceOnAccept)
 {
     OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
     window.Open(OptionsView{}, m_target, Screen);
     Click(window, SonidoTab);
     Click(window, SoundsCheck);
-    Click(window, SoundsCheck);
     ASSERT_EQ(RestartLines(), 0);
 
-    window.Close();
+    Click(window, AceptarButton);
 
     EXPECT_EQ(RestartLines(), 1);
+}
+
+TEST_F(OptionsPanelWindowTest, ACancelLogsNoRestart)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    Click(window, SonidoTab);
+    Click(window, SoundsCheck);
+
+    ASSERT_TRUE(window.Escape());
+
+    EXPECT_EQ(RestartLines(), 0);
 }
 } // namespace
 } // namespace Client::GameGui

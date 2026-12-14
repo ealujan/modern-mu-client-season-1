@@ -38,4 +38,5 @@ Actions:
 - `dropdown(field[, rows])`
 - `scroll(rows)`
 - `set(field, value)`
-- `close()`
+- `accept()`
+- `cancel()`

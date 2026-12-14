@@ -17,7 +17,7 @@
         <mu-img class="bottom-right" src="Data/Interface/op1_back2.tga" rect="143 0 70 43"/>
     </div>
     <mu-text id="titulo" text="Opciones" align="center"/>
-    <mu-img id="cerrar-marca" src="Data/Interface/exit_01.jpg" rect="0 0 24 24" data-event-click="close()"/>
+    <mu-img id="cerrar-marca" src="Data/Interface/exit_01.jpg" rect="0 0 24 24" data-event-click="cancel()"/>
 
     <div id="tab-pantalla" class="button tab" data-class-on="tab == 0" data-event-click="tab(0)">
         <mu-text text="Pantalla" align="center" data-attr-text-color="tab == 0 ? 'ff041828' : 'ffe2e2e2'"/>
@@ -223,7 +223,7 @@
     <mu-text id="reinicio" align="center" text-color="ff96c4d6" data-if="restartNeeded"
              text="Se aplica al reiniciar el juego."/>
 
-    <div id="cerrar" class="button" data-event-click="close()">
+    <div id="cerrar" class="button" data-event-click="cancel()">
         <mu-text text="Cerrar" align="center" text-color="ffe2e2e2"/>
     </div>
 

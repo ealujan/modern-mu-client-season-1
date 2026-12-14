@@ -5,6 +5,7 @@
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
 #include "Kernel/WorldState.h"
+#include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
 #include "Ui/GameUiState.h"
 
@@ -90,6 +91,16 @@ bool WorldOptionsTarget::SetMusic(bool on)
     return m_settings != nullptr && m_settings->SetMusic(on);
 }
 
+bool WorldOptionsTarget::SetScreen(Platform::Resolution size, int displayMode)
+{
+    return m_settings != nullptr && m_settings->SetScreen(size, displayMode);
+}
+
+bool WorldOptionsTarget::SetInterfaceSize(int percent)
+{
+    return m_settings != nullptr && m_settings->SetInterfaceSize(percent);
+}
+
 LocalOptionsTarget::LocalOptionsTarget(OptionsSettings& options, Ui::BarDragons& dragons, IClientSettings* settings)
     : m_options(options), m_dragons(dragons), m_settings(settings)
 {
@@ -131,5 +142,15 @@ bool LocalOptionsTarget::SetSounds(bool on)
 bool LocalOptionsTarget::SetMusic(bool on)
 {
     return m_settings != nullptr && m_settings->SetMusic(on);
+}
+
+bool LocalOptionsTarget::SetScreen(Platform::Resolution size, int displayMode)
+{
+    return m_settings != nullptr && m_settings->SetScreen(size, displayMode);
+}
+
+bool LocalOptionsTarget::SetInterfaceSize(int percent)
+{
+    return m_settings != nullptr && m_settings->SetInterfaceSize(percent);
 }
 } // namespace Client::GameGui

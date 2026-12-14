@@ -74,11 +74,23 @@ public:
         calls.push_back(std::format("SetMusic({})", on));
         return audioLive;
     }
+    bool SetScreen(Platform::Resolution size, int displayMode) override
+    {
+        calls.push_back(std::format("SetScreen({} x {}, {})", size.width, size.height, displayMode));
+        return screenLive;
+    }
+    bool SetInterfaceSize(int percent) override
+    {
+        calls.push_back(std::format("SetInterfaceSize({})", percent));
+        return screenLive;
+    }
     void Save(const OptionsView& /*view*/, std::span<const SettingChange> /*changes*/) override {}
 
     std::vector<std::string> calls;
     // What SetSounds and SetMusic answer.
     bool audioLive = true;
+    // What SetScreen and SetInterfaceSize answer.
+    bool screenLive = true;
 };
 
 // A WorldState on the stack overflows MSVC's Debug stack.
@@ -224,6 +236,39 @@ TEST_F(WorldOptionsTest, WithoutSettingsTheGamesSoundsAndMusicWaitForTheNextStar
     EXPECT_FALSE(target.SetMusic(false));
 }
 
+TEST_F(WorldOptionsTest, TheGamesScreenGoesToTheClientsSettings)
+{
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    static_cast<void>(target.SetScreen({800, 600}, 1));
+    static_cast<void>(target.SetInterfaceSize(125));
+
+    EXPECT_EQ(m_settings.calls, (std::vector<std::string>{"SetScreen(800 x 600, 1)", "SetInterfaceSize(125)"}));
+}
+
+TEST_F(WorldOptionsTest, TheGamesScreenIsWhatTheSettingsAnswer)
+{
+    m_settings.screenLive = false;
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    EXPECT_FALSE(target.SetScreen({800, 600}, 1));
+}
+
+TEST_F(WorldOptionsTest, TheGamesInterfaceSizeIsWhatTheSettingsAnswer)
+{
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    EXPECT_TRUE(target.SetInterfaceSize(125));
+}
+
+TEST_F(WorldOptionsTest, WithoutSettingsTheGamesScreenWaitsForTheNextStart)
+{
+    WorldOptionsTarget target(*m_world, m_chat, nullptr);
+
+    EXPECT_FALSE(target.SetScreen({800, 600}, 1));
+    EXPECT_FALSE(target.SetInterfaceSize(125));
+}
+
 // The selection keeps its options apart, without a world.
 class LocalOptionsTest : public ::testing::Test
 {
@@ -304,6 +349,39 @@ TEST_F(LocalOptionsTest, WithoutSettingsTheSoundsAndMusicWaitForTheNextStart)
 
     EXPECT_FALSE(target.SetSounds(false));
     EXPECT_FALSE(target.SetMusic(false));
+}
+
+TEST_F(LocalOptionsTest, TheScreenGoesToTheClientsSettings)
+{
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    static_cast<void>(target.SetScreen({1024, 768}, 2));
+    static_cast<void>(target.SetInterfaceSize(90));
+
+    EXPECT_EQ(m_settings.calls, (std::vector<std::string>{"SetScreen(1024 x 768, 2)", "SetInterfaceSize(90)"}));
+}
+
+TEST_F(LocalOptionsTest, TheScreenIsWhatTheSettingsAnswer)
+{
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    EXPECT_TRUE(target.SetScreen({1024, 768}, 2));
+}
+
+TEST_F(LocalOptionsTest, TheInterfaceSizeIsWhatTheSettingsAnswer)
+{
+    m_settings.screenLive = false;
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    EXPECT_FALSE(target.SetInterfaceSize(90));
+}
+
+TEST_F(LocalOptionsTest, WithoutSettingsTheScreenWaitsForTheNextStart)
+{
+    LocalOptionsTarget target(m_options, m_dragons, nullptr);
+
+    EXPECT_FALSE(target.SetScreen({1024, 768}, 2));
+    EXPECT_FALSE(target.SetInterfaceSize(90));
 }
 } // namespace
 } // namespace Client::GameGui
