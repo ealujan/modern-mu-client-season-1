@@ -97,7 +97,9 @@ rule) run on the encoded bytes.
 formulas; used by SuperTux and 0 A.D.; vendored in `third_party/`, since vcpkg has no port). Lookups by `msgctxt` and
 `msgid`; placeholders `{0}` formatted with `std::vformat` and checked at load (a translation that does not format is
 dropped and the original text shows). mutools exports Text.bmd to a `.pot` once (`msgctxt` = the record number). The
-language is `[Interface] Language` (default `es`), chosen in the options panel; a change reloads the open documents.
+language is `[Interface] Language`, chosen in the options panel; a change reloads the open documents. English is the
+main language (Emanuel, 2026-12-14 08:24Z): the default and the fallback is `en`, our own texts are written in English
+(their `msgid`), and Spanish is the second language, `es.po`, holding today's Spanish texts.
 
 ## How others do it
 
@@ -129,11 +131,12 @@ converts to `wchar_t` for Windows. Wesnoth translates with Boost.Locale; SuperTu
 - Catalog tests with a small `.po` in `Client/tests/vectors/`: plural forms for Spanish, Russian and Polish, a missing
   key, a translation whose placeholders do not format.
 
-## Open questions for Emanuel
+## Answered questions
 
-1. ~~The oldest Windows~~: answered 2026-12-14 06:01Z, Windows 10, see Constraints.
-2. A new ini: the system's line end (Claude's recommendation) or CRLF everywhere.
-3. Which languages first: Spanish and English need no new font; Russian, Polish, Turkish and Greek need DejaVu Sans
-   (760 KB in MuMain's folder); Chinese, Japanese or Korean need a CJK face (MuMain's: Noto Sans SC 8.3 MB, Noto Sans
-   TC 5.7 MB, Noto Sans JP 4.5 MB, NanumGothic 2.1 MB, regular weight each).
-4. The translation files: `.po` (Claude's recommendation) or JSON like MuMain's item names.
+Emanuel answered all four on 2026-12-14; the tasks take these answers.
+
+1. The oldest Windows: **Windows 10** (06:01Z card, and 08:24Z "yo uso windows 10 como mínimo"), see Constraints.
+2. A new ini's line end: the system's (CRLF on Windows, LF on Linux), read from his 08:24Z answer to aim at Windows 10.
+3. The first languages: **English and Spanish, English the main one** (08:24Z "castellano e inglés, donde el inglés sea
+   el principal"). Neither needs a new font; the DejaVu fallback of C stays for names in other scripts.
+4. The translation files: **`.po`** (08:24Z "hagamos como recomendás").
