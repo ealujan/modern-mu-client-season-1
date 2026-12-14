@@ -1,5 +1,6 @@
 #include "Weather/GameLeaves.h"
 
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -388,7 +389,7 @@ Core::Expected<void, std::string> StepGameLeaves(GameLeafContext& context)
     auto* evaluator = context.waveEvaluator != nullptr ? context.waveEvaluator : &retained;
     const auto waves = Weather::StepLeafWeatherWaves(context.weather, context.worldClock, evaluator);
     if (!waves.HasValue())
-        return Core::Unexpected(std::string("53052b: ") + waves.Error().message());
+        return Core::Unexpected(std::string("53052b: ") + Core::ErrorText(waves.Error()));
     for (std::size_t slot = 0; slot < count; ++slot)
     {
         auto& leaf = context.leaves.All()[slot];

@@ -1,6 +1,7 @@
 #include "App/ConfigWriter.h"
 
 #include "Core/Ascii.h"
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 
@@ -297,7 +298,7 @@ Core::Expected<void, std::string> ReplaceFile(const std::filesystem::path& file,
     {
         std::error_code ignored;
         std::filesystem::remove(temporary, ignored);
-        return Unexpected(std::format("cannot replace {}: {}", Core::PathText(file), error.message()));
+        return Unexpected(std::format("cannot replace {}: {}", Core::PathText(file), Core::ErrorText(error)));
     }
     return {};
 }
