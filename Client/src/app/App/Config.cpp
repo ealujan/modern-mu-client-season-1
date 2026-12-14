@@ -17,6 +17,7 @@
 #include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
+#include "Core/TextCodec.h"
 #include "Core/Windows1252BestFit.h"
 
 #include <algorithm>
@@ -47,8 +48,10 @@ constexpr std::string_view Utf8Bom = "\xEF\xBB\xBF";
 enum class Key : std::uint8_t
 {
     DataPath,
+    DataTextEncoding,
     ServerHost,
     ServerPort,
+    ServerTextEncoding,
     VideoWidth,
     VideoHeight,
     VideoDisplayMode,
@@ -80,8 +83,10 @@ struct KnownKey
 
 constexpr std::array KnownKeys = {
     KnownKey{"Data", "Path", Key::DataPath},
+    KnownKey{"Data", "TextEncoding", Key::DataTextEncoding},
     KnownKey{"Server", "Host", Key::ServerHost},
     KnownKey{"Server", "Port", Key::ServerPort},
+    KnownKey{"Server", "TextEncoding", Key::ServerTextEncoding},
     KnownKey{"Video", "Width", Key::VideoWidth},
     KnownKey{"Video", "Height", Key::VideoHeight},
     KnownKey{"Video", "DisplayMode", Key::VideoDisplayMode},
@@ -349,6 +354,16 @@ Core::Expected<Ui::BarDragons, std::string> ParseBarDragons(std::string_view val
     return Unexpected(std::string("tiene que ser auto, shown o hidden"));
 }
 
+Core::Expected<Core::TextEncoding, std::string> ParseTextEncoding(std::string_view value)
+{
+    if (const auto encoding = Core::TextEncodingNamed(value))
+    {
+        return *encoding;
+    }
+    return Unexpected(std::string("tiene que ser windows-1252, windows-1250, windows-1251, windows-1253, "
+                                  "windows-1254, windows-1257 o utf-8"));
+}
+
 Core::Expected<Diagnostics::CrashReportMode, std::string> ParseCrashReports(std::string_view value)
 {
     if (EqualsIgnoringAsciiCase(value, "off"))
@@ -497,6 +512,10 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, ParseRenderer, [&](Render::RendererKind kind) { config.renderer = kind; });
     case Key::VideoGpuDriver:
         return StoreParsed(value, ParseGpuDriver, [&](Render::GpuDriver driver) { config.gpuDriver = driver; });
+    case Key::ServerTextEncoding:
+    case Key::DataTextEncoding:
+        return StoreParsed(value, ParseTextEncoding, [&](Core::TextEncoding encoding)
+                           { (key == Key::ServerTextEncoding ? config.serverText : config.dataText) = encoding; });
     case Key::VideoBarDragons:
         return StoreParsed(value, ParseBarDragons, [&](Ui::BarDragons dragons) { config.barDragons = dragons; });
     case Key::MathTrigonometry:
