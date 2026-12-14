@@ -1,5 +1,6 @@
 #include "Gui/GuiRenderInterface.h"
 
+#include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
 #include "Gui/GuiHost.h"
@@ -56,7 +57,7 @@ std::optional<Render::TextureSlot> SlotOf(Rml::TextureHandle texture)
 }
 } // namespace
 
-GuiRenderInterface::GuiRenderInterface(GuiTextures& textures) : m_textures(textures) {}
+GuiRenderInterface::GuiRenderInterface(GuiTextures& textures, Core::Log& log) : m_textures(textures), m_log(log) {}
 
 void GuiRenderInterface::Enter(WindowId window, Render::GuiDrawList* list, glm::ivec2 offset)
 {
@@ -129,6 +130,12 @@ Rml::CompiledGeometryHandle GuiRenderInterface::CompileGeometry(Rml::Span<const 
     if (m_colors.size() == vertices.size())
     {
         geometry.colors.assign(m_colors.begin(), m_colors.end());
+    }
+    else if (!m_colors.empty() && !m_warnedAboutColors)
+    {
+        m_warnedAboutColors = true;
+        m_log.Warning("a geometry of {} vertices was given {} exact colors: it is drawn with its bytes",
+                      vertices.size(), m_colors.size());
     }
     m_geometry.emplace(handle, std::move(geometry));
     return handle;
