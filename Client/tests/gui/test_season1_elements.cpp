@@ -1330,7 +1330,9 @@ protected:
         m_list.ClearCommands();
         m_host->Update();
         m_host->Render(m_window, CenterOf(Xga), m_list);
-        std::vector<std::uint32_t> colors = ColorsOf(m_list);
+        std::vector<std::uint32_t> colors;
+        for (const glm::vec4& color : ColorsOf(m_list))
+            colors.push_back(Tests::PackedBytesOf(color));
         std::ranges::sort(colors);
         colors.erase(std::ranges::unique(colors).begin(), colors.end());
         return colors;

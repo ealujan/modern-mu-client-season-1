@@ -13,6 +13,7 @@
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/GuiColors.h"
 #include "support/RecordingSink.h"
 
 #include <gtest/gtest.h>
@@ -89,7 +90,7 @@ protected:
         for (const Render::GuiDrawCommand& command : m_list.Commands())
         {
             for (const Render::GuiVertex& vertex : m_list.Vertices(command.mesh))
-                colors.push_back(vertex.premultipliedRgba);
+                colors.push_back(Tests::PackedBytesOf(vertex.color));
         }
         return colors;
     }
