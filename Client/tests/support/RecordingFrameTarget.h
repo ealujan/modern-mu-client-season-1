@@ -112,7 +112,7 @@ public:
                                                     .gui = m_gui,
                                                     .flushSprites = [this] { Flush(); },
                                                     .flushModels = [this] { FlushModels(); },
-                                                    .flushGui = [this] { m_gui.ClearCommands(); },
+                                                    .flushGui = [this] { FlushGui(); },
                                                     .endScene = [this] { MarkTheSceneEnd(); },
                                                     .screen = m_screen,
                                                     .frameClock = frameClock});
@@ -163,6 +163,8 @@ public:
     }
 
     std::vector<RecordedFrame> frames;
+    // Shown the GUI's commands at each of its points of the frame (flushGui), before they are cleared.
+    std::function<void(const Render::GuiDrawList&)> onGui;
 
 private:
     // A world that calls `draw`.
@@ -229,6 +231,16 @@ private:
         frames.back().events.push_back(flush);
         m_sprites.Restart();
         m_synced = 0;
+    }
+
+    // The GUI's point: its commands are drawn and cleared; the meshes stay.
+    void FlushGui()
+    {
+        if (onGui)
+        {
+            onGui(m_gui);
+        }
+        m_gui.ClearCommands();
     }
 
     // The render scale's mark: where it came, once per frame, after the batch quads before it.

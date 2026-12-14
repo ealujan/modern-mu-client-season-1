@@ -19,6 +19,7 @@
 #include "support/RecordingSink.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -52,17 +53,18 @@ using Client::Tests::FramebufferSide;
 
 constexpr PixelSize Screen{FramebufferSide, FramebufferSide};
 
-// r in the lowest byte, as GuiVertex says.
-constexpr std::uint32_t Pack(std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha)
+// A vertex color from its bytes, over 255 as the GUI read them before its colors were floats.
+constexpr glm::vec4 Pack(std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha)
 {
-    return static_cast<std::uint32_t>(red) | (static_cast<std::uint32_t>(green) << 8) |
-           (static_cast<std::uint32_t>(blue) << 16) | (static_cast<std::uint32_t>(alpha) << 24);
+    constexpr float MaxByte = 255.0f;
+    return {static_cast<float>(red) / MaxByte, static_cast<float>(green) / MaxByte, static_cast<float>(blue) / MaxByte,
+            static_cast<float>(alpha) / MaxByte};
 }
 
-constexpr std::uint32_t PremultipliedRed = Pack(255, 0, 0, 255);
+constexpr glm::vec4 PremultipliedRed = Pack(255, 0, 0, 255);
 
 // Two triangles covering [left, right) × [top, bottom), in pixels from the top left.
-GuiMeshId AddRectangle(GuiDrawList& list, float left, float top, float right, float bottom, std::uint32_t color)
+GuiMeshId AddRectangle(GuiDrawList& list, float left, float top, float right, float bottom, glm::vec4 color)
 {
     return list.AddMesh({{{left, top}, color, {0, 0}},
                          {{right, top}, color, {1, 0}},
@@ -246,7 +248,8 @@ TEST_F(GlGuiRendererTest, TheGuiDrawsEachBlendAsTheSpriteBatch)
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     ClearToGray();
     const std::vector<Rgba8> gray = m_framebuffer->ReadPixels();
-    const GuiMeshId mesh = AddRectangle(m_list, 0, 0, Side, Side, Pack(255, 255, 255, 255));
+    // A ported blend's mesh holds the batch's y up negated: the screen's rows from -Side to 0.
+    const GuiMeshId mesh = AddRectangle(m_list, 0, -Side, Side, 0, Pack(255, 255, 255, 255));
     for (const Client::Tests::GuiBlendCase& blend : Client::Tests::SpriteBlendCases)
     {
         SCOPED_TRACE(blend.name);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Gui/GuiRenderInterface.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
@@ -23,7 +24,9 @@
 // An element draws with a Render::GuiBlend (its `mode`, Season1Attributes' BlendOf). With Premultiplied, RmlUi's, the
 // colors are multiplied by their alpha and every piece is drawn premultiplied. With another, the ported 2D's, the
 // colors are the batch's as they are (in RmlUi's premultiplied colour type, which only carries them) and each piece is
-// drawn with its command's blend and alpha test.
+// drawn with its command's blend and alpha test. The ported 2D's pieces are also exact: their colors are the batch's
+// floats (GuiRenderInterface::ColorsOfNextGeometry) and their positions the batch's own, y up negated
+// (Render::UsesSpriteSpace), so that the GUI draws the same pixels as the batch does.
 namespace Client::Gui
 {
 // The batch state of an element drawn with `blend`: SpriteBatch's call for the ported 2D's blends, and for
@@ -46,13 +49,15 @@ private:
     {
         Rml::Geometry geometry;
         Rml::Texture texture;
+        // The batch's own colors for a ported 2D blend, one for each vertex; empty for Premultiplied.
+        std::vector<Render::Color> colors;
         Render::GuiBlend blend = Render::GuiBlend::Premultiplied;
     };
 
     [[nodiscard]] bool Same(std::span<const Render::SpriteVertex> vertices,
                             std::span<const Render::DrawCommand> commands, Core::PixelSize screen,
                             Render::GuiBlend blend) const;
-    void Build(Rml::RenderManager& render, std::span<const Render::SpriteVertex> vertices,
+    void Build(Rml::RenderManager& render, GuiRenderInterface& host, std::span<const Render::SpriteVertex> vertices,
                std::span<const Render::DrawCommand> commands, Core::PixelSize screen, Render::GuiBlend blend);
 
     std::vector<Render::SpriteVertex> m_vertices;
