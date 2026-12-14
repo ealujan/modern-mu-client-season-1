@@ -58,11 +58,11 @@ std::filesystem::path InventoryData(std::string_view name)
 constexpr std::string_view ItemsHeader =
     "inventory Task 3, Step 1: the 3D items of each state of support/InventoryScenes.h at 1024 x 768 and 1920 x 1080\n"
     "(the Right canvas's pass): the origins of the triangles in the order they are drawn, as bits, and the rand() and\n"
-    "the angles after them, as the ported code of 065687c1 drew them.";
+    "the angles after them, as the ported code of 4ee2eec7 drew them.";
 
 constexpr std::string_view PressesHeader =
     "inventory Task 3, Step 1: each frame of the presses on the inventory (test_inventory_scenes.cpp's scripts) at\n"
-    "1920 x 1080 on the Right canvas, recorded with the ported rectangles at 065687c1: the state after the step, the\n"
+    "1920 x 1080 on the Right canvas, recorded with the ported rectangles at 4ee2eec7: the state after the step, the\n"
     "rand() after the draw with the texts it drew, the packets the GameServer got, and the inventory's probe.";
 
 // The window's corner is (450, 0), and (260, 0) beside the character: a cell of column c and row r spans x corner + 15
@@ -476,12 +476,14 @@ TEST_F(VaultScenesTest, ThePressesDoWhatTheyDid)
 // Level 49: the shop and the S key, and no repair.
 TEST_F(LowLevelScenesTest, ThePressesDoWhatTheyDid)
 {
-    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-level-49.txt"), Played(TheLowLevelStretches()), PressesHeader));
+    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-level-49.txt"),
+                                                      Played(TheLowLevelStretches()), PressesHeader));
 }
 
 // Level 6: the shop button's first level, with no repair.
 TEST_F(ShopLevelScenesTest, ThePressesDoWhatTheyDid)
 {
-    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-level-6.txt"), Played(TheLowLevelStretches()), PressesHeader));
+    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-level-6.txt"),
+                                                      Played(TheLowLevelStretches()), PressesHeader));
 }
 } // namespace

@@ -1,6 +1,6 @@
 # inventory Task 3, Step 1: the 3D items of each state of support/InventoryScenes.h at 1024 x 768 and 1920 x 1080
 # (the Right canvas's pass): the origins of the triangles in the order they are drawn, as bits, and the rand() and
-# the angles after them, as the ported code of 065687c1 drew them.
+# the angles after them, as the ported code of 4ee2eec7 drew them.
 case empty 1024x768
 after rand=9918aeb9 angles 00000000 00000000 00000000
 case empty 1920x1080

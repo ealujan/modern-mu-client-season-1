@@ -49,7 +49,7 @@ std::filesystem::path InventoryData(std::string_view name)
 constexpr std::string_view QuadsHeader =
     "inventory Task 3, Step 1: the quads of stages 18 (\"window\") and 28 (\"numbers\", the inventory's part) of\n"
     "each state of support/InventoryScenes.h at 1024 x 768 and 1920 x 1080 on the Right canvas, as the ported\n"
-    "drawing of 065687c1 made them, with the batch's hand-off after each.";
+    "drawing of 4ee2eec7 made them, with the batch's hand-off after each.";
 
 constexpr std::string_view HandOffHeader =
     "inventory Task 3, Step 1: the batch's state after each layer of quads.txt, as the ported drawing left it.";
