@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "EngineApi.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiModel.h"
 #include "Gui/SkinFiles.h"
 #include "Input/InputEvent.h"
@@ -53,17 +54,6 @@ struct GuiServices
 
 enum class WindowId : std::uint32_t
 {
-};
-
-// A box in the reference units of a window's canvas: left and top in, right and bottom out.
-struct GuiBox
-{
-    float left = 0.0f;
-    float top = 0.0f;
-    float right = 0.0f;
-    float bottom = 0.0f;
-
-    friend bool operator==(const GuiBox&, const GuiBox&) = default;
 };
 
 // What an open window read, for the skin tools (GuiDevTools): the skin files its document read, with a skin's document
