@@ -41,6 +41,11 @@ namespace Client::Kernel
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
+namespace Client::Gui
+{
+class GuiHost;
+} // namespace Client::Gui
+
 // What the scenes share. main.cpp builds it and it outlives the SceneManager; the tests, with a FakeTextureStore
 // (support/). What was read before the first scene goes apart, in GameData.h.
 namespace Client::Scenes
@@ -95,5 +100,8 @@ struct SceneContext
     bool autoEnter = false;
     // --stats: where the stages of the scenes' tables add their time (FrameScript.h). nullptr: not timed.
     StageProfile* stageProfile = nullptr;
+    // The interface's host (ADR 0036), where the scenes open the skins' windows; main updates it each frame. nullptr in
+    // the tests that do not look at it: no window opens.
+    Gui::GuiHost* gui = nullptr;
 };
 } // namespace Client::Scenes

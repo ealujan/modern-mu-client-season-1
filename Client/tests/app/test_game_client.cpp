@@ -8,13 +8,20 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Diagnostics/CrashReporter.h"
+#include "Gui/GuiDevTools.h"
+#include "Gui/GuiHost.h"
+#include "Gui/SkinFiles.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Render/ScreenLayout.h"
 #include "Tables/GameData.h"
+#include "Ui/GameKeys.h"
 #include "support/BlackScreenReader.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
@@ -33,12 +40,14 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 #include <utility>
+#include <algorithm>
 
 namespace Client::App
 {
@@ -328,6 +337,49 @@ TEST_F(GameClientTest, ADataErrorBlocksTheMusic)
     EXPECT_TRUE(stream.played.empty());
     ASSERT_TRUE(client.Exit().has_value());
     EXPECT_EQ(client.Exit()->kind, GameExitKind::DataError);
+}
+// A development build's skin keys come before the scene's: F12 shows RmlUi's debugger on the last window drawn, and
+// Ctrl+R reads every open window again and takes R's latch, so the repair key (R alone, GameUi) sees no press.
+TEST_F(GameClientTest, F12AndCtrlRGoToTheSkinToolsBeforeTheScene)
+{
+    Render::GuiDrawList list;
+    const Gui::FolderSkinFiles skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    auto host = Gui::GuiHost::Create(
+        Gui::GuiServices{
+            .textures = m_textures, .clock = m_clock, .log = m_log, .dataRoot = m_dataRoot, .skins = skins},
+        Screen);
+    ASSERT_TRUE(host.HasValue()) << host.Error();
+    Gui::GuiDevTools tools(*host.Value(), skins, m_clock, m_log);
+    m_devices.gui = host.Value().get();
+    m_devices.guiTools = &tools;
+    GameClient client(
+        *m_data, m_devices,
+        GameClientOptions{
+            .dataRoot = m_dataRoot, .version = "0.0.0", .crtSeed = 1, .loginSeed = [] { return std::uint32_t{1}; }},
+        std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    const auto window = host.Value()->OpenDocument("plain.rml");
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    const auto draw = [&]
+    {
+        list.ClearCommands();
+        host.Value()->Update();
+        host.Value()->Render(window.Value(), Render::ScreenLayout::For(Screen).Transform(Render::Canvas::Center), list);
+        return list.Commands().size();
+    };
+    const std::size_t alone = draw();
+
+    Tests::PressKey(m_input, Input::Key::F12);
+    RunFrame(client);
+    const std::size_t withTheDebugger = draw();
+    Tests::PressKey(m_input, Input::Key::CtrlLeft);
+    Tests::PressKey(m_input, Input::Key::R);
+    RunFrame(client);
+
+    EXPECT_GT(withTheDebugger, alone);
+    EXPECT_FALSE(Ui::KeyEdge(client.World().GameUi(), m_input, Ui::Letter('R')));
+    EXPECT_TRUE(std::ranges::any_of(m_sink.lines, [](const std::string& line)
+                                    { return line.find("read again") != std::string::npos; }));
 }
 } // namespace
 } // namespace Client::App

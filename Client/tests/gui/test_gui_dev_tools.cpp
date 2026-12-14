@@ -1,0 +1,462 @@
+#include "Gui/GuiDevTools.h"
+
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
+#include "Gui/GuiHost.h"
+#include "Gui/GuiModel.h"
+#include "Gui/SkinFiles.h"
+#include "Input/Key.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Render/ReferenceScreen.h"
+#include "Render/ScreenLayout.h"
+#include "Render/TextureSlot.h"
+#include "support/FakeClock.h"
+#include "support/FakeTextureStore.h"
+#include "support/GoldenDir.h"
+#include "support/RecordingSink.h"
+#include "support/TemporaryFolder.h"
+
+#include <glm/ext/vector_float2.hpp>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <ios>
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+// The skin tools of a development build: the open windows' files read again when they change, every window on Ctrl+R,
+// and RmlUi's debugger on F12. The skins are written in a temporary folder, and the clock is the test's.
+namespace Client::Gui
+{
+namespace
+{
+using namespace std::chrono_literals;
+
+// The vertex colors RmlUi writes, premultiplied, red in the lowest byte.
+constexpr std::uint32_t Unchecked = 0xFF00FF00;
+constexpr std::uint32_t Checked = 0xFF0000FF;
+constexpr std::uint32_t CheckedAfterTheSave = 0xFFFF0000;
+constexpr std::uint32_t Added = 0xFF00FFFF;
+
+// On the 640 × 480 Center canvas a dp is a pixel: the middles of the checkboxes and of the button.
+constexpr glm::vec2 Marca{20.0f, 20.0f};
+constexpr glm::vec2 Aceptar{50.0f, 20.0f};
+constexpr glm::vec2 Otra{110.0f, 20.0f};
+
+constexpr std::string_view Season1Estado = "skins/season1/estado.rml";
+constexpr std::string_view Season1Otra = "skins/season1/otra.rml";
+constexpr std::string_view Season1Style = "skins/season1/comun.rcss";
+
+// The style estado.rml and otra.rml share: a checkbox is green, and `checked` when it is checked.
+std::string Style(std::string_view checked)
+{
+    return std::format(R"(body {{ width: 200dp; height: 100dp; }}
+input, button, div {{ display: block; position: absolute; top: 10dp; width: 20dp; height: 20dp; }}
+#marca {{ left: 10dp; }}
+#aceptar {{ left: 40dp; background-color: #808080; }}
+#nuevo {{ left: 70dp; background-color: #ffff00; }}
+#otra {{ left: 100dp; }}
+input {{ background-color: #00ff00; }}
+input:checked {{ background-color: {}; }}
+)",
+                       checked);
+}
+
+// The style with a color RmlUi does not know, which it warns about.
+std::string BrokenStyle()
+{
+    return Style("rojo");
+}
+
+// estado's window: a checkbox and a button bound to the model's `aceptar`, and with `added`, a yellow box.
+std::string Estado(std::string_view added = "")
+{
+    return std::format(R"rml(<rml>
+<head><link type="text/rcss" href="comun.rcss"/></head>
+<body data-model="estado">
+    <input id="marca" type="checkbox"/>
+    <button id="aceptar" data-event-click="aceptar()"></button>
+    {}
+</body>
+</rml>)rml",
+                       added);
+}
+
+constexpr std::string_view NewBox = R"(<div id="nuevo"></div>)";
+
+constexpr std::string_view OtraDocument = R"(<rml>
+<head><link type="text/rcss" href="comun.rcss"/></head>
+<body><input id="otra" type="checkbox"/></body>
+</rml>)";
+
+constexpr std::string_view ArteDocument = R"(<rml>
+<head><style>
+body { width: 100dp; height: 100dp; }
+#stone { display: block; width: 64dp; height: 64dp; decorator: image(Data/Interface/op1_stone.jpg); }
+</style></head>
+<body><div id="stone"></div></body>
+</rml>)";
+
+constexpr std::string_view BrokenDocument = "<rml><head></head><body data-model=\"estado\"><div></span></body></rml>";
+
+void WriteFile(const std::filesystem::path& path, std::string_view text)
+{
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream(path, std::ios::binary) << text;
+}
+
+// A save an editor makes: the new text, written a second after the file's last write, so its stamp changes.
+void SaveFile(const std::filesystem::path& path, std::string_view text)
+{
+    const std::filesystem::file_time_type before = std::filesystem::last_write_time(path);
+    WriteFile(path, text);
+    std::filesystem::last_write_time(path, before + 1s);
+}
+
+class GuiDevToolsTest : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        m_model.Action("aceptar");
+        WriteFile(m_skinsRoot.Path() / Season1Estado, Estado());
+        WriteFile(m_skinsRoot.Path() / Season1Otra, OtraDocument);
+        WriteFile(m_skinsRoot.Path() / Season1Style, Style("#ff0000"));
+        WriteFile(m_skinsRoot.Path() / "skins/season1/arte.rml", ArteDocument);
+        std::filesystem::create_directories(m_dataRoot.Path() / "Interface");
+        std::filesystem::copy_file(Tests::RepoDataDir() / "Interface/op1_stone.OZJ",
+                                   m_dataRoot.Path() / "Interface/op1_stone.OZJ");
+    }
+
+    void Start(std::string skin = std::string(Season1Skin))
+    {
+        auto host = GuiHost::Create(GuiServices{.textures = m_store,
+                                                .clock = m_clock,
+                                                .log = m_log,
+                                                .dataRoot = m_dataRoot.Path(),
+                                                .skins = m_skins,
+                                                .skin = std::move(skin)},
+                                    Render::ReferenceScreen);
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+        m_tools = std::make_unique<GuiDevTools>(*m_host, m_skins, m_clock, m_log);
+    }
+
+    WindowId OpenEstado()
+    {
+        auto window = m_host->Open("estado", m_model);
+        EXPECT_TRUE(window.HasValue()) << (window.HasValue() ? "" : window.Error());
+        return window.HasValue() ? window.Value() : WindowId{};
+    }
+
+    WindowId OpenDocument(std::string_view path)
+    {
+        auto window = m_host->OpenDocument(path);
+        EXPECT_TRUE(window.HasValue()) << (window.HasValue() ? "" : window.Error());
+        return window.HasValue() ? window.Value() : WindowId{};
+    }
+
+    // The window drawn alone: the colors of its vertices.
+    std::set<std::uint32_t> ColorsOf(WindowId window)
+    {
+        Draw(window);
+        std::set<std::uint32_t> colors;
+        for (const Render::GuiDrawCommand& command : m_list.Commands())
+        {
+            for (const Render::GuiVertex& vertex : m_list.Vertices(command.mesh))
+            {
+                colors.insert(vertex.premultipliedRgba);
+            }
+        }
+        return colors;
+    }
+
+    // Updated, then the window drawn alone into the list.
+    void Draw(WindowId window)
+    {
+        m_list.ClearCommands();
+        m_host->Update();
+        m_host->Render(window, Render::ScreenLayout::For(Render::ReferenceScreen).Transform(Render::Canvas::Center),
+                       m_list);
+    }
+
+    void Click(glm::vec2 pixel)
+    {
+        static_cast<void>(m_host->MouseMove(pixel));
+        static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, true));
+        static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, false));
+    }
+
+    void Save(std::string_view path, std::string_view text)
+    {
+        SaveFile(m_skinsRoot.Path() / path, text);
+    }
+
+    // A second later, the tools look at the files again.
+    void PollASecondLater()
+    {
+        m_clock.Advance(1s);
+        m_tools->Poll();
+    }
+
+    // The log's lines that have both texts.
+    [[nodiscard]] std::size_t LinesWith(std::string_view text, std::string_view other) const
+    {
+        return static_cast<std::size_t>(std::ranges::count_if(
+            m_sink.lines, [text, other](const std::string& line)
+            { return line.find(text) != std::string::npos && line.find(other) != std::string::npos; }));
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    Tests::TemporaryFolder m_skinsRoot{"dev-tools-skins"};
+    Tests::TemporaryFolder m_dataRoot{"dev-tools-data"};
+    FolderSkinFiles m_skins{m_skinsRoot.Path()};
+    // The model outlives the host's windows; the list outlives the host, and the host the tools.
+    GuiModel m_model{"estado"};
+    Render::GuiDrawList m_list;
+    std::unique_ptr<GuiHost> m_host;
+    std::unique_ptr<GuiDevTools> m_tools;
+};
+
+TEST_F(GuiDevToolsTest, SavingTheStyleKeepsTheWindowsState)
+{
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenEstado();
+    Draw(window);
+    Click(Marca);
+    ASSERT_TRUE(ColorsOf(window).contains(Checked));
+    m_tools->Poll();
+
+    Save(Season1Style, Style("#0000ff"));
+    PollASecondLater();
+
+    const std::set<std::uint32_t> colors = ColorsOf(window);
+    EXPECT_TRUE(colors.contains(CheckedAfterTheSave));
+    EXPECT_FALSE(colors.contains(Checked));
+    EXPECT_FALSE(colors.contains(Unchecked));
+}
+
+TEST_F(GuiDevToolsTest, SavingTheDocumentReopensIt)
+{
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenEstado();
+    Draw(window);
+    Click(Marca);
+    ASSERT_TRUE(ColorsOf(window).contains(Checked));
+    m_tools->Poll();
+
+    Save(Season1Estado, Estado(NewBox));
+    PollASecondLater();
+
+    const std::set<std::uint32_t> colors = ColorsOf(window);
+    EXPECT_TRUE(colors.contains(Added));
+    EXPECT_TRUE(colors.contains(Unchecked));
+    EXPECT_FALSE(colors.contains(Checked));
+    // With the same model: its button still asks for `aceptar`.
+    Click(Aceptar);
+    EXPECT_EQ(m_model.TakeActions(), (std::vector<GuiAction>{{.name = "aceptar", .arguments = {}}}));
+}
+
+TEST_F(GuiDevToolsTest, CtrlRReloadsEveryOpenWindow)
+{
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId estado = OpenEstado();
+    const WindowId otra = OpenDocument(Season1Otra);
+    Draw(estado);
+    Draw(otra);
+    Click(Marca);
+    Click(Otra);
+    ASSERT_TRUE(ColorsOf(estado).contains(Checked));
+    ASSERT_TRUE(ColorsOf(otra).contains(Checked));
+
+    m_tools->ReloadAll();
+
+    for (const WindowId window : {estado, otra})
+    {
+        const std::set<std::uint32_t> colors = ColorsOf(window);
+        EXPECT_TRUE(colors.contains(Unchecked));
+        EXPECT_FALSE(colors.contains(Checked));
+    }
+}
+
+TEST_F(GuiDevToolsTest, AStyleTwoWindowsShareReloadsInBoth)
+{
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId estado = OpenEstado();
+    const WindowId otra = OpenDocument(Season1Otra);
+    Draw(estado);
+    Draw(otra);
+    Click(Marca);
+    Click(Otra);
+    m_tools->Poll();
+
+    Save(Season1Style, Style("#0000ff"));
+    PollASecondLater();
+
+    EXPECT_TRUE(ColorsOf(estado).contains(CheckedAfterTheSave));
+    EXPECT_TRUE(ColorsOf(otra).contains(CheckedAfterTheSave));
+}
+
+TEST_F(GuiDevToolsTest, SavingTheArtReloadsIt)
+{
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenDocument("skins/season1/arte.rml");
+    Draw(window);
+    ASSERT_EQ(m_store.loadCalls, 1);
+    m_tools->Poll();
+
+    const std::filesystem::path art = m_dataRoot.Path() / "Interface/op1_stone.OZJ";
+    std::filesystem::last_write_time(art, std::filesystem::last_write_time(art) + 1s);
+    PollASecondLater();
+    Draw(window);
+
+    EXPECT_EQ(m_store.loadCalls, 2);
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    const std::optional<Render::TextureSlot> texture = m_list.Commands().front().texture;
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_TRUE(m_store.Find(*texture).has_value());
+}
+
+TEST_F(GuiDevToolsTest, TheFilesAreLookedAtOnceASecond)
+{
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenEstado();
+    Draw(window);
+    Click(Marca);
+    m_tools->Poll();
+    Save(Season1Style, Style("#0000ff"));
+
+    m_clock.Advance(500ms);
+    m_tools->Poll();
+    const bool before = ColorsOf(window).contains(CheckedAfterTheSave);
+    m_clock.Advance(500ms);
+    m_tools->Poll();
+
+    EXPECT_FALSE(before);
+    EXPECT_TRUE(ColorsOf(window).contains(CheckedAfterTheSave));
+}
+
+TEST_F(GuiDevToolsTest, ABrokenSaveOpensSeason1AndItsFixTheSkinAgain)
+{
+    const std::filesystem::path mia = m_skinsRoot.Path() / "skins/mia";
+    WriteFile(mia / "estado.rml", Estado(NewBox));
+    WriteFile(mia / "comun.rcss", Style("#ff0000"));
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_TRUE(ColorsOf(window).contains(Added));
+    m_tools->Poll();
+
+    Save("skins/mia/estado.rml", BrokenDocument);
+    PollASecondLater();
+    const bool season1 = !ColorsOf(window).contains(Added);
+    Save("skins/mia/estado.rml", Estado(NewBox));
+    PollASecondLater();
+
+    EXPECT_TRUE(season1);
+    EXPECT_EQ(LinesWith("skins/mia/estado.rml", Season1Estado), 1u);
+    EXPECT_TRUE(ColorsOf(window).contains(Added));
+}
+
+TEST_F(GuiDevToolsTest, MendingTheStyleOfAWindowOnSeason1BringsItsSkinBack)
+{
+    const std::filesystem::path mia = m_skinsRoot.Path() / "skins/mia";
+    WriteFile(mia / "estado.rml", Estado(NewBox));
+    WriteFile(mia / "comun.rcss", BrokenStyle());
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_FALSE(ColorsOf(window).contains(Added));
+    m_tools->Poll();
+
+    Save("skins/mia/comun.rcss", Style("#ff0000"));
+    PollASecondLater();
+
+    EXPECT_TRUE(ColorsOf(window).contains(Added));
+    EXPECT_EQ(LinesWith("skins/mia/comun.rcss", "the window reopens"), 1u);
+}
+
+TEST_F(GuiDevToolsTest, AStyleSavedBrokenOpensSeason1)
+{
+    const std::filesystem::path mia = m_skinsRoot.Path() / "skins/mia";
+    WriteFile(mia / "estado.rml", Estado(NewBox));
+    WriteFile(mia / "comun.rcss", Style("#ff0000"));
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_TRUE(ColorsOf(window).contains(Added));
+    m_tools->Poll();
+
+    Save("skins/mia/comun.rcss", BrokenStyle());
+    PollASecondLater();
+
+    EXPECT_FALSE(ColorsOf(window).contains(Added));
+    EXPECT_EQ(LinesWith("skins/mia/estado.rml", Season1Estado), 1u);
+}
+
+TEST_F(GuiDevToolsTest, F12ShowsAndHidesTheDebugger)
+{
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenEstado();
+    Draw(window);
+    const std::size_t alone = m_list.Commands().size();
+
+    m_tools->ToggleDebugger();
+    Draw(window);
+    const std::size_t shown = m_list.Commands().size();
+    m_tools->ToggleDebugger();
+    Draw(window);
+
+    EXPECT_GT(shown, alone);
+    EXPECT_EQ(m_list.Commands().size(), alone);
+}
+
+TEST_F(GuiDevToolsTest, TheDebuggerMovesToTheNextWindowWhenItsWindowCloses)
+{
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId estado = OpenEstado();
+    const WindowId otra = OpenDocument(Season1Otra);
+    Draw(estado);
+    const std::size_t alone = m_list.Commands().size();
+    Draw(otra);
+    m_tools->ToggleDebugger();
+
+    m_host->Close(otra);
+    m_tools->ToggleDebugger();
+    Draw(estado);
+
+    EXPECT_GT(m_list.Commands().size(), alone);
+}
+
+TEST_F(GuiDevToolsTest, AReopenedWindowKeepsTheDebuggerItShows)
+{
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenEstado();
+    Draw(window);
+    m_tools->ToggleDebugger();
+    m_tools->Poll();
+
+    Save(Season1Estado, Estado(NewBox));
+    PollASecondLater();
+    Draw(window);
+    const std::size_t shown = m_list.Commands().size();
+    m_tools->ToggleDebugger();
+    Draw(window);
+
+    EXPECT_GT(shown, m_list.Commands().size());
+}
+
+} // namespace
+} // namespace Client::Gui

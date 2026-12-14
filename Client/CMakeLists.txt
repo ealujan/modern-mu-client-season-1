@@ -174,6 +174,12 @@ file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/sr
 file(GLOB_RECURSE game_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.h")
 mu_add_library(Game SOURCES ${game_sources} HEADERS ${game_headers} LINK Engine BASE_DIR src/game)
 
+# The interface's skins (spec 2026-12-12, § 5 and § 6). A development build, the default, reads them from
+# assets/Interface/skins and has the skin tools (reload, the debugger, --skin). A player's package (build.ps1 -Package)
+# turns it off: main then carries season1 and MU_SKIN inside it (cmake/EmbedSkins.cmake), and reads no folder.
+option(MU_SKIN_FOLDER "Read the interface's skins from the repository's folder, with the skin tools" ON)
+set(MU_SKIN "season1" CACHE STRING "The skin main carries besides season1 when MU_SKIN_FOLDER is off")
+
 # ClientLib: the app, src/app/. main.cpp and src/app/Main/, what needs SDL or OpenGL, are Main's.
 file(GLOB_RECURSE client_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.cpp")
 list(FILTER client_sources EXCLUDE REGEX "/src/app/main\\.cpp$")
@@ -193,6 +199,8 @@ target_include_directories(ClientLib PUBLIC src/app)
 target_compile_features(ClientLib PUBLIC cxx_std_20)
 target_link_libraries(ClientLib PUBLIC Game Engine)
 target_link_libraries(ClientLib PRIVATE CLI11::CLI11)
+# App/SkinBuild.h: --skin only in a development build. PUBLIC, so the app's tests know which build they test.
+target_compile_definitions(ClientLib PUBLIC MU_SKIN_FOLDER=$<BOOL:${MU_SKIN_FOLDER}>)
 mu_set_warnings(ClientLib)
 mu_set_fidelity_flags(ClientLib)
 mu_precompile_headers(ClientLib)
@@ -266,12 +274,6 @@ else()
     set(MU_MAKE_OBFUSCATION_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/app/App/MakeObfuscationNone.cpp")
 endif()
 
-# The interface's skins (spec 2026-12-12, § 5 and § 6). A development build, the default, reads them from
-# assets/Interface/skins and has the skin tools (reload, the debugger, --skin). A player's package (build.ps1 -Package)
-# turns it off: main then carries season1 and MU_SKIN inside it (cmake/EmbedSkins.cmake), and reads no folder.
-option(MU_SKIN_FOLDER "Read the interface's skins from the repository's folder, with the skin tools" ON)
-set(MU_SKIN "season1" CACHE STRING "The skin main carries besides season1 when MU_SKIN_FOLDER is off")
-
 add_executable(Main
     src/app/main.cpp
     ${main_sources}
@@ -283,7 +285,12 @@ target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Gpu Platfo
 if(MU_XOR_REMAP)
     target_link_libraries(Main PRIVATE XorRemap)
 endif()
-if(NOT MU_SKIN_FOLDER)
+# The skin main starts with: --skin's default in a development build, which reads the skins' folder in the repository
+# (Main/InterfaceHost.cpp); the one main carries otherwise.
+target_compile_definitions(Main PRIVATE MU_SKIN="${MU_SKIN}")
+if(MU_SKIN_FOLDER)
+    target_compile_definitions(Main PRIVATE MU_SKIN_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/assets/Interface")
+else()
     mu_embed_skins(Main "${CMAKE_CURRENT_SOURCE_DIR}/assets/Interface/skins" ${MU_SKIN})
 endif()
 # La versión que muestra el login (el texto 456 de Text.bmd, CL5.4): la del proyecto.

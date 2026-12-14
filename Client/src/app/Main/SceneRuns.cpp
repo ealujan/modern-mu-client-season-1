@@ -16,6 +16,7 @@
 #include "Input/InputState.h"
 #include "Main/AudioDevice.h"
 #include "Main/HostDevices.h"
+#include "Main/InterfaceHost.h"
 #include "Main/TextInputFollower.h"
 #include "Main/Window.h"
 #include "Main/WindowLoop.h"
@@ -172,6 +173,13 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
         log.Error("{}", frames.Error());
         return EXIT_FAILURE;
     }
+    // After the frames, whose GUI draw list outlives it, and before the client, whose scenes close their windows.
+    const std::optional<InterfaceHost> gui =
+        OpenInterfaceHost(startup, scenes, backend.Textures(), clock, log, window.PixelSize());
+    if (!gui)
+    {
+        return EXIT_FAILURE;
+    }
     Input::InputState input;
     const std::unique_ptr<Audio::Sdl::SdlAudio> audio = OpenAudio(startup.config, log);
     Platform::Sdl::Clipboard clipboard;
@@ -197,7 +205,9 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
                                                   .playback = audio.get(),
                                                   .music = audio.get(),
                                                   .clipboard = &clipboard,
-                                                  .stageProfile = startup.commandLine.stats ? &cost.Stages() : nullptr},
+                                                  .stageProfile = startup.commandLine.stats ? &cost.Stages() : nullptr,
+                                                  .gui = gui->host.get(),
+                                                  .guiTools = gui->tools.get()},
                            OptionsOf(startup.config, startup.commandLine.autoEnter, crashReporter), std::move(server));
     // The game draws the cursor: the system one is hidden over the window (0x4ba238). If SDL cannot hide it, both show.
     if (const auto hidden = window.HideSystemCursor(); !hidden.HasValue())
