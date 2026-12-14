@@ -71,14 +71,13 @@ TEST(TextureSetsTest, TheLoginSetIsTheOneOf0x61c7c0)
 
 // Those of 0x61ccb0 that the login and the selection use: the two cursors (slots 2 and 3, with filter and without
 // repeat, 0x61ccf9 and 0x61cd12), the four of the windows, without filter and without repeat, and, without filter, the
-// credits' close (0x726), the six of the Esc window, with the stone and the two sides repeated, and the five of the
-// options, with the slider's fill repeated. None in a slot of the two scenes: each uploads both sets at once. The
-// seventh is the delete code box (0x728), the thirteenth the Esc window's buttons (0x72f) and the last the slider's
-// bar (0x734).
+// credits' close (0x726) and the six of the Esc window, with the stone and the two sides repeated. The options' five
+// went with their window (ADR 0036). None in a slot of the two scenes: each uploads both sets at once. The seventh is
+// the delete code box (0x728) and the last the Esc window's buttons (0x72f).
 TEST(TextureSetsTest, TheWindowSetIsTheOneOf0x61ccb0)
 {
     ExpectAValidSet(WindowTextureSet);
-    ASSERT_EQ(WindowTextureSet.size(), 18u);
+    ASSERT_EQ(WindowTextureSet.size(), 13u);
     EXPECT_EQ(WindowTextureSet[0].path, "Interface\\Cursor.tga");
     EXPECT_EQ(WindowTextureSet[0].slot, 0x02);
     EXPECT_EQ(WindowTextureSet[1].path, "Interface\\CursorPush.tga");
@@ -86,10 +85,9 @@ TEST(TextureSetsTest, TheWindowSetIsTheOneOf0x61ccb0)
     EXPECT_EQ(WindowTextureSet[4].slot, 0x726);
     EXPECT_EQ(WindowTextureSet[6].slot, 0x728);
     EXPECT_EQ(WindowTextureSet[12].slot, 0x72f);
-    EXPECT_EQ(WindowTextureSet[17].slot, 0x734);
     EXPECT_EQ(CountWith(WindowTextureSet, {Filter::Linear, Wrap::Clamp}), 2u);
-    EXPECT_EQ(CountWith(WindowTextureSet, {Filter::Nearest, Wrap::Clamp}), 12u);
-    EXPECT_EQ(CountWith(WindowTextureSet, {Filter::Nearest, Wrap::Repeat}), 4u);
+    EXPECT_EQ(CountWith(WindowTextureSet, {Filter::Nearest, Wrap::Clamp}), 8u);
+    EXPECT_EQ(CountWith(WindowTextureSet, {Filter::Nearest, Wrap::Repeat}), 3u);
     for (const TextureSetEntry& window : WindowTextureSet)
     {
         for (const TextureSetEntry& scene : LoginTextureSet)

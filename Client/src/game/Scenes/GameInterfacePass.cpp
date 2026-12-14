@@ -400,6 +400,19 @@ StageResult DrawTheDialogs(GameInterface& ui)
     return Then(Hud::Dialogs::DrawTheGameDialogs(ui.hud, ui.states));
 }
 
+// MuRet: the options panel where dialog 0x93 was drawn, over the 2D so far, on the Hud canvas.
+StageResult DrawTheOptionsPanel(GameInterface& ui)
+{
+    GameFrame& frame = ui.frame;
+    if (!frame.options.IsOpen())
+        return FrameFlow::Next;
+    Render::Frame::SceneCanvas& canvas = *frame.canvas;
+    canvas.flushSprites();
+    frame.options.Render(canvas.gui, canvas.screen);
+    canvas.flushGui();
+    return FrameFlow::Next;
+}
+
 StageResult DrawTheTooltips(GameInterface& ui)
 {
     // 0x63769b: 0x5f7bc0, the tooltips.
@@ -451,7 +464,7 @@ using Render::Canvas;
 
 // 0x637646..0x6376e6: the 2D pass, in this order (06 § El dibujo del juego), each stage on its canvas. The old
 // message area lies on the screen's top edge, from the left (ADR 0031 decision 10).
-constexpr std::array<FrameStage<GameInterface>, 14> InterfaceStages{{
+constexpr std::array<FrameStage<GameInterface>, 15> InterfaceStages{{
     {"world texts", 0x63764b, &DrawnOn<Canvas::Projected, &DrawTheWorldTexts>},
     {"hover", 0x637650, &DrawnOn<Canvas::Projected, &DrawTheHover>},
     {"hud", 0x637660, &DrawnOn<Canvas::Hud, &DrawTheHud>},
@@ -459,6 +472,7 @@ constexpr std::array<FrameStage<GameInterface>, 14> InterfaceStages{{
     {"old windows", 0x637673, &DrawnOn<Canvas::Hud, &DrawTheOldWindows>},
     {"duel request", 0x637683, &DrawnOn<Canvas::Hud, &DrawTheDuelRequest>},
     {"dialogs", 0x637696, &DrawnOn<Canvas::Hud, &DrawTheDialogs>},
+    {"options panel", 0, &DrawnOn<Canvas::Hud, &DrawTheOptionsPanel>},
     {"tooltips", 0x63769b, &DrawnOn<Canvas::Right, &DrawTheTooltips>},
     {"messages", 0x6376a0, &DrawnOn<Canvas::LeftTop, &DrawTheMessages>},
     {"overlays", 0x6376bb, &DrawnOn<Canvas::Hud, &DrawTheOverlays>},

@@ -6,9 +6,9 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/SkinFiles.h"
 #include "Input/Key.h"
@@ -168,19 +168,11 @@ Render::Frame::RasterizerFactory RecordingFonts(std::vector<std::string>& texts)
 class CountingTarget final : public OptionsTarget
 {
 public:
-    void ApplyOption(const FrontEnd::OptionsEvent& /*event*/) override
+    void ApplyOption(const OptionsEvent& /*event*/) override
     {
         ++calls;
     }
     void SetBarDragons(Ui::BarDragons /*dragons*/) override
-    {
-        ++calls;
-    }
-    void SetSounds(bool /*on*/) override
-    {
-        ++calls;
-    }
-    void SetMusic(bool /*on*/) override
     {
         ++calls;
     }
@@ -192,13 +184,19 @@ public:
     {
         ++calls;
     }
-    void SetRenderScale(int /*percent*/) override
+    void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override
     {
         ++calls;
     }
-    void SetSharpness(int /*percent*/) override
+    bool SetSounds(bool /*on*/) override
     {
         ++calls;
+        return true;
+    }
+    bool SetMusic(bool /*on*/) override
+    {
+        ++calls;
+        return true;
     }
 
     int calls = 0;
@@ -442,6 +440,32 @@ TEST_F(Season1Options, TheHintNamesTheCurrentScreenNotTheChosenOne)
     EXPECT_TRUE(Drew("En 1920 x 1080 la interfaz no crece más allá de 115 %."));
 }
 
+// R30: the line above Cerrar, once a change waits for the next start.
+constexpr std::string_view RestartLine = "Se aplica al reiniciar el juego.";
+
+TEST_F(Season1Options, AResolutionChosenShowsTheRestartLine)
+{
+    OptionsView view = FullHdView();
+    view.dropdown = "resolution";
+    ASSERT_NO_FATAL_FAILURE(Open(view));
+    ASSERT_TRUE(Click({ResolutionField.x, FirstChoiceY}).restartNeeded);
+
+    Draw();
+
+    EXPECT_TRUE(Drew(RestartLine));
+}
+
+TEST_F(Season1Options, AVolumeChangedShowsNoRestartLine)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
+    (void)Click({VolumeFillLeft + ThumbHalf, VolumeY});
+    ASSERT_EQ(FieldOf<int>(m_model, "volume"), 0);
+
+    Draw();
+
+    EXPECT_FALSE(Drew(RestartLine));
+}
+
 TEST_F(Season1Options, OpeningThePanelChangesNothing)
 {
     ASSERT_NO_FATAL_FAILURE(Open(FullHdView()));
@@ -650,7 +674,7 @@ TEST_F(Season1Options, AClickOnASlidersTrackMovesItThere)
 {
     ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
     constexpr int Volume = 2;
-    const float fill = VolumeTrack * static_cast<float>(Volume) / static_cast<float>(FrontEnd::VolumeMax);
+    const float fill = VolumeTrack * static_cast<float>(Volume) / static_cast<float>(VolumeMax);
 
     (void)Click({VolumeFillLeft + fill + ThumbHalf, VolumeY});
 
@@ -662,7 +686,7 @@ TEST_F(Season1Options, DraggingASlidersThumbMovesIt)
     ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
     const auto thumb = [](int volume)
     {
-        const float fill = VolumeTrack * static_cast<float>(volume) / static_cast<float>(FrontEnd::VolumeMax);
+        const float fill = VolumeTrack * static_cast<float>(volume) / static_cast<float>(VolumeMax);
         return glm::vec2{VolumeFillLeft + fill + ThumbHalf, VolumeY};
     };
     constexpr int Volume = 8;
@@ -863,6 +887,11 @@ std::vector<Picture> Pictures(int fullHdSize, int hdSize)
     OptionsView juego = pantalla;
     juego.tab = static_cast<int>(OptionsTab::Juego);
     pictures.push_back({.name = "opciones-juego-100", .view = juego});
+    // An interface size past the screen's top, which waits for the next start: the hint and the restart line together.
+    OptionsView reiniciar = pantalla;
+    reiniciar.interfaceSize = Render::MaxInterfaceScalePercent;
+    reiniciar.restartNeeded = true;
+    pictures.push_back({.name = "opciones-reiniciar-100", .view = reiniciar});
     return pictures;
 }
 

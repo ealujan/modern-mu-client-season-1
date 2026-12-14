@@ -3,9 +3,9 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
+#include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
@@ -48,9 +48,9 @@ OptionsView FullHdView()
     return view;
 }
 
-std::string_view KindName(FrontEnd::OptionsEvent::Kind kind)
+std::string_view KindName(OptionsEvent::Kind kind)
 {
-    using Kind = FrontEnd::OptionsEvent::Kind;
+    using Kind = OptionsEvent::Kind;
     switch (kind)
     {
     case Kind::AutoAttack:
@@ -62,11 +62,9 @@ std::string_view KindName(FrontEnd::OptionsEvent::Kind kind)
     case Kind::Volume:
         return "Volume";
     case Kind::GlowDetail:
-        return "GlowDetail";
-    case Kind::Closed:
         break;
     }
-    return "Closed";
+    return "GlowDetail";
 }
 
 std::string_view DragonsName(Ui::BarDragons dragons)
@@ -87,22 +85,14 @@ std::string_view DragonsName(Ui::BarDragons dragons)
 class FakeOptionsTarget final : public OptionsTarget
 {
 public:
-    void ApplyOption(const FrontEnd::OptionsEvent& event) override
+    void ApplyOption(const OptionsEvent& event) override
     {
         calls.push_back(std::format("ApplyOption({}, {})", KindName(event.kind), event.value));
-        FrontEnd::ApplyOption(settings, event);
+        GameGui::ApplyOption(settings, event);
     }
     void SetBarDragons(Ui::BarDragons dragons) override
     {
         calls.push_back(std::format("SetBarDragons({})", DragonsName(dragons)));
-    }
-    void SetSounds(bool on) override
-    {
-        calls.push_back(std::format("SetSounds({})", on));
-    }
-    void SetMusic(bool on) override
-    {
-        calls.push_back(std::format("SetMusic({})", on));
     }
     void SetVSync(bool on) override
     {
@@ -112,17 +102,25 @@ public:
     {
         calls.push_back(std::format("SetFpsLimit({})", fps));
     }
-    void SetRenderScale(int percent) override
+    void SetSceneScale(int renderScale, int sharpness) override
     {
-        calls.push_back(std::format("SetRenderScale({})", percent));
+        calls.push_back(std::format("SetSceneScale({}, {})", renderScale, sharpness));
     }
-    void SetSharpness(int percent) override
+    bool SetSounds(bool on) override
     {
-        calls.push_back(std::format("SetSharpness({})", percent));
+        calls.push_back(std::format("SetSounds({})", on));
+        return audioLive;
+    }
+    bool SetMusic(bool on) override
+    {
+        calls.push_back(std::format("SetMusic({})", on));
+        return audioLive;
     }
 
-    FrontEnd::OptionsSettings settings;
+    OptionsSettings settings;
     std::vector<std::string> calls;
+    // What SetSounds and SetMusic answer: false when the audio started without them.
+    bool audioLive = true;
 };
 
 // What the documents show: the variable bound to `field`.
@@ -276,7 +274,7 @@ TEST_F(OptionsPanelTest, ASliderOutOfRangeIsClamped)
 {
     (void)Set("volume", 12);
 
-    EXPECT_EQ(FieldOf<int>(m_model, "volume"), FrontEnd::VolumeMax);
+    EXPECT_EQ(FieldOf<int>(m_model, "volume"), VolumeMax);
 }
 
 TEST_F(OptionsPanelTest, AnFpsLimitUnderTheLowestCapIsTheLowestCap)
@@ -373,6 +371,31 @@ TEST_F(OptionsPanelTest, ClosingThePanelClosesTheOpenList)
     EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
 }
 
+// Esc in the scenes closes the open list before the panel.
+TEST_F(OptionsPanelTest, CloseListClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    EXPECT_TRUE(m_panel.CloseList());
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, CloseListShowsTheClosedListToTheDocuments)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+    (void)m_model.TakeChanged();
+
+    (void)m_panel.CloseList();
+
+    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"dropdown"}));
+}
+
+TEST_F(OptionsPanelTest, CloseListWithoutAListSaysSo)
+{
+    EXPECT_FALSE(m_panel.CloseList());
+}
+
 TEST_F(OptionsPanelTest, ADropdownOfAFieldTheDocumentsCannotSetIsIgnoredWithALogLine)
 {
     (void)Send("dropdown", {std::string("interfaceSizeTop")});
@@ -389,6 +412,43 @@ TEST_F(OptionsPanelTest, ADropdownOfANumberIsIgnoredWithALogLine)
 
     EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "displayMode");
     EXPECT_EQ(m_sink.lines.size(), 1U);
+}
+
+// R30: once a change waits for the next start, the documents can say so while the panel stays open.
+TEST_F(OptionsPanelTest, AChangeThatWaitsForARestartShowsIt)
+{
+    (void)Set("resolution", 0);
+
+    EXPECT_TRUE(FieldOf<bool>(m_model, "restartNeeded"));
+}
+
+TEST_F(OptionsPanelTest, AChangeAppliedAtOnceShowsNoRestart)
+{
+    (void)Set("volume", 7);
+
+    EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
+}
+
+TEST_F(OptionsPanelTest, TheRestartStaysShownAfterAChangeAppliedAtOnce)
+{
+    (void)Set("resolution", 0);
+    (void)Set("volume", 7);
+
+    EXPECT_TRUE(FieldOf<bool>(m_model, "restartNeeded"));
+}
+
+TEST_F(OptionsPanelTest, TheRestartShownReachesTheDocuments)
+{
+    (void)Set("resolution", 0);
+
+    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"resolution", "restartNeeded"}));
+}
+
+TEST_F(OptionsPanelTest, ADocumentCannotShowARestart)
+{
+    (void)Set("restartNeeded", true);
+
+    EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
 }
 
 TEST_F(OptionsPanelTest, ContractsFileListsTheModel)
@@ -658,8 +718,8 @@ std::vector<SettingRow> SettingRows()
         {"interfaceSize", 125, {{"Video", "InterfaceScale", "125"}}, {}, true},
         {"vsync", false, {{"Video", "VSync", "off"}}, {"SetVSync(false)"}},
         {"fpsLimit", 144, {{"Video", "MaxFps", "144"}}, {"SetFpsLimit(144)"}},
-        {"renderScale", 75, {{"Video", "RenderScale", "75"}}, {"SetRenderScale(75)"}},
-        {"sharpness", 40, {{"Video", "Sharpness", "40"}}, {"SetSharpness(40)"}},
+        {"renderScale", 75, {{"Video", "RenderScale", "75"}}, {"SetSceneScale(75, 0)"}},
+        {"sharpness", 40, {{"Video", "Sharpness", "40"}}, {"SetSceneScale(100, 40)"}},
         {"itemGlow", 2, {{"Video", "ItemGlow", "2"}}, {"ApplyOption(GlowDetail, 2)"}},
         {"volume", 7, {{"Audio", "Volume", "7"}}, {"ApplyOption(Volume, 7)"}},
         {"sounds", false, {{"Audio", "SoundOnOff", "0"}}, {"SetSounds(false)"}},
@@ -690,6 +750,23 @@ TEST_P(EverySetting, ReachesTheGameAtOnceUnlessItWaitsForARestart)
 TEST_P(EverySetting, AsksForARestartOnlyWhenTheGameCannotApplyIt)
 {
     EXPECT_EQ(Set(GetParam().field, GetParam().value).restartNeeded, GetParam().restartNeeded);
+}
+
+// Turned on when the audio cannot have them now (it started without them): saved, they wait for the next start.
+TEST_F(OptionsPanelTest, SoundsTheAudioStartedWithoutWaitForARestart)
+{
+    ASSERT_FALSE(Set("sounds", false).restartNeeded);
+    m_target.audioLive = false;
+
+    EXPECT_TRUE(Set("sounds", true).restartNeeded);
+}
+
+TEST_F(OptionsPanelTest, MusicTheAudioStartedWithoutWaitsForARestart)
+{
+    ASSERT_FALSE(Set("music", false).restartNeeded);
+    m_target.audioLive = false;
+
+    EXPECT_TRUE(Set("music", true).restartNeeded);
 }
 
 INSTANTIATE_TEST_SUITE_P(OptionsPanel, EverySetting, ::testing::ValuesIn(SettingRows()),

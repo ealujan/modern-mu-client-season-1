@@ -21,7 +21,8 @@ class Log;
 // The options panel of the approved mockup, in place of the login's and the game's options windows: its view model as
 // a skin's document reads it and the actions the document may send. What the old windows changed goes through the
 // same functions (OptionsTarget); the rest of the settings are saved to the config, and those the game cannot change
-// while it runs wait for a restart.
+// while it runs (the resolution, the display mode, the interface size, and the sounds or the music turned on when they
+// started off) wait for a restart.
 namespace Client::GameGui
 {
 class OptionsTarget;
@@ -40,9 +41,10 @@ enum class OptionsTab : std::uint8_t
 // is open, empty for none; resolution indexes resolutions; an open list of them shows resolutionsShown at most, the
 // rows its document gave when it opened it, from resolutionsFirst. screen names the screen the game is on, as
 // resolutions name theirs, and interfaceSizeTop is its InterfaceSizeTop: a resolution chosen here waits for a restart.
-// displayMode is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons). The
-// panel fills resolutions, resolutionsFirst, resolutionsShown, screen and interfaceSizeTop itself, so the caller leaves
-// them out.
+// displayMode is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons).
+// restartNeeded turns true once a change made in the panel waits for the next start, and stays so (R30). The panel
+// fills resolutions, resolutionsFirst, resolutionsShown, screen and interfaceSizeTop itself, so the caller leaves them
+// out; it gives restartNeeded false, or what the panel it builds again showed.
 struct OptionsView
 {
     int tab = 0;
@@ -67,6 +69,7 @@ struct OptionsView
     bool autoAttack = true;
     bool helpBar = true;
     int barDragons = 0;
+    bool restartNeeded = false;
 };
 
 // A key of the config file, written as the config reads it: app/ turns it into its ConfigChange.
@@ -116,6 +119,10 @@ public:
     // Takes the documents' actions in order, at the old dialog's step point. A value out of a slider's range is
     // clamped to it; any other action the panel cannot take is ignored and logged.
     [[nodiscard]] OptionsOutcome Step();
+    // What it shows now, the tab and the open list too.
+    [[nodiscard]] const OptionsView& View() const;
+    // Closes the open list, as Esc does in the scenes. Returns whether one was open.
+    [[nodiscard]] bool CloseList();
 
 private:
     void Take(const Gui::GuiAction& action, OptionsOutcome& outcome);

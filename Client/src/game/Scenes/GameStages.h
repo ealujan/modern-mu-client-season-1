@@ -95,6 +95,8 @@ namespace Client::Scenes
 // 0x638640..0x638699 (Q-C70): with the GameServer connection closed, dialog 0x70 again on every step; the first
 // time, the log line (0x7d3a148) and, if the server closed it (FD_CLOSE, 0x4b321a), text 3 as a system message.
 [[nodiscard]] Core::Expected<void, std::string> FollowTheLostConnection(GameFrame& frame);
+// MuRet: the options panel at the dialogs' step point, before them, so its Esc is read first (GameSceneUi.cpp).
+[[nodiscard]] Core::Expected<void, std::string> StepTheOptionsPanel(GameFrame& frame);
 // The WndProc's mouse buttons and 0x623e70, the dialogs, before the scene's logic (GameSceneUi.cpp).
 [[nodiscard]] Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame);
 // 0x636ded..0x63705b: the step's UI block.

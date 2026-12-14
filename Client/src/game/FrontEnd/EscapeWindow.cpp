@@ -102,13 +102,7 @@ EscapeWindowLayout LayoutEscapeWindow(Core::PixelSize screen, int lines, int lin
 
 std::array<Render::UiImage, 5> EscapeFrameImages(Ui::Rect frame, const Ui::TextureSizes& sizes)
 {
-    return StoneFrameImages(frame, TopSlot, TopHeight, sizes);
-}
-
-std::array<Render::UiImage, 5> StoneFrameImages(Ui::Rect frame, Render::TextureSlot topSlot, int topHeight,
-                                                const Ui::TextureSizes& sizes)
-{
-    const int sideHeight = frame.height - topHeight - BottomHeight;
+    const int sideHeight = frame.height - TopHeight - BottomHeight;
     // The background and the sides follow 0x647370 (0x647260 with 1) and repeat their texture; the edges do not.
     Render::UiImage fill = Ui::PixelImage(StoneSlot,
                                           Ui::Rect{.x = frame.x + FillInset,
@@ -119,19 +113,19 @@ std::array<Render::UiImage, 5> StoneFrameImages(Ui::Rect frame, Render::TextureS
     fill.resizedWidth = true;
     fill.resizedHeight = true;
     const Render::UiImage top = Ui::PixelImage(
-        topSlot, Ui::Rect{.x = frame.x, .y = frame.y, .width = frame.width, .height = topHeight}, sizes(topSlot));
+        TopSlot, Ui::Rect{.x = frame.x, .y = frame.y, .width = frame.width, .height = TopHeight}, sizes(TopSlot));
     const Render::UiImage bottom = Ui::PixelImage(
         BottomSlot,
-        Ui::Rect{.x = frame.x, .y = frame.y + topHeight + sideHeight, .width = frame.width, .height = BottomHeight},
+        Ui::Rect{.x = frame.x, .y = frame.y + TopHeight + sideHeight, .width = frame.width, .height = BottomHeight},
         sizes(BottomSlot));
     Render::UiImage left = Ui::PixelImage(
-        LeftSlot, Ui::Rect{.x = frame.x, .y = frame.y + topHeight, .width = SideWidth, .height = sideHeight},
+        LeftSlot, Ui::Rect{.x = frame.x, .y = frame.y + TopHeight, .width = SideWidth, .height = sideHeight},
         sizes(LeftSlot));
     left.resizedHeight = true;
     Render::UiImage right = Ui::PixelImage(
         RightSlot,
         Ui::Rect{
-            .x = frame.x + frame.width - SideWidth, .y = frame.y + topHeight, .width = SideWidth, .height = sideHeight},
+            .x = frame.x + frame.width - SideWidth, .y = frame.y + TopHeight, .width = SideWidth, .height = sideHeight},
         sizes(RightSlot));
     right.resizedHeight = true;
     return {fill, top, bottom, left, right};

@@ -6,6 +6,8 @@
 #include "Camera/GameCamera.h"
 #include "Core/PixelSize.h"
 #include "Guild/GuildMarks.h"
+#include "Gui/OptionsPanelWindow.h"
+#include "Gui/OptionsTarget.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/JointPace.h"
 #include "Maps/MapId.h"
@@ -29,6 +31,7 @@
 #include "Render/ReferenceScreen.h"
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -112,5 +115,8 @@ struct GameFrame
     // What one draw stage leaves for the next: the trapezoid (0x5fbb00) and the world pass (0x620db0).
     Terrain::TerrainPolygon drawPolygon;
     Render::Pass3D drawPass;
+    // The options panel the Esc menu opens in place of dialog 0x93, and what it changes, which outlives its window.
+    std::unique_ptr<GameGui::OptionsTarget> optionsTarget;
+    GameGui::OptionsPanelWindow options;
 };
 } // namespace Client::Scenes

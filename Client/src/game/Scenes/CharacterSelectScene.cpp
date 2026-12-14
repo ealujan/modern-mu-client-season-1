@@ -69,7 +69,6 @@
 #include "Actors/Drawing/ItemDrawResources.h"
 #include "Actors/Drawing/ItemDrawing.h"
 #include "Session/ItemCreators.h"
-#include "Hud/OptionsSettings.h"
 #include "Camera/SceneCameras.h"
 #include "FrontEnd/SelectionWorld.h"
 #include "FrontEnd/SelectionInventory.h"
@@ -109,7 +108,7 @@
 #include "Ui/NameChecks.h"
 #include "Ui/NewUi.h"
 #include "Ui/Notices.h"
-#include "FrontEnd/OptionsWindow.h"
+#include "Gui/WorldOptions.h"
 #include "Ui/PanelRegistry.h"
 #include "FrontEnd/SelectionBar.h"
 #include "Ui/Widget.h"
@@ -128,6 +127,7 @@
 #include <cstdint>
 #include <format>
 #include <functional>
+#include <memory>
 #include <ratio>
 #include <optional>
 #include <string>
@@ -222,8 +222,7 @@ CharacterSelectScene::CharacterSelectScene(const SceneContext& context, const Ta
                     .server = Ui::TextAt(m_texts, ServerText).value_or(std::string_view{})},
       m_create([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
       m_escape([this](Render::TextureSlot slot) { return m_windowTextures.BufferSize(slot); }, m_texts),
-      m_options([this](Render::TextureSlot slot) { return m_windowTextures.BufferSize(slot); }, m_texts),
-      m_gameSlots(gameSlots)
+      m_options(context.gui, context.settings, context.log), m_gameSlots(gameSlots)
 {
 }
 
@@ -297,8 +296,8 @@ void CharacterSelectScene::BuildTheUi()
     // The login's UI releases the balloons (0x65f300 → 0x63ce50) and they are built with the list (0x65f4b0).
     m_balloons.Release();
     m_escape.Arm(Ui::NewUiMode::Selection);
-    m_options.Arm(CurrentOptions());
-    const std::array<Ui::NewUiWindow*, 5> uiWindows{&m_notice, &m_escape, &m_options, &m_bar, &m_create};
+    m_options.Close();
+    const std::array<Ui::NewUiWindow*, 4> uiWindows{&m_notice, &m_escape, &m_bar, &m_create};
     m_ui.Build(Ui::NewUiMode::Selection, uiWindows);
     m_openedTheBar = false;
 }
@@ -675,27 +674,34 @@ void CharacterSelectScene::OpenTheEscapeWindow()
 
 void CharacterSelectScene::OpenTheOptions()
 {
-    m_options.Open();
-    m_ui.Raise(m_options);
-}
-
-FrontEnd::OptionsSettings CharacterSelectScene::CurrentOptions() const
-{
-    return m_context.world != nullptr ? Hud::OptionsSettingsOf(*m_context.world, m_context.world->States().chat)
-                                      : m_localOptions;
-}
-
-void CharacterSelectScene::OnOptionsEvent(const FrontEnd::OptionsEvent& event)
-{
-    // The close button (without sound) and Esc (with 0x19, from CL10) already closed them.
-    if (m_context.world != nullptr)
+    // 0x6446e0's globals, or the scene's own without the world.
+    if (m_context.world == nullptr)
     {
-        Hud::ApplyOption(*m_context.world, m_context.world->States().chat, event);
-        if (event.kind == FrontEnd::OptionsEvent::Kind::Volume)
-            m_context.world->SetSoundVolume(static_cast<std::uint8_t>(event.value));
+        if (m_optionsTarget == nullptr)
+            m_optionsTarget =
+                std::make_unique<GameGui::LocalOptionsTarget>(m_localOptions, m_localDragons, m_context.settings);
+        m_options.Open(GameGui::GameOptionsView(m_localOptions, m_localDragons), *m_optionsTarget, m_screen);
         return;
     }
-    FrontEnd::ApplyOption(m_localOptions, event);
+    Kernel::WorldState& world = *m_context.world;
+    Chat::ChatRuntime& chat = world.States().chat;
+    if (m_optionsTarget == nullptr)
+        m_optionsTarget = std::make_unique<GameGui::WorldOptionsTarget>(world, chat, m_context.settings);
+    m_options.Open(GameGui::GameOptionsView(GameGui::OptionsSettingsOf(world, chat), world.GameUi().barDragons),
+                   *m_optionsTarget, m_screen);
+}
+
+void CharacterSelectScene::StepTheOptions(const Input::InputState& input)
+{
+    if (!m_options.IsOpen())
+        return;
+    if (input.TakePress(Input::Key::Escape))
+    {
+        if (m_options.Escape() && m_context.world != nullptr)
+            m_context.world->RequestSound(ButtonClickSound);
+        return;
+    }
+    static_cast<void>(m_options.Step(m_screen));
 }
 
 void CharacterSelectScene::SubmitTheCreation()
@@ -921,6 +927,7 @@ StageResult CharacterSelectScene::BlowTheClothWind(StepFrame& /*step*/)
 // step does not see the Esc or the Enter a window takes (Q-C45).
 StageResult CharacterSelectScene::StepTheNewUi(StepFrame& step)
 {
+    StepTheOptions(step.input);
     StepTheWindows(step.input);
     if (m_failure)
         return Core::Unexpected(*m_failure);
@@ -1200,14 +1207,6 @@ void CharacterSelectScene::StepTheWindows(const Input::InputState& input)
                 if (const std::optional<FrontEnd::EscapeWindowEvent> event = m_escape.Step(input, screen, stepMs, turn))
                 {
                     OnEscapeEvent(*event);
-                }
-            }
-            else if (&window == &m_options)
-            {
-                if (const std::optional<FrontEnd::OptionsEvent> event =
-                        m_options.Step(input, screen, stepMs, CurrentOptions(), turn))
-                {
-                    OnOptionsEvent(*event);
                 }
             }
             else if (&window == &m_bar)
@@ -1600,10 +1599,13 @@ StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
         {
             m_escape.Draw(sprites, canvas.text, screen);
         }
-        else if (window == &m_options)
-        {
-            m_options.Draw(sprites, canvas.text, screen, CurrentOptions());
-        }
+    }
+    // The options panel over them, under the cursor.
+    if (m_options.IsOpen())
+    {
+        canvas.flushSprites();
+        m_options.Render(canvas.gui, canvas.screen);
+        canvas.flushGui();
     }
     return FrameFlow::Next;
 }

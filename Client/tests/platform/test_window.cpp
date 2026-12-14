@@ -2,7 +2,9 @@
 #include "Core/Expected.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Platform/Sdl/SdlContext.h"
+#include "Platform/Sdl/SwapInterval.h"
 #include "Platform/Sdl/Window.h"
+#include "Platform/VSyncMode.h"
 #include "support/GlTestContext.h"
 
 #include <SDL3/SDL_error.h>
@@ -130,5 +132,39 @@ TEST_F(WindowTest, OpensWithoutOpenGl)
     EXPECT_EQ(window.Value().VSync(), WindowOptions{}.vsync);
     EXPECT_TRUE(window.Value().VSyncError().empty());
     window.Value().Swap();
+}
+
+// The options panel's VSync while the game runs: the context's swap interval is asked again. Every driver the tests
+// meet takes 0, which Xvfb's refused at the start's On.
+TEST_F(WindowTest, VSyncOffWhileRunningIsWhatTheContextTook)
+{
+    m_window->SetVSync(Client::Platform::VSyncMode::Off);
+
+    EXPECT_EQ(m_window->VSync(), Client::Platform::VSyncMode::Off);
+    EXPECT_EQ(m_window->VSyncError(), "");
+}
+
+// A mode the context refuses (On on Xvfb) is reported as the interval the context kept, with SDL's reason.
+TEST_F(WindowTest, VSyncWhileRunningReportsTheContextsInterval)
+{
+    m_window->SetVSync(Client::Platform::VSyncMode::On);
+
+    int interval = 0;
+    ASSERT_TRUE(SDL_GL_GetSwapInterval(&interval)) << SDL_GetError();
+    EXPECT_EQ(Client::Platform::Sdl::SwapIntervalFor(m_window->VSync()), interval);
+    EXPECT_EQ(m_window->VSyncError().empty(), m_window->VSync() == Client::Platform::VSyncMode::On);
+}
+
+// A GPU device presents the window: the mode is kept for it as asked.
+TEST_F(WindowTest, WithoutOpenGlVSyncWhileRunningIsRemembered)
+{
+    Client::Core::Expected<Window, std::string> window = Window::Create(
+        *m_sdl, WindowOptions{.vsync = Client::Platform::VSyncMode::Off, .graphics = WindowGraphics::None});
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+
+    window.Value().SetVSync(Client::Platform::VSyncMode::On);
+
+    EXPECT_EQ(window.Value().VSync(), Client::Platform::VSyncMode::On);
+    EXPECT_EQ(window.Value().VSyncError(), "");
 }
 } // namespace

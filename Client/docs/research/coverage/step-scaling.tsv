@@ -306,6 +306,7 @@ address	file	function	what	class	test
 0x445230	game/Pets/HelperTable.cpp	DrawHelpers	the helpers drawn as the step left them	none	-
 0x4eb620	game/Scenes/GameStepStages.cpp	StartTheFrame	the skill delays count the ms of timeGetTime() since the last frame start, no amount per step	none	-
 0x638640	game/Scenes/GameStepStages.cpp	FollowTheLostConnection	the disconnect window on a failed session, once	none	-
+0x0	game/Scenes/GameStepStages.cpp	StepTheOptionsPanel	MuRet's: the options panel's actions on the step, before the dialogs, with no amount of their own	none	-
 0x623e70	game/Scenes/GameStepStages.cpp	StepTheDialogs	the dialogs on the step's input, with no amount of their own	none	-
 0x6362b2	game/Scenes/GameStepStages.cpp	StepEntry	the first step's yaw and text buffers, once	none	-
 0x636da3	game/Scenes/GameStepStages.cpp	StepTheLoadedWorld	the world's stages, whose amounts are their own rows	stage	-

@@ -175,7 +175,10 @@ names the option.
 The interface's skins (`Client/assets/Interface/skins/`) are read from that folder in a development
 build, the default (`MU_SKIN_FOLDER` on). With `-DMU_SKIN_FOLDER=OFF`, which `build.ps1 -Package`
 passes, `Main` carries them inside instead: season1 and the skin the cache variable `MU_SKIN` names
-(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`).
+(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`). A development build reads
+the folder at the repository's path fixed when CMake configured it, so a copy of it run elsewhere,
+without that repository, finds no skin: it warns (`the skins have no folder skins/...`) and opens no
+options panel. Players get builds with `MU_SKIN_FOLDER` off ([ADR 0036](../docs/adr/0036-rmlui.md)).
 
 Los headers de la biblioteca estándar (y GoogleTest en los tests) se precompilan
 (`cmake/PrecompiledHeaders.cmake`): un build limpio usa como un cuarto menos de CPU. Para compilar
@@ -388,6 +391,14 @@ capturas fuera de Git.
 `Main` lo busca junto al ejecutable (la carpeta que da `SDL_GetBasePath`), no en la carpeta
 actual. Si no está, usa los valores por defecto; con `--config`, el archivo tiene que existir. Una
 carpeta en su lugar, un archivo de más de 64 KiB o uno que no se puede leer son errores.
+El panel de opciones (Esc → Opciones, en el login, la selección y el juego) guarda ahí lo que se
+cambió cuando se cierra, o cuando se deja la escena con el panel abierto. La sincronía vertical, el
+tope de FPS, la escala de render y la nitidez (con SDL GPU), el brillo, el volumen y los dragones de
+la barra se aplican en el momento, y los efectos y la música se apagan y se vuelven a encender en el
+momento si el juego arrancó con ellos; la resolución, el modo de pantalla, el tamaño de la interfaz y
+los efectos o la música que arrancaron apagados (no se cargó nada para ellos), al arrancar otra vez:
+entonces el panel dice «Se aplica al reiniciar el juego.» mientras sigue abierto. Si no se puede
+escribir, lo dice el log y el juego sigue.
 Todas las claves son opcionales:
 
 ```ini
@@ -407,12 +418,14 @@ MaxFps = 0               ; tope de FPS con VSync off: 0 (sin tope), o de 25 a 10
 RenderScale = 100        ; la parte de la ventana a la que se dibuja el 3D: de 50 a 100 (solo SDL GPU)
 Sharpness = 0            ; cuánto afila FSR 1 el 3D: de 0 a 100 (solo SDL GPU)
 InterfaceScale = 100     ; cuánto crece o se achica la interfaz: de 75 a 150
+ItemGlow = 4             ; cuánto brillan los ítems: de 0 a 4
 FontFile = letra.ttf     ; la fuente TrueType del texto
 BoldFontFile = negrita.ttf ; su negrita (sin darla, se ensancha la de FontFile)
 
 [Audio]
 SoundOnOff = 1           ; efectos: 1 encendidos, 0 apagados
 MusicOnOff = 1           ; música: 1 encendida, 0 apagada
+Volume = 5               ; el volumen de los efectos: de 0 a 9
 
 [Login]
 ID = micuenta            ; la cuenta guardada con la que arranca el login
@@ -437,12 +450,14 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Video] RenderScale` | 100 | como `--render-scale`: de 50 a 100, solo con SDL GPU |
 | `[Video] Sharpness` | 0 | como `--sharpness`: de 0 a 100, solo con SDL GPU |
 | `[Video] InterfaceScale` | 100 | como `--interface-scale`: de 75 a 150 |
+| `[Video] ItemGlow` | 4 | cuánto brillan los ítems, de 0 a 4: el brillo de las opciones, con el que arranca el juego |
 | `[Video] Renderer` | `opengl` | como `--renderer`: `opengl`, `gpu` (SDL GPU, experimental) o `auto` (SDL GPU y, si falla, OpenGL) |
 | `[Video] GpuDriver` | `auto` | el driver que usa SDL GPU: `auto` (lo elige SDL), `vulkan`, `direct3d12` o `metal`. Solo cuenta con `gpu` o `auto` |
 | `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error |
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
 | `[Audio] MusicOnOff` | 1 | música de fondo; `0` la apaga. Si música y efectos están apagados, no se abre el dispositivo de audio |
+| `[Audio] Volume` | 5 | el volumen de los efectos, de 0 a 9: el de las opciones, con el que arranca el juego (el original lo leía del registro, `VolumeLevel`) |
 | `[Login] ID` | ninguna | la cuenta guardada, el valor `ID` del registro del original: el login arranca con ella en la cuenta y el foco en la clave. Hasta 10 bytes en la página de códigos (CP1252); la clave no se guarda nunca |
 | `[Log] Path` | `muret-client.log` junto al ejecutable | el archivo del log |
 | `[Diagnostics] CrashReports` | `local` | los reportes de caída ([ADR 0033](../docs/adr/0033-crash-reports.md)): `off` no arranca el manejador, `local` deja cada minidump en `Crashes\<n>\` junto al log y `send` además lo sube; no distingue mayúsculas |

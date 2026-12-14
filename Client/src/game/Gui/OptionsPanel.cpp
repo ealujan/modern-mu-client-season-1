@@ -3,9 +3,9 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
+#include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/DisplayMode.h"
@@ -33,7 +33,7 @@ namespace Client::GameGui
 {
 namespace
 {
-using OptionKind = FrontEnd::OptionsEvent::Kind;
+using OptionKind = OptionsEvent::Kind;
 
 constexpr std::string_view TabAction = "tab";
 constexpr std::string_view DropdownAction = "dropdown";
@@ -45,6 +45,7 @@ constexpr std::string_view DropdownField = "dropdown";
 constexpr std::string_view ResolutionField = "resolution";
 constexpr std::string_view ResolutionsFirstField = "resolutionsFirst";
 constexpr std::string_view ResolutionsShownField = "resolutionsShown";
+constexpr std::string_view RestartNeededField = "restartNeeded";
 
 constexpr std::string_view Video = "Video";
 constexpr std::string_view Audio = "Audio";
@@ -134,13 +135,13 @@ void FpsLimitChanged(const Change& change)
 
 void RenderScaleChanged(const Change& change)
 {
-    change.target.SetRenderScale(change.view.renderScale);
+    change.target.SetSceneScale(change.view.renderScale, change.view.sharpness);
     Save(change, Video, "RenderScale", change.view.renderScale);
 }
 
 void SharpnessChanged(const Change& change)
 {
-    change.target.SetSharpness(change.view.sharpness);
+    change.target.SetSceneScale(change.view.renderScale, change.view.sharpness);
     Save(change, Video, "Sharpness", change.view.sharpness);
 }
 
@@ -156,15 +157,18 @@ void VolumeChanged(const Change& change)
     Save(change, Audio, "Volume", change.view.volume);
 }
 
+// Muted or heard again at once; turned on when the audio started without them, they wait for the next start.
 void SoundsChanged(const Change& change)
 {
-    change.target.SetSounds(change.view.sounds);
+    if (!change.target.SetSounds(change.view.sounds))
+        change.outcome.restartNeeded = true;
     Save(change, Audio, "SoundOnOff", Flag(change.view.sounds));
 }
 
 void MusicChanged(const Change& change)
 {
-    change.target.SetMusic(change.view.music);
+    if (!change.target.SetMusic(change.view.music))
+        change.outcome.restartNeeded = true;
     Save(change, Audio, "MusicOnOff", Flag(change.view.music));
 }
 
@@ -205,7 +209,7 @@ struct Field
 };
 
 // OptionsView's fields in its order, which is the model's.
-constexpr std::array<Field, 22> Fields{{
+constexpr std::array<Field, 23> Fields{{
     {.name = TabField, .member = &OptionsView::tab},
     {.name = DropdownField, .member = &OptionsView::dropdown},
     {.name = ResolutionField, .member = &OptionsView::resolution, .rule = Rule::Size, .changed = ResolutionChanged},
@@ -247,12 +251,12 @@ constexpr std::array<Field, 22> Fields{{
     {.name = "itemGlow",
      .member = &OptionsView::itemGlow,
      .rule = Rule::Slider,
-     .high = FrontEnd::GlowMax,
+     .high = GlowMax,
      .changed = ItemGlowChanged},
     {.name = "volume",
      .member = &OptionsView::volume,
      .rule = Rule::Slider,
-     .high = FrontEnd::VolumeMax,
+     .high = VolumeMax,
      .changed = VolumeChanged},
     {.name = "sounds", .member = &OptionsView::sounds, .rule = Rule::Toggle, .changed = SoundsChanged},
     {.name = "music", .member = &OptionsView::music, .rule = Rule::Toggle, .changed = MusicChanged},
@@ -264,6 +268,7 @@ constexpr std::array<Field, 22> Fields{{
      .rule = Rule::Choice,
      .high = LastBarDragons,
      .changed = BarDragonsChanged},
+    {.name = RestartNeededField, .member = &OptionsView::restartNeeded},
 }};
 
 const Field* SettableField(std::string_view name)
@@ -417,6 +422,18 @@ OptionsOutcome OptionsPanel::Step()
     return outcome;
 }
 
+const OptionsView& OptionsPanel::View() const
+{
+    return m_view;
+}
+
+bool OptionsPanel::CloseList()
+{
+    const bool open = !m_view.dropdown.empty();
+    CloseDropdown();
+    return open;
+}
+
 void OptionsPanel::Take(const Gui::GuiAction& action, OptionsOutcome& outcome)
 {
     const std::size_t count = action.arguments.size();
@@ -539,6 +556,8 @@ void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value, Op
     {
         m_model.Changed(field->name);
         field->changed(Change{.view = m_view, .sizes = m_sizes, .target = m_target, .outcome = outcome});
+        if (outcome.restartNeeded && !std::exchange(m_view.restartNeeded, true))
+            m_model.Changed(RestartNeededField);
     }
 }
 } // namespace Client::GameGui

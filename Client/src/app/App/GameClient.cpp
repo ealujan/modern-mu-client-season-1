@@ -167,12 +167,15 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .savedAccount = m_options.savedAccount,
                 .autoEnter = m_options.autoEnter,
                 .stageProfile = devices.stageProfile,
-                .gui = devices.gui},
+                .gui = devices.gui,
+                .settings = devices.settings},
       m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock, *this, devices.log)
 {
     m_world.LendEffectSpawner(m_effectSpawner);
     m_world.LendStepTime(m_time);
     m_world.GameUi().barDragons = m_options.barDragons;
+    m_world.GameUi().volume = m_options.volume;
+    m_world.GameUi().glowDetail = m_options.itemGlow;
     AttachTheAudio();
     KeepTheTables(data);
     // 0x4bada2..0x4bade0: the angle table, once, with WinMain's CRT.

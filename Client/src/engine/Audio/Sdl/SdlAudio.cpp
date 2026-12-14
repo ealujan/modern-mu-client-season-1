@@ -94,6 +94,8 @@ struct SdlAudio::Impl
     std::unordered_map<std::int32_t, Sound> sounds;
     std::uint8_t effectsVolume = 5;
     bool effectsEnabled = true;
+    // The options panel's switches: off mutes what started on.
+    bool effectsMuted = false;
     bool audioInitialized = false;
 
     ~Impl()
@@ -169,7 +171,25 @@ struct SdlAudio::Impl
             DestroySound(sound);
             return;
         }
-        MIX_SetTrackGain(sound.track, EffectsGain(effectsVolume));
+        MIX_SetTrackGain(sound.track, EffectsTrackGain());
+    }
+
+    [[nodiscard]] float EffectsTrackGain() const
+    {
+        return effectsMuted ? 0.0f : EffectsGain(effectsVolume);
+    }
+
+    void SetEffectsGain()
+    {
+        const float gain = EffectsTrackGain();
+        for (auto& [id, sound] : sounds)
+        {
+            (void)id;
+            if (sound.track != nullptr)
+            {
+                MIX_SetTrackGain(sound.track, gain);
+            }
+        }
     }
 };
 
@@ -313,15 +333,7 @@ void SdlAudio::Stop()
 void SdlAudio::SetEffectsVolume(std::uint8_t level)
 {
     m_impl->effectsVolume = std::min(level, MaxEffectsVolume);
-    const float gain = EffectsGain(m_impl->effectsVolume);
-    for (auto& [id, sound] : m_impl->sounds)
-    {
-        (void)id;
-        if (sound.track != nullptr)
-        {
-            MIX_SetTrackGain(sound.track, gain);
-        }
-    }
+    m_impl->SetEffectsGain();
 }
 
 void SdlAudio::SetListener(glm::vec3 position)
@@ -359,6 +371,27 @@ void SdlAudio::ReleaseWorldSounds()
         m_impl->DestroySound(it->second);
         it = m_impl->sounds.erase(it);
     }
+}
+
+bool SdlAudio::SetEffectsOn(bool on)
+{
+    if (!m_impl->effectsEnabled)
+    {
+        return !on;
+    }
+    m_impl->effectsMuted = !on;
+    m_impl->SetEffectsGain();
+    return true;
+}
+
+bool SdlAudio::SetMusicOn(bool on)
+{
+    if (m_impl->musicTrack == nullptr)
+    {
+        return !on;
+    }
+    MIX_SetTrackGain(m_impl->musicTrack, on ? 1.0f : 0.0f);
+    return true;
 }
 
 int SdlAudio::ProgressPercent() const

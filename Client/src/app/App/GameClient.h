@@ -37,6 +37,7 @@
 #include "Scenes/WinMainLoop.h"
 #include "Session/ModuleStates.h"
 #include "Ui/BarDragons.h"
+#include "Ui/GameUiState.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Sound/SoundRequests.h"
 #include "Kernel/WorldState.h"
@@ -64,6 +65,11 @@ namespace Client::Platform
 {
 class IClipboard;
 } // namespace Client::Platform
+
+namespace Client::GameGui
+{
+class IClientSettings;
+} // namespace Client::GameGui
 
 namespace Client::Tables
 {
@@ -106,6 +112,8 @@ struct GameClientDevices
     Gui::GuiHost* gui = nullptr;
     // The skin tools of a development build (MU_SKIN_FOLDER): F12, Ctrl+R and the reload on save. nullptr: none.
     Gui::GuiDevTools* guiTools = nullptr;
+    // The settings the options panel reads and saves (App::ClientSettings). nullptr: they are not saved.
+    GameGui::IClientSettings* settings = nullptr;
 };
 
 // Only with a host. The socket and the obfuscation outlive the client.
@@ -132,6 +140,9 @@ struct GameClientOptions
     Kernel::StepRate stepRate = Kernel::StepRate::Sixty;
     // [Video] BarDragons, which the game's UI starts with.
     Ui::BarDragons barDragons = Ui::BarDragons::Auto;
+    // [Audio] Volume and [Video] ItemGlow, which the game's UI starts with (0x7d3a118 and 0x6c9dcc).
+    int volume = Ui::GameUiState{}.volume;
+    std::uint8_t itemGlow = Ui::GameUiState{}.glowDetail;
     bool music = true;
     // 0x4bad9a: srand(time(NULL)).
     std::uint32_t crtSeed = 0;

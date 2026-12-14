@@ -13,6 +13,7 @@
 #include "Gui/Season1/Season1Elements.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Gui/SkinFiles.h"
+#include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
@@ -255,8 +256,11 @@ struct GuiHost::State
     [[nodiscard]] bool FellBack(const Window& window) const;
     // On top first.
     [[nodiscard]] std::vector<Window*> InputOrder();
-    // The window's context at `canvas`'s size and unit, laid out again.
+    // The window's context at `canvas`'s size and unit, laid out again, with the mouse where it is.
     void Place(Window& window, const Render::CanvasTransform& canvas);
+    // RmlUi's context hovers nothing until the mouse moves on it: a window that comes under a still mouse (opened,
+    // reopened, moved) gets the mouse where it is, so the next press or wheel is its own.
+    void PointAt(Rml::Context& context, const Render::CanvasTransform& canvas) const;
     void ForgetTextures(WindowId id);
     // The fields the windows' models changed, dirty in their data models; a model open in two windows, in both.
     void DirtyChangedFields();
@@ -280,6 +284,8 @@ struct GuiHost::State
     Rml::Context* debuggerIn = nullptr;
     // Shift, Ctrl and Alt at the last Key, as RmlUi's flags.
     int modifiers = 0;
+    // The mouse at the last MouseMove, in screen pixels; none before the first.
+    std::optional<glm::vec2> pointer;
     // Per button: its press was taken by a window, so its release is too (and a press the game got stays the game's).
     std::map<int, bool> pressTaken;
 };
@@ -314,6 +320,16 @@ void GuiHost::State::Place(Window& window, const Render::CanvasTransform& canvas
     window.context->SetDimensions(DimensionsOf(canvas));
     window.context->SetDensityIndependentPixelRatio(UnitOf(canvas));
     window.context->Update();
+    PointAt(*window.context, canvas);
+}
+
+void GuiHost::State::PointAt(Rml::Context& context, const Render::CanvasTransform& canvas) const
+{
+    if (pointer.has_value())
+    {
+        const glm::ivec2 at = PixelOn(canvas, *pointer);
+        context.ProcessMouseMove(at.x, at.y, modifiers);
+    }
 }
 
 void GuiHost::State::ForgetTextures(WindowId id)
@@ -378,9 +394,12 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
         return Core::Unexpected(
             std::format("{}: {}", path, problems.empty() ? "the document did not load" : problems.front()));
     }
-    // Show lays the document out, and a texture loaded then is the window's too.
+    // Show lays the document out, and a texture loaded then is the window's too; the context's update readies it for
+    // the mouse, as its first frame's would.
     render.Enter(id);
     document->Show();
+    context->Update();
+    PointAt(*context, canvas);
     render.Leave();
     return Window{.id = id,
                   .context = context,
@@ -544,6 +563,18 @@ void GuiHost::Resize(Core::PixelSize screen)
     }
 }
 
+void GuiHost::Place(WindowId window, const Render::CanvasTransform& canvas)
+{
+    Window* open = m_state->Find(window);
+    if (open == nullptr)
+    {
+        return;
+    }
+    m_state->render.Enter(window);
+    m_state->Place(*open, canvas);
+    m_state->render.Leave();
+}
+
 void GuiHost::Update()
 {
     m_state->DirtyChangedFields();
@@ -574,6 +605,7 @@ void GuiHost::Render(WindowId window, const Render::CanvasTransform& canvas, Ren
 
 bool GuiHost::MouseMove(glm::vec2 pixel)
 {
+    m_state->pointer = pixel;
     bool taken = false;
     for (Window* window : m_state->InputOrder())
     {
@@ -660,6 +692,29 @@ bool GuiHost::Key(Input::Key key, bool down, const Input::InputState& input)
         }
     }
     return false;
+}
+
+bool GuiHost::Offer(const Input::InputEvent& event, const Input::InputState& input)
+{
+    using Kind = Input::InputEvent::Kind;
+    switch (event.kind)
+    {
+    case Kind::Motion:
+        static_cast<void>(MouseMove({event.x, event.y}));
+        return false;
+    case Kind::ButtonDown:
+    case Kind::ButtonDoubleClick:
+        return MouseButton(event.button, true);
+    case Kind::ButtonUp:
+        return MouseButton(event.button, false);
+    case Kind::Wheel:
+        return Wheel(event.wheel);
+    case Kind::KeyDown:
+    case Kind::KeyUp:
+        return Key(event.key, event.kind == Kind::KeyDown, input);
+    default:
+        return false;
+    }
 }
 
 std::vector<GuiWindowFiles> GuiHost::OpenFiles() const

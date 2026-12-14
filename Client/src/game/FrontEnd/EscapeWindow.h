@@ -5,7 +5,6 @@
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/SpriteBatch.h"
-#include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
@@ -42,10 +41,6 @@ struct EscapeWindowLayout
 
 // 0x66a960: the stone background, the top edge, the bottom one and the two sides, in that order.
 [[nodiscard]] GAME_API std::array<Render::UiImage, 5> EscapeFrameImages(Ui::Rect frame, const Ui::TextureSizes& sizes);
-// The same with another top edge (`topSlot`, of `topHeight`): the options' one is op2_back1,
-// of 65 (0x644120).
-[[nodiscard]] std::array<Render::UiImage, 5> StoneFrameImages(Ui::Rect frame, Render::TextureSlot topSlot,
-                                                              int topHeight, const Ui::TextureSizes& sizes);
 
 // What happened in a step of 0x647d40.
 struct EscapeWindowEvent

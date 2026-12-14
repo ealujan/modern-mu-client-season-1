@@ -1,0 +1,37 @@
+#pragma once
+
+#include "Gui/OptionsPanel.h"
+#include "Platform/Resolution.h"
+
+#include <span>
+#include <vector>
+
+// The client's own settings, which the original kept in the registry and MuRet keeps in the config file the game
+// started with: the window, the frame rate, the 3D's scale and the sound devices. The options panel shows them and
+// saves them here; app/ implements it, and the scenes get it in their context.
+namespace Client::GameGui
+{
+class IClientSettings
+{
+public:
+    virtual ~IClientSettings() = default;
+    // The resolutions the panel offers, smallest first.
+    [[nodiscard]] virtual std::vector<Platform::Resolution> Sizes() const = 0;
+    // Writes the client's settings, as last saved, into `view` (its resolution indexes Sizes()); the game's own fields
+    // stay as they are.
+    virtual void Fill(OptionsView& view) const = 0;
+    // VSync, the FPS cap, the render scale and the sharpness change while the game runs.
+    virtual void SetVSync(bool on) = 0;
+    // 0 (no cap), or Kernel::MinFpsLimit to MaxFpsLimit.
+    virtual void SetFpsLimit(int fps) = 0;
+    // In percent (Render::RenderScale.h).
+    virtual void SetSceneScale(int renderScale, int sharpness) = 0;
+    // The sound effects and the music, muted or heard again at once when the audio started with them: false when the
+    // change waits for the next start (they started off, or there is no audio, and they are asked on).
+    [[nodiscard]] virtual bool SetSounds(bool on) = 0;
+    [[nodiscard]] virtual bool SetMusic(bool on) = 0;
+    // Writes `changes` to the config file and keeps `view`'s client settings for the next Fill. A file that cannot be
+    // written is logged and the game goes on.
+    virtual void Save(const OptionsView& view, std::span<const SettingChange> changes) = 0;
+};
+} // namespace Client::GameGui

@@ -670,6 +670,64 @@ TEST(LoginWindowTest, EscCancels)
     EXPECT_EQ(cancel->kind, LoginRequest::Kind::Cancel);
 }
 
+// A turn without the keys (the options panel open over the login): the keyboard does not reach the window.
+Client::Ui::NewUiTurn WithoutTheKeys()
+{
+    Client::Ui::NewUiTurn turn;
+    turn.keys = false;
+    return turn;
+}
+
+TEST(LoginWindowTest, WithoutTheKeysWhatIsTypedReachesNoField)
+{
+    LoginWindow window(LabSizes(), nullptr);
+    window.Open();
+    InputState input;
+    TypeText(input, "user0001");
+
+    StepOnce(window, input, Screen640, WithoutTheKeys());
+
+    EXPECT_EQ(window.Account().Value(), "");
+}
+
+TEST(LoginWindowTest, WithoutTheKeysEnterDoesNotSubmit)
+{
+    LoginWindow window(LabSizes(), nullptr);
+    window.Open();
+    InputState input;
+    TypeBoth(window, input);
+    TapKey(input, Key::Enter);
+
+    EXPECT_EQ(StepOnce(window, input, Screen640, WithoutTheKeys()), std::nullopt);
+    EXPECT_TRUE(window.IsOpen());
+}
+
+TEST(LoginWindowTest, WithoutTheKeysEscDoesNotCancel)
+{
+    LoginWindow window(LabSizes(), nullptr);
+    window.Open();
+    InputState input;
+    TapKey(input, Key::Escape);
+
+    EXPECT_EQ(StepOnce(window, input, Screen640, WithoutTheKeys()), std::nullopt);
+    EXPECT_TRUE(window.IsOpen());
+}
+
+TEST(LoginWindowTest, WithoutTheKeysOkStillSubmits)
+{
+    LoginWindow window(LabSizes(), nullptr);
+    window.Open();
+    InputState input;
+    TypeBoth(window, input);
+    const Rect ok = LayoutLogin(Screen640).ok;
+    ClickAt(input, MiddleX(ok), MiddleY(ok));
+
+    const std::optional<LoginRequest> request = StepOnce(window, input, Screen640, WithoutTheKeys());
+
+    ASSERT_TRUE(request.has_value());
+    EXPECT_EQ(request->kind, LoginRequest::Kind::Submit);
+}
+
 TEST(LoginWindowTest, AClosedWindowTakesNothing)
 {
     LoginWindow window(LabSizes(), nullptr);
