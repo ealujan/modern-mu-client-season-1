@@ -4,6 +4,7 @@
 
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -16,7 +17,10 @@
 // A document that tries (`data-value`, `data-checked` or `data-event-click="field = 1"`) still loads, and the
 // assignment has no effect: RmlUi logs a warning when it is tried, and the variable and the game's step see nothing.
 // A list field is shown from the window's copy, taken again at each Changed, and an assignment to one of its items
-// changes the copy only, until then.
+// changes the copy only, until then. A record list is shown from the window's copy too.
+//
+// RmlUi writes a float into a text with three decimals at most (`'orb ' + f` is "orb 0.1" for 0.1f and for the float
+// after it): a float that must reach a season1 attribute whole is bound with BindExact, and so is a float in a record.
 namespace Client::Gui
 {
 // A data expression has one kind of number: a whole one arrives as int, any other as float.
@@ -30,7 +34,27 @@ struct GuiAction
     friend bool operator==(const GuiAction&, const GuiAction&) = default;
 };
 
-using GuiFieldPointer = std::variant<bool*, int*, float*, std::string*, std::vector<std::string>*>;
+// An item of a record list: its fields by name, which a document reads as `item.<name>` in data-for.
+struct GuiRecord
+{
+    std::vector<std::pair<std::string, GuiValue>> fields;
+};
+
+// A float the documents read as the shortest text that reads back as the same float.
+struct GuiExactFloat
+{
+    float* value = nullptr;
+};
+
+// A list of records and the fields a document may read of each item.
+struct GuiRecordList
+{
+    std::vector<GuiRecord>* records = nullptr;
+    std::vector<std::string> itemFields;
+};
+
+using GuiFieldPointer =
+    std::variant<bool*, int*, float*, std::string*, std::vector<std::string>*, GuiExactFloat, GuiRecordList>;
 
 struct GuiBinding
 {
@@ -56,16 +80,26 @@ public:
     void Bind(std::string field, float* value);
     void Bind(std::string field, std::string* value);
     void Bind(std::string field, std::vector<std::string>* value);
+    // Read as std::format's "{}" writes it, the shortest text that reads back as the same float ("0.1", "nan", "-0").
+    void BindExact(std::string field, float* value);
+    // A document reads an item's `itemFields`, the contract's, and no other; a float in a record reads as BindExact's.
+    // A record that lacks one of them shows nothing there, with a warning.
+    void Bind(std::string field, std::vector<GuiRecord>* value, std::vector<std::string> itemFields);
     // A data-event the document may call.
     void Action(std::string name);
-    // The field's variable changed: the windows the model is open in show it from the host's next Update. A field
-    // that is not bound is a programming error (an assert in a Debug build; ignored in the others).
+    // A zone the documents may name (mu-zone="<name>"), for GuiHost::InZone. A document naming another is a contract
+    // error, as a field the model lacks is.
+    void Zone(std::string name);
+    // The field's variable changed: the windows the model is open in show it from the host's next Update (or from
+    // their own, GuiHost::Update(window)). A field that is not bound is a programming error (an assert in a Debug
+    // build; ignored in the others).
     void Changed(std::string_view field);
     // The actions the documents asked for since the last call, in order.
     [[nodiscard]] std::vector<GuiAction> TakeActions();
     // In the order they were bound.
     [[nodiscard]] std::vector<std::string> Fields() const;
     [[nodiscard]] std::vector<std::string> Actions() const;
+    [[nodiscard]] std::vector<std::string> Zones() const;
 
     // GuiHost's side: what it binds, where a document's action goes, and the fields to refresh.
     [[nodiscard]] const std::string& Name() const;
@@ -80,6 +114,7 @@ private:
     std::string m_name;
     std::vector<GuiBinding> m_bindings;
     std::vector<std::string> m_actions;
+    std::vector<std::string> m_zones;
     std::vector<GuiAction> m_queued;
     std::vector<std::string> m_changed;
 };

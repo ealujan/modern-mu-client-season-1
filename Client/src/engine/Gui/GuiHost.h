@@ -29,7 +29,8 @@
 // RmlUi's host (ADR 0036): one RmlUi context per open window, each drawn into a Render::GuiDrawList at its window's
 // point of the frame, on the canvas it is given. Documents are written in dp, one dp a reference unit of that canvas.
 // Input goes to the windows from the last drawn down; one that takes it stops it, and what none takes (a document's
-// empty body, or no document) is the game's.
+// empty body, a document whose body has `pointer-events: none`, which its elements inherit, or no document) is the
+// game's. Where the game compares the mouse with a rectangle, it asks a window's zones (InZone).
 namespace Client::Gui
 {
 struct GuiServices
@@ -96,6 +97,9 @@ public:
     void Place(WindowId window, const Render::CanvasTransform& canvas);
     // Once a frame, before the windows are drawn: the models' changed fields, events, animations and layout.
     void Update();
+    // The same for one window, now: for a window the game fills at its draw point. Its model's changed fields go dirty
+    // in its other windows too, which show them at their own update. An unknown window does nothing.
+    void Update(WindowId window);
     // Writes the window's commands into `list`, in screen pixels: lays it out again first if `canvas` changed. `list`
     // must outlive the host, which releases the window's meshes from it. An unknown window draws nothing.
     void Render(WindowId window, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
@@ -113,6 +117,11 @@ public:
     // must not see it. A motion is never taken (the game's cursor follows the mouse over the windows too); a double
     // click is a press. Text, focus and messages are the game's.
     [[nodiscard]] bool Offer(const Input::InputEvent& event, const Input::InputState& input);
+    // Whether the mouse, at its last MouseMove or Offer's motion, is in the box of an element of the window with
+    // mu-zone="<zone>" (and mu-zone-index="<index>" when `index` is 0 or more), as the window's last layout left it
+    // (GuiZones). The mouse is the game's: its whole pixel, in the reference units of the window's canvas, is in a box
+    // from its left and top to before its right and bottom. False before the mouse moves, or for an unknown window.
+    [[nodiscard]] bool InZone(WindowId window, std::string_view zone, int index = -1) const;
 
     // For the skin tools. Each open window's files, the last drawn first.
     [[nodiscard]] std::vector<GuiWindowFiles> OpenFiles() const;
