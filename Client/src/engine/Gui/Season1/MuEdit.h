@@ -1,0 +1,68 @@
+#pragma once
+
+#include "Gui/Season1/BatchGeometry.h"
+#include "Gui/Season1/ElementTextDrawer.h"
+#include "Render/Frame/TextCacheDrawer.h"
+#include "Render/PackedColor.h"
+#include "Render/SpriteBatch.h"
+
+#include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/Types.h>
+
+#include <optional>
+#include <string>
+
+// season1's <mu-edit text="..." masked multiline first-column="0" caret-row="0" caret-column="-1" selection-start="0"
+// selection-end="0" black-under text-color="ffffffff" background="ff000000" mode="..." canvas="...">: an EDIT as
+// 0x468320 draws it (OldDraw::DrawTheOldEdit), from the game's field state (Ui::EditView). Its box is the EDIT's: its
+// left and top, and its width and height, in reference units. The game keeps the keys, the focus, the caret and the
+// selection; the element only draws.
+//
+// - `text` is UTF-8, as RmlUi reads documents, and the fonts draw the game's Windows-1252 bytes, encoded as XP does
+//   (Core::EncodeWindows1252Xp): positions count those bytes, so an accented letter is one column. A multiline field's
+//   rows are the lines of `text`, '\n' between them, from its first row in view; a masked one holds one '*' for each
+//   character. `masked` measures the bitmap in bold, as ES_PASSWORD's.
+// - A single-line field draws from `first-column` on. `caret-column` is -1 for no caret this draw; the caret's row is
+//   `caret-row` (a multiline field's, from its first row in view). The selection is `selection-start` to
+//   `selection-end` in characters of `text`, none when they are equal. `black-under` draws the black 0x468477 draws
+//   first.
+// - `text-color` and `background` are 0xAABBGGRR dwords in hex, the EDIT's +0x9c and +0xa0: the box and the caret's
+//   letter are `background`, the letters `text-color`. The document fixes them (each owner fixes its own).
+// The pixel arithmetic is the original's, on the canvas's area as mu-text's, and it measures with the services' fonts.
+// The multiline field's bar is not part of it.
+namespace Client::Gui
+{
+class MuEdit final : public Rml::Element
+{
+public:
+    explicit MuEdit(const Rml::String& tagName);
+
+protected:
+    void OnRender() override;
+    void OnAttributeChange(const Rml::ElementAttributes& changed) override;
+
+private:
+    void ReadAttributes(const Rml::ElementAttributes& changed);
+    [[nodiscard]] int NumberAttribute(const char* name, int fallback) const;
+    [[nodiscard]] bool FlagAttribute(const char* name) const;
+    void ReadColors();
+    void Paint(Render::Frame::TextCacheDrawer& drawer);
+
+    // In Windows-1252; none if the attribute is not UTF-8.
+    std::optional<std::string> m_text{std::string()};
+    bool m_masked = false;
+    bool m_multiline = false;
+    bool m_blackUnder = false;
+    int m_firstColumn = 0;
+    int m_caretRow = 0;
+    int m_caretColumn = -1;
+    int m_selectionStart = 0;
+    int m_selectionEnd = 0;
+    Render::PackedColor m_textColor{0xffffffffu};
+    Render::PackedColor m_backgroundColor{0xff000000u};
+    Render::SpriteBatch m_batch;
+    ElementTextDrawer m_drawer;
+    BatchGeometry m_geometry;
+};
+} // namespace Client::Gui

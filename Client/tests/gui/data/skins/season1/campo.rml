@@ -1,0 +1,26 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 640dp;
+            height: 480dp;
+            pointer-events: none;
+        }
+        mu-edit {
+            display: block;
+            position: absolute;
+            left: 60dp;
+            top: 100dp;
+            width: 238dp;
+            height: 40dp;
+        }
+    </style>
+</head>
+<body data-model="campo">
+    <mu-edit mode="alpha" text-color="ffe0d0c0" background="ff302010" data-attr-text="text"
+             data-attr-masked="masked" data-attr-multiline="multiline" data-attr-first-column="firstColumn"
+             data-attr-caret-row="caretRow" data-attr-caret-column="caretColumn"
+             data-attr-selection-start="selectionStart" data-attr-selection-end="selectionEnd"
+             data-attr-black-under="blackUnder"/>
+</body>
+</rml>

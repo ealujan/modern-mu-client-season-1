@@ -6,6 +6,7 @@
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/PackedColor.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteVertex.h"
 
@@ -26,6 +27,7 @@
 #include <array>
 #include <charconv>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <optional>
 #include <string>
@@ -224,6 +226,18 @@ void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std:
 {
     const std::string warning = std::format("{} {}=\"{}\": {}", element.GetTagName(), name, value, expected);
     Rml::Log::Message(Rml::Log::LT_WARNING, "%s", warning.c_str());
+}
+
+std::optional<Render::PackedColor> PackedColorOf(std::string_view hex)
+{
+    constexpr int Hexadecimal = 16;
+    std::uint32_t bits = 0;
+    const auto [end, error] = std::from_chars(hex.data(), hex.data() + hex.size(), bits, Hexadecimal);
+    if (error != std::errc{} || end != hex.data() + hex.size())
+    {
+        return std::nullopt;
+    }
+    return Render::PackedColor{bits};
 }
 
 Render::Color ColorOf(std::string_view text)

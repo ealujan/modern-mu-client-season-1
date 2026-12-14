@@ -56,7 +56,6 @@ constexpr std::array<std::pair<std::string_view, FontKind>, 5> FontNames{{
     {"other12", FontKind::OtherFace12},
     {"credits", FontKind::Credits},
 }};
-constexpr int Hexadecimal = 16;
 constexpr std::string_view LetterSizeName = "mu-letter-size";
 // The property's id, from the registration: RmlUi hands out ids again at each Initialise.
 Rml::PropertyId LetterSizeId = Rml::PropertyId::Invalid;
@@ -71,17 +70,6 @@ std::optional<FontKind> FontNamed(std::string_view name)
         }
     }
     return std::nullopt;
-}
-
-std::optional<Render::PackedColor> PackedOf(std::string_view hex)
-{
-    std::uint32_t bits = 0;
-    const auto [end, error] = std::from_chars(hex.data(), hex.data() + hex.size(), bits, Hexadecimal);
-    if (error != std::errc{} || end != hex.data() + hex.size())
-    {
-        return std::nullopt;
-    }
-    return Render::PackedColor{bits};
 }
 
 // A place in reference units on an area side, exactly.
@@ -272,9 +260,9 @@ void MuText::ReadStyle()
     const Render::Text::TextColors defaults{};
     const Rml::String text = GetAttribute<Rml::String>("text-color", "");
     const Rml::String background = GetAttribute<Rml::String>("background", "");
-    const std::optional<Render::PackedColor> textColor = text.empty() ? defaults.text : PackedOf(text);
+    const std::optional<Render::PackedColor> textColor = text.empty() ? defaults.text : PackedColorOf(text);
     const std::optional<Render::PackedColor> backgroundColor =
-        background.empty() ? defaults.background : PackedOf(background);
+        background.empty() ? defaults.background : PackedColorOf(background);
     if (!textColor.has_value())
     {
         WarnAboutAttribute(*this, "text-color", text, "a dword in hex, 0xAABBGGRR");
