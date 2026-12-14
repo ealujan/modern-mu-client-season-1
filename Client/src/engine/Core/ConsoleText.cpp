@@ -69,7 +69,7 @@ std::optional<std::wstring> WideOrNothing(std::string_view utf8) noexcept
 }
 
 // True when anything reached the console: a repeat through the CRT would then show that part twice, so the rest of
-// a failed write is lost instead.
+// a failed write is lost instead. Empty text on a console counts as written.
 bool TryConsole(std::FILE* stream, std::string_view utf8) noexcept
 {
     const HANDLE console = ConsoleOf(stream);
