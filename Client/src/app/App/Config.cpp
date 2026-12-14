@@ -354,14 +354,32 @@ Core::Expected<Ui::BarDragons, std::string> ParseBarDragons(std::string_view val
     return Unexpected(std::string("tiene que ser auto, shown o hidden"));
 }
 
+std::string TextEncodingChoices()
+{
+    constexpr std::array<Core::TextEncoding, 7> encodings = {
+        Core::TextEncoding::Windows1252, Core::TextEncoding::Windows1250, Core::TextEncoding::Windows1251,
+        Core::TextEncoding::Windows1253, Core::TextEncoding::Windows1254, Core::TextEncoding::Windows1257,
+        Core::TextEncoding::Utf8,
+    };
+    std::string choices;
+    for (std::size_t index = 0; index < encodings.size(); ++index)
+    {
+        if (index > 0)
+        {
+            choices += index + 1 == encodings.size() ? " o " : ", ";
+        }
+        choices += Core::NameOf(encodings[index]);
+    }
+    return choices;
+}
+
 Core::Expected<Core::TextEncoding, std::string> ParseTextEncoding(std::string_view value)
 {
     if (const auto encoding = Core::TextEncodingNamed(value))
     {
         return *encoding;
     }
-    return Unexpected(std::string("tiene que ser windows-1252, windows-1250, windows-1251, windows-1253, "
-                                  "windows-1254, windows-1257 o utf-8"));
+    return Unexpected("tiene que ser " + TextEncodingChoices());
 }
 
 Core::Expected<Diagnostics::CrashReportMode, std::string> ParseCrashReports(std::string_view value)
