@@ -9,11 +9,14 @@
 #include <functional>
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <bit>
 #include <cstddef>
 #include <filesystem>
 #include <format>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -109,6 +112,44 @@ protected:
         EXPECT_GT(compared, 0U);
     }
 
+    // The vertices the documents draw for the window state `name` on `screen`.
+    std::vector<Tests::DrawnVertex> DocumentsDraw(Core::PixelSize screen, std::string_view name)
+    {
+        for (const FriendCase& state : Tests::FriendStates())
+        {
+            if (state.piece != Tests::FriendPiece::Windows || state.name != name)
+                continue;
+            Tests::FriendScene scene(m_data, screen);
+            state.setUp(scene);
+            Tests::FriendDocuments documents(screen);
+            EXPECT_TRUE(documents.Opened());
+            return documents.DrawTheWindows(scene, *m_art).vertices;
+        }
+        ADD_FAILURE() << name;
+        return {};
+    }
+
+    // The leftmost x of the vertices that draw art (not texts).
+    static float LeftOf(const std::vector<Tests::DrawnVertex>& vertices)
+    {
+        float left = 1.0e9f;
+        for (const Tests::DrawnVertex& vertex : vertices)
+            left = std::min(left, std::bit_cast<float>(vertex.bits[0]));
+        return left;
+    }
+
+    // The names of the texts (the textures that are not art) the vertices draw.
+    static std::set<std::string> TextsOf(const std::vector<Tests::DrawnVertex>& vertices)
+    {
+        std::set<std::string> texts;
+        for (const Tests::DrawnVertex& vertex : vertices)
+        {
+            if (!vertex.texture.empty() && !vertex.texture.ends_with(".tga") && !vertex.texture.ends_with(".jpg"))
+                texts.insert(vertex.texture);
+        }
+        return texts;
+    }
+
     Tables::GameData m_data;
     std::optional<Tests::BarArt> m_art;
     std::map<std::string, RecordedCase, std::less<>> m_quads;
@@ -151,5 +192,35 @@ TEST_F(Season1FriendsTest, EachWindowDrawsAsThePortedOne)
 {
     ExpectTheWindowsOn({1024, 768}, EveryState);
     ExpectTheWindowsOn({1920, 1080}, EveryState);
+}
+
+// Two chats open at once draw each its own texts: the texts of the pair are the recorded ones, and more than one
+// chat's.
+TEST_F(Season1FriendsTest, TwoChatsDrawTheirOwnTexts)
+{
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        ExpectTheWindowsOn(screen, [](const FriendCase& state) { return state.name == "chats-two"; });
+        const std::set<std::string> two = TextsOf(DocumentsDraw(screen, "chats-two"));
+        const std::set<std::string> one = TextsOf(DocumentsDraw(screen, "chat-two-members"));
+        EXPECT_GT(two.size(), one.size());
+    }
+}
+
+// A window the player dragged or resized draws where the game moved it: the recorded vertices, and not where it began.
+TEST_F(Season1FriendsTest, ADraggedWindowDrawsWhereTheGameMovedIt)
+{
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        ExpectTheWindowsOn(screen,
+                           [](const FriendCase& state)
+                           {
+                               return state.name == "friends-dragged" || state.name == "friends-resized" ||
+                                      state.name == "letter-read-dragged" || state.name == "letter-write-dragged";
+                           });
+        EXPECT_NE(LeftOf(DocumentsDraw(screen, "friends-dragged")), LeftOf(DocumentsDraw(screen, "friends-12")));
+        EXPECT_NE(LeftOf(DocumentsDraw(screen, "letter-read-dragged")), LeftOf(DocumentsDraw(screen, "letter-read")));
+        EXPECT_NE(LeftOf(DocumentsDraw(screen, "letter-write-dragged")), LeftOf(DocumentsDraw(screen, "letter-write")));
+    }
 }
 } // namespace Client::GameGui
