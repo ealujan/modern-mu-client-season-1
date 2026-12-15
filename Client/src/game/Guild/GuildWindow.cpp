@@ -7,15 +7,10 @@
 #include "Tables/TextTable.h"
 #include "Math/X87.h"
 #include "Protocol/Guild/Guild.h"
-#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
@@ -28,7 +23,6 @@
 #include "Guild/GuildViewFill.h"
 #include "Guild/GuildWindowTabs.h"
 #include "Core/Windows1252.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -47,6 +41,7 @@
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
 #include "Guild/GuildTexts.h"
+#include "Kernel/WindowLayouts.h"
 
 #include <algorithm>
 #include <array>
@@ -69,13 +64,6 @@ using Render::Text::FontKind;
 using Ui::WindowDrawing::DrawText;
 using Ui::WindowDrawing::SelectFont;
 
-constexpr Render::Color White{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f};
-// 0x65202d and 0x6520fe: the tab that is not chosen, at 0.6.
-constexpr Render::Color DimTab{.red = 0.6f, .green = 0.6f, .blue = 0.6f, .alpha = 1.0f};
-// 0x651f22: glColor4ub(0x92, 0x90, 0x8d, 0xff), the lines under the tabs that are not chosen.
-constexpr Render::Color TabLine{
-    .red = 146.0f / 255.0f, .green = 144.0f / 255.0f, .blue = 141.0f / 255.0f, .alpha = 1.0f};
-
 // 0x651840: the UI's mouse rectangle, 0xbe (+0x58) × 0x1b1, with mode 1.
 constexpr std::int32_t TopLeftRect = 1;
 // 0x651895..0x6518e3: the close button, what it leaves in 0x6c8dcc and its sound (CL10).
@@ -83,39 +71,19 @@ constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 constexpr Audio::SoundId ClickSound = Sound::ButtonClickSound;
 // The hero's +0x368 without a guild (0x511290).
 constexpr std::uint8_t NoGuildStatus = 0xff;
-// The tabs: the step checks them every 0x34 from x + 0xf (0x651913..0x65199d) and the draw places them every 0x36.
+// The tabs: the step checks them every 0x34 from x + 0xf (0x651913..0x65199d).
 constexpr std::int32_t TabCount = 3;
 constexpr std::int32_t MembersTab = 1;
 constexpr std::int32_t UnionTab = 2;
-constexpr std::int32_t TabLeft = 0xf;
-constexpr std::int32_t TabStep = 0x36;
-constexpr std::int32_t TabTop = 0x4b;
-constexpr std::int32_t TabLineTop = 0x5b;
-constexpr float TabLineWidth = 54.0f;
-constexpr float TabLineHeight = 1.0f;
-// 0x652092: Interface\..., 0x646, 52 × (16 + 2 the chosen one), du 0.75 and dv 0.9375, the chosen one 2 higher.
-constexpr std::uint16_t TabSlot = 0x646;
-constexpr float TabWidth = 52.0f;
-constexpr float TabHeight = 16.0f;
-constexpr float TabDu = 0.75f;
-constexpr float TabDv = 0.9375f;
-constexpr std::int32_t ChosenTabRise = 2;
-// 0x6520c8: the tab's text at y + 4, the chosen one's one higher, centered in _ftol(rx · 52) (0x6ba060).
-constexpr std::int32_t TabTextBelow = 4;
+// 0x6520c8: the tab's text centered in _ftol(rx · 52) (0x6ba060).
 constexpr double TabTextBox = 52.0;
 constexpr std::array<std::size_t, TabCount> TabTexts{946, 1330, 1352};
 // 0x651cd2..0x651d5d and 0x651d73..0x651dd6: the title and the guild with the score, in bold on background 0.
 constexpr std::size_t TitleText = Texts::GuildText;
-constexpr std::int32_t TitleLeft = 0x23;
-constexpr std::int32_t TitleTop = 0xc;
-constexpr std::int32_t ScoreTop = 0x35;
 constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffdcdcdcu}};
 constexpr Render::PackedColor ScoreColor{0xff64ffc8u};
 // 0x651dfa..0x651e4f: without a guild, texts 185, 186 and 187 in the normal font, every 0xf from (x + 0x14, y + 0x32).
 constexpr std::array<std::size_t, 3> NoGuildTexts{185, 186, 187};
-constexpr std::int32_t NoGuildLeft = 0x14;
-constexpr std::int32_t NoGuildTop = 0x32;
-constexpr std::int32_t NoGuildStep = 0xf;
 constexpr Render::PackedColor NoGuildColor = Ui::KitColors::Platinum;
 // 0x651ee6: the close button's help.
 constexpr std::size_t CloseHelpText = 220;

@@ -6,14 +6,15 @@
 #include "Ui/GameUiState.h"
 #include "Math/X87.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/KitColors.h"
 #include "Ui/OldWindowDraw.h"
+#include "Guild/GuildView.h"
+#include "Ui/OldControlViews.h"
+#include "Ui/OldWindowBase.h"
 
 #include <cstdint>
-#include <string>
 #include <string_view>
 
 namespace Client::Guild
@@ -65,7 +66,6 @@ Ui::OldButtonView ViewOfTheGuildButton(Ui::GameHudContext& context, const Ui::Ol
         button, OldContextOf(context), Ui::OldWindowDrawView{.mouseX = context.mouse.x, .mouseY = context.mouse.y});
     if (button.label)
         context.hud.textColors = Render::Text::TextColors{.text = Ui::KitColors::Pearl};
-    shown.label = Core::DecodeWindows1252(shown.label);
     return shown;
 }
 

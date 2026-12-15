@@ -85,8 +85,8 @@ struct GuildTabView
 struct GuildNoUnionLine
 {
     std::string text;
-    // The last six, in white on 0xff0000cc.
-    bool highlighted = false;
+    // "resaltada" for the last six (white on 0xff0000cc), empty for the others.
+    std::string kind;
 };
 
 struct GuildWindowView

@@ -161,12 +161,12 @@ TEST_F(OldControlViewsTest, TheBandFollowsTheArrowKeys)
     list.selection = 3;
     list.scroll = 0;
 
-    EXPECT_EQ(RowKindOf(list, ListSize, 2, 0), "elegida");
-    EXPECT_EQ(RowKindOf(list, ListSize, 2, list.base.id), "elegida-con-teclas");
-    EXPECT_EQ(RowKindOf(list, ListSize, 1, list.base.id), "");
+    EXPECT_EQ(RowKindOf(list, 2, 0), "elegida");
+    EXPECT_EQ(RowKindOf(list, 2, list.base.id), "elegida-con-teclas");
+    EXPECT_EQ(RowKindOf(list, 1, list.base.id), "");
     list.scroll = 4;
-    EXPECT_EQ(RowKindOf(list, ListSize, 2, 0), "");
-    EXPECT_EQ(RowKindOf(list, ListSize, -2, 0), "elegida");
+    EXPECT_EQ(RowKindOf(list, 2, 0), "");
+    EXPECT_EQ(RowKindOf(list, -2, 0), "elegida");
 }
 
 // ((side - text) + 0.5) * 0.5 from the corner, with the text in 640 x 480 (the game's measure over the screen's ratio).
@@ -175,13 +175,16 @@ TEST_F(OldControlViewsTest, AButtonsLabelIsCentredAsToday)
     struct Case
     {
         const char* label;
+        const char* utf8;
         std::int32_t left640;
         std::int32_t top640;
         std::int32_t left1920;
         std::int32_t top1920;
     };
     // The test letters are 6 wide and 13 high: "OK" 12, "Cancel" 36 and "Posici\xf3n" (one byte for the accent) 48.
-    const Case cases[]{{"OK", 119, 203, 123, 207}, {"Cancel", 107, 203, 119, 207}, {"Posici\xf3n", 101, 203, 117, 207}};
+    const Case cases[]{{"OK", "OK", 119, 203, 123, 207},
+                       {"Cancel", "Cancel", 107, 203, 119, 207},
+                       {"Posici\xf3n", "Posici\xc3\xb3n", 101, 203, 117, 207}};
     for (const Case& item : cases)
     {
         const OldButton button = Button(item.label);
@@ -191,12 +194,27 @@ TEST_F(OldControlViewsTest, AButtonsLabelIsCentredAsToday)
         m_sprites.Begin(Screen1920);
         const OldButtonView large = ViewOfTheButton(button, Context(), {});
 
-        EXPECT_EQ(small.label, item.label);
+        // The label of a view is UTF-8 whoever fills it.
+        EXPECT_EQ(small.label, item.utf8);
         EXPECT_EQ(small.labelLeft, item.left640) << item.label;
         EXPECT_EQ(small.labelTop, item.top640) << item.label;
         EXPECT_EQ(large.labelLeft, item.left1920) << item.label;
         EXPECT_EQ(large.labelTop, item.top1920) << item.label;
     }
+}
+
+// The view holds UTF-8; the drawing gives the game's bytes (one for the accent) to the text.
+TEST_F(OldControlViewsTest, TheShownButtonDrawsItsLabelInTheGamesBytes)
+{
+    m_sprites.Begin(Screen640);
+    const OldButtonView view = ViewOfTheButton(Button("Posici\xf3n"), Context(), {});
+    ASSERT_EQ(view.label, "Posici\xc3\xb3n");
+
+    OldDraw::DrawTheShownButton(m_sprites, m_text, m_dcFont, view);
+
+    ASSERT_EQ(m_text.texts.size(), 1U);
+    EXPECT_EQ(m_text.texts[0].text, "Posici\xf3n");
+    EXPECT_EQ(m_text.texts[0].x, view.labelLeft);
 }
 
 TEST_F(OldControlViewsTest, APressedButtonsLabelGoesOneDownAndOneRight)

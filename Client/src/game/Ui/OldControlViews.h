@@ -36,8 +36,7 @@ struct OldListFrame
 [[nodiscard]] GAME_API OldListFrame FrameOfTheList(OldList& list, std::size_t size, const OldWindowDrawView& view);
 
 // 0x461cd0's band: "elegida" (alpha 0.3) or "elegida-con-teclas" (0.7, the list has the arrow keys); empty, none.
-[[nodiscard]] GAME_API std::string RowKindOf(const OldList& list, std::size_t size, std::int32_t row,
-                                             std::int32_t focusedList);
+[[nodiscard]] GAME_API std::string RowKindOf(const OldList& list, std::int32_t row, std::int32_t focusedList);
 
 // 0x45b2e0: the button, its label centred as ((side - text) + 0.5) * 0.5, measured by the game, and what it looks like
 // with the mouse and the click.
@@ -48,6 +47,8 @@ struct OldButtonView
     std::int32_t top = 0;
     std::int32_t width = 0;
     std::int32_t height = 0;
+    // UTF-8, whoever fills the view: the fill decodes the game's Windows-1252 bytes and the drawing
+    // (`DrawTheShownButton`) encodes them back.
     std::string label;
     std::int32_t labelLeft = 0;
     std::int32_t labelTop = 0;
