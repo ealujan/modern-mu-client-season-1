@@ -25,8 +25,8 @@ namespace Client::GameGui
 inline constexpr std::string_view OldWindowsModelName = "oldWindows";
 
 // The old windows' documents, in the order of their layers.
-inline constexpr std::array<std::string_view, 5> OldWindowDocumentNames{"marco", "caja", "agregar-amigo",
-                                                                        "lista-ventanas", "amigos-barra"};
+inline constexpr std::array<std::string_view, 6> OldWindowDocumentNames{
+    "marco", "caja", "agregar-amigo", "lista-ventanas", "amigos-barra", "amigos"};
 
 // The model "oldWindows": the frame's fields and the fields of the kind shown, each from a view. The model keeps
 // pointers to its own variables.

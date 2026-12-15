@@ -4,14 +4,14 @@
 #include "Gui/DocumentLayers.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
-#include "Gui/PartyWindows.h"
+#include "Gui/OldFriendsFields.h"
+#include "Gui/OldWindowFields.h"
 #include "Gui/ViewFields.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Ui/EditView.h"
+#include "Ui/FriendWindowViews.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldWindowViews.h"
@@ -26,7 +26,6 @@
 #include <format>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -47,63 +46,13 @@ enum class Document : std::size_t
     AddFriend,
     WindowList,
     Icons,
+    Friends,
 };
-constexpr std::array<Document, 5> AllDocuments{Document::Frame, Document::Box, Document::AddFriend,
-                                               Document::WindowList, Document::Icons};
+constexpr std::array<Document, 6> AllDocuments{Document::Frame,      Document::Box,   Document::AddFriend,
+                                               Document::WindowList, Document::Icons, Document::Friends};
 // 0x4a5120: the push button's art takes 1/64 and 1/32 of its size from the texture.
 constexpr float PushDu = 0.015625f;
 constexpr float PushDv = 0.03125f;
-
-// A text as the game puts it out: where, in which font and with which colors, as a document reads them.
-struct OldTextFields
-{
-    std::string text;
-    int left = 0;
-    int top = 0;
-    std::string font{"normal"};
-    std::string color{"ffffffff"};
-    std::string background{"00000000"};
-
-    friend bool operator==(const OldTextFields&, const OldTextFields&) = default;
-};
-
-// The old button as the template `s1-boton` reads it: its size, its label's place from its corner, its look as words.
-struct OldButtonFields
-{
-    int width = 0;
-    int height = 0;
-    std::string label;
-    int labelLeft = 0;
-    int labelTop = 0;
-    std::string kind;
-    std::string over;
-    std::string font{"normal"};
-
-    friend bool operator==(const OldButtonFields&, const OldButtonFields&) = default;
-};
-
-// An EDIT as `mu-edit` reads it, with the box the game gave it.
-struct OldEditFields
-{
-    bool shown = false;
-    int left = 0;
-    int top = 0;
-    int width = 0;
-    int height = 0;
-    std::string text;
-    bool masked = false;
-    bool multiline = false;
-    int firstColumn = 0;
-    int caretRow = 0;
-    int caretColumn = -1;
-    int selectionStart = 0;
-    int selectionEnd = 0;
-    bool blackUnder = false;
-    int rowHeight = 0;
-    int visibleLines = 0;
-    int lineCount = 0;
-};
-
 // A chat of the window list: its stripe if it is the chosen one or waits, its friend and, with more than two members,
 // the mark at the right.
 struct OldChatRowFields
@@ -185,35 +134,9 @@ struct OldFields
     bool iconsLetterShown = false;
     // The push button's art, from the corner to `width / 64` and `height / 32` of the texture.
     std::string iconsPushUv;
-};
 
-struct EachTextField
-{
-    template <typename Text, typename Visit> void operator()(Text& shown, const OldTextFields& view, Visit& visit) const
-    {
-        visit("text", shown.text, view.text);
-        visit("left", shown.left, view.left);
-        visit("top", shown.top, view.top);
-        visit("font", shown.font, view.font);
-        visit("color", shown.color, view.color);
-        visit("background", shown.background, view.background);
-    }
-};
-
-struct EachButtonField
-{
-    template <typename Button, typename Visit>
-    void operator()(Button& shown, const OldButtonFields& view, Visit& visit) const
-    {
-        visit("width", shown.width, view.width);
-        visit("height", shown.height, view.height);
-        visit("label", shown.label, view.label);
-        visit("labelLeft", shown.labelLeft, view.labelLeft);
-        visit("labelTop", shown.labelTop, view.labelTop);
-        visit("kind", shown.kind, view.kind);
-        visit("over", shown.over, view.over);
-        visit("font", shown.font, view.font);
-    }
+    // 0x4a2620, the friends window.
+    OldFriendsFields friends;
 };
 
 struct EachChatRowField
@@ -238,12 +161,6 @@ struct EachChatRowField
         visit("markTop", shown.markTop, view.markTop);
     }
 };
-
-template <typename Item, typename Each>
-FieldList<Item, Each> ListOf(std::vector<Item>& shown, std::vector<Gui::GuiRecord>& records)
-{
-    return FieldList<Item, Each>{.shown = shown, .records = records, .each = {}};
-}
 
 template <typename Visit> void EachTitleField(OldTextFields& shown, const OldTextFields& view, Visit& visit)
 {
@@ -275,29 +192,6 @@ template <typename Visit> void EachFrameField(OldFields& shown, const OldFields&
     visit("closeKind", shown.closeKind, view.closeKind);
     EachTitleField(shown.title, view.title, visit);
 }
-
-template <typename Visit>
-void EachEditField(std::string_view name, OldEditFields& shown, const OldEditFields& view, Visit& visit)
-{
-    const auto named = [name](std::string_view field) { return std::format("{}{}", name, field); };
-    visit(named("Shown"), shown.shown, view.shown);
-    visit(named("Left"), shown.left, view.left);
-    visit(named("Top"), shown.top, view.top);
-    visit(named("Width"), shown.width, view.width);
-    visit(named("Height"), shown.height, view.height);
-    visit(named("Text"), shown.text, view.text);
-    visit(named("Masked"), shown.masked, view.masked);
-    visit(named("Multiline"), shown.multiline, view.multiline);
-    visit(named("FirstColumn"), shown.firstColumn, view.firstColumn);
-    visit(named("CaretRow"), shown.caretRow, view.caretRow);
-    visit(named("CaretColumn"), shown.caretColumn, view.caretColumn);
-    visit(named("SelectionStart"), shown.selectionStart, view.selectionStart);
-    visit(named("SelectionEnd"), shown.selectionEnd, view.selectionEnd);
-    visit(named("BlackUnder"), shown.blackUnder, view.blackUnder);
-    visit(named("RowHeight"), shown.rowHeight, view.rowHeight);
-    visit(named("VisibleLines"), shown.visibleLines, view.visibleLines);
-    visit(named("LineCount"), shown.lineCount, view.lineCount);
-}
 } // namespace
 
 // The lists of records the documents read.
@@ -309,6 +203,7 @@ struct OldLists
     std::vector<Gui::GuiRecord> addButton0;
     std::vector<Gui::GuiRecord> addButton1;
     std::vector<Gui::GuiRecord> listRows;
+    OldFriendsLists friends;
 };
 
 namespace
@@ -378,67 +273,18 @@ void EachField(Document document, OldFields& shown, const OldFields& view, OldLi
         EachAddField(shown, view, lists, visit);
     else if (document == Document::WindowList)
         EachListField(shown, view, lists, visit);
+    else if (document == Document::Friends)
+        EachFriendsField(shown.friends, view.friends, lists.friends, visit);
 }
-
-// A color as the eight hex digits the documents read: 0xAABBGGRR.
-std::string HexOf(Render::PackedColor color)
-{
-    return std::format("{:08x}", Render::BitsOf(color));
-}
-
-OldTextFields TextFieldsOf(const Ui::OldText& text)
-{
-    return OldTextFields{.text = text.text,
-                         .left = text.left,
-                         .top = text.top,
-                         .font = std::string(FontNameOf(text.font)),
-                         .color = HexOf(text.colors.text),
-                         .background = HexOf(text.colors.background)};
-}
-
-OldButtonFields ButtonFieldsOf(const Ui::OldButtonView& button)
-{
-    return OldButtonFields{.width = button.width,
-                           .height = button.height,
-                           .label = button.label,
-                           .labelLeft = button.labelLeft - button.left,
-                           .labelTop = button.labelTop - button.top,
-                           .kind = button.kind,
-                           .over = button.mouseOver ? "si" : "no"};
-}
-
-OldEditFields EditFieldsOf(const Ui::EditFieldView& field)
-{
-    OldEditFields fields;
-    fields.shown = field.shown;
-    if (!field.shown || field.field == nullptr)
-        return fields;
-    const Ui::EditView& edit = field.edit;
-    fields.left = field.field->base.x;
-    fields.top = field.field->base.y;
-    fields.width = field.field->base.width;
-    fields.height = field.field->base.height;
-    fields.text = edit.text;
-    fields.masked = edit.masked;
-    fields.multiline = edit.multiline;
-    fields.firstColumn = edit.firstColumn;
-    fields.caretRow = edit.caretRow;
-    fields.caretColumn = edit.caretColumn;
-    fields.selectionStart = edit.selectionStart;
-    fields.selectionEnd = edit.selectionEnd;
-    fields.blackUnder = edit.blackUnder;
-    fields.rowHeight = edit.rowHeight;
-    fields.visibleLines = edit.visibleLines;
-    fields.lineCount = edit.lineCount;
-    return fields;
-}
-
 // The blend the content leaves the batch in: the opaque one of a button, otherwise the alpha one, without the alpha
 // test once the shadow's untextured rectangle has been drawn.
 std::string ModeAfter(const Ui::OldWindowContent& content, bool shadow)
 {
     if (Ui::BlendAfterTheContent(content) == Render::BlendMode::Opaque)
         return "opaque";
+    // The friends window ends with a checkbox, which goes back to the alpha blend with its test.
+    if (std::holds_alternative<Ui::FriendsWindowView>(content))
+        return "alpha";
     return shadow ? "alpha-notest" : "alpha";
 }
 
@@ -560,6 +406,8 @@ Document DocumentOf(Ui::OldWindowKind kind)
         return Document::Box;
     case Ui::OldWindowKind::AddFriendBox:
         return Document::AddFriend;
+    case Ui::OldWindowKind::FriendsWindow:
+        return Document::Friends;
     default:
         return Document::Frame;
     }
@@ -575,6 +423,8 @@ OldFields FieldsOf(const Ui::OldWindowView& view)
         FillTheAddBox(fields, *add);
     else if (const auto* list = std::get_if<Ui::WindowListView>(&view.content))
         FillTheWindowList(fields, *list);
+    else if (const auto* friends = std::get_if<Ui::FriendsWindowView>(&view.content))
+        fields.friends = FriendsFieldsOf(*friends);
     return fields;
 }
 } // namespace
@@ -636,6 +486,7 @@ bool OldWindowDocuments::Draws(Ui::OldWindowKind kind)
     case Ui::OldWindowKind::MessageBox:
     case Ui::OldWindowKind::AddFriendBox:
     case Ui::OldWindowKind::WindowList:
+    case Ui::OldWindowKind::FriendsWindow:
         return true;
     default:
         return false;

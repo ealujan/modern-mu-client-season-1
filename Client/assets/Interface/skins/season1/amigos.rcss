@@ -23,3 +23,19 @@ mu-img, mu-text, mu-rect, mu-edit, div {
 }
 
 .vieja { left: 0dp; top: 0dp; }
+
+/* The palette of 0x491960 the friends window and the other old windows draw their lines and fills in. */
+.t0 { mu-tint: #928679ff; }
+.t2 { mu-tint: #6a6158ff; }
+.t5 { mu-tint: #353130ff; }
+.t6 { mu-tint: #1a1615ff; }
+.t7 { mu-tint: #000000ff; }
+.t14 { mu-tint: #b9b9b9ff; }
+/* A header's piece: the edges (palette 2), the one on view (5) and the others (6). */
+.pieza[kind="borde"] { mu-tint: #6a6158ff; }
+.pieza[kind="actual"] { mu-tint: #353130ff; }
+.pieza[kind="otra"] { mu-tint: #1a1615ff; }
+/* 0x461cd0's band over the chosen row, in white with 0.3 of alpha or, with the list holding the arrow keys, 0.7. */
+.banda[kind="elegida"] { mu-tint: 1 1 1 0.3; }
+.banda[kind="elegida-con-teclas"] { mu-tint: 1 1 1 0.7; }
+.sobre { position: absolute; display: block; }

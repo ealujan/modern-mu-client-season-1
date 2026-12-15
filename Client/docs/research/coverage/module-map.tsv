@@ -1806,7 +1806,11 @@ game/Gui/PartyWindows.cpp	307	game/Gui	game/Gui	high	the party's three skin docu
 game/Gui/GuildWindows.h	342	game/Gui	game/Gui	high	the guild's four skin documents over one model "guild" (a Guild::GuildState view) and their zones
 game/Gui/GuildWindows.cpp	946	game/Gui	game/Gui	high	the guild's four skin documents over one model "guild" (a Guild::GuildState view) and their zones
 game/Gui/OldWindowDocuments.h	84	game/Gui	game/Gui	high	the old windows' season1 documents over one model "oldWindows" (social Task 8)
-game/Gui/OldWindowDocuments.cpp	666	game/Gui	game/Gui	high	the old windows' season1 documents over one model "oldWindows" (social Task 8)
+game/Gui/OldWindowDocuments.cpp	520	game/Gui	game/Gui	high	the old windows' season1 documents over one model "oldWindows" (social Task 8)
+game/Gui/OldWindowFields.h	133	game/Gui	game/Gui	high	the old windows' season1 documents over one model "oldWindows" (social Task 8)
+game/Gui/OldWindowFields.cpp	66	game/Gui	game/Gui	high	the old windows' season1 documents over one model "oldWindows" (social Task 8)
+game/Gui/OldFriendsFields.h	373	game/Gui	game/Gui	high	the old windows' season1 documents over one model "oldWindows" (social Task 8)
+game/Gui/OldFriendsFields.cpp	238	game/Gui	game/Gui	high	the old windows' season1 documents over one model "oldWindows" (social Task 8)
 game/Gui/CommandsWindows.h	112	game/Gui	game/Gui	high	the commands window's skin document over the model "commands" (a Hud::CommandsView) and its zones
 game/Gui/CommandsWindows.cpp	168	game/Gui	game/Gui	high	the commands window's skin document over the model "commands" (a Hud::CommandsView) and its zones
 game/Gui/DuelWindows.h	97	game/Gui	game/Gui	high	the duel's two skin documents over one model "duel" (a Social::DuelView) and the request's zones

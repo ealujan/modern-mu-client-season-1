@@ -33,8 +33,8 @@
 namespace Client::Tests
 {
 // The slots the old windows' documents draw: the frame's art, the button, the scroll bar and the mail.
-inline constexpr std::array<std::uint16_t, 9> FriendArtSlots{0x645, 0x646, 0x647, 0x648, 0x649,
-                                                             0x64c, 0x64d, 0x64e, 0x64f};
+inline constexpr std::array<std::uint16_t, 11> FriendArtSlots{0x645, 0x646, 0x647, 0x648, 0x649, 0x64a,
+                                                              0x64b, 0x64c, 0x64d, 0x64e, 0x64f};
 
 struct FriendDocuments
 {
