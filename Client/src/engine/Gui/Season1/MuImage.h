@@ -43,7 +43,8 @@
 //   (SpriteBatch::Image), its place and size in its own space, -1 for no frame or no uv height. The numbers read
 //   exactly (std::from_chars): "orb nan" is the orb of a maximum of 0.
 // - `canvas="center grown"`: a Render::Canvas by name (" grown" for ScreenLayout::Grown's) instead of its window's.
-// - `tint="r g b a"`: glColor4f's color; without it, image-color and opacity.
+// - `tint="r g b a"`: glColor4f's color; without it, image-color and opacity. The RCSS property `mu-tint` wins over
+// both.
 // - `mode="premultiplied|alpha|alpha-notest|opaque|additive"`: the blend (Season1Attributes' BlendOf). Without it, or
 //   premultiplied, RmlUi's: the art and the color multiplied by its alpha, with no alpha test. Another is the ported
 //   batch's blend and alpha test (BatchGeometry), drawn on the art as its file has it (GuiTextures' "straight:"

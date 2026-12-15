@@ -15,7 +15,9 @@
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Log.h>
 #include <RmlUi/Core/Property.h>
+#include <RmlUi/Core/PropertyDefinition.h>
 #include <RmlUi/Core/RenderManager.h>
+#include <RmlUi/Core/StyleSheetSpecification.h>
 #include <RmlUi/Core/Texture.h>
 #include <RmlUi/Core/Types.h>
 #include <RmlUi/Core/Unit.h>
@@ -58,6 +60,11 @@ constexpr bool EveryBlendHasAName()
     return true;
 }
 static_assert(EveryBlendHasAName(), "a mode name for each GuiBlend");
+
+constexpr std::string_view TintName = "mu-tint";
+constexpr float MaxByte = 255.0f;
+// The property's id, from the registration: RmlUi hands out ids again at each Initialise.
+Rml::PropertyId TintId = Rml::PropertyId::Invalid;
 constexpr std::array<std::pair<std::string_view, Render::Canvas>, 10> CanvasNames{{
     {"stretch", Render::Canvas::Stretch},
     {"left", Render::Canvas::Left},
@@ -230,6 +237,29 @@ Render::Color ColorOf(std::string_view text)
         *channels[channel] = numbers[channel];
     }
     return color;
+}
+
+void RegisterTintProperty()
+{
+    // Unset it has no colour: its default is a keyword, which no rule's colour is.
+    TintId = Rml::StyleSheetSpecification::RegisterProperty(std::string(TintName), "none", false)
+                 .AddParser("keyword", "none")
+                 .AddParser("color")
+                 .GetId();
+}
+
+std::optional<Render::Color> TintOf(Rml::Element& element)
+{
+    const Rml::Property* property = element.GetProperty(TintId);
+    if (property == nullptr || property->unit != Rml::Unit::COLOUR)
+    {
+        return std::nullopt;
+    }
+    const auto color = property->Get<Rml::Colourb>();
+    return Render::Color{.red = static_cast<float>(color.red) / MaxByte,
+                         .green = static_cast<float>(color.green) / MaxByte,
+                         .blue = static_cast<float>(color.blue) / MaxByte,
+                         .alpha = static_cast<float>(color.alpha) / MaxByte};
 }
 
 Render::GuiBlend BlendOf(const Rml::Element& element, Season1Services& season1)

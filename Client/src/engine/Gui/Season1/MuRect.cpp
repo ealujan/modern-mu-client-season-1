@@ -96,7 +96,7 @@ void MuRect::OnRender()
     m_batch.Begin(canvas.screen);
     m_batch.SetCanvas(canvas);
     SetBatchBlend(m_batch, blend);
-    m_batch.SetColor(m_color);
+    m_batch.SetColor(TintOf(*this).value_or(m_color));
     const Box box = Shaped(Box{.left = Reference(*this, Rml::PropertyId::Left),
                                .top = Reference(*this, Rml::PropertyId::Top),
                                .width = Reference(*this, Rml::PropertyId::Width, false),

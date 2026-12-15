@@ -676,6 +676,16 @@ bool GuiHost::InZone(WindowId window, std::string_view zone, int index) const
     return open->zones.Contains(zone, index, open->canvas.ToReference(pixel));
 }
 
+std::optional<GuiBox> GuiHost::ZoneBox(WindowId window, std::string_view zone, int index) const
+{
+    const auto open = std::ranges::find(m_state->windows, window, &Window::id);
+    if (open == m_state->windows.end())
+    {
+        return std::nullopt;
+    }
+    return open->zones.BoxOf(zone, index);
+}
+
 std::vector<GuiWindowFiles> GuiHost::OpenFiles() const
 {
     std::vector<GuiWindowFiles> open;
