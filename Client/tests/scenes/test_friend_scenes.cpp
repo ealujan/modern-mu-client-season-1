@@ -20,6 +20,7 @@
 #include <stdexcept>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -49,7 +50,13 @@ std::filesystem::path FriendsData(std::string_view name)
 constexpr std::string_view PressesHeader =
     "social Task 7, Step 1: each frame of the presses on the old windows (test_friend_scenes.cpp's stretches) at\n"
     "1920 x 1080 (the Hud canvas), recorded with the ported windows at 0d2971ba: the state after the step, the rand()\n"
-    "after the draw with the texts it drew, the packets the GameServer got, and the probe.";
+    "after the draw with the texts it drew, the packets the GameServer got, and the probe. The stretches from add-ok "
+    "on\n"
+    "were recorded in fix round 1 on a scratch tree whose Client/src is 0d2971ba's; the chat-room stretch's lines add "
+    "what\n"
+    "the chat server's connections were given (C1 10 00 on joining, C1 04, C1 03 01). Not recorded: the letters (no "
+    "models\n"
+    "in the scene, P-C212) and what the chat server sends back.";
 
 // One press of a stretch: what the world is given before it, the press, and the state the frame it ends in must show.
 struct PressStep
@@ -57,6 +64,8 @@ struct PressStep
     std::function<void()> before{};
     std::function<ScenePress()> press;
     std::string reaches{};
+    // The bytes (hex) that must be among the packets the GameServer got in some frame of the press.
+    std::string sent{};
 };
 
 struct Stretch
@@ -66,6 +75,8 @@ struct Stretch
     std::vector<PressStep> steps;
     // A substring of the last frame's line.
     std::string needs{};
+    // The frames' lines also show what the chat rooms' connections were given.
+    bool rooms = false;
 };
 
 // The press one half unit inside and one outside each side of a box (the Hud canvas is 2.25 pixels a unit at 1080).
@@ -198,9 +209,10 @@ protected:
         return Client::Tests::OpenAnOldWindowIn(*m_world, kind, x, y, data, aux);
     }
 
-    [[nodiscard]] Client::Tests::Probe Probe()
+    // `rooms`: the frame's line also holds what each chat room's connection was given in the frame.
+    [[nodiscard]] Client::Tests::Probe Probe(bool rooms = false)
     {
-        return [this](const Client::Tests::GuiScene&)
+        return [this, rooms](const Client::Tests::GuiScene&)
         {
             Manager& manager = Windows();
             std::string order;
@@ -236,11 +248,11 @@ protected:
             }
             const Client::Ui::OldWindowListPart& list = manager.windowList.list;
             return std::format("order[{} ]{} focusedEdit={} list[{}/{} cursor={} blink={:08x} barBlink={} "
-                               "letterBlinks={} newLetter={} armed={}] offline={} modal={} onUi={}",
+                               "letterBlinks={} newLetter={} armed={}] offline={} modal={} onUi={}{}",
                                order, "", manager.focusedEdit, manager.windowList.base.state, manager.windowList.base.y,
                                list.cursor, std::bit_cast<std::uint32_t>(list.blink), list.barBlink, list.letterBlinks,
                                list.newLetter, list.armed, manager.offlineSent, manager.modal,
-                               m_world->GameUi().mouseOnUi);
+                               m_world->GameUi().mouseOnUi, rooms ? ChatServerBytes() : std::string());
         };
     }
 
@@ -256,8 +268,20 @@ protected:
             if (step.before)
                 step.before();
             const ScenePress press = step.press();
-            for (std::string& line : Play(press, Probe()))
-                lines.push_back(std::move(line));
+            const std::vector<std::string> frames = Play(press, Probe(stretch.rooms));
+            for (const std::string& line : frames)
+                lines.push_back(line);
+            if (!step.sent.empty())
+            {
+                EXPECT_TRUE(std::ranges::any_of(frames,
+                                                [&step](const std::string& line)
+                                                {
+                                                    const std::size_t sent = line.find(" | sent");
+                                                    return sent != std::string::npos &&
+                                                           line.find(step.sent, sent) != std::string::npos;
+                                                }))
+                    << stretch.name << " press " << at << " (" << press.note << ") sent nothing like " << step.sent;
+            }
             if (!step.reaches.empty())
             {
                 EXPECT_NE(lines.back().find(step.reaches), std::string::npos)
@@ -274,14 +298,19 @@ protected:
         return lines;
     }
 
-    static PressStep Press(std::function<ScenePress()> press, std::string reaches = {})
+    static PressStep Press(std::function<ScenePress()> press, std::string reaches = {}, std::string sent = {})
     {
-        return PressStep{.before = {}, .press = std::move(press), .reaches = std::move(reaches)};
+        return PressStep{
+            .before = {}, .press = std::move(press), .reaches = std::move(reaches), .sent = std::move(sent)};
     }
 
-    static PressStep Do(std::function<void()> before, std::function<ScenePress()> press, std::string reaches = {})
+    static PressStep Do(std::function<void()> before, std::function<ScenePress()> press, std::string reaches = {},
+                        std::string sent = {})
     {
-        return PressStep{.before = std::move(before), .press = std::move(press), .reaches = std::move(reaches)};
+        return PressStep{.before = std::move(before),
+                         .press = std::move(press),
+                         .reaches = std::move(reaches),
+                         .sent = std::move(sent)};
     }
 
     // The bar's friends button (582, 435) 52 by 18 opens the window, which asks for the list (C1 03 C0).
@@ -361,10 +390,10 @@ protected:
         return stretch;
     }
 
-    // The add-a-friend box: the field takes "Ñandú", OK sends C1 0D C1, Cancel closes it.
-    Stretch AddBox()
+    // The add-a-friend box: the field takes "Ñandú" and OK is pressed; AddOk() sees OK's effect.
+    Stretch AddBox(const char* name = "add-box")
     {
-        Stretch stretch{.name = "add-box", .prepare = {}, .steps = {}, .needs = {}};
+        Stretch stretch{.name = name, .prepare = {}, .steps = {}, .needs = {}};
         stretch.prepare = [this]
         {
             Windows().listReceived = 1;
@@ -390,6 +419,143 @@ protected:
             "add edit='\\xd1"));
         stretch.steps.push_back(Press([this, box] { return OnBase(box().add.buttons[0].base, Gesture::Hover, "ok"); }));
         stretch.steps.push_back(Press([this, box] { return OnBase(box().add.buttons[0].base, Gesture::Left, "ok"); }));
+        return stretch;
+    }
+
+    // The box's OK tells its owner one step after the click: the idle step after it sends C1 0D C1 and the name.
+    Stretch AddOk()
+    {
+        Stretch stretch = AddBox("add-ok");
+        stretch.steps.push_back(Press([] { return At(Gesture::Hover, 320.0f, 100.0f, "after-ok"); }, {}, "c10dc1"));
+        return stretch;
+    }
+
+    // Delete (the second button) asks, and the box's Yes sends C1 0D C3 and the name one step after the click.
+    Stretch DeleteYes()
+    {
+        Stretch stretch{.name = "delete-yes", .prepare = {}, .steps = {}, .needs = {}};
+        stretch.prepare = [this]
+        {
+            Windows().listReceived = 1;
+            Client::Tests::OpenTheFriendsIn(*m_world);
+            TheFriendsArrive(12);
+            Windows().windows.at(Windows().friends).tabs[0].tab.list.selection = 3;
+        };
+        stretch.steps.push_back(
+            Press([this] { return OnBase(Friends().tabs[0].tab.buttons[1].base, Gesture::Left, "delete"); }));
+        // The button's question is built one step after the click.
+        stretch.steps.push_back(Press([] { return At(Gesture::Hover, 320.0f, 100.0f, "after-delete"); }, "k1@0,332"));
+        stretch.steps.push_back(Press([this] { return OnBase(TheBox()->box.buttons[0].base, Gesture::Hover, "yes"); }));
+        stretch.steps.push_back(Press([this] { return OnBase(TheBox()->box.buttons[0].base, Gesture::Left, "yes"); }));
+        // The box tells its owner one step after the click, and the friends tab sends the delete.
+        stretch.steps.push_back(Press([] { return At(Gesture::Hover, 320.0f, 100.0f, "after-yes"); }, {}, "c10dc3"));
+        return stretch;
+    }
+
+    // A friend's request is a box opened from state (0x4a4440 from the C2), whose owner is -1: Yes sends C1 0E C2 01
+    // and the requester's name.
+    Stretch RequestYes()
+    {
+        Stretch stretch{.name = "request-yes", .prepare = {}, .steps = {}, .needs = {}};
+        stretch.prepare = [this]
+        {
+            Windows().listReceived = 1;
+            Client::Tests::OpenTheFriendsIn(*m_world);
+            TheFriendsArrive(12);
+            OpenThe(Client::Ui::QuestionCase, 100, 60, std::string(Client::Tests::Nandu) + " quiere ser tu amigo");
+            Client::Ui::OldWindow* box = TheBox();
+            box->box.owner = -1;
+            box->box.friendName = std::string(Client::Tests::Nandu);
+        };
+        stretch.steps.push_back(Press([this] { return OnBase(TheBox()->box.buttons[0].base, Gesture::Hover, "yes"); }));
+        stretch.steps.push_back(Press([this] { return OnBase(TheBox()->box.buttons[0].base, Gesture::Left, "yes"); }));
+        stretch.steps.push_back(Press([] { return At(Gesture::Hover, 320.0f, 100.0f, "after-yes"); }, {}, "c10ec2"));
+        return stretch;
+    }
+
+    // A bar arrow of a list held for 20 frames (it scrolls on the press and repeats from the 17th step): the arrow at
+    // the top of the bar, which takes the list to its end, and then the one at the bottom, which brings it back.
+    Stretch Arrows()
+    {
+        Stretch stretch{.name = "list-arrows", .prepare = {}, .steps = {}, .needs = {}};
+        stretch.prepare = [this]
+        {
+            Windows().listReceived = 1;
+            Client::Tests::OpenTheFriendsIn(*m_world);
+            TheFriendsArrive(12);
+        };
+        const auto arrow = [this](bool bottom, const char* note)
+        {
+            const Client::Ui::OldList& list = Friends().tabs[0].tab.list;
+            const auto inset = list.barMode == 1 ? 8 : 0;
+            const auto margin = list.barMode != 1 ? 8 : 0;
+            const auto x = static_cast<float>(list.base.x + inset - 0x15 + list.base.width) + 6.5f;
+            const auto top = bottom ? list.base.y - (margin + 0xd) : list.base.y - list.base.height + margin;
+            ScenePress press = At(Gesture::Held, x, static_cast<float>(top) + 6.5f, note);
+            press.frames = 20;
+            return press;
+        };
+        stretch.steps.push_back(Press([arrow] { return arrow(false, "arrow-top"); }));
+        stretch.steps.push_back(Press([arrow] { return arrow(true, "arrow-bottom"); }));
+        return stretch;
+    }
+
+    // The chat server's bytes of a frame, as the line shows them.
+    std::string ChatServerBytes()
+    {
+        const std::string bytes = TakeTheChatRoomBytes();
+        return bytes.empty() ? bytes : " | chat" + bytes;
+    }
+
+    // The server's answer to a chat request (C1 CA, 0x4dce10): a chat with "Calandria" in room 9 at the chat server.
+    static std::vector<std::byte> TheRoomAnswer()
+    {
+        std::vector<std::byte> bytes(0x24, std::byte{0});
+        bytes[0] = std::byte{0xc1};
+        bytes[1] = std::byte{0x24};
+        bytes[2] = std::byte{0xca};
+        constexpr std::string_view Address = "10.0.0.9";
+        for (std::size_t at = 0; at < Address.size(); ++at)
+            bytes[3 + at] = static_cast<std::byte>(Address[at]);
+        bytes[0x12] = std::byte{0x09};
+        bytes[0x14] = std::byte{0x11};
+        bytes[0x15] = std::byte{0x22};
+        constexpr std::string_view Name = "Calandria";
+        for (std::size_t at = 0; at < Name.size(); ++at)
+            bytes[0x19 + at] = static_cast<std::byte>(Name[at]);
+        bytes[0x23] = std::byte{0x01};
+        return bytes;
+    }
+
+    // The chat the answer opens joins its room at the chat server (C1 10 00); its line (C1 04) and its leaving (C1 03
+    // 01) go there too. The session's chat connections are fake sockets whose bytes the lines show.
+    Stretch ChatRoom()
+    {
+        Stretch stretch{.name = "chat-room", .prepare = {}, .steps = {}, .needs = {}};
+        stretch.rooms = true;
+        stretch.prepare = [this]
+        {
+            Windows().listReceived = 1;
+            Client::Tests::OpenTheFriendsIn(*m_world);
+            TheFriendsArrive(12);
+            EnableTheChatRooms();
+        };
+        const auto chat = [this]() -> Client::Ui::OldWindow&
+        {
+            for (auto& [id, window] : Windows().windows)
+            {
+                if (window.kind == Client::Ui::OldWindowKind::ChatWindow)
+                    return window;
+            }
+            return Friends();
+        };
+        stretch.steps.push_back(Do([this] { Receive(TheRoomAnswer()); },
+                                   [] { return At(Gesture::Hover, 320.0f, 100.0f, "answer"); }, "chat mode"));
+        stretch.steps.push_back(Press([] { return At(Gesture::Hover, 330.0f, 100.0f, "connected"); }));
+        stretch.steps.push_back(Press([this, chat] { return OnBase(chat().chat.edit.base, Gesture::Left, "field"); }));
+        stretch.steps.push_back(Press([] { return Typed(100.0f, 100.0f, "hola", "typed"); }, "edit='hola',4"));
+        stretch.steps.push_back(Press([] { return At(Gesture::Key, 100.0f, 100.0f, "enter", Key::Enter); }));
+        stretch.steps.push_back(Press([this, chat] { return CrossOf(chat().base, "close-chat"); }));
         return stretch;
     }
 
@@ -462,7 +628,7 @@ protected:
         return stretch;
     }
 
-    // The window list: F5 shows it, Enter chooses, and a row is pressed.
+    // The window list: F5 shows it, Enter chooses (which hides it), and the press after it walks the hero.
     Stretch List()
     {
         Stretch stretch{.name = "list", .prepare = {}, .steps = {}, .needs = {}};
@@ -480,7 +646,7 @@ protected:
             {
                 const Client::Ui::OldWindowBase& base = Windows().windowList.base;
                 return At(Gesture::Left, static_cast<float>(base.x) + 10.0f,
-                          static_cast<float>(Windows().windowList.list.bottom) - 8.0f, "row");
+                          static_cast<float>(Windows().windowList.list.bottom) - 8.0f, "walk-after-enter");
             }));
         return stretch;
     }
@@ -583,6 +749,12 @@ protected:
         stretches.push_back(test.Moves());
         stretches.push_back(test.List());
         stretches.push_back(test.Edges());
+        // The stretches after the first recording come last, so every earlier line keeps its counters.
+        stretches.push_back(test.AddOk());
+        stretches.push_back(test.DeleteYes());
+        stretches.push_back(test.RequestYes());
+        stretches.push_back(test.Arrows());
+        stretches.push_back(test.ChatRoom());
         return stretches;
     }
 };
