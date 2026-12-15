@@ -1,4 +1,10 @@
-# character Task 2, Step 1: the batch's state after each case of quads.txt, as the ported drawing left it.
+# character Task 2, lesson 17: the batch's hand-offs of the windows, of two kinds.
+# A case named like a state of quads.txt is the batch's state after that state, as the ported drawing left it.
+# "in <window> <start>" is the batch when that window starts drawing in a real GuiScene frame, and "out <window>
+# <start>" the batch when the next ported piece of the frame starts (the inventory after the character, the pet
+# after the quest and panel 0x2000 after the pet). <start> is which windows the frame has open. Every in and out
+# is read by a spy at the seam of PanelRegistry::DrawTheWindows, so none is derived from the stage before. The
+# documents tasks' TheNextPortedPieceGetsTheSameState checks against these lines.
 layer 1024x768 solo-en-curso-completa quest
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 solo-en-curso-completa quest
@@ -431,3 +437,23 @@ layer 1024x768 cerrado-sin-personaje quest
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 cerrado-sin-personaje quest
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in quest closed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out quest closed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in quest character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out quest character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in quest quest-alone
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out quest quest-alone
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in quest quest-and-character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out quest quest-and-character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in quest character-and-pet
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out quest character-and-pet
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
