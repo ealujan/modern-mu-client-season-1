@@ -1188,16 +1188,11 @@ TEST_F(GameHudTest, TheOrdinarySkillDrawsTheHotkeyOfTheChosenCharacter)
     EXPECT_EQ(random.State(), Advanced(CrtRandom(Seed), HudBaseDraws + SkillIconDraws).State());
 }
 
-// 18. 0x5f7440: the party (0x5f0be0, the first thing) and the commands (0x40a650, almost at the end) at (0x1c2, 0),
-// with the background of Item_Back01 and 02 and the close button; the commands, with their eleven Message_box buttons.
-// In Lorencia and in Devias.
+// 18. 0x5f7440: the party (0x5f0be0, the first thing) and the commands (0x40a650, almost at the end) at (0x1c2, 0):
+// each fills its view, leaves the corner and hands the view to its document, so with no ports (this harness) they draw
+// no quad of their own (social Task 3; the documents' drawing is in test_season1_party). In Lorencia and in Devias.
 TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
 {
-    const auto windowAt = [](const std::vector<DrawnQuad>& quads)
-    {
-        return std::ranges::find_if(quads, [](const DrawnQuad& quad)
-                                    { return quad.slot == std::uint16_t{0x104} && quad.first.x == 450.0f; });
-    };
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
@@ -1207,12 +1202,7 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
         sprites.Begin(Screen640);
         const auto party = Hud();
         ASSERT_TRUE(party.HasValue()) << party.Error();
-        const std::vector<DrawnQuad> partyQuads = QuadsOf(sprites);
-        const auto partyWindow = windowAt(partyQuads);
-        ASSERT_NE(partyWindow, partyQuads.end());
-        ASSERT_GE(std::distance(partyWindow, partyQuads.end()), 3);
-        EXPECT_EQ(std::next(partyWindow)->slot, std::uint16_t{0x105});
-        EXPECT_EQ(std::next(partyWindow, 2)->slot, std::uint16_t{0x118});
+        EXPECT_TRUE(QuadsOf(sprites).empty());
         EXPECT_EQ(world.Hud().partyX, 0x1c2);
 
         Client::Tests::ResetStates(world);
@@ -1221,12 +1211,7 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
         sprites.Begin(Screen640);
         const auto commands = Hud();
         ASSERT_TRUE(commands.HasValue()) << commands.Error();
-        const std::vector<DrawnQuad> commandQuads = QuadsOf(sprites);
-        const auto commandWindow = windowAt(commandQuads);
-        ASSERT_NE(commandWindow, commandQuads.end());
-        EXPECT_EQ(std::count_if(commandWindow, commandQuads.end(),
-                                [](const DrawnQuad& quad) { return quad.slot == std::uint16_t{0xf0}; }),
-                  11);
+        EXPECT_TRUE(QuadsOf(sprites).empty());
         EXPECT_EQ(world.Hud().commandsX, 0x1c2);
     }
 }
@@ -2248,12 +2233,13 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     // Without the inventory window's 80 quads and 5 texts (632 and 152 before): its documents draw them (inventory Task
-    // 4), and the rand() of its checks are the same.
-    EXPECT_EQ(QuadsOf(sprites).size(), 552u);
-    EXPECT_EQ(text.texts.size(), 147u);
+    // 4); and without the party window's and the commands' 61 quads (3 and 58, the texts' markers apart) and 20 texts
+    // (552 and 147 before): their documents draw them (social Task 3). The rand() of their checks are the same.
+    EXPECT_EQ(QuadsOf(sprites).size(), 491u);
+    EXPECT_EQ(text.texts.size(), 127u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
     EXPECT_EQ(random.State(), 0xaa1ad89cu);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0x1ea07b7d0a026e6full);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0xd520c90af98f635bull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.

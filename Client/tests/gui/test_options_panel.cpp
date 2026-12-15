@@ -4,12 +4,15 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
+#include "Gui/DuelWindows.h"
 #include "Gui/GuiModel.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/PartyWindows.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
@@ -938,7 +941,8 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-// The panel's model, the one of the question it asks after a new screen, the bar's and the inventory's.
+// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the party's, the
+// commands' and the duel's.
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -951,8 +955,16 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                           m_log};
     BarModel bar;
     InventoryModel inventory;
-    const std::array<ModelContract, 4> models{
-        {{m_model, OptionsActions}, {keepModel, KeepScreenActions}, {bar.Model(), {}}, {inventory.Model(), {}}}};
+    PartyModel party;
+    CommandsModel commands;
+    DuelModel duel;
+    const std::array<ModelContract, 7> models{{{m_model, OptionsActions},
+                                               {keepModel, KeepScreenActions},
+                                               {bar.Model(), {}},
+                                               {inventory.Model(), {}},
+                                               {party.Model(), {}},
+                                               {commands.Model(), {}},
+                                               {duel.Model(), {}}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

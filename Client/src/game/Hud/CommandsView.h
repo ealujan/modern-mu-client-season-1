@@ -1,6 +1,9 @@
 #pragma once
 
 #include "Kernel/WindowLayouts.h"
+#include "Render/PackedColor.h"
+#include "Render/Text/TextStyle.h"
+#include "Ui/KitColors.h"
 
 #include <array>
 #include <cstdint>
@@ -13,6 +16,22 @@
 // names' and the card's colours are kinds.
 namespace Client::Hud
 {
+// 0x6c8e5c and 0x6c8e64 of the commands' texts: the fills leave them in the DC, and the document draws each text in the
+// colors its RML names (the same ones).
+namespace CommandsText
+{
+// 0x40a6b5 and 0x40a89f.
+inline constexpr Render::Text::TextColors Title{.text = Render::PackedColor{0xffffffffu},
+                                                .background = Render::PackedColor{0xff141414u}};
+inline constexpr Render::Text::TextColors Names{.text = Render::PackedColor{0xffffffffu},
+                                                .background = Render::PackedColor{0x00141414u}};
+// 0x40ab2e: the chosen player's name in the title box, then the same name next to the mouse.
+inline constexpr Render::Text::TextColors ChosenName{.text = Ui::KitColors::PaleGold,
+                                                     .background = Render::PackedColor{0x00141414u}};
+inline constexpr Render::Text::TextColors NextToTheMouse{.text = Render::PackedColor{0xffffffffu},
+                                                         .background = Render::PackedColor{0x00141414u}};
+} // namespace CommandsText
+
 struct CommandsButton
 {
     // The chosen one's button is gray.

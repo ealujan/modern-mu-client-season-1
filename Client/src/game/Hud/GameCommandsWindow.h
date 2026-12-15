@@ -42,7 +42,7 @@ namespace Client::Hud
 
 // The window's corner and layout come from `ports` (the documents' place, asked once the title and buttons are
 // filled), or are today's. The fill keeps the ported reads and writes in their order, hands the view to `ports->show`
-// and draws it (CommandsDrawing).
+// where the document draws it (comandos.rml).
 // 0x40a650, from 0x5f7440 (0x5f75fa): with +4 at 1, the corner at (0x1c2, 0), the background (0x5ee220), the title
 // (text 938), the eleven buttons (Message_box, the chosen one in gray), the close button with its help (text 927 with
 // "D"), the commands' names centered with their checkbox (0x463090), the big font, the chosen player's card with their

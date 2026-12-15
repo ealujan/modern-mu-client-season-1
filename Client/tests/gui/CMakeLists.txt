@@ -17,3 +17,6 @@ target_compile_definitions(test_season1_bar PRIVATE MU_CLIENT_TEST_DATA_DIR="${C
 # test_season1_inventory: the inventory's ported quads (data/inventory/quads.txt), recorded before its drawing was deleted
 # (inventory Task 4).
 target_compile_definitions(test_season1_inventory PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_party: the party's, the commands' and the duel's ported quads (data/party/quads.txt and handoff.txt),
+# recorded before their drawings were deleted (social Task 3).
+target_compile_definitions(test_season1_party PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

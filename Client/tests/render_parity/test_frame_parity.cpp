@@ -33,6 +33,9 @@
 #include "support/GuiPieces.h"
 #include "support/InventoryScenes.h"
 #include "support/InventoryViews.h"
+#include "support/PartyDocuments.h"
+#include "support/PartyPieces.h"
+#include "support/PartyScenes.h"
 #include "Render/ScreenLayout.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
@@ -877,6 +880,77 @@ TEST_F(InventoryFrameParityTest, TheInventoryMatchesAcrossBackends)
     ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
     constexpr std::size_t InventoryPixelsAtLeast = 20000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheInventory.openGl).differingPixels, InventoryPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The party's, the commands' and the duel's documents on a game frame (social Task 3): five states of their pieces,
+// each shown by the HUD's function with the documents' ports and drawn at its point after the batch before it, over a
+// world and with a sprite of the ported 2D between them.
+class PartyFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the party's window, its life bars, the commands, the duel's request and its score alike, not
+// a pixel apart, and they are drawn.
+TEST_F(PartyFrameParityTest, ThePartyMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    PartyDocuments windows(BarScreen);
+    ASSERT_TRUE(windows.Opened());
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"leading", "life-bars", "command-3", "request-yes", "score-3-1"})
+    {
+        const auto state = std::ranges::find(PartyStates, name, &PartyState::name);
+        ASSERT_NE(state, PartyStates.end());
+        PartyScene scene(m_data);
+        scene.sprites.Begin(BarScreen);
+        state->setUp(scene);
+        const glm::vec2 mouse{static_cast<float>(scene.mouse.x), static_cast<float>(scene.mouse.y)};
+        PartyPortsSet ports = windows.Ports(mouse);
+        windows.documents.list.ClearCommands();
+        DrawThePiece(scene, *state, &ports);
+        pieces.push_back(PiecesOf(windows.documents.list));
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheParty)
+    {
+        return [&pieces, withTheParty](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheParty)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 32.0f, .height = 24.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheParty = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t PartyPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheParty.openGl).differingPixels, PartyPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 } // namespace Client::Tests

@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Render/PackedColor.h"
+#include "Ui/KitColors.h"
+
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -10,6 +13,18 @@
 // 2D pass read of the game, in their order and with their rand(), for the duel's documents to show.
 namespace Client::Social
 {
+// 0x6c8e5c of each text of the duel: the fills leave the last in the DC, and the documents draw each text in the colors
+// their RML names (the same ones).
+namespace DuelText
+{
+inline constexpr Render::PackedColor Shadow = Ui::KitColors::Black;
+inline constexpr Render::PackedColor Hero = Ui::KitColors::Azure;
+inline constexpr Render::PackedColor Versus = Ui::KitColors::Orange;
+inline constexpr Render::PackedColor Rival{0xff1919ffu};
+inline constexpr Render::PackedColor RequestName{0xff18cfffu};
+inline constexpr Render::PackedColor Request{0xffdcdcdcu};
+} // namespace DuelText
+
 struct DuelScoreView
 {
     bool shown = false;

@@ -1,7 +1,17 @@
+#include "CastleSiege/CastleBattleState.h"
+#include "CastleSiege/CastleSiegeState.h"
+#include "Ui/SlideBanner.h"
+#include "Ui/OldWindowRuntime.h"
+#include "Ui/FriendWindows.h"
+#include "Ui/OldWindows.h"
+#include "support/LetterMeasure.h"
+#include "Render/Text/FontSet.h"
+#include "Hud/CommandsView.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/DuelState.h"
+#include "Kernel/GuildBattle.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/PartyMembers.h"
 #include "Kernel/WorldState.h"
@@ -10,18 +20,26 @@
 #include "Kernel/WindowLayouts.h"
 #include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Render/ScreenLayout.h"
 #include "Session/RuntimeStates.h"
+#include "Social/DuelView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/GameUiState.h"
+#include "support/BarArt.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/PartyScenes.h"
+#include "support/RecordingFrameTarget.h"
 #include "support/ViewportPackets.h"
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/vector_float2.hpp>
+
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -29,6 +47,8 @@
 #include <format>
 #include <initializer_list>
 #include <map>
+#include <span>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -80,6 +100,8 @@ constexpr float NoLeft = 332.0f;
 constexpr float DuelButtonTop = 250.0f;
 constexpr float DuelButtonWidth = 70.0f;
 constexpr float DuelButtonHeight = 21.0f;
+// The dialog 0x77 (the party's invitation): the ported dialogs draw after the request.
+constexpr std::int32_t PartyInviteDialog = 0x77;
 
 ScenePress At(Gesture gesture, float x, float y, const char* note, Key key = Key{})
 {
@@ -763,5 +785,308 @@ TEST_F(PartyScenesTest, AMovedLayoutMovesTheClicks)
         kicked = kicked || lines[at].find("c1044302") != std::string::npos;
     EXPECT_TRUE(kicked);
     m_world->States().partyWindow.ports = {};
+}
+
+// The same hero with the skin `movida`: its kick buttons are 10 units to the right and its third command's button 20
+// lower.
+class MovedPartyScenesTest : public PartyScenesTest
+{
+protected:
+    // Whether the last frame's GUI drew a vertex at that pixel (half a pixel either way).
+    [[nodiscard]] bool DrawsAQuadAt(float x, float y) const
+    {
+        constexpr float Half = 0.5f;
+        const auto height = static_cast<float>(Screen().height);
+        for (const Client::Tests::FrameEvent& event : m_target.frames.back().events)
+        {
+            for (const Client::Tests::RecordedGuiCommand& command : event.guiCommands)
+            {
+                for (const Client::Render::GuiVertex& vertex : command.vertices)
+                {
+                    const glm::vec2 at = vertex.position + command.command.translation;
+                    // The sprite-space blends keep y from the screen's bottom (negative).
+                    const bool sameY = std::abs(at.y - y) <= Half || std::abs(at.y - (y - height)) <= Half;
+                    if (std::abs(at.x - x) <= Half && sameY)
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+
+    // The lines of `beat`, kept.
+    void Play(std::vector<std::string>& lines, const Beat& beat)
+    {
+        for (std::string& line : Played(beat))
+            lines.push_back(std::move(line));
+    }
+
+    // Whether any line from `from` on holds `text`.
+    static bool Holds(const std::vector<std::string>& lines, std::size_t from, std::string_view text)
+    {
+        return std::any_of(lines.begin() + static_cast<std::ptrdiff_t>(from), lines.end(),
+                           [text](const std::string& line) { return line.find(text) != std::string::npos; });
+    }
+};
+
+// The skin's party document has the kick buttons 10 units right: a press on the old place misses, one 10 to the right
+// kicks (C1 04 43 with the second's number), as the zones the draw laid out say.
+TEST_F(MovedPartyScenesTest, AMovedKickMovesItsClick)
+{
+    StartAfresh(TheParty());
+    std::vector<std::string> lines;
+    Play(lines, At(Gesture::Key, 200.0f, 200.0f, "open-with-p", Key::P));
+    Play(lines, ThePartyList());
+    Play(lines, At(Gesture::Hover, 500.0f, 250.0f, "window"));
+    EXPECT_EQ(m_world->Hud().partyLayout.kick[0].left, 150);
+    // The art moved with the click: the first kick button's quad starts 10 units right of season1's (450 + 140).
+    const Client::Render::CanvasTransform right = Client::Render::ScreenLayout::For(Screen()).Transform(Canvas::Right);
+    EXPECT_TRUE(DrawsAQuadAt(right.X(KickLeft + 10.0f), right.Y(KickTop)));
+    EXPECT_FALSE(DrawsAQuadAt(right.X(KickLeft), right.Y(KickTop)));
+
+    const std::size_t before = lines.size();
+    Play(lines, At(Gesture::Left, KickLeft + 5.0f, 95.0f, "old-place"));
+    EXPECT_FALSE(Holds(lines, before, "c10443"));
+
+    const std::size_t after = lines.size();
+    Play(lines, At(Gesture::Left, KickLeft + 15.0f, 95.0f, "new-place"));
+    EXPECT_TRUE(Holds(lines, after, "c1044302"));
+}
+
+// The skin's commands document has the third button 20 units lower: a press on the old place does not choose it, one 20
+// lower does.
+TEST_F(MovedPartyScenesTest, AMovedCommandMovesItsClick)
+{
+    StartAfresh(TheCommand(3, Guilds::None));
+    std::vector<std::string> lines;
+    Play(lines, At(Gesture::Key, 200.0f, 200.0f, "open-with-d", Key::D));
+    Play(lines, At(Gesture::Hover, 550.0f, 300.0f, "window"));
+    EXPECT_EQ(m_world->Hud().commandsLayout.buttons[3].top, 53 + 28 * 3 + 20);
+
+    const std::size_t before = lines.size();
+    Play(lines, At(Gesture::Left, ButtonLeft + 20.0f, ButtonTop + ButtonStep * 3.0f + 10.0f, "old-place"));
+    EXPECT_TRUE(Holds(lines, before, "chosen=-1"));
+    EXPECT_FALSE(Holds(lines, before, "chosen=3"));
+
+    const std::size_t after = lines.size();
+    Play(lines, At(Gesture::Left, ButtonLeft + 20.0f, ButtonTop + ButtonStep * 3.0f + 30.0f, "new-place"));
+    EXPECT_TRUE(Holds(lines, after, "chosen=3"));
+}
+
+// The scene opens the party's, the commands' and the duel's documents when it enters and gives their ports to the
+// world; leaving closes them and clears the ports, which captured them.
+TEST_F(PartyScenesTest, TheSceneOpensTheDocumentsAndClearsThePortsWhenItLeaves)
+{
+    const Client::Session::RuntimeStates& states = m_world->States();
+    for (const std::string_view document :
+         {"grupo", "grupo-lista", "grupo-vida", "comandos", "duelo", "duelo-marcador"})
+        EXPECT_TRUE(DocumentOpen(document)) << document;
+    EXPECT_TRUE(static_cast<bool>(states.partyWindow.ports.show));
+    EXPECT_TRUE(static_cast<bool>(states.commandsPorts.show));
+    EXPECT_TRUE(static_cast<bool>(states.commandsPorts.place));
+    EXPECT_TRUE(static_cast<bool>(states.social.duelPorts.show));
+
+    m_scene->Leave();
+
+    for (const std::string_view document :
+         {"grupo", "grupo-lista", "grupo-vida", "comandos", "duelo", "duelo-marcador"})
+        EXPECT_FALSE(DocumentOpen(document)) << document;
+    EXPECT_FALSE(static_cast<bool>(states.partyWindow.ports.show));
+    EXPECT_FALSE(static_cast<bool>(states.commandsPorts.show));
+    EXPECT_FALSE(static_cast<bool>(states.commandsPorts.place));
+    EXPECT_FALSE(static_cast<bool>(states.social.duelPorts.show));
+    m_scene = nullptr;
+}
+
+// One frame with the five documents' neighbours in the ported drawing, to say where each document lands among them.
+// The ported pieces are told apart by their texts, and each document by the layer its port was asked to show, taken
+// from the port itself (the order of the points of the frame is the order of the shows).
+class TheWindowsAreDrawnAtTheirPointsTest : public PartyScenesTest
+{
+protected:
+    struct Shown
+    {
+        std::string layer;
+        std::size_t point = 0;
+    };
+
+    void OpenTheNeighbours()
+    {
+        const Client::Ui::OldWindowTexts texts{.notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No"};
+        Client::Tests::LetterMeasure letters;
+        const Client::Ui::OldWindowMeasure measure{
+            .measure = letters, .dcFont = Client::Render::Text::FontKind::Normal, .screen = {640, 480}};
+        const Client::Ui::OldWindowStepView view{.mouseX = 639, .mouseY = 479, .texts = &texts, .measure = &measure};
+        const auto opened = Client::Ui::OpenTheFriendsWindow(m_world->OldWindows(), Client::Ui::FriendsWindowX,
+                                                             Client::Ui::FriendsWindowY,
+                                                             Client::Ui::OldWindowGlobalsOf(*m_world), view);
+        ASSERT_TRUE(opened.HasValue()) << opened.Error();
+        // The slides' text, the war score's (a soccer match), the switch holders', the dialog's.
+        m_world->Dialogs().current = PartyInviteDialog;
+        Client::Ui::SlideQueue& slide = m_world->Hud().slides.normal;
+        slide.alpha = 100.0f;
+        slide.text = "SlideSlide";
+        std::array<std::uint8_t, Client::CastleSiege::SwitchHoldersSize> holders{};
+        holders[Client::CastleSiege::HolderShownAt] = 1;
+        holders[Client::CastleSiege::HolderSideAt] = 2;
+        std::ranges::copy(std::string_view("Robles"), holders.begin() + Client::CastleSiege::HolderGuildAt);
+        m_world->States().castleSiege.castleSiegeInfo = holders;
+        m_world->Hero().cellX = 170;
+        m_world->Hero().cellY = 200;
+        Client::Kernel::SoccerScoreGlobals& soccer = m_world->GuildBattle().soccer;
+        soccer.active = true;
+        std::ranges::copy(std::string_view("RojoAA"), soccer.firstName.begin());
+        std::ranges::copy(std::string_view("AzulBB"), soccer.secondName.begin());
+        // The windows between the party's and the bar's: the character, window 0x2000 and the guild master's.
+        m_world->Panels().character = 1;
+        m_world->Panels().panel2000 = 1;
+        m_world->Panels().delegated.secondGuild = 1;
+    }
+
+    // The ports as the scene left them, each noting its layer and the point of the GUI it is about to draw.
+    void RecordTheShows()
+    {
+        auto shown = std::make_shared<std::vector<Shown>>();
+        Client::Session::RuntimeStates& states = m_world->States();
+        auto party = states.partyWindow.ports.show;
+        states.partyWindow.ports.show =
+            [this, shown, party](Client::Party::PartyLayer layer, const Client::Party::PartyView& view)
+        {
+            shown->push_back({layer == Client::Party::PartyLayer::Life ? "life" : "party", m_guiPoints.size()});
+            party(layer, view);
+        };
+        auto commands = states.commandsPorts.show;
+        states.commandsPorts.show = [this, shown, commands](const Client::Hud::CommandsView& view)
+        {
+            shown->push_back({"commands", m_guiPoints.size()});
+            commands(view);
+        };
+        auto duel = states.social.duelPorts.show;
+        states.social.duelPorts.show =
+            [this, shown, duel](Client::Social::DuelLayer layer, const Client::Social::DuelView& view)
+        {
+            shown->push_back({layer == Client::Social::DuelLayer::Score ? "score" : "request", m_guiPoints.size()});
+            duel(layer, view);
+        };
+        m_shows = shown;
+    }
+
+    std::shared_ptr<std::vector<Shown>> m_shows;
+};
+
+// The documents draw at the points of the frame where the ported windows were drawn, with the ported pieces around
+// them in the original's order:
+//  - the life (stage 3) after the war score and before the switch holders;
+//  - the duel's score (14) after the switch holders and before the slides;
+//  - the party (18) first of the windows: nothing is drawn between the slides and it, and the character window follows;
+//  - the commands between window 0x2000 and the guild master's, with nothing between them;
+//  - the request after the old windows and before the dialogs, with no text between it and the dialog's.
+TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
+{
+    StartAfresh(TheParty());
+    Receive(ThePartyList().bytes);
+    m_world->Panels().party = 1;
+    m_world->Panels().delegated.commands = 1;
+    m_world->GameUi().field78abad9 = 1;
+    Client::Tests::PutName(m_world->Duel().rivalName, "Brezal");
+    m_world->Duel().active = 1;
+    OpenTheNeighbours();
+    ASSERT_FALSE(HasFatalFailure());
+    RecordTheShows();
+    const std::size_t points = m_guiPoints.size();
+
+    Run("drawn");
+
+    const std::size_t frame = m_target.frames.size() - 1;
+    const auto& events = m_target.frames[frame].events;
+    std::map<std::string, std::size_t> at; // layer -> events before its point
+    for (const Shown& shown : *m_shows)
+    {
+        ASSERT_LT(shown.point, m_guiPoints.size()) << shown.layer;
+        ASSERT_GE(shown.point, points) << shown.layer;
+        const GuiPoint& point = m_guiPoints[shown.point];
+        ASSERT_EQ(point.frame, frame) << shown.layer;
+        EXPECT_TRUE(point.drew) << shown.layer << " draws nothing";
+        ASSERT_GT(point.events, 0u);
+        EXPECT_EQ(events[point.events - 1].kind, Client::Tests::FrameEvent::Kind::Flush) << shown.layer;
+        at[shown.layer] = point.events;
+    }
+    ASSERT_EQ(at.size(), 5u);
+
+    // The index of the first or last text event with this text; the test fails if the piece did not draw.
+    const auto textAt = [&events](std::string_view text)
+    {
+        std::optional<std::size_t> found;
+        for (std::size_t index = 0; index < events.size(); ++index)
+        {
+            if (events[index].kind == Client::Tests::FrameEvent::Kind::Text && events[index].text.text == text &&
+                !found)
+                found = index;
+        }
+        return found;
+    };
+    const auto war = textAt("AzulBB");
+    const auto holders = textAt("1 / Robles");
+    const auto slides = textAt("SlideSlide");
+    const auto character = textAt("Level: 50");
+    const auto confirm = textAt("Confirmar");
+    const auto guildMaster = textAt("Guild");
+    const auto friends = textAt("Conversa recudada");
+    const auto dialog = textAt("Alguem esta te convidando para uma Party");
+    ASSERT_TRUE(war && holders && slides && character && confirm && guildMaster && friends && dialog);
+    // Only flushes between two events: nothing of the ported drawing was drawn between them.
+    const auto onlyFlushesBetween = [&events](std::size_t from, std::size_t to)
+    {
+        for (std::size_t index = from + 1; index < to; ++index)
+        {
+            if (events[index].kind != Client::Tests::FrameEvent::Kind::Flush)
+                return false;
+        }
+        return true;
+    };
+
+    EXPECT_GT(at["life"], *war);
+    EXPECT_LE(at["life"], *holders);
+    EXPECT_GT(at["score"], *holders);
+    EXPECT_LE(at["score"], *slides);
+    EXPECT_GT(at["party"], *slides);
+    EXPECT_LE(at["party"], *character);
+    EXPECT_TRUE(onlyFlushesBetween(*slides, at["party"])) << "something is drawn between the slides and the party";
+    EXPECT_GT(at["commands"], *confirm);
+    EXPECT_LE(at["commands"], *guildMaster);
+    EXPECT_TRUE(onlyFlushesBetween(*confirm, at["commands"]));
+    EXPECT_GT(at["request"], *friends);
+    EXPECT_LE(at["request"], *dialog);
+    EXPECT_TRUE(std::ranges::none_of(std::span(events).subspan(at["request"], *dialog - at["request"]),
+                                     [](const Client::Tests::FrameEvent& event)
+                                     { return event.kind == Client::Tests::FrameEvent::Kind::Text; }));
+}
+// The batch draws none of the art the ported windows had (the window, the list, the life, the commands, the score and
+// the request), with only the party's windows open.
+TEST_F(PartyScenesTest, TheBatchDrawsNoneOfTheirArt)
+{
+    StartAfresh(TheParty());
+    m_world->Panels().party = 1;
+    m_world->Panels().delegated.commands = 1;
+    m_world->GameUi().field78abad9 = 1;
+    Client::Tests::PutName(m_world->Duel().rivalName, "Brezal");
+    m_world->Duel().active = 1;
+
+    Run("drawn");
+
+    const auto& events = m_target.frames.back().events;
+    EXPECT_TRUE(std::ranges::none_of(events,
+                                     [](const Client::Tests::FrameEvent& event)
+                                     {
+                                         return event.kind == Client::Tests::FrameEvent::Kind::Quad &&
+                                                event.texture.has_value() &&
+                                                std::ranges::find(Client::Tests::PartyArtSlots, event.texture->value) !=
+                                                    Client::Tests::PartyArtSlots.end();
+                                     }));
 }
 } // namespace
