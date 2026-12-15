@@ -17,6 +17,7 @@
 #include <RmlUi/Core/Log.h>
 #include <RmlUi/Core/Property.h>
 #include <RmlUi/Core/PropertyDefinition.h>
+#include <RmlUi/Core/PropertyParser.h>
 #include <RmlUi/Core/RenderManager.h>
 #include <RmlUi/Core/StyleSheetSpecification.h>
 #include <RmlUi/Core/Texture.h>
@@ -64,6 +65,9 @@ constexpr bool EveryBlendHasAName()
 static_assert(EveryBlendHasAName(), "a mode name for each GuiBlend");
 
 constexpr std::string_view TintName = "mu-tint";
+constexpr std::string_view FloatsParserName = "mu-floats";
+constexpr std::size_t TintWithoutAlpha = 3;
+constexpr std::size_t TintWithAlpha = 4;
 constexpr float MaxByte = 255.0f;
 // The property's id, from the registration: RmlUi hands out ids again at each Initialise.
 Rml::PropertyId TintId = Rml::PropertyId::Invalid;
@@ -253,12 +257,42 @@ Render::Color ColorOf(std::string_view text)
     return color;
 }
 
+namespace
+{
+// `mu-tint: r g b [a]` in glColor4f's floats, read exactly (std::from_chars) as the `tint` attribute is: the ported
+// colours (0.7, 0.5...) that no byte over 255 holds. RmlUi's own colours (#rrggbbaa) are bytes.
+class FloatsParser final : public Rml::PropertyParser
+{
+public:
+    bool ParseValue(Rml::Property& property, const Rml::String& value,
+                    const Rml::ParameterMap& /*parameters*/) const override
+    {
+        const std::vector<float> numbers = NumbersOf(value);
+        if (numbers.size() != TintWithoutAlpha && numbers.size() != TintWithAlpha)
+        {
+            return false;
+        }
+        const float alpha = numbers.size() == TintWithAlpha ? numbers[TintWithAlpha - 1] : 1.0f;
+        property.value = Rml::Vector4f(numbers[0], numbers[1], numbers[2], alpha);
+        // The floats carry no unit of RmlUi's: UNKNOWN marks them, and TintOf tells them from RmlUi's own colours by it
+        // and by the VECTOR4 value. It is also RmlUi's "no value" sentinel, so a floats tint is not animated or
+        // transitioned (Element::AdvanceAnimations drops UNKNOWN); the tints are fixed by the kind's rule.
+        property.unit = Rml::Unit::UNKNOWN;
+        return true;
+    }
+};
+} // namespace
+
 void RegisterTintProperty()
 {
+    // RmlUi keeps the pointer until it shuts down, and forgets it then: each Initialise registers it again.
+    static FloatsParser floats;
+    Rml::StyleSheetSpecification::RegisterParser(std::string(FloatsParserName), &floats);
     // Unset it has no colour: its default is a keyword, which no rule's colour is.
     TintId = Rml::StyleSheetSpecification::RegisterProperty(std::string(TintName), "none", false)
                  .AddParser("keyword", "none")
                  .AddParser("color")
+                 .AddParser(std::string(FloatsParserName))
                  .GetId();
 }
 
@@ -273,11 +307,20 @@ Render::Color ColorOfBytes(const Rml::Colourb& color)
 std::optional<Render::Color> TintOf(Rml::Element& element)
 {
     const Rml::Property* property = element.GetProperty(TintId);
-    if (property == nullptr || property->unit != Rml::Unit::COLOUR)
+    if (property == nullptr)
     {
         return std::nullopt;
     }
-    return ColorOfBytes(property->Get<Rml::Colourb>());
+    if (property->unit == Rml::Unit::COLOUR)
+    {
+        return ColorOfBytes(property->Get<Rml::Colourb>());
+    }
+    if (property->unit == Rml::Unit::UNKNOWN && property->value.GetType() == Rml::Variant::VECTOR4)
+    {
+        const auto floats = property->Get<Rml::Vector4f>();
+        return Render::Color{.red = floats.x, .green = floats.y, .blue = floats.z, .alpha = floats.w};
+    }
+    return std::nullopt;
 }
 
 Render::GuiBlend BlendOf(const Rml::Element& element, Season1Services& season1)

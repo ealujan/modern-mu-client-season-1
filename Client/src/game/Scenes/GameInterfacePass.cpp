@@ -391,7 +391,7 @@ StageResult DrawTheOldWindows(GameInterface& ui)
 StageResult DrawTheDuelRequest(GameInterface& ui)
 {
     // 0x637683: 0x5f37f0, the duel request, with 0x78abad9, which the AC sets.
-    return Then(Social::DrawTheDuelRequest(ui.hud));
+    return Then(Social::DrawTheDuelRequest(ui.hud, &ui.hud.world.States().social.duelPorts));
 }
 
 StageResult DrawTheDialogs(GameInterface& ui)

@@ -54,27 +54,26 @@ game/Guild/GuildWindowTabs.cpp	DrawTheMemberRow	right	0x46d050	a window on the r
 game/Guild/GuildWindowTabs.cpp	DrawTheRowBand	right	0x46c2c0	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Guild/SecondGuildWindow.cpp	DrawInTheBox	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Guild/SecondGuildWindow.cpp	QuadAt	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Hud/CommandsDrawing.cpp	DrawTheCheckbox	right	0x463090	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Hud/Dialogs/GameDialogDrawing.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/Dialogs/GameDialogDrawing.cpp	DrawTheArrow	hud	0x62db60	the dialogs (0x62db60), centered
 game/Hud/GameCharacterHud.cpp	DrawCentered	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/GameCharacterHud.cpp	DrawFromLeft	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Hud/GameCommandsWindow.cpp	DrawTheCheckbox	right	0x463090	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Hud/GameHud.cpp	DrawHudText	caller	0x465950	a helper: it draws on the canvas its caller set
 game/Hud/GameHud.cpp	DrawSand	stretch	0x622000	the sands and the smoke, over the whole screen
 game/Hud/GameHud.cpp	DrawTheMapBanner	hud	0x65dd70	the map's name banner, centered
 game/Hud/GameHud.cpp	DrawTheTurningRepairCursor	projected	0x5ac6d4	the repair cursor, at the mouse
 game/Hud/GameHud.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Hud/GameInventoryHud.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Hud/GameInventoryHud.cpp	DrawTextCenteredInBox	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/GameInventoryHud.cpp	DrawTheOthersNameAndArrow	right	0x5f4430	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Hud/GameInventoryHud.cpp	DrawTheShopStatus	right	0x5f310f	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Hud/GameMoveWindow.cpp	DrawTheDestination	left	0x44955b	a row of the /move window
 game/Hud/GameMoveWindow.cpp	DrawTheMoveWindow	left	0x448fa3	the /move window, an overlay of 0x5b0550 at the left edge
 game/Messenger/LetterPortrait.cpp	DrawTheBlankPortrait	hud	0x497c22	the letters, old windows on the Hud canvas
-game/Party/GamePartyWindow.cpp	DrawTheListRow	right	0x5e3c80	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/Party/GamePartyWindow.cpp	DrawTheMemberLife	right	0x5f0f71	a member's bar, on the world's right edge
-game/Party/GamePartyWindow.cpp	DrawThePartyLife	right	0x5a89e5	the party's bars, on the world's right edge (0x5a89b0)
-game/Party/GamePartyWindow.cpp	DrawThePartyList	right	0x5f130a	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Party/PartyDrawing.cpp	DrawTheBar	right	0x5a89e5	the party's bars, on the world's right edge (0x5a89b0)
+game/Party/PartyDrawing.cpp	DrawTheClosedParty	right	0x5f130a	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Party/PartyDrawing.cpp	DrawTheListRow	right	0x5f130a	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Party/PartyDrawing.cpp	DrawTheMemberLife	right	0x5f0f71	a member's bar, on the world's right edge
 game/PersonalShop/ShopSigns.cpp	DrawTheRow	projected	0x452d50	the shop signs over the sellers, placed by the projection
 game/Pets/GamePetWindow.cpp	DrawTheFrameLines	right	0x424759	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Pets/GamePetWindow.cpp	DrawTheLevelAndLife	right	0x4149da	a window on the right edge, drawn by 0x5f7440 under the right canvas
@@ -89,7 +88,7 @@ game/Scenes/LoginScene.cpp	LoginScene::DrawTexts	center	0x634c60	the two texts m
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheBackgrounds	scene	0x621a90	the backgrounds behind the login pass, across its width
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheSands	scene	0x634c60	the sands over the login pass, across its width
 game/Scenes/WorldLoadingScene.cpp	WorldLoadingScene::Render	center	0x6356f0	the world loading screen, an 800 x 600 design on the center canvas with black beside it
-game/Social/GameSocialDrawing.cpp	DrawTheDuelScore	hud-top	0x5a6cd6	the duel score, centered on the world on the screen's top edge
+game/Social/DuelDrawing.cpp	DrawTheBand	hud-top	0x5a6cd6	the duel score, centered on the world on the screen's top edge
 game/Tooltips/GameTooltips.cpp	DrawLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Tooltips/GameTooltips.cpp	DrawTheFrame	caller	0x5af1f5	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Ui/Button.cpp	Button::DrawLabel	caller	0x63c7bf	a helper: it draws on the canvas its caller set
@@ -135,4 +134,7 @@ game/Ui/OldWindowDraw.cpp	DrawTheTitleEdges	hud	0x490390	the old windows (0x4903
 game/Ui/OldWindowDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Ui/SlideBanner.cpp	DrawTheQueue	hud	0x46a540	the Slide.bmd banner, over the bar and as wide as it
 game/Ui/SlideBanner.cpp	DrawTheStrip	hud	0x46a5c3	the Slide.bmd banner, over the bar and as wide as it
+game/Ui/ViewText.cpp	Draw	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Ui/ViewText.cpp	DrawCentered	caller	0x623690	a helper: it draws on the canvas its caller set
+game/Ui/ViewText.cpp	DrawInTitleBox	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Ui/Widget.cpp	DarkenTheWholeScreen	stretch	0x66a050	the full-screen windows' darkening, over the whole screen whatever canvas the caller set

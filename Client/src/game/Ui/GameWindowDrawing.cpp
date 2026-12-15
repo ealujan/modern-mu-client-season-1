@@ -16,12 +16,14 @@
 #include "Ui/GameHudContext.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/HudPrimitives.h"
+#include "Ui/ItemMarks.h"
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -56,20 +58,6 @@ constexpr std::uint32_t TitleBoxDesignWidth = 120;
 using Math::F32;
 using Math::Truncate;
 using Render::Color;
-
-// What 0x554180 and 0x5542f0 measure after drawing: GetTextExtentPoint32 with the DC's font, the width clipped to
-// `limit` if positive and smaller, and both scaled to 640 × 480 (fdiv by rx and ry and _ftol).
-void KeepTheMeasure(Ui::GameHudContext& context, std::string_view text, std::int32_t limit)
-{
-    Kernel::HudState& hud = context.hud;
-    const Render::Text::TextExtent extent = context.text.Measure(hud.dcFont, text);
-    std::int32_t width = extent.width;
-    if (limit > 0 && width > limit)
-        width = limit;
-    const Core::PixelSize screen = context.sprites.Screen();
-    hud.arrowsTextWidth = Render::Text::DesignX(width, screen);
-    hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
-}
 
 // fild of the mouse against the float box: left ≤ x < left + side, with the sum on the x87.
 bool MouseInSquare(const Ui::Point mouse, float left, float top, float size)
@@ -129,6 +117,25 @@ void DrawTheWindowBack(Render::SpriteBatch& sprites, std::int32_t x, std::int32_
     Quad(sprites, WindowTopSlot, left, top, WindowWidth, WindowTopHeight, WindowDu, 1.0f);
     Quad(sprites, WindowBottomSlot, left, F32(static_cast<double>(top) + static_cast<double>(WindowTopHeight)),
          WindowWidth, WindowBottomHeight, WindowDu, WindowBottomDv);
+}
+
+// What 0x554180 and 0x5542f0 measure after drawing: GetTextExtentPoint32 with the DC's font, the width clipped to
+// `limit` if positive and smaller, and both scaled to 640 × 480 (fdiv by rx and ry and _ftol).
+void KeepTheMeasure(Ui::GameHudContext& context, std::string_view text, std::int32_t limit)
+{
+    Kernel::HudState& hud = context.hud;
+    const Render::Text::TextExtent extent = context.text.Measure(hud.dcFont, text);
+    std::int32_t width = extent.width;
+    if (limit > 0 && width > limit)
+        width = limit;
+    const Core::PixelSize screen = context.sprites.Screen();
+    hud.arrowsTextWidth = Render::Text::DesignX(width, screen);
+    hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
+}
+
+void KeepTheTitleMeasure(Ui::GameHudContext& context, std::string_view text)
+{
+    KeepTheMeasure(context, text, BoxWidth(context, TitleBoxDesignWidth));
 }
 
 void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font)
@@ -211,64 +218,50 @@ void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
     DrawText(context, Render::Text::CenteredAt(x, extent, context.sprites.Screen()), y, text);
 }
 
-bool DrawTheCloseButton(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
+void DrawTheCloseQuad(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
 {
-    Render::SpriteBatch& sprites = context.sprites;
     sprites.SetColor(White);
     const float left = F32(static_cast<double>(x) + CloseLeft);
     const float top = F32(static_cast<double>(y) + CloseTop);
     Quad(sprites, CloseSlot, left, top, CloseSize, CloseSize, CloseUv, CloseUv);
-    return MouseInSquare(context.mouse, left, top, CloseSize);
 }
 
-void DrawTheCloseHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view help)
+bool DrawTheCloseButton(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
+{
+    DrawTheCloseQuad(context.sprites, x, y);
+    return MouseInSquare(context.mouse, F32(static_cast<double>(x) + CloseLeft), F32(static_cast<double>(y) + CloseTop),
+                         CloseSize);
+}
+
+void DrawTheCloseHelpBox(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, std::int32_t x, std::int32_t y,
+                         std::string_view help)
 {
     const float left = F32(static_cast<double>(x) + CloseLeft);
     const float top = F32(static_cast<double>(y) + CloseTop);
-    SelectFont(context, Render::Text::FontKind::Normal);
-    context.hud.textColors = CloseHelpColors;
-    Ui::DrawHelp(context.sprites, context.text, Truncate(static_cast<double>(left)),
-                 Truncate(static_cast<double>(top)) - HelpAbove, help);
+    Ui::DrawHelp(sprites, text, Truncate(static_cast<double>(left)), Truncate(static_cast<double>(top)) - HelpAbove,
+                 help);
+}
+
+void LeaveTheCloseHelp(Ui::GameHudContext& context)
+{
     // 0x554340 selects the normal font, which stays in the DC, and leaves the text white on a transparent background.
     SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
+void DrawTheCloseHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view help)
+{
+    SelectFont(context, Render::Text::FontKind::Normal);
+    context.hud.textColors = CloseHelpColors;
+    DrawTheCloseHelpBox(context.sprites, context.text, x, y, help);
+    LeaveTheCloseHelp(context);
+}
+
 void SetWarningColor(Render::SpriteBatch& sprites, const Kernel::ItemState& item)
 {
-    switch (item.warning)
-    {
-    case 0:
-        sprites.SetColor(White);
-        return;
-    case 1:
-        sprites.SetColor(Color{0.8f, 0.8f, 0.8f, 1.0f});
-        return;
-    case 2:
-        sprites.SetColor(Color{0.6f, 0.7f, 1.0f, 1.0f});
-        return;
-    case 3:
-    case 99:
-        sprites.SetColor(Color{1.0f, 0.2f, 0.1f, 1.0f});
-        return;
-    case 4:
-        sprites.SetColor(Color{0.5f, 1.0f, 0.6f, 1.0f});
-        return;
-    case 5:
-        sprites.SetColor(Color{0.8f, 0.7f, 0.0f, 1.0f});
-        return;
-    case 6:
-        sprites.SetColor(Color{0.8f, 0.5f, 0.0f, 1.0f});
-        return;
-    case 7:
-        sprites.SetColor(Color{0.8f, 0.3f, 0.3f, 1.0f});
-        return;
-    case 8:
-        sprites.SetColor(Color{1.0f, 0.0f, 0.0f, 1.0f});
-        return;
-    default:
-        return;
-    }
+    // A warning that no kind has leaves the colour as it is.
+    if (const std::optional<ItemMark> mark = ItemMarkOfWarning(item.warning))
+        sprites.SetColor(ItemMarkColor(*mark));
 }
 
 void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<const Kernel::ItemState> cells,

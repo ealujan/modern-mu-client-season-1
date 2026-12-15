@@ -9,6 +9,7 @@
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Scenes/GameScene.h"
 #include "Session/GamePanelSet.h"
 #include "scenes/test_game_t16_support.h"
 #include "support/FakeClock.h"
@@ -35,7 +36,8 @@
 // ported behavior before it changes and replays it after.
 namespace Client::Tests
 {
-// The repository's skins, with a text after one file's own: a rule that moves a zone or a window.
+// The repository's skins, with a text after one file's own (a rule that moves a zone or a window), and the skins of the
+// GUI tests' own data (tests/gui/data/skins: movida), which only answer for what the repository's lack.
 class GuiSkins final : public Gui::ISkinFiles
 {
 public:
@@ -47,6 +49,7 @@ public:
 
 private:
     Gui::FolderSkinFiles m_files{RepoDataDir().parent_path() / "Interface"};
+    Gui::FolderSkinFiles m_tests{RepoDataDir().parent_path().parent_path() / "tests" / "gui" / "data"};
     std::string m_file;
     std::string m_text;
 };
@@ -110,6 +113,16 @@ protected:
     void TearDown() override;
     // Where a family sets its world after the first steps.
     virtual void TheWorld() {}
+    // The skin the scene's host opens its documents from; season1's, which a skin without a document falls back to.
+    virtual std::string SkinName() const
+    {
+        return std::string(Gui::Season1Skin);
+    }
+    // What the scene reads of the load for its set names and set tooltips; none by default.
+    virtual Scenes::GameChatTables ChatTables()
+    {
+        return {};
+    }
 
     // The scene entered with the host, before its first step.
     void EnterTheGame();
@@ -129,8 +142,8 @@ protected:
     std::optional<Session::GamePanelSet> m_panels;
     std::size_t m_texts = 0;
 
-    // A point of the frame where the GUI drew: the frame's events before it, whether it drew anything, and its texts
-    // (read back from CodedLetters) with how many of the text drawer's came before them.
+    // A point of the frame where the GUI drew: the frame's events before it, whether it drew anything, its texts
+    // (read back from CodedLetters) with how many of the text drawer's came before them, and where it drew.
     struct GuiPoint
     {
         std::size_t frame = 0;
@@ -138,6 +151,9 @@ protected:
         bool drew = false;
         std::size_t textsBefore = 0;
         std::vector<std::string> texts;
+        // How many vertices it drew, and the x (in screen pixels) of the first.
+        std::size_t vertices = 0;
+        float firstX = 0.0f;
     };
     std::vector<GuiPoint> m_guiPoints;
     std::size_t m_guiTexts = 0;

@@ -10,6 +10,8 @@
 #include "Chat/ChatRuntime.h"
 #include "Events/EventsState.h"
 #include "Guild/GuildState.h"
+#include "Hud/CommandsView.h"
+#include "Hud/InventoryView.h"
 #include "Items/ItemsState.h"
 #include "Kernel/CameraTour.h"
 #include "Kernel/CastleSiegeFlags.h"
@@ -26,6 +28,7 @@
 #include "Kernel/NpcGrids.h"
 #include "Kernel/ObjectCollapse.h"
 #include "Kernel/PartyMembers.h"
+#include "Party/PartyView.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/PetStats.h"
 #include "Kernel/QueuedHealthBar.h"
@@ -102,6 +105,12 @@ struct RuntimeStates
     SessionGlobals session{};
     std::optional<std::string> fatalDataMessage{};
     Kernel::HudState hud{};
+    // What the inventory's documents answer the HUD: the scene fills it from Enter to Leave (the panels are built
+    // before the scene, with their pointer to it); empty, the HUD draws and lays out the ported inventory's place.
+    Hud::InventoryPorts inventoryPorts{};
+    // The party's documents (its window, list and life bars) and the commands' window's: the same, for their stages.
+    Party::PartyWindowState partyWindow{};
+    Hud::CommandsPorts commandsPorts{};
     Kernel::MouseState mouse{};
     std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};
     Kernel::ChosenNpc chosenNpc{};

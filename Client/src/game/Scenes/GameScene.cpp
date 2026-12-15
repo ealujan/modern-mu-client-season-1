@@ -128,7 +128,11 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 {
 }
 
-GameScene::~GameScene() = default;
+GameScene::~GameScene()
+{
+    // The inventory's ports live in the world, which outlives the scene.
+    CloseTheInventory(*m_frame);
+}
 
 Core::Expected<void, std::string> GameScene::Enter()
 {
@@ -162,7 +166,9 @@ Core::Expected<void, std::string> GameScene::Enter()
         return loaded;
     if (auto loaded = m_frame->sandTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
         return loaded;
-    return OpenTheBar(*m_frame);
+    if (auto opened = OpenTheBar(*m_frame); !opened.HasValue())
+        return opened;
+    return OpenTheInventory(*m_frame);
 }
 
 const Hud::BarPorts* BarPortsOf(const GameFrame& frame)
@@ -395,6 +401,7 @@ void GameScene::Leave()
     m_frame->options.Close();
     m_frame->bar.reset();
     m_frame->barPorts = {};
+    CloseTheInventory(*m_frame);
     if (m_frame->context.states != nullptr)
     {
         LoadedFaunaModels(*m_frame).Bind(nullptr);
