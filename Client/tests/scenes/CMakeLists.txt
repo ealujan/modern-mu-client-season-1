@@ -16,3 +16,9 @@ target_compile_definitions(test_inventory_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR
 # (the drawings at two sizes), after.txt (what they leave in the DC) and presses.txt (the behavior script).
 target_compile_definitions(test_party_view PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_party_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The guild's recorded data (tests/data/guild/, social Task 5): quads.txt and handoff.txt (the windows' drawings at two
+# sizes), after.txt (what they leave: the rand(), the DC, the controls and the uploads) and presses.txt (the behavior
+# script).
+target_compile_definitions(test_guild_view PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+target_compile_definitions(test_guild_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

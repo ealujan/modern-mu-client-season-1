@@ -329,6 +329,30 @@ std::vector<std::string> GuiScene::Play(const ScenePress& press, const Probe& pr
         lines.push_back(FrameLine(std::format("{} up", press.note), probe));
         break;
     }
+    case Gesture::Text:
+    {
+        Input::InputEvent event{.kind = Input::InputEvent::Kind::Text};
+        event.text = press.text;
+        Send(event);
+        lines.push_back(FrameLine(std::format("{} text", press.note), probe));
+        break;
+    }
+    case Gesture::Wheel:
+    {
+        Send({.kind = Input::InputEvent::Kind::Wheel, .wheel = press.notches});
+        lines.push_back(FrameLine(std::format("{} wheel", press.note), probe));
+        break;
+    }
+    case Gesture::Drag:
+    {
+        Button(Input::MouseButton::Left, true);
+        lines.push_back(FrameLine(std::format("{} down", press.note), probe));
+        MoveTo(press.to.x, press.to.y, press.canvas);
+        lines.push_back(FrameLine(std::format("{} drag", press.note), probe));
+        Button(Input::MouseButton::Left, false);
+        lines.push_back(FrameLine(std::format("{} up", press.note), probe));
+        break;
+    }
     case Gesture::Key:
     case Gesture::CtrlKey:
     {

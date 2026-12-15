@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252BestFit.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Render/EditRows.h"
@@ -20,6 +21,7 @@
 #include "Ui/ChatInput.h"
 #include "Ui/FriendWindowsDraw.h"
 #include "Ui/LetterWindowsDraw.h"
+#include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
 #include "Ui/EditView.h"
 #include "Ui/OldEditLines.h"
@@ -550,45 +552,43 @@ double DrawText(const OldWindowDrawContext& context, std::int32_t x, std::int32_
     return text.front() == '\n' ? height / 2.0 : height;
 }
 
-// 0x45b2e0, the button's vtable + 0x14: win_button.tga in the mouse's gray and the text centered. Disabled, in red and
-// without going back to the opaque blend.
-void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view)
+void DrawTheShownButton(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Render::Text::FontKind font,
+                        const OldButtonView& shown)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    const OldWindowBase& base = button.base;
     sprites.SetBlend(Render::BlendMode::Alpha);
-    const bool disabled = base.state == DisabledWindow;
-    const bool pressed = !disabled && button.pressed == 1;
+    const bool disabled = shown.kind == "deshabilitado";
+    const bool pressed = shown.kind == "apretado";
     if (disabled)
         sprites.SetColor(Render::Color{.red = 1.0f, .green = DisabledGreen, .blue = DisabledGreen, .alpha = 1.0f});
-    else if (!Ui::MouseInRect(view.mouseX, view.mouseY, base.x, base.y, base.width, base.height, TopLeftRect))
+    else if (!shown.mouseOver)
         Gray(sprites, IdleGray);
     else
         Gray(sprites, pressed ? PressedGray : 1.0f);
     if (pressed)
-        Quad(sprites, WindowButtonSlot, ToFloat(base.x + 1), ToFloat(base.y + 1), ToFloat(base.width) - 1.0f,
-             ToFloat(base.height) - 1.0f, 0.0f, 0.0f, PressedButtonDu, PressedButtonDv);
+        Quad(sprites, WindowButtonSlot, ToFloat(shown.left + 1), ToFloat(shown.top + 1), ToFloat(shown.width) - 1.0f,
+             ToFloat(shown.height) - 1.0f, 0.0f, 0.0f, PressedButtonDu, PressedButtonDv);
     else
-        Quad(sprites, WindowButtonSlot, ToFloat(base.x), ToFloat(base.y), ToFloat(base.width), ToFloat(base.height),
-             0.0f, 0.0f, ButtonDu, ButtonDv);
-    if (button.label)
-    {
-        const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, *button.label);
-        context.textColors = Render::Text::TextColors{.text = ButtonTextColor};
-        const Core::PixelSize screen = sprites.Screen();
-        const std::int32_t top = base.y + (pressed ? 2 : 1);
-        const std::int32_t left = base.x + (pressed ? 1 : 0);
-        const std::int32_t y = Truncate(
-            (static_cast<double>(base.height) - static_cast<double>(extent.height) / RatioY(screen) + Half) * Half +
-            static_cast<double>(top));
-        const std::int32_t x = Truncate(
-            (static_cast<double>(base.width) - static_cast<double>(extent.width) / RatioX(screen) + Half) * Half +
-            static_cast<double>(left));
-        static_cast<void>(DrawText(context, x, y, *button.label));
-    }
+        Quad(sprites, WindowButtonSlot, ToFloat(shown.left), ToFloat(shown.top), ToFloat(shown.width),
+             ToFloat(shown.height), 0.0f, 0.0f, ButtonDu, ButtonDv);
+    // The view holds UTF-8; the game's bytes are what 0x45b2e0 draws.
+    const std::string label = Core::EncodeWindows1252Xp(shown.label).value_or(std::string());
+    if (!label.empty())
+        text.Draw(shown.labelLeft, shown.labelTop, label,
+                  Render::Text::TextStyle{.font = font, .colors = Render::Text::TextColors{.text = ButtonTextColor}});
     sprites.SetColor(Render::Color{});
     if (!disabled)
         sprites.SetBlend(Render::BlendMode::Opaque);
+}
+
+// 0x45b2e0, the button's vtable + 0x14: win_button.tga in the mouse's gray and the text centered. Disabled, in red and
+// without going back to the opaque blend.
+void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view)
+{
+    // The label's place is the view's (the measure and the centring).
+    const OldButtonView shown = ViewOfTheButton(button, context, view);
+    if (button.label)
+        context.textColors = Render::Text::TextColors{.text = ButtonTextColor};
+    DrawTheShownButton(context.sprites, context.text, context.dcFont, shown);
 }
 
 bool MouseIn(const OldWindowDrawView& view, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height)
@@ -644,36 +644,37 @@ void DrawTheCheckbox(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t 
 
 void DrawTheListBar(Render::SpriteBatch& sprites, OldList& list, std::size_t size, const OldWindowDrawView& view)
 {
-    PlaceTheListBar(list, size);
-    const OldWindowBase& base = list.base;
+    // The writes (the bar's re-placing, the arrows' flips) are the frame's; the drawing is from it.
+    DrawTheListFrame(sprites, FrameOfTheList(list, size, view));
+}
+
+void DrawTheListFrame(Render::SpriteBatch& sprites, const OldListFrame& frame)
+{
     // FILD x and FIADD w.
-    const double right = static_cast<double>(ToFloat(base.x)) + static_cast<double>(base.width);
+    const double right = static_cast<double>(ToFloat(frame.left)) + static_cast<double>(frame.width);
+    const std::int32_t bottom = frame.top + frame.height;
     const float arrowX = F32(right - static_cast<double>(ArrowInset));
-    const std::int32_t mouseX = base.x + base.width - ArrowInset;
-    const bool up = view.leftClick && MouseIn(view, mouseX, base.y - base.height - 1, ArrowSize, ArrowSize);
-    Quad(sprites, ScrollbarSlot, arrowX, F32(static_cast<double>(base.y) - static_cast<double>(base.height) - One),
-         ArrowSide, ArrowSide, up ? ArrowDu : 0.0f, up ? PressedUpArrowV : UpArrowV, up ? -ArrowDu : ArrowDu,
-         up ? -ArrowDv : ArrowDv);
-    const bool down = view.leftClick && MouseIn(view, mouseX, base.y - ArrowInset, ArrowSize, ArrowSize);
-    Quad(sprites, ScrollbarSlot, arrowX, F32(static_cast<double>(base.y) - static_cast<double>(ArrowInset)), ArrowSide,
+    const bool up = frame.upPressed;
+    Quad(sprites, ScrollbarSlot, arrowX, F32(static_cast<double>(frame.top) - One), ArrowSide, ArrowSide,
+         up ? ArrowDu : 0.0f, up ? PressedUpArrowV : UpArrowV, up ? -ArrowDu : ArrowDu, up ? -ArrowDv : ArrowDv);
+    const bool down = frame.downPressed;
+    Quad(sprites, ScrollbarSlot, arrowX, F32(static_cast<double>(bottom) - static_cast<double>(ArrowInset)), ArrowSide,
          ArrowSide, down ? ArrowDu : 0.0f, DownArrowV, down ? -ArrowDu : ArrowDu, down ? -ArrowDv : ArrowDv);
 
     SetThePalette(sprites, TrackEdgeIndex, 1.0f);
-    const float track = F32(static_cast<double>(list.barBottom) - static_cast<double>(list.barTop));
-    sprites.ColorQuad(F32(right - static_cast<double>(list.thumbWidth) + One), list.barTop, 1.0f, track);
-    sprites.ColorQuad(F32(right), list.barTop, 1.0f, track);
+    const float track = F32(static_cast<double>(frame.trackBottom) - static_cast<double>(frame.trackTop));
+    sprites.ColorQuad(F32(right - static_cast<double>(frame.thumbWidth) + One), frame.trackTop, 1.0f, track);
+    sprites.ColorQuad(F32(right), frame.trackTop, 1.0f, track);
     WhiteWithTexture(sprites);
 
-    // 0x461a53: with fewer than the rows, the thumb is the whole track.
-    const bool full = ListCount(list, size) < list.rows;
-    const float top = full ? list.barTop : list.thumbY;
-    const float height = full ? track : list.thumbHeight;
-    const float thumbX = F32(right - static_cast<double>(list.thumbWidth) + Two);
-    const float thumbWidth = F32(static_cast<double>(list.thumbWidth) - Two);
-    Quad(sprites, ScrollbarSlot, thumbX, top, thumbWidth, height, 0.0f, ThumbMiddleV, ThumbDu, ThumbDv);
-    Quad(sprites, ScrollbarSlot, thumbX, top, thumbWidth, 1.0f, 0.0f, 0.0f, ThumbDu, ThumbDv);
-    Quad(sprites, ScrollbarSlot, thumbX, F32(static_cast<double>(list.thumbHeight) + static_cast<double>(top) - One),
-         thumbWidth, 1.0f, 0.0f, ThumbBottomV, ThumbDu, ThumbDv);
+    const float thumbX = F32(right - static_cast<double>(frame.thumbWidth) + Two);
+    const float thumbWidth = F32(static_cast<double>(frame.thumbWidth) - Two);
+    Quad(sprites, ScrollbarSlot, thumbX, frame.thumbTop, thumbWidth, frame.thumbHeight, 0.0f, ThumbMiddleV, ThumbDu,
+         ThumbDv);
+    Quad(sprites, ScrollbarSlot, thumbX, frame.thumbTop, thumbWidth, 1.0f, 0.0f, 0.0f, ThumbDu, ThumbDv);
+    Quad(sprites, ScrollbarSlot, thumbX,
+         F32(static_cast<double>(frame.placedThumbHeight) + static_cast<double>(frame.thumbTop) - One), thumbWidth,
+         1.0f, 0.0f, ThumbBottomV, ThumbDu, ThumbDv);
 }
 
 void DrawTheOldList(const OldWindowDrawContext& context, const OldList& list, std::size_t size,
@@ -703,9 +704,10 @@ void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, 
     Render::SpriteBatch& sprites = context.sprites;
     sprites.SetBlend(Render::BlendMode::Alpha);
     context.textColors.text = RowTextColor;
-    if (list.selection == list.scroll + row + 1)
+    const std::string kind = RowKindOf(list, row, focusedList);
+    if (!kind.empty())
     {
-        const float alpha = focusedList == list.base.id ? FocusedBandAlpha : BandAlpha;
+        const float alpha = kind == "elegida-con-teclas" ? FocusedBandAlpha : BandAlpha;
         sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = alpha});
         sprites.ColorQuad(ToFloat(list.base.x), ToFloat(ListRowY(list, size, row) - ChosenBandRise),
                           F32(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + One),
@@ -791,7 +793,7 @@ Render::EditMarks MarksOf(const OldEdit& edit, bool caretOn, bool focused, std::
                              .selectionEnd = focused ? Render::EditRelative(edit.text.SelectionEnd(), first) : 0};
 }
 
-void DrawTheSingleLine(const OldWindowDrawContext& context, OldEdit& edit, const std::string& text,
+void DrawTheSingleLine(const OldWindowDrawContext& context, const OldEdit& edit, const std::string& text,
                        std::int32_t textWidth, const EditPaint& paint)
 {
     // What the Windows EDIT paints starts at its first byte in view (ViewOfTheEdit followed the caret) and ends at its
@@ -811,7 +813,7 @@ void DrawTheSingleLine(const OldWindowDrawContext& context, OldEdit& edit, const
 
 // What the multiline Windows EDIT paints: the whole rows that fit in the height from the first in view, each as tall
 // as "Q" (*inferred*, P-C217), with the single-line one's margin and caret (the caret's column in the caret's row).
-void DrawTheLines(const OldWindowDrawContext& context, OldEdit& edit, const std::vector<std::string_view>& lines,
+void DrawTheLines(const OldWindowDrawContext& context, const OldEdit& edit, const std::vector<std::string_view>& lines,
                   std::int32_t caretLine, const EditPaint& paint)
 {
     const std::string_view value = edit.text.Value();
@@ -834,27 +836,28 @@ void DrawTheLines(const OldWindowDrawContext& context, OldEdit& edit, const std:
 }
 } // namespace
 
-void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused, const OldWindowDrawView& view)
+void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit& edit, const EditView& shown, bool focused)
 {
-    // IsWindowVisible: vtable + 4 (0x468260) hides it with state 3.
-    if (edit.base.state == HiddenWindow)
-        return;
     Render::SpriteBatch& sprites = context.sprites;
     const Core::PixelSize screen = sprites.Screen();
     const double rx = RatioX(screen);
     const double ry = RatioY(screen);
-    // The writes (+0x80, the caret's height, the rows and the first column in view) are the view's.
-    const EditView shown = ViewOfTheEdit(edit, focused, context);
+    // The font the DC had when the view was made: a later view (the next EDIT's) may have left another.
+    Render::Text::FontKind dcFont = shown.dcFont;
+    const OldWindowDrawContext drawing{.sprites = sprites,
+                                       .text = context.text,
+                                       .dcFont = dcFont,
+                                       .textColors = context.textColors,
+                                       .arrowHeld = context.arrowHeld};
     const OldWindowBase& base = edit.base;
     // 0x468477: the EDIT's +0x4c, the subclass's filter (OldEdit::filter).
     if (shown.blackUnder)
         Render::DrawEditBlackUnder(sprites, ToFloat(base.x), ToFloat(base.y), ToFloat(base.width), edit.caretHeight);
-    // The measures are the view's again (pure reads of the font; the view does not hand them over, and this draw goes
-    // when the last EDIT moves to a document).
+    // The measures are the view's again (pure reads of the font; the view does not hand them over).
     const std::string text = edit.text.Shown();
-    const std::int32_t textWidth = edit.text.Masked() ? context.text.Measure(Render::Text::FontKind::Bold, text).width
-                                                      : context.text.Measure(context.dcFont, text).width;
-    const std::vector<std::string_view> lines = EditLines(edit, context.text);
+    const std::int32_t textWidth = edit.text.Masked() ? drawing.text.Measure(Render::Text::FontKind::Bold, text).width
+                                                      : drawing.text.Measure(drawing.dcFont, text).width;
+    const std::vector<std::string_view> lines = EditLines(edit, drawing.text);
     const auto lineCount = static_cast<std::int32_t>(lines.size());
     const std::int32_t caretLine = EditCaretLine(edit, lines);
     const Render::EditBitmapSize bitmap = EditBitmapOf(edit, textWidth, lineCount, rx, ry);
@@ -867,12 +870,25 @@ void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool foc
                           .caretOn = shown.caretColumn >= 0};
     Render::DrawEditBox(sprites, paint.left, paint.top, bitmap, rx, ry, ColorOf(edit.backgroundColor));
     if (edit.multiline == 0)
-        DrawTheSingleLine(context, edit, text, textWidth, paint);
+        DrawTheSingleLine(drawing, edit, text, textWidth, paint);
     else
-        DrawTheLines(context, edit, lines, caretLine, paint);
+        DrawTheLines(drawing, edit, lines, caretLine, paint);
+}
+
+void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused, const OldWindowDrawView& view)
+{
+    // IsWindowVisible: vtable + 4 (0x468260) hides it with state 3.
+    if (edit.base.state == HiddenWindow)
+        return;
+    // The writes (+0x80, the caret's height, the rows and the first column in view) are the view's.
+    const EditView shown = ViewOfTheEdit(edit, focused, context);
+    DrawTheShownEdit(context, edit, shown, focused);
     // 0x46894e: with +0xc4 at 1, the bar (0x468970).
     if (edit.multiline == 1)
+    {
+        const auto lineCount = static_cast<std::int32_t>(EditLines(edit, context.text).size());
         DrawTheEditBar(context, edit, lineCount, view);
+    }
 }
 } // namespace OldDraw
 
