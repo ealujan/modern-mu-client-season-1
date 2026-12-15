@@ -1,3 +1,4 @@
+#include "Gui/BarWindows.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
@@ -14,9 +15,11 @@
 #include "Ui/ChatInput.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/GameUiState.h"
+#include "support/BarArt.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/PartyScenes.h"
+#include "support/RecordingFrameTarget.h"
 #include "support/ViewportPackets.h"
 
 #include <gtest/gtest.h>
@@ -27,6 +30,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <iterator>
 #include <initializer_list>
 #include <optional>
 #include <string>
@@ -657,5 +661,134 @@ TEST_F(PartyScenesTest, AMovedLayoutMovesTheClicks)
         kicked = kicked || lines[at].find("c1044302") != std::string::npos;
     EXPECT_TRUE(kicked);
     m_world->States().partyWindow.ports = nullptr;
+}
+
+// The same hero with the skin `movida`: its kick buttons are 10 units to the right and its third command's button 20
+// lower.
+class MovedPartyScenesTest : public PartyScenesTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+
+    // The lines of `beat`, kept.
+    void Play(std::vector<std::string>& lines, const Beat& beat)
+    {
+        for (std::string& line : Played(beat))
+            lines.push_back(std::move(line));
+    }
+
+    // Whether any line from `from` on holds `text`.
+    static bool Holds(const std::vector<std::string>& lines, std::size_t from, std::string_view text)
+    {
+        return std::any_of(lines.begin() + static_cast<std::ptrdiff_t>(from), lines.end(),
+                           [text](const std::string& line) { return line.find(text) != std::string::npos; });
+    }
+};
+
+// The skin's party document has the kick buttons 10 units right: a press on the old place misses, one 10 to the right
+// kicks (C1 04 43 with the second's number), as the zones the draw laid out say.
+TEST_F(MovedPartyScenesTest, AMovedKickMovesItsClick)
+{
+    StartAfresh(TheParty());
+    std::vector<std::string> lines;
+    Play(lines, At(Gesture::Key, 200.0f, 200.0f, "open-with-p", Key::P));
+    Play(lines, ThePartyList());
+    Play(lines, At(Gesture::Hover, 500.0f, 250.0f, "window"));
+    EXPECT_EQ(m_world->Hud().partyLayout.kick[0].left, 150);
+
+    const std::size_t before = lines.size();
+    Play(lines, At(Gesture::Left, KickLeft + 5.0f, 95.0f, "old-place"));
+    EXPECT_FALSE(Holds(lines, before, "c10443"));
+
+    const std::size_t after = lines.size();
+    Play(lines, At(Gesture::Left, KickLeft + 15.0f, 95.0f, "new-place"));
+    EXPECT_TRUE(Holds(lines, after, "c1044302"));
+}
+
+// The skin's commands document has the third button 20 units lower: a press on the old place does not choose it, one 20
+// lower does.
+TEST_F(MovedPartyScenesTest, AMovedCommandMovesItsClick)
+{
+    StartAfresh(TheCommand(3, Guilds::None));
+    std::vector<std::string> lines;
+    Play(lines, At(Gesture::Key, 200.0f, 200.0f, "open-with-d", Key::D));
+    Play(lines, At(Gesture::Hover, 550.0f, 300.0f, "window"));
+    EXPECT_EQ(m_world->Hud().commandsLayout.buttons[3].top, 53 + 28 * 3 + 20);
+
+    const std::size_t before = lines.size();
+    Play(lines, At(Gesture::Left, ButtonLeft + 20.0f, ButtonTop + ButtonStep * 3.0f + 10.0f, "old-place"));
+    EXPECT_TRUE(Holds(lines, before, "chosen=-1"));
+    EXPECT_FALSE(Holds(lines, before, "chosen=3"));
+
+    const std::size_t after = lines.size();
+    Play(lines, At(Gesture::Left, ButtonLeft + 20.0f, ButtonTop + ButtonStep * 3.0f + 30.0f, "new-place"));
+    EXPECT_TRUE(Holds(lines, after, "chosen=3"));
+}
+
+// The scene opens the party's, the commands' and the duel's documents when it enters and gives their ports to the
+// world; leaving closes them and clears the ports, which captured them.
+TEST_F(PartyScenesTest, TheSceneOpensTheDocumentsAndClearsThePortsWhenItLeaves)
+{
+    const Client::Session::RuntimeStates& states = m_world->States();
+    for (const std::string_view document :
+         {"grupo", "grupo-lista", "grupo-vida", "comandos", "duelo", "duelo-marcador"})
+        EXPECT_TRUE(DocumentOpen(document)) << document;
+    EXPECT_NE(states.partyWindow.ports, nullptr);
+    EXPECT_TRUE(static_cast<bool>(states.commandsPorts.show));
+    EXPECT_TRUE(static_cast<bool>(states.commandsPorts.place));
+    EXPECT_NE(states.social.duelPorts, nullptr);
+
+    m_scene->Leave();
+
+    for (const std::string_view document :
+         {"grupo", "grupo-lista", "grupo-vida", "comandos", "duelo", "duelo-marcador"})
+        EXPECT_FALSE(DocumentOpen(document)) << document;
+    EXPECT_EQ(states.partyWindow.ports, nullptr);
+    EXPECT_FALSE(static_cast<bool>(states.commandsPorts.show));
+    EXPECT_FALSE(static_cast<bool>(states.commandsPorts.place));
+    EXPECT_EQ(states.social.duelPorts, nullptr);
+    m_scene = nullptr;
+}
+
+// The documents draw the party's window, the commands', the duel's request and its score each at a 2D end (the batch
+// drawn before it), and the batch draws none of the art their ported drawings had.
+TEST_F(PartyScenesTest, TheWindowsAreDrawnAtTheirPoints)
+{
+    StartAfresh(TheParty());
+    m_world->Panels().party = 1;
+    m_world->Panels().delegated.commands = 1;
+    m_world->GameUi().field78abad9 = 1;
+    Client::Tests::PutName(m_world->Duel().rivalName, "Brezal");
+    m_world->Duel().active = 1;
+    const std::size_t points = m_guiPoints.size();
+
+    Run("drawn");
+
+    const std::size_t frame = m_target.frames.size() - 1;
+    const auto& events = m_target.frames[frame].events;
+    std::vector<GuiPoint> drawn;
+    std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
+                 std::back_inserter(drawn),
+                 [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
+    // The bar's four layers, the score at 14, the party's window at 18, the commands, and the request.
+    ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size() + 4);
+    for (const GuiPoint& point : drawn)
+    {
+        ASSERT_GT(point.events, 0u);
+        EXPECT_EQ(events[point.events - 1].kind, Client::Tests::FrameEvent::Kind::Flush);
+    }
+    EXPECT_TRUE(std::is_sorted(drawn.begin(), drawn.end(),
+                               [](const GuiPoint& left, const GuiPoint& right) { return left.events < right.events; }));
+    EXPECT_TRUE(std::ranges::none_of(events,
+                                     [](const Client::Tests::FrameEvent& event)
+                                     {
+                                         return event.kind == Client::Tests::FrameEvent::Kind::Quad &&
+                                                event.texture.has_value() &&
+                                                std::ranges::find(Client::Tests::PartyArtSlots, event.texture->value) !=
+                                                    Client::Tests::PartyArtSlots.end();
+                                     }));
 }
 } // namespace

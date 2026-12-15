@@ -6,6 +6,8 @@
 #include "Math/X87.h"
 #include "Protocol/Party/Party.h"
 #include "Kernel/WindowLayouts.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
@@ -16,7 +18,6 @@
 #include "Maps/MapNames.h"
 #include "Kernel/PartyMembers.h"
 #include "Kernel/WorldState.h"
-#include "Party/PartyDrawing.h"
 #include "Party/PartyView.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
@@ -84,6 +85,14 @@ constexpr std::int32_t MemberStep = 0x23;
 constexpr double MemberLifeWidth = 90.0;
 // 0x5f108f..0x5f11a1: the kick button's help (text 189, 0x76caf58).
 constexpr std::size_t KickHelpText = Tables::Texts::WithdrawText;
+
+// What the documents' pieces leave in the batch for the next ported piece: the blend and white, as the ported drawing
+// left them (the documents draw on their own batches).
+void LeaveTheBatch(Render::SpriteBatch& sprites, Render::BlendMode blend)
+{
+    sprites.SetBlend(blend);
+    sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+}
 
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
@@ -363,9 +372,11 @@ Core::Expected<void, std::string> DrawTheClosedPartyWindow(Ui::GameHudContext& c
         if (auto filled = FillTheClosedParty(context, width, view); !filled.HasValue())
             return filled;
     }
+    // 0x5f1685: the list leaves the batch in the normal blend and white, if it drew.
+    if (view.listShown)
+        LeaveTheBatch(context.sprites, Render::BlendMode::Alpha);
     if (ports != nullptr && ports->show)
         ports->show(PartyLayer::List, view);
-    DrawTheClosedParty(view, context.sprites, context.text);
     return {};
 }
 } // namespace
@@ -416,9 +427,9 @@ Core::Expected<void, std::string> DrawThePartyWindow(Ui::GameHudContext& context
     // 0x5f11c2: the corner of 0x78a7068 and 0x78a706c, the one it just set.
     if (auto helped = FillTheCloseHelp(context, view); !helped.HasValue())
         return helped;
+    LeaveTheBatch(context.sprites, Render::BlendMode::Alpha);
     if (ports != nullptr && ports->show)
         ports->show(PartyLayer::Window, view);
-    DrawTheOpenParty(view, hud.partyX, hud.partyY, context.sprites, context.text);
     return {};
 }
 
@@ -489,9 +500,11 @@ Core::Expected<void, std::string> DrawThePartyLife(Ui::GameHudContext& context, 
             view.life.push_back(std::move(bar).Value());
         }
     }
+    // 0x5a8c81..0x5a8c95: the bars leave the batch without blend and white, if they drew.
+    if (view.lifeShown)
+        LeaveTheBatch(context.sprites, Render::BlendMode::Opaque);
     if (ports != nullptr && ports->show)
         ports->show(PartyLayer::Life, view);
-    DrawThePartyBars(view, context.sprites, context.text);
     return {};
 }
 

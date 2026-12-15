@@ -31,17 +31,17 @@ struct PartyWindowState;
 
 // The window's corner and layout come from `ports` (the documents' place), or are today's: the corner (x, y) and the
 // default layout. The fill keeps the ported reads, writes and rand() in their order (the title, the members and their
-// life, the helps once the window has its place), hands the view to `ports->show` and draws it (PartyDrawing).
-// 0x5f0be0(x, y), the first thing in 0x5f7440, which calls it with (0x1c2, 0). With the party closed, the world's
-// width (0x5bb8d0, which takes rand() with the inventory open), colors −1 and 0 and, with members, the right-hand list
-// (0x5f130a): for each one, from (width − 50, 5) every 19, the 50 × 19 background (lighter with the mouse; none with
-// +0x1c at −1), the 43 × 4 bar and its tenths (+0x18, up to 10), red on top if it is not in the viewport or green with
-// +0x20 & 8, and the name in the normal font; the edges (Message_box2) and the sides. Open, the corner, the background
-// without blending, the title (text 190) in bold, the empty party's seven lines (191 to 197) or, per member every 0x23,
-// the name in bold (the first, the leader, on a red background), the map (0x5f0b40) and the cell, the life bar (the
-// lesser of +0x10 and +0x14 over +0x14, of 90) with its numbers and, if the hero is the leader or that member, the kick
-// button with its help (189); at the end, the close button with its own (221). Leaves normal blending. No rand() other
-// than the width's.
+// life, the helps once the window has its place), hands the view to `ports->show`, where the documents draw it
+// (grupo.rml, grupo-lista.rml, grupo-vida.rml). 0x5f0be0(x, y), the first thing in 0x5f7440, which calls it with
+// (0x1c2, 0). With the party closed, the world's width (0x5bb8d0, which takes rand() with the inventory open), colors
+// −1 and 0 and, with members, the right-hand list (0x5f130a): for each one, from (width − 50, 5) every 19, the 50 × 19
+// background (lighter with the mouse; none with +0x1c at −1), the 43 × 4 bar and its tenths (+0x18, up to 10), red on
+// top if it is not in the viewport or green with +0x20 & 8, and the name in the normal font; the edges (Message_box2)
+// and the sides. Open, the corner, the background without blending, the title (text 190) in bold, the empty party's
+// seven lines (191 to 197) or, per member every 0x23, the name in bold (the first, the leader, on a red background),
+// the map (0x5f0b40) and the cell, the life bar (the lesser of +0x10 and +0x14 over +0x14, of 90) with its numbers and,
+// if the hero is the leader or that member, the kick button with its help (189); at the end, the close button with its
+// own (221). Leaves normal blending. No rand() other than the width's.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawThePartyWindow(Ui::GameHudContext& context,
                                                                             Ui::PanelRegistry& panels, std::int32_t x,
                                                                             std::int32_t y,

@@ -1,0 +1,32 @@
+<rml>
+<head>
+    <link type="text/rcss" href="grupo.rcss"/>
+</head>
+<body data-model="party">
+<!-- 3. 0x5a89b0: the life bar over each member's head, where the projection put it. -->
+<div data-if="lifeShown">
+    <!-- The items read `bar` one element below their data-for. -->
+    <div data-for="bar : bars">
+        <div class="bar" data-style-left="bar.left + 'dp'" data-style-top="bar.top + 'dp'">
+            <!-- With the mouse over the bar: "HP", in the font and the colors the DC held. -->
+            <mu-text class="bar-text" data-if="bar.hovered" mode="alpha" data-attr-font="lifeFont"
+                     data-attr-text-color="lifeTextColor" data-attr-background="lifeTextBackground"
+                     data-attr-text="bar.text"/>
+            <mu-rect class="bar-shadow" mode="alpha"/>
+            <mu-rect class="bar-edge" mode="additive"/>
+            <mu-rect class="bar-back" mode="additive"/>
+            <mu-rect class="bar-tenth tenth-0" data-if="bar.tenths > 0" mode="additive"/>
+            <mu-rect class="bar-tenth tenth-1" data-if="bar.tenths > 1" mode="additive"/>
+            <mu-rect class="bar-tenth tenth-2" data-if="bar.tenths > 2" mode="additive"/>
+            <mu-rect class="bar-tenth tenth-3" data-if="bar.tenths > 3" mode="additive"/>
+            <mu-rect class="bar-tenth tenth-4" data-if="bar.tenths > 4" mode="additive"/>
+            <mu-rect class="bar-tenth tenth-5" data-if="bar.tenths > 5" mode="additive"/>
+            <mu-rect class="bar-tenth tenth-6" data-if="bar.tenths > 6" mode="additive"/>
+            <mu-rect class="bar-tenth tenth-7" data-if="bar.tenths > 7" mode="additive"/>
+            <mu-rect class="bar-tenth tenth-8" data-if="bar.tenths > 8" mode="additive"/>
+            <mu-rect class="bar-tenth tenth-9" data-if="bar.tenths > 9" mode="additive"/>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

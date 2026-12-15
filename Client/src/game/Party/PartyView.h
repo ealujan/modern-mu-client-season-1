@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Kernel/WindowLayouts.h"
+#include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 
@@ -16,6 +17,22 @@
 // composes them; a bar's colour is a kind.
 namespace Client::Party
 {
+// 0x6c8e5c and 0x6c8e64 of each text of the party: the fills leave them in the DC, and the documents draw each text in
+// the colors their RML names (the same ones).
+namespace PartyText
+{
+inline constexpr Render::Text::TextColors Title{.text = Render::PackedColor{0xffdcdcdcu},
+                                                .background = Render::PackedColor{0xff141414u}};
+inline constexpr Render::Text::TextColors Line{.text = Render::PackedColor{0xffe6e6e6u}};
+inline constexpr Render::Text::TextColors Closed{.text = Render::PackedColor{0xffffffffu}};
+inline constexpr Render::Text::TextColors Leader{.text = Render::PackedColor{0xffffffffu},
+                                                 .background = Render::PackedColor{0xff962828u}};
+inline constexpr Render::Text::TextColors Member{.text = Render::PackedColor{0xffffe6d2u}};
+inline constexpr Render::Text::TextColors MemberData{.text = Render::PackedColor{0xffd2e6ffu}};
+inline constexpr Render::Text::TextColors KickHelp{.text = Render::PackedColor{0xffffffffu},
+                                                   .background = Render::PackedColor{0xff000000u}};
+} // namespace PartyText
+
 struct PartyHelp
 {
     bool shown = false;

@@ -184,3 +184,82 @@ Zones:
 - `repair`
 - `shop`
 - `setLabel`
+
+## party
+
+| Field | Kind |
+| --- | --- |
+| `lifeShown` | bool |
+| `lifeFont` | string |
+| `lifeTextColor` | string |
+| `lifeTextBackground` | string |
+| `bars` | list of records (left, top, hovered, tenths, text) |
+| `title` | string |
+| `emptyParty` | bool |
+| `emptyLine0` | string |
+| `emptyLine1` | string |
+| `emptyLine2` | string |
+| `emptyLine3` | string |
+| `emptyLine4` | string |
+| `emptyLine5` | string |
+| `emptyLine6` | string |
+| `members` | list of records (slot, kind, name, map, cell, numbers, life, kickShown, kickPressed, kickHelpShown, kickHelpText) |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `listShown` | bool |
+| `listLeft` | exact float |
+| `listEnd` | exact float |
+| `listSides` | exact float |
+| `list` | list of records (left, top, backShown, hovered, tenths, mark, name) |
+
+Zones:
+
+- `party`
+- `close`
+- `kick`
+
+## commands
+
+| Field | Kind |
+| --- | --- |
+| `title` | string |
+| `commands` | list of records (command, text, kind, chosen, checked) |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `chosenName` | string |
+| `cardShown` | bool |
+| `cardLeft` | exact float |
+| `cardTop` | exact float |
+| `cardName` | string |
+| `cardKind` | string |
+| `noticeShown` | bool |
+| `notice` | string |
+
+Zones:
+
+- `commands`
+- `close`
+- `command`
+
+## duel
+
+| Field | Kind |
+| --- | --- |
+| `scoreShown` | bool |
+| `scoreCenter` | exact float |
+| `heroName` | string |
+| `rivalName` | string |
+| `heroPoints` | string |
+| `rivalPoints` | string |
+| `requestShown` | bool |
+| `requestName` | string |
+| `requestLine0` | string |
+| `requestLine1` | string |
+| `yesHovered` | bool |
+| `noHovered` | bool |
+
+Zones:
+
+- `duelo`
+- `si`
+- `no`

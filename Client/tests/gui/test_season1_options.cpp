@@ -7,12 +7,15 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CommandsWindows.h"
+#include "Gui/DuelWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/PartyWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Input/Key.h"
 #include "Platform/Resolution.h"
@@ -1037,6 +1040,12 @@ struct WindowModel
     {
         if (inventory.has_value())
             return inventory->Model();
+        if (party.has_value())
+            return party->Model();
+        if (commands.has_value())
+            return commands->Model();
+        if (duel.has_value())
+            return duel->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -1045,6 +1054,9 @@ struct WindowModel
     std::optional<KeepScreen> keep;
     std::optional<BarModel> bar;
     std::optional<InventoryModel> inventory;
+    std::optional<PartyModel> party;
+    std::optional<CommandsModel> commands;
+    std::optional<DuelModel> duel;
 };
 
 std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& target, Core::Log& log)
@@ -1071,6 +1083,24 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(InventoryModelName));
         opened->inventory.emplace();
+        return opened;
+    }
+    if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(PartyModelName));
+        opened->party.emplace();
+        return opened;
+    }
+    if (std::ranges::find(CommandsDocuments, window) != CommandsDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(CommandsModelName));
+        opened->commands.emplace();
+        return opened;
+    }
+    if (std::ranges::find(DuelDocuments, window) != DuelDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(DuelModelName));
+        opened->duel.emplace();
         return opened;
     }
     return nullptr;

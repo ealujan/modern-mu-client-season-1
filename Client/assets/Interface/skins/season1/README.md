@@ -3,7 +3,9 @@
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for
-the window and `inventario-numeros.rml` for the numbers over its items), and the style sheets, fonts and art its
+the window and `inventario-numeros.rml` for the numbers over its items; the party is three, `grupo.rml` for the open
+window, `grupo-lista.rml` for its list when closed and `grupo-vida.rml` for the life bars over the heads; the commands
+window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score and `duelo.rml` for the request), and the style sheets, fonts and art its
 documents name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the
 original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, and the bar's `mu-number` and `mu-help`)
 and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the
@@ -55,3 +57,16 @@ sheet colours with `[mark=gastada] { mu-tint: ...; }`. The zen's amount is not c
 baked into the text's pixels, so the document picks it from `zenKind` (`poco`, `cien-mil`, `millon`, `diez-millones`) in
 `data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or four floats (`mu-tint: 0.8 0.7 0 1`) for the
 colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.
+
+The party, the commands and the duel take no input either. `grupo-vida.rml` draws at the HUD's stage 3, `grupo.rml` or
+`grupo-lista.rml` (the party open or closed) and `comandos.rml` at stage 18, `duelo-marcador.rml` at stage 14 on the
+Hud canvas's top, and `duelo.rml` where the request was drawn; the party's and the commands' on the right canvas. All
+six share `grupo.rcss`. The party's wrapper is the zone `party` (its left and top are the corner the game keeps, its
+width and height the window's size) and the commands' is `commands`; both name the places the steps read, from the
+corner: `close` in both, `kick` (index = the member's slot, 0 to 4) in the party and `command` (index = 1 to 11) in the
+commands. `duelo.rml` names `duelo` (the box), `si` and `no`, on the Hud canvas. A skin that moves a kick or a command
+button moves its click. A member's name takes its `kind` in words (`lider`, `normal`), a command's name its `kind`
+(`normal`, `elegido`, `encima`, `apretado`, the click pending), and the card at the mouse its `kind` (`listo`,
+`no-listo`) in `data-attr-*`, because the colours of a text are baked into its pixels and live in the RML. `contracts.md`
+lists the fields and the lists' records. A bar's life, a member's life and the list's measures are exact floats: the
+game keeps the original's, and a skin that moves a bar must move it with a rule, not with arithmetic on them.

@@ -4,13 +4,13 @@
 #include "Core/Windows1252.h"
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
+#include "Render/SpriteVertex.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Kernel/WorldState.h"
-#include "Social/DuelDrawing.h"
 #include "Social/DuelView.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
@@ -128,9 +128,11 @@ void DrawTheDuelScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels, co
     // Centered on the world, on the screen's top edge: the Hud's top variant (ADR 0031 decision 10).
     const Render::CanvasScope top(sprites, Render::Canvas::HudTop);
     FillTheDuelScore(context, panels, view.score);
+    // 0x5a6fa8: the score leaves the batch in white, without blend.
+    sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+    sprites.SetBlend(Render::BlendMode::Opaque);
     if (ports != nullptr && ports->show)
         ports->show(DuelLayer::Score, view);
-    DrawTheDuelScoreView(view.score, sprites, context.text);
 }
 
 Core::Expected<void, std::string> DrawTheDuelRequest(Ui::GameHudContext& context, const DuelPorts* ports)
@@ -166,9 +168,14 @@ Core::Expected<void, std::string> DrawTheDuelRequest(Ui::GameHudContext& context
         Ui::WindowDrawing::KeepTheMeasure(context, first.Value(), 0);
         Ui::WindowDrawing::KeepTheMeasure(context, second.Value(), 0);
     }
+    if (view.request.shown)
+    {
+        // 0x5f3b26: the request leaves the batch in white, without blend.
+        context.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+        context.sprites.SetBlend(Render::BlendMode::Opaque);
+    }
     if (ports != nullptr && ports->show)
         ports->show(DuelLayer::Request, view);
-    DrawTheDuelRequestView(view.request, context.sprites, context.text);
     return {};
 }
 } // namespace Client::Social
