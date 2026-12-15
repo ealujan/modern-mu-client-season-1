@@ -43,6 +43,7 @@
 #include "support/GuiScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/GuiPieces.h"
 #include "support/RecordingSink.h"
 #include "support/SkinDocuments.h"
 #include "support/SlotNamedText.h"
@@ -859,6 +860,24 @@ RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, cons
 
 namespace Client::Tests
 {
+DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data)
+{
+    FrontEndStage stage(state, screen, data);
+    state.draw(stage);
+    DocumentsDrawn drawn;
+    if (stage.docs)
+    {
+        drawn.pieces = PiecesOf(stage.docs->documents.list);
+        drawn.textures = UploadedTo(stage.docs->documents.store);
+    }
+    return drawn;
+}
+
+std::vector<Data::Textures::TextureSetEntry> LoginArtEntries()
+{
+    return FrontEndDocuments::LoginEntries();
+}
+
 namespace
 {
 // The string a vertex's text name holds, or none for art and for no texture.

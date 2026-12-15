@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -30,6 +31,10 @@ struct GuiTexture
     // document's texel rectangles are the original's.
     Core::PixelSize size;
 };
+
+// How the game samples the art of a Data path ("Interface/x.jpg", under Data/): its filter and wrap, or none for art it
+// does not know. The host is given it by the game (GuiServices::artSampling), since engine/Gui reads no game table.
+using ArtSamplingOf = std::function<std::optional<Data::Textures::Sampling>(std::string_view dataPath)>;
 
 // A document's "Data/..." (any case) names a file of the game's Data folder, not one of the skin's; so does
 // "straight:Data/...", the same file as the ported 2D draws it (GuiTextures::Load).
@@ -51,7 +56,10 @@ void Premultiply(Data::Textures::Texture& texture);
 class ENGINE_API GuiTextures
 {
 public:
-    GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, Core::Log& log);
+    // `artSampling`: how "straight:" art is sampled (Load); without it, or for art it does not know, Nearest and
+    // clamped.
+    GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, Core::Log& log,
+                ArtSamplingOf artSampling = {});
     // Releases the slots still handed out.
     ~GuiTextures();
     GuiTextures(const GuiTextures&) = delete;
@@ -64,9 +72,10 @@ public:
     // sampled Nearest and repeated, so a decorator's `repeat` tiles it. None, with the reason in the log, if the source
     // is not under Data/, cannot be read, or no slot is free.
     //
-    // "straight:Data/..." is the same art with the file's colors, sampled Nearest and clamped as the game's texture
-    // sets sample the art of the bar (NearestClamp; some other Interface entries, such as the cursors, are LinearClamp,
-    // which this does not give): what the GUI's ported 2D blends draw (Render::GuiBlend).
+    // "straight:Data/..." is the same art with the file's colors, sampled as the game's texture sets sample it
+    // (`artSampling`: the credits' illustrations are LinearClamp, the Esc window's stone NearestRepeat...), and Nearest
+    // and clamped, as the art of the bar is (NearestClamp), when it does not know the file: what the GUI's ported 2D
+    // blends draw (Render::GuiBlend).
     //
     // "slot:<n>" is GUI text slot n as mu-text's cache filled it: nothing is loaded, Release leaves it, and its size is
     // the text box's (256 × 32). None, with the reason in the log, for a slot outside the GUI text slots.
@@ -84,6 +93,7 @@ public:
     [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view source) const;
 
 private:
+    [[nodiscard]] Data::Textures::Sampling StraightSampling(std::string_view path) const;
     [[nodiscard]] std::optional<GuiTexture> TextSlot(std::string_view source);
     [[nodiscard]] std::optional<GuiTexture> Upload(Data::Textures::LoadedTexture texture, std::string_view what);
     [[nodiscard]] std::optional<std::size_t> FreeIndex() const;
@@ -91,6 +101,7 @@ private:
     Render::ITextureStore& m_store;
     std::filesystem::path m_dataRoot;
     Core::Log& m_log;
+    ArtSamplingOf m_artSampling;
     // One per GUI image slot, true while handed out.
     std::vector<bool> m_used;
 };

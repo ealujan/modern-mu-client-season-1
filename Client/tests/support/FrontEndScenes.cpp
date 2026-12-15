@@ -1,3 +1,4 @@
+#include "Assets/ArtSampling.h"
 #include "support/FrontEndScenes.h"
 #include "support/RecordingSink.h"
 #include "support/GuiScenes.h"
@@ -451,7 +452,8 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::s
                                                          .dataRoot = RepoDataDir(),
                                                          .skins = m_skins,
                                                          .skin = std::move(skin),
-                                                         .fonts = CodedLettersFor},
+                                                         .fonts = CodedLettersFor,
+                                                         .artSampling = Assets::SamplingOfArt},
                                         size);
     EXPECT_TRUE(created.HasValue()) << (created.HasValue() ? "" : created.Error());
     if (created.HasValue())

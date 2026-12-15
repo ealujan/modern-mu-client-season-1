@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/ArtSampling.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -45,7 +46,8 @@ struct SkinDocuments
                                                              .dataRoot = RepoDataDir(),
                                                              .skins = files != nullptr ? *files : skins,
                                                              .skin = std::move(skinName),
-                                                             .fonts = std::move(letters)},
+                                                             .fonts = std::move(letters),
+                                                             .artSampling = Assets::SamplingOfArt},
                                             screen);
         if (!created.HasValue())
         {

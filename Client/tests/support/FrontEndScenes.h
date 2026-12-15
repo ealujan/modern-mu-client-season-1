@@ -3,6 +3,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/TextureSet.h"
 #include "Gui/GuiHost.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
@@ -20,6 +21,7 @@
 #include "support/CodedLetters.h"
 #include "support/FakeTextureStore.h"
 #include "support/GuiParity.h"
+#include "support/GuiPieces.h"
 #include "support/GuiScenes.h"
 #include "support/RecordingSink.h"
 #include "support/SessionHarness.h"
@@ -235,6 +237,21 @@ inline constexpr std::array<Core::PixelSize, 2> FrontEndScreens{{{1024, 768}, {1
 
 // `state` drawn by the ported code on `screen`: the vertices (a text named by the letters it shows) and the hand-off.
 [[nodiscard]] RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data);
+
+// What the documents of the login's `state` drew on `screen`, kept to be drawn again through a backend: the commands
+// with their meshes and the textures the host uploaded (art as GuiTextures sampled it, and its texts). Empty for a
+// state the documents do not draw.
+struct DocumentsDrawn
+{
+    std::vector<GuiPiece> pieces;
+    std::vector<Data::Textures::LoadedTexture> textures;
+};
+[[nodiscard]] DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize screen,
+                                                 const Tables::GameData& data);
+
+// The art the login's states draw with, as the texture sets name it (the login's, the windows' and the first pair of
+// credits' illustrations).
+[[nodiscard]] std::vector<Data::Textures::TextureSetEntry> LoginArtEntries();
 
 // ExpectTheSameVertices, but a text the documents drew whose letters are the start of the recorded text's counts as
 // it: the pixels of a text hold only the letters its box shows (front end Task 4).

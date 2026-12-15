@@ -11,3 +11,5 @@ target_compile_definitions(test_run_parity PRIVATE MU_CHARACTERIZATION_DIR="${mu
 target_compile_definitions(test_bar_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_inventory_pixels does the same with the inventory's recorded quads (data/inventory).
 target_compile_definitions(test_inventory_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_front_end_pixels does the same with the front end's recorded quads (data/front-end).
+target_compile_definitions(test_front_end_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

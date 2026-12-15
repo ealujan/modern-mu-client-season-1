@@ -1,3 +1,4 @@
+#include "Assets/ArtSampling.h"
 #include "support/ScriptedClientRun.h"
 
 #include "App/GameClient.h"
@@ -177,7 +178,8 @@ std::unique_ptr<Gui::GuiHost> OpenTheGui(const Gui::ISkinFiles& skins, const Scr
                                                       .log = log,
                                                       .dataRoot = dataRoot,
                                                       .skins = skins,
-                                                      .fonts = CodedLettersFor},
+                                                      .fonts = CodedLettersFor,
+                                                      .artSampling = Assets::SamplingOfArt},
                                      devices.screen);
     if (!host.HasValue())
     {
