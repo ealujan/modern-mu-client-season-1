@@ -15,7 +15,9 @@ clicks read a layout of offsets (`Kernel::ChatLogLayout`, S5) written at its dra
 input's two EDITs take their rectangles from its document, with `Ui::OpenWindowZones` because the input opens and
 closes with Enter. Bubbles, signs, message rows and notices stay placed by the game: their documents draw where the
 data says. `game/Gui` binds the views through `GameGui::DocumentLayers` (S2) and draws each document by flushing the
-sprites and the GUI, as the bar does.
+sprites and the GUI, as the bar does. The stack starts from `claude/shared-t1-text-modes` (the shared `mu-text` modes,
+the character plan's Task 1), which sits on `claude/lanes-meet`, where the three lanes meet (controller rulings R1
+and R2, 2026-12-15).
 
 **Tech Stack:** C++20, RmlUi 6.3 (inside `engine/Gui` only), SDL3 with the OpenGL and SDL GPU backends, GoogleTest,
 CMake and Ninja.
@@ -30,8 +32,10 @@ roadmap is `docs/superpowers/plans/2026-12-14-families-overview.md` (§ 5, calls
 `hero-warnings.rml`, `status-icons.rml`, `macro-time.rml`, `slides.rml`; layers 31 to 36, 60, 61 and 65 of
 `RmlSpike.cpp`) is read for technique, never merged. Where the copy recorded pieces, this plan binds views.
 
-**Measured on:** lane C's head `b81c9f70` (social Task 8, part 2) and lane B's head `12c760b4`
-(`claude/fe-t8-loading-documents`).
+**Base:** `claude/shared-t1-text-modes`, on `claude/lanes-meet` = lane B's `claude/fe-t8-loading-documents`
+(`12c760b4`) + lane C's `claude/social-t8-old-documents` (`2b82d899`) + lane A's `claude/inv-t5-potions` (`bc34dbc1`),
+each with its later fixes merged up (ruling R1). **Measured on:** lane C's `b81c9f70` (social Task 8, part 2) and
+lane B's `12c760b4`; the facts this plan names were read again at `2b82d899`.
 
 ## Calls this plan makes (Claude's, for Emanuel to check)
 
@@ -39,10 +43,12 @@ roadmap is `docs/superpowers/plans/2026-12-14-families-overview.md` (§ 5, calls
    notice box, which the front end (lane B, Task 4) already moved to `aviso.rml`. The roadmap's row for family 5 is
    corrected here. This family moves `Ui/MessageArea.cpp`'s two pieces: the message area (0x5554e0) and the centred
    notices (0x554810), in the three scenes that draw them (game, login, selection).
-2. **The two lanes meet in Task 1.** The message area at the login and the selection, and the front end's shared
-   machinery (`Ui::OpenWindowZones`, `Assets::SamplingOfArt`, area-pixel windows, `ExpectTheSameVerticesAsTheRecordedTexts`),
-   are on lane B only. Task 1 merges `main` if lane B has merged by then, otherwise `claude/fe-t8-loading-documents`
-   at its head; until lane B merges, Task 1's PR shows lane B's diff, and its body says so.
+2. **The lanes meet before this family, in `claude/lanes-meet`** (ruling R1). The message area at the login and the
+   selection, and the front end's shared machinery (`Ui::OpenWindowZones`, `Assets::SamplingOfArt` and
+   `ArtSamplingSets`, area-pixel windows, `ExpectTheSameVerticesAsTheRecordedTexts`), come from lane B; the harness's
+   `Gesture::Held`, `ScenePress::frames` and the chat rooms' probe from lane C. One agent builds that branch once. This
+   family's first task branches from `claude/shared-t1-text-modes`, on top of it: no task here merges a lane, and no
+   PR carries another lane's diff.
 3. **Four groups, each split, then documents** (spec § Order of work: two PRs per family; social call 11's split by
    window group): the chat (log and input), the messages (area and centred notices), the HUD's notices (status icons,
    the hero's warnings, the macro time, the slide banner) and over the heads (bubbles and shop signs). Two
@@ -53,12 +59,15 @@ roadmap is `docs/superpowers/plans/2026-12-14-families-overview.md` (§ 5, calls
    `avisos-centro.rml`, not the outline's `avisos.rml`, so they do not sit beside the login's `aviso.rml` with a
    one-letter difference. Each canvas gets its own document: the status icons are on LeftTop, the warnings on
    RightTop, the macro and the banner on Hud.
-5. **Three new `mu-text` modes, no new RCSS property** (Task 1):
-   - `align="end"`: `Render::Text::EndingAt`, 0x554180's mode 4, for the helper's and the summon's names. Family 2
-     (lane A) reuses it.
+5. **The `mu-text` modes come from the shared task; this family adds no mode and no RCSS property** (ruling R2). The
+   shared task, `claude/shared-t1-text-modes`, is the character plan's Task 1 (lane A goes first). It builds four
+   modes once, with their tests and docs; this family uses three:
+   - `align="end"`: `Render::Text::EndingAt`, 0x554180's mode 4, for the helper's and the summon's names.
    - `clip-left`: 0x467060's mode 6, for the slide banner.
    - `boxed`: 0x553e50 and 0x554000, for the bubbles' and signs' lines, with prefix columns, a prefix colour and the
      y clamp.
+
+   The fourth, `left-box` (mode 1), is the character family's.
 
    Kinds map to colours in the RML with data expressions, as the front end's balloons do (`item.nameKind == 'ctl01' ?
    … : …`). So the skin decides the colours and the game gives words.
@@ -75,15 +84,19 @@ roadmap is `docs/superpowers/plans/2026-12-14-families-overview.md` (§ 5, calls
    own record's and the skill's accesses, with their `rand()`) stay in the fill's loop at the icon's turn. Its box is
    drawn right after `estados.rml`. The box starts at y 0x1d and the icons end at 25, so the order between them
    changes no pixel.
-9. **The word-cut fix** (overview call 11) is the last task (Task 13), so the chat documents' parity stays exact. Its
-   pictures are made in Task 5 from the ported drawing and reach Emanuel before Task 6. The fix itself is in § The
+9. **The word-cut fix** (overview call 11) is the last task (Task 12), so the chat documents' parity stays exact. Its
+   pictures are made in Task 4 from the ported drawing and reach Emanuel before Task 5. The fix itself is in § The
    word-cut fix below.
 10. **The fix covers the game's chat log only.** The other callers of `Ui::WrapByWidth` keep the original's cut. They
     are a friend's chat (`charla.rml`), a letter's body, the old message boxes, the guild's notice and the window
     list. The message area, the centred notices and the bubbles already cut at a space (`Ui::SplitInHalf`, Emanuel
     2026-12-11). Emanuel can ask for the rest by name.
 11. **No text is lost.** A message takes as many log lines as it needs; today it is cut to two and the rest is dropped.
-    The log's scroll keeps today's arithmetic (one step per message, not per line): see § Open questions.
+    The two points this plan left open are decided as the original (controller ruling R4, 2026-12-15):
+    - **The scroll keeps one step per message**, not per line. With the log scrolled up, a message of n lines
+      makes the view drift n − 1 lines, as today's two-line message makes it drift one.
+    - **The lines after the first stay 180 reference columns wide**, as today's second line is; they do not gain the
+      name's width.
 12. **Where the ports live** (overview call 8). The chat's, the messages' and the bubbles' ports go in
     `Chat::ChatRuntime`, by value (social ruling T2-1). The HUD's notices', the banner's and the signs' go in
     `Hud::ModuleStates` as pointers set per frame, as `friendIcons` does: the signs' module (`PersonalShop`) has no
@@ -95,21 +108,21 @@ roadmap is `docs/superpowers/plans/2026-12-14-families-overview.md` (§ 5, calls
     - durability: `rota`, `casi-rota`, `muy-gastada`, `gastada`;
     - a bubble's name colour by +0x64: `npc`, `heroe`, `heroe-menor`, `comun`, `aviso-pk`, `asesino`,
       `asesino-mayor`;
-    - a bubble's relation by +0x370 (0x513270, 0x5132a0): `propio`, `aliado`, `rival`, `otro`. Task 11 checks the
+    - a bubble's relation by +0x370 (0x513270, 0x5132a0): `propio`, `aliado`, `rival`, `otro`. Task 10 checks the
       names against the values and renames any that do not fit, in its PR.
     - A text's colour that comes as content stays data, as the inventory's zen does: the slide banner's queued colour,
       and the colours a type-6 row inherits.
 14. **A frame-time gate for the crowd** (lesson 9). With 40 talking characters and 8 shop signs at 1920 × 1080, the
-    documents' median frame time may exceed Task 3's ported baseline by at most 1.0 ms, on OpenGL and on SDL GPU. Past
-    that, Task 12 stops and reports with its numbers. The fallback is one element that draws every bubble from the
+    documents' median frame time may exceed Task 2's ported baseline by at most 1.0 ms, on OpenGL and on SDL GPU. Past
+    that, Task 11 stops and reports with its numbers. The fallback is one element that draws every bubble from the
     record list, and Emanuel chooses.
 15. **Pictures.**
-    - Before Task 4, the family's dark picture (overview § Pictures), with the labels «Chat», «Entrada del chat»,
+    - Before Task 3, the family's dark picture (overview § Pictures), with the labels «Chat», «Entrada del chat»,
       «Mensajes», «Avisos del centro», «Íconos de estado», «Avisos del héroe», «Tiempo de macro», «Marquesina»,
       «Globos» and «Carteles de tiendas», and the line "Se ve igual; después se puede cambiar desde la piel."
-    - Before Task 6, the word-cut before and after (Task 5).
-    - After Tasks 6, 8, 10 and 12, the before, after and difference sheet.
-    - After Task 13, the real client's before and after of a long line.
+    - Before Task 5, the word-cut before and after (Task 4).
+    - After Tasks 5, 7, 9 and 11, the before, after and difference sheet.
+    - After Task 12, the real client's before and after of a long line.
 
 ## The word-cut fix
 
@@ -123,7 +136,7 @@ ChatWrapWidth, 2, 0)`).
   reads it.
 - The name goes on the first line only and is not part of the 180.
 
-**The fix** (Task 13; the other callers of `WrapByWidth` keep it as it is, call 10). `Ui::WrapAtWords` cuts the same
+**The fix** (Task 12; the other callers of `WrapByWidth` keep it as it is, call 10). `Ui::WrapAtWords` cuts the same
 way and stops at the same measure, then moves the cut back to a space:
 
 1. Today's count `n` for the line comes from `TheCountThatFits`, unchanged: no line measures more than it does today.
@@ -146,8 +159,8 @@ way and stops at the same measure, then moves the cut back to a space:
 
 ## Global Constraints
 
-- season1 stays identical until Task 13: "0 pixels of difference" at 1024 × 768 and 1920 × 1080 with the world in
-  black, and "packets, state and `rand()` equal to those recorded with the ported window". Task 13 changes the chat
+- season1 stays identical until Task 12: "0 pixels of difference" at 1024 × 768 and 1920 × 1080 with the world in
+  black, and "packets, state and `rand()` equal to those recorded with the ported window". Task 12 changes the chat
   log's lines only, and no packet.
 - "The model is filled at the point of the frame where the window is drawn today." Each fill keeps today's reads and
   writes, in order. These include:
@@ -178,7 +191,8 @@ way and stops at the same measure, then moves the cut back to a space:
   offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex
   (`ExpectTheSameVerticesAsTheRecordedTexts`)". Each pixel test is shown RED once by breaking a document on purpose
   (lesson 5).
-- Art read through `straight:` is in `Assets/ArtSampling.h`'s sets (lesson 6).
+- Art read through `straight:` is in a set `Assets::ArtSamplingSets()` lists (`Assets/ArtSampling.h`, on the base)
+  (lesson 6).
 - `Client/assets/Interface/contracts.md` is generated (`GameGui::ContractsText`) and its test fails when it differs.
 - MuMain has no license: its behavior only, never its code or RCSS. Look RmlUi and SDL APIs up with Context7. The
   attribute selectors this plan names (`[kind=susurro]`) and `data-attr-*` were checked for 6.3.
@@ -195,15 +209,15 @@ way and stops at the same measure, then moves the cut back to a space:
 
 1. **The chat opened with Enter and clicked in the same breath.** The first step after Enter reads the message field's
    original box (193, 422, 180 × 14) until the input's first draw. After that it reads the document's box. A skin
-   that moves the field moves its click from the next frame on. Tests: Task 4's `AChatJustOpenedUsesTheOriginalBoxes`
-   and Task 6's scene run of it.
+   that moves the field moves its click from the next frame on. Tests: Task 3's `AChatJustOpenedUsesTheOriginalBoxes`
+   and Task 5's scene run of it.
 2. **Accented letters in chat lines, whisper names, notices and bubbles.** Examples: "Ñandú" as a name, "¿Vamos a
    Devias mañana?" as a line. They reach the screen in the same letters. The word wrap counts Windows-1252 bytes, not
-   UTF-8, so "mañana" is six letters wide. Tests: each views task's `TextsComeComposedInUtf8`, and Task 13's
+   UTF-8, so "mañana" is six letters wide. Tests: each views task's `TextsComeComposedInUtf8`, and Task 12's
    `AnAccentedLetterIsOneByteOfTheCut`.
 3. **A crowd over the heads.** Forty bubbles that overlap and press against the screen's edges, plus eight signs: each
    lands where the ported code put it. A right click on a bubble that the overlap pass moved still reaches its
-   whisper, and the frame time stays within call 14. Tests: Task 11's `TheBoxesTheClicksReadAreWritten`, Task 12's
+   whisper, and the frame time stays within call 14. Tests: Task 10's `TheBoxesTheClicksReadAreWritten`, Task 11's
    `ARightClickOnAMovedBubbleWhispers` and `TheCrowdStaysWithinItsFrameTime`.
 4. **The ported piece after each document** gets the `SpriteBatch` colour, blend, alpha test and texture the deleted
    code left. In the game:
@@ -215,29 +229,32 @@ way and stops at the same measure, then moves the cut back to a space:
    - the overlays after the messages.
 
    At the selection, the balloons need Alpha coming in after the messages (front end final review, Minor 1). Tests:
-   each documents task's `TheNextPortedPieceGetsTheSameState`, and Task 8's `TheSelectionBalloonsGetAlphaAfterTheMessages`
+   each documents task's `TheNextPortedPieceGetsTheSameState`, and Task 7's `TheSelectionBalloonsGetAlphaAfterTheMessages`
    over the selection's real frames, including one with no message.
 5. **The chat log on both canvases.** Out of its window it is on LeftTop, in its window on Left (F3 30, F4). Check it
    at an interface size of 75 % and 150 % and after a resize: its rows, bar and buttons stay where the ported log put
    them, and a press one pixel inside and one outside each arrow, the thumb, the top edge and each button picks what
-   the ported rectangle picked. Tests: Task 6's `TheLogsLayoutIsTheOriginals` at every pixel of its band, and the edge
+   the ported rectangle picked. Tests: Task 5's `TheLogsLayoutIsTheOriginals` at every pixel of its band, and the edge
    pairs in `presses.txt`.
 
 ## Where this plan meets other work
 
-- **Lane C, social Task 8** (in progress when this plan was written; the family starts from its final head):
-  - `Ui::OldDraw::DrawTheOldEdit` and `ViewOfTheEdit` stay: Task 8 keeps them, and families 7, 8 and 3 still call them.
-    This plan's chat input stops calling them in Task 6.
+- **Lane C, social Task 8** (its final head is in `claude/lanes-meet`):
+  - `Ui::OldDraw::DrawTheOldEdit` and `ViewOfTheEdit` stay: social Task 8 keeps them, and families 7, 8 and 3 still
+    call them. This plan's chat input stops calling them in Task 5.
   - Shared files, each change additive: `GameInterfacePass.cpp` (the old windows' stage beside the messages' stage),
     `Contracts.cpp` and `contracts.md` (generated again on a merge), `skins/season1/README.md`, `GameScene.cpp`,
     `GameFrame.h` and `Client/tests/support/GuiScenes.*`.
   - The harness's `Gesture::Held`, `ScenePress::frames`, `GuiScene::EnableTheChatRooms`, `TakeTheChatRoomBytes` and
-    `PressStep::sent` come with social Task 7's fix round (9fc9ce2d), merged into Task 8.
-- **Lane B, the front end**: Task 1's merge (call 2). Task 8 wires the messages into `LoginSceneGui.cpp` and
+    `PressStep::sent` come with social Task 7's fix round (9fc9ce2d), merged into social Task 8, so they are on the
+    base.
+- **Lane B, the front end**: in `claude/lanes-meet` (call 2). Task 7 wires the messages into `LoginSceneGui.cpp` and
   `CharacterSelectSceneGui.cpp`.
-- **Lane A**: `PersonalShop/ShopSigns.cpp` (Tasks 11 and 12) shares the `PersonalShop` module with family 3's personal
-  shop window, but no file. `mu-text`'s `align="end"` (Task 1) is the one family 2 needs: whichever lands first, the
-  other uses it.
+- **Lane A**: `PersonalShop/ShopSigns.cpp` (Tasks 10 and 11) shares the `PersonalShop` module with family 3's personal
+  shop window, but no file. The shared `mu-text` modes (`claude/shared-t1-text-modes`) are the character plan's Task
+  1, run first; this family and the dialogs family (7) stack after it and add none. Whichever family lands second
+  merges the other up in the shared files (`Contracts.cpp`, `contracts.md`, the season1 README, `GameScene.cpp`,
+  `GameFrame.h`, `Hud/ModuleStates.h`), each change additive, and generates `contracts.md` again.
 - **Families 6, 8 and 10**:
   - Family 6 keeps the status help's box (call 8).
   - Family 8 keeps stage 11 (the event countdown) and 16 (the battle clock), between this plan's documents.
@@ -248,23 +265,21 @@ way and stops at the same measure, then moves the cut back to a space:
 
 | Where | What |
 | --- | --- |
-| `engine/Gui/Season1/MuText.*` | `align="end"`, `clip-left`, `boxed` (Task 1) |
-| `Client/tests/support/GuiParity.*` | `ExpectTheSameVerticesAsTheRecordedTexts`, moved from the front end's support (Task 1) |
-| `Client/tests/support/ChatScenes.*`, `HudNoticeScenes.*` (new) | the states, probes and scripts of Tasks 2 and 3 |
+| `Client/tests/support/ChatScenes.*`, `HudNoticeScenes.*` (new) | the states, probes and scripts of Tasks 1 and 2 |
 | `game/Kernel/WindowLayouts.h`, `HudState.h` | `ChatLogLayout`; `HudState::chatLogLayout` |
-| `game/Chat/ChatViews.h` (new), `ChatDrawing.*` (new, deleted in Task 6), `ChatLogDraw.*`, `ChatRuntime.h` | the chat's views, fills, ports |
+| `game/Chat/ChatViews.h` (new), `ChatDrawing.*` (new, deleted in Task 5), `ChatLogDraw.*`, `ChatRuntime.h` | the chat's views, fills, ports |
 | `game/Ui/ChatLogWindow.*`, `ChatInput.h` | the steps read the layout; the input's zones |
-| `game/Ui/ChatLog.*` | `WrapAtWords` (Task 5), wired in `AddToTheLog` (Task 13) |
-| `game/Ui/MessageViews.h` (new), `MessageDrawing.*` (new, deleted in Task 8), `MessageArea.*`, `game/Chat/GameMessages.*` | the messages' views and fills |
-| `game/Hud/HeroNoticesView.h` (new), `HeroNoticesDrawing.*` (new, deleted in Task 10), `GameHud.cpp`, `ModuleStates.h` | the HUD's notices |
-| `game/Ui/SlideBanner.*`, `SlidesView.h` (new), `SlidesDrawing.*` (new, deleted in Task 10) | the banner's view and fill |
-| `game/Chat/BubblesView.h` (new), `ChatBubbleDraw.*`, `BubblesDrawing.*` (new, deleted in Task 12) | the bubbles |
-| `game/PersonalShop/ShopSignsView.h` (new), `ShopSigns.*`, `ShopSignsDrawing.*` (new, deleted in Task 12) | the signs |
+| `game/Ui/ChatLog.*` | `WrapAtWords` (Task 4), wired in `AddToTheLog` (Task 12) |
+| `game/Ui/MessageViews.h` (new), `MessageDrawing.*` (new, deleted in Task 7), `MessageArea.*`, `game/Chat/GameMessages.*` | the messages' views and fills |
+| `game/Hud/HeroNoticesView.h` (new), `HeroNoticesDrawing.*` (new, deleted in Task 9), `GameHud.cpp`, `ModuleStates.h` | the HUD's notices |
+| `game/Ui/SlideBanner.*`, `SlidesView.h` (new), `SlidesDrawing.*` (new, deleted in Task 9) | the banner's view and fill |
+| `game/Chat/BubblesView.h` (new), `ChatBubbleDraw.*`, `BubblesDrawing.*` (new, deleted in Task 11) | the bubbles |
+| `game/PersonalShop/ShopSignsView.h` (new), `ShopSigns.*`, `ShopSignsDrawing.*` (new, deleted in Task 11) | the signs |
 | `game/Gui/ChatWindows.*`, `MessageWindows.*`, `HeroNoticeWindows.*`, `BubbleWindows.*` (new), `Contracts.cpp` | the bindings |
 | `game/Scenes/GameSceneChat.cpp`, `GameSceneMessages.cpp`, `GameSceneHudNotices.cpp`, `GameSceneBubbles.cpp` (new), `LoginSceneGui.cpp`, `CharacterSelectSceneGui.cpp`, `GameScene.cpp`, `GameFrame.h` | opening the documents, the ports |
 | `Client/assets/Interface/skins/season1/`: the ten documents of call 4, `chat.rcss`, `avisos.rcss`, `globos.rcss` | season1 |
 | `Client/tests/data/chat/`, `messages/`, `hud-notices/`, `heads/` (new) | the data that outlives the ported drawing |
-| `Client/docs/research/07-quirks-y-bugs.md` | the original's cut and MuRet's fix (Task 13) |
+| `Client/docs/research/07-quirks-y-bugs.md` | the original's cut and MuRet's fix (Task 12) |
 
 ## Execution: waves and overlap rulings
 
@@ -272,75 +287,22 @@ The PRs stack in task order. Execution runs in waves where files do not meet:
 
 | Wave | Tasks | Overlap ruling |
 | --- | --- | --- |
-| 1 | 1 | — |
-| 2 | 2 ∥ 3 | Both touch only tests, at Task 1's head. Task 2 owns `ChatScenes.*` and any change to `GuiScenes.*`; Task 3 owns `HudNoticeScenes.*` and merges Task 2 up if it needs a `GuiScenes` change. |
-| 3 | 4 ∥ 5 ∥ 7 | Task 5 touches `Ui/ChatLog.*` and one picture test. Task 7 touches the messages' files. Task 4 touches the chat log and input. Each meets the others in `Chat/ChatRuntime.h` (each adds one ports field), so they merge up. |
-| 4 | 6 ∥ 8 ∥ 9 | Task 9 meets Task 6 in `Hud/GameHud.cpp` (stages 6 to 10 and 15 against 17 and 22) and `ModuleStates.h`. Task 8 needs lane B (Task 1). |
-| 5 | 10 ∥ 11 | They meet in `GameHud.cpp` (stages 12 and 13 against 6 to 10 and 15) and `ModuleStates.h`. |
-| 6 | 12, then 13 | Task 13 waits for Task 6 (the chat documents) and Emanuel's answer to Task 5's pictures. |
+| 0 | the character plan's Task 1 | `claude/shared-t1-text-modes`, run by lane A on `claude/lanes-meet`. This family's first wave starts from its branch once it is committed. |
+| 1 | 1 ∥ 2 | Both touch only tests, from `claude/shared-t1-text-modes`. Task 1 owns `ChatScenes.*` and any change to `GuiScenes.*`; Task 2 owns `HudNoticeScenes.*` and merges Task 1 up if it needs a `GuiScenes` change. |
+| 2 | 3 ∥ 4 ∥ 6 | Task 4 touches `Ui/ChatLog.*` and one picture test. Task 6 touches the messages' files. Task 3 touches the chat log and input. Each meets the others in `Chat/ChatRuntime.h` (each adds one ports field), so they merge up. |
+| 3 | 5 ∥ 7 ∥ 8 | Task 8 meets Task 5 in `Hud/GameHud.cpp` (stages 6 to 10 and 15 against 17 and 22) and `ModuleStates.h`. Task 7 needs lane B's scene GUI files, on the base. |
+| 4 | 9 ∥ 10 | They meet in `GameHud.cpp` (stages 12 and 13 against 6 to 10 and 15) and `ModuleStates.h`. |
+| 5 | 11, then 12 | Task 12 waits for Task 5 (the chat documents) and Emanuel's answer to Task 4's pictures. |
 
 At most one real-client capture runs on the machine at a time (lesson 11), on a copy of the binaries (main and its
 `.so`) in a scratch folder.
 
 ---
 
-### Task 1: The lanes meet; `mu-text` gains three modes
+### Task 1: Record the chat and the messages before the split (tests only)
 
-**Branch:** `claude/chat-t1-machinery`, from `claude/social-t8-old-documents`'s final head.
-
-**Files:**
-- Merge: `main` if lane B has merged, otherwise `claude/fe-t8-loading-documents` (call 2), in its own merge commit.
-- Move: `Tests::ExpectTheSameVerticesAsTheRecordedTexts` from `Client/tests/support/FrontEndScenes.h` and
-  `FrontEndStates.cpp` to `GuiParity.h` and `.cpp`. Its callers keep their calls.
-- Modify: `Client/src/engine/Gui/Season1/MuText.h`, `.cpp`
-- Create: `Client/tests/gui/data/skins/season1/textos-modos.rml` (one `mu-text` per mode, bound to a test model)
-- Test: `Client/tests/gui/test_season1_text_modes.cpp` (new)
-
-**Interfaces:**
-- Consumes: S3 (`VerticesOf`, `ExpectTheSameVertices`), `Render::Frame::TextCacheDrawer`, `Render::Text::EndingAt`,
-  `ITextDrawer::DrawClippedAtLeft` and `DrawBoxed`, `Render::Text::BoxShape`.
-- Produces: `mu-text` attributes. They combine with `font`, `text-color`, `background`, `mode`, `canvas` and the
-  window's units as the existing ones do:
-  - `align="end"`: the text ends at the element's left, `Render::Text::EndingAt` on the canvas's area (0x554180's
-    mode 4).
-  - `clip-left="<x>"`: 0x467060's mode 6, as `DrawClippedAtLeft(x, top, …)`. With a negative x, the text shifts −x
-    DIB columns and draws from the element's left with `cx + x` columns. With x ≥ 0 it draws as without it. x is the
-    game's number, in the units `DrawClippedAtLeft` takes (Q-C519).
-  - `boxed="<width> <rows>"`, with `prefix-columns="<n>"`, `prefix-color="aabbggrr"` and `clamp-y="0|1"`: one bubble
-    or sign line, as `DrawBoxed(left, top, text, style, BoxShape{width, rows, n, prefix-color}, clamp-y)`. Left and
-    top are in the window's units: area pixels in an area-pixel window, as the balloons are. With empty text, only
-    the background.
-  - Each wins over `align` and `box`, as `columns` does. `boxed` wins over `clip-left`.
-
-- [ ] **Step 1: Merge the other lane.** Resolve conflicts:
-  - `contracts.md`: generated again;
-  - `README.md` and `GameScene.cpp`: both sides' lines kept;
-  - `GuiParity` and `GuiScenes`: the union of both;
-  - `MuText`: both lanes' modes, `columns` and `align="label"`.
-
-  Build everything. Run every suite by directory: all pass. Commit the merge alone (`git merge --no-edit`), then move
-  the helper in a second commit.
-- [ ] **Step 2: Write the failing tests** in `test_season1_text_modes.cpp`, parametrized over {1024 × 768, 1920 × 1080}
-  × {100 %, 150 %} and a grown canvas:
-  - `AnEndAlignedTextEndsWhereTheDrawerEndsIt`: "Ángel guardián" and an empty text, against `TextCacheDrawer`'s draw
-    at `EndingAt(x, …)`, vertex by vertex.
-  - `AClippedTextDrawsAsDrawClippedAtLeft`: x at −37, 0 and 12, in the normal and bold fonts.
-  - `ABoxedLineDrawsAsDrawBoxed`: four cases:
-    - a 118-column line of two rows with a 40-column prefix in 0xff00ffc8;
-    - the same with `clamp-y`;
-    - an empty line (background only);
-    - a 1280-column box (Q-C521).
-  - `TheModesWinOverAlign`.
-- [ ] **Step 3: Run them and watch them fail.**
-- [ ] **Step 4: Implement the three modes in `MuText`.** Draw through the services' drawer, as `columns` does. Keep
-  each function within 60 lines.
-- [ ] **Step 5: Run `test_season1_text_modes` and the `gui` suite.** All pass.
-- [ ] **Step 6: Docs, checks and commit.** `MuText.h`'s header comment gets the three modes. The season1 README lists
-  them. `feat(client): mu-text ends, clips and boxes texts as the bubbles and banners draw them (chat Task 1)`.
-
-### Task 2: Record the chat and the messages before the split (tests only)
-
-**Branch:** `claude/chat-t2-record-chat`, from Task 1. The source is Task 1's, before any split.
+**Branch:** `claude/chat-t1-record-chat`, from `claude/shared-t1-text-modes` (the character plan's Task 1, on
+`claude/lanes-meet`). The source is that branch's, before any split.
 
 **Files:**
 - Create: `Client/tests/support/ChatScenes.h`, `.cpp` (states, probe, scripts)
@@ -355,11 +317,11 @@ At most one real-client capture runs on the machine at a time (lesson 11), on a 
 - Produces:
   - `Tests::ChatStates()` and `Tests::MessageStates()`: named states, each a function that sets the world.
   - `Tests::ChatProbe` and `Tests::ChatScript()`.
-  - The data files below. Tasks 4, 6, 7, 8 and 13 read them.
+  - The data files below. Tasks 3, 5, 6, 7 and 12 read them.
 
 The rules for every state:
 - **Built from the log's entries, not through `AddToTheLog`.** Each state sets `ChatLogState::entries` (and the area's
-  rows) to the pieces as stored, so Task 13's change leaves every recorded state as it is.
+  rows) to the pieces as stored, so Task 12's change leaves every recorded state as it is.
 - **Real hand-offs** (lesson 3). Each layer's incoming batch state is taken from real scene frames: GameScene's frames
   for stages 17 and 22 and the messages' stage, and the LoginScene's and the CharacterSelectScene's frames for theirs.
   It is recorded beside the quads, as `handoff.txt`'s `in` lines. At the selection, the state after the messages and
@@ -429,7 +391,7 @@ The rules for every state:
     - Messages arriving: a C1 00 from another, a C1 02, a 0D type 0 (a notice), a 0D type 1, and a system text, with
       the log scrolled and not.
     - The stretch `mensaje-largo`: three long messages (one of 150 bytes with spaces, one 60-letter word, one "Ñandú"
-      line of 50 bytes), each through its packet. Task 13 changes only this stretch.
+      line of 50 bytes), each through its packet. Task 12 changes only this stretch.
     - Presses one pixel inside and one outside each arrow, the thumb, the top edge, each button and each field.
   - `presses-game.txt`, `presses-login.txt`, `presses-selection.txt`: a message and a notice arriving in each scene,
     the clocks running out (`StepTheMessageClocks`), and the hover swap.
@@ -443,12 +405,12 @@ The rules for every state:
     - the packets to the GameServer and to the chat rooms (none expected from these presses).
 - [ ] **Step 4: Run `test_chat_record` in compare mode twice.** It passes, and the files do not change.
 - [ ] **Step 5: Checks and commit.** Only `Client/tests` changes.
-  `test(client): record the chat log, the chat input and the messages before their split (chat Task 2)`.
+  `test(client): record the chat log, the chat input and the messages before their split (chat Task 1)`.
 
-### Task 3: Record the HUD's notices and what is over the heads before the split (tests only)
+### Task 2: Record the HUD's notices and what is over the heads before the split (tests only)
 
-**Branch:** `claude/chat-t3-record-hud`, from Task 2. It runs beside Task 2 at Task 1's source (§ Execution) and
-merges Task 2 up before its PR.
+**Branch:** `claude/chat-t2-record-hud`, from Task 1. It runs beside Task 1 at the same source (§ Execution) and
+merges Task 1 up before its PR.
 
 **Files:**
 - Create: `Client/tests/support/HudNoticeScenes.h`, `.cpp`
@@ -458,7 +420,7 @@ merges Task 2 up before its PR.
   (new; it measures only with `MU_MEASURE_CROWD=1`, and is skipped otherwise)
 
 **Interfaces:**
-- Consumes: as Task 2.
+- Consumes: as Task 1.
 - Produces: `Tests::HudNoticeStates()`, `Tests::HeadStates()`, `Tests::CrowdScene(int talkers, int signs)`, the data
   files, and `Tests::MeasureTheCrowd(Backend, Core::PixelSize, int frames) -> CrowdTimes{medianMs, p95Ms}`.
 
@@ -507,7 +469,7 @@ merges Task 2 up before its PR.
     - each PK colour;
     - the row stopping at the bar's line (Q-C976).
   - `CrowdScene(40, 8)`: 40 players saying two-line messages in Lorencia, all in view, and 8 shop signs.
-- [ ] **Step 2: Record `quads.txt` and `handoff.txt`** as Task 2 does.
+- [ ] **Step 2: Record `quads.txt` and `handoff.txt`** as Task 1 does.
   - Layers: icons, warnings, macro, banner, bubbles, signs.
   - The status help's box is recorded as its own layer (call 8).
   - The incoming hand-off of stages 6, 12, 13 and 15 comes from real GameScene frames.
@@ -531,11 +493,11 @@ merges Task 2 up before its PR.
   goes in the PR body.
 - [ ] **Step 5: Run both record tests in compare mode twice.** They pass and nothing changes.
 - [ ] **Step 6: Checks and commit.** Only `Client/tests` changes.
-  `test(client): record the HUD's notices, the bubbles and the shop signs before their split (chat Task 3)`.
+  `test(client): record the HUD's notices, the bubbles and the shop signs before their split (chat Task 2)`.
 
-### Task 4: The chat log and the chat input fill views (no visible change)
+### Task 3: The chat log and the chat input fill views (no visible change)
 
-**Branch:** `claude/chat-t4-chat-views`, from Task 3.
+**Branch:** `claude/chat-t3-chat-views`, from Task 2.
 
 **Files:**
 - Create: `Client/src/game/Chat/ChatViews.h`, `ChatDrawing.h`, `.cpp`
@@ -547,8 +509,8 @@ merges Task 2 up before its PR.
   `test_game_chat.cpp`, `test_game_hud.cpp`, `test_chat_record.cpp`, and the characterization goldens.
 
 **Interfaces:**
-- Consumes: Task 2's data and `ChatScenes`; S5 (`Kernel::LayoutBox`); `Ui::EditView` and `ViewOfTheEdit` (S6);
-  `Ui::OpenWindowZones` (lane B).
+- Consumes: Task 1's data and `ChatScenes`; S5 (`Kernel::LayoutBox`); `Ui::EditView` and `ViewOfTheEdit` (S6);
+  `Ui::OpenWindowZones` (lane B's, on the base).
 - Produces:
 
 ```cpp
@@ -632,12 +594,12 @@ struct ChatPorts
   - At 22: the colour and the DC font as today, then the input's fill: `ViewOfTheEdit` for the two EDITs in their
     order and the whisper names' measures. Then `place`; the EDITs' `base` is written from it (or the original's
     boxes while `inputZones` is not drawn since opening). Then `show(Input)`.
-- `ChatDrawing.h` (`GAME_API`, deleted in Task 6) draws each layer's view as today's quads, for the tests and for a
+- `ChatDrawing.h` (`GAME_API`, deleted in Task 5) draws each layer's view as today's quads, for the tests and for a
   frame without ports.
 
 - [ ] **Step 1: Write the failing tests.**
   - `test_chat_views.cpp`:
-    - `TheViewsHoldWhatTheChatDraws`: in each of Task 2's states, the views' rows, tops, kinds, bar and buttons.
+    - `TheViewsHoldWhatTheChatDraws`: in each of Task 1's states, the views' rows, tops, kinds, bar and buttons.
     - `TheSplitDrawsTheSameChat`: every recorded state at both sizes through `ChatDrawing` equals `quads.txt` and
       `handoff.txt`, with the same `rand()` count, writes and counters.
     - `TheTypeSixTextInheritsItsColours`.
@@ -650,11 +612,11 @@ struct ChatPorts
   Then the layout and the steps' reads, then the input's fill and zones. Each function stays within 60 lines.
 - [ ] **Step 4: Run the new tests, then the `ui`, `scenes`, `app`, `protocol` and `characterization` suites.** All
   pass, and the goldens do not change.
-- [ ] **Step 5: Checks and commit.** `refactor(client): the chat log and the chat input fill views (chat Task 4)`.
+- [ ] **Step 5: Checks and commit.** `refactor(client): the chat log and the chat input fill views (chat Task 3)`.
 
-### Task 5: The word-cut pictures, from the ported drawing
+### Task 4: The word-cut pictures, from the ported drawing
 
-**Branch:** `claude/chat-t5-word-pictures`, from Task 4. It runs beside Task 4 (§ Execution).
+**Branch:** `claude/chat-t4-word-pictures`, from Task 3. It runs beside Task 3 (§ Execution).
 
 **Files:**
 - Modify: `Client/src/game/Ui/ChatLog.h`, `.cpp` (`WrapAtWords`, not called by the game yet)
@@ -691,20 +653,20 @@ WrapAtWords(std::string_view text, const Render::Text::ITextMeasure& measure, Re
 - [ ] **Step 3: Make the pictures.**
   - `test_chat_wrap_pictures` draws the ported chat log offscreen at 1920 × 1080 (world in black), out of its window
     and in its window.
-  - The messages, as the server sends them: Task 2's `mensaje-largo` texts, a whisper and a 150-byte system notice.
+  - The messages, as the server sends them: Task 1's `mensaje-largo` texts, a whisper and a 150-byte system notice.
   - "Hoy" builds the log through `WrapByWidth`'s two lines; "Con el arreglo" builds it through `WrapAtWords`.
   - It writes `hoy-fuera.png`, `arreglo-fuera.png`, `hoy-ventana.png`, `arreglo-ventana.png` and a side-by-side
     sheet, zoomed ×2 on the log. Use the `ParityPictures` support.
   - The controller labels the sheet «Hoy: corta palabras y pierde lo que no entra en dos líneas» and «Con el arreglo:
-    corta en el último espacio que entra; no se pierde texto». It sends the sheet to Emanuel before Task 6. The PNGs
+    corta en el último espacio que entra; no se pierde texto». It sends the sheet to Emanuel before Task 5. The PNGs
     go to the controller's scratch folder, not the repository.
 - [ ] **Step 4: Run the `ui` suite.** All pass; the game's behavior is unchanged (`AddToTheLog` still calls
   `WrapByWidth`).
-- [ ] **Step 5: Checks and commit.** `feat(client): the chat log's word wrap, not used yet, and its pictures (chat Task 5)`.
+- [ ] **Step 5: Checks and commit.** `feat(client): the chat log's word wrap, not used yet, and its pictures (chat Task 4)`.
 
-### Task 6: season1's chat documents; the chat's ported drawing goes
+### Task 5: season1's chat documents; the chat's ported drawing goes
 
-**Branch:** `claude/chat-t6-chat-documents`, from Task 5.
+**Branch:** `claude/chat-t5-chat-documents`, from Task 4.
 
 **Files:**
 - Create: `Client/assets/Interface/skins/season1/chat.rml`, `chat-entrada.rml`, `chat.rcss`
@@ -720,7 +682,7 @@ WrapAtWords(std::string_view text, const Render::Text::ITextMeasure& measure, Re
   `test_chat_scenes.cpp`, `test_frame_parity.cpp`, `test_skin_files.cpp`, the contracts test
 
 **Interfaces:**
-- Consumes: Tasks 1, 2 and 4; S1 (`ZoneBox`), S2 (`DocumentLayers`, `ViewFields`), `BindExact`.
+- Consumes: the shared `mu-text` modes; Tasks 1 and 3; S1 (`ZoneBox`), S2 (`DocumentLayers`, `ViewFields`), `BindExact`.
 - Produces: `GameGui::ChatWindows` (model `chatLog` with `chat.rml`, `chatInput` with `chat-entrada.rml`), shaped as
   `PartyWindows`:
   - `Open(GuiHost&)`;
@@ -784,7 +746,7 @@ WrapAtWords(std::string_view text, const Render::Text::ITextMeasure& measure, Re
     - `OnlyTheCrywolfStagesThreeAndFourMoveTheList`.
   - `test_game_hud.cpp`:
     - `TheMacroTimeAndTheChatBoxAreDrawn`: the chat box half moves to the input's view (`boxShown`); the macro half
-      stays until Task 10.
+      stays until Task 9.
     - `At75PercentTheChatLogOutsideItsWindowStaysOnTheScreensTop`: the document's canvas and the zones' boxes.
     - `TheLorenciaFrameDrawsTheQuadsOfTheTrace`: its counts re-baselined with each layer's quads named, as social
       Task 6 did.
@@ -801,11 +763,11 @@ WrapAtWords(std::string_view text, const Render::Text::ITextMeasure& measure, Re
   - The real client against the fake server: send a line, a whisper, F2, F4, F3 30.
   - `--stats` on both backends, before and after, goes in the PR body.
 - [ ] **Step 7: Docs, checks and commit.** The README gets the two documents, their zones, kinds and the layout.
-  `feat(client): season1's documents draw the chat log and the chat input (chat Task 6)`.
+  `feat(client): season1's documents draw the chat log and the chat input (chat Task 5)`.
 
-### Task 7: The messages fill views, in the game, the login and the selection (no visible change)
+### Task 6: The messages fill views, in the game, the login and the selection (no visible change)
 
-**Branch:** `claude/chat-t7-messages-views`, from Task 6. It runs beside Task 4 (§ Execution).
+**Branch:** `claude/chat-t6-messages-views`, from Task 5. It runs beside Task 3 (§ Execution).
 
 **Files:**
 - Create: `Client/src/game/Ui/MessageViews.h`, `MessageDrawing.h`, `.cpp`
@@ -816,7 +778,7 @@ WrapAtWords(std::string_view text, const Render::Text::ITextMeasure& measure, Re
   end's scene tests.
 
 **Interfaces:**
-- Consumes: Task 2's `messages/` data.
+- Consumes: Task 1's `messages/` data.
 - Produces:
 
 ```cpp
@@ -839,7 +801,7 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
   widths, the sizes and the blinks.
 - `Chat::DrawTheMessages` keeps its canvases: the notices on Hud in the game and Center at the front end; the area on
   the stage's canvas. It shows each layer through `ChatRuntime::messagePorts` or, without one, `MessageDrawing`
-  (deleted in Task 8).
+  (deleted in Task 7).
 
 - [ ] **Step 1: Write the failing tests.**
   - `test_message_views.cpp`:
@@ -852,11 +814,11 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
 - [ ] **Step 3: Implement**, within 60 lines a function.
 - [ ] **Step 4: Run the new tests, then `ui`, `scenes`, `app` and `characterization`.** All pass.
 - [ ] **Step 5: Checks and commit.**
-  `refactor(client): the message area and the centred notices fill views (chat Task 7)`.
+  `refactor(client): the message area and the centred notices fill views (chat Task 6)`.
 
-### Task 8: season1's message documents in three scenes; their ported drawing goes
+### Task 7: season1's message documents in three scenes; their ported drawing goes
 
-**Branch:** `claude/chat-t8-messages-documents`, from Task 7.
+**Branch:** `claude/chat-t7-messages-documents`, from Task 6.
 
 **Files:**
 - Create: `Client/assets/Interface/skins/season1/mensajes.rml`, `avisos-centro.rml`, `avisos.rcss`
@@ -871,7 +833,7 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
   `test_skin_files.cpp`, the contracts test
 
 **Interfaces:**
-- Consumes: Task 7; lane B's scene GUI files.
+- Consumes: Task 6; lane B's scene GUI files.
 - Produces: `GameGui::MessageWindows` (model `messages`): `Open`, `Show(Ui::MessageLayer, const Ui::MessagesView&,
   const Render::CanvasTransform&)` and `Draw(Ui::MessageLayer, …)`. One instance per scene that draws messages.
   These documents have no zones (call 7).
@@ -892,19 +854,19 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
 - [ ] **Step 3: Write the documents and `MessageWindows`.** Notice kinds map to colours by expression. The area's rows
   are `data-for` with `swapped` swapping the two colours.
 - [ ] **Step 4: Wire the three scenes and delete the drawing.** Move the quad checks onto the views.
-- [ ] **Step 5: Run the new tests and every suite by directory.** All pass; goldens as in Task 6.
-- [ ] **Step 6: Capture and measure**, as in Task 6:
+- [ ] **Step 5: Run the new tests and every suite by directory.** All pass; goldens as in Task 5.
+- [ ] **Step 6: Capture and measure**, as in Task 5:
   - a notice and a message at the login;
   - a message at the selection, beside the balloons;
   - six notices and the area with the log in its window in the game.
 
   Then `--stats` on both backends.
 - [ ] **Step 7: Docs, checks and commit.**
-  `feat(client): season1's documents draw the messages and the centred notices (chat Task 8)`.
+  `feat(client): season1's documents draw the messages and the centred notices (chat Task 7)`.
 
-### Task 9: The HUD's notices fill views: status icons, the hero's warnings, the macro time, the slide banner (no visible change)
+### Task 8: The HUD's notices fill views: status icons, the hero's warnings, the macro time, the slide banner (no visible change)
 
-**Branch:** `claude/chat-t9-hud-views`, from Task 8.
+**Branch:** `claude/chat-t8-hud-views`, from Task 7.
 
 **Files:**
 - Create: `Client/src/game/Hud/HeroNoticesView.h`, `HeroNoticesDrawing.h`, `.cpp`; `Client/src/game/Ui/SlidesView.h`,
@@ -916,7 +878,7 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
   `test_hud_notices_record.cpp`.
 
 **Interfaces:**
-- Consumes: Task 3's `hud-notices/` data.
+- Consumes: Task 2's `hud-notices/` data.
 - Produces:
   - `Hud::HeroNoticesView`:
     - `icons`: each with `left`, `atlas` (`habilidad`, `habilidad2`, `comando`, `estado`), `cell` (for `mu-img`'s
@@ -954,11 +916,11 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
 - [ ] **Step 2: Run them and watch them fail.**
 - [ ] **Step 3: Implement**, within 60 lines a function.
 - [ ] **Step 4: Run the new tests, then `ui`, `scenes`, `app`, `protocol` and `characterization`.** All pass.
-- [ ] **Step 5: Checks and commit.** `refactor(client): the HUD's notices and the slide banner fill views (chat Task 9)`.
+- [ ] **Step 5: Checks and commit.** `refactor(client): the HUD's notices and the slide banner fill views (chat Task 8)`.
 
-### Task 10: season1's HUD notice documents; their ported drawing goes
+### Task 9: season1's HUD notice documents; their ported drawing goes
 
-**Branch:** `claude/chat-t10-hud-documents`, from Task 9.
+**Branch:** `claude/chat-t9-hud-documents`, from Task 8.
 
 **Files:**
 - Create: `Client/assets/Interface/skins/season1/estados.rml`, `avisos-heroe.rml`, `macro.rml`, `marquesina.rml` (on
@@ -973,7 +935,7 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
   (new), `test_hud_notice_scenes.cpp`, `test_frame_parity.cpp`, `test_skin_files.cpp`, the contracts test
 
 **Interfaces:**
-- Consumes: Tasks 1 and 9; `mu-img`'s `cell`, `mu-text`'s `align="end"` and `clip-left`.
+- Consumes: Task 8; `mu-img`'s `cell`; the shared task's `align="end"` and `clip-left`.
 - Produces: `GameGui::HeroNoticeWindows`: `Open`, `Show(Hud::HeroNoticeLayer, const Hud::HeroNoticesView&, canvas)`,
   `ShowTheSlides(const Ui::SlidesView&, canvas)`, and `Draw…` for each. The canvases: LeftTop, RightTop and Hud as
   today. `estados.rml` has the zone `icon` (index: the slot shown), which the next frame's hover asks with
@@ -1009,8 +971,8 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
     `AtSixtyTheTextScrollsAsFarInTheSameTime`, `AtSixtyTheBandFadesInInTheSameTime`, `ThePassedChunkIsDropped`,
     `TheMouseOverTheBandSlowsIt`, `TheBoldQueueWaitsForTheNormalToFade`, `SlidesOffDrawNothing` and
     `DroppingMoreThanIsLeftIsCut` assert the view's opacity, strips, scroll, `clipLeft` and the error.
-- [ ] **Step 5: Run the new tests and every suite by directory.** All pass; goldens as in Task 6.
-- [ ] **Step 6: Capture and measure**, as in Task 6:
+- [ ] **Step 5: Run the new tests and every suite by directory.** All pass; goldens as in Task 5.
+- [ ] **Step 6: Capture and measure**, as in Task 5:
   - the status icons with a help;
   - arrows, the helper and two durability warnings;
   - the macro time;
@@ -1018,11 +980,11 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
 
   Then `--stats`.
 - [ ] **Step 7: Docs, checks and commit.**
-  `feat(client): season1's documents draw the status icons, the hero's warnings, the macro and the banner (chat Task 10)`.
+  `feat(client): season1's documents draw the status icons, the hero's warnings, the macro and the banner (chat Task 9)`.
 
-### Task 11: The bubbles and the shop signs fill views (no visible change)
+### Task 10: The bubbles and the shop signs fill views (no visible change)
 
-**Branch:** `claude/chat-t11-heads-views`, from Task 10.
+**Branch:** `claude/chat-t10-heads-views`, from Task 9.
 
 **Files:**
 - Create: `Client/src/game/Chat/BubblesView.h`, `BubblesDrawing.h`, `.cpp`; `Client/src/game/PersonalShop/ShopSignsView.h`,
@@ -1035,7 +997,7 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
   `test_game_hud.cpp`.
 
 **Interfaces:**
-- Consumes: Task 3's `heads/` data.
+- Consumes: Task 2's `heads/` data.
 - Produces:
   - `Chat::BubblesView`: one `BubbleView` per drawn bubble, in 0x5a9050's order.
     - Each has `left` and `top` (area pixels, after the overlap and the edges) and `width` (the box columns, ≤ 1280).
@@ -1064,11 +1026,11 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
 - [ ] **Step 2: Run them and watch them fail.**
 - [ ] **Step 3: Implement**, within 60 lines a function.
 - [ ] **Step 4: Run the new tests, then `scenes`, `ui`, `app`, `protocol` and `characterization`.** All pass.
-- [ ] **Step 5: Checks and commit.** `refactor(client): the bubbles and the shop signs fill views (chat Task 11)`.
+- [ ] **Step 5: Checks and commit.** `refactor(client): the bubbles and the shop signs fill views (chat Task 10)`.
 
-### Task 12: season1's bubbles and signs; their ported drawing goes; the crowd's frame time
+### Task 11: season1's bubbles and signs; their ported drawing goes; the crowd's frame time
 
-**Branch:** `claude/chat-t12-heads-documents`, from Task 11.
+**Branch:** `claude/chat-t11-heads-documents`, from Task 10.
 
 **Files:**
 - Create: `Client/assets/Interface/skins/season1/globos.rml`, `carteles.rml`, `globos.rcss`
@@ -1083,7 +1045,7 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
   contracts test
 
 **Interfaces:**
-- Consumes: Tasks 1 and 11 (`boxed`).
+- Consumes: Task 10; the shared task's `boxed`.
 - Produces: `GameGui::BubbleWindows`: `Open`, `ShowTheBubbles`, `ShowTheSigns` and `Draw…`. They have no zones
   (call 7). Each frame calls `Changed` only for the records that differ, as the old windows do.
 
@@ -1110,18 +1072,18 @@ struct MessagePorts { std::function<void(MessageLayer layer, const MessagesView&
     `TheRowStopsAtTheBarLine`, `TheChosenSignBlinksWithTheShopCommand`, `ThePkColorsTheSign` and
     `TheBubbleColorsFollowTheSign` read the view. `TheWorldWidthDrawsItsQueries` and the spread tests stay.
   - `test_game_hud.cpp`: `TheTwelfthChildDrawsTheChatBubbles` and `TheThirteenthChildDrawsTheShopSigns` read the views.
-- [ ] **Step 5: Run the new tests and every suite by directory.** All pass; goldens as in Task 6.
+- [ ] **Step 5: Run the new tests and every suite by directory.** All pass; goldens as in Task 5.
 - [ ] **Step 6: Measure, then capture.**
   - `MU_MEASURE_CROWD=1` on both backends. Over the gate, stop and report with both files (call 14).
   - Real client: `--stats` in Lorencia with the NPCs talking, before and after.
   - Captures: NPC bubbles and a player's bubble with a guild, both sizes, both backends, 0 px. Other players' shops
     are reachable only through the fake server if it can spawn one. Otherwise the PR says so, and the states are
     covered offscreen.
-- [ ] **Step 7: Docs, checks and commit.** `feat(client): season1's documents draw the bubbles and the shop signs (chat Task 12)`.
+- [ ] **Step 7: Docs, checks and commit.** `feat(client): season1's documents draw the bubbles and the shop signs (chat Task 11)`.
 
-### Task 13: The chat log stops cutting words (the family's one visible change)
+### Task 12: The chat log stops cutting words (the family's one visible change)
 
-**Branch:** `claude/chat-t13-word-wrap`, from Task 12. It starts after Emanuel has seen Task 5's pictures and not
+**Branch:** `claude/chat-t12-word-wrap`, from Task 11. It starts after Emanuel has seen Task 4's pictures and not
 vetoed call 9, 10 or 11.
 
 **Files:**
@@ -1141,7 +1103,9 @@ vetoed call 9, 10 or 11.
     - `TheNameGoesOnTheFirstLineOnly`;
     - `ATextUnderTwentyBytesIsStillOneEntry`;
     - `TheLastLineIsTheNewestRow`;
-    - `TheScrollMovesOnceAMessage` (today's, call 11);
+    - `TheScrollMovesOnceAMessage` (today's, call 11, ruling R4);
+    - `TheLinesAfterTheFirstStay180Wide`: a 256-byte message's second and later lines each measure within 180
+      reference columns, as `WrapByWidth`'s second line does (call 11, ruling R4);
     - `SaidRecentlyStillLooksAtTheNewestLine`;
     - `AnAccentedLetterIsOneByteOfTheCut`.
   - `test_chat_scenes.cpp`: `OnlyTheLongMessagesStretchChanges`. `presses.txt` is replayed, and every line outside
@@ -1153,42 +1117,46 @@ vetoed call 9, 10 or 11.
   protocol suite and the goldens' `sent` column are unchanged.
 - [ ] **Step 5: Capture.**
   - In the real client against the fake server, at 1920 × 1080 on both backends: the three long messages out of the
-    log's window and in it, before (Task 12's head) and after.
+    log's window and in it, before (Task 11's head) and after.
   - The controller sends the pair to Emanuel with «Antes» and «Después».
 - [ ] **Step 6: Docs, checks and commit.** The season1 README's chat section says the log wraps at words.
-  `feat(client): the chat log wraps at words and loses no text (chat Task 13)`.
+  `feat(client): the chat log wraps at words and loses no text (chat Task 12)`.
 
 ## Open questions
 
-1. **The scroll with a long message.** With the log scrolled up, today's 0x45bb20 adds one to the scroll per message,
-   even when it adds two lines, so the view drifts one line. With the fix a message can add more lines, and the drift
-   grows with them. This plan keeps today's step (call 11). The alternative is one step per line, so a scrolled-up log
-   stays still: Emanuel's choice.
-2. **Wider second lines.** The lines after the first have no name, so they could use the name's width too (180 plus
-   the name's columns). This plan keeps 180 for all of them, as the second line is today.
-3. **Other players' shops and the crowd in the real client.** The fake server's chat commands may not spawn other
-   players. If they cannot, the crowd is measured offscreen (Task 3's `CrowdScene`) and in Lorencia with the NPCs.
+The scroll with a long message and the width of the lines after the first are decided (call 11, ruling R4). One
+question is left:
+
+1. **Other players' shops and the crowd in the real client.** The fake server's chat commands may not spawn other
+   players. If they cannot, the crowd is measured offscreen (Task 2's `CrowdScene`) and in Lorencia with the NPCs.
 
 ## Self-review (2026-12-15)
 
-- **Spec coverage.** Every window of § 5 has a views task and a documents task: chat log and input (4, 6), message
-  area and centred notices in three scenes (7, 8), status icons, warnings, macro and banner (9, 10), bubbles with
-  names and shop signs (11, 12). The word-cut non-goal is fixed in 13, with pictures (5) before the chat documents
-  (6). `Notices.cpp` and `NoticeWindow.cpp` are accounted for (call 1). Contracts, the skins test, frame parity on
+- **Revised 2026-12-15** for the controller's rulings: R1 (the stack starts from `claude/lanes-meet`, so the old Task
+  1's merge is gone), R2 (the `mu-text` modes are the shared task's, so the old Task 1 is gone whole and the tasks are
+  renumbered 1 to 12; the helper's move went with the modes) and R4 (call 11 records the two decided points).
+- **Spec coverage.** Every window of § 5 has a views task and a documents task: chat log and input (3, 5), message
+  area and centred notices in three scenes (6, 7), status icons, warnings, macro and banner (8, 9), bubbles with
+  names and shop signs (10, 11). The word-cut non-goal is fixed in 12, with pictures (4) before the chat documents
+  (5). `Notices.cpp` and `NoticeWindow.cpp` are accounted for (call 1). Contracts, the skins test, frame parity on
   both backends, captures and the audit mode are in each documents task.
 - **Lessons.**
-  - Lesson 1: recording comes first, tests only, in Tasks 2 and 3. A re-recording only in Task 13, for one named
+  - Lesson 1: recording comes first, tests only, in Tasks 1 and 2. A re-recording only in Task 12, for one named
     stretch.
   - Lesson 2: the scripts cover every control, packets one step after the last press, held arrows, the boxes, and the
     room sockets.
   - Lesson 3: the incoming hand-offs come from real frames, and the selection balloons' Alpha is pinned.
   - Lesson 4: the typed states use UTF-8.
   - Lesson 5: the pixel claim is word for word, every state, seen RED once.
-  - Lessons 6 and 7: `ArtSampling`, and `OpenWindowZones` for the input.
-  - Lesson 8: the per-test lists in Tasks 6, 8, 10 and 12.
+  - Lessons 6 and 7: `ArtSamplingSets` and `OpenWindowZones`, both on the base, for the art and the input.
+  - Lesson 8: the per-test lists in Tasks 5, 7, 9 and 11.
   - Lesson 9: four groups, recording split in two tasks, the crowd measured and gated.
   - Lesson 10: suites by directory, `-Werror`, 60 lines, the layers and the golden proof.
   - Lesson 11: captures after each documents task.
   - Lesson 12: Spanish kinds in `contracts.md`.
 - **Names.** `ChatLogLayout`, `ChatViews`, `ChatPorts`, `MessagesView`, `HeroNoticesView`, `SlidesView`,
-  `BubblesView` and `ShopSignsView` are used with the same names in every task that consumes them.
+  `BubblesView` and `ShopSignsView` are used with the same names in every task that consumes them. The branches are
+  `claude/chat-t<N>-<topic>` with N the task's number, 1 to 12. The modes' attribute names (`align="end"`,
+  `clip-left`, `boxed`, `prefix-columns`, `prefix-color`, `clamp-y`) are the shared task's, word for word.
+- **Proportion.** Twelve tasks: two recordings, four views and documents pairs, the pictures, and the fix. No task
+  merges a lane or builds an engine mode any more.
