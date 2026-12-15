@@ -85,6 +85,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -542,8 +543,10 @@ TEST(LoginSceneSessionTest, TheListShowsWhenItArrives)
     const auto firstWindowQuad = std::ranges::find_if(
         events, [](const FrameEvent& event) { return event.kind == Kind::Quad && event.texture == FrameSlot; });
     ASSERT_NE(firstWindowQuad, events.end());
-    // The backgrounds, the end of 2D, the models (with the terrain), the two sands and the two texts this table has
-    // (the version is not among them), and then the UI: with no group chosen, the left frame piece and the button.
+    // The two backgrounds, the end of 2D, the models (with the terrain) and the two sands, as before; then, where the
+    // ported drawer's two texts (the version is not in this table) and the flush before the windows were three events,
+    // a flush each for the texts' document and the list's, which the documents draw (front end Task 4): 9 events
+    // became 8. Then the UI: with no group chosen, the left frame piece and the button.
     EXPECT_EQ(firstWindowQuad - events.begin(), 8);
     EXPECT_EQ(firstWindowQuad->blend, BlendMode::Alpha);
     const auto button = std::ranges::find_if(std::next(firstWindowQuad), events.end(),
@@ -1799,5 +1802,69 @@ TEST(LoginSceneSessionTest, TheWindowsFollowTheScreenOfTheLastFrame)
     tested.ClickOn(layout.cancel);
 
     EXPECT_EQ(tested.socket.connects.size(), 3u);
+}
+
+// The screen changes while the login is on (the options' Aceptar): the windows already open, the account and a notice,
+// go to where a login that began on that screen has them, in the quads of the next frame and in the zones that read the
+// mouse, with the press on the edge of the cancel button.
+TEST(LoginSceneSessionTest, AScreenChangedAtTheLoginKeepsTheWindowsInPlace)
+{
+    constexpr PixelSize Wide{1920, 1080};
+    using Positions = std::vector<std::pair<std::uint32_t, std::array<float, 12>>>;
+    const auto positionsOf = [](const std::vector<FrameEvent>& events)
+    {
+        Positions positions;
+        for (const FrameEvent& event : events)
+        {
+            std::array<float, 12> corners{};
+            for (std::size_t i = 0; i < event.vertices.size(); ++i)
+            {
+                corners[2 * i] = event.vertices[i].x;
+                corners[2 * i + 1] = event.vertices[i].y;
+            }
+            positions.emplace_back(event.texture ? event.texture->value : 0u, corners);
+        }
+        return positions;
+    };
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
+    const Client::Render::CanvasTransform scene = layout.Grown(Client::Render::Canvas::Scene);
+
+    // One host per process: the login that began on the wide screen goes first, the one that changed second.
+    struct Outcome
+    {
+        Positions quads;
+        std::size_t connects = 0;
+        std::size_t sent = 0;
+    };
+    const auto run = [&](bool changeAtTheLogin)
+    {
+        Outcome outcome;
+        Harness tested;
+        if (!changeAtTheLogin)
+            tested.target.SetScreen(Wide);
+        EXPECT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+        static_cast<void>(tested.Frame());
+        tested.Tap(Key::Enter);
+        static_cast<void>(tested.Frame());
+        if (changeAtTheLogin)
+            tested.target.SetScreen(Wide);
+        outcome.quads = positionsOf(tested.Frame());
+
+        // The notice goes away with Enter, and the press on the cancel at the wide screen's place reconnects.
+        tested.Tap(Key::Enter);
+        static_cast<void>(tested.Frame());
+        const std::size_t connects = tested.socket.connects.size();
+        tested.ClickOn(OnTheScreen(LayoutLogin(scene.area).cancel, scene));
+        outcome.connects = tested.socket.connects.size() - connects;
+        outcome.sent = tested.socket.sent.size();
+        return outcome;
+    };
+    const Outcome began = run(false);
+    const Outcome changed = run(true);
+    ASSERT_FALSE(began.quads.empty());
+    EXPECT_EQ(changed.quads, began.quads);
+    EXPECT_EQ(began.connects, 1u);
+    EXPECT_EQ(changed.connects, began.connects);
+    EXPECT_EQ(changed.sent, began.sent);
 }
 } // namespace

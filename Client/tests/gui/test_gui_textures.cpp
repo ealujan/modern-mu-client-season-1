@@ -24,6 +24,7 @@
 #include <ios>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -113,6 +114,38 @@ TEST_F(GuiTexturesTest, StraightArtKeepsItsColors)
               (std::array{filePixels[at], filePixels[at + 1], filePixels[at + 2], filePixels[at + 3]}));
     EXPECT_EQ(uploaded->sampling.filter, Data::Textures::Filter::Nearest);
     EXPECT_EQ(uploaded->sampling.wrap, Data::Textures::Wrap::Clamp);
+}
+
+// "straight:" art takes the sampling the game gives for its file (the credits' illustrations are LinearClamp, the Esc
+// window's stone NearestRepeat); art the game does not know stays Nearest and clamped.
+TEST_F(GuiTexturesTest, StraightArtTakesTheSamplingTheGameGivesForItsFile)
+{
+    WriteFile(m_data.Path() / "Interface" / "mark.OZT", Tests::PlainOzt(1, 1));
+    WriteFile(m_data.Path() / "Interface" / "other.OZT", Tests::PlainOzt(1, 1));
+    std::vector<std::string> asked;
+    GuiTextures textures{
+        m_store, m_data.Path(), m_log, [&asked](std::string_view path) -> std::optional<Data::Textures::Sampling>
+        {
+            asked.emplace_back(path);
+            if (path == "Interface/mark.tga")
+                return Data::Textures::Sampling{Data::Textures::Filter::Linear, Data::Textures::Wrap::Repeat};
+            return std::nullopt;
+        }};
+
+    const std::optional<GuiTexture> known = textures.Load("straight:Data/Interface/mark.tga");
+    const std::optional<GuiTexture> unknown = textures.Load("straight:Data/Interface/other.tga");
+    const std::optional<GuiTexture> premultiplied = textures.Load("Data/Interface/mark.tga");
+
+    ASSERT_TRUE(known.has_value());
+    ASSERT_TRUE(unknown.has_value());
+    ASSERT_TRUE(premultiplied.has_value());
+    EXPECT_EQ(m_store.Find(known->slot)->sampling.filter, Data::Textures::Filter::Linear);
+    EXPECT_EQ(m_store.Find(known->slot)->sampling.wrap, Data::Textures::Wrap::Repeat);
+    EXPECT_EQ(m_store.Find(unknown->slot)->sampling.filter, Data::Textures::Filter::Nearest);
+    EXPECT_EQ(m_store.Find(unknown->slot)->sampling.wrap, Data::Textures::Wrap::Clamp);
+    // Only the straight art asks the game; the premultiplied one is the skins' own (Nearest, repeated).
+    EXPECT_EQ(asked, (std::vector<std::string>{"Interface/mark.tga", "Interface/other.tga"}));
+    EXPECT_EQ(m_store.Find(premultiplied->slot)->sampling.wrap, Data::Textures::Wrap::Repeat);
 }
 
 TEST_F(GuiTexturesTest, ArtOutsideTheDataFolderIsRefusedInTheLog)

@@ -3,6 +3,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/TextureSet.h"
 #include "Gui/GuiHost.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
@@ -20,6 +21,7 @@
 #include "support/CodedLetters.h"
 #include "support/FakeTextureStore.h"
 #include "support/GuiParity.h"
+#include "support/GuiPieces.h"
 #include "support/GuiScenes.h"
 #include "support/RecordingSink.h"
 #include "support/SessionHarness.h"
@@ -126,6 +128,9 @@ public:
 
     // The frame's 2D after the scene's end, as the batch holds it before its Present: the ported drawing's quads.
     [[nodiscard]] RecordedCase Layer(std::string_view name);
+    // The texts the documents drew in the last frame, quad by quad, named by their letters (the login's windows draw
+    // theirs through the GUI, not into the batch Layer reads).
+    [[nodiscard]] RecordedCase GuiTexts(std::string_view name);
     // The same, one case for each piece the frame flushed (the batch is flushed around the options panel and the create
     // window's 3D), named "<name>/<n>", each with the hand-off it left.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name);
@@ -236,6 +241,21 @@ inline constexpr std::array<Core::PixelSize, 2> FrontEndScreens{{{1024, 768}, {1
 // `state` drawn by the ported code on `screen`: the vertices (a text named by the letters it shows) and the hand-off.
 [[nodiscard]] RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data);
 
+// What the documents of the login's `state` drew on `screen`, kept to be drawn again through a backend: the commands
+// with their meshes and the textures the host uploaded (art as GuiTextures sampled it, and its texts). Empty for a
+// state the documents do not draw.
+struct DocumentsDrawn
+{
+    std::vector<GuiPiece> pieces;
+    std::vector<Data::Textures::LoadedTexture> textures;
+};
+[[nodiscard]] DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize screen,
+                                                 const Tables::GameData& data);
+
+// The art the login's states draw with, as the texture sets name it (the login's, the windows' and the first pair of
+// credits' illustrations).
+[[nodiscard]] std::vector<Data::Textures::TextureSetEntry> LoginArtEntries();
+
 // ExpectTheSameVertices, but a text the documents drew whose letters are the start of the recorded text's counts as
 // it: the pixels of a text hold only the letters its box shows (front end Task 4).
 void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, const std::vector<DrawnVertex>& ported);
@@ -246,6 +266,8 @@ struct SceneLayers
 {
     // Each layer by name, the first frame's with its cursor, and the pieces a frame flushed apart (name/<n>).
     std::vector<RecordedCase> cases;
+    // The login layers' documents' texts, by the layer's name (their vertices are not in `cases`).
+    std::vector<RecordedCase> guiTexts;
     // For each layer, the cloth's rand() its last frame's step and draw took (rand.txt).
     std::vector<std::string> rands;
 };

@@ -7,6 +7,7 @@
 #include "Data/Textures/TextureSet.h"
 #include "Gui/BarWindows.h"
 #include "Gui/InventoryWindows.h"
+#include "Ui/NoticeWindow.h"
 #include "FrontEnd/LoginViews.h"
 #include "FrontEnd/LoginWindow.h"
 #include "Gui/LoginWindows.h"
@@ -925,6 +926,27 @@ TEST_F(LoginFrameParityTest, TheLoginMatchesAcrossBackends)
     windows->bar->Show(barView, scene);
     documents.list.ClearCommands();
     windows->bar->Draw(scene, documents.list);
+    pieces.push_back(PiecesOf(documents.list));
+    // The list of servers with a group and a server, and a notice with its text: the windows the login stacks over
+    // the account.
+    FrontEnd::ServerListView listView;
+    listView.left = 60;
+    listView.top = 80;
+    listView.descriptionShown = true;
+    listView.description = {"Un grupo", "dos lineas"};
+    listView.groups.resize(2);
+    listView.servers.resize(2);
+    windows->servers->Show(listView, scene);
+    documents.list.ClearCommands();
+    windows->servers->Draw(scene, documents.list);
+    pieces.push_back(PiecesOf(documents.list));
+    Ui::NoticeView noticeView;
+    noticeView.left = 200;
+    noticeView.top = 150;
+    noticeView.lines = {"Un aviso"};
+    windows->notice->Show(noticeView, scene);
+    documents.list.ClearCommands();
+    windows->notice->Draw(scene, documents.list);
     pieces.push_back(PiecesOf(documents.list));
     std::vector<LoadedTexture> textures = UploadedTo(documents.store);
     textures.push_back(TexelsIn(CheckerSlot, Sampling{}));

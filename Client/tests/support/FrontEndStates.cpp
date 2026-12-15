@@ -43,6 +43,7 @@
 #include "support/GuiScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/GuiPieces.h"
 #include "support/RecordingSink.h"
 #include "support/SkinDocuments.h"
 #include "support/SlotNamedText.h"
@@ -859,6 +860,24 @@ RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, cons
 
 namespace Client::Tests
 {
+DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data)
+{
+    FrontEndStage stage(state, screen, data);
+    state.draw(stage);
+    DocumentsDrawn drawn;
+    if (stage.docs)
+    {
+        drawn.pieces = PiecesOf(stage.docs->documents.list);
+        drawn.textures = UploadedTo(stage.docs->documents.store);
+    }
+    return drawn;
+}
+
+std::vector<Data::Textures::TextureSetEntry> LoginArtEntries()
+{
+    return FrontEndDocuments::LoginEntries();
+}
+
 namespace
 {
 // The string a vertex's text name holds, or none for art and for no texture.
@@ -873,17 +892,51 @@ std::optional<std::string_view> LettersOf(const std::string& texture)
 
 void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, const std::vector<DrawnVertex>& ported)
 {
-    // A text's pixels hold the letters its box shows: the cut of a long row, a caret over a letter and the scroll of an
-    // EDIT leave less than the string the ported drawer was given. The text is the document's to cut, so the name of a
-    // text that is the start of the recorded one, or empty, is the recorded one; the place, the colors and the blend
-    // are compared as they come.
-    for (std::size_t index = 0; index < drawn.size() && index < ported.size(); ++index)
+    // A text wider than a letter box is drawn in tiles, each holding the letters its box shows, and a text that fits
+    // in the first leaves an empty one after it; the recording names every tile by the whole text. The letters of the
+    // tiles of a text, one after the other, are exactly the recorded text: a prefix of it as they come and the whole of
+    // it at the end of the text. The place, the colors and the blend are compared as they come.
+    constexpr std::size_t QuadVertices = 6;
+    std::string current;
+    std::string collected;
+    const auto closeTheText = [&](std::size_t quad)
+    {
+        if (collected != current)
+            ADD_FAILURE() << std::format("the tiles before quad {} hold \"{}\" and the recorded text is \"{}\"", quad,
+                                         collected, current);
+    };
+    std::size_t quads = 0;
+    for (std::size_t index = 0; index + QuadVertices <= drawn.size() && index + QuadVertices <= ported.size();
+         index += QuadVertices, ++quads)
     {
         const std::optional<std::string_view> seen = LettersOf(drawn[index].texture);
         const std::optional<std::string_view> recorded = LettersOf(ported[index].texture);
-        if (seen && recorded && recorded->find(*seen) != std::string_view::npos)
-            drawn[index].texture = ported[index].texture;
+        if (!seen || !recorded)
+            continue;
+        const bool finished = collected == current;
+        const bool trailingTile = finished && !current.empty() && *recorded == current && seen->empty();
+        if (!trailingTile)
+        {
+            if (finished && (*recorded != current || !seen->empty()))
+            {
+                current = std::string(*recorded);
+                collected.clear();
+            }
+            else if (*recorded != current)
+            {
+                closeTheText(quads);
+                current = std::string(*recorded);
+                collected.clear();
+            }
+            collected += *seen;
+            if (!current.starts_with(collected))
+                ADD_FAILURE() << std::format("quad {} holds \"{}\", which is not the next of \"{}\"", quads, *seen,
+                                             current);
+        }
+        for (std::size_t vertex = index; vertex < index + QuadVertices; ++vertex)
+            drawn[vertex].texture = ported[vertex].texture;
     }
+    closeTheText(quads);
     ExpectTheSameVertices(drawn, ported);
 }
 } // namespace Client::Tests

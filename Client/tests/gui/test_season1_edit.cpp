@@ -6,6 +6,7 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Texture.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiUnits.h"
 #include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneText.h"
@@ -17,6 +18,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
+#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextCache.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
@@ -280,7 +282,7 @@ protected:
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
         BindTheView();
-        const auto window = m_host->Open("campo", m_model);
+        const auto window = m_host->Open(m_document, m_model, m_units);
         ASSERT_TRUE(window.HasValue()) << window.Error();
         m_window = window.Value();
     }
@@ -312,9 +314,12 @@ protected:
     // The same for two copies of a field that have already been drawn, as they stand now.
     void ExpectTheSameQuads(const FieldCase& field, OldEdit& shownEdit, OldEdit& portedEdit)
     {
-        const Render::CanvasTransform canvas = Tests::HudOf(m_screen);
+        const Render::CanvasTransform canvas = m_units == GuiUnits::AreaPixels
+                                                   ? Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Scene)
+                                                   : Tests::HudOf(m_screen);
         const int letterHeight = m_sizedFonts ? LetterHeightAt(m_screen) : Tests::CodedLetters::Height;
         PortedSide viewSide(canvas, letterHeight);
+        viewSide.dcFont = m_dcFont;
         m_view = Ui::ViewOfTheEdit(shownEdit, field.focused, viewSide.Context());
         for (const char* name :
              {"text", "masked", "multiline", "firstColumn", "caretRow", "caretColumn", "selectionStart", "selectionEnd",
@@ -325,6 +330,7 @@ protected:
         m_host->Render(m_window, canvas, m_list);
 
         PortedSide ported(canvas, letterHeight);
+        ported.dcFont = m_dcFont;
         Ui::OldDraw::DrawTheOldEdit(ported.Context(), portedEdit, field.focused);
 
         const auto drawn = Tests::VerticesOf(m_list, NamerOf(m_store));
@@ -346,6 +352,10 @@ protected:
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     // Whether the letters' height follows the screen (SizedLetters), as the game's fonts do.
     bool m_sizedFonts = false;
+    // The document the window opens, its units and the DC's font the ported draw measures in.
+    std::string m_document = "campo";
+    GuiUnits m_units = GuiUnits::Reference;
+    FontKind m_dcFont = FontKind::Normal;
     Tests::FakeClock m_clock;
     Tests::FakeTextureStore m_store;
     Gui::FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
@@ -399,6 +409,37 @@ INSTANTIATE_TEST_SUITE_P(Fields, Season1EditParityTest, ::testing::ValuesIn(Ever
                              PrintTo(parameter.param, &name);
                              return name.str();
                          });
+
+// The login's EDITs (front end Task 4): a window in GuiUnits::AreaPixels, the field's corner in area pixels that the
+// game takes to the design, measured in the font the DC holds (measure-font), on the scene's grown canvas.
+TEST_F(Season1EditTest, AnEditInAreaPixelsDrawsAsTheOldEditOnTheGrownScene)
+{
+    m_document = "campo-area";
+    m_units = GuiUnits::AreaPixels;
+    m_dcFont = FontKind::Bold;
+    for (const Core::PixelSize screen : {Xga, FullHd})
+    {
+        SCOPED_TRACE(std::format("{} x {}", screen.width, screen.height));
+        Open(screen);
+        ASSERT_FALSE(HasFatalFailure());
+        const Core::PixelSize area = Render::ScreenLayout::For(screen).Grown(Render::Canvas::Scene).area;
+        for (const FieldCase& field : {Fields()[1], Fields()[3]})
+        {
+            SCOPED_TRACE(field.name);
+            const auto atTheDesign = [&field, area](Core::PixelSize at)
+            {
+                OldEdit edit = field.make(at);
+                edit.base.x = Render::Text::DesignX(FieldX, area);
+                edit.base.y = Render::Text::DesignY(FieldY, area);
+                return edit;
+            };
+            OldEdit shownEdit = atTheDesign(screen);
+            OldEdit portedEdit = atTheDesign(screen);
+            ExpectTheSameQuads(field, shownEdit, portedEdit);
+        }
+        m_host.reset();
+    }
+}
 
 // A field that draws nothing proves nothing: the scenarios that scroll or follow did.
 TEST_F(Season1EditTest, TheScrolledFieldReallyScrolls)

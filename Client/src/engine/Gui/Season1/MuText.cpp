@@ -34,7 +34,6 @@
 #include <RmlUi/Core/Types.h>
 
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
@@ -42,7 +41,6 @@
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <utility>
 
 namespace Client::Gui
 {
@@ -50,28 +48,9 @@ namespace
 {
 using Render::Text::FontKind;
 
-constexpr std::array<std::pair<std::string_view, FontKind>, 5> FontNames{{
-    {"normal", FontKind::Normal},
-    {"bold", FontKind::Bold},
-    {"bigbold", FontKind::BigBold},
-    {"other12", FontKind::OtherFace12},
-    {"credits", FontKind::Credits},
-}};
 constexpr std::string_view LetterSizeName = "mu-letter-size";
 // The property's id, from the registration: RmlUi hands out ids again at each Initialise.
 Rml::PropertyId LetterSizeId = Rml::PropertyId::Invalid;
-
-std::optional<FontKind> FontNamed(std::string_view name)
-{
-    for (const auto& [named, font] : FontNames)
-    {
-        if (named == name)
-        {
-            return font;
-        }
-    }
-    return std::nullopt;
-}
 
 // A place in reference units on an area side, exactly.
 double AreaPixel(float reference, std::int32_t areaSide, std::int32_t referenceSide)

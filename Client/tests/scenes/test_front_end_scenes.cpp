@@ -80,12 +80,14 @@ constexpr std::string_view RandHeader =
     "have no random source), at both sizes.";
 constexpr std::string_view LoginHeader =
     "The login's presses at 1920 x 1080 (front end Task 2): each frame's step, draw, packets and probe. The\n"
-    "credentials never reach a line: the F1 01 is its length alone.";
+    "credentials never reach a line: the F1 01 is its length alone.\n"
+    "Task 4 re-recorded `texts=`: the documents' texts, in the order they are drawn, as the ported drawer's were.";
 constexpr std::string_view LoginEdgesHeader =
     "The login's edge presses at 1920 x 1080 (front end Task 2): for each control, one area pixel outside each side\n"
     "and one on each inside edge, each in a fresh scene taken to a state where the control is enabled, visible and "
     "not\n"
-    "covered. The line is the release's frame.";
+    "covered. The line is the release's frame.\n"
+    "Task 4 re-recorded `texts=`: the documents' texts, in the order they are drawn.";
 constexpr std::string_view SelectionHeader =
     "The selection's presses at 1920 x 1080 (front end Task 2): each frame's step, draw, packets and probe.";
 constexpr std::string_view SelectionEdgesHeader =
@@ -667,6 +669,18 @@ TEST(FrontEndScenesTest, AMovedButtonMovesItsClick)
     EXPECT_TRUE(sent("movida", 40));
 }
 
+// The letters of each text the documents drew in the scene's last frame, in the order they were drawn.
+std::vector<std::string> LettersOfTheFrame(FrontEndScene& scene)
+{
+    const Client::Tests::RecordedCase drawn = scene.GuiTexts("frame");
+    std::vector<std::string> letters;
+    for (std::size_t index = 0; index < drawn.vertices.size(); index += 6)
+    {
+        letters.push_back(drawn.vertices[index].texture);
+    }
+    return letters;
+}
+
 // The windows go in NewUi::DrawOrder, the one with the focus last (F6): the Esc window's texts come after the list's,
 // and the full server's notice is the focused window.
 TEST(FrontEndScenesTest, TheWindowsAreDrawnInTheirOrder)
@@ -689,6 +703,37 @@ TEST(FrontEndScenesTest, TheWindowsAreDrawnInTheirOrder)
         Client::Tests::AtTheFullServerNotice(scene);
         const std::string line = scene.FrameLine("notice");
         EXPECT_NE(line.find("ui=notice*"), std::string::npos) << line;
+        // The documents' own list: the focused notice's text goes after the list's and the bar's.
+        const std::vector<std::string> letters = LettersOfTheFrame(scene);
+        const auto at = [&letters](std::string_view text)
+        {
+            return std::ranges::find_if(letters, [text](const std::string& one)
+                                        { return one.starts_with(std::format("text \"{}", text)); });
+        };
+        ASSERT_NE(at("Servidor esta cheio"), letters.end());
+        ASSERT_NE(at("Mu Baires 3-2 Firewall"), letters.end());
+        EXPECT_LT(at("Mu Baires 3-2 Firewall"), at("Servidor esta cheio"));
+        EXPECT_LT(at("Version 0.0.0"), at("Mu Baires 3-2 Firewall"));
+    }
+    {
+        // The options panel opened from the Esc window is above the list: its letters come after the list's.
+        FrontEndScene scene(FrontEndScreen::Login, Wide);
+        Client::Tests::AtTheLoginEscapeWindow(scene);
+        const Client::FrontEnd::EscapeWindowLayout escape =
+            Client::FrontEnd::LayoutEscapeWindow(scene.Area(), 6, scene.BufferHeight(Client::Tests::EscapeLineSlot));
+        static_cast<void>(scene.Play(Click(Middle(escape.buttons[2]), "the Esc window's options")));
+        static_cast<void>(scene.FrameLine("options"));
+        const std::vector<std::string> letters = LettersOfTheFrame(scene);
+        const auto at = [&letters](std::string_view text)
+        {
+            return std::ranges::find_if(letters, [text](const std::string& one)
+                                        { return one.starts_with(std::format("text \"{}", text)); });
+        };
+        ASSERT_NE(at("Alianca"), letters.end());
+        ASSERT_NE(at("Opciones"), letters.end());
+        EXPECT_LT(at("Version 0.0.0"), at("Alianca"));
+        EXPECT_LT(at("Alianca"), at("Opciones"));
+        EXPECT_EQ(letters.back(), "text \"Cancelar\"");
     }
 }
 

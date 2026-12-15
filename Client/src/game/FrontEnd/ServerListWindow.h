@@ -187,6 +187,6 @@ private:
     std::vector<Ui::Button> m_serverButtons;
     std::vector<std::string> m_description;
     ServerListLayout m_layout;
-    Ui::WindowZones m_zones;
+    Ui::OpenWindowZones m_zones;
 };
 } // namespace Client::FrontEnd

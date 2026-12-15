@@ -90,8 +90,9 @@ struct LoginTextsView
 {
     std::optional<std::string> left, right, version;
     std::int32_t leftX = 0; // the left text's x, in the center canvas' design
-    std::int32_t textsTop =
-        0; // the two texts' y, in the center canvas' design, the rows down to the version's included
+    // The two texts' y, in the center canvas' design, the rows down to the version's included. One value for both: the
+    // texts share a font height, so the right one's equals the left one's.
+    std::int32_t textsTop = 0;
     std::int32_t versionTop = 0; // the version's y, in the left canvas' design
 };
 } // namespace Client::FrontEnd

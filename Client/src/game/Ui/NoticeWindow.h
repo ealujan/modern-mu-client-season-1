@@ -113,6 +113,6 @@ private:
     Button m_cancel;
     TextField m_code;
     NoticeControls m_layout;
-    WindowZones m_zones;
+    OpenWindowZones m_zones;
 };
 } // namespace Client::Ui
