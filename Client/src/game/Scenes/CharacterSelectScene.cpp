@@ -101,12 +101,14 @@
 #include "FrontEnd/CharacterBalloons.h"
 #include "FrontEnd/CreateCharacterWindow.h"
 #include "FrontEnd/DeleteChecks.h"
+#include "FrontEnd/EscapeDrawing.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
 #include "Ui/GameText.h"
 #include "Ui/MessageArea.h"
 #include "Ui/NameChecks.h"
 #include "Ui/NewUi.h"
+#include "Ui/NoticeDrawing.h"
 #include "Ui/Notices.h"
 #include "Gui/WorldOptions.h"
 #include "Ui/PanelRegistry.h"
@@ -1483,7 +1485,7 @@ StageResult CharacterSelectScene::WaitForTheList(DrawFrame& draw)
         return FrameFlow::Next;
     {
         const Render::CanvasScope center(draw.canvas.sprites, WindowCanvas());
-        m_notice.Draw(draw.canvas.sprites, draw.canvas.text, draw.canvas.sprites.Screen());
+        DrawTheNotice(draw.canvas);
     }
     if (m_notice.IsOpen())
     {
@@ -1599,11 +1601,11 @@ StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
         }
         else if (window == &m_notice)
         {
-            m_notice.Draw(sprites, canvas.text, screen);
+            DrawTheNotice(canvas);
         }
         else if (window == &m_escape)
         {
-            m_escape.Draw(sprites, canvas.text, screen);
+            DrawTheEscapeWindow(canvas);
         }
     }
     // The options panel over them, under the cursor.
@@ -2113,6 +2115,25 @@ void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
                                 : Ui::Point{};
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
                           false);
+}
+
+// The windows' art, which the notice and the Esc window draw with.
+void CharacterSelectScene::DrawTheNotice(Render::Frame::SceneCanvas& canvas)
+{
+    if (!m_notice.IsOpen())
+        return;
+    const Ui::TextureSizes sizes = [this](Render::TextureSlot slot) { return m_windowTextures.BufferSize(slot); };
+    const Core::PixelSize screen = canvas.sprites.Screen();
+    Ui::DrawNotice(m_notice.View(screen), canvas.sprites, canvas.text, sizes, screen);
+}
+
+void CharacterSelectScene::DrawTheEscapeWindow(Render::Frame::SceneCanvas& canvas) const
+{
+    if (!m_escape.IsOpen())
+        return;
+    const Ui::TextureSizes sizes = [this](Render::TextureSlot slot) { return m_windowTextures.BufferSize(slot); };
+    const Core::PixelSize screen = canvas.sprites.Screen();
+    FrontEnd::DrawEscapeWindow(m_escape.View(screen), canvas.sprites, canvas.text, sizes, screen);
 }
 
 void CharacterSelectScene::DrawTheCursor(Render::Frame::SceneCanvas& canvas) const

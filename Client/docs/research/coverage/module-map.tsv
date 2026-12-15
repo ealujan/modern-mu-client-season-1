@@ -19,6 +19,11 @@ app/App/SceneStartup.cpp	57	app/App	app/App	high	composition root: what WinMain 
 app/App/SceneStartup.h	29	app/App	app/App	high	composition root: what WinMain reads before scene 1, the tables and the fonts (AR5.5)
 app/App/Startup.cpp	117	app/App	app/App	high	composition root: the command line, the config, the keys and the account before the window (AR5.5)
 app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, the config, the keys and the account before the window (AR5.5)
+game/FrontEnd/EscapeDrawing.cpp	58	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
+game/FrontEnd/EscapeDrawing.h	18	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
+game/FrontEnd/LoginDrawing.cpp	352	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
+game/FrontEnd/LoginDrawing.h	44	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
+game/FrontEnd/LoginViews.h	96	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/Hud/InventoryView.h	102	game/Hud	game/Hud	high	the inventory window and its numbers as plain data that the HUD fills, and the ports to its documents (inventory Task 3)
 game/Kernel/WindowLayouts.h	54	game/Kernel	game/Kernel	high	where the windows put their places from their corner, read by the steps, the 3D items and the numbers (inventory Task 3)
 game/Session/ConnectionKeyFiles.cpp	117	game/Session	game/Session	medium	the session with the servers
@@ -675,8 +680,8 @@ game/Kernel/CharacterHead.cpp	47	game/Kernel	game/Kernel	high	shared core every 
 game/Kernel/CharacterHead.h	33	game/Kernel	game/Kernel	high	shared core every module reads: actor, player, inventory, item (AR3.1)
 game/Actors/CharacterPicking.cpp	155	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/CharacterPicking.h	39	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
-game/Scenes/CharacterSelectScene.cpp	1957	game/Scenes	game/Scenes	high	scenes 1-4 (loading, login, character select, create) and their 3D sets
-game/Scenes/CharacterSelectScene.h	312	game/Scenes	game/Scenes	high	scenes 1-4 (loading, login, character select, create) and their 3D sets
+game/Scenes/CharacterSelectScene.cpp	2277	game/Scenes	game/Scenes	high	scenes 1-4 (loading, login, character select, create) and their 3D sets
+game/Scenes/CharacterSelectScene.h	400	game/Scenes	game/Scenes	high	scenes 1-4 (loading, login, character select, create) and their 3D sets
 game/FrontEnd/CharacterSlots.h	26	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/Actors/CharacterStep.cpp	1301	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; NOTE per-actor step dispa
 game/Actors/CharacterStep.h	189	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; NOTE per-actor step dispa
@@ -740,6 +745,12 @@ game/Events/EventsState.h	35	game/Events	game/Events	high	Devil Square/Blood Cas
 game/Events/EventMapObject.h	36	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Ui/ItemMarks.cpp	69	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/ItemMarks.h	38	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
+game/Ui/MenuBarDrawing.cpp	29	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
+game/Ui/MenuBarDrawing.h	14	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
+game/Ui/NoticeDrawing.cpp	103	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
+game/Ui/NoticeDrawing.h	17	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
+game/Ui/WindowZones.cpp	18	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
+game/Ui/WindowZones.h	20	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
 game/WorldObjects/EventMapObjectFrame.cpp	385	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
 game/WorldObjects/EventMapObjectFrame.h	54	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
 game/Events/EventNpcWindows.cpp	502	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
@@ -1024,8 +1035,8 @@ game/FrontEnd/LoginActor.cpp	98	game/FrontEnd	game/FrontEnd	medium	login and sel
 game/FrontEnd/LoginActor.h	30	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/LoginModels.cpp	211	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/LoginModels.h	136	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
-game/Scenes/LoginScene.cpp	2197	game/Scenes	game/Scenes	medium	scenes 1-4 (loading, login, character select, create) and their 3D sets; include graph pulls to SceneFlow (10 vs 5 own)
-game/Scenes/LoginScene.h	356	game/Scenes	game/Scenes	medium	scenes 1-4 (loading, login, character select, create) and their 3D sets; include graph pulls to SceneFlow (10 vs 5 own)
+game/Scenes/LoginScene.cpp	2602	game/Scenes	game/Scenes	medium	scenes 1-4 (loading, login, character select, create) and their 3D sets; include graph pulls to SceneFlow (10 vs 5 own)
+game/Scenes/LoginScene.h	459	game/Scenes	game/Scenes	medium	scenes 1-4 (loading, login, character select, create) and their 3D sets; include graph pulls to SceneFlow (10 vs 5 own)
 game/Assets/LorenciaModelFiles.cpp	60	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
 game/Assets/LorenciaModelFiles.h	12	game/Assets	game/Assets	high	models and textures, out of Kernel (2026-11-21 review)
 game/Combat/In/MagicAttackCount.cpp	109	game/Combat/In	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
@@ -1330,8 +1341,8 @@ game/Ui/KitColors.h	23	game/Ui	game/Ui	high	the widget kit's palette, the packed
 game/Ui/KitMetrics.h	9	game/Ui	game/Ui	high	the widget kit's shared metrics (the item grids' cell), below every window that draws a grid (AR4.6)
 game/Ui/ZenText.cpp	55	game/Ui	game/Ui	high	zen text and color shared by windows; no game state, below every user (AR0.1 review)
 game/Ui/ZenText.h	35	game/Ui	game/Ui	high	zen text and color shared by windows; no game state, below every user (AR0.1 review)
-game/Ui/Button.cpp	189	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/Button.h	108	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/Button.cpp	250	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/Button.h	151	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/CastleSiege/CastleBattleState.h	35	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/CastleSiege/CastleSeniorWindow.cpp	22	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/CastleSiege/CastleSeniorWindow.h	24	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
@@ -1352,17 +1363,17 @@ game/Ui/ChatLogWindow.cpp	403	game/Ui	game/Ui	high	the chat log's window step an
 game/Ui/ChatLogWindow.h	97	game/Ui	game/Ui	high	the chat log's window step and the list bar the old windows share, below their users
 game/FrontEnd/CreateCharacterWindow.cpp	427	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/CreateCharacterWindow.h	120	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/FrontEnd/CreditsWindow.cpp	500	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/FrontEnd/CreditsWindow.h	123	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
+game/FrontEnd/CreditsWindow.cpp	447	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
+game/FrontEnd/CreditsWindow.h	141	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/DeleteChecks.cpp	53	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/DeleteChecks.h	24	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/Ui/Dialogs.h	55	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Chat/Emotes.cpp	134	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/Chat/Emotes.h	26	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
-game/FrontEnd/EscapeWindow.cpp	293	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/FrontEnd/EscapeWindow.h	116	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/Ui/EditView.cpp	202	game/Ui	game/Ui	high	an EDIT's view for the season1 documents (mu-edit), made from the kit's EDIT state, beside its draw
-game/Ui/EditView.h	42	game/Ui	game/Ui	high	an EDIT's view for the season1 documents (mu-edit), made from the kit's EDIT state, beside its draw
+game/FrontEnd/EscapeWindow.cpp	292	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
+game/FrontEnd/EscapeWindow.h	141	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
+game/Ui/EditView.cpp	197	game/Ui	game/Ui	high	an EDIT's view for the season1 documents (mu-edit), made from the kit's EDIT state, beside its draw
+game/Ui/EditView.h	44	game/Ui	game/Ui	high	an EDIT's view for the season1 documents (mu-edit), made from the kit's EDIT state, beside its draw
 game/Ui/FriendModel.cpp	98	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
 game/Ui/FriendModel.h	83	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
 game/Ui/FriendWindows.cpp	1348	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
@@ -1373,8 +1384,8 @@ game/Ui/GameCursor.cpp	82	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|
 game/Ui/GameCursor.h	38	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/GameDialogs.cpp	525	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/GameDialogs.h	184	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/GameText.cpp	103	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/GameText.h	37	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/GameText.cpp	120	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/GameText.h	46	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/GameUiState.h	189	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/GameHudContext.h	121	game/Ui	game/Ui	high	what the HUD hands the windows it draws, shared by every module with a window (AR4.4 design)
 game/Ui/GameKeys.cpp	32	game/Ui	game/Ui	high	the keys the UI latches and the old windows' keys, which every module with a window reads (AR4.5 design: out of the HUD)
@@ -1389,12 +1400,12 @@ game/Ui/LetterWindows.cpp	2060	game/Ui	game/Ui	high	the friends' and letters' ol
 game/Ui/LetterWindows.h	97	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
 game/Ui/LetterWindowsDraw.cpp	674	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
 game/Ui/LetterWindowsDraw.h	66	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
-game/FrontEnd/LoginWindow.cpp	281	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/FrontEnd/LoginWindow.h	123	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
+game/FrontEnd/LoginWindow.cpp	368	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
+game/FrontEnd/LoginWindow.h	156	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/Tables/MacroFile.cpp	61	game/Tables	game/Tables	high	Data\Macro.txt, read with the other data files
 game/Tables/MacroFile.h	32	game/Tables	game/Tables	high	Data\Macro.txt, read with the other data files
-game/Ui/MenuBar.cpp	137	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/MenuBar.h	73	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/MenuBar.cpp	157	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/MenuBar.h	90	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageArea.cpp	288	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageArea.h	168	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageLog.cpp	33	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
@@ -1403,8 +1414,8 @@ game/Ui/NameChecks.cpp	156	game/Ui	game/Ui	high	the text filters (Filter.bmd, Fi
 game/Ui/NameChecks.h	60	game/Ui	game/Ui	high	the text filters (Filter.bmd, FilterName.bmd) the chat, the windows and the names check, below their users
 game/Ui/NewUi.cpp	461	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/NewUi.h	162	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/NoticeWindow.cpp	328	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/NoticeWindow.h	95	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/NoticeWindow.cpp	305	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/NoticeWindow.h	118	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/Notices.cpp	224	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/Notices.h	99	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldControls.cpp	506	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
@@ -1418,9 +1429,9 @@ game/Ui/OldEditLines.h	91	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|
 game/Ui/OldEditWordMovement.cpp	64	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldEditWordMovement.h	11	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldWindowBase.h	105	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/OldWindowDraw.cpp	997	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/OldWindowDraw.cpp	934	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldWindowDraw.h	95	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/OldWindowDrawParts.h	125	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/OldWindowDrawParts.h	138	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldWindowRuntime.cpp	43	game/Ui	game/Ui	high	what the old windows read from the game's runtime (their globals and whether a text field is busy), which every module with a window reads (AR4.5 design: out of the HUD)
 game/Ui/OldWindowRuntime.h	23	game/Ui	game/Ui	high	what the old windows read from the game's runtime (their globals and whether a text field is busy), which every module with a window reads (AR4.5 design: out of the HUD)
 game/Ui/OldWindowSteps.h	174	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
@@ -1438,8 +1449,8 @@ game/FrontEnd/SelectionBar.cpp	245	game/FrontEnd	game/FrontEnd	medium	login, ser
 game/FrontEnd/SelectionBar.h	94	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/ServerListModel.cpp	168	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/ServerListModel.h	89	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/FrontEnd/ServerListWindow.cpp	567	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/FrontEnd/ServerListWindow.h	169	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
+game/FrontEnd/ServerListWindow.cpp	574	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
+game/FrontEnd/ServerListWindow.h	203	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/CastleSiege/SiegeBattleUiState.h	26	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/CastleSiege/SiegePanelState.h	33	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/Ui/SlideBanner.cpp	390	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont

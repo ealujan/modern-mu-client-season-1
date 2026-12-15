@@ -293,6 +293,9 @@ private:
                      const Actors::Drawing::ItemDrawContext& itemContext, const Actors::FullSetScan& scan);
     // The game cursor (0x5ac2d0) at the end of the UI, also with the notice before the list.
     void DrawTheCursor(Render::Frame::SceneCanvas& canvas) const;
+    // The notice and the Esc window, from their views, with the windows' art.
+    void DrawTheNotice(Render::Frame::SceneCanvas& canvas);
+    void DrawTheEscapeWindow(Render::Frame::SceneCanvas& canvas) const;
     // 0x634949..0x63495f: the notices and the old area, before the UI.
     void DrawTheMessages(Render::Frame::SceneCanvas& canvas);
     // The pool's five records as 0x63cc60 reads them. MuRet removes the deleted slot from the session's list without

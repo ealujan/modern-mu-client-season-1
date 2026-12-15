@@ -29,6 +29,11 @@ namespace Client::Ui
 [[nodiscard]] GAME_API Core::Expected<std::string_view, std::string>
 TextOrError(const Tables::TextTable* texts, std::size_t index, std::string_view where);
 
+// A view's UTF-8 text given back as the game's Windows-1252 bytes (the inverse of Core::DecodeWindows1252 the fills
+// use), for the drawing that still draws as the game did. A text that is not UTF-8, which no fill makes, comes out
+// empty.
+[[nodiscard]] GAME_API std::string GameBytesOf(std::string_view utf8);
+
 // 0x632c90(text, rows, maxLines, lineBytes): `text`, up to its first '\0', in rows shorter than `lineBytes` bytes, and
 // at most `maxLines` (1 or more). Copies character by character and, if the next one would make the row reach
 // `lineBytes`, cuts it: if there was a space in that row less than the smaller of lineBytes / 2 and 10 bytes before

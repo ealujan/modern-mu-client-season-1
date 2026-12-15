@@ -4,12 +4,17 @@
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
+#include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
 #include "Render/Frame/ITextDrawer.h"
+#include "FrontEnd/LoginViews.h"
+#include "Assets/TextureSlots.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 
 #include <array>
 #include <cstddef>
@@ -26,6 +31,20 @@ namespace Client::FrontEnd
 // 0x647ef0: "...en% d segundos.", with what is left of the countdown.
 inline constexpr std::size_t LeavingTheGameText = 380;
 
+// 0x6478c0: the buttons' art (op1_b_all, four frames of 30) and the colors of their labels: normal and pressed in
+// 0xffe2e2e2, hovered in white, disabled in 0.
+inline constexpr Render::TextureSlot EscapeButtonSlot = Assets::TextureSlots::OptionsButtons;
+inline constexpr Ui::ButtonColors EscapeLabelColors{.normal = Render::PackedColor{0xffe2e2e2},
+                                                    .pressed = Render::PackedColor{0xffe2e2e2},
+                                                    .hover = Render::PackedColor{0xffffffff},
+                                                    .checkedNormal = Render::PackedColor{0xffe2e2e2},
+                                                    .checkedPressed = Render::PackedColor{0xffe2e2e2},
+                                                    .checkedHover = Render::PackedColor{0xffffffff},
+                                                    .disabled = Render::PackedColor{},
+                                                    .checkedDisabled = Render::PackedColor{}};
+
+inline constexpr int EscapeFrameWidth = 213;
+
 // The frame and the buttons, in pixels.
 struct EscapeWindowLayout
 {
@@ -38,6 +57,8 @@ struct EscapeWindowLayout
 // 0x6478c0 and 0x647c00 with `lines` frame lines (6 at the login, 10 at the selection) of
 // `lineHeight` (the height of op1_back3's buffer, 0x66a4e0).
 [[nodiscard]] GAME_API EscapeWindowLayout LayoutEscapeWindow(Core::PixelSize screen, int lines, int lineHeight);
+// The same from the frame, which is all the buttons' places depend on.
+[[nodiscard]] GAME_API EscapeWindowLayout LayoutEscapeFrame(Ui::Rect frame);
 
 // 0x66a960: the stone background, the top edge, the bottom one and the two sides, in that order.
 [[nodiscard]] GAME_API std::array<Render::UiImage, 5> EscapeFrameImages(Ui::Rect frame, const Ui::TextureSizes& sizes);
@@ -92,6 +113,12 @@ public:
     // passes the frame's, up to 200).
     std::optional<EscapeWindowEvent> Step(const Input::InputState& input, Core::PixelSize screen, double elapsedMs,
                                           Ui::NewUiTurn turn = {});
+    // Where the window's document puts the frame and the four buttons, which the clicks read; the original's boxes
+    // where it has none.
+    void SetZones(Ui::WindowZones zones);
+    // 0x647ed0's reads, without drawing: the frame and the four buttons. The window is open.
+    [[nodiscard]] EscapeView View(Core::PixelSize screen) const;
+    // The fill and EscapeDrawing's draw, until the selection's document draws it (front end Task 6).
     // 0x66a050 and 0x647ed0: the black background, the frame and the buttons with their label (0x63c710, which
     // does not draw the disabled one).
     void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);
@@ -109,5 +136,6 @@ private:
     // +0x408 (a WORD, −1 without a countdown) and +0x410.
     std::optional<int> m_countdown;
     double m_elapsed = 0.0;
+    Ui::WindowZones m_zones;
 };
 } // namespace Client::FrontEnd

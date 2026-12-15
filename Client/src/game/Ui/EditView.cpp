@@ -191,6 +191,7 @@ EditView ViewOfTheEdit(OldEdit& edit, bool focused, const OldWindowDrawContext& 
     if (!focused || view.selectionStart >= view.selectionEnd)
         view.selectionStart = view.selectionEnd = 0;
     ++edit.draws;
+    view.dcFont = context.dcFont;
     return view;
 }
 } // namespace Client::Ui

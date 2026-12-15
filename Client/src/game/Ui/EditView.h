@@ -2,6 +2,7 @@
 
 #include "GameApi.h"
 #include "Ui/OldControls.h"
+#include "Render/Text/FontSet.h"
 #include "Ui/OldWindowDraw.h"
 
 #include <string>
@@ -30,6 +31,9 @@ struct EditView
     // and not at the one the screen gives now. Whole pixels (+0xac, 0 until the first draw) and rows (+0xd0).
     int rowHeight = 0;
     int visibleLines = 0;
+    // The font the DC has once the view is made: what the draw measures an unmasked field in (a masked one is measured
+    // in bold, and this is then the normal one it leaves). The window's labels leave another before the next draw.
+    Render::Text::FontKind dcFont = Render::Text::FontKind::Normal;
     int lineCount = 0; // a multiline field's rows in all (EM_GETLINECOUNT), of which `text` holds those in view
 };
 

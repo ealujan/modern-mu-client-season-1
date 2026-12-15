@@ -791,7 +791,7 @@ Render::EditMarks MarksOf(const OldEdit& edit, bool caretOn, bool focused, std::
                              .selectionEnd = focused ? Render::EditRelative(edit.text.SelectionEnd(), first) : 0};
 }
 
-void DrawTheSingleLine(const OldWindowDrawContext& context, OldEdit& edit, const std::string& text,
+void DrawTheSingleLine(const OldWindowDrawContext& context, const OldEdit& edit, const std::string& text,
                        std::int32_t textWidth, const EditPaint& paint)
 {
     // What the Windows EDIT paints starts at its first byte in view (ViewOfTheEdit followed the caret) and ends at its
@@ -811,7 +811,7 @@ void DrawTheSingleLine(const OldWindowDrawContext& context, OldEdit& edit, const
 
 // What the multiline Windows EDIT paints: the whole rows that fit in the height from the first in view, each as tall
 // as "Q" (*inferred*, P-C217), with the single-line one's margin and caret (the caret's column in the caret's row).
-void DrawTheLines(const OldWindowDrawContext& context, OldEdit& edit, const std::vector<std::string_view>& lines,
+void DrawTheLines(const OldWindowDrawContext& context, const OldEdit& edit, const std::vector<std::string_view>& lines,
                   std::int32_t caretLine, const EditPaint& paint)
 {
     const std::string_view value = edit.text.Value();
@@ -834,27 +834,28 @@ void DrawTheLines(const OldWindowDrawContext& context, OldEdit& edit, const std:
 }
 } // namespace
 
-void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused, const OldWindowDrawView& view)
+void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit& edit, const EditView& shown, bool focused)
 {
-    // IsWindowVisible: vtable + 4 (0x468260) hides it with state 3.
-    if (edit.base.state == HiddenWindow)
-        return;
     Render::SpriteBatch& sprites = context.sprites;
     const Core::PixelSize screen = sprites.Screen();
     const double rx = RatioX(screen);
     const double ry = RatioY(screen);
-    // The writes (+0x80, the caret's height, the rows and the first column in view) are the view's.
-    const EditView shown = ViewOfTheEdit(edit, focused, context);
+    // The font the DC had when the view was made: a later view (the next EDIT's) may have left another.
+    Render::Text::FontKind dcFont = shown.dcFont;
+    const OldWindowDrawContext drawing{.sprites = sprites,
+                                       .text = context.text,
+                                       .dcFont = dcFont,
+                                       .textColors = context.textColors,
+                                       .arrowHeld = context.arrowHeld};
     const OldWindowBase& base = edit.base;
     // 0x468477: the EDIT's +0x4c, the subclass's filter (OldEdit::filter).
     if (shown.blackUnder)
         Render::DrawEditBlackUnder(sprites, ToFloat(base.x), ToFloat(base.y), ToFloat(base.width), edit.caretHeight);
-    // The measures are the view's again (pure reads of the font; the view does not hand them over, and this draw goes
-    // when the last EDIT moves to a document).
+    // The measures are the view's again (pure reads of the font; the view does not hand them over).
     const std::string text = edit.text.Shown();
-    const std::int32_t textWidth = edit.text.Masked() ? context.text.Measure(Render::Text::FontKind::Bold, text).width
-                                                      : context.text.Measure(context.dcFont, text).width;
-    const std::vector<std::string_view> lines = EditLines(edit, context.text);
+    const std::int32_t textWidth = edit.text.Masked() ? drawing.text.Measure(Render::Text::FontKind::Bold, text).width
+                                                      : drawing.text.Measure(drawing.dcFont, text).width;
+    const std::vector<std::string_view> lines = EditLines(edit, drawing.text);
     const auto lineCount = static_cast<std::int32_t>(lines.size());
     const std::int32_t caretLine = EditCaretLine(edit, lines);
     const Render::EditBitmapSize bitmap = EditBitmapOf(edit, textWidth, lineCount, rx, ry);
@@ -867,12 +868,25 @@ void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool foc
                           .caretOn = shown.caretColumn >= 0};
     Render::DrawEditBox(sprites, paint.left, paint.top, bitmap, rx, ry, ColorOf(edit.backgroundColor));
     if (edit.multiline == 0)
-        DrawTheSingleLine(context, edit, text, textWidth, paint);
+        DrawTheSingleLine(drawing, edit, text, textWidth, paint);
     else
-        DrawTheLines(context, edit, lines, caretLine, paint);
+        DrawTheLines(drawing, edit, lines, caretLine, paint);
+}
+
+void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused, const OldWindowDrawView& view)
+{
+    // IsWindowVisible: vtable + 4 (0x468260) hides it with state 3.
+    if (edit.base.state == HiddenWindow)
+        return;
+    // The writes (+0x80, the caret's height, the rows and the first column in view) are the view's.
+    const EditView shown = ViewOfTheEdit(edit, focused, context);
+    DrawTheShownEdit(context, edit, shown, focused);
     // 0x46894e: with +0xc4 at 1, the bar (0x468970).
     if (edit.multiline == 1)
+    {
+        const auto lineCount = static_cast<std::int32_t>(EditLines(edit, context.text).size());
         DrawTheEditBar(context, edit, lineCount, view);
+    }
 }
 } // namespace OldDraw
 
