@@ -29,12 +29,10 @@
 #include "support/GuiParity.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
-#include "support/SkinDocuments.h"
 
 #include <gtest/gtest.h>
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <format>
