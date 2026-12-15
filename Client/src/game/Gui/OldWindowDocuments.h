@@ -7,11 +7,13 @@
 #include "Gui/GuiModel.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/SpriteBatch.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 
 #include <array>
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -78,6 +80,14 @@ public:
     void Show(const Ui::OldWindowView& view, const Render::CanvasTransform& canvas);
     // The kind's document, as last shown, into `list`.
     void Draw(Ui::OldWindowKind kind, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
+
+    // What the scene's stage and the tests do for each old window at its turn (the one place that does it): `view`'s
+    // document is shown and drawn into `list`; when it drew, the batch is flushed and then the list; and whether it
+    // drew or not, the batch is left as the ported window left it (the next piece finds it so). The window list's
+    // document draws nothing while the list is hidden, which is most frames: the hand-off is still its own.
+    void Present(const Ui::OldWindowView& view, const Render::CanvasTransform& canvas, Render::GuiDrawList& list,
+                 Render::SpriteBatch& sprites, const std::function<void()>& flushSprites,
+                 const std::function<void()>& flushGui);
 
     // The bar's friends icons (0x4a5120), which its own document shows: `amigos-barra.rml`, between the bar's layers.
     void ShowTheIcons(const Ui::FriendIconsView& view, const Render::CanvasTransform& canvas);

@@ -19,14 +19,14 @@
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"
-#include "Render/SpriteBatch.h"
 
 #include <array>
-#include <cstdint>
-#include <optional>
 #include <cstddef>
+#include <cstdint>
 #include <format>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -564,6 +564,22 @@ void OldWindowDocuments::Show(const Ui::OldWindowView& view, const Render::Canva
 void OldWindowDocuments::Draw(Ui::OldWindowKind kind, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
 {
     m_layers->Draw(static_cast<std::size_t>(DocumentOf(kind)), canvas, list);
+}
+
+void OldWindowDocuments::Present(const Ui::OldWindowView& view, const Render::CanvasTransform& canvas,
+                                 Render::GuiDrawList& list, Render::SpriteBatch& sprites,
+                                 const std::function<void()>& flushSprites, const std::function<void()>& flushGui)
+{
+    Show(view, canvas);
+    Draw(view.kind, canvas, list);
+    // c9fa427c: nothing is flushed for a document that drew nothing (the flush changes the draw sequence); the hand-off
+    // is the window's whether it drew or not.
+    if (!list.Commands().empty())
+    {
+        flushSprites();
+        flushGui();
+    }
+    Ui::LeaveTheBatchAfterTheWindow(sprites, view);
 }
 
 void OldWindowDocuments::ShowTheIcons(const Ui::FriendIconsView& view, const Render::CanvasTransform& canvas)
