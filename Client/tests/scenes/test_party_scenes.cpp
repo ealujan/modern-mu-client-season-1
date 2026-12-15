@@ -1056,7 +1056,7 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
     }
     ASSERT_EQ(at.size(), 7u);
 
-    // The index of the first or last text event with this text; the test fails if the piece did not draw.
+    // The index of the first text event with this text; the test fails if the piece did not draw.
     const auto textAt = [&events](std::string_view text)
     {
         std::optional<std::size_t> found;

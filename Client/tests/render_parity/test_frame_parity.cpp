@@ -1039,8 +1039,9 @@ class OldWindowsFrameParityTest : public InventoryFrameParityTest
 {
 };
 
-// OpenGL and SDL GPU draw the friends window with its tabs, a chat, a letter being read with the window list over its
-// portrait, a letter being written and a box alike, not a pixel apart, and they are drawn.
+// OpenGL and SDL GPU draw the friends window with its tabs, a chat, a letter being read, a letter being written, the
+// window list and a box alike, not a pixel apart, and they are drawn. No portrait is drawn: the offscreen scene has no
+// models (P-C212), and the portrait's place between two windows is test_season1_friends's.
 TEST_F(OldWindowsFrameParityTest, TheOldWindowsMatchAcrossBackends)
 {
     if (IsSkipped() || HasFatalFailure())
