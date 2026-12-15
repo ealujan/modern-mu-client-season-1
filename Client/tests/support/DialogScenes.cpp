@@ -4,7 +4,7 @@
 #include "ChaosMix/ChaosMixState.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Events/EventDrawing.h"
+#include "Events/Crywolf/CrywolfInterfaceDrawing.h"
 #include "Guild/GuildDrawing.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/GameHud.h"
@@ -12,7 +12,9 @@
 #include "Hud/ModuleStates.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/HudState.h"
+#include "Kernel/CrywolfGlobals.h"
 #include "Kernel/TradeState.h"
+#include "Player/ItemSetState.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -36,11 +38,13 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "support/GameHudContexts.h"
+#include "support/GuiParity.h"
 #include "support/FakeTextureStore.h"
 #include "support/InventoryScenes.h"
 #include "support/ItemSetFiles.h"
 
 #include <bit>
+#include <functional>
 #include <utility>
 #include <cstdint>
 #include <cstddef>
@@ -57,6 +61,12 @@ namespace
 {
 // The far plane of a world frame (0x6d5d44): the dialog's item pass only reads it for its projection.
 constexpr float DialogItemFarPlane = 1100.0f;
+} // namespace
+
+const Render::Color FrameColor{1.0f, 0.95f, 0.75f, 1.0f};
+
+namespace
+{
 
 std::string_view PieceNameOf(DialogPiece piece)
 {
@@ -74,6 +84,8 @@ std::string_view PieceNameOf(DialogPiece piece)
     return "?";
 }
 
+} // namespace
+
 // 0x40ebd0's table with one used set (record 0 named "Delta"), for the set label that follows the /move window.
 const Tables::ItemSetTables& SetLabelTables()
 {
@@ -90,6 +102,8 @@ const Tables::ItemSetTables& SetLabelTables()
     return Tables;
 }
 
+namespace
+{
 std::string VertexText(const Render::SpriteVertex& vertex)
 {
     return std::format("{:08x}/{:08x}/{:08x}/{:08x}/{:08x},{:08x},{:08x},{:08x}",
@@ -144,7 +158,22 @@ void DialogTextTap::DrawBoxed(int x, int y, std::string_view text, const Render:
 
 void DialogScene::Open(const DialogState& state)
 {
-    DialogSetup setup{.world = world, .data = data, .measure = text, .screen = sprites.PixelScreen()};
+    // The batch a real frame hands each piece, read at a seam of the frame: the dialogs get the old windows' tint at
+    // the duel request's port, which every frame calls right before them; the panels' dialog gets white and opaque at
+    // its turn in the HUD's stage. /move and the dialog's item have no seam in the frame: they start from the dialogs'
+    // (the stages between draw nothing in a quiet frame, and the real-frame test draws /move's art from it).
+    if (state.piece == DialogPiece::PanelDialog)
+    {
+        sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+        sprites.SetBlend(Render::BlendMode::Opaque);
+    }
+    else
+    {
+        sprites.SetColor(FrameColor);
+        sprites.SetBlend(Render::BlendMode::Alpha);
+    }
+    DialogSetup setup{
+        .world = world, .data = data, .measure = text, .screen = sprites.PixelScreen(), .random = &random};
     state.open(setup);
     mouse = setup.mouse;
     arrowHeld = setup.arrowHeld;
@@ -249,8 +278,10 @@ std::string DialogProbeOf(const Kernel::WorldState& world)
 namespace
 {
 // The piece the frame draws after `state`'s (GameInterfacePass.cpp's stage list): the tooltips after the dialogs (a
-// skill's), the event time after the panels' dialog, the set label after /move and the cursor after the dialog's item.
-// Drawn by its own function on its own canvas after the world is given what makes it draw something.
+// skill's), the first piece of steps 19 to 31 of the HUD's stage that draws after the panels' dialog (step 18; the map
+// banner is off, the bar's layers are documents, so it is the Crywolf interface's notice, step 21), the set label after
+// /move and the cursor after the dialog's item. Drawn by its own function on its own canvas after the world is given
+// what makes it draw something.
 Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const DialogState& state)
 {
     Ui::GameHudContext context = DialogContextOf(scene);
@@ -259,22 +290,19 @@ Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const Dia
     {
     case DialogPiece::Dialogs:
     {
-        scene.world.GameUi().skillTooltip = 1;
-        scene.world.GameUi().skillTooltipX = 100;
-        scene.world.GameUi().skillTooltipY = 100;
+        PrepareTheNextPiece(scene.world, DialogPiece::Dialogs);
         const Ui::HudCanvasScope canvas(context, Render::Canvas::Right);
         return Tooltips::DrawTheTooltips(context);
     }
     case DialogPiece::PanelDialog:
     {
-        constexpr std::uint16_t TwoMinutesFiveSeconds = 125;
-        scene.world.GuildBattle().timeValue = TwoMinutesFiveSeconds;
+        PrepareTheNextPiece(scene.world, DialogPiece::PanelDialog);
         const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
-        return Events::DrawTheEventTime(context);
+        return Events::Crywolf::DrawTheCrywolfInterface(context);
     }
     case DialogPiece::Move:
     {
-        scene.world.ItemSets().byte9305 = 1;
+        PrepareTheNextPiece(scene.world, DialogPiece::Move);
         context.setOptions = &SetLabelTables().options;
         const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
         return Tooltips::DrawTheSetLabel(context);
@@ -287,26 +315,100 @@ Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const Dia
 }
 } // namespace
 
-std::string DialogNextQuadOf(DialogScene& scene, const DialogState& state)
+void PrepareTheNextPiece(Kernel::WorldState& world, DialogPiece piece)
+{
+    switch (piece)
+    {
+    case DialogPiece::Dialogs:
+        world.GameUi().skillTooltip = 1;
+        world.GameUi().skillTooltipX = 100;
+        world.GameUi().skillTooltipY = 100;
+        break;
+    case DialogPiece::PanelDialog:
+        // The Crywolf notice with message 0 draws its banner (-1, its start value, draws nothing).
+        world.Crywolf().ui.message = 0;
+        break;
+    case DialogPiece::Move:
+        world.ItemSets().byte9305 = 1;
+        break;
+    case DialogPiece::Item:
+        break;
+    }
+}
+
+namespace
+{
+Core::Expected<void, std::string> DrawTheCursorAfter(DialogScene& scene)
+{
+    Ui::GameHudContext context = DialogContextOf(scene);
+    const Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
+    const Ui::HudCanvasScope canvas(context, Render::Canvas::Projected);
+    return Hud::DrawTheGameCursor(context, states);
+}
+
+DialogNextQuad FirstQuadOf(DialogScene& scene, const std::function<Core::Expected<void, std::string>()>& draw);
+} // namespace
+
+DialogNextQuad DialogNextQuadOf(DialogScene& scene, const DialogState& state)
+{
+    return FirstQuadOf(scene, [&] { return DrawTheNextPiece(scene, state); });
+}
+
+DialogNextQuad DialogCursorQuadOf(DialogScene& scene)
+{
+    return FirstQuadOf(scene, [&] { return DrawTheCursorAfter(scene); });
+}
+
+namespace
+{
+DialogNextQuad FirstQuadOf(DialogScene& scene, const std::function<Core::Expected<void, std::string>()>& draw)
 {
     const std::size_t before = scene.sprites.Vertices().size();
-    const auto drawn = DrawTheNextPiece(scene, state);
+    const auto drawn = draw();
     const auto vertices = scene.sprites.Vertices();
+    DialogNextQuad next;
     if (vertices.size() < before + 6)
-        return std::format("nextquad=none({})", drawn.HasValue() ? std::string("drew nothing") : drawn.Error());
-    std::string line = std::format("nextquad={} first=", drawn.HasValue() ? "drawn" : "stopped");
-    for (std::size_t vertex = before; vertex < before + 6; ++vertex)
-        line += VertexText(vertices[vertex]) + ";";
+    {
+        next.text = std::format("nextquad=none({})", drawn.HasValue() ? std::string("drew nothing") : drawn.Error());
+        return next;
+    }
+    next.drawn = true;
+    next.text = std::format("nextquad={} first=", drawn.HasValue() ? "drawn" : "stopped");
+    for (std::size_t vertex = 0; vertex < 6; ++vertex)
+    {
+        next.vertices[vertex] = vertices[before + vertex];
+        next.text += VertexText(vertices[before + vertex]) + ";";
+    }
     for (const Render::DrawCommand& command : scene.sprites.Commands())
     {
         if (command.firstVertex <= before && before < command.firstVertex + command.vertexCount)
         {
-            line += std::format(" blend={} alphaTest={} texture={}", static_cast<int>(command.blend),
-                                command.alphaTest ? 1 : 0, DialogTextureName(scene.store, command.texture));
+            next.blend = command.blend;
+            next.alphaTest = command.alphaTest;
+            next.texture = command.texture;
+            next.text += std::format(" blend={} alphaTest={} texture={}", static_cast<int>(command.blend),
+                                     command.alphaTest ? 1 : 0, DialogTextureName(scene.store, command.texture));
             break;
         }
     }
-    return line;
+    return next;
+}
+} // namespace
+
+std::string HandOffText(const BatchHandOff& handOff)
+{
+    return std::format(
+        "{:08x},{:08x},{:08x},{:08x} blend={} alphaTest={} texture={}", std::bit_cast<std::uint32_t>(handOff.color.red),
+        std::bit_cast<std::uint32_t>(handOff.color.green), std::bit_cast<std::uint32_t>(handOff.color.blue),
+        std::bit_cast<std::uint32_t>(handOff.color.alpha), static_cast<int>(handOff.blend), handOff.alphaTest ? 1 : 0,
+        handOff.texture ? 1 : 0);
+}
+
+std::string HandOffLineOf(const DialogState& state, Core::PixelSize screen, const BatchHandOff& in,
+                          const BatchHandOff& out)
+{
+    return std::format("{} {}x{} in {} | out {}", state.name, screen.width, screen.height, HandOffText(in),
+                       HandOffText(out));
 }
 
 std::string DialogAfterLine(const DialogScene& scene, const DialogState& state, Core::PixelSize screen,
