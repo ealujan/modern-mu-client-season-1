@@ -498,6 +498,11 @@ void GuiHost::Close(WindowId window)
     Rml::RemoveContext(name);
     m_state->ForgetTextures(window);
     std::erase_if(m_state->windows, [window](const Window& each) { return each.id == window; });
+    if (m_state->windows.empty())
+    {
+        // What the windows drew goes with them: the next window to open is given the first slots, as in a new host.
+        m_state->season1.ForgetTheTexts();
+    }
 }
 
 void GuiHost::Resize(Core::PixelSize screen)

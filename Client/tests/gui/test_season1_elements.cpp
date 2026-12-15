@@ -661,6 +661,24 @@ TEST_F(Season1ElementsTest, MuTextPlacesTheTextLikeTextPieces)
     }
 }
 
+// The boxes a text cache keeps are what the windows drew: when the last window closes they go, so that a window opened
+// later (the game's, after the login's) is given the slots a new host gives, and what it draws does not depend on what
+// the login drew (the behavior golden's `draw` of the world's frames).
+TEST_F(Season1ElementsTest, TheTextsOfTheLastWindowToCloseAreForgotten)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp;"/>)"));
+    ASSERT_FALSE(m_list.Commands().empty());
+    const std::optional<Render::TextureSlot> first = m_list.Commands().front().texture;
+    ASSERT_TRUE(IsGuiTextSlot(first));
+
+    m_host->Close(m_window);
+    WriteDocument(R"(<mu-text text="World" style="left: 100dp; top: 50dp;"/>)");
+    ASSERT_TRUE(Shown(Xga, m_host->OpenDocument(DocumentName)));
+
+    ASSERT_FALSE(m_list.Commands().empty());
+    EXPECT_EQ(m_list.Commands().front().texture, first);
+}
+
 TEST_F(Season1ElementsTest, MuTextDrawsWithTheNewScreensFonts)
 {
     ASSERT_TRUE(Draw(Xga, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp;"/>)"));
