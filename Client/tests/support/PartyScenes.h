@@ -7,13 +7,13 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GameProjection.h"
-#include "Kernel/PartySlot.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/WorldState.h"
-#include "Maps/MapId.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/TextCache.h"
 #include "Tables/GameData.h"
+#include "Tables/TextTable.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
@@ -58,13 +58,15 @@ struct PartyScene
     bool leftDown = false;
     const Tables::GameData& data;
     std::optional<Kernel::GameProjection> projection;
+    // The game's texts, or Text.bmd's as loaded.
+    const Tables::TextTable* texts = nullptr;
 };
 
 // The HUD's context over a scene, as the windows' tests build it.
 inline Ui::GameHudContext PartyContextOf(PartyScene& scene)
 {
     Ui::GameHudContext context = HudContextOf(scene.world, scene.random, scene.sound, scene.sprites, scene.text);
-    context.texts = &*scene.data.text;
+    context.texts = scene.texts != nullptr ? scene.texts : &*scene.data.text;
     context.mouse = scene.mouse;
     context.leftDown = scene.leftDown;
     context.projection = scene.projection ? &*scene.projection : nullptr;

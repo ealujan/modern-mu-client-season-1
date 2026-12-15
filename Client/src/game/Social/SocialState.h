@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Social/DuelView.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -24,5 +26,7 @@ struct ConfirmBoxState
 struct SocialState
 {
     ConfirmBoxState confirmBox{};
+    // The duel's documents, if the scene has them: they hold the request's zones and see the score and the request.
+    const DuelPorts* duelPorts = nullptr;
 };
 } // namespace Client::Social

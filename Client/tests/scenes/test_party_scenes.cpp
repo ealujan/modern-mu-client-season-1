@@ -7,12 +7,13 @@
 #include "Kernel/WorldState.h"
 #include "Movement/GameMovementState.h"
 #include "Network/Packet.h"
+#include "Kernel/WindowLayouts.h"
+#include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/ChatInput.h"
+#include "Ui/PanelRegistry.h"
 #include "Ui/GameUiState.h"
-#include "Ui/Widget.h"
-#include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/PartyScenes.h"
@@ -27,6 +28,7 @@
 #include <filesystem>
 #include <format>
 #include <initializer_list>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -603,5 +605,57 @@ TEST_F(PartyScenesTest, ThePressesDoWhatTheyDid)
     const std::vector<std::string> played = PlayedAll(TheScript());
     for (const std::string& differ : Client::Tests::CompareOrRecord(PartyData("presses.txt"), played, PressesHeader))
         ADD_FAILURE() << differ;
+}
+
+// The party panel opened without a draw yet: its corner is the .bss zero (0, 0) and the frame's step sees the window
+// there. A click at (100, 100) is the UI's and does not reach the world, and the draw of that frame writes the corner.
+TEST_F(PartyScenesTest, TheOpeningFrameKeepsTheStaleCorner)
+{
+    StartAfresh(TheOpeningFrame());
+    m_world->Panels().party = 1;
+    MoveTo(100.0f, 100.0f, Canvas::Right);
+    Button(Client::Input::MouseButton::Left, true);
+    const std::string line = FrameLine("open-and-click", Probe());
+    EXPECT_NE(line.find("onUi=1"), std::string::npos) << line;
+    EXPECT_NE(line.find("sent -"), std::string::npos) << line;
+    EXPECT_NE(line.find("party-corner=450,0"), std::string::npos) << line;
+    Button(Client::Input::MouseButton::Left, false);
+}
+
+// A test place that moves the kick buttons 10 units right: a press on the old place misses, one 10 to the right kicks
+// (C1 04 43 with the second's number), in the frame after the draw that wrote the layout.
+TEST_F(PartyScenesTest, AMovedLayoutMovesTheClicks)
+{
+    Client::Party::PartyPorts ports;
+    ports.place = [](const Client::Party::PartyView&)
+    {
+        Client::Party::PartyPlace place;
+        place.x = 450;
+        for (Client::Kernel::LayoutBox& box : place.layout.kick)
+            box.left += 10;
+        return std::optional<Client::Party::PartyPlace>(place);
+    };
+    m_world->States().partyWindow.ports = &ports;
+    StartAfresh(TheParty());
+    std::vector<std::string> lines;
+    const auto play = [&](const Beat& beat)
+    {
+        for (std::string& line : Played(beat))
+            lines.push_back(std::move(line));
+    };
+    play(At(Gesture::Key, 200.0f, 200.0f, "open-with-p", Key::P));
+    play(ThePartyList());
+    play(At(Gesture::Hover, 500.0f, 250.0f, "window"));
+    const std::size_t before = lines.size();
+    play(At(Gesture::Left, KickLeft + 5.0f, 95.0f, "old-place"));
+    for (std::size_t at = before; at < lines.size(); ++at)
+        EXPECT_EQ(lines[at].find("c10443"), std::string::npos) << lines[at];
+    const std::size_t after = lines.size();
+    play(At(Gesture::Left, KickLeft + 15.0f, 95.0f, "new-place"));
+    bool kicked = false;
+    for (std::size_t at = after; at < lines.size(); ++at)
+        kicked = kicked || lines[at].find("c1044302") != std::string::npos;
+    EXPECT_TRUE(kicked);
+    m_world->States().partyWindow.ports = nullptr;
 }
 } // namespace

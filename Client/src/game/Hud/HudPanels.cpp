@@ -91,7 +91,7 @@ Core::Expected<void, std::string> HudPanels::Draw(Ui::PanelId window, Ui::GameHu
         return DrawThePersonalShopWindow(context, panels);
     case Ui::CommandsPanel:
         // 0x5f75fa: 0x40a650, which starts with +4 of [0x6e592c].
-        return DrawTheCommandsWindow(context);
+        return DrawTheCommandsWindow(context, m_states.commands);
     default:
         return IPanel::Draw(window, context, panels);
     }

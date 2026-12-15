@@ -50,6 +50,11 @@ namespace Client::Quests
 struct QuestState;
 } // namespace Client::Quests
 
+namespace Client::Party
+{
+struct PartyWindowState;
+} // namespace Client::Party
+
 namespace Client::Social
 {
 struct SocialState;
@@ -63,6 +68,7 @@ struct TablesState;
 namespace Client::Hud
 {
 struct BarPorts;
+struct CommandsPorts;
 struct InventoryPorts;
 
 // The other modules' states that the HUD steps and draws.
@@ -80,10 +86,14 @@ struct ModuleStates
     Pets::PetWindowState& petWindow;
     Movement::GameMovementState& movement;
     const Tables::TablesState& tables;
+    // The party's documents (stage 3's life bars): the same state the party's panel holds.
+    Party::PartyWindowState& partyWindow;
     // The bar's documents, if the scene has them: the steps and the helps ask their zones, and each stage of the bar
     // shows them its layer.
     const BarPorts* bar = nullptr;
     // The inventory's documents, if the scene has them: they place the window and see its view at stages 18 and 28.
     const InventoryPorts* inventory = nullptr;
+    // The commands' document, if the scene has it: it places the window and sees its view at stage 18.
+    const CommandsPorts* commands = nullptr;
 };
 } // namespace Client::Hud
