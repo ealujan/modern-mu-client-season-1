@@ -12,7 +12,13 @@ ported reads, `rand()` and writes in their order, and hands it to its documents 
 come back as a layout (`Kernel::LayoutBox`, S5) that the module keeps in its state: the steps, the draw-time mouse
 tests and the quest's 3D items read it, as they read the original's constants today. `game/Gui` binds each view
 through `GameGui::DocumentLayers` (S2) and draws each document by flushing the sprites and the GUI, as the inventory
-does. This plan stacks on the inventory family's top, `claude/inv-t5-potions` at `bc34dbc1`.
+does. This plan stacks on `claude/lanes-meet`, the one branch where the three lanes meet (controller ruling R1,
+2026-12-15): lane B's last branch (`claude/fe-t8-loading-documents`, `12c760b4`), lane C's
+(`claude/social-t8-old-documents`, `2b82d899`) and lane A's (`claude/inv-t5-potions`, `bc34dbc1`), each with its later
+fixes merged up. That base already holds `Gesture::Held` and `ScenePress::frames`, `Ui::OpenWindowZones`,
+`Assets::ArtSamplingSets` and `Tests::ExpectTheSameVerticesAsTheRecordedTexts`, so this plan copies nothing between
+lanes. Its first task, `claude/shared-t1-text-modes`, is shared with the chat family (5) and the dialogs family (7),
+which stack after it (ruling R2).
 
 **Tech Stack:** C++20, RmlUi 6.3 (inside `engine/Gui` only), SDL3 with the OpenGL and SDL GPU backends, GoogleTest,
 CMake and Ninja.
@@ -31,11 +37,14 @@ and § Las misiones, and `07-quirks-y-bugs.md` (Q-C670, Q-C676, Q-C677, Q-C845, 
 
 Each call has a number so that it can be vetoed by its number.
 
-1. **Nine PRs, stacked in this order.** Task 1 records everything before any change (tests only). Task 2 adds what the
-   three windows share: two `mu-text` modes, text colours in RCSS and the three layouts. Tasks 3, 4 and 5 split each
-   window into a view (no visible change). Tasks 6, 7 and 8 add each window's documents and delete its ported
-   drawing. Task 9 is the real-client captures and the family's docs. The spec's "two PRs per family" becomes two
-   per window: the three windows have nothing in common but the character panel.
+1. **Ten PRs, stacked in this order, on `claude/lanes-meet`** (ruling R1). Task 1 is the shared `mu-text` modes
+   (`claude/shared-t1-text-modes`, ruling R2). It is built once, here, because lane A goes first, and this family,
+   the chat family and the dialogs family consume it; none of them adds a mode again. Task 2 records everything
+   before any change (tests only). Task 3 adds what the three windows share: text colours in RCSS, the three layouts
+   and the help view. Tasks 4, 5 and 6 split each window into a view (no visible change). Tasks 7, 8 and 9 add each
+   window's documents and delete its ported drawing. Task 10 is the real-client captures and the family's docs. The
+   spec's "two PRs per family" becomes two per window: the three windows have nothing in common but the character
+   panel.
 2. **Four documents, not three**: `personaje.rml`, `mascota.rml`, `mascota-cuervo.rml` and `misiones.rml`. The
    raven's label (name, gauge, order icon) lies on the screen's top edge (the RightTop canvas, ADR 0031 decision 10)
    and is drawn even with the pet window closed, so it is a document of its own. It shares the model `pet` with the
@@ -60,14 +69,17 @@ Each call has a number so that it can be vetoed by its number.
    button that spends the click at the draw) read the layout the documents wrote at their last draw. Before the first
    draw they read the original's layout. The inventory needed two passes because its corner moves in the frame its
    neighbour opens. No corner of this family moves by the document within a frame. In season1 the layout never
-   changes, so the frames are the same.
+   changes, so the frames are the same. The base's `Ui::OpenWindowZones` (lesson 7) is not needed here: the layouts
+   are in the game's units and kept in each module's state, and no opening, kind or screen size changes these
+   windows' zones, so the last draw's layout is the next opening's.
 8. **The quest's answers keep the game's rows and columns** (Q-C870, Q-C871). The view gives each answer's top. The
    step still clicks the screen column `|0x236 − x| ≤ 0x6a`, and the draw's red row still uses `quest.x + 0x6a`. A skin
    restyles the answers but cannot move their click. The dialog family (7) owns dialog rows.
-9. **`mu-text` gains two modes**: `left-box="<columns>"` (0x467060's mode 1: a box from its left, its background
-   whole, and a wider text shows its end) and `align="end"` (0x5542f0's mode 4: the text ends at its left,
-   `Render::Text::EndingAt`). The character's lines and the pet's columns use the first; the raven's name uses the
-   second.
+9. **`mu-text`'s new modes come from the shared Task 1** (ruling R2), which adds four: `left-box="<columns>"`
+   (0x467060's mode 1: a box from its left, its background whole, and a wider text shows its end), `align="end"`
+   (mode 4 of 0x554180, which 0x5542f0 passes on: the text ends at its left, `Render::Text::EndingAt`), `clip-left`
+   (mode 6) and `boxed` (the bubbles' and signs' lines). This family uses the first two: the character's lines and
+   the pet's columns use `left-box`, and the raven's name uses `align="end"`. The other two are the chat family's.
 10. **Text kinds are coloured in RCSS.** `mu-text` gains two RCSS properties, `mu-text-color` and `mu-background`.
     When set, they win over the attributes `text-color` and `background`, as `mu-tint` does for art. This family has
     about twenty coloured text kinds. The inventory's zen picks its colour in the RML (a departure Emanuel has not
@@ -88,12 +100,13 @@ Each call has a number so that it can be vetoed by its number.
 14. **Recordings and goldens stay unchanged.** No characterization golden opens these windows, so every golden column
     stays the same. The bar's and the inventory's recordings (C opened from the bar, the inventory at 260) stay the
     same byte for byte: their frame lines read the documents' texts in the same order.
-15. **Pictures.** Before Task 3, the controller sends Emanuel the family's picture (dark, 1920 × 1080). Its labels:
+15. **Pictures.** Before Task 4, the controller sends Emanuel the family's picture (dark, 1920 × 1080). Its labels:
     «Personaje», «Mascota», «Cartel del cuervo», «Misiones», «Botones de mascota y misiones», and «Objetos pedidos en
     3D: siguen en 3D, la piel dice dónde van». It carries one line: «Se ve igual; después se puede cambiar desde la
-    piel.». After Task 9 he gets the «Antes», «Después» and «Diferencia» sheets.
-16. **Parallel waves**: wave 1 is Tasks 1 and 2, wave 2 is Tasks 3, 4 and 5, wave 3 is Tasks 6, 7 and 8, and wave 4
-    is Task 9. The rulings are in § Execution waves. The stack's order does not change; branches merge up.
+    piel.». After Task 10 he gets the «Antes», «Después» and «Diferencia» sheets.
+16. **Parallel waves**: wave 1 is Tasks 1 and 2, wave 2 is Task 3, wave 3 is Tasks 4, 5 and 6, wave 4 is Tasks 7, 8
+    and 9, and wave 5 is Task 10. The rulings are in § Execution waves. The stack's order does not change; branches
+    merge up.
 
 ## Global Constraints
 
@@ -126,15 +139,16 @@ Each call has a number so that it can be vetoed by its number.
   lists them by test).
 - The pixel claim, word for word in ADR 0036 and each documents PR: the art pixel for pixel offscreen, 0 pixels on
   OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state. The texts are compared
-  vertex by vertex: the fake letters' quads in `quads.txt`, as the inventory's. Each pixel test is shown red once, with
-  a document broken on purpose.
+  vertex by vertex (`ExpectTheSameVerticesAsTheRecordedTexts`, on the base): the fake letters' quads in `quads.txt`,
+  as the inventory's. Each pixel test is shown red once, with a document broken on purpose.
 - Recorded states start from what a real frame hands over (lesson 3). Typed or table texts in test states are
   Windows-1252 in the tables and UTF-8 in the views (lesson 4).
-- Any re-recording runs on a scratch worktree whose `Client/src` is Task 2's head (the code before any split), never
+- Any re-recording runs on a scratch worktree whose `Client/src` is Task 3's head (the code before any split), never
   with the new code, and the PR says so (lesson 1).
-- Every art a document names is in `Assets/TextureSets.h` with the sampling `GuiTextures` gives `Data/` sources
-  (`Level_box`, `level_01` and `02`, `exit_01`, `Item_Back01` and `02`, `Trading_line`, `win_button`, `pet1`, `pet2`,
-  `command`, `Quest1`, `Quest2`, `Message_box`, `Item_Money`: all `NearestClamp`) (lesson 6).
+- Every art a document names is in a set `Assets::ArtSamplingSets()` lists (on the base), so `GuiServices::artSampling`
+  samples it as the game's texture sets do (`Level_box`, `level_01` and `02`, `exit_01`, `Item_Back01` and `02`,
+  `Trading_line`, `win_button`, `pet1`, `pet2`, `command`, `Quest1`, `Quest2`, `Message_box`, `Item_Money`: all
+  `NearestClamp`). A set missing from that list is added there and nowhere else (lesson 6).
 - `Client/assets/Interface/contracts.md` is generated (`GameGui::ContractsText`) and its test fails when it differs.
   After a merge it is generated again, never merged by hand.
 - MuMain has no license: its behavior only, never its code or RCSS. RmlUi facts here were looked up with Context7:
@@ -152,17 +166,17 @@ Each call has a number so that it can be vetoed by its number.
 
 1. **The first opening of the character**: the step reads the corner the last draw left, which is (0, 0) before any
    draw. The mouse at (0..190, 0..433) belongs to the UI that frame, and a press on (450 + 125, 115) does not spend
-   points, as today. Covered by Task 3's and Task 6's `TheFirstOpeningKeepsTheStaleCorner`.
+   points, as today. Covered by Task 4's and Task 7's `TheFirstOpeningKeepsTheStaleCorner`.
 2. **The quest's answers with the character open** (Q-C870, Q-C871): the answers are drawn at 260 and clicked over the
    character window, and a press 1 to 17 pixels above the first answer spends the click. All of this stays as it is
-   today. Covered by `presses-answers.txt` in Task 1 (replayed in Tasks 5 and 8) and Task 8's
+   today. Covered by `presses-answers.txt` in Task 2 (replayed in Tasks 6 and 9) and Task 9's
    `TheAnswersKeepTheirQuirks`.
 3. **The class line's alpha above 1** (Q-C677): `2 − a` up to 2 clamps where the ported batch clamps, at every clock
-   phase recorded. Covered by Task 2's `ATintAboveOneDrawsAsTheBatch` and the states `fundido-*` in Task 6's
+   phase recorded. Covered by Task 3's `ATintAboveOneDrawsAsTheBatch` and the states `fundido-*` in Task 7's
    `EachStateDrawsAsThePortedWindow`.
 4. **The ported piece after each document** gets the `SpriteBatch` colour, blend, alpha test and texture the deleted
    code left: the inventory after the character, the pet after the quest, and panel 0x2000 and the commands after the
-   pet (and after its raven label). Covered by `TheNextPortedPieceGetsTheSameState` in Tasks 6, 7 and 8.
+   pet (and after its raven label). Covered by `TheNextPortedPieceGetsTheSameState` in Tasks 7, 8 and 9.
 5. **A press one pixel inside and outside each edge, at 1.6 and 2.25 pixels a unit, after a resize and at an interface
    size of 150 %**: the stat buttons, the close buttons, the pet tabs (float edges, both included), the pet's close at
    x + 20, the quest tabs, the finish button, and the quest and pet buttons. Each picks what the ported rectangle
@@ -173,28 +187,94 @@ Each call has a number so that it can be vetoed by its number.
 
 | Where | What |
 | --- | --- |
-| `engine/Gui/Season1/MuText.*`, `Season1Elements.cpp` | `left-box`, `align="end"`, `mu-text-color`, `mu-background` |
+| `engine/Gui/Season1/MuText.*` | `align="end"`, `left-box`, `clip-left`, `boxed` (shared Task 1, for families 2, 5 and 7) |
+| `Client/tests/gui/test_season1_text_modes.cpp`, `data/skins/season1/textos-modos.rml` (new); `Client/tests/support/GuiParity.*` | the modes' tests (Task 1); `ExpectTheSameVerticesAsTheRecordedTexts`, if Task 1 moves it |
+| `engine/Gui/Season1/MuText.*`, `Season1Elements.cpp` | `mu-text-color`, `mu-background` (Task 3) |
 | `game/Kernel/WindowLayouts.h`, `HudState.h` | `CharacterLayout`, `PetLayout`, `QuestLayout`; `hud.characterLayout` |
 | `game/Ui/HelpView.h` (new) | a help as a view, shared by the three modules |
-| `game/Hud/CharacterView.h` (new), `CharacterDrawing.*` (new, deleted in Task 6), `GameCharacterHud.*`, `HudPanels.cpp`, `ModuleStates.h`, `GameUi.cpp` (`StepTheCharacterWindow`) | the character's view, fill, ports and step |
-| `game/Pets/PetView.h` (new), `PetDrawing.*` (new, deleted in Task 7), `GamePetWindow.*`, `PetWindowState.h`; `game/Hud/GameUi.cpp` (`StepThePetWindow`, `StepThePetButton`) | the pet's view, fill, ports and steps |
-| `game/Quests/QuestView.h` (new), `QuestDrawing.*` (new, deleted in Task 8), `QuestWindowDrawing.cpp`, `QuestWindowStep.cpp`, `QuestState.h`, `QuestWindow.h` | the quest's view, fill, ports, step and 3D items |
+| `game/Hud/CharacterView.h` (new), `CharacterDrawing.*` (new, deleted in Task 7), `GameCharacterHud.*`, `HudPanels.cpp`, `ModuleStates.h`, `GameUi.cpp` (`StepTheCharacterWindow`) | the character's view, fill, ports and step |
+| `game/Pets/PetView.h` (new), `PetDrawing.*` (new, deleted in Task 8), `GamePetWindow.*`, `PetWindowState.h`; `game/Hud/GameUi.cpp` (`StepThePetWindow`, `StepThePetButton`) | the pet's view, fill, ports and steps |
+| `game/Quests/QuestView.h` (new), `QuestDrawing.*` (new, deleted in Task 9), `QuestWindowDrawing.cpp`, `QuestWindowStep.cpp`, `QuestState.h`, `QuestWindow.h` | the quest's view, fill, ports, step and 3D items |
 | `game/Session/RuntimeStates.h` | `characterPorts` |
 | `game/Gui/CharacterWindows.*`, `PetWindows.*`, `QuestWindows.*` (new), `Contracts.cpp` | the bindings |
 | `game/Scenes/GameSceneCharacter.cpp`, `GameScenePet.cpp`, `GameSceneQuest.cpp` (new), `GameScene.cpp`, `GameInterfacePass.cpp`, `GameFrame.h` | opening the documents, the ports |
 | `Client/assets/Interface/skins/season1/personaje.rml`, `mascota.rml`, `mascota-cuervo.rml`, `misiones.rml`, `personaje.rcss`, `mascota.rcss`, `misiones.rcss` (new) | season1's documents |
-| `Client/tests/support/CharacterScenes.*` (new), `GuiScenes.*` (`Gesture::Held`) | the family's recorder |
+| `Client/tests/support/CharacterScenes.*` (new) | the family's recorder (`Gesture::Held` and `ScenePress::frames` come with the base) |
 | `Client/tests/data/character/`, `pet/`, `quest/` (new) | the data that outlives the ported drawing |
 
 ---
 
-### Task 1: Record the three windows before anything changes
+### Task 1: The shared `mu-text` modes (families 2, 5 and 7)
 
-**Branch:** `claude/char-t1-record`, from `claude/inv-t5-potions` (`bc34dbc1`). Tests only.
+**Branch:** `claude/shared-t1-text-modes`, from `claude/lanes-meet`. One task for three families (ruling R2): this plan
+runs it because lane A goes first; the chat plan (family 5) and the dialogs plan (family 7) stack after it, consume it
+and add no mode of their own. Engine and tests only: no document uses a new mode yet, so nothing drawn changes.
+
+**Files:**
+- Modify: `Client/src/engine/Gui/Season1/MuText.h` (its header comment lists the modes), `.cpp`
+- Create: `Client/tests/gui/data/skins/season1/textos-modos.rml` (one `mu-text` per mode, bound to a test model)
+- Create: `Client/tests/gui/test_season1_text_modes.cpp`; modify `Client/tests/gui/CMakeLists.txt`
+- Move, unless `claude/lanes-meet` already did: `Tests::ExpectTheSameVerticesAsTheRecordedTexts` from
+  `Client/tests/support/FrontEndScenes.h` and `FrontEndStates.cpp` to `GuiParity.h` and `.cpp`, in a commit of its
+  own. Its callers keep their calls. The three families compare their texts with it.
+- Modify: `Client/assets/Interface/skins/season1/README.md` (the `mu-text` section)
+
+**Interfaces:**
+- Consumes: S3 (`VerticesOf`, `ExpectTheSameVertices`), `Render::Frame::TextCacheDrawer`, `Render::Text::EndingAt`,
+  the drawer's `DrawColumns` (as `box` and `columns` draw), `ITextDrawer::DrawClippedAtLeft` and `DrawBoxed`,
+  `Render::Text::BoxShape`, and `WindowDrawing::DrawClipped` as mode 1's reference.
+- Produces: four `mu-text` attributes. They combine with `font`, `text-color`, `background`, `mode`, `canvas` and the
+  window's units as the existing ones do. Where an element sets more than one, one wins, in this order: `boxed`,
+  `clip-left`, `columns`, `box`, `left-box`, `align`. So every new mode wins over `align`, the chat's two win over
+  `box` as `columns` does, and `box` wins over `left-box`.
+  - `align="end"`: mode 4 of 0x554180 (0x5542f0 passes it on). The text ends at the element's left,
+    `Render::Text::EndingAt` with the drawer's measure on the canvas's area. An empty text draws nothing. Family 2's
+    raven name; family 5's helper and summon names.
+  - `left-box="<columns>"`: 0x467060's mode 1, as `WindowDrawing::DrawClipped` and the character's `DrawFromLeft`
+    draw it. The box is that many reference columns from the element's left (`PixelsFromReferenceX`), with the
+    background over the whole box; a wider text shows from column `cx − box`. An empty text measures 0 (0x4670ba).
+    Family 2's character lines and pet columns.
+  - `clip-left="<x>"`: 0x467060's mode 6, as `DrawClippedAtLeft(x, top, …)`. With a negative x, the text shifts −x
+    DIB columns and draws from the element's left with `cx + x` columns. With x ≥ 0 it draws as without it. x is the
+    game's number, in the units `DrawClippedAtLeft` takes (Q-C519). Family 5's slide banner.
+  - `boxed="<width> <rows>"`, with `prefix-columns="<n>"`, `prefix-color="aabbggrr"` and `clamp-y="0|1"`: one bubble
+    or sign line (0x553e50 and 0x554000), as `DrawBoxed(left, top, text, style, BoxShape{width, rows, n,
+    prefix-color}, clamp-y)`. Left and top are in the window's units: area pixels in an area-pixel window, as the
+    balloons are. An empty text draws only the background. Family 5's bubbles and shop signs.
+
+- [ ] **Step 1: Write the failing tests** in `test_season1_text_modes.cpp`, parametrized over {1024 × 768,
+  1920 × 1080} × {100 %, 150 %} and a grown canvas. Each compares `textos-modos.rml`'s vertices with the ported
+  call's quads from the fake letters (`TextCacheDrawer`), vertex by vertex:
+  - `AnEndAlignedTextEndsWhereTheDrawerEndsIt`: "Ángel guardián" (the helper's name), the raven's name at
+    `_ftol(x) + 50`, and an empty text, which draws nothing, against the draw at `EndingAt(x, …)`.
+  - `ALeftBoxShowsTheEndOfAWideText`: `DrawClipped(x, y, text, BoxWidth(145))`, with a text narrower than the box
+    and one wider.
+  - `AnEmptyTextInALeftBoxMeasuresZero`: as 0x4670ba.
+  - `AClippedTextDrawsAsDrawClippedAtLeft`: x at −37, 0 and 12, in the normal and bold fonts.
+  - `ABoxedLineDrawsAsDrawBoxed`, four cases:
+    - a 118-column line of two rows with a 40-column prefix in 0xff00ffc8;
+    - the same with `clamp-y`;
+    - an empty line (background only);
+    - a 1280-column box (Q-C521).
+  - `TheModesWinInTheirOrder`: an element with two modes set draws as the winner alone, for each neighbouring pair
+    of the order.
+- [ ] **Step 2: Run them and watch them fail.**
+- [ ] **Step 3: Implement the four modes in `MuText`** (`DrawPlaced` and `ColumnsAt`), drawing through the services'
+  drawer as `box` and `columns` do. Each function stays within 60 lines. Move the helper (Files) if `GuiParity` does
+  not hold it yet.
+- [ ] **Step 4: Run `test_season1_text_modes` and the `gui` suite.** All pass. The options, bar, inventory, front end
+  and social tests do not change: no document uses a new mode yet.
+- [ ] **Step 5: Docs, checks and commit.** `MuText.h`'s header comment gets the four modes and their order. The season1
+  README lists them with the family that uses each. `feat(client): mu-text ends, boxes from the left, clips and boxes
+  texts as the original's text modes draw them (shared Task 1)`.
+
+### Task 2: Record the three windows before anything changes
+
+**Branch:** `claude/char-t2-record`, from `claude/lanes-meet`, beside Task 1 (§ Execution waves); it merges Task 1 up
+before its PR. Tests only.
 
 **Files:**
 - Create: `Client/tests/support/CharacterScenes.h`, `.cpp`; modify `Client/tests/support/CMakeLists.txt`
-- Modify: `Client/tests/support/GuiScenes.h`, `.cpp` (`Gesture::Held`)
 - Create: `Client/tests/data/character/quads.txt`, `handoff.txt`, `after.txt`, `presses.txt`,
   `presses-dark-lord.txt`; `Client/tests/data/pet/quads.txt`, `handoff.txt`, `after.txt`, `presses.txt`;
   `Client/tests/data/quest/quads.txt`, `handoff.txt`, `after.txt`, `items.txt`, `presses.txt`, `presses-answers.txt`
@@ -202,11 +282,9 @@ Each call has a number so that it can be vetoed by its number.
 
 **Interfaces:**
 - Consumes: S3 (`RecordedCase`, `CompareOrRecord`, `HandOffOf`, `RecordingGuiData`), S4 (`GuiScene`, `ScenePress`,
-  `FrameLine`, `PlayTheScript`), the inventory's `InventoryScene` as the model for a HUD frame's world.
+  `FrameLine`, `PlayTheScript`, and lane C's `Gesture::Held` with `ScenePress::frames`, all on `claude/lanes-meet`),
+  the inventory's `InventoryScene` as the model for a HUD frame's world.
 - Produces, in `Client::Tests`:
-  - `Gesture::Held` and `ScenePress::frames`, exactly as lane C defines them (`claude/social-t8-old-documents`, so the
-    lanes merge cleanly): the left button down at the point for `frames` frames (the first and the ones held), then
-    let go.
   - `CharacterScene(Core::PixelSize screen)`: a HUD frame's world, its `rand()` and its 2D, fresh per state, with the
     texts drawn into the batch by the fake letters. Its member `DrawTheWindow(FamilyWindow, const FamilyState&)`
     returns the window's quads, the batch's hand-off and the `after` line.
@@ -294,7 +372,8 @@ Each call has a number so that it can be vetoed by its number.
       - a press 10 pixels above the first answer;
       - the answers' column at 0x236 ± 0x6a, alone and with the character open (Q-C871);
       - the dialog's close.
-- [ ] **Step 2: Record**, with the code at this branch's base and `MU_RECORD_GUI_DATA=1`.
+- [ ] **Step 2: Record**, with the code at this branch's base (`claude/lanes-meet`; Task 1 changes no drawing) and
+  `MU_RECORD_GUI_DATA=1`.
 - [ ] **Step 3: Write the tests** in `test_character_family_scenes.cpp`. Each replays against today's code and passes,
   and a recording run fails (S3):
   - `TheCharacterPressesReplay`, `TheDarkLordPressesReplay`, `ThePetPressesReplay`, `TheQuestPressesReplay` and
@@ -307,27 +386,23 @@ Each call has a number so that it can be vetoed by its number.
 - [ ] **Step 4: Run `test_character_family_scenes` and the `scenes` suite.** All pass. `git diff --stat
   Client/tests/data/bar Client/tests/data/inventory` is empty.
 - [ ] **Step 5: Checks and commit.** `test(client): record the character, pet and quest windows before they move
-  (character Task 1)`.
+  (character Task 2)`.
 
-### Task 2: What the three windows share: `mu-text`'s two modes, text kinds in RCSS, the layouts
+### Task 3: What the three windows share: text kinds in RCSS, the layouts, the help view
 
-**Branch:** `claude/char-t2-shared`, on Task 1's.
+**Branch:** `claude/char-t3-shared`, on Task 2's (with Task 1 merged up). The `mu-text` modes are Task 1's; this task
+adds none.
 
 **Files:**
 - Modify: `Client/src/engine/Gui/Season1/MuText.h`, `.cpp`, and where `mu-letter-size` and `mu-tint` are registered
-- Create: `Client/tests/gui/data/skins/season1/textos.rml` (one `mu-text` per mode and kind)
+- Create: `Client/tests/gui/data/skins/season1/textos.rml` (one `mu-text` per kind and tint)
 - Modify: `Client/src/game/Kernel/WindowLayouts.h`
 - Create: `Client/src/game/Ui/HelpView.h`
 - Test: `Client/tests/gui/test_season1_elements.cpp`, `Client/tests/scenes/test_window_layouts.cpp` (new)
 
 **Interfaces:**
+- Consumes: Task 1 (the modes the windows' documents use from Task 7 on).
 - Produces:
-  - `<mu-text left-box="<columns>">`: 0x467060's mode 1, as `WindowDrawing::DrawClipped` and the character's
-    `DrawFromLeft` draw it. The box is that many reference columns from the element's left (`PixelsFromReferenceX`),
-    with the background over the whole box; a wider text shows from column `cx − box`. It wins over `align`, and `box`
-    wins over it.
-  - `<mu-text align="end">`: the text ends at its left (`Render::Text::EndingAt` with the drawer's measure). An empty
-    text draws nothing.
   - `mu-text-color: <colour>` and `mu-background: <colour>`: RCSS properties, not inherited, registered with the
     `color` parser. When set, they win over `text-color` and `background`. A change re-rasterizes the text, as an
     attribute change does.
@@ -375,10 +450,6 @@ struct QuestLayout
 - [ ] **Step 1: Write the failing tests.**
   - `test_season1_elements.cpp`, each comparing `textos.rml`'s vertices with the ported call's quads from the fake
     letters:
-    - `ALeftBoxShowsTheEndOfAWideText`: `DrawClipped(x, y, text, BoxWidth(145))` at 1024 × 768 and 1920 × 1080, with
-      a text narrower than the box and one wider.
-    - `AnEmptyTextInALeftBoxMeasuresZero`: as 0x4670ba.
-    - `TheEndAlignedTextEndsAtItsLeft`: the raven's name at `_ftol(x) + 50`, and an empty one, which draws nothing.
     - `TheTextColourPropertyWinsOverTheAttribute`: with `[kind=sumado] { mu-text-color: #ff9664ff; }`.
     - `ATextKindThatChangesRecoloursIt`: after the next update.
     - `ATintAboveOneDrawsAsTheBatch`: `tint="1 1 1 1.5"` gives the ported batch's colour for `SetColor(1, 1, 1,
@@ -386,15 +457,15 @@ struct QuestLayout
   - `test_window_layouts.cpp`: `TheDefaultLayoutsAreTheOriginals`, checking each default against the steps' and the
     draws' constants written as numbers.
 - [ ] **Step 2: Run them and watch them fail.**
-- [ ] **Step 3: Implement.** The modes go in `MuText::DrawPlaced` and `ColumnsAt`, through the drawer's
-  `DrawColumns`, as `box` does. The properties are registered where `mu-tint` is.
+- [ ] **Step 3: Implement.** The properties are registered where `mu-tint` is, and `MuText` reads them where it reads
+  `text-color` and `background`.
 - [ ] **Step 4: Run the new tests and the `gui` suite.** All pass; the options, bar and inventory tests do not change.
-- [ ] **Step 5: Checks and commit.** `feat(client): mu-text's left box and end, text kinds in RCSS, the character
-  family's layouts (character Task 2)`.
+- [ ] **Step 5: Checks and commit.** `feat(client): text kinds in RCSS and the character family's layouts (character
+  Task 3)`.
 
-### Task 3: The character window fills a view and reads its layout (no visible change)
+### Task 4: The character window fills a view and reads its layout (no visible change)
 
-**Branch:** `claude/char-t3-character-view`, on Task 2's.
+**Branch:** `claude/char-t4-character-view`, on Task 3's.
 
 **Files:**
 - Create: `Client/src/game/Hud/CharacterView.h`, `Client/src/game/Hud/CharacterDrawing.h`, `.cpp`
@@ -404,7 +475,7 @@ struct QuestLayout
   and green: `test_game_character_hud.cpp`, `test_game_character_window.cpp` and `test_bar_scenes.cpp`.
 
 **Interfaces:**
-- Consumes: Task 1's data, Task 2's `CharacterLayout` and `Ui::HelpView`.
+- Consumes: Task 2's data, Task 3's `CharacterLayout` and `Ui::HelpView`.
 - Produces:
 
 ```cpp
@@ -449,7 +520,7 @@ struct CharacterPorts
      stays as it was.
 - `StepTheCharacterWindow` reads `characterLayout` for the UI's box, the buttons and the close button. The corner
   stays `hud.characterX` and `Y`.
-- `CharacterDrawing.h` (`GAME_API`, deleted in Task 6) declares `DrawTheCharacterWindowFrom(const CharacterView&,
+- `CharacterDrawing.h` (`GAME_API`, deleted in Task 7) declares `DrawTheCharacterWindowFrom(const CharacterView&,
   std::int32_t x, std::int32_t y, Render::SpriteBatch&, Render::Frame::ITextDrawer&)`: today's quads and texts, with no
   write to `HudState`.
 
@@ -469,13 +540,13 @@ struct CharacterPorts
 - [ ] **Step 3: Implement** the view, the fill, the ports, the step on the layout and `CharacterDrawing`, moving the
   draw's body onto the view. Nothing fills `characterPorts` yet.
 - [ ] **Step 4: Run the new tests, `test_character_family_scenes`, then the `scenes`, `protocol` and
-  `characterization` suites.** All pass with Task 1's data and unchanged goldens.
+  `characterization` suites.** All pass with Task 2's data and unchanged goldens.
 - [ ] **Step 5: Checks and commit.** `refactor(client): the character window fills a view and reads its layout
-  (character Task 3)`.
+  (character Task 4)`.
 
-### Task 4: The pet window and the raven's label fill a view and read their layout (no visible change)
+### Task 5: The pet window and the raven's label fill a view and read their layout (no visible change)
 
-**Branch:** `claude/char-t4-pet-view`, on Task 3's.
+**Branch:** `claude/char-t5-pet-view`, on Task 4's.
 
 **Files:**
 - Create: `Client/src/game/Pets/PetView.h`, `PetDrawing.h`, `.cpp`
@@ -485,7 +556,7 @@ struct CharacterPorts
   green: `test_game_pet_window.cpp`, `test_game_character_window.cpp` and `test_game_hud.cpp`.
 
 **Interfaces:**
-- Consumes: Task 1's data, Task 2's `PetLayout` and `Ui::HelpView`.
+- Consumes: Task 2's data, Task 3's `PetLayout` and `Ui::HelpView`.
 - Produces:
 
 ```cpp
@@ -528,7 +599,7 @@ struct PetPorts
 - The steps read `layout`. The pet window's corner is `layout.window`, since the step and the draw only run with the
   character open (call 4). The tabs keep their float, edges-included tests, and the close tests `layout.close`
   (call 13).
-- `PetDrawing.h` (`GAME_API`, deleted in Task 7) declares `DrawThePetWindowFrom(const PetView&,
+- `PetDrawing.h` (`GAME_API`, deleted in Task 8) declares `DrawThePetWindowFrom(const PetView&,
   Render::SpriteBatch&, Render::Frame::ITextDrawer&)` and `DrawTheRavenLabelFrom(const PetView&,
   Render::SpriteBatch&, Render::Frame::ITextDrawer&)`.
 
@@ -547,11 +618,11 @@ struct PetPorts
 - [ ] **Step 4: Run the new tests, `test_character_family_scenes`, then the `scenes`, `protocol` and
   `characterization` suites.** All pass.
 - [ ] **Step 5: Checks and commit.** `refactor(client): the pet window and the raven's label fill a view (character
-  Task 4)`.
+  Task 5)`.
 
-### Task 5: The quest window fills a view; its step and its 3D items read its layout (no visible change)
+### Task 6: The quest window fills a view; its step and its 3D items read its layout (no visible change)
 
-**Branch:** `claude/char-t5-quest-view`, on Task 4's.
+**Branch:** `claude/char-t6-quest-view`, on Task 5's.
 
 **Files:**
 - Create: `Client/src/game/Quests/QuestView.h`, `QuestDrawing.h`, `.cpp`
@@ -561,7 +632,7 @@ struct PetPorts
   green: `test_quest_window.cpp`, `test_quest_replies.cpp` and `test_npc_talk.cpp`.
 
 **Interfaces:**
-- Consumes: Task 1's data, Task 2's `QuestLayout` and `Ui::HelpView`, and `Ui::ZenKind` from the inventory.
+- Consumes: Task 2's data, Task 3's `QuestLayout` and `Ui::HelpView`, and `Ui::ZenKind` from the inventory.
 - Produces:
 
 ```cpp
@@ -603,7 +674,7 @@ struct QuestPorts
 - `DrawTheQuestWindow` runs the fill: the mouse writes of the finish button, the answer in red, the helps and the
   asked items' names, in order. Then `show`, or without ports `QuestDrawing`.
 - `DrawTheQuestItems` places item `i` at `layout.items` plus `25 · i` in y. The arithmetic is today's (`F32` sums).
-- `QuestDrawing.h` (`GAME_API`, deleted in Task 8) declares `DrawTheQuestWindowFrom(const QuestView&, std::int32_t
+- `QuestDrawing.h` (`GAME_API`, deleted in Task 9) declares `DrawTheQuestWindowFrom(const QuestView&, std::int32_t
   x, std::int32_t y, Render::SpriteBatch&, Render::Frame::ITextDrawer&)`.
 
 - [ ] **Step 1: Write the failing tests** (`test_quest_view.cpp`).
@@ -622,11 +693,11 @@ struct QuestPorts
   `TheAnswerPressesReplay`, `TheAskedItemsStandWhereTheyStood`), then the `scenes`, `protocol` and `characterization`
   suites.** All pass.
 - [ ] **Step 5: Checks and commit.** `refactor(client): the quest window fills a view; its step and 3D items read its
-  layout (character Task 5)`.
+  layout (character Task 6)`.
 
-### Task 6: season1's character document; its ported drawing goes
+### Task 7: season1's character document; its ported drawing goes
 
-**Branch:** `claude/char-t6-character-documents`, on Task 5's.
+**Branch:** `claude/char-t7-character-documents`, on Task 6's.
 
 **Files:**
 - Create: `Client/assets/Interface/skins/season1/personaje.rml`, `personaje.rcss`
@@ -642,7 +713,7 @@ struct QuestPorts
   contracts test
 
 **Interfaces:**
-- Consumes: Tasks 2 and 3.
+- Consumes: Tasks 1 (`left-box`), 3 and 4; `ExpectTheSameVerticesAsTheRecordedTexts` (on the base).
 - Produces:
 
 ```cpp
@@ -676,8 +747,8 @@ public:
 
 - [ ] **Step 1: Write the failing tests.**
   - `test_season1_character.cpp`:
-    - `EachStateDrawsAsThePortedWindow`: every character state of `quads.txt` at both sizes, vertex by vertex, texts
-      included.
+    - `EachStateDrawsAsThePortedWindow`: every character state of `quads.txt` at both sizes, vertex by vertex, the
+      texts with `ExpectTheSameVerticesAsTheRecordedTexts`.
     - `TheDocumentsLayoutIsTheOriginals`: in each state, at both sizes, after `Resize` to 1600 × 900 and at 150 %.
     - `ASkinWithoutAZoneKeepsTheOriginalBox`.
   - `test_character_pixels.cpp`: `TheDocumentDrawsTheCharacterOfThePortedGameAt1024x768` and `…At1920x1080`, for every
@@ -692,7 +763,7 @@ public:
   - The contracts test: the `character` section with its zones and kinds.
 - [ ] **Step 2: Run them and watch them fail.**
 - [ ] **Step 3: Write `personaje.rml` and `personaje.rcss`.** Take the technique from the copy's `character.rml`, with
-  the view's fields, kinds coloured in RCSS (Task 2) and zones on wrappers instead of recorded lines.
+  the view's fields, kinds coloured in RCSS (Task 3) and zones on wrappers instead of recorded lines.
 - [ ] **Step 4: Wire the scene and delete `CharacterDrawing`. Move `test_game_character_hud.cpp` onto data** (lesson 8).
   Each deleted quad check comes back as follows:
   - `TheKnightWindowDraws…`: its `rand()`, record depth, corner and 17 texts (content, font, kind, box) become
@@ -703,17 +774,17 @@ public:
     view assertions, each with its texts and kinds.
   - `TheCloseButtonShowsItsHelp`: `closeHelp` and the state `ayuda-cerrar`.
   - `TheClassAndTheServerFadeIntoEachOther`: the exact alphas in the view.
-  - `ATextWiderThanItsBoxIsClipped`: Task 2's `ALeftBoxShowsTheEndOfAWideText` and the state `textos-anchos`.
+  - `ATextWiderThanItsBoxIsClipped`: Task 1's `ALeftBoxShowsTheEndOfAWideText` and the state `textos-anchos`.
   - `WhatMuRetDoesNotHaveStopsWithItsAddress` and `TheHudWithTheCharacterOpenSpends…` stay as they are.
 - [ ] **Step 5: Run the new tests and the `gui`, `scenes`, `render_parity`, `protocol` and `characterization`
   suites.** All pass. The goldens do not change in any column, and neither do `Client/tests/data/bar` and
   `inventory` (call 14).
 - [ ] **Step 6: Docs, checks and commit.** The README gets `personaje.rml`, its zones and its kinds. Commit
-  `feat(client): season1's document draws the character window (character Task 6)`.
+  `feat(client): season1's document draws the character window (character Task 7)`.
 
-### Task 7: season1's pet documents; the pet's ported drawing goes
+### Task 8: season1's pet documents; the pet's ported drawing goes
 
-**Branch:** `claude/char-t7-pet-documents`, on Task 6's.
+**Branch:** `claude/char-t8-pet-documents`, on Task 7's.
 
 **Files:**
 - Create: `Client/assets/Interface/skins/season1/mascota.rml`, `mascota-cuervo.rml`, `mascota.rcss`
@@ -726,12 +797,12 @@ public:
   `test_frame_parity.cpp`, `test_character_family_scenes.cpp`, `test_pet_view.cpp`, the skins test, the contracts test
 
 **Interfaces:**
-- Consumes: Tasks 2 and 4.
+- Consumes: Tasks 1 (`left-box`, `align="end"`), 3 and 5; `ExpectTheSameVerticesAsTheRecordedTexts`.
 - Produces: `GameGui::PetWindows`, with the model `pet`, `PetDocuments{"mascota", "mascota-cuervo"}`,
   `Show(Pets::PetLayer, const Pets::PetView&, const Render::CanvasTransform&) -> std::optional<Kernel::PetLayout>`
   and `Draw(Pets::PetLayer, canvas, list)`. It holds two `DocumentLayers` on the one model, one per canvas (call 2):
   Right for `mascota`, RightTop for `mascota-cuervo`.
-- The fields bind as in Task 6. `lines` and `commands` are record lists (`item.text`, `item.top`, `item.lacking`).
+- The fields bind as in Task 7. `lines` and `commands` are record lists (`item.text`, `item.top`, `item.lacking`).
   `durabilityTop`, `durabilityWidth`, `ravenLeft`, `orderLeft`, `orderU` and `orderV` are exact.
 - Zones (in `mascota.rml` only): `mascota` (the window, screen), `boton` (screen), `pestana` and `pestana-elegida`
   (index 0 and 1), `cerrar` (the click box, call 13) and `orden` (index 0 to 3). The label has none: its hover is the
@@ -766,11 +837,11 @@ public:
 - [ ] **Step 5: Run the new tests and the `gui`, `scenes`, `render_parity`, `protocol` and `characterization`
   suites.** All pass. The goldens and the bar's and inventory's data do not change.
 - [ ] **Step 6: Docs, checks and commit.** The README gets the two documents. Commit `feat(client): season1's
-  documents draw the pet window and the raven's label (character Task 7)`.
+  documents draw the pet window and the raven's label (character Task 8)`.
 
-### Task 8: season1's quest document; the quest's ported drawing goes
+### Task 9: season1's quest document; the quest's ported drawing goes
 
-**Branch:** `claude/char-t8-quest-documents`, on Task 7's.
+**Branch:** `claude/char-t9-quest-documents`, on Task 8's.
 
 **Files:**
 - Create: `Client/assets/Interface/skins/season1/misiones.rml`, `misiones.rcss`
@@ -784,7 +855,7 @@ public:
   test
 
 **Interfaces:**
-- Consumes: Tasks 2 and 5.
+- Consumes: Tasks 1, 3 and 6; `ExpectTheSameVerticesAsTheRecordedTexts`.
 - Produces: `GameGui::QuestWindows`, with the model `quest`, `QuestDocuments{"misiones"}`, `Show(const
   Quests::QuestView&, canvas) -> std::optional<Kernel::QuestLayout>` and `Draw(canvas, list)`.
 - `lines`, `answers`, `askedItems` and `thirdTabLines` are record lists. A row's top is the view's, and an asked
@@ -826,22 +897,22 @@ public:
 - [ ] **Step 5: Run the new tests and the `gui`, `scenes`, `render_parity`, `protocol` and `characterization`
   suites.** All pass. The goldens and the bar's and inventory's data do not change.
 - [ ] **Step 6: Docs, checks and commit.** The README gets `misiones.rml`. Commit `feat(client): season1's document
-  draws the quest window (character Task 8)`.
+  draws the quest window (character Task 9)`.
 
 Sizing (lesson 9): if a documents task passes about 3,000 changed lines without data, or its implementer runs short,
 step 4's test move goes to its own follow-up PR on the same branch (`…-tests`). That PR includes the deletion, and it
 lands before the next documents task merges up.
 
-### Task 9: Real-client captures and the family's docs
+### Task 10: Real-client captures and the family's docs
 
-**Branch:** `claude/char-t9-captures`, on Task 8's. Run by the capture agent (one capture at a time on the machine).
+**Branch:** `claude/char-t10-captures`, on Task 9's. Run by the capture agent (one capture at a time on the machine).
 
 **Files:**
 - Modify: `docs/adr/0036-rmlui.md` (one line: the character family in season1, the screen places and the layouts),
   `Client/assets/Interface/skins/season1/README.md` (the family's summary)
 
-- [ ] **Step 1: Copy the binaries** (main and its `.so`) of `bc34dbc1` ("Antes") and of Task 8's head ("Después") to a
-  scratch folder.
+- [ ] **Step 1: Copy the binaries** (main and its `.so`) of Task 3's head ("Antes": `claude/lanes-meet` with the
+  shared modes and the layouts, the code before any split) and of Task 9's head ("Después") to a scratch folder.
 - [ ] **Step 2: Capture** with the copy's capture scripts, the world in black, on OpenGL and SDL GPU, at 1024 × 768
   and 1920 × 1080. Capture the character of each class the fake server gives (points to spend, the close help), the
   quest list beside the character and alone, the dialog if the fake server reaches an NPC's quest, and the pet window
@@ -850,7 +921,7 @@ lands before the next documents task merges up.
   - A state the fake server cannot reach is named in the PR, with the offscreen pixel test that stands for it.
 - [ ] **Step 3: `--stats`** on both backends, before and after, goes in the PR body.
 - [ ] **Step 4: The sheets** «Antes», «Después» and «Diferencia» go to the controller for Emanuel (call 15).
-- [ ] **Step 5: Docs and commit.** `docs(client): the character family in season1, captured (character Task 9)`.
+- [ ] **Step 5: Docs and commit.** `docs(client): the character family in season1, captured (character Task 10)`.
 
 ---
 
@@ -861,13 +932,19 @@ Each wave's tasks run in parallel, one implementer and one reviewer each. Branch
 
 | Wave | Tasks | From | Overlap and its cost |
 | --- | --- | --- | --- |
-| 1 | 1, 2 | both from `bc34dbc1` | None: Task 1 is tests and data, Task 2 is `engine/Gui` and two headers. Task 1 merges into Task 2 before Task 2's PR. |
-| 2 | 3, 4, 5 | Task 2's head | Each adds members to its own state and readers in its own module. The overlaps are the CMake lists, `ModuleStates.h` (Task 3 only), `GameUi.cpp` (Task 3's `StepTheCharacterWindow` and Task 4's two pet steps, which are different functions) and `test_character_family_scenes.cpp` (one test each). Merge 3 into 4, then 4 into 5. |
-| 3 | 6, 7, 8 | Task 5's head | Each has its own `GameScene<Window>.cpp`, `*Windows.*`, documents and tests. The overlaps are `Contracts.cpp` (one section each), `contracts.md` (generated again), `GameFrame.h`, `GameScene.cpp` and `GameInterfacePass.cpp` (a line each), the README and the CMake lists. Merge 6 into 7, then 7 into 8. |
-| 4 | 9 | Task 8's head | none |
+| 1 | 1, 2 | both from `claude/lanes-meet` | None: Task 1 is `engine/Gui`'s `MuText` and its tests (and the helper's move in `tests/support/GuiParity.*`), Task 2 is the family's tests and data (`CharacterScenes.*`, `tests/data/character`, `pet`, `quest`). The only shared files are the tests' CMake lists, a line each. Task 1 merges into Task 2 before Task 2's PR. The chat and dialogs families wait for Task 1's branch before their first task. |
+| 2 | 3 | Task 2's head (Task 1 merged) | Alone: it registers two RCSS properties beside `MuText` (Task 1's file) and adds `Kernel/WindowLayouts.h` and `Ui/HelpView.h`, which Tasks 4, 5 and 6 read. It is short. |
+| 3 | 4, 5, 6 | Task 3's head | Each adds members to its own state and readers in its own module. The overlaps are the CMake lists, `ModuleStates.h` (Task 4 only), `GameUi.cpp` (Task 4's `StepTheCharacterWindow` and Task 5's two pet steps, which are different functions) and `test_character_family_scenes.cpp` (one test each). Merge 4 into 5, then 5 into 6. |
+| 4 | 7, 8, 9 | Task 6's head | Each has its own `GameScene<Window>.cpp`, `*Windows.*`, documents and tests. The overlaps are `Contracts.cpp` (one section each), `contracts.md` (generated again), `GameFrame.h`, `GameScene.cpp` and `GameInterfacePass.cpp` (a line each), the README and the CMake lists. Merge 7 into 8, then 8 into 9. |
+| 5 | 10 | Task 9's head | none |
 
-The machine has 4 cores. If other lanes are building, the controller may run waves 2 and 3 two tasks at a time, in
-the stack's order. A re-recording (lesson 1) runs on a scratch worktree with `Client/src` from Task 2's head.
+Other families on `claude/lanes-meet`: the chat family (5) and the dialogs family (7) start from Task 1's branch,
+`claude/shared-t1-text-modes`, and meet this family only in shared files (`Contracts.cpp`, `contracts.md`, the season1
+README, `GameFrame.h`, `GameScene.cpp`, `GameInterfacePass.cpp`, `Hud/ModuleStates.h`, the tests' CMake lists),
+each change additive. Whichever lands second merges the other up and generates `contracts.md` again.
+
+The machine has 4 cores. If other lanes are building, the controller may run waves 3 and 4 two tasks at a time, in
+the stack's order. A re-recording (lesson 1) runs on a scratch worktree with `Client/src` from Task 3's head.
 
 ## After this family
 
