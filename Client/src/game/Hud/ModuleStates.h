@@ -69,6 +69,7 @@ namespace Client::Hud
 {
 struct BarPorts;
 struct CommandsPorts;
+struct FriendIconsPorts;
 struct InventoryPorts;
 
 // The other modules' states that the HUD steps and draws.
@@ -95,5 +96,7 @@ struct ModuleStates
     const InventoryPorts* inventory = nullptr;
     // The commands' document, if the scene has it: it places the window and sees its view at stage 18.
     const CommandsPorts* commands = nullptr;
+    // The bar's friends icons' document, if the scene has it: it sees their view at stage 29.
+    const FriendIconsPorts* friendIcons = nullptr;
 };
 } // namespace Client::Hud

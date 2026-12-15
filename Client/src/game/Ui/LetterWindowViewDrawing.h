@@ -19,4 +19,9 @@ GAME_API void DrawTheReadWindowView(Render::SpriteBatch& sprites, Render::Frame:
 // 0x498480 after its fill: the blacks and lines, the labels, the EDITs and the buttons; the batch ends without blend.
 GAME_API void DrawTheWriteWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
                                      const LetterWriteView& view);
+// 0x4a5490 after its fill: with the alpha blend, the chats' background, border and rows; the batch ends without blend.
+GAME_API void DrawTheWindowListView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                                    const WindowListView& view);
+// 0x4a5120 after its fill: the pressed button, the man and the letter, with the bar's blend and color.
+GAME_API void DrawTheFriendIconsView(Render::SpriteBatch& sprites, const FriendIconsView& view);
 } // namespace Client::Ui

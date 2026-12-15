@@ -1417,16 +1417,16 @@ game/Ui/Notices.cpp	224	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Wi
 game/Ui/Notices.h	99	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldControlViews.cpp	102	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldControlViews.h	61	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/LetterWindowViews.h	105	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
-game/Ui/LetterWindowViewDrawing.h	22	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
-game/Ui/LetterWindowViewDrawing.cpp	163	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/LetterWindowViews.h	151	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/LetterWindowViewDrawing.h	27	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/LetterWindowViewDrawing.cpp	261	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
 game/Ui/FriendWindowViewDrawing.cpp	213	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
 game/Ui/FriendWindowViewDrawing.h	23	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
 game/Ui/FriendWindowViews.h	150	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
-game/Ui/OldWindowViewDrawing.cpp	288	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/OldWindowViewDrawing.cpp	290	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
 game/Ui/OldWindowViewDrawing.h	31	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
-game/Ui/OldWindowViews.cpp	287	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
-game/Ui/OldWindowViews.h	104	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/OldWindowViews.cpp	260	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/OldWindowViews.h	103	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
 game/Ui/OldControls.cpp	506	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldControls.h	262	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldEditFocus.cpp	142	game/Ui	game/Ui	high	the old windows' EDIT with the focus, which the chat types into and the friends' and letters' windows own (AR4.4 design: out of Messenger)
@@ -1799,6 +1799,7 @@ game/Gui/OptionsTarget.h	27	game/Gui	game/Gui	high	the port the options panel ap
 game/Gui/WorldOptions.cpp	103	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
 game/Gui/WorldOptions.h	71	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
 game/Hud/BarView.h	119	game/Hud	game/Hud	high	the bottom bar as plain data that the HUD fills, and the ports to its documents (bar Task 4)
+game/Hud/FriendIconsPorts.h	14	game/Hud	game/Hud	high	the port to the bar's friends icons' document (interface step 6, social Task 7)
 game/Gui/InventoryWindows.cpp	316	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/InventoryWindows.h	139	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/ZoneBoxes.h	22	game/Gui	game/Gui	high	a zone's box as a window's layout box from its corner, which the party, commands and inventory bindings share

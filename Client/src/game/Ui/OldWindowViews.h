@@ -17,8 +17,7 @@
 
 // The old windows as plain data (interface step 6, social Task 7): what 0x490390's walk reads of each window and of
 // the game at the point where it draws it, with its writes in their order, for a document or the temporary drawing
-// (Ui/OldWindowViewDrawing) to show. Texts in UTF-8; a look is a kind. The windows leave the ported drawing one kind at
-// a time: a kind not split yet is drawn by the walk as before, with the same frame.
+// (Ui/OldWindowViewDrawing) to show. Texts in UTF-8; a look is a kind.
 namespace Client::Ui
 {
 // 0x492500, the frame's part of every window. The base is as the game placed it.
@@ -59,13 +58,13 @@ struct AddFriendBoxView
     EditFieldView field;
 };
 
-// A kind not split yet: nothing to show, the walk draws it the ported way.
-struct UnsplitView
+// A kind with nothing of its own (0x48fb00, in the frame): only the frame is shown.
+struct EmptyContent
 {
 };
 
-using OldWindowContent = std::variant<UnsplitView, MessageBoxView, AddFriendBoxView, FriendsWindowView, ChatWindowView,
-                                      LetterReadView, LetterWriteView>;
+using OldWindowContent = std::variant<EmptyContent, MessageBoxView, AddFriendBoxView, FriendsWindowView, ChatWindowView,
+                                      LetterReadView, LetterWriteView, WindowListView>;
 
 struct OldWindowView
 {

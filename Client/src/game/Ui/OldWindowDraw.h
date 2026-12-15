@@ -83,13 +83,6 @@ struct OldWindowDrawView
 // 0x660830): win_button.tga in the mouse's gray and the text centered; then the opaque blend, unless disabled.
 void DrawTheOldButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view);
 
-// What the walk draws the ported way for a kind not split into views yet: vtable + 0x50 (0x48fb00, nothing, in the
-// frame). Goes when the last kind is split.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheUnsplitContent(OldWindowManager& manager,
-                                                                               OldWindow& window,
-                                                                               const OldWindowDrawContext& context,
-                                                                               const OldWindowDrawView& view);
-
 // 0x490390: the windows in view, from bottom to top. Then the projection (glMatrixMode, glLoadIdentity and
 // gluOrtho2D(0, W, 0, H)), which in MuRet is the batch's, and +0x40 at 1.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>

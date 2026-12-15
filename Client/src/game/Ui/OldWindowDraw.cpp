@@ -17,7 +17,6 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/ChatInput.h"
-#include "Ui/LetterWindowsDraw.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
 #include "Ui/EditView.h"
@@ -98,8 +97,6 @@ constexpr float PressedButtonDu = 0.75f;
 constexpr float PressedButtonDv = 0.9375f;
 // 0x45b2e0: the button's text, centered with ((side − text) + 0.5) · 0.5 (0x6b882c).
 constexpr Render::PackedColor ButtonTextColor = Ui::KitColors::Pearl;
-// 0x4a5490: the list's row is measured with "0" (0x6c7ae4).
-constexpr std::string_view ListRowSample = "0";
 // 0x6b87d4, 0x6b8818 and 0x6b86b8: the draws' float 1, 2 and 3.
 constexpr double One = 1.0;
 constexpr double Two = 2.0;
@@ -152,51 +149,7 @@ Render::Color ColorOf(Render::PackedColor color)
     return Render::Color{.red = channel(0), .green = channel(8), .blue = channel(16), .alpha = channel(24)};
 }
 
-// 0x4a5490, the list's vtable + 0x50: measures the row the first time, runs the blink and, with entries and in view,
-// draws them (the chats with a friend, milestone 10: DrawTheChatsInTheList).
-Core::Expected<void, std::string> DrawTheListRows(OldWindowManager& manager, OldWindow& window,
-                                                  const OldWindowDrawContext& context, const OldWindowDrawView& view)
-{
-    OldWindowListPart& list = window.list;
-    if (list.rowHeight == 0.0f)
-    {
-        const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, ListRowSample);
-        list.rowHeight = static_cast<float>(static_cast<double>(extent.height) / RatioY(context.sprites.Screen()));
-    }
-    const double blink = static_cast<double>(list.blink) + static_cast<double>(list.blinkStep);
-    list.blink = static_cast<float>(blink);
-    if (blink < 0.0)
-    {
-        list.blinkStep = 0.0f;
-        list.blink = 0.0f;
-    }
-    else if (blink > 1.0)
-    {
-        list.blinkStep = 0.0f;
-        list.blink = 1.0f;
-    }
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
-    if (auto chats = Ui::DrawTheChatsInTheList(manager, window, context, view); !chats.HasValue())
-        return chats;
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
-    return {};
-}
-
 } // namespace
-
-// vtable + 0x50: 0x48fb00 (nothing) in the frame.
-Core::Expected<void, std::string> DrawTheUnsplitContent(OldWindowManager& manager, OldWindow& window,
-                                                        const OldWindowDrawContext& context,
-                                                        const OldWindowDrawView& view)
-{
-    switch (window.kind)
-    {
-    case OldWindowKind::WindowList:
-        return DrawTheListRows(manager, window, context, view);
-    default:
-        return {};
-    }
-}
 
 namespace OldDraw
 {

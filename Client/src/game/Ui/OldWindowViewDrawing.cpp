@@ -283,6 +283,8 @@ void DrawTheOldWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDraw
         DrawTheReadWindowView(sprites, text, *read);
     else if (const auto* write = std::get_if<LetterWriteView>(&view.content))
         DrawTheWriteWindowView(sprites, text, *write);
+    else if (const auto* list = std::get_if<WindowListView>(&view.content))
+        DrawTheWindowListView(sprites, text, *list);
     FinishTheFrameDrawing(sprites, text, view.frame);
 }
 } // namespace Client::Ui

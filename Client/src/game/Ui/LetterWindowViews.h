@@ -102,4 +102,50 @@ struct LetterWriteView
     std::vector<OldButtonView> buttons;
     PortraitBoxView portrait;
 };
+// 0x4a5750's row of a chat in the window list: its stripe if it is the chosen one (`elegida`) or waiting
+// (`en-espera`), the title's friend and, with more than two members, the mark at the right.
+struct ChatRowInListView
+{
+    std::string kind;
+    std::int32_t paletteIndex = 0; // 0x10 or 0x11
+    float bandLeft = 0.0f;
+    float bandTop = 0.0f;
+    float bandWidth = 0.0f;
+    float bandHeight = 0.0f;
+    OldText text;
+    bool marked = false;
+    float markLeft = 0.0f;
+    float markTop = 0.0f;
+};
+
+// 0x4a5490 and 0x637680: the window list's chats in view, the background and the border (blinking) above `bottom`.
+struct WindowListView
+{
+    bool chatsShown = false;
+    std::int32_t bottom = 0; // +0x104
+    float rowHeight = 0.0f;  // +0x108's row, measured the first time
+    float blink = 0.0f;      // +0x10c
+    float left = 0.0f;
+    float top = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    float rightEdgeLeft = 0.0f;
+    float bottomEdgeTop = 0.0f;
+    std::vector<ChatRowInListView> rows;
+};
+
+// 0x4a5120: the bar's friends button's icons: its box (the window list's +0x50, +0x104, +0x58 and +0x108), the pressed
+// button with the friends window open, the man with waiting chats while lit, and the letter, steady with unread ones or
+// blinking with a new one.
+struct FriendIconsView
+{
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    std::int32_t width = 0;
+    std::int32_t height = 0;
+    bool friendsOpen = false;
+    bool manLit = false;
+    bool letterShown = false;
+    bool letterLit = false; // it is the blinking letter of a new one, in its lit half
+};
 } // namespace Client::Ui

@@ -4,7 +4,6 @@
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -42,6 +41,7 @@ namespace
 using Ui::OldDraw::DrawText;
 using Ui::OldDraw::DrawTheButton;
 using Ui::OldDraw::RatioX;
+using Ui::OldDraw::RatioY;
 using Ui::OldDraw::SetThePalette;
 using Ui::OldDraw::ToFloat;
 using Ui::OldDraw::Truncate;
@@ -105,28 +105,11 @@ constexpr std::string_view EmptyTextMeasure = "0";
 // 0x4a5490 and 0x4a5750: the 0x491960 indices of the background (the shadow, with its 179), the edge, the chosen one
 // and the waiting ones; the row's margin (0x6b8a44), its band (1 lower, 3 more, 0x6b86b8, from x + 1 and 2 narrower)
 // and the text at x + 2 and 3 lower; the text's alpha, ftol(blink · 255) (0x6b9f98), over 0xc8dce6 or over black.
-// 0x4a5120: the bar's icons. win_letter.jpg (0x64d) of 15 × 9 with 0.9375 × 0.5625; win_man.jpg (0x64e) of 25 × 14
-// with 0.78125 × 0.4375 (with the friends window, from v = 0.4375); win_push.jpg (0x64f) with w · 1/64 and h · 1/32
-// (0x6ba064 and 0x6b8880).
-constexpr std::uint16_t LetterSlot = 0x64d;
-constexpr std::uint16_t ManSlot = 0x64e;
-constexpr std::uint16_t PushSlot = 0x64f;
-constexpr float LetterWidth = 15.0f;
-constexpr float LetterHeight = 9.0f;
-constexpr float LetterDu = 0.9375f;
-constexpr float LetterDv = 0.5625f;
-constexpr float ManWidth = 25.0f;
-constexpr float ManHeight = 14.0f;
-constexpr float ManDu = 0.78125f;
-constexpr float ManDv = 0.4375f;
-constexpr float PushDu = 0.015625f;
-constexpr float PushDv = 0.03125f;
+// 0x4a5120: the bar's icons blink with +0x148 over 24, lit the first 12, and a new letter's with one at the 11.
 constexpr std::int32_t BarBlinkPeriod = 0x18;
 constexpr std::int32_t BarBlinkLit = 0xc;
 constexpr std::int32_t LetterBlinkStep = 0xb;
 constexpr std::int32_t LetterBlinks = 5;
-constexpr std::int32_t ListBackIndex = 3;
-constexpr std::int32_t ListEdgeIndex = 15;
 constexpr std::int32_t ChosenChatIndex = 0x10;
 constexpr std::int32_t WaitingChatIndex = 0x11;
 constexpr double ChatRowMargin = 4.0;
@@ -147,14 +130,8 @@ constexpr std::int32_t ChatTextCut = 8;
 // 0x4a5ac2..0x4a5b5a: with more than two members, win_mark.tga of 4 × 6 (0, 0, 0.5, 0.75) at x + w − 7 (0x6b8878) and
 // 5 lower (0x6b87f8) than the row, with glColor3f(255, 0, 0) and then glColor3f(255, 255, 255).
 constexpr std::int32_t ManyMembers = 2;
-constexpr std::uint16_t MarkSlot = 0x64c;
 constexpr double MarkInset = 7.0;
 constexpr double MarkDrop = 5.0;
-constexpr float MarkWidth = 4.0f;
-constexpr float MarkHeight = 6.0f;
-constexpr float MarkDu = 0.5f;
-constexpr float MarkDv = 0.75f;
-constexpr float FullColor = 255.0f;
 
 using Math::F32;
 
@@ -291,60 +268,68 @@ Core::Expected<std::string, std::string> TextOfTheChatRow(const Ui::OldWindow* c
     return wrapped.Value().lines.empty() ? std::string() : wrapped.Value().lines.front();
 }
 
-// 0x4a5750, from 0x4a5490 with the textured white: the chats' rows from bottom to top, the n of (row + 4) · n over
-// +0x104 (a minimized one does not count).
-Core::Expected<void, std::string> DrawTheChatRowsOfTheList(Ui::OldWindowManager& manager, const Ui::OldWindow& window,
-                                                           const Ui::OldWindowDrawContext& context,
-                                                           const Ui::OldWindowDrawView& view)
+// 0x4a5750's row of the chat `id`, at `row` (1 for the lowest): the stripe of the chosen one or of a waiting one with
+// the blink's alpha, the text from the chat's title and the mark of one with more than two members.
+Core::Expected<ChatRowInListView, std::string>
+FillTheChatRowOfTheList(Ui::OldWindowManager& manager, const Ui::OldWindow& window, std::size_t at, std::int32_t row,
+                        const Ui::OldWindowDrawContext& context, const Ui::OldWindowDrawView& view)
 {
-    Render::SpriteBatch& sprites = context.sprites;
     const Ui::OldWindowListPart& list = window.list;
     const Ui::OldWindowBase& base = window.base;
+    const std::int32_t id = list.chats[at];
     const double step = static_cast<double>(list.rowHeight) + ChatRowMargin;
     const double bottom = static_cast<double>(list.bottom);
+    const auto alpha =
+        static_cast<std::uint32_t>(Truncate(static_cast<double>(list.blink) * TextAlphaScale)) & ByteMask;
+    const bool waiting = std::ranges::find(list.waiting, id) != list.waiting.end();
+    const bool chosen = list.cursor == at;
+    const double rows = static_cast<double>(row);
+    ChatRowInListView shown;
+    Render::PackedColor color{(alpha << AlphaShift) + ChatRowColor};
+    if (chosen || waiting)
+    {
+        shown.kind = chosen ? "elegida" : "en-espera";
+        shown.paletteIndex = chosen ? ChosenChatIndex : WaitingChatIndex;
+        shown.bandLeft = ToFloat(base.x + ChatBandX);
+        shown.bandTop = F32(bottom - step * rows + ChatBandDrop);
+        shown.bandWidth = ToFloat(base.width - ChatBandCut);
+        shown.bandHeight = F32(static_cast<double>(list.rowHeight) + ChatBandExtra);
+        color = Render::PackedColor{alpha << AlphaShift};
+    }
+    context.textColors = Render::Text::TextColors{.text = color};
+    const Ui::OldWindow* chat = Ui::FindTheOldWindow(manager, id);
+    auto text = TextOfTheChatRow(chat, window, context, view);
+    if (!text.HasValue())
+        return Core::Unexpected(std::move(text).Error());
+    // FILD of n and FSTP as float: the same n.
+    shown.text = TextOfTheDc(context, base.x + ChatTextX,
+                             Truncate(bottom - step * static_cast<double>(static_cast<float>(row)) + ChatTextDrop),
+                             text.Value());
+    shown.marked = chat != nullptr && Ui::ListCount(chat->chat.users, chat->chat.members.size()) > ManyMembers;
+    shown.markLeft = F32(static_cast<double>(base.width + base.x) - MarkInset);
+    shown.markTop = F32(bottom - step * rows + MarkDrop);
+    return shown;
+}
+
+// 0x4a5750, from 0x4a5490 with the textured white: the chats' rows from bottom to top, the n of (row + 4) · n over
+// +0x104 (a minimized one does not count).
+Core::Expected<void, std::string> FillTheChatRowsOfTheList(Ui::OldWindowManager& manager, const Ui::OldWindow& window,
+                                                           const Ui::OldWindowDrawContext& context,
+                                                           const Ui::OldWindowDrawView& view, WindowListView& shown)
+{
+    const Ui::OldWindowListPart& list = window.list;
     std::int32_t row = 1;
     for (std::size_t at = 0; at < list.chats.size(); ++at, ++row)
     {
-        const std::int32_t id = list.chats[at];
-        if (IsMinimized(manager, id))
+        if (IsMinimized(manager, list.chats[at]))
         {
             --row;
             continue;
         }
-        const auto alpha =
-            static_cast<std::uint32_t>(Truncate(static_cast<double>(list.blink) * TextAlphaScale)) & ByteMask;
-        bool waiting = false;
-        for (const std::int32_t other : list.waiting)
-            if (other == id)
-                waiting = true;
-        const bool chosen = list.cursor == at;
-        const double rows = static_cast<double>(row);
-        Render::PackedColor color{(alpha << AlphaShift) + ChatRowColor};
-        if (chosen || waiting)
-        {
-            sprites.SetBlend(Render::BlendMode::Alpha);
-            SetThePalette(sprites, chosen ? ChosenChatIndex : WaitingChatIndex, list.blink);
-            sprites.ColorQuad(ToFloat(base.x + ChatBandX), F32(bottom - step * rows + ChatBandDrop),
-                              ToFloat(base.width - ChatBandCut),
-                              F32(static_cast<double>(list.rowHeight) + ChatBandExtra));
-            WhiteWithTexture(sprites);
-            color = Render::PackedColor{alpha << AlphaShift};
-        }
-        context.textColors = Render::Text::TextColors{.text = color};
-        const Ui::OldWindow* chat = Ui::FindTheOldWindow(manager, id);
-        auto text = TextOfTheChatRow(chat, window, context, view);
-        if (!text.HasValue())
-            return Core::Unexpected(std::move(text).Error());
-        // FILD of n and FSTP as float: the same n.
-        static_cast<void>(DrawText(
-            context, base.x + ChatTextX,
-            Truncate(bottom - step * static_cast<double>(static_cast<float>(row)) + ChatTextDrop), text.Value()));
-        if (chat == nullptr || Ui::ListCount(chat->chat.users, chat->chat.members.size()) <= ManyMembers)
-            continue;
-        sprites.SetColor(Render::Color{.red = FullColor, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f});
-        Ui::OldDraw::Quad(sprites, MarkSlot, F32(static_cast<double>(base.width + base.x) - MarkInset),
-                          F32(bottom - step * rows + MarkDrop), MarkWidth, MarkHeight, 0.0f, 0.0f, MarkDu, MarkDv);
-        sprites.SetColor(Render::Color{.red = FullColor, .green = FullColor, .blue = FullColor, .alpha = 1.0f});
+        auto filled = FillTheChatRowOfTheList(manager, window, at, row, context, view);
+        if (!filled.HasValue())
+            return Core::Unexpected(std::move(filled).Error());
+        shown.rows.push_back(std::move(filled).Value());
     }
     return {};
 }
@@ -555,15 +540,23 @@ bool AnUnreadLetter(const Ui::OldWindowManager& manager)
     return std::ranges::any_of(manager.letterModel.letters, [](const LetterEntry& letter) { return letter.type == 0; });
 }
 
-void DrawTheLetter(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
+// 0x4a5230..0x4a52f0 and 0x4a5330..: the letter's icon. Without a new letter (+0x144) it is steady with some unread
+// (0x4a0310: +0x134 at 0); with one, it blinks in the lit half and six blinks (+0x14c, one at the 11 of every 24) turn
+// it off. With the friends window and no unread one, 0x4a6420(0) clears the new letter but it draws anyway.
+void FillTheLetterIcon(const Ui::OldWindowManager& manager, Ui::OldWindowListPart& list, bool friendsOpen, bool lit,
+                       FriendIconsView& shown)
 {
-    Ui::OldDraw::Quad(sprites, LetterSlot, ToFloat(x), ToFloat(y), LetterWidth, LetterHeight, 0.0f, 0.0f, LetterDu,
-                      LetterDv);
-}
-
-void BlinkTheNewLetter(Ui::OldWindowListPart& list, Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
-{
-    DrawTheLetter(sprites, x, y);
+    if (list.newLetter == 0)
+    {
+        shown.letterShown = AnUnreadLetter(manager);
+        return;
+    }
+    if (friendsOpen && !AnUnreadLetter(manager))
+        list.newLetter = 0;
+    if (!lit)
+        return;
+    shown.letterShown = true;
+    shown.letterLit = true;
     if (list.barBlink % BarBlinkPeriod == LetterBlinkStep)
         ++list.letterBlinks;
     if (list.letterBlinks > LetterBlinks)
@@ -572,98 +565,90 @@ void BlinkTheNewLetter(Ui::OldWindowListPart& list, Render::SpriteBatch& sprites
         list.newLetter = 0;
     }
 }
+} // namespace
 
-void DrawTheBarIcons(Ui::OldWindowManager& manager, Render::SpriteBatch& sprites)
+FriendIconsView FillTheFriendIcons(Ui::OldWindowManager& manager)
 {
     Ui::OldWindow& windowList = manager.windowList;
     Ui::OldWindowListPart& list = windowList.list;
+    FriendIconsView shown;
+    shown.left = windowList.base.x;
+    shown.top = list.bottom;
+    shown.width = windowList.base.width;
+    shown.height = static_cast<std::int32_t>(list.rowStep);
     // 0x4a512f..0x4a5146: signed IDIV and SETL.
     const bool lit = list.barBlink % BarBlinkPeriod < BarBlinkLit;
-    const std::int32_t x = windowList.base.x;
-    const std::int32_t y = list.bottom;
-    const bool waiting = !list.waiting.empty();
-    std::int32_t letterX = 0;
-    std::int32_t letterY = 0;
-    if (Ui::FindTheOldWindow(manager, manager.friends) != nullptr)
-    {
-        // FILD and FMUL of the floats: w / 64 and h / 32, exact.
-        const float width = ToFloat(windowList.base.width);
-        const float height = ToFloat(list.rowStep);
-        Ui::OldDraw::Quad(sprites, PushSlot, ToFloat(x), ToFloat(y), width, height, 0.0f, 0.0f, width * PushDu,
-                          height * PushDv);
-        if (waiting && lit)
-            Ui::OldDraw::Quad(sprites, ManSlot, ToFloat(x + 7), ToFloat(y + 3), ManWidth, ManHeight, 0.0f, ManDv, ManDu,
-                              ManDv);
-        letterX = x + 0x24;
-        letterY = y + 7;
-        if (list.newLetter == 0)
-        {
-            if (AnUnreadLetter(manager))
-                DrawTheLetter(sprites, letterX, letterY);
-            return;
-        }
-        // 0x4a5230: with no unread one, 0x4a6420(0); it draws anyway.
-        if (!AnUnreadLetter(manager))
-            list.newLetter = 0;
-    }
-    else
-    {
-        if (waiting && lit)
-            Ui::OldDraw::Quad(sprites, ManSlot, ToFloat(x + 4), ToFloat(y + 2), ManWidth, ManHeight, 0.0f, 0.0f, ManDu,
-                              ManDv);
-        letterX = x + 0x21;
-        letterY = y + 5;
-        if (list.newLetter == 0)
-        {
-            if (AnUnreadLetter(manager))
-                DrawTheLetter(sprites, letterX, letterY);
-            return;
-        }
-    }
-    if (lit)
-        BlinkTheNewLetter(list, sprites, letterX, letterY);
+    shown.friendsOpen = Ui::FindTheOldWindow(manager, manager.friends) != nullptr;
+    shown.manLit = !list.waiting.empty() && lit;
+    FillTheLetterIcon(manager, list, shown.friendsOpen, lit, shown);
+    // The += of +0x148 on every exit; in 32 bits, like the original.
+    list.barBlink = static_cast<std::int32_t>(static_cast<std::uint32_t>(list.barBlink) + 1u);
+    return shown;
 }
-} // namespace
 
 void DrawTheFriendBarIcons(Ui::OldWindowManager& manager, Render::SpriteBatch& sprites)
 {
-    DrawTheBarIcons(manager, sprites);
-    // The += of +0x148 on every exit; in 32 bits, like the original.
-    Ui::OldWindowListPart& list = manager.windowList.list;
-    list.barBlink = static_cast<std::int32_t>(static_cast<std::uint32_t>(list.barBlink) + 1u);
+    DrawTheFriendIconsView(sprites, FillTheFriendIcons(manager));
 }
 
-Core::Expected<void, std::string> DrawTheChatsInTheList(Ui::OldWindowManager& manager, const Ui::OldWindow& window,
-                                                        const Ui::OldWindowDrawContext& context,
-                                                        const Ui::OldWindowDrawView& view)
+namespace
+{
+// 0x4a5537..0x4a5739: the background (the 3) and the border (the 15) of the chats in view, (row + 4) · count high above
+// +0x104.
+void FillTheChatsFrame(const Ui::OldWindow& window, std::int32_t count, WindowListView& shown)
 {
     const Ui::OldWindowListPart& list = window.list;
-    if (list.chats.empty() || window.base.state != Ui::ShownWindow)
-        return {};
-    std::int32_t count = 0;
-    for (const std::int32_t id : list.chats)
-        if (!IsMinimized(manager, id))
-            ++count;
-    if (count == 0)
-        return {};
-    Render::SpriteBatch& sprites = context.sprites;
+    const Ui::OldWindowBase& base = window.base;
     // ftol((row + 4) · count), and the height in float (FILD and FSTP).
     const std::int32_t height =
         Truncate((static_cast<double>(list.rowHeight) + ChatRowMargin) * static_cast<double>(count));
-    const float tall = ToFloat(height);
-    const Ui::OldWindowBase& base = window.base;
-    const float x = ToFloat(base.x);
-    const float top = ToFloat(list.bottom - height);
-    const float width = ToFloat(base.width);
-    SetThePalette(sprites, ListBackIndex, list.blink);
-    sprites.ColorQuad(x, top, width, tall);
-    SetThePalette(sprites, ListEdgeIndex, list.blink);
-    sprites.ColorQuad(x, top, width, 1.0f);
-    sprites.ColorQuad(x, top, 1.0f, tall);
-    sprites.ColorQuad(ToFloat(base.width + base.x - 1), top, 1.0f, tall);
-    sprites.ColorQuad(x, ToFloat(list.bottom), width, 1.0f);
-    WhiteWithTexture(sprites);
-    return DrawTheChatRowsOfTheList(manager, window, context, view);
+    shown.chatsShown = true;
+    shown.height = ToFloat(height);
+    shown.left = ToFloat(base.x);
+    shown.top = ToFloat(list.bottom - height);
+    shown.width = ToFloat(base.width);
+    shown.rightEdgeLeft = ToFloat(base.width + base.x - 1);
+    shown.bottomEdgeTop = ToFloat(list.bottom);
+}
+} // namespace
+
+Core::Expected<WindowListView, std::string> FillTheWindowList(Ui::OldWindowManager& manager, Ui::OldWindow& window,
+                                                              const Ui::OldWindowDrawContext& context,
+                                                              const Ui::OldWindowDrawView& view)
+{
+    // 0x4a5490: measures the row the first time and runs the blink.
+    Ui::OldWindowListPart& list = window.list;
+    if (list.rowHeight == 0.0f)
+    {
+        const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, EmptyTextMeasure);
+        list.rowHeight = static_cast<float>(static_cast<double>(extent.height) / RatioY(context.sprites.Screen()));
+    }
+    const double blink = static_cast<double>(list.blink) + static_cast<double>(list.blinkStep);
+    list.blink = static_cast<float>(blink);
+    if (blink < 0.0)
+    {
+        list.blinkStep = 0.0f;
+        list.blink = 0.0f;
+    }
+    else if (blink > 1.0)
+    {
+        list.blinkStep = 0.0f;
+        list.blink = 1.0f;
+    }
+    WindowListView shown;
+    shown.bottom = list.bottom;
+    shown.rowHeight = list.rowHeight;
+    shown.blink = list.blink;
+    if (list.chats.empty() || window.base.state != Ui::ShownWindow)
+        return shown;
+    const auto count = static_cast<std::int32_t>(
+        std::ranges::count_if(list.chats, [&manager](std::int32_t id) { return !IsMinimized(manager, id); }));
+    if (count == 0)
+        return shown;
+    FillTheChatsFrame(window, count, shown);
+    if (auto rows = FillTheChatRowsOfTheList(manager, window, context, view, shown); !rows.HasValue())
+        return Core::Unexpected(std::move(rows).Error());
+    return shown;
 }
 
 Core::Expected<void, std::string> DrawTheLetterPortrait(Ui::OldWindow& window, const Ui::OldWindowDrawView& view)

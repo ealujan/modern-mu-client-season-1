@@ -1,8 +1,10 @@
+#include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
+#include "Ui/LetterWindowsDraw.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/FriendWindowViews.h"
@@ -425,5 +427,176 @@ TEST_F(OldWindowViewsTest, TheWritingWindowFillsItsLabelsFieldsAndBar)
     EXPECT_FALSE(write->to.focused);
     EXPECT_EQ(write->buttons.size(), write->portrait.shown ? 4u : 2u);
     EXPECT_EQ(write->body.edit.text.rfind("Fila 4", 0), 0u) << write->body.edit.text;
+}
+// Every kind is shown in the manager's order, bottom to top, each once.
+TEST_F(OldWindowViewsTest, TheWalkShowsEachKindInTheManagersOrder)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    Client::Tests::TheLettersAndTheirWindows(scene);
+    Client::Tests::OpenAChatWith(scene, 40, 30, 1, 2);
+    std::vector<Client::Ui::OldWindowKind> expected;
+    for (const std::int32_t id : scene.Manager().order)
+        expected.push_back(Client::Tests::TheOldWindow(scene, id).kind);
+    const std::vector<Client::Ui::OldWindowView> shown = Walked(scene);
+    ASSERT_EQ(shown.size(), expected.size());
+    ASSERT_GE(shown.size(), 4u);
+    for (std::size_t at = 0; at < shown.size(); ++at)
+        EXPECT_EQ(shown[at].kind, expected[at]) << at;
+    EXPECT_EQ(shown.back().kind, Client::Ui::OldWindowKind::ChatWindow);
+}
+
+// A letter's portrait is drawn right after its window and before the next window, so the window above covers it and
+// the one below does not.
+TEST_F(OldWindowViewsTest, APortraitComesRightAfterItsWindow)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    Client::Tests::TheLetterReadWithAChatAbove(scene);
+    std::vector<std::string> events;
+    Client::Tests::WithTheFriendDraw(
+        scene,
+        [&](const Client::Ui::OldWindowDrawContext& context, const Client::Ui::OldWindowDrawView& given)
+        {
+            Client::Ui::OldWindowDrawView view = given;
+            view.portrait = [&events](Client::Ui::OldPortraitPart&) -> Client::Core::Expected<void, std::string>
+            {
+                events.emplace_back("portrait");
+                return {};
+            };
+            ASSERT_TRUE(Client::Ui::WalkTheOldWindows(
+                            scene.Manager(), context, view, [&events](const Client::Ui::OldWindowView& window)
+                            { events.push_back(std::to_string(static_cast<int>(window.kind))); })
+                            .HasValue());
+        });
+    const std::string read = std::to_string(static_cast<int>(Client::Ui::OldWindowKind::LetterReadWindow));
+    const std::string chat = std::to_string(static_cast<int>(Client::Ui::OldWindowKind::ChatWindow));
+    ASSERT_EQ(events.size(), 3u);
+    EXPECT_EQ(events[0], read);
+    EXPECT_EQ(events[1], "portrait");
+    EXPECT_EQ(events[2], chat);
+}
+
+// The fills write what the draws wrote: a dragged window re-places its children, each EDIT counts its draw and the
+// body's bar is placed, and the window list measures its row and runs its blink (clamped at 1).
+TEST_F(OldWindowViewsTest, TheFillsWriteWhatTheDrawsWrote)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    Client::Tests::TheLetterWrittenDragged(scene);
+    Client::Ui::OldWindow* write = nullptr;
+    for (const std::int32_t id : scene.Manager().order)
+        write = &Client::Tests::TheOldWindow(scene, id);
+    ASSERT_NE(write, nullptr);
+    const std::int32_t toBefore = write->letter.to.base.x;
+    const std::int32_t drawsBefore = write->letter.text.draws;
+    static_cast<void>(Walked(scene));
+    EXPECT_NE(write->letter.to.base.x, toBefore);
+    EXPECT_EQ(write->letter.text.draws, drawsBefore + 1);
+    EXPECT_EQ(write->letter.to.draws, 1);
+    EXPECT_EQ(write->letter.text.barWidth, 13.0f);
+    EXPECT_GT(write->letter.text.thumbHeight, 0.0f);
+
+    FriendScene list(m_data, {1920, 1080});
+    Client::Tests::TheWindowListWithChats(list);
+    Client::Ui::OldWindowListPart& part = list.Manager().windowList.list;
+    ASSERT_EQ(part.rowHeight, 0.0f);
+    Client::Tests::WithTheFriendDraw(
+        list,
+        [&](const Client::Ui::OldWindowDrawContext& context, const Client::Ui::OldWindowDrawView& view)
+        {
+            const auto shown = [](const Client::Ui::OldWindowView&) {};
+            ASSERT_TRUE(Client::Ui::WalkTheWindowList(list.Manager(), context, view, shown).HasValue());
+            EXPECT_GT(part.rowHeight, 0.0f);
+            EXPECT_EQ(part.blink, 0.75f);
+            ASSERT_TRUE(Client::Ui::WalkTheWindowList(list.Manager(), context, view, shown).HasValue());
+            EXPECT_EQ(part.blink, 1.0f);
+            ASSERT_TRUE(Client::Ui::WalkTheWindowList(list.Manager(), context, view, shown).HasValue());
+            EXPECT_EQ(part.blink, 1.0f);
+            EXPECT_EQ(part.blinkStep, 0.0f);
+        });
+}
+
+// The window list shows its chats from the bottom, the waiting one with its stripe, the one with more than two members
+// with its mark; hidden, it shows none.
+TEST_F(OldWindowViewsTest, TheWindowListFillsItsChatsAndTheirStripes)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    Client::Tests::TheWindowListWithChats(scene);
+    std::vector<Client::Ui::WindowListView> lists;
+    Client::Tests::WithTheFriendDraw(
+        scene,
+        [&](const Client::Ui::OldWindowDrawContext& context, const Client::Ui::OldWindowDrawView& view)
+        {
+            ASSERT_TRUE(Client::Ui::WalkTheWindowList(scene.Manager(), context, view,
+                                                      [&lists](const Client::Ui::OldWindowView& window)
+                                                      {
+                                                          const auto* list =
+                                                              std::get_if<Client::Ui::WindowListView>(&window.content);
+                                                          ASSERT_NE(list, nullptr);
+                                                          lists.push_back(*list);
+                                                      })
+                            .HasValue());
+        });
+    ASSERT_EQ(lists.size(), 1u);
+    EXPECT_TRUE(lists[0].chatsShown);
+    // The scene's helper adds each chat twice (it opens the window and adds it to the list), so rows come in pairs.
+    ASSERT_EQ(lists[0].rows.size(), scene.Manager().windowList.list.chats.size());
+    ASSERT_GE(lists[0].rows.size(), 3u);
+    const auto waiting = std::ranges::count_if(lists[0].rows, [](const auto& row) { return row.kind == "en-espera"; });
+    const auto marked = std::ranges::count_if(lists[0].rows, [](const auto& row) { return row.marked; });
+    EXPECT_GE(waiting, 1);
+    EXPECT_GE(marked, 1);
+    EXPECT_FALSE(lists[0].rows[0].marked);
+    EXPECT_FALSE(lists[0].rows[0].text.text.empty());
+    for (const Client::Ui::ChatRowInListView& row : lists[0].rows)
+        EXPECT_EQ(row.bandWidth > 0.0f, !row.kind.empty());
+
+    FriendScene hidden(m_data, {1920, 1080});
+    Client::Tests::TheWindowListHidden(hidden);
+    Client::Tests::WithTheFriendDraw(
+        hidden,
+        [&](const Client::Ui::OldWindowDrawContext& context, const Client::Ui::OldWindowDrawView& view)
+        {
+            lists.clear();
+            ASSERT_TRUE(Client::Ui::WalkTheWindowList(
+                            hidden.Manager(), context, view, [&lists](const Client::Ui::OldWindowView& window)
+                            { lists.push_back(std::get<Client::Ui::WindowListView>(window.content)); })
+                            .HasValue());
+        });
+    ASSERT_EQ(lists.size(), 1u);
+    EXPECT_FALSE(lists[0].chatsShown);
+    EXPECT_TRUE(lists[0].rows.empty());
+}
+
+// The icons count their frames: lit the first 12 of every 24 (the man with waiting chats, the new letter), a new
+// letter blinks six times (one at the 11 of every 24) and then it is the steady letter of the unread ones; the counter
+// of draws moves one per fill.
+TEST_F(OldWindowViewsTest, TheIconsCountTheirFrames)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    Client::Tests::TheIcons(scene, false, true, true, true);
+    Client::Ui::OldWindowListPart& part = scene.Manager().windowList.list;
+    for (int frame = 0; frame < 24 * 7; ++frame)
+    {
+        const Client::Ui::FriendIconsView icons = Client::Ui::FillTheFriendIcons(scene.Manager());
+        const bool lit = frame % 24 < 12;
+        EXPECT_EQ(icons.manLit, lit) << frame;
+        EXPECT_FALSE(icons.friendsOpen);
+        EXPECT_EQ(icons.left, 0x246);
+        EXPECT_EQ(icons.top, 0x1b3);
+        EXPECT_EQ(part.barBlink, frame + 1);
+        // The sixth blink (frame 131) is drawn and turns the new letter off; after it, the unread letter is steady.
+        const bool blinking = frame <= 131;
+        EXPECT_EQ(icons.letterLit, blinking && lit) << frame;
+        EXPECT_EQ(icons.letterShown, blinking ? lit : true) << frame;
+    }
+    EXPECT_EQ(part.newLetter, 0);
+    EXPECT_EQ(part.letterBlinks, 0);
+
+    // With the friends window open and no unread letter, the new letter is cleared at once, and it still draws lit.
+    FriendScene open(m_data, {1920, 1080});
+    Client::Tests::TheIcons(open, true, true, false, false);
+    const Client::Ui::FriendIconsView first = Client::Ui::FillTheFriendIcons(open.Manager());
+    EXPECT_TRUE(first.friendsOpen);
+    EXPECT_TRUE(first.letterShown);
+    EXPECT_EQ(open.Manager().windowList.list.newLetter, 0);
 }
 } // namespace

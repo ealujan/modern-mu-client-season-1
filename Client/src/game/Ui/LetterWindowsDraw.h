@@ -60,23 +60,25 @@ FillTheWriteWindow(Ui::OldWindowManager& manager, Ui::OldWindow& write, const Ui
                                                                             const Ui::OldWindowDrawContext& context,
                                                                             const Ui::OldWindowDrawView& view);
 
-// 0x4a5537..0x4a5739, from 0x4a5490 with the normal blend: with chats in +0xb4 and the list in view, the ones not
-// minimized; with any, the background (the 3) and the border (the 15) with the blink, (row + 4) · count high above
-// +0x104, and their rows (0x4a5750): the chosen one and the waiting ones with their stripe (the 0x10 and the 0x11), the
-// title's friend (strtok and 0x459c70) and, with more than two members, the win_mark.tga mark (0x64c) in red. The
-// error is 0x459c70's.
-[[nodiscard]] Core::Expected<void, std::string> DrawTheChatsInTheList(Ui::OldWindowManager& manager,
-                                                                      const Ui::OldWindow& window,
-                                                                      const Ui::OldWindowDrawContext& context,
-                                                                      const Ui::OldWindowDrawView& view);
+// 0x4a5490's reads and writes in their order (the row measured the first time, the blink), then 0x4a5537..0x4a5739:
+// with chats in +0xb4 and the list in view, the ones not minimized; with any, the background (the 3) and the border
+// (the 15) with the blink, (row + 4) · count high above +0x104, and their rows (0x4a5750): the chosen one and the
+// waiting ones with their stripe (the 0x10 and the 0x11), the title's friend (strtok and 0x459c70) and, with more than
+// two members, the win_mark.tga mark (0x64c) in red. The error is 0x459c70's.
+[[nodiscard]] GAME_API Core::Expected<WindowListView, std::string>
+FillTheWindowList(Ui::OldWindowManager& manager, Ui::OldWindow& window, const Ui::OldWindowDrawContext& context,
+                  const Ui::OldWindowDrawView& view);
 
-// 0x4a5120, from the bottom bar's draw (0x5a9ddb) with the window list: the friends button's icons (at +0x50 and +0x104
-// of the list, with +0x58 × +0x108). Lit the first 12 frames of every 24 (+0x148). With the friends window open, the
-// pressed button (win_push.jpg, 0x64f) and the icons at (x + 7, y + 3) and (x + 0x24, y + 7); without it, at (x + 4,
-// y + 2) and (x + 0x21, y + 5). With waiting chats (+0x140, 0x4a6410), win_man.jpg (0x64e) lit (with the friends
-// window, its bottom half). The letter (win_letter.jpg, 0x64d): without a new letter (+0x144), steady with some unread
-// (0x4a0310: +0x134 at 0); with a new letter, lit, and six blinks turn it off (+0x14c, one at the 11 of every 24) or,
-// with the friends window, having none unread. No blend or color of its own: the bar's.
+// 0x4a5120's reads and writes (+0x148, +0x14c, +0x144) as the view of the friends button's icons, from the bottom bar's
+// draw (0x5a9ddb) with the window list: at +0x50 and +0x104 of the list, with +0x58 × +0x108. Lit the first 12 frames
+// of every 24 (+0x148). With the friends window open, the pressed button (win_push.jpg, 0x64f) and the icons at (x + 7,
+// y + 3) and (x + 0x24, y + 7); without it, at (x + 4, y + 2) and (x + 0x21, y + 5). With waiting chats (+0x140,
+// 0x4a6410), win_man.jpg (0x64e) lit (with the friends window, its bottom half). The letter (win_letter.jpg, 0x64d):
+// without a new letter (+0x144), steady with some unread; with a new letter, lit, and six blinks turn it off or, with
+// the friends window, having none unread. No blend or color of its own: the bar's.
+[[nodiscard]] GAME_API FriendIconsView FillTheFriendIcons(Ui::OldWindowManager& manager);
+
+// The same, drawn as it was drawn before the view (the tests'): the fill and the temporary drawing.
 GAME_API void DrawTheFriendBarIcons(Ui::OldWindowManager& manager, Render::SpriteBatch& sprites);
 
 // The letter windows' vtable + 0x54, at the end of the frame: 0x49a1d0 (the read one, with +0x774 at 2 or more) and

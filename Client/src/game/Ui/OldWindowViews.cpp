@@ -21,7 +21,6 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
-#include "Ui/OldWindowViewDrawing.h"
 #include "Ui/OldWindows.h"
 
 #include <cstddef>
@@ -77,86 +76,60 @@ double HeightOf(const OldWindowDrawContext& context, std::string_view text)
     return text.front() == '\n' ? height / 2.0 : height;
 }
 
-bool IsSplit(OldWindowKind kind)
+// A kind's content: its reads and writes (vtable + 0x50), into its view.
+template <typename View, typename Filled> Core::Expected<OldWindowContent, std::string> ContentOf(Filled&& filled)
 {
-    return kind == OldWindowKind::MessageBox || kind == OldWindowKind::AddFriendBox ||
-           kind == OldWindowKind::FriendsWindow || kind == OldWindowKind::ChatWindow ||
-           kind == OldWindowKind::LetterReadWindow || kind == OldWindowKind::LetterWriteWindow;
+    if (!filled.HasValue())
+        return Core::Unexpected(std::move(filled).Error());
+    return OldWindowContent{std::in_place_type<View>, std::move(filled).Value()};
 }
 
-// vtable + 0x50 of a kind that is split: its reads and writes, into its view.
 Core::Expected<OldWindowContent, std::string> FillTheContent(OldWindowManager& manager, OldWindow& window,
                                                              const OldWindowDrawContext& context,
                                                              const OldWindowDrawView& view)
 {
-    if (window.kind == OldWindowKind::AddFriendBox)
+    switch (window.kind)
     {
-        auto box = FillTheAddFriendBox(manager, window, context, view);
-        if (!box.HasValue())
-            return Core::Unexpected(std::move(box).Error());
-        return OldWindowContent{std::in_place_type<AddFriendBoxView>, std::move(box).Value()};
+    case OldWindowKind::MessageBox:
+        return OldWindowContent{std::in_place_type<MessageBoxView>, FillTheMessageBox(manager, window, context, view)};
+    case OldWindowKind::AddFriendBox:
+        return ContentOf<AddFriendBoxView>(FillTheAddFriendBox(manager, window, context, view));
+    case OldWindowKind::FriendsWindow:
+        return ContentOf<FriendsWindowView>(FillTheFriendsWindow(manager, window, context, view));
+    case OldWindowKind::ChatWindow:
+        return ContentOf<ChatWindowView>(FillTheChatWindow(manager, window, context, view));
+    case OldWindowKind::LetterReadWindow:
+        return ContentOf<LetterReadView>(FillTheReadWindow(manager, window, context, view));
+    case OldWindowKind::LetterWriteWindow:
+        return ContentOf<LetterWriteView>(FillTheWriteWindow(manager, window, context, view));
+    case OldWindowKind::WindowList:
+        return ContentOf<WindowListView>(FillTheWindowList(manager, window, context, view));
+    case OldWindowKind::Frame:
+    case OldWindowKind::FriendTab:
+    case OldWindowKind::WindowsTab:
+    case OldWindowKind::LettersTab:
+        break;
     }
-    if (window.kind == OldWindowKind::FriendsWindow)
-    {
-        auto friends = FillTheFriendsWindow(manager, window, context, view);
-        if (!friends.HasValue())
-            return Core::Unexpected(std::move(friends).Error());
-        return OldWindowContent{std::in_place_type<FriendsWindowView>, std::move(friends).Value()};
-    }
-    if (window.kind == OldWindowKind::ChatWindow)
-    {
-        auto chat = FillTheChatWindow(manager, window, context, view);
-        if (!chat.HasValue())
-            return Core::Unexpected(std::move(chat).Error());
-        return OldWindowContent{std::in_place_type<ChatWindowView>, std::move(chat).Value()};
-    }
-    if (window.kind == OldWindowKind::LetterReadWindow)
-    {
-        auto read = FillTheReadWindow(manager, window, context, view);
-        if (!read.HasValue())
-            return Core::Unexpected(std::move(read).Error());
-        return OldWindowContent{std::in_place_type<LetterReadView>, std::move(read).Value()};
-    }
-    if (window.kind == OldWindowKind::LetterWriteWindow)
-    {
-        auto write = FillTheWriteWindow(manager, window, context, view);
-        if (!write.HasValue())
-            return Core::Unexpected(std::move(write).Error());
-        return OldWindowContent{std::in_place_type<LetterWriteView>, std::move(write).Value()};
-    }
-    return OldWindowContent{std::in_place_type<MessageBoxView>, FillTheMessageBox(manager, window, context, view)};
+    return OldWindowContent{std::in_place_type<EmptyContent>};
 }
 
-// A window's turn: its frame's reads, its content's reads and writes, its frame's writes and `show`; a kind not split
-// yet is drawn the ported way in the same order.
+// A window's turn: its frame's reads, its content's reads and writes, its frame's writes and `show`, then its portrait
+// (vtable + 0x54: 0x48f900, nothing, in all, except a letter's, 0x49a1d0 and 0x498800).
 Core::Expected<void, std::string> WalkOne(OldWindowManager& manager, OldWindow& window,
                                           const OldWindowDrawContext& context, const OldWindowDrawView& view,
                                           const std::function<void(const OldWindowView&)>& show)
 {
     OldFrameView frame = ShapeOfTheFrame(manager, window, view);
     context.dcFont = Render::Text::FontKind::Normal;
-    if (!IsSplit(window.kind))
-    {
-        BeginTheFrameDrawing(context.sprites, frame);
-        if (auto drawn = DrawTheUnsplitContent(manager, window, context, view); !drawn.HasValue())
-            return drawn;
-        if (auto finished = FinishTheFrame(frame, window, context); !finished.HasValue())
-            return finished;
-        FinishTheFrameDrawing(context.sprites, context.text, frame);
-    }
-    else
-    {
-        OldWindowView shown{.kind = window.kind, .frame = {}, .content = UnsplitView{}};
-        auto content = FillTheContent(manager, window, context, view);
-        if (!content.HasValue())
-            return Core::Unexpected(std::move(content).Error());
-        shown.content = std::move(content).Value();
-        if (auto finished = FinishTheFrame(frame, window, context); !finished.HasValue())
-            return finished;
-        shown.frame = std::move(frame);
-        show(shown);
-    }
-    // vtable + 0x54: 0x48f900 (nothing) in all, except a letter's (0x49a1d0 and 0x498800, the portrait).
+    OldWindowView shown{.kind = window.kind, .frame = {}, .content = EmptyContent{}};
+    auto content = FillTheContent(manager, window, context, view);
+    if (!content.HasValue())
+        return Core::Unexpected(std::move(content).Error());
+    shown.content = std::move(content).Value();
+    if (auto finished = FinishTheFrame(frame, window, context); !finished.HasValue())
+        return finished;
+    shown.frame = std::move(frame);
+    show(shown);
     return Ui::DrawTheLetterPortrait(window, view);
 }
 } // namespace

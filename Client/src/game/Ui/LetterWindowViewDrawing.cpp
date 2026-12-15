@@ -32,6 +32,41 @@ constexpr std::int32_t BlackIndex = 7;
 constexpr double SeparatorFarEdge = 4.0;
 constexpr double SeparatorMiddleX = 1.0;
 constexpr float SeparatorMiddleWidth = 3.0f;
+// 0x4a5490: the 0x491960 indices of the background (the shadow, with its 179) and the edge. 0x4a5750: win_mark.tga
+// (0x64c) of 4 x 6 (0, 0, 0.5, 0.75) with glColor3f(255, 0, 0) and then glColor3f(255, 255, 255).
+constexpr std::int32_t ListBackIndex = 3;
+constexpr std::int32_t ListEdgeIndex = 15;
+constexpr std::uint16_t MarkSlot = 0x64c;
+constexpr float MarkWidth = 4.0f;
+constexpr float MarkHeight = 6.0f;
+constexpr float MarkDu = 0.5f;
+constexpr float MarkDv = 0.75f;
+constexpr float FullColor = 255.0f;
+// 0x4a5120: win_letter.jpg (0x64d) of 15 x 9 with 0.9375 x 0.5625; win_man.jpg (0x64e) of 25 x 14 with 0.78125 x
+// 0.4375 (with the friends window, from v = 0.4375); win_push.jpg (0x64f) with w / 64 and h / 32 (0x6ba064 and
+// 0x6b8880). The man and the letter at (x + 7, y + 3) and (x + 0x24, y + 7) with the friends window, and at (x + 4,
+// y + 2) and (x + 0x21, y + 5) without it.
+constexpr std::uint16_t LetterSlot = 0x64d;
+constexpr std::uint16_t ManSlot = 0x64e;
+constexpr std::uint16_t PushSlot = 0x64f;
+constexpr float LetterWidth = 15.0f;
+constexpr float LetterHeight = 9.0f;
+constexpr float LetterDu = 0.9375f;
+constexpr float LetterDv = 0.5625f;
+constexpr float ManWidth = 25.0f;
+constexpr float ManHeight = 14.0f;
+constexpr float ManDu = 0.78125f;
+constexpr float ManDv = 0.4375f;
+constexpr float PushDu = 0.015625f;
+constexpr float PushDv = 0.03125f;
+constexpr std::int32_t ManOpenX = 7;
+constexpr std::int32_t ManOpenY = 3;
+constexpr std::int32_t LetterOpenX = 0x24;
+constexpr std::int32_t LetterOpenY = 7;
+constexpr std::int32_t ManClosedX = 4;
+constexpr std::int32_t ManClosedY = 2;
+constexpr std::int32_t LetterClosedX = 0x21;
+constexpr std::int32_t LetterClosedY = 5;
 // 0x493fc0: the black below the lines, 15 high (0x41700000).
 constexpr float ChatBarHeight = 15.0f;
 // 0x499d60: the portrait's side line, 19 high (0x41980000), the buttons' black, 18 (0x41900000), and the header's, 14
@@ -86,6 +121,24 @@ void DrawTheLineAndBar(Render::SpriteBatch& sprites, float left, float width, fl
     sprites.ColorQuad(left, lineTop, width, 1.0f);
     SetThePalette(sprites, BlackIndex, 1.0f);
     sprites.ColorQuad(left, barTop, width, barHeight);
+}
+
+void DrawTheChatRowInTheList(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                             const ChatRowInListView& row, float blink)
+{
+    if (!row.kind.empty())
+    {
+        sprites.SetBlend(Render::BlendMode::Alpha);
+        SetThePalette(sprites, row.paletteIndex, blink);
+        sprites.ColorQuad(row.bandLeft, row.bandTop, row.bandWidth, row.bandHeight);
+        WhiteWithTexture(sprites);
+    }
+    DrawTheShownText(text, row.text);
+    if (!row.marked)
+        return;
+    sprites.SetColor(Render::Color{.red = FullColor, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f});
+    OldDraw::Quad(sprites, MarkSlot, row.markLeft, row.markTop, MarkWidth, MarkHeight, 0.0f, 0.0f, MarkDu, MarkDv);
+    sprites.SetColor(Render::Color{.red = FullColor, .green = FullColor, .blue = FullColor, .alpha = 1.0f});
 }
 } // namespace
 
@@ -159,5 +212,50 @@ void DrawTheWriteWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDr
     DrawTheEditFieldView(sprites, text, view.body);
     sprites.SetBlend(Render::BlendMode::Opaque);
     DrawTheButtonViews(sprites, text, view.buttons);
+}
+
+void DrawTheWindowListView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const WindowListView& view)
+{
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    if (view.chatsShown)
+    {
+        SetThePalette(sprites, ListBackIndex, view.blink);
+        sprites.ColorQuad(view.left, view.top, view.width, view.height);
+        SetThePalette(sprites, ListEdgeIndex, view.blink);
+        sprites.ColorQuad(view.left, view.top, view.width, 1.0f);
+        sprites.ColorQuad(view.left, view.top, 1.0f, view.height);
+        sprites.ColorQuad(view.rightEdgeLeft, view.top, 1.0f, view.height);
+        sprites.ColorQuad(view.left, view.bottomEdgeTop, view.width, 1.0f);
+        WhiteWithTexture(sprites);
+        for (const ChatRowInListView& row : view.rows)
+            DrawTheChatRowInTheList(sprites, text, row, view.blink);
+    }
+    sprites.SetBlend(Render::BlendMode::Opaque);
+}
+
+void DrawTheFriendIconsView(Render::SpriteBatch& sprites, const FriendIconsView& view)
+{
+    const std::int32_t x = view.left;
+    const std::int32_t y = view.top;
+    if (view.friendsOpen)
+    {
+        // FILD and FMUL of the floats: w / 64 and h / 32, exact.
+        const auto width = static_cast<float>(view.width);
+        const auto height = static_cast<float>(view.height);
+        OldDraw::Quad(sprites, PushSlot, static_cast<float>(x), static_cast<float>(y), width, height, 0.0f, 0.0f,
+                      width * PushDu, height * PushDv);
+        if (view.manLit)
+            OldDraw::Quad(sprites, ManSlot, static_cast<float>(x + ManOpenX), static_cast<float>(y + ManOpenY),
+                          ManWidth, ManHeight, 0.0f, ManDv, ManDu, ManDv);
+    }
+    else if (view.manLit)
+        OldDraw::Quad(sprites, ManSlot, static_cast<float>(x + ManClosedX), static_cast<float>(y + ManClosedY),
+                      ManWidth, ManHeight, 0.0f, 0.0f, ManDu, ManDv);
+    if (!view.letterShown)
+        return;
+    const std::int32_t letterX = x + (view.friendsOpen ? LetterOpenX : LetterClosedX);
+    const std::int32_t letterY = y + (view.friendsOpen ? LetterOpenY : LetterClosedY);
+    OldDraw::Quad(sprites, LetterSlot, static_cast<float>(letterX), static_cast<float>(letterY), LetterWidth,
+                  LetterHeight, 0.0f, 0.0f, LetterDu, LetterDv);
 }
 } // namespace Client::Ui
