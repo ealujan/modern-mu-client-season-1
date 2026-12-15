@@ -260,6 +260,9 @@ public:
         }
         const float alpha = numbers.size() == TintWithAlpha ? numbers[TintWithAlpha - 1] : 1.0f;
         property.value = Rml::Vector4f(numbers[0], numbers[1], numbers[2], alpha);
+        // The floats carry no unit of RmlUi's: UNKNOWN marks them, and TintOf tells them from RmlUi's own colours by it
+        // and by the VECTOR4 value. It is also RmlUi's "no value" sentinel, so a floats tint is not animated or
+        // transitioned (Element::AdvanceAnimations drops UNKNOWN); the tints are fixed by the kind's rule.
         property.unit = Rml::Unit::UNKNOWN;
         return true;
     }

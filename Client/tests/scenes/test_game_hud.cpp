@@ -2251,6 +2251,8 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // 4), and the rand() of its checks are the same.
     EXPECT_EQ(QuadsOf(sprites).size(), 552u);
     EXPECT_EQ(text.texts.size(), 147u);
+    // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
+    EXPECT_EQ(random.State(), 0xaa1ad89cu);
     EXPECT_EQ(DigestOf(sprites, text, random), 0x1ea07b7d0a026e6full);
 }
 

@@ -81,8 +81,8 @@ mu-img, mu-text, mu-help, mu-number, div {
 
 /* The close, repair and personal shop buttons, 24 × 24, each with its help above (0x5f27ff). */
 #close, #close-zone { left: 20dp; top: 395dp; width: 24dp; height: 24dp; }
-#repair, #repair-zone { left: 48dp; top: 395dp; width: 24dp; height: 24dp; }
-#shop, #shop-zone { left: 76dp; top: 395dp; width: 24dp; height: 24dp; }
+#repair, #repair-on, #repair-zone { left: 48dp; top: 395dp; width: 24dp; height: 24dp; }
+#shop, #shop-open, #shop-zone { left: 76dp; top: 395dp; width: 24dp; height: 24dp; }
 #close-help { left: 20dp; top: 382dp; }
 #repair-help { left: 48dp; top: 383dp; }
 #shop-help { left: 76dp; top: 383dp; }

@@ -32,13 +32,13 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-#include <functional>
 
 // The inventory drawn by season1's documents is the ported inventory, pixel for pixel (the spec's "0 pixels of
 // difference"): each recorded layer's quads (data/inventory/quads.txt, as the batch held them) go through SpriteBatch

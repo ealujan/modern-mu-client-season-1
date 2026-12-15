@@ -20,6 +20,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
 #include "Kernel/CursorItem.h"
+#include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
 #include "Scenes/GameScene.h"
 #include "Player/ItemSetState.h"
@@ -38,6 +39,7 @@
 #include "Kernel/WindowLayouts.h"
 #include "Hud/InventoryView.h"
 
+#include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/geometric.hpp>
 
@@ -51,13 +53,13 @@
 #include <filesystem>
 #include <format>
 #include <functional>
-#include <string>
+#include <iterator>
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-#include <iterator>
-#include <optional>
 
 // The inventory in a game scene (inventory Task 3): its 3D items where they stood, and its clicks and helps as they
 // were.
@@ -780,6 +782,89 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnAtItsTwoPoints)
                                      }));
 }
 
+// The vertices of the inventory's 3D items of a frame: the models event with the UI pass's identity view whose viewport
+// is the Right canvas's (the quick slots' pass has the whole screen's, the character's and the shop's others).
+const Client::Tests::FrameEvent* GridItemsOf(const Client::Tests::RecordedFrame& frame,
+                                             const Client::Render::CanvasTransform& right)
+{
+    const Client::Tests::FrameEvent* found = nullptr;
+    std::size_t passes = 0;
+    for (const Client::Tests::FrameEvent& event : frame.events)
+    {
+        if (event.kind != Client::Tests::FrameEvent::Kind::Models || !event.pass.has_value() ||
+            event.pass->view != glm::mat4(1.0f) || event.pass->viewport.x != static_cast<int>(right.X(0.0f)) ||
+            event.modelVertices.empty())
+            continue;
+        found = &event;
+        ++passes;
+    }
+    EXPECT_EQ(passes, 1u);
+    return found;
+}
+
+// The positions of an event's vertices, to keep past the frames the target goes on recording.
+std::vector<glm::vec3> PositionsOf(const Client::Tests::FrameEvent* event)
+{
+    std::vector<glm::vec3> positions;
+    if (event == nullptr)
+        return positions;
+    std::ranges::transform(event->modelVertices, std::back_inserter(positions),
+                           [](const Client::Render::ModelVertex& vertex) { return vertex.position; });
+    return positions;
+}
+
+// With the party's neighbor, the trade window and the shop open together (the HUD draws what is open, in
+// WindowsInDrawOrder): the window comes after the character's drawing and before the trade window's, and the numbers
+// after the 3D items' pass, the frame's last GUI point.
+TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
+{
+    StartAfresh(true);
+    m_world->Panels().character = 1;
+    m_world->Panels().trade = 1;
+    m_world->Panels().npcShop = 1;
+    Run("settle");
+    const std::size_t points = m_guiPoints.size();
+
+    Run("drawn");
+
+    const std::size_t frame = m_target.frames.size() - 1;
+    const Client::Tests::RecordedFrame& recorded = m_target.frames[frame];
+    std::vector<GuiPoint> drawn;
+    std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
+                 std::back_inserter(drawn),
+                 [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
+    ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size());
+    const std::size_t window = drawn.front().events;
+    const std::size_t numbers = drawn.back().events;
+
+    const auto tradeTitle = Client::Ui::TextOrError(&*m_data->text, 226, "the trade title");
+    ASSERT_TRUE(tradeTitle.HasValue());
+    const auto isText = [](const Client::Tests::FrameEvent& event)
+    { return event.kind == Client::Tests::FrameEvent::Kind::Text; };
+    const auto firstOf = [&recorded](auto predicate) -> std::size_t
+    {
+        const auto at = std::ranges::find_if(recorded.events, predicate);
+        return static_cast<std::size_t>(at - recorded.events.begin());
+    };
+    const std::size_t characterText = firstOf(isText);
+    const std::size_t tradeText = firstOf([&](const Client::Tests::FrameEvent& event)
+                                          { return isText(event) && event.text.text == tradeTitle.Value(); });
+    ASSERT_LT(tradeText, recorded.events.size());
+    EXPECT_LT(characterText, window);
+    EXPECT_LT(window, tradeText);
+
+    const Client::Render::CanvasTransform right = Client::Render::ScreenLayout::For(Screen()).Transform(Canvas::Right);
+    const Client::Tests::FrameEvent* items = GridItemsOf(recorded, right);
+    ASSERT_NE(items, nullptr);
+    const std::size_t itemsAt = static_cast<std::size_t>(items - recorded.events.data());
+    EXPECT_LT(window, itemsAt);
+    EXPECT_LT(itemsAt, numbers);
+    // The shop's own ported 2D comes after the numbers.
+    EXPECT_TRUE(std::ranges::any_of(recorded.events.begin() + static_cast<std::ptrdiff_t>(numbers),
+                                    recorded.events.end(), [](const Client::Tests::FrameEvent& event)
+                                    { return event.kind == Client::Tests::FrameEvent::Kind::Quad; }));
+}
+
 // The character opens in the frame C is pressed, with the mouse over where the close button stands at 260: that frame's
 // window, its close help and its 3D items are already at 260 (the corner stage 18 wrote), and its clicks from the next
 // frame, as with the ported rectangles.
@@ -791,6 +876,10 @@ TEST_F(InventoryScenesTest, TheWindowMovesTheFrameItsNeighborOpens)
     Run("hover again");
     const std::size_t before = m_guiPoints.size();
     EXPECT_EQ(m_world->Hud().inventoryX, 0x1c2);
+    const Client::Render::CanvasTransform rightCanvas =
+        Client::Render::ScreenLayout::For(Screen()).Transform(Canvas::Right);
+    const std::vector<glm::vec3> itemsAt450 = PositionsOf(GridItemsOf(m_target.frames.back(), rightCanvas));
+    ASSERT_FALSE(itemsAt450.empty());
 
     Send({.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Key::C});
     const std::string frame = FrameLine("c", Probe());
@@ -810,9 +899,15 @@ TEST_F(InventoryScenesTest, TheWindowMovesTheFrameItsNeighborOpens)
         EXPECT_EQ(m_guiPoints[point].firstX, right.X(BesideCorner));
     }
     EXPECT_EQ(windows, 1u);
+    // The 3D items of that frame are at 260 too: not where the frame before had them (at 450), and where the next
+    // frame, with the window settled at 260, has them.
+    const std::vector<glm::vec3> itemsInC = PositionsOf(GridItemsOf(m_target.frames.back(), rightCanvas));
+    ASSERT_EQ(itemsInC.size(), itemsAt450.size());
+    EXPECT_NE(itemsInC, itemsAt450);
 
     Send({.kind = Client::Input::InputEvent::Kind::KeyUp, .key = Key::C});
     Run("release");
+    EXPECT_EQ(itemsInC, PositionsOf(GridItemsOf(m_target.frames.back(), rightCanvas)));
     const std::vector<std::string> picked = PlayTheScript(
         std::vector<ScenePress>{Cell(Gesture::Left, 2, 0, "pick-the-sword-at-260", BesideCorner)}, Probe());
     EXPECT_NE(picked.back().find("cursor=1:"), std::string::npos) << picked.back();
@@ -899,6 +994,42 @@ TEST_F(InventoryItemsTest, AMovedGridMovesItsItemsAndItsNumbers)
     lower.grid.top = 210;
     EXPECT_EQ(ItemsOfTheLayout(*state, Screen, moved), ItemsOfTheLayout(*state, Screen, lower));
     EXPECT_NE(ItemsOfTheLayout(*state, Screen, moved), ItemsOfTheLayout(*state, Screen, {}));
+
+    // The numbers end to end: stage 28 with the layout the frame holds (the grid 10 lower) fills a view 10 units lower
+    // and the document draws every quad 10 units lower than with the default layout.
+    const InventoryState lowered{.name = "busy-lowered",
+                                 .setUp = [](InventoryScene& scene)
+                                 {
+                                     Client::Tests::TheBusyInventory(scene);
+                                     scene.world.Hud().inventoryLayout.grid.top = 210;
+                                 }};
+    const Client::Hud::InventoryView lowerNumbers =
+        Client::Tests::InventoryViewOf(m_data, lowered, Screen, Client::Hud::InventoryLayer::Numbers);
+    EXPECT_EQ(lowerNumbers.gridTop, numbers.gridTop + 10.0f);
+    const auto drawNumbers = [&](const Client::Hud::InventoryView& view)
+    {
+        Client::Tests::SkinDocuments documents(Screen);
+        const auto windows = documents.OpenWindows<Client::GameGui::InventoryWindows>();
+        EXPECT_NE(windows, nullptr);
+        windows->Show(Client::Hud::InventoryLayer::Numbers, view, right);
+        documents.list.ClearCommands();
+        windows->Draw(Client::Hud::InventoryLayer::Numbers, right, documents.list);
+        return Client::Tests::VerticesOf(documents.list, none);
+    };
+    const std::vector<Client::Tests::DrawnVertex> plainNumbers = drawNumbers(numbers);
+    const std::vector<Client::Tests::DrawnVertex> lowerNumbersDrawn = drawNumbers(lowerNumbers);
+    ASSERT_EQ(plainNumbers.size(), lowerNumbersDrawn.size());
+    ASSERT_FALSE(plainNumbers.empty());
+    const float shift = right.Y(10.0f) - right.Y(0.0f);
+    for (std::size_t index = 0; index < plainNumbers.size(); ++index)
+    {
+        EXPECT_EQ(lowerNumbersDrawn[index].bits[0], plainNumbers[index].bits[0]) << index;
+        // The GUI's y runs from the bottom: lower on the screen is a smaller y.
+        EXPECT_NEAR(std::bit_cast<float>(plainNumbers[index].bits[1]) -
+                        std::bit_cast<float>(lowerNumbersDrawn[index].bits[1]),
+                    shift, 1e-3f)
+            << index;
+    }
 }
 
 // After stages 18 and 28 with the documents drawing them, the batch is what the ported window and numbers left for the

@@ -24,13 +24,13 @@
 #include <array>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-#include <functional>
 
 // season1's inventory documents against the ported drawing (inventory Task 4): each layer, shown the view of the HUD's
 // stage 18 or 28 and drawn, gives the quads the ported window and numbers gave, with the colors, the art and the

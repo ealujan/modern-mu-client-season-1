@@ -1,4 +1,5 @@
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Gui/InventoryWindows.h"
 #include "Hud/InventoryView.h"
 #include "Kernel/WorldState.h"
@@ -8,7 +9,6 @@
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
 #include "Session/RuntimeStates.h"
-#include "Core/PixelSize.h"
 
 #include <memory>
 #include <string>
@@ -44,6 +44,9 @@ void ShowTheInventoryLayer(const GameFrame& frame, GameGui::InventoryWindows& wi
 
 Core::Expected<void, std::string> OpenTheInventory(GameFrame& frame)
 {
+    // The ports live in the world, which outlives the frame: clear them before the window they capture goes.
+    if (frame.context.world != nullptr)
+        frame.context.world->States().inventoryPorts = {};
     frame.inventory.reset();
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
@@ -63,8 +66,8 @@ Core::Expected<void, std::string> OpenTheInventory(GameFrame& frame)
 
 void CloseTheInventory(GameFrame& frame)
 {
-    frame.inventory.reset();
     if (frame.context.world != nullptr)
         frame.context.world->States().inventoryPorts = {};
+    frame.inventory.reset();
 }
 } // namespace Client::Scenes

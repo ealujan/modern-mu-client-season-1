@@ -57,12 +57,12 @@
     <mu-help id="close-help" data-if="closeShown && closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
     <mu-img id="repair" data-if="repairShown && !repairOn" src="Data/Interface/repair_01.jpg" mode="alpha"
             uv="0 0 0.75 0.75"/>
-    <mu-img id="repair" data-if="repairShown && repairOn" src="Data/Interface/repair_02.jpg" mode="alpha"
+    <mu-img id="repair-on" data-if="repairShown && repairOn" src="Data/Interface/repair_02.jpg" mode="alpha"
             uv="0 0 0.75 0.75"/>
     <mu-help id="repair-help" data-if="repairShown && repairHelpShown" mode="alpha" data-attr-text="repairHelpText"/>
     <mu-img id="shop" data-if="shopShown && !shopOpen" src="Data/Interface/btn_pshop.jpg" mode="alpha"
             uv="0 0 0.75 0.75"/>
-    <mu-img id="shop" data-if="shopShown && shopOpen" src="Data/Interface/btn_pshop2.jpg" mode="alpha"
+    <mu-img id="shop-open" data-if="shopShown && shopOpen" src="Data/Interface/btn_pshop2.jpg" mode="alpha"
             uv="0 0 0.75 0.75"/>
     <mu-help id="shop-help" data-if="shopShown && shopHelpShown" mode="alpha" data-attr-text="shopHelpText"/>
     <!-- 0x40e720: the set's label, its text twice, black and shifted one unit, and on top in gold with some set option

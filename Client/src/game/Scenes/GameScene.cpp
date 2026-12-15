@@ -128,7 +128,11 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 {
 }
 
-GameScene::~GameScene() = default;
+GameScene::~GameScene()
+{
+    // The inventory's ports live in the world, which outlives the scene.
+    CloseTheInventory(*m_frame);
+}
 
 Core::Expected<void, std::string> GameScene::Enter()
 {
