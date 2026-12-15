@@ -106,7 +106,8 @@ struct RuntimeStates
     std::optional<std::string> fatalDataMessage{};
     Kernel::HudState hud{};
     // What the inventory's documents answer the HUD: a scene that shows them fills it (the panels are built before
-    // the scene, with their pointer to it); empty, the HUD draws and lays out the ported inventory's place.
+    // the scene, with their pointer to it); empty, the HUD draws no inventory window and only the ported place falls
+    // back.
     Hud::InventoryPorts inventoryPorts{};
     // The party's documents (its window, list and life bars) and the commands' window's: the same, for their stages.
     Party::PartyWindowState partyWindow{};

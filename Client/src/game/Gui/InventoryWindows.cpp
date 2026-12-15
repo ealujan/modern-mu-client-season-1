@@ -1,12 +1,12 @@
 #include "Gui/InventoryWindows.h"
 
 #include "Core/Expected.h"
+#include "Gui/BarWindows.h"
 #include "Gui/DocumentLayers.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
-#include "Gui/ZoneBoxes.h"
 #include "Hud/InventoryView.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WindowLayouts.h"
@@ -271,7 +271,7 @@ std::optional<InventoryPlace> InventoryWindows::Place(const InventoryView& view,
     if (!window.has_value())
         return std::nullopt;
     InventoryPlace place;
-    const Kernel::LayoutBox corner = LayoutBoxOf(*window, 0, 0);
+    const Kernel::LayoutBox corner = WholeUnitsBox(*window, 0, 0);
     place.x = corner.left;
     place.y = corner.top;
     Kernel::InventoryLayout& layout = place.layout;
@@ -280,7 +280,7 @@ std::optional<InventoryPlace> InventoryWindows::Place(const InventoryView& view,
     const auto read = [this, &place](std::string_view zone, int index, Kernel::LayoutBox& box)
     {
         if (const std::optional<Gui::GuiBox> found = m_layers->ZoneBox(zone, index))
-            box = LayoutBoxOf(*found, place.x, place.y);
+            box = WholeUnitsBox(*found, place.x, place.y);
     };
     read(GridZone, -1, layout.grid);
     for (std::size_t slot = 0; slot < Slots; ++slot)

@@ -13,12 +13,14 @@
 #include "Fauna/FaunaEffects.h"
 #include "FrontEnd/SessionState.h"
 #include "Gui/BarWindows.h"
+#include "Gui/GuiBox.h"
 #include "Hud/BarView.h"
 #include "Hud/MapBanner.h"
 #include "Hud/Slides.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/TradeState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Session/ModuleStates.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
@@ -113,9 +115,17 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
         bar.Place(HudCanvasOf(frame));
         return bar.InZone(zone, index);
     };
+    auto box = [&frame, &bar](std::string_view zone, int index) -> std::optional<Kernel::LayoutBox>
+    {
+        bar.Place(HudCanvasOf(frame));
+        const std::optional<Gui::GuiBox> found = bar.ZoneBox(zone, index);
+        if (!found.has_value())
+            return std::nullopt;
+        return GameGui::WholeUnitsBox(*found);
+    };
     auto show = [&frame, &bar](Hud::BarLayer layer, const Hud::BarView& view)
     { ShowTheBarLayer(frame, bar, layer, view); };
-    frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .show = std::move(show)};
+    frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .box = std::move(box), .show = std::move(show)};
     return {};
 }
 } // namespace
