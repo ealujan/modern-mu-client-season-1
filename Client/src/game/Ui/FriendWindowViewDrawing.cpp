@@ -46,17 +46,6 @@ constexpr float OpenedMailHeight = 10.0f;
 constexpr float OpenedMailV = 0.28125f;
 constexpr float OpenedMailDv = 0.3125f;
 
-// The text in a box of columns: from its column, `width` wide.
-void DrawTheBoxedText(Render::Frame::ITextDrawer& text, const OldBoxedText& boxed)
-{
-    if (!boxed.drawn)
-        return;
-    const std::string bytes = EncodeTheShownText(boxed.text);
-    text.DrawColumns(boxed.text.left, boxed.text.top, bytes,
-                     Render::Text::TextStyle{.font = boxed.text.font, .colors = boxed.text.colors}, boxed.firstColumn,
-                     boxed.width);
-}
-
 void DrawTheLetterRowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const LetterRowView& row)
 {
     OldDraw::DrawTheShownRowBand(sprites, row.band);
@@ -67,9 +56,9 @@ void DrawTheLetterRowView(Render::SpriteBatch& sprites, Render::Frame::ITextDraw
     else
         OldDraw::Quad(sprites, MailSlot, ToFloat(row.mailLeft), ToFloat(row.mailTop), MailWidth, MailHeight, 0.0f, 0.0f,
                       MailDu, MailDv);
-    DrawTheBoxedText(text, row.sender);
-    DrawTheBoxedText(text, row.date);
-    DrawTheBoxedText(text, row.subject);
+    DrawTheBoxedTextView(text, row.sender);
+    DrawTheBoxedTextView(text, row.date);
+    DrawTheBoxedTextView(text, row.subject);
     sprites.SetBlend(Render::BlendMode::Opaque);
 }
 
@@ -181,6 +170,16 @@ void DrawTheFriendRowView(Render::SpriteBatch& sprites, Render::Frame::ITextDraw
     DrawTheShownText(text, row.name);
     DrawTheShownText(text, row.place);
     sprites.SetBlend(Render::BlendMode::Opaque);
+}
+
+void DrawTheBoxedTextView(Render::Frame::ITextDrawer& text, const OldBoxedText& boxed)
+{
+    if (!boxed.drawn)
+        return;
+    const std::string bytes = EncodeTheShownText(boxed.text);
+    text.DrawColumns(boxed.text.left, boxed.text.top, bytes,
+                     Render::Text::TextStyle{.font = boxed.text.font, .colors = boxed.text.colors}, boxed.firstColumn,
+                     boxed.width);
 }
 
 void DrawTheFriendListView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const FriendListView& list)

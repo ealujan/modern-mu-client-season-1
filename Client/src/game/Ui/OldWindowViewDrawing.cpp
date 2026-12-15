@@ -279,6 +279,10 @@ void DrawTheOldWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDraw
         DrawTheFriendsWindowView(sprites, text, *friends);
     else if (const auto* chat = std::get_if<ChatWindowView>(&view.content))
         DrawTheChatWindowView(sprites, text, *chat);
+    else if (const auto* read = std::get_if<LetterReadView>(&view.content))
+        DrawTheReadWindowView(sprites, text, *read);
+    else if (const auto* write = std::get_if<LetterWriteView>(&view.content))
+        DrawTheWriteWindowView(sprites, text, *write);
     FinishTheFrameDrawing(sprites, text, view.frame);
 }
 } // namespace Client::Ui

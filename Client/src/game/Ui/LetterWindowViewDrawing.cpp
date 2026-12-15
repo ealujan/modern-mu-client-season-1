@@ -7,11 +7,13 @@
 #include "Render/Text/FontSet.h"
 #include "Ui/FriendWindowViewDrawing.h"
 #include "Ui/LetterWindowViews.h"
+#include "Ui/OldControlViews.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowViewDrawing.h"
 
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace Client::Ui
 {
@@ -32,6 +34,14 @@ constexpr double SeparatorMiddleX = 1.0;
 constexpr float SeparatorMiddleWidth = 3.0f;
 // 0x493fc0: the black below the lines, 15 high (0x41700000).
 constexpr float ChatBarHeight = 15.0f;
+// 0x499d60: the portrait's side line, 19 high (0x41980000), the buttons' black, 18 (0x41900000), and the header's, 14
+// (0x41600000).
+constexpr float PortraitLineHeight = 19.0f;
+constexpr float ButtonsBarHeight = 18.0f;
+constexpr float HeaderBarHeight = 14.0f;
+// 0x498480: the black of the two rows, 29 high (0x41e80000), and the buttons', 19 (0x41980000).
+constexpr float WriteHeaderHeight = 29.0f;
+constexpr float WriteBottomHeight = 19.0f;
 
 // 0x460550's row: with the alpha blend, the name and the text, and without it after.
 void DrawTheChatLineView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const ChatLineView& line)
@@ -51,6 +61,31 @@ void DrawTheListSeparator(Render::SpriteBatch& sprites, const ListSeparatorView&
     SetThePalette(sprites, EdgeIndex, 1.0f);
     sprites.ColorQuad(F32(static_cast<double>(line.left) + SeparatorMiddleX), line.top, SeparatorMiddleWidth,
                       line.height);
+}
+
+// 0x465770's row: with the alpha blend, the line, and without it after.
+void DrawTheBodyRowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const OldText& line)
+{
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    DrawTheShownText(text, line);
+    sprites.SetBlend(Render::BlendMode::Opaque);
+}
+
+void DrawTheButtonViews(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                        const std::vector<OldButtonView>& buttons)
+{
+    for (const OldButtonView& button : buttons)
+        OldDraw::DrawTheShownButton(sprites, text, Render::Text::FontKind::Normal, button);
+}
+
+// The palette 2 line and the palette 7 black at the same left, `width` and tops.
+void DrawTheLineAndBar(Render::SpriteBatch& sprites, float left, float width, float lineTop, float barTop,
+                       float barHeight)
+{
+    SetThePalette(sprites, LineIndex, 1.0f);
+    sprites.ColorQuad(left, lineTop, width, 1.0f);
+    SetThePalette(sprites, BlackIndex, 1.0f);
+    sprites.ColorQuad(left, barTop, width, barHeight);
 }
 } // namespace
 
@@ -82,5 +117,47 @@ void DrawTheChatWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDra
     if (view.sendShown)
         OldDraw::DrawTheShownButton(sprites, text, Render::Text::FontKind::Normal, view.sendButton);
     sprites.SetBlend(Render::BlendMode::Opaque);
+}
+
+void DrawTheReadWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const LetterReadView& view)
+{
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    OldDraw::DrawTheListFrame(sprites, view.bodyFrame);
+    sprites.SetColor(Render::Color{});
+    for (const OldText& line : view.body)
+        DrawTheBodyRowView(sprites, text, line);
+    if (view.portraitSide)
+    {
+        SetThePalette(sprites, LineIndex, 1.0f);
+        sprites.ColorQuad(view.portraitLineLeft, view.buttonsBarTop, 1.0f, PortraitLineHeight);
+    }
+    DrawTheLineAndBar(sprites, view.left, view.buttonsWidth, view.buttonsLineTop, view.buttonsBarTop, ButtonsBarHeight);
+    DrawTheLineAndBar(sprites, view.left, view.width, view.headerLineTop, view.headerTop, HeaderBarHeight);
+    WhiteWithTexture(sprites);
+    DrawTheShownText(text, view.header);
+    DrawTheButtonViews(sprites, text, view.buttons);
+    sprites.SetBlend(Render::BlendMode::Opaque);
+}
+
+void DrawTheWriteWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const LetterWriteView& view)
+{
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    SetThePalette(sprites, BlackIndex, 1.0f);
+    sprites.ColorQuad(view.left, view.headerTop, view.width, WriteHeaderHeight);
+    SetThePalette(sprites, LineIndex, 1.0f);
+    sprites.ColorQuad(view.left, view.headerLine1Top, view.width, 1.0f);
+    sprites.ColorQuad(view.left, view.headerLine2Top, view.width, 1.0f);
+    SetThePalette(sprites, BlackIndex, 1.0f);
+    sprites.ColorQuad(view.left, view.bottomTop, view.width, WriteBottomHeight);
+    SetThePalette(sprites, LineIndex, 1.0f);
+    sprites.ColorQuad(view.left, view.bottomTop, view.width, 1.0f);
+    WhiteWithTexture(sprites);
+    DrawTheBoxedTextView(text, view.toLabel);
+    DrawTheBoxedTextView(text, view.subjectLabel);
+    DrawTheEditFieldView(sprites, text, view.to);
+    DrawTheEditFieldView(sprites, text, view.subject);
+    DrawTheEditFieldView(sprites, text, view.body);
+    sprites.SetBlend(Render::BlendMode::Opaque);
+    DrawTheButtonViews(sprites, text, view.buttons);
 }
 } // namespace Client::Ui

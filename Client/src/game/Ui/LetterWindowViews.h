@@ -3,6 +3,7 @@
 #include "Ui/FriendWindowViews.h"
 #include "Ui/OldControlViews.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -52,5 +53,53 @@ struct ChatWindowView
     OldButtonView sendButton;
     bool sendShown = false;
     EditFieldView field;
+};
+// The 3D portrait's box, which the game puts (OldPortraitPart::base); the portrait itself stays 3D.
+struct PortraitBoxView
+{
+    bool shown = false;
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    std::int32_t width = 0;
+    std::int32_t height = 0;
+};
+
+// 0x499d60: the body's bar and rows, the black of the buttons' row (up to the portrait with one, and a line on its
+// side), the black of the header's row with the sender, the date and the time, and the five buttons.
+struct LetterReadView
+{
+    OldListFrame bodyFrame;
+    std::vector<OldText> body;
+    float left = 0.0f;
+    float width = 0.0f;
+    float buttonsWidth = 0.0f; // up to the portrait, or all of the inner area
+    float buttonsLineTop = 0.0f;
+    float buttonsBarTop = 0.0f;
+    bool portraitSide = false; // the line on the portrait's side
+    float portraitLineLeft = 0.0f;
+    float headerLineTop = 0.0f;
+    float headerTop = 0.0f;
+    OldText header;
+    std::vector<OldButtonView> buttons;
+    PortraitBoxView portrait;
+};
+
+// 0x498480: the black of the two rows and their lines, the black and the line of the buttons, the 1000 and the 1005
+// right-aligned in the 1000's width, the three EDITs and the buttons.
+struct LetterWriteView
+{
+    float left = 0.0f;
+    float width = 0.0f;
+    float headerLine1Top = 0.0f;
+    float headerLine2Top = 0.0f;
+    float headerTop = 0.0f;
+    float bottomTop = 0.0f;
+    OldBoxedText toLabel;
+    OldBoxedText subjectLabel;
+    EditFieldView to;
+    EditFieldView subject;
+    EditFieldView body;
+    std::vector<OldButtonView> buttons;
+    PortraitBoxView portrait;
 };
 } // namespace Client::Ui

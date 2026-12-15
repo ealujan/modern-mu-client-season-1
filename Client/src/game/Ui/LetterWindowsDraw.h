@@ -31,6 +31,11 @@ FillTheChatWindow(Ui::OldWindowManager& manager, Ui::OldWindow& chat, const Ui::
                                                                            const Ui::OldWindowDrawContext& context,
                                                                            const Ui::OldWindowDrawView& view);
 
+// 0x499d60's reads and writes in their order, as the view of the reading window.
+[[nodiscard]] GAME_API Core::Expected<LetterReadView, std::string>
+FillTheReadWindow(Ui::OldWindowManager& manager, Ui::OldWindow& read, const Ui::OldWindowDrawContext& context,
+                  const Ui::OldWindowDrawView& view);
+
 // 0x499d60: with the normal blend, dragged or resizing it places its children; the body (0x464d90, with the bar
 // 0x464e90 and the rows 0x465770); below, the line of the 2 and the black (the 7) of the buttons, with +0x774 at 2 or
 // more only up to the portrait (0x78 before the right edge) and with a line on the side; above, the line and the black
@@ -40,6 +45,11 @@ FillTheChatWindow(Ui::OldWindowManager& manager, Ui::OldWindow& chat, const Ui::
                                                                            Ui::OldWindow& read,
                                                                            const Ui::OldWindowDrawContext& context,
                                                                            const Ui::OldWindowDrawView& view);
+
+// 0x498480's reads and writes in their order, as the view of the writing window.
+[[nodiscard]] GAME_API Core::Expected<LetterWriteView, std::string>
+FillTheWriteWindow(Ui::OldWindowManager& manager, Ui::OldWindow& write, const Ui::OldWindowDrawContext& context,
+                   const Ui::OldWindowDrawView& view);
 
 // 0x498480: with the normal blend, dragged or resizing it places its children (without the 9); above, the black (the
 // 7) of the two rows and the lines of the 2 under each; below, the black and the line of the buttons; the 1000 and the

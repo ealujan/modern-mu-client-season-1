@@ -13,4 +13,10 @@ namespace Client::Ui
 // buttons and the EDIT; the batch ends without blend.
 GAME_API void DrawTheChatWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
                                     const ChatWindowView& view);
+// 0x499d60 after its fill: the body, the lines and blacks, the header and the buttons; the batch ends without blend.
+GAME_API void DrawTheReadWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                                    const LetterReadView& view);
+// 0x498480 after its fill: the blacks and lines, the labels, the EDITs and the buttons; the batch ends without blend.
+GAME_API void DrawTheWriteWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                                     const LetterWriteView& view);
 } // namespace Client::Ui

@@ -64,7 +64,8 @@ struct UnsplitView
 {
 };
 
-using OldWindowContent = std::variant<UnsplitView, MessageBoxView, AddFriendBoxView, FriendsWindowView, ChatWindowView>;
+using OldWindowContent = std::variant<UnsplitView, MessageBoxView, AddFriendBoxView, FriendsWindowView, ChatWindowView,
+                                      LetterReadView, LetterWriteView>;
 
 struct OldWindowView
 {

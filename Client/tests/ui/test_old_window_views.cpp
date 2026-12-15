@@ -382,4 +382,48 @@ TEST_F(OldWindowViewsTest, TwoChatsFillTheirOwnLines)
     EXPECT_TRUE(second->field.edit.text.empty());
     EXPECT_NE(first->lines.size(), second->lines.size());
 }
+// The reading window shows the body's rows from the list's first, the sender, the date and the time of the letter in
+// the header (with "Maná" in the body and "Tordo" as the sender), its five buttons and the portrait's box where the
+// game put it; the buttons' line stops at the portrait.
+TEST_F(OldWindowViewsTest, TheReadingWindowFillsItsBodyHeaderAndButtons)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    Client::Tests::TheLetterReadHoverButton(scene);
+    const std::vector<Client::Ui::OldWindowView> shown = Walked(scene);
+    ASSERT_FALSE(shown.empty());
+    const auto* read = std::get_if<Client::Ui::LetterReadView>(&shown.back().content);
+    ASSERT_NE(read, nullptr);
+    EXPECT_FALSE(read->body.empty());
+    EXPECT_NE(read->header.text.find("Tordo"), std::string::npos) << read->header.text;
+    EXPECT_NE(read->header.text.find("21:30"), std::string::npos) << read->header.text;
+    EXPECT_EQ(read->buttons.size(), 5u);
+    EXPECT_EQ(read->buttons[1].kind, "encima");
+    EXPECT_TRUE(read->portraitSide);
+    EXPECT_TRUE(read->portrait.shown);
+    EXPECT_LT(read->buttonsWidth, read->width);
+    EXPECT_GT(read->portrait.width, 0);
+}
+
+// The writing window shows its three fields (with the body's bar and its rows from the first in view), the labels
+// right-aligned in the 1000's width and as many buttons as it draws: two without the portrait.
+TEST_F(OldWindowViewsTest, TheWritingWindowFillsItsLabelsFieldsAndBar)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    Client::Tests::TheLetterWrittenScrolled(scene);
+    const std::vector<Client::Ui::OldWindowView> shown = Walked(scene);
+    ASSERT_FALSE(shown.empty());
+    const auto* write = std::get_if<Client::Ui::LetterWriteView>(&shown.back().content);
+    ASSERT_NE(write, nullptr);
+    EXPECT_TRUE(write->toLabel.drawn);
+    EXPECT_EQ(write->toLabel.width, write->subjectLabel.width);
+    EXPECT_EQ(write->to.edit.text, "Tordo");
+    EXPECT_EQ(write->subject.edit.text, "Man\xC3\xA1");
+    EXPECT_TRUE(write->body.edit.multiline);
+    ASSERT_TRUE(write->body.bar.has_value());
+    EXPECT_GT(write->body.bar->thumbHeight, 0.0f);
+    EXPECT_TRUE(write->body.focused);
+    EXPECT_FALSE(write->to.focused);
+    EXPECT_EQ(write->buttons.size(), write->portrait.shown ? 4u : 2u);
+    EXPECT_EQ(write->body.edit.text.rfind("Fila 4", 0), 0u) << write->body.edit.text;
+}
 } // namespace

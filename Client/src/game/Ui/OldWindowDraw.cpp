@@ -193,10 +193,6 @@ Core::Expected<void, std::string> DrawTheUnsplitContent(OldWindowManager& manage
     {
     case OldWindowKind::WindowList:
         return DrawTheListRows(manager, window, context, view);
-    case OldWindowKind::LetterReadWindow:
-        return Ui::DrawTheReadWindow(manager, window, context, view);
-    case OldWindowKind::LetterWriteWindow:
-        return Ui::DrawTheWriteWindow(manager, window, context, view);
     default:
         return {};
     }

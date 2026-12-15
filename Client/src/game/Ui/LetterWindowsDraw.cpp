@@ -47,9 +47,6 @@ using Ui::OldDraw::ToFloat;
 using Ui::OldDraw::Truncate;
 using Ui::OldDraw::WhiteWithTexture;
 
-// 0x491960's indices.
-constexpr std::int32_t LineIndex = 2;
-constexpr std::int32_t BlackIndex = 7;
 // 0x460550: row `row` at y − 13 · row − 0x10 (its y, the list's bottom edge), the name at x + 8 and the text after the
 // name's width.
 constexpr std::int32_t ChatRowHeight = 13;
@@ -60,7 +57,7 @@ constexpr std::string_view NameEnd = ": ";
 constexpr std::uint32_t BackgroundColorMask = 0xffffffu;
 // 0x493fc0: the members show with more than 2 (their vtable + 0x54, 0x4720e0) or with the invite list (+0xb0 at 2);
 // their lines, 0xa0 and 0x50 before the right edge, 16 (0x6b8f00) shorter than the inner area; the palette 2 line, 16
-// above the bottom edge, and the black, the bottom 15 (0x6b87bc and 0x41700000).
+// above the bottom edge, and the black, the bottom 15 (0x6b87bc).
 constexpr std::int32_t MembersShown = 2;
 constexpr std::int32_t WithInvites = 2;
 constexpr std::int32_t InvitesSeparatorX = 0xa0;
@@ -73,29 +70,23 @@ constexpr double BottomBarRise = 15.0;
 constexpr std::int32_t BodyTextX = 10;
 constexpr Render::PackedColor BodyTextColor = Ui::KitColors::Pearl;
 // 0x499e44..0x49a0f4: the portrait takes the right 0x78 (0x6b86c8, 120); at the bottom, the palette 2 line 20
-// (0x6b86d0) from the edge and the black of 18 (0x41900000) from 19 (0x6b8870), and the side line of 19 (0x41980000);
-// at the top, the palette 2 line at y + 0xe and the black of 14 (0x41600000).
+// (0x6b86d0) from the edge and the black from 19 (0x6b8870); at the top, the palette 2 line at y + 0xe.
 constexpr std::int32_t ReadPortraitShown = 2;
 constexpr std::int32_t PortraitX = 0x78;
 constexpr double PortraitWidth = 120.0;
 constexpr double ButtonsLineRise = 20.0;
 constexpr double ButtonsBarRise = 19.0;
-constexpr float ButtonsBarHeight = 18.0f;
-constexpr float PortraitLineHeight = 19.0f;
 constexpr std::int32_t HeaderLineY = 0xe;
-constexpr float HeaderBarHeight = 14.0f;
 // 0x49a10e..0x49a164: text 1014 at (x + 3, y + 3).
 constexpr std::size_t ReadHeaderText = 1014;
 constexpr std::int32_t ReadHeaderX = 3;
 constexpr std::int32_t ReadHeaderY = 3;
 
-// 0x498537..0x4986e8: at the top, the black of 29 (0x41e80000) with the palette 2 lines at y + 0xe and y + 0x1d; at
-// the bottom, the black of 19 (0x41980000) from 19 (0x6b8870) above the edge and its line.
-constexpr float WriteHeaderHeight = 29.0f;
+// 0x498537..0x4986e8: at the top, the palette 2 lines at y + 0xe and y + 0x1d; at the bottom, the black from 19
+// (0x6b8870) above the edge and its line.
 constexpr std::int32_t WriteToLineY = 0xe;
 constexpr std::int32_t WriteSubjectLineY = 0x1d;
 constexpr double WriteBottomRise = 19.0;
-constexpr float WriteBottomHeight = 19.0f;
 // 0x4986f5..0x49876d: the 1000 and the 1005 at x + 3 and at y + 3 and y + 0x12, in 0xffc8dce6, in the box of the
 // 1000's width.
 constexpr Render::PackedColor WriteTextColor = Ui::KitColors::Pearl;
@@ -361,43 +352,40 @@ Core::Expected<void, std::string> DrawTheChatRowsOfTheList(Ui::OldWindowManager&
 // 0x5542f0(x, y, text, box, 3, 0) → 0x465950 → 0x467060 with mode 3 (0x467134..0x467144): TextOutA puts the text at
 // column box − cx of the DIB, which is box wide: right-aligned in the box, cut on the left if wider. Without text and
 // without a box it draws nothing (0x5542f8..0x55430f); empty and with a box, the background only.
-void DrawRightAligned(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view text,
-                      std::int32_t box)
+OldBoxedText FillTheRightAlignedText(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y,
+                                     std::string_view text, std::int32_t box)
 {
+    OldBoxedText shown;
+    shown.text = TextOfTheDc(context, x, y, text);
     if (text.empty() && box == 0)
-        return;
+        return shown;
     const std::int32_t width = context.text.Measure(context.dcFont, text.empty() ? EmptyTextMeasure : text).width;
-    context.text.DrawColumns(x, y, text, Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors},
-                             width - box, box);
+    shown.drawn = true;
+    shown.firstColumn = width - box;
+    shown.width = box;
+    return shown;
 }
 
-// 0x465770, the body list's vtable + 0x80 (0x464620, vtable 0x6b93d4): with the normal blend, the line (sprintf "%s",
-// 0x6c7084) at x + 10 and at its y (0x465710, equal to 0x461c70), with 0x465950 directly. With 0x6c7a88 at 1 it sets
-// the background to 0 again, which is already 0 (0x4657a5..0x4657be). Returns 1.
-std::int32_t DrawTheBodyRow(const Ui::OldWindowDrawContext& context, const Ui::OldList& list, std::size_t size,
-                            const std::string& line, std::int32_t row)
+// 0x465770, the body list's vtable + 0x80 (0x464620, vtable 0x6b93d4): the line (sprintf "%s", 0x6c7084) at x + 10 and
+// at its y (0x465710, equal to 0x461c70), with 0x465950 directly. With 0x6c7a88 at 1 it sets the background to 0 again,
+// which is already 0 (0x4657a5..0x4657be).
+OldText FillTheBodyRow(const Ui::OldWindowDrawContext& context, const Ui::OldList& list, std::size_t size,
+                       const std::string& line, std::int32_t row)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetBlend(Render::BlendMode::Alpha);
     context.textColors = Render::Text::TextColors{.text = BodyTextColor};
-    static_cast<void>(DrawText(context, list.base.x + BodyTextX, Ui::ListRowY(list, size, row), line));
-    sprites.SetBlend(Render::BlendMode::Opaque);
-    return 1;
+    return TextOfTheDc(context, list.base.x + BodyTextX, Ui::ListRowY(list, size, row), line);
 }
 
 // 0x464d90, the body's vtable + 0x14 (0x47a810 with 0x3f0 elements): the bar (0x464e90, equal to 0x461890) and the
 // lines. Like the chat's lines, it shows its second deque, which 0x465450 fills with push_front, wrapped.
-void DrawTheBodyLines(const Ui::OldWindowDrawContext& context, Ui::OldLetterPart& letter,
-                      const Ui::OldWindowDrawView& view)
+void FillTheBodyLines(const Ui::OldWindowDrawContext& context, Ui::OldLetterPart& letter,
+                      const Ui::OldWindowDrawView& view, LetterReadView& shown)
 {
     Ui::OldList& list = letter.lines;
     const std::size_t size = letter.wrappedRows.size();
-    Ui::OldDraw::DrawTheOldList(
-        context, list, size,
-        Ui::OldDraw::OldListDrawing{.head = [&] { Ui::OldDraw::DrawTheListBar(context.sprites, list, size, view); },
-                                    .row = [&](std::int32_t row, std::size_t at)
-                                    { return DrawTheBodyRow(context, list, size, letter.wrappedRows[at], row); },
-                                    .tail = {}});
+    shown.bodyFrame = FrameOfTheList(list, size, view);
+    shown.body = FillTheRows<OldText>(context, list, size, [&](std::int32_t row, std::size_t at)
+                                      { return FillTheBodyRow(context, list, size, letter.wrappedRows[at], row); });
 }
 
 // What the lines' 9 measures when wrapping them again during the drawing: GetTextExtentPointA over the DC, with
@@ -452,94 +440,111 @@ Core::Expected<void, std::string> DrawTheChatWindow(Ui::OldWindowManager& manage
     return {};
 }
 
+namespace
+{
+PortraitBoxView BoxOfThePortrait(bool shown, const Ui::OldPortraitPart& portrait)
+{
+    return PortraitBoxView{.shown = shown,
+                           .left = portrait.base.x,
+                           .top = portrait.base.y,
+                           .width = portrait.base.width,
+                           .height = portrait.base.height};
+}
+
+// 0x499e44..0x49a0f4: the buttons' line and black, up to the portrait with one, and the line on its side.
+void FillTheReadWindowsLines(const Ui::OldWindow& read, LetterReadView& shown)
+{
+    const std::int32_t width = Ui::Steps::ClientWidth(read);
+    shown.left = ToFloat(Ui::Steps::ClientX(read, 0));
+    shown.width = ToFloat(width);
+    shown.portraitSide = read.letter.portraitMode >= ReadPortraitShown;
+    shown.buttonsWidth = shown.portraitSide ? F32(static_cast<double>(width) - PortraitWidth) : ToFloat(width);
+    shown.portraitLineLeft = ToFloat(Ui::Steps::ClientX(read, 0) + width - PortraitX);
+    shown.buttonsLineTop = FromTheBottom(read, ButtonsLineRise);
+    shown.buttonsBarTop = FromTheBottom(read, ButtonsBarRise);
+    shown.headerLineTop = ToFloat(Ui::Steps::ClientY(read, HeaderLineY));
+    shown.headerTop = ToFloat(Ui::Steps::ClientY(read, 0));
+}
+} // namespace
+
+Core::Expected<LetterReadView, std::string> FillTheReadWindow(Ui::OldWindowManager& manager, Ui::OldWindow& read,
+                                                              const Ui::OldWindowDrawContext& context,
+                                                              const Ui::OldWindowDrawView& view)
+{
+    if (auto settled = SettleTheLetterKindsForTheDraw(manager, read, MeasureOfTheDraw(context)); !settled.HasValue())
+        return Core::Unexpected(std::move(settled).Error());
+    Ui::OldLetterPart& letter = read.letter;
+    LetterReadView shown;
+    FillTheBodyLines(context, letter, view, shown);
+    FillTheReadWindowsLines(read, shown);
+    // sprintf(1014, +0x780, +0x88b, +0x89b) with whatever colors there are: those of the body's last line.
+    const LetterEntry& entry = letter.entry;
+    shown.header = TextOfTheDc(context, Ui::Steps::ClientX(read, ReadHeaderX), Ui::Steps::ClientY(read, ReadHeaderY),
+                               Crt::Sprintf(TextAt(view, ReadHeaderText), entry.name, entry.date, entry.time));
+    for (const Ui::OldButton& button : letter.buttons)
+        shown.buttons.push_back(FillTheButton(button, context, view));
+    shown.portrait = BoxOfThePortrait(shown.portraitSide, letter.portrait);
+    return shown;
+}
+
 Core::Expected<void, std::string> DrawTheReadWindow(Ui::OldWindowManager& manager, Ui::OldWindow& read,
                                                     const Ui::OldWindowDrawContext& context,
                                                     const Ui::OldWindowDrawView& view)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    if (auto settled = SettleTheLetterKindsForTheDraw(manager, read, MeasureOfTheDraw(context)); !settled.HasValue())
-        return settled;
-    Ui::OldLetterPart& letter = read.letter;
-    DrawTheBodyLines(context, letter, view);
-    const float left = ToFloat(Ui::Steps::ClientX(read, 0));
-    const std::int32_t width = Ui::Steps::ClientWidth(read);
-    if (letter.portraitMode >= ReadPortraitShown)
-    {
-        const float toThePortrait = F32(static_cast<double>(width) - PortraitWidth);
-        SetThePalette(sprites, LineIndex, 1.0f);
-        sprites.ColorQuad(ToFloat(Ui::Steps::ClientX(read, 0) + width - PortraitX), FromTheBottom(read, ButtonsBarRise),
-                          1.0f, PortraitLineHeight);
-        sprites.ColorQuad(left, FromTheBottom(read, ButtonsLineRise), toThePortrait, 1.0f);
-        SetThePalette(sprites, BlackIndex, 1.0f);
-        sprites.ColorQuad(left, FromTheBottom(read, ButtonsBarRise), toThePortrait, ButtonsBarHeight);
-    }
-    else
-    {
-        SetThePalette(sprites, LineIndex, 1.0f);
-        sprites.ColorQuad(left, FromTheBottom(read, ButtonsLineRise), ToFloat(width), 1.0f);
-        SetThePalette(sprites, BlackIndex, 1.0f);
-        sprites.ColorQuad(left, FromTheBottom(read, ButtonsBarRise), ToFloat(width), ButtonsBarHeight);
-    }
-    SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(read, HeaderLineY)), ToFloat(width), 1.0f);
-    SetThePalette(sprites, BlackIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(read, 0)), ToFloat(width), HeaderBarHeight);
-    WhiteWithTexture(sprites);
-    // sprintf(1014, +0x780, +0x88b, +0x89b) with whatever colors there are: those of the body's last line.
-    const LetterEntry& entry = letter.entry;
-    static_cast<void>(DrawText(context, Ui::Steps::ClientX(read, ReadHeaderX), Ui::Steps::ClientY(read, ReadHeaderY),
-                               Crt::Sprintf(TextAt(view, ReadHeaderText), entry.name, entry.date, entry.time)));
-    for (const Ui::OldButton& button : letter.buttons)
-        DrawTheButton(context, button, view);
-    sprites.SetBlend(Render::BlendMode::Opaque);
+    auto shown = FillTheReadWindow(manager, read, context, view);
+    if (!shown.HasValue())
+        return Core::Unexpected(std::move(shown).Error());
+    DrawTheReadWindowView(context.sprites, context.text, shown.Value());
     return {};
+}
+
+Core::Expected<LetterWriteView, std::string> FillTheWriteWindow(Ui::OldWindowManager& manager, Ui::OldWindow& write,
+                                                                const Ui::OldWindowDrawContext& context,
+                                                                const Ui::OldWindowDrawView& view)
+{
+    if (auto settled = SettleTheLetterKindsForTheDraw(manager, write, MeasureOfTheDraw(context)); !settled.HasValue())
+        return Core::Unexpected(std::move(settled).Error());
+    Ui::OldLetterPart& letter = write.letter;
+    LetterWriteView shown;
+    shown.left = ToFloat(Ui::Steps::ClientX(write, 0));
+    shown.width = ToFloat(Ui::Steps::ClientWidth(write));
+    shown.headerTop = ToFloat(Ui::Steps::ClientY(write, 0));
+    shown.headerLine1Top = ToFloat(Ui::Steps::ClientY(write, WriteToLineY));
+    shown.headerLine2Top = ToFloat(Ui::Steps::ClientY(write, WriteSubjectLineY));
+    shown.bottomTop = FromTheBottom(write, WriteBottomRise);
+    // Only the text color (0x6c8e5c): the background stays whatever it is.
+    context.textColors.text = WriteTextColor;
+    // GetTextExtentPointA of the 1000 with the DC (0x498702..0x49871b): the box for both.
+    const std::string to = TextAt(view, ToText);
+    const std::int32_t box = context.text.Measure(context.dcFont, to).width;
+    shown.toLabel = FillTheRightAlignedText(context, Ui::Steps::ClientX(write, WriteLabelX),
+                                            Ui::Steps::ClientY(write, ToLabelY), to, box);
+    shown.subjectLabel =
+        FillTheRightAlignedText(context, Ui::Steps::ClientX(write, WriteLabelX),
+                                Ui::Steps::ClientY(write, SubjectLabelY), TextAt(view, SubjectText), box);
+    // 0x498772..0x4987a1: the vtable + 0x14 (0x468320) of the name, the subject and the body, with the normal blend.
+    const auto fillTheEdit = [&](Ui::OldEdit& edit)
+    { return FillTheEditField(edit, view.focusedEdit != 0 && view.focusedEdit == edit.base.id, context, view); };
+    shown.to = fillTheEdit(letter.to);
+    shown.subject = fillTheEdit(letter.subject);
+    shown.body = fillTheEdit(letter.text);
+    shown.portrait = BoxOfThePortrait(letter.withPortrait == WithThePortrait, letter.portrait);
+    if (letter.buttons.size() != WriteButtonCount)
+        return shown;
+    const std::size_t drawn = letter.withPortrait == WithThePortrait ? WriteButtonCount : WriteButtonCount / 2;
+    for (std::size_t at = 0; at < drawn; ++at)
+        shown.buttons.push_back(FillTheButton(letter.buttons[at], context, view));
+    return shown;
 }
 
 Core::Expected<void, std::string> DrawTheWriteWindow(Ui::OldWindowManager& manager, Ui::OldWindow& write,
                                                      const Ui::OldWindowDrawContext& context,
                                                      const Ui::OldWindowDrawView& view)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    if (auto settled = SettleTheLetterKindsForTheDraw(manager, write, MeasureOfTheDraw(context)); !settled.HasValue())
-        return settled;
-    Ui::OldLetterPart& letter = write.letter;
-    const float left = ToFloat(Ui::Steps::ClientX(write, 0));
-    const float width = ToFloat(Ui::Steps::ClientWidth(write));
-    SetThePalette(sprites, BlackIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(write, 0)), width, WriteHeaderHeight);
-    SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(write, WriteToLineY)), width, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(write, WriteSubjectLineY)), width, 1.0f);
-    SetThePalette(sprites, BlackIndex, 1.0f);
-    sprites.ColorQuad(left, FromTheBottom(write, WriteBottomRise), width, WriteBottomHeight);
-    SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(left, FromTheBottom(write, WriteBottomRise), width, 1.0f);
-    WhiteWithTexture(sprites);
-    // Only the text color (0x6c8e5c): the background stays whatever it is.
-    context.textColors.text = WriteTextColor;
-    // GetTextExtentPointA of the 1000 with the DC (0x498702..0x49871b): the box for both.
-    const std::string to = TextAt(view, ToText);
-    const std::int32_t box = context.text.Measure(context.dcFont, to).width;
-    DrawRightAligned(context, Ui::Steps::ClientX(write, WriteLabelX), Ui::Steps::ClientY(write, ToLabelY), to, box);
-    DrawRightAligned(context, Ui::Steps::ClientX(write, WriteLabelX), Ui::Steps::ClientY(write, SubjectLabelY),
-                     TextAt(view, SubjectText), box);
-    // 0x498772..0x4987a1: the vtable + 0x14 (0x468320) of the name, the subject and the body, with the normal blend.
-    const auto drawTheEdit = [&](Ui::OldEdit& edit)
-    { Ui::OldDraw::DrawTheOldEdit(context, edit, view.focusedEdit != 0 && view.focusedEdit == edit.base.id, view); };
-    drawTheEdit(letter.to);
-    drawTheEdit(letter.subject);
-    drawTheEdit(letter.text);
-    sprites.SetBlend(Render::BlendMode::Opaque);
-    if (letter.buttons.size() != WriteButtonCount)
-        return {};
-    DrawTheButton(context, letter.buttons[0], view);
-    DrawTheButton(context, letter.buttons[1], view);
-    if (letter.withPortrait != WithThePortrait)
-        return {};
-    DrawTheButton(context, letter.buttons[2], view);
-    DrawTheButton(context, letter.buttons[3], view);
+    auto shown = FillTheWriteWindow(manager, write, context, view);
+    if (!shown.HasValue())
+        return Core::Unexpected(std::move(shown).Error());
+    DrawTheWriteWindowView(context.sprites, context.text, shown.Value());
     return {};
 }
 

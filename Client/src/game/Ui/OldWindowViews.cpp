@@ -80,7 +80,8 @@ double HeightOf(const OldWindowDrawContext& context, std::string_view text)
 bool IsSplit(OldWindowKind kind)
 {
     return kind == OldWindowKind::MessageBox || kind == OldWindowKind::AddFriendBox ||
-           kind == OldWindowKind::FriendsWindow || kind == OldWindowKind::ChatWindow;
+           kind == OldWindowKind::FriendsWindow || kind == OldWindowKind::ChatWindow ||
+           kind == OldWindowKind::LetterReadWindow || kind == OldWindowKind::LetterWriteWindow;
 }
 
 // vtable + 0x50 of a kind that is split: its reads and writes, into its view.
@@ -108,6 +109,20 @@ Core::Expected<OldWindowContent, std::string> FillTheContent(OldWindowManager& m
         if (!chat.HasValue())
             return Core::Unexpected(std::move(chat).Error());
         return OldWindowContent{std::in_place_type<ChatWindowView>, std::move(chat).Value()};
+    }
+    if (window.kind == OldWindowKind::LetterReadWindow)
+    {
+        auto read = FillTheReadWindow(manager, window, context, view);
+        if (!read.HasValue())
+            return Core::Unexpected(std::move(read).Error());
+        return OldWindowContent{std::in_place_type<LetterReadView>, std::move(read).Value()};
+    }
+    if (window.kind == OldWindowKind::LetterWriteWindow)
+    {
+        auto write = FillTheWriteWindow(manager, window, context, view);
+        if (!write.HasValue())
+            return Core::Unexpected(std::move(write).Error());
+        return OldWindowContent{std::in_place_type<LetterWriteView>, std::move(write).Value()};
     }
     return OldWindowContent{std::in_place_type<MessageBoxView>, FillTheMessageBox(manager, window, context, view)};
 }
