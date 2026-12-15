@@ -21,7 +21,7 @@ app/App/Startup.cpp	117	app/App	app/App	high	composition root: the command line,
 app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, the config, the keys and the account before the window (AR5.5)
 game/FrontEnd/EscapeDrawing.cpp	58	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/FrontEnd/EscapeDrawing.h	18	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
-game/FrontEnd/LoginViews.h	97	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
+game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/FrontEnd/SelectionDrawing.cpp	271	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views and their ported drawing (front end Task 5)
 game/FrontEnd/SelectionDrawing.h	32	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views and their ported drawing (front end Task 5)
 game/FrontEnd/SelectionViews.h	73	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views and their ported drawing (front end Task 5)
@@ -54,7 +54,7 @@ game/Scenes/GameDrawStages.cpp	266	game/Scenes	game/Scenes	high	scene 5: the ste
 game/Scenes/GameDrawStages.h	20	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.cpp	81	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.h	127	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/LoginSceneGui.cpp	150	game/Scenes	game/Scenes	high	the login scene opens, shows and closes its documents (front end Task 4)
+game/Scenes/LoginSceneGui.cpp	159	game/Scenes	game/Scenes	high	the login scene opens, shows and closes its documents (front end Task 4)
 game/Scenes/StageProfile.cpp	30	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/StageProfile.h	25	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/GameInterfacePass.cpp	566	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
@@ -704,6 +704,8 @@ game/Combat/In/CombatReplies.cpp	248	game/Combat/In	game/Combat/In	high	characte
 game/Combat/In/CombatReplies.h	40	game/Combat/In	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
 game/Combat/DamageNumberDrawing.cpp	138	game/Combat	game/Combat	high	the damage numbers' step and draw, split from the scene's draw tail (AR4.6)
 game/Combat/DamageNumberDrawing.h	28	game/Combat	game/Combat	high	the damage numbers' step and draw, split from the scene's draw tail (AR4.6)
+game/Assets/ArtSampling.cpp	67	game/Assets	game/Assets	high	how the original samples each file of its texture sets, which the GUI loads straight art with (front end Task 4 fix round 1)
+game/Assets/ArtSampling.h	17	game/Assets	game/Assets	high	how the original samples each file of its texture sets, which the GUI loads straight art with (front end Task 4 fix round 1)
 game/Assets/ConstructedBmdPrefix.cpp	33	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
 game/Assets/ConstructedBmdPrefix.h	26	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
 game/FrontEnd/CreatePreview.cpp	305	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
@@ -1777,10 +1779,10 @@ game/Gui/Contracts.cpp	70	game/Gui	game/Gui	high	the skins' contract file, writt
 game/Gui/Contracts.h	28	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
 game/Gui/DocumentLayers.cpp	78	game/Gui	game/Gui	high	a family's skin documents opened on one model, each shown, placed and drawn at its own point of the frame, and their zones
 game/Gui/DocumentLayers.h	55	game/Gui	game/Gui	high	a family's skin documents opened on one model, each shown, placed and drawn at its own point of the frame, and their zones
-game/Gui/FrontEndFields.cpp	328	game/Gui	game/Gui	high	the login window views as the fields of their models (front end Task 4)
+game/Gui/FrontEndFields.cpp	329	game/Gui	game/Gui	high	the login window views as the fields of their models (front end Task 4)
 game/Gui/FrontEndFields.h	481	game/Gui	game/Gui	high	the login window views as the fields of their models (front end Task 4)
 game/Gui/FrontEndWindow.h	115	game/Gui	game/Gui	high	one front-end window: its skin document over a model of its view, and its zones (front end Task 4)
-game/Gui/LoginWindows.cpp	53	game/Gui	game/Gui	high	the login seven skin documents, opened all or none (front end Task 4)
+game/Gui/LoginWindows.cpp	50	game/Gui	game/Gui	high	the login seven skin documents, opened all or none (front end Task 4)
 game/Gui/LoginWindows.h	34	game/Gui	game/Gui	high	the login seven skin documents, opened all or none (front end Task 4)
 game/Gui/ViewFields.h	143	game/Gui	game/Gui	high	the visitors that bind a family's view to its model and mark what changed (FieldBinder, FieldFiller, FieldList)
 game/Gui/KeepScreen.cpp	113	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends

@@ -1,5 +1,5 @@
-#include "FrontEnd/LoginViews.h"
 #include "FrontEnd/LoginWindow.h"
+#include "FrontEnd/LoginViews.h"
 
 #include "FrontEnd/Credentials.h"
 #include "Core/Windows1252.h"
@@ -132,6 +132,7 @@ void LoginWindow::Arm(std::string_view savedAccount)
 void LoginWindow::Open()
 {
     m_open = true;
+    m_zones.Opened();
     m_ok = Ui::Button(OkSlot, ButtonWidth, ButtonHeight);
     m_cancel = Ui::Button(CancelSlot, ButtonWidth, ButtonHeight);
 }
@@ -188,7 +189,7 @@ const Ui::OldEdit& LoginWindow::PasswordEdit() const
 
 void LoginWindow::SetZones(Ui::WindowZones zones)
 {
-    m_zones = std::move(zones);
+    m_zones.Set(std::move(zones));
 }
 
 Ui::Rect LoginWindow::Bounds(Core::PixelSize screen) const
@@ -271,6 +272,7 @@ LoginView LoginWindow::View(const Ui::OldWindowDrawContext& context, Core::Pixel
     view.accountLabel = Core::DecodeWindows1252(Ui::TextAt(m_texts, AccountLabelText).value_or(std::string_view{}));
     view.passwordLabel = Core::DecodeWindows1252(Ui::TextAt(m_texts, PasswordLabelText).value_or(std::string_view{}));
     view.title = Core::DecodeWindows1252(m_title);
+    m_zones.Drawn();
     return view;
 }
 

@@ -135,6 +135,6 @@ private:
     std::size_t m_role = 0;
     std::array<std::size_t, 4> m_names{};
     std::size_t m_nameCount = 0;
-    Ui::WindowZones m_zones;
+    Ui::OpenWindowZones m_zones;
 };
 } // namespace Client::FrontEnd

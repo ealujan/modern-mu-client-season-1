@@ -136,6 +136,6 @@ private:
     // +0x408 (a WORD, −1 without a countdown) and +0x410.
     std::optional<int> m_countdown;
     double m_elapsed = 0.0;
-    Ui::WindowZones m_zones;
+    Ui::OpenWindowZones m_zones;
 };
 } // namespace Client::FrontEnd

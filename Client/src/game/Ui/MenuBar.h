@@ -81,6 +81,6 @@ private:
     Button m_menu;
     Button m_credit;
     MenuBarLayout m_layout;
-    WindowZones m_zones;
+    OpenWindowZones m_zones;
 };
 } // namespace Client::Ui

@@ -158,7 +158,8 @@ struct GuiHost::State
     State(GuiServices services, Core::PixelSize screenSize)
         : log(services.log), skins(services.skins), skin(std::move(services.skin)),
           system(services.clock, services.log), files(services.skins),
-          textures(services.textures, std::move(services.dataRoot), services.log), render(textures, services.log),
+          textures(services.textures, std::move(services.dataRoot), services.log, std::move(services.artSampling)),
+          render(textures, services.log),
           season1(services.textures, render, std::move(services.fonts), std::move(services.letters), services.log),
           contexts(season1), screen(screenSize)
     {
@@ -497,6 +498,11 @@ void GuiHost::Close(WindowId window)
     Rml::RemoveContext(name);
     m_state->ForgetTextures(window);
     std::erase_if(m_state->windows, [window](const Window& each) { return each.id == window; });
+    if (m_state->windows.empty())
+    {
+        // What the windows drew goes with them: the next window to open is given the first slots, as in a new host.
+        m_state->season1.ForgetTheTexts();
+    }
 }
 
 void GuiHost::Resize(Core::PixelSize screen)

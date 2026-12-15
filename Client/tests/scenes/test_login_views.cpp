@@ -7,6 +7,7 @@
 #include "FrontEnd/ServerListWindow.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Platform/IClipboard.h"
 #include "Protocol/Session/ServerList.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
@@ -24,6 +25,9 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
+#include "support/FrontEndScenes.h"
+#include "support/GoldenDir.h"
+#include "support/GuiParity.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/UiInput.h"
@@ -31,10 +35,17 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <algorithm>
 #include <cstdint>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <iterator>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The login's windows fill views (front end Task 3): what each view holds at the point of the frame where its window is
@@ -120,12 +131,42 @@ int MiddleY(const Rect& rect)
     return rect.y + rect.height / 2;
 }
 
+// Whether any string of the view holds `secret`.
+bool AnyViewHolds(const Client::FrontEnd::ServerListView& view, std::string_view secret)
+{
+    const auto holds = [&](const std::string& text) { return text.find(secret) != std::string::npos; };
+    return std::ranges::any_of(view.description, holds) || std::ranges::any_of(view.groupTwenty, holds) ||
+           std::ranges::any_of(view.groups, [&](const auto& group) { return holds(group.label); }) ||
+           std::ranges::any_of(view.servers, [&](const auto& server) { return holds(server.button.label); });
+}
+
 // Whether any string of the login's view holds `secret`.
 bool ViewHolds(const LoginView& view, std::string_view secret)
 {
     const auto holds = [&](const std::string& text) { return text.find(secret) != std::string::npos; };
     return holds(view.account.text) || holds(view.password.text) || holds(view.accountLabel) ||
            holds(view.passwordLabel) || holds(view.title) || holds(view.ok.label) || holds(view.cancel.label);
+}
+
+std::filesystem::path RecordedFile(std::string_view name)
+{
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "front-end" / name;
+}
+
+// Task 2's rand.txt: the cloth's rand() the last frame of each layer took in its draw, by "<layer> <w>x<h>".
+std::map<std::string, int> RecordedDrawRands()
+{
+    std::map<std::string, int> drawn;
+    for (const std::string& line : Client::Tests::ReadLines(RecordedFile("rand.txt")))
+    {
+        const std::size_t draw = line.rfind(" draw +");
+        EXPECT_NE(draw, std::string::npos) << line;
+        if (draw == std::string::npos)
+            continue;
+        const std::size_t step = line.find(" step +");
+        drawn[line.substr(0, step)] = std::stoi(line.substr(draw + 7));
+    }
+    return drawn;
 }
 
 // The servers of the recorder's list: group 20 has one, at code 400.
@@ -190,7 +231,17 @@ TEST(LoginViewsTest, TheOkButtonsFrameAndStateFollowTheMouse)
 
 TEST(LoginViewsTest, TheServerListViewHoldsTheRowsAndTheLoadWidths)
 {
-    const Client::Tables::TextTable texts = ListTexts();
+    // The chosen group's slot has a description of its own (text 1717 + slot - 4).
+    const Client::FrontEnd::ServerGroups groups = Client::FrontEnd::GroupServers(TheServers());
+    const std::size_t descriptionText = 1717 + static_cast<std::size_t>(groups.groups[2].slot - 4);
+    const Client::Tables::TextTable texts = MakeTextTable({{1829, "Twenty"},
+                                                           {560, "Full"},
+                                                           {561, "Busy"},
+                                                           {562, "Free"},
+                                                           {565, "Uno"},
+                                                           {566, ""},
+                                                           {567, "Tres"},
+                                                           {descriptionText, "Una descripcion"}});
     ServerListWindow list(LabSizes(), &texts);
     list.Arm();
     list.Open(Client::FrontEnd::GroupServers(TheServers()));
@@ -213,11 +264,16 @@ TEST(LoginViewsTest, TheServerListViewHoldsTheRowsAndTheLoadWidths)
     for (std::size_t i = 0; i < view.servers.size(); ++i)
     {
         EXPECT_EQ(view.servers[i].row, static_cast<std::int32_t>(i));
-        EXPECT_GE(view.servers[i].loadWidth, 0);
-        EXPECT_LE(view.servers[i].loadWidth, 160);
     }
-    // A server of load 20 has a fifth of the bar (0x640580: 160 · load / 100).
-    const std::vector<Client::Protocol::Session::ServerEntry> chosenServers = TheServers();
+    // The bar of a server is 160 · load / 100 wide (0x640580): the chosen group's servers, in the list's order.
+    ASSERT_LT(*chosen, groups.groups.size());
+    ASSERT_EQ(view.servers.size(), groups.groups[*chosen].servers.size());
+    for (const Client::FrontEnd::ServerButtonView& server : view.servers)
+    {
+        const int load = std::min<int>(groups.groups[*chosen].servers[static_cast<std::size_t>(server.row)].load, 100);
+        EXPECT_EQ(server.loadWidth, 160 * load / 100);
+    }
+    EXPECT_EQ(view.description, (std::vector<std::string>{"Una descripcion"}));
     EXPECT_FALSE(view.frame.empty());
     EXPECT_EQ(view.frame.front().line, 0);
 }
@@ -291,6 +347,142 @@ TEST(LoginViewsTest, TheBarViewHoldsItsBox)
     EXPECT_EQ(view.width, layout.bar.width);
 }
 
+// The scene's own draw path (LoginScene::DrawTheWindows and DrawTheTexts, which fill the views and draw them with no
+// Place of their own) against Task 2's recording: the login's layers' hand-offs and the rand() of each frame's draw.
+// (The windows' vertices are the documents': test_season1_login compares them with quads.txt.)
+TEST(LoginViewsTest, TheScenesDrawPathLeavesTheRecordedLoginLayers)
+{
+    const std::vector<Client::Tests::RecordedCase> quads = Client::Tests::ReadRecordedCases(RecordedFile("quads.txt"));
+    const std::vector<Client::Tests::RecordedCase> handOffs =
+        Client::Tests::ReadRecordedCases(RecordedFile("handoff.txt"));
+    const std::map<std::string, int> rands = RecordedDrawRands();
+    std::size_t compared = 0;
+    std::size_t textsCompared = 0;
+    for (const PixelSize screen : Client::Tests::FrontEndScreens)
+    {
+        const Client::Tests::SceneLayers drawn = Client::Tests::DrawnSceneLayers(screen);
+        for (const Client::Tests::RecordedCase& layer : drawn.cases)
+        {
+            if (!layer.name.starts_with("login-"))
+                continue;
+            SCOPED_TRACE(std::format("{} on {} x {}", layer.name, screen.width, screen.height));
+            const auto same = [&](const Client::Tests::RecordedCase& one)
+            { return one.name == layer.name && one.screen == screen; };
+            const auto quad = std::ranges::find_if(quads, same);
+            const auto leaves = std::ranges::find_if(handOffs, same);
+            ASSERT_NE(quad, quads.end());
+            ASSERT_NE(leaves, handOffs.end());
+            EXPECT_EQ(layer.handOff, quad->handOff);
+            EXPECT_EQ(layer.handOff, leaves->handOff);
+            ++compared;
+        }
+        // The bottom texts and the windows' texts, which the documents draw: each text quad of the recording, in order,
+        // is one of theirs.
+        for (const Client::Tests::RecordedCase& layer : drawn.guiTexts)
+        {
+            SCOPED_TRACE(std::format("texts of {} on {} x {}", layer.name, screen.width, screen.height));
+            const auto quad = std::ranges::find_if(quads, [&](const Client::Tests::RecordedCase& one)
+                                                   { return one.name == layer.name && one.screen == screen; });
+            ASSERT_NE(quad, quads.end());
+            std::vector<Client::Tests::DrawnVertex> recordedTexts;
+            for (const Client::Tests::DrawnVertex& vertex : quad->vertices)
+            {
+                if (vertex.texture.starts_with("text \""))
+                    recordedTexts.push_back(vertex);
+            }
+            // A layer drawn without Text.bmd has no text (the bottom ones come from it); one with it has them.
+            EXPECT_EQ(recordedTexts.empty(), layer.name.ends_with("-without-text"));
+            EXPECT_EQ(layer.vertices.size(), recordedTexts.size());
+            Client::Tests::ExpectTheSameVerticesAsTheRecordedTexts(layer.vertices, recordedTexts);
+            ++textsCompared;
+        }
+        std::size_t counted = 0;
+        for (const std::string& line : drawn.rands)
+        {
+            // "<layer> <w>x<h> step +A draw +B": the recorded draw count of the layer.
+            const std::size_t draw = line.rfind(" draw +");
+            ASSERT_NE(draw, std::string::npos) << line;
+            const std::size_t step = line.find(" step +");
+            const auto recorded = rands.find(line.substr(0, step));
+            ASSERT_NE(recorded, rands.end()) << line;
+            EXPECT_EQ(std::stoi(line.substr(draw + 7)), recorded->second) << line;
+            ++counted;
+        }
+        EXPECT_EQ(counted, 23U);
+    }
+    // The first frames (two) and the nine login stages, with the pieces some of them flush, on both screens.
+    EXPECT_GE(compared, 22U);
+    EXPECT_EQ(textsCompared, 22U);
+}
+
+class PastedText final : public Client::Platform::IClipboard
+{
+public:
+    explicit PastedText(std::string text) : m_text(std::move(text)) {}
+    std::optional<std::string> ReadText() override
+    {
+        return m_text;
+    }
+    bool WriteText(std::string_view text) override
+    {
+        m_text = std::string(text);
+        return true;
+    }
+
+private:
+    std::string m_text;
+};
+
+// Ctrl+V with the clipboard's text.
+void PasteInto(LoginWindow& login, InputState& input, Client::Platform::IClipboard& clipboard)
+{
+    Client::Tests::PressKey(input, Client::Input::Key::CtrlLeft);
+    Client::Tests::TapKey(input, Client::Input::Key::V);
+    Client::Tests::ReleaseKey(input, Client::Input::Key::CtrlLeft);
+    login.Step(input, Screen1024, {}, &clipboard);
+    input.ConsumeEdges();
+}
+
+// What every window of the login's frame shows with the letters of a password in the field: none holds them, in any
+// string of its view or in the contracts' text. (The game's model has no login variable yet: its fields come with
+// the documents of front end Task 4, which carry the same rule.)
+void ExpectNoViewHolds(LoginWindow& login, std::string_view secret)
+{
+    const Client::Tables::TextTable listTexts = ListTexts();
+    Drawing drawing(Screen1024);
+    EXPECT_FALSE(ViewHolds(login.View(drawing.Context(), Screen1024), secret));
+    ServerListWindow list(LabSizes(), &listTexts);
+    list.Arm();
+    list.Open(Client::FrontEnd::GroupServers(TheServers()));
+    EXPECT_FALSE(AnyViewHolds(list.View(Screen1024), secret));
+    const Client::Tables::TextTable noticeTexts = MakeTextTable({{0x5c, "Un aviso"}});
+    Client::Ui::NoticeWindow notice(LabSizes(), &noticeTexts);
+    notice.Open(Client::Ui::ServerFullNotice);
+    const Client::Ui::NoticeView noticeView = notice.View(Screen1024);
+    EXPECT_FALSE(std::ranges::any_of(noticeView.lines,
+                                     [&](const std::string& line) { return line.find(secret) != std::string::npos; }));
+    EXPECT_EQ(noticeView.code.find(secret), std::string::npos);
+    EXPECT_EQ(noticeView.ok.label.find(secret), std::string::npos);
+    EscapeWindow escape(LabSizes(), nullptr);
+    escape.Arm(Client::Ui::NewUiMode::Login);
+    escape.Open();
+    for (const Client::Ui::ButtonView& button : escape.View(Screen1024).buttons)
+        EXPECT_EQ(button.label.find(secret), std::string::npos);
+    Client::Ui::MenuBar bar(LabSizes());
+    bar.Open();
+    const Client::Ui::MenuBarView barView = bar.View(Screen1024);
+    EXPECT_EQ(barView.menu.label.find(secret), std::string::npos);
+    EXPECT_EQ(barView.credit.label.find(secret), std::string::npos);
+    const std::string contracts = [&]
+    {
+        std::ifstream file(Client::Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md");
+        return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    }();
+    EXPECT_FALSE(contracts.empty());
+    EXPECT_EQ(contracts.find(secret), std::string::npos);
+}
+
+// Typed: the password reaches the view as one asterisk a letter, and no other view or text holds the letters.
 TEST(LoginViewsTest, ThePasswordReachesTheViewAsAsterisksOnly)
 {
     const Client::Tables::TextTable texts = MakeTextTable({{450, "Cuenta"}, {451, "Clave"}});
@@ -309,7 +501,27 @@ TEST(LoginViewsTest, ThePasswordReachesTheViewAsAsterisksOnly)
     EXPECT_FALSE(ViewHolds(view, "secreto"));
 }
 
-// A password that was pasted or cancelled shows the same way: nothing but asterisks, or nothing.
+// Pasted: Ctrl+V into the password field shows the same way.
+TEST(LoginViewsTest, APastedPasswordReachesTheViewAsAsterisksOnly)
+{
+    LoginWindow login = OpenLogin(nullptr);
+    InputState input;
+    TypeText(input, "cuenta01");
+    StepOnce(login, input, Screen1024);
+    Client::Tests::TapKey(input, Client::Input::Key::Tab);
+    StepOnce(login, input, Screen1024);
+    PastedText clipboard("secreto");
+    PasteInto(login, input, clipboard);
+    ASSERT_EQ(login.Password().Size(), 7U);
+
+    Drawing drawing(Screen1024);
+    const LoginView view = login.View(drawing.Context(), Screen1024);
+    EXPECT_EQ(view.password.text, "*******");
+    EXPECT_FALSE(ViewHolds(view, "secreto"));
+    ExpectNoViewHolds(login, "secreto");
+}
+
+// Cancelled: Esc clears the field, and the view has nothing of it.
 TEST(LoginViewsTest, ACancelledPasswordLeavesNoLettersInTheView)
 {
     LoginWindow login = OpenLogin(nullptr);
@@ -326,6 +538,7 @@ TEST(LoginViewsTest, ACancelledPasswordLeavesNoLettersInTheView)
     EXPECT_EQ(request->kind, LoginRequest::Kind::Cancel);
     Drawing drawing(Screen1024);
     EXPECT_FALSE(ViewHolds(login.View(drawing.Context(), Screen1024), "secreto"));
+    ExpectNoViewHolds(login, "secreto");
 }
 
 // Text.bmd's texts and the table of the credits are Windows-1252: an "ñ" is 0xf1 and an "á" 0xe1.
@@ -434,6 +647,8 @@ TEST(LoginViewsTest, AZoneMovesItsRectangle)
     {
         LoginWindow login = OpenLogin(nullptr);
         login.SetZones(zones);
+        Drawing drawing(Screen1024);
+        static_cast<void>(login.View(drawing.Context(), Screen1024));
         InputState input;
         TypeText(input, "cuenta01");
         StepOnce(login, input, Screen1024);
@@ -455,6 +670,8 @@ TEST(LoginViewsTest, AZoneMovesItsRectangle)
     LoginWindow login = OpenLogin(nullptr);
     login.SetZones([window](std::string_view zone, int /*index*/) -> std::optional<Rect>
                    { return zone == "window" ? std::optional<Rect>(window) : std::nullopt; });
+    Drawing drawing(Screen1024);
+    static_cast<void>(login.View(drawing.Context(), Screen1024));
     EXPECT_EQ(login.Bounds(Screen1024), window);
 }
 
@@ -492,6 +709,7 @@ TEST(LoginViewsTest, TheOtherWindowsReadTheirZonesToo)
     credit.x -= 30;
     bar.SetZones([credit](std::string_view zone, int) -> std::optional<Rect>
                  { return zone == "credit" ? std::optional<Rect>(credit) : std::nullopt; });
+    static_cast<void>(bar.View(Screen1024));
     InputState input;
     ClickAt(input, MiddleX(oldCredit), MiddleY(oldCredit));
     EXPECT_FALSE(bar.Step(input, Screen1024).has_value());
@@ -510,6 +728,7 @@ TEST(LoginViewsTest, TheOtherWindowsReadTheirZonesToo)
     close.y += 100;
     credits.SetZones([close](std::string_view zone, int) -> std::optional<Rect>
                      { return zone == "close" ? std::optional<Rect>(close) : std::nullopt; });
+    static_cast<void>(credits.View(Screen1024));
     InputState closing;
     ClickAt(closing, MiddleX(close), MiddleY(close));
     EXPECT_EQ(credits.Step(closing, Screen1024, 40.0).closes, 1);
