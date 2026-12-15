@@ -243,7 +243,8 @@ Core::Expected<void, std::string> StepTheChat(const Ui::GameUiContext& context, 
                                    .heroName = Actors::HeroNameOf(hero),
                                    .chatEditFocused = ui.chatOpen,
                                    .measure = context.measure,
-                                   .dcFont = context.world.Hud().dcFont};
+                                   .dcFont = context.world.Hud().dcFont,
+                                   .layout = context.world.Hud().chatLogLayout};
     const Ui::ChatLogStepResult result = Ui::StepTheChatLog(chat.log, context.world.Hud().chatFrame, globals, view);
     for (const Audio::SoundId sound : result.sounds)
         context.world.RequestSound(sound);

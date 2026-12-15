@@ -198,8 +198,10 @@ struct DrawnChat
     std::string after;
 };
 
-// `state` drawn by the ported code on `screen`.
-[[nodiscard]] DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data);
+// `state` drawn by the ported code on `screen`. `prepare`, if any, runs on the scene once the state is set up and
+// before its frame (the views' tests install the chat's ports there).
+[[nodiscard]] DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data,
+                                       const std::function<void(ChatScene&)>& prepare = {});
 
 // A message area's script on a scene without the front end's own frames (which need the loaded world's models): a
 // text, a chat line, an error and two notices arriving, the clocks running out (StepTheMessageClocks), the blinks and

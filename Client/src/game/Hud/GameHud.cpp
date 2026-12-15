@@ -73,11 +73,15 @@
 #include "Kernel/WorldObjectPicking.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "Ui/ChatInput.h"
+#include "Ui/EditView.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/ChatLog.h"
+#include "Chat/ChatDrawing.h"
 #include "Chat/ChatLogDraw.h"
+#include "Chat/ChatViews.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/LetterWindowViews.h"
@@ -173,19 +177,9 @@ constexpr int MacroTimeTextTop = 0x188;
 constexpr float MacroTimeBarTop = 404.0f;
 constexpr float MacroTimeBarWidth = 50.0f;
 constexpr float MacroTimeBarHeight = 2.0f;
-// 0x5aa9a0: the chat input's box (slots 0xf8 and 0xf9, dialogue1 and dialogue2), the F3 indicator (0xef,
-// dialogue2_1) and the whisper names of the other places, every 15 from (0x178, 0x1a6).
-constexpr std::uint16_t ChatBoxLeftSlot = 0xf8;
-constexpr std::uint16_t ChatBoxRightSlot = 0xf9;
-constexpr std::uint16_t WhisperModeSlot = 0xef;
-constexpr int WhisperNamesLeft = 0x178;
+// 0x5aa9a0: the whisper names of the other places, every 15 from (0x178, 0x1a6).
 constexpr int WhisperNamesTop = 0x1a6;
 constexpr int WhisperNamesStep = 0xf;
-// 0x5aaa77 and 0x5aaa7f: the colors it leaves for the names.
-constexpr Render::Text::TextColors WhisperNamesColors{.text = Render::PackedColor{0xffc8c8c8u},
-                                                      .background = Render::PackedColor{0x64000000u}};
-// 0x4691e0: the EDITs' text color (the vtable + 0x40) and the whisper one's background (+ 0x44), with the bytes in
-// TextColors' order. The two EDITs' corner (0x45a9d0 in 0x4691e0).
 
 using Math::F32;
 using Math::Truncate;
@@ -566,57 +560,92 @@ void DrawTheMacroTime(Frame& frame)
                   static_cast<float>(fill), false, true);
 }
 
-// 0x469350: both EDITs use the same vtable +0x14 (0x468320) as friends, letters and dialogs.
-void DrawTheChatEdit(Frame& frame, Ui::OldEdit& edit, bool focused)
+// 0x469350: both EDITs use the same vtable +0x14 (0x468320) as friends, letters and dialogs. Their views, in their
+// order, without drawing them.
+void FillTheChatEdit(Frame& frame, Ui::OldEdit& edit, bool focused, Ui::EditView& view)
+{
+    if (edit.base.state == Ui::HiddenWindow)
+        return;
+    Ui::GameHudContext& context = frame.context;
+    view = Ui::ViewOfTheEdit(edit, focused,
+                             Ui::OldWindowDrawContext{.sprites = context.sprites,
+                                                      .text = context.text,
+                                                      .dcFont = context.hud.dcFont,
+                                                      .textColors = context.hud.textColors,
+                                                      .arrowHeld = context.arrowHeld});
+}
+
+// The other places' whisper names, each leaving its size in 0x77f31b8 and 0x77f31bc, the empty ones too.
+void FillTheWhisperNames(Frame& frame, Chat::ChatInputView& view)
 {
     Ui::GameHudContext& context = frame.context;
-    Ui::OldDraw::DrawTheOldEdit(Ui::OldWindowDrawContext{.sprites = context.sprites,
-                                                         .text = context.text,
-                                                         .dcFont = context.hud.dcFont,
-                                                         .textColors = context.hud.textColors,
-                                                         .arrowHeld = context.arrowHeld},
-                                edit, focused);
+    Kernel::HudState& hud = context.hud;
+    const Ui::ChatInputState& input = context.world.ChatInput();
+    hud.textColors = Chat::WhisperNamesColors;
+    if (input.field % 2 != Ui::WhisperField)
+        return;
+    for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(Ui::WhisperNameSlots); ++slot)
+    {
+        if (slot == input.whisperNameAt)
+            continue;
+        const std::string_view name = Ui::CStringOf(input.whisperNames[static_cast<std::size_t>(slot)]);
+        view.whisperNames.emplace_back((slot - input.whisperNameAt) * WhisperNamesStep + WhisperNamesTop,
+                                       Core::DecodeWindows1252(name));
+        const Render::Text::TextExtent extent = context.text.Measure(Render::Text::FontKind::Normal, name);
+        hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
+        hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
+    }
 }
 
 // 22. 0x5aa9a0: with the chat field open (or 0x77f3b69), the box without blend, the two EDITs (0x469350), with the
 // whisper field chosen the names of the other places (each leaves its size in 0x77f31b8 and 0x77f31bc, the empty ones
-// too), and with the whisper mode (F3) its indicator.
-void DrawTheChatInput(Frame& frame)
+// too), and with the whisper mode (F3) its indicator. The fill reads and writes what the original did, in its order;
+// the drawing is the ported one (Chat/ChatDrawing) or the input's document.
+Chat::ChatInputView FillTheChatInput(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    Kernel::HudState& hud = context.hud;
-    const Ui::ChatInputState& input = frame.context.world.ChatInput();
-    context.sprites.SetColor(White);
-    hud.dcFont = Render::Text::FontKind::Normal;
-    if (!frame.context.world.GameUi().chatOpen && !input.otherInput)
-        return;
-    context.sprites.SetBlend(BlendMode::Opaque);
-    Quad(context.sprites, ChatBoxLeftSlot, 186.0f, 415.0f, 134.0f, 29.0f, 0.0f, 0.0f, 0.51953125f, 0.90625f);
-    Quad(context.sprites, ChatBoxRightSlot, 320.0f, 415.0f, 134.0f, 29.0f, 0.0f, 0.0f, 0.51953125f, 0.90625f);
-    context.sprites.SetBlend(BlendMode::Alpha);
+    Chat::ChatInputView view;
+    Ui::ChatInputState& input = context.world.ChatInput();
+    context.hud.dcFont = Render::Text::FontKind::Normal;
+    view.boxShown = context.world.GameUi().chatOpen || input.otherInput;
+    if (!view.boxShown)
+        return view;
     if (input.shown)
     {
-        DrawTheChatEdit(frame, frame.context.world.ChatInput().message, input.focus == Ui::ChatFocus::Message);
-        DrawTheChatEdit(frame, frame.context.world.ChatInput().whisper, input.focus == Ui::ChatFocus::Whisper);
+        view.fieldsShown = true;
+        FillTheChatEdit(frame, input.message, input.focus == Ui::ChatFocus::Message, view.message);
+        FillTheChatEdit(frame, input.whisper, input.focus == Ui::ChatFocus::Whisper, view.whisper);
     }
-    hud.textColors = WhisperNamesColors;
-    if (input.field % 2 == Ui::WhisperField)
+    FillTheWhisperNames(frame, view);
+    view.whisperMode = input.whisperMode;
+    return view;
+}
+
+// The input at its point of the frame: the EDITs where its document put them (from the draw after each opening on),
+// then the document draws it, or the ported drawing if the scene has none.
+void ShowTheChatInput(Frame& frame, const Chat::ChatViews& views)
+{
+    Ui::GameHudContext& context = frame.context;
+    Chat::ChatRuntime& chat = frame.states.chat;
+    if (views.input.boxShown && chat.ports.place)
     {
-        for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(Ui::WhisperNameSlots); ++slot)
-        {
-            if (slot == input.whisperNameAt)
-                continue;
-            const std::string_view name = Ui::CStringOf(input.whisperNames[static_cast<std::size_t>(slot)]);
-            if (!name.empty())
-                DrawHudText(frame, WhisperNamesLeft, (slot - input.whisperNameAt) * WhisperNamesStep + WhisperNamesTop,
-                            name, false);
-            const Render::Text::TextExtent extent = context.text.Measure(Render::Text::FontKind::Normal, name);
-            hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
-            hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
-        }
+        const std::optional<Chat::ChatPlace> place = chat.ports.place(views, Chat::ChatLayer::Input);
+        if (place && chat.inputZones.IsDrawn())
+            Ui::PlaceTheChatFields(context.world.ChatInput(), place->message, place->whisper);
     }
-    if (input.whisperMode)
-        Quad(context.sprites, WhisperModeSlot, 432.0f, 420.0f, 15.0f, 16.0f, 0.0f, 0.0f, 0.9375f, 1.0f);
+    if (chat.ports.show)
+        chat.ports.show(Chat::ChatLayer::Input, views);
+    else
+        Chat::DrawTheChatInputView(views.input, context.world.ChatInput(), context.sprites, context.text);
+    if (views.input.boxShown)
+        chat.inputZones.Drawn();
+}
+
+void DrawTheChatInput(Frame& frame)
+{
+    Chat::ChatViews views;
+    views.input = FillTheChatInput(frame);
+    ShowTheChatInput(frame, views);
 }
 
 Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
@@ -1806,6 +1835,22 @@ Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
     return PersonalShop::DrawTheShopSigns(signs);
 }
 
+// The log at its point of the frame: its boxes where its document put them (the original's without one), written for
+// the step of the next frame, and then the document draws it, or the ported drawing if the scene has none.
+void ShowTheChatLog(Frame& frame, const Chat::ChatViews& views)
+{
+    Ui::GameHudContext& context = frame.context;
+    const Chat::ChatPorts& ports = frame.states.chat.ports;
+    std::optional<Chat::ChatPlace> place;
+    if (ports.place)
+        place = ports.place(views, Chat::ChatLayer::Log);
+    context.hud.chatLogLayout = place ? place->log : Kernel::ChatLogLayout{};
+    if (ports.show)
+        ports.show(Chat::ChatLayer::Log, views);
+    else
+        Chat::DrawTheChatLogView(views.log, context.sprites, context.text);
+}
+
 Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
@@ -1833,18 +1878,20 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     // 17. [[0x576350c]] + 0x14: the chat log (0x479080), on the left edge: above the bar in its window, on the
     // screen's top edge outside it (ADR 0031 decision 10).
     canvas.emplace(context, world.GameUi().chatModes.placement == 1 ? Canvas::Left : Canvas::LeftTop);
-    Chat::DrawTheChatLog(states.chat.log, hud.chatFrame, world.GameUi().chatModes,
-                         Chat::ChatLogDrawContext{.sprites = context.sprites,
-                                                  .text = context.text,
-                                                  .dcFont = hud.dcFont,
-                                                  .textColors = hud.textColors,
-                                                  .time = &world.Time()},
-                         Chat::ChatLogDrawView{.mouseX = context.mouse.x,
-                                               .mouseY = context.mouse.y,
-                                               .leftDown = context.leftDown,
-                                               .chatOpen = world.GameUi().chatOpen,
-                                               .crywolfStage = world.Crywolf().stage,
-                                               .texts = context.texts});
+    Chat::ChatViews chatViews;
+    chatViews.log = Chat::FillTheChatLog(states.chat.log, hud.chatFrame, world.GameUi().chatModes,
+                                         Chat::ChatLogDrawContext{.sprites = context.sprites,
+                                                                  .text = context.text,
+                                                                  .dcFont = hud.dcFont,
+                                                                  .textColors = hud.textColors,
+                                                                  .time = &world.Time()},
+                                         Chat::ChatLogDrawView{.mouseX = context.mouse.x,
+                                                               .mouseY = context.mouse.y,
+                                                               .leftDown = context.leftDown,
+                                                               .chatOpen = world.GameUi().chatOpen,
+                                                               .crywolfStage = world.Crywolf().stage,
+                                                               .texts = context.texts});
+    ShowTheChatLog(frame, chatViews);
     return {};
 }
 

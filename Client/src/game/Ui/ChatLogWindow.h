@@ -5,6 +5,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/ChatLog.h"
 #include "Audio/SoundId.h"
+#include "Kernel/WindowLayouts.h"
 
 #include <cstdint>
 #include <optional>
@@ -55,6 +56,8 @@ struct ChatLogStepView
     // GetTextExtentPointA on the texts' DC (0x57634f4), with whatever font it has.
     const Render::Text::ITextMeasure* measure = nullptr;
     Render::Text::FontKind dcFont = Render::Text::FontKind::Normal;
+    // The boxes the step tests, each from the edge it hangs from: HudState::chatLogLayout, the original's by default.
+    Kernel::ChatLogLayout layout{};
 };
 
 struct ChatLogStepResult

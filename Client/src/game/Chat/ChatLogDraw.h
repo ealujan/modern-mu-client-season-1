@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Chat/ChatViews.h"
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Render/Text/FontSet.h"
@@ -69,8 +70,14 @@ struct ChatLogDrawView
 };
 
 // 0x479080: the frame (and the bar, 0x47a230), from the first visible one up to `rows` lines or the end, and the
-// buttons. It writes in `frame` the height, the bar, the blink, the buttons' transparency and, in Crywolf with the
-// list at x = 0xba, the y (0x12f).
+// buttons, as a view. It writes in `frame` the height, the bar, the blink, the buttons' transparency and, in Crywolf
+// with the list at x = 0xba, the y (0x12f), and in the context the DC's font and the colors the original leaves. It
+// draws nothing.
+[[nodiscard]] GAME_API ChatLogView FillTheChatLog(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame,
+                                                  Ui::ChatModes modes, const ChatLogDrawContext& context,
+                                                  const ChatLogDrawView& view);
+
+// FillTheChatLog and the ported drawing of its view (ChatDrawing), for what draws the log without documents.
 GAME_API void DrawTheChatLog(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::ChatModes modes,
                              const ChatLogDrawContext& context, const ChatLogDrawView& view);
 } // namespace Client::Chat
