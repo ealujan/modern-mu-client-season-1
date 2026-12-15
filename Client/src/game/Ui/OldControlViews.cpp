@@ -3,19 +3,19 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Math/FloatConstants.h"
+#include "Math/X87.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/TextStyle.h"
+#include "Ui/KitColors.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/KitColors.h"
 #include "Ui/OldWindowDrawParts.h"
-#include "Math/X87.h"
-#include "Render/Text/TextStyle.h"
-#include <algorithm>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>

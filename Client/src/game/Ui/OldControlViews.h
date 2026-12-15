@@ -1,11 +1,11 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/TextStyle.h"
 #include "Ui/EditView.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
 #include "Ui/OldWindowDraw.h"
 
 #include <cstddef>
