@@ -420,7 +420,10 @@ Notes:
 
 - A row whose `kind` is `elegida` is the chosen one, and its band is not the same in every window: the guild's
   rows (`FillTheRowBand`) draw it with the band at 0.5, while the lists that name their rows by `RowKindOf` (the
-  old lists of the other windows, `s1-barra-lista`) draw their `elegida` with the band at 0.3.
+  old lists of the other windows, whose bar is `s1-barra-vieja`) draw their `elegida` with the band at 0.3.
+- A text's colour in these documents (`textColor`, a header's `color`, `createTextColor`, `positionsTextColor`...)
+  is data: the colour the original's DC held when it drew that text, not a closed set of kinds. A skin recolours a
+  kind of text with `mu-tint`; the kinds that are a closed set (a row's `elegida`, a button's look) are words.
 
 ## oldWindows
 

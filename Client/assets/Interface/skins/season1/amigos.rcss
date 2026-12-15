@@ -3,7 +3,7 @@
  * charla.rml, carta-leer.rml, carta-escribir.rml, lista-ventanas.rml; amigos-barra.rml, the bar's friends icons). The
  * game places these windows (the player drags and resizes them, and the game puts their children), so a document draws
  * at the places its model gives, in whole reference units from the screen's corner, and has no zones: a skin restyles
- * the windows (the frame in marco-viejo.rml, the buttons in boton-viejo.rml, the lists' bars in lista-vieja.rml) and
+ * the windows (the frame in marco-viejo.rml, the buttons in boton-viejo.rml, the lists' bars in barra-vieja.rml) and
  * does not move a control inside them yet. The documents take no input.
  *
  * The kinds are words the model gives: a button's `kind` is `normal`, `encima`, `apretado` or `deshabilitado` and its
