@@ -1,4 +1,5 @@
 #include "Gui/GuiHost.h"
+#include "Gui/GuiTextures.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -878,6 +879,36 @@ TEST_F(Season1ElementsTest, AMuImageWhoseArtDoesNotLoadDrawsNothing)
                                          Place)));
 
     EXPECT_TRUE(m_list.Commands().empty());
+}
+
+// A texture the game paints: the document names its slot, and the quad is on it with nothing loaded.
+TEST_F(Season1ElementsTest, AGameSourceDrawsTheSlotTheGamePainted)
+{
+    const Render::TextureSlot mark = Render::FirstGuildMarkTextureSlot;
+    const Render::TextureSlot swatch{static_cast<std::uint16_t>(Render::FirstGuildSwatchTextureSlot.value + 15)};
+    const Render::TextureSlot alliance{static_cast<std::uint16_t>(Render::FirstGuildUnionMarkTextureSlot.value + 5)};
+
+    ASSERT_TRUE(
+        Draw(FullHd, std::format(R"(<mu-img src="{}" style="{}"/>)"
+                                 R"(<mu-img src="{}" mode="alpha" style="{}"/>)"
+                                 R"(<mu-img src="{}" style="{}"/>)",
+                                 GameSource(mark), Place, GameSource(swatch), Place, GameSource(alliance), Place)));
+
+    ASSERT_EQ(m_list.Commands().size(), 3u);
+    EXPECT_EQ(m_list.Commands()[0].texture, mark);
+    EXPECT_EQ(m_list.Commands()[1].texture, swatch);
+    EXPECT_EQ(m_list.Commands()[1].blend, Render::GuiBlend::Alpha);
+    EXPECT_EQ(m_list.Commands()[2].texture, alliance);
+    EXPECT_EQ(m_store.loadCalls, 0);
+    EXPECT_EQ(LinesWith("game:"), 0u);
+}
+
+TEST_F(Season1ElementsTest, AGameSourceOutsideTheRangeDrawsNothing)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="game:21" style="{}"/>)", Place)));
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_GE(LinesWith("game:21"), 1u);
 }
 
 TEST_F(Season1ElementsTest, AUiImageWithoutArtIsItsColor)
