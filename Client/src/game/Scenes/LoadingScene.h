@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
+#include "FrontEnd/LoadingViews.h"
 #include "GameApi.h"
 #include "Input/InputState.h"
 #include "Assets/GameModels.h"
@@ -45,6 +47,8 @@ public:
 
     // The `actual` of 0x640580: from 0 to LoadingAdvances.
     [[nodiscard]] int Progress() const;
+    // What the frame draws: the design's scales on `screen` and the bar's width with the advance.
+    [[nodiscard]] FrontEnd::LoadingView View(Core::PixelSize screen) const;
 
 private:
     [[nodiscard]] Core::Expected<void, std::string> LoadModels();
