@@ -109,3 +109,11 @@ beside-and-chips window 1024x768 rand=ba798ce2 text=ffffffff background=00000064
 beside-and-chips numbers 1024x768 rand=0a12a151 text=ffffffff background=80000000 font=0 corner=450,0
 beside-and-chips window 1920x1080 rand=ba798ce2 text=ffffffff background=00000064 font=1 corner=260,0
 beside-and-chips numbers 1920x1080 rand=0a12a151 text=ffffffff background=80000000 font=0 corner=450,0
+zen-cien-mil window 1024x768 rand=ba798ce2 text=ffffffff background=00000064 font=1 corner=450,0
+zen-cien-mil numbers 1024x768 rand=0a12a151 text=ffffffff background=80000000 font=0 corner=450,0
+zen-cien-mil window 1920x1080 rand=ba798ce2 text=ffffffff background=00000064 font=1 corner=450,0
+zen-cien-mil numbers 1920x1080 rand=0a12a151 text=ffffffff background=80000000 font=0 corner=450,0
+zen-millon window 1024x768 rand=ba798ce2 text=ffffffff background=00000064 font=1 corner=450,0
+zen-millon numbers 1024x768 rand=0a12a151 text=ffffffff background=80000000 font=0 corner=450,0
+zen-millon window 1920x1080 rand=ba798ce2 text=ffffffff background=00000064 font=1 corner=450,0
+zen-millon numbers 1920x1080 rand=0a12a151 text=ffffffff background=80000000 font=0 corner=450,0

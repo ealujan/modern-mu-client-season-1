@@ -185,6 +185,14 @@ template <std::uint8_t Warning> inline void TheWarning(InventoryScene& scene)
     scene.world.Inventory().cells[10].warning = Warning;
 }
 
+// The busy inventory with `Zen` zen, to see the zen's colour of each kind (below 100,000, 100,000 to 999,999, a million
+// to 9,999,999 and ten million or more).
+template <std::uint32_t Zen> inline void TheZen(InventoryScene& scene)
+{
+    TheBusyInventory(scene);
+    scene.world.OwnCharacter().zen = Zen;
+}
+
 // A 3 and then a mark SetWarningColor does not know, on slots and on cells: the colour stays the 3's.
 inline void AnUnknownMarkAfterA3(InventoryScene& scene)
 {
@@ -289,7 +297,7 @@ struct InventoryState
     bool chips = false;
 };
 
-inline constexpr std::array<InventoryState, 27> InventoryStates{{
+inline constexpr std::array<InventoryState, 29> InventoryStates{{
     {"empty", TheEmptyInventory},
     {"busy", TheBusyInventory},
     {"beside", BesideTheCharacter},
@@ -317,6 +325,8 @@ inline constexpr std::array<InventoryState, 27> InventoryStates{{
     {"set-help", TheSetLabelHelp},
     {"potions-and-bundles", PotionsAndBundles},
     {"beside-and-chips", BesideTheCharacter, true},
+    {"zen-cien-mil", TheZen<123456>},
+    {"zen-millon", TheZen<1234567>},
 }};
 
 // The two screens every state is recorded on.
