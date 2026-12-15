@@ -1,5 +1,7 @@
 # The tests of gui/: what Engine's Gui module does with RmlUi (ADR 0036). They run without a window.
-mu_add_module_tests(EXCLUDE test_season1_options.cpp test_season1_on_gl.cpp)
+mu_add_module_tests(EXCLUDE test_season1_options.cpp test_season1_on_gl.cpp test_gui_render_interface.cpp)
+# Its test builds a GuiRenderInterface, which is an Rml::RenderInterface: it links RmlUi itself.
+mu_add_test(NAME test_gui_render_interface SOURCES test_gui_render_interface.cpp LINK_LIBS RmlUi::RmlUi)
 # Its WritesThePictures draws the options panel with OpenGL offscreen and writes PNG files, only when MU_GUI_PICTURES
 # names a folder.
 mu_add_test(NAME test_season1_options SOURCES test_season1_options.cpp LINK_LIBS GlTestSupport SDL3::SDL3)
@@ -12,3 +14,6 @@ mu_embed_skins(test_skin_files "${CMAKE_CURRENT_SOURCE_DIR}/data/skins" rota aje
 # The families' recorded data (tests/data/<family>/): the bar's ported layers, recorded before its drawing was deleted
 # (bar Task 7), which test_season1_bar reads.
 target_compile_definitions(test_season1_bar PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_inventory: the inventory's ported quads (data/inventory/quads.txt), recorded before its drawing was deleted
+# (inventory Task 4).
+target_compile_definitions(test_season1_inventory PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

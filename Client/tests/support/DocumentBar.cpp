@@ -67,8 +67,11 @@ std::vector<std::string> DecodedGuiTexts(const Render::GuiDrawList& list, const 
     std::vector<std::string> texts;
     for (const Render::GuiDrawCommand& command : list.Commands())
     {
-        if (command.texture.has_value() && IsGuiText(*command.texture))
-            texts.push_back(DecodedGuiText(store, *command.texture));
+        if (!command.texture.has_value() || !IsGuiText(*command.texture))
+            continue;
+        // A text wider than a texture goes in pieces, the later ones of which can hold no letter.
+        if (std::string text = DecodedGuiText(store, *command.texture); !text.empty())
+            texts.push_back(std::move(text));
     }
     return texts;
 }

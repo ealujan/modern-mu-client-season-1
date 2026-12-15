@@ -7,6 +7,7 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
 #include "Gui/BarWindows.h"
+#include "Gui/InventoryWindows.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
@@ -1034,6 +1035,8 @@ struct WindowModel
     // The model the window's documents bind: the bar's own, or `model`.
     Gui::GuiModel& Bound()
     {
+        if (inventory.has_value())
+            return inventory->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -1041,6 +1044,7 @@ struct WindowModel
     std::optional<OptionsPanel> options;
     std::optional<KeepScreen> keep;
     std::optional<BarModel> bar;
+    std::optional<InventoryModel> inventory;
 };
 
 std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& target, Core::Log& log)
@@ -1061,6 +1065,12 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(BarModelName));
         opened->bar.emplace();
+        return opened;
+    }
+    if (std::ranges::find(InventoryDocuments, window) != InventoryDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(InventoryModelName));
+        opened->inventory.emplace();
         return opened;
     }
     return nullptr;

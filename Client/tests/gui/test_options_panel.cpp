@@ -6,6 +6,7 @@
 #include "Gui/BarWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
+#include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
@@ -937,7 +938,7 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-// The panel's model, the one of the question it asks after a new screen and the bar's.
+// The panel's model, the one of the question it asks after a new screen, the bar's and the inventory's.
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -949,8 +950,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                           m_target,
                           m_log};
     BarModel bar;
-    const std::array<ModelContract, 3> models{
-        {{m_model, OptionsActions}, {keepModel, KeepScreenActions}, {bar.Model(), {}}}};
+    InventoryModel inventory;
+    const std::array<ModelContract, 4> models{
+        {{m_model, OptionsActions}, {keepModel, KeepScreenActions}, {bar.Model(), {}}, {inventory.Model(), {}}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }
