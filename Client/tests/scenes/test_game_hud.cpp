@@ -2247,9 +2247,13 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     context.chosenServer = std::uint16_t{1};
     const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(QuadsOf(sprites).size(), 632u);
-    EXPECT_EQ(text.texts.size(), 152u);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0xc80d7d928a192247ull);
+    // Without the inventory window's 80 quads and 5 texts (632 and 152 before): its documents draw them (inventory Task
+    // 4), and the rand() of its checks are the same.
+    EXPECT_EQ(QuadsOf(sprites).size(), 552u);
+    EXPECT_EQ(text.texts.size(), 147u);
+    // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
+    EXPECT_EQ(random.State(), 0xaa1ad89cu);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0x1ea07b7d0a026e6full);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.

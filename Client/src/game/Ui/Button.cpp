@@ -2,6 +2,7 @@
 
 #include "Assets/SceneTextures.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/ButtonQuads.h"
@@ -18,6 +19,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Client::Ui
@@ -59,6 +61,11 @@ void Button::MoveTo(Point topLeft)
 {
     m_area.x = topLeft.x;
     m_area.y = topLeft.y;
+}
+
+void Button::SetArea(Rect area)
+{
+    m_area = area;
 }
 
 Rect Button::Area() const
@@ -125,16 +132,71 @@ int Button::Frame() const
     return m_hover ? m_hoverFrame : NormalFrame;
 }
 
+ButtonState Button::State() const
+{
+    if (!m_enabled)
+    {
+        return m_checked ? ButtonState::CheckedDisabled : ButtonState::Disabled;
+    }
+    if (m_checked)
+    {
+        if (Pressed())
+        {
+            return ButtonState::CheckedPressed;
+        }
+        return m_hover ? ButtonState::CheckedHover : ButtonState::Checked;
+    }
+    if (Pressed())
+    {
+        return ButtonState::Pressed;
+    }
+    return m_hover ? ButtonState::Hover : ButtonState::Normal;
+}
+
+ButtonView Button::View() const
+{
+    return ButtonView{.frame = Frame(), .state = State(), .label = Core::DecodeWindows1252(m_label)};
+}
+
+Render::PackedColor ButtonColors::Of(ButtonState state) const
+{
+    switch (state)
+    {
+    case ButtonState::Normal:
+        return normal;
+    case ButtonState::Pressed:
+        return pressed;
+    case ButtonState::Hover:
+        return hover;
+    case ButtonState::Checked:
+        return checkedNormal;
+    case ButtonState::CheckedPressed:
+        return checkedPressed;
+    case ButtonState::CheckedHover:
+        return checkedHover;
+    case ButtonState::Disabled:
+        return disabled;
+    case ButtonState::CheckedDisabled:
+        return checkedDisabled;
+    }
+    return normal;
+}
+
 bool Button::Pressed() const
 {
     return m_enabled && m_over && m_captured;
 }
 
+Render::UiImage ButtonImageOf(Render::TextureSlot slot, const Rect& area, int frame, const TextureSizes& sizes)
+{
+    const Assets::TextureBufferSize buffer = sizes(slot);
+    return Render::ButtonImage(slot, area.x, area.y, area.width, area.height, frame, static_cast<float>(buffer.width),
+                               static_cast<float>(buffer.height));
+}
+
 Render::UiImage Button::Image(const TextureSizes& sizes) const
 {
-    const Assets::TextureBufferSize buffer = sizes(m_slot);
-    return Render::ButtonImage(m_slot, m_area.x, m_area.y, m_area.width, m_area.height, Frame(),
-                               static_cast<float>(buffer.width), static_cast<float>(buffer.height));
+    return ButtonImageOf(m_slot, m_area, Frame(), sizes);
 }
 
 void Button::SetLabel(std::string label, ButtonColors colors)
@@ -143,39 +205,46 @@ void Button::SetLabel(std::string label, ButtonColors colors)
     m_colors = colors;
 }
 
-std::optional<Render::PackedColor> Button::DrawLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
+std::optional<Render::PackedColor> DrawTheButtonLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen,
+                                                      const Rect& area, std::string_view label, bool pressed,
+                                                      Render::PackedColor color)
 {
     // Without a screen there is no ratio to divide the y by.
-    if (m_label.empty() || screen.width <= 0 || screen.height <= 0)
+    if (label.empty() || screen.width <= 0 || screen.height <= 0)
     {
         return std::nullopt;
     }
     constexpr Render::Text::FontKind Font = Render::Text::FontKind::OtherFace12;
-    const Render::Text::TextExtent extent = text.Measure(Font, m_label);
+    const Render::Text::TextExtent extent = text.Measure(Font, label);
     // 0x63c7bf..0x63c7c9: the box, _ftol(right − left) wide, in 0x467060's mode 2: the text at column (width − cx) / 2,
     // with C division.
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(m_area.width, extent.width);
+    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(area.width, extent.width);
     // 0x63c7e1..0x63c80d.
-    const int y = Render::ButtonLabelTop(m_area.y, m_area.height, extent.height, Pressed(), screen);
-    const Render::PackedColor color = LabelColor();
+    const int y = Render::ButtonLabelTop(area.y, area.height, extent.height, pressed, screen);
     // 0x63c812..0x63c82c: the button's x goes to 640 × 480 (_ftol, fdiv by rx and _ftol), and the box starts there.
-    text.DrawColumns(Render::Text::DesignX(m_area.x, screen), y, m_label,
+    text.DrawColumns(Render::Text::DesignX(area.x, screen), y, label,
                      Render::Text::TextStyle{Font, Render::Text::TextColors{.text = color}}, -placed.textColumn,
                      placed.width);
     return color;
 }
 
+std::optional<Render::PackedColor> Button::DrawLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
+{
+    return DrawTheButtonLabel(text, screen, m_area, m_label, Pressed(), LabelColor());
+}
+
+std::optional<Render::PackedColor> Button::LabelColorLeft(Core::PixelSize screen) const
+{
+    if (m_label.empty() || screen.width <= 0 || screen.height <= 0)
+    {
+        return std::nullopt;
+    }
+    return LabelColor();
+}
+
 Render::PackedColor Button::LabelColor() const
 {
     // 0x63c490 picks the color from the same state as the frame.
-    if (!m_enabled)
-    {
-        return m_checked ? m_colors.checkedDisabled : m_colors.disabled;
-    }
-    if (m_checked)
-    {
-        return Pressed() ? m_colors.checkedPressed : (m_hover ? m_colors.checkedHover : m_colors.checkedNormal);
-    }
-    return Pressed() ? m_colors.pressed : (m_hover ? m_colors.hover : m_colors.normal);
+    return m_colors.Of(State());
 }
 } // namespace Client::Ui

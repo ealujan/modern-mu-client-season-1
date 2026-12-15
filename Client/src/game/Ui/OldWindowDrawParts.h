@@ -2,6 +2,8 @@
 
 #include "Core/PixelSize.h"
 #include "GameApi.h"
+#include "Render/EditRows.h"
+#include "Ui/EditView.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
@@ -35,6 +37,11 @@ namespace Client::Ui::OldDraw
 [[nodiscard]] double RatioY(Core::PixelSize screen);
 
 [[nodiscard]] float ToFloat(std::int32_t value);
+
+// The EDIT's bitmap in pixels (0x4685ee..0x468687, Render::BitmapOfTheEdit): its width and height. `rx` and `ry` are
+// the screen's ratios.
+[[nodiscard]] Render::EditBitmapSize EditBitmapOf(const OldEdit& edit, std::int32_t textWidth, std::int32_t lineCount,
+                                                  double rx, double ry);
 
 // glColor4f(g, g, g, 1).
 void Gray(Render::SpriteBatch& sprites, float gray);
@@ -114,6 +121,13 @@ void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, 
 // original splits into two textures, is the same draw.
 GAME_API void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused,
                              const OldWindowDrawView& view = {});
+
+// What DrawTheOldEdit draws after ViewOfTheEdit, up to the bar: the black under it, the bitmap box, the text, the
+// selection and the caret, from `shown` (the view of this draw) and the EDIT. The DC's font is the view's (EditView::
+// dcFont), whatever a later view left in the context. For a window that fills its views first and draws them later
+// (front end Task 3).
+GAME_API void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit& edit, const EditView& shown,
+                               bool focused);
 
 // 0x468970: the multiline EDIT's bar. Sets +0xd4..+0xe4 (13 wide, the track from y + 9 to y + h − 9 and the thumb of
 // track · min(+0xd0 / rows, 1) at track · min(GetScrollPos / rows, 1)); the win_scrollbar.jpg arrows at x + w − 15,

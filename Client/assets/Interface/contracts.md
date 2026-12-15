@@ -134,3 +134,53 @@ Zones:
 - `skillList`
 - `ravenOrder`
 - `quickSlot`
+
+## inventory
+
+| Field | Kind |
+| --- | --- |
+| `neighborOpen` | bool |
+| `equipment0` | string |
+| `equipment1` | string |
+| `equipment2` | string |
+| `equipment3` | string |
+| `equipment4` | string |
+| `equipment5` | string |
+| `equipment6` | string |
+| `equipment7` | string |
+| `equipment8` | string |
+| `equipment9` | string |
+| `equipment10` | string |
+| `equipment11` | string |
+| `helmetShown` | bool |
+| `cells` | list of records (filled, mark) |
+| `title` | string |
+| `zenLabel` | string |
+| `zenAmount` | string |
+| `zenKind` | string |
+| `closeShown` | bool |
+| `repairShown` | bool |
+| `repairOn` | bool |
+| `shopShown` | bool |
+| `shopOpen` | bool |
+| `setLabel` | string |
+| `setLit` | bool |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `repairHelpShown` | bool |
+| `repairHelpText` | string |
+| `shopHelpShown` | bool |
+| `shopHelpText` | string |
+| `gridLeft` | exact float |
+| `gridTop` | exact float |
+| `counts` | list of records (column, row, value, bundle) |
+
+Zones:
+
+- `inventory`
+- `grid`
+- `equipment`
+- `close`
+- `repair`
+- `shop`
+- `setLabel`

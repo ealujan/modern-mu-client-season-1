@@ -37,7 +37,7 @@ bool SameTexture(const Data::Textures::Texture& a, const Data::Textures::Texture
 }
 } // namespace
 
-BarArt::BarArt(const std::filesystem::path& dataRoot)
+BarArt::BarArt(const std::filesystem::path& dataRoot, std::span<const std::uint16_t> moreSlots)
 {
     std::vector<Data::Textures::TextureSetEntry> entries;
     for (const auto& sets : {std::span<const Data::Textures::TextureSetEntry>(Assets::DamageTextureSet),
@@ -45,8 +45,9 @@ BarArt::BarArt(const std::filesystem::path& dataRoot)
     {
         for (const Data::Textures::TextureSetEntry& entry : sets)
         {
-            if (std::ranges::find(BarSlots, entry.slot) != BarSlots.end() &&
-                m_files.emplace(entry.slot, entry.path).second)
+            const bool wanted = std::ranges::find(BarSlots, entry.slot) != BarSlots.end() ||
+                                std::ranges::find(moreSlots, entry.slot) != moreSlots.end();
+            if (wanted && m_files.emplace(entry.slot, entry.path).second)
                 entries.push_back(entry);
         }
     }

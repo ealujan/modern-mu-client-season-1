@@ -1,4 +1,5 @@
 #include "Scenes/LoginScene.h"
+#include "FrontEnd/LoginViews.h"
 #include "Crt/CrtRandom.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/IModelLibrary.h"
@@ -44,7 +45,6 @@
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ModelBatch.h"
-#include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
@@ -100,7 +100,12 @@
 #include "Effects/WizardEffects.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Kernel/WorldMap.h"
+#include "Core/Windows1252.h"
 #include "FrontEnd/CreditsWindow.h"
+#include "FrontEnd/EscapeDrawing.h"
+#include "FrontEnd/LoginDrawing.h"
+#include "Ui/MenuBarDrawing.h"
+#include "Ui/NoticeDrawing.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
 #include "Ui/Widget.h"
@@ -252,10 +257,6 @@ Render::OriginalSkewedQuad SandQuad(const Sand& sand, Core::Duration frameClock)
         .dv = sand.dv};
 }
 
-// The font DAT_05763554, the text in white (DAT_006c8e5c) and the background at 0x80000000 (DAT_006c8e64).
-constexpr Render::Text::TextStyle LoginTextStyle{
-    Render::Text::FontKind::Normal,
-    Render::Text::TextColors{Render::PackedColor{0xffffffff}, Render::PackedColor{0x80000000}}};
 // Where they rest: the bottom y, and the x where the 454 ends and the 455 starts (0x14f).
 constexpr int TextBottom = 479;
 constexpr int TextSplit = 335;
@@ -1984,7 +1985,7 @@ StageResult LoginScene::EndTheScene(DrawFrame& draw)
 StageResult LoginScene::DrawTheTexts(DrawFrame& draw)
 {
     draw.canvas.sprites.SetColor(TextColor);
-    DrawTexts(draw.canvas);
+    FrontEnd::DrawLoginTexts(TextsView(draw.canvas.text, draw.canvas.screen), draw.canvas.sprites, draw.canvas.text);
     return FrameFlow::Next;
 }
 
@@ -2005,38 +2006,45 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
     Render::SpriteBatch& sprites = canvas.sprites;
     const Render::CanvasScope center(sprites, WindowCanvas());
     const Core::PixelSize screen = sprites.Screen();
+    const Ui::TextureSizes sizes = [this](Render::TextureSlot slot) { return BufferSize(slot); };
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
+        if (!window->IsOpen())
+        {
+            continue;
+        }
         if (window == &m_serverList)
         {
-            m_serverList.Draw(sprites, canvas.text, screen);
+            FrontEnd::DrawServerList(m_serverList.View(screen), sprites, canvas.text, sizes, screen);
         }
         else if (window == &m_menuBar)
         {
-            m_menuBar.Draw(sprites, screen);
+            Ui::DrawMenuBar(m_menuBar.View(screen), sprites, sizes);
         }
         else if (window == &m_login)
         {
-            m_login.Draw(Ui::OldWindowDrawContext{.sprites = sprites,
-                                                  .text = canvas.text,
-                                                  .dcFont = draw.hud->dcFont,
-                                                  .textColors = draw.hud->textColors,
-                                                  .arrowHeld = m_context.input != nullptr &&
-                                                               Ui::AnArrowIsDown(*m_context.input)},
-                         screen);
+            const Ui::OldWindowDrawContext context{.sprites = sprites,
+                                                   .text = canvas.text,
+                                                   .dcFont = draw.hud->dcFont,
+                                                   .textColors = draw.hud->textColors,
+                                                   .arrowHeld = m_context.input != nullptr &&
+                                                                Ui::AnArrowIsDown(*m_context.input)};
+            FrontEnd::DrawLoginWindow(m_login.View(context, screen), m_login.AccountEdit(), m_login.PasswordEdit(),
+                                      context, sizes, screen);
         }
         else if (window == &m_notice)
         {
-            m_notice.Draw(sprites, canvas.text, screen);
+            Ui::DrawNotice(m_notice.View(screen), sprites, canvas.text, sizes, screen);
         }
         else if (window == &m_escape)
         {
-            m_escape.Draw(sprites, canvas.text, screen);
+            FrontEnd::DrawEscapeWindow(m_escape.View(screen), sprites, canvas.text, sizes, screen);
         }
         else if (window == &m_credits)
         {
             const Render::CanvasScope credits(sprites, CreditsCanvas());
-            m_credits.Draw(sprites, canvas.text, sprites.Screen());
+            const Core::PixelSize creditsScreen = sprites.Screen();
+            FrontEnd::DrawCredits(m_credits.View(creditsScreen), sprites, canvas.text, sizes, creditsScreen);
         }
     }
     // The options panel over them, under the cursor.
@@ -2479,34 +2487,35 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
 }
 
 // The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one. The two rest
-// on the version's row.
-void LoginScene::DrawTexts(Render::Frame::SceneCanvas& canvas) const
+// on the version's row. The texts are measured with the batch's active canvas (the stage's default, whose magnification
+// is 1 like Center's and Left's): a grown or magnified texts canvas would need the measuring inside its scope.
+FrontEnd::LoginTextsView LoginScene::TextsView(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
 {
-    Render::Frame::ITextDrawer& text = canvas.text;
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    const Core::PixelSize center = layout.Transform(Render::Canvas::Center).area;
+    const int down = RowsDownToTheVersion(screen);
+    FrontEnd::LoginTextsView view;
+    if (m_left)
     {
-        const int down = RowsDownToTheVersion(canvas.screen);
-        const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
-        const Core::PixelSize screen = canvas.sprites.Screen();
-        if (m_left)
-        {
-            const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_left);
-            text.Draw(Render::Text::RightAlignedAt(TextSplit, extent, screen),
-                      Render::Text::BottomAlignedAt(TextBottom, extent, screen) + down, *m_left, LoginTextStyle);
-        }
-        if (m_right)
-        {
-            const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_right);
-            text.Draw(TextSplit, Render::Text::BottomAlignedAt(TextBottom, extent, screen) + down, *m_right,
-                      LoginTextStyle);
-        }
+        const Render::Text::TextExtent extent = text.Measure(FrontEnd::LoginTextStyle.font, *m_left);
+        view.left = Core::DecodeWindows1252(*m_left);
+        view.leftX = Render::Text::RightAlignedAt(TextSplit, extent, center);
+        view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
+    }
+    if (m_right)
+    {
+        const Render::Text::TextExtent extent = text.Measure(FrontEnd::LoginTextStyle.font, *m_right);
+        view.right = Core::DecodeWindows1252(*m_right);
+        view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_version)
     {
-        const Render::CanvasScope left(canvas.sprites, Render::Canvas::Left);
-        const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_version);
-        text.Draw(0, Render::Text::BottomAlignedAt(TextBottom, extent, canvas.sprites.Screen()), *m_version,
-                  LoginTextStyle);
+        const Render::Text::TextExtent extent = text.Measure(FrontEnd::LoginTextStyle.font, *m_version);
+        view.version = Core::DecodeWindows1252(*m_version);
+        view.versionTop =
+            Render::Text::BottomAlignedAt(TextBottom, extent, layout.Transform(Render::Canvas::Left).area);
     }
+    return view;
 }
 
 void LoginScene::Leave()

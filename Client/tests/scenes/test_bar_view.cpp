@@ -21,6 +21,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "support/BarScenes.h"
+#include "Ui/GameText.h"
 #include "support/DocumentBar.h"
 #include "support/GuiParity.h"
 #include "support/OriginalBarZones.h"
@@ -320,36 +321,89 @@ bool InTheBar(std::size_t index, std::span<const LayerRange> bar, std::size_t La
 
 // The drawing's vertices, each with its range's state, without the bar's layers: how the batch splits them into ranges
 // depends on what lies between them.
-std::vector<StatedVertex> StatedVerticesOf(const HudDrawing& drawing, std::span<const LayerRange> bar)
+// The inventory window of the recorded "pressed-640" (data/bar/split-before.txt), which the documents draw now
+// (test_season1_inventory): its 81 quads and the 5 markers of its texts (86 quads), from the first background at the
+// corner 260. They are in a row in the batch.
+constexpr std::size_t InventoryWindowVertices = 86 * 6;
+constexpr std::uint16_t InventoryBackSlot = 0x104;
+constexpr float InventoryBesideCorner = 260.0f;
+
+// And its numbers (stage 28), four digits of the potions, where the first one's top left was: the digit's quad.
+constexpr std::size_t InventoryNumbersVertices = 4 * 6;
+constexpr float InventoryDigitX = 283.5f;
+constexpr float InventoryDigitY = 280.0f;
+
+// The first vertex of the inventory's numbers in the recorded frame, or the frame's size if it has none.
+std::size_t InventoryNumbersAt(const HudDrawing& drawing)
+{
+    for (std::size_t at = 0; at < drawing.vertices.size(); at += 6)
+    {
+        if (drawing.vertices[at].x == InventoryDigitX && drawing.vertices[at].y == InventoryDigitY)
+            return at;
+    }
+    return drawing.vertices.size();
+}
+
+// The first vertex of the inventory window in the recorded frame, or the frame's size if it has none.
+std::size_t InventoryWindowAt(const HudDrawing& drawing)
+{
+    for (const DrawCommand& command : drawing.commands)
+    {
+        if (!command.texture.has_value() || command.texture->value != InventoryBackSlot)
+            continue;
+        for (std::size_t at = command.firstVertex; at < command.firstVertex + command.vertexCount; at += 6)
+        {
+            if (drawing.vertices.at(at).x == InventoryBesideCorner ||
+                drawing.vertices.at(at + 2).x == InventoryBesideCorner)
+                return at;
+        }
+    }
+    return drawing.vertices.size();
+}
+
+std::vector<StatedVertex> StatedVerticesOf(const HudDrawing& drawing, std::span<const LayerRange> bar,
+                                           std::size_t inventoryAt, std::size_t numbersAt)
 {
     std::vector<StatedVertex> stated;
     for (const DrawCommand& command : drawing.commands)
     {
         for (std::size_t at = command.firstVertex; at < command.firstVertex + command.vertexCount; ++at)
         {
-            if (!InTheBar(at, bar, &LayerRange::firstVertex, &LayerRange::vertices))
+            const bool inTheWindow = (at >= inventoryAt && at < inventoryAt + InventoryWindowVertices) ||
+                                     (at >= numbersAt && at < numbersAt + InventoryNumbersVertices);
+            if (!inTheWindow && !InTheBar(at, bar, &LayerRange::firstVertex, &LayerRange::vertices))
                 stated.push_back(StatedVertex{.vertex = drawing.vertices.at(at), .state = command});
         }
     }
     return stated;
 }
 
-std::vector<DrawnText> TextsOf(const HudDrawing& drawing, std::span<const LayerRange> bar)
+// The five texts of the inventory window that start with its `title`, which its documents draw now.
+constexpr std::size_t InventoryWindowTexts = 5;
+
+std::vector<DrawnText> TextsOf(const HudDrawing& drawing, std::span<const LayerRange> bar, std::string_view title)
 {
+    const auto window = std::ranges::find(drawing.texts, title, &DrawnText::text);
+    const auto windowAt = static_cast<std::size_t>(window - drawing.texts.begin());
     std::vector<DrawnText> texts;
     for (std::size_t at = 0; at < drawing.texts.size(); ++at)
     {
-        if (!InTheBar(at, bar, &LayerRange::firstText, &LayerRange::texts))
+        const bool inTheWindow =
+            window != drawing.texts.end() && at >= windowAt && at < windowAt + InventoryWindowTexts;
+        if (!inTheWindow && !InTheBar(at, bar, &LayerRange::firstText, &LayerRange::texts))
             texts.push_back(drawing.texts[at]);
     }
     return texts;
 }
 
 // `drawn` against `recorded` without the bar's layers: the same vertices in the same states, texts, rand() and sound.
-void ExpectTheSameDrawing(const HudDrawing& drawn, const HudDrawing& recorded, std::span<const LayerRange> bar)
+void ExpectTheSameDrawing(const HudDrawing& drawn, const HudDrawing& recorded, std::span<const LayerRange> bar,
+                          std::string_view inventoryTitle)
 {
-    const std::vector<StatedVertex> drawnVertices = StatedVerticesOf(drawn, {});
-    const std::vector<StatedVertex> recordedVertices = StatedVerticesOf(recorded, bar);
+    const std::vector<StatedVertex> drawnVertices =
+        StatedVerticesOf(drawn, {}, drawn.vertices.size(), drawn.vertices.size());
+    const std::vector<StatedVertex> recordedVertices =
+        StatedVerticesOf(recorded, bar, InventoryWindowAt(recorded), InventoryNumbersAt(recorded));
     ASSERT_EQ(drawnVertices.size(), recordedVertices.size());
     for (std::size_t i = 0; i < drawnVertices.size(); ++i)
     {
@@ -359,7 +413,7 @@ void ExpectTheSameDrawing(const HudDrawing& drawn, const HudDrawing& recorded, s
         EXPECT_EQ(drawnVertices[i].state.blend, recordedVertices[i].state.blend);
         EXPECT_EQ(drawnVertices[i].state.alphaTest, recordedVertices[i].state.alphaTest);
     }
-    EXPECT_EQ(drawn.texts, TextsOf(recorded, bar));
+    EXPECT_EQ(drawn.texts, TextsOf(recorded, bar, inventoryTitle));
     EXPECT_EQ(drawn.random, recorded.random);
     EXPECT_EQ(drawn.sound, recorded.sound);
 }
@@ -384,7 +438,8 @@ TEST_F(BarViewTest, OutsideTheBarTheFrameDrawsAsBeforeTheSplit)
         scene->mouse = split.mouse;
         const auto drawn = Hud(*scene);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        ExpectTheSameDrawing(DrawingOf(*scene), found->second, bar->second);
+        ExpectTheSameDrawing(DrawingOf(*scene), found->second, bar->second,
+                             Client::Ui::TextAt(&*m_data.text, 223).value_or("?"));
     }
 }
 

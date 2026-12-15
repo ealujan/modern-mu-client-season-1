@@ -9,3 +9,5 @@ cmake_path(SET mu_characterization_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/..
 target_compile_definitions(test_run_parity PRIVATE MU_CHARACTERIZATION_DIR="${mu_characterization_dir}")
 # test_bar_pixels draws the bar's recorded ported quads (data/bar), so it reads the recorded data.
 target_compile_definitions(test_bar_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_inventory_pixels does the same with the inventory's recorded quads (data/inventory).
+target_compile_definitions(test_inventory_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

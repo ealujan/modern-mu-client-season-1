@@ -1082,7 +1082,7 @@ Core::Expected<void, std::string> DrawTheUi3D(Frame& frame)
 // 0x5f7840.
 Core::Expected<void, std::string> DrawTheGrids(Frame& frame)
 {
-    return DrawTheGridNumbers(frame.context, frame.panels);
+    return DrawTheGridNumbers(frame.context, frame.panels, frame.states.inventory);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

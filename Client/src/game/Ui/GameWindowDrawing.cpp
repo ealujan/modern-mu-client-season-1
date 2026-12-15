@@ -16,12 +16,14 @@
 #include "Ui/GameHudContext.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/HudPrimitives.h"
+#include "Ui/ItemMarks.h"
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -236,39 +238,9 @@ void DrawTheCloseHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
 
 void SetWarningColor(Render::SpriteBatch& sprites, const Kernel::ItemState& item)
 {
-    switch (item.warning)
-    {
-    case 0:
-        sprites.SetColor(White);
-        return;
-    case 1:
-        sprites.SetColor(Color{0.8f, 0.8f, 0.8f, 1.0f});
-        return;
-    case 2:
-        sprites.SetColor(Color{0.6f, 0.7f, 1.0f, 1.0f});
-        return;
-    case 3:
-    case 99:
-        sprites.SetColor(Color{1.0f, 0.2f, 0.1f, 1.0f});
-        return;
-    case 4:
-        sprites.SetColor(Color{0.5f, 1.0f, 0.6f, 1.0f});
-        return;
-    case 5:
-        sprites.SetColor(Color{0.8f, 0.7f, 0.0f, 1.0f});
-        return;
-    case 6:
-        sprites.SetColor(Color{0.8f, 0.5f, 0.0f, 1.0f});
-        return;
-    case 7:
-        sprites.SetColor(Color{0.8f, 0.3f, 0.3f, 1.0f});
-        return;
-    case 8:
-        sprites.SetColor(Color{1.0f, 0.0f, 0.0f, 1.0f});
-        return;
-    default:
-        return;
-    }
+    // A warning that no kind has leaves the colour as it is.
+    if (const std::optional<ItemMark> mark = ItemMarkOfWarning(item.warning))
+        sprites.SetColor(ItemMarkColor(*mark));
 }
 
 void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<const Kernel::ItemState> cells,

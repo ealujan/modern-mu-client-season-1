@@ -34,13 +34,17 @@ inline Render::CanvasTransform HudOf(Core::PixelSize screen)
 
 struct SkinDocuments
 {
-    explicit SkinDocuments(Core::PixelSize screen, Render::Frame::RasterizerFactory letters = FakeLetters)
+    // `files`, other skin files than the repository's (a rule appended to a skin's RCSS, or a skin of a test's own),
+    // and the `skin` they hold.
+    explicit SkinDocuments(Core::PixelSize screen, Render::Frame::RasterizerFactory letters = FakeLetters,
+                           const Gui::ISkinFiles* files = nullptr, std::string skinName = std::string(Gui::Season1Skin))
     {
         auto created = Gui::GuiHost::Create(Gui::GuiServices{.textures = store,
                                                              .clock = clock,
                                                              .log = log,
                                                              .dataRoot = RepoDataDir(),
-                                                             .skins = skins,
+                                                             .skins = files != nullptr ? *files : skins,
+                                                             .skin = std::move(skinName),
                                                              .fonts = std::move(letters)},
                                             screen);
         if (!created.HasValue())

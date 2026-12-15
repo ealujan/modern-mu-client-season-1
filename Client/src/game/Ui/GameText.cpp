@@ -1,6 +1,7 @@
 #include "Ui/GameText.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252BestFit.h"
 #include "Tables/TextTable.h"
 
 #include <algorithm>
@@ -75,6 +76,11 @@ Core::Expected<std::string_view, std::string> TextOrError(const Tables::TextTabl
     if (!text)
         return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
     return *text;
+}
+
+std::string GameBytesOf(std::string_view utf8)
+{
+    return Core::EncodeWindows1252Xp(utf8).value_or(std::string{});
 }
 
 std::vector<std::string> SplitIntoLines(std::string_view text, std::size_t maxLines, std::size_t lineBytes)

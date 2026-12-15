@@ -13,6 +13,7 @@
 #include "Hud/BarView.h"
 #include "Hud/ModuleStates.h"
 #include "Kernel/CrywolfGlobals.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/PetStats.h"
 #include "Social/SocialState.h"
 #include "Tables/ItemTable.h"
@@ -515,13 +516,16 @@ bool MouseInEquipmentRect(const Ui::GameUiContext& context, std::int32_t left, s
 // with the slot taken and the mouse on it, 0x78abaac at 1 and, with the click, pick it up (0x5c2c65) or, without the
 // click, the mark and the help (0x5c35ad).
 Core::Expected<void, std::string> StepAnEquipmentSlot(const Ui::GameUiContext& context, const ModuleStates& states,
-                                                      float x, float y, float width, float height, std::size_t slot)
+                                                      std::size_t slot)
 {
     if (context.world.GameUi().field5767954 > 0 || context.world.GameUi().field78abb39 != 0)
         return {};
-    // _ftol of the constants, which are integers.
-    const std::int32_t left = static_cast<std::int32_t>(x) + context.world.Hud().inventoryX;
-    const std::int32_t top = static_cast<std::int32_t>(y) + context.world.Hud().inventoryY;
+    // The slot's place from the corner (the layout's, the constants of the original by default, which are integers).
+    const Kernel::LayoutBox& box = context.world.Hud().inventoryLayout.equipment[slot];
+    const std::int32_t left = box.left + context.world.Hud().inventoryX;
+    const std::int32_t top = box.top + context.world.Hud().inventoryY;
+    const auto width = static_cast<float>(box.width);
+    const auto height = static_cast<float>(box.height);
     const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
     const bool inside = MouseInEquipmentRect(context, left, top, width, height);
     if (context.world.Cursor().count > 0)
@@ -559,40 +563,22 @@ Core::Expected<void, std::string> StepAnEquipmentSlot(const Ui::GameUiContext& c
 // inside and takes nothing when closing) and the other nine.
 Core::Expected<void, std::string> StepTheEquipment(const Ui::GameUiContext& context, const ModuleStates& states)
 {
-    if (auto slot = StepAnEquipmentSlot(context, states, 15.0f, 46.0f, 40.0f, 40.0f, 8); !slot.HasValue())
+    if (auto slot = StepAnEquipmentSlot(context, states, 8); !slot.HasValue())
         return slot;
-    if (auto slot = StepAnEquipmentSlot(context, states, 115.0f, 46.0f, 60.0f, 40.0f, 7); !slot.HasValue())
+    if (auto slot = StepAnEquipmentSlot(context, states, 7); !slot.HasValue())
         return slot;
     {
         const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         constexpr std::uint8_t ClassWithoutHelm = 3;
         if ((context.world.OwnCharacter().characterClass & 7u) != ClassWithoutHelm)
         {
-            if (auto slot = StepAnEquipmentSlot(context, states, 75.0f, 46.0f, 40.0f, 40.0f, 2); !slot.HasValue())
+            if (auto slot = StepAnEquipmentSlot(context, states, 2); !slot.HasValue())
                 return slot;
         }
     }
-    struct Slot
+    for (const std::size_t place : {3u, 4u, 0u, 1u, 5u, 6u, 9u, 10u, 11u})
     {
-        float x;
-        float y;
-        float width;
-        float height;
-        std::size_t slot;
-    };
-    constexpr std::array<Slot, 9> Slots{{{75.0f, 89.0f, 40.0f, 60.0f, 3},
-                                         {75.0f, 152.0f, 40.0f, 40.0f, 4},
-                                         {15.0f, 89.0f, 40.0f, 60.0f, 0},
-                                         {134.0f, 89.0f, 40.0f, 60.0f, 1},
-                                         {15.0f, 152.0f, 40.0f, 40.0f, 5},
-                                         {134.0f, 152.0f, 40.0f, 40.0f, 6},
-                                         {55.0f, 89.0f, 20.0f, 20.0f, 9},
-                                         {55.0f, 152.0f, 20.0f, 20.0f, 10},
-                                         {115.0f, 152.0f, 20.0f, 20.0f, 11}}};
-    for (const Slot& place : Slots)
-    {
-        if (auto slot = StepAnEquipmentSlot(context, states, place.x, place.y, place.width, place.height, place.slot);
-            !slot.HasValue())
+        if (auto slot = StepAnEquipmentSlot(context, states, place); !slot.HasValue())
             return slot;
     }
     return {};
@@ -1049,8 +1035,9 @@ Core::Expected<void, std::string> StepTheInventoryGrid(const Ui::GameUiContext& 
         return {};
     // 0x5c4163.
     context.world.GameUi().shopGridHovered = 0;
-    const std::int32_t left = context.world.Hud().inventoryX + 15;
-    const std::int32_t top = context.world.Hud().inventoryY + 200;
+    const Kernel::LayoutBox& grid = context.world.Hud().inventoryLayout.grid;
+    const std::int32_t left = context.world.Hud().inventoryX + grid.left;
+    const std::int32_t top = context.world.Hud().inventoryY + grid.top;
     for (std::size_t row = 0; row < Kernel::InventoryColumns; ++row)
     {
         const std::int32_t cellTop = top + static_cast<std::int32_t>(row) * Ui::ItemCellPixels;
@@ -1098,8 +1085,9 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
     Kernel::MouseState& mouse = context.world.Mouse();
     const std::int32_t x = context.world.Hud().inventoryX;
     const std::int32_t y = context.world.Hud().inventoryY;
-    const auto inFoot = [&context, x, y](std::int32_t from, std::int32_t to)
-    { return InRect(context, x + from, y + 0x18b, x + to, y + 0x1a3); };
+    const Kernel::InventoryLayout& layout = context.world.Hud().inventoryLayout;
+    const auto inFoot = [&context, x, y](const Kernel::LayoutBox& box)
+    { return InRect(context, x + box.left, y + box.top, x + box.left + box.width, y + box.top + box.height); };
     if (state.delegated.trainer == TrainerWithBox)
         return {};
     if (panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel))
@@ -1110,13 +1098,13 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
     if (level >= RepairButtonLevel)
     {
         states.items.field78abb10 = 1;
-        if (inFoot(0x30, 0x48) && mouse.pendingClick)
+        if (inFoot(layout.repair) && mouse.pendingClick)
         {
             mouse.pendingClick = false;
             state.repairMode ^= 1;
         }
     }
-    if (inFoot(0x14, 0x2c) && mouse.pendingClick)
+    if (inFoot(layout.close) && mouse.pendingClick)
     {
         mouse.pendingClick = false;
         mouse.updateTime = 0;
@@ -1124,7 +1112,7 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
         if (auto closed = panels.Close(Ui::InventoryPanel); !closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
     }
-    if (inFoot(0x4c, 100))
+    if (inFoot(layout.shop))
     {
         if (level < PersonalShopLevel)
             return {};
@@ -1397,7 +1385,8 @@ void StepTheSetLabel(const Ui::GameUiContext& context)
 {
     const std::int32_t x = context.world.Hud().inventoryX;
     const std::int32_t y = context.world.Hud().inventoryY;
-    if (InRect(context, x + 0xe, y + 0x16, x + 0xb0, y + 0x2a))
+    const Kernel::LayoutBox& label = context.world.Hud().inventoryLayout.setLabel;
+    if (InRect(context, x + label.left, y + label.top, x + label.left + label.width, y + label.top + label.height))
     {
         context.world.ItemSets().byte9304 = 1;
         context.world.Mouse().pendingClick = false;
@@ -1447,7 +1436,8 @@ void NoteTheMouseOverTheWindows(const Ui::GameUiContext& context, Ui::PanelRegis
     const std::int32_t y = world.Hud().inventoryY;
     // 0x5e4ce0..0x5e4f2c: the mouse over the window belongs to the UI, and over the open NPC one (the shop, with its
     // rand(), the warehouse and the chaos box), at 0x78aba28's corner, too.
-    if (InRect(context, x, y, x + 0xbe, y + 0x1b1))
+    const Kernel::InventoryLayout& layout = world.Hud().inventoryLayout;
+    if (InRect(context, x, y, x + layout.width, y + layout.height))
         world.GameUi().mouseOnUi = 1;
     const std::int32_t npcX = world.GameUi().npcWindowX;
     const std::int32_t npcY = world.GameUi().npcWindowY;
@@ -1518,12 +1508,12 @@ Core::Expected<void, std::string> StepTheInventoryWindow(const Ui::GameUiContext
                                                          Ui::PanelRegistry& panels)
 {
     Kernel::WorldState& world = context.world;
-    const std::int32_t y = world.Hud().inventoryY;
+    const std::int32_t splitY = world.Hud().inventoryY + world.Hud().inventoryLayout.grid.top;
     NoteTheMouseOverTheWindows(context, panels);
     WarnTheItems(context);
     world.GameUi().field78abaac = 0;
-    // 0x5e520c..0x5e5256: above y + 200 (_ftol of y + 200f), the equipment; otherwise, the grid.
-    if (context.mouseY < y + 200)
+    // 0x5e520c..0x5e5256: above the grid's top (_ftol of y + 200f by default), the equipment; otherwise, the grid.
+    if (context.mouseY < splitY)
     {
         if (auto equipment = StepTheEquipment(context, states); !equipment.HasValue())
             return equipment;
@@ -1689,13 +1679,13 @@ Core::Expected<void, std::string> StepTheCursorItem(const Ui::GameUiContext& con
     if (context.world.Cursor().count <= 0)
         return {};
     // 0x5dead2..0x5deb0e: 0x5ca250(x + 15, y + 200, 0x78a9bb0, 8, 8, 0).
-    const auto inGrid =
-        Items::DropOnTheInventoryGrid(moves, Items::GridDrop{.mouseX = context.mouseX,
-                                                             .mouseY = context.mouseY,
-                                                             .left = context.world.Hud().inventoryX + 15,
-                                                             .top = context.world.Hud().inventoryY + 200,
-                                                             .inventoryOpen = panels.IsOpen(Ui::InventoryPanel),
-                                                             .panels = &panels});
+    const auto inGrid = Items::DropOnTheInventoryGrid(
+        moves, Items::GridDrop{.mouseX = context.mouseX,
+                               .mouseY = context.mouseY,
+                               .left = context.world.Hud().inventoryX + context.world.Hud().inventoryLayout.grid.left,
+                               .top = context.world.Hud().inventoryY + context.world.Hud().inventoryLayout.grid.top,
+                               .inventoryOpen = panels.IsOpen(Ui::InventoryPanel),
+                               .panels = &panels});
     if (!inGrid.HasValue())
         return Core::Unexpected(inGrid.Error());
     // 0x5deb11..0x5dec41: the other grids. The siege list already stopped above.

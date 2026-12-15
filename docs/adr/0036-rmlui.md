@@ -66,13 +66,21 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   from `Hud::BarView`; its ported drawing is deleted. Against the ported bar with the world in black it is 0 pixels at
   1024 x 768 and at 1920 x 1080, on OpenGL and SDL GPU: `test_bar_pixels` draws the recorded ported quads through
   `SpriteBatch` and the documents through the GUI and compares the pictures (14 states), and the real client's
-  captures on OpenGL agree in every state of the bar. It took two things the vertex checks could not see: the ported
+  captures agree in every state the real client reached, on OpenGL and on SDL GPU (capture round 3: 0 pixels on the bar at both sizes on
+  SDL GPU, the differences being run-to-run noise (3D icons, a timed message), with one potion-icon sample not proven
+  noise-sized, and 0 pixels on the options panel's four tabs
+  on both backends). It took two things the vertex checks could not see: the ported
   2D's blends keep the batch's own floats (colors as floats, positions as x and y up negated, projected with the
   sprites' own matrix: `Render::UsesSpriteSpace`), because a color in bytes or another rounding of the clip position
   moves a digit's column on a texel's edge. **Zones decision:** the bar's documents take no input; the game keeps
   every press and its hover effects, and asks the documents whether the mouse is in a zone (`mu-zone`) where it once
   compared the mouse with a rectangle, so moving a zone in a skin moves its click and the packets stay in today's
   order. Whether a skin's bar may take input with `:hover` is Step 5's.
+- **Step 6, the inventory (2026-12-14).** The inventory window and its numbers are two season1 documents drawn at the
+  HUD's stages 18 and 28 from `Hud::InventoryView`; its ported drawing is deleted and `test_inventory_pixels` compares
+  the recorded quads with the documents at 0 pixels on both backends. The window's corner and the layout of its places
+  (the grid, the slots, the buttons) come from the documents' zones, in offsets from the corner the HUD's state holds,
+  and `mu-tint` takes floats because a byte cannot hold the ported colours.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's
