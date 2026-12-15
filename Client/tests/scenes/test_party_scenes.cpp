@@ -233,6 +233,25 @@ struct Stretch
     std::vector<Need> needs;
 };
 
+// By value: a press's note is a std::string and a packet's a const char*, so the choice between them is a temporary.
+std::string NoteOf(const Beat& beat)
+{
+    return std::holds_alternative<Packet>(beat) ? std::string(std::get<Packet>(beat).note)
+                                                : std::get<ScenePress>(beat).note;
+}
+
+// The notes of the needs that no beat of the stretch has: such a need is never checked.
+std::vector<std::string> NeedsWithoutABeat(const Stretch& stretch)
+{
+    std::vector<std::string> orphans;
+    for (const Need& need : stretch.needs)
+    {
+        if (std::ranges::none_of(stretch.beats, [&need](const Beat& beat) { return NoteOf(beat) == need.note; }))
+            orphans.push_back(need.note);
+    }
+    return orphans;
+}
+
 // The party: P, the list, the hovers, the kick of the second, the close button, the closed list's rows and P again.
 Stretch TheParty()
 {
@@ -608,8 +627,7 @@ protected:
     // The scene reached what the stretch needs after this beat (a frame of the beat holds each need's text).
     static void CheckTheNeeds(const Stretch& stretch, const Beat& beat, const std::vector<std::string>& played)
     {
-        const std::string_view note =
-            std::holds_alternative<Packet>(beat) ? std::get<Packet>(beat).note : std::get<ScenePress>(beat).note;
+        const std::string note = NoteOf(beat);
         for (const Need& need : stretch.needs)
         {
             if (need.note != note)
@@ -624,6 +642,9 @@ protected:
     [[nodiscard]] std::vector<std::string> PlayedStretch(const Stretch& stretch)
     {
         constexpr int ScoreFrames = 30;
+        for (const std::string& orphan : NeedsWithoutABeat(stretch))
+            ADD_FAILURE() << stretch.name << ": no beat has the note \"" << orphan
+                          << "\", so its need is never checked";
         StartAfresh(stretch);
         std::vector<std::string> lines;
         lines.push_back(std::format("stretch {}", stretch.name));
@@ -1118,6 +1139,16 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, TheNextPieceFindsTheBatchAsTheWindow
                                                    .alphaTest = false,
                                                    .texture = true}));
 }
+// A need whose note no beat has is never checked: the stretch would claim to open its window without being asked.
+TEST(PartyScriptNeedsTest, ANeedWithoutABeatIsNamed)
+{
+    Stretch stretch{.name = "orphan"};
+    stretch.beats.push_back(Packet{.bytes = {}, .note = "first"});
+    stretch.needs = {Need{.note = "first", .text = "a"}, Need{.note = "second", .text = "b"}};
+
+    EXPECT_EQ(NeedsWithoutABeat(stretch), (std::vector<std::string>{"second"}));
+}
+
 // The batch draws none of the art the ported windows had (the window, the list, the life, the commands, the score and
 // the request), with only the party's windows open.
 TEST_F(PartyScenesTest, TheBatchDrawsNoneOfTheirArt)
