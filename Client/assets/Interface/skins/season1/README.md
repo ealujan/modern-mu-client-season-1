@@ -40,12 +40,13 @@ order: `boxed`, `clip-left`, `columns`, `box`, `left-box`, `align`.
 - `left-box="<columns>"` (0x467060's mode 1): a box of that many reference columns from the `left` (area pixels in a
   window of them), with its background whole; a text wider than the box shows its end. An empty text measures as "0".
   The character's lines and the pet's columns (character family).
-- `clip-left="<x>"` (0x467060's mode 6): the game's x, in the pixels `DrawClippedAtLeft` takes. With a negative x the
-  text shifts that many columns and draws from the left edge of the screen, so the element's `left` is not read; with 0
-  or more it draws as a plain text. The slide banner (chat family).
+- `clip-left="<x>"` (0x467060's mode 6): the game's x. With a negative x the text shifts that many columns and draws from
+  the element's `left`, read in the window's units like every other mode's, with cx + x columns. With 0 or more the
+  mode is not set: the element draws exactly as without it, in whatever other mode it has. The slide banner (chat
+  family).
 - `boxed="<width> <rows>"`, with `prefix-columns="<n>"`, `prefix-color="aabbggrr"` and `clamp-y="0|1"` (0x553e50 and
-  0x554000): one line of a bubble or a shop sign, in a box of that many columns and rows at the pixel `left` and `top`
-  give as they are (area pixels in a window of them, with no conversion to the design). An empty text draws the
+  0x554000): one line of a bubble or a shop sign, in a box of that many columns and rows at `left` and `top` in the
+  window's units: area pixels as they are in a window of them, reference units scaled to pixels as a label's `left` is. An empty text draws the
   background alone. It draws in the game's letters, with or without `mu-letter-size`. The bubbles and shop signs (chat
   and dialogs families).
 

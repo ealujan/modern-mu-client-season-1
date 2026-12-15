@@ -60,14 +60,15 @@
 // - `left-box="<columns>"`: 0x467060's mode 1, as WindowDrawing::DrawClipped draws it: a box of that many reference
 //   columns from the element's left (area pixels in a window of them), its background whole, and a text wider than the
 //   box shows its end, from column cx − box. An empty text measures as "0" (0x4670ba).
-// - `clip-left="<x>"`: 0x467060's mode 6 (Render::Frame::ITextDrawer::DrawClippedAtLeft). With a negative x the text
-//   shifts −x DIB columns (pixels, whatever the unit: Q-C519) and draws from the left of the screen with cx + x
-//   columns, as the original does with that x, and the element's left is not read; with x of 0 or more it draws as
-//   without it. x is the game's number, in the units DrawClippedAtLeft takes.
+// - `clip-left="<x>"`: 0x467060's mode 6. With a negative x the text shifts −x DIB columns (pixels, whatever the unit:
+//   Q-C519) and draws from the element's left, read in the window's units like every other mode's, with cx + x
+//   columns. With x of 0 or more the mode is not set: the element draws exactly as without it, in whatever other
+//   mode it has. x is the game's number.
 // - `boxed="<width> <rows>"`, with `prefix-columns="<n>"`, `prefix-color="aabbggrr"` and `clamp-y="0|1"`: one bubble
 //   or sign line (0x553e50 and 0x554000), as DrawBoxed(left, top, text, style, BoxShape{width, rows, n, prefix-color},
-//   clamp-y) draws it. Left and top are the window's units as they are: area pixels in an area-pixel window, with no
-//   design conversion, as the balloons are. An empty text draws only the background.
+//   clamp-y) draws it. Left and top are the window's units: area pixels in an area-pixel window as they are (the
+//   balloons'), reference units in a reference window, scaled to pixels with ScaleX and ScaleY as DrawLabelled does. An
+//   empty text draws only the background.
 // An attribute of these four, or `columns`, `box` or `align`, with an empty value is not set. Where an element sets
 // more than one mode, one wins, in this order: `boxed`, `clip-left`, `columns`, `box`, `left-box`, `align`. `boxed` and
 // `clip-left` draw in the game's letters even with `mu-letter-size`: their pieces are the game's boxes.
@@ -119,12 +120,12 @@ private:
     void ReadClipLeft();
     void ReadBoxed();
     void ReadPrefix();
-    // Whether the text draws in the game's boxes alone: `boxed` and `clip-left`.
+    // Whether the text draws in the game's boxes alone: `boxed` and a negative `clip-left`.
     [[nodiscard]] bool InGameBoxesOnly() const;
     // `columns` reference columns as pixels of the area: themselves in a window of area pixels.
     [[nodiscard]] int BoxPixels(std::uint32_t columns, bool inPixels) const;
     // The text at (x, y) as `boxed` asks: in the window's units, as they are.
-    void DrawBoxedLine(Render::Frame::TextCacheDrawer& drawer, int x, int y);
+    void DrawBoxedLine(Render::Frame::TextCacheDrawer& drawer, int x, int y, bool inPixels);
     // `left-box`: the box's columns from (x, y), and a wider text showing from its end.
     void DrawFromTheLeft(Render::Frame::TextCacheDrawer& drawer, int x, int y, int boxPixels);
     // Whether the left and top are area pixels: a window of area pixels, and no `place="design"`.

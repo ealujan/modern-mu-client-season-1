@@ -178,7 +178,7 @@ void MuText::OnRender()
     Render::Frame::TextCacheDrawer& drawer = m_drawer.On(*cache, m_batch, season1.Log());
     if (m_boxed.has_value())
     {
-        DrawBoxedLine(drawer, x, y);
+        DrawBoxedLine(drawer, x, y, InAreaPixels(*context));
     }
     else if (m_labelled && !m_columns.has_value() && !m_clipLeft.has_value() && m_leftBox == 0)
     {
@@ -218,9 +218,16 @@ int MuText::BoxPixels(std::uint32_t columns, bool inPixels) const
                     : static_cast<int>(Render::PixelsFromReferenceX(columns, m_batch.Screen()));
 }
 
-void MuText::DrawBoxedLine(Render::Frame::TextCacheDrawer& drawer, int x, int y)
+void MuText::DrawBoxedLine(Render::Frame::TextCacheDrawer& drawer, int x, int y, bool inPixels)
 {
-    // 0x553e50 and 0x554000: the box at the pixel the window's units give, with no design conversion.
+    // 0x553e50 and 0x554000 take screen pixels, with no design conversion: a reference window's left and top are scaled
+    // to them as DrawLabelled scales its left.
+    if (!inPixels)
+    {
+        const Core::PixelSize area = m_batch.Screen();
+        x = static_cast<int>(Render::ScaleX(static_cast<float>(x), area));
+        y = static_cast<int>(Render::ScaleY(static_cast<float>(y), area));
+    }
     const Render::Text::BoxShape shape{
         .width = m_boxed->width, .rows = m_boxed->rows, .prefixColumns = m_prefixColumns, .prefixColor = m_prefixColor};
     drawer.DrawBoxed(x, y, *m_text, m_style, shape, m_clampY);
@@ -238,7 +245,12 @@ void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y, bo
     const Core::PixelSize area = m_batch.Screen();
     if (m_clipLeft.has_value())
     {
-        drawer.DrawClippedAtLeft(*m_clipLeft < 0 ? *m_clipLeft : x, y, *m_text, m_style);
+        // 0x467060's mode 6 from the element's left: the text shifts −x columns and shows cx + x of them.
+        const int columns = drawer.Measure(m_style.font, *m_text).width + *m_clipLeft;
+        if (columns > 0 && !m_text->empty())
+        {
+            drawer.DrawColumns(x, y, *m_text, m_style, -*m_clipLeft, columns);
+        }
         return;
     }
     if (m_columns.has_value())
@@ -467,7 +479,11 @@ void MuText::ReadClipLeft()
         WarnAboutAttribute(*this, "clip-left", clip, "the game's x, a whole number");
         return;
     }
-    m_clipLeft = static_cast<int>(numbers[0]);
+    // From 0 up the original's x leaves the text as it is: the mode is not set.
+    if (numbers[0] < 0.0f)
+    {
+        m_clipLeft = static_cast<int>(numbers[0]);
+    }
 }
 
 void MuText::ReadBoxed()
