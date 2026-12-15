@@ -886,9 +886,8 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
             return tab;
     }
     const GuildViews views{.window = &view};
-    if (guild.ports != nullptr && guild.ports->show)
-        guild.ports->show(GuildLayer::Window, views);
-    DrawTheGuildWindowView(view, context.sprites, context.text);
+    if (guild.ports == nullptr || !guild.ports->show || !guild.ports->show(GuildLayer::Window, views))
+        DrawTheGuildWindowView(view, context.sprites, context.text);
     return {};
 }
 } // namespace Client::Guild

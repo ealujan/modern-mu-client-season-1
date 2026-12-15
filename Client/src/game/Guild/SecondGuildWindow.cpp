@@ -810,9 +810,8 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
     if (auto page = FillThePage(context, guild, view); !page.HasValue())
         return page;
     const GuildViews views{.create = &view};
-    if (guild.ports != nullptr && guild.ports->show)
-        guild.ports->show(GuildLayer::Create, views);
-    DrawTheSecondGuildView(view, context.world.ChatInput().dialogEdit, context.sprites, context.text);
+    if (guild.ports == nullptr || !guild.ports->show || !guild.ports->show(GuildLayer::Create, views))
+        DrawTheSecondGuildView(view, context.world.ChatInput().dialogEdit, context.sprites, context.text);
     return {};
 }
 } // namespace Client::Guild

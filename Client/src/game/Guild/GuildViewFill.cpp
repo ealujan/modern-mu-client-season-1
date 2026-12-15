@@ -69,6 +69,14 @@ Ui::OldButtonView ViewOfTheGuildButton(Ui::GameHudContext& context, const Ui::Ol
     return shown;
 }
 
+void LeaveTheBatchAfterAButton(Render::SpriteBatch& sprites, const Ui::OldButtonView& button)
+{
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    sprites.SetColor(Render::Color{});
+    if (button.kind != "deshabilitado")
+        sprites.SetBlend(Render::BlendMode::Opaque);
+}
+
 bool MouseOverTheClose(const Ui::GameHudContext& context, std::int32_t left, std::int32_t top, std::int32_t size)
 {
     const auto x = static_cast<double>(context.mouse.x);

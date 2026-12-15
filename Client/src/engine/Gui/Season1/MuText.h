@@ -35,6 +35,8 @@
 // - `box="<columns>"`: 0x467060's mode 2, centered in a box of that many reference columns from its left, which
 //   Render::PixelsFromReferenceX brings to the area's pixels as 0x554180's callers do; Render::Text::CenterInBox places
 //   it, and the background covers the whole box. It wins over `align`.
+// - `columns="<first> <width>"`: 0x5542f0's text as the game worked it out, from its pixel column `first` over `width`
+//   pixel columns of the area (a negative first shifts it right, as a centered one's). It wins over `box` and `align`.
 // Both measure through the drawer, which on a grown canvas shrinks the measure to the area's size, as the ported
 // windows lay their texts out.
 //
@@ -79,6 +81,7 @@ private:
     void ReadStyle();
     void ReadAlign();
     void ReadBox();
+    void ReadColumns();
     // The text at (x, y) of the reference, as `align` and `box` place it.
     void DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y);
     // In the skin's letters, if the host has fonts at their size; false to draw the game's. True too, with nothing
@@ -94,6 +97,13 @@ private:
     bool m_centered = false;
     // Reference columns; 0 for no box.
     std::uint32_t m_box = 0;
+    // `columns`: the text from its first column, over `width` pixel columns (0x5542f0's own numbers).
+    struct Columns
+    {
+        int first = 0;
+        int width = 0;
+    };
+    std::optional<Columns> m_columns;
     Render::Color m_tint{};
     // mu-letter-size; 0 or less for the game's letters.
     float m_letterSize = 0.0f;

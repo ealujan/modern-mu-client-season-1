@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Guild/GuildView.h"
+#include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/OldWindowDraw.h"
 
@@ -28,6 +29,10 @@ namespace Client::Guild
 // 0x45b2e0 on a button with the draw's mouse, and what it leaves in the DC (the button's color when it has a label).
 // The label is the view's UTF-8.
 [[nodiscard]] Ui::OldButtonView ViewOfTheGuildButton(Ui::GameHudContext& context, const Ui::OldButton& button);
+
+// What a button leaves in the batch for the next ported piece when a document drew it (0x45b2e0's end): white, and the
+// opaque blend unless the button is disabled.
+void LeaveTheBatchAfterAButton(Render::SpriteBatch& sprites, const Ui::OldButtonView& button);
 
 // The mouse over a close button of 24 units at (left, top), with the sums on the x87 (0x5f11c2).
 [[nodiscard]] bool MouseOverTheClose(const Ui::GameHudContext& context, std::int32_t left, std::int32_t top,

@@ -1,0 +1,63 @@
+/*
+ * season1's guild (gremio.rml, the guild window with its three tabs; gremio-crear.rml, the guild master's window with its
+ * mark editor; gremio-cargos.rml, the positions window; guerra.rml, the war score). The window, the guild master's and the
+ * positions are laid out from the corner the game keeps: the zones `guild`, `guildMaster` and `positions` are the corner
+ * and the size, and their art stands at the corner the model gives (`x` and `y`), which the game keeps in step with the
+ * zone. The old windows' controls (the lists, the buttons) stay where the game puts them; their zones are the places its
+ * steps read. The documents take no input.
+ *
+ * The kinds are words the model gives: a button's `kind` is `normal`, `encima`, `apretado` or `deshabilitado` and its
+ * `over` is `si` or `no` (the mouse over it); a row's `kind` is `elegida`, `elegida-con-teclas` or empty; a member's
+ * `rank` is `maestro`, `asistente`, `maestro-de-batalla` or empty; a war side's `kind` is `equipo` (blue) or `otro` (red).
+ * A skin recolours a kind with `mu-tint`; the colours baked into the pixels of a text live in the document.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, mu-rect, mu-edit, div {
+    position: absolute;
+    display: block;
+}
+
+/* guerra.rml: a side from its top (4 and 19), the mark 8 × 8, the score 13 units on and the name 30. */
+.war-side { left: 0dp; width: 1dp; height: 8dp; }
+.war-mark { left: 0dp; top: 0dp; width: 8dp; height: 8dp; }
+.war-score { left: 13dp; top: 0dp; }
+.war-name { left: 30dp; top: 0dp; }
+
+/* gremio-cargos.rml: the places the game clicks, from the corner (214, 55), and the art, from the model's. */
+#positions { left: 214dp; top: 55dp; width: 213dp; height: 250dp; }
+#assistant { left: 20dp; top: 19dp; width: 170dp; height: 20dp; }
+#battle-master { left: 20dp; top: 41dp; width: 170dp; height: 20dp; }
+#ok { left: 55dp; top: 117dp; width: 50dp; height: 18dp; }
+#cancel { left: 110dp; top: 117dp; width: 50dp; height: 18dp; }
+.at-positions { width: 213dp; height: 150dp; }
+.box-edge { left: 0dp; width: 213dp; height: 5dp; }
+.box-row { left: 0dp; width: 213dp; height: 40dp; }
+#box-top { top: 0dp; }
+#box-0 { top: 5dp; }
+#box-1 { top: 45dp; }
+#box-2 { top: 85dp; }
+#box-rest { left: 0dp; top: 125dp; width: 213dp; height: 20dp; }
+#box-bottom { top: 145dp; }
+.choice-fill { left: 20dp; width: 170dp; height: 20dp; mu-tint: #92908dc8; }
+#assistant-fill { top: 19dp; }
+#battle-master-fill { top: 39dp; }
+#assistant-frame { left: 20dp; top: 19dp; }
+#battle-master-frame { left: 20dp; top: 39dp; }
+#positions-text-0 { left: 20dp; top: 24dp; }
+#positions-text-1 { left: 20dp; top: 46dp; }
+#positions-text-2 { left: 20dp; top: 75dp; }
+#positions-text-3 { left: 20dp; top: 93dp; }
+#ok-art { left: 55dp; top: 117dp; width: 50dp; height: 18dp; }
+#cancel-art { left: 110dp; top: 117dp; width: 50dp; height: 18dp; }
+
+/* The old frame (caja-vieja.rml) in its sizes. */
+.c170x20 .caja-arriba { left: 0dp; top: 0dp; width: 170dp; height: 2dp; }
+.c170x20 .caja-abajo { left: 0dp; top: 20dp; width: 171dp; height: 2dp; }
+.c170x20 .caja-izquierda { left: 0dp; top: 0dp; width: 2dp; height: 20dp; }
+.c170x20 .caja-derecha { left: 170dp; top: 0dp; width: 2dp; height: 20dp; }

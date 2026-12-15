@@ -121,6 +121,7 @@ protected:
                 seen.positions = *views.positions;
             if (views.war != nullptr)
                 seen.war = *views.war;
+            return false;
         };
         scene.sprites.Begin(screen);
         state.setUp(scene);
