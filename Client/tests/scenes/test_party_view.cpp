@@ -60,14 +60,14 @@ constexpr std::string_view QuadsHeader =
     "social Task 2, Step 1: the quads of each state of support/PartyScenes.h (the party's window, its closed list, "
     "its\n"
     "life bars, the commands, the duel's score and request) at 1024 x 768 and 1920 x 1080 on the canvas of its stage\n"
-    "(Right, and Hud for the request and the score), as the ported drawing of 1a5b02bc made them, with the batch's\n"
+    "(Right, and Hud for the request and the score), as the ported drawing of 7b730ce1 made them, with the batch's\n"
     "hand-off after each.";
 
 constexpr std::string_view HandOffHeader =
     "social Task 2, Step 1: the batch's state after each case of quads.txt, as the ported drawing left it.";
 
 constexpr std::string_view AfterHeader =
-    "social Task 2, Step 1: per state and size, what the ported drawing of 1a5b02bc left besides its quads: the "
+    "social Task 2, Step 1: per state and size, what the ported drawing of 7b730ce1 left besides its quads: the "
     "rand()\n"
     "state after it (the world's width and the own record's accesses), the DC's text colors and font (hud.textColors,\n"
     "hud.dcFont), the last text measure (0x77f31b8, 0x77f31bc) and the corners (partyX, partyY, commandsX, commandsY).";

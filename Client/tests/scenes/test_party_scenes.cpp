@@ -28,6 +28,7 @@
 #include <filesystem>
 #include <format>
 #include <initializer_list>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -53,7 +54,7 @@ constexpr std::string_view PressesHeader =
     "social Task 2, Step 1: each frame of the presses on the party, the commands and the duel "
     "(test_party_scenes.cpp's\n"
     "stretches) at 1920 x 1080 (the Right canvas, and the Hud's for the duel request), recorded with the ported\n"
-    "rectangles at 1a5b02bc: the state after the step, the rand() after the draw with the texts it drew, the packets\n"
+    "rectangles of 7b730ce1: the state after the step, the rand() after the draw with the texts it drew, the packets\n"
     "the GameServer got, and the probe.";
 
 // The party window's corner is (450, 0): the kick button of slot s is (590, 55 + 35 s) and 24 square, the close button
@@ -185,6 +186,13 @@ enum class Guilds : std::uint8_t
     Masters,
 };
 
+// The probe's text the last frame of the beat noted `note` must hold.
+struct Need
+{
+    std::string note;
+    std::string text;
+};
+
 // A stretch: what the world is like at its start and what is played. Each from a world of its own, one after the other.
 struct Stretch
 {
@@ -195,6 +203,9 @@ struct Stretch
     // The corners the windows have as the frame starts: never drawn (0, 0).
     bool neverDrawn = false;
     std::vector<Beat> beats;
+    // What the scene must show after a beat (by its note) for the stretch to be doing what it says: a script that no
+    // longer opens its window or chooses its command fails here, and does not record presses on the world.
+    std::vector<Need> needs;
 };
 
 // The party: P, the list, the hovers, the kick of the second, the close button, the closed list's rows and P again.
@@ -214,7 +225,8 @@ Stretch TheParty()
          At(Gesture::Left, CloseLeft + 5.0f, CloseTop + 5.0f, "close"), At(Gesture::Hover, 600.0f, 15.0f, "list-row-0"),
          At(Gesture::Hover, 600.0f, 34.0f, "list-row-1"), At(Gesture::Hover, 600.0f, 53.0f, "list-row-2"),
          At(Gesture::Hover, 200.0f, 200.0f, "world-again"), At(Gesture::Key, 200.0f, 200.0f, "open-again", Key::P),
-         At(Gesture::Key, 200.0f, 200.0f, "close-with-p", Key::P)}};
+         At(Gesture::Key, 200.0f, 200.0f, "close-with-p", Key::P)},
+        {{"open-with-p", "panels=00000004"}, {"list-arrives", "party=3:Tejon,Brezal,Zorzal,"}}};
 }
 
 // The hero is the second of the party: only the own kick button is there, and it leaves.
@@ -229,7 +241,8 @@ Stretch TheSecond()
              At(Gesture::Left, KickLeft + 5.0f, 60.0f, "press-kick-0"),
              At(Gesture::Hover, KickLeft + 5.0f, 95.0f, "kick-1-mine"),
              At(Gesture::Left, KickLeft + 5.0f, 130.0f, "press-kick-2"),
-             At(Gesture::Left, KickLeft + 5.0f, 95.0f, "leave")}};
+             At(Gesture::Left, KickLeft + 5.0f, 95.0f, "leave")},
+            {{"open-with-p", "panels=00000004"}, {"list-arrives", "party=3:Tejon,Brezal,Zorzal,"}}};
 }
 
 // A press one unit inside and one outside each side of a box of `width` by `height` at (left, top): the mouse takes the
@@ -267,7 +280,8 @@ std::vector<Stretch> ThePartyEdges()
              false,
              false,
              {At(Gesture::Key, 200.0f, 200.0f, "open-with-p", Key::P), ThePartyList(),
-              At(Gesture::Hover, 200.0f, 200.0f, "away"), At(Gesture::Left, edge.x, edge.y, edge.note.c_str())}});
+              At(Gesture::Hover, 200.0f, 200.0f, "away"), At(Gesture::Left, edge.x, edge.y, edge.note.c_str())},
+             {{"open-with-p", "panels=00000004"}, {"list-arrives", "party=3:Tejon,Brezal,Zorzal,"}}});
     };
     for (const Edge& edge : EdgesOf(KickLeft, KickTop, KickSize, KickSize, 0.0f))
         add("kick-0", edge);
@@ -288,7 +302,11 @@ Stretch TheCommand(int command, Guilds guilds)
             {At(Gesture::Hover, 200.0f, 200.0f, "world"), At(Gesture::Key, 200.0f, 200.0f, "open-with-d", Key::D),
              At(Gesture::Hover, 550.0f, 300.0f, "window"), Button(Gesture::Left, command, "choose"),
              At(Gesture::Hover, PlayerX, PlayerY, "over-the-player"),
-             At(Gesture::Right, PlayerX, PlayerY, "use-on-the-player"), At(Gesture::Hover, 200.0f, 200.0f, "away")}};
+             At(Gesture::Right, PlayerX, PlayerY, "use-on-the-player"), At(Gesture::Hover, 200.0f, 200.0f, "away")},
+            {{"open-with-d", "panels=00000200"},
+             {"open-with-d", " commands=1 "},
+             {"choose", std::format(" chosen={} ", command)},
+             {"over-the-player", " target=0 "}}};
 }
 
 std::vector<Stretch> TheCommands()
@@ -322,7 +340,8 @@ std::vector<Stretch> TheCommandEdges()
              false,
              false,
              {At(Gesture::Key, 200.0f, 200.0f, "open-with-d", Key::D), At(Gesture::Hover, 200.0f, 200.0f, "away"),
-              At(Gesture::Left, edge.x, edge.y, edge.note.c_str())}});
+              At(Gesture::Left, edge.x, edge.y, edge.note.c_str())},
+             {{"open-with-d", " commands=1 "}}});
     };
     for (const int command : {3, 11})
     {
@@ -335,16 +354,20 @@ std::vector<Stretch> TheCommandEdges()
     return stretches;
 }
 
-// An invitation answered with Enter.
-Stretch TheInvitationStretch()
+// An invitation (dialog 0x77) answered with its yes button (a click at (260, 108) of the Hud canvas: C1 41 with 1) or
+// with Esc (its no: C1 06 41 00). Enter does not answer it.
+Stretch TheInvitationStretch(bool yes)
 {
-    return {"invitation",
+    const char* const note = yes ? "answer-yes" : "answer-no";
+    const ScenePress answer = yes ? AtTheHud(Gesture::Left, 260.0f, 108.0f, note)
+                                  : ScenePress{Gesture::Key, Canvas::Hud, {50.0f, 50.0f}, Key::Escape, note};
+    return {yes ? "invitation-yes" : "invitation-no",
             Guilds::None,
             false,
             false,
-            {At(Gesture::Hover, 200.0f, 200.0f, "world"), TheInvitation(),
-             At(Gesture::Key, 200.0f, 200.0f, "answer-with-enter", Key::Enter),
-             At(Gesture::Hover, 200.0f, 200.0f, "away")}};
+            {AtTheHud(Gesture::Hover, 50.0f, 50.0f, "world"), TheInvitation(), answer,
+             AtTheHud(Gesture::Hover, 50.0f, 50.0f, "away")},
+            {{note, yes ? "c10641010456" : "c10641000456"}}};
 }
 
 // A duel request from the server, the hover over yes and yes; then another with no.
@@ -357,7 +380,10 @@ Stretch TheDuelStretch()
             {AtTheHud(Gesture::Hover, 50.0f, 50.0f, "world"), TheDuelRequest(),
              AtTheHud(Gesture::Hover, 250.0f, 255.0f, "over-yes"), AtTheHud(Gesture::Left, 250.0f, 255.0f, "yes"),
              AtTheHud(Gesture::Hover, 50.0f, 50.0f, "away"), TheDuelRequest(),
-             AtTheHud(Gesture::Hover, 350.0f, 255.0f, "over-no"), AtTheHud(Gesture::Left, 350.0f, 255.0f, "no")}};
+             AtTheHud(Gesture::Hover, 350.0f, 255.0f, "over-no"), AtTheHud(Gesture::Left, 350.0f, 255.0f, "no")},
+            {{"duel-request-arrives", " duel=0,1 "},
+             {"yes", "c110ac0104564272657a616c"},
+             {"no", "c110ac0004564272657a616c"}}};
 }
 
 // Each edge of the duel request's buttons, pressed with the request up.
@@ -371,7 +397,8 @@ std::vector<Stretch> TheDuelEdges()
                              false,
                              false,
                              {AtTheHud(Gesture::Hover, 50.0f, 50.0f, "away"), TheDuelRequest(),
-                              AtTheHud(Gesture::Left, edge.x, edge.y, edge.note.c_str())}});
+                              AtTheHud(Gesture::Left, edge.x, edge.y, edge.note.c_str())},
+                             {{"duel-request-arrives", " duel=0,1 "}}});
     };
     for (const Edge& edge : EdgesOf(YesLeft, DuelButtonTop, DuelButtonWidth, DuelButtonHeight, 0.0f))
         add("yes", edge);
@@ -387,14 +414,15 @@ Stretch TheScoreStretch()
             Guilds::None,
             false,
             false,
-            {At(Gesture::Hover, 200.0f, 200.0f, "world"), TheDuelStarts(), TheDuelScoreArrives()}};
+            {At(Gesture::Hover, 200.0f, 200.0f, "world"), TheDuelStarts(), TheDuelScoreArrives()},
+            {{"duel-starts", " duel=1,"}}};
 }
 
 // P opens the party with the mouse at (100, 100) before the first draw: the step of the frame sees the window at (0,
 // 0).
 Stretch TheOpeningFrame()
 {
-    return {"opening-frame", Guilds::None, false, true, {}};
+    return {"opening-frame", Guilds::None, false, true, {}, {}};
 }
 
 class PartyScenesTest : public Client::Tests::GuiScene
@@ -452,6 +480,9 @@ protected:
         m_world->Mouse().pendingClick = false;
         m_world->ChatInput() = Client::Ui::ChatInputState{};
         m_world->GameUi().focusedList = 0;
+        // The whisper (command 4) opens the chat field and presses Enter: the shortcut keys wait until they are off.
+        m_world->GameUi().chatOpen = false;
+        m_world->GameUi().enterPressed = false;
         m_world->States().movement.followTarget = -1;
         if (stretch.neverDrawn)
         {
@@ -549,6 +580,22 @@ protected:
         lines.push_back(FrameLine("next", Probe()));
     }
 
+    // The scene reached what the stretch needs after this beat (a frame of the beat holds each need's text).
+    static void CheckTheNeeds(const Stretch& stretch, const Beat& beat, const std::vector<std::string>& played)
+    {
+        const std::string_view note =
+            std::holds_alternative<Packet>(beat) ? std::get<Packet>(beat).note : std::get<ScenePress>(beat).note;
+        for (const Need& need : stretch.needs)
+        {
+            if (need.note != note)
+                continue;
+            const bool reached = std::ranges::any_of(played, [&need](const std::string& line)
+                                                     { return line.find(need.text) != std::string::npos; });
+            EXPECT_TRUE(reached) << stretch.name << ": after " << need.note << " the scene lacks \"" << need.text
+                                 << "\"";
+        }
+    }
+
     [[nodiscard]] std::vector<std::string> PlayedStretch(const Stretch& stretch)
     {
         constexpr int ScoreFrames = 30;
@@ -557,7 +604,9 @@ protected:
         lines.push_back(std::format("stretch {}", stretch.name));
         for (const Beat& beat : stretch.beats)
         {
-            for (std::string& line : Played(beat))
+            std::vector<std::string> played = Played(beat);
+            CheckTheNeeds(stretch, beat, played);
+            for (std::string& line : played)
                 lines.push_back(std::move(line));
         }
         if (stretch.name == "score")
@@ -590,7 +639,8 @@ protected:
             stretches.push_back(std::move(stretch));
         for (Stretch& stretch : TheCommandEdges())
             stretches.push_back(std::move(stretch));
-        stretches.push_back(TheInvitationStretch());
+        stretches.push_back(TheInvitationStretch(true));
+        stretches.push_back(TheInvitationStretch(false));
         stretches.push_back(TheDuelStretch());
         for (Stretch& stretch : TheDuelEdges())
             stretches.push_back(std::move(stretch));
@@ -599,12 +649,68 @@ protected:
     }
 };
 
+// What an edge press did that the windows own (not the walks a press on the world sends, and not the rand()): the
+// packets but for the walks (opcode D3), the panels and the chosen command.
+std::string WhatTheEdgeDid(const std::vector<std::string>& lines)
+{
+    constexpr std::string_view Sent = " | sent";
+    constexpr std::size_t OpcodeAt = 4;
+    std::string did;
+    for (const std::string& line : lines)
+    {
+        const std::size_t sent = line.find(Sent);
+        const std::size_t probe = line.find(" | ", sent + Sent.size());
+        const std::string_view packets = std::string_view(line).substr(sent + Sent.size(), probe - sent - Sent.size());
+        std::size_t at = 0;
+        while ((at = packets.find(' ', at)) != std::string_view::npos)
+        {
+            const std::size_t end = std::min(packets.find(' ', at + 1), packets.size());
+            const std::string_view packet = packets.substr(at + 1, end - at - 1);
+            if (packet != "-" && packet.substr(OpcodeAt, 2) != "d3")
+                did += std::format(" {}", packet);
+            at = end;
+        }
+        for (const std::string_view field : {"panels=", "chosen="})
+        {
+            const std::size_t from = line.find(field);
+            did += line.substr(from, line.find(' ', from) - from) + ";";
+        }
+    }
+    return did;
+}
+
 // Every press of the script does what it did with the ported rectangles (data/party/presses.txt).
 TEST_F(PartyScenesTest, ThePressesDoWhatTheyDid)
 {
     const std::vector<std::string> played = PlayedAll(TheScript());
     for (const std::string& differ : Client::Tests::CompareOrRecord(PartyData("presses.txt"), played, PressesHeader))
         ADD_FAILURE() << differ;
+}
+
+// The two presses of each edge pair land on both sides of the edge: they do not do the same (the packet, the panels
+// and the chosen command; the rand() differs anyway). On the Right canvas at 1920 a whole unit lands one unit off.
+TEST_F(PartyScenesTest, TheEdgePressesStraddleTheirEdges)
+{
+    std::vector<Stretch> edges = ThePartyEdges();
+    for (Stretch& stretch : TheCommandEdges())
+        edges.push_back(std::move(stretch));
+    for (Stretch& stretch : TheDuelEdges())
+        edges.push_back(std::move(stretch));
+    constexpr std::size_t SuffixIn = 3;
+    constexpr std::size_t SuffixOut = 4;
+    constexpr std::size_t PressFrames = 3;
+    std::map<std::string, std::array<std::string, 2>> pairs;
+    for (const Stretch& stretch : edges)
+    {
+        std::vector<std::string> lines = PlayedStretch(stretch);
+        lines.erase(lines.begin(), lines.end() - PressFrames);
+        const bool in = stretch.name.ends_with("-in");
+        const std::string base = stretch.name.substr(0, stretch.name.size() - (in ? SuffixIn : SuffixOut));
+        pairs[base][in ? 0 : 1] = WhatTheEdgeDid(lines);
+    }
+    EXPECT_EQ(pairs.size(), edges.size() / 2);
+    for (const auto& [base, did] : pairs)
+        EXPECT_NE(did[0], did[1]) << base << ": inside and outside do the same:" << did[0];
 }
 
 // The party panel opened without a draw yet: its corner is the .bss zero (0, 0) and the frame's step sees the window
@@ -635,7 +741,7 @@ TEST_F(PartyScenesTest, AMovedLayoutMovesTheClicks)
             box.left += 10;
         return std::optional<Client::Party::PartyPlace>(place);
     };
-    m_world->States().partyWindow.ports = &ports;
+    m_world->States().partyWindow.ports = ports;
     StartAfresh(TheParty());
     std::vector<std::string> lines;
     const auto play = [&](const Beat& beat)
@@ -656,6 +762,6 @@ TEST_F(PartyScenesTest, AMovedLayoutMovesTheClicks)
     for (std::size_t at = after; at < lines.size(); ++at)
         kicked = kicked || lines[at].find("c1044302") != std::string::npos;
     EXPECT_TRUE(kicked);
-    m_world->States().partyWindow.ports = nullptr;
+    m_world->States().partyWindow.ports = {};
 }
 } // namespace

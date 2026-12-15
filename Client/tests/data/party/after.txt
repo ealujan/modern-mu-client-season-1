@@ -1,4 +1,4 @@
-# social Task 2, Step 1: per state and size, what the ported drawing of 1a5b02bc left besides its quads: the rand()
+# social Task 2, Step 1: per state and size, what the ported drawing of 7b730ce1 left besides its quads: the rand()
 # state after it (the world's width and the own record's accesses), the DC's text colors and font (hud.textColors,
 # hud.dcFont), the last text measure (0x77f31b8, 0x77f31bc) and the corners (partyX, partyY, commandsX, commandsY).
 empty window 1024x768 rand=2468ace1 text=ffe6e6e6 background=00000000 font=0 measure=179x8 party=450,0 commands=0,0
