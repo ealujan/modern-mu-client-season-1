@@ -180,6 +180,7 @@ public:
         m_models.Begin(Render::Pass3D{}, false);
         m_texts.clear();
         guiTextQuads.clear();
+        guiQuads.clear();
         m_afterTheScene.clear();
         m_pieces.clear();
         m_mark.reset();
@@ -207,6 +208,8 @@ public:
     std::function<void(const Render::GuiDrawList&, std::vector<std::string>&)> noteGuiTexts;
     // The vertices of the documents' texts, in the order the frame flushed them (cleared with each frame).
     std::vector<DrawnVertex> guiTextQuads;
+    // The vertices of all the documents' pieces, art and texts, the art named by its slot (cleared with each frame).
+    std::vector<DrawnVertex> guiQuads;
 
     // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
     // panel's, recorded with its own tests.
@@ -231,6 +234,11 @@ public:
     [[nodiscard]] RecordedCase GuiTexts(std::string_view name) const
     {
         return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = guiTextQuads, .handOff = {}};
+    }
+    // The documents' quads the frame drew, art and texts.
+    [[nodiscard]] RecordedCase GuiQuads(std::string_view name) const
+    {
+        return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = guiQuads, .handOff = {}};
     }
     // What each flush of the frame took, one case each.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name) const
@@ -487,14 +495,17 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::s
             list,
             [this](std::optional<Render::TextureSlot> slot) -> std::string
             {
-                if (!slot || !IsGuiText(*slot))
+                if (!slot)
                     return {};
+                if (!IsGuiText(*slot))
+                    return std::format("slot {}", slot->value);
                 const std::optional<Data::Textures::LoadedTexture> found = m_guiTextures.Find(*slot);
                 return found ? std::format("text \"{}\"", Escaped(DecodedText(found->texture))) : "a text not drawn";
             });
         for (const DrawnVertex& vertex : flushed)
         {
-            if (!vertex.texture.empty())
+            m_owned->target.guiQuads.push_back(vertex);
+            if (!vertex.texture.empty() && !vertex.texture.starts_with("slot")) // a text, named or not drawn
                 m_owned->target.guiTextQuads.push_back(vertex);
         }
         // A text wider than a letter box has several: each box is noted as the text it holds.
@@ -775,6 +786,11 @@ std::vector<std::string> FrontEndScene::ReceiveAndPress(std::string_view label, 
 RecordedCase FrontEndScene::Layer(std::string_view name)
 {
     return m_owned->target.After(name);
+}
+
+RecordedCase FrontEndScene::GuiQuads(std::string_view name)
+{
+    return m_owned->target.GuiQuads(name);
 }
 
 RecordedCase FrontEndScene::GuiTexts(std::string_view name)

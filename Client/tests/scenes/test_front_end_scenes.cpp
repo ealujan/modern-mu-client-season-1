@@ -28,6 +28,8 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <cmath>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -768,32 +770,91 @@ TEST(FrontEndScenesTest, ALoginDocumentThatDoesNotOpenUsesTheOriginalBoxes)
 namespace
 {
 // The create window with a skin (front end Task 6): the scene's frames after the click on Create.
-glm::ivec4 PreviewViewportWith(const std::string& skin)
+struct CreateWindowWith
+{
+    glm::ivec4 viewport{};
+    // The left edge, on screen, of the window's strip.
+    float stripLeft = 0.0f;
+};
+
+// The left edge of the create window's strip (454 area pixels wide, black 143 / 255), not the bar's boxes.
+float TheStripsLeft(const Client::Tests::RecordedCase& drawn, float magnification)
+{
+    float left = 0.0f;
+    for (std::size_t index = 0; index + 6 <= drawn.vertices.size(); index += 6)
+    {
+        const Client::Tests::DrawnVertex& vertex = drawn.vertices[index];
+        if (!vertex.texture.empty())
+            continue;
+        float x0 = std::bit_cast<float>(vertex.bits[0]);
+        float x1 = x0;
+        for (std::size_t corner = 1; corner < 6; ++corner)
+        {
+            const float x = std::bit_cast<float>(drawn.vertices[index + corner].bits[0]);
+            x0 = std::min(x0, x);
+            x1 = std::max(x1, x);
+        }
+        // The tint of the attributes' box and the strip (143 / 255), not the base's darkening of the whole screen.
+        const bool black = std::bit_cast<float>(vertex.color[0]) == 0.0f &&
+                           std::fabs(std::bit_cast<float>(vertex.color[3]) - 0.56078434f) < 0.001f;
+        if (black && std::fabs((x1 - x0) - 454.0f * magnification) < 1.0f)
+            left = x0;
+    }
+    return left;
+}
+
+CreateWindowWith TheCreateWindowWith(const std::string& skin)
+{
+    CreateWindowWith window;
+    {
+        FrontEndScene scene(FrontEndScreen::Selection, Wide, skin);
+        Client::Tests::AtTheCreateWindow(scene);
+        scene.Run("the create window");
+        scene.Run("the create window again");
+        window.viewport = scene.LastModelViewport();
+        window.stripLeft =
+            TheStripsLeft(scene.GuiQuads("the create window"),
+                          Client::Render::ScreenLayout::For(Wide).Grown(Client::Render::Canvas::Scene).magnification);
+    }
+    return window;
+}
+
+// Whether a press at the OK of the create window, `movedBy` area pixels to the right of season1's, is taken (the empty
+// name opens its notice).
+bool TheOkTakesThePressAt(const std::string& skin, int movedBy)
 {
     FrontEndScene scene(FrontEndScreen::Selection, Wide, skin);
     Client::Tests::AtTheCreateWindow(scene);
     scene.Run("the create window");
     scene.Run("the create window again");
-    return scene.LastModelViewport();
+    Rect ok = Client::FrontEnd::LayoutCreateWindow(scene.Area(), 0).ok;
+    ok.x += movedBy;
+    static_cast<void>(scene.Play(Click(Middle(ok), "the create window's OK")));
+    return scene.Selection().WindowsNow().notice.IsOpen();
 }
 } // namespace
 
-// A skin whose create window has the preview's 3D 30 area pixels to the right of the game's (tests/gui/data/skins/
-// movida/crear.rml): the viewport the 3D pass is drawn in moves with the document's zone `vista`, 30 area pixels times
-// the magnification on screen, and its size does not change. Only the preview moves: the window's own art is the one
-// season1's document draws.
-TEST(FrontEndScenesTest, AMovedPreviewMovesItsThreeD)
+// A skin whose create window is 30 area pixels to the right of the game's (tests/gui/data/skins/movida/crear.rml): the
+// viewport the 3D pass is drawn in moves with the document's zone `vista`, 30 area pixels times the magnification on
+// screen, its size does not change, the window's art moves with it and so does the OK's press.
+TEST(FrontEndScenesTest, AMovedPreviewMovesItsThreeDAndTheWindowsArtWithIt)
 {
-    const glm::ivec4 own = PreviewViewportWith("season1");
-    const glm::ivec4 moved = PreviewViewportWith("movida");
+    const CreateWindowWith own = TheCreateWindowWith("season1");
+    const CreateWindowWith moved = TheCreateWindowWith("movida");
     const float magnification =
         Client::Render::ScreenLayout::For(Wide).Grown(Client::Render::Canvas::Scene).magnification;
 
-    ASSERT_GT(own.z, 0);
-    EXPECT_NEAR(moved.x - own.x, 30.0f * magnification, 1.0f);
-    EXPECT_EQ(moved.y, own.y);
-    EXPECT_EQ(moved.z, own.z);
-    EXPECT_EQ(moved.w, own.w);
+    ASSERT_GT(own.viewport.z, 0);
+    EXPECT_NEAR(moved.viewport.x - own.viewport.x, 30.0f * magnification, 1.0f);
+    EXPECT_EQ(moved.viewport.y, own.viewport.y);
+    EXPECT_EQ(moved.viewport.z, own.viewport.z);
+    EXPECT_EQ(moved.viewport.w, own.viewport.w);
+    EXPECT_GT(own.stripLeft, 0.0f);
+    EXPECT_NEAR(moved.stripLeft - own.stripLeft, 30.0f * magnification, 1.0f);
+
+    EXPECT_TRUE(TheOkTakesThePressAt("season1", 0));
+    EXPECT_FALSE(TheOkTakesThePressAt("movida", 0));
+    EXPECT_TRUE(TheOkTakesThePressAt("movida", 30));
 }
 
 // The bar's zone, as its Bounds did, stops the pick: with a character chosen, a press one area pixel inside the bar's

@@ -133,6 +133,8 @@ public:
     // The texts the documents drew in the last frame, quad by quad, named by their letters (the login's windows draw
     // theirs through the GUI, not into the batch Layer reads).
     [[nodiscard]] RecordedCase GuiTexts(std::string_view name);
+    // The quads of all the documents' pieces in the last frame, the art named "slot <n>", the texts by their letters.
+    [[nodiscard]] RecordedCase GuiQuads(std::string_view name);
     // The same, one case for each piece the frame flushed (the batch is flushed around the options panel and the create
     // window's 3D), named "<name>/<n>", each with the hand-off it left.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name);

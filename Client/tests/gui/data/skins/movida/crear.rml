@@ -1,16 +1,14 @@
 <rml>
 <head>
     <link type="text/rcss" href="../season1/seleccion.rcss"/>
-    <!-- This skin has the preview's 3D 30 area pixels to the right of the game's; the rest is season1's. -->
-    <style>
-        body #create-preview { left: 30dp; }
-    </style>
+    <!-- This skin has the whole create window, its art and the preview's 3D, 30 area pixels to the right of the game's;
+         the rest is season1's. -->
 </head>
 <!-- The create window (0x63e0a0), drawn over the preview's 3D: the name's background, the attributes' box and the
      strip, the five classes, OK and cancel, the attributes of the chosen class, its description and the name's text
      with its caret. `vista` is where the preview's 3D stands. -->
 <body data-model="create">
-<div id="create-window" data-style-left="left + 'dp'" data-style-top="top + 'dp'">
+<div id="create-window" data-style-left="(left + 30) + 'dp'" data-style-top="top + 'dp'">
     <div id="create-preview" mu-zone="vista"/>
     <mu-img id="create-name-back" src="Data/Interface/cha_id.tga" mode="alpha"/>
     <mu-img id="create-attributes-box" mode="alpha" tint="0 0 0 0.56078434" data-style-height="attributesHeight + 'dp'"/>
