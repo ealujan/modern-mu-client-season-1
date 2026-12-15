@@ -7,15 +7,11 @@
 #include "Tables/TextTable.h"
 #include "Math/X87.h"
 #include "Protocol/Guild/Guild.h"
-#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
@@ -28,7 +24,6 @@
 #include "Guild/GuildViewFill.h"
 #include "Guild/GuildWindowTabs.h"
 #include "Core/Windows1252.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -47,6 +42,7 @@
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
 #include "Guild/GuildTexts.h"
+#include "Kernel/WindowLayouts.h"
 
 #include <algorithm>
 #include <array>
@@ -886,7 +882,9 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
             return tab;
     }
     const GuildViews views{.window = &view};
-    if (guild.ports == nullptr || !guild.ports->show || !guild.ports->show(GuildLayer::Window, views))
+    if (guild.ports != nullptr && guild.ports->show && guild.ports->show(GuildLayer::Window, views))
+        LeaveTheGuildWindowBatch(context.sprites, view);
+    else
         DrawTheGuildWindowView(view, context.sprites, context.text);
     return {};
 }

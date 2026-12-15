@@ -12,12 +12,16 @@
 #include "Guild/GuildState.h"
 #include "Guild/GuildView.h"
 #include "Kernel/WindowLayouts.h"
+#include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/PackedColor.h"
 #include "Ui/OldControlViews.h"
+#include "Render/Text/FontSet.h"
 
 #include <array>
+#include <cstdint>
+#include <vector>
 #include <cstddef>
 #include <format>
 #include <memory>
@@ -39,10 +43,99 @@ constexpr std::string_view AssistantZone = "assistant";
 constexpr std::string_view BattleMasterZone = "battleMaster";
 constexpr std::string_view OkZone = "ok";
 constexpr std::string_view CancelZone = "cancel";
-constexpr std::array<std::string_view, 5> PositionsZones{PositionsZone, AssistantZone, BattleMasterZone, OkZone,
-                                                         CancelZone};
+constexpr std::string_view GuildZone = "guild";
+constexpr std::string_view CloseZone = "close";
+constexpr std::string_view TabZone = "tab";
+constexpr std::string_view MembersZone = "members";
+constexpr std::string_view NoticeZone = "notice";
+constexpr std::string_view UnionsZone = "unions";
+constexpr std::string_view MemberButtonZone = "memberButton";
+constexpr std::string_view LeaveZone = "leave";
+constexpr std::string_view UnionLeaveZone = "unionLeave";
+constexpr std::string_view UnionKickZone = "unionKick";
+constexpr std::array<std::string_view, 15> Zones{
+    PositionsZone, AssistantZone, BattleMasterZone, OkZone,           CancelZone, GuildZone,      CloseZone,    TabZone,
+    MembersZone,   NoticeZone,    UnionsZone,       MemberButtonZone, LeaveZone,  UnionLeaveZone, UnionKickZone};
 
 constexpr std::size_t PositionsTexts = 4;
+
+// 0x461890: the arrows stand 12 units in from the list's edges. 0x46c2c0: the server's number is 0x1e from the right.
+constexpr double ListArrowInset = 12.0;
+constexpr std::int32_t MemberServerRight = 0x1e;
+// 0x651400: tab 2 without a union starts 0x62 below the corner and each line adds a step to the one before.
+constexpr std::int32_t NoUnionFirstTop = 0x62;
+constexpr std::array<std::int32_t, 11> NoUnionSteps{8, 0xf, 0xf, 0xf, 0xf, 0x19, 0xf, 0xf, 0x14, 0xf, 0xf};
+
+struct EachBarField
+{
+    template <typename Bar, typename Visit> void operator()(Bar& shown, const GuildBarFields& view, Visit& visit) const
+    {
+        visit("boxLeft", shown.boxLeft, view.boxLeft);
+        visit("boxTop", shown.boxTop, view.boxTop);
+        visit("boxWidth", shown.boxWidth, view.boxWidth);
+        visit("boxHeight", shown.boxHeight, view.boxHeight);
+        visit("arrowX", shown.arrowX, view.arrowX);
+        visit("upY", shown.upY, view.upY);
+        visit("downY", shown.downY, view.downY);
+        visit("upPressed", shown.upPressed, view.upPressed);
+        visit("downPressed", shown.downPressed, view.downPressed);
+        visit("trackX1", shown.trackX1, view.trackX1);
+        visit("trackX2", shown.trackX2, view.trackX2);
+        visit("trackTop", shown.trackTop, view.trackTop);
+        visit("track", shown.track, view.track);
+        visit("thumbX", shown.thumbX, view.thumbX);
+        visit("thumbWidth", shown.thumbWidth, view.thumbWidth);
+        visit("thumbTop", shown.thumbTop, view.thumbTop);
+        visit("thumbHeight", shown.thumbHeight, view.thumbHeight);
+        visit("tipY", shown.tipY, view.tipY);
+    }
+};
+
+struct EachHeaderField
+{
+    template <typename Header, typename Visit>
+    void operator()(Header& shown, const GuildHeaderFields& view, Visit& visit) const
+    {
+        visit("text", shown.text, view.text);
+        visit("left", shown.left, view.left);
+        visit("top", shown.top, view.top);
+        visit("font", shown.font, view.font);
+        visit("color", shown.color, view.color);
+        visit("background", shown.background, view.background);
+    }
+};
+
+struct EachRowField
+{
+    template <typename Row, typename Visit> void operator()(Row& shown, const GuildRowFields& view, Visit& visit) const
+    {
+        visit("left", shown.left, view.left);
+        visit("top", shown.top, view.top);
+        visit("bandWidth", shown.bandWidth, view.bandWidth);
+        visit("kind", shown.kind, view.kind);
+        visit("mode", shown.mode, view.mode);
+        visit("text", shown.text, view.text);
+        visit("rank", shown.rank, view.rank);
+        visit("rankText", shown.rankText, view.rankText);
+        visit("rankColumns", shown.rankColumns, view.rankColumns);
+        visit("server", shown.server, view.server);
+        visit("serverLeft", shown.serverLeft, view.serverLeft);
+        visit("mark", shown.mark, view.mark);
+        visit("number", shown.number, view.number);
+        visit("numberLeft", shown.numberLeft, view.numberLeft);
+    }
+};
+
+struct EachLineField
+{
+    template <typename Line, typename Visit>
+    void operator()(Line& shown, const GuildLineFields& view, Visit& visit) const
+    {
+        visit("top", shown.top, view.top);
+        visit("text", shown.text, view.text);
+        visit("highlighted", shown.highlighted, view.highlighted);
+    }
+};
 
 struct EachButtonField
 {
@@ -73,44 +166,67 @@ struct EachWarField
     }
 };
 
-using ButtonRecords = FieldList<GuildButtonFields, EachButtonField>;
-using WarRecords = FieldList<GuildWarFields, EachWarField>;
-
-// The records the documents read.
-struct Records
+// A record list of `shown`, in `records`.
+template <typename Item, typename Each>
+FieldList<Item, Each> ListOf(std::vector<Item>& shown, std::vector<Gui::GuiRecord>& records)
 {
-    const WarRecords& war;
-    const WarRecords& soccer;
-    const ButtonRecords& positionsOk;
-    const ButtonRecords& positionsCancel;
+    return FieldList<Item, Each>{.shown = shown, .records = records, .each = {}};
+}
+} // namespace
+
+// The lists of records the documents read.
+struct GuildModel::Lists
+{
+    std::vector<Gui::GuiRecord> war;
+    std::vector<Gui::GuiRecord> soccer;
+    std::vector<Gui::GuiRecord> positionsOk;
+    std::vector<Gui::GuiRecord> positionsCancel;
+    std::vector<Gui::GuiRecord> noticeBar;
+    std::vector<Gui::GuiRecord> noticeHeaders;
+    std::vector<Gui::GuiRecord> notice;
+    std::vector<Gui::GuiRecord> leaveButton;
+    std::vector<Gui::GuiRecord> membersBar;
+    std::vector<Gui::GuiRecord> membersHeaders;
+    std::vector<Gui::GuiRecord> members;
+    std::vector<Gui::GuiRecord> assignButton;
+    std::vector<Gui::GuiRecord> dismissButton;
+    std::vector<Gui::GuiRecord> kickButton;
+    std::vector<Gui::GuiRecord> noUnionLines;
+    std::vector<Gui::GuiRecord> unionsBar;
+    std::vector<Gui::GuiRecord> unionsHeaders;
+    std::vector<Gui::GuiRecord> unions;
+    std::vector<Gui::GuiRecord> unionLeaveButton;
+    std::vector<Gui::GuiRecord> unionKickButton;
 };
 
-// The two texts of a boxed run as the documents read them: `<name>` and `<name>Columns`.
-template <typename Visit>
-void EachTextField(const std::array<std::string, PositionsTexts * 2>& names, std::size_t index, GuildTextFields& shown,
-                   const GuildTextFields& view, Visit& visit)
+namespace
 {
-    visit(names[index * 2], shown.text, view.text);
-    visit(names[index * 2 + 1], shown.columns, view.columns);
+using Lists = GuildModel::Lists;
+
+template <typename Visit>
+void EachTextRun(std::string_view name, GuildTextFields& shown, const GuildTextFields& view, Visit& visit)
+{
+    visit(name, shown.text, view.text);
+    visit(std::string(name) + "Columns", shown.columns, view.columns);
 }
 
 // 2.
 template <typename Visit>
-void EachWarScoreField(GuildFields& shown, const GuildFields& view, const Records& records, Visit& visit)
+void EachWarScoreField(GuildFields& shown, const GuildFields& view, Lists& lists, Visit& visit)
 {
     visit("warShown", shown.warShown, view.warShown);
     visit("warLeft", shown.warLeft, view.warLeft);
     visit("warTextLeft", shown.warTextLeft, view.warTextLeft);
-    visit("war", records.war, view.war);
+    visit("war", ListOf<GuildWarFields, EachWarField>(shown.war, lists.war), view.war);
     visit("soccerShown", shown.soccerShown, view.soccerShown);
     visit("soccerLeft", shown.soccerLeft, view.soccerLeft);
     visit("soccerTextLeft", shown.soccerTextLeft, view.soccerTextLeft);
-    visit("soccer", records.soccer, view.soccer);
+    visit("soccer", ListOf<GuildWarFields, EachWarField>(shown.soccer, lists.soccer), view.soccer);
 }
 
 // The panels' dialog.
 template <typename Visit>
-void EachPositionsField(GuildFields& shown, const GuildFields& view, const Records& records, Visit& visit)
+void EachPositionsField(GuildFields& shown, const GuildFields& view, Lists& lists, Visit& visit)
 {
     visit("positionsX", shown.positionsX, view.positionsX);
     visit("positionsY", shown.positionsY, view.positionsY);
@@ -118,37 +234,97 @@ void EachPositionsField(GuildFields& shown, const GuildFields& view, const Recor
     visit("battleMasterChosen", shown.battleMasterChosen, view.battleMasterChosen);
     visit("positionsMode0", shown.positionsMode0, view.positionsMode0);
     visit("positionsMode1", shown.positionsMode1, view.positionsMode1);
-    static const std::array<std::string, PositionsTexts * 2> names = []
-    {
-        std::array<std::string, PositionsTexts * 2> built;
-        for (std::size_t index = 0; index < PositionsTexts; ++index)
-        {
-            built[index * 2] = std::format("positionsText{}", index);
-            built[index * 2 + 1] = std::format("positionsText{}Columns", index);
-        }
-        return built;
-    }();
     for (std::size_t index = 0; index < PositionsTexts; ++index)
-        EachTextField(names, index, shown.positionsTexts[index], view.positionsTexts[index], visit);
+        EachTextRun(std::format("positionsText{}", index), shown.positionsTexts[index], view.positionsTexts[index],
+                    visit);
     visit("positionsFont", shown.positionsFont, view.positionsFont);
     visit("positionsTextColor", shown.positionsTextColor, view.positionsTextColor);
     visit("positionsTextBackground", shown.positionsTextBackground, view.positionsTextBackground);
-    visit("positionsOk", records.positionsOk, view.positionsOk);
-    visit("positionsCancel", records.positionsCancel, view.positionsCancel);
+    visit("positionsOk", ListOf<GuildButtonFields, EachButtonField>(shown.positionsOk, lists.positionsOk),
+          view.positionsOk);
+    visit("positionsCancel", ListOf<GuildButtonFields, EachButtonField>(shown.positionsCancel, lists.positionsCancel),
+          view.positionsCancel);
+}
+
+// 18, the guild window: its frame and tabs.
+template <typename Visit> void EachWindowFrameField(GuildFields& shown, const GuildFields& view, Visit& visit)
+{
+    visit("windowX", shown.windowX, view.windowX);
+    visit("windowY", shown.windowY, view.windowY);
+    visit("modeNoTest", shown.modeNoTest, view.modeNoTest);
+    visit("windowTitle", shown.windowTitle, view.windowTitle);
+    visit("inGuild", shown.inGuild, view.inGuild);
+    EachTextRun("guildLine", shown.guildLine, view.guildLine, visit);
+    for (std::size_t index = 0; index < shown.noGuildLines.size(); ++index)
+        visit(std::format("noGuildLine{}", index), shown.noGuildLines[index], view.noGuildLines[index]);
+    visit("closeHelpShown", shown.closeHelpShown, view.closeHelpShown);
+    visit("closeHelpText", shown.closeHelpText, view.closeHelpText);
+    visit("tab", shown.tab, view.tab);
+    for (std::size_t index = 0; index < shown.tabLabels.size(); ++index)
+        EachTextRun(std::format("tabLabel{}", index), shown.tabLabels[index], view.tabLabels[index], visit);
+    visit("textFont", shown.textFont, view.textFont);
+    visit("textColor", shown.textColor, view.textColor);
+    visit("textBackground", shown.textBackground, view.textBackground);
+}
+
+// 18, the guild window: the three tabs.
+template <typename Visit>
+void EachWindowTabsField(GuildFields& shown, const GuildFields& view, Lists& lists, Visit& visit)
+{
+    visit("markSource", shown.markSource, view.markSource);
+    for (std::size_t index = 0; index < shown.info.size(); ++index)
+        EachTextRun(std::format("info{}", index), shown.info[index], view.info[index], visit);
+    EachTextRun("noticeTitle", shown.noticeTitle, view.noticeTitle, visit);
+    visit("noticeBar", ListOf<GuildBarFields, EachBarField>(shown.noticeBar, lists.noticeBar), view.noticeBar);
+    visit("noticeHeaders", ListOf<GuildHeaderFields, EachHeaderField>(shown.noticeHeaders, lists.noticeHeaders),
+          view.noticeHeaders);
+    visit("notice", ListOf<GuildRowFields, EachRowField>(shown.notice, lists.notice), view.notice);
+    visit("noticeFrameMode", shown.noticeFrameMode, view.noticeFrameMode);
+    visit("leaveButton", ListOf<GuildButtonFields, EachButtonField>(shown.leaveButton, lists.leaveButton),
+          view.leaveButton);
+    visit("membersShown", shown.membersShown, view.membersShown);
+    visit("membersBar", ListOf<GuildBarFields, EachBarField>(shown.membersBar, lists.membersBar), view.membersBar);
+    visit("membersHeaders", ListOf<GuildHeaderFields, EachHeaderField>(shown.membersHeaders, lists.membersHeaders),
+          view.membersHeaders);
+    visit("members", ListOf<GuildRowFields, EachRowField>(shown.members, lists.members), view.members);
+    visit("masterButtonsShown", shown.masterButtonsShown, view.masterButtonsShown);
+    visit("assignButton", ListOf<GuildButtonFields, EachButtonField>(shown.assignButton, lists.assignButton),
+          view.assignButton);
+    visit("dismissButton", ListOf<GuildButtonFields, EachButtonField>(shown.dismissButton, lists.dismissButton),
+          view.dismissButton);
+    visit("kickButton", ListOf<GuildButtonFields, EachButtonField>(shown.kickButton, lists.kickButton),
+          view.kickButton);
+    visit("noUnion", shown.noUnion, view.noUnion);
+    visit("noUnionLines", ListOf<GuildLineFields, EachLineField>(shown.noUnionLines, lists.noUnionLines),
+          view.noUnionLines);
+    visit("unionsBar", ListOf<GuildBarFields, EachBarField>(shown.unionsBar, lists.unionsBar), view.unionsBar);
+    visit("unionsHeaders", ListOf<GuildHeaderFields, EachHeaderField>(shown.unionsHeaders, lists.unionsHeaders),
+          view.unionsHeaders);
+    visit("unions", ListOf<GuildRowFields, EachRowField>(shown.unions, lists.unions), view.unions);
+    visit("unionButtonsShown", shown.unionButtonsShown, view.unionButtonsShown);
+    visit("unionKickShown", shown.unionKickShown, view.unionKickShown);
+    visit("unionLeaveButton",
+          ListOf<GuildButtonFields, EachButtonField>(shown.unionLeaveButton, lists.unionLeaveButton),
+          view.unionLeaveButton);
+    visit("unionKickButton", ListOf<GuildButtonFields, EachButtonField>(shown.unionKickButton, lists.unionKickButton),
+          view.unionKickButton);
 }
 
 template <typename Visit>
-void EachField(GuildLayer layer, GuildFields& shown, const GuildFields& view, const Records& records, Visit& visit)
+void EachField(GuildLayer layer, GuildFields& shown, const GuildFields& view, Lists& lists, Visit& visit)
 {
     switch (layer)
     {
     case GuildLayer::War:
-        EachWarScoreField(shown, view, records, visit);
-        return;
-    case GuildLayer::Positions:
-        EachPositionsField(shown, view, records, visit);
+        EachWarScoreField(shown, view, lists, visit);
         return;
     case GuildLayer::Window:
+        EachWindowFrameField(shown, view, visit);
+        EachWindowTabsField(shown, view, lists, visit);
+        return;
+    case GuildLayer::Positions:
+        EachPositionsField(shown, view, lists, visit);
+        return;
     case GuildLayer::Create:
         return;
     }
@@ -237,6 +413,176 @@ void FillThePositions(GuildFields& fields, const Guild::GuildPositionsView& view
     fields.positionsCancel = {ButtonFieldsOf(view.cancel, font)};
 }
 
+// The list's places as 0x461890 left them, the sums as the x87 does them.
+GuildBarFields BarFieldsOf(const Ui::OldListFrame& frame)
+{
+    using Math::F32;
+    const double right = static_cast<double>(static_cast<float>(frame.left)) + static_cast<double>(frame.width);
+    const std::int32_t bottom = frame.top + frame.height;
+    GuildBarFields bar;
+    bar.boxLeft = frame.left - 1;
+    bar.boxTop = frame.top - 1;
+    bar.boxWidth = frame.width + 1;
+    bar.boxHeight = frame.height + 2;
+    bar.arrowX = F32(right - ListArrowInset);
+    bar.upY = F32(static_cast<double>(frame.top) - 1.0);
+    bar.downY = F32(static_cast<double>(bottom) - ListArrowInset);
+    bar.upPressed = frame.upPressed;
+    bar.downPressed = frame.downPressed;
+    bar.trackX1 = F32(right - static_cast<double>(frame.thumbWidth) + 1.0);
+    bar.trackX2 = F32(right);
+    bar.trackTop = frame.trackTop;
+    bar.track = F32(static_cast<double>(frame.trackBottom) - static_cast<double>(frame.trackTop));
+    bar.thumbX = F32(right - static_cast<double>(frame.thumbWidth) + 2.0);
+    bar.thumbWidth = F32(static_cast<double>(frame.thumbWidth) - 2.0);
+    bar.thumbTop = frame.thumbTop;
+    bar.thumbHeight = frame.thumbHeight;
+    bar.tipY = F32(static_cast<double>(frame.placedThumbHeight) + static_cast<double>(frame.thumbTop) - 1.0);
+    return bar;
+}
+
+float BandWidthOf(const Ui::OldListFrame& frame)
+{
+    return Math::F32(static_cast<double>(frame.width) - static_cast<double>(frame.thumbWidth) + 1.0);
+}
+
+std::vector<GuildHeaderFields> HeadersOf(const Guild::GuildListView& list)
+{
+    std::vector<GuildHeaderFields> headers;
+    for (const Guild::GuildListHeader& header : list.headers)
+        headers.push_back({.text = header.text,
+                           .left = header.left,
+                           .top = header.top,
+                           .font = std::string(FontNameOf(list.headerFont)),
+                           .color = HexOf(list.headerColors.text),
+                           .background = HexOf(list.headerColors.background)});
+    return headers;
+}
+
+void FillTheNotice(GuildFields& fields, const Guild::GuildWindowView& view)
+{
+    const Ui::OldListFrame& frame = view.noticeFrame.frame;
+    fields.noticeBar = {BarFieldsOf(frame)};
+    fields.noticeHeaders = HeadersOf(view.noticeFrame);
+    fields.notice.clear();
+    for (const Guild::GuildNoticeRowView& row : view.notice)
+    {
+        GuildRowFields& line = fields.notice.emplace_back();
+        line.left = frame.left;
+        line.top = row.top;
+        line.bandWidth = BandWidthOf(frame);
+        line.kind = row.kind;
+        line.mode = row.kind.empty() ? "alpha" : "alpha-notest";
+        line.text = row.text;
+    }
+    fields.noticeFrameMode = view.notice.empty() ? "alpha-notest" : "opaque";
+    fields.leaveButton = {ButtonFieldsOf(view.leave, FontNameOf(Render::Text::FontKind::Normal))};
+}
+
+void FillTheMembers(GuildFields& fields, const Guild::GuildWindowView& view)
+{
+    const Ui::OldListFrame& frame = view.membersFrame.frame;
+    fields.membersShown = view.membersShown;
+    fields.members.clear();
+    fields.membersBar.clear();
+    fields.membersHeaders.clear();
+    if (view.membersShown)
+    {
+        fields.membersBar = {BarFieldsOf(frame)};
+        fields.membersHeaders = HeadersOf(view.membersFrame);
+        for (const Guild::GuildMemberRowView& row : view.members)
+        {
+            const GuildTextFields rank = TextFieldsOf(row.rankText);
+            GuildRowFields& line = fields.members.emplace_back();
+            line.left = frame.left;
+            line.top = row.top;
+            line.bandWidth = BandWidthOf(frame);
+            line.kind = row.kind;
+            line.mode = row.kind.empty() && row.rank.empty() ? "alpha" : "alpha-notest";
+            line.text = row.name;
+            line.rank = row.rank;
+            line.rankText = rank.text;
+            line.rankColumns = rank.columns;
+            line.server = row.server;
+            line.serverLeft = frame.left + frame.width - MemberServerRight;
+        }
+    }
+    fields.masterButtonsShown = view.masterButtonsShown;
+    const std::string_view font = FontNameOf(view.membersShown ? Render::Text::FontKind::Normal : view.textFont);
+    fields.assignButton = {ButtonFieldsOf(view.masterButtons[Guild::GuildAssignButton], font)};
+    fields.dismissButton = {ButtonFieldsOf(view.masterButtons[Guild::GuildDismissButton], font)};
+    fields.kickButton = {ButtonFieldsOf(view.masterButtons[Guild::GuildKickButton], font)};
+}
+
+void FillTheUnions(GuildFields& fields, const Guild::GuildWindowView& view)
+{
+    const Ui::OldListFrame& frame = view.unionsFrame.frame;
+    fields.noUnion = view.noUnion;
+    fields.noUnionLines.clear();
+    fields.unionsBar.clear();
+    fields.unionsHeaders.clear();
+    fields.unions.clear();
+    if (view.noUnion)
+    {
+        int top = NoUnionFirstTop;
+        for (std::size_t line = 0; line < view.noUnionLines.size(); ++line)
+        {
+            top += NoUnionSteps[line];
+            fields.noUnionLines.push_back(
+                {.top = top, .text = view.noUnionLines[line].text, .highlighted = view.noUnionLines[line].highlighted});
+        }
+    }
+    else
+    {
+        fields.unionsBar = {BarFieldsOf(frame)};
+        fields.unionsHeaders = HeadersOf(view.unionsFrame);
+        for (const Guild::GuildUnionRowView& row : view.unions)
+        {
+            GuildRowFields& line = fields.unions.emplace_back();
+            line.left = frame.left;
+            line.top = row.top;
+            line.bandWidth = BandWidthOf(frame);
+            line.kind = row.kind;
+            line.mode = row.kind.empty() ? "alpha" : "alpha-notest";
+            line.text = row.name;
+            line.mark = Gui::GameSource(row.markSource);
+            line.number = row.number;
+            line.numberLeft = row.numberLeft;
+        }
+    }
+    fields.unionButtonsShown = view.unionButtonsShown;
+    fields.unionKickShown = view.unionKickShown;
+    const std::string_view font = FontNameOf(Render::Text::FontKind::Normal);
+    fields.unionLeaveButton = {ButtonFieldsOf(view.unionLeave, font)};
+    fields.unionKickButton = {ButtonFieldsOf(view.unionKick, font)};
+}
+
+void FillTheWindow(GuildFields& fields, const Guild::GuildWindowView& view)
+{
+    fields.windowX = view.x;
+    fields.windowY = view.y;
+    fields.windowTitle = view.title;
+    fields.inGuild = view.inGuild;
+    fields.guildLine = TextFieldsOf(Guild::GuildText{.text = view.guildLine, .boxed = false});
+    for (std::size_t index = 0; index < fields.noGuildLines.size(); ++index)
+        fields.noGuildLines[index] = view.noGuildLines[index];
+    fields.closeHelpShown = view.closeHelpShown;
+    fields.closeHelpText = view.closeHelp;
+    fields.tab = view.tab;
+    for (std::size_t index = 0; index < fields.tabLabels.size(); ++index)
+        fields.tabLabels[index] = TextFieldsOf(view.tabs[index].label);
+    fields.textFont = std::string(FontNameOf(view.textFont));
+    fields.textColor = HexOf(view.textColors.text);
+    fields.textBackground = HexOf(view.textColors.background);
+    fields.markSource = Gui::GameSource(view.markSource);
+    for (std::size_t index = 0; index < fields.info.size(); ++index)
+        fields.info[index] = TextFieldsOf(view.info[index]);
+    fields.noticeTitle = TextFieldsOf(view.noticeTitle);
+    FillTheNotice(fields, view);
+    FillTheMembers(fields, view);
+    FillTheUnions(fields, view);
+}
+
 GuildFields FieldsOf(GuildLayer layer, const GuildViews& views)
 {
     GuildFields fields;
@@ -244,22 +590,22 @@ GuildFields FieldsOf(GuildLayer layer, const GuildViews& views)
         FillTheWar(fields, *views.war);
     else if (layer == GuildLayer::Positions && views.positions != nullptr)
         FillThePositions(fields, *views.positions);
+    else if (layer == GuildLayer::Window && views.window != nullptr)
+        FillTheWindow(fields, *views.window);
     return fields;
 }
 } // namespace
 
-GuildModel::GuildModel()
+GuildModel::GuildModel() : m_lists(std::make_unique<Lists>())
 {
     FieldBinder bind(m_model);
-    const WarRecords war{.shown = m_shown.war, .records = m_war, .each = {}};
-    const WarRecords soccer{.shown = m_shown.soccer, .records = m_soccer, .each = {}};
-    const ButtonRecords ok{.shown = m_shown.positionsOk, .records = m_positionsOk, .each = {}};
-    const ButtonRecords cancel{.shown = m_shown.positionsCancel, .records = m_positionsCancel, .each = {}};
     for (const GuildLayer layer : Layers)
-        EachField(layer, m_shown, m_shown, Records{war, soccer, ok, cancel}, bind);
-    for (const std::string_view zone : PositionsZones)
+        EachField(layer, m_shown, m_shown, *m_lists, bind);
+    for (const std::string_view zone : Zones)
         m_model.Zone(std::string(zone));
 }
+
+GuildModel::~GuildModel() = default;
 
 Gui::GuiModel& GuildModel::Model()
 {
@@ -269,11 +615,7 @@ Gui::GuiModel& GuildModel::Model()
 void GuildModel::Fill(GuildLayer layer, const GuildViews& views)
 {
     FieldFiller fill(m_model);
-    const WarRecords war{.shown = m_shown.war, .records = m_war, .each = {}};
-    const WarRecords soccer{.shown = m_shown.soccer, .records = m_soccer, .each = {}};
-    const ButtonRecords ok{.shown = m_shown.positionsOk, .records = m_positionsOk, .each = {}};
-    const ButtonRecords cancel{.shown = m_shown.positionsCancel, .records = m_positionsCancel, .each = {}};
-    EachField(layer, m_shown, FieldsOf(layer, views), Records{war, soccer, ok, cancel}, fill);
+    EachField(layer, m_shown, FieldsOf(layer, views), *m_lists, fill);
 }
 
 Core::Expected<std::unique_ptr<GuildWindows>, std::string> GuildWindows::Open(Gui::GuiHost& host)
@@ -290,11 +632,32 @@ GuildWindows::GuildWindows() = default;
 
 GuildWindows::~GuildWindows() = default;
 
+namespace
+{
+// The zone's box from the corner, or `fallback`: a zone a skin lacks or hides keeps the original's place.
+Kernel::LayoutBox ZoneFrom(const DocumentLayers& layers, std::string_view zone, int index, std::int32_t x,
+                           std::int32_t y, const Kernel::LayoutBox& fallback)
+{
+    if (const std::optional<Gui::GuiBox> box = layers.ZoneBox(zone, index))
+        return LayoutBoxOf(*box, x, y);
+    return fallback;
+}
+} // namespace
+
 std::optional<Guild::GuildPlace> GuildWindows::Place(GuildLayer layer, const GuildViews& views,
                                                      const Render::CanvasTransform& canvas)
 {
-    if (layer != GuildLayer::Positions)
-        return std::nullopt;
+    if (layer == GuildLayer::Positions)
+        return PlaceThePositions(views, canvas);
+    if (layer == GuildLayer::Window)
+        return PlaceTheWindow(views, canvas);
+    return std::nullopt;
+}
+
+std::optional<Guild::GuildPlace> GuildWindows::PlaceThePositions(const GuildViews& views,
+                                                                 const Render::CanvasTransform& canvas)
+{
+    constexpr GuildLayer layer = GuildLayer::Positions;
     m_model.Fill(layer, views);
     m_layers->Show(IndexOf(layer), canvas);
     const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(PositionsZone);
@@ -316,14 +679,48 @@ std::optional<Guild::GuildPlace> GuildWindows::Place(GuildLayer layer, const Gui
     Guild::GuildPositionsLayout& layout = place.positions;
     layout.width = corner.width;
     layout.height = corner.height;
-    if (const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(AssistantZone))
-        layout.assistant = LayoutBoxOf(*box, place.x, place.y);
-    if (const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(BattleMasterZone))
-        layout.battleMaster = LayoutBoxOf(*box, place.x, place.y);
-    if (const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(OkZone))
-        layout.ok = LayoutBoxOf(*box, place.x, place.y);
-    if (const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(CancelZone))
-        layout.cancel = LayoutBoxOf(*box, place.x, place.y);
+    layout.assistant = ZoneFrom(*m_layers, AssistantZone, -1, place.x, place.y, layout.assistant);
+    layout.battleMaster = ZoneFrom(*m_layers, BattleMasterZone, -1, place.x, place.y, layout.battleMaster);
+    layout.ok = ZoneFrom(*m_layers, OkZone, -1, place.x, place.y, layout.ok);
+    layout.cancel = ZoneFrom(*m_layers, CancelZone, -1, place.x, place.y, layout.cancel);
+    return place;
+}
+
+std::optional<Guild::GuildPlace> GuildWindows::PlaceTheWindow(const GuildViews& views,
+                                                              const Render::CanvasTransform& canvas)
+{
+    constexpr GuildLayer layer = GuildLayer::Window;
+    m_model.Fill(layer, views);
+    m_layers->Show(IndexOf(layer), canvas);
+    const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(GuildZone);
+    if (!window.has_value())
+        return std::nullopt;
+    Guild::GuildPlace place;
+    const Kernel::LayoutBox corner = LayoutBoxOf(*window, 0, 0);
+    place.x = corner.left;
+    place.y = corner.top;
+    if (views.window != nullptr && (views.window->x != place.x || views.window->y != place.y))
+    {
+        Guild::GuildWindowView moved = *views.window;
+        moved.x = place.x;
+        moved.y = place.y;
+        Show(layer, GuildViews{.window = &moved}, canvas);
+    }
+    Guild::GuildLayout& layout = place.window;
+    layout.width = corner.width;
+    layout.height = corner.height;
+    layout.close = ZoneFrom(*m_layers, CloseZone, -1, place.x, place.y, layout.close);
+    for (std::size_t tab = 0; tab < layout.tabs.size(); ++tab)
+        layout.tabs[tab] = ZoneFrom(*m_layers, TabZone, static_cast<int>(tab), place.x, place.y, layout.tabs[tab]);
+    layout.memberList = ZoneFrom(*m_layers, MembersZone, -1, place.x, place.y, layout.memberList);
+    layout.noticeList = ZoneFrom(*m_layers, NoticeZone, -1, place.x, place.y, layout.noticeList);
+    layout.unionList = ZoneFrom(*m_layers, UnionsZone, -1, place.x, place.y, layout.unionList);
+    for (std::size_t button = 0; button < layout.memberButtons.size(); ++button)
+        layout.memberButtons[button] = ZoneFrom(*m_layers, MemberButtonZone, static_cast<int>(button), place.x, place.y,
+                                                layout.memberButtons[button]);
+    layout.tabButtons[0] = ZoneFrom(*m_layers, LeaveZone, -1, place.x, place.y, layout.tabButtons[0]);
+    layout.tabButtons[1] = ZoneFrom(*m_layers, UnionLeaveZone, -1, place.x, place.y, layout.tabButtons[1]);
+    layout.tabButtons[2] = ZoneFrom(*m_layers, UnionKickZone, -1, place.x, place.y, layout.tabButtons[2]);
     return place;
 }
 

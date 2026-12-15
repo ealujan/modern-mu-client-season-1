@@ -1,7 +1,190 @@
 <rml>
 <head>
     <link type="text/rcss" href="gremio.rcss"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+    <link type="text/template" href="caja-vieja.rml"/>
+    <link type="text/template" href="lista-vieja.rml"/>
 </head>
 <body data-model="guild">
+<!-- The places the game clicks, from the corner the style sheet gives (the window and its parts always shown). -->
+<div id="guild" mu-zone="guild">
+    <div id="close-zone" mu-zone="close"></div>
+    <div id="tab-zone-0" class="tab-zone" mu-zone="tab" mu-zone-index="0"></div>
+    <div id="tab-zone-1" class="tab-zone" mu-zone="tab" mu-zone-index="1"></div>
+    <div id="tab-zone-2" class="tab-zone" mu-zone="tab" mu-zone-index="2"></div>
+    <div id="members-zone" mu-zone="members"></div>
+    <div id="notice-zone" mu-zone="notice"></div>
+    <div id="unions-zone" mu-zone="unions"></div>
+    <div id="member-button-zone-0" class="member-button-zone" mu-zone="memberButton" mu-zone-index="0"></div>
+    <div id="member-button-zone-1" class="member-button-zone" mu-zone="memberButton" mu-zone-index="1"></div>
+    <div id="member-button-zone-2" class="member-button-zone" mu-zone="memberButton" mu-zone-index="2"></div>
+    <div id="leave-zone" mu-zone="leave"></div>
+    <div id="union-leave-zone" mu-zone="unionLeave"></div>
+    <div id="union-kick-zone" mu-zone="unionKick"></div>
+</div>
+<!-- 18. 0x64f3e0, from the corner the game keeps (the model's, which follows the zone): the back, the title, the guild
+     or its absence and the close button. -->
+<div class="corner" data-style-left="windowX + 'dp'" data-style-top="windowY + 'dp'">
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="opaque" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="opaque" uv="0 0 0.7421875 0.69140625"/>
+    <mu-text id="title" font="bold" text-color="ffdcdcdc" background="00000000" box="120" mode="alpha"
+             data-attr-text="windowTitle"/>
+    <mu-text id="guild-line" data-if="inGuild" font="bold" text-color="ff64ffc8" background="00000000" box="120"
+             mode="alpha" data-attr-text="guildLine"/>
+    <div data-if="!inGuild">
+        <mu-text id="no-guild-0" font="normal" text-color="ffe6e6e6" background="00000000" mode="alpha"
+                 data-attr-text="noGuildLine0"/>
+        <mu-text id="no-guild-1" font="normal" text-color="ffe6e6e6" background="00000000" mode="alpha"
+                 data-attr-text="noGuildLine1"/>
+        <mu-text id="no-guild-2" font="normal" text-color="ffe6e6e6" background="00000000" mode="alpha"
+                 data-attr-text="noGuildLine2"/>
+    </div>
+    <mu-img id="close" src="Data/Interface/exit_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+    <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+    <!-- The tabs: the lines under the ones that are not chosen, then each tab with its label, the chosen one two units
+         higher and white, the others at 0.6. After the lines the batch draws without the alpha test. -->
+    <div data-if="inGuild">
+        <mu-rect id="tab-line-0" class="tab-line" data-if="tab != 0" mode="alpha"/>
+        <mu-rect id="tab-line-1" class="tab-line" data-if="tab != 1" mode="alpha"/>
+        <mu-rect id="tab-line-2" class="tab-line" data-if="tab != 2" mode="alpha"/>
+        <mu-img id="tab-0" class="tab" src="Data/Interface/win_button.tga" mode="alpha-notest" uv="0 0 0.75 0.9375"
+                data-attr-tint="tab == 0 ? '1 1 1 1' : '0.6 0.6 0.6 1'"
+                data-style-top="(tab == 0 ? 73 : 75) + 'dp'" data-style-height="(tab == 0 ? 18 : 16) + 'dp'"/>
+        <mu-text id="tab-text-0" class="tab-text" font="bold" text-color="ffffffff" background="00000000"
+                 mode="alpha-notest" data-attr-tint="tab == 0 ? '1 1 1 1' : '0.6 0.6 0.6 1'"
+                 data-attr-text="tabLabel0" data-attr-columns="tabLabel0Columns"
+                 data-style-top="(tab == 0 ? 78 : 79) + 'dp'"/>
+        <mu-img id="tab-1" class="tab" src="Data/Interface/win_button.tga" mode="alpha-notest" uv="0 0 0.75 0.9375"
+                data-attr-tint="tab == 1 ? '1 1 1 1' : '0.6 0.6 0.6 1'"
+                data-style-top="(tab == 1 ? 73 : 75) + 'dp'" data-style-height="(tab == 1 ? 18 : 16) + 'dp'"/>
+        <mu-text id="tab-text-1" class="tab-text" font="bold" text-color="ffffffff" background="00000000"
+                 mode="alpha-notest" data-attr-tint="tab == 1 ? '1 1 1 1' : '0.6 0.6 0.6 1'"
+                 data-attr-text="tabLabel1" data-attr-columns="tabLabel1Columns"
+                 data-style-top="(tab == 1 ? 78 : 79) + 'dp'"/>
+        <mu-img id="tab-2" class="tab" src="Data/Interface/win_button.tga" mode="alpha-notest" uv="0 0 0.75 0.9375"
+                data-attr-tint="tab == 2 ? '1 1 1 1' : '0.6 0.6 0.6 1'"
+                data-style-top="(tab == 2 ? 73 : 75) + 'dp'" data-style-height="(tab == 2 ? 18 : 16) + 'dp'"/>
+        <mu-text id="tab-text-2" class="tab-text" font="bold" text-color="ffffffff" background="00000000"
+                 mode="alpha-notest" data-attr-tint="tab == 2 ? '1 1 1 1' : '0.6 0.6 0.6 1'"
+                 data-attr-text="tabLabel2" data-attr-columns="tabLabel2Columns"
+                 data-style-top="(tab == 2 ? 78 : 79) + 'dp'"/>
+    </div>
+</div>
+<!-- Tab 0, 0x64fdf0: the guild's mark in its frame, the guild's lines in theirs, and the notice's list. -->
+<div data-if="inGuild && tab == 0">
+    <div class="corner" data-style-left="windowX + 'dp'" data-style-top="windowY + 'dp'">
+        <div id="mark-frame" class="caja c53x53" data-alias-mode="modeNoTest"><template src="s1-caja"/></div>
+        <mu-img id="mark" mode="alpha-notest" uv="0 0 1 1" data-attr-src="markSource"/>
+        <div id="info-frame" class="caja c140x62" data-alias-mode="modeNoTest"><template src="s1-caja"/></div>
+        <mu-text id="info-0" class="info" mode="alpha-notest" data-attr-font="textFont"
+                 data-attr-text-color="textColor" data-attr-background="textBackground" data-attr-text="info0"
+                 data-attr-columns="info0Columns"/>
+        <mu-text id="info-1" class="info" mode="alpha-notest" data-attr-font="textFont"
+                 data-attr-text-color="textColor" data-attr-background="textBackground" data-attr-text="info1"
+                 data-attr-columns="info1Columns"/>
+        <mu-text id="info-2" class="info" mode="alpha-notest" data-attr-font="textFont"
+                 data-attr-text-color="textColor" data-attr-background="textBackground" data-attr-text="info2"
+                 data-attr-columns="info2Columns"/>
+        <mu-text id="info-3" class="info" mode="alpha-notest" data-attr-font="textFont"
+                 data-attr-text-color="textColor" data-attr-background="textBackground" data-attr-text="info3"
+                 data-attr-columns="info3Columns"/>
+        <mu-text id="notice-title" mode="alpha-notest" data-attr-font="textFont" data-attr-text-color="textColor"
+                 data-attr-background="textBackground" data-attr-text="noticeTitle"
+                 data-attr-columns="noticeTitleColumns"/>
+    </div>
+    <div data-alias-bar="noticeBar"><template src="s1-barra-lista"/></div>
+    <div data-for="header : noticeHeaders">
+        <mu-text class="header" mode="alpha-notest" data-attr-font="header.font" data-attr-text-color="header.color"
+                 data-attr-background="header.background" data-attr-text="header.text"
+                 data-style-left="header.left + 'dp'" data-style-top="header.top + 'dp'"/>
+    </div>
+    <div data-for="row : notice">
+        <div class="row" data-style-left="row.left + 'dp'" data-style-top="row.top + 'dp'">
+            <mu-rect class="row-band" data-if="row.kind != ''" mode="alpha" data-style-width="row.bandWidth + 'dp'"/>
+            <mu-text class="row-text" font="normal" background="00000000" data-attr-mode="row.mode"
+                     data-attr-text-color="row.kind == '' ? 'ffc8dce6' : 'ff000000'" data-attr-text="row.text"/>
+        </div>
+    </div>
+    <div class="corner" data-style-left="windowX + 'dp'" data-style-top="windowY + 'dp'">
+        <div id="notice-frame" class="caja c140x95" data-alias-mode="noticeFrameMode"><template src="s1-caja"/></div>
+        <div id="leave-art" class="old-button" data-alias-button="leaveButton"><template src="s1-boton"/></div>
+    </div>
+</div>
+<!-- Tab 1, 0x650370: the members' list with its rows, and the master's three buttons. -->
+<div data-if="inGuild && tab == 1">
+    <div data-if="membersShown">
+        <div data-alias-bar="membersBar"><template src="s1-barra-lista"/></div>
+        <div data-for="header : membersHeaders">
+            <mu-text class="header" mode="alpha-notest" data-attr-font="header.font"
+                     data-attr-text-color="header.color" data-attr-background="header.background"
+                     data-attr-text="header.text" data-style-left="header.left + 'dp'"
+                     data-style-top="header.top + 'dp'"/>
+        </div>
+        <div data-for="row : members">
+            <div class="row" data-style-left="row.left + 'dp'" data-style-top="row.top + 'dp'">
+                <mu-rect class="row-band rank-band" data-if="row.rank != ''" mode="alpha" data-attr-rank="row.rank"
+                         data-style-width="row.bandWidth + 'dp'"/>
+                <mu-rect class="row-band" data-if="row.kind != ''" mode="alpha"
+                         data-style-width="row.bandWidth + 'dp'"/>
+                <mu-text class="member-name" font="normal" background="00000000" data-attr-mode="row.mode"
+                         data-attr-text-color="row.kind == '' ? 'ffc8dce6' : 'ff000000'" data-attr-text="row.text"/>
+                <mu-text class="member-rank" data-if="row.rank != ''" font="normal" background="00000000"
+                         data-attr-mode="row.mode" data-attr-text-color="row.kind == '' ? 'ffc8dce6' : 'ff000000'"
+                         data-attr-text="row.rankText" data-attr-columns="row.rankColumns"/>
+                <mu-text class="member-server" data-if="row.server != ''" font="normal" text-color="ff00c4ff"
+                         background="00000000" data-attr-mode="row.mode" data-attr-text="row.server"
+                         data-style-left="(row.serverLeft - row.left) + 'dp'"/>
+            </div>
+        </div>
+    </div>
+    <div data-if="masterButtonsShown" class="corner" data-style-left="windowX + 'dp'"
+         data-style-top="windowY + 'dp'">
+        <div id="assign-art" class="old-button" data-alias-button="assignButton"><template src="s1-boton"/></div>
+        <div id="dismiss-art" class="old-button" data-alias-button="dismissButton"><template src="s1-boton"/></div>
+        <div id="kick-art" class="old-button" data-alias-button="kickButton"><template src="s1-boton"/></div>
+    </div>
+</div>
+<!-- Tab 2, 0x651400: without a union, the lines that explain it; with one, the list of its rows and the master's two
+     buttons. -->
+<div data-if="inGuild && tab == 2">
+    <div data-if="noUnion" class="corner" data-style-left="windowX + 'dp'" data-style-top="windowY + 'dp'">
+        <div data-for="line : noUnionLines">
+            <mu-text class="no-union" data-style-top="line.top + 'dp'" mode="alpha-notest"
+                     data-attr-font="textFont" data-attr-text-color="line.highlighted ? 'ffffffff' : textColor"
+                     data-attr-background="line.highlighted ? 'ff0000cc' : textBackground"
+                     data-attr-text="line.text"/>
+        </div>
+    </div>
+    <div data-if="!noUnion">
+        <div data-alias-bar="unionsBar"><template src="s1-barra-lista"/></div>
+        <div data-for="header : unionsHeaders">
+            <mu-text class="header" mode="alpha-notest" data-attr-font="header.font"
+                     data-attr-text-color="header.color" data-attr-background="header.background"
+                     data-attr-text="header.text" data-style-left="header.left + 'dp'"
+                     data-style-top="header.top + 'dp'"/>
+        </div>
+        <div data-for="row : unions">
+            <div class="row" data-style-left="row.left + 'dp'" data-style-top="row.top + 'dp'">
+                <mu-rect class="row-band" data-if="row.kind != ''" mode="alpha"
+                         data-style-width="row.bandWidth + 'dp'"/>
+                <mu-img class="union-mark" data-attr-mode="row.mode" uv="0 0 1 1" data-attr-src="row.mark"/>
+                <mu-text class="union-name" font="normal" background="00000000" data-attr-mode="row.mode"
+                         data-attr-text-color="row.kind == '' ? 'ffc8dce6' : 'ff000000'" data-attr-text="row.text"/>
+                <mu-text font="normal" background="00000000" data-attr-mode="row.mode"
+                         data-attr-text-color="row.kind == '' ? 'ffc8dce6' : 'ff000000'" data-attr-text="row.number"
+                         data-style-left="(row.numberLeft - row.left) + 'dp'"/>
+            </div>
+        </div>
+        <div data-if="unionButtonsShown" class="corner" data-style-left="windowX + 'dp'"
+             data-style-top="windowY + 'dp'">
+            <div id="union-kick-art" data-if="unionKickShown" class="old-button" data-alias-button="unionKickButton">
+                <template src="s1-boton"/>
+            </div>
+            <div id="union-leave-art" class="old-button" data-alias-button="unionLeaveButton">
+                <template src="s1-boton"/>
+            </div>
+        </div>
+    </div>
+</div>
 </body>
 </rml>

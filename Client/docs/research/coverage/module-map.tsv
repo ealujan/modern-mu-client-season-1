@@ -1794,9 +1794,12 @@ game/Gui/InventoryWindows.h	139	game/Gui	game/Gui	high	the inventory's two skin 
 game/Gui/ZoneBoxes.h	22	game/Gui	game/Gui	high	a zone's box as a window's layout box from its corner, which the party, commands and inventory bindings share
 game/Gui/PartyWindows.h	154	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
 game/Gui/PartyWindows.cpp	307	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
+game/Gui/GuildWindows.h	273	game/Gui	game/Gui	high	the guild's four skin documents over one model "guild" (a Guild::GuildState view) and their zones
+game/Gui/GuildWindows.cpp	736	game/Gui	game/Gui	high	the guild's four skin documents over one model "guild" (a Guild::GuildState view) and their zones
 game/Gui/CommandsWindows.h	112	game/Gui	game/Gui	high	the commands window's skin document over the model "commands" (a Hud::CommandsView) and its zones
 game/Gui/CommandsWindows.cpp	168	game/Gui	game/Gui	high	the commands window's skin document over the model "commands" (a Hud::CommandsView) and its zones
 game/Gui/DuelWindows.h	97	game/Gui	game/Gui	high	the duel's two skin documents over one model "duel" (a Social::DuelView) and the request's zones
 game/Gui/DuelWindows.cpp	145	game/Gui	game/Gui	high	the duel's two skin documents over one model "duel" (a Social::DuelView) and the request's zones
 game/Scenes/GameSceneInventory.cpp	69	game/Scenes	game/Scenes	high	scene 5: the inventory's documents opened at Enter, closed at Leave, with their ports for the HUD (inventory Task 4)
 game/Scenes/GameSceneParty.cpp	139	game/Scenes	game/Scenes	high	scene 5: the party's, the commands' and the duel's documents opened at Enter, closed at Leave, with their ports for the HUD (social Task 3)
+game/Scenes/GameSceneGuild.cpp	75	game/Scenes	game/Scenes	high	scene 5: the guild's documents opened at Enter, closed at Leave, with their ports for the guild views (social Task 6)

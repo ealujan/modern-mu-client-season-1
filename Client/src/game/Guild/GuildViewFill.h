@@ -4,6 +4,8 @@
 #include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/OldControlViews.h"
+#include "Ui/OldWindowBase.h"
 
 #include <cstdint>
 #include <string_view>
@@ -33,6 +35,10 @@ namespace Client::Guild
 // What a button leaves in the batch for the next ported piece when a document drew it (0x45b2e0's end): white, and the
 // opaque blend unless the button is disabled.
 void LeaveTheBatchAfterAButton(Render::SpriteBatch& sprites, const Ui::OldButtonView& button);
+
+// What 0x64f3e0 leaves in the batch for the next ported piece when its document drew: the state its last blend, colour
+// and quad left (a coloured quad turns the alpha test off, the next blend turns it on).
+void LeaveTheGuildWindowBatch(Render::SpriteBatch& sprites, const GuildWindowView& view);
 
 // The mouse over a close button of 24 units at (left, top), with the sums on the x87 (0x5f11c2).
 [[nodiscard]] bool MouseOverTheClose(const Ui::GameHudContext& context, std::int32_t left, std::int32_t top,

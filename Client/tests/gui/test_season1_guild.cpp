@@ -1,4 +1,3 @@
-#include "Gui/GuildWindows.h"
 
 #include "Core/PixelSize.h"
 #include "Guild/GuildState.h"
@@ -116,7 +115,7 @@ protected:
 // left it for the next piece.
 TEST_F(Season1GuildTest, EachLayerDrawsAsThePortedGuild)
 {
-    const auto drawn = [](GuildPiece piece) { return piece == GuildPiece::War || piece == GuildPiece::Positions; };
+    const auto drawn = [](GuildPiece piece) { return piece != GuildPiece::Second; };
     ExpectThePiecesOn(Xga, drawn);
     ExpectThePiecesOn(FullHd, drawn);
 }

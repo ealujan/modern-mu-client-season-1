@@ -61,3 +61,84 @@ mu-img, mu-text, mu-help, mu-rect, mu-edit, div {
 .c170x20 .caja-abajo { left: 0dp; top: 20dp; width: 171dp; height: 2dp; }
 .c170x20 .caja-izquierda { left: 0dp; top: 0dp; width: 2dp; height: 20dp; }
 .c170x20 .caja-derecha { left: 170dp; top: 0dp; width: 2dp; height: 20dp; }
+
+/* gremio.rml: the places the game clicks, from the corner (450, 0), and the art, from the model's corner. */
+#guild { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#close-zone { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+.tab-zone { top: 75dp; width: 52dp; height: 16dp; }
+#tab-zone-0 { left: 15dp; }
+#tab-zone-1 { left: 67dp; }
+#tab-zone-2 { left: 119dp; }
+#members-zone { left: 16dp; top: 345dp; width: 157dp; height: 235dp; }
+#notice-zone { left: 28dp; top: 340dp; width: 136dp; height: 80dp; }
+#unions-zone { left: 15dp; top: 110dp; width: 160dp; height: 80dp; }
+.member-button-zone { top: 350dp; width: 50dp; height: 18dp; }
+#member-button-zone-0 { left: 18dp; }
+#member-button-zone-1 { left: 70dp; }
+#member-button-zone-2 { left: 122dp; }
+#leave-zone { left: 70dp; top: 362dp; width: 50dp; height: 18dp; }
+#union-leave-zone { left: 70dp; top: 350dp; width: 50dp; height: 18dp; }
+#union-kick-zone { left: 70dp; top: 220dp; width: 50dp; height: 18dp; }
+.corner { left: 0dp; top: 0dp; width: 190dp; height: 433dp; }
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+#title { left: 35dp; top: 12dp; }
+#guild-line { left: 35dp; top: 53dp; }
+#no-guild-0 { left: 20dp; top: 50dp; }
+#no-guild-1 { left: 20dp; top: 65dp; }
+#no-guild-2 { left: 20dp; top: 80dp; }
+#close { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+#close-help { left: 25dp; top: 382dp; }
+.tab-line { top: 91dp; width: 54dp; height: 1dp; mu-tint: #92908dff; }
+#tab-line-0 { left: 15dp; }
+#tab-line-1 { left: 69dp; }
+#tab-line-2 { left: 123dp; }
+.tab { width: 52dp; }
+#tab-0, #tab-text-0 { left: 15dp; }
+#tab-1, #tab-text-1 { left: 69dp; }
+#tab-2, #tab-text-2 { left: 123dp; }
+#mark-frame { left: 69dp; top: 104dp; }
+#mark { left: 72dp; top: 107dp; width: 48dp; height: 48dp; }
+#info-frame { left: 25dp; top: 170dp; }
+.info { left: 30dp; }
+#info-0 { top: 178dp; }
+#info-1 { top: 191dp; }
+#info-2 { top: 204dp; }
+#info-3 { top: 217dp; }
+#notice-title { left: 30dp; top: 250dp; }
+#notice-frame { left: 25dp; top: 246dp; }
+#leave-art { left: 70dp; top: 362dp; width: 50dp; height: 18dp; }
+#assign-art { left: 18dp; top: 350dp; width: 50dp; height: 18dp; }
+#dismiss-art { left: 70dp; top: 350dp; width: 50dp; height: 18dp; }
+#kick-art { left: 122dp; top: 350dp; width: 50dp; height: 18dp; }
+#union-leave-art { left: 70dp; top: 350dp; width: 50dp; height: 18dp; }
+#union-kick-art { left: 70dp; top: 220dp; width: 50dp; height: 18dp; }
+.no-union { left: 25dp; }
+
+/* The rows, from the place the game gives them: the band 3 units above and its chosen colour, the texts after it. */
+.row { width: 1dp; height: 13dp; }
+.row-band { left: 0dp; top: -3dp; height: 13dp; mu-tint: 1 1 1 0.5; }
+.rank-band[rank="maestro"] { mu-tint: #ff64327f; }
+.rank-band[rank="asistente"] { mu-tint: #ff96507f; }
+.rank-band[rank="maestro-de-batalla"] { mu-tint: #ffc8647f; }
+.row-text { left: 4dp; top: 0dp; }
+.member-name { left: 8dp; top: 0dp; }
+.member-rank { left: 53dp; top: 0dp; }
+.member-server { top: 0dp; }
+.union-mark { left: 4dp; top: 0dp; width: 8dp; height: 8dp; }
+.union-name { left: 16dp; top: 0dp; }
+
+
+/* The frames' sizes (caja-vieja.rml). */
+.c53x53 .caja-arriba { left: 0dp; top: 0dp; width: 53dp; height: 2dp; }
+.c53x53 .caja-abajo { left: 0dp; top: 53dp; width: 54dp; height: 2dp; }
+.c53x53 .caja-izquierda { left: 0dp; top: 0dp; width: 2dp; height: 53dp; }
+.c53x53 .caja-derecha { left: 53dp; top: 0dp; width: 2dp; height: 53dp; }
+.c140x62 .caja-arriba { left: 0dp; top: 0dp; width: 140dp; height: 2dp; }
+.c140x62 .caja-abajo { left: 0dp; top: 62dp; width: 141dp; height: 2dp; }
+.c140x62 .caja-izquierda { left: 0dp; top: 0dp; width: 2dp; height: 62dp; }
+.c140x62 .caja-derecha { left: 140dp; top: 0dp; width: 2dp; height: 62dp; }
+.c140x95 .caja-arriba { left: 0dp; top: 0dp; width: 140dp; height: 2dp; }
+.c140x95 .caja-abajo { left: 0dp; top: 95dp; width: 141dp; height: 2dp; }
+.c140x95 .caja-izquierda { left: 0dp; top: 0dp; width: 2dp; height: 95dp; }
+.c140x95 .caja-derecha { left: 140dp; top: 0dp; width: 2dp; height: 95dp; }

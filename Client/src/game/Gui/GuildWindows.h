@@ -64,8 +64,125 @@ struct GuildTextFields
     friend bool operator==(const GuildTextFields&, const GuildTextFields&) = default;
 };
 
+// A list's box, arrows, track and thumb as the template `s1-barra-lista` reads them (`item.<name>`): the places and
+// sizes are the exact floats the game worked out.
+struct GuildBarFields
+{
+    int boxLeft = 0;
+    int boxTop = 0;
+    int boxWidth = 0;
+    int boxHeight = 0;
+    float arrowX = 0.0f;
+    float upY = 0.0f;
+    float downY = 0.0f;
+    bool upPressed = false;
+    bool downPressed = false;
+    float trackX1 = 0.0f;
+    float trackX2 = 0.0f;
+    float trackTop = 0.0f;
+    float track = 0.0f;
+    float thumbX = 0.0f;
+    float thumbWidth = 0.0f;
+    float thumbTop = 0.0f;
+    float thumbHeight = 0.0f;
+    float tipY = 0.0f;
+
+    friend bool operator==(const GuildBarFields&, const GuildBarFields&) = default;
+};
+
+// A header over a list, where the game puts it, in the font and colors the DC holds then.
+struct GuildHeaderFields
+{
+    std::string text;
+    int left = 0;
+    int top = 0;
+    std::string font{"normal"};
+    std::string color{"ffffffff"};
+    std::string background{"00000000"};
+
+    friend bool operator==(const GuildHeaderFields&, const GuildHeaderFields&) = default;
+};
+
+// A row of the notice, the members or the unions: where the game puts it (`left`, `top`), the band's exact width, its
+// kind (`elegida` or empty) and its texts. The members' `rank` is `maestro`, `asistente`, `maestro-de-batalla` or
+// empty.
+struct GuildRowFields
+{
+    int left = 0;
+    int top = 0;
+    float bandWidth = 0.0f;
+    std::string kind;
+    // The blend its texts draw in: the batch's, which a band before them leaves without the alpha test.
+    std::string mode{"alpha"};
+    std::string text;
+    std::string rank;
+    std::string rankText;
+    std::string rankColumns;
+    std::string server;
+    int serverLeft = 0;
+    std::string mark;
+    std::string number;
+    int numberLeft = 0;
+
+    friend bool operator==(const GuildRowFields&, const GuildRowFields&) = default;
+};
+
+// A line of the union tab without a union, from the corner.
+struct GuildLineFields
+{
+    int top = 0;
+    std::string text;
+    bool highlighted = false;
+
+    friend bool operator==(const GuildLineFields&, const GuildLineFields&) = default;
+};
+
 struct GuildFields
 {
+    // The guild window, 18.
+    int windowX = 0;
+    int windowY = 0;
+    // The blend of what the batch draws without the alpha test, for the templates.
+    std::string modeNoTest{"alpha-notest"};
+    std::string windowTitle;
+    bool inGuild = false;
+    GuildTextFields guildLine;
+    std::array<std::string, 3> noGuildLines;
+    bool closeHelpShown = false;
+    std::string closeHelpText;
+    int tab = 0;
+    std::array<GuildTextFields, 3> tabLabels;
+    // The font and colors the tab's texts go out in.
+    std::string textFont{"bold"};
+    std::string textColor{"ffffffff"};
+    std::string textBackground{"00000000"};
+    std::string markSource;
+    std::array<GuildTextFields, 4> info;
+    GuildTextFields noticeTitle;
+    std::vector<GuildBarFields> noticeBar;
+    std::vector<GuildHeaderFields> noticeHeaders;
+    std::vector<GuildRowFields> notice;
+    // The blend the notice's frame draws in: the batch's after the rows (without blend), or after the list's head.
+    std::string noticeFrameMode{"alpha-notest"};
+    std::vector<GuildButtonFields> leaveButton;
+    bool membersShown = false;
+    std::vector<GuildBarFields> membersBar;
+    std::vector<GuildHeaderFields> membersHeaders;
+    std::vector<GuildRowFields> members;
+    bool masterButtonsShown = false;
+    std::vector<GuildButtonFields> assignButton;
+    std::vector<GuildButtonFields> dismissButton;
+    std::vector<GuildButtonFields> kickButton;
+    bool noUnion = false;
+    std::vector<GuildLineFields> noUnionLines;
+    std::vector<GuildBarFields> unionsBar;
+    std::vector<GuildHeaderFields> unionsHeaders;
+    std::vector<GuildRowFields> unions;
+    bool unionButtonsShown = false;
+    bool unionKickShown = false;
+    std::vector<GuildButtonFields> unionLeaveButton;
+    std::vector<GuildButtonFields> unionKickButton;
+
     // 2.
     bool warShown = false;
     float warLeft = 0.0f;
@@ -104,20 +221,20 @@ public:
     GuildModel& operator=(const GuildModel&) = delete;
     GuildModel(GuildModel&&) = delete;
     GuildModel& operator=(GuildModel&&) = delete;
-    ~GuildModel() = default;
+    ~GuildModel();
 
     [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from `views`, each that differs from what the documents show marked Changed.
     void Fill(Guild::GuildLayer layer, const Guild::GuildViews& views);
 
+    // The lists of records the documents read.
+    struct Lists;
+
 private:
     Gui::GuiModel m_model{std::string(GuildModelName)};
-    // What the documents show, and the records they read.
+    // What the documents show, and the lists of records they read.
     GuildFields m_shown;
-    std::vector<Gui::GuiRecord> m_war;
-    std::vector<Gui::GuiRecord> m_soccer;
-    std::vector<Gui::GuiRecord> m_positionsOk;
-    std::vector<Gui::GuiRecord> m_positionsCancel;
+    std::unique_ptr<Lists> m_lists;
 };
 
 class GAME_API GuildWindows
@@ -143,6 +260,11 @@ public:
 
 private:
     GuildWindows();
+
+    [[nodiscard]] std::optional<Guild::GuildPlace> PlaceThePositions(const Guild::GuildViews& views,
+                                                                     const Render::CanvasTransform& canvas);
+    [[nodiscard]] std::optional<Guild::GuildPlace> PlaceTheWindow(const Guild::GuildViews& views,
+                                                                  const Render::CanvasTransform& canvas);
 
     // Before the layers, which read it.
     GuildModel m_model;
