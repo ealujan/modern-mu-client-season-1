@@ -82,3 +82,10 @@ original's frame; `mu-edit` takes `measure-font` (`normal`, `bold`, `other12`...
 the original's EDIT was) and, in area pixels, its `left` and `top` are area pixels; `mu-text` takes `align="label"` (the
 text centred on its box as the original's labels are, the box's pixels counted from its `left`) and `box="area"` (the box
 is the area's whole width).
+
+The loading screens are two documents in Reference units on the Center canvas, both in the 800 × 600 design of the
+original: `cargando.rml` (model `loading`: the five images and the bar) and `cargando-mundo.rml` (`worldLoading`: the
+four tiles of the mosaic), which share `cargando.rcss`. Every place and size in the sheet is a pixel of the design; the
+model gives `scaleX` and `scaleY` (the design's scales on the screen, to the exact float) and, in `loading`, `barWidth`
+(the bar's width in design pixels, 656 · advance / 10), which the document sets as the bar's width with `resized-width`
+and `resized-height`. They have no zones and take no input.

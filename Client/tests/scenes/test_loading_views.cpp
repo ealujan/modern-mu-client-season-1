@@ -1,8 +1,15 @@
+#include "Assets/TextureSets.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "FrontEnd/LoadingViews.h"
 #include "Input/InputState.h"
+#include "Render/Frame/SceneCanvas.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
+#include "support/RecordingFrameTarget.h"
+#include "support/SkinDocuments.h"
+#include "support/SceneDataFiles.h"
 #include "Render/UiImage.h"
 #include "Scenes/LoadingScene.h"
 #include "Scenes/SceneContext.h"
@@ -16,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -24,8 +32,9 @@
 #include <string_view>
 #include <vector>
 
-// The loading screens fill views (front end Task 7): what each view holds, and that the scenes draw from them what the
-// ported drawing drew, against Task 2's recording.
+// The loading screens fill views (front end Task 7) and their documents draw them (front end Task 8): what each view
+// holds, that the scenes draw from them what the ported drawing drew (against Task 2's recording), and what the
+// batch holds for the next piece.
 namespace
 {
 using Client::Core::Log;
@@ -118,6 +127,60 @@ TEST(LoadingViewsTest, TheSplitDrawsTheSameLoading)
         EXPECT_EQ(counted, 4U);
     }
     EXPECT_EQ(compared, 8U);
+}
+
+// The ported loading set the normal blend and left the color alone (handoff.txt); the document, between its two
+// flushes, leaves the same for the piece after it: a quad drawn next gets the same blend, alpha test and color.
+TEST(LoadingViewsTest, TheNextPortedPieceGetsTheSameState)
+{
+    for (const PixelSize screen : Client::Tests::FrontEndScreens)
+    {
+        SCOPED_TRACE(screen.width);
+        Client::Tests::SkinDocuments documents(screen);
+        TemporaryFolder folder{"loading-state"};
+        Client::Tests::WriteTextureSet(folder.Path(), Client::Assets::LoadingTextureSet);
+        Client::Tests::WriteTextureSet(folder.Path(), Client::Assets::WorldLoadingTextureSet);
+        FakeTextureStore store;
+        RecordingSink sink;
+        Log log(sink, LogLevel::Debug);
+        LoadingScene loading{
+            SceneContext{.dataRoot = folder.Path(), .textures = store, .log = log, .gui = documents.host.get()}};
+        ASSERT_TRUE(loading.Enter().HasValue());
+        Client::Tests::RecordingFrameTarget target(screen);
+        Client::Render::Frame::SceneCanvas& canvas = target.BeginFrame(std::chrono::milliseconds{40});
+        const Client::Render::Color before{0.25f, 0.5f, 0.75f, 0.5f};
+        canvas.sprites.SetBlend(Client::Render::BlendMode::Additive);
+        canvas.sprites.SetColor(before);
+        loading.Render(canvas);
+        // What the ported drawing left in the batch: the normal blend with its alpha test, and the color as it was.
+        Client::Render::SpriteBatch ported;
+        ported.Begin(screen);
+        ported.SetBlend(Client::Render::BlendMode::Additive);
+        ported.SetColor(before);
+        ported.SetBlend(Client::Render::BlendMode::Alpha);
+        EXPECT_EQ(Client::Tests::HandOffOf(canvas.sprites), Client::Tests::HandOffOf(ported));
+        EXPECT_EQ(Client::Tests::HandOffOf(canvas.sprites).blend, Client::Render::BlendMode::Alpha);
+        EXPECT_TRUE(Client::Tests::HandOffOf(canvas.sprites).alphaTest);
+        EXPECT_EQ(Client::Tests::HandOffOf(canvas.sprites).color, before);
+        target.Present();
+        loading.Leave();
+    }
+}
+
+// Without a host there is nothing to draw the document: the scene still steps, and its frame leaves the batch alone.
+TEST(LoadingViewsTest, WithoutAHostItDrawsNothingAndStillAdvances)
+{
+    LoadingHarness tested;
+    Client::Tests::WriteTextureSet(tested.folder.Path(), Client::Assets::LoadingTextureSet);
+    ASSERT_TRUE(tested.scene.Enter().HasValue());
+    Client::Tests::RecordingFrameTarget target({1024, 768});
+    Client::Render::Frame::SceneCanvas& canvas = target.BeginFrame(std::chrono::milliseconds{40});
+    tested.scene.Render(canvas);
+    target.Present();
+    EXPECT_TRUE(target.frames.back().events.empty());
+    EXPECT_EQ(tested.scene.Progress(), 0);
+    tested.scene.Step(Client::Input::InputState{});
+    EXPECT_EQ(tested.scene.Progress(), 1);
 }
 
 TEST(LoadingViewsTest, TheBarWidthFollowsTheAdvance)

@@ -30,6 +30,7 @@
 
 #include <array>
 #include <cstddef>
+#include <filesystem>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -165,6 +166,7 @@ public:
     // The windows' area (Grown(Scene)) and the list's layout for `serverCount` servers with the synthetic textures'
     // buffers, and the height of a texture's buffer (the Esc window's line).
     [[nodiscard]] Core::PixelSize Area() const;
+    [[nodiscard]] std::filesystem::path DataOfTheGui(FrontEndScreen screen) const;
     [[nodiscard]] FrontEnd::ServerListLayout ListLayout(std::size_t serverCount) const;
     [[nodiscard]] int BufferHeight(Render::TextureSlot slot) const;
 

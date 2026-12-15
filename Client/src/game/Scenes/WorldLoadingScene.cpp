@@ -3,17 +3,17 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "FrontEnd/LoadingViews.h"
+#include "Gui/LoadingWindows.h"
 #include "Input/InputState.h"
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Movement/GameMovementState.h"
-#include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
+#include "Render/ScreenLayout.h"
 #include "Render/UiImage.h"
 #include "Assets/SceneTextures.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Scenes/LoadingDrawing.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Assets/TextureSets.h"
@@ -22,6 +22,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace Client::Scenes
 {
@@ -63,7 +64,18 @@ Core::Expected<void, std::string> WorldLoadingScene::Enter()
     }
     // 0x635980, before the textures.
     m_context.world->LoadingOnceFlag() = 1;
-    return m_textures.Load(m_context.dataRoot);
+    auto loaded = m_textures.Load(m_context.dataRoot);
+    if (!loaded.HasValue())
+        return loaded;
+    if (m_context.gui != nullptr)
+    {
+        auto opened = GameGui::LoadingWindows::OpenWorldLoading(*m_context.gui);
+        if (opened.HasValue())
+            m_window = std::move(opened).Value();
+        else
+            m_context.log.Warning("el documento de la carga del mundo no abre: {}", opened.Error());
+    }
+    return loaded;
 }
 
 void WorldLoadingScene::Step(const Input::InputState& /*input*/)
@@ -77,16 +89,27 @@ FrontEnd::WorldLoadingView WorldLoadingScene::View(Core::PixelSize screen) const
                                       .scaleY = Render::DesignScale(screen.height, MosaicHeight)};
 }
 
-// The 800 × 600 design on the center canvas, with black beside it (ADR 0031).
+// The 800 × 600 design on the center canvas, with black beside it (ADR 0031): the document draws it between two
+// flushes.
 void WorldLoadingScene::Render(Render::Frame::SceneCanvas& canvas)
 {
-    const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
-    DrawWorldLoading(View(canvas.sprites.Screen()), m_textures, canvas.sprites);
+    if (m_window != nullptr)
+    {
+        const Render::CanvasTransform center =
+            Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Center);
+        m_window->Show(View(center.area), center);
+        canvas.flushSprites();
+        m_window->Draw(center, canvas.gui);
+        canvas.flushGui();
+        // What the ported drawing left for the next piece: the normal blend (0x620a00(1)).
+        canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+    }
     m_drawn = true;
 }
 
 void WorldLoadingScene::Leave()
 {
+    m_window.reset();
     m_textures.Release();
 }
 

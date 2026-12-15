@@ -273,6 +273,21 @@ TEST_F(SkinFallbackTest, TheLoginTestSkinsBringOnlyTheAccountWindow)
     EXPECT_NE(broken->find("</span>"), std::string::npos);
 }
 
+// season1's loading documents (front end Task 8) are its own files in the repository's skins, with the sheet they
+// share; a skin that brings neither (the test skin movida) draws season1's, like the login's.
+TEST_F(SkinFallbackTest, Season1HasTheLoadingDocumentsAndASkinWithoutThemUsesThem)
+{
+    const FolderSkinFiles repository{Tests::RepoDataDir().parent_path() / "Interface"};
+    for (const std::string_view document : {"cargando", "cargando-mundo"})
+    {
+        SCOPED_TRACE(document);
+        EXPECT_EQ(DocumentPath(repository, "season1", document), std::format("skins/season1/{}.rml", document));
+        EXPECT_EQ(DocumentPath(repository, "movida", document), std::format("skins/season1/{}.rml", document));
+        EXPECT_TRUE(repository.Read(std::format("skins/season1/{}.rml", document)).has_value());
+    }
+    EXPECT_TRUE(repository.Read("skins/season1/cargando.rcss").has_value());
+}
+
 TEST_F(SkinFallbackTest, ABrokenDocumentFallsBackToSeason1)
 {
     const auto window = OpenIn("rota", m_skins);

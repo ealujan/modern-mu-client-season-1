@@ -85,6 +85,11 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `creditos`, `menu`, `aviso`) and its bottom texts (`entrada-textos`) are season1 documents written in area pixels
   (`GuiUnits::AreaPixels`, the texts in the reference) and drawn at each window's turn in `NewUi::DrawOrder`; the login's
   ported drawing is deleted, and the notice's and the Esc window's stay until the selection's documents (Task 6).
+- **Front end Task 8, the loading screens: family 9 done (2026-12-15).** The loading (`cargando`) and the world loading
+  (`cargando-mundo`) are season1 documents in Reference units on the Center canvas, in the 800 × 600 design with the
+  scales of the views; `LoadingDrawing` is deleted, and `test_loading_pixels` compares them with the ported images at 0
+  pixels on both backends. The front end has no ported drawing left but the message area (the chat family's) and the
+  cursor (family 10).
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

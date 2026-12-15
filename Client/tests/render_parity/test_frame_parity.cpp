@@ -10,11 +10,14 @@
 #include "Ui/NoticeWindow.h"
 #include "FrontEnd/LoginViews.h"
 #include "FrontEnd/LoginWindow.h"
+#include "FrontEnd/LoadingViews.h"
+#include "Gui/LoadingWindows.h"
 #include "Gui/LoginWindows.h"
 #include "Ui/MenuBar.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ITextureSlots.h"
+#include "Render/UiImage.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelBatchParticleBackend.h"
 #include "Render/ModelBatchParticleState.h"
@@ -984,6 +987,67 @@ TEST_F(LoginFrameParityTest, TheLoginMatchesAcrossBackends)
     ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
     constexpr std::size_t LoginPixelsAtLeast = 20000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheLogin.openGl).differingPixels, LoginPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// OpenGL and SDL GPU draw the loading screen (its five images and the bar, half grown) and the world loading's mosaic
+// alike, not a pixel apart, and both are drawn (front end Task 8).
+TEST_F(LoginFrameParityTest, TheLoadingMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    SkinDocuments documents(BarScreen);
+    const auto windows = documents.OpenWindows<GameGui::LoadingWindows>();
+    ASSERT_NE(windows, nullptr);
+    const Render::CanvasTransform center = Render::ScreenLayout::For(BarScreen).Transform(Render::Canvas::Center);
+    std::vector<std::vector<GuiPiece>> pieces;
+    windows->loading->Show(FrontEnd::LoadingView{.scaleX = Render::DesignScale(center.area.width, 800),
+                                                 .scaleY = Render::DesignScale(center.area.height, 600),
+                                                 .barWidth = 328},
+                           center);
+    documents.list.ClearCommands();
+    windows->loading->Draw(center, documents.list);
+    pieces.push_back(PiecesOf(documents.list));
+    windows->worldLoading->Show(FrontEnd::WorldLoadingView{.scaleX = Render::DesignScale(center.area.width, 800),
+                                                           .scaleY = Render::DesignScale(center.area.height, 600)},
+                                center);
+    documents.list.ClearCommands();
+    windows->worldLoading->Draw(center, documents.list);
+    pieces.push_back(PiecesOf(documents.list));
+    std::vector<LoadedTexture> textures = UploadedTo(documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheLoading)
+    {
+        return [&pieces, withTheLoading](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            canvas.flushSprites();
+            if (withTheLoading)
+            {
+                for (const std::vector<GuiPiece>& layer : pieces)
+                    DrawAtTheGuisPoint(layer, canvas);
+            }
+            canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = CheckerSlot, .x = 40.0f, .y = 420.0f, .width = 64.0f, .height = 48.0f, .du = 1.0f, .dv = 1.0f});
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheLoading = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t LoadingPixelsAtLeast = 100000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheLoading.openGl).differingPixels, LoadingPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 } // namespace Client::Tests

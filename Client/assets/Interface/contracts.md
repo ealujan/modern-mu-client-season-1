@@ -372,3 +372,18 @@ Zones:
 | `leftX` | int |
 | `textsTop` | int |
 | `versionTop` | int |
+
+## loading
+
+| Field | Kind |
+| --- | --- |
+| `scaleX` | exact float |
+| `scaleY` | exact float |
+| `barWidth` | int |
+
+## worldLoading
+
+| Field | Kind |
+| --- | --- |
+| `scaleX` | exact float |
+| `scaleY` | exact float |

@@ -9,6 +9,7 @@
 #include "Gui/BarWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/FrontEndFields.h"
+#include "FrontEnd/LoadingViews.h"
 #include "FrontEnd/LoginViews.h"
 #include "Ui/MenuBar.h"
 #include "Ui/NoticeWindow.h"
@@ -1094,6 +1095,10 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
         return FrontEndModel<Ui::NoticeView>("notice");
     if (window == "entrada-textos")
         return FrontEndModel<FrontEnd::LoginTextsView>("loginTexts");
+    if (window == "cargando")
+        return FrontEndModel<FrontEnd::LoadingView>("loading");
+    if (window == "cargando-mundo")
+        return FrontEndModel<FrontEnd::WorldLoadingView>("worldLoading");
     if (window == OptionsWindow)
     {
         auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));
