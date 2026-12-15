@@ -74,8 +74,6 @@ public:
     OldWindowDocuments(OldWindowDocuments&&) = delete;
     OldWindowDocuments& operator=(OldWindowDocuments&&) = delete;
 
-    // Whether a document draws this kind (the others are drawn by Ui::DrawTheOldWindowView until their documents land).
-    [[nodiscard]] static bool Draws(Ui::OldWindowKind kind);
     // The kind's document shows `view` (Changed for what differs from what it last showed), laid out on `canvas`.
     void Show(const Ui::OldWindowView& view, const Render::CanvasTransform& canvas);
     // The kind's document, as last shown, into `list`.

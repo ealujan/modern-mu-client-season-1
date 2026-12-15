@@ -18,7 +18,6 @@
 #include "support/SkinDocuments.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/LetterWindowViews.h"
-#include "Ui/OldWindowViewDrawing.h"
 #include "Ui/OldWindowViews.h"
 
 #include <algorithm>
@@ -31,8 +30,7 @@
 #include <vector>
 
 // The old windows' season1 documents on one host, and the walk of the old windows with them as `show`, as the scene's
-// stage does it (interface step 6, social Task 8). A kind whose document has not landed is shown by the temporary
-// drawing, whose vertices go in the list in the order they were drawn.
+// stage does it (interface step 6, social Task 8). The vertices go in the list in the order they were drawn.
 namespace Client::Tests
 {
 // The slots the old windows' documents draw: the frame's art, the button, the scroll bar and the mail.
@@ -51,7 +49,7 @@ struct FriendDocuments
         return windows != nullptr;
     }
 
-    // What the scene's windows drew, in order: the documents' vertices and the temporary drawing's, each where it was
+    // What the scene's windows drew, in order: the documents' vertices, each where it was
     // shown. `cuts` holds the vertex counts where a portrait was drawn, with the batch then.
     struct Drawn
     {
@@ -87,16 +85,9 @@ struct FriendDocuments
         const Render::CanvasTransform hud = HudOf(screen);
         const auto show = [&](const Ui::OldWindowView& view)
         {
-            if (GameGui::OldWindowDocuments::Draws(view.kind))
-            {
-                windows->Show(view, hud);
-                windows->Draw(view.kind, hud, documents.list);
-                Ui::LeaveTheBatchAfterTheWindow(scene.sprites, view);
-            }
-            else
-            {
-                Ui::DrawTheOldWindowView(scene.sprites, scene.text, view);
-            }
+            windows->Show(view, hud);
+            windows->Draw(view.kind, hud, documents.list);
+            Ui::LeaveTheBatchAfterTheWindow(scene.sprites, view);
             collect();
         };
         Ui::GameHudContext hudContext = FriendContextOf(scene);

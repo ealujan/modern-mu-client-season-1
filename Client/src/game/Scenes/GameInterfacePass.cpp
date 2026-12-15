@@ -48,11 +48,9 @@
 #include "Ui/GameKeys.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameUiState.h"
-#include "Ui/LetterWindowViewDrawing.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/OldEditInput.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowViewDrawing.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
@@ -350,17 +348,14 @@ PortraitDrawer PortraitDrawerOf(const GameFrame& frame,
 }
 
 // Each old window at its turn: its document where it has one, between the batch's flushes (the ported 2D before it,
-// and what follows after it), and the temporary drawing for the kinds whose documents have not landed.
+// and what follows after it). Without documents (a scene without a skin) nothing is shown.
 std::function<void(const Ui::OldWindowView&)> ShowTheOldWindow(GameFrame& frame,
                                                                const Ui::OldWindowDrawContext& context)
 {
     return [&frame, &context](const Ui::OldWindowView& view)
     {
-        if (frame.oldWindows == nullptr || !GameGui::OldWindowDocuments::Draws(view.kind))
-        {
-            Ui::DrawTheOldWindowView(context.sprites, context.text, view);
+        if (frame.oldWindows == nullptr)
             return;
-        }
         Render::Frame::SceneCanvas& canvas = *frame.canvas;
         const Render::CanvasTransform hud = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
         frame.oldWindows->Show(view, hud);
@@ -558,15 +553,12 @@ StageResult DrawThe2D(GameFrame& frame)
     Hud::ModuleStates states = Session::HudModuleStatesOf(*frame.context.world);
     states.bar = BarPortsOf(frame);
     // 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud
-    // canvas (the batch is the bar's, in alpha); without one, by the temporary drawing.
+    // canvas (the batch is the bar's, in alpha); without documents nothing is shown.
     const Hud::FriendIconsPorts friendIcons{
         .show = [&frame, &canvas](const Ui::FriendIconsView& icons)
         {
             if (frame.oldWindows == nullptr)
-            {
-                Ui::DrawTheFriendIconsView(canvas.sprites, icons);
                 return;
-            }
             const Render::CanvasTransform barCanvas =
                 Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
             frame.oldWindows->ShowTheIcons(icons, barCanvas);

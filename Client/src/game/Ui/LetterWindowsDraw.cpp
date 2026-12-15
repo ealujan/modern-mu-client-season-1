@@ -20,7 +20,6 @@
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Ui/KitColors.h"
-#include "Ui/LetterWindowViewDrawing.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/OldControlViews.h"
 #include "Crt/SprintfFormat.h"
@@ -414,17 +413,6 @@ Core::Expected<ChatWindowView, std::string> FillTheChatWindow(Ui::OldWindowManag
     return shown;
 }
 
-Core::Expected<void, std::string> DrawTheChatWindow(Ui::OldWindowManager& manager, Ui::OldWindow& chat,
-                                                    const Ui::OldWindowDrawContext& context,
-                                                    const Ui::OldWindowDrawView& view)
-{
-    auto shown = FillTheChatWindow(manager, chat, context, view);
-    if (!shown.HasValue())
-        return Core::Unexpected(std::move(shown).Error());
-    DrawTheChatWindowView(context.sprites, context.text, shown.Value());
-    return {};
-}
-
 namespace
 {
 PortraitBoxView BoxOfThePortrait(bool shown, const Ui::OldPortraitPart& portrait)
@@ -472,17 +460,6 @@ Core::Expected<LetterReadView, std::string> FillTheReadWindow(Ui::OldWindowManag
     return shown;
 }
 
-Core::Expected<void, std::string> DrawTheReadWindow(Ui::OldWindowManager& manager, Ui::OldWindow& read,
-                                                    const Ui::OldWindowDrawContext& context,
-                                                    const Ui::OldWindowDrawView& view)
-{
-    auto shown = FillTheReadWindow(manager, read, context, view);
-    if (!shown.HasValue())
-        return Core::Unexpected(std::move(shown).Error());
-    DrawTheReadWindowView(context.sprites, context.text, shown.Value());
-    return {};
-}
-
 Core::Expected<LetterWriteView, std::string> FillTheWriteWindow(Ui::OldWindowManager& manager, Ui::OldWindow& write,
                                                                 const Ui::OldWindowDrawContext& context,
                                                                 const Ui::OldWindowDrawView& view)
@@ -520,17 +497,6 @@ Core::Expected<LetterWriteView, std::string> FillTheWriteWindow(Ui::OldWindowMan
     for (std::size_t at = 0; at < drawn; ++at)
         shown.buttons.push_back(FillTheButton(letter.buttons[at], context, view));
     return shown;
-}
-
-Core::Expected<void, std::string> DrawTheWriteWindow(Ui::OldWindowManager& manager, Ui::OldWindow& write,
-                                                     const Ui::OldWindowDrawContext& context,
-                                                     const Ui::OldWindowDrawView& view)
-{
-    auto shown = FillTheWriteWindow(manager, write, context, view);
-    if (!shown.HasValue())
-        return Core::Unexpected(std::move(shown).Error());
-    DrawTheWriteWindowView(context.sprites, context.text, shown.Value());
-    return {};
 }
 
 namespace
@@ -584,11 +550,6 @@ FriendIconsView FillTheFriendIcons(Ui::OldWindowManager& manager)
     // The += of +0x148 on every exit; in 32 bits, like the original.
     list.barBlink = static_cast<std::int32_t>(static_cast<std::uint32_t>(list.barBlink) + 1u);
     return shown;
-}
-
-void DrawTheFriendBarIcons(Ui::OldWindowManager& manager, Render::SpriteBatch& sprites)
-{
-    DrawTheFriendIconsView(sprites, FillTheFriendIcons(manager));
 }
 
 namespace

@@ -79,7 +79,6 @@
 #include "Chat/ChatLogDraw.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
-#include "Ui/LetterWindowViewDrawing.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/MessageArea.h"
@@ -1584,8 +1583,6 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame, BarView& bar)
     const FriendIconsPorts* iconsPorts = frame.states.friendIcons;
     if (iconsPorts != nullptr && iconsPorts->show)
         iconsPorts->show(icons);
-    else
-        Ui::DrawTheFriendIconsView(context.sprites, icons);
     if (auto over = FillTheBarOverTheIcons(frame, bar); !over.HasValue())
         return over;
     ShowTheLayer(frame, BarLayer::Frente, bar);

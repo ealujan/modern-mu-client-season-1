@@ -555,27 +555,6 @@ Core::Expected<std::unique_ptr<OldWindowDocuments>, std::string> OldWindowDocume
     return documents;
 }
 
-bool OldWindowDocuments::Draws(Ui::OldWindowKind kind)
-{
-    switch (kind)
-    {
-    case Ui::OldWindowKind::Frame:
-    case Ui::OldWindowKind::FriendTab:
-    case Ui::OldWindowKind::WindowsTab:
-    case Ui::OldWindowKind::LettersTab:
-    case Ui::OldWindowKind::MessageBox:
-    case Ui::OldWindowKind::AddFriendBox:
-    case Ui::OldWindowKind::WindowList:
-    case Ui::OldWindowKind::FriendsWindow:
-    case Ui::OldWindowKind::ChatWindow:
-    case Ui::OldWindowKind::LetterReadWindow:
-    case Ui::OldWindowKind::LetterWriteWindow:
-        return true;
-    default:
-        return false;
-    }
-}
-
 void OldWindowDocuments::Show(const Ui::OldWindowView& view, const Render::CanvasTransform& canvas)
 {
     m_model.Fill(view);

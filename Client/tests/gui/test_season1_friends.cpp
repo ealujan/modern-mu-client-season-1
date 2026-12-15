@@ -24,8 +24,7 @@
 
 // season1's old window documents against the ported drawing (social Task 8): each window, drawn by the walk with the
 // documents as `show`, gives the quads the ported drawing gave, with the colors, the art and the blends, and leaves the
-// batch as it did, as recorded before the drawing was deleted (data/friends/quads.txt and handoff.txt). A window whose
-// document has not landed is drawn by the temporary drawing, in its turn.
+// batch as it did, as recorded before the drawing was deleted (data/friends/quads.txt and handoff.txt).
 namespace Client::GameGui
 {
 namespace
@@ -155,7 +154,7 @@ protected:
     std::map<std::string, RecordedCase, std::less<>> m_quads;
 };
 
-// Every state: the kinds whose documents have not landed are drawn by the temporary drawing, in their turn.
+// Every state, every kind by its document, in its turn.
 bool EveryState(const FriendCase& /*state*/)
 {
     return true;

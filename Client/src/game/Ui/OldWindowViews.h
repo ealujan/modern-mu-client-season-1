@@ -17,8 +17,8 @@
 #include <variant>
 
 // The old windows as plain data (interface step 6, social Task 7): what 0x490390's walk reads of each window and of
-// the game at the point where it draws it, with its writes in their order, for a document or the temporary drawing
-// (Ui/OldWindowViewDrawing) to show. Texts in UTF-8; a look is a kind.
+// the game at the point where it draws it, with its writes in their order, for a document to show. Texts in UTF-8; a
+// look is a kind.
 namespace Client::Ui
 {
 // 0x492500, the frame's part of every window. The base is as the game placed it.

@@ -1827,10 +1827,10 @@ TEST_F(GameHudTest, AStatusIconWithoutTextKeepsTheThirdLine)
     EXPECT_EQ(lines.text[1], "");
     EXPECT_TRUE(text.texts.empty());
 }
-// 0x5a9ddb: the bottom bar draws the friend and letter icons (0x4a5120) with the window list, after the slots and
-// before the commands button. With a chat waiting, a new letter and an unread one, without the friends one: the man at
-// (586, 437) and the letter at (615, 440), on the first drawing (lit). No rand(). In Lorencia and in Devias.
-TEST_F(GameHudTest, TheMainBarDrawsTheFriendAndLetterIcons)
+// 0x5a9ddb: the bottom bar fills the friend and letter icons (0x4a5120) with the window list, after the slots and
+// before the commands button. With a chat waiting, a new letter and an unread one, without the friends one: the man and
+// the letter, on the first fill (lit). No rand(). In Lorencia and in Devias.
+TEST_F(GameHudTest, TheMainBarFillsTheFriendAndLetterIcons)
 {
     for (const std::int32_t map : {0, 2})
     {
@@ -1843,24 +1843,25 @@ TEST_F(GameHudTest, TheMainBarDrawsTheFriendAndLetterIcons)
         Client::Ui::AddALetter(windows.letterModel, 3, "Tordo", "Asado", "2026/11/13", "21:30", 0);
         sprites.Begin(Screen640);
         const CrtRandom expected = Advanced(random, HudBaseDraws);
+        std::vector<Client::Ui::FriendIconsView> shown;
+        const Client::Hud::FriendIconsPorts icons{.show = [&shown](const Client::Ui::FriendIconsView& view)
+                                                  { shown.push_back(view); }};
+        friendIcons = &icons;
 
         const auto drawn = Hud();
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), expected.State());
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        const auto man = std::ranges::find(quads, std::optional<std::uint16_t>{std::uint16_t{0x64e}}, &DrawnQuad::slot);
-        const auto letter =
-            std::ranges::find(quads, std::optional<std::uint16_t>{std::uint16_t{0x64d}}, &DrawnQuad::slot);
-        ASSERT_NE(man, quads.end());
-        ASSERT_NE(letter, quads.end());
-        EXPECT_EQ(std::next(man), letter);
-        EXPECT_FLOAT_EQ(man->first.x, 586.0f);
-        // GL's y (H − y scaled) with the float margin.
-        EXPECT_NEAR(man->first.y, 480.0f - 437.0f, 1e-3f);
-        EXPECT_FLOAT_EQ(letter->first.x, 615.0f);
-        EXPECT_NEAR(letter->first.y, 480.0f - 440.0f, 1e-3f);
-        EXPECT_EQ(std::ranges::count(quads, std::optional<std::uint16_t>{std::uint16_t{0x64f}}, &DrawnQuad::slot), 0);
+        // One fill per frame, at the window list's place, on the first (lit) draw: the man and the new letter, and
+        // without the friends window (so no pushed button).
+        ASSERT_EQ(shown.size(), 1u);
+        EXPECT_EQ(shown[0].left, 582);
+        EXPECT_EQ(shown[0].top, 435);
+        EXPECT_EQ(shown[0].width, 52);
+        EXPECT_EQ(shown[0].height, 18);
+        EXPECT_FALSE(shown[0].friendsOpen);
+        EXPECT_TRUE(shown[0].manLit);
+        EXPECT_TRUE(shown[0].letterShown);
         EXPECT_EQ(windows.windowList.list.barBlink, 1);
     }
 }
@@ -1916,6 +1917,11 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
         .show = [&points, this](Client::Hud::BarLayer layer, const Client::Hud::BarView& /*view*/)
         { points.emplace_back(LayerNames.at(static_cast<std::size_t>(layer)), sprites.Vertices().size()); }};
     ports = &recording;
+    // The friends' icons are handed to their port between the bar's layers; the batch holds its place there.
+    const Client::Hud::FriendIconsPorts iconsRecording{
+        .show = [&points, this](const Client::Ui::FriendIconsView& /*view*/)
+        { points.emplace_back("icons", sprites.Vertices().size()); }};
+    friendIcons = &iconsRecording;
     const Client::Tests::TriangleModels models;
     Client::Render::ModelBatch batch;
     Client::Kernel::PoseBuffer pose;
@@ -1935,7 +1941,7 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     const std::vector<std::pair<std::string_view, std::size_t>> expected{
-        {"Fondo", 0}, {"Medidores", 0}, {"3D items", 0}, {"Barra", 0}, {"Frente", 0}};
+        {"Fondo", 0}, {"Medidores", 0}, {"3D items", 0}, {"Barra", 0}, {"icons", 0}, {"Frente", 0}};
     ASSERT_TRUE(std::ranges::equal(points, expected, {}, &std::pair<std::string_view, std::size_t>::first,
                                    &std::pair<std::string_view, std::size_t>::first))
         << ::testing::PrintToString(points);
@@ -1952,7 +1958,7 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
         {"battle skill", SpanOfSlots(sprites, {0x65f, 299})},
         {"3D items", at("3D items")},
         {"Barra", at("Barra")},
-        {"friends' icons", SpanOfSlots(sprites, {0x64e, 0x64d})},
+        {"friends' icons", at("icons")},
         {"Frente", at("Frente")},
         {"keypad", SpanOfSlots(sprites, {0xfc, 0xfb})}};
     for (std::size_t part = 0; part < frame.size(); ++part)
@@ -1967,7 +1973,7 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
 }
 
 // The friends' icons (0x4a5120) are handed to their port once a frame, between the bar's layers (29): the point the
-// document draws them at. With the port, the temporary drawing draws none of them.
+// document draws them at. The HUD draws none of them itself.
 TEST_F(GameHudTest, TheFriendIconsGoToTheirPortOnceBetweenBarraAndFrente)
 {
     Client::Ui::OldWindowManager& windows = world.OldWindows();
@@ -1988,7 +1994,7 @@ TEST_F(GameHudTest, TheFriendIconsGoToTheirPortOnceBetweenBarraAndFrente)
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     const std::vector<std::string> expected{"Fondo", "Medidores", "Barra", "icons", "Frente"};
     EXPECT_EQ(events, expected);
-    EXPECT_FALSE(SpanOfSlots(sprites, {0x64e, 0x64d}).has_value()) << "the temporary drawing drew the icons too";
+    EXPECT_FALSE(SpanOfSlots(sprites, {0x64e, 0x64d}).has_value()) << "the HUD drew the icons itself too";
 }
 
 // 4. 0x5a6fc0 with the object of 0x5767924 (the B2 20, milestone 13): the hero's two cells with their accesses and,
