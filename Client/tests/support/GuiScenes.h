@@ -21,6 +21,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -67,6 +68,8 @@ enum class Gesture : std::uint8_t
     Wheel,
     // The left button down at the point, the mouse moved to `to` with it held (one frame there), and let go.
     Drag,
+    // The left button down at the point for `frames` frames (the first and the ones held), and let go.
+    Held,
 };
 
 // A gesture at a point of a canvas, in reference units: the mouse goes to the screen pixel the point maps to at the
@@ -83,6 +86,8 @@ struct ScenePress
     // Wheel: the notches turned. Drag: where the mouse is dragged to.
     float notches = 0.0f;
     glm::vec2 to{};
+    // Held: the frames the button stays down.
+    std::int32_t frames = 0;
 };
 
 class GuiScene;
@@ -103,6 +108,11 @@ public:
     // A frame as Main runs it: the step, the host's update, the draw and the network. Its line: the state after the
     // step and after the draw, what went to the GameServer, and the probe's.
     std::string FrameLine(std::string_view label, const Probe& probe = {});
+    // The friend chat rooms' connections: the session opens one per room answer (Messenger's JoinTheRoom), here with a
+    // fake socket each. `TakeTheChatRoomBytes` is what each of them was given since the last call, in hex, by room
+    // socket in the order they opened; empty if nothing.
+    void EnableTheChatRooms();
+    [[nodiscard]] std::string TakeTheChatRoomBytes();
     // A frame whose line the test does not read.
     void Run(std::string_view label);
     // The press's frames: the mouse there for a frame, then the button or the keys down for one and up for one.
@@ -151,6 +161,9 @@ protected:
     std::unique_ptr<Gui::GuiHost> m_gui;
     std::optional<Session::GamePanelSet> m_panels;
     std::size_t m_texts = 0;
+    // What each room's socket was given (a copy: the socket goes with its room), and how much of it the lines showed.
+    std::deque<std::vector<std::byte>> m_roomSent;
+    std::vector<std::size_t> m_roomSeen;
 
     // A point of the frame where the GUI drew: the frame's events before it, whether it drew anything, its texts
     // (read back from CodedLetters) with how many of the text drawer's came before them, and where it drew.

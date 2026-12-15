@@ -433,14 +433,6 @@ FriendRowView FillTheFriendRow(const Ui::OldWindowDrawContext& context, const Ui
     return shown;
 }
 
-std::int32_t DrawTheFriendRow(const Ui::OldWindowDrawContext& context, const Ui::OldList& list,
-                              const std::deque<FriendEntry>& friends, std::int32_t row, std::size_t at,
-                              const Ui::OldWindowDrawView& view)
-{
-    DrawTheFriendRowView(context.sprites, context.text, FillTheFriendRow(context, list, friends, row, at, view));
-    return 1;
-}
-
 FriendListView FillTheFriendList(const Ui::OldWindowDrawContext& context, Ui::OldList& list,
                                  const std::deque<FriendEntry>& friends, const Ui::OldWindowDrawView& view)
 {
@@ -450,12 +442,6 @@ FriendListView FillTheFriendList(const Ui::OldWindowDrawContext& context, Ui::Ol
     shown.rows = FillTheRows<FriendRowView>(context, list, size, [&](std::int32_t row, std::size_t at)
                                             { return FillTheFriendRow(context, list, friends, row, at, view); });
     return shown;
-}
-
-void DrawTheFriendList(const Ui::OldWindowDrawContext& context, Ui::OldList& list,
-                       const std::deque<FriendEntry>& friends, const Ui::OldWindowDrawView& view)
-{
-    DrawTheFriendListView(context.sprites, context.text, FillTheFriendList(context, list, friends, view));
 }
 
 Core::Expected<FriendsWindowView, std::string> FillTheFriendsWindow(Ui::OldWindowManager& manager,

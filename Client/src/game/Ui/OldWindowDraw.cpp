@@ -379,13 +379,6 @@ void DrawTheShownRowBand(Render::SpriteBatch& sprites, const OldRowBand& band)
     WhiteWithTexture(sprites);
 }
 
-void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, std::size_t size, std::int32_t row,
-                      std::int32_t focusedList)
-{
-    // The colors it leaves in 0x6c8e5c are the fill's; the band is drawn from it.
-    DrawTheShownRowBand(context.sprites, FillTheRowBand(context, list, size, row, focusedList));
-}
-
 void DrawTheShownEditBar(Render::SpriteBatch& sprites, const EditBarView& bar)
 {
     Quad(sprites, ScrollbarSlot, bar.arrowX, bar.upTop, ArrowSide, ArrowSide, bar.upPressed ? ArrowDu : 0.0f,
@@ -525,18 +518,7 @@ void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit& edit, 
 
 void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused, const OldWindowDrawView& view)
 {
-    // IsWindowVisible: vtable + 4 (0x468260) hides it with state 3.
-    if (edit.base.state == HiddenWindow)
-        return;
-    // The writes (+0x80, the caret's height, the rows and the first column in view) are the view's.
-    const EditView shown = ViewOfTheEdit(edit, focused, context);
-    DrawTheShownEdit(context, edit, shown, focused);
-    // 0x46894e: with +0xc4 at 1, the bar (0x468970).
-    if (edit.multiline == 1)
-    {
-        const auto lineCount = static_cast<std::int32_t>(EditLines(edit, context.text).size());
-        DrawTheEditBar(context, edit, lineCount, view);
-    }
+    DrawTheEditFieldView(context.sprites, context.text, FillTheEditField(edit, focused, context, view));
 }
 } // namespace OldDraw
 

@@ -9,15 +9,15 @@
 #include "Render/Text/TextStyle.h"
 #include "Ui/ChatLog.h"
 #include "Ui/ChatLogWindow.h"
+#include "Ui/EditView.h"
 #include "Ui/FriendWindowViews.h"
+#include "Ui/FriendWindowsDraw.h"
 #include "Ui/KitColors.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/OldControlViews.h"
-#include "Ui/EditView.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldEditLines.h"
-#include "Ui/FriendWindowsDraw.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
@@ -240,10 +240,8 @@ MessageBoxView FillTheMessageBox(OldWindowManager& manager, OldWindow& window, c
     box.buttonCount = window.box.oneButton == 0 ? 2 : 1;
     for (std::int32_t at = 0; at < box.buttonCount; ++at)
     {
-        const OldButton& button = window.box.buttons[static_cast<std::size_t>(at)];
-        box.buttons[static_cast<std::size_t>(at)] = ViewOfTheButton(button, context, view);
-        if (button.label)
-            context.textColors = Render::Text::TextColors{.text = Ui::KitColors::Pearl};
+        box.buttons[static_cast<std::size_t>(at)] =
+            FillTheButton(window.box.buttons[static_cast<std::size_t>(at)], context, view);
     }
     return box;
 }
