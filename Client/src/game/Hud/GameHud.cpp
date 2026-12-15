@@ -53,6 +53,7 @@
 #include "Npc/NpcWindowDrawing.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
+#include "Kernel/WindowLayouts.h"
 #include "PetTrainer/PetTrainerDrawing.h"
 #include "Guild/GuildWindow.h"
 #include "Guild/SecondGuildWindow.h"
@@ -1015,6 +1016,22 @@ Core::Expected<void, std::string> FillTheMeters(Frame& frame, BarView& bar)
 // ---------------------------------------------------------------------------------------------------------------
 // 27. The UI's 3D (0x5ac120) and 28. the grids (0x5f7840).
 
+// 0x5ac209..0x5ac267: the quick slot's potion at (208 + 31 · slot, 454), 20 × 20. With the bar's documents, it stands 2
+// units below the top of the zone `quickSlot` of its index (454 − 452 in season1), where a skin may have moved it.
+Items::UiItemBox QuickSlotBox(const BarPorts* ports, int slot)
+{
+    constexpr int PotionLeft = 208;
+    constexpr int PotionStep = 31;
+    constexpr int PotionTop = 454;
+    constexpr int ZoneDrop = 2;
+    constexpr float PotionSide = 20.0f;
+    const std::optional<Kernel::LayoutBox> zone = BarZoneBox(ports, BarZone::QuickSlot, slot);
+    const int left = zone ? zone->left : PotionLeft + PotionStep * slot;
+    const int top = zone ? zone->top + ZoneDrop : PotionTop;
+    return Items::UiItemBox{
+        .x = static_cast<float>(left), .y = static_cast<float>(top), .width = PotionSide, .height = PotionSide};
+}
+
 Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
 {
     const Ui::PanelState& state = frame.context.world.Panels();
@@ -1060,8 +1077,7 @@ Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
             continue;
         const Kernel::ItemState& item = cells[*found.Value()];
         const Tables::ItemCode type = Tables::SignedItemCode(item.id);
-        const Items::UiItemBox box{
-            .x = static_cast<float>(208 + 31 * slot), .y = 454.0f, .width = 20.0f, .height = 20.0f};
+        const Items::UiItemBox box = QuickSlotBox(frame.states.bar, slot);
         if (auto drawn = Items::DrawUiItem(frame.context, box, type, item.scalar1Low, 0, 0, false); !drawn.HasValue())
             return drawn;
     }

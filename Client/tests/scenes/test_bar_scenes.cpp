@@ -8,6 +8,7 @@
 #include "Kernel/MouseState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Render/CanvasTransform.h"
+#include "Render/ModelVertex.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
 #include "Session/GamePanelSet.h"
@@ -24,6 +25,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -60,6 +62,16 @@ constexpr std::string_view PressesHeader =
     "bar Task 6, Step 1: each frame of the presses on the bar (test_bar_scenes.cpp's Script) at 1920 x 1080,\n"
     "recorded with the ported rectangles at 5623fa3c: the state after the step, the rand() after the draw\n"
     "with the texts it drew, and the packets the GameServer got.";
+
+std::filesystem::path PotionsData()
+{
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "potions.txt";
+}
+
+constexpr std::string_view PotionsHeader =
+    "inventory Task 5, Step 1: the model vertices (their count, a hash and the sum of each axis) the scene's\n"
+    "frame draws with the quick slots' apple, mana potion and antidote on the bar, at 1920 x 1080, recorded with the\n"
+    "potions at 208 + 31 x slot, 454 (before they stood on the bar's zones).";
 
 // Each zone in turn, at its middle (and both sides of some edges), in an order where the panels toggle: the buttons,
 // the helps, the skill's hover and button, the list's skills (slot 3 in the first row, 22 in the second) and Ctrl + 1
@@ -155,6 +167,9 @@ protected:
         item.durability = 3;
         item.occupied = 1;
     }
+
+    // The vertices the frame's models draw, as lines (the quick slots' potions: the only items the scene shows).
+    std::vector<std::string> PotionVertices();
 
     [[nodiscard]] std::size_t BarDocumentsOpen() const
     {
@@ -459,5 +474,89 @@ TEST_F(BarScenesTest, TheStepAfterANewScreenAsksTheLastDrawnOne)
     Step();
 
     EXPECT_NE(OpenPanels() & Client::Ui::CharacterPanel, 0u);
+}
+// The vertices the last frame's models drew (the potions on the quick slots: the only items the scene shows): how
+// many, a hash of all their positions in order, and the sum of each axis (as the double's bits).
+std::vector<std::string> BarScenesTest::PotionVertices()
+{
+    Run("potions");
+    constexpr std::uint64_t Basis = 0xcbf29ce484222325ULL;
+    constexpr std::uint64_t Prime = 0x100000001b3ULL;
+    std::uint64_t hash = Basis;
+    std::size_t count = 0;
+    std::array<double, 3> sums{};
+    for (const Client::Tests::FrameEvent& event : m_target.frames.back().events)
+    {
+        if (event.kind != Client::Tests::FrameEvent::Kind::Models)
+            continue;
+        for (const Client::Render::ModelVertex& vertex : event.modelVertices)
+        {
+            ++count;
+            const std::array<float, 3> position{vertex.position.x, vertex.position.y, vertex.position.z};
+            for (std::size_t axis = 0; axis < position.size(); ++axis)
+            {
+                hash = (hash ^ std::bit_cast<std::uint32_t>(position[axis])) * Prime;
+                sums[axis] += static_cast<double>(position[axis]);
+            }
+        }
+    }
+    return {std::format("count {}", count), std::format("hash {:016x}", hash),
+            std::format("sum-x {:016x}", std::bit_cast<std::uint64_t>(sums[0])),
+            std::format("sum-y {:016x}", std::bit_cast<std::uint64_t>(sums[1])),
+            std::format("sum-z {:016x}", std::bit_cast<std::uint64_t>(sums[2]))};
+}
+
+// Call 8: with season1 the potions stand 2 units below the zones `quickSlot`, where they stood: the same vertices as
+// at 208 + 31 x slot, 454 (data/bar/potions.txt, recorded before, as histograms).
+TEST_F(BarScenesTest, TheQuickSlotItemsStandOnTheBarsZones)
+{
+    const std::vector<std::string> played = PotionVertices();
+    if (Client::Tests::RecordingGuiData())
+    {
+        Client::Tests::WriteLines(PotionsData(), played, PotionsHeader);
+        Client::Tests::FailBecauseRecorded(PotionsData());
+        return;
+    }
+    const std::vector<std::string> recorded = Client::Tests::ReadLines(PotionsData());
+    ASSERT_FALSE(recorded.empty());
+    ASSERT_EQ(played.size(), recorded.size());
+    for (std::size_t line = 0; line < played.size(); ++line)
+        EXPECT_EQ(played[line], recorded[line]) << "line " << line;
+}
+
+// Whether a frame of the press sent a packet to the server (a frame's line ends with the packets, " -" for none).
+bool SentAPacket(const std::vector<std::string>& frames)
+{
+    return std::ranges::any_of(frames, [](const std::string& frame) { return !frame.ends_with(" | sent -"); });
+}
+
+// The skin `movida` has its quick slot 1 40 units to the right: its potion moves with it, and the others stay.
+class MovedQuickSlotTest : public BarScenesTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+};
+
+// Slot 1's potion and its click both move 40 units right: the models' heights and depths stay and their widths come
+// out to the right of the recorded ones, a right click on its old place does nothing and one on the
+// new place uses the mana potion.
+TEST_F(MovedQuickSlotTest, AMovedQuickSlotMovesItsPotion)
+{
+    const std::vector<std::string> moved = PotionVertices();
+    const std::vector<std::string> recorded = Client::Tests::ReadLines(PotionsData());
+    ASSERT_EQ(moved.size(), recorded.size());
+    EXPECT_EQ(moved[0], recorded[0]);
+    EXPECT_NE(moved[1], recorded[1]);
+    EXPECT_EQ(moved[3], recorded[3]);
+    EXPECT_EQ(moved[4], recorded[4]);
+    const auto sum = [](const std::string& line)
+    { return std::bit_cast<double>(static_cast<std::uint64_t>(std::stoull(line.substr(6), nullptr, 16))); };
+    EXPECT_GT(sum(moved[2]), sum(recorded[2]));
+
+    EXPECT_FALSE(SentAPacket(Play({Gesture::Right, Canvas::Hud, {249.0f, 462.0f}, Key{}, "old place"})));
+    EXPECT_TRUE(SentAPacket(Play({Gesture::Right, Canvas::Hud, {289.0f, 462.0f}, Key{}, "new place"})));
 }
 } // namespace

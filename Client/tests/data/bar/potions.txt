@@ -1,0 +1,8 @@
+# inventory Task 5, Step 1: the model vertices (their count, a hash and the sum of each axis) the scene's
+# frame draws with the quick slots' apple, mana potion and antidote on the bar, at 1920 x 1080, recorded with the
+# potions at 208 + 31 x slot, 454 (before they stood on the bar's zones).
+count 33075
+hash 8667830a4d6d6ce1
+sum-x 41b9bd2ed81e3b0a
+sum-y 41b890b8f8b59952
+sum-z 415d9c83e783eac0
