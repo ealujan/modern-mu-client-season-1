@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render/Frame/ITextDrawer.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 
@@ -46,6 +47,14 @@ void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font);
 // text is not drawn but is measured all the same: its size in 640 × 480 stays in 0x77f31b8 and 0x77f31bc.
 void DrawText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text);
 
+// What 0x554180 and 0x5542f0 leave in 0x77f31b8 and 0x77f31bc after drawing `text` (limit 0: no box): the measure
+// in the DC's font, the width clipped to `limit` if positive and smaller, scaled to 640 × 480. The fills keep it
+// without drawing.
+void KeepTheMeasure(Ui::GameHudContext& context, std::string_view text, std::int32_t limit);
+
+// KeepTheMeasure with DrawTitle's box.
+void KeepTheTitleMeasure(Ui::GameHudContext& context, std::string_view text);
+
 // The width of a 0x554180 box in pixels: W · k / 640, the unsigned division of 0x5f0cd6..0x5f0cef.
 [[nodiscard]] std::int32_t BoxWidth(const Ui::GameHudContext& context, std::uint32_t designWidth);
 
@@ -83,6 +92,16 @@ void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
 // glColor3f(1, 1, 1) and Interface\exit_01.jpg (0x118), 24 × 24 at (x + 25, y + 395), x87 sums stored as float, with
 // du = dv = 0.75. Returns whether the mouse is inside (x87: left ≤ mouse < left + 24).
 [[nodiscard]] bool DrawTheCloseButton(Ui::GameHudContext& context, std::int32_t x, std::int32_t y);
+
+// DrawTheCloseButton's quad, without the hover.
+void DrawTheCloseQuad(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y);
+
+// The close button's help box (0x554340) at the corner (x, y), with whatever the DC holds: DrawHelp's own colors.
+void DrawTheCloseHelpBox(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, std::int32_t x, std::int32_t y,
+                         std::string_view help);
+
+// What DrawTheCloseHelp leaves in the DC: the normal font and the text white on a transparent background.
+void LeaveTheCloseHelp(Ui::GameHudContext& context);
 
 // What follows with the mouse over the close button: the normal font, the colors −1 and 0xff000000 and the help
 // (0x554340) at (_ftol(x + 25), _ftol(y + 395) − 13), which leaves the normal font and the colors −1 and 0.

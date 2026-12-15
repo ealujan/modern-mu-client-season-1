@@ -2,7 +2,7 @@
 #include "FrontEnd/LoadingViews.h"
 
 #include "FrontEnd/LoginViews.h"
-#include "Render/PackedColor.h"
+#include "Gui/ViewFields.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/Button.h"
 #include "Ui/EditView.h"
@@ -13,7 +13,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <span>
 #include <string>
 #include <string_view>
@@ -110,11 +109,6 @@ std::string_view KindOf(Render::Text::FontKind font)
 std::string_view KindOf(FrontEnd::LoginFocus focus)
 {
     return focus == FrontEnd::LoginFocus::Account ? "cuenta" : "clave";
-}
-
-std::string HexOf(Render::PackedColor color)
-{
-    return std::format("{:08x}", Render::BitsOf(color));
 }
 
 ButtonNames::ButtonNames(std::string_view prefix)

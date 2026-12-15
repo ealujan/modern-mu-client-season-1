@@ -111,6 +111,14 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   scales of the views; `LoadingDrawing` is deleted, and `test_loading_pixels` compares them with the ported images at 0
   pixels on both backends. The front end has no ported drawing left but the message area (the chat family's) and the
   cursor (family 10).
+- **Step 6, the guild (social Task 6, 2026-12-15).** The guild's four windows (the war score `guerra.rml`, the guild
+  window `gremio.rml`, the guild master's `gremio-crear.rml` and the positions' dialog `gremio-cargos.rml`) are season1
+  documents, drawn at the points where the ported drawing was and filled from `Guild::GuildViews`; the ported drawing
+  (`GuildViewDrawing`) is deleted, so without the ports nothing is drawn, and `test_guild_pixels` compares the recorded
+  quads with the documents at 0 pixels on both backends and both sizes. The templates `s1-boton`, `s1-caja` and
+  `s1-barra-lista` are in season1 (`boton-viejo.rml`, `caja-vieja.rml`, `lista-vieja.rml`), and a template's name is
+  global: RmlUi keeps one template per name and the later definition silently takes it, so
+  `SkinTemplatesTest.TheShippedSkinsDefineEachTemplateOnce` fails on a name defined twice.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

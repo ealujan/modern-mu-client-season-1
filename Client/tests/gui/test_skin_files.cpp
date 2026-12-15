@@ -27,6 +27,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <map>
+#include <regex>
 #include <ios>
 #include <memory>
 #include <optional>
@@ -50,6 +53,63 @@ void WriteFile(const std::filesystem::path& path, std::string_view text)
 {
     std::filesystem::create_directories(path.parent_path());
     std::ofstream(path, std::ios::binary) << text;
+}
+
+// RmlUi keeps one template for each name, so two skins' (or two files') `<template name="x">` clash: the later one
+// silently takes the name. Every name is defined by one file under `skins`; the names defined twice, with their files.
+std::map<std::string, std::vector<std::string>> TemplateDefinitionsIn(const std::filesystem::path& skins)
+{
+    static const std::regex Definition(R"re(<template\s+name="([^"]+)")re");
+    std::map<std::string, std::vector<std::string>> defined;
+    for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(skins))
+    {
+        if (!entry.is_regular_file() || entry.path().extension() != ".rml")
+            continue;
+        std::ifstream file(entry.path(), std::ios::binary);
+        const std::string text{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+        for (std::sregex_iterator found(text.begin(), text.end(), Definition), end; found != end; ++found)
+            defined[(*found)[1].str()].push_back(std::filesystem::relative(entry.path(), skins).generic_string());
+    }
+    return defined;
+}
+
+std::map<std::string, std::vector<std::string>> DuplicateTemplateNames(const std::filesystem::path& skins)
+{
+    std::map<std::string, std::vector<std::string>> duplicates;
+    for (auto& [name, files] : TemplateDefinitionsIn(skins))
+    {
+        if (files.size() > 1)
+            duplicates.emplace(name, std::move(files));
+    }
+    return duplicates;
+}
+
+// The skins the client ships: season1's templates (`s1-boton`, `s1-caja`, `s1-barra-lista`) have a name of their own.
+TEST(SkinTemplatesTest, TheShippedSkinsDefineEachTemplateOnce)
+{
+    const std::filesystem::path skins = Tests::RepoDataDir().parent_path() / "Interface" / "skins";
+    EXPECT_TRUE(DuplicateTemplateNames(skins).empty());
+    const auto defined = TemplateDefinitionsIn(skins);
+    for (const char* name : {"s1-boton", "s1-caja", "s1-barra-lista"})
+        EXPECT_EQ(defined.contains(name) ? defined.at(name).size() : 0U, 1U) << name;
+}
+
+// A skin that defines `s1-boton` again (in its own folder) is the clash the check reports.
+TEST(SkinTemplatesTest, ADuplicateTemplateNameFails)
+{
+    Tests::TemporaryFolder root{"skin-templates"};
+    constexpr std::string_view Template = "<template name=\"s1-boton\" content=\"content\"><body><div id=\"content\"/>"
+                                          "</body></template>";
+    WriteFile(root.Path() / "season1" / "boton-viejo.rml", Template);
+    WriteFile(root.Path() / "season1" / "gremio.rml", "<rml><body/></rml>");
+    EXPECT_TRUE(DuplicateTemplateNames(root.Path()).empty());
+
+    WriteFile(root.Path() / "otra" / "boton.rml", Template);
+
+    const auto duplicates = DuplicateTemplateNames(root.Path());
+    ASSERT_EQ(duplicates.size(), 1U);
+    EXPECT_EQ(duplicates.begin()->first, "s1-boton");
+    EXPECT_EQ(duplicates.begin()->second.size(), 2U);
 }
 
 class FolderSkinFilesTest : public ::testing::Test

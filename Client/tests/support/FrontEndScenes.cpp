@@ -926,6 +926,13 @@ std::vector<std::string> FrontEndScene::Play(const FrontEndPress& press)
         lines.push_back(FrameLine(std::format("{} typed", press.note)));
         break;
     }
+    case Gesture::Text:
+    case Gesture::Wheel:
+    case Gesture::Drag:
+    case Gesture::Held:
+        ADD_FAILURE() << "the front end's scripts type with Gesture::Type and neither turn, drag nor hold: "
+                      << press.note;
+        break;
     }
     return lines;
 }

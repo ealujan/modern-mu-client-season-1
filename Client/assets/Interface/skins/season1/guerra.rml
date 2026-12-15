@@ -1,0 +1,44 @@
+<rml>
+<head>
+    <link type="text/rcss" href="gremio.rcss"/>
+</head>
+<body data-model="guild">
+<!-- 2. 0x5a76b0 and, after it, the soccer's 0x5a7a01, on the Hud's top: each side's mark (painted by the game), its score
+     and its name, the first one 4 units from the top and the second one 19. The marks stand at the exact left the game
+     worked out and the texts at its whole one. The items read `side` one element below their data-for. -->
+<div data-if="warShown">
+    <div data-for="side : war">
+        <div class="war-side" data-style-top="(side.slot * 15 + 4) + 'dp'">
+            <div data-style-left="warLeft + 'dp'">
+                <mu-img class="war-mark" canvas="hud-top" mode="alpha" uv="0 0 1 1" data-attr-src="side.mark"/>
+            </div>
+            <div data-style-left="warTextLeft + 'dp'">
+                <mu-text class="war-score" canvas="hud-top" font="bold" background="80000000" mode="alpha"
+                         data-attr-text-color="side.kind == 'equipo' ? 'ffff9600' : 'ff003cff'"
+                         data-attr-text="side.score"/>
+                <mu-text class="war-name" canvas="hud-top" font="bold" background="80000000" mode="alpha"
+                         data-attr-text-color="side.kind == 'equipo' ? 'ffff9600' : 'ff003cff'"
+                         data-attr-text="side.name"/>
+            </div>
+        </div>
+    </div>
+</div>
+<div data-if="soccerShown">
+    <div data-for="side : soccer">
+        <div class="war-side" data-style-top="(side.slot * 15 + 4) + 'dp'">
+            <div data-style-left="soccerLeft + 'dp'">
+                <mu-img class="war-mark" canvas="hud-top" mode="alpha" uv="0 0 1 1" data-attr-src="side.mark"/>
+            </div>
+            <div data-style-left="soccerTextLeft + 'dp'">
+                <mu-text class="war-score" canvas="hud-top" font="bold" background="80000000" mode="alpha"
+                         data-attr-text-color="side.kind == 'equipo' ? 'ffff9600' : 'ff003cff'"
+                         data-attr-text="side.score"/>
+                <mu-text class="war-name" canvas="hud-top" font="bold" background="80000000" mode="alpha"
+                         data-attr-text-color="side.kind == 'equipo' ? 'ffff9600' : 'ff003cff'"
+                         data-attr-text="side.name"/>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

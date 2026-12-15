@@ -22,6 +22,8 @@ struct HudState : HudModules
     // (0x1c2, 0). Its step (0x5e3c80) reads it and sees the .bss zeros before the first drawing (Q-C650).
     std::int32_t partyX = 0;
     std::int32_t partyY = 0;
+    // The party window's places from that corner, which its drawing writes with it (the original's by default).
+    PartyLayout partyLayout;
     // 0x78a5a1c and 0x78a5a18: the trade window's corner, which its drawing (0x5f3b40) sets at (0x104, 0). Its step
     // (0x5ecde0) reads it and sees the .bss zeros before the first drawing (Q-C650).
     std::int32_t tradeX = 0;
@@ -31,6 +33,8 @@ struct HudState : HudModules
     // (*inferred*, Q-C650).
     std::int32_t commandsX = 0;
     std::int32_t commandsY = 0;
+    // The commands window's places from that corner, written with it.
+    CommandsLayout commandsLayout;
     // 0x5767960: the summon's life, 0 to 100. Its packet writes it (CL9.2).
     std::int32_t summonLife = 0;
     // 0x77f3b74: the macros' throttle. One that reaches it sets it to 0x64 (0x5a1ea1) and 0x637d44 lowers it by one

@@ -1,3 +1,4 @@
+#include "Ui/OldControlViews.h"
 #include "Ui/OldWindows.h"
 
 #include "Core/Expected.h"
@@ -12,20 +13,21 @@
 #include "Ui/ChatLog.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/OldWindowViews.h"
 #include "Audio/SoundId.h"
+#include "support/OldWindowViews.h"
 #include "support/RecordingTextDrawer.h"
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <list>
 #include <limits>
 #include <optional>
 #include <set>
-#include <span>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 using Client::Render::PackedColor;
@@ -142,12 +144,12 @@ protected:
         const OldWindowDrawContext context{
             .sprites = m_sprites, .text = m_text, .dcFont = m_dcFont, .textColors = m_colors};
         const OldWindowDrawView view{.mouseX = x, .mouseY = y, .leftClick = m_leftClick, .friendsOpen = friendsOpen};
-        const auto windows = Client::Ui::DrawTheOldWindows(m_manager, context, view);
-        ASSERT_TRUE(windows.HasValue()) << windows.Error();
-        const auto list = Client::Ui::DrawTheWindowList(m_manager, context, view);
-        ASSERT_TRUE(list.HasValue()) << list.Error();
+        m_walked = {};
+        const auto walked = Client::Tests::WalkTheViews(m_manager, context, view, m_walked);
+        ASSERT_TRUE(walked.HasValue()) << walked.Error();
     }
 
+    Client::Tests::WalkedViews m_walked;
     OldWindowManager m_manager;
     SpriteBatch m_sprites;
     RecordingTextDrawer m_text;
@@ -678,107 +680,69 @@ TEST(OldWindowPaletteTest, TheShadowTakesLessAlpha)
     EXPECT_FALSE(Client::Ui::OldWindowPalette(-1, 1.0f).has_value());
 }
 
-struct ExpectedCommand
-{
-    std::optional<TextureSlot> texture;
-    BlendMode blend;
-    bool alphaTest;
-    std::size_t quads;
-};
-
-// 0x48ee60 case 9's box at (0, 0x14c), drawn by 0x492500 with no mouse over it and no friends window: shadow, text,
-// buttons (0x4a3a90 and 0x45b2e0), the whole frame in gray (0.5; the title bar unblended because the button left
-// 0x620980), edges 10..13, border (0x492180), line, title and cross. The hidden window list adds nothing.
-TEST_F(OldWindowsTest, TheBoxIsDrawnLikeTheOriginal)
+// 0x48ee60 case 9's box at (0, 0x14c), walked by 0x492500 with no mouse over it and no friends window: its frame, its
+// text, its two buttons and the DC's font and colors after it (the box's quads are test_season1_friends's).
+TEST_F(OldWindowsTest, TheBoxIsFilledLikeTheOriginal)
 {
     static_cast<void>(Open(Client::Ui::QuestionCase, "Hola"));
 
     Draw();
 
-    const std::span<const DrawCommand> commands = m_sprites.Commands();
-    const std::vector<ExpectedCommand> expected{
-        {std::nullopt, BlendMode::Alpha, false, 1},   // the shadow
-        {TextMarkerSlot, BlendMode::Alpha, false, 1}, // "Hola"
-        {TextureSlot{Client::Ui::WindowButtonSlot}, BlendMode::Alpha, true, 1},
-        {TextMarkerSlot, BlendMode::Alpha, true, 1}, // "Si"
-        {TextureSlot{Client::Ui::WindowButtonSlot}, BlendMode::Alpha, true, 1},
-        {TextMarkerSlot, BlendMode::Alpha, true, 1}, // "No"
-        {TextureSlot{Client::Ui::WindowTitleSlot}, BlendMode::Opaque, false, 1},
-        {std::nullopt, BlendMode::Opaque, false, 6 + 16}, // the edges and the border
-        {std::nullopt, BlendMode::Alpha, false, 1},       // the line
-        {TextMarkerSlot, BlendMode::Alpha, false, 1},     // "Pregunta"
-        {TextureSlot{Client::Ui::WindowTitleButtonsSlot}, BlendMode::Alpha, false, 1},
-    };
-    ASSERT_EQ(commands.size(), expected.size());
-    for (std::size_t i = 0; i < expected.size(); ++i)
-    {
-        SCOPED_TRACE(i);
-        EXPECT_EQ(commands[i].texture, expected[i].texture);
-        EXPECT_EQ(commands[i].blend, expected[i].blend);
-        EXPECT_EQ(commands[i].alphaTest, expected[i].alphaTest);
-        EXPECT_EQ(commands[i].vertexCount, expected[i].quads * 6);
-    }
+    // The box, then the hidden window list, which adds a view and nothing to show.
+    ASSERT_EQ(m_walked.views.size(), 2u);
+    const Client::Ui::OldWindowView& shown = m_walked.views[0];
+    EXPECT_EQ(shown.kind, Client::Ui::OldWindowKind::MessageBox);
+    EXPECT_EQ(m_walked.views[1].kind, Client::Ui::OldWindowKind::WindowList);
+    const Client::Ui::OldFrameView& frame = shown.frame;
+    EXPECT_EQ(frame.left, 0);
+    EXPECT_EQ(frame.top, BoxY);
+    EXPECT_EQ(frame.width, 150);
+    EXPECT_EQ(frame.height, 100);
+    EXPECT_TRUE(frame.shadow);
+    EXPECT_TRUE(frame.titled);
+    EXPECT_TRUE(frame.dim);
+    EXPECT_EQ(frame.minimizeKind, "normal");
+    EXPECT_EQ(frame.closeKind, "normal");
+    // The title in the bold font, 9 and 8 below the top, in 0xff646e73.
+    EXPECT_EQ(frame.title.text, "Pregunta");
+    EXPECT_EQ(frame.title.left, 9);
+    EXPECT_EQ(frame.title.top, BoxY + 8);
+    EXPECT_EQ(frame.title.font, FontKind::Bold);
+    EXPECT_EQ(frame.title.colors, (TextColors{.text = PackedColor{0xff646e73u}, .background = PackedColor{}}));
 
-    const std::span<const SpriteVertex> vertices = m_sprites.Vertices();
-    // The shadow: (x, y + 5), w × (h − 10), black with 179.
-    EXPECT_NEAR(vertices[0].x, 0.0f, 1e-4f);
-    EXPECT_NEAR(vertices[0].y, 480.0f - 337.0f, 1e-4f);
-    EXPECT_NEAR(vertices[2].x, 150.0f, 1e-4f);
-    EXPECT_NEAR(vertices[2].y, 480.0f - 427.0f, 1e-4f);
-    EXPECT_FLOAT_EQ(vertices[0].color.alpha, 179.0f / 255.0f);
-    // The "Si" button at (0x17, 0x189), 0x32 × 0x14, at 0.8.
-    const SpriteVertex& yes = vertices[commands[2].firstVertex];
-    EXPECT_NEAR(yes.x, 23.0f, 1e-4f);
-    EXPECT_NEAR(yes.y, 480.0f - 393.0f, 1e-4f);
-    EXPECT_NEAR(vertices[commands[2].firstVertex + 2].x, 73.0f, 1e-4f);
-    EXPECT_FLOAT_EQ(yes.color.red, 0.8f);
-    // The title bar at (x + 6, y + 5), w − 12 × 15, at 0.5.
-    const SpriteVertex& bar = vertices[commands[6].firstVertex];
-    EXPECT_NEAR(bar.x, 6.0f, 1e-4f);
-    EXPECT_NEAR(bar.y, 480.0f - 337.0f, 1e-4f);
-    EXPECT_NEAR(vertices[commands[6].firstVertex + 2].x, 144.0f, 1e-4f);
-    EXPECT_NEAR(vertices[commands[6].firstVertex + 2].y, 480.0f - 352.0f, 1e-4f);
-    EXPECT_FLOAT_EQ(bar.color.red, 0.5f);
-    // The first edge, 10 instead of 8 (it is not the top one with the friends window).
-    const SpriteVertex& edge = vertices[commands[7].firstVertex];
-    EXPECT_NEAR(edge.x, 5.0f, 1e-4f);
-    EXPECT_NEAR(edge.y, 480.0f - 337.0f, 1e-4f);
-    EXPECT_FLOAT_EQ(edge.color.red, 83.0f / 255.0f);
-    // The cross, 9 × 9 at (x + w − 16, y + 8), at 0.8.
-    const SpriteVertex& close = vertices[commands[10].firstVertex];
-    EXPECT_NEAR(close.x, 134.0f, 1e-4f);
-    EXPECT_NEAR(close.y, 480.0f - 340.0f, 1e-4f);
-    EXPECT_FLOAT_EQ(close.color.red, 0.8f);
+    const auto* box = std::get_if<Client::Ui::MessageBoxView>(&shown.content);
+    ASSERT_NE(box, nullptr);
+    EXPECT_EQ(box->buttonCount, 2);
+    EXPECT_EQ(box->lines[0].text, "Hola");
+    EXPECT_EQ(box->lines[0].left, 10);
+    EXPECT_EQ(box->lines[0].top, BoxY + 0x1d);
+    EXPECT_EQ(box->lines[0].font, FontKind::Normal);
+    EXPECT_EQ(box->lines[0].colors, (TextColors{.text = PackedColor{0xffffffffu}, .background = PackedColor{}}));
+    // The "Si" button at (0x17, 0x189), 0x32 x 0x14; its label at ((0x32 - 12) + 0.5) * 0.5 + x and
+    // ((0x14 - 13) + 0.5) * 0.5 + y + 1.
+    const Client::Ui::OldButtonView& yes = box->buttons[0];
+    EXPECT_TRUE(yes.shown);
+    EXPECT_EQ(yes.left, 0x17);
+    EXPECT_EQ(yes.top, 0x189);
+    EXPECT_EQ(yes.width, 0x32);
+    EXPECT_EQ(yes.height, 0x14);
+    EXPECT_EQ(yes.label, "Si");
+    EXPECT_EQ(yes.labelLeft, 42);
+    EXPECT_EQ(yes.labelTop, 397);
+    EXPECT_EQ(yes.kind, "normal");
+    EXPECT_FALSE(yes.mouseOver);
+    EXPECT_EQ(box->buttons[1].label, "No");
+    EXPECT_EQ(box->buttons[1].labelLeft, 97);
 
-    ASSERT_EQ(m_text.texts.size(), 4u);
-    EXPECT_EQ(m_text.texts[0].text, "Hola");
-    EXPECT_EQ(m_text.texts[0].x, 10);
-    EXPECT_EQ(m_text.texts[0].y, BoxY + 0x1d);
-    EXPECT_EQ(m_text.texts[0].style.font, FontKind::Normal);
-    EXPECT_EQ(m_text.texts[0].style.colors,
-              (TextColors{.text = PackedColor{0xffffffffu}, .background = PackedColor{}}));
-    // ((0x32 − 12) + 0.5) · 0.5 + x and ((0x14 − 13) + 0.5) · 0.5 + y + 1.
-    EXPECT_EQ(m_text.texts[1].text, "Si");
-    EXPECT_EQ(m_text.texts[1].x, 42);
-    EXPECT_EQ(m_text.texts[1].y, 397);
-    EXPECT_EQ(m_text.texts[1].style.colors,
-              (TextColors{.text = PackedColor{0xffc8dce6u}, .background = PackedColor{}}));
-    EXPECT_EQ(m_text.texts[2].text, "No");
-    EXPECT_EQ(m_text.texts[2].x, 97);
-    EXPECT_EQ(m_text.texts[3].text, "Pregunta");
-    EXPECT_EQ(m_text.texts[3].x, 9);
-    EXPECT_EQ(m_text.texts[3].y, BoxY + 8);
-    EXPECT_EQ(m_text.texts[3].style.font, FontKind::Bold);
-    EXPECT_EQ(m_text.texts[3].style.colors,
-              (TextColors{.text = PackedColor{0xff646e73u}, .background = PackedColor{}}));
+    // What the walk leaves in the game: the DC's font, the text colors of the last button and the drawn flag.
     EXPECT_EQ(m_dcFont, FontKind::Normal);
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(m_manager.drawn, 1);
     // 0x4a5490: the window list measures its row with "0" the first time.
     EXPECT_FLOAT_EQ(m_manager.windowList.list.rowHeight, 13.0f);
 }
 
-// With the mouse and the click on the pressed button: 0.6, one pixel inside and the text one lower and to the right.
+// With the mouse and the click on the pressed button: the button's kind is "apretado" with the mouse over it, and its
+// label sits one pixel lower and to the right.
 TEST_F(OldWindowsTest, ThePressedButtonSinksOnePixel)
 {
     const std::int32_t id = Open(Client::Ui::QuestionCase, "Hola");
@@ -787,30 +751,29 @@ TEST_F(OldWindowsTest, ThePressedButtonSinksOnePixel)
 
     Draw(false, 30, 400);
 
-    const std::span<const DrawCommand> commands = m_sprites.Commands();
-    ASSERT_GE(commands.size(), 3u);
-    const SpriteVertex& yes = m_sprites.Vertices()[commands[2].firstVertex];
-    EXPECT_NEAR(yes.x, 24.0f, 1e-4f);
-    EXPECT_NEAR(yes.y, 480.0f - 394.0f, 1e-4f);
-    EXPECT_NEAR(m_sprites.Vertices()[commands[2].firstVertex + 2].x, 73.0f, 1e-4f);
-    EXPECT_FLOAT_EQ(yes.color.red, 0.6f);
-    EXPECT_EQ(m_text.texts[1].x, 43);
-    EXPECT_EQ(m_text.texts[1].y, 398);
+    const auto* box = m_walked.First<Client::Ui::MessageBoxView>();
+    ASSERT_NE(box, nullptr);
+    const Client::Ui::OldButtonView& yes = box->buttons[0];
+    EXPECT_EQ(yes.kind, "apretado");
+    EXPECT_TRUE(yes.mouseOver);
+    EXPECT_EQ(yes.labelLeft, 43);
+    EXPECT_EQ(yes.labelTop, 398);
+    // The other button is not pressed.
+    EXPECT_EQ(box->buttons[1].kind, "normal");
 }
 
-// The top one with the friends window open (0x659290(1)) is not dimmed: edges 8 and 9, the light title and no final
-// opaque blend.
+// The top one with the friends window open (0x659290(1)) is not dimmed: its frame says so, and its title is the light
+// one.
 TEST_F(OldWindowsTest, TheTopWindowWithTheFriendsWindowOpenIsNotDimmed)
 {
     static_cast<void>(Open(Client::Ui::QuestionCase, "Hola"));
 
     Draw(true);
 
-    const std::span<const DrawCommand> commands = m_sprites.Commands();
-    ASSERT_EQ(commands.size(), 11u);
-    EXPECT_FLOAT_EQ(m_sprites.Vertices()[commands[6].firstVertex].color.red, 1.0f);
-    EXPECT_FLOAT_EQ(m_sprites.Vertices()[commands[7].firstVertex].color.red, 153.0f / 255.0f);
-    EXPECT_EQ(m_text.texts[3].style.colors.text, PackedColor{0xffc8dce6u});
+    ASSERT_FALSE(m_walked.views.empty());
+    const Client::Ui::OldFrameView& frame = m_walked.views[0].frame;
+    EXPECT_FALSE(frame.dim);
+    EXPECT_EQ(frame.title.colors.text, PackedColor{0xffc8dce6u});
 }
 // P-C215: F5 with two chats (two boxes as chats): 0x4a5be0 shows the list and chooses the one not on top, then the
 // next with wraparound; Enter raises the chosen one (0x4a4e20); the mouse over the rows (0x4a4eb0) chooses them bottom

@@ -11,6 +11,7 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Hud/BarView.h"
+#include "Hud/FriendIconsPorts.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ModelSlot.h"
@@ -44,6 +45,8 @@
 #include "Hud/GameMoveWindow.h"
 #include "Combat/Attackable.h"
 #include "Party/GamePartyWindow.h"
+#include "Party/PartyView.h"
+#include "Social/SocialState.h"
 #include "Pets/GamePetWindow.h"
 #include "Social/GameSocialDrawing.h"
 #include "Tooltips/GameTooltips.h"
@@ -76,6 +79,7 @@
 #include "Chat/ChatLogDraw.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
@@ -1575,7 +1579,10 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame, BarView& bar)
     // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
     // come out with the blend and color it leaves (P-C63), which ShowTheLayer left. 0x5a9ddb: 0x4a5120, the friends and
     // letters icons of the old UI (CL9 milestone 10), with the world's window list.
-    Ui::DrawTheFriendBarIcons(context.world.OldWindows(), context.sprites);
+    const Ui::FriendIconsView icons = Ui::FillTheFriendIcons(context.world.OldWindows());
+    const FriendIconsPorts* iconsPorts = frame.states.friendIcons;
+    if (iconsPorts != nullptr && iconsPorts->show)
+        iconsPorts->show(icons);
     if (auto over = FillTheBarOverTheIcons(frame, bar); !over.HasValue())
         return over;
     ShowTheLayer(frame, BarLayer::Frente, bar);
@@ -1703,7 +1710,7 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 3. 0x5a89b0: the party's bars, on the world's right edge.
     {
         const Ui::HudCanvasScope right(context, Canvas::Right);
-        if (auto life = Party::DrawThePartyLife(context); !life.HasValue())
+        if (auto life = Party::DrawThePartyLife(context, &states.partyWindow.ports); !life.HasValue())
             return life;
     }
     // 4. 0x5a6fc0: who holds the switches, from the left edge.
@@ -1790,7 +1797,7 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     Kernel::WorldState& world = context.world;
     Kernel::HudState& hud = context.hud;
     // 14. 0x5a6cc0: the duel score, with 0x78abad8, which the AA turns on (CL9 milestone 7).
-    Social::DrawTheDuelScore(context, frame.panels);
+    Social::DrawTheDuelScore(context, frame.panels, &states.social.duelPorts);
     // 15. 0x46b090: the Slide.bmd banner ([0x5763528]), over the bar, as wide as it.
     std::optional<Ui::HudCanvasScope> canvas;
     canvas.emplace(context, Canvas::Hud);

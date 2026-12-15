@@ -5,7 +5,6 @@
 #include "GameApi.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
-#include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/Button.h"
 #include "Ui/EditView.h"
@@ -35,8 +34,6 @@ namespace Client::GameGui
 [[nodiscard]] GAME_API std::string_view KindOf(Render::Text::FontKind font);
 // cuenta or clave: the field that has the Windows focus.
 [[nodiscard]] GAME_API std::string_view KindOf(FrontEnd::LoginFocus focus);
-// A packed color's eight hex digits, the dword (0xAABBGGRR) the documents' `colors` and `text-color` read.
-[[nodiscard]] GAME_API std::string HexOf(Render::PackedColor color);
 
 // A button as a document shows it.
 struct ButtonFields
