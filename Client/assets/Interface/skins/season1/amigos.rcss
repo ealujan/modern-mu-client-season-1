@@ -26,6 +26,7 @@ mu-img, mu-text, mu-rect, mu-edit, div {
 
 /* The palette of 0x491960 the friends window and the other old windows draw their lines and fills in. */
 .t0 { mu-tint: #928679ff; }
+.t1 { mu-tint: #252525ff; }
 .t2 { mu-tint: #6a6158ff; }
 .t5 { mu-tint: #353130ff; }
 .t6 { mu-tint: #1a1615ff; }

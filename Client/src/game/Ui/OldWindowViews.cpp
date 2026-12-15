@@ -142,7 +142,9 @@ Render::BlendMode BlendAfterTheContent(const OldWindowContent& content)
         const OldButtonView& last = box->buttons[static_cast<std::size_t>(box->buttonCount - 1)];
         return last.kind == "deshabilitado" ? Render::BlendMode::Alpha : Render::BlendMode::Opaque;
     }
-    if (std::holds_alternative<AddFriendBoxView>(content) || std::holds_alternative<WindowListView>(content))
+    // The chat ends with its buttons and the opaque blend, as the add-a-friend box and the window list do.
+    if (std::holds_alternative<AddFriendBoxView>(content) || std::holds_alternative<WindowListView>(content) ||
+        std::holds_alternative<ChatWindowView>(content))
         return Render::BlendMode::Opaque;
     return Render::BlendMode::Alpha;
 }

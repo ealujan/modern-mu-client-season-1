@@ -61,17 +61,16 @@ struct FriendDocuments
     Drawn DrawTheWindows(FriendScene& scene, const BarArt& art)
     {
         Drawn drawn;
-        std::size_t fromList = 0;
         std::size_t fromSprites = 0;
         const auto name = [&](std::optional<Render::TextureSlot> slot) { return art.NameOf(documents.store, slot); };
         const auto spriteName = [&](std::optional<Render::TextureSlot> slot)
         { return FriendTextureName(scene.store, slot); };
         const auto collect = [&]
         {
+            // The stage flushes the GUI after each document, so the list holds one window's commands at a time.
             const std::vector<DrawnVertex> fromDocuments = VerticesOf(documents.list, name);
-            drawn.vertices.insert(drawn.vertices.end(), fromDocuments.begin() + static_cast<std::ptrdiff_t>(fromList),
-                                  fromDocuments.end());
-            fromList = fromDocuments.size();
+            drawn.vertices.insert(drawn.vertices.end(), fromDocuments.begin(), fromDocuments.end());
+            documents.list.ClearCommands();
             const std::vector<DrawnVertex> fromTheBatch = VerticesOf(scene.sprites, spriteName);
             drawn.vertices.insert(drawn.vertices.end(), fromTheBatch.begin() + static_cast<std::ptrdiff_t>(fromSprites),
                                   fromTheBatch.end());

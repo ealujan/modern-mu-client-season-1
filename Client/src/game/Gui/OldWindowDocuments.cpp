@@ -4,6 +4,7 @@
 #include "Gui/DocumentLayers.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/OldChatFields.h"
 #include "Gui/OldFriendsFields.h"
 #include "Gui/OldWindowFields.h"
 #include "Gui/ViewFields.h"
@@ -26,6 +27,7 @@
 #include <format>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -47,9 +49,11 @@ enum class Document : std::size_t
     WindowList,
     Icons,
     Friends,
+    Chat,
 };
-constexpr std::array<Document, 6> AllDocuments{Document::Frame,      Document::Box,   Document::AddFriend,
-                                               Document::WindowList, Document::Icons, Document::Friends};
+constexpr std::array<Document, 7> AllDocuments{Document::Frame,      Document::Box,   Document::AddFriend,
+                                               Document::WindowList, Document::Icons, Document::Friends,
+                                               Document::Chat};
 // 0x4a5120: the push button's art takes 1/64 and 1/32 of its size from the texture.
 constexpr float PushDu = 0.015625f;
 constexpr float PushDv = 0.03125f;
@@ -137,6 +141,9 @@ struct OldFields
 
     // 0x4a2620, the friends window.
     OldFriendsFields friends;
+
+    // 0x493fc0, the chat with a friend.
+    OldChatFields chat;
 };
 
 struct EachChatRowField
@@ -204,6 +211,7 @@ struct OldLists
     std::vector<Gui::GuiRecord> addButton1;
     std::vector<Gui::GuiRecord> listRows;
     OldFriendsLists friends;
+    OldChatLists chat;
 };
 
 namespace
@@ -275,6 +283,8 @@ void EachField(Document document, OldFields& shown, const OldFields& view, OldLi
         EachListField(shown, view, lists, visit);
     else if (document == Document::Friends)
         EachFriendsField(shown.friends, view.friends, lists.friends, visit);
+    else if (document == Document::Chat)
+        EachChatField(shown.chat, view.chat, lists.chat, visit);
 }
 // The blend the content leaves the batch in: the opaque one of a button, otherwise the alpha one, without the alpha
 // test once the shadow's untextured rectangle has been drawn.
@@ -408,6 +418,8 @@ Document DocumentOf(Ui::OldWindowKind kind)
         return Document::AddFriend;
     case Ui::OldWindowKind::FriendsWindow:
         return Document::Friends;
+    case Ui::OldWindowKind::ChatWindow:
+        return Document::Chat;
     default:
         return Document::Frame;
     }
@@ -425,14 +437,54 @@ OldFields FieldsOf(const Ui::OldWindowView& view)
         FillTheWindowList(fields, *list);
     else if (const auto* friends = std::get_if<Ui::FriendsWindowView>(&view.content))
         fields.friends = FriendsFieldsOf(*friends);
+    else if (const auto* chat = std::get_if<Ui::ChatWindowView>(&view.content))
+        fields.chat = ChatFieldsOf(*chat);
     return fields;
 }
+} // namespace
+
+namespace
+{
+// Marks every field it visits Changed, whatever it shows.
+class FieldToucher
+{
+public:
+    explicit FieldToucher(Gui::GuiModel& model) : m_model(model) {}
+
+    template <typename T> void operator()(std::string_view name, T& /*shown*/, const T& /*view*/)
+    {
+        m_model.Changed(name);
+    }
+
+    template <typename Item, typename EachItemField>
+    void operator()(std::string_view name, const FieldList<Item, EachItemField>& /*list*/,
+                    const std::vector<Item>& /*view*/)
+    {
+        m_model.Changed(name);
+    }
+
+private:
+    Gui::GuiModel& m_model;
+};
 } // namespace
 
 struct OldWindowsModel::State
 {
     OldFields shown;
     OldLists lists;
+    // The document the fields were last filled for.
+    std::optional<Document> last;
+
+    // The documents share one model and each reads its own context's copy of a field: what a field was marked Changed
+    // for while another document updated is not marked again, so a document shown after another takes every field.
+    void Take(Gui::GuiModel& model, Document document)
+    {
+        if (last == document)
+            return;
+        last = document;
+        FieldToucher touch(model);
+        EachField(document, shown, shown, lists, touch);
+    }
 };
 
 OldWindowsModel::OldWindowsModel() : m_state(std::make_unique<State>())
@@ -451,12 +503,15 @@ Gui::GuiModel& OldWindowsModel::Model()
 
 void OldWindowsModel::Fill(const Ui::OldWindowView& view)
 {
+    const Document document = DocumentOf(view.kind);
+    m_state->Take(m_model, document);
     FieldFiller fill(m_model);
-    EachField(DocumentOf(view.kind), m_state->shown, FieldsOf(view), m_state->lists, fill);
+    EachField(document, m_state->shown, FieldsOf(view), m_state->lists, fill);
 }
 
 void OldWindowsModel::FillTheIcons(const Ui::FriendIconsView& view)
 {
+    m_state->Take(m_model, Document::Icons);
     FieldFiller fill(m_model);
     EachField(Document::Icons, m_state->shown, FieldsOfTheIcons(view), m_state->lists, fill);
 }
@@ -487,6 +542,7 @@ bool OldWindowDocuments::Draws(Ui::OldWindowKind kind)
     case Ui::OldWindowKind::AddFriendBox:
     case Ui::OldWindowKind::WindowList:
     case Ui::OldWindowKind::FriendsWindow:
+    case Ui::OldWindowKind::ChatWindow:
         return true;
     default:
         return false;
