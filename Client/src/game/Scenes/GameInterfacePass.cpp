@@ -364,8 +364,10 @@ std::function<void(const Ui::OldWindowView&)> ShowTheOldWindow(GameFrame& frame,
         Render::Frame::SceneCanvas& canvas = *frame.canvas;
         const Render::CanvasTransform hud = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
         frame.oldWindows->Show(view, hud);
-        canvas.flushSprites();
         frame.oldWindows->Draw(view.kind, hud, canvas.gui);
+        if (canvas.gui.Commands().empty())
+            return;
+        canvas.flushSprites();
         canvas.flushGui();
         Ui::LeaveTheBatchAfterTheWindow(canvas.sprites, view);
     };
@@ -568,8 +570,10 @@ StageResult DrawThe2D(GameFrame& frame)
             const Render::CanvasTransform barCanvas =
                 Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
             frame.oldWindows->ShowTheIcons(icons, barCanvas);
-            canvas.flushSprites();
             frame.oldWindows->DrawTheIcons(barCanvas, canvas.gui);
+            if (canvas.gui.Commands().empty())
+                return;
+            canvas.flushSprites();
             canvas.flushGui();
         }};
     states.friendIcons = &friendIcons;
