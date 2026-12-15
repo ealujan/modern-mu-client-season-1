@@ -45,7 +45,7 @@ game/FrontEnd/LoginDrawing.cpp	DrawServerList	center	0x645ba0	a login or selecti
 game/FrontEnd/LoginDrawing.cpp	DrawTheButtons	caller	0x66a090	a helper: it draws on the canvas its caller set
 game/FrontEnd/LoginDrawing.cpp	DrawTheDescription	caller	0x645ba0	a helper: it draws on the canvas its caller set
 game/FrontEnd/LoginDrawing.cpp	DrawTheIllustration	caller	0x66a050	a helper: it draws on the canvas its caller set
-game/FrontEnd/LoginDrawing.cpp	DrawTheLabel	caller	0x6451d0	a helper: it draws on the canvas its caller set
+game/FrontEnd/LoginDrawing.cpp	DrawTheLabel	caller	0x641990	a helper: it draws on the canvas its caller set
 game/FrontEnd/SelectionBar.cpp	SelectionBar::Draw	center	0x620a00	a login or selection window, on the center canvas the scene sets
 game/Guild/GuildDrawing.cpp	DrawInTheMiddle	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Guild/GuildDrawing.cpp	DrawTheLine	caller	0x5542f0	a helper: it draws on the canvas its caller set
@@ -93,7 +93,7 @@ game/Scenes/WorldLoadingScene.cpp	WorldLoadingScene::Render	center	0x6356f0	the 
 game/Social/GameSocialDrawing.cpp	DrawTheDuelScore	hud-top	0x5a6cd6	the duel score, centered on the world on the screen's top edge
 game/Tooltips/GameTooltips.cpp	DrawLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Tooltips/GameTooltips.cpp	DrawTheFrame	caller	0x5af1f5	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
-game/Ui/Button.cpp	DrawTheButtonLabel	caller	0x61ccb0	a helper: it draws on the canvas its caller set
+game/Ui/Button.cpp	DrawTheButtonLabel	caller	0x63c710	a helper: it draws on the canvas its caller set
 game/Ui/FriendWindowsDraw.cpp	DrawCenteredInABox	caller	0x465950	a helper: it draws on the canvas its caller set
 game/Ui/FriendWindowsDraw.cpp	DrawInABox	caller	0x465950	a helper: it draws on the canvas its caller set
 game/Ui/FriendWindowsDraw.cpp	DrawTheColumnBar	hud	0x492500	the friends window, an old window on the Hud canvas

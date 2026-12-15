@@ -1,5 +1,5 @@
-#include "FrontEnd/LoginViews.h"
 #include "Scenes/LoginScene.h"
+#include "FrontEnd/LoginViews.h"
 #include "Crt/CrtRandom.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/IModelLibrary.h"
@@ -2487,7 +2487,8 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
 }
 
 // The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one. The two rest
-// on the version's row.
+// on the version's row. The texts are measured with the batch's active canvas (the stage's default, whose magnification
+// is 1 like Center's and Left's): a grown or magnified texts canvas would need the measuring inside its scope.
 FrontEnd::LoginTextsView LoginScene::TextsView(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
 {
     const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);

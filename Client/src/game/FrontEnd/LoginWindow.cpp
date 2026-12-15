@@ -1,5 +1,5 @@
-#include "FrontEnd/LoginViews.h"
 #include "FrontEnd/LoginWindow.h"
+#include "FrontEnd/LoginViews.h"
 
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/LoginDrawing.h"

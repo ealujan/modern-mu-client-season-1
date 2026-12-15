@@ -1,5 +1,5 @@
-#include "FrontEnd/LoginViews.h"
 #include "FrontEnd/ServerListWindow.h"
+#include "FrontEnd/LoginViews.h"
 
 #include "Core/Windows1252.h"
 #include "FrontEnd/LoginDrawing.h"
