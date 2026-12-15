@@ -13,11 +13,13 @@
 #include "Ui/FriendModel.h"
 #include "Ui/FriendWindows.h"
 #include "Ui/LetterModel.h"
+#include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowSteps.h"
+#include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
@@ -30,6 +32,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Client::Ui
 {
@@ -494,20 +497,19 @@ Core::Expected<void, std::string> DrawTheFriendsWindow(Ui::OldWindowManager& man
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheAddFriendBox(Ui::OldWindowManager& manager, Ui::OldWindow& box,
-                                                      const Ui::OldWindowDrawContext& context,
-                                                      const Ui::OldWindowDrawView& view)
+Core::Expected<AddFriendBoxView, std::string> FillTheAddFriendBox(Ui::OldWindowManager& manager, Ui::OldWindow& box,
+                                                                  const Ui::OldWindowDrawContext& context,
+                                                                  const Ui::OldWindowDrawView& view)
 {
     if (auto settled = SettleTheFriendsForTheDraw(manager, box, view); !settled.HasValue())
-        return settled;
+        return Core::Unexpected(std::move(settled).Error());
     const Ui::OldWindowDrawView currentView = Ui::OldDraw::WithCurrentFocus(manager, view);
-    for (const Ui::OldButton& button : box.add.buttons)
-        DrawTheButton(context, button, view);
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
+    AddFriendBoxView shown;
+    for (std::size_t at = 0; at < box.add.buttons.size(); ++at)
+        shown.buttons[at] = FillTheButton(box.add.buttons[at], context, view);
     Ui::OldEdit& edit = box.add.edit;
-    Ui::OldDraw::DrawTheOldEdit(context, edit, currentView.focusedEdit != 0 && currentView.focusedEdit == edit.base.id,
-                                currentView);
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
-    return {};
+    shown.field = FillTheEditField(edit, currentView.focusedEdit != 0 && currentView.focusedEdit == edit.base.id,
+                                   context, currentView);
+    return shown;
 }
 } // namespace Client::Ui

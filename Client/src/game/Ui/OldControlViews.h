@@ -59,4 +59,32 @@ struct OldButtonView
 };
 [[nodiscard]] GAME_API OldButtonView ViewOfTheButton(const OldButton& button, const OldWindowDrawContext& context,
                                                      const OldWindowDrawView& view);
+
+// What DrawTheButton does to the game before it draws: ViewOfTheButton and, with a label, 0x6c8e5c's colors to the
+// button's. The window that fills the views of its buttons calls this one.
+[[nodiscard]] GAME_API OldButtonView FillTheButton(const OldButton& button, const OldWindowDrawContext& context,
+                                                   const OldWindowDrawView& view);
+
+// 0x468970's bar of a multiline EDIT as it leaves it (the writes of +0xd4..+0xe4 are the fill's): the arrows (13
+// square at x + w - 15, y - 4 and y + h - 9, flipped with the click on them), the track's two edges and the thumb.
+// Whole floats as the draw computed them on the x87.
+struct EditBarView
+{
+    float arrowX = 0.0f;
+    float upTop = 0.0f;
+    float downTop = 0.0f;
+    bool upPressed = false;
+    bool downPressed = false;
+    float trackTop = 0.0f; // +0xd8
+    float trackHeight = 0.0f;
+    float innerEdgeX = 0.0f;
+    float outerEdgeX = 0.0f;
+    float thumbX = 0.0f;
+    float thumbWidth = 0.0f;
+    float thumbTop = 0.0f; // +0xe0
+    float thumbHeight = 0.0f;
+    // The thumb's bottom tip: thumbTop + thumbHeight - 1.
+    float thumbTipTop = 0.0f;
+};
+[[nodiscard]] GAME_API EditBarView FillTheEditBar(OldEdit& edit, std::int32_t lineCount, const OldWindowDrawView& view);
 } // namespace Client::Ui

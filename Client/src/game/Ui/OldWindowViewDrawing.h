@@ -17,6 +17,9 @@ GAME_API void FinishTheFrameDrawing(Render::SpriteBatch& sprites, Render::Frame:
                                     const OldFrameView& frame);
 // A text, in the font and colors it was filled with; its Windows-1252 bytes are what the original drew.
 GAME_API void DrawTheShownText(Render::Frame::ITextDrawer& text, const OldText& shown);
+// An EDIT as 0x468320 drew it, with its bar after it (0x468970): nothing if it was hidden.
+GAME_API void DrawTheEditFieldView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                                   const EditFieldView& field);
 // The window as a whole: the frame's start, the content and the frame's end.
 GAME_API void DrawTheOldWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
                                    const OldWindowView& view);

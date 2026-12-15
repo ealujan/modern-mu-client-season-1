@@ -149,4 +149,7 @@ GAME_API void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdi
 // without blend, the thumb in three quads.
 void DrawTheEditBar(const OldWindowDrawContext& context, OldEdit& edit, std::int32_t lineCount,
                     const OldWindowDrawView& view);
+// What DrawTheEditBar draws after FillTheEditBar (Ui/OldControlViews.h): the arrows, the track's edges and the thumb.
+// It writes nothing, so a window that fills the bar first and draws it later does not place it twice.
+GAME_API void DrawTheShownEditBar(Render::SpriteBatch& sprites, const EditBarView& bar);
 } // namespace Client::Ui::OldDraw

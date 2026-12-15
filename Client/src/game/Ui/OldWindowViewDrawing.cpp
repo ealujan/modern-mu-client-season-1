@@ -6,6 +6,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Ui/OldControlViews.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowViews.h"
@@ -233,11 +234,38 @@ void DrawTheMessageBox(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer&
 }
 } // namespace
 
+void DrawTheEditFieldView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const EditFieldView& field)
+{
+    if (!field.shown)
+        return;
+    // The font and colors the DC had when the view was made: a later view may have left others in the game's.
+    Render::Text::FontKind font = field.edit.dcFont;
+    Render::Text::TextColors colors{};
+    const OldWindowDrawContext context{.sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
+    OldDraw::DrawTheShownEdit(context, *field.field, field.edit, field.focused);
+    if (field.bar)
+        OldDraw::DrawTheShownEditBar(sprites, *field.bar);
+}
+
+namespace
+{
+void DrawTheAddFriendBox(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const AddFriendBoxView& box)
+{
+    for (const OldButtonView& button : box.buttons)
+        OldDraw::DrawTheShownButton(sprites, text, Render::Text::FontKind::Normal, button);
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    DrawTheEditFieldView(sprites, text, box.field);
+    sprites.SetBlend(Render::BlendMode::Opaque);
+}
+} // namespace
+
 void DrawTheOldWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const OldWindowView& view)
 {
     BeginTheFrameDrawing(sprites, view.frame);
     if (const auto* box = std::get_if<MessageBoxView>(&view.content))
         DrawTheMessageBox(sprites, text, *box);
+    else if (const auto* add = std::get_if<AddFriendBoxView>(&view.content))
+        DrawTheAddFriendBox(sprites, text, *add);
     FinishTheFrameDrawing(sprites, text, view.frame);
 }
 } // namespace Client::Ui

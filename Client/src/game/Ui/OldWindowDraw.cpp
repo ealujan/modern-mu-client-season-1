@@ -31,7 +31,6 @@
 #include "Ui/TextField.h"
 #include "Ui/KitColors.h"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -123,7 +122,6 @@ constexpr float CheckUv = 0.625f;
 // above the top edge and the bottom one at 12 from the bottom. The mouse takes them from 12 off the right edge.
 constexpr std::uint16_t ScrollbarSlot = 0x649;
 constexpr std::int32_t ArrowInset = 12;
-constexpr std::int32_t ArrowSize = 13;
 constexpr float ArrowSide = 13.0f;
 // The arrows' UVs: the top one from (0, 0.09375) and the bottom one from (0, 0.5), 0.8125 × 0.40625; with the click,
 // flipped from (0.8125, 0.90625) and (0.8125, 0.5).
@@ -147,14 +145,6 @@ constexpr float FocusedBandAlpha = 0.7f;
 constexpr float BandAlpha = 0.3f;
 constexpr Render::PackedColor ChosenRowTextColor = Ui::KitColors::Black;
 constexpr Render::PackedColor RowTextColor = Ui::KitColors::Pearl;
-// 0x468970: the multiline EDIT's bar, 13 wide (+0xd4, 0x41500000), with the track from y + 9 to y + h − 9, the
-// arrows at x + w − 15 (0x6b87bc), at y − 4 (0x6b8a44) and at y + h − 9 (0x6b887c); the edges at x + w − 13 − 2 and
-// x + w − 3.
-constexpr float EditBarWidth = 13.0f;
-constexpr std::int32_t EditBarEnd = 9;
-constexpr double EditArrowInset = 15.0;
-constexpr std::int32_t EditArrowRise = 4;
-constexpr std::int32_t EditArrowDrop = 9;
 
 using Math::F32;
 
@@ -205,8 +195,6 @@ Core::Expected<void, std::string> DrawTheUnsplitContent(OldWindowManager& manage
 {
     switch (window.kind)
     {
-    case OldWindowKind::AddFriendBox:
-        return Ui::DrawTheAddFriendBox(manager, window, context, view);
     case OldWindowKind::FriendsWindow:
         return Ui::DrawTheFriendsWindow(manager, window, context, view);
     case OldWindowKind::WindowList:
@@ -327,10 +315,8 @@ void DrawTheShownButton(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer
 // without going back to the opaque blend.
 void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view)
 {
-    // The label's place is the view's (the measure and the centring).
-    const OldButtonView shown = ViewOfTheButton(button, context, view);
-    if (button.label)
-        context.textColors = Render::Text::TextColors{.text = ButtonTextColor};
+    // The label's place and the colors it leaves are the fill's (the measure and the centring).
+    const OldButtonView shown = FillTheButton(button, context, view);
     DrawTheShownButton(context.sprites, context.text, context.dcFont, shown);
 }
 
@@ -461,51 +447,31 @@ void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, 
     context.textColors.background = Render::PackedColor{};
 }
 
+void DrawTheShownEditBar(Render::SpriteBatch& sprites, const EditBarView& bar)
+{
+    Quad(sprites, ScrollbarSlot, bar.arrowX, bar.upTop, ArrowSide, ArrowSide, bar.upPressed ? ArrowDu : 0.0f,
+         bar.upPressed ? PressedUpArrowV : UpArrowV, bar.upPressed ? -ArrowDu : ArrowDu,
+         bar.upPressed ? -ArrowDv : ArrowDv);
+    Quad(sprites, ScrollbarSlot, bar.arrowX, bar.downTop, ArrowSide, ArrowSide, bar.downPressed ? ArrowDu : 0.0f,
+         DownArrowV, bar.downPressed ? -ArrowDu : ArrowDu, bar.downPressed ? -ArrowDv : ArrowDv);
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    SetThePalette(sprites, TrackEdgeIndex, 1.0f);
+    sprites.ColorQuad(bar.innerEdgeX, bar.trackTop, 1.0f, bar.trackHeight);
+    sprites.ColorQuad(bar.outerEdgeX, bar.trackTop, 1.0f, bar.trackHeight);
+    WhiteWithTexture(sprites);
+    sprites.SetBlend(Render::BlendMode::Opaque);
+    Quad(sprites, ScrollbarSlot, bar.thumbX, bar.thumbTop, bar.thumbWidth, bar.thumbHeight, 0.0f, ThumbMiddleV, ThumbDu,
+         ThumbDv);
+    Quad(sprites, ScrollbarSlot, bar.thumbX, bar.thumbTop, bar.thumbWidth, 1.0f, 0.0f, 0.0f, ThumbDu, ThumbDv);
+    Quad(sprites, ScrollbarSlot, bar.thumbX, bar.thumbTipTop, bar.thumbWidth, 1.0f, 0.0f, ThumbBottomV, ThumbDu,
+         ThumbDv);
+}
+
 void DrawTheEditBar(const OldWindowDrawContext& context, OldEdit& edit, std::int32_t lineCount,
                     const OldWindowDrawView& view)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    const OldWindowBase& base = edit.base;
-    // GetScrollPos(SB_VERT) and EM_GETLINECOUNT, on the x87; +0xd0 / rows, to a float.
-    const double position = static_cast<double>(edit.firstLine);
-    const double lines = static_cast<double>(lineCount);
-    const auto shown = static_cast<float>(static_cast<double>(edit.visibleLines) / lines);
-    edit.barWidth = EditBarWidth;
-    edit.barTop = ToFloat(base.y + EditBarEnd);
-    edit.barBottom = ToFloat(base.y + base.height - EditBarEnd);
-    const double track = static_cast<double>(edit.barBottom) - static_cast<double>(edit.barTop);
-    edit.thumbHeight = F32(track * std::min(static_cast<double>(shown), One));
-    edit.thumbY = F32(static_cast<double>(edit.barTop) + track * std::min(position / lines, One));
-    // FILD w, FIADD x: the arrows at x + w − 15, y − 4 and y + h − 9.
-    const double right = static_cast<double>(base.width) + static_cast<double>(base.x);
-    const float arrowX = F32(right - EditArrowInset);
-    const std::int32_t mouseArrowX = base.x + base.width - static_cast<std::int32_t>(EditArrowInset);
-    const bool up = view.leftClick && MouseIn(view, mouseArrowX, base.y - EditArrowRise, ArrowSize, ArrowSize);
-    Quad(sprites, ScrollbarSlot, arrowX, F32(static_cast<double>(base.y) - static_cast<double>(EditArrowRise)),
-         ArrowSide, ArrowSide, up ? ArrowDu : 0.0f, up ? PressedUpArrowV : UpArrowV, up ? -ArrowDu : ArrowDu,
-         up ? -ArrowDv : ArrowDv);
-    const bool down =
-        view.leftClick && MouseIn(view, mouseArrowX, base.y + base.height - EditArrowDrop, ArrowSize, ArrowSize);
-    Quad(sprites, ScrollbarSlot, arrowX,
-         F32(static_cast<double>(base.height) + static_cast<double>(base.y) - static_cast<double>(EditArrowDrop)),
-         ArrowSide, ArrowSide, down ? ArrowDu : 0.0f, DownArrowV, down ? -ArrowDu : ArrowDu, down ? -ArrowDv : ArrowDv);
-
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    SetThePalette(sprites, TrackEdgeIndex, 1.0f);
-    const float trackHeight = F32(track);
-    const double inner = right - static_cast<double>(edit.barWidth);
-    sprites.ColorQuad(F32(inner - Two), edit.barTop, 1.0f, trackHeight);
-    sprites.ColorQuad(F32(right - Three), edit.barTop, 1.0f, trackHeight);
-    WhiteWithTexture(sprites);
-    sprites.SetBlend(Render::BlendMode::Opaque);
-    const float thumbX = F32(inner - One);
-    const float thumbWidth = F32(static_cast<double>(edit.barWidth) - Two);
-    Quad(sprites, ScrollbarSlot, thumbX, edit.thumbY, thumbWidth, edit.thumbHeight, 0.0f, ThumbMiddleV, ThumbDu,
-         ThumbDv);
-    Quad(sprites, ScrollbarSlot, thumbX, edit.thumbY, thumbWidth, 1.0f, 0.0f, 0.0f, ThumbDu, ThumbDv);
-    Quad(sprites, ScrollbarSlot, thumbX,
-         F32(static_cast<double>(edit.thumbY) + static_cast<double>(edit.thumbHeight) - One), thumbWidth, 1.0f, 0.0f,
-         ThumbBottomV, ThumbDu, ThumbDv);
+    // The writes (+0xd4..+0xe4) are the fill's; the drawing is from its view.
+    DrawTheShownEditBar(context.sprites, FillTheEditBar(edit, lineCount, view));
 }
 
 namespace

@@ -240,4 +240,29 @@ TEST_F(OldWindowViewsTest, TextsComeComposedInUtf8)
               std::string::npos)
         << both;
 }
+
+// The add-a-friend box shows its two buttons and its field, with "Ñandú" in UTF-8 and the caret after it, and counts
+// the EDIT's draw once for each pass, as 0x468320 did.
+TEST_F(OldWindowViewsTest, TheAddFriendBoxFillsItsFieldAndCountsTheDraw)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    const std::int32_t id = Client::Tests::TheAddBox(scene, Client::Tests::Nandu);
+    const std::int32_t before = Client::Tests::TheOldWindow(scene, id).add.edit.draws;
+
+    const std::vector<Client::Ui::OldWindowView> shown = Walked(scene);
+
+    const Client::Ui::OldWindowView* box = nullptr;
+    for (const Client::Ui::OldWindowView& window : shown)
+        box = window.kind == Client::Ui::OldWindowKind::AddFriendBox ? &window : box;
+    ASSERT_NE(box, nullptr);
+    const auto* add = std::get_if<Client::Ui::AddFriendBoxView>(&box->content);
+    ASSERT_NE(add, nullptr);
+    EXPECT_TRUE(add->field.shown);
+    EXPECT_TRUE(add->field.focused);
+    EXPECT_EQ(add->field.edit.text, "\xC3\x91"
+                                    "and\xC3\xBA");
+    EXPECT_EQ(Client::Tests::TheOldWindow(scene, id).add.edit.draws, before + 1);
+    EXPECT_EQ(add->buttons[0].shown, true);
+    EXPECT_NE(add->buttons[0].width, 0);
+}
 } // namespace

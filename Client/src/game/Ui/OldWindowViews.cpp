@@ -12,6 +12,10 @@
 #include "Ui/KitColors.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/OldControlViews.h"
+#include "Ui/EditView.h"
+#include "Ui/OldControls.h"
+#include "Ui/OldEditLines.h"
+#include "Ui/FriendWindowsDraw.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
@@ -73,7 +77,22 @@ double HeightOf(const OldWindowDrawContext& context, std::string_view text)
 
 bool IsSplit(OldWindowKind kind)
 {
-    return kind == OldWindowKind::MessageBox;
+    return kind == OldWindowKind::MessageBox || kind == OldWindowKind::AddFriendBox;
+}
+
+// vtable + 0x50 of a kind that is split: its reads and writes, into its view.
+Core::Expected<OldWindowContent, std::string> FillTheContent(OldWindowManager& manager, OldWindow& window,
+                                                             const OldWindowDrawContext& context,
+                                                             const OldWindowDrawView& view)
+{
+    if (window.kind == OldWindowKind::AddFriendBox)
+    {
+        auto box = FillTheAddFriendBox(manager, window, context, view);
+        if (!box.HasValue())
+            return Core::Unexpected(std::move(box).Error());
+        return OldWindowContent{std::in_place_type<AddFriendBoxView>, std::move(box).Value()};
+    }
+    return OldWindowContent{std::in_place_type<MessageBoxView>, FillTheMessageBox(manager, window, context, view)};
 }
 
 // A window's turn: its frame's reads, its content's reads and writes, its frame's writes and `show`; a kind not split
@@ -96,8 +115,10 @@ Core::Expected<void, std::string> WalkOne(OldWindowManager& manager, OldWindow& 
     else
     {
         OldWindowView shown{.kind = window.kind, .frame = {}, .content = UnsplitView{}};
-        if (window.kind == OldWindowKind::MessageBox)
-            shown.content = FillTheMessageBox(manager, window, context, view);
+        auto content = FillTheContent(manager, window, context, view);
+        if (!content.HasValue())
+            return Core::Unexpected(std::move(content).Error());
+        shown.content = std::move(content).Value();
         if (auto finished = FinishTheFrame(frame, window, context); !finished.HasValue())
             return finished;
         shown.frame = std::move(frame);
@@ -188,6 +209,24 @@ MessageBoxView FillTheMessageBox(OldWindowManager& manager, OldWindow& window, c
             context.textColors = Render::Text::TextColors{.text = Ui::KitColors::Pearl};
     }
     return box;
+}
+
+EditFieldView FillTheEditField(OldEdit& edit, bool focused, const OldWindowDrawContext& context,
+                               const OldWindowDrawView& view)
+{
+    EditFieldView field;
+    field.field = &edit;
+    // IsWindowVisible: vtable + 4 (0x468260) hides it with state 3.
+    if (edit.base.state == HiddenWindow)
+        return field;
+    field.shown = true;
+    field.focused = focused;
+    // The writes (+0x80, the caret's height, the rows and the first column in view) are the view's.
+    field.edit = ViewOfTheEdit(edit, focused, context);
+    // 0x46894e: with +0xc4 at 1, the bar (0x468970).
+    if (edit.multiline == 1)
+        field.bar = FillTheEditBar(edit, static_cast<std::int32_t>(EditLines(edit, context.text).size()), view);
+    return field;
 }
 
 Core::Expected<void, std::string> WalkTheOldWindows(OldWindowManager& manager, const OldWindowDrawContext& context,

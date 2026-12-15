@@ -4,13 +4,16 @@
 #include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Ui/EditView.h"
 #include "Ui/OldControlViews.h"
+#include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"
 
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <variant>
 
@@ -61,12 +64,30 @@ struct MessageBoxView
     std::int32_t buttonCount = 1;
 };
 
+// An EDIT of a window: 0x468320's view and, for a multiline one, the bar that 0x468970 draws after it. `field` is the
+// EDIT itself, which the temporary drawing reads its colors, text and caret from; a document shows `edit` and `bar`.
+struct EditFieldView
+{
+    bool shown = false;   // not hidden (IsWindowVisible, 0x468260)
+    bool focused = false; // it has the Windows focus
+    EditView edit;
+    std::optional<EditBarView> bar;
+    const OldEdit* field = nullptr;
+};
+
+// 0x4a3750: the two buttons and the EDIT.
+struct AddFriendBoxView
+{
+    std::array<OldButtonView, 2> buttons;
+    EditFieldView field;
+};
+
 // A kind not split yet: nothing to show, the walk draws it the ported way.
 struct UnsplitView
 {
 };
 
-using OldWindowContent = std::variant<UnsplitView, MessageBoxView>;
+using OldWindowContent = std::variant<UnsplitView, MessageBoxView, AddFriendBoxView>;
 
 struct OldWindowView
 {
@@ -86,6 +107,11 @@ struct OldWindowView
 [[nodiscard]] GAME_API MessageBoxView FillTheMessageBox(OldWindowManager& manager, OldWindow& window,
                                                         const OldWindowDrawContext& context,
                                                         const OldWindowDrawView& view);
+
+// 0x468320's reads and writes in their order (ViewOfTheEdit) and, for a multiline field, 0x468970's (FillTheEditBar).
+// `focused` is the caller's: whether this EDIT has the Windows focus.
+[[nodiscard]] GAME_API EditFieldView FillTheEditField(OldEdit& edit, bool focused, const OldWindowDrawContext& context,
+                                                      const OldWindowDrawView& view);
 
 // 0x490390's walk, bottom to top, each window at its turn: its frame's and content's reads and writes (re-placing,
 // bars, blinks, EDITs, focus as WithCurrentFocus gives it), then `show` with its view, then its portrait (vtable +

@@ -5,6 +5,7 @@
 #include "Ui/FriendModel.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 
 #include <cstddef>
@@ -28,10 +29,11 @@ namespace Client::Ui
                                                                               const Ui::OldWindowDrawView& view);
 
 // 0x4a3750: dragged or resizing, it places its children; the two buttons (0x45b2e0) and, with the normal blend, the
-// EDIT (0x468320). It ends without blend (0x620980).
-[[nodiscard]] Core::Expected<void, std::string> DrawTheAddFriendBox(Ui::OldWindowManager& manager, Ui::OldWindow& box,
-                                                                    const Ui::OldWindowDrawContext& context,
-                                                                    const Ui::OldWindowDrawView& view);
+// EDIT (0x468320), as the view of the box (Ui/OldWindowViews.h). The error is the placing's.
+[[nodiscard]] Core::Expected<AddFriendBoxView, std::string> FillTheAddFriendBox(Ui::OldWindowManager& manager,
+                                                                                Ui::OldWindow& box,
+                                                                                const Ui::OldWindowDrawContext& context,
+                                                                                const Ui::OldWindowDrawView& view);
 
 // 0x461cd0, the friend list's vtable + 0x80 (0x460970): the row (DrawTheChosenRow), the name (sprintf "%s", 0x6c7084)
 // and, with +0x130 at 1, the place. Returns 1.
