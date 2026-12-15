@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 #include <string>
 #include "Gui/OldWindowDocuments.h"
+#include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
 #include "support/BarArt.h"
 #include "support/FriendScenes.h"
@@ -39,7 +40,9 @@ inline constexpr std::array<std::uint16_t, 11> FriendArtSlots{0x645, 0x646, 0x64
 
 struct FriendDocuments
 {
-    explicit FriendDocuments(Core::PixelSize size) : screen(size), documents(size)
+    // `files`: other skin files than the repository's (a frame template of a test's own).
+    explicit FriendDocuments(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr)
+        : screen(size), documents(size, SkinDocuments::FakeLetters, files)
     {
         windows = documents.OpenWindows<GameGui::OldWindowDocuments>();
     }
