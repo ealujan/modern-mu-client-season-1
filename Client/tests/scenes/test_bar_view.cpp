@@ -372,6 +372,12 @@ constexpr std::uint16_t CloseButtonSlot = 0x118;
 // The party's texts (title and seven lines) and the commands' (title and eleven names).
 constexpr std::size_t PartyWindowTexts = 8;
 constexpr std::size_t CommandsWindowTexts = 12;
+// The guild window with a guild (their documents draw it now, social Task 6): its 13 quads (the two backgrounds, the
+// title's and the score's markers, the close button, the two lines under the tabs and the three tabs with their
+// markers) and its 5 texts (the title, the score and the three tabs).
+constexpr std::size_t GuildWindowVertices = 13 * 6;
+constexpr std::size_t GuildWindowTexts = 5;
+constexpr std::size_t GuildTitleText = 180;
 
 // The texture of the command the recorded vertex `at` went out in.
 std::optional<std::uint16_t> SlotAt(const HudDrawing& drawing, std::size_t at)
@@ -395,6 +401,16 @@ bool IsThePartyWindow(const HudDrawing& drawing, std::size_t at)
            SlotAt(drawing, at + (2 + Texts) * Quad) == CloseButtonSlot;
 }
 
+// Whether the window at the vertex `at` is the guild's, with a guild: two markers and the close button after its
+// backgrounds, and the lines under the tabs, which have no texture, after them.
+bool IsTheGuildWindow(const HudDrawing& drawing, std::size_t at)
+{
+    constexpr std::size_t Quad = 6;
+    const std::optional<std::uint16_t> marker = Client::Tests::TextMarkerSlot.value;
+    return SlotAt(drawing, at + 2 * Quad) == marker && SlotAt(drawing, at + 3 * Quad) == marker &&
+           SlotAt(drawing, at + 4 * Quad) == CloseButtonSlot && !SlotAt(drawing, at + 5 * Quad).has_value();
+}
+
 // A run of vertices of a recorded frame that a document draws now.
 struct VertexRange
 {
@@ -402,8 +418,8 @@ struct VertexRange
     std::size_t count = 0;
 };
 
-// The recorded frame's windows that the documents draw now: the inventory's window and numbers, the party's and the
-// commands'.
+// The recorded frame's windows that the documents draw now: the inventory's window and numbers, the party's, the
+// commands' and the guild's.
 std::vector<VertexRange> DocumentWindowsOf(const HudDrawing& drawing)
 {
     std::vector<VertexRange> ranges{{InventoryWindowAt(drawing), InventoryWindowVertices},
@@ -418,6 +434,8 @@ std::vector<VertexRange> DocumentWindowsOf(const HudDrawing& drawing)
                 ranges.push_back({at, CommandsWindowVertices});
             else if (IsThePartyWindow(drawing, at))
                 ranges.push_back({at, PartyWindowVertices});
+            else if (IsTheGuildWindow(drawing, at))
+                ranges.push_back({at, GuildWindowVertices});
         }
     }
     return ranges;
@@ -511,7 +529,8 @@ TEST_F(BarViewTest, OutsideTheBarTheFrameDrawsAsBeforeTheSplit)
         { return std::string(Client::Ui::TextAt(&*m_data.text, text).value_or("?")); };
         const std::vector<std::pair<std::string, std::size_t>> windows{{titleOf(223), InventoryWindowTexts},
                                                                        {titleOf(190), PartyWindowTexts},
-                                                                       {titleOf(938), CommandsWindowTexts}};
+                                                                       {titleOf(938), CommandsWindowTexts},
+                                                                       {titleOf(GuildTitleText), GuildWindowTexts}};
         ExpectTheSameDrawing(DrawingOf(*scene), found->second, bar->second, windows);
     }
 }
