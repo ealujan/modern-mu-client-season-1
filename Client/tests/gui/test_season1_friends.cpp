@@ -16,12 +16,16 @@
 
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <cstddef>
+#include <cstdlib>
 #include <filesystem>
 #include <format>
+#include <iostream>
 #include <map>
 #include <optional>
 #include <ranges>
+#include <ratio>
 #include <set>
 #include <string>
 #include <string_view>
@@ -357,6 +361,63 @@ TEST_F(Season1FriendsTest, ASkinRecoloursTheWindowListByItsKinds)
         EXPECT_LT(static_cast<std::size_t>(changed) * 2, plain.size());
         for (std::size_t at = 0; at < plain.size(); ++at)
             EXPECT_EQ(plain[at].bits, after[at].bits);
+    }
+}
+
+// What a frame with five windows open (the friends window, two chats, a letter and a box) costs the documents: each
+// frame shows each window's document and the window list's, whose kinds alternate. It prints the time of a frame
+// (MU_PRINT_FRAME_COST=1) and checks that the frames draw the same quads: a field that changed reaches every window,
+// and what did not change is not drawn again differently.
+TEST_F(Season1FriendsTest, FiveWindowsDrawTheSameQuadsEveryFrame)
+{
+    const Core::PixelSize screen{1024, 768};
+    Tests::FriendScene scene(m_data, screen);
+    Tests::TheFriendsTabWith(scene, 12, false, 0);
+    Tests::OpenAChatWith(scene, 60, 40, 1, 8);
+    Tests::OpenAChatWith(scene, 300, 120, 2, 6);
+    Tests::TheReadLetter(scene, 0);
+    Tests::TheMessageBox(scene, Ui::NoticeCase, false, false);
+    Tests::FriendDocuments documents(screen);
+    ASSERT_TRUE(documents.Opened());
+    const std::vector<Tests::DrawnVertex> first = documents.DrawTheWindows(scene, *m_art).vertices;
+    ASSERT_FALSE(first.empty());
+
+    constexpr int Frames = 100;
+    const auto start = std::chrono::steady_clock::now();
+    for (int frame = 0; frame < Frames; ++frame)
+        Tests::ExpectTheSameVertices(documents.DrawTheWindows(scene, *m_art).vertices, first);
+    const std::chrono::duration<double, std::milli> spent = std::chrono::steady_clock::now() - start;
+
+    if (std::getenv("MU_PRINT_FRAME_COST") != nullptr)
+        std::cout << std::format("five windows, two chats: {:.3f} ms a frame\n", spent.count() / Frames);
+}
+
+// One host shows several kinds in a row (a frame does, every frame): what changed in a field reaches the window that
+// shows it, whichever the others showed in between. Each drawing is the one a fresh host gives for that state.
+TEST_F(Season1FriendsTest, AChangedFieldReachesEachWindowWhicheverTheOthersShowedBetween)
+{
+    const Core::PixelSize screen{1024, 768};
+    const std::array<std::string_view, 10> names{
+        "friends-12",        "letter-read", "friends-12-checked-hover-tab", "box-modal-notice", "chat-two-members",
+        "letter-read-hover", "friends-12",  "window-list-three-chats",      "friends-0",        "chat-two-members"};
+    // RmlUi has one state for the process: each fresh drawing is made and its host closed before the shared one opens.
+    std::vector<std::vector<Tests::DrawnVertex>> fresh;
+    for (const std::string_view name : names)
+        fresh.push_back(DocumentsDrawWith(name, nullptr));
+    Tests::FriendDocuments shared(screen);
+    ASSERT_TRUE(shared.Opened());
+    for (std::size_t at = 0; at < names.size(); ++at)
+    {
+        SCOPED_TRACE(names[at]);
+        ASSERT_FALSE(fresh[at].empty());
+        for (const FriendCase& state : Tests::FriendStates())
+        {
+            if (state.piece != Tests::FriendPiece::Windows || state.name != names[at])
+                continue;
+            Tests::FriendScene scene(m_data, screen);
+            state.setUp(scene);
+            Tests::ExpectTheSameVertices(shared.DrawTheWindows(scene, *m_art).vertices, fresh[at]);
+        }
     }
 }
 

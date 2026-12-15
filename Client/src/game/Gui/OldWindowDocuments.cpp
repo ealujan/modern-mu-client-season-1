@@ -28,7 +28,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -464,48 +463,10 @@ OldFields FieldsOf(const Ui::OldWindowView& view)
 }
 } // namespace
 
-namespace
-{
-// Marks every field it visits Changed, whatever it shows.
-class FieldToucher
-{
-public:
-    explicit FieldToucher(Gui::GuiModel& model) : m_model(model) {}
-
-    template <typename T> void operator()(std::string_view name, T& /*shown*/, const T& /*view*/)
-    {
-        m_model.Changed(name);
-    }
-
-    template <typename Item, typename EachItemField>
-    void operator()(std::string_view name, const FieldList<Item, EachItemField>& /*list*/,
-                    const std::vector<Item>& /*view*/)
-    {
-        m_model.Changed(name);
-    }
-
-private:
-    Gui::GuiModel& m_model;
-};
-} // namespace
-
 struct OldWindowsModel::State
 {
     OldFields shown;
     OldLists lists;
-    // The document the fields were last filled for.
-    std::optional<Document> last;
-
-    // The documents share one model and each reads its own context's copy of a field: what a field was marked Changed
-    // for while another document updated is not marked again, so a document shown after another takes every field.
-    void Take(Gui::GuiModel& model, Document document)
-    {
-        if (last == document)
-            return;
-        last = document;
-        FieldToucher touch(model);
-        EachField(document, shown, shown, lists, touch);
-    }
 };
 
 OldWindowsModel::OldWindowsModel() : m_state(std::make_unique<State>())
@@ -525,14 +486,12 @@ Gui::GuiModel& OldWindowsModel::Model()
 void OldWindowsModel::Fill(const Ui::OldWindowView& view)
 {
     const Document document = DocumentOf(view.kind);
-    m_state->Take(m_model, document);
     FieldFiller fill(m_model);
     EachField(document, m_state->shown, FieldsOf(view), m_state->lists, fill);
 }
 
 void OldWindowsModel::FillTheIcons(const Ui::FriendIconsView& view)
 {
-    m_state->Take(m_model, Document::Icons);
     FieldFiller fill(m_model);
     EachField(Document::Icons, m_state->shown, FieldsOfTheIcons(view), m_state->lists, fill);
 }
