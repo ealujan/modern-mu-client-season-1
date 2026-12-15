@@ -67,8 +67,8 @@ protected:
     std::unique_ptr<LoadingWindows> m_windows;
 };
 
-// Every loading case at every size: the five images and the bar at progress 0, 5 and 10, and the four tiles of the
-// world loading, as the ported drawing drew them.
+// Every loading case at every size: the five images and the bar at progress 0, 1, 5, 9 and 10 (LoadingAdvances), and
+// the four tiles of the world loading, as the ported drawing drew them.
 TEST_F(Season1LoadingTest, EachLoadingDocumentDrawsAsThePortedScreen)
 {
     const Tests::BarArt loadingArt(Tests::RepoDataDir(), Assets::LoadingTextureSet);

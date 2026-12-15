@@ -43,6 +43,8 @@ LoadingScene::LoadingScene(const SceneContext& context, Assets::GameModels* mode
 
 Core::Expected<void, std::string> LoadingScene::Enter()
 {
+    // The set stays loaded for the original's texture slots and the characterization `state` column; the document
+    // draws from the GUI's own copy of the art.
     auto loaded = m_textures.Load(m_context.dataRoot);
     if (!loaded.HasValue())
         return loaded;

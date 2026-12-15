@@ -41,7 +41,8 @@
 // - In a window of GuiUnits::AreaPixels, the left and top are pixels of the canvas's area, which the text takes to the
 //   640 × 480 design as the windows' code does (Render::Text::DesignX and DesignY on the area), and `box` counts area
 //   pixels, as the balloons' lines are: CenterInBox of that many columns. `place="design"` reads the left and top as
-//   the design instead, for the texts the original places there.
+//   the design instead, for the texts the original places there, and then `box`, with no `align="label"`, counts
+//   reference columns again, as in any other window. With `align="label"` `box` is area pixels in every window.
 // Both measure through the drawer, which on a grown canvas shrinks the measure to the area's size, as the ported
 // windows lay their texts out.
 //

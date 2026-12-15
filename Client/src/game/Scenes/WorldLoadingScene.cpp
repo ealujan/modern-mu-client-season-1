@@ -64,6 +64,8 @@ Core::Expected<void, std::string> WorldLoadingScene::Enter()
     }
     // 0x635980, before the textures.
     m_context.world->LoadingOnceFlag() = 1;
+    // The set stays loaded for the original's texture slots and the characterization `state` column; the document
+    // draws from the GUI's own copy of the art.
     auto loaded = m_textures.Load(m_context.dataRoot);
     if (!loaded.HasValue())
         return loaded;

@@ -3,7 +3,6 @@
 #include "Assets/TextureSlots.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
-#include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/TextureSlot.h"
@@ -11,20 +10,20 @@
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 #include "FrontEnd/SelectionViews.h"
 
 #include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string_view>
 #include <utility>
-#include <cstddef>
 
 namespace Client::FrontEnd
 {
 namespace
 {
-// create, connect and delete with frame 3 as disabled.
 // 0x63e820: the buttons of b_create (0xf), server_menu_b_all (0x10), b_connect (0x11) and b_delete (0x12), 54 × 30.
 constexpr Render::TextureSlot SelectionCreateSlot = Assets::TextureSlots::SelectionCreateButton;
 constexpr Render::TextureSlot SelectionMenuSlot = Assets::TextureSlots::SelectionMenuButton;
@@ -34,6 +33,7 @@ constexpr Render::TextureSlot SelectionDeleteSlot = Assets::TextureSlots::Select
 constexpr std::size_t SelectionRightText = 1710;
 constexpr std::size_t SelectionBlockedText = 436;
 constexpr std::size_t SelectionBlockedSiteText = 437;
+// create, connect and delete show frame 3 as disabled.
 constexpr int DisabledFrame = 3;
 constexpr int ButtonWidth = 54;
 constexpr int ButtonHeight = 30;

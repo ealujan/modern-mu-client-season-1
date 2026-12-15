@@ -86,7 +86,7 @@ struct Harness
 };
 
 // Its frame is drawn by its document (test_loading_views, against the recorded quads): the scene takes its first frame
-// and goes to the game in the step after it, with a host or without one.
+// and goes to the game in the step after it. This harness has no host: the document's frame is test_loading_views'.
 TEST(WorldLoadingSceneTest, GoesToTheGameAfterTheFirstFrame)
 {
     Harness tested;
