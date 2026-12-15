@@ -14,6 +14,7 @@
 #include "Kernel/GuildBattle.h"
 #include "Ui/GameHudContext.h"
 #include "Guild/GuildMarks.h"
+#include "Guild/GuildView.h"
 #include "Guild/GuildState.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/BattleScores.h"
@@ -127,6 +128,11 @@ int Draws(const CrtRandom& random)
     return -1;
 }
 
+int MarkSlot(std::int32_t index)
+{
+    return GuildMarkTextures::SlotOf(index, true).value;
+}
+
 // The dialog buttons' texts (0x65feb0), invented.
 Client::Tables::TextTable ButtonTexts()
 {
@@ -188,6 +194,22 @@ protected:
                                               m_world->States().events.battleScores);
     }
 
+    // Score() with a port that keeps the war score's view (what the score writes its document, without drawing it).
+    Client::Core::Expected<void, std::string> ScoreAndKeepTheView()
+    {
+        Client::Guild::GuildPorts ports;
+        ports.show = [this](Client::Guild::GuildLayer layer, const Client::Guild::GuildViews& views)
+        {
+            if (layer == Client::Guild::GuildLayer::War && views.war != nullptr)
+                m_view = *views.war;
+        };
+        m_view.reset();
+        States().guild.ports = &ports;
+        auto scored = Score();
+        States().guild.ports = nullptr;
+        return scored;
+    }
+
     Client::Core::Expected<void, std::string> EventSummary()
     {
         auto& runtime = States();
@@ -247,6 +269,7 @@ protected:
     CrtRandom m_random{Seed};
     Client::Tables::TextTable m_texts = ButtonTexts();
     std::vector<std::string> m_lines;
+    std::optional<Client::Guild::WarScoreView> m_view;
     std::optional<Client::Audio::SoundId> m_sound{};
     SpriteBatch m_sprites;
     Client::Tests::RecordingTextDrawer m_text;
@@ -334,6 +357,54 @@ TEST_P(GuildDrawingTest, WithoutTheMarksTheWarIsCut)
     const auto cut = Score(false);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x5a76d8"), std::string::npos);
+}
+
+// 0x5a7a01..0x5a7cbd: the F3 23 needs neither the own guild nor the war. The names look up the first 1999 entries,
+// even if tableCount is lower; the second name that does not exist uses mark 0.
+TEST_P(GuildDrawingTest, SoccerShowsTheReceivedTeamsWithoutTheHeroGuild)
+{
+    auto& soccer = m_world->GuildBattle().soccer;
+    soccer.active = true;
+    Fill(soccer.firstName, "Teros");
+    Fill(soccer.secondName, "Ausente");
+    States().guild.tableCount = 0;
+    States().events.battleScores.ours = 27;
+    States().events.battleScores.theirs = 4;
+    m_world->Panels().inventory = 1;
+    ASSERT_TRUE(ScoreAndKeepTheView().HasValue());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_FALSE(m_view->shown);
+    EXPECT_TRUE(m_view->secondScore);
+    EXPECT_EQ(m_view->soccerLeft, 205);
+    EXPECT_EQ(m_view->soccer[0].markSource.value, MarkSlot(RivalGuild));
+    EXPECT_EQ(m_view->soccer[1].markSource.value, MarkSlot(0));
+    EXPECT_EQ(m_view->soccer[0].score, "27");
+    EXPECT_EQ(m_view->soccer[0].name, "Teros");
+    EXPECT_EQ(m_view->soccer[0].kind, "otro");
+    EXPECT_EQ(m_view->soccer[1].score, "4");
+    EXPECT_EQ(m_view->soccer[1].name, "Ausente");
+    EXPECT_EQ(m_view->soccer[1].kind, "equipo");
+    EXPECT_EQ(Draws(m_random), 2);
+}
+
+// With the war the soccer follows it, and the last entry of the table is not searched (0x5a7870 stops at 1998).
+TEST_P(GuildDrawingTest, SoccerFollowsTheWarAndDoesNotSearchTheLastGuild)
+{
+    States().guild.warOn = 1;
+    Hero().word1f2 = HeroGuild;
+    auto& soccer = m_world->GuildBattle().soccer;
+    soccer.active = true;
+    Fill(soccer.firstName, "Ultimo");
+    Fill(soccer.secondName, "Horneros");
+    Fill(States().guild.table.back().guildName, "Ultimo");
+    m_world->Panels().inventory = 1;
+    ASSERT_TRUE(ScoreAndKeepTheView().HasValue());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_TRUE(m_view->shown);
+    EXPECT_TRUE(m_view->secondScore);
+    EXPECT_EQ(m_view->soccer[0].markSource.value, MarkSlot(0));
+    EXPECT_EQ(m_view->soccer[1].markSource.value, MarkSlot(HeroGuild));
+    EXPECT_EQ(Draws(m_random), 4);
 }
 
 // 0x660830 with Confirm and Cancel and two lines: height 2 · (13 + 2) + 0x3f = 93 and y = 0x82 − 46 = 84. The box

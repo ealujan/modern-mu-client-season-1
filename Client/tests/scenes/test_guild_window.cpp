@@ -1,4 +1,5 @@
 #include "Network/Xor32Packet.h"
+#include "Guild/GuildView.h"
 #include "Guild/GuildWindow.h"
 
 #include "Core/Expected.h"
@@ -328,6 +329,23 @@ protected:
         return Client::Guild::DrawTheGuildWindow(context, m_world->States().guild);
     }
 
+    // Draw() with a port that keeps the view the window shows its document (what the window writes, without drawing
+    // it).
+    Client::Core::Expected<void, std::string> DrawAndKeepTheView()
+    {
+        Client::Guild::GuildPorts ports;
+        ports.show = [this](Client::Guild::GuildLayer layer, const Client::Guild::GuildViews& views)
+        {
+            if (layer == Client::Guild::GuildLayer::Window && views.window != nullptr)
+                m_view = *views.window;
+        };
+        m_view.reset();
+        Guild().ports = &ports;
+        auto drawn = Draw();
+        Guild().ports = nullptr;
+        return drawn;
+    }
+
     // 0x6605b0 with the guild panel's answer, as the UI step runs it.
     Client::Core::Expected<void, std::string> StepTheDialog()
     {
@@ -416,12 +434,23 @@ protected:
     GuildMarkTextures m_marks{m_store};
     std::vector<Client::Protocol::Outgoing> m_sent;
     std::vector<std::uint8_t> m_edges;
+    std::optional<Client::Guild::GuildWindowView> m_view;
     std::int32_t m_mouseX = 0;
     std::int32_t m_mouseY = 300;
 };
 
 // With +0x368 set and +0x1f2 at −1, the original takes the name from byte 9 of member 74; MuRet's entry −1 is empty
 // (07 Q-C1281). Outside the table, it stops.
+TEST_P(GuildWindowTest, TheHerosGuildNameWithoutAGuildIsEmpty)
+{
+    JoinTheGuild("");
+    Hero().word1f2 = 0xffff;
+    Guild().members[74].name[9] = 'x';
+    ASSERT_TRUE(DrawAndKeepTheView().HasValue());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(m_view->guildLine, " ( Score:17 )");
+}
+
 TEST_P(GuildWindowTest, AGuildOutsideTheTableStopsTheDraw)
 {
     JoinTheGuild("");
@@ -825,11 +854,15 @@ TEST_P(GuildWindowTest, TheMastersNoticeTabClosesTheRecord)
     record.characterClass = 1;
     record.level = 123;
     record.leadership = 700;
-    ASSERT_TRUE(Draw().HasValue());
+    ASSERT_TRUE(DrawAndKeepTheView().HasValue());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(m_view->info[2].text, "Socios: 2/12");
     EXPECT_EQ(Draws(m_random), Client::Models::OwnRecordCloseRandoms);
     record.characterClass = 0x14;
     record.level = 400;
-    ASSERT_TRUE(Draw().HasValue());
+    ASSERT_TRUE(DrawAndKeepTheView().HasValue());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(m_view->info[2].text, "Socios: 2/80");
     EXPECT_EQ(Draws(m_random), 2 * Client::Models::OwnRecordCloseRandoms);
 }
 
@@ -1055,6 +1088,21 @@ TEST_P(GuildWindowTest, TheNoticeLinesGoFirstAndTheLastOnesStayInView)
     EXPECT_TRUE(window.notice.empty());
     EXPECT_EQ(window.noticeList.selection, 0);
     EXPECT_EQ(window.noticeList.scroll, 0);
+}
+
+// 0x46dfa0 (Q-C1294): each union row's mark goes through entry 1999, which then goes back to the hero guild's mark.
+TEST_P(GuildWindowTest, TheUnionRowsLeaveEntry1999WithTheHeroGuildsMark)
+{
+    JoinTheGuild("Talas");
+    Hero().guildStatus = MasterStatus;
+    Guild().table[InTheGuild].mark.fill(5);
+    Guild().window.tab = 2;
+    AddUnion("Talas", 3, 1);
+    AddUnion("Ombues", 12, 2);
+    ASSERT_TRUE(Draw().HasValue());
+    const auto& creating = Guild().table[static_cast<std::size_t>(Client::Kernel::CreatingGuildIndex)].mark;
+    EXPECT_EQ(creating, Guild().table[InTheGuild].mark);
+    EXPECT_EQ(creating[0], 5);
 }
 
 // 0x6517e0 → 0x46d900: without a name, nothing; the name with strncpy of 8 and the number, at the front. 0x651830
