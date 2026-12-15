@@ -193,7 +193,7 @@ TEST_F(GoldenLoginScene, EntersWithTheLabData)
             texts.push_back(event.text.text);
     }
     scene.Leave();
-    ASSERT_GE(texts.size(), 3u);
+    ASSERT_EQ(texts.size(), 3u);
     for (const std::string& text : texts)
     {
         EXPECT_FALSE(text.empty());

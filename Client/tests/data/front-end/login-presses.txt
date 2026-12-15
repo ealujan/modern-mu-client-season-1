@@ -1,5 +1,6 @@
 # The login's presses at 1920 x 1080 (front end Task 2): each frame's step, draw, packets and probe. The
 # credentials never reach a line: the F1 01 is its length alone.
+# Task 4 re-recorded `texts=`: the documents' texts, in the order they are drawn, as the ported drawer's were.
 entered step rand=6df109fd+12 state=2 | draw rand=c1bbb05f+2 texts=Mu Baires 3 Copyright 2006 |Todos los derechos reservados|Version 0.0.0| | sent c106a9209c2f | ui=-| login focus=account account=0 password=0 | group=-1 | notice=-1 | escape=-1 | credits closed ill=0/0/0 rows=000 bars=255/255/255 shown=0/0/0 names=0 | quit=0 next=-1
 hello step rand=305e1c7b+12 state=3 | draw rand=491c86cd+2 texts=Mu Baires 3 Copyright 2006 |Todos los derechos reservados|Version 0.0.0| | sent c104f402 | ui=-| login focus=account account=0 password=0 | group=-1 | notice=-1 | escape=-1 | credits closed ill=0/0/0 rows=000 bars=255/255/255 shown=0/0/0 names=0 | quit=0 next=-1
 list step rand=a6a6b409+12 state=4 | draw rand=dd038acb+2 texts=Mu Baires 3 Copyright 2006 |Todos los derechos reservados|Version 0.0.0|Mu Baires 3|Mu Baires 3|Alianca| | sent - | ui=bar* list | login focus=account account=0 password=0 | group=-1 | notice=-1 | escape=-1 | credits closed ill=0/0/0 rows=000 bars=255/255/255 shown=0/0/0 names=0 | quit=0 next=-1

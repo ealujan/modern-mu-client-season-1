@@ -1202,8 +1202,17 @@ TEST_P(Season1PixelsTest, ALabelAlignedTextCentersOnTheAreaOrKeepsItsLeft)
     ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-text text="Hello" align="label" place="design"
                                            style="left: 100dp; top: 50dp;"/>)"));
     const auto [keptLow, keptHigh] = DrawnSpan(m_list);
-    EXPECT_LT(keptLow, middle);
+    // Without the box the text keeps its left: it is not on the area's middle, and 100 design pixels more of left move
+    // it exactly 100 design pixels.
     EXPECT_GT(keptHigh, keptLow);
+    EXPECT_NE((keptLow + keptHigh) / 2.0f, middle);
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-text text="Hello" align="label" place="design"
+                                           style="left: 200dp; top: 50dp;"/>)"));
+    const auto [movedLow, movedHigh] = DrawnSpan(m_list);
+    // A design pixel of a text placed in the design is the screen's width over the reference's 640.
+    const float designPixel = static_cast<float>(GetParam().width) / 640.0f;
+    EXPECT_NEAR(movedLow - keptLow, 100.0f * designPixel, 1.0f) << movedLow << " " << keptLow;
+    EXPECT_NEAR(movedHigh - keptHigh, 100.0f * designPixel, 1.0f);
 }
 
 TEST_P(Season1PixelsTest, TheScreenShapeDarkensTheWholeScreen)

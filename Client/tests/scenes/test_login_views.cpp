@@ -357,6 +357,7 @@ TEST(LoginViewsTest, TheScenesDrawPathLeavesTheRecordedLoginLayers)
         Client::Tests::ReadRecordedCases(RecordedFile("handoff.txt"));
     const std::map<std::string, int> rands = RecordedDrawRands();
     std::size_t compared = 0;
+    std::size_t textsCompared = 0;
     for (const PixelSize screen : Client::Tests::FrontEndScreens)
     {
         const Client::Tests::SceneLayers drawn = Client::Tests::DrawnSceneLayers(screen);
@@ -375,6 +376,26 @@ TEST(LoginViewsTest, TheScenesDrawPathLeavesTheRecordedLoginLayers)
             EXPECT_EQ(layer.handOff, leaves->handOff);
             ++compared;
         }
+        // The bottom texts and the windows' texts, which the documents draw: each text quad of the recording, in order,
+        // is one of theirs.
+        for (const Client::Tests::RecordedCase& layer : drawn.guiTexts)
+        {
+            SCOPED_TRACE(std::format("texts of {} on {} x {}", layer.name, screen.width, screen.height));
+            const auto quad = std::ranges::find_if(quads, [&](const Client::Tests::RecordedCase& one)
+                                                   { return one.name == layer.name && one.screen == screen; });
+            ASSERT_NE(quad, quads.end());
+            std::vector<Client::Tests::DrawnVertex> recordedTexts;
+            for (const Client::Tests::DrawnVertex& vertex : quad->vertices)
+            {
+                if (vertex.texture.starts_with("text \""))
+                    recordedTexts.push_back(vertex);
+            }
+            // A layer drawn without Text.bmd has no text (the bottom ones come from it); one with it has them.
+            EXPECT_EQ(recordedTexts.empty(), layer.name.ends_with("-without-text"));
+            EXPECT_EQ(layer.vertices.size(), recordedTexts.size());
+            Client::Tests::ExpectTheSameVerticesAsTheRecordedTexts(layer.vertices, recordedTexts);
+            ++textsCompared;
+        }
         std::size_t counted = 0;
         for (const std::string& line : drawn.rands)
         {
@@ -391,6 +412,7 @@ TEST(LoginViewsTest, TheScenesDrawPathLeavesTheRecordedLoginLayers)
     }
     // The first frames (two) and the nine login stages, with the pieces some of them flush, on both screens.
     EXPECT_GE(compared, 22U);
+    EXPECT_EQ(textsCompared, 22U);
 }
 
 class PastedText final : public Client::Platform::IClipboard

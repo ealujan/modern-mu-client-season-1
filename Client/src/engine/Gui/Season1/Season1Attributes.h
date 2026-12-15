@@ -6,6 +6,7 @@
 #include "Render/GuiDrawList.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
+#include "Render/Text/FontSet.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
@@ -59,6 +60,9 @@ namespace Client::Gui
 // A value the element cannot read, in RmlUi's log (the game's): "<tag> <name>="<value>": <expected>".
 void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std::string_view value,
                         std::string_view expected);
+
+// The font a `font` attribute names ("normal", "bold", "bigbold", "other12", "credits"); none for another name.
+[[nodiscard]] std::optional<Render::Text::FontKind> FontNamed(std::string_view name);
 
 // "r g b a" as glColor4f takes them; a missing alpha is 1, and no text is white.
 [[nodiscard]] Render::Color ColorOf(std::string_view text);

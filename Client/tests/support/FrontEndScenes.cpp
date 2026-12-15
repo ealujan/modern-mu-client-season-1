@@ -2,6 +2,7 @@
 #include "support/FrontEndScenes.h"
 #include "support/RecordingSink.h"
 #include "support/GuiScenes.h"
+#include "support/BarArt.h"
 #include "support/GuiParity.h"
 #include "support/FakeTextureStore.h"
 #include "Ui/Widget.h"
@@ -177,6 +178,7 @@ public:
         m_sprites.Begin(m_screen);
         m_models.Begin(Render::Pass3D{}, false);
         m_texts.clear();
+        guiTextQuads.clear();
         m_afterTheScene.clear();
         m_pieces.clear();
         m_mark.reset();
@@ -202,6 +204,8 @@ public:
 
     // Notes the texts the documents drew in a GUI list as it is flushed (front end Task 4): set by the scene.
     std::function<void(const Render::GuiDrawList&, std::vector<std::string>&)> noteGuiTexts;
+    // The vertices of the documents' texts, in the order the frame flushed them (cleared with each frame).
+    std::vector<DrawnVertex> guiTextQuads;
 
     // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
     // panel's, recorded with its own tests.
@@ -215,6 +219,11 @@ public:
     {
         return RecordedCase{
             .name = std::string(name), .screen = m_screen, .vertices = m_afterTheScene, .handOff = m_handOff};
+    }
+    // The documents' texts the frame drew, named by their letters.
+    [[nodiscard]] RecordedCase GuiTexts(std::string_view name) const
+    {
+        return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = guiTextQuads, .handOff = {}};
     }
     // What each flush of the frame took, one case each.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name) const
@@ -467,6 +476,20 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::s
         for (const Render::GuiDrawCommand& command : list.Commands())
             if (command.texture)
                 m_guiSlots.push_back(command.texture->value);
+        const std::vector<DrawnVertex> flushed = VerticesOf(
+            list,
+            [this](std::optional<Render::TextureSlot> slot) -> std::string
+            {
+                if (!slot || !IsGuiText(*slot))
+                    return {};
+                const std::optional<Data::Textures::LoadedTexture> found = m_guiTextures.Find(*slot);
+                return found ? std::format("text \"{}\"", Escaped(DecodedText(found->texture))) : "a text not drawn";
+            });
+        for (const DrawnVertex& vertex : flushed)
+        {
+            if (!vertex.texture.empty())
+                m_owned->target.guiTextQuads.push_back(vertex);
+        }
         // A text wider than a letter box has several: each box is noted as the text it holds.
         for (const Render::GuiDrawCommand& command : list.Commands())
         {
@@ -740,6 +763,11 @@ std::vector<std::string> FrontEndScene::ReceiveAndPress(std::string_view label, 
 RecordedCase FrontEndScene::Layer(std::string_view name)
 {
     return m_owned->target.After(name);
+}
+
+RecordedCase FrontEndScene::GuiTexts(std::string_view name)
+{
+    return m_owned->target.GuiTexts(name);
 }
 
 std::vector<RecordedCase> FrontEndScene::Pieces(std::string_view name)

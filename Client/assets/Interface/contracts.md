@@ -327,6 +327,8 @@ Zones:
 | `closeLabel` | string |
 | `anotherServer` | bool |
 
+season1's document does not read `anotherServer`: the other-server button is hidden while `serverState` says it is disabled.
+
 Zones:
 
 - `frame`

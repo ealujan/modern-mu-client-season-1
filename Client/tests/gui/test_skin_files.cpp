@@ -31,6 +31,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <format>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -125,15 +126,28 @@ TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
     }
 
     std::ranges::sort(paths);
-    EXPECT_EQ(paths,
-              (std::vector<std::string>{
-                  "skins/ajena/capa-uno.rml", "skins/ajena/prueba.rml", "skins/ajena/zonas.rml",
-                  "skins/rota/prueba.rml", "skins/season1/boton.rml", "skins/season1/campo.rml",
-                  "skins/season1/capa-dos.rml", "skins/season1/capa-uno.rml", "skins/season1/escribe.rml",
-                  "skins/season1/exacto.rml", "skins/season1/lista.rml", "skins/season1/marcas-exactas.rml",
-                  "skins/season1/marcas-padre.rml", "skins/season1/marcas.rml", "skins/season1/pixeles.rml",
-                  "skins/season1/prueba.rml", "skins/season1/registros.rml", "skins/season1/textos-pixeles.rml",
-                  "skins/season1/zonas-indices.rml", "skins/season1/zonas-lista.rml", "skins/season1/zonas.rml"}));
+    EXPECT_EQ(paths, (std::vector<std::string>{"skins/ajena/capa-uno.rml",
+                                               "skins/ajena/prueba.rml",
+                                               "skins/ajena/zonas.rml",
+                                               "skins/rota/prueba.rml",
+                                               "skins/season1/boton.rml",
+                                               "skins/season1/campo-area.rml",
+                                               "skins/season1/campo.rml",
+                                               "skins/season1/capa-dos.rml",
+                                               "skins/season1/capa-uno.rml",
+                                               "skins/season1/escribe.rml",
+                                               "skins/season1/exacto.rml",
+                                               "skins/season1/lista.rml",
+                                               "skins/season1/marcas-exactas.rml",
+                                               "skins/season1/marcas-padre.rml",
+                                               "skins/season1/marcas.rml",
+                                               "skins/season1/pixeles.rml",
+                                               "skins/season1/prueba.rml",
+                                               "skins/season1/registros.rml",
+                                               "skins/season1/textos-pixeles.rml",
+                                               "skins/season1/zonas-indices.rml",
+                                               "skins/season1/zonas-lista.rml",
+                                               "skins/season1/zonas.rml"}));
 }
 
 TEST(EmbeddedSkinFilesTest, ASkinIsAFolderOfTheTablesFiles)
@@ -233,6 +247,30 @@ TEST_F(SkinFallbackTest, ASkinWithoutTheWindowFallsBackToSeason1)
     EXPECT_TRUE(Season1sButtonWorks());
     // Not an error: a skin may bring only some windows.
     EXPECT_EQ(LinesWith("vacia", "prueba"), 0u);
+}
+
+// The test skins of the login (front end Task 4): movida brings the account window with its OK moved 40 pixels, and
+// rota-entrada the same one with a closing tag that does not match. A skin brings only the windows it has; the other
+// login windows are season1's. They are folders of data/skins, which test_skin_files does not embed (the scenes' tests
+// read them).
+TEST_F(SkinFallbackTest, TheLoginTestSkinsBringOnlyTheAccountWindow)
+{
+    for (const std::string_view skin : {"movida", "rota-entrada"})
+    {
+        SCOPED_TRACE(skin);
+        EXPECT_TRUE(m_skins.HasFolder(std::format("skins/{}", skin)));
+        EXPECT_EQ(DocumentPath(m_skins, skin, "entrada"), std::format("skins/{}/entrada.rml", skin));
+        for (const std::string_view other :
+             {"servidores", "barra-entrada", "creditos", "menu", "aviso", "entrada-textos"})
+            EXPECT_EQ(DocumentPath(m_skins, skin, other), std::format("skins/season1/{}.rml", other)) << other;
+    }
+    // movida's document is a whole one: it carries the window and the move, rota-entrada's is cut.
+    const std::optional<std::string> moved = m_skins.Read("skins/movida/entrada.rml");
+    ASSERT_TRUE(moved.has_value());
+    EXPECT_NE(moved->find("login-window"), std::string::npos);
+    const std::optional<std::string> broken = m_skins.Read("skins/rota-entrada/entrada.rml");
+    ASSERT_TRUE(broken.has_value());
+    EXPECT_NE(broken->find("</span>"), std::string::npos);
 }
 
 TEST_F(SkinFallbackTest, ABrokenDocumentFallsBackToSeason1)

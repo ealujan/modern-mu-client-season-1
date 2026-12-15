@@ -966,7 +966,10 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {login->servers->Model(), {}},
                                                 {login->bar->Model(), {}},
                                                 {login->credits->Model(), {}},
-                                                {login->menu->Model(), {}},
+                                                {login->menu->Model(),
+                                                 {},
+                                                 "season1's document does not read `anotherServer`: the other-server "
+                                                 "button is hidden while `serverState` says it is disabled."},
                                                 {login->notice->Model(), {}},
                                                 {login->texts->Model(), {}}}};
 
@@ -1003,6 +1006,27 @@ TEST(ContractsTextTest, ListsRecordListsAndZones)
                                "\n"
                                "- `skill`\n"
                                "- `skillList`\n"))
+        << text;
+}
+
+// A model's note comes after its fields, before its zones and actions.
+TEST(ContractsTextTest, PutsAModelsNoteAfterItsFields)
+{
+    bool dragons = false;
+    Gui::GuiModel model{"bar"};
+    model.Bind("dragons", &dragons);
+    model.Zone("skill");
+    const std::array<ModelContract, 1> models{{{model, {}, "season1 does not read `dragons`."}}};
+
+    const std::string text = ContractsText(models);
+
+    EXPECT_TRUE(text.ends_with("| `dragons` | bool |\n"
+                               "\n"
+                               "season1 does not read `dragons`.\n"
+                               "\n"
+                               "Zones:\n"
+                               "\n"
+                               "- `skill`\n"))
         << text;
 }
 

@@ -128,6 +128,9 @@ public:
 
     // The frame's 2D after the scene's end, as the batch holds it before its Present: the ported drawing's quads.
     [[nodiscard]] RecordedCase Layer(std::string_view name);
+    // The texts the documents drew in the last frame, quad by quad, named by their letters (the login's windows draw
+    // theirs through the GUI, not into the batch Layer reads).
+    [[nodiscard]] RecordedCase GuiTexts(std::string_view name);
     // The same, one case for each piece the frame flushed (the batch is flushed around the options panel and the create
     // window's 3D), named "<name>/<n>", each with the hand-off it left.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name);
@@ -263,6 +266,8 @@ struct SceneLayers
 {
     // Each layer by name, the first frame's with its cursor, and the pieces a frame flushed apart (name/<n>).
     std::vector<RecordedCase> cases;
+    // The login layers' documents' texts, by the layer's name (their vertices are not in `cases`).
+    std::vector<RecordedCase> guiTexts;
     // For each layer, the cloth's rand() its last frame's step and draw took (rand.txt).
     std::vector<std::string> rands;
 };

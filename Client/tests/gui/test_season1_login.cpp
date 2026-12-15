@@ -9,6 +9,7 @@
 #include "FrontEnd/ServerListWindow.h"
 #include "Input/InputState.h"
 #include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/TextStyle.h"
@@ -24,8 +25,12 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 #include "support/UiInput.h"
+#include "Data/Textures/TextureSet.h"
 #include "Gui/GuiModel.h"
 #include "Input/Key.h"
+#include "Platform/IClipboard.h"
+#include "support/BarArt.h"
+#include "support/CodedLetters.h"
 #include "Protocol/Session/ServerList.h"
 #include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
@@ -42,6 +47,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 #include <algorithm>
@@ -366,55 +372,139 @@ TEST_F(Season1LoginTest, AWindowOpenedWithoutADrawUsesItsOriginalBox)
     EXPECT_EQ(login.Bounds(bigger.area), *m_windows->login->Zones()("window", -1));
 }
 
-// The password the window holds reaches the view as asterisks only: no field of the login's model, no line of the log
-// and no text the document draws holds it.
-TEST_F(Season1LoginTest, ThePasswordNeverReachesTheDocument)
+namespace
 {
-    Open({1024, 768});
-    ASSERT_FALSE(HasFatalFailure());
-    const CanvasTransform windows = WindowsOn({1024, 768});
-    FrontEnd::LoginWindow login(Sizes(), nullptr);
-    login.Arm();
-    login.Open();
-    Input::InputState input;
-    Tests::TypeText(input, "cuenta01");
-    login.Step(input, windows.area);
-    input.ConsumeEdges();
-    Tests::TapKey(input, Input::Key::Tab);
-    login.Step(input, windows.area);
-    input.ConsumeEdges();
-    Tests::TypeText(input, "secreto");
-    login.Step(input, windows.area);
-    input.ConsumeEdges();
-
-    Render::SpriteBatch sprites;
-    Tests::RecordingTextDrawer text(sprites);
-    Render::Text::FontKind font = Render::Text::FontKind::Normal;
-    Render::Text::TextColors colors{};
-    const FrontEnd::LoginView view = login.View(
-        Ui::OldWindowDrawContext{.sprites = sprites, .text = text, .dcFont = font, .textColors = colors}, windows.area);
-    m_windows->login->Show(view, windows);
-    m_documents->list.ClearCommands();
-    m_windows->login->Draw(windows, m_documents->list);
-
-    bool sawTheStars = false;
-    for (const Gui::GuiBinding& binding : m_windows->login->Model().Bindings())
+class PastedText final : public Platform::IClipboard
+{
+public:
+    explicit PastedText(std::string text) : m_text(std::move(text)) {}
+    std::optional<std::string> ReadText() override
     {
-        if (std::string* const* shown = std::get_if<std::string*>(&binding.pointer))
-        {
-            EXPECT_EQ((*shown)->find("secreto"), std::string::npos) << binding.field;
-            sawTheStars = sawTheStars || **shown == "*******";
-        }
-        if (std::vector<std::string>* const* lines = std::get_if<std::vector<std::string>*>(&binding.pointer))
-        {
-            for (const std::string& line : **lines)
-                EXPECT_EQ(line.find("secreto"), std::string::npos) << binding.field;
-        }
+        return m_text;
     }
-    EXPECT_TRUE(sawTheStars);
-    for (const std::string& line : m_documents->sink.lines)
-        EXPECT_EQ(line.find("secreto"), std::string::npos) << line;
+    bool WriteText(std::string_view text) override
+    {
+        m_text = std::string(text);
+        return true;
+    }
+
+private:
+    std::string m_text;
+};
+} // namespace
+
+// The password the window holds reaches the documents as asterisks only: no field of the login's model, no line of the
+// log and no text the documents draw holds it, typed, pasted or cancelled. The elements read the model's fields and
+// draw what the list holds, so those are the two places a letter could reach them from.
+class ThePasswordTest : public Season1LoginTest
+{
+protected:
+    enum class How : std::uint8_t
+    {
+        Typed,
+        Pasted,
+        Cancelled
+    };
+
+    // `secret` put in the password field as `how` says, the window shown and drawn; what the model holds, the texts
+    // the list draws and what the log says, none with the secret. Returns the stars the model shows.
+    std::string ShownAfter(How how, std::string_view secret)
+    {
+        Open({1024, 768});
+        EXPECT_FALSE(HasFatalFailure());
+        const CanvasTransform windows = WindowsOn({1024, 768});
+        FrontEnd::LoginWindow login(Sizes(), nullptr);
+        login.Arm();
+        login.Open();
+        Input::InputState input;
+        Tests::TypeText(input, "cuenta01");
+        login.Step(input, windows.area);
+        input.ConsumeEdges();
+        Tests::TapKey(input, Input::Key::Tab);
+        login.Step(input, windows.area);
+        input.ConsumeEdges();
+        if (how == How::Pasted)
+        {
+            PastedText clipboard{std::string(secret)};
+            Tests::PressKey(input, Input::Key::CtrlLeft);
+            Tests::TapKey(input, Input::Key::V);
+            Tests::ReleaseKey(input, Input::Key::CtrlLeft);
+            login.Step(input, windows.area, {}, &clipboard);
+        }
+        else
+        {
+            Tests::TypeText(input, std::string(secret));
+            login.Step(input, windows.area);
+        }
+        input.ConsumeEdges();
+        if (how == How::Cancelled)
+        {
+            Tests::TapKey(input, Input::Key::Escape);
+            const std::optional<FrontEnd::LoginRequest> request = login.Step(input, windows.area);
+            EXPECT_TRUE(request.has_value() && request->kind == FrontEnd::LoginRequest::Kind::Cancel);
+            input.ConsumeEdges();
+        }
+
+        Render::SpriteBatch sprites;
+        Tests::RecordingTextDrawer text(sprites);
+        Render::Text::FontKind font = Render::Text::FontKind::Normal;
+        Render::Text::TextColors colors{};
+        const FrontEnd::LoginView view =
+            login.View(Ui::OldWindowDrawContext{.sprites = sprites, .text = text, .dcFont = font, .textColors = colors},
+                       windows.area);
+        m_windows->login->Show(view, windows);
+        m_documents->list.ClearCommands();
+        m_windows->login->Draw(windows, m_documents->list);
+
+        std::string stars;
+        for (const Gui::GuiBinding& binding : m_windows->login->Model().Bindings())
+        {
+            if (std::string* const* shown = std::get_if<std::string*>(&binding.pointer))
+            {
+                EXPECT_EQ((*shown)->find(secret), std::string::npos) << binding.field;
+                if (!(*shown)->empty() && (*shown)->find_first_not_of('*') == std::string::npos)
+                    stars = **shown;
+            }
+            if (std::vector<std::string>* const* lines = std::get_if<std::vector<std::string>*>(&binding.pointer))
+            {
+                for (const std::string& line : **lines)
+                    EXPECT_EQ(line.find(secret), std::string::npos) << binding.field;
+            }
+        }
+        // The letters of every text the documents drew, as a test decodes them.
+        std::vector<std::string> drawn;
+        for (const Render::GuiDrawCommand& command : m_documents->list.Commands())
+        {
+            if (!command.texture || !Tests::IsGuiText(*command.texture))
+                continue;
+            const std::optional<Data::Textures::LoadedTexture> found = m_documents->store.Find(*command.texture);
+            if (found)
+                drawn.push_back(Tests::DecodedText(found->texture, Tests::CodedLetters::LetterWidth));
+        }
+        for (const std::string& letters : drawn)
+            EXPECT_EQ(letters.find(secret), std::string::npos) << letters;
+        for (const std::string& line : m_documents->sink.lines)
+            EXPECT_EQ(line.find(secret), std::string::npos) << line;
+        return stars;
+    }
+};
+
+TEST_F(ThePasswordTest, ATypedPasswordIsStars)
+{
+    EXPECT_EQ(ShownAfter(How::Typed, "secreto"), "*******");
 }
+
+TEST_F(ThePasswordTest, APastedPasswordIsStars)
+{
+    EXPECT_EQ(ShownAfter(How::Pasted, "secreto"), "*******");
+}
+
+// Cancelled: the window closes (the scene stops drawing it); a frame drawn all the same holds no letter.
+TEST_F(ThePasswordTest, ACancelledPasswordHoldsNoLetterEither)
+{
+    static_cast<void>(ShownAfter(How::Cancelled, "secreto"));
+}
+
 // Every login state of the recording (data/front-end/quads.txt), at both sizes, drawn by the documents from the
 // windows' views: the quads the ported windows drew, with their art, colors and blends. A text is the letters its box
 // shows (a cut tile or a caret is named by what is in it). The scene's frames replay in test_front_end_scenes.

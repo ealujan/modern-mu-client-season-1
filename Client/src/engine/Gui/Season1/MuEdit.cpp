@@ -25,7 +25,6 @@
 #include <RmlUi/Core/Types.h>
 
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <cmath>
 #include <cstddef>
@@ -34,7 +33,6 @@
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <utility>
 #include <vector>
 
 namespace Client::Gui
@@ -46,24 +44,6 @@ using Render::Text::FontKind;
 constexpr std::uint32_t ByteMask = 0xffu;
 constexpr float MaxByte = 255.0f;
 constexpr int BitsPerByte = 8;
-
-constexpr std::array<std::pair<std::string_view, FontKind>, 5> FontNames{{
-    {"normal", FontKind::Normal},
-    {"bold", FontKind::Bold},
-    {"bigbold", FontKind::BigBold},
-    {"other12", FontKind::OtherFace12},
-    {"credits", FontKind::Credits},
-}};
-
-std::optional<FontKind> FontNamed(std::string_view name)
-{
-    for (const auto& [named, font] : FontNames)
-    {
-        if (named == name)
-            return font;
-    }
-    return std::nullopt;
-}
 
 // _ftol (0x69fd3c): toward 0.
 int Truncate(double value)
