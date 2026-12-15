@@ -90,3 +90,17 @@ The two windows' `close` zones do not clash: a zone is looked up in its own docu
 three templates the guild uses, `s1-boton` (a button), `s1-caja` (a framed box) and `s1-barra-lista` (a list's scroll
 bar), live in `boton-viejo.rml`, `caja-vieja.rml` and `lista-vieja.rml`; **a template's name is global** (RmlUi keeps one
 per name and the last one loaded wins), so a skin that brings its own must give it another name.
+
+The old windows (the friends window, the add-a-friend box, the message boxes, the chats, the letters, the window list and
+the bar's friends icons) are documents too, one for each kind, over one model `oldWindows`: `marco.rml` (a bare frame),
+`caja.rml` (the message boxes), `agregar-amigo.rml`, `lista-ventanas.rml` and `amigos-barra.rml` (the bar's friends
+icons, between the bar's layers); the friends window, the chats and the letters follow in their own documents
+(`amigos.rml`, `charla.rml`, `carta-leer.rml`, `carta-escribir.rml`) and until they land the game still draws them. The
+game places these windows (the player drags and resizes them, and the game puts their children), so the documents draw
+at the places the model gives, in whole reference units from the screen's corner, and have no zones and no input: a skin
+restyles them and does not move a control inside them yet. The frame of every window is the template `s1-marco`
+(`marco-viejo.rml`): the shadow, then the window's content, then the title bar, the border, the title with its buttons and
+the resize grip, in the order the original draws them; its `frameMode` is the blend the content leaves the batch in, which
+the title bar and the border are drawn in. The kinds are words: a title button is `normal`, `encima` or `apretado`, and a
+window that is not the top one is `apagada`. A template's name is global: a skin that brings its own frame names it
+differently.

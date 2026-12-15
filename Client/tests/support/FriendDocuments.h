@@ -15,6 +15,8 @@
 #include "support/FriendScenes.h"
 #include "support/GuiParity.h"
 #include "support/SkinDocuments.h"
+#include "Ui/LetterWindowsDraw.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldWindowViewDrawing.h"
 #include "Ui/OldWindowViews.h"
 
@@ -31,7 +33,8 @@
 namespace Client::Tests
 {
 // The slots the old windows' documents draw: the frame's art, the button, the scroll bar and the mail.
-inline constexpr std::array<std::uint16_t, 5> FriendArtSlots{0x645, 0x646, 0x647, 0x648, 0x649};
+inline constexpr std::array<std::uint16_t, 9> FriendArtSlots{0x645, 0x646, 0x647, 0x648, 0x649,
+                                                             0x64c, 0x64d, 0x64e, 0x64f};
 
 struct FriendDocuments
 {
@@ -105,6 +108,22 @@ struct FriendDocuments
                               ASSERT_TRUE(Ui::WalkTheWindowList(scene.Manager(), context, walking, show).HasValue());
                           });
         return drawn;
+    }
+
+    // The bar's friends icons of `scene` after `frames` frames (the blink runs in each fill), the last one shown by its
+    // document: the vertices it drew.
+    std::vector<DrawnVertex> DrawTheIcons(FriendScene& scene, const BarArt& art, int frames)
+    {
+        Ui::GameHudContext hudContext = FriendContextOf(scene);
+        const Ui::HudCanvasScope canvasScope(hudContext, Render::Canvas::Hud);
+        Ui::FriendIconsView last;
+        for (int frame = 0; frame < frames; ++frame)
+            last = Ui::FillTheFriendIcons(scene.Manager());
+        const Render::CanvasTransform hud = HudOf(screen);
+        windows->ShowTheIcons(last, hud);
+        windows->DrawTheIcons(hud, documents.list);
+        return VerticesOf(documents.list,
+                          [&](std::optional<Render::TextureSlot> slot) { return art.NameOf(documents.store, slot); });
     }
 
     Core::PixelSize screen;

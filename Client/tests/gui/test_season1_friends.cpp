@@ -114,16 +114,42 @@ protected:
     std::map<std::string, RecordedCase, std::less<>> m_quads;
 };
 
-// The states whose windows are all of the kinds with a document.
-bool OnlyTheLandedKinds(const FriendCase& state)
+// Every state: the kinds whose documents have not landed are drawn by the temporary drawing, in their turn.
+bool EveryState(const FriendCase& /*state*/)
 {
-    return state.name.starts_with("frame") || state.name.starts_with("box") || state.name.starts_with("add");
+    return true;
 }
 } // namespace
 
+// The bar's friends icons, 144 states (six variants over 24 frames of the blink), against the recording.
+TEST_F(Season1FriendsTest, TheIconsDrawAsThePortedOnes)
+{
+    std::size_t compared = 0;
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        for (const FriendCase& state : Tests::FriendStates())
+        {
+            if (state.piece != Tests::FriendPiece::Icons)
+                continue;
+            SCOPED_TRACE(Key(screen, state.name));
+            Tests::FriendScene scene(m_data, screen);
+            state.setUp(scene);
+            Tests::FriendDocuments documents(screen);
+            ASSERT_TRUE(documents.Opened());
+            const std::vector<Tests::DrawnVertex> drawn = documents.DrawTheIcons(scene, *m_art, state.frames);
+            const auto recorded = m_quads.find(Key(screen, std::format("{} icons", state.name)));
+            ASSERT_NE(recorded, m_quads.end());
+            Tests::ExpectTheSameVertices(drawn, recorded->second.vertices);
+            Tests::ExpectNoWarning(documents.documents.sink);
+            ++compared;
+        }
+    }
+    EXPECT_EQ(compared, 288U);
+}
+
 TEST_F(Season1FriendsTest, EachWindowDrawsAsThePortedOne)
 {
-    ExpectTheWindowsOn({1024, 768}, OnlyTheLandedKinds);
-    ExpectTheWindowsOn({1920, 1080}, OnlyTheLandedKinds);
+    ExpectTheWindowsOn({1024, 768}, EveryState);
+    ExpectTheWindowsOn({1920, 1080}, EveryState);
 }
 } // namespace Client::GameGui

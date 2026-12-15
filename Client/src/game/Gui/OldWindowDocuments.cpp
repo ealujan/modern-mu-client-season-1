@@ -10,12 +10,18 @@
 #include "Render/GuiDrawList.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Ui/EditView.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldWindowViews.h"
+#include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"
+#include "Render/SpriteBatch.h"
 
 #include <array>
+#include <cstdint>
+#include <optional>
 #include <cstddef>
 #include <format>
 #include <memory>
@@ -29,14 +35,24 @@ namespace Client::GameGui
 {
 namespace
 {
+// The palette entries of the window list's background and edges (0x491960).
+constexpr std::int32_t ListBackIndex = 3;
+constexpr std::int32_t ListEdgeIndex = 15;
+
 // One document per kind of window; the frame-only kinds are marco.rml.
 enum class Document : std::size_t
 {
     Frame,
     Box,
     AddFriend,
+    WindowList,
+    Icons,
 };
-constexpr std::array<std::string_view, 3> Documents{"marco", "caja", "agregar-amigo"};
+constexpr std::array<Document, 5> AllDocuments{Document::Frame, Document::Box, Document::AddFriend,
+                                               Document::WindowList, Document::Icons};
+// 0x4a5120: the push button's art takes 1/64 and 1/32 of its size from the texture.
+constexpr float PushDu = 0.015625f;
+constexpr float PushDv = 0.03125f;
 
 // A text as the game puts it out: where, in which font and with which colors, as a document reads them.
 struct OldTextFields
@@ -88,6 +104,24 @@ struct OldEditFields
     int lineCount = 0;
 };
 
+// A chat of the window list: its stripe if it is the chosen one or waits, its friend and, with more than two members,
+// the mark at the right.
+struct OldChatRowFields
+{
+    bool stripe = false;
+    std::string stripeTint;
+    float bandLeft = 0.0f;
+    float bandTop = 0.0f;
+    float bandWidth = 0.0f;
+    float bandHeight = 0.0f;
+    OldTextFields text;
+    bool marked = false;
+    float markLeft = 0.0f;
+    float markTop = 0.0f;
+
+    friend bool operator==(const OldChatRowFields&, const OldChatRowFields&) = default;
+};
+
 struct OldFields
 {
     // 0x492500, the frame of every window.
@@ -128,6 +162,29 @@ struct OldFields
     std::vector<OldButtonFields> addButton0;
     std::vector<OldButtonFields> addButton1;
     OldEditFields addField;
+
+    // 0x4a5490, the window list: the chats' background and edges, blinking, and the chats' rows.
+    bool listShown = false;
+    float listLeft = 0.0f;
+    float listTop = 0.0f;
+    float listWidth = 0.0f;
+    float listHeight = 0.0f;
+    float listRightEdgeLeft = 0.0f;
+    float listBottomEdgeTop = 0.0f;
+    std::string listBackTint;
+    std::string listEdgeTint;
+    std::vector<OldChatRowFields> listRows;
+
+    // 0x4a5120, the bar's friends icons.
+    int iconsLeft = 0;
+    int iconsTop = 0;
+    int iconsWidth = 0;
+    int iconsHeight = 0;
+    bool iconsFriendsOpen = false;
+    bool iconsManLit = false;
+    bool iconsLetterShown = false;
+    // The push button's art, from the corner to `width / 64` and `height / 32` of the texture.
+    std::string iconsPushUv;
 };
 
 struct EachTextField
@@ -156,6 +213,29 @@ struct EachButtonField
         visit("kind", shown.kind, view.kind);
         visit("over", shown.over, view.over);
         visit("font", shown.font, view.font);
+    }
+};
+
+struct EachChatRowField
+{
+    template <typename Row, typename Visit>
+    void operator()(Row& shown, const OldChatRowFields& view, Visit& visit) const
+    {
+        visit("stripe", shown.stripe, view.stripe);
+        visit("stripeTint", shown.stripeTint, view.stripeTint);
+        visit("bandLeft", shown.bandLeft, view.bandLeft);
+        visit("bandTop", shown.bandTop, view.bandTop);
+        visit("bandWidth", shown.bandWidth, view.bandWidth);
+        visit("bandHeight", shown.bandHeight, view.bandHeight);
+        visit("text", shown.text.text, view.text.text);
+        visit("textLeft", shown.text.left, view.text.left);
+        visit("textTop", shown.text.top, view.text.top);
+        visit("font", shown.text.font, view.text.font);
+        visit("color", shown.text.color, view.text.color);
+        visit("background", shown.text.background, view.text.background);
+        visit("marked", shown.marked, view.marked);
+        visit("markLeft", shown.markLeft, view.markLeft);
+        visit("markTop", shown.markTop, view.markTop);
     }
 };
 
@@ -228,6 +308,7 @@ struct OldLists
     std::vector<Gui::GuiRecord> boxButton1;
     std::vector<Gui::GuiRecord> addButton0;
     std::vector<Gui::GuiRecord> addButton1;
+    std::vector<Gui::GuiRecord> listRows;
 };
 
 namespace
@@ -255,15 +336,48 @@ template <typename Visit> void EachAddField(OldFields& shown, const OldFields& v
     EachEditField("addField", shown.addField, view.addField, visit);
 }
 
+template <typename Visit> void EachListField(OldFields& shown, const OldFields& view, OldLists& lists, Visit& visit)
+{
+    visit("listShown", shown.listShown, view.listShown);
+    visit("listLeft", shown.listLeft, view.listLeft);
+    visit("listTop", shown.listTop, view.listTop);
+    visit("listWidth", shown.listWidth, view.listWidth);
+    visit("listHeight", shown.listHeight, view.listHeight);
+    visit("listRightEdgeLeft", shown.listRightEdgeLeft, view.listRightEdgeLeft);
+    visit("listBottomEdgeTop", shown.listBottomEdgeTop, view.listBottomEdgeTop);
+    visit("listBackTint", shown.listBackTint, view.listBackTint);
+    visit("listEdgeTint", shown.listEdgeTint, view.listEdgeTint);
+    visit("listRows", ListOf<OldChatRowFields, EachChatRowField>(shown.listRows, lists.listRows), view.listRows);
+}
+
+template <typename Visit> void EachIconsField(OldFields& shown, const OldFields& view, Visit& visit)
+{
+    visit("iconsLeft", shown.iconsLeft, view.iconsLeft);
+    visit("iconsTop", shown.iconsTop, view.iconsTop);
+    visit("iconsWidth", shown.iconsWidth, view.iconsWidth);
+    visit("iconsHeight", shown.iconsHeight, view.iconsHeight);
+    visit("iconsFriendsOpen", shown.iconsFriendsOpen, view.iconsFriendsOpen);
+    visit("iconsManLit", shown.iconsManLit, view.iconsManLit);
+    visit("iconsLetterShown", shown.iconsLetterShown, view.iconsLetterShown);
+    visit("iconsPushUv", shown.iconsPushUv, view.iconsPushUv);
+}
+
 // Every field of the frame and of the kind's document.
 template <typename Visit>
 void EachField(Document document, OldFields& shown, const OldFields& view, OldLists& lists, Visit& visit)
 {
+    if (document == Document::Icons)
+    {
+        EachIconsField(shown, view, visit);
+        return;
+    }
     EachFrameField(shown, view, visit);
     if (document == Document::Box)
         EachBoxField(shown, view, lists, visit);
     else if (document == Document::AddFriend)
         EachAddField(shown, view, lists, visit);
+    else if (document == Document::WindowList)
+        EachListField(shown, view, lists, visit);
 }
 
 // A color as the eight hex digits the documents read: 0xAABBGGRR.
@@ -380,10 +494,68 @@ void FillTheAddBox(OldFields& fields, const Ui::AddFriendBoxView& box)
     fields.addField = EditFieldsOf(box.field);
 }
 
+// A palette color as the four floats of a tint: the game's glColor4ub bytes over 255, written so that they read back
+// exactly.
+std::string TintOf(std::int32_t index, float alpha)
+{
+    const std::optional<Render::Color> color = Ui::OldWindowPalette(index, alpha);
+    if (!color)
+        return "0 0 0 0";
+    return std::format("{} {} {} {}", color->red, color->green, color->blue, color->alpha);
+}
+
+void FillTheWindowList(OldFields& fields, const Ui::WindowListView& list)
+{
+    fields.listShown = list.chatsShown;
+    if (!list.chatsShown)
+        return;
+    fields.listLeft = list.left;
+    fields.listTop = list.top;
+    fields.listWidth = list.width;
+    fields.listHeight = list.height;
+    fields.listRightEdgeLeft = list.rightEdgeLeft;
+    fields.listBottomEdgeTop = list.bottomEdgeTop;
+    fields.listBackTint = TintOf(ListBackIndex, list.blink);
+    fields.listEdgeTint = TintOf(ListEdgeIndex, list.blink);
+    for (const Ui::ChatRowInListView& row : list.rows)
+    {
+        OldChatRowFields shown;
+        shown.stripe = !row.kind.empty();
+        if (shown.stripe)
+            shown.stripeTint = TintOf(row.paletteIndex, list.blink);
+        shown.bandLeft = row.bandLeft;
+        shown.bandTop = row.bandTop;
+        shown.bandWidth = row.bandWidth;
+        shown.bandHeight = row.bandHeight;
+        shown.text = TextFieldsOf(row.text);
+        shown.marked = row.marked;
+        shown.markLeft = row.markLeft;
+        shown.markTop = row.markTop;
+        fields.listRows.push_back(std::move(shown));
+    }
+}
+
+OldFields FieldsOfTheIcons(const Ui::FriendIconsView& view)
+{
+    OldFields fields;
+    fields.iconsLeft = view.left;
+    fields.iconsTop = view.top;
+    fields.iconsWidth = view.width;
+    fields.iconsHeight = view.height;
+    fields.iconsFriendsOpen = view.friendsOpen;
+    fields.iconsManLit = view.manLit;
+    fields.iconsLetterShown = view.letterShown;
+    fields.iconsPushUv =
+        std::format("0 0 {} {}", static_cast<float>(view.width) * PushDu, static_cast<float>(view.height) * PushDv);
+    return fields;
+}
+
 Document DocumentOf(Ui::OldWindowKind kind)
 {
     switch (kind)
     {
+    case Ui::OldWindowKind::WindowList:
+        return Document::WindowList;
     case Ui::OldWindowKind::MessageBox:
         return Document::Box;
     case Ui::OldWindowKind::AddFriendBox:
@@ -401,53 +573,56 @@ OldFields FieldsOf(const Ui::OldWindowView& view)
         FillTheBox(fields, *box);
     else if (const auto* add = std::get_if<Ui::AddFriendBoxView>(&view.content))
         FillTheAddBox(fields, *add);
+    else if (const auto* list = std::get_if<Ui::WindowListView>(&view.content))
+        FillTheWindowList(fields, *list);
     return fields;
 }
 } // namespace
 
-class OldWindowDocuments::Impl
+struct OldWindowsModel::State
 {
-public:
-    Impl()
-    {
-        FieldBinder bind(m_model);
-        for (const Document document : AllDocuments)
-            EachField(document, m_shown, m_shown, m_lists, bind);
-    }
-
-    Gui::GuiModel& Model()
-    {
-        return m_model;
-    }
-
-    void Fill(const Ui::OldWindowView& view)
-    {
-        FieldFiller fill(m_model);
-        EachField(DocumentOf(view.kind), m_shown, FieldsOf(view), m_lists, fill);
-    }
-
-    std::unique_ptr<DocumentLayers> layers;
-
-private:
-    static constexpr std::array<Document, 3> AllDocuments{Document::Frame, Document::Box, Document::AddFriend};
-
-    Gui::GuiModel m_model{std::string(OldWindowsModelName)};
-    OldFields m_shown;
-    OldLists m_lists;
+    OldFields shown;
+    OldLists lists;
 };
 
-OldWindowDocuments::OldWindowDocuments(std::unique_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+OldWindowsModel::OldWindowsModel() : m_state(std::make_unique<State>())
+{
+    FieldBinder bind(m_model);
+    for (const Document document : AllDocuments)
+        EachField(document, m_state->shown, m_state->shown, m_state->lists, bind);
+}
+
+OldWindowsModel::~OldWindowsModel() = default;
+
+Gui::GuiModel& OldWindowsModel::Model()
+{
+    return m_model;
+}
+
+void OldWindowsModel::Fill(const Ui::OldWindowView& view)
+{
+    FieldFiller fill(m_model);
+    EachField(DocumentOf(view.kind), m_state->shown, FieldsOf(view), m_state->lists, fill);
+}
+
+void OldWindowsModel::FillTheIcons(const Ui::FriendIconsView& view)
+{
+    FieldFiller fill(m_model);
+    EachField(Document::Icons, m_state->shown, FieldsOfTheIcons(view), m_state->lists, fill);
+}
+
+OldWindowDocuments::OldWindowDocuments() = default;
 
 OldWindowDocuments::~OldWindowDocuments() = default;
 
 Core::Expected<std::unique_ptr<OldWindowDocuments>, std::string> OldWindowDocuments::Open(Gui::GuiHost& host)
 {
-    auto impl = std::make_unique<Impl>();
-    auto layers = DocumentLayers::Open(host, impl->Model(), Documents);
+    std::unique_ptr<OldWindowDocuments> documents(new OldWindowDocuments());
+    auto layers = DocumentLayers::Open(host, documents->m_model.Model(), OldWindowDocumentNames);
     if (!layers.HasValue())
         return Core::Unexpected(std::move(layers).Error());
-    impl->layers = std::move(layers).Value();
-    return std::unique_ptr<OldWindowDocuments>(new OldWindowDocuments(std::move(impl)));
+    documents->m_layers = std::move(layers).Value();
+    return documents;
 }
 
 bool OldWindowDocuments::Draws(Ui::OldWindowKind kind)
@@ -460,6 +635,7 @@ bool OldWindowDocuments::Draws(Ui::OldWindowKind kind)
     case Ui::OldWindowKind::LettersTab:
     case Ui::OldWindowKind::MessageBox:
     case Ui::OldWindowKind::AddFriendBox:
+    case Ui::OldWindowKind::WindowList:
         return true;
     default:
         return false;
@@ -468,12 +644,23 @@ bool OldWindowDocuments::Draws(Ui::OldWindowKind kind)
 
 void OldWindowDocuments::Show(const Ui::OldWindowView& view, const Render::CanvasTransform& canvas)
 {
-    m_impl->Fill(view);
-    m_impl->layers->Show(static_cast<std::size_t>(DocumentOf(view.kind)), canvas);
+    m_model.Fill(view);
+    m_layers->Show(static_cast<std::size_t>(DocumentOf(view.kind)), canvas);
 }
 
 void OldWindowDocuments::Draw(Ui::OldWindowKind kind, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
 {
-    m_impl->layers->Draw(static_cast<std::size_t>(DocumentOf(kind)), canvas, list);
+    m_layers->Draw(static_cast<std::size_t>(DocumentOf(kind)), canvas, list);
+}
+
+void OldWindowDocuments::ShowTheIcons(const Ui::FriendIconsView& view, const Render::CanvasTransform& canvas)
+{
+    m_model.FillTheIcons(view);
+    m_layers->Show(static_cast<std::size_t>(Document::Icons), canvas);
+}
+
+void OldWindowDocuments::DrawTheIcons(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
+{
+    m_layers->Draw(static_cast<std::size_t>(Document::Icons), canvas, list);
 }
 } // namespace Client::GameGui

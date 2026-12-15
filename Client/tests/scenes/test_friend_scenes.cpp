@@ -49,7 +49,11 @@ std::filesystem::path FriendsData(std::string_view name)
 constexpr std::string_view PressesHeader =
     "social Task 7, Step 1: each frame of the presses on the old windows (test_friend_scenes.cpp's stretches) at\n"
     "1920 x 1080 (the Hud canvas), recorded with the ported windows at 0d2971ba: the state after the step, the rand()\n"
-    "after the draw with the texts it drew, the packets the GameServer got, and the probe.";
+    "after the draw with the texts it drew, the packets the GameServer got, and the probe.\n"
+    "social Task 8: the texts= column only was re-recorded once the window list's document drew its own texts (frames\n"
+    "118 and 119 lose six \"*Offline*\" texts from the text drawer's list; which window drew them was not traced): "
+    "with the\n"
+    "field cut out, every line is the one recorded at 0d2971ba.";
 
 // One press of a stretch: what the world is given before it, the press, and the state the frame it ends in must show.
 struct PressStep

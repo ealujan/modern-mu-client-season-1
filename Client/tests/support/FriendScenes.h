@@ -716,8 +716,14 @@ inline void DrawTheFriendPiece(FriendScene& scene, const FriendCase& state)
     {
         for (int frame = 0; frame < state.frames; ++frame)
         {
-            if (frame + 1 == state.frames)
-                scene.sprites.Begin(scene.screen);
+            if (frame + 1 != state.frames)
+            {
+                Ui::DrawTheFriendBarIcons(manager, scene.sprites);
+                continue;
+            }
+            // Begin gives the batch the whole screen's canvas again, and the bar draws the icons on the Hud's.
+            scene.sprites.Begin(scene.screen);
+            const Ui::HudCanvasScope iconsCanvas(context, Render::Canvas::Hud);
             Ui::DrawTheFriendBarIcons(manager, scene.sprites);
         }
         return;

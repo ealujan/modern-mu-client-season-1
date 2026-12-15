@@ -555,9 +555,23 @@ StageResult DrawThe2D(GameFrame& frame)
     // 0x621a90 and 0x620fc0 close it: whoever presents the frame draws the batch.
     Hud::ModuleStates states = Session::HudModuleStatesOf(*frame.context.world);
     states.bar = BarPortsOf(frame);
-    // 0x5a9ddb: the bar's friends icons, shown by the temporary drawing until the documents show them.
-    const Hud::FriendIconsPorts friendIcons{.show = [&canvas](const Ui::FriendIconsView& icons)
-                                            { Ui::DrawTheFriendIconsView(canvas.sprites, icons); }};
+    // 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud
+    // canvas (the batch is the bar's, in alpha); without one, by the temporary drawing.
+    const Hud::FriendIconsPorts friendIcons{
+        .show = [&frame, &canvas](const Ui::FriendIconsView& icons)
+        {
+            if (frame.oldWindows == nullptr)
+            {
+                Ui::DrawTheFriendIconsView(canvas.sprites, icons);
+                return;
+            }
+            const Render::CanvasTransform barCanvas =
+                Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
+            frame.oldWindows->ShowTheIcons(icons, barCanvas);
+            canvas.flushSprites();
+            frame.oldWindows->DrawTheIcons(barCanvas, canvas.gui);
+            canvas.flushGui();
+        }};
     states.friendIcons = &friendIcons;
     GameInterface ui{.frame = frame, .hud = hud, .states = states, .itemContext = itemContext, .projection = projected};
     return Then(RunTheStages(GameInterfaceStages(), ui));
