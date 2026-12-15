@@ -65,6 +65,7 @@ constexpr float PushDv = 0.03125f;
 struct OldChatRowFields
 {
     bool stripe = false;
+    std::string stripeKind;
     std::string stripeTint;
     float bandLeft = 0.0f;
     float bandTop = 0.0f;
@@ -159,6 +160,7 @@ struct EachChatRowField
     void operator()(Row& shown, const OldChatRowFields& view, Visit& visit) const
     {
         visit("stripe", shown.stripe, view.stripe);
+        visit("stripeKind", shown.stripeKind, view.stripeKind);
         visit("stripeTint", shown.stripeTint, view.stripeTint);
         visit("bandLeft", shown.bandLeft, view.bandLeft);
         visit("bandTop", shown.bandTop, view.bandTop);
@@ -390,6 +392,8 @@ void FillTheWindowList(OldFields& fields, const Ui::WindowListView& list)
     {
         OldChatRowFields shown;
         shown.stripe = !row.kind.empty();
+        if (shown.stripe)
+            shown.stripeKind = row.kind;
         if (shown.stripe)
             shown.stripeTint = TintOf(row.paletteIndex, list.blink);
         shown.bandLeft = row.bandLeft;

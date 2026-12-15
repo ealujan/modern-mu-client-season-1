@@ -24,7 +24,7 @@
                      style="height: 1dp;"/>
             <div data-for="row : listRows">
                 <div>
-                    <mu-rect data-if="row.stripe" mode="alpha" data-attr-color="row.stripeTint"
+                    <mu-rect data-if="row.stripe" mode="alpha" data-attr-kind="row.stripeKind" data-attr-color="row.stripeTint"
                              data-style-left="row.bandLeft + 'dp'" data-style-top="row.bandTop + 'dp'"
                              data-style-width="row.bandWidth + 'dp'" data-style-height="row.bandHeight + 'dp'"/>
                     <mu-text mode="alpha-notest" data-attr-font="row.font" data-attr-text-color="row.color"

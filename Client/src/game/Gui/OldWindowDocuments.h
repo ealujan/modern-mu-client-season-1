@@ -24,6 +24,16 @@ namespace Client::GameGui
 {
 inline constexpr std::string_view OldWindowsModelName = "oldWindows";
 
+// What the old windows' documents must know that no field says (a paragraph of contracts.md): the words their `kind`
+// attributes take. The documents bind the kind, never a palette index.
+inline constexpr std::string_view OldWindowsContractNotes =
+    "- The old windows' documents name a look by its `kind`, in Spanish: a button is `normal`, `encima`, `apretado` "
+    "or\n"
+    "  `deshabilitado`; a chosen row's band is `elegida` (or `elegida-con-teclas`); a chat line is `sistema` or\n"
+    "  `miembro`; a letter is `leida` or `nueva`; a window that lost the focus is `apagada`; a stripe of the window\n"
+    "  list is `elegida` or `en-espera`. The friend icons of the bar live in this model too (`icons...`): there is no\n"
+    "  separate `friendIcons` section.";
+
 // The old windows' documents, in the order of their layers.
 inline constexpr std::array<std::string_view, 9> OldWindowDocumentNames{
     "marco",  "caja",   "agregar-amigo", "lista-ventanas", "amigos-barra",

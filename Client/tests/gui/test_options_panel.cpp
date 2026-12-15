@@ -8,6 +8,7 @@
 #include "Gui/Contracts.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/GuildWindows.h"
+#include "Gui/OldWindowDocuments.h"
 #include "Gui/GuiModel.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
@@ -960,14 +961,16 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     CommandsModel commands;
     DuelModel duel;
     GuildModel guild;
-    const std::array<ModelContract, 8> models{{{m_model, OptionsActions},
+    OldWindowsModel oldWindows;
+    const std::array<ModelContract, 9> models{{{m_model, OptionsActions},
                                                {keepModel, KeepScreenActions},
                                                {bar.Model(), {}},
                                                {inventory.Model(), {}},
                                                {party.Model(), {}},
                                                {commands.Model(), {}},
                                                {duel.Model(), {}},
-                                               {guild.Model(), {}, GuildContractNotes}}};
+                                               {guild.Model(), {}, GuildContractNotes},
+                                               {oldWindows.Model(), {}, OldWindowsContractNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }
