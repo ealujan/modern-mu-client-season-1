@@ -58,12 +58,12 @@
 #include "Ui/NewUi.h"
 #include "Ui/NoticeWindow.h"
 #include "support/CodedLetters.h"
-#include "support/DocumentBar.h"
 #include "support/FixedRandom.h"
 #include "support/FakeModelLibraries.h"
 #include "support/GoldenDir.h"
 #include "support/LetterMeasure.h"
 #include "support/SceneDataFiles.h"
+#include "support/SlotNamedText.h"
 #include "support/TestGameServer.h"
 
 #include <gtest/gtest.h>
@@ -164,7 +164,7 @@ class FrontEndTarget final : public Render::Frame::IFrameTarget
 public:
     explicit FrontEndTarget(Core::PixelSize screen)
         : m_screen(screen), m_cache(m_letters, m_textStore), m_cacheDrawer(m_cache, m_sprites, m_log),
-          m_text(m_cacheDrawer, m_texts)
+          m_named(m_cacheDrawer, m_sprites), m_text(m_named, m_texts)
     {
     }
 
@@ -175,8 +175,8 @@ public:
         m_sprites.Begin(m_screen);
         m_models.Begin(Render::Pass3D{}, false);
         m_texts.clear();
-        m_guiTexts.clear();
         m_afterTheScene.clear();
+        m_pieces.clear();
         m_mark.reset();
         m_canvas.emplace(Render::Frame::SceneCanvas{.sprites = m_sprites,
                                                     .text = m_text,
@@ -198,47 +198,26 @@ public:
     }
     void Discard() override {}
 
-    // The window changed.
-    void SetScreen(Core::PixelSize screen)
-    {
-        m_screen = screen;
-    }
-
-    // The texts drawn in the frame, the batch's and the GUI's, in the order the frame drew them (the GUI's after).
+    // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
+    // panel's, recorded with its own tests.
     [[nodiscard]] std::vector<std::string> Texts() const
     {
-        std::vector<std::string> all = m_texts;
-        all.insert(all.end(), m_guiTexts.begin(), m_guiTexts.end());
-        return all;
+        return m_texts;
     }
 
     // What the frame drew after the scene's end.
-    [[nodiscard]] RecordedCase After(std::string_view name, FrontEndScreen group)
+    [[nodiscard]] RecordedCase After(std::string_view name) const
     {
-        RecordedCase recorded{.name = std::string(name), .screen = m_screen, .vertices = {}, .handOff = m_handOff};
-        for (const DrawnVertex& vertex : m_afterTheScene)
-            recorded.vertices.push_back(vertex);
-        static_cast<void>(group);
-        return recorded;
+        return RecordedCase{
+            .name = std::string(name), .screen = m_screen, .vertices = m_afterTheScene, .handOff = m_handOff};
     }
-
-    FakeTextureStore& TextStore()
+    // What each flush of the frame took, one case each.
+    [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name) const
     {
-        return m_textStore;
-    }
-    FakeTextureStore& GuiStore()
-    {
-        return m_guiStore;
-    }
-    [[nodiscard]] Render::SpriteBatch& Sprites()
-    {
-        return m_sprites;
-    }
-
-    // The art's names, which the scene's textures take from their group.
-    void NameBy(std::function<std::string(std::optional<Render::TextureSlot>)> art)
-    {
-        m_artName = std::move(art);
+        std::vector<RecordedCase> pieces = m_pieces;
+        for (std::size_t index = 0; index < pieces.size(); ++index)
+            pieces[index].name = std::format("{}/{}", name, index);
+        return pieces;
     }
 
 private:
@@ -247,11 +226,9 @@ private:
         if (slot && slot->value >= Render::FirstTextTextureSlot.value &&
             slot->value < Render::FirstTextTextureSlot.value + Render::TextTextureSlotCount)
         {
-            const std::optional<Data::Textures::LoadedTexture> found = m_textStore.Find(*slot);
-            return found ? std::format("text \"{}\"", Escaped(DecodedText(found->texture))) : "a text not in the store";
+            const std::optional<std::string> drawn = m_named.TextOf(*slot);
+            return drawn ? std::format("text \"{}\"", Escaped(*drawn)) : "a text not drawn";
         }
-        if (m_artName)
-            return m_artName(slot);
         return slot ? std::format("slot {:x}", slot->value) : std::string{};
     }
 
@@ -261,9 +238,13 @@ private:
         const std::vector<DrawnVertex> all =
             VerticesOf(m_sprites, [this](std::optional<Render::TextureSlot> slot) { return NameOf(slot); });
         const std::size_t first = m_mark.value_or(0);
+        std::vector<DrawnVertex> piece;
         if (first < all.size())
-            m_afterTheScene.insert(m_afterTheScene.end(), all.begin() + static_cast<std::ptrdiff_t>(first), all.end());
+            piece.assign(all.begin() + static_cast<std::ptrdiff_t>(first), all.end());
+        m_afterTheScene.insert(m_afterTheScene.end(), piece.begin(), piece.end());
         m_handOff = HandOffOf(m_sprites);
+        m_pieces.push_back(
+            RecordedCase{.name = {}, .screen = m_screen, .vertices = std::move(piece), .handOff = m_handOff});
         m_mark = m_mark ? std::optional<std::size_t>(0) : std::nullopt;
     }
 
@@ -284,8 +265,6 @@ private:
     }
     void FlushGui()
     {
-        for (const std::string& text : DecodedGuiTexts(m_gui, m_guiStore))
-            m_guiTexts.push_back(text);
         m_gui.ClearCommands();
     }
     // The vertices already in the batch are the scene's.
@@ -307,19 +286,19 @@ private:
     Render::GuiDrawList m_gui;
     CodedLetters m_letters;
     FakeTextureStore m_textStore;
-    FakeTextureStore m_guiStore;
     RecordingSink m_sink;
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     Render::Text::TextCache m_cache;
     Render::Frame::TextCacheDrawer m_cacheDrawer;
+    // Names each text slot by the string it was drawn for.
+    SlotNamedText m_named;
     std::vector<std::string> m_texts;
-    std::vector<std::string> m_guiTexts;
     NotingTextDrawer m_text;
     WorldView m_world;
     std::optional<Render::Frame::SceneCanvas> m_canvas;
-    std::function<std::string(std::optional<Render::TextureSlot>)> m_artName;
     std::optional<std::size_t> m_mark;
     std::vector<DrawnVertex> m_afterTheScene;
+    std::vector<RecordedCase> m_pieces;
     BatchHandOff m_handOff;
 };
 
@@ -415,17 +394,6 @@ std::string PacketHex(const Network::Packet& packet)
 }
 } // namespace
 
-Ui::Point OnTheWindowsCanvas(Core::PixelSize screen, Render::Canvas canvas, Ui::Point areaPixel)
-{
-    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
-    const Render::CanvasTransform from = layout.Grown(canvas);
-    const Render::CanvasTransform windows = layout.Grown(Render::Canvas::Scene);
-    const float x = static_cast<float>(from.offsetX) + (static_cast<float>(areaPixel.x) + 0.5f) * from.magnification;
-    const float y = static_cast<float>(from.offsetY) + (static_cast<float>(areaPixel.y) + 0.5f) * from.magnification;
-    return Ui::Point{static_cast<int>((x - static_cast<float>(windows.offsetX)) / windows.magnification),
-                     static_cast<int>((y - static_cast<float>(windows.offsetY)) / windows.magnification)};
-}
-
 // What the scene owns: the frame target, the scene and its models.
 struct FrontEndScene::Owned
 {
@@ -437,6 +405,10 @@ struct FrontEndScene::Owned
     LetterMeasure measure;
     std::optional<Scenes::LoginScene> login;
     std::optional<Scenes::CharacterSelectScene> selection;
+    // The loading screens' own: the world they read and the scenes.
+    Kernel::WorldState loadingWorld;
+    std::optional<Scenes::LoadingScene> loading;
+    std::optional<Scenes::WorldLoadingScene> worldLoading;
     Scenes::IScene* scene = nullptr;
     // Where each connect's bytes start, and the GameServer's serials of the connect that is open.
     std::vector<std::size_t> connectStarts;
@@ -461,7 +433,10 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size)
         WriteTextureSet(m_folder.Path(), Assets::WindowTextureSet);
         break;
     case FrontEndScreen::Loading:
+        WriteTextureSet(m_folder.Path(), Assets::LoadingTextureSet);
+        break;
     case FrontEndScreen::WorldLoading:
+        WriteTextureSet(m_folder.Path(), Assets::WorldLoadingTextureSet);
         break;
     }
     auto created = Gui::GuiHost::Create(Gui::GuiServices{.textures = m_guiTextures,
@@ -485,12 +460,29 @@ FrontEndScene::~FrontEndScene()
 
 void FrontEndScene::Start()
 {
+    if (m_screen == FrontEndScreen::Loading || m_screen == FrontEndScreen::WorldLoading)
+    {
+        // As the loading scenes' tests make them: no clock, input, session or host.
+        m_cloth.random = Crt::CrtRandom(FixedSeed);
+        const Scenes::SceneContext loadingContext{.dataRoot = m_folder.Path(),
+                                                  .textures = m_textures,
+                                                  .log = m_servers.log,
+                                                  .cloth = &m_cloth,
+                                                  .world = &m_owned->loadingWorld};
+        if (m_screen == FrontEndScreen::Loading)
+            m_owned->scene = &m_owned->loading.emplace(loadingContext);
+        else
+            m_owned->scene = &m_owned->worldLoading.emplace(loadingContext);
+        const auto loaded = m_owned->scene->Enter();
+        ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+        return;
+    }
     const Scenes::SceneContext context{.dataRoot = m_folder.Path(),
                                        .textures = m_textures,
                                        .log = m_servers.log,
                                        .clock = &m_servers.clock,
                                        .cloth = &m_cloth,
-                                       .input = &m_input,
+                                       .input = m_cursor ? &m_input : nullptr,
                                        .world = nullptr,
                                        .textMeasure = &m_owned->measure,
                                        .gui = m_gui.get()};
@@ -522,7 +514,7 @@ int FrontEndScene::BufferHeight(Render::TextureSlot slot) const
 
 FrontEnd::ServerListLayout FrontEndScene::ListLayout(std::size_t serverCount) const
 {
-    const auto line = m_textures.Find(Render::TextureSlot{0x19});
+    const auto line = m_textures.Find(DescriptionLineSlot);
     EXPECT_TRUE(line.has_value());
     const Assets::TextureBufferSize buffer =
         line ? Assets::TextureBufferSize{line->texture.textureWidth, line->texture.textureHeight}
@@ -557,12 +549,12 @@ void FrontEndScene::Send(const Input::InputEvent& event)
         m_input.Apply(event);
 }
 
-void FrontEndScene::MoveTo(Ui::Point areaPixel)
+void FrontEndScene::MoveTo(Ui::Point areaPixel, Render::Canvas canvas)
 {
-    const Render::CanvasTransform windows = Render::ScreenLayout::For(m_size).Grown(Render::Canvas::Scene);
+    const Render::CanvasTransform from = Render::ScreenLayout::For(m_size).Grown(canvas);
     Send({.kind = Input::InputEvent::Kind::Motion,
-          .x = static_cast<float>(windows.offsetX) + (static_cast<float>(areaPixel.x) + 0.5f) * windows.magnification,
-          .y = static_cast<float>(windows.offsetY) + (static_cast<float>(areaPixel.y) + 0.5f) * windows.magnification});
+          .x = static_cast<float>(from.offsetX) + (static_cast<float>(areaPixel.x) + 0.5f) * from.magnification,
+          .y = static_cast<float>(from.offsetY) + (static_cast<float>(areaPixel.y) + 0.5f) * from.magnification});
 }
 
 std::string FrontEndScene::StepState(std::uint32_t before, std::uint32_t stepped) const
@@ -631,30 +623,57 @@ std::string FrontEndScene::PacketsOf(std::span<const std::byte> bytes)
     return packets;
 }
 
-std::string FrontEndScene::FrameLine(std::string_view label)
+std::string FrontEndScene::StepFrame()
 {
     Owned& owned = *m_owned;
     const std::uint32_t before = m_cloth.random.State();
-    static_cast<void>(m_servers.session.Poll());
+    if (m_screen == FrontEndScreen::Login || m_screen == FrontEndScreen::Selection)
+        static_cast<void>(m_servers.session.Poll());
     owned.scene->Step(m_input);
     m_input.ConsumeEdges();
     const std::uint32_t stepped = m_cloth.random.State();
-    std::string line = std::format("{} step {}", label, StepState(before, stepped));
-    m_gui->Update();
-    std::string texts = "-";
+    m_stepRands = RandomsBetween(before, stepped);
+    return StepState(before, stepped);
+}
+
+// The frame's draw: the scene's, unless it holds the last one. Returns the line's draw field.
+std::string FrontEndScene::DrawFrame()
+{
+    Owned& owned = *m_owned;
+    const std::uint32_t before = m_cloth.random.State();
+    m_drawRands = 0;
     if (owned.scene->HoldsTheLastFrame())
-    {
-        line += " | draw held";
-    }
-    else
-    {
-        Render::Frame::SceneCanvas& canvas = owned.target.BeginFrame(std::chrono::milliseconds{40} * ++owned.frames);
-        owned.scene->Render(canvas);
-        owned.target.Present();
-        texts = NewTexts();
-        const std::uint32_t drawn = m_cloth.random.State();
-        line += std::format(" | draw rand={:08x}+{} texts={}", drawn, RandomsBetween(stepped, drawn), texts);
-    }
+        return "draw held";
+    Render::Frame::SceneCanvas& canvas = owned.target.BeginFrame(std::chrono::milliseconds{40} * ++owned.frames);
+    owned.scene->Render(canvas);
+    owned.target.Present();
+    const std::string texts = NewTexts();
+    const std::uint32_t drawn = m_cloth.random.State();
+    m_drawRands = RandomsBetween(before, drawn);
+    return std::format("draw rand={:08x}+{} texts={}", drawn, m_drawRands, texts);
+}
+
+void FrontEndScene::StepOnly()
+{
+    static_cast<void>(StepFrame());
+}
+
+void FrontEndScene::DrawOnly()
+{
+    static_cast<void>(DrawFrame());
+}
+
+std::string FrontEndScene::LastRands() const
+{
+    return std::format("step +{} draw +{}", m_stepRands, m_drawRands);
+}
+
+std::string FrontEndScene::FrameLine(std::string_view label)
+{
+    Owned& owned = *m_owned;
+    std::string line = std::format("{} step {}", label, StepFrame());
+    m_gui->Update();
+    line += " | " + DrawFrame();
     line += " | sent" + SentPackets();
     m_servers.clock.Advance(std::chrono::milliseconds{40});
     m_guiClock.Advance(std::chrono::milliseconds{40});
@@ -674,15 +693,33 @@ std::string FrontEndScene::Receive(std::string_view label, std::vector<std::byte
     return FrameLine(label);
 }
 
+std::vector<std::string> FrontEndScene::ReceiveAndPress(std::string_view label, std::vector<std::byte> bytes,
+                                                        const FrontEndPress& press)
+{
+    std::vector<std::string> lines;
+    MoveTo(press.areaPixel, press.canvas);
+    lines.push_back(FrameLine(std::format("{} move", label)));
+    Send({.kind = Input::InputEvent::Kind::ButtonDown, .button = Input::MouseButton::Left});
+    lines.push_back(Receive(std::format("{} down with the reply", label), std::move(bytes)));
+    Send({.kind = Input::InputEvent::Kind::ButtonUp, .button = Input::MouseButton::Left});
+    lines.push_back(FrameLine(std::format("{} up", label)));
+    return lines;
+}
+
 RecordedCase FrontEndScene::Layer(std::string_view name)
 {
-    return m_owned->target.After(name, m_screen);
+    return m_owned->target.After(name);
+}
+
+std::vector<RecordedCase> FrontEndScene::Pieces(std::string_view name)
+{
+    return m_owned->target.Pieces(name);
 }
 
 std::vector<std::string> FrontEndScene::Play(const FrontEndPress& press)
 {
     std::vector<std::string> lines;
-    MoveTo(press.areaPixel);
+    MoveTo(press.areaPixel, press.canvas);
     lines.push_back(FrameLine(std::format("{} move", press.note)));
     switch (press.gesture)
     {
@@ -768,62 +805,6 @@ std::string FrontEndProbe(const FrontEndScene& scene)
         break;
     }
     return "-";
-}
-
-namespace
-{
-// One frame of a scene drawn into the target, the scene's whole batch as its layer.
-RecordedCase DrawnLoading(std::string_view name, Core::PixelSize screen, FrontEndScreen kind, int progress)
-{
-    TemporaryFolder folder("front-end-loading");
-    FakeTextureStore textures;
-    RecordingSink sink;
-    Core::Log log(sink, Core::LogLevel::Debug);
-    Kernel::WorldState world;
-    Models::ClothWorld cloth{.random = Crt::CrtRandom(FixedSeed)};
-    Input::InputState input;
-    if (kind == FrontEndScreen::Loading)
-        WriteTextureSet(folder.Path(), Assets::LoadingTextureSet);
-    else
-        WriteTextureSet(folder.Path(), Assets::WorldLoadingTextureSet);
-    const Scenes::SceneContext context{
-        .dataRoot = folder.Path(), .textures = textures, .log = log, .cloth = &cloth, .world = &world};
-    FrontEndTarget target(screen);
-    std::optional<Scenes::LoadingScene> loading;
-    std::optional<Scenes::WorldLoadingScene> worldLoading;
-    Scenes::IScene* scene = nullptr;
-    if (kind == FrontEndScreen::Loading)
-        scene = &loading.emplace(context);
-    else
-        scene = &worldLoading.emplace(context);
-    const auto entered = scene->Enter();
-    EXPECT_TRUE(entered.HasValue()) << (entered.HasValue() ? "" : entered.Error());
-    for (int step = 0; step < progress; ++step)
-        scene->Step(input);
-    Render::Frame::SceneCanvas& canvas = target.BeginFrame(std::chrono::milliseconds{40});
-    scene->Render(canvas);
-    target.Present();
-    scene->Leave();
-    return target.After(name, FrontEndScreen::Loading);
-}
-} // namespace
-
-std::vector<RecordedCase> DrawnSceneLayers(Core::PixelSize screen)
-{
-    std::vector<RecordedCase> layers;
-    for (const bool withTheTexts : {true, false})
-    {
-        FrontEndScene scene(FrontEndScreen::Login, screen);
-        if (!withTheTexts)
-            scene.Data().text.reset();
-        scene.Start();
-        scene.Run("first");
-        layers.push_back(scene.Layer(withTheTexts ? "login-first-frame" : "login-first-frame-without-text"));
-    }
-    for (const int progress : {0, 5, 10})
-        layers.push_back(DrawnLoading(std::format("loading-{}", progress), screen, FrontEndScreen::Loading, progress));
-    layers.push_back(DrawnLoading("world-loading", screen, FrontEndScreen::WorldLoading, 0));
-    return layers;
 }
 
 std::vector<std::string> PreviewViewports(Core::PixelSize screen)

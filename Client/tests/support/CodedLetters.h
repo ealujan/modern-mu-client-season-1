@@ -25,10 +25,14 @@ public:
     static constexpr int Height = 13;
     static constexpr int BitCount = 8;
 
+    // Letters `letterWidth` columns wide (a state that needs a text wider than its box, as the login's scrolled
+    // account).
+    explicit CodedLetters(int letterWidth = LetterWidth) : m_letterWidth(letterWidth) {}
+
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * LetterWidth, Height};
+        return {static_cast<int>(text.size()) * m_letterWidth, Height};
     }
 
     void DrawInk(Render::Text::FontKind /*font*/, std::string_view text, int firstColumn,
@@ -37,7 +41,7 @@ public:
         const int rows = static_cast<int>(ink.size()) / Render::Text::TextBoxWidth;
         for (std::size_t letter = 0; letter < text.size(); ++letter)
         {
-            const int column = static_cast<int>(letter) * LetterWidth - firstColumn;
+            const int column = static_cast<int>(letter) * m_letterWidth - firstColumn;
             if (column < 0 || column >= Render::Text::TextBoxWidth)
                 continue;
             const auto byte = static_cast<unsigned char>(text[letter]);
@@ -48,6 +52,9 @@ public:
             }
         }
     }
+
+private:
+    int m_letterWidth;
 };
 
 // The GUI host's fonts (GuiServices::fonts) in CodedLetters, at any screen.

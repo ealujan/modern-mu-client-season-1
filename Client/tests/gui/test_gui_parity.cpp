@@ -202,6 +202,38 @@ TEST(GuiParityHandOffTest, TheHandOffDoesNotTouchTheBatch)
     EXPECT_TRUE(batch.Commands().empty());
 }
 
+// A -0 and a +0 draw the same pixel, and the GUI's mesh gives a -0 where the batch has a 0 (a ported blend's y negated
+// at the top row of a canvas), so both overloads keep them as the same bits.
+TEST(GuiParityVerticesTest, ANegativeZeroIsZeroInTheMeshAndInTheBatch)
+{
+    Render::GuiDrawList list;
+    const Render::GuiMeshId mesh =
+        list.AddMesh({{{-0.0f, 0.0f}, {}, {-0.0f, 1.0f}}, {{2.0f, 0.0f}, {}, {}}, {{2.0f, 3.0f}, {}, {}}}, {0, 1, 2});
+    list.Draw({.mesh = mesh,
+               .translation = {0.0f, 0.0f},
+               .texture = std::nullopt,
+               .scissor = std::nullopt,
+               .blend = Render::GuiBlend::Alpha});
+    const auto unnamed = [](std::optional<Render::TextureSlot>) { return std::string(); };
+
+    const std::vector<DrawnVertex> drawn = VerticesOf(list, unnamed);
+
+    ASSERT_EQ(drawn.size(), 3u);
+    // The ported blend turns y: 0 becomes -0 and must come back as 0, and the -0 of x and u as 0 too.
+    EXPECT_EQ(drawn[0].bits[0], 0u);
+    EXPECT_EQ(drawn[0].bits[1], 0u);
+    EXPECT_EQ(drawn[0].bits[2], 0u);
+    EXPECT_EQ(drawn[1].bits[1], 0u);
+    EXPECT_EQ(drawn[2].bits[1], std::bit_cast<std::uint32_t>(-3.0f));
+
+    Render::SpriteBatch batch;
+    batch.Begin({640, 480});
+    batch.ColorQuad(-0.0f, 0.0f, 10.0f, 10.0f);
+    const std::vector<DrawnVertex> ported = VerticesOf(batch, unnamed);
+    ASSERT_FALSE(ported.empty());
+    EXPECT_EQ(ported[0].bits[0], 0u);
+}
+
 // A comparison with the switch on writes the data and fails, so that a recording never passes by mistake.
 TEST_F(GuiParityTest, ARecordingRunFails)
 {

@@ -42,6 +42,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/RecordingSink.h"
+#include "support/SlotNamedText.h"
 #include "support/UiInput.h"
 
 #include <gtest/gtest.h>
@@ -144,7 +145,8 @@ const FrontEndArt& ArtOf(FrontEndScreen group)
 struct FrontEndStage
 {
     FrontEndStage(const FrontEndState& state, Core::PixelSize size, const Tables::GameData& tables)
-        : art(ArtOf(state.group)), data(tables), screen(size), cache(letters, textStore), text(cache, sprites, log)
+        : art(ArtOf(state.group)), data(tables), screen(size), letters(state.letterWidth), cache(letters, textStore),
+          cacheDrawer(cache, sprites, log), text(cacheDrawer, sprites)
     {
         sprites.Begin(size);
         // What the windows' stage finds: the sands' additive blend and a color the texts left.
@@ -181,10 +183,8 @@ struct FrontEndStage
         if (slot->value >= Render::FirstTextTextureSlot.value &&
             slot->value < Render::FirstTextTextureSlot.value + Render::TextTextureSlotCount)
         {
-            const std::optional<Data::Textures::LoadedTexture> found = textStore.Find(*slot);
-            if (!found)
-                return "a text not in the store";
-            return std::format("text \"{}\"", Escaped(DecodedText(found->texture)));
+            const std::optional<std::string> drawn = text.TextOf(*slot);
+            return drawn ? std::format("text \"{}\"", Escaped(*drawn)) : "a text not drawn";
         }
         const auto named = art.Names().find(slot->value);
         return named != art.Names().end() ? named->second : std::format("slot {}", slot->value);
@@ -209,7 +209,9 @@ struct FrontEndStage
     Render::Text::TextCache cache;
     RecordingSink sink;
     Core::Log log{sink, Core::LogLevel::Debug};
-    Render::Frame::TextCacheDrawer text;
+    Render::Frame::TextCacheDrawer cacheDrawer;
+    // The drawer every window draws with: it keeps the string each text slot was drawn for.
+    SlotNamedText text;
     Input::InputState input;
     // The DC's font and colors, which the login's EDITs read and write.
     Render::Text::FontKind dcFont = Render::Text::FontKind::Normal;
@@ -260,7 +262,7 @@ FrontEnd::ServerListWindow OpenTheList(FrontEndStage& stage, std::optional<std::
     if (choose)
     {
         const FrontEnd::ServerListLayout layout = FrontEnd::LayoutServerList(
-            stage.Area(), FrontEnd::DescriptionHeight(stage.art.BufferSize(Render::TextureSlot{0x19})), 0);
+            stage.Area(), FrontEnd::DescriptionHeight(stage.art.BufferSize(DescriptionLineSlot)), 0);
         ClickAt(stage, layout.groupButtons[*choose]);
         StepOf(stage, list);
     }
@@ -295,7 +297,7 @@ template <bool Pressed> void ListWithAServerButton(FrontEndStage& stage)
 {
     FrontEnd::ServerListWindow list = OpenTheList(stage, 3);
     const FrontEnd::ServerListLayout layout = FrontEnd::LayoutServerList(
-        stage.Area(), FrontEnd::DescriptionHeight(stage.art.BufferSize(Render::TextureSlot{0x19})), 3);
+        stage.Area(), FrontEnd::DescriptionHeight(stage.art.BufferSize(DescriptionLineSlot)), 3);
     stage.MouseAtMiddleOf(layout.serverButtons[0]);
     if (Pressed)
         PressLeft(stage.input);
@@ -307,7 +309,7 @@ void ListWithAHoveredGroup(FrontEndStage& stage)
 {
     FrontEnd::ServerListWindow list = OpenTheList(stage, 2);
     const FrontEnd::ServerListLayout layout = FrontEnd::LayoutServerList(
-        stage.Area(), FrontEnd::DescriptionHeight(stage.art.BufferSize(Render::TextureSlot{0x19})), 3);
+        stage.Area(), FrontEnd::DescriptionHeight(stage.art.BufferSize(DescriptionLineSlot)), 3);
     stage.MouseAtMiddleOf(layout.groupButtons[4]);
     StepOf(stage, list);
     DrawTheList(stage, list);
@@ -369,9 +371,10 @@ void LoginEmpty(FrontEndStage& stage)
     DrawTheLogin(stage, login);
 }
 
-// The account typed, the password typed (one more than the account's focus), and which one has the focus and the
-// caret's phase: a draw count of 0 to 11 shows the caret and 12 to 23 hides it.
-template <bool Password, int Draws> void LoginTyped(FrontEndStage& stage)
+// The account typed, the password typed, and which one has the focus and the caret's phase: a draw count of 0 to 11
+// shows the caret and 12 to 23 hides it. A caret at the end of the text is outside the EDIT's bitmap (1.5 columns
+// past the text, the caret 1 column after the cursor), so the password's cursor goes one letter back to show it.
+template <bool Password, int Draws, bool CursorBack = false> void LoginTyped(FrontEndStage& stage)
 {
     FrontEnd::LoginWindow login = TheLogin(stage);
     Type(stage, login, "user0001");
@@ -383,19 +386,44 @@ template <bool Password, int Draws> void LoginTyped(FrontEndStage& stage)
         TapKey(stage.input, Input::Key::Tab);
         StepOf(stage, login);
     }
+    if (CursorBack)
+    {
+        TapKey(stage.input, Input::Key::Left);
+        StepOf(stage, login);
+    }
     DrawTheLogin(stage, login, Draws);
 }
 
-// Both fields filled and the focus on the account again: Tab selects all of it (EM_SETSEL).
+// The account's focus with a caret and no selection: Tab selects all of it (EM_SETSEL), and Left puts the caret at its
+// start.
+template <int Draws> void LoginAccountCaret(FrontEndStage& stage)
+{
+    FrontEnd::LoginWindow login = TheLogin(stage);
+    Type(stage, login, "user0001");
+    TapKey(stage.input, Input::Key::Tab);
+    StepOf(stage, login);
+    Type(stage, login, "pass0002");
+    TapKey(stage.input, Input::Key::Tab);
+    StepOf(stage, login);
+    TapKey(stage.input, Input::Key::Left);
+    StepOf(stage, login);
+    DrawTheLogin(stage, login, Draws);
+}
+
+// The account typed and the password empty, and Tab twice: the account has the focus with all of it selected.
 void LoginAllSelected(FrontEndStage& stage)
 {
     FrontEnd::LoginWindow login = TheLogin(stage);
     Type(stage, login, "user0001");
-    login.FocusOn(FrontEnd::LoginFocus::Account);
+    TapKey(stage.input, Input::Key::Tab);
+    StepOf(stage, login);
+    TapKey(stage.input, Input::Key::Tab);
+    StepOf(stage, login);
     DrawTheLogin(stage, login);
 }
 
-// An account that fills its 10 bytes with wide letters: the text the EDIT scrolls.
+// An account that fills its 10 bytes with letters 30 columns wide (LongLetters): 300 columns in a field that is 100
+// pixels wide in the design, so the EDIT scrolls to the caret at the text's end.
 void LoginLongAccount(FrontEndStage& stage)
 {
     FrontEnd::LoginWindow login = TheLogin(stage);
@@ -447,9 +475,8 @@ template <Ui::NewUiMode Mode, bool Hover> void TheEscapeWindow(FrontEndStage& st
     StepOf(stage, escape, 40.0);
     if (Hover)
     {
-        const FrontEnd::EscapeWindowLayout layout =
-            FrontEnd::LayoutEscapeWindow(stage.Area(), Mode == Ui::NewUiMode::Login ? 6 : 10,
-                                         stage.art.BufferSize(Render::TextureSlot{0x72d}).height);
+        const FrontEnd::EscapeWindowLayout layout = FrontEnd::LayoutEscapeWindow(
+            stage.Area(), Mode == Ui::NewUiMode::Login ? 6 : 10, stage.art.BufferSize(EscapeLineSlot).height);
         stage.MouseAtMiddleOf(layout.buttons[2]);
         StepOf(stage, escape, 40.0);
     }
@@ -547,22 +574,6 @@ template <std::uint8_t Class, CreateLayer Layer> void TheCreateWindow(FrontEndSt
     }
 }
 
-// A Text.bmd with `texts` over the data's own, from the XOR3 file the table is read from.
-Tables::TextTable TextsWith(const Tables::GameData& data, const std::map<std::size_t, std::string>& changed)
-{
-    std::vector<std::byte> file(Tables::TextTableSize);
-    for (std::size_t index = 0; index < Tables::TextCount; ++index)
-    {
-        const auto found = changed.find(index);
-        const std::string_view text =
-            found != changed.end() ? std::string_view(found->second) : data.text->Text(index).value_or("");
-        for (std::size_t letter = 0; letter < text.size() && letter < Tables::TextRecordSize; ++letter)
-            file[index * Tables::TextRecordSize + letter] = static_cast<std::byte>(text[letter]);
-    }
-    Crypto::Xor3(file);
-    return Tables::LoadTextTable(file).Value();
-}
-
 // The records of the five slots: the first four alive with a class, a level and a control code each, the fifth one
 // dead, or all five alive.
 std::array<FrontEnd::BalloonRecord, FrontEnd::BalloonCount> TheRecords(bool all, std::uint8_t guild)
@@ -641,6 +652,9 @@ template <BalloonsCase Case> void TheBalloons(FrontEndStage& stage)
     }
 }
 
+// The columns of a letter in the state whose account is longer than its field.
+constexpr int LongLetters = 30;
+
 constexpr auto States = std::to_array<FrontEndState>({
     {"list-no-group", FrontEndScreen::Login, ListWithoutGroup},
     {"list-group-20", FrontEndScreen::Login, ListWithGroup<0>},
@@ -657,10 +671,12 @@ constexpr auto States = std::to_array<FrontEndState>({
     {"login-empty", FrontEndScreen::Login, LoginEmpty},
     {"login-typed-account", FrontEndScreen::Login, LoginTyped<false, 1>},
     {"login-typed-password", FrontEndScreen::Login, LoginTyped<true, 1>},
-    {"login-caret-on", FrontEndScreen::Login, LoginTyped<true, 1>},
-    {"login-caret-off", FrontEndScreen::Login, LoginTyped<true, 13>},
+    {"login-caret-on", FrontEndScreen::Login, LoginTyped<true, 1, true>},
+    {"login-caret-off", FrontEndScreen::Login, LoginTyped<true, 13, true>},
+    {"login-account-caret-on", FrontEndScreen::Login, LoginAccountCaret<1>},
+    {"login-account-caret-off", FrontEndScreen::Login, LoginAccountCaret<13>},
     {"login-all-selected", FrontEndScreen::Login, LoginAllSelected},
-    {"login-long-account", FrontEndScreen::Login, LoginLongAccount},
+    {"login-long-account", FrontEndScreen::Login, LoginLongAccount, LongLetters},
     {"login-ok-pressed", FrontEndScreen::Login, LoginWithAPressedButton},
     {"notice-server-full", FrontEndScreen::Login, ANotice<Ui::ServerFullNotice>},
     {"notice-empty-account", FrontEndScreen::Login, ANotice<Ui::EmptyAccountNotice>},
@@ -716,6 +732,21 @@ constexpr auto States = std::to_array<FrontEndState>({
     {"balloons-spilling-rank", FrontEndScreen::Selection, TheBalloons<BalloonsCase::ASpillingRank>},
 });
 } // namespace
+
+Tables::TextTable TextsWith(const Tables::GameData& data, const std::map<std::size_t, std::string>& changed)
+{
+    std::vector<std::byte> file(Tables::TextTableSize);
+    for (std::size_t index = 0; index < Tables::TextCount; ++index)
+    {
+        const auto found = changed.find(index);
+        const std::string_view text =
+            found != changed.end() ? std::string_view(found->second) : data.text->Text(index).value_or("");
+        for (std::size_t letter = 0; letter < text.size() && letter < Tables::TextRecordSize; ++letter)
+            file[index * Tables::TextRecordSize + letter] = static_cast<std::byte>(text[letter]);
+    }
+    Crypto::Xor3(file);
+    return Tables::LoadTextTable(file).Value();
+}
 
 std::span<const FrontEndState> FrontEndStates()
 {
