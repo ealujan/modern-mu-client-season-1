@@ -224,6 +224,25 @@ Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder)
     };
 }
 
+Render::Frame::RasterizerFactory FontsFromFile(const std::filesystem::path& font)
+{
+    return [font](const Render::ScreenLayout& layout)
+               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    {
+        auto opened = Render::Text::FreeTypeRasterizer::Open(font, std::nullopt, layout);
+        if (!opened.HasValue())
+        {
+            return Core::Unexpected(opened.Error());
+        }
+        return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
+    };
+}
+
+void WritePicturePng(const std::filesystem::path& file, std::span<const std::uint8_t> picture, Core::PixelSize size)
+{
+    WritePng(file, picture, size);
+}
+
 ParityTargets::ParityTargets(Core::PixelSize size) : m_size(size) {}
 
 // The members go in reverse: each backend before its window, the windows before SDL, and the messages last.
