@@ -832,10 +832,7 @@ void DrawTheLines(const OldWindowDrawContext& context, const OldEdit& edit, cons
                             .ink = InkOf(context, edit)});
     }
 }
-} // namespace
 
-namespace
-{
 // What DrawTheOldEdit draws after ViewOfTheEdit, up to the bar: the black under it, the bitmap box, the text, the
 // selection and the caret, from `shown` (the view of this draw) and the EDIT. The DC's font is the view's (EditView::
 // dcFont), whatever a later view left in the context.
