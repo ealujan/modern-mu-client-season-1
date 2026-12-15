@@ -919,6 +919,14 @@ std::optional<std::string_view> LettersOf(const std::string& texture)
 }
 } // namespace
 
+ShownLetters ShownLettersOf(std::string_view stateName)
+{
+    // Only the balloons' lines are centered in a box and cut at both sides, and the Esc window's "Selecionar Servidor"
+    // (1024 x 768), a label wider than its button, cut at its left; the other texts are cut on the right.
+    return stateName.starts_with("balloons-") || stateName == "escape-selection" ? ShownLetters::Anywhere
+                                                                                 : ShownLetters::FromTheStart;
+}
+
 void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, const std::vector<DrawnVertex>& ported,
                                              ShownLetters shown)
 {
@@ -935,6 +943,17 @@ void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, con
             ADD_FAILURE() << std::format("the tiles before quad {} hold \"{}\" and the recorded text is \"{}\"", quad,
                                          collected, current);
     };
+    // A line centered in a box is cut at both sides: the letters its tiles show, joined, are a piece of the recorded
+    // text, and not an empty one when the recorded text is not empty.
+    const auto closeTheCenteredText = [&](std::size_t quad)
+    {
+        if (current.empty() && collected.empty())
+            return;
+        if (collected.empty() || current.find(collected) == std::string::npos)
+            ADD_FAILURE() << std::format(
+                "the tiles before quad {} hold \"{}\", which is no piece of the recorded text \"{}\"", quad, collected,
+                current);
+    };
     std::size_t quads = 0;
     for (std::size_t index = 0; index + QuadVertices <= drawn.size() && index + QuadVertices <= ported.size();
          index += QuadVertices, ++quads)
@@ -945,9 +964,13 @@ void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, con
             continue;
         if (shown == ShownLetters::Anywhere)
         {
-            if (recorded->find(*seen) == std::string_view::npos)
-                ADD_FAILURE() << std::format("quad {} holds \"{}\", which is no part of \"{}\"", quads, *seen,
-                                             *recorded);
+            if (*recorded != current)
+            {
+                closeTheCenteredText(quads);
+                current = std::string(*recorded);
+                collected.clear();
+            }
+            collected += *seen;
             for (std::size_t vertex = index; vertex < index + QuadVertices; ++vertex)
                 drawn[vertex].texture = ported[vertex].texture;
             continue;
@@ -975,7 +998,10 @@ void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, con
         for (std::size_t vertex = index; vertex < index + QuadVertices; ++vertex)
             drawn[vertex].texture = ported[vertex].texture;
     }
-    closeTheText(quads);
+    if (shown == ShownLetters::Anywhere)
+        closeTheCenteredText(quads);
+    else
+        closeTheText(quads);
     ExpectTheSameVertices(drawn, ported);
 }
 } // namespace Client::Tests

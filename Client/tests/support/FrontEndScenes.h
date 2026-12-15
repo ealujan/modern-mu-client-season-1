@@ -272,10 +272,14 @@ enum class ShownLetters : std::uint8_t
     Anywhere,
 };
 
+// How the letters of the quads of the state `stateName` stand in the recorded texts: `Anywhere` for the balloons'
+// states and the selection's Esc window (a label cut at its left), `FromTheStart` for every other.
+[[nodiscard]] ShownLetters ShownLettersOf(std::string_view stateName);
+
 // ExpectTheSameVertices, but a text the documents drew whose letters are the start of the recorded text's counts as
-// it: the pixels of a text hold only the letters its box shows (front end Task 4). With `Anywhere`, the letters of each
-// tile need only be a part of the recorded text; the places, the colors and the blend are still compared exactly
-// (front end Task 6).
+// it: the pixels of a text hold only the letters its box shows (front end Task 4). With `Anywhere`, the letters of a
+// text's tiles, joined, need only be a non-empty piece of the recorded text; the places, the colors and the blend are
+// still compared exactly (front end Task 6).
 void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, const std::vector<DrawnVertex>& ported,
                                              ShownLetters shown = ShownLetters::FromTheStart);
 

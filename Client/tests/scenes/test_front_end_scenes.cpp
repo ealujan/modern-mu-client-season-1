@@ -648,16 +648,14 @@ TEST(FrontEndScenesTest, TheRecordedQuadsAreTodays)
             EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
             continue;
         }
-        const bool ofTheLogin = IsAStateOf(Client::Tests::FrontEndScreen::Login, name);
-        if (ofTheLogin || IsAStateOf(Client::Tests::FrontEndScreen::Selection, name))
+        if (IsAStateOf(Client::Tests::FrontEndScreen::Login, name) ||
+            IsAStateOf(Client::Tests::FrontEndScreen::Selection, name))
         {
             // A state drawn by the documents leaves their list, not a batch: its vertices are compared with the texts'
             // letters as their boxes hold them, and the hand-off is the scene's.
-            // The selection's centered lines are cut at both sides of their box: its letters are found anywhere in the
-            // text.
-            Client::Tests::ExpectTheSameVerticesAsTheRecordedTexts(
-                drawn[index].vertices, quads[index].vertices,
-                ofTheLogin ? Client::Tests::ShownLetters::FromTheStart : Client::Tests::ShownLetters::Anywhere);
+            // The balloons' centered lines are cut at both sides of their box: their letters are a piece of the text.
+            Client::Tests::ExpectTheSameVerticesAsTheRecordedTexts(drawn[index].vertices, quads[index].vertices,
+                                                                   Client::Tests::ShownLettersOf(name));
             continue;
         }
         Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);

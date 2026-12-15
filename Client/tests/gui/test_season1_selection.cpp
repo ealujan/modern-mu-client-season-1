@@ -2,14 +2,11 @@
 
 #include "Core/PixelSize.h"
 #include "FrontEnd/CreateCharacterWindow.h"
-#include "FrontEnd/EscapeWindow.h"
 #include "FrontEnd/SelectionBar.h"
 #include "FrontEnd/SelectionViews.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Tables/GameData.h"
-#include "Ui/NoticeWindow.h"
-#include "Ui/Notices.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
 #include "Render/GuiDrawList.h"
@@ -21,12 +18,13 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
-#include <glm/vec2.hpp>
+#include <glm/ext/vector_float2.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <memory>
@@ -188,7 +186,7 @@ TEST(Season1SelectionParityTest, EachSelectionDocumentDrawsAsThePortedWindow)
             SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
             const Tests::RecordedCase drawn = Tests::DrawnState(state, screen, data);
             Tests::ExpectTheSameVerticesAsTheRecordedTexts(drawn.vertices, found->vertices,
-                                                           Tests::ShownLetters::Anywhere);
+                                                           Tests::ShownLettersOf(state.name));
             ++compared;
         }
     }
