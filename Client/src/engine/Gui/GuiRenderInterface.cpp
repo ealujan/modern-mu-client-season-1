@@ -57,7 +57,7 @@ std::optional<Render::TextureSlot> SlotOf(Rml::TextureHandle texture)
 }
 } // namespace
 
-GuiRenderInterface::GuiRenderInterface(GuiTextures& textures, Core::Log& log) : m_textures(textures), m_log(log) {}
+GuiRenderInterface::GuiRenderInterface(GuiTextures& textures, Core::Log& log) : m_textures(textures), m_exact(log) {}
 
 void GuiRenderInterface::Enter(WindowId window, Render::GuiDrawList* list, glm::ivec2 offset)
 {
@@ -126,17 +126,7 @@ Rml::CompiledGeometryHandle GuiRenderInterface::CompileGeometry(Rml::Span<const 
                                                                 Rml::Span<const int> indices)
 {
     const Rml::CompiledGeometryHandle handle = m_nextGeometry++;
-    Geometry geometry{.vertices = vertices, .indices = indices, .colors = {}};
-    if (m_colors.size() == vertices.size())
-    {
-        geometry.colors.assign(m_colors.begin(), m_colors.end());
-    }
-    else if (!m_colors.empty() && !m_warnedAboutColors)
-    {
-        m_warnedAboutColors = true;
-        m_log.Warning("a geometry of {} vertices was given {} exact colors: it is drawn with its bytes",
-                      vertices.size(), m_colors.size());
-    }
+    Geometry geometry{.vertices = vertices, .indices = indices, .colors = m_exact.For(m_colors, vertices.size())};
     m_geometry.emplace(handle, std::move(geometry));
     return handle;
 }
