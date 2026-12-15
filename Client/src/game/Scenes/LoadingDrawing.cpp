@@ -32,8 +32,9 @@ constexpr std::array<DesignImage, 5> Images = {{
     {.slot = 0x722, .x = 307, .y = 225, .width = 187, .height = 151},
 }};
 
-// The bar (0x6402d0 and 0x6404b0), which 0x6407e0 draws after the five.
-constexpr DesignImage Bar{.slot = 0x723, .x = 72, .y = 482, .width = 656, .height = 15};
+// The bar (0x6402d0 and 0x6404b0), which 0x6407e0 draws after the five. Its width is the view's (LoadingScene holds the
+// 656 that 0x640580 scales).
+constexpr DesignImage Bar{.slot = 0x723, .x = 72, .y = 482, .height = 15};
 
 // 0x640c10's mosaic: LSBg01 top left (400 × 512), 02 top right, 03 bottom left (400 × 88, at y = 512) and 04 bottom
 // right.
