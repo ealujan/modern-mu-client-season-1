@@ -14,15 +14,18 @@
 #include "support/BarArt.h"
 #include "support/FriendScenes.h"
 #include "support/GuiParity.h"
+#include "support/GuiPieces.h"
 #include "support/SkinDocuments.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/OldWindowViewDrawing.h"
 #include "Ui/OldWindowViews.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -70,6 +73,11 @@ struct FriendDocuments
             // The stage flushes the GUI after each document, so the list holds one window's commands at a time.
             const std::vector<DrawnVertex> fromDocuments = VerticesOf(documents.list, name);
             drawn.vertices.insert(drawn.vertices.end(), fromDocuments.begin(), fromDocuments.end());
+            if (pieces != nullptr)
+            {
+                std::vector<GuiPiece> shown = PiecesOf(documents.list);
+                std::ranges::move(shown, std::back_inserter(*pieces));
+            }
             documents.list.ClearCommands();
             const std::vector<DrawnVertex> fromTheBatch = VerticesOf(scene.sprites, spriteName);
             drawn.vertices.insert(drawn.vertices.end(), fromTheBatch.begin() + static_cast<std::ptrdiff_t>(fromSprites),
@@ -125,6 +133,8 @@ struct FriendDocuments
                           [&](std::optional<Render::TextureSlot> slot) { return art.NameOf(documents.store, slot); });
     }
 
+    // Where DrawTheWindows keeps each window's GUI pieces, in order, for a picture of the documents (null: not kept).
+    std::vector<GuiPiece>* pieces = nullptr;
     Core::PixelSize screen;
     SkinDocuments documents;
     std::unique_ptr<GameGui::OldWindowDocuments> windows;
