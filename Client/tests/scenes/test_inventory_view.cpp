@@ -52,10 +52,9 @@ constexpr std::string_view QuadsHeader =
     "drawing of 4ee2eec7 made them, with the batch's hand-off after each.";
 
 constexpr std::string_view AfterHeader =
-    "inventory Task 3, Step 1: per state, layer and size, what the ported drawing of 4ee2eec7 left besides its quads: "
-    "the\n"
-    "rand() state after it (the reads that take one: the own record's accesses, the trade and shop queries), the DC's\n"
-    "text colors and font (hud.textColors, hud.dcFont) and the corner (hud.inventoryX, inventoryY).";
+    "inventory Task 3, Step 1: per state, layer and size, what the ported drawing of 4ee2eec7 left besides its quads:\n"
+    "the rand() state after it (the reads that take one: the own record's accesses, the trade and shop queries), the\n"
+    "DC's text colors and font (hud.textColors, hud.dcFont) and the corner (hud.inventoryX, inventoryY).";
 
 constexpr std::string_view HandOffHeader =
     "inventory Task 3, Step 1: the batch's state after each layer of quads.txt, as the ported drawing left it.";
