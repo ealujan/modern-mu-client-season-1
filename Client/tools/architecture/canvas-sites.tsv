@@ -122,14 +122,12 @@ game/Ui/MessageArea.cpp	DrawTheNotices	caller	0x554810	the server's notices, cen
 game/Ui/NoticeWindow.cpp	DrawOneText	caller	0x642f44	a helper: it draws on the canvas its caller set
 game/Ui/NoticeWindow.cpp	DrawTwoTexts	caller	0x6429b0	a helper: it draws on the canvas its caller set
 game/Ui/NoticeWindow.cpp	NoticeWindow::Draw	center	0x642f00	a login or selection window, on the center canvas the scene sets; its darkening covers the whole screen
-game/Ui/OldWindowDraw.cpp	DrawOldEditTextColumns	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawText	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	DrawTheCheckbox	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheChosenRow	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheEdges	hud	0x492180	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheEditBar	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheListBar	hud	0x461a53	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheOldEdit	hud	0x468260	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheShadow	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheTabHeaders	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheTitle	hud	0x459c70	the old windows (0x490390), on the Hud canvas

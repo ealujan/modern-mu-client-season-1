@@ -12,6 +12,13 @@ A `mu-text` draws the game's letters at the original's size. The style property 
 larger or smaller ones: the game's font ([Video] FontFile) rasterized at that em, in reference units that grow with the
 windows' scale like the rest of the window. It is inherited, so a window can set it once.
 
+A `mu-edit` draws a text field (the EDIT of the old windows) from the game's state of it: `text`, `masked`,
+`multiline`, `first-column`, `caret-row`, `caret-column`, `selection-start`, `selection-end`, `black-under`, `row-height`, `visible-lines` and `line-count`, which the
+window's model gives (the last three are what the game measured once and keeps, so the rows keep their height after a
+resize); its `left`, `top`, `width` and `height` are the field's. `text-color` and `background` (0xAABBGGRR
+in hex) are the document's own. The keys, the focus and the selection stay the game's: the element only draws, as the
+original does, and a skin changes how it looks, not what it does.
+
 Where the game asks whether the mouse is over a place of a window (a button of the bar, a skill of the list), the
 document names it: an element with `mu-zone="<name>"`, and `mu-zone-index="<n>"` for one of a list, is that place, at
 its `left` and `top` (plus its parents') and its `width` and `height` in dp, while it is shown and whatever its

@@ -4,6 +4,7 @@
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
 
 #include <RmlUi/Config/Config.h>
@@ -61,6 +62,9 @@ void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std:
 
 // "r g b a" as glColor4f takes them; a missing alpha is 1, and no text is white.
 [[nodiscard]] Render::Color ColorOf(std::string_view text);
+
+// A color attribute: the 0xAABBGGRR dword in hex (Render::PackedColor), without a prefix. None for text that is not.
+[[nodiscard]] std::optional<Render::PackedColor> PackedColorOf(std::string_view hex);
 
 // The RCSS property `mu-tint: <colour>` (not inherited), which a skin gives a kind (`[mark=rechazada] { mu-tint: ...;
 // }`): when set, it is the colour of a mu-img, mu-rect or mu-text, over its `tint` or `color` attribute. Registers it
