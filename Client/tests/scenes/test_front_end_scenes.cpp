@@ -12,6 +12,7 @@
 #include "Protocol/Session/BuildConstants.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
+#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "Tables/TextTable.h"
@@ -33,6 +34,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -908,6 +910,41 @@ TEST(FrontEndScenesTest, TheNextPortedPieceGetsTheSameState)
         const std::vector<Client::Tests::BatchHandOff>& atTheModels = scene.HandOffsAtTheModelFlushes();
         ASSERT_FALSE(atTheModels.empty()) << screen.width << " x " << screen.height;
         EXPECT_EQ(atTheModels.back(), base->handOff) << screen.width << " x " << screen.height;
+    }
+}
+
+// The balloons' document draws in alpha whatever it comes into (the blend is not in the document's contract, front end
+// Task 6 fix 1): that is the batch a real frame reaches them with, the messages before them leave. At every selection
+// state, the frame's first document (the balloons'), a frame with no messages among them, begins on an Alpha batch.
+TEST(FrontEndScenesTest, TheBalloonsComeIntoTheSelectionsFramesWithTheAlphaBlend)
+{
+    using SetUpFunction = void (*)(FrontEndScene&);
+    struct State
+    {
+        const char* name;
+        SetUpFunction setup;
+    };
+    const std::array<State, 6> states{{{"the list", Client::Tests::AtTheSelection},
+                                       {"a chosen character", Client::Tests::AtAChosenCharacter},
+                                       {"the create window", Client::Tests::AtTheCreateWindow},
+                                       {"the deletion's notice", Client::Tests::AtTheDeletionNotice},
+                                       {"the Esc window", Client::Tests::AtTheSelectionEscapeWindow},
+                                       {"the notice before the list", Client::Tests::AtTheNoticeBeforeTheList}}};
+    for (const PixelSize screen : Client::Tests::FrontEndScreens)
+    {
+        for (const State& state : states)
+        {
+            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
+            FrontEndScene scene(FrontEndScreen::Selection, screen);
+            state.setup(scene);
+            for (const char* frame : {"a frame", "another frame"})
+            {
+                scene.Run(frame);
+                const std::optional<Client::Tests::BatchHandOff> intoTheBalloons = scene.HandOffAtTheFirstGuiFlush();
+                ASSERT_TRUE(intoTheBalloons.has_value()) << frame;
+                EXPECT_EQ(intoTheBalloons->blend, Client::Render::BlendMode::Alpha) << frame;
+            }
+        }
     }
 }
 

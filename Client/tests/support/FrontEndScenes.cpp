@@ -185,6 +185,7 @@ public:
         guiArtQuads.clear();
         guiQuads.clear();
         handOffsAtTheModelFlushes.clear();
+        handOffAtTheFirstGuiFlush.reset();
         m_afterTheScene.clear();
         m_pieces.clear();
         m_mark.reset();
@@ -220,6 +221,9 @@ public:
     // What the sprites' batch held at each flush of the models, in the frame's order (cleared with each frame): the
     // last one is the create preview's 3D pass's.
     std::vector<BatchHandOff> handOffsAtTheModelFlushes;
+    // What the sprites' batch held at the sprite flush right before the frame's first GUI list was drawn (cleared with
+    // each frame): in the selection, the batch the balloons' document comes into.
+    std::optional<BatchHandOff> handOffAtTheFirstGuiFlush;
 
     // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
     // panel's, recorded with its own tests.
@@ -289,6 +293,7 @@ private:
 
     void FlushSprites()
     {
+        m_handOffAtTheLastSpriteFlush = HandOffOf(m_sprites);
         if (m_mark)
             TakeTheBatch();
         m_sprites.Restart();
@@ -305,6 +310,8 @@ private:
     }
     void FlushGui()
     {
+        if (!handOffAtTheFirstGuiFlush)
+            handOffAtTheFirstGuiFlush = m_handOffAtTheLastSpriteFlush;
         if (noteGuiTexts)
             noteGuiTexts(m_gui, m_texts);
         m_gui.ClearCommands();
@@ -342,6 +349,7 @@ private:
     std::vector<DrawnVertex> m_afterTheScene;
     std::vector<RecordedCase> m_pieces;
     BatchHandOff m_handOff;
+    BatchHandOff m_handOffAtTheLastSpriteFlush;
 };
 
 const char* NameOfTheWindow(const Ui::NewUiWindow* window, const Scenes::LoginScene::Windows& login)
@@ -853,6 +861,11 @@ RecordedCase FrontEndScene::Layer(std::string_view name)
 const std::vector<BatchHandOff>& FrontEndScene::HandOffsAtTheModelFlushes() const
 {
     return m_owned->target.handOffsAtTheModelFlushes;
+}
+
+std::optional<BatchHandOff> FrontEndScene::HandOffAtTheFirstGuiFlush() const
+{
+    return m_owned->target.handOffAtTheFirstGuiFlush;
 }
 
 RecordedCase FrontEndScene::GuiQuads(std::string_view name)
