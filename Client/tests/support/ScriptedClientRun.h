@@ -10,6 +10,7 @@
 #include "Core/PixelSize.h"
 #include "Gui/GuiHost.h"
 #include "Gui/SkinFiles.h"
+#include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Kernel/SceneId.h"
 #include "Network/PacketSerials.h"
@@ -155,6 +156,8 @@ public:
     [[nodiscard]] std::optional<std::string> Failure() const;
 
     [[nodiscard]] App::GameClient& Client();
+    // What the game has been given of the scripted input: not what a GUI window took.
+    [[nodiscard]] const Input::InputState& Input() const;
     [[nodiscard]] std::optional<Kernel::SceneId> CurrentScene() const;
     [[nodiscard]] const std::vector<std::string>& AudioRows() const;
     // The bytes the client sent during the last frame, as they left the socket.
@@ -164,6 +167,10 @@ public:
     [[nodiscard]] std::string Trace();
 
 private:
+    // An input event as Main routes it (Platform::Sdl::PumpEvents with the host's offer): the game gets it unless a
+    // window took it, and then it gets a message.
+    void Send(const Input::InputEvent& event);
+
     // The state that FrameDigest hashes, in words.
     [[nodiscard]] std::string WorldTrace();
 
@@ -175,7 +182,7 @@ private:
     FakeSocket m_socket;
     RecordingPlayback m_audio;
     // The season1 GUI host as Main builds it, over the repository's skins, so that the game scene opens the bar's
-    // documents and the bar's zones answer.
+    // documents. Every scripted event is offered to it first, as Main does; no scene puts the mouse on the bar.
     Gui::FolderSkinFiles m_skins;
     std::unique_ptr<Gui::GuiHost> m_gui;
     AfterTheDraw m_afterTheDraw;

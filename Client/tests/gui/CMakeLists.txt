@@ -1,7 +1,5 @@
 # The tests of gui/: what Engine's Gui module does with RmlUi (ADR 0036). They run without a window.
-mu_add_module_tests(EXCLUDE test_season1_options.cpp test_season1_elements.cpp test_gui_render_interface.cpp)
-# Its test builds a GuiRenderInterface, which is an Rml::RenderInterface: it links RmlUi itself.
-mu_add_test(NAME test_gui_render_interface SOURCES test_gui_render_interface.cpp LINK_LIBS RmlUi::RmlUi)
+mu_add_module_tests(EXCLUDE test_season1_options.cpp test_season1_elements.cpp)
 # Its WritesThePictures draws the options panel with OpenGL offscreen and writes PNG files, only when MU_GUI_PICTURES
 # names a folder.
 mu_add_test(NAME test_season1_options SOURCES test_season1_options.cpp LINK_LIBS GlTestSupport SDL3::SDL3)
