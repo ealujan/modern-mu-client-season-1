@@ -122,6 +122,9 @@ void DrawTheOldList(const OldWindowDrawContext& context, const OldList& list, st
 void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, std::size_t size, std::int32_t row,
                       std::int32_t focusedList);
 
+// What DrawTheChosenRow draws from FillTheRowBand (Ui/OldControlViews.h): the blend and, on the chosen row, the band.
+GAME_API void DrawTheShownRowBand(Render::SpriteBatch& sprites, const OldRowBand& band);
+
 // 0x468320, the EDIT's vtable + 0x14, with what MuRet has of it (P-C181): the EDIT's bitmap box in +0xa0's color
 // (without +0xc4, the text width plus +0xa8 + 1.5, up to the EDIT's, and its height; with +0xc4, the whole width and,
 // with fewer rows than +0xd0, the rows' height), the text in +0x9c's with the normal font, 3 pixels inside (without

@@ -5,6 +5,8 @@
 #include "Tables/GameData.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowBase.h"
+#include "Ui/FriendWindowViews.h"
+#include "Ui/KitColors.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "support/FriendScenes.h"
@@ -264,5 +266,63 @@ TEST_F(OldWindowViewsTest, TheAddFriendBoxFillsItsFieldAndCountsTheDraw)
     EXPECT_EQ(Client::Tests::TheOldWindow(scene, id).add.edit.draws, before + 1);
     EXPECT_EQ(add->buttons[0].shown, true);
     EXPECT_NE(add->buttons[0].width, 0);
+}
+
+// The friends window shows the tab on view; the friends tab has a row for each friend in view, with "Ñandú" in UTF-8, a
+// place per row, the headers' titles with the hovered one lit, and the state's checkbox as the manager holds it.
+TEST_F(OldWindowViewsTest, TheFriendsWindowFillsItsFriendsTab)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    Client::Tests::TheFriendsTabWith(scene, 12, true, 1);
+
+    const std::vector<Client::Ui::OldWindowView> shown = Walked(scene);
+
+    ASSERT_EQ(shown.size(), 1u);
+    const auto* window = std::get_if<Client::Ui::FriendsWindowView>(&shown[0].content);
+    ASSERT_NE(window, nullptr);
+    EXPECT_EQ(window->current, 0);
+    EXPECT_TRUE(window->stateCheckbox.checked);
+    const auto* tab = std::get_if<Client::Ui::FriendsTabView>(&window->tab);
+    ASSERT_NE(tab, nullptr);
+    ASSERT_FALSE(tab->rows.empty());
+    bool accent = false;
+    for (const Client::Ui::FriendRowView& row : tab->rows)
+        accent = accent || row.name.text == "\xC3\x91"
+                                            "and\xC3\xBA";
+    EXPECT_TRUE(accent);
+    EXPECT_FALSE(tab->rows[0].place.text.empty());
+    EXPECT_EQ(tab->buttons.size(), 4u);
+    // The hovered header (+0xb4) is the one in white.
+    EXPECT_NE(window->titles[1].colors.text, window->titles[2].colors.text);
+    EXPECT_EQ(window->titles[1].colors.text, Client::Ui::KitColors::White);
+}
+
+// The windows tab shows its 30 rows from the first in view, the chosen one with its band; the letters tab shows its
+// letters with their kind and the accents in the sender and the subject.
+TEST_F(OldWindowViewsTest, TheWindowsAndTheLettersTabsFillTheirRows)
+{
+    FriendScene windows(m_data, {1920, 1080});
+    Client::Tests::TheWindowsTab(windows);
+    const auto* windowsView = std::get_if<Client::Ui::FriendsWindowView>(&Walked(windows).front().content);
+    ASSERT_NE(windowsView, nullptr);
+    const auto* windowsTab = std::get_if<Client::Ui::WindowsTabView>(&windowsView->tab);
+    ASSERT_NE(windowsTab, nullptr);
+    ASSERT_FALSE(windowsTab->rows.empty());
+    EXPECT_EQ(windowsTab->rows[0].title.text, "Ventana 00");
+    EXPECT_EQ(windowsTab->rows[3].band.kind, "elegida");
+
+    FriendScene letters(m_data, {1920, 1080});
+    Client::Tests::TheLettersTab(letters);
+    const auto* lettersView = std::get_if<Client::Ui::FriendsWindowView>(&Walked(letters).front().content);
+    ASSERT_NE(lettersView, nullptr);
+    const auto* lettersTab = std::get_if<Client::Ui::LettersTabView>(&lettersView->tab);
+    ASSERT_NE(lettersTab, nullptr);
+    ASSERT_GE(lettersTab->rows.size(), 4u);
+    EXPECT_EQ(lettersTab->rows[2].sender.text.text, "\xC3\x91"
+                                                    "and\xC3\xBA");
+    EXPECT_EQ(lettersTab->rows[3].subject.text.text, "Man\xC3\xA1");
+    EXPECT_NE(lettersTab->rows[0].read, lettersTab->rows[1].read);
+    EXPECT_EQ(lettersTab->rows[1].band.kind, "elegida");
+    EXPECT_EQ(lettersTab->marks.separatorLefts.size(), 3u);
 }
 } // namespace

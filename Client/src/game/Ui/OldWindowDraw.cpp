@@ -17,7 +17,6 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/ChatInput.h"
-#include "Ui/FriendWindowsDraw.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
@@ -139,12 +138,9 @@ constexpr float ThumbMiddleV = 0.03125f;
 constexpr float ThumbBottomV = 0.0625f;
 // 0x461cd0: the chosen one's band, 13 high and 3 above the row, with alpha 0x3f333333 with the arrow keys and
 // 0x3e99999a without; its text in black and the others' in 0xffc8dce6.
-constexpr std::int32_t ChosenBandRise = 3;
 constexpr float ChosenBandHeight = 13.0f;
 constexpr float FocusedBandAlpha = 0.7f;
 constexpr float BandAlpha = 0.3f;
-constexpr Render::PackedColor ChosenRowTextColor = Ui::KitColors::Black;
-constexpr Render::PackedColor RowTextColor = Ui::KitColors::Pearl;
 
 using Math::F32;
 
@@ -195,8 +191,6 @@ Core::Expected<void, std::string> DrawTheUnsplitContent(OldWindowManager& manage
 {
     switch (window.kind)
     {
-    case OldWindowKind::FriendsWindow:
-        return Ui::DrawTheFriendsWindow(manager, window, context, view);
     case OldWindowKind::WindowList:
         return DrawTheListRows(manager, window, context, view);
     case OldWindowKind::ChatWindow:
@@ -427,24 +421,22 @@ void DrawTheOldList(const OldWindowDrawContext& context, const OldList& list, st
         drawing.tail();
 }
 
+void DrawTheShownRowBand(Render::SpriteBatch& sprites, const OldRowBand& band)
+{
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    if (band.kind.empty())
+        return;
+    const float alpha = band.kind == "elegida-con-teclas" ? FocusedBandAlpha : BandAlpha;
+    sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = alpha});
+    sprites.ColorQuad(band.left, band.top, band.width, ChosenBandHeight);
+    WhiteWithTexture(sprites);
+}
+
 void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, std::size_t size, std::int32_t row,
                       std::int32_t focusedList)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    context.textColors.text = RowTextColor;
-    const std::string kind = RowKindOf(list, row, focusedList);
-    if (!kind.empty())
-    {
-        const float alpha = kind == "elegida-con-teclas" ? FocusedBandAlpha : BandAlpha;
-        sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = alpha});
-        sprites.ColorQuad(ToFloat(list.base.x), ToFloat(ListRowY(list, size, row) - ChosenBandRise),
-                          F32(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + One),
-                          ChosenBandHeight);
-        WhiteWithTexture(sprites);
-        context.textColors.text = ChosenRowTextColor;
-    }
-    context.textColors.background = Render::PackedColor{};
+    // The colors it leaves in 0x6c8e5c are the fill's; the band is drawn from it.
+    DrawTheShownRowBand(context.sprites, FillTheRowBand(context, list, size, row, focusedList));
 }
 
 void DrawTheShownEditBar(Render::SpriteBatch& sprites, const EditBarView& bar)

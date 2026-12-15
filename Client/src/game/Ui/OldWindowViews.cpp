@@ -9,6 +9,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Ui/ChatLog.h"
 #include "Ui/ChatLogWindow.h"
+#include "Ui/FriendWindowViews.h"
 #include "Ui/KitColors.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/OldControlViews.h"
@@ -77,7 +78,8 @@ double HeightOf(const OldWindowDrawContext& context, std::string_view text)
 
 bool IsSplit(OldWindowKind kind)
 {
-    return kind == OldWindowKind::MessageBox || kind == OldWindowKind::AddFriendBox;
+    return kind == OldWindowKind::MessageBox || kind == OldWindowKind::AddFriendBox ||
+           kind == OldWindowKind::FriendsWindow;
 }
 
 // vtable + 0x50 of a kind that is split: its reads and writes, into its view.
@@ -91,6 +93,13 @@ Core::Expected<OldWindowContent, std::string> FillTheContent(OldWindowManager& m
         if (!box.HasValue())
             return Core::Unexpected(std::move(box).Error());
         return OldWindowContent{std::in_place_type<AddFriendBoxView>, std::move(box).Value()};
+    }
+    if (window.kind == OldWindowKind::FriendsWindow)
+    {
+        auto friends = FillTheFriendsWindow(manager, window, context, view);
+        if (!friends.HasValue())
+            return Core::Unexpected(std::move(friends).Error());
+        return OldWindowContent{std::in_place_type<FriendsWindowView>, std::move(friends).Value()};
     }
     return OldWindowContent{std::in_place_type<MessageBoxView>, FillTheMessageBox(manager, window, context, view)};
 }

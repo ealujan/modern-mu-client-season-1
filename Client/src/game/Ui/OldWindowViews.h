@@ -2,9 +2,8 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
 #include "Ui/EditView.h"
+#include "Ui/FriendWindowViews.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
@@ -23,16 +22,6 @@
 // a time: a kind not split yet is drawn by the walk as before, with the same frame.
 namespace Client::Ui
 {
-// A text as 0x5542f0 puts it out: where, and the font and colors the DC and 0x6c8e5c held at that moment.
-struct OldText
-{
-    std::string text; // UTF-8; empty, nothing is drawn
-    std::int32_t left = 0;
-    std::int32_t top = 0;
-    Render::Text::FontKind font = Render::Text::FontKind::Normal;
-    Render::Text::TextColors colors{};
-};
-
 // 0x492500, the frame's part of every window. The base is as the game placed it.
 struct OldFrameView
 {
@@ -87,7 +76,7 @@ struct UnsplitView
 {
 };
 
-using OldWindowContent = std::variant<UnsplitView, MessageBoxView, AddFriendBoxView>;
+using OldWindowContent = std::variant<UnsplitView, MessageBoxView, AddFriendBoxView, FriendsWindowView>;
 
 struct OldWindowView
 {

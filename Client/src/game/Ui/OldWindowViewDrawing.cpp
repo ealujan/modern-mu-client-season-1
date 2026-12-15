@@ -6,8 +6,10 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Ui/FriendWindowViews.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/FriendWindowViewDrawing.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowViews.h"
 
@@ -213,10 +215,15 @@ void FinishTheFrameDrawing(Render::SpriteBatch& sprites, Render::Frame::ITextDra
     }
 }
 
-void DrawTheShownText(Render::Frame::ITextDrawer& text, const OldText& shown)
+std::string EncodeTheShownText(const OldText& shown)
 {
     // The view holds UTF-8; the game's bytes are what 0x5542f0 draws.
-    const std::string bytes = Core::EncodeWindows1252Xp(shown.text).value_or(std::string());
+    return Core::EncodeWindows1252Xp(shown.text).value_or(std::string());
+}
+
+void DrawTheShownText(Render::Frame::ITextDrawer& text, const OldText& shown)
+{
+    const std::string bytes = EncodeTheShownText(shown);
     if (bytes.empty())
         return;
     text.Draw(shown.left, shown.top, bytes, Render::Text::TextStyle{.font = shown.font, .colors = shown.colors});
@@ -266,6 +273,8 @@ void DrawTheOldWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDraw
         DrawTheMessageBox(sprites, text, *box);
     else if (const auto* add = std::get_if<AddFriendBoxView>(&view.content))
         DrawTheAddFriendBox(sprites, text, *add);
+    else if (const auto* friends = std::get_if<FriendsWindowView>(&view.content))
+        DrawTheFriendsWindowView(sprites, text, *friends);
     FinishTheFrameDrawing(sprites, text, view.frame);
 }
 } // namespace Client::Ui

@@ -4,6 +4,7 @@
 #include "Core/Windows1252.h"
 #include "Math/FloatConstants.h"
 #include "Render/Frame/ITextDrawer.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/OldControls.h"
@@ -36,6 +37,8 @@ constexpr double EditArrowInset = 15.0;
 constexpr std::int32_t EditArrowRise = 4;
 constexpr std::int32_t EditArrowDrop = 9;
 using Math::F32;
+// 0x461cd0: the chosen one's band, 13 high and 3 above the row.
+constexpr std::int32_t ChosenBandRise = 3;
 } // namespace
 
 OldListFrame FrameOfTheList(OldList& list, std::size_t size, const OldWindowDrawView& view)
@@ -70,6 +73,23 @@ std::string RowKindOf(const OldList& list, std::int32_t row, std::int32_t focuse
     if (list.selection != list.scroll + row + 1)
         return {};
     return focusedList == list.base.id ? "elegida-con-teclas" : "elegida";
+}
+
+OldRowBand FillTheRowBand(const OldWindowDrawContext& context, const OldList& list, std::size_t size, std::int32_t row,
+                          std::int32_t focusedList)
+{
+    context.textColors.text = Ui::KitColors::Pearl;
+    OldRowBand band;
+    band.kind = RowKindOf(list, row, focusedList);
+    if (!band.kind.empty())
+    {
+        band.left = OldDraw::ToFloat(list.base.x);
+        band.top = OldDraw::ToFloat(ListRowY(list, size, row) - ChosenBandRise);
+        band.width = F32(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + 1.0);
+        context.textColors.text = Ui::KitColors::Black;
+    }
+    context.textColors.background = Render::PackedColor{};
+    return band;
 }
 
 OldButtonView ViewOfTheButton(const OldButton& button, const OldWindowDrawContext& context,

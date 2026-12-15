@@ -3,6 +3,8 @@
 #include "GameApi.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/TextStyle.h"
 #include "Ui/OldWindowDraw.h"
 
 #include <cstddef>
@@ -35,8 +37,30 @@ struct OldListFrame
 };
 [[nodiscard]] GAME_API OldListFrame FrameOfTheList(OldList& list, std::size_t size, const OldWindowDrawView& view);
 
+// A text as 0x5542f0 puts it out: where, and the font and colors the DC and 0x6c8e5c held at that moment.
+struct OldText
+{
+    std::string text; // UTF-8; empty, nothing is drawn
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    Render::Text::FontKind font = Render::Text::FontKind::Normal;
+    Render::Text::TextColors colors{};
+};
+
 // 0x461cd0's band: "elegida" (alpha 0.3) or "elegida-con-teclas" (0.7, the list has the arrow keys); empty, none.
 [[nodiscard]] GAME_API std::string RowKindOf(const OldList& list, std::int32_t row, std::int32_t focusedList);
+
+// 0x461cd0's band: kind "elegida" (alpha 0.3), "elegida-con-teclas" (0.7) or empty, none; where it goes. The fill also
+// does what the draw did to 0x6c8e5c: the row's text color (black on the chosen one) and no background.
+struct OldRowBand
+{
+    std::string kind;
+    float left = 0.0f;
+    float top = 0.0f;
+    float width = 0.0f;
+};
+[[nodiscard]] GAME_API OldRowBand FillTheRowBand(const OldWindowDrawContext& context, const OldList& list,
+                                                 std::size_t size, std::int32_t row, std::int32_t focusedList);
 
 // 0x45b2e0: the button, its label centred as ((side - text) + 0.5) * 0.5, measured by the game, and what it looks like
 // with the mouse and the click.
