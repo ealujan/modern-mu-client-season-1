@@ -509,11 +509,6 @@ App::GameClient& ScriptedClientRun::Client()
     return m_client;
 }
 
-const Input::InputState& ScriptedClientRun::Input() const
-{
-    return m_input;
-}
-
 std::optional<Kernel::SceneId> ScriptedClientRun::CurrentScene() const
 {
     return m_client.CurrentScene();
