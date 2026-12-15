@@ -68,8 +68,6 @@ game/Pets/GamePetWindow.cpp	Quad	caller	0x621b60	a helper: it draws on the canva
 game/Quests/QuestWindowDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	scene	0x6219b0	the backgrounds behind the selection pass, across its width
-game/Scenes/LoadingDrawing.cpp	DrawLoading	center	0x640580	a helper on the center canvas the scene sets (the loading screen, an 800 x 600 design)
-game/Scenes/LoadingDrawing.cpp	DrawWorldLoading	center	0x6356f0	a helper on the center canvas the scene sets (the world loading screen, an 800 x 600 design)
 game/Scenes/LoginScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheBackgrounds	scene	0x621a90	the backgrounds behind the login pass, across its width
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheSands	scene	0x634c60	the sands over the login pass, across its width

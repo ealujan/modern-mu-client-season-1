@@ -35,18 +35,22 @@
 // loaded, over a black world, on OpenGL and on SDL GPU, at both sizes. The vertex checks of test_season1_login cannot
 // see how a texture is sampled: the credits' illustrations and logo are LinearClamp in the game's sets and the Esc
 // window's stone and sides, and the list's description box, are NearestRepeat. Every selection state is compared (the
-// login's art is a sample of six states). The texts are left out of both sides: the recording names a ported text only
-// by its string, with no letters to draw, and the documents cut it in tiles by their boxes (the balloons' lines
-// at both sides), so a picture of them cannot be made on the ported side. The vertex tests compare their places, colors
-// and blend, and the letters tile by tile (ExpectTheSameVerticesAsTheRecordedTexts).
+// login's art is a sample of eleven states: one of each window and the bar's three). The texts are left out of both
+// sides: the recording names a ported text only by its string, with no letters to draw, and the documents cut it in
+// tiles by their boxes (the balloons' lines at both sides), so a picture of them cannot be made on the ported side. The
+// vertex tests compare their places, colors and blend, and the letters tile by tile
+// (ExpectTheSameVerticesAsTheRecordedTexts).
 namespace Client::Tests
 {
 namespace
 {
-// The login's states compared (its windows' art, once each), and every state of the selection: all 39 draw art or
-// text (the vertex test and the texts' tests cover the letters).
-constexpr std::array<std::string_view, 6> LoginStates{"credits-open",  "credits-mid-fade", "escape-login",
-                                                      "list-group-20", "list-group-12",    "list-hovered-server"};
+// The login's states compared (each window's art: the credits, the Esc window, the list, the bar with its three button
+// states, the account window and a notice, the document the selection's notices share), and every state of the
+// selection: all 39 draw art or text (the vertex test and the texts' tests cover the letters).
+constexpr std::array<std::string_view, 11> LoginStates{"credits-open",  "credits-mid-fade",  "escape-login",
+                                                       "list-group-20", "list-group-12",     "list-hovered-server",
+                                                       "bar",           "bar-menu-hover",    "bar-credit-pressed",
+                                                       "login-empty",   "notice-server-full"};
 
 // The selection's states that draw no art to compare: `create-base` is the darkening black over the black world and
 // `balloons-first-frame` draws nothing (no balloon is shown on a first frame). Both pictures are black, and equal.

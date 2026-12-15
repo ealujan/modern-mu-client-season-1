@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
 #include "Gui/Contracts.h"
+#include "Gui/LoadingWindows.h"
 #include "Gui/LoginWindows.h"
 #include "Gui/SelectionWindows.h"
 #include "Gui/GuiModel.h"
@@ -943,7 +944,8 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
 }
 
 // The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the login's
-// seven (front end Task 4) and the selection's four (front end Task 6; its menu and notice are the login's models).
+// seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's models) and the
+// two loading screens' (front end Task 8).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -961,7 +963,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(login, nullptr);
     const std::unique_ptr<SelectionWindows> selection = documents.OpenWindows<SelectionWindows>();
     ASSERT_NE(selection, nullptr);
-    const std::array<ModelContract, 15> models{{{m_model, OptionsActions},
+    const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
+    ASSERT_NE(loading, nullptr);
+    const std::array<ModelContract, 17> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}},
@@ -978,7 +982,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {selection->bar->Model(), {}},
                                                 {selection->createBase->Model(), {}},
                                                 {selection->create->Model(), {}},
-                                                {selection->balloons->Model(), {}}}};
+                                                {selection->balloons->Model(), {}},
+                                                {loading->loading->Model(), {}},
+                                                {loading->worldLoading->Model(), {}}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

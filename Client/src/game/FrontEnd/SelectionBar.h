@@ -95,6 +95,6 @@ private:
     Ui::Button m_menu;
     Ui::Button m_connect;
     Ui::Button m_delete;
-    Ui::WindowZones m_zones;
+    Ui::OpenWindowZones m_zones;
 };
 } // namespace Client::FrontEnd

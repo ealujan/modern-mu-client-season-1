@@ -2,7 +2,6 @@
 #include "Assets/ArtSampling.h"
 #include "support/RecordingSink.h"
 #include "support/GuiScenes.h"
-#include "support/BarArt.h"
 #include "support/GuiParity.h"
 #include "support/FakeTextureStore.h"
 #include "Ui/Widget.h"
@@ -32,7 +31,9 @@
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/LoginWindow.h"
 #include "FrontEnd/SelectionBar.h"
+#include "FrontEnd/SelectionViews.h"
 #include "FrontEnd/ServerListWindow.h"
+#include "support/BarArt.h"
 #include "Gui/GuiHost.h"
 #include "Input/InputEvent.h"
 #include "Kernel/WorldState.h"
@@ -75,6 +76,7 @@
 #include <glm/ext/vector_int4.hpp>
 
 #include <algorithm>
+#include <filesystem>
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -180,8 +182,10 @@ public:
         m_models.Begin(Render::Pass3D{}, false);
         m_texts.clear();
         guiTextQuads.clear();
+        guiArtQuads.clear();
         guiQuads.clear();
         handOffsAtTheModelFlushes.clear();
+        handOffAtTheFirstGuiFlush.reset();
         m_afterTheScene.clear();
         m_pieces.clear();
         m_mark.reset();
@@ -209,11 +213,17 @@ public:
     std::function<void(const Render::GuiDrawList&, std::vector<std::string>&)> noteGuiTexts;
     // The vertices of the documents' texts, in the order the frame flushed them (cleared with each frame).
     std::vector<DrawnVertex> guiTextQuads;
+    // The vertices of the documents' art, named by the game's slot ("slot 71e"), for the loading screens (front end
+    // Task 8), in the order the frame flushed them.
+    std::vector<DrawnVertex> guiArtQuads;
     // The vertices of all the documents' pieces, art and texts, the art named by its slot (cleared with each frame).
     std::vector<DrawnVertex> guiQuads;
     // What the sprites' batch held at each flush of the models, in the frame's order (cleared with each frame): the
     // last one is the create preview's 3D pass's.
     std::vector<BatchHandOff> handOffsAtTheModelFlushes;
+    // What the sprites' batch held at the sprite flush right before the frame's first GUI list was drawn (cleared with
+    // each frame): in the selection, the batch the balloons' document comes into.
+    std::optional<BatchHandOff> handOffAtTheFirstGuiFlush;
 
     // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
     // panel's, recorded with its own tests.
@@ -283,6 +293,7 @@ private:
 
     void FlushSprites()
     {
+        m_handOffAtTheLastSpriteFlush = HandOffOf(m_sprites);
         if (m_mark)
             TakeTheBatch();
         m_sprites.Restart();
@@ -299,6 +310,8 @@ private:
     }
     void FlushGui()
     {
+        if (!handOffAtTheFirstGuiFlush)
+            handOffAtTheFirstGuiFlush = m_handOffAtTheLastSpriteFlush;
         if (noteGuiTexts)
             noteGuiTexts(m_gui, m_texts);
         m_gui.ClearCommands();
@@ -336,6 +349,7 @@ private:
     std::vector<DrawnVertex> m_afterTheScene;
     std::vector<RecordedCase> m_pieces;
     BatchHandOff m_handOff;
+    BatchHandOff m_handOffAtTheLastSpriteFlush;
 };
 
 const char* NameOfTheWindow(const Ui::NewUiWindow* window, const Scenes::LoginScene::Windows& login)
@@ -430,6 +444,30 @@ std::string PacketHex(const Network::Packet& packet)
 }
 } // namespace
 
+namespace
+{
+// The game's slot of the art a loading document drew from GUI slot `slot`. The synthetic files of the scenes are all
+// alike, so their texels cannot say which is which: the GUI loads each art once, as the document draws it, into the
+// lowest free slots, so the n-th art slot of the store is the n-th image of the set (the documents draw them in the
+// set's order). Which file each document names is the gui tests', over the repository's own art.
+std::optional<std::uint16_t> GameSlotOfLoadingArt(const FakeTextureStore& store, Render::TextureSlot slot,
+                                                  std::span<const Data::Textures::TextureSetEntry> set)
+{
+    std::vector<std::uint16_t> artSlots;
+    for (const std::uint16_t loaded : store.loaded)
+    {
+        const Render::TextureSlot candidate{loaded};
+        if (!IsGuiText(candidate) && store.Find(candidate) && std::ranges::find(artSlots, loaded) == artSlots.end())
+            artSlots.push_back(loaded);
+    }
+    std::ranges::sort(artSlots);
+    const auto at = std::ranges::find(artSlots, slot.value);
+    if (at == artSlots.end() || static_cast<std::size_t>(at - artSlots.begin()) >= set.size())
+        return std::nullopt;
+    return set[static_cast<std::size_t>(at - artSlots.begin())].slot;
+}
+} // namespace
+
 // What the scene owns: the frame target, the scene and its models.
 struct FrontEndScene::Owned
 {
@@ -445,6 +483,8 @@ struct FrontEndScene::Owned
     Kernel::WorldState loadingWorld;
     std::optional<Scenes::LoadingScene> loading;
     std::optional<Scenes::WorldLoadingScene> worldLoading;
+    // The loading screens' set, whose slots name what their documents draw.
+    std::optional<std::span<const Data::Textures::TextureSetEntry>> loadingSet;
     Scenes::IScene* scene = nullptr;
     // Where each connect's bytes start, and the GameServer's serials of the connect that is open.
     std::vector<std::size_t> connectStarts;
@@ -453,6 +493,14 @@ struct FrontEndScene::Owned
     std::size_t connectsSeen = 0;
     std::int64_t frames = 0;
 };
+
+// The art the documents read: the repository's, except for the loading screens, whose recording was made on the art the
+// scene's own folder holds (front end Task 8).
+std::filesystem::path FrontEndScene::DataOfTheGui(FrontEndScreen screen) const
+{
+    const bool loading = screen == FrontEndScreen::Loading || screen == FrontEndScreen::WorldLoading;
+    return loading ? m_folder.Path() : RepoDataDir();
+}
 
 FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::string skin)
     : m_screen(screen), m_size(size), m_data(TheGameData()), m_owned(std::make_unique<Owned>(size))
@@ -470,15 +518,17 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::s
         break;
     case FrontEndScreen::Loading:
         WriteTextureSet(m_folder.Path(), Assets::LoadingTextureSet);
+        m_owned->loadingSet = std::span<const Data::Textures::TextureSetEntry>(Assets::LoadingTextureSet);
         break;
     case FrontEndScreen::WorldLoading:
         WriteTextureSet(m_folder.Path(), Assets::WorldLoadingTextureSet);
+        m_owned->loadingSet = std::span<const Data::Textures::TextureSetEntry>(Assets::WorldLoadingTextureSet);
         break;
     }
     auto created = Gui::GuiHost::Create(Gui::GuiServices{.textures = m_guiTextures,
                                                          .clock = m_guiClock,
                                                          .log = m_guiLog,
-                                                         .dataRoot = RepoDataDir(),
+                                                         .dataRoot = DataOfTheGui(m_screen),
                                                          .skins = m_skins,
                                                          .skin = std::move(skin),
                                                          .fonts = CodedLettersFor,
@@ -502,6 +552,12 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::s
             {
                 if (!slot)
                     return {};
+                if (!IsGuiText(*slot) && m_owned->loadingSet)
+                {
+                    const std::optional<std::uint16_t> game =
+                        GameSlotOfLoadingArt(m_guiTextures, *slot, *m_owned->loadingSet);
+                    return game ? std::format("slot {:x}", *game) : "art not in the set";
+                }
                 if (!IsGuiText(*slot))
                     return std::format("slot {}", slot->value);
                 const std::optional<Data::Textures::LoadedTexture> found = m_guiTextures.Find(*slot);
@@ -510,8 +566,11 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::s
         for (const DrawnVertex& vertex : flushed)
         {
             m_owned->target.guiQuads.push_back(vertex);
-            if (!vertex.texture.empty() && !vertex.texture.starts_with("slot")) // a text, named or not drawn
+            if (!vertex.texture.empty() && !vertex.texture.starts_with("slot ") &&
+                vertex.texture != "art not in the set")
                 m_owned->target.guiTextQuads.push_back(vertex);
+            else if (!vertex.texture.empty())
+                m_owned->target.guiArtQuads.push_back(vertex);
         }
         // A text wider than a letter box has several: each box is noted as the text it holds.
         for (const Render::GuiDrawCommand& command : list.Commands())
@@ -539,13 +598,15 @@ void FrontEndScene::Start()
 {
     if (m_screen == FrontEndScreen::Loading || m_screen == FrontEndScreen::WorldLoading)
     {
-        // As the loading scenes' tests make them: no clock, input, session or host.
+        // As the loading scenes' tests make them (no clock, input or session), with the host that draws their
+        // documents.
         m_cloth.random = Crt::CrtRandom(FixedSeed);
         const Scenes::SceneContext loadingContext{.dataRoot = m_folder.Path(),
                                                   .textures = m_textures,
                                                   .log = m_servers.log,
                                                   .cloth = &m_cloth,
-                                                  .world = &m_owned->loadingWorld};
+                                                  .world = &m_owned->loadingWorld,
+                                                  .gui = m_gui.get()};
         if (m_screen == FrontEndScreen::Loading)
             m_owned->scene = &m_owned->loading.emplace(loadingContext);
         else
@@ -790,12 +851,21 @@ std::vector<std::string> FrontEndScene::ReceiveAndPress(std::string_view label, 
 
 RecordedCase FrontEndScene::Layer(std::string_view name)
 {
-    return m_owned->target.After(name);
+    RecordedCase layer = m_owned->target.After(name);
+    // The loading screens' documents draw their art on the GUI's list: it is the layer, in the game's slots.
+    if (m_screen == FrontEndScreen::Loading || m_screen == FrontEndScreen::WorldLoading)
+        layer.vertices = m_owned->target.guiArtQuads;
+    return layer;
 }
 
 const std::vector<BatchHandOff>& FrontEndScene::HandOffsAtTheModelFlushes() const
 {
     return m_owned->target.handOffsAtTheModelFlushes;
+}
+
+std::optional<BatchHandOff> FrontEndScene::HandOffAtTheFirstGuiFlush() const
+{
+    return m_owned->target.handOffAtTheFirstGuiFlush;
 }
 
 RecordedCase FrontEndScene::GuiQuads(std::string_view name)

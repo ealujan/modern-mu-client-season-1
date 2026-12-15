@@ -1,4 +1,5 @@
 #include "Gui/FrontEndFields.h"
+#include "FrontEnd/LoadingViews.h"
 
 #include "FrontEnd/LoginViews.h"
 #include "Render/PackedColor.h"
@@ -323,6 +324,26 @@ LoginTextsFields FrontEndFields<FrontEnd::LoginTextsView>::Of(const FrontEnd::Lo
 }
 
 std::span<const std::string_view> FrontEndFields<FrontEnd::LoginTextsView>::Zones()
+{
+    return {};
+}
+
+LoadingFields FrontEndFields<FrontEnd::LoadingView>::Of(const FrontEnd::LoadingView& view)
+{
+    return LoadingFields{.scaleX = view.scaleX, .scaleY = view.scaleY, .barWidth = view.barWidth};
+}
+
+std::span<const std::string_view> FrontEndFields<FrontEnd::LoadingView>::Zones()
+{
+    return {};
+}
+
+WorldLoadingFields FrontEndFields<FrontEnd::WorldLoadingView>::Of(const FrontEnd::WorldLoadingView& view)
+{
+    return WorldLoadingFields{.scaleX = view.scaleX, .scaleY = view.scaleY};
+}
+
+std::span<const std::string_view> FrontEndFields<FrontEnd::WorldLoadingView>::Zones()
 {
     return {};
 }

@@ -832,8 +832,10 @@ void DrawTheLines(const OldWindowDrawContext& context, const OldEdit& edit, cons
                             .ink = InkOf(context, edit)});
     }
 }
-} // namespace
 
+// What DrawTheOldEdit draws after ViewOfTheEdit, up to the bar: the black under it, the bitmap box, the text, the
+// selection and the caret, from `shown` (the view of this draw) and the EDIT. The DC's font is the view's (EditView::
+// dcFont), whatever a later view left in the context.
 void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit& edit, const EditView& shown, bool focused)
 {
     Render::SpriteBatch& sprites = context.sprites;
@@ -872,6 +874,7 @@ void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit& edit, 
     else
         DrawTheLines(drawing, edit, lines, caretLine, paint);
 }
+} // namespace
 
 void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused, const OldWindowDrawView& view)
 {

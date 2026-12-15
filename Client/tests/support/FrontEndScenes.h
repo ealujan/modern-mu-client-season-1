@@ -32,9 +32,11 @@
 
 #include <array>
 #include <cstddef>
+#include <filesystem>
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -136,6 +138,9 @@ public:
     // What the sprites' batch held at each flush of the models in the last frame, in order: the last one, with the
     // create window open, is the preview's 3D pass's.
     [[nodiscard]] const std::vector<BatchHandOff>& HandOffsAtTheModelFlushes() const;
+    // What the batch held when the last frame's first GUI list began to be drawn: with the selection's documents, the
+    // balloons' (none if the frame drew no document).
+    [[nodiscard]] std::optional<BatchHandOff> HandOffAtTheFirstGuiFlush() const;
     // The quads of all the documents' pieces in the last frame, the art named "slot <n>", the texts by their letters.
     [[nodiscard]] RecordedCase GuiQuads(std::string_view name);
     // The same, one case for each piece the frame flushed (the batch is flushed around the options panel and the create
@@ -172,6 +177,7 @@ public:
     // The windows' area (Grown(Scene)) and the list's layout for `serverCount` servers with the synthetic textures'
     // buffers, and the height of a texture's buffer (the Esc window's line).
     [[nodiscard]] Core::PixelSize Area() const;
+    [[nodiscard]] std::filesystem::path DataOfTheGui(FrontEndScreen screen) const;
     [[nodiscard]] FrontEnd::ServerListLayout ListLayout(std::size_t serverCount) const;
     [[nodiscard]] int BufferHeight(Render::TextureSlot slot) const;
 

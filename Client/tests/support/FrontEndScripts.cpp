@@ -382,17 +382,6 @@ std::vector<EdgeControl> SelectionEdgeControls()
     return controls;
 }
 
-std::vector<std::string> EdgeLinesOf(const std::vector<EdgeControl>& controls)
-{
-    std::vector<std::string> lines;
-    for (const EdgeControl& control : controls)
-    {
-        for (const EdgePress& press : EdgePressesOf(control))
-            lines.push_back(std::format("edge {} {}: {}", control.name, press.where, press.line));
-    }
-    return lines;
-}
-
 std::string WithoutTheLabel(const std::string& line)
 {
     const std::size_t step = line.find(" step ");

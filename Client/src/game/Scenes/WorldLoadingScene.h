@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "FrontEnd/LoadingViews.h"
 #include "GameApi.h"
+#include "Gui/LoadingWindows.h"
 #include "Input/InputState.h"
 #include "Scenes/IScene.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -11,6 +12,7 @@
 #include "Kernel/SceneId.h"
 #include "Assets/SceneTextures.h"
 
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -34,7 +36,7 @@ public:
     Core::Expected<void, std::string> Enter() override;
     // After the first frame, the game.
     void Step(const Input::InputState& input) override;
-    // The four, with the scale W / 800 and H / 600, like the loading's UI.
+    // Its document (cargando-mundo) shows the four, with the scale W / 800 and H / 600, like the loading's UI.
     void Render(Render::Frame::SceneCanvas& canvas) override;
     void Leave() override;
     [[nodiscard]] std::optional<Kernel::SceneId> Next() const override;
@@ -48,6 +50,8 @@ public:
 private:
     SceneContext m_context;
     Assets::SceneTextures m_textures;
+    // cargando-mundo, opened at Enter and closed at Leave; none without a host.
+    std::unique_ptr<GameGui::WorldLoadingWindow> m_window;
     bool m_drawn = false;
     bool m_done = false;
 };

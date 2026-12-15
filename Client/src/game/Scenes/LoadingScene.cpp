@@ -4,15 +4,15 @@
 #include "Core/PixelSize.h"
 #include "FrontEnd/LoadingViews.h"
 #include "Crt/CrtRandom.h"
+#include "Gui/LoadingWindows.h"
 #include "Input/InputState.h"
-#include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
+#include "Render/ScreenLayout.h"
 #include "Render/UiImage.h"
 #include "Assets/FaunaModels.h"
 #include "Assets/GameModels.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Scenes/LoadingDrawing.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Assets/SceneTextures.h"
@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace Client::Scenes
 {
@@ -42,7 +43,20 @@ LoadingScene::LoadingScene(const SceneContext& context, Assets::GameModels* mode
 
 Core::Expected<void, std::string> LoadingScene::Enter()
 {
-    return m_textures.Load(m_context.dataRoot);
+    // The set stays loaded for the original's texture slots and the characterization `state` column; the document
+    // draws from the GUI's own copy of the art.
+    auto loaded = m_textures.Load(m_context.dataRoot);
+    if (!loaded.HasValue())
+        return loaded;
+    if (m_context.gui != nullptr)
+    {
+        auto opened = GameGui::LoadingWindows::OpenLoading(*m_context.gui);
+        if (opened.HasValue())
+            m_window = std::move(opened).Value();
+        else
+            m_context.log.Warning("el documento de la carga no abre: {}", opened.Error());
+    }
+    return loaded;
 }
 
 void LoadingScene::Step(const Input::InputState& /*input*/)
@@ -95,15 +109,24 @@ FrontEnd::LoadingView LoadingScene::View(Core::PixelSize screen) const
         .barWidth = static_cast<std::int32_t>(BarWidth * static_cast<std::uint32_t>(m_progress) / LoadingAdvances)};
 }
 
-// The 800 × 600 design on the center canvas, with black beside it (ADR 0031).
+// The 800 × 600 design on the center canvas, with black beside it (ADR 0031): the document draws it between two
+// flushes.
 void LoadingScene::Render(Render::Frame::SceneCanvas& canvas)
 {
-    const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
-    DrawLoading(View(canvas.sprites.Screen()), m_textures, canvas.sprites);
+    if (m_window == nullptr)
+        return;
+    const Render::CanvasTransform center = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Center);
+    m_window->Show(View(center.area), center);
+    canvas.flushSprites();
+    m_window->Draw(center, canvas.gui);
+    canvas.flushGui();
+    // What the ported drawing left for the next piece: the normal blend (0x620a00(1)).
+    canvas.sprites.SetBlend(Render::BlendMode::Alpha);
 }
 
 void LoadingScene::Leave()
 {
+    m_window.reset();
     m_textures.Release();
 }
 

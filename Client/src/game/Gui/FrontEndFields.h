@@ -1,5 +1,6 @@
 #pragma once
 
+#include "FrontEnd/LoadingViews.h"
 #include "FrontEnd/LoginViews.h"
 #include "GameApi.h"
 #include "Gui/GuiModel.h"
@@ -476,6 +477,56 @@ template <> struct FrontEndFields<FrontEnd::LoginTextsView>
         visit("leftX", shown.leftX, view.leftX);
         visit("textsTop", shown.textsTop, view.textsTop);
         visit("versionTop", shown.versionTop, view.versionTop);
+    }
+};
+
+// ---- the loading screen (cargando): model "loading".
+struct LoadingFields
+{
+    float scaleX = 1.0f;
+    float scaleY = 1.0f;
+    int barWidth = 0;
+};
+
+template <> struct FrontEndFields<FrontEnd::LoadingView>
+{
+    using Fields = LoadingFields;
+    struct Lists
+    {
+    };
+
+    [[nodiscard]] static GAME_API Fields Of(const FrontEnd::LoadingView& view);
+    [[nodiscard]] static GAME_API std::span<const std::string_view> Zones();
+
+    template <typename Visit> static void Each(Fields& shown, const Fields& view, Lists& /*lists*/, Visit& visit)
+    {
+        visit("scaleX", shown.scaleX, view.scaleX);
+        visit("scaleY", shown.scaleY, view.scaleY);
+        visit("barWidth", shown.barWidth, view.barWidth);
+    }
+};
+
+// ---- the world loading screen (cargando-mundo): model "worldLoading".
+struct WorldLoadingFields
+{
+    float scaleX = 1.0f;
+    float scaleY = 1.0f;
+};
+
+template <> struct FrontEndFields<FrontEnd::WorldLoadingView>
+{
+    using Fields = WorldLoadingFields;
+    struct Lists
+    {
+    };
+
+    [[nodiscard]] static GAME_API Fields Of(const FrontEnd::WorldLoadingView& view);
+    [[nodiscard]] static GAME_API std::span<const std::string_view> Zones();
+
+    template <typename Visit> static void Each(Fields& shown, const Fields& view, Lists& /*lists*/, Visit& visit)
+    {
+        visit("scaleX", shown.scaleX, view.scaleX);
+        visit("scaleY", shown.scaleY, view.scaleY);
     }
 };
 } // namespace Client::GameGui

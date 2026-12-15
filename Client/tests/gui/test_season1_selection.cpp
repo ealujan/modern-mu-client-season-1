@@ -9,14 +9,18 @@
 #include "Tables/GameData.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
+#include "Input/InputState.h"
 #include "Render/GuiDrawList.h"
+#include "Render/SpriteBatch.h"
 #include "support/BarArt.h"
 #include "support/CodedLetters.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/RecordingTextDrawer.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
+#include "support/UiInput.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <gtest/gtest.h>
@@ -163,6 +167,51 @@ TEST_F(Season1SelectionTest, TheZonesFollowTheInterfaceSize)
         ASSERT_FALSE(HasFatalFailure());
         ExpectTheZonesOn(screen);
     }
+}
+
+// Call 3 of the plan, for the selection's two windows: a window opened in a step finds the original's boxes until its
+// first draw. The documents were shown on a small screen; the windows reopen on a big one with no draw between, and a
+// press on the original's OK or Create there is taken (the last layout's box would not be there).
+TEST_F(Season1SelectionTest, AWindowReopenedWithoutADrawUsesItsOriginalBox)
+{
+    Open({1024, 768});
+    ASSERT_FALSE(HasFatalFailure());
+    const CanvasTransform small = WindowsOn({1024, 768});
+    const CanvasTransform big = WindowsOn({1920, 1080});
+    const Ui::TextureSizes sizes = Tests::FakeTextureSizes({});
+
+    FrontEnd::CreateCharacterWindow create(sizes, nullptr);
+    create.SetZones(m_windows->create->Zones());
+    create.Open();
+    Render::SpriteBatch batch;
+    Tests::RecordingTextDrawer measure(batch);
+    m_windows->create->Show(create.View(measure, small.area), small);
+    create.Close();
+    create.Open();
+    const Ui::Rect ok = FrontEnd::LayoutCreateWindow(big.area, create.ChosenClass()).ok;
+    Input::InputState press;
+    Tests::ClickAt(press, ok.x + ok.width / 2, ok.y + ok.height / 2);
+    EXPECT_EQ(create.Step(press, big.area),
+              std::optional<FrontEnd::CreateWindowEvent>{FrontEnd::CreateWindowEvent::Submitted});
+
+    // The bar was shown 100 area pixels to the right of the original's place; reopened, it is where the original has
+    // it.
+    FrontEnd::SelectionBar bar(sizes, nullptr);
+    bar.SetZones(m_windows->bar->Zones());
+    bar.Enable(true, false);
+    bar.Open();
+    const FrontEnd::SelectionBarLayout original = FrontEnd::LayoutSelectionBar(small.area);
+    FrontEnd::SelectionBarView shown = ViewAt<FrontEnd::SelectionBarView>(original.bar.x + 100, original.bar.y);
+    shown.width = original.bar.width;
+    m_windows->bar->Show(shown, small);
+    bar.Close();
+    bar.Open();
+    const Ui::Rect createButton = original.create;
+    ASSERT_NE(m_windows->bar->Zones()("create", -1), std::optional<Ui::Rect>{createButton});
+    Input::InputState click;
+    Tests::ClickAt(click, createButton.x + createButton.width / 2, createButton.y + createButton.height / 2);
+    EXPECT_EQ(bar.Step(click, small.area),
+              std::optional<FrontEnd::SelectionBarClick>{FrontEnd::SelectionBarClick::Create});
 }
 
 // Every selection state of the recording (data/front-end/quads.txt), at both sizes, drawn by the documents from the
