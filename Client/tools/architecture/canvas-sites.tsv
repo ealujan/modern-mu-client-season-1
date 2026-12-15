@@ -31,13 +31,15 @@ game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheRank	hud	0x436dba	the Cry
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheResults	hud	0x4366dc	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheState	hud	0x4370a8	the Crywolf interface, centered on the world
 game/FrontEnd/CharacterBalloons.cpp	CharacterBalloons::Draw	projected	0x63ca47	the balloons over the selection characters, placed by the projection over the whole screen
-game/FrontEnd/CharacterBalloons.cpp	DrawLine	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::Draw	center	0x620a00	a login or selection window, on the center canvas the scene sets
-game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawAttributes	center	0x63d1a0	a login or selection window, on the center canvas the scene sets
-game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawDescription	center	0x63d1a0	a login or selection window, on the center canvas the scene sets
-game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawTheName	center	0x63d1a0	a login or selection window, on the center canvas the scene sets
 game/FrontEnd/EscapeDrawing.cpp	DrawEscapeWindow	center	0x6478c0	a login or selection window, on the center canvas the scene sets; its darkening covers the whole screen
-game/FrontEnd/SelectionBar.cpp	SelectionBar::Draw	center	0x620a00	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/SelectionDrawing.cpp	DrawAttributes	center	0x63d1a0	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/SelectionDrawing.cpp	DrawBalloons	projected	0x63ca47	the balloons over the selection characters, placed by the projection over the whole screen
+game/FrontEnd/SelectionDrawing.cpp	DrawBarTexts	center	0x63ec00	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/SelectionDrawing.cpp	DrawCreateWindow	center	0x620a00	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/SelectionDrawing.cpp	DrawDescription	center	0x63d1a0	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/SelectionDrawing.cpp	DrawLine	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/FrontEnd/SelectionDrawing.cpp	DrawSelectionBar	center	0x620a00	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/SelectionDrawing.cpp	DrawTheName	center	0x63d1a0	a login or selection window, on the center canvas the scene sets
 game/Guild/GuildDrawing.cpp	DrawInTheMiddle	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Guild/GuildDrawing.cpp	DrawTheLine	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Guild/GuildWindow.cpp	DrawInTheTabBox	caller	0x5542f0	a helper: it draws on the canvas its caller set

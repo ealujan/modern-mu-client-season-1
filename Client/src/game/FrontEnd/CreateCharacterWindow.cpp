@@ -1,20 +1,19 @@
 #include "FrontEnd/CreateCharacterWindow.h"
 
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
+#include "FrontEnd/SelectionDrawing.h"
+#include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Kernel/CharacterClass.h"
-#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
-#include "Render/UiImage.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/GameText.h"
@@ -22,7 +21,7 @@
 #include "Ui/TextField.h"
 #include "Ui/Widget.h"
 #include "Tables/TextIndex.h"
-#include "Assets/TextureSlots.h"
+#include "FrontEnd/SelectionViews.h"
 
 #include <algorithm>
 #include <array>
@@ -40,11 +39,6 @@ namespace
 {
 constexpr int BoxWidth = 454;
 constexpr int BoxHeight = 406;
-constexpr Render::TextureSlot NameBackSlot = Assets::TextureSlots::SelectionCharacterId; // Interface\cha_id.tga
-constexpr Render::TextureSlot ClassSlot =
-    Assets::TextureSlots::SelectionCharacterButtons;                           // Interface\cha_bt.tga, 4 cuadros
-constexpr Render::TextureSlot OkSlot = Assets::TextureSlots::OkButton;         // message_ok_b_all.tga, the notice's
-constexpr Render::TextureSlot CancelSlot = Assets::TextureSlots::CancelButton; // loding_cancel_b_all.tga
 constexpr int NameBackTop = 317;
 constexpr int NameBackWidth = 346;
 constexpr int NameBackHeight = 38;
@@ -66,36 +60,17 @@ constexpr int ButtonsTop = 325;
 constexpr int CancelLeft = 400;
 constexpr int NameFieldLeft = 78;
 constexpr int NameFieldTop = 338;
-// The base of 0x669c70(W, H, −1, 0) and the two black boxes with alpha 0x8f.
-constexpr float BaseAlpha = 128.0f / 255.0f;
-constexpr float BoxAlpha = 143.0f / 255.0f;
 // EM_LIMITTEXT(10) at 0x63d670.
 constexpr std::size_t NameBytes = 10;
+// The name EDIT draws with DAT_05763554, the normal font.
+constexpr Render::Text::FontKind NameFont = Render::Text::FontKind::Normal;
 // 0x63c330(108, 26, 0xd, 4, 2, 1, 0, 3, 3, 3, 0): 3 checked (also hovered and pressed) and 0
 // disabled, checked or not.
 constexpr int CheckedFrame = 3;
 constexpr int DisabledFrame = 0;
 // The class labels, texts 20 to 24, with the table of 0x63d360.
 constexpr std::size_t FirstClassText = Tables::Texts::DarkWizardText;
-constexpr Ui::ButtonColors ClassColors{.normal = Render::PackedColor{0xffe2e2e2},
-                                       .pressed = Render::PackedColor{0xffe2e2e2},
-                                       .hover = Render::PackedColor{0xffffffff},
-                                       .checkedNormal = Render::PackedColor{0xffe2e2e2},
-                                       .checkedPressed = Render::PackedColor{0xffe2e2e2},
-                                       .checkedHover = Render::PackedColor{0xffffffff},
-                                       .disabled = Render::PackedColor{0xff777777},
-                                       .checkedDisabled = Render::PackedColor{0xff777777}};
-// 0x63e0a0: with DAT_05763560, no background; the values in 0xff00b4ff and the labels (1701 + i) in
-// white, at (ax + 76) and (ax + 22), every 17 from ay + 10; the Dark Lord's command at ay + 78.
-constexpr Render::Text::TextStyle ValueStyle{Render::Text::FontKind::OtherFace12,
-                                             Render::Text::TextColors{.text = Render::PackedColor{0xff00b4ff}}};
-constexpr Render::Text::TextStyle LabelStyle{Render::Text::FontKind::OtherFace12,
-                                             Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
-constexpr int ValueLeft = 76;
-constexpr int LabelLeft = 22;
-constexpr int FirstAttributeTop = 10;
-constexpr int AttributeStep = 17;
-constexpr int CommandTop = 78;
+// Texts 1701 to 1704 label the attributes, and 1738 the Dark Lord's command.
 constexpr std::size_t FirstAttributeText = 1701;
 constexpr std::size_t CommandText = 1738;
 constexpr std::string_view CommandValue = "25";
@@ -112,42 +87,27 @@ constexpr std::array<std::array<std::string_view, 4>, CreatableClassCount> Attri
 constexpr std::size_t FirstDescriptionText = 1705;
 constexpr std::size_t DescriptionLines = 2;
 constexpr std::size_t DescriptionBytes = 75;
-constexpr int DescriptionLeft = 10;
-constexpr int DescriptionTop = StripTop + 12;
-constexpr int DescriptionStep = 19;
-// The name EDIT: the text in white (+0x9c) with DAT_05763554, and the caret of the login fields
-// (0x468320 was not read in full).
-constexpr Render::Text::TextStyle NameStyle{Render::Text::FontKind::Normal,
-                                            Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
-constexpr std::string_view Caret = "_";
-
 Ui::Rect Area(int x, int y, int width, int height)
 {
     return Ui::Rect{.x = x, .y = y, .width = width, .height = height};
-}
-
-Render::UiImage BlackBox(const Ui::Rect& area, float alpha)
-{
-    return Render::UiImage{.slot = std::nullopt,
-                           .x = area.x,
-                           .y = area.y,
-                           .width = area.width,
-                           .height = area.height,
-                           .color = Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = alpha}};
 }
 } // namespace
 
 CreateWindowLayout LayoutCreateWindow(Core::PixelSize screen, std::uint8_t characterClass)
 {
-    const int x = (screen.width - BoxWidth) / 2;
-    const int y = (screen.height - BoxHeight) / 2;
+    return LayoutCreateWindowAt((screen.width - BoxWidth) / 2, (screen.height - BoxHeight) / 2,
+                                characterClass == Kernel::ClassNumberOf(Kernel::CharacterClass::DarkLord)
+                                    ? DarkLordAttributesHeight
+                                    : AttributesHeight,
+                                screen);
+}
+
+CreateWindowLayout LayoutCreateWindowAt(int x, int y, int attributesHeight, Core::PixelSize screen)
+{
     CreateWindowLayout layout{};
     layout.box = Area(x, y, BoxWidth, BoxHeight);
     layout.nameBack = Area(x, y + NameBackTop, NameBackWidth, NameBackHeight);
-    layout.attributes =
-        Area(x + RightColumn, y + AttributesTop, AttributesWidth,
-             characterClass == Kernel::ClassNumberOf(Kernel::CharacterClass::DarkLord) ? DarkLordAttributesHeight
-                                                                                       : AttributesHeight);
+    layout.attributes = Area(x + RightColumn, y + AttributesTop, AttributesWidth, attributesHeight);
     layout.strip = Area(x, y + StripTop, BoxWidth, StripHeight);
     for (std::size_t i = 0; i < CreatableClassCount; ++i)
     {
@@ -165,18 +125,18 @@ CreateWindowLayout LayoutCreateWindow(Core::PixelSize screen, std::uint8_t chara
 
 CreateCharacterWindow::CreateCharacterWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts)
     : m_sizes(std::move(sizes)), m_texts(texts),
-      m_classes{Ui::Button(ClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
-                Ui::Button(ClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
-                Ui::Button(ClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
-                Ui::Button(ClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
-                Ui::Button(ClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame)},
-      m_ok(OkSlot, ButtonWidth, ButtonHeight), m_cancel(CancelSlot, ButtonWidth, ButtonHeight),
+      m_classes{Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
+                Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
+                Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
+                Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
+                Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame)},
+      m_ok(CreateOkSlot, ButtonWidth, ButtonHeight), m_cancel(CreateCancelSlot, ButtonWidth, ButtonHeight),
       m_name(NameBytes, false, Ui::TextField::Charset::Windows1252Xp)
 {
     for (std::size_t i = 0; i < CreatableClassCount; ++i)
     {
         const std::optional<std::string_view> label = Ui::TextAt(m_texts, FirstClassText + i);
-        m_classes[i].SetLabel(std::string(label.value_or(std::string_view{})), ClassColors);
+        m_classes[i].SetLabel(std::string(label.value_or(std::string_view{})), CreateClassColors);
         m_classes[i].SetChecked(i == m_class);
     }
 }
@@ -334,14 +294,83 @@ std::optional<CreateWindowEvent> CreateCharacterWindow::Step(const Input::InputS
     return std::nullopt;
 }
 
+void CreateCharacterWindow::SetZones(Ui::WindowZones zones)
+{
+    m_zones = std::move(zones);
+}
+
+Ui::Rect CreateCharacterWindow::PreviewBox(Core::PixelSize screen) const
+{
+    const Ui::Rect box = LayoutCreateWindow(screen, m_class).box;
+    return Ui::ZoneOr(m_zones, "vista", -1,
+                      Ui::Rect{.x = box.x, .y = box.y, .width = CreatePreviewWidth, .height = CreatePreviewHeight});
+}
+
 void CreateCharacterWindow::DrawBase(Render::SpriteBatch& sprites) const
 {
     if (!m_open)
     {
         return;
     }
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    Ui::DarkenTheWholeScreen(sprites, BaseAlpha);
+    DrawCreateBase(sprites);
+}
+
+std::vector<CreateAttribute> CreateCharacterWindow::AttributesOfTheClass() const
+{
+    std::vector<CreateAttribute> attributes;
+    const auto add = [&](std::string_view value, std::size_t label)
+    {
+        // An absent or empty label is not drawn.
+        attributes.push_back(
+            CreateAttribute{.value = std::string(value),
+                            .label = Core::DecodeWindows1252(Ui::TextAt(m_texts, label).value_or(std::string_view{}))});
+    };
+    for (std::size_t i = 0; i < Attributes[m_class].size(); ++i)
+    {
+        add(Attributes[m_class][i], FirstAttributeText + i);
+    }
+    if (m_class == Kernel::ClassNumberOf(Kernel::CharacterClass::DarkLord))
+    {
+        add(CommandValue, CommandText);
+    }
+    return attributes;
+}
+
+std::vector<std::string> CreateCharacterWindow::DescriptionOfTheClass() const
+{
+    const std::optional<std::string_view> description = Ui::TextAt(m_texts, FirstDescriptionText + m_class);
+    if (!description || description->empty())
+    {
+        return {};
+    }
+    std::vector<std::string> lines = Ui::SplitIntoLines(*description, DescriptionLines, DescriptionBytes);
+    for (std::string& line : lines)
+    {
+        line = Core::DecodeWindows1252(line);
+    }
+    return lines;
+}
+
+CreateView CreateCharacterWindow::View(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
+{
+    const CreateWindowLayout layout = LayoutCreateWindow(screen, m_class);
+    CreateView view;
+    view.left = layout.box.x;
+    view.top = layout.box.y;
+    view.attributesHeight = layout.attributes.height;
+    for (std::size_t i = 0; i < CreatableClassCount; ++i)
+    {
+        view.classes[i] = m_classes[i].View();
+    }
+    view.ok = m_ok.View();
+    view.cancel = m_cancel.View();
+    view.attributes = AttributesOfTheClass();
+    view.description = DescriptionOfTheClass();
+    const std::string_view name = m_name.Value();
+    view.name = Core::DecodeWindows1252(name);
+    // The caret goes after the name's width, which the drawer measures: 0 for an empty name.
+    view.nameColumns = name.empty() ? 0 : Render::Text::DesignX(text.Measure(NameFont, name).width, screen);
+    return view;
 }
 
 void CreateCharacterWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
@@ -351,74 +380,7 @@ void CreateCharacterWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::IT
         return;
     }
     Place(screen);
-    // 0x620a00(1): the normal blend with the texture (the base turned it off).
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.SetColor(Render::Color{});
-    sprites.Image(Ui::PixelImage(NameBackSlot, m_layout.nameBack, m_sizes(NameBackSlot)));
-    sprites.Image(BlackBox(m_layout.attributes, BoxAlpha));
-    sprites.Image(BlackBox(m_layout.strip, BoxAlpha));
-    // The boxes turned the texture off (Q-C75): each button's image, with its slot, turns it back on.
-    for (const Ui::Button& button : m_classes)
-    {
-        sprites.Image(button.Image(m_sizes));
-        static_cast<void>(button.DrawLabel(text, screen));
-    }
-    sprites.Image(m_ok.Image(m_sizes));
-    sprites.Image(m_cancel.Image(m_sizes));
-    DrawAttributes(text, screen);
-    DrawDescription(text, screen);
-    DrawTheName(text, screen);
-}
-
-void CreateCharacterWindow::DrawAttributes(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
-{
-    const Ui::Rect& box = m_layout.attributes;
-    const auto drawAttribute = [&](std::string_view value, std::size_t label, int top)
-    {
-        const int y = Render::Text::DesignY(box.y + top, screen);
-        text.Draw(Render::Text::DesignX(box.x + ValueLeft, screen), y, value, ValueStyle);
-        if (const std::optional<std::string_view> name = Ui::TextAt(m_texts, label); name && !name->empty())
-        {
-            text.Draw(Render::Text::DesignX(box.x + LabelLeft, screen), y, *name, LabelStyle);
-        }
-    };
-    for (std::size_t i = 0; i < Attributes[m_class].size(); ++i)
-    {
-        drawAttribute(Attributes[m_class][i], FirstAttributeText + i,
-                      FirstAttributeTop + AttributeStep * static_cast<int>(i));
-    }
-    if (m_class == Kernel::ClassNumberOf(Kernel::CharacterClass::DarkLord))
-    {
-        drawAttribute(CommandValue, CommandText, CommandTop);
-    }
-}
-
-void CreateCharacterWindow::DrawDescription(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
-{
-    const std::optional<std::string_view> description = Ui::TextAt(m_texts, FirstDescriptionText + m_class);
-    if (!description || description->empty())
-    {
-        return;
-    }
-    const std::vector<std::string> lines = Ui::SplitIntoLines(*description, DescriptionLines, DescriptionBytes);
-    for (std::size_t j = 0; j < lines.size(); ++j)
-    {
-        text.Draw(
-            Render::Text::DesignX(m_layout.box.x + DescriptionLeft, screen),
-            Render::Text::DesignY(m_layout.box.y + DescriptionTop + DescriptionStep * static_cast<int>(j), screen),
-            lines[j], LabelStyle);
-    }
-}
-
-void CreateCharacterWindow::DrawTheName(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
-{
-    const std::string_view name = m_name.Value();
-    if (!name.empty())
-    {
-        text.Draw(m_layout.nameField.x, m_layout.nameField.y, name, NameStyle);
-    }
-    const int width = name.empty() ? 0 : text.Measure(NameStyle.font, name).width;
-    text.Draw(m_layout.nameField.x + Render::Text::DesignX(width, screen), m_layout.nameField.y, Caret, NameStyle);
+    DrawCreateWindow(View(text, screen), sprites, text, m_sizes, screen);
 }
 
 void CreateCharacterWindow::Place(Core::PixelSize screen)
@@ -426,9 +388,12 @@ void CreateCharacterWindow::Place(Core::PixelSize screen)
     m_layout = LayoutCreateWindow(screen, m_class);
     for (std::size_t i = 0; i < CreatableClassCount; ++i)
     {
-        m_classes[i].MoveTo(Ui::Point{m_layout.classes[i].x, m_layout.classes[i].y});
+        m_layout.classes[i] = Ui::ZoneOr(m_zones, "class", static_cast<int>(i), m_layout.classes[i]);
+        m_classes[i].SetArea(m_layout.classes[i]);
     }
-    m_ok.MoveTo(Ui::Point{m_layout.ok.x, m_layout.ok.y});
-    m_cancel.MoveTo(Ui::Point{m_layout.cancel.x, m_layout.cancel.y});
+    m_layout.ok = Ui::ZoneOr(m_zones, "ok", -1, m_layout.ok);
+    m_layout.cancel = Ui::ZoneOr(m_zones, "cancel", -1, m_layout.cancel);
+    m_ok.SetArea(m_layout.ok);
+    m_cancel.SetArea(m_layout.cancel);
 }
 } // namespace Client::FrontEnd
