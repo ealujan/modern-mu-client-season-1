@@ -118,10 +118,6 @@ public:
     void SetZones(Ui::WindowZones zones);
     // 0x647ed0's reads, without drawing: the frame and the four buttons. The window is open.
     [[nodiscard]] EscapeView View(Core::PixelSize screen) const;
-    // The fill and EscapeDrawing's draw, until the selection's document draws it (front end Task 6).
-    // 0x66a050 and 0x647ed0: the black background, the frame and the buttons with their label (0x63c710, which
-    // does not draw the disabled one).
-    void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);
 
 private:
     [[nodiscard]] std::optional<EscapeWindowEvent> StepTheCountdown(double elapsedMs);

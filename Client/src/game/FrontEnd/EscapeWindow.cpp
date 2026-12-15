@@ -1,7 +1,6 @@
 #include "FrontEnd/EscapeWindow.h"
 
 #include "Core/PixelSize.h"
-#include "FrontEnd/EscapeDrawing.h"
 #include "FrontEnd/LoginViews.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
@@ -264,16 +263,6 @@ EscapeView EscapeWindow::View(Core::PixelSize screen) const
     view.anotherServer = m_buttons[ServerButton].Enabled();
     m_zones.Drawn();
     return view;
-}
-
-void EscapeWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
-{
-    if (!m_open)
-    {
-        return;
-    }
-    Place(screen);
-    DrawEscapeWindow(View(screen), sprites, text, m_sizes, screen);
 }
 
 void EscapeWindow::SetZones(Ui::WindowZones zones)
