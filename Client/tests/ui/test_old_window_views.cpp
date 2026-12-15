@@ -1,11 +1,17 @@
 #include "Core/PixelSize.h"
 #include "Render/PackedColor.h"
+#include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
+#include "Ui/OldWindowDraw.h"
+#include "Ui/OldWindowBase.h"
+#include "Ui/OldWindowViews.h"
+#include "Ui/OldWindows.h"
 #include "support/FriendScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 
+#include <cstdint>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -16,6 +22,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 // The old windows' views (social Task 7): the windows and the bar's icons fill views, and what they draw from them must
@@ -103,6 +110,22 @@ protected:
                            static_cast<int>(scene.dcFont), scene.cuts.size(), Client::Tests::ControlsOf(scene));
     }
 
+    // What the walk shows of the scene's windows, in the order it shows them, and what it left in the scene.
+    std::vector<Client::Ui::OldWindowView> Walked(FriendScene& scene)
+    {
+        std::vector<Client::Ui::OldWindowView> shown;
+        Client::Tests::WithTheFriendDraw(
+            scene,
+            [&](const Client::Ui::OldWindowDrawContext& context, const Client::Ui::OldWindowDrawView& view)
+            {
+                const auto walked = Client::Ui::WalkTheOldWindows(scene.Manager(), context, view,
+                                                                  [&shown](const Client::Ui::OldWindowView& window)
+                                                                  { shown.push_back(window); });
+                EXPECT_TRUE(walked.HasValue());
+            });
+        return shown;
+    }
+
     Client::Tables::GameData m_data;
 };
 
@@ -154,5 +177,67 @@ TEST_F(OldWindowViewsTest, TheFillsLeaveTheRandTheDcAndTheControlsAsTheyWere)
     }
     for (const std::string& differ : Client::Tests::CompareOrRecord(FriendsData("after.txt"), lines, AfterHeader))
         ADD_FAILURE() << differ;
+}
+
+// The walk shows the windows it draws and skips the hidden and the minimized ones; it ends with manager.drawn at 1.
+TEST_F(OldWindowViewsTest, TheWalkShowsTheWindowsInTheirOrder)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    const std::int32_t box = Client::Tests::OpenAnOldWindow(scene, 5, 100, 100, "primera");
+    ASSERT_EQ(scene.Manager().drawn, 0);
+    EXPECT_EQ(Walked(scene).size(), 1u);
+    EXPECT_EQ(scene.Manager().drawn, 1);
+
+    scene.Manager().drawn = 0;
+    Client::Tests::TheOldWindow(scene, box).base.state = Client::Ui::HiddenWindow;
+    EXPECT_TRUE(Walked(scene).empty());
+    EXPECT_EQ(scene.Manager().drawn, 1);
+
+    scene.Manager().drawn = 0;
+    Client::Tests::TheOldWindow(scene, box).base.state = Client::Ui::MinimizedWindow;
+    EXPECT_TRUE(Walked(scene).empty());
+    EXPECT_EQ(scene.Manager().drawn, 1);
+}
+
+// A message box shows its two rows, the second under the first's measured height, and one or two buttons; the top
+// window of the manager is not dim only with the friends window open.
+TEST_F(OldWindowViewsTest, TheMessageBoxFillsItsRowsAndItsButtons)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    Client::Tests::TheMessageBox(scene, 5, true, false);
+    const std::vector<Client::Ui::OldWindowView> two = Walked(scene);
+    ASSERT_EQ(two.size(), 1u);
+    const auto* box = std::get_if<Client::Ui::MessageBoxView>(&two[0].content);
+    ASSERT_NE(box, nullptr);
+    EXPECT_EQ(box->buttonCount, 2);
+    EXPECT_EQ(box->buttons[0].kind, "encima");
+    EXPECT_EQ(box->buttons[1].kind, "normal");
+    EXPECT_FALSE(box->lines[0].text.empty());
+    ASSERT_FALSE(box->lines[1].text.empty());
+    EXPECT_GT(box->lines[1].top, box->lines[0].top);
+    EXPECT_EQ(box->lines[0].font, Client::Render::Text::FontKind::Normal);
+    EXPECT_TRUE(two[0].frame.dim);
+
+    FriendScene single(m_data, {1920, 1080});
+    Client::Tests::TheMessageBox(single, 8, false, false);
+    const auto* one = std::get_if<Client::Ui::MessageBoxView>(&Walked(single).front().content);
+    ASSERT_NE(one, nullptr);
+    EXPECT_EQ(one->buttonCount, 1);
+}
+
+// The texts come composed in UTF-8: the friend called "\xD1" "and\xFA" is "Ñandú", not the game's bytes.
+TEST_F(OldWindowViewsTest, TextsComeComposedInUtf8)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    static_cast<void>(Client::Tests::OpenAnOldWindow(
+        scene, 5, 120, 100, std::string("Borrar a ") + std::string(Client::Tests::Nandu) + " de tu lista?"));
+    const std::vector<Client::Ui::OldWindowView> shown = Walked(scene);
+    const auto* box = std::get_if<Client::Ui::MessageBoxView>(&shown.front().content);
+    ASSERT_NE(box, nullptr);
+    const std::string both = box->lines[0].text + "|" + box->lines[1].text;
+    EXPECT_NE(both.find("\xC3\x91"
+                        "and\xC3\xBA"),
+              std::string::npos)
+        << both;
 }
 } // namespace

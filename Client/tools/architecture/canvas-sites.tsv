@@ -109,13 +109,13 @@ game/Ui/NoticeWindow.cpp	NoticeWindow::Draw	center	0x642f00	a login or selection
 game/Ui/OldWindowDraw.cpp	DrawText	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	DrawTheCheckbox	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheChosenRow	hud	0x490390	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheEdges	hud	0x492180	the old windows (0x490390), on the Hud canvas
+game/Ui/OldWindowViewDrawing.cpp	DrawTheEdges	hud	0x492180	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheEditBar	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheListFrame	hud	0x461a53	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheShadow	hud	0x490390	the old windows (0x490390), on the Hud canvas
+game/Ui/OldWindowViewDrawing.cpp	DrawTheShadow	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheTabHeaders	hud	0x490390	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheTitle	hud	0x459c70	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheTitleEdges	hud	0x490390	the old windows (0x490390), on the Hud canvas
+game/Ui/OldWindowViewDrawing.cpp	DrawTheTitle	hud	0x459c70	the old windows (0x490390), on the Hud canvas
+game/Ui/OldWindowViewDrawing.cpp	DrawTheTitleEdges	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Ui/SlideBanner.cpp	DrawTheQueue	hud	0x46a540	the Slide.bmd banner, over the bar and as wide as it
 game/Ui/SlideBanner.cpp	DrawTheStrip	hud	0x46a5c3	the Slide.bmd banner, over the bar and as wide as it
@@ -129,3 +129,4 @@ game/Guild/GuildViewDrawing.cpp	DrawTheRowBand	right	0x46c2c0	a window on the ri
 game/Guild/GuildViewDrawing.cpp	DrawTheTabs	right	0x651f1c	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Guild/GuildViewDrawing.cpp	QuadAt	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	DrawTheShownButton	caller	0x45b2e0	a helper: it draws on the canvas its caller set
+game/Ui/OldWindowViewDrawing.cpp	DrawTheShownText	caller	0x490390	a helper: it draws on the canvas its caller set

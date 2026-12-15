@@ -674,23 +674,11 @@ inline std::vector<FriendCase> FriendStates()
 
 inline constexpr std::array<Core::PixelSize, 2> FriendScreens{{{1024, 768}, {1920, 1080}}};
 
-// The state's piece drawn as the frame draws it: the old windows and the window list (stage "old windows") on the Hud
-// canvas, with a portrait that only marks its place; or the friends icons.
-inline void DrawTheFriendPiece(FriendScene& scene, const FriendCase& state)
+// The context and the view the "old windows" stage gives its draw, on the scene's batch, text and DC, with a portrait
+// that only marks its place; `body` gets them.
+template <typename Body> inline void WithTheFriendDraw(FriendScene& scene, const Body& body)
 {
-    Ui::GameHudContext context = FriendContextOf(scene);
-    const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
     Ui::OldWindowManager& manager = scene.Manager();
-    if (state.piece == FriendPiece::Icons)
-    {
-        for (int frame = 0; frame < state.frames; ++frame)
-        {
-            if (frame + 1 == state.frames)
-                scene.sprites.Begin(scene.screen);
-            Ui::DrawTheFriendBarIcons(manager, scene.sprites);
-        }
-        return;
-    }
     const Ui::OldWindowDrawContext windowContext{.sprites = scene.sprites,
                                                  .text = scene.text,
                                                  .dcFont = scene.dcFont,
@@ -714,8 +702,32 @@ inline void DrawTheFriendPiece(FriendScene& scene, const FriendCase& state)
         },
         .globals = &globals,
         .stepView = &step};
-    ASSERT_TRUE(Ui::DrawTheOldWindows(manager, windowContext, view).HasValue());
-    ASSERT_TRUE(Ui::DrawTheWindowList(manager, windowContext, view).HasValue());
+    body(windowContext, view);
+}
+
+// The state's piece drawn as the frame draws it: the old windows and the window list (stage "old windows") on the Hud
+// canvas, with a portrait that only marks its place; or the friends icons.
+inline void DrawTheFriendPiece(FriendScene& scene, const FriendCase& state)
+{
+    Ui::GameHudContext context = FriendContextOf(scene);
+    const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
+    Ui::OldWindowManager& manager = scene.Manager();
+    if (state.piece == FriendPiece::Icons)
+    {
+        for (int frame = 0; frame < state.frames; ++frame)
+        {
+            if (frame + 1 == state.frames)
+                scene.sprites.Begin(scene.screen);
+            Ui::DrawTheFriendBarIcons(manager, scene.sprites);
+        }
+        return;
+    }
+    WithTheFriendDraw(scene,
+                      [&](const Ui::OldWindowDrawContext& windowContext, const Ui::OldWindowDrawView& view)
+                      {
+                          ASSERT_TRUE(Ui::DrawTheOldWindows(manager, windowContext, view).HasValue());
+                          ASSERT_TRUE(Ui::DrawTheWindowList(manager, windowContext, view).HasValue());
+                      });
 }
 
 inline std::string FriendTextureName(const FakeTextureStore& store, std::optional<Render::TextureSlot> slot)
