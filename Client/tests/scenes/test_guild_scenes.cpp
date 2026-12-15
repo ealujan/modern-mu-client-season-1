@@ -1,6 +1,7 @@
 #include "Guild/GuildState.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/GuildDirectory.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
@@ -13,6 +14,7 @@
 #include "support/GuiScenes.h"
 #include <array>
 #include "Ui/OldControls.h"
+#include "Ui/OldWindows.h"
 #include "Ui/OldWindowBase.h"
 
 #include <gtest/gtest.h>
@@ -98,6 +100,8 @@ struct Stretch
     std::vector<ScenePress> presses;
     // The window's state the stretch has to reach by its end: a substring of the last frame's line.
     std::string needs;
+    // The state after the press of that index (the last frame line of the press): a substring of it.
+    std::vector<std::pair<std::size_t, std::string>> reaches;
     // The packets the server sends after the press of that index.
     std::vector<std::pair<std::size_t, std::vector<std::byte>>> packets;
 };
@@ -137,24 +141,62 @@ Stretch Tabs()
     }
     presses.push_back(Over(CloseLeft, CloseTop, CloseSize, CloseSize, Gesture::Hover, "close-help"));
     presses.push_back(Over(CloseLeft, CloseTop, CloseSize, CloseSize, Gesture::Left, "close"));
-    return {"tabs", Start::Member, std::move(presses), "guild=0", {}};
+    return {"tabs", Start::Member, std::move(presses), "guild=0", {}, {}};
+}
+
+// The member list: x 466 (0x1d2), hanging from y 345 (0x159) by 235 (0xeb) with 18 rows, so it covers y 110 to 345;
+// a row r is 13 (0xd) high from (18 - r) * 13 + 97 (ListRowY less 3) and 145 wide (the width less the thumb's 13, plus
+// 1); the arrows (13 square) stand at x 466 + 8 - 21 + 157 = 610, the track and the thumb (13 wide) at x 612, the
+// arrow up at y 110 and the arrow down at 345 - 13, the track between 122 and 333.
+constexpr float MemberRowsLeft = 466.0f;
+constexpr float MemberRowsTop = 97.0f;
+constexpr float MemberRowStep = 13.0f;
+constexpr int MemberRowCount = 18;
+constexpr float ArrowLeft = 610.0f;
+constexpr float ArrowSize = 13.0f;
+constexpr float ArrowUpTop = 110.0f;
+constexpr float ArrowDownTop = 332.0f;
+constexpr float TrackLeft = 612.0f;
+constexpr float TrackTop = 122.0f;
+constexpr float TrackBottom = 333.0f;
+
+// The middle of the row r of the member list.
+float RowMiddle(int row)
+{
+    return static_cast<float>(MemberRowCount - row) * MemberRowStep + MemberRowsTop + MemberRowStep / 2.0f;
 }
 
 Stretch Lists()
 {
     std::vector<ScenePress> presses{At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G),
                                     Over(TabLefts[1], TabTop, TabWidth, TabHeight, Gesture::Left, "members")};
-    for (const float y : {120.0f, 135.0f, 150.0f, 165.0f})
-        presses.push_back(At(Gesture::Left, 520.0f, y, "row"));
+    std::vector<std::pair<std::size_t, std::string>> reaches;
+    const auto add = [&presses, &reaches](ScenePress press, const char* reached)
+    {
+        presses.push_back(std::move(press));
+        reaches.emplace_back(presses.size() - 1, reached);
+    };
+    const float x = MemberRowsLeft + 54.0f;
+    // Row r chooses scroll + r + 1 (the list opens at the end: 25 members, scroll 7).
+    add(At(Gesture::Left, x, RowMiddle(17), "row"), "members=25,7@");
+    add(At(Gesture::Left, x, RowMiddle(16), "row"), "members=24,7@");
+    add(At(Gesture::Left, x, RowMiddle(15), "row"), "members=23,7@");
+    add(At(Gesture::Left, x, RowMiddle(14), "row"), "members=22,7@");
+    // The arrow up at the end of the list stays there; the arrow down and the track above and below scroll it, and a
+    // press on the list gives it the arrow keys.
+    add(Over(ArrowLeft, ArrowUpTop, ArrowSize, ArrowSize, Gesture::Left, "arrow-up"), "members=22,7@");
+    add(Over(ArrowLeft, ArrowDownTop, ArrowSize, ArrowSize, Gesture::Left, "arrow-down"), "members=22,6@");
+    add(At(Gesture::Left, TrackLeft + 6.5f, TrackTop + 6.0f, "track-above"), "members=22,7@");
+    add(At(Gesture::Left, TrackLeft + 6.5f, TrackBottom - 6.0f, "track-below"), "members=22,0@");
+    // The arrow keys only queue a message (0x47b11f) that nothing drains in the guild's step (0x650378 never sends it
+    // the queue, 0x47b0f0 only reads it), so with the list in focus they change nothing, as the ported code did.
     for (int step = 0; step < 4; ++step)
-        presses.push_back(At(Gesture::Key, 520.0f, 150.0f, "down", Key::Down));
-    presses.push_back(At(Gesture::Key, 520.0f, 150.0f, "page-down", Key::PageDown));
-    presses.push_back(At(Gesture::Key, 520.0f, 150.0f, "page-up", Key::PageUp));
-    presses.push_back(At(Gesture::Key, 520.0f, 150.0f, "end", Key::End));
-    presses.push_back(At(Gesture::Key, 520.0f, 150.0f, "home", Key::Home));
-    presses.push_back(At(Gesture::Left, 625.0f, 112.0f, "arrow-up"));
-    presses.push_back(At(Gesture::Left, 625.0f, 250.0f, "track"));
-    return {"lists", Start::Master, std::move(presses), "tab=1", {}};
+        add(At(Gesture::Key, x, RowMiddle(10), "down", Key::Down), "members=22,0@");
+    add(At(Gesture::Key, x, RowMiddle(10), "page-down", Key::PageDown), "members=22,0@");
+    add(At(Gesture::Key, x, RowMiddle(10), "page-up", Key::PageUp), "members=22,0@");
+    add(At(Gesture::Key, x, RowMiddle(10), "end", Key::End), "members=22,0@");
+    add(At(Gesture::Key, x, RowMiddle(10), "home", Key::Home), "members=22,0@");
+    return {"lists", Start::Master, std::move(presses), "tab=1", std::move(reaches), {}};
 }
 
 Stretch Positions()
@@ -171,7 +213,7 @@ Stretch Positions()
     presses.push_back(At(Gesture::Left, 330.0f, 180.0f, "cancel"));
     presses.push_back(Over(MasterLefts[2], MasterTop, SmallWidth, SmallHeight, Gesture::Left, "kick"));
     presses.push_back(At(Gesture::Left, 330.0f, 180.0f, "cancel"));
-    return {"positions", Start::Master, std::move(presses), "tab=1", {}};
+    return {"positions", Start::Master, std::move(presses), "tab=1", {}, {}};
 }
 
 Stretch Leave()
@@ -184,6 +226,7 @@ Stretch Leave()
              Over(LeaveLeft, LeaveTop, SmallWidth, SmallHeight, Gesture::Left, "leave"),
              At(Gesture::Left, 330.0f, 180.0f, "cancel")},
             "tab=0",
+            {},
             {}};
 }
 
@@ -198,31 +241,63 @@ Stretch Union()
              Over(MasterLefts[2], MasterTop, SmallWidth, SmallHeight, Gesture::Left, "kick"),
              At(Gesture::Left, 330.0f, 180.0f, "cancel")},
             "tab=2",
+            {},
             {}};
 }
 
+// The second window's grid (0x32, 0x64) and palette (0xf, 0x104) from its corner (450, 0): the grid's cells are 15
+// square, the palette's 20; the name field is 0x46 by 0xe at (450 + 0x19 + 0x26, 0x3c).
+constexpr float GridLeft = 500.0f;
+constexpr float GridTop = 100.0f;
+constexpr float GridStep = 15.0f;
+constexpr float PaletteLeft = 465.0f;
+constexpr float PaletteTop = 260.0f;
+constexpr float PaletteStep = 20.0f;
+constexpr float NameLeft = 513.0f;
+constexpr float NameTop = 60.0f;
+constexpr float NameWidth = 70.0f;
+constexpr float NameHeight = 14.0f;
+
 Stretch Create()
 {
-    std::vector<ScenePress> presses{At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G),
-                                    Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Hover, "create"),
-                                    Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Left, "create"),
-                                    At(Gesture::Left, 540.0f, 67.0f, "name-field"),
-                                    At(Gesture::Key, 540.0f, 67.0f, "a", Key::A),
-                                    At(Gesture::Key, 540.0f, 67.0f, "b", Key::B),
-                                    At(Gesture::Key, 540.0f, 67.0f, "back", Key::Backspace),
-                                    Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Hover, "next"),
-                                    Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "next")};
-    for (const float x : {505.0f, 520.0f, 535.0f, 550.0f, 565.0f, 580.0f})
-        presses.push_back(At(Gesture::Left, x, 107.0f, "paint"));
-    presses.push_back(At(Gesture::Left, 475.0f, 270.0f, "palette"));
-    presses.push_back(Over(BackLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "back"));
-    presses.push_back(Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "next-again"));
-    presses.push_back(Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Left, "confirm"));
-    return {"create",
-            Start::NoGuild,
-            std::move(presses),
-            "second=1",
-            {{0, {std::byte{0xc1}, std::byte{0x04}, std::byte{0x54}, std::byte{0x00}}}}};
+    std::vector<ScenePress> presses;
+    std::vector<std::pair<std::size_t, std::string>> reaches;
+    const auto add = [&presses, &reaches](ScenePress press, const char* reached = "")
+    {
+        presses.push_back(std::move(press));
+        if (*reached != '\0')
+            reaches.emplace_back(presses.size() - 1, reached);
+    };
+    const auto text = [](const char* typed, const char* note)
+    {
+        ScenePress press = At(Gesture::Text, NameLeft + 10.0f, NameTop + 7.0f, note);
+        press.text = typed;
+        return press;
+    };
+    add(At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G), "second=1");
+    add(Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Hover, "create"));
+    add(Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Left, "create"), "create=1,1,0");
+    add(Over(NameLeft, NameTop, NameWidth, NameHeight, Gesture::Left, "name-field"), "field=\"\",0");
+    add(text("Talas1", "typed"), "field=\"Talas1\",6");
+    add(At(Gesture::Key, NameLeft + 10.0f, NameTop + 7.0f, "erase", Key::Backspace), "field=\"Talas\",5");
+    // The palette's cell (3, 0) is the color 3, and the mark's first six cells take it.
+    add(At(Gesture::Left, PaletteLeft + 3.0f * PaletteStep + 10.0f, PaletteTop + 10.0f, "palette"), "create=1,1,3");
+    for (int cell = 0; cell < 6; ++cell)
+    {
+        add(At(Gesture::Left, GridLeft + static_cast<float>(cell) * GridStep + 7.5f, GridTop + 7.5f, "paint"));
+    }
+    reaches.emplace_back(presses.size() - 1, "mark=333333");
+    // A new guild goes from the name's page (1) to the confirmation's (3); the mark's page (2) is the "mark alone"
+    // flow, which its button (a notice "not enabled", 0x65607a) never starts. Next empties the field and Back too.
+    add(Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Hover, "next"));
+    add(Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "next"), "create=3,1,3");
+    add(Over(BackLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "back"), "create=1,1,3");
+    add(text("Talas", "typed-again"), "field=\"Talas\",5");
+    add(Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "next-again"), "create=3,1,3");
+    add(Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "confirm"), "second=0");
+    return {"create",           Start::NoGuild,
+            std::move(presses), "second=0",
+            std::move(reaches), {{0, {std::byte{0xc1}, std::byte{0x04}, std::byte{0x54}, std::byte{0x00}}}}};
 }
 
 std::vector<Stretch> TheEdges()
@@ -237,7 +312,7 @@ std::vector<Stretch> TheEdges()
             presses.insert(presses.end(), before.begin(), before.end());
             presses.push_back(At(Gesture::Hover, 200.0f, 200.0f, "away"));
             presses.push_back(At(Gesture::Left, edge.x, edge.y, edge.note.c_str()));
-            stretches.push_back({std::format("edge {} {}", name, edge.note), start, std::move(presses), "", {}});
+            stretches.push_back({std::format("edge {} {}", name, edge.note), start, std::move(presses), "", {}, {}});
         }
         static_cast<void>(key);
     };
@@ -268,6 +343,10 @@ protected:
         m_world->Mouse().pendingClick = false;
         m_world->ChatInput() = Client::Ui::ChatInputState{};
         m_world->GameUi().focusedList = 0;
+        m_world->GameUi().capture = 0;
+        m_world->GameUi().rightDown = false;
+        m_world->Mouse().leftHeld = false;
+        m_world->OldWindows().modal = 0;
         Client::Tests::GuildWorldOf world{*m_world};
         m_world->Hero().guildStatus = 0xff;
         m_world->Hero().word1f2 = 0xffff;
@@ -307,15 +386,26 @@ protected:
                 buttons += std::format(" {}", button(item));
             for (const Client::Ui::OldButton& item : guild.secondWindow.buttons)
                 buttons += std::format(" {}", button(item));
+            std::string creating;
+            if (guild.createStep != 0)
+            {
+                const Client::Ui::OldEdit& field = m_world->ChatInput().dialogEdit;
+                std::string mark;
+                for (const std::uint8_t nibble : guild.table[Client::Kernel::CreatingGuildIndex].mark)
+                    mark += std::format("{:x}", nibble);
+                creating =
+                    std::format(" field=\"{}\",{} mark={}", Client::Tests::Escaped(std::string(field.text.Value())),
+                                field.text.Cursor(), mark.substr(0, 8));
+            }
             return std::format(
                 "guild={} second={} tab={} req={} members={} notice={} union={} buttons{} create={},{},{} chosen={} "
-                "positions={},{},{} dialog={} onUi={} pending={}",
+                "positions={},{},{} dialog={} onUi={} pending={}{}",
                 m_world->Panels().delegated.guild, m_world->Panels().delegated.secondGuild, guild.window.tab,
                 guild.window.unionRequested, list(guild.window.memberList), list(guild.window.noticeList),
                 list(guild.window.unionList), buttons, guild.createStep, guild.createKind, guild.markColor,
                 Client::Tests::Escaped(guild.chosenName.data()), guild.positions.x, guild.positions.y,
-                guild.positions.choice, guild.window.dialog, m_world->GameUi().mouseOnUi,
-                m_world->Mouse().pendingClick);
+                guild.positions.choice, guild.window.dialog, m_world->GameUi().mouseOnUi, m_world->Mouse().pendingClick,
+                creating);
         };
     }
 
@@ -334,11 +424,22 @@ protected:
                 Receive(bytes);
                 lines.push_back(FrameLine("master-question", Probe()));
             }
+            for (const auto& [index, reached] : stretch.reaches)
+            {
+                if (index == at)
+                {
+                    const std::string& last = lines.back();
+                    EXPECT_NE(last.find(reached), std::string::npos)
+                        << stretch.name << " press " << at << " (" << stretch.presses[at].note << ") did not reach "
+                        << reached << ": " << last.substr(last.find(" guild="));
+                }
+            }
         }
         if (!stretch.needs.empty())
         {
             EXPECT_NE(lines.back().find(stretch.needs), std::string::npos)
-                << stretch.name << " did not reach " << stretch.needs << ": " << lines.back();
+                << stretch.name << " did not reach " << stretch.needs << ": "
+                << lines.back().substr(lines.back().find(" guild="));
         }
         return lines;
     }

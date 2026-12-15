@@ -329,6 +329,14 @@ std::vector<std::string> GuiScene::Play(const ScenePress& press, const Probe& pr
         lines.push_back(FrameLine(std::format("{} up", press.note), probe));
         break;
     }
+    case Gesture::Text:
+    {
+        Input::InputEvent event{.kind = Input::InputEvent::Kind::Text};
+        event.text = press.text;
+        Send(event);
+        lines.push_back(FrameLine(std::format("{} text", press.note), probe));
+        break;
+    }
     case Gesture::Key:
     case Gesture::CtrlKey:
     {
