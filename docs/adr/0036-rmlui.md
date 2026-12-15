@@ -96,8 +96,9 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   three button states, the empty account window and a notice, which the selection's notices share) on OpenGL and SDL
   GPU at 1024 x 768 and 1920 x 1080, in `test_front_end_pixels` and `test_loading_pixels`, with the texts removed on
   both sides. The texts vertex by vertex and letter by letter (`ExpectTheSameVerticesAsTheRecordedTexts`), since the
-  ported side has only their strings. Real captures: 0 pixels for the login, selection and loading windows drawn on
-  black; within the control where the 3D is behind them (the login's bar over the world).
+  ported side has only their strings. Real captures: 0 pixels for the windows with no 3D behind them (the account window,
+  the credits, the bottom texts and both loading screens); within the control for every window over the 3D (the
+  login's list, bar, notice and Esc window, and every selection window). No capture with the world in black was made.
 - **`straight:` art samples as the game's texture sets do (final fix, 2026-12-15).** The host is given the game's table
   (`GuiServices::artSampling`, from `Assets/TextureSets.h`): the credits' illustrations are linear and clamped, the Esc
   window's stone repeats unfiltered. Without it art is nearest, so a host that forgets it draws the credits blocky;
