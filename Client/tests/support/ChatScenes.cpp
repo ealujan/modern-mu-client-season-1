@@ -1,3 +1,5 @@
+#include "Core/Expected.h"
+#include "Ui/PanelRegistry.h"
 #include "support/ChatScenes.h"
 
 #include "Chat/ChatRuntime.h"
@@ -16,6 +18,8 @@
 #include "Render/TextureSlot.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
+#include "Social/DuelView.h"
+#include "Social/SocialState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
 #include "Ui/GameHudContext.h"
@@ -80,19 +84,6 @@ std::vector<std::byte> NoticePacket(std::uint8_t type, std::string_view text)
 {
     std::vector<std::byte> bytes = ChatPacket(0x0d, {}, text);
     bytes[3] = static_cast<std::byte>(type);
-    return bytes;
-}
-
-std::vector<std::byte> OptionsPacket(std::uint8_t chatWindow)
-{
-    std::vector<std::byte> bytes(0x13, std::byte{0});
-    bytes[0] = std::byte{0xc1};
-    bytes[1] = std::byte{0x13};
-    bytes[2] = std::byte{0xf3};
-    bytes[3] = std::byte{0x30};
-    for (std::size_t at = 4; at < 14; ++at)
-        bytes[at] = std::byte{0xff};
-    bytes[0x12] = static_cast<std::byte>(chatWindow);
     return bytes;
 }
 
@@ -161,14 +152,11 @@ void Scrolled(World& world, std::int32_t scroll)
     LogOf(world).scroll = scroll;
 }
 
+// Enter's opening (0x469450(0): the two EDITs in view and the focus on the message one) with the chat field open.
 void OpenTheInput(World& world)
 {
     world.GameUi().chatOpen = true;
-    Ui::ChatInputState& input = world.ChatInput();
-    input.shown = true;
-    input.focus = Ui::ChatFocus::Message;
-    input.message.base.state = 0;
-    input.whisper.base.state = 0;
+    Ui::ShowTheChatFields(world.ChatInput(), 0);
 }
 
 // Types into the focused EDIT as the platform's text event gives it: UTF-8.
@@ -351,6 +339,13 @@ void InNotScrolling(World& world)
     Fill(world, 3);
 }
 
+// Fewer lines than rows: the thumb fills the track, and a press on it shows (the veil goes dark with the button down).
+void InNotScrollingBar(World& world)
+{
+    InNotScrolling(world);
+    ThePreviousBar(world);
+}
+
 void InScrolled(World& world)
 {
     InRows(world, 6);
@@ -465,11 +460,15 @@ void InputOpenEmpty(World& world)
     OpenTheInput(world);
 }
 
+// "hola Ñandú" typed, the caret inside the text (the Windows EDIT draws it only where it falls short of the text's
+// width: at the end of the text it is cut), and the draws' counter in one half of the blink (0x4684bc: +0x80 % 0x18 <
+// 0xc is on).
 void InputTyped(World& world, std::int32_t draws)
 {
     InputOpenEmpty(world);
     TypeIn(world, "hola \xC3\x91"
                   "and\xC3\xBA");
+    world.ChatInput().message.text.SetCursor(4);
     world.ChatInput().message.draws = draws;
 }
 void InputTypedCaretOn(World& world)
@@ -506,6 +505,20 @@ void InputWhisperField(World& world)
     Ui::TypeInTheChat(input, "Hornero");
 }
 
+// The names at slots 0 to 4 with the last one visited empty (the chosen slot, 1, is skipped): 0x5aa9a0 measures the
+// empty ones too, so 0x77f31b8 and 0x77f31bc end with the empty name's measure.
+void InputWhisperLastEmpty(World& world)
+{
+    InputOpenEmpty(world);
+    Ui::ChatInputState& input = world.ChatInput();
+    input.field = Ui::WhisperField;
+    input.focus = Ui::ChatFocus::Whisper;
+    constexpr std::array<std::string_view, 5> Names{"Zorzal", "Hornero", "", "Tordo", ""};
+    for (std::size_t slot = 0; slot < Names.size(); ++slot)
+        Ui::CopyIntoTheBuffer(input.whisperNames[slot], Names[slot]);
+    input.whisperNameAt = 1;
+}
+
 void InputWhisperNames(World& world)
 {
     InputWhisperField(world);
@@ -533,7 +546,7 @@ void InputOtherInput(World& world)
 void InputOtherInputShown(World& world)
 {
     InputOtherInput(world);
-    world.ChatInput().shown = true;
+    Ui::ShowTheChatFields(world.ChatInput(), 0);
 }
 
 // ---- the messages' states -------------------------------------------------------------------------------------
@@ -659,6 +672,14 @@ void NoticesAccents(World& world)
 
 constexpr Ui::Point Away{-100, -100};
 
+// The arrows of the log in its window at 6 rows (frame 186, 420, 268 x 90: 0x45c460 sets the height before HoverOf), 13
+// x 13 from x + width - 0x15, the up one at y - height + 8 and the down one at y - 0x15: the point 6 in from each
+// one's corner.
+constexpr Ui::Point ArrowUp{186 - 0x15 + 268 + 6, 420 - 90 + 8 + 6};
+constexpr Ui::Point ArrowDown{186 - 0x15 + 268 + 6, 420 - 0x15 + 6};
+// In the buttons' area (0xa0, 0x1b4, 0x140 x 0x32) under the three buttons: none is under the mouse.
+constexpr Ui::Point BelowTheButtons{300, 460};
+
 std::vector<ChatState> BuildChatStates()
 {
     using enum ChatPiece;
@@ -685,32 +706,37 @@ std::vector<ChatState> BuildChatStates()
         {.name = "log-in-scrolled", .piece = Log, .setUp = InScrolled},
         {.name = "log-in-thumb-hover", .piece = Log, .setUp = InScrolled, .mouse = {440, 310}},
         {.name = "log-in-thumb-dragged", .piece = Log, .setUp = InThumbDragged, .mouse = {440, 310}},
-        {.name = "log-in-thumb-dragged-down",
+        {.name = "log-in-thumb-not-scrolling-hover", .piece = Log, .setUp = InNotScrollingBar, .mouse = {440, 310}},
+        {.name = "log-in-thumb-not-scrolling-pressed",
          .piece = Log,
-         .setUp = InThumbDragged,
+         .setUp = InNotScrollingBar,
          .mouse = {440, 310},
          .leftDown = true},
-        {.name = "log-in-arrow-up-hover", .piece = Log, .setUp = InUnder, .mouse = {438, 183}},
-        {.name = "log-in-arrow-up-pressed", .piece = Log, .setUp = InUnder, .mouse = {438, 183}, .leftDown = true},
-        {.name = "log-in-arrow-down-hover", .piece = Log, .setUp = InUnder, .mouse = {438, 404}},
-        {.name = "log-in-arrow-down-pressed", .piece = Log, .setUp = InUnder, .mouse = {438, 404}, .leftDown = true},
+        {.name = "log-in-arrow-up-hover", .piece = Log, .setUp = InUnder, .mouse = ArrowUp},
+        {.name = "log-in-arrow-up-pressed", .piece = Log, .setUp = InUnder, .mouse = ArrowUp, .leftDown = true},
+        {.name = "log-in-arrow-down-hover", .piece = Log, .setUp = InUnder, .mouse = ArrowDown},
+        {.name = "log-in-arrow-down-pressed", .piece = Log, .setUp = InUnder, .mouse = ArrowDown, .leftDown = true},
         {.name = "log-in-top-edge-grabbed", .piece = Log, .setUp = InTopEdgeGrabbed},
         {.name = "log-in-filter", .piece = Log, .setUp = InFilter},
         {.name = "log-in-accents", .piece = Log, .setUp = InAccents},
-        {.name = "buttons-alpha-02", .piece = Log, .setUp = ButtonsAlpha02, .mouse = {320, 425}},
-        {.name = "buttons-alpha-06", .piece = Log, .setUp = ButtonsAlpha06, .mouse = {320, 425}},
-        {.name = "buttons-alpha-10", .piece = Log, .setUp = ButtonsAlpha10, .mouse = {320, 425}},
+        {.name = "buttons-alpha-02", .piece = Log, .setUp = ButtonsAlpha02, .mouse = BelowTheButtons},
+        {.name = "buttons-alpha-06", .piece = Log, .setUp = ButtonsAlpha06, .mouse = BelowTheButtons},
+        {.name = "buttons-alpha-10", .piece = Log, .setUp = ButtonsAlpha10, .mouse = BelowTheButtons},
         {.name = "buttons-hover-1", .piece = Log, .setUp = ButtonsAlpha10, .mouse = {300, 425}},
         {.name = "buttons-hover-2", .piece = Log, .setUp = ButtonsAlpha10, .mouse = {318, 425}},
         {.name = "buttons-hover-3", .piece = Log, .setUp = ButtonsAlpha10, .mouse = {336, 425}},
         {.name = "buttons-pressed-1", .piece = Log, .setUp = ButtonsAlpha10, .mouse = {300, 425}, .leftDown = true},
         {.name = "buttons-pressed-2", .piece = Log, .setUp = ButtonsAlpha10, .mouse = {318, 425}, .leftDown = true},
         {.name = "buttons-pressed-3", .piece = Log, .setUp = ButtonsAlpha10, .mouse = {336, 425}, .leftDown = true},
-        {.name = "buttons-f2-off", .piece = Log, .setUp = ButtonsF2Off, .mouse = {320, 425}},
+        {.name = "buttons-f2-off", .piece = Log, .setUp = ButtonsF2Off, .mouse = BelowTheButtons},
         {.name = "buttons-f2-off-hover-1", .piece = Log, .setUp = ButtonsF2Off, .mouse = {300, 425}},
-        {.name = "buttons-chat-open", .piece = Log, .setUp = ButtonsChatOpen, .mouse = {320, 425}},
+        {.name = "buttons-chat-open",
+         .piece = Log,
+         .setUp = ButtonsChatOpen,
+         .mouse = {320, 425},
+         .sameAs = "log-in-rows-6"},
         {.name = "crywolf-3-out", .piece = Log, .setUp = CrywolfOutside3},
-        {.name = "crywolf-4-in", .piece = Log, .setUp = CrywolfBa4},
+        {.name = "crywolf-4-in", .piece = Log, .setUp = CrywolfBa4, .sameAs = "crywolf-3-out"},
         {.name = "crywolf-3-x-ba", .piece = Log, .setUp = CrywolfBa3},
         {.name = "crywolf-4-x-0", .piece = Log, .setUp = CrywolfZero4},
         {.name = "input-closed", .piece = Input, .setUp = InputClosed},
@@ -721,10 +747,14 @@ std::vector<ChatState> BuildChatStates()
         {.name = "input-scrolled-to-the-end", .piece = Input, .setUp = InputScrolledToTheEnd},
         {.name = "input-whisper-field", .piece = Input, .setUp = InputWhisperField},
         {.name = "input-whisper-names", .piece = Input, .setUp = InputWhisperNames},
-        {.name = "input-whisper-mode-on", .piece = Input, .setUp = InputWhisperModeOn},
+        {.name = "input-whisper-last-empty", .piece = Input, .setUp = InputWhisperLastEmpty},
+        {.name = "input-whisper-mode-on", .piece = Input, .setUp = InputWhisperModeOn, .sameAs = "input-open-empty"},
         {.name = "input-whisper-mode-off", .piece = Input, .setUp = InputWhisperModeOff},
         {.name = "input-other-input", .piece = Input, .setUp = InputOtherInput},
-        {.name = "input-other-input-shown", .piece = Input, .setUp = InputOtherInputShown},
+        {.name = "input-other-input-shown",
+         .piece = Input,
+         .setUp = InputOtherInputShown,
+         .sameAs = "input-open-empty"},
     };
     return states;
 }
@@ -737,17 +767,19 @@ std::vector<ChatState> BuildMessageStates(std::deque<std::string>& names)
         void (*setUp)(World&);
         Ui::Point mouse;
         bool game;
+        // The kind it must draw as (the swap does not happen: the name says so).
+        std::string_view sameAs = {};
     };
     const std::array<Kind, 18> kinds{{
         {"empty", MessagesEmpty, Away, true},
         {"area-types", MessagesTypes, Away, true},
         {"area-types-6", MessagesTypes6, Away, true},
         {"area-hover-first-half", MessagesHoverFirstHalf, {5, 30}, true},
-        {"area-hover-second-half", MessagesHoverSecondHalf, {5, 30}, true},
-        {"area-hover-own-row", MessagesHoverOwnRow, {5, 30}, true},
-        {"area-hover-no-safe-zone", MessagesHoverWithoutTheSafeZone, {5, 30}, true},
+        {"area-hover-second-half-no-swap", MessagesHoverSecondHalf, {5, 30}, true, "area-types"},
+        {"area-hover-own-row-no-swap", MessagesHoverOwnRow, {5, 45}, true, "area-types"},
+        {"area-hover-no-safe-zone-no-swap", MessagesHoverWithoutTheSafeZone, {5, 30}, true, "area-types"},
         {"area-crywolf-3", MessagesCrywolf3, Away, true},
-        {"area-crywolf-4", MessagesCrywolf4, Away, true},
+        {"area-crywolf-4", MessagesCrywolf4, Away, true, "area-crywolf-3"},
         {"area-f2-off", MessagesF2Off, Away, true},
         {"area-accents", MessagesAccents, Away, true},
         {"notices-steady", NoticesSteady, Away, true},
@@ -766,11 +798,19 @@ std::vector<ChatState> BuildMessageStates(std::deque<std::string>& names)
         for (const Kind& kind : kinds)
         {
             names.push_back(std::format("{}-{}", prefix, kind.name));
-            states.push_back(ChatState{.name = names.back(),
+            const std::string_view name = names.back();
+            std::string_view same;
+            if (!kind.sameAs.empty())
+            {
+                names.push_back(std::format("{}-{}", prefix, kind.sameAs));
+                same = names.back();
+            }
+            states.push_back(ChatState{.name = name,
                                        .piece = ChatPiece::Messages,
                                        .where = where,
                                        .setUp = kind.setUp,
-                                       .mouse = kind.mouse});
+                                       .mouse = kind.mouse,
+                                       .sameAs = same});
         }
     }
     return states;
@@ -811,17 +851,68 @@ void PrepareTheWorld(ChatScene& scene)
         keys.fill(0xff);
 }
 
-// The HUD's frame, with the bar's documents as ports that only note the batch where each layer is shown.
-std::vector<HudCut> TheHudFrame(ChatScene& scene)
+std::string HexOf(std::string_view bytes)
 {
-    std::vector<HudCut> cuts;
+    std::string hex;
+    for (const char letter : bytes)
+        hex += std::format("{:02x}", static_cast<unsigned>(static_cast<unsigned char>(letter)));
+    return hex;
+}
+
+// What the draw wrote, as `AfterOf` of the scene's state now, and the bytes of the texts drawn from `from` to `to`.
+std::string AfterOf(ChatScene& scene, std::size_t from, std::size_t to)
+{
+    const Kernel::HudState& hud = scene.world.Hud();
+    const Ui::ChatLogFrame& frame = hud.chatFrame;
+    const auto bits = [](float value) { return std::bit_cast<std::uint32_t>(value); };
+    std::string widths;
+    for (const std::int32_t width : hud.messageFrame.widths)
+        widths += std::format("{},", width);
+    std::string texts;
+    const std::vector<std::string>& drawn = scene.text.Drawn();
+    for (std::size_t at = from; at < to && at < drawn.size(); ++at)
+        texts += (texts.empty() ? "" : ",") + (drawn[at].empty() ? std::string("-") : HexOf(drawn[at]));
+    return std::format(
+        "rand={:08x} font={} text={:08x} background={:08x} measure={}x{} log[{},{} {}x{} bar={:08x},{:08x},"
+        "{:08x},{:08x},{:08x} blink={} buttons={:08x}] msg[area={} notice={} widths={:016x}] texts[{}]",
+        scene.random.State(), static_cast<int>(hud.dcFont), Render::BitsOf(hud.textColors.text),
+        Render::BitsOf(hud.textColors.background), hud.arrowsTextWidth, hud.arrowsTextHeight, frame.x, frame.y,
+        frame.width, frame.height, bits(frame.barTop), bits(frame.barBottom), bits(frame.thumbY),
+        bits(frame.thumbWidth), bits(frame.thumbHeight), frame.blink, bits(frame.buttonsAlpha),
+        hud.messageFrame.areaBlink, hud.messageFrame.noticeBlink, Fnv1a64(std::as_bytes(std::span(widths))), texts);
+}
+
+// The HUD's frame, with the bar's documents as ports that only note the batch where the frame asks them, the duel's
+// and the first window's stand-ins, and the seams of the top of ChatScenes.h read where the frame reaches them.
+HudSeams TheHudFrame(ChatScene& scene)
+{
+    HudSeams seams;
+    const auto note = [&scene](HudSeam& seam)
+    {
+        if (seam.seen)
+            return;
+        seam = HudSeam{.seen = true,
+                       .vertices = scene.sprites.Vertices().size(),
+                       .texts = scene.text.Drawn().size(),
+                       .handOff = HandOffOf(scene.sprites),
+                       .after = AfterOf(scene, 0, 0)};
+    };
+    const DuelSeam duel(scene.world, [&] { note(seams.logIn); });
+    const WindowsSeam windows(scene.world, [&](Ui::GameHudContext&) { note(seams.logOut); });
     OriginalBarPorts original(scene.mouse);
     Hud::BarPorts ports = *original.Ports();
+    const auto zone = ports.inZone;
     const auto shown = ports.show;
+    ports.inZone = [&](std::string_view name, int index)
+    {
+        if (name == Hud::BarZone::Experience && seams.barBackground.seen)
+            note(seams.inputOut);
+        return zone(name, index);
+    };
     ports.show = [&](Hud::BarLayer layer, const Hud::BarView& view)
     {
-        cuts.push_back(
-            HudCut{.layer = layer, .vertices = scene.sprites.Vertices().size(), .handOff = HandOffOf(scene.sprites)});
+        if (layer == Hud::BarLayer::Fondo)
+            note(seams.barBackground);
         if (shown)
             shown(layer, view);
     };
@@ -830,18 +921,7 @@ std::vector<HudCut> TheHudFrame(ChatScene& scene)
     states.bar = &ports;
     const auto drawn = Hud::DrawTheHud(context, states);
     EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
-    return cuts;
-}
-
-const HudCut* CutOf(const std::vector<HudCut>& cuts, Hud::BarLayer layer)
-{
-    for (const HudCut& cut : cuts)
-    {
-        if (cut.layer == layer)
-            return &cut;
-    }
-    ADD_FAILURE() << "the HUD frame never showed the bar's layer " << static_cast<int>(layer);
-    return nullptr;
+    return seams;
 }
 
 void DrawTheMessagesOf(ChatScene& scene, ChatWhere where)
@@ -859,29 +939,74 @@ void DrawTheMessagesOf(ChatScene& scene, ChatWhere where)
     Chat::DrawTheMessages(scene.world, chat, hud, scene.sprites, scene.text, scene.mouse, false);
 }
 
-std::string AfterOf(const ChatScene& scene)
-{
-    const Kernel::HudState& hud = const_cast<ChatScene&>(scene).world.Hud();
-    const Ui::ChatLogFrame& frame = hud.chatFrame;
-    const auto bits = [](float value) { return std::bit_cast<std::uint32_t>(value); };
-    std::string widths;
-    for (const std::int32_t width : hud.messageFrame.widths)
-        widths += std::format("{},", width);
-    return std::format(
-        "rand={:08x} font={} text={:08x} background={:08x} measure={}x{} log[{},{} {}x{} bar={:08x},{:08x},"
-        "{:08x},{:08x},{:08x} blink={} buttons={:08x}] msg[area={} notice={} widths={:016x}]",
-        scene.random.State(), static_cast<int>(hud.dcFont), Render::BitsOf(hud.textColors.text),
-        Render::BitsOf(hud.textColors.background), hud.arrowsTextWidth, hud.arrowsTextHeight, frame.x, frame.y,
-        frame.width, frame.height, bits(frame.barTop), bits(frame.barBottom), bits(frame.thumbY),
-        bits(frame.thumbWidth), bits(frame.thumbHeight), frame.blink, bits(frame.buttonsAlpha),
-        hud.messageFrame.areaBlink, hud.messageFrame.noticeBlink, Fnv1a64(std::as_bytes(std::span(widths))));
-}
-
 std::vector<DrawnVertex> Slice(const std::vector<DrawnVertex>& all, std::size_t from, std::size_t to)
 {
     return {all.begin() + static_cast<std::ptrdiff_t>(from), all.begin() + static_cast<std::ptrdiff_t>(to)};
 }
+
+// The texts drawn between two seams, in the seam's after line.
+std::string AfterBetween(ChatScene& scene, const HudSeam& from, const HudSeam& to)
+{
+    std::string after = to.after;
+    const std::size_t texts = after.rfind(" texts[");
+    after.resize(texts);
+    std::string drawn;
+    const std::vector<std::string>& all = scene.text.Drawn();
+    for (std::size_t at = from.texts; at < to.texts && at < all.size(); ++at)
+        drawn += (drawn.empty() ? "" : ",") + (all[at].empty() ? std::string("-") : HexOf(all[at]));
+    return after + " texts[" + drawn + "]";
+}
 } // namespace
+
+std::string HandOffText(const BatchHandOff& handOff)
+{
+    return std::format(
+        "{:08x},{:08x},{:08x},{:08x} blend={} alphaTest={} texture={}", std::bit_cast<std::uint32_t>(handOff.color.red),
+        std::bit_cast<std::uint32_t>(handOff.color.green), std::bit_cast<std::uint32_t>(handOff.color.blue),
+        std::bit_cast<std::uint32_t>(handOff.color.alpha), static_cast<int>(handOff.blend), handOff.alphaTest ? 1 : 0,
+        handOff.texture ? 1 : 0);
+}
+
+WindowsSeam::WindowsSeam(Kernel::WorldState& world, std::function<void(Ui::GameHudContext&)> seen)
+    : m_world(world), m_inner(world.PanelTable().WindowOf(Ui::PartyPanel)), m_seen(std::move(seen))
+{
+    m_world.PanelTable().RegisterTheWindows(Ui::PartyPanel, *this);
+}
+
+WindowsSeam::~WindowsSeam()
+{
+    Ui::PanelTable& table = m_world.PanelTable();
+    table.Unregister(*this);
+    if (m_inner != nullptr)
+        table.RegisterTheWindows(Ui::PartyPanel, *m_inner);
+}
+
+Core::Expected<void, std::string> WindowsSeam::Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                    Ui::PanelRegistry& panels)
+{
+    m_seen(context);
+    if (m_inner == nullptr)
+        return Core::Unexpected(std::string("the first window has no panel to give the turn to"));
+    return m_inner->Draw(window, context, panels);
+}
+
+DuelSeam::DuelSeam(Kernel::WorldState& world, std::function<void()> seen)
+    : m_world(world), m_inner(world.States().social.duelPorts.show)
+{
+    world.States().social.duelPorts.show =
+        [this, seen = std::move(seen)](Social::DuelLayer layer, const Social::DuelView& view)
+    {
+        if (layer == Social::DuelLayer::Score)
+            seen();
+        if (m_inner)
+            m_inner(layer, view);
+    };
+}
+
+DuelSeam::~DuelSeam()
+{
+    m_world.States().social.duelPorts.show = m_inner;
+}
 
 DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data)
 {
@@ -898,26 +1023,27 @@ DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const T
         DrawTheMessagesOf(scene, state.where);
         drawn.vertices = VerticesOf(scene.sprites, name);
         drawn.handOff = HandOffOf(scene.sprites);
-        return DrawnChat{.drawn = std::move(drawn), .after = AfterOf(scene)};
+        return DrawnChat{
+            .drawn = std::move(drawn), .in = std::nullopt, .after = AfterOf(scene, 0, scene.text.Drawn().size())};
     }
-    const std::vector<HudCut> cuts = TheHudFrame(scene);
-    const HudCut* background = CutOf(cuts, Hud::BarLayer::Fondo);
-    const HudCut* meters = CutOf(cuts, Hud::BarLayer::Medidores);
-    if (background == nullptr || meters == nullptr)
-        return DrawnChat{.drawn = std::move(drawn), .after = {}};
+    const HudSeams seams = TheHudFrame(scene);
+    const bool log = state.piece == ChatPiece::Log;
+    const HudSeam& from = log ? seams.logIn : seams.barBackground;
+    const HudSeam& to = log ? seams.logOut : seams.inputOut;
+    if (!seams.logIn.seen || !seams.logOut.seen || !seams.barBackground.seen || !seams.inputOut.seen)
+    {
+        ADD_FAILURE() << state.name << ": the HUD frame did not reach every seam";
+        return DrawnChat{.drawn = std::move(drawn), .in = std::nullopt, .after = {}};
+    }
     const std::vector<DrawnVertex> all = VerticesOf(scene.sprites, name);
-    if (state.piece == ChatPiece::Log)
-    {
-        drawn.vertices = Slice(all, 0, background->vertices);
-        drawn.handOff = background->handOff;
-    }
-    else
-    {
-        drawn.vertices = Slice(all, background->vertices, meters->vertices);
-        drawn.handOff = meters->handOff;
-    }
-    return DrawnChat{.drawn = std::move(drawn), .after = AfterOf(scene)};
+    drawn.vertices = Slice(all, log ? 0 : from.vertices, to.vertices);
+    drawn.handOff = to.handOff;
+    HudSeam start = from;
+    if (log)
+        start.texts = 0;
+    return DrawnChat{.drawn = std::move(drawn), .in = from.handOff, .after = AfterBetween(scene, start, to)};
 }
+
 std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen, const Tables::GameData& data,
                                         std::vector<std::string>& handOffs)
 {
@@ -934,6 +1060,7 @@ std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
     const auto frame = [&](std::string_view note)
     {
         scene.sprites.Begin(screen);
+        const std::size_t textsBefore = scene.text.Drawn().size();
         DrawTheMessagesOf(scene, where);
         const std::vector<DrawnVertex> drawn = VerticesOf(scene.sprites, name);
         std::string written;
@@ -945,13 +1072,10 @@ std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
         }
         lines.push_back(std::format("{} vertices={} hash={:016x} area[count={} notices={} clock={} nclock={}] {}", note,
                                     drawn.size(), Fnv1a64(std::as_bytes(std::span(written))), chat.area.count,
-                                    chat.area.noticeCount, chat.area.clock, chat.area.noticeClock, AfterOf(scene)));
+                                    chat.area.noticeCount, chat.area.clock, chat.area.noticeClock,
+                                    AfterOf(scene, textsBefore, scene.text.Drawn().size())));
         const BatchHandOff handOff = HandOffOf(scene.sprites);
-        handOffs.push_back(std::format(
-            "{} blend={} alphaTest={} texture={} color={:08x},{:08x},{:08x},{:08x}", note,
-            static_cast<int>(handOff.blend), handOff.alphaTest, handOff.texture,
-            std::bit_cast<std::uint32_t>(handOff.color.red), std::bit_cast<std::uint32_t>(handOff.color.green),
-            std::bit_cast<std::uint32_t>(handOff.color.blue), std::bit_cast<std::uint32_t>(handOff.color.alpha)));
+        handOffs.push_back(std::format("{} {}", note, HandOffText(handOff)));
     };
     const auto step = [&](int times)
     {

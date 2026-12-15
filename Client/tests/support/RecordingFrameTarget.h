@@ -201,6 +201,12 @@ public:
     // the next ported piece gets.
     std::function<void(const Render::SpriteBatch&)> onFlush;
 
+    // The frame's 2D batch, for a port that reads its state in the middle of a frame.
+    [[nodiscard]] const Render::SpriteBatch& Sprites() const
+    {
+        return m_sprites;
+    }
+
 private:
     // A world that calls `draw`.
     class WorldRecorder final : public Render::Frame::IWorldView

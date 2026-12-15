@@ -2,20 +2,25 @@
 
 #include "Audio/SoundId.h"
 #include "Core/ILogSink.h"
+#include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
-#include "Hud/BarView.h"
 #include "Kernel/WorldState.h"
+#include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/TextBox.h"
 #include "Render/Text/TextCache.h"
+#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Session/SessionContexts.h"
+#include "Social/DuelView.h"
 #include "Tables/GameData.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/PanelRegistry.h"
 #include "Ui/MessageArea.h"
 #include "Ui/Widget.h"
 #include "support/FakeGlyphRasterizer.h"
@@ -27,6 +32,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -37,10 +43,16 @@
 // centred notices in the states of data/chat/ and data/messages/, drawn by the ported code at their points of the
 // frame, with the game's own texts and fake letters, so that a text is a textured quad named by its pixels.
 //
-// The log and the input are drawn by the HUD's own frame (Hud::DrawTheHud), cut where the bar's background is shown
-// (stage 20): what the frame drew before it is the log (stages 1 to 19 draw nothing else in these worlds) and what it
-// drew between that and the bar's meters is the input (stages 21 to 24). The batch's state at each cut is the one the
-// next ported piece gets. The messages are drawn by Chat::DrawTheMessages in the game, the login and the selection.
+// The log and the input are drawn by the HUD's own frame (Hud::DrawTheHud), read at the seams the frame has:
+// - the log's "in" is the batch at the duel score's port (stage 14, the last port before the log, with the slides and
+//   the battle clock, which draw nothing in these worlds, between);
+// - its "out" is the batch when the first window's turn starts (stage 18, the next ported piece after the log: a panel
+//   stands in the first window's place, notes the batch and gives the turn to the real one);
+// - the input's "in" is the batch the bar's background leaves (stage 20, the last port before it; the Crywolf
+//   interface of stage 21 begins with the normal blend, which the input's own test reads);
+// - its "out" is the batch when the experience's fill asks the bar for its zone (stage 23, the next ported piece).
+// What the frame drew up to stage 18 is the log and what it drew between the bar's background and stage 23 is the
+// input. The messages are drawn by Chat::DrawTheMessages in the game, the login and the selection.
 namespace Client::Tests
 {
 // Windows-1252 bytes of the accented names and texts, as the packets bring them.
@@ -70,6 +82,61 @@ enum class ChatWhere : std::uint8_t
     Selection,
 };
 
+// The scenes' text drawer: it gives every call to the drawer it holds and notes the bytes of each text drawn, in the
+// order of the draws (an empty text too: the boxed ones draw their background alone).
+class NotingText final : public Render::Frame::ITextDrawer
+{
+public:
+    explicit NotingText(Render::Frame::ITextDrawer& inner) : m_inner(inner) {}
+
+    [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override
+    {
+        return m_inner.Measure(font, text);
+    }
+    [[nodiscard]] float LetterGrowth(Render::Text::FontKind font) const override
+    {
+        return m_inner.LetterGrowth(font);
+    }
+    void Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override
+    {
+        m_drawn.emplace_back(text);
+        m_inner.Draw(x, y, text, style);
+    }
+    void DrawClippedAtLeft(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override
+    {
+        m_drawn.emplace_back(text);
+        m_inner.DrawClippedAtLeft(x, y, text, style);
+    }
+    void DrawColumns(int x, int y, std::string_view text, const Render::Text::TextStyle& style, int firstColumn,
+                     int columns) override
+    {
+        m_drawn.emplace_back(text);
+        m_inner.DrawColumns(x, y, text, style, firstColumn, columns);
+    }
+    void DrawColumnsAtPixels(int pixelX, int pixelY, std::string_view text, const Render::Text::TextStyle& style,
+                             int firstColumn, int columns) override
+    {
+        m_drawn.emplace_back(text);
+        m_inner.DrawColumnsAtPixels(pixelX, pixelY, text, style, firstColumn, columns);
+    }
+    void DrawBoxed(int x, int y, std::string_view text, const Render::Text::TextStyle& style,
+                   const Render::Text::BoxShape& box, bool clampY) override
+    {
+        m_drawn.emplace_back(text);
+        m_inner.DrawBoxed(x, y, text, style, box, clampY);
+    }
+
+    // The texts drawn so far, as the bytes the game gave (Windows-1252 for the server's, UTF-8 for the typed).
+    [[nodiscard]] const std::vector<std::string>& Drawn() const
+    {
+        return m_drawn;
+    }
+
+private:
+    Render::Frame::ITextDrawer& m_inner;
+    std::vector<std::string> m_drawn;
+};
+
 // A HUD frame's world and its 2D with the text as pixels, fresh for each state.
 class ChatScene
 {
@@ -89,7 +156,8 @@ public:
     Render::Text::TextCache cache{letters, store};
     RecordingSink sink;
     Core::Log log{sink, Core::LogLevel::Debug};
-    Render::Frame::TextCacheDrawer text{cache, sprites, log};
+    Render::Frame::TextCacheDrawer drawer{cache, sprites, log};
+    NotingText text{drawer};
     const Tables::GameData& data;
     // The game's mouse in the drawn canvas's units, and the left button.
     Ui::Point mouse{-100, -100};
@@ -108,6 +176,9 @@ struct ChatState
     void (*setUp)(Kernel::WorldState& world) = nullptr;
     Ui::Point mouse{-100, -100};
     bool leftDown = false;
+    // The state this one must draw exactly as (a press or a hover the code takes no notice of: the name says which), if
+    // any. Every other state draws what no other does (lesson 13).
+    std::string_view sameAs{};
 };
 
 [[nodiscard]] std::span<const ChatState> ChatStates();
@@ -117,9 +188,13 @@ struct ChatState
 // what the frame writes besides.
 struct DrawnChat
 {
+    // The vertices, and in `handOff` what the batch holds when the next ported piece starts ("out").
     RecordedCase drawn;
-    // The line of what the draw wrote: the rand(), the DC's font and colors, 0x77f31b8 and 0x77f31bc, the blink
-    // counters, the log's frame and the rows' widths.
+    // What the batch holds when the piece starts ("in"); none for the messages, which set their own state first.
+    std::optional<BatchHandOff> in;
+    // The line of what the draw wrote, read when the next ported piece starts: the rand(), the DC's font and colors,
+    // 0x77f31b8 and 0x77f31bc, the blink counters, the log's frame and the rows' widths, and the bytes (hex) of each
+    // text the piece drew, in draw order.
     std::string after;
 };
 
@@ -139,12 +214,10 @@ struct DrawnChat
 // corner as the step puts it (-10, 0x65).
 void AsTheGameEnters(Kernel::WorldState& world);
 
-// The server's packets that bring the chat: C1 00 (another's chat), C1 02 (a whisper), C1 0D (a notice of `type`) and
-// the F3 30 whose last byte is the chat window (the high nibble times 3 the log's lines, the low one tenths of its
-// transparency). The texts are Windows-1252 bytes, as the wire has them.
+// The server's packets that bring the chat: C1 00 (another's chat), C1 02 (a whisper) and C1 0D (a notice of `type`).
+// The texts are Windows-1252 bytes, as the wire has them.
 [[nodiscard]] std::vector<std::byte> ChatPacket(std::uint8_t opcode, std::string_view name, std::string_view text);
 [[nodiscard]] std::vector<std::byte> NoticePacket(std::uint8_t type, std::string_view text);
-[[nodiscard]] std::vector<std::byte> OptionsPacket(std::uint8_t chatWindow);
 
 // A letter of 6 columns and 13 rows, whatever the font: what the scenes' tests measure the chat with.
 class SixColumnMeasure final : public Render::Text::ITextMeasure
@@ -157,11 +230,65 @@ public:
     }
 };
 
-// What the HUD handed the bar's documents, for each layer shown: the vertices drawn before it and the batch's state.
-struct HudCut
+// A batch's state as a line of handoff.txt: the color's four channels (the bits), the blend, the alpha test and the
+// texture switch.
+[[nodiscard]] std::string HandOffText(const BatchHandOff& handOff);
+
+// What a state's frame holds at a seam of the HUD's frame: the batch, how many vertices and texts were drawn, and the
+// line of what the frame had written.
+struct HudSeam
 {
-    Hud::BarLayer layer = Hud::BarLayer::Fondo;
+    bool seen = false;
     std::size_t vertices = 0;
+    std::size_t texts = 0;
     BatchHandOff handOff{};
+    std::string after;
+};
+
+// The seams of a HUD frame (see the top of this file), in the order the frame reaches them.
+struct HudSeams
+{
+    HudSeam logIn;
+    HudSeam logOut;
+    HudSeam barBackground;
+    HudSeam inputOut;
+};
+
+// Stands in the first window's turn of the HUD's frame (stage 18) in `world`'s panel table: it calls `seen` with the
+// batch and gives the turn to the panel that was there, and puts it back when it goes.
+class WindowsSeam final : public Ui::IPanel
+{
+public:
+    WindowsSeam(Kernel::WorldState& world, std::function<void(Ui::GameHudContext&)> seen);
+    WindowsSeam(const WindowsSeam&) = delete;
+    WindowsSeam& operator=(const WindowsSeam&) = delete;
+    WindowsSeam(WindowsSeam&&) = delete;
+    WindowsSeam& operator=(WindowsSeam&&) = delete;
+    ~WindowsSeam() override;
+
+    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                         Ui::PanelRegistry& panels) override;
+
+private:
+    Kernel::WorldState& m_world;
+    Ui::IPanel* m_inner;
+    std::function<void(Ui::GameHudContext&)> m_seen;
+};
+
+// Wraps the duel score's port (stage 14 of the HUD's frame, called even with no duel on) in `world`: it calls `seen`
+// with the batch and then the port that was there, and puts it back when it goes.
+class DuelSeam
+{
+public:
+    DuelSeam(Kernel::WorldState& world, std::function<void()> seen);
+    DuelSeam(const DuelSeam&) = delete;
+    DuelSeam& operator=(const DuelSeam&) = delete;
+    DuelSeam(DuelSeam&&) = delete;
+    DuelSeam& operator=(DuelSeam&&) = delete;
+    ~DuelSeam();
+
+private:
+    Kernel::WorldState& m_world;
+    std::function<void(Social::DuelLayer, const Social::DuelView&)> m_inner;
 };
 } // namespace Client::Tests
