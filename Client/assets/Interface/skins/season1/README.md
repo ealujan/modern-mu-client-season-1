@@ -2,7 +2,8 @@
 
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
-`barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`), and the style sheets, fonts and art its
+`barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for
+the window and `inventario-numeros.rml` for the numbers over its items), and the style sheets, fonts and art its
 documents name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the
 original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, and the front end's `mu-button`)
 and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the
@@ -20,6 +21,13 @@ magnifies. In them a `mu-img` without a `shape` is the new UI's image (`shape="u
 `<mu-button src frame state label colors>` is a button: frame `frame` of an art that stacks its frames, and a centred
 label in the colour its `state` has among the eight `colors` (the dwords in hex, one for each of `normal`,
 `presionado`, `encima`, `marcado`, `marcado-presionado`, `marcado-encima`, `desactivado` and `marcado-desactivado`).
+
+A `mu-edit` draws a text field (the EDIT of the old windows) from the game's state of it: `text`, `masked`,
+`multiline`, `first-column`, `caret-row`, `caret-column`, `selection-start`, `selection-end`, `black-under`, `row-height`, `visible-lines` and `line-count`, which the
+window's model gives (the last three are what the game measured once and keeps, so the rows keep their height after a
+resize); its `left`, `top`, `width` and `height` are the field's. `text-color` and `background` (0xAABBGGRR
+in hex) are the document's own. The keys, the focus and the selection stay the game's: the element only draws, as the
+original does, and a skin changes how it looks, not what it does.
 
 Where the game asks whether the mouse is over a place of a window (a button of the bar, a skill of the list), the
 document names it: an element with `mu-zone="<name>"`, and `mu-zone-index="<n>"` for one of a list, is that place, at
@@ -42,5 +50,17 @@ The bottom bar's four documents take no input (`pointer-events: none`): the game
 effects, and asks the documents whether the mouse is in a zone where its steps and helps once compared it with a
 rectangle. The steps run before the drawing, so they read the zones laid out by the last frame. The documents draw in
 this order, between ported pieces: `barra-fondo.rml` (dragons and strips), `barra-medidores.rml` (experience, AG),
-`barra.rml` (orbs, buttons, numbers, up to the friends' icons) and `barra-frente.rml` (the rest, skill and skill list
-included). Moving a bar zone in a skin moves its click, which is how a window of the bar is made different.
+`barra.rml` (orbs, buttons, up to the friends' icons) and `barra-frente.rml` (the numbers, the rest, skill and skill
+list included). Moving a bar zone in a skin moves its click, which is how a window of the bar is made different.
+
+The inventory takes no input either. Its window draws between ported pieces (`inventario.rml`, at the HUD's stage 18)
+and its numbers after them (`inventario-numeros.rml`, stage 28), on the right canvas. The window's wrapper is the zone
+`inventory`: its left and top are the window's corner, which the game keeps in its own state, and its width and height
+the window's size; the zones `grid` (the 8 x 8 cells), `equipment` (index = slot, 0 to 11), `close`, `repair`, `shop` and
+`setLabel` are the places its steps and helps read, from the corner. A skin that moves the grid moves its clicks, its
+3D items and its numbers. The art of a cell or a slot takes the colour of its warning from the attribute `mark`, in
+words (`normal`, `gris`, `encima`, `rechazada`, `joya`, `gastada`, `muy-gastada`, `casi-rota`, `rota`) that the style
+sheet colours with `[mark=gastada] { mu-tint: ...; }`. The zen's amount is not coloured by the style sheet: its colour is
+baked into the text's pixels, so the document picks it from `zenKind` (`poco`, `cien-mil`, `millon`, `diez-millones`) in
+`data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or four floats (`mu-tint: 0.8 0.7 0 1`) for the
+colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.

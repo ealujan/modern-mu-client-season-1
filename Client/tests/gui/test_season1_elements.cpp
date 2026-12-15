@@ -1857,6 +1857,32 @@ TEST_F(Season1TintTest, TheTintFollowsTheKind)
     EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(255, 51, 25, 255)});
 }
 
+// Four floats are glColor4f's: the ported colours (0.8, 0.7, 0, 1) that no byte over 255 gives back exactly.
+TEST_F(Season1TintTest, ATintOfFloatsColoursTheElementExactly)
+{
+    // marcas-exactas.rml: a rect, an image and a text in the ported blend, whose vertices keep their floats.
+    const auto exact = m_host->Open("marcas-exactas", m_model);
+    ASSERT_TRUE(exact.HasValue()) << exact.Error();
+    m_host->Close(m_window);
+    m_window = exact.Value();
+    m_marca = "gastada";
+    m_model.Changed("marca");
+    m_list.ClearCommands();
+    m_host->Update();
+    m_host->Render(m_window, CenterOf(Xga), m_list);
+
+    const std::vector<glm::vec4> colors = ColorsOf(m_list);
+
+    ASSERT_FALSE(colors.empty());
+    for (const glm::vec4& color : colors)
+    {
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(color.r), std::bit_cast<std::uint32_t>(0.8f));
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(color.g), std::bit_cast<std::uint32_t>(0.7f));
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(color.b), std::bit_cast<std::uint32_t>(0.0f));
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(color.a), std::bit_cast<std::uint32_t>(1.0f));
+    }
+}
+
 TEST_F(Season1TintTest, AKindWithoutARuleKeepsTheAttributesColor)
 {
     m_marca = "gris";

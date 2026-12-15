@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "GameApi.h"
+#include "Render/EditRows.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
@@ -35,6 +36,11 @@ namespace Client::Ui::OldDraw
 [[nodiscard]] double RatioY(Core::PixelSize screen);
 
 [[nodiscard]] float ToFloat(std::int32_t value);
+
+// The EDIT's bitmap in pixels (0x4685ee..0x468687, Render::BitmapOfTheEdit): its width and height. `rx` and `ry` are
+// the screen's ratios.
+[[nodiscard]] Render::EditBitmapSize EditBitmapOf(const OldEdit& edit, std::int32_t textWidth, std::int32_t lineCount,
+                                                  double rx, double ry);
 
 // glColor4f(g, g, g, 1).
 void Gray(Render::SpriteBatch& sprites, float gray);

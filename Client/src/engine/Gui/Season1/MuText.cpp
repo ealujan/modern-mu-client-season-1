@@ -280,9 +280,9 @@ void MuText::ReadStyle()
     const Render::Text::TextColors defaults{};
     const Rml::String text = GetAttribute<Rml::String>("text-color", "");
     const Rml::String background = GetAttribute<Rml::String>("background", "");
-    const std::optional<Render::PackedColor> textColor = text.empty() ? defaults.text : PackedOf(text);
+    const std::optional<Render::PackedColor> textColor = text.empty() ? defaults.text : PackedColorOf(text);
     const std::optional<Render::PackedColor> backgroundColor =
-        background.empty() ? defaults.background : PackedOf(background);
+        background.empty() ? defaults.background : PackedColorOf(background);
     if (!textColor.has_value())
     {
         WarnAboutAttribute(*this, "text-color", text, "a dword in hex, 0xAABBGGRR");
