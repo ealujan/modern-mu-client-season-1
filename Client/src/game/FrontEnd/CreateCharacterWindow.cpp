@@ -368,6 +368,8 @@ CreateView CreateCharacterWindow::View(Render::Frame::ITextDrawer& text, Core::P
     view.description = DescriptionOfTheClass();
     const std::string_view name = m_name.Value();
     view.name = Core::DecodeWindows1252(name);
+    view.nameLeft = layout.nameField.x;
+    view.nameTop = layout.nameField.y;
     // The caret goes after the name's width, which the drawer measures: 0 for an empty name.
     view.nameColumns = name.empty() ? 0 : Render::Text::DesignX(text.Measure(NameFont, name).width, screen);
     return view;

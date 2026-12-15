@@ -1,0 +1,27 @@
+<rml>
+<head>
+    <link type="text/rcss" href="seleccion.rcss"/>
+</head>
+<!-- The balloons over the characters (0x63ca20), on the projected canvas, in the draw's own blend: each shown balloon's
+     box where the last draw left it (`boxLeft`, `boxTop`) and, then, its name, its guild's rank and its class and level
+     at the new place (`left`, `top`) in 118-wide lines, and the three lines over it with the CtlCode's flag. -->
+<body data-model="balloons">
+<div data-for="item : balloons" class="origin">
+    <mu-img class="balloon-box" src="Data/Interface/character_ex.tga" mode="additive"
+            data-style-left="item.boxLeft + 'dp'" data-style-top="item.boxTop + 'dp'"/>
+    <mu-text font="other12" box="118" mode="additive" data-attr-text="item.name"
+             data-attr-text-color="item.nameKind == 'ctl01' ? 'ffffff00' : (item.nameKind == 'ctl12' ? 'ff27d9ff' : (item.nameKind == 'ctl08-20' ? 'ff0000ff' : 'ffffffff'))"
+             data-style-left="item.left + 'dp'" data-style-top="(item.top + 7) + 'dp'"/>
+    <mu-text font="other12" box="118" text-color="ffffffff" mode="additive" data-attr-text="item.guild"
+             data-style-left="item.left + 'dp'" data-style-top="(item.top + 23) + 'dp'"/>
+    <mu-text font="other12" box="118" text-color="ff27d9ff" mode="additive" data-attr-text="item.classAndLevel"
+             data-style-left="item.left + 'dp'" data-style-top="(item.top + 39) + 'dp'"/>
+    <mu-text data-if="item.extraLines" font="bold" box="118" text-color="ffb4c8ff" mode="additive"
+             data-attr-text="item.extra0" data-style-left="item.left + 'dp'" data-style-top="(item.top - 46) + 'dp'"/>
+    <mu-text data-if="item.extraLines" font="normal" box="118" text-color="ffb4c8ff" mode="additive"
+             data-attr-text="item.extra1" data-style-left="item.left + 'dp'" data-style-top="(item.top - 30) + 'dp'"/>
+    <mu-text data-if="item.extraLines" font="normal" box="118" text-color="ffb4c8ff" mode="additive"
+             data-attr-text="item.extra2" data-style-left="item.left + 'dp'" data-style-top="(item.top - 14) + 'dp'"/>
+</div>
+</body>
+</rml>

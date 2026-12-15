@@ -187,15 +187,7 @@ layer 1024x768 selection-stage-chosen
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 selection-stage-create
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-stage-create/0
-leaves 00000000 00000000 00000000 3f008081 alpha 1 0
-layer 1024x768 selection-stage-create/1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 selection-stage-create-named
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-stage-create-named/0
-leaves 00000000 00000000 00000000 3f008081 alpha 1 0
-layer 1024x768 selection-stage-create-named/1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 selection-stage-deletion-notice
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -389,15 +381,7 @@ layer 1920x1080 selection-stage-chosen
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 selection-stage-create
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-stage-create/0
-leaves 00000000 00000000 00000000 3f008081 alpha 1 0
-layer 1920x1080 selection-stage-create/1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 selection-stage-create-named
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-stage-create-named/0
-leaves 00000000 00000000 00000000 3f008081 alpha 1 0
-layer 1920x1080 selection-stage-create-named/1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 selection-stage-deletion-notice
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

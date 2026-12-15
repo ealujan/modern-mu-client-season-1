@@ -72,6 +72,8 @@ constexpr std::string_view QuadsHeader =
     "given. The scene stages (<name>-stage-*) are frames drawn without a cursor, so that the batch they end with is "
     "the\n"
     "one the windows stage leaves, and their pieces (<name>/<n>) the batches each flush took.\n"
+    "Task 6 removed the selection stages' pieces (selection-stage-create*/<n>): the documents flush around each "
+    "window.\n"
     "Recorded with MU_RECORD_GUI_DATA=1 on the code of 4ee2eec7.";
 constexpr std::string_view HandOffHeader =
     "The batch each state of quads.txt leaves (the hand-off alone), recorded with it.";
@@ -89,9 +91,13 @@ constexpr std::string_view LoginEdgesHeader =
     "covered. The line is the release's frame.\n"
     "Task 4 re-recorded `texts=`: the documents' texts, in the order they are drawn.";
 constexpr std::string_view SelectionHeader =
-    "The selection's presses at 1920 x 1080 (front end Task 2): each frame's step, draw, packets and probe.";
+    "The selection's presses at 1920 x 1080 (front end Task 2): each frame's step, draw, packets and probe.\n"
+    "Task 6 re-recorded `texts=` (a notice's lines, as the document breaks them); a script checked that nothing else "
+    "changed.";
 constexpr std::string_view SelectionEdgesHeader =
-    "The selection's edge presses at 1920 x 1080 (front end Task 2): as login-edges.txt.";
+    "The selection's edge presses at 1920 x 1080 (front end Task 2): as login-edges.txt.\n"
+    "Task 6 re-recorded `texts=` (a notice's lines, as the document breaks them); a script checked that nothing else "
+    "changed.";
 constexpr std::string_view EntriesHeader =
     "The selection's entries at 1920 x 1080 (front end Task 2): a double click on a character and the Connect\n"
     "button's click, each ending in the world loading (next=3; the F3 03 goes out in the next scene's first step).";
@@ -359,18 +365,20 @@ void ExpectEachInsideToDifferFromEachOutside(const std::vector<EdgeRun>& runs)
     }
 }
 
-// A layer of the login scene's frames (the first frame and the stages), whose windows and texts are the documents'.
-bool IsALoginScene(std::string_view name)
+// A layer of the login's or the selection's scene frames (the first frame and the stages), whose windows and texts are
+// the documents'.
+bool IsADocumentsScene(std::string_view name)
 {
-    return name.starts_with("login-first-frame") || name.starts_with("login-stage-");
+    return name.starts_with("login-first-frame") || name.starts_with("login-stage-") ||
+           name.starts_with("selection-stage-");
 }
 
-// A state of the login's windows, drawn by the documents.
-bool IsALoginState(std::string_view name)
+// A state of the `group`'s windows, drawn by the documents.
+bool IsAStateOf(Client::Tests::FrontEndScreen group, std::string_view name)
 {
     const auto states = Client::Tests::FrontEndStates();
-    return std::ranges::any_of(states, [name](const Client::Tests::FrontEndState& state)
-                               { return state.name == name && state.group == Client::Tests::FrontEndScreen::Login; });
+    return std::ranges::any_of(states, [name, group](const Client::Tests::FrontEndState& state)
+                               { return state.name == name && state.group == group; });
 }
 
 Client::Tests::SceneLayers DrawnEverywhere(std::vector<std::string>& rands)
@@ -627,19 +635,24 @@ TEST(FrontEndScenesTest, TheRecordedQuadsAreTodays)
             std::format("{} on {} x {}", drawn[index].name, drawn[index].screen.width, drawn[index].screen.height));
         EXPECT_EQ(quads[index].name, drawn[index].name);
         const std::string& name = drawn[index].name;
-        if (IsALoginScene(name))
+        if (IsADocumentsScene(name))
         {
-            // The login's texts and windows are the documents' now: the scene's batch holds none of what the recording
-            // has, which the documents' tests compare (test_season1_login). What the batch hands to the next ported
-            // piece is still the recorded one.
+            // The login's and the selection's texts and windows are the documents' now: the scene's batch holds none of
+            // what the recording has, which the documents' tests compare (test_season1_login). What the batch hands to
+            // the next ported piece is still the recorded one.
             EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
             continue;
         }
-        if (IsALoginState(name))
+        const bool ofTheLogin = IsAStateOf(Client::Tests::FrontEndScreen::Login, name);
+        if (ofTheLogin || IsAStateOf(Client::Tests::FrontEndScreen::Selection, name))
         {
             // A state drawn by the documents leaves their list, not a batch: its vertices are compared with the texts'
             // letters as their boxes hold them, and the hand-off is the scene's.
-            Client::Tests::ExpectTheSameVerticesAsTheRecordedTexts(drawn[index].vertices, quads[index].vertices);
+            // The selection's centered lines are cut at both sides of their box: its letters are found anywhere in the
+            // text.
+            Client::Tests::ExpectTheSameVerticesAsTheRecordedTexts(
+                drawn[index].vertices, quads[index].vertices,
+                ofTheLogin ? Client::Tests::ShownLetters::FromTheStart : Client::Tests::ShownLetters::Anywhere);
             continue;
         }
         Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);

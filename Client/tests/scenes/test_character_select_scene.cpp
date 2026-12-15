@@ -89,6 +89,9 @@
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
 #include "support/GoldenDir.h"
+#include "support/CodedLetters.h"
+#include "support/GuiFlushQuads.h"
+#include "support/SkinDocuments.h"
 #include "support/LetterMeasure.h"
 #include "support/LiveScreenSettings.h"
 #include "support/OptionsPanelHost.h"
@@ -365,6 +368,20 @@ std::vector<Client::Render::ModelVertex> WingVertices(const std::vector<FrameEve
 
 using Client::Tests::LetterMeasure;
 
+// The process has one GUI host: the harnesses alive at once share the documents' one.
+std::shared_ptr<Client::Tests::SkinDocuments> TheDocuments()
+{
+    static std::weak_ptr<Client::Tests::SkinDocuments> alive;
+    std::shared_ptr<Client::Tests::SkinDocuments> documents = alive.lock();
+    if (documents == nullptr)
+    {
+        documents = std::make_shared<Client::Tests::SkinDocuments>(Client::Core::PixelSize{640, 480},
+                                                                   Client::Tests::CodedLettersFor);
+        alive = documents;
+    }
+    return documents;
+}
+
 struct Harness
 {
     explicit Harness(bool withSession = true, bool withWings = false, bool withTheMouse = false,
@@ -418,6 +435,9 @@ struct Harness
         {
             data.items.reset();
         }
+        // One GUI host to the process: the one a test brings, or the documents' own.
+        if (gui == nullptr)
+            documents = TheDocuments();
         scene.emplace(
             SceneContext{.dataRoot = selection != nullptr ? Client::Tests::RepoDataDir() : folder.Path(),
                          .textures = store,
@@ -432,7 +452,7 @@ struct Harness
                          .textMeasure = &letters,
                          .worldEntry = worldEntry,
                          .states = &states,
-                         .gui = gui,
+                         .gui = gui != nullptr ? gui : documents->host.get(),
                          .settings = settings},
             data, models, withSession ? &online.session : nullptr);
     }
@@ -562,12 +582,28 @@ struct Harness
         return &*sessionWorld;
     }
 
+    // The frame's events, with the selection's documents' flushes read as the quads and texts the ported windows drew.
     std::vector<FrameEvent> Frame()
     {
+        if (documents && documents->host != nullptr)
+            documents->host->Resize(target.Screen());
         auto& canvas = target.BeginFrame(std::chrono::milliseconds{40} * steps);
         scene->Render(canvas);
         target.Present();
-        return target.frames.back().events;
+        if (!documents)
+            return target.frames.back().events;
+        std::vector<FrameEvent> events =
+            Client::Tests::GuiFlushesAsQuads(target.frames.back().events, documents->store, art);
+        // A document's flush marks where the sprites went out for the GUI; the ported windows did not flush.
+        bool afterTheModels = false;
+        std::erase_if(events,
+                      [&afterTheModels](const FrameEvent& e)
+                      {
+                          const bool drop = afterTheModels && e.kind == Kind::Flush;
+                          afterTheModels = afterTheModels || e.kind == Kind::Models;
+                          return drop;
+                      });
+        return events;
     }
 
     // Where the chest of the character in slot `slot` lands on screen, with the last frame's pass.
@@ -618,6 +654,10 @@ struct Harness
     InputState input;
     std::int64_t steps = 0;
     Client::Session::ModuleStates states;
+    // The selection's documents (front end Task 6), whose flushes the frames read as the quads of the ported windows.
+    // They go after the scene's inputs and before the scene, which closes them.
+    std::shared_ptr<Client::Tests::SkinDocuments> documents;
+    Client::Tests::BarArt art = Client::Tests::SelectionDocumentsArt();
     std::optional<CharacterSelectScene> scene;
 };
 
@@ -2795,9 +2835,12 @@ TEST(CharacterSelectSceneTest, TheWindowDrawsThePreviewInItsOwnPass)
         { return event.kind == Kind::Models && !event.modelVertices.empty() && event.pass->viewport.z == 410; });
     const auto back = std::ranges::find(events, std::optional<TextureSlot>{TextureSlot{0xc}}, &FrameEvent::texture);
     // The base: the full-screen black, untextured (0x669c70(W, H, −1, 0)).
-    const auto base = std::ranges::find_if(
-        events, [](const FrameEvent& event)
-        { return event.kind == Kind::Quad && !event.texture && event.vertices[0].color.alpha == 128.0f / 255.0f; });
+    const auto base = std::ranges::find_if(events,
+                                           [](const FrameEvent& event)
+                                           {
+                                               return event.kind == Kind::Quad && !event.texture &&
+                                                      std::abs(event.vertices[0].color.alpha - 128.0f / 255.0f) < 1e-3f;
+                                           });
     ASSERT_NE(preview, events.end());
     ASSERT_NE(base, events.end());
     EXPECT_LT(base, preview);
@@ -2846,9 +2889,12 @@ TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
         passes[1].pass->viewport,
         layout.PanelViewport(windows, Client::FrontEnd::PreviewViewport(
                                           Client::FrontEnd::LayoutCreateWindow(windows.area, 1).box, windows.area)));
-    const auto base = std::ranges::find_if(
-        events, [](const FrameEvent& event)
-        { return event.kind == Kind::Quad && !event.texture && event.vertices[0].color.alpha == 128.0f / 255.0f; });
+    const auto base = std::ranges::find_if(events,
+                                           [](const FrameEvent& event)
+                                           {
+                                               return event.kind == Kind::Quad && !event.texture &&
+                                                      std::abs(event.vertices[0].color.alpha - 128.0f / 255.0f) < 1e-3f;
+                                           });
     ASSERT_NE(base, events.end());
     EXPECT_EQ(std::ranges::min(base->vertices, {}, &Client::Render::SpriteVertex::x).x, 0.0f);
     EXPECT_EQ(std::ranges::max(base->vertices, {}, &Client::Render::SpriteVertex::x).x, 1920.0f);
