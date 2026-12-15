@@ -1,218 +1,113 @@
-# The batch each state of quads.txt leaves (the hand-off alone): for the log, what the bar's background gets; for the
-# input, what the bar's meters get; for the messages, what the scene's next stage gets.
-layer 1024x768 game-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-area-types
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-area-types
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-area-types-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-area-types-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-area-hover-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-area-hover-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-area-hover-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-area-hover-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-area-hover-own-row
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-area-hover-own-row
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-area-hover-no-safe-zone
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-area-hover-no-safe-zone
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-area-crywolf-3
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-area-crywolf-3
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-area-crywolf-4
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-area-crywolf-4
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-area-f2-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-area-f2-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-area-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-area-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-notices-steady
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-notices-steady
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-notices-blink-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-notices-blink-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-notices-blink-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-notices-blink-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-notices-mixed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-notices-mixed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-notices-in-the-window
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-notices-in-the-window
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-notice-256-bytes
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-notice-256-bytes
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 game-notices-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 game-notices-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-area-types
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-area-types
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-area-types-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-area-types-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-area-hover-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-area-hover-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-area-hover-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-area-hover-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-area-hover-own-row
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-area-hover-own-row
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-area-hover-no-safe-zone
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-area-hover-no-safe-zone
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-area-crywolf-3
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-area-crywolf-3
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-area-crywolf-4
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-area-crywolf-4
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-area-f2-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-area-f2-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-area-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-area-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-notices-steady
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-notices-steady
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-notices-blink-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-notices-blink-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-notices-blink-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-notices-blink-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-notices-mixed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-notices-mixed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-notices-in-the-window
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-notices-in-the-window
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-notice-256-bytes
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-notice-256-bytes
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 login-notices-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 login-notices-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-area-types
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-area-types
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-area-types-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-area-types-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-area-hover-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-area-hover-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-area-hover-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-area-hover-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-area-hover-own-row
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-area-hover-own-row
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-area-hover-no-safe-zone
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-area-hover-no-safe-zone
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-area-crywolf-3
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-area-crywolf-3
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-area-crywolf-4
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-area-crywolf-4
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-area-f2-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-area-f2-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-area-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-area-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-notices-steady
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-notices-steady
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-notices-blink-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-notices-blink-first-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-notices-blink-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-notices-blink-second-half
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-notices-mixed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-notices-mixed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-notices-in-the-window
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-notices-in-the-window
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-notice-256-bytes
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-notice-256-bytes
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 selection-notices-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 selection-notices-accents
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+# chat Task 1, Step 2: the batch of each state of quads.txt: "in" when the piece starts and "out" when the next ported
+# piece starts (color's four channels as bits, blend 0 normal 1 additive 2 opaque, alpha test, texture), each read at a
+# seam of the real HUD frame: the log's in at the duel score's port (stage 14), its out at the first window's turn
+# (stage 18); the input's in at the bar background's port (stage 20), its out at the experience's fill (stage 23).
+# The messages set their own state first: no "in", and out is what the scene's next stage gets.
+game-empty 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-empty 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-types 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-types 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-types-6 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-types-6 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-hover-first-half 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-hover-first-half 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-hover-second-half-no-swap 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-hover-second-half-no-swap 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-hover-own-row-no-swap 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-hover-own-row-no-swap 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-hover-no-safe-zone-no-swap 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-hover-no-safe-zone-no-swap 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-crywolf-3 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-crywolf-3 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-crywolf-4 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-crywolf-4 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-f2-off 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-f2-off 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-accents 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-area-accents 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-steady 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-steady 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-blink-first-half 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-blink-first-half 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-blink-second-half 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-blink-second-half 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-mixed 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-mixed 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-in-the-window 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-in-the-window 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notice-256-bytes 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notice-256-bytes 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-accents 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+game-notices-accents 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-empty 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-empty 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-types 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-types 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-types-6 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-types-6 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-hover-first-half 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-hover-first-half 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-hover-second-half-no-swap 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-hover-second-half-no-swap 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-hover-own-row-no-swap 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-hover-own-row-no-swap 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-hover-no-safe-zone-no-swap 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-hover-no-safe-zone-no-swap 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-crywolf-3 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-crywolf-3 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-crywolf-4 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-crywolf-4 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-f2-off 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-f2-off 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-accents 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-area-accents 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-steady 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-steady 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-blink-first-half 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-blink-first-half 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-blink-second-half 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-blink-second-half 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-mixed 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-mixed 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-in-the-window 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-in-the-window 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notice-256-bytes 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notice-256-bytes 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-accents 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+login-notices-accents 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-empty 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-empty 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-types 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-types 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-types-6 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-types-6 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-hover-first-half 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-hover-first-half 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-hover-second-half-no-swap 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-hover-second-half-no-swap 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-hover-own-row-no-swap 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-hover-own-row-no-swap 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-hover-no-safe-zone-no-swap 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-hover-no-safe-zone-no-swap 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-crywolf-3 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-crywolf-3 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-crywolf-4 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-crywolf-4 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-f2-off 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-f2-off 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-accents 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-area-accents 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-steady 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-steady 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-blink-first-half 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-blink-first-half 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-blink-second-half 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-blink-second-half 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-mixed 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-mixed 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-in-the-window 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-in-the-window 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notice-256-bytes 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notice-256-bytes 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-accents 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+selection-notices-accents 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
