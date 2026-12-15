@@ -193,6 +193,64 @@ TEST(Season1SelectionParityTest, EachSelectionDocumentDrawsAsThePortedWindow)
     EXPECT_GT(compared, 50U);
 }
 
+// A draw the projection cut (0x63ca76): the balloons before the cut are whole and the one it stopped at has only its
+// box, shown with no texts. The ported drawing drew its box and nothing else; the document draws its three lines as
+// empty texts, which show no letter (the scene fails on that frame anyway).
+TEST(Season1SelectionBalloonsTest, ACutBalloonDrawsItsBoxAndNoLetters)
+{
+    for (const PixelSize screen : Screens)
+    {
+        SCOPED_TRACE(std::format("{} x {}", screen.width, screen.height));
+        Tests::SkinDocuments documents(screen, Tests::CodedLettersFor);
+        const std::unique_ptr<SelectionWindows> windows = documents.OpenWindows<SelectionWindows>();
+        ASSERT_NE(windows, nullptr);
+        const CanvasTransform projected = ScreenLayout::For(screen).Grown(Canvas::Projected);
+        FrontEnd::BalloonsView view;
+        FrontEnd::BalloonView& whole = view.balloons[0];
+        whole.shown = true;
+        whole.boxLeft = 10;
+        whole.boxTop = 20;
+        whole.left = 100;
+        whole.top = 50;
+        whole.name = "Uno";
+        whole.guild = "(G)";
+        whole.classAndLevel = "Dark 5";
+        FrontEnd::BalloonView& stopped = view.balloons[1];
+        stopped.shown = true;
+        stopped.boxLeft = 300;
+        stopped.boxTop = 40;
+        view.cut = "0x63ca76";
+        windows->balloons->Show(view, projected);
+        documents.list.ClearCommands();
+        windows->balloons->Draw(projected, documents.list);
+
+        std::size_t boxes = 0;
+        std::vector<std::string> lettersAfterTheCutBox;
+        std::string lettersBeforeIt;
+        for (const Render::GuiDrawCommand& command : documents.list.Commands())
+        {
+            if (!command.texture)
+                continue;
+            if (!Tests::IsGuiText(*command.texture))
+            {
+                ++boxes;
+                continue;
+            }
+            const auto found = documents.store.Find(*command.texture);
+            ASSERT_TRUE(found.has_value());
+            const std::string letters = Tests::DecodedText(found->texture, Tests::CodedLetters::LetterWidth);
+            if (boxes < 2)
+                lettersBeforeIt += letters;
+            else
+                lettersAfterTheCutBox.push_back(letters);
+        }
+        EXPECT_EQ(boxes, 2U);
+        EXPECT_NE(lettersBeforeIt.find("Uno"), std::string::npos);
+        for (const std::string& letters : lettersAfterTheCutBox)
+            EXPECT_EQ(letters, "");
+    }
+}
+
 // Text 1710, which no recorded state shows, goes where the original put it (0x63ec00): at (W - 464, y + 40), the same
 // top as the server notice (x + 7, y + 40), whose place the recording does hold. The ornament (W - 189) and this text
 // hang from the screen's edge, 22 beyond the bar's right edge, which the document keeps as `width - 442` and

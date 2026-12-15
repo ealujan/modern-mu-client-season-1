@@ -181,6 +181,7 @@ public:
         m_texts.clear();
         guiTextQuads.clear();
         guiQuads.clear();
+        handOffsAtTheModelFlushes.clear();
         m_afterTheScene.clear();
         m_pieces.clear();
         m_mark.reset();
@@ -210,6 +211,9 @@ public:
     std::vector<DrawnVertex> guiTextQuads;
     // The vertices of all the documents' pieces, art and texts, the art named by its slot (cleared with each frame).
     std::vector<DrawnVertex> guiQuads;
+    // What the sprites' batch held at each flush of the models, in the frame's order (cleared with each frame): the
+    // last one is the create preview's 3D pass's.
+    std::vector<BatchHandOff> handOffsAtTheModelFlushes;
 
     // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
     // panel's, recorded with its own tests.
@@ -288,6 +292,7 @@ private:
     }
     void FlushModels()
     {
+        handOffsAtTheModelFlushes.push_back(HandOffOf(m_sprites));
         const auto state = m_models.State();
         m_models.Begin(m_models.Pass(), false);
         m_models.SetState(state);
@@ -786,6 +791,11 @@ std::vector<std::string> FrontEndScene::ReceiveAndPress(std::string_view label, 
 RecordedCase FrontEndScene::Layer(std::string_view name)
 {
     return m_owned->target.After(name);
+}
+
+const std::vector<BatchHandOff>& FrontEndScene::HandOffsAtTheModelFlushes() const
+{
+    return m_owned->target.handOffsAtTheModelFlushes;
 }
 
 RecordedCase FrontEndScene::GuiQuads(std::string_view name)

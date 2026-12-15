@@ -873,8 +873,8 @@ TEST(FrontEndScenesTest, ThePickStopsAtTheBarsZone)
     EXPECT_FALSE(chosenAfterPressingAt(-1));
 }
 
-// What the scene's frame leaves for the next ported piece (the sprites' colour, blend and texture) after the create
-// window's base is what the ported base left: the preview's 3D pass and the cursor that follow draw with it.
+// What the sprites' batch holds when the create preview's 3D pass is made (the last flush of the models in the frame,
+// the cursor draws with it next) is what the ported base left.
 TEST(FrontEndScenesTest, TheNextPortedPieceGetsTheSameState)
 {
     const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(FrontEndData("handoff.txt"));
@@ -886,15 +886,15 @@ TEST(FrontEndScenesTest, TheNextPortedPieceGetsTheSameState)
         FrontEndScene scene(FrontEndScreen::Selection, screen);
         Client::Tests::AtTheCreateWindow(scene);
         scene.Run("the create window");
-        const std::vector<RecordedCase> frame = scene.Pieces("the create window");
-        EXPECT_TRUE(
-            std::ranges::any_of(frame, [&](const RecordedCase& piece) { return piece.handOff == base->handOff; }))
-            << screen.width << " x " << screen.height << ", " << frame.size() << " pieces";
+        const std::vector<Client::Tests::BatchHandOff>& atTheModels = scene.HandOffsAtTheModelFlushes();
+        ASSERT_FALSE(atTheModels.empty()) << screen.width << " x " << screen.height;
+        EXPECT_EQ(atTheModels.back(), base->handOff) << screen.width << " x " << screen.height;
     }
 }
 
-// The notice before the list (the session fails before F3 00) is drawn alone, as the ported scene drew it: the texts of
-// the frame are the ones the recorded state has, and no window of the selection is drawn with it.
+// The notice before the list (the session fails before F3 00) is drawn alone, as the ported scene drew it: the letters
+// of the frame, joined, are the recorded state's text, and not a letter more (no bar, balloon or window text is drawn
+// with it).
 TEST(FrontEndScenesTest, TheNoticeBeforeTheListDraws)
 {
     const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(FrontEndData("quads.txt"));
@@ -908,16 +908,29 @@ TEST(FrontEndScenesTest, TheNoticeBeforeTheListDraws)
 
     ASSERT_FALSE(letters.empty());
     constexpr std::string_view Prefix = "text \"";
-    for (const std::string& drawn : letters)
+    const auto textOf = [&](std::string_view named) -> std::string
     {
-        // A text box shows only the letters it holds: a tile of the recorded text.
-        ASSERT_TRUE(drawn.starts_with(Prefix) && drawn.ends_with('"')) << drawn;
-        const std::string tile = drawn.substr(Prefix.size(), drawn.size() - Prefix.size() - 1);
-        EXPECT_TRUE(std::ranges::any_of(
-            recorded->vertices, [&tile](const Client::Tests::DrawnVertex& vertex)
-            { return vertex.texture.starts_with("text \"") && vertex.texture.find(tile) != std::string::npos; }))
-            << drawn;
+        EXPECT_TRUE(named.starts_with(Prefix) && named.ends_with('"')) << named;
+        return std::string(named.substr(Prefix.size(), named.size() - Prefix.size() - 1));
+    };
+    // The recording names each tile of a text by the whole text: the texts, one after the other, once each.
+    std::string recordedText;
+    std::string previous;
+    for (const Client::Tests::DrawnVertex& vertex : recorded->vertices)
+    {
+        if (!vertex.texture.starts_with(Prefix))
+            continue;
+        const std::string text = textOf(vertex.texture);
+        if (text != previous)
+            recordedText += text;
+        previous = text;
     }
+    std::string drawnText;
+    for (const std::string& drawn : letters)
+        drawnText += textOf(drawn);
+
+    EXPECT_FALSE(recordedText.empty());
+    EXPECT_EQ(drawnText, recordedText);
     EXPECT_TRUE(scene.DocumentOpen("aviso"));
     EXPECT_TRUE(scene.Selection().WindowsNow().notice.IsOpen());
 }

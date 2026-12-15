@@ -136,14 +136,16 @@ void CharacterSelectScene::DrawTheBalloons(Render::Frame::SceneCanvas& canvas, c
     }
     // The balloons grow with the letters too: their boxes are the original's pixels.
     const Render::CanvasTransform projected = Render::ScreenLayout::For(canvas.screen).Grown(Render::Canvas::Projected);
-    if (m_documents == nullptr)
-        return;
+    // The fill moves each balloon's image and finds the cut, with or without a document to draw it.
     const FrontEnd::BalloonsView view = m_balloons.ViewUpToTheCut(heads, projected.area);
-    DrawDocument(canvas, *m_documents->balloons, view, projected);
-    // The last box and text drawn with the blend the frame reached them with (alpha, after the messages): the white of
-    // the box's color.
-    if (std::ranges::any_of(view.balloons, [](const FrontEnd::BalloonView& balloon) { return balloon.shown; }))
-        LeaveTheBatchAs(canvas.sprites, Render::BlendMode::Alpha);
+    if (m_documents != nullptr)
+    {
+        DrawDocument(canvas, *m_documents->balloons, view, projected);
+        // The last box and text drawn with the blend the frame reached them with (alpha, after the messages): the
+        // white of the box's color.
+        if (std::ranges::any_of(view.balloons, [](const FrontEnd::BalloonView& balloon) { return balloon.shown; }))
+            LeaveTheBatchAs(canvas.sprites, Render::BlendMode::Alpha);
+    }
     if (view.cut)
         m_failure = *view.cut;
 }
