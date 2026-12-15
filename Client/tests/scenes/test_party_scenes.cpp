@@ -1142,7 +1142,8 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, TheNextPieceFindsTheBatchAsTheWindow
 // A need whose note no beat has is never checked: the stretch would claim to open its window without being asked.
 TEST(PartyScriptNeedsTest, ANeedWithoutABeatIsNamed)
 {
-    Stretch stretch{.name = "orphan"};
+    Stretch stretch;
+    stretch.name = "orphan";
     stretch.beats.push_back(Packet{.bytes = {}, .note = "first"});
     stretch.needs = {Need{.note = "first", .text = "a"}, Need{.note = "second", .text = "b"}};
 
