@@ -1,6 +1,6 @@
 # social Task 2, Step 1: the quads of each state of support/PartyScenes.h (the party's window, its closed list, its
 # life bars, the commands, the duel's score and request) at 1024 x 768 and 1920 x 1080 on the canvas of its stage
-# (Right, and Hud for the request and the score), as the ported drawing of 1a5b02bc made them, with the batch's
+# (Right, and Hud for the request and the score), as the ported drawing of 7b730ce1 made them, with the batch's
 # hand-off after each.
 layer 1024x768 empty window
 quad opaque 3f800000 3f800000 3f800000 3f800000 44340000 44400000 00000000 00000000 44340000 43b33332 00000000 3f800000 44800000 43b33332 3f3e0000 3f800000 44800000 44400000 3f3e0000 00000000 Interface\Item_Back01.jpg

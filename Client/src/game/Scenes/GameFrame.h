@@ -19,14 +19,12 @@
 #include "Maps/MapId.h"
 #include "Models/ModelTextureSlots.h"
 #include "Models/SkinningBuffers.h"
-#include "Party/PartyView.h"
 #include "Particles/Sprites.h"
 #include "Render/Pass3D.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Session/ServerSession.h"
-#include "Social/DuelView.h"
 #include "Tables/GateTable.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
@@ -131,13 +129,11 @@ struct GameFrame
     Hud::BarPorts barPorts;
     // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
     std::unique_ptr<GameGui::InventoryWindows> inventory;
-    // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host, and the party's and the
-    // duel's ports (RuntimeStates points at them; the commands' are RuntimeStates::commandsPorts).
+    // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are
+    // PartyWindowState::ports, RuntimeStates::commandsPorts and SocialState::duelPorts.
     std::unique_ptr<GameGui::PartyWindows> party;
     std::unique_ptr<GameGui::CommandsWindows> commands;
     std::unique_ptr<GameGui::DuelWindows> duel;
-    Party::PartyPorts partyPorts;
-    Social::DuelPorts duelPorts;
     // The step's Enter kept a new screen in the options' question: the chat does not read it.
     bool enterTaken = false;
 };

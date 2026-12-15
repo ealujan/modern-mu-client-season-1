@@ -128,8 +128,8 @@ struct PartyPlace
     Kernel::PartyLayout layout;
 };
 
-// What the HUD asks of the party's documents. Without them (nullptr in PartyWindowState, or no place), the corner is
-// today's (0x1c2, 0) and the layout the default.
+// What the HUD asks of the party's documents. Without them (empty functions in PartyWindowState, or no place), the
+// corner is today's (0x1c2, 0) and the layout the default.
 struct PartyPorts
 {
     // The window laid out with `view` (no helps yet): its corner and its places.
@@ -141,6 +141,6 @@ struct PartyPorts
 // In Session::RuntimeStates::partyWindow; PartyPanels and the HUD (ModuleStates::partyWindow) hold it.
 struct PartyWindowState
 {
-    const PartyPorts* ports = nullptr;
+    PartyPorts ports;
 };
 } // namespace Client::Party
