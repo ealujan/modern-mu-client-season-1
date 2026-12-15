@@ -1,4 +1,5 @@
 #include "Gui/GuiHost.h"
+#include "Gui/GuiTextures.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -30,6 +31,7 @@
 #include "Render/UiImage.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
+#include "support/GameSlotImage.h"
 #include "support/GoldenDir.h"
 #include "support/GuiColors.h"
 #include "support/RecordingSink.h"
@@ -878,6 +880,77 @@ TEST_F(Season1ElementsTest, AMuImageWhoseArtDoesNotLoadDrawsNothing)
                                          Place)));
 
     EXPECT_TRUE(m_list.Commands().empty());
+}
+
+// A texture the game paints: the document names its slot, and the quad is on it with nothing loaded.
+TEST_F(Season1ElementsTest, AGameSourceDrawsTheSlotTheGamePainted)
+{
+    const Render::TextureSlot mark = Render::FirstGuildMarkTextureSlot;
+    const Render::TextureSlot swatch{static_cast<std::uint16_t>(Render::FirstGuildSwatchTextureSlot.value +
+                                                                Render::GuildSwatchTextureSlotCount - 1)};
+    const Render::TextureSlot alliance{static_cast<std::uint16_t>(Render::FirstGuildUnionMarkTextureSlot.value +
+                                                                  Render::GuildUnionMarkTextureSlotCount - 1)};
+
+    ASSERT_TRUE(
+        Draw(FullHd, std::format(R"(<mu-img src="{}" style="{}"/>)"
+                                 R"(<mu-img src="{}" mode="alpha" style="{}"/>)"
+                                 R"(<mu-img src="{}" style="{}"/>)",
+                                 GameSource(mark), Place, GameSource(swatch), Place, GameSource(alliance), Place)));
+
+    ASSERT_EQ(m_list.Commands().size(), 3u);
+    EXPECT_EQ(m_list.Commands()[0].texture, mark);
+    EXPECT_EQ(m_list.Commands()[1].texture, swatch);
+    EXPECT_EQ(m_list.Commands()[1].blend, Render::GuiBlend::Alpha);
+    EXPECT_EQ(m_list.Commands()[2].texture, alliance);
+    EXPECT_EQ(m_store.loadCalls, 0);
+    EXPECT_EQ(LinesWith("game:"), 0u);
+}
+
+// The game's 8 x 8 image at its first mark slot, drawn by a document: the quad is on that slot and nothing but the
+// game's own upload reached the store. The skin tools' list (OpenFiles) names the Data folder's art only, so the
+// game's is not in it; that the window's art is named "game:<n>" is the render interface's test.
+TEST_F(Season1ElementsTest, AGameSlotIsTheGamesTexture)
+{
+    const Render::TextureSlot mark = Render::FirstGuildMarkTextureSlot;
+    ASSERT_TRUE(Tests::PaintTheGameSlot(m_store, mark));
+    const int uploads = m_store.loadCalls;
+
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="{}" style="{}"/>)", GameSource(mark), Place)));
+
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    EXPECT_EQ(m_list.Commands()[0].texture, mark);
+    EXPECT_EQ(m_store.loadCalls, uploads);
+    const std::vector<GuiWindowFiles> files = m_host->OpenFiles();
+    ASSERT_EQ(files.size(), 1u);
+    EXPECT_TRUE(files[0].art.empty());
+}
+
+// The texture RmlUi is told is the 8 x 8 the game painted: a rect of 4 x 8 texels is the left half of it.
+TEST_F(Season1ElementsTest, AGameImageIsEightByEightTexels)
+{
+    const Render::TextureSlot mark = Render::FirstGuildMarkTextureSlot;
+    ASSERT_TRUE(Tests::PaintTheGameSlot(m_store, mark));
+
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="{}" rect="0 0 4 8" style="{}"/>)", GameSource(mark), Place)));
+
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    float farthestU = 0.0f;
+    float farthestV = 0.0f;
+    for (const Render::GuiVertex& vertex : m_list.Vertices(m_list.Commands()[0].mesh))
+    {
+        farthestU = std::max(farthestU, vertex.uv.x);
+        farthestV = std::max(farthestV, vertex.uv.y);
+    }
+    EXPECT_FLOAT_EQ(farthestU, 0.5f);
+    EXPECT_FLOAT_EQ(farthestV, 1.0f);
+}
+
+TEST_F(Season1ElementsTest, AGameSourceOutsideTheRangeDrawsNothing)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="game:21" style="{}"/>)", Place)));
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_GE(LinesWith("game:21"), 1u);
 }
 
 TEST_F(Season1ElementsTest, AUiImageWithoutArtIsItsColor)

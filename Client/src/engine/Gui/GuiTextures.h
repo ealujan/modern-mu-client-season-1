@@ -45,6 +45,10 @@ struct GuiTexture
 // "slot:<n>", the source that names GUI text slot `slot` (GuiTextures::Load).
 [[nodiscard]] std::string SlotSource(Render::TextureSlot slot);
 
+// "game:<n>", the source that names slot `slot` of the textures the game paints itself (the guild marks, the mark
+// editor's colors and the alliance marks, Render::FirstGuildMarkTextureSlot on) (GuiTextures::Load).
+[[nodiscard]] ENGINE_API std::string GameSource(Render::TextureSlot slot);
+
 // An RGBA texture's colors multiplied by its alpha, rounded: RmlUi's convention, which the GUI blends with.
 void Premultiply(Data::Textures::Texture& texture);
 
@@ -70,6 +74,11 @@ public:
     //
     // "slot:<n>" is GUI text slot n as mu-text's cache filled it: nothing is loaded, Release leaves it, and its size is
     // the text box's (256 × 32). None, with the reason in the log, for a slot outside the GUI text slots.
+    //
+    // "game:<n>" (or "straight:game:<n>", the same) is slot n of the textures the game paints, from the first guild
+    // mark to the last alliance mark: nothing is loaded, Release leaves it, and its size is the game's 8 × 8. Its
+    // pixels are the game's own, straight, so a document draws them with a mode. None, with the reason in the log, for
+    // a slot outside that range.
     [[nodiscard]] std::optional<GuiTexture> Load(std::string_view source);
     // `size.width` × `size.height` RGBA pixels, row by row from the top, uploaded as given: premultiplied for RmlUi's
     // font pages and for mu-text without a mode, straight for a text with one (the caller's blend says which). Sampled
@@ -84,6 +93,7 @@ public:
     [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view source) const;
 
 private:
+    [[nodiscard]] std::optional<GuiTexture> GameSlot(std::string_view source);
     [[nodiscard]] std::optional<GuiTexture> TextSlot(std::string_view source);
     [[nodiscard]] std::optional<GuiTexture> Upload(Data::Textures::LoadedTexture texture, std::string_view what);
     [[nodiscard]] std::optional<std::size_t> FreeIndex() const;
