@@ -65,11 +65,12 @@ game/Hud/GameHud.cpp	DrawTheMapBanner	hud	0x65dd70	the map's name banner, center
 game/Hud/GameHud.cpp	DrawTheTurningRepairCursor	projected	0x5ac6d4	the repair cursor, at the mouse
 game/Hud/GameHud.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Hud/GameInventoryHud.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Hud/GameInventoryHud.cpp	DrawTextCenteredInBox	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/GameInventoryHud.cpp	DrawTheOthersNameAndArrow	right	0x5f4430	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Hud/GameInventoryHud.cpp	DrawTheShopStatus	right	0x5f310f	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Hud/GameMoveWindow.cpp	DrawTheDestination	left	0x44955b	a row of the /move window
 game/Hud/GameMoveWindow.cpp	DrawTheMoveWindow	left	0x448fa3	the /move window, an overlay of 0x5b0550 at the left edge
+game/Hud/InventoryDrawing.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Hud/InventoryDrawing.cpp	DrawTheTitle	right	0x5f241c	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Messenger/LetterPortrait.cpp	DrawTheBlankPortrait	hud	0x497c22	the letters, old windows on the Hud canvas
 game/Party/GamePartyWindow.cpp	DrawTheListRow	right	0x5e3c80	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Party/GamePartyWindow.cpp	DrawTheMemberLife	right	0x5f0f71	a member's bar, on the world's right edge

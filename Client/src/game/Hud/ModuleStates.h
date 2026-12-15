@@ -63,6 +63,7 @@ struct TablesState;
 namespace Client::Hud
 {
 struct BarPorts;
+struct InventoryPorts;
 
 // The other modules' states that the HUD steps and draws.
 struct ModuleStates
@@ -82,5 +83,7 @@ struct ModuleStates
     // The bar's documents, if the scene has them: the steps and the helps ask their zones, and each stage of the bar
     // shows them its layer.
     const BarPorts* bar = nullptr;
+    // The inventory's documents, if the scene has them: they place the window and see its view at stages 18 and 28.
+    const InventoryPorts* inventory = nullptr;
 };
 } // namespace Client::Hud

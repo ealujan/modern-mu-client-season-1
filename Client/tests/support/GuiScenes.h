@@ -9,6 +9,7 @@
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Scenes/GameScene.h"
 #include "Session/GamePanelSet.h"
 #include "scenes/test_game_t16_support.h"
 #include "support/FakeClock.h"
@@ -110,6 +111,11 @@ protected:
     void TearDown() override;
     // Where a family sets its world after the first steps.
     virtual void TheWorld() {}
+    // What the scene reads of the load for its set names and set tooltips; none by default.
+    virtual Scenes::GameChatTables ChatTables()
+    {
+        return {};
+    }
 
     // The scene entered with the host, before its first step.
     void EnterTheGame();

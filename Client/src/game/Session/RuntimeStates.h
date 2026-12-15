@@ -10,6 +10,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Events/EventsState.h"
 #include "Guild/GuildState.h"
+#include "Hud/InventoryView.h"
 #include "Items/ItemsState.h"
 #include "Kernel/CameraTour.h"
 #include "Kernel/CastleSiegeFlags.h"
@@ -102,6 +103,9 @@ struct RuntimeStates
     SessionGlobals session{};
     std::optional<std::string> fatalDataMessage{};
     Kernel::HudState hud{};
+    // What the inventory's documents answer the HUD: a scene that shows them fills it (the panels are built before
+    // the scene, with their pointer to it); empty, the HUD draws and lays out the ported inventory's place.
+    Hud::InventoryPorts inventoryPorts{};
     Kernel::MouseState mouse{};
     std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};
     Kernel::ChosenNpc chosenNpc{};

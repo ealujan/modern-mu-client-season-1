@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Kernel/HeldModules.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
@@ -59,6 +60,9 @@ struct HudState : HudModules
     // and the figures (0x5f7840) of the same frame read them (CL8 milestone 4).
     std::int32_t inventoryX = 0;
     std::int32_t inventoryY = 0;
+    // The inventory's places from that corner, which stage 18 writes with it (the original's by default): the steps,
+    // the 3D items, the numbers and Items add them to whatever corner the frame holds.
+    InventoryLayout inventoryLayout;
     // 0x78aba14 and 0x78aba18: the character window's corner, which its drawing (0x5ee2e0) sets each frame, at (0x1c2,
     // 0). Its step (0x5e4510) and its close button (0x5f74b4) read them, CL8 milestone 5.
     std::int32_t characterX = 0;

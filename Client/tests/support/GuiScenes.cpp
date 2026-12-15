@@ -140,7 +140,7 @@ void GuiScene::EnterTheGame()
     context.gui = m_gui.get();
     m_ownedScene = std::make_unique<Scenes::GameScene>(context, &m_online->session, m_models.get(),
                                                        &m_data->items->table, &m_models->TextureSlots(),
-                                                       &*m_data->gates, &*m_data->skills, &*m_data->text);
+                                                       &*m_data->gates, &*m_data->skills, &*m_data->text, ChatTables());
     m_scene = m_ownedScene.get();
     const auto entered = m_scene->Enter();
     ASSERT_TRUE(entered.HasValue()) << entered.Error();
