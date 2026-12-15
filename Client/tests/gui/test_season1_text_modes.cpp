@@ -288,16 +288,26 @@ protected:
         side.drawer.Draw(Render::Text::EndingAt(at.x, extent, side.batch.Screen()), at.y, line.bytes, style);
     }
 
+    // 0x467060's mode 6 with a negative x, drawn from the element's left: the text shifts −x columns and shows cx + x
+    // of them. DrawClippedAtLeft draws from the screen's left alone, so this is its DrawColumns twin at `at`.
     static void DrawClipped(PortedSide& side, const Place& at, const Line& line, int clip)
     {
         const Render::Text::TextStyle style{.font = line.Font(), .colors = {}};
-        side.drawer.DrawClippedAtLeft(clip < 0 ? clip : at.x, at.y, line.bytes, style);
+        const int columns = side.drawer.Measure(line.Font(), line.bytes).width + clip;
+        if (clip < 0 && columns > 0)
+            side.drawer.DrawColumns(at.x, at.y, line.bytes, style, -clip, columns);
     }
 
-    static void DrawBoxed(PortedSide& side, const Line& line, const Render::Text::BoxShape& shape, bool clampY)
+    // 0x553e50 and 0x554000 take screen pixels: a reference window's left and top are scaled to them as DrawLabelled
+    // does, and an area-pixel window's are the pixels.
+    void DrawBoxed(PortedSide& side, const Line& line, const Render::Text::BoxShape& shape, bool clampY) const
     {
         const Render::Text::TextStyle style{.font = line.Font(), .colors = {}};
-        side.drawer.DrawBoxed(line.left, line.top, line.bytes, style, shape, clampY);
+        const Core::PixelSize area = side.batch.Screen();
+        const bool reference = GetParam().units == GuiUnits::Reference;
+        const int left = reference ? static_cast<int>(Render::ScaleX(static_cast<float>(line.left), area)) : line.left;
+        const int top = reference ? static_cast<int>(Render::ScaleY(static_cast<float>(line.top), area)) : line.top;
+        side.drawer.DrawBoxed(left, top, line.bytes, style, shape, clampY);
     }
 
     // The document's own models and what they hold, before the host, which they outlive.
@@ -387,21 +397,58 @@ TEST_P(Season1TextModesTest, AnEmptyTextInALeftBoxMeasuresZero)
     }
 }
 
-// 0x5542f0's mode 6: with a negative x the text shifts −x columns and draws from the left with cx + x of them; with
-// x of 0 or more it draws as a plain text.
-TEST_P(Season1TextModesTest, AClippedTextDrawsAsDrawClippedAtLeft)
+// 0x5542f0's mode 6 with a negative x: the text shifts −x columns and draws from the element's left with cx + x of
+// them, wherever the left is, in either unit kind.
+TEST_P(Season1TextModesTest, AClippedTextDrawsFromTheElementsLeft)
 {
     for (const std::string& font : {std::string("normal"), std::string("bold")})
     {
-        for (const int clip : {-37, 0, 12})
+        for (const int left : {0, 37, 100})
         {
-            SCOPED_TRACE(std::format("{} {}", font, clip));
+            SCOPED_TRACE(std::format("{} {}", font, left));
             Line line = Plain("Welcome to MU");
             line.font = font;
-            line.left = clip < 0 ? 0 : clip;
+            line.left = left;
             line.top = 100;
-            line.clipLeft = std::to_string(clip);
-            ExpectTheSame(line, [&](PortedSide& side, const Place& at) { DrawClipped(side, at, line, clip); });
+            line.clipLeft = "-37";
+            ExpectTheSame(line, [&](PortedSide& side, const Place& at) { DrawClipped(side, at, line, -37); });
+        }
+    }
+}
+
+// A clip that cuts nothing past the text (the text is narrower than −x) draws nothing, as the original's width of 0.
+TEST_P(Season1TextModesTest, AClipWiderThanTheTextDrawsNothing)
+{
+    Line line = Plain("MU");
+    line.left = 100;
+    line.clipLeft = "-400";
+    ExpectTheSame(line, [&](PortedSide& side, const Place& at) { DrawClipped(side, at, line, -400); }, true);
+}
+
+// With x of 0 or more, clip-left changes nothing: the element draws as the same element without it, in whatever mode
+// it has, and at its left.
+TEST_P(Season1TextModesTest, AClipOfZeroOrMoreDrawsAsWithoutIt)
+{
+    for (const std::string& clip : {std::string("0"), std::string("12")})
+    {
+        for (const char* mode : {"plain", "box", "columns", "end"})
+        {
+            SCOPED_TRACE(clip + " " + mode);
+            Line without = Plain("Welcome to MU");
+            without.left = 60;
+            without.top = 100;
+            if (std::string_view(mode) == "box")
+                without.box = "77";
+            else if (std::string_view(mode) == "columns")
+                without.columns = "3 20";
+            else if (std::string_view(mode) == "end")
+                without.align = "end";
+            Line with = without;
+            with.clipLeft = clip;
+            const std::vector<Tests::DrawnVertex> expected = Drawn(without);
+            EXPECT_FALSE(expected.empty());
+            Tests::ExpectTheSameVertices(Drawn(with), expected);
+            Tests::ExpectNoWarning(m_sink);
         }
     }
 }
@@ -429,6 +476,7 @@ TEST_P(Season1TextModesTest, ABoxedLineDrawsAsDrawBoxed)
     {
         SCOPED_TRACE(boxed.name);
         Line line = Plain(boxed.text);
+        line.left = 100;
         line.top = 30;
         line.boxed = std::format("{} {}", boxed.shape.width, boxed.shape.rows);
         if (boxed.shape.prefixColumns != 0)
@@ -445,7 +493,6 @@ TEST_P(Season1TextModesTest, ABoxedLineDrawsAsDrawBoxed)
 // align. Each neighbouring pair gives what its winner gives.
 TEST_P(Season1TextModesTest, TheModesWinInTheirOrder)
 {
-    constexpr std::uint32_t Columns = 145;
     const Render::Text::BoxShape shape{.width = 118, .rows = 2};
     const Line base = Plain("Ana Perez");
     const auto with = [&base](auto set)
@@ -467,7 +514,7 @@ TEST_P(Season1TextModesTest, TheModesWinInTheirOrder)
     line = with(
         [](Line& set)
         {
-            set.left = 0;
+            set.left = 20;
             set.clipLeft = "-5";
             set.columns = "3 20";
         });
@@ -505,7 +552,6 @@ TEST_P(Season1TextModesTest, TheModesWinInTheirOrder)
         });
     ExpectTheSame(line,
                   [&](PortedSide& side, const Place& at) { DrawFromTheLeft(side, at, line, BoxPixels(side, 30)); });
-    static_cast<void>(Columns);
 }
 } // namespace
 } // namespace Client::Gui
