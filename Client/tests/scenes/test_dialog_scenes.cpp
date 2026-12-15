@@ -229,6 +229,7 @@ TEST_F(DialogScenesTest, EveryHoveredPressedOrLitStateDiffersFromItsPlainTwin)
             ++checked;
         }
     }
+    RecordProperty("pairs", static_cast<int>(checked));
     EXPECT_GT(checked, 100u);
 }
 
