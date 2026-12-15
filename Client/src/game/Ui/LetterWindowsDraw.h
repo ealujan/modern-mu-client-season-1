@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"
 
@@ -13,6 +14,12 @@
 // are in Ui/OldWindowDrawParts; the friend lists and the letters tab, in Messenger/FriendWindowsDraw.
 namespace Client::Ui
 {
+// 0x493fc0's reads and writes in their order, as the view of the chat: the lines, the members and the invite list, the
+// line and the black below, the buttons and the EDIT. The error is the one of re-splitting the rows.
+[[nodiscard]] GAME_API Core::Expected<ChatWindowView, std::string>
+FillTheChatWindow(Ui::OldWindowManager& manager, Ui::OldWindow& chat, const Ui::OldWindowDrawContext& context,
+                  const Ui::OldWindowDrawView& view);
+
 // 0x493fc0: with the normal blend, dragged or resizing it places its children (SettleTheLetterKindsForTheDraw); the
 // rows (0x45f9c0, with the bar 0x45fac0 and the rows 0x460550); with more than two members or with the invite list
 // (+0xb0 at 2), the members and their line (0x491ba0) and, with the invite list, it too and its line; the line of the 2

@@ -7,6 +7,8 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/FriendWindowViews.h"
+#include "Ui/LetterWindowViewDrawing.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/FriendWindowViewDrawing.h"
@@ -275,6 +277,8 @@ void DrawTheOldWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDraw
         DrawTheAddFriendBox(sprites, text, *add);
     else if (const auto* friends = std::get_if<FriendsWindowView>(&view.content))
         DrawTheFriendsWindowView(sprites, text, *friends);
+    else if (const auto* chat = std::get_if<ChatWindowView>(&view.content))
+        DrawTheChatWindowView(sprites, text, *chat);
     FinishTheFrameDrawing(sprites, text, view.frame);
 }
 } // namespace Client::Ui

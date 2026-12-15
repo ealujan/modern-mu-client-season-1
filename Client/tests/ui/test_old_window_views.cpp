@@ -7,6 +7,7 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/FriendWindowViews.h"
 #include "Ui/KitColors.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "support/FriendScenes.h"
@@ -222,7 +223,8 @@ TEST_F(OldWindowViewsTest, TheMessageBoxFillsItsRowsAndItsButtons)
 
     FriendScene single(m_data, {1920, 1080});
     Client::Tests::TheMessageBox(single, 8, false, false);
-    const auto* one = std::get_if<Client::Ui::MessageBoxView>(&Walked(single).front().content);
+    const std::vector<Client::Ui::OldWindowView> oneShown = Walked(single);
+    const auto* one = std::get_if<Client::Ui::MessageBoxView>(&oneShown.front().content);
     ASSERT_NE(one, nullptr);
     EXPECT_EQ(one->buttonCount, 1);
 }
@@ -303,7 +305,8 @@ TEST_F(OldWindowViewsTest, TheWindowsAndTheLettersTabsFillTheirRows)
 {
     FriendScene windows(m_data, {1920, 1080});
     Client::Tests::TheWindowsTab(windows);
-    const auto* windowsView = std::get_if<Client::Ui::FriendsWindowView>(&Walked(windows).front().content);
+    const std::vector<Client::Ui::OldWindowView> windowsViewShown = Walked(windows);
+    const auto* windowsView = std::get_if<Client::Ui::FriendsWindowView>(&windowsViewShown.front().content);
     ASSERT_NE(windowsView, nullptr);
     const auto* windowsTab = std::get_if<Client::Ui::WindowsTabView>(&windowsView->tab);
     ASSERT_NE(windowsTab, nullptr);
@@ -313,7 +316,8 @@ TEST_F(OldWindowViewsTest, TheWindowsAndTheLettersTabsFillTheirRows)
 
     FriendScene letters(m_data, {1920, 1080});
     Client::Tests::TheLettersTab(letters);
-    const auto* lettersView = std::get_if<Client::Ui::FriendsWindowView>(&Walked(letters).front().content);
+    const std::vector<Client::Ui::OldWindowView> lettersViewShown = Walked(letters);
+    const auto* lettersView = std::get_if<Client::Ui::FriendsWindowView>(&lettersViewShown.front().content);
     ASSERT_NE(lettersView, nullptr);
     const auto* lettersTab = std::get_if<Client::Ui::LettersTabView>(&lettersView->tab);
     ASSERT_NE(lettersTab, nullptr);
@@ -324,5 +328,58 @@ TEST_F(OldWindowViewsTest, TheWindowsAndTheLettersTabsFillTheirRows)
     EXPECT_NE(lettersTab->rows[0].read, lettersTab->rows[1].read);
     EXPECT_EQ(lettersTab->rows[1].band.kind, "elegida");
     EXPECT_EQ(lettersTab->marks.separatorLefts.size(), 3u);
+}
+// The chat shows its lines as the game wrapped them (a line with no speaker is "sistema"), the members only with more
+// than two (or with the invite list), the invite list and its line with the invite mode, and its field with "hola".
+TEST_F(OldWindowViewsTest, TheChatFillsItsLinesItsMembersAndItsField)
+{
+    FriendScene plain(m_data, {1920, 1080});
+    Client::Tests::TheChatWithTwoMembers(plain);
+    const std::vector<Client::Ui::OldWindowView> twoShown = Walked(plain);
+    const auto* two = std::get_if<Client::Ui::ChatWindowView>(&twoShown.front().content);
+    ASSERT_NE(two, nullptr);
+    ASSERT_FALSE(two->lines.empty());
+    EXPECT_FALSE(two->members.has_value());
+    EXPECT_FALSE(two->membersSeparator.has_value());
+    EXPECT_FALSE(two->sendShown);
+    EXPECT_TRUE(two->field.shown);
+    EXPECT_EQ(two->field.edit.text, "hola");
+    bool system = false;
+    bool member = false;
+    for (const Client::Ui::ChatLineView& line : two->lines)
+    {
+        system = system || (line.kind == "sistema" && line.name.text.empty());
+        member = member || (line.kind == "miembro" && !line.name.text.empty());
+    }
+    EXPECT_TRUE(system);
+    EXPECT_TRUE(member);
+
+    FriendScene invites(m_data, {1920, 1080});
+    Client::Tests::TheChatWithInvites(invites);
+    const std::vector<Client::Ui::OldWindowView> invitingShown = Walked(invites);
+    const auto* inviting = std::get_if<Client::Ui::ChatWindowView>(&invitingShown.back().content);
+    ASSERT_NE(inviting, nullptr);
+    EXPECT_TRUE(inviting->members.has_value());
+    EXPECT_TRUE(inviting->invites.has_value());
+    EXPECT_TRUE(inviting->invitesSeparator.has_value());
+    EXPECT_TRUE(inviting->sendShown);
+    EXPECT_EQ(inviting->inviteButton.kind, "encima");
+}
+
+// Two chats at once show their own lines and members, each in its turn.
+TEST_F(OldWindowViewsTest, TwoChatsFillTheirOwnLines)
+{
+    FriendScene scene(m_data, {1920, 1080});
+    Client::Tests::TwoChats(scene);
+    const std::vector<Client::Ui::OldWindowView> shown = Walked(scene);
+    ASSERT_EQ(shown.size(), 2u);
+    const auto* first = std::get_if<Client::Ui::ChatWindowView>(&shown[0].content);
+    const auto* second = std::get_if<Client::Ui::ChatWindowView>(&shown[1].content);
+    ASSERT_NE(first, nullptr);
+    ASSERT_NE(second, nullptr);
+    EXPECT_NE(shown[0].frame.left, shown[1].frame.left);
+    EXPECT_EQ(first->field.edit.text, "hola");
+    EXPECT_TRUE(second->field.edit.text.empty());
+    EXPECT_NE(first->lines.size(), second->lines.size());
 }
 } // namespace

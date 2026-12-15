@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Ui/EditView.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Render/Text/FontSet.h"
@@ -9,7 +10,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <vector>
 
 // The old controls as views (interface step 6, family 4): what the ported draws of the old list's bar (0x461890), the
 // chosen row (0x461cd0) and the button (0x45b2e0) work out of the control and the mouse, as plain structs a window
@@ -111,4 +114,28 @@ struct EditBarView
     float thumbTipTop = 0.0f;
 };
 [[nodiscard]] GAME_API EditBarView FillTheEditBar(OldEdit& edit, std::int32_t lineCount, const OldWindowDrawView& view);
+// An EDIT of a window: 0x468320's view and, for a multiline one, the bar that 0x468970 draws after it. `field` is the
+// EDIT itself, which the temporary drawing reads its colors, text and caret from; a document shows `edit` and `bar`.
+struct EditFieldView
+{
+    bool shown = false;   // not hidden (IsWindowVisible, 0x468260)
+    bool focused = false; // it has the Windows focus
+    EditView edit;
+    std::optional<EditBarView> bar;
+    const OldEdit* field = nullptr;
+};
+
+// The rows of a list from the first in view, as 0x47a810 steps them (every row of these lists returns 1): the DC in the
+// normal font first. `make(row, at)` fills one row.
+template <typename Row, typename Make>
+std::vector<Row> FillTheRows(const OldWindowDrawContext& context, const OldList& list, std::size_t size,
+                             const Make& make)
+{
+    std::vector<Row> rows;
+    std::size_t at = FirstShownInTheList(list);
+    context.dcFont = Render::Text::FontKind::Normal;
+    for (std::int32_t row = 0; row < list.rows && at < size; ++row, ++at)
+        rows.push_back(make(row, at));
+    return rows;
+}
 } // namespace Client::Ui

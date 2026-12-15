@@ -183,6 +183,12 @@ void DrawTheFriendRowView(Render::SpriteBatch& sprites, Render::Frame::ITextDraw
     sprites.SetBlend(Render::BlendMode::Opaque);
 }
 
+void DrawTheFriendListView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const FriendListView& list)
+{
+    DrawTheList(sprites, list.frame, list.rows,
+                [&](const FriendRowView& row) { DrawTheFriendRowView(sprites, text, row); });
+}
+
 void DrawTheFriendsWindowView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
                               const FriendsWindowView& view)
 {

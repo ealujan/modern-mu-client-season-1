@@ -54,7 +54,12 @@ std::int32_t DrawTheFriendRow(const Ui::OldWindowDrawContext& context, const Ui:
                               const Ui::OldWindowDrawView& view);
 
 // 0x47a810, the vtable + 0x14 of a 0x460970 list (the friends tab's, and the members and invite lists of the chat with
-// a friend): the bar (0x461890) and the rows of 0x461cd0.
+// a friend), as a view: the bar (0x461890) and the rows of 0x461cd0.
+[[nodiscard]] GAME_API FriendListView FillTheFriendList(const Ui::OldWindowDrawContext& context, Ui::OldList& list,
+                                                        const std::deque<FriendEntry>& friends,
+                                                        const Ui::OldWindowDrawView& view);
+
+// The same, drawn.
 void DrawTheFriendList(const Ui::OldWindowDrawContext& context, Ui::OldList& list,
                        const std::deque<FriendEntry>& friends, const Ui::OldWindowDrawView& view);
 } // namespace Client::Ui

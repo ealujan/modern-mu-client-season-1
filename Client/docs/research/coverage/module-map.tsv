@@ -1417,13 +1417,16 @@ game/Ui/Notices.cpp	224	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Wi
 game/Ui/Notices.h	99	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldControlViews.cpp	102	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldControlViews.h	61	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/FriendWindowViewDrawing.cpp	208	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
-game/Ui/FriendWindowViewDrawing.h	18	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
-game/Ui/FriendWindowViews.h	143	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
-game/Ui/OldWindowViewDrawing.cpp	280	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/LetterWindowViews.h	56	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/LetterWindowViewDrawing.h	16	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/LetterWindowViewDrawing.cpp	86	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/FriendWindowViewDrawing.cpp	214	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/FriendWindowViewDrawing.h	21	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/FriendWindowViews.h	150	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/OldWindowViewDrawing.cpp	284	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
 game/Ui/OldWindowViewDrawing.h	31	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
-game/Ui/OldWindowViews.cpp	264	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
-game/Ui/OldWindowViews.h	115	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/OldWindowViews.cpp	272	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
+game/Ui/OldWindowViews.h	103	game/Ui	game/Ui	high	the old windows as views and their temporary drawing (interface step 6, social Task 7)
 game/Ui/OldControls.cpp	506	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldControls.h	262	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldEditFocus.cpp	142	game/Ui	game/Ui	high	the old windows' EDIT with the focus, which the chat types into and the friends' and letters' windows own (AR4.4 design: out of Messenger)

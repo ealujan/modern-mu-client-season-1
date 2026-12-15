@@ -2,8 +2,8 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Ui/EditView.h"
 #include "Ui/FriendWindowViews.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
@@ -12,7 +12,6 @@
 #include <array>
 #include <cstdint>
 #include <functional>
-#include <optional>
 #include <string>
 #include <variant>
 
@@ -53,17 +52,6 @@ struct MessageBoxView
     std::int32_t buttonCount = 1;
 };
 
-// An EDIT of a window: 0x468320's view and, for a multiline one, the bar that 0x468970 draws after it. `field` is the
-// EDIT itself, which the temporary drawing reads its colors, text and caret from; a document shows `edit` and `bar`.
-struct EditFieldView
-{
-    bool shown = false;   // not hidden (IsWindowVisible, 0x468260)
-    bool focused = false; // it has the Windows focus
-    EditView edit;
-    std::optional<EditBarView> bar;
-    const OldEdit* field = nullptr;
-};
-
 // 0x4a3750: the two buttons and the EDIT.
 struct AddFriendBoxView
 {
@@ -76,7 +64,7 @@ struct UnsplitView
 {
 };
 
-using OldWindowContent = std::variant<UnsplitView, MessageBoxView, AddFriendBoxView, FriendsWindowView>;
+using OldWindowContent = std::variant<UnsplitView, MessageBoxView, AddFriendBoxView, FriendsWindowView, ChatWindowView>;
 
 struct OldWindowView
 {

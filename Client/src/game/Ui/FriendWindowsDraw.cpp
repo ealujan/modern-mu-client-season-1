@@ -6,7 +6,6 @@
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
@@ -264,20 +263,6 @@ OldText FillTheColumnTitle(const Ui::OldWindowDrawContext& context, const Ui::Ol
     return title;
 }
 
-// The rows of a list from the first in view, as 0x47a810 steps them (every row of the three lists returns 1): the DC in
-// the normal font first.
-template <typename Row, typename Make>
-std::vector<Row> FillTheRows(const Ui::OldWindowDrawContext& context, const Ui::OldList& list, std::size_t size,
-                             const Make& make)
-{
-    std::vector<Row> rows;
-    std::size_t at = Ui::FirstShownInTheList(list);
-    context.dcFont = Render::Text::FontKind::Normal;
-    for (std::int32_t row = 0; row < list.rows && at < size; ++row, ++at)
-        rows.push_back(make(row, at));
-    return rows;
-}
-
 // 0x4a0a30, the letters tab's vtable + 0x14 (the placing at the start, the 8 to the list and to the four buttons and
 // the 9 to the list, is in SettleTheFriendsForTheDraw).
 LettersTabView FillTheLettersTab(const Ui::OldWindowManager& manager, Ui::OldWindow& tab,
@@ -456,16 +441,21 @@ std::int32_t DrawTheFriendRow(const Ui::OldWindowDrawContext& context, const Ui:
     return 1;
 }
 
+FriendListView FillTheFriendList(const Ui::OldWindowDrawContext& context, Ui::OldList& list,
+                                 const std::deque<FriendEntry>& friends, const Ui::OldWindowDrawView& view)
+{
+    const std::size_t size = friends.size();
+    FriendListView shown;
+    shown.frame = FrameOfTheList(list, size, view);
+    shown.rows = FillTheRows<FriendRowView>(context, list, size, [&](std::int32_t row, std::size_t at)
+                                            { return FillTheFriendRow(context, list, friends, row, at, view); });
+    return shown;
+}
+
 void DrawTheFriendList(const Ui::OldWindowDrawContext& context, Ui::OldList& list,
                        const std::deque<FriendEntry>& friends, const Ui::OldWindowDrawView& view)
 {
-    const std::size_t size = friends.size();
-    Ui::OldDraw::DrawTheOldList(
-        context, list, size,
-        Ui::OldDraw::OldListDrawing{.head = [&] { Ui::OldDraw::DrawTheListBar(context.sprites, list, size, view); },
-                                    .row = [&](std::int32_t row, std::size_t at)
-                                    { return DrawTheFriendRow(context, list, friends, row, at, view); },
-                                    .tail = {}});
+    DrawTheFriendListView(context.sprites, context.text, FillTheFriendList(context, list, friends, view));
 }
 
 Core::Expected<FriendsWindowView, std::string> FillTheFriendsWindow(Ui::OldWindowManager& manager,

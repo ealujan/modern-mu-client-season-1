@@ -137,6 +137,13 @@ struct FriendsWindowView
     CheckboxView stateCheckbox;
 };
 
+// A friend list (0x47a810 over 0x460970): its bar and its rows. The chat's members and its invite list.
+struct FriendListView
+{
+    OldListFrame frame;
+    std::vector<FriendRowView> rows;
+};
+
 // A text the game puts out at (x, y) with the DC's font and colors of this moment, in UTF-8 from the game's bytes.
 [[nodiscard]] GAME_API OldText TextOfTheDc(const OldWindowDrawContext& context, std::int32_t x, std::int32_t y,
                                            std::string_view bytes);
