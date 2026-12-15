@@ -7,7 +7,7 @@
  * steps read. The documents take no input.
  *
  * The kinds are words the model gives: a button's `kind` is `normal`, `encima`, `apretado` or `deshabilitado` and its
- * `over` is `si` or `no` (the mouse over it); a row's `kind` is `elegida`, `elegida-con-teclas` or empty; a member's
+ * `over` is `si` or `no` (the mouse over it); a row's `kind` is `elegida`, `elegida-con-teclas` or empty; a union-tab line's `kind` is `resaltada` or empty; a member's
  * `rank` is `maestro`, `asistente`, `maestro-de-batalla` or empty; a war side's `kind` is `equipo` (blue) or `otro` (red).
  * A skin recolours a kind with `mu-tint`; the colours baked into the pixels of a text live in the document.
  */

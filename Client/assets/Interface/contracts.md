@@ -323,7 +323,7 @@ Zones:
 | `dismissButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
 | `kickButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
 | `noUnion` | bool |
-| `noUnionLines` | list of records (top, text, highlighted) |
+| `noUnionLines` | list of records (top, text, kind) |
 | `unionsBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
 | `unionsHeaders` | list of records (text, left, top, font, color, background) |
 | `unions` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |

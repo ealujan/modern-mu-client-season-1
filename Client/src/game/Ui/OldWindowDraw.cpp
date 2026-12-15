@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252BestFit.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Render/EditRows.h"
@@ -569,8 +570,10 @@ void DrawTheShownButton(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer
     else
         Quad(sprites, WindowButtonSlot, ToFloat(shown.left), ToFloat(shown.top), ToFloat(shown.width),
              ToFloat(shown.height), 0.0f, 0.0f, ButtonDu, ButtonDv);
-    if (!shown.label.empty())
-        text.Draw(shown.labelLeft, shown.labelTop, shown.label,
+    // The view holds UTF-8; the game's bytes are what 0x45b2e0 draws.
+    const std::string label = Core::EncodeWindows1252Xp(shown.label).value_or(std::string());
+    if (!label.empty())
+        text.Draw(shown.labelLeft, shown.labelTop, label,
                   Render::Text::TextStyle{.font = font, .colors = Render::Text::TextColors{.text = ButtonTextColor}});
     sprites.SetColor(Render::Color{});
     if (!disabled)
@@ -701,7 +704,7 @@ void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, 
     Render::SpriteBatch& sprites = context.sprites;
     sprites.SetBlend(Render::BlendMode::Alpha);
     context.textColors.text = RowTextColor;
-    const std::string kind = RowKindOf(list, size, row, focusedList);
+    const std::string kind = RowKindOf(list, row, focusedList);
     if (!kind.empty())
     {
         const float alpha = kind == "elegida-con-teclas" ? FocusedBandAlpha : BandAlpha;

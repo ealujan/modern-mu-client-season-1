@@ -67,14 +67,6 @@ constexpr double ScoreLeft = 20.0;
 constexpr Render::PackedColor BlueText = Ui::KitColors::Azure;
 constexpr Render::PackedColor RedText{0xff003cffu};
 // 0x5a76dd..0x5a7706 and 0x5a78c4..0x5a78ed: 0x621b60(0x22, x, y, 8, 8, 0, 0, 1, 1, 1, 1, 0).
-constexpr float MarkSize = 8.0f;
-constexpr float OursTop = 4.0f;
-constexpr float TheirsTop = 19.0f;
-constexpr std::int32_t OursTextTop = 4;
-constexpr std::int32_t TheirsTextTop = 0x13;
-// 0x5a775a and 0x5a77fb: the texts at _ftol(x) + 0xd and + 0x1e.
-constexpr std::int32_t ScoreOffset = 0xd;
-constexpr std::int32_t NameOffset = 0x1e;
 // 0x5a785f..0x5a78b8: the rival search, from entry 0 to 1998 (EDI < 0x78a597d).
 constexpr std::size_t RivalSearched = Kernel::GuildTableSize - 1;
 
@@ -110,25 +102,15 @@ constexpr std::int32_t PanelBoxMinimumTop = 40;
 constexpr std::int32_t PositionsBoxTop = PanelCenterY - PositionsBoxHeight / 2 < PanelBoxMinimumTop
                                              ? PanelBoxMinimumTop
                                              : PanelCenterY - PositionsBoxHeight / 2;
-// 0x64f1f4..0x64f377: the two 170 × 20 boxes at x + 0x14 (y + 0x13 and y + 0x27; the chosen position's is filled) and
-// the texts at x + 0x14 centered in _ftol(rx · 170) (0x6b899c): 1311 at y + 0x18, 1312 at y + 0x2e, 1314 with the
-// name and 1301 or 1302 at y + 0x4b and 1315 at y + 0x5d.
-constexpr std::int32_t PositionsLeft = 0x14;
-constexpr std::int32_t AssistantFrameTop = 0x13;
-constexpr std::int32_t BattleMasterFrameTop = 0x27;
-constexpr float PositionsFrameWidth = 170.0f;
-constexpr float PositionsFrameHeight = 20.0f;
+// 0x64f1f4..0x64f377: the texts centered in _ftol(rx · 170) (0x6b899c): 1311, 1312, 1314 with the name and 1301 or
+// 1302, and 1315.
 constexpr double PositionsTextBox = 170.0;
 constexpr std::size_t AssistantText = 1311;
-constexpr std::int32_t AssistantTextTop = 0x18;
 constexpr std::size_t BattleMasterText = 1312;
-constexpr std::int32_t BattleMasterTextTop = 0x2e;
 constexpr std::size_t PositionsQuestionText = 1314;
-constexpr std::int32_t PositionsQuestionTop = 0x4b;
 constexpr std::size_t AssistantNameText = Tables::Texts::GuildMasterAssistantText;
 constexpr std::size_t BattleMasterNameText = Tables::Texts::BattleMasterText;
 constexpr std::size_t PositionsHintText = 1315;
-constexpr std::int32_t PositionsHintTop = 0x5d;
 // 0x64f37c..0x64f3cb: the global buttons at (x + 0x37, y + 0x75) and (x + 0x6e, y + 0x75), with the texts 0x64f3e0
 // gives them (0x45b150).
 constexpr std::array<std::size_t, GuildPositionsButtonCount> PositionsButtonTexts{228, 229};

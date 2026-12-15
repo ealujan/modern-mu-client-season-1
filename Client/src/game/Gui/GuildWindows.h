@@ -138,7 +138,7 @@ struct GuildLineFields
 {
     int top = 0;
     std::string text;
-    bool highlighted = false;
+    std::string kind;
 
     friend bool operator==(const GuildLineFields&, const GuildLineFields&) = default;
 };

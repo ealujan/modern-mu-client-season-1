@@ -18,7 +18,6 @@
 #include "Ui/OldWindowBase.h"
 
 #include <cstdint>
-#include <string>
 #include <string_view>
 
 namespace Client::Guild
@@ -70,7 +69,6 @@ Ui::OldButtonView ViewOfTheGuildButton(Ui::GameHudContext& context, const Ui::Ol
         button, OldContextOf(context), Ui::OldWindowDrawView{.mouseX = context.mouse.x, .mouseY = context.mouse.y});
     if (button.label)
         context.hud.textColors = Render::Text::TextColors{.text = Ui::KitColors::Pearl};
-    shown.label = Core::DecodeWindows1252(shown.label);
     return shown;
 }
 

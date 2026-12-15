@@ -147,7 +147,7 @@ struct EachLineField
     {
         visit("top", shown.top, view.top);
         visit("text", shown.text, view.text);
-        visit("highlighted", shown.highlighted, view.highlighted);
+        visit("kind", shown.kind, view.kind);
     }
 };
 
@@ -615,7 +615,7 @@ void FillTheUnions(GuildFields& fields, const Guild::GuildWindowView& view)
         {
             top += NoUnionSteps[line];
             fields.noUnionLines.push_back(
-                {.top = top, .text = view.noUnionLines[line].text, .highlighted = view.noUnionLines[line].highlighted});
+                {.top = top, .text = view.noUnionLines[line].text, .kind = view.noUnionLines[line].kind});
         }
     }
     else

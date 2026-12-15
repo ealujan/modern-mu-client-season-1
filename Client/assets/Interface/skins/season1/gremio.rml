@@ -150,8 +150,8 @@
     <div data-if="noUnion" class="corner" data-style-left="windowX + 'dp'" data-style-top="windowY + 'dp'">
         <div data-for="line : noUnionLines">
             <mu-text class="no-union" data-style-top="line.top + 'dp'" mode="alpha-notest"
-                     data-attr-font="textFont" data-attr-text-color="line.highlighted ? 'ffffffff' : textColor"
-                     data-attr-background="line.highlighted ? 'ff0000cc' : textBackground"
+                     data-attr-font="textFont" data-attr-text-color="line.kind == 'resaltada' ? 'ffffffff' : textColor"
+                     data-attr-background="line.kind == 'resaltada' ? 'ff0000cc' : textBackground"
                      data-attr-text="line.text"/>
         </div>
     </div>

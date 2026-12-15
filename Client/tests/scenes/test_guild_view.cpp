@@ -7,8 +7,8 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuildScenes.h"
-#include "Kernel/HudState.h"
 #include "Kernel/GuildDirectory.h"
+#include "Kernel/HudState.h"
 #include "Kernel/WindowLayouts.h"
 
 #include <gtest/gtest.h>
@@ -180,8 +180,8 @@ TEST_F(GuildViewTest, TheViewsHoldWhatTheWindowsDraw)
     const Seen noUnion = ShownByName("union-none");
     ASSERT_TRUE(noUnion.window.has_value());
     EXPECT_TRUE(noUnion.window->noUnion);
-    EXPECT_FALSE(noUnion.window->noUnionLines[0].highlighted);
-    EXPECT_TRUE(noUnion.window->noUnionLines[5].highlighted);
+    EXPECT_EQ(noUnion.window->noUnionLines[0].kind, "");
+    EXPECT_EQ(noUnion.window->noUnionLines[5].kind, "resaltada");
 
     const Seen name = ShownByName("page-name-typed-caret-on");
     ASSERT_TRUE(name.create.has_value());
