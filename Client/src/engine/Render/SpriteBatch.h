@@ -39,7 +39,8 @@ struct DrawCommand
     // None for 0x621aa0's untextured quad, an image without a slot, or a quad that came with the texture off (Q-C75).
     std::optional<TextureSlot> texture;
     BlendMode blend = BlendMode::Alpha;
-    // The camera's glAlphaFunc(GL_GREATER, 0.25) (06 § Cámara): with it, alpha of 0.25 or less is not drawn.
+    // The camera's glAlphaFunc(GL_GREATER, 0.25) (06 § Cámara), Render/AlphaTest.h: with it, alpha of 0.25 or less is
+    // not drawn.
     bool alphaTest = true;
     std::size_t firstVertex = 0;
     // In sixes: two triangles per quad.
