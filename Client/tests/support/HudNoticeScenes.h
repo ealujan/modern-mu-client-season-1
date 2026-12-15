@@ -48,9 +48,24 @@
 //   between the first two cuts; a state wakes one piece and leaves the others idle (an idle piece draws nothing and
 //   leaves nothing in the batch but the white that stage 11 sets);
 // - the banner (stage 15) is what the frame drew between the second and the third;
-// - the batch at the first cut is what the group's first piece gets ("in"), the one at the second what the next ported
-//   piece gets after stage 13 ("out" of the group), and the banner's "out" is read from a call of DrawTheSlides alone
-//   on the same canvas, because the bar's own layer hides what the log leaves at stage 20.
+// - the hand-offs are read where the piece starts and where the next one does (lesson 17, rulings R5 and R11):
+//   * "in" of the icons, the warnings and the macro (stages 6 to 10) is the batch at the party's cut (stage 3, after
+//   the
+//     party's own show); stages 4 and 5 leave it as it is (no switch holders, an empty health bar queue);
+//   * "in" of the bubbles and the signs (stages 12 and 13) is the batch at the duel's cut of a frame with the heads
+//   idle
+//     (the batch after stages 6 to 11); an idle stage 12 or 13 leaves the batch as it finds it (a test runs both);
+//   * "out" of those two is the batch at the duel's cut (stage 14) of the state's own frame; the other of the two
+//     stages is idle in a state, so it is the "in" of stage 13 for a bubble and the "out" of stage 12 for a sign;
+//   * "in" of the banner (stage 15) is the batch at the duel's cut, and its "out" and what it leaves in the DC are what
+//     a call of DrawTheSlides gives on copies of the batch, the queues and the DC taken at that cut: the same call the
+//     frame makes next, because no seam of the frame sits between stage 15 and the log's;
+//   * "out" of the macro is read at the duel's cut too: stage 11 sets the colour white before the event object, so the
+//     colour the next piece gets is white whatever the macro leaves, and the blend, the alpha test and the texture
+//     survive the idle stages 11 to 13.
+// - what a piece leaves in the DC (the font, the text colours) and in the measure and the durability flag
+//   (0x77f31b8, 0x77f31bc, 0x77f3b66) is read at those cuts too, because stage 20 resets them: the after line has
+//   duel[...] for stages 6 to 13 and banner[...] for stage 15.
 namespace Client::Tests
 {
 // Windows-1252 bytes of the accented names and texts, as the packets bring them.
@@ -180,6 +195,15 @@ struct HudState
     int percent = 100;
     // The state it must differ from, by name (lesson 13); empty for none. The test asserts the difference.
     std::string twin{};
+    // The state it draws exactly as (the code gives both the same quads and the same after line, which the test
+    // asserts), by name; `sameOnlyAtWidth` limits either declaration to a screen width (0 for both; at the other the
+    // quads must differ). A pair of states that draws the same quads without being declared fails the test (lesson
+    // 13).
+    std::string sameAs{};
+    int sameOnlyAtWidth = 0;
+    // The state it draws the same quads as while its after line differs (a text of other letters the fake letters draw
+    // alike, or a flag only the probe shows), by name; asserted both ways.
+    std::string sameQuadsAs{};
     // For a status help: the icon (0 to 7) whose box the state shows.
     std::size_t iconIndex = 0;
 };
@@ -206,8 +230,13 @@ struct DrawnHud
     // The line of what the draw wrote: the rand(), the DC's font and colors, 0x77f31b8 and 0x77f31bc, the durability's
     // flags, the tooltip's lines, the bubbles' and signs' boxes, the slide queues, and every text drawn in hex.
     std::string after;
-    // For a banner: the vertices of the call of DrawTheSlides alone, to be the same as `drawn`'s.
-    std::vector<DrawnVertex> alone;
+    // For a banner: the vertices of the call of DrawTheSlides on the copies taken at the duel's cut, to be the same as
+    // `drawn`'s.
+    std::vector<DrawnVertex> replayed;
+    // What the frame left in the DC, the measure and the durability flag at the duel's cut, and what the banner leaves
+    // in the DC (the same text as the after line has).
+    std::string duelLeaves;
+    std::string bannerLeaves;
 };
 
 // `state` drawn by the ported code on `screen`.
@@ -245,7 +274,17 @@ void DrawTheCrowdInto(HudScene& scene, Render::SpriteBatch& into, Render::Frame:
 // center minus x and plus y): alive, in view, a player without a guild, with `name` (Windows-1252 bytes).
 void MakeAHudTalker(HudWorld& world, std::size_t slot, std::string_view name, int pixelX, int pixelY);
 
-// What the HUD's cuts saw: the batch at the party's life bars and at the duel's score, once per frame.
+// The banner's stage drawn on copies of what the frame has at the duel's cut: the batch it leaves, the quads it adds
+// and the DC it leaves.
+struct BannerReplay
+{
+    BatchHandOff out{};
+    std::vector<DrawnVertex> vertices;
+    std::string leaves;
+};
+
+// What the HUD's cuts saw: the batch at the party's life bars and at the duel's score, once per frame, what the frame
+// had left in its DC and flags at the duel's cut, and the banner's replay.
 struct HudCuts
 {
     std::optional<std::size_t> partyVertices;
@@ -253,7 +292,12 @@ struct HudCuts
     std::optional<std::size_t> barVertices;
     BatchHandOff partyHandOff{};
     BatchHandOff duelHandOff{};
+    std::string duelLeaves;
+    std::optional<BannerReplay> banner;
 };
+
+// The batch at the duel's cut of a frame with nothing over the heads and no notice: what stage 12 starts from.
+[[nodiscard]] BatchHandOff HandOffOfTheIdleHeads(Core::PixelSize screen, const Tables::GameData& data);
 
 // The size of the slice of a layer, for the asserts of the test.
 [[nodiscard]] std::size_t VerticesOfLayer(const DrawnHud& drawn);

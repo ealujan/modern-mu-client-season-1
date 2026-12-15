@@ -1,7 +1,16 @@
-# The batch each state of quads.txt hands over, twice per state: "<name> in" is what the group's first ported piece
-# got (the batch at the party's life bars; for the banner, at the duel's score) and "<name> out" what the next one
-# gets (at the duel's score, the state after the shop signs; for the banner, from DrawTheSlides alone on the same
-# canvas, because the bar's own layer hides what the log leaves at stage 20).
+# The batch each state of quads.txt hands over, twice per state: "<name> in" is what the piece got when it started
+# drawing and "<name> out" what the next one gets (lesson 17, rulings R5 and R11). Where each is read:
+# - icons, warnings, macro (stages 6 to 10): in = the batch at the party's life bars (stage 3, after the party's show);
+#   stages 4 and 5 leave it as it is (no switch holders, an empty health bar queue: a test runs both). out = the batch
+#   at the duel's score (stage 14); stage 11 sets the colour white before the event object, so the colour the next
+#   piece gets is white whatever the macro leaves, and the blend, alpha test and texture survive the idle stages 11 to 13.
+# - bubbles and signs (stages 12 and 13): in = the batch at the duel's score of a frame with the heads idle (the batch
+#   after stages 6 to 11; a test runs the idle stages 12 and 13 and finds the batch as it was), out = the batch at the
+#   duel's score of the state's own frame. For a bubble that out is the in of stage 13 (no sign is idle-drawn), and for a
+#   sign the in of stage 13 is the in of stage 12 (no bubble).
+# - banner (stage 15): in = the batch at the duel's score; out = the batch after a call of DrawTheSlides on copies of the
+#   batch, the queues and the DC taken at that cut, which is the call the frame makes next (no seam of the frame sits
+#   between stage 15 and the log's); a test checks that the quads of that call are the ones the frame drew.
 layer 1024x768 icon-bit-200 in
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 icon-bit-200 out
