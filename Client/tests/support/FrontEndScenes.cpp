@@ -1,5 +1,5 @@
-#include "Assets/ArtSampling.h"
 #include "support/FrontEndScenes.h"
+#include "Assets/ArtSampling.h"
 #include "support/RecordingSink.h"
 #include "support/GuiScenes.h"
 #include "support/GuiParity.h"
@@ -45,6 +45,7 @@
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/IWorldView.h"
+#include "FrontEnd/SelectionViews.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/GuiDrawList.h"
@@ -182,6 +183,8 @@ public:
         m_texts.clear();
         guiTextQuads.clear();
         guiArtQuads.clear();
+        guiQuads.clear();
+        handOffsAtTheModelFlushes.clear();
         m_afterTheScene.clear();
         m_pieces.clear();
         m_mark.reset();
@@ -212,12 +215,23 @@ public:
     // The vertices of the documents' art, named by the game's slot ("slot 71e"), for the loading screens (front end
     // Task 8), in the order the frame flushed them.
     std::vector<DrawnVertex> guiArtQuads;
+    // The vertices of all the documents' pieces, art and texts, the art named by its slot (cleared with each frame).
+    std::vector<DrawnVertex> guiQuads;
+    // What the sprites' batch held at each flush of the models, in the frame's order (cleared with each frame): the
+    // last one is the create preview's 3D pass's.
+    std::vector<BatchHandOff> handOffsAtTheModelFlushes;
 
     // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
     // panel's, recorded with its own tests.
     [[nodiscard]] std::vector<std::string> Texts() const
     {
         return m_texts;
+    }
+
+    // The viewport of the last 3D pass the frame began (the create preview's, when the window is open).
+    [[nodiscard]] glm::ivec4 ModelViewport() const
+    {
+        return m_models.Pass().viewport;
     }
 
     // What the frame drew after the scene's end.
@@ -230,6 +244,11 @@ public:
     [[nodiscard]] RecordedCase GuiTexts(std::string_view name) const
     {
         return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = guiTextQuads, .handOff = {}};
+    }
+    // The documents' quads the frame drew, art and texts.
+    [[nodiscard]] RecordedCase GuiQuads(std::string_view name) const
+    {
+        return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = guiQuads, .handOff = {}};
     }
     // What each flush of the frame took, one case each.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name) const
@@ -279,6 +298,7 @@ private:
     }
     void FlushModels()
     {
+        handOffsAtTheModelFlushes.push_back(HandOffOf(m_sprites));
         const auto state = m_models.State();
         m_models.Begin(m_models.Pass(), false);
         m_models.SetState(state);
@@ -522,19 +542,22 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::s
             list,
             [this](std::optional<Render::TextureSlot> slot) -> std::string
             {
-                if (slot && !IsGuiText(*slot) && m_owned->loadingSet)
+                if (!slot)
+                    return {};
+                if (!IsGuiText(*slot) && m_owned->loadingSet)
                 {
                     const std::optional<std::uint16_t> game =
                         GameSlotOfLoadingArt(m_guiTextures, *slot, *m_owned->loadingSet);
                     return game ? std::format("slot {:x}", *game) : "art not in the set";
                 }
-                if (!slot || !IsGuiText(*slot))
-                    return {};
+                if (!IsGuiText(*slot))
+                    return std::format("slot {}", slot->value);
                 const std::optional<Data::Textures::LoadedTexture> found = m_guiTextures.Find(*slot);
                 return found ? std::format("text \"{}\"", Escaped(DecodedText(found->texture))) : "a text not drawn";
             });
         for (const DrawnVertex& vertex : flushed)
         {
+            m_owned->target.guiQuads.push_back(vertex);
             if (!vertex.texture.empty() && !vertex.texture.starts_with("slot ") &&
                 vertex.texture != "art not in the set")
                 m_owned->target.guiTextQuads.push_back(vertex);
@@ -610,6 +633,11 @@ void FrontEndScene::Start()
 Core::PixelSize FrontEndScene::Area() const
 {
     return Render::ScreenLayout::For(m_size).Grown(Render::Canvas::Scene).area;
+}
+
+glm::ivec4 FrontEndScene::LastModelViewport() const
+{
+    return m_owned->target.ModelViewport();
 }
 
 int FrontEndScene::BufferHeight(Render::TextureSlot slot) const
@@ -820,6 +848,16 @@ RecordedCase FrontEndScene::Layer(std::string_view name)
     if (m_screen == FrontEndScreen::Loading || m_screen == FrontEndScreen::WorldLoading)
         layer.vertices = m_owned->target.guiArtQuads;
     return layer;
+}
+
+const std::vector<BatchHandOff>& FrontEndScene::HandOffsAtTheModelFlushes() const
+{
+    return m_owned->target.handOffsAtTheModelFlushes;
+}
+
+RecordedCase FrontEndScene::GuiQuads(std::string_view name)
+{
+    return m_owned->target.GuiQuads(name);
 }
 
 RecordedCase FrontEndScene::GuiTexts(std::string_view name)

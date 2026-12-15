@@ -28,6 +28,8 @@
 #include "support/TemporaryFolder.h"
 #include "Gui/SkinFiles.h"
 
+#include <glm/ext/vector_int4.hpp>
+
 #include <array>
 #include <cstddef>
 #include <filesystem>
@@ -132,6 +134,11 @@ public:
     // The texts the documents drew in the last frame, quad by quad, named by their letters (the login's windows draw
     // theirs through the GUI, not into the batch Layer reads).
     [[nodiscard]] RecordedCase GuiTexts(std::string_view name);
+    // What the sprites' batch held at each flush of the models in the last frame, in order: the last one, with the
+    // create window open, is the preview's 3D pass's.
+    [[nodiscard]] const std::vector<BatchHandOff>& HandOffsAtTheModelFlushes() const;
+    // The quads of all the documents' pieces in the last frame, the art named "slot <n>", the texts by their letters.
+    [[nodiscard]] RecordedCase GuiQuads(std::string_view name);
     // The same, one case for each piece the frame flushed (the batch is flushed around the options panel and the create
     // window's 3D), named "<name>/<n>", each with the hand-off it left.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name);
@@ -169,6 +176,10 @@ public:
     [[nodiscard]] std::filesystem::path DataOfTheGui(FrontEndScreen screen) const;
     [[nodiscard]] FrontEnd::ServerListLayout ListLayout(std::size_t serverCount) const;
     [[nodiscard]] int BufferHeight(Render::TextureSlot slot) const;
+
+    // The viewport of the last 3D pass the scene's frame began, on screen: the create preview's, once its window is
+    // open.
+    [[nodiscard]] glm::ivec4 LastModelViewport() const;
 
     // The texture slots the documents' commands used since ForgetTheGuiSlots, in the order they were drawn.
     [[nodiscard]] const std::vector<std::uint32_t>& GuiSlotsDrawn() const
@@ -254,13 +265,28 @@ struct DocumentsDrawn
 [[nodiscard]] DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize screen,
                                                  const Tables::GameData& data);
 
-// The art the login's states draw with, as the texture sets name it (the login's, the windows' and the first pair of
-// credits' illustrations).
-[[nodiscard]] std::vector<Data::Textures::TextureSetEntry> LoginArtEntries();
+// The art a screen group's states draw with, as the texture sets name it: the login's (its set, the windows' and the
+// first pair of credits' illustrations) or the selection's (its set and the windows').
+[[nodiscard]] std::vector<Data::Textures::TextureSetEntry> ArtEntriesOf(FrontEndScreen group);
+
+// How the letters a text's box shows stand in the recorded text: from its start (the tiles of a text that is cut on the
+// right, the login's) or anywhere in it (a line centered in a box, which the balloons cut on both sides).
+enum class ShownLetters : std::uint8_t
+{
+    FromTheStart,
+    Anywhere,
+};
+
+// How the letters of the quads of the state `stateName` stand in the recorded texts: `Anywhere` for the balloons'
+// states and the selection's Esc window (a label cut at its left), `FromTheStart` for every other.
+[[nodiscard]] ShownLetters ShownLettersOf(std::string_view stateName);
 
 // ExpectTheSameVertices, but a text the documents drew whose letters are the start of the recorded text's counts as
-// it: the pixels of a text hold only the letters its box shows (front end Task 4).
-void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, const std::vector<DrawnVertex>& ported);
+// it: the pixels of a text hold only the letters its box shows (front end Task 4). With `Anywhere`, the letters of a
+// text's tiles, joined, need only be a non-empty piece of the recorded text; the places, the colors and the blend are
+// still compared exactly (front end Task 6).
+void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, const std::vector<DrawnVertex>& ported,
+                                             ShownLetters shown = ShownLetters::FromTheStart);
 
 // What the scenes' frames leave on `screen`: the bottom texts, the loading screens and the windows each scene state
 // opens, as the scene's stages draw them with no cursor (the texts stage alone, and the windows stage over it).

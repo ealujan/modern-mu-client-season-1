@@ -5,12 +5,9 @@
 #include "FrontEnd/SelectionViews.h"
 #include "GameApi.h"
 #include "Tables/TextTable.h"
-#include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Assets/TextureSlots.h"
 #include "Render/UiImage.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Widget.h"
 
 #include <array>
@@ -29,11 +26,6 @@ namespace Client::FrontEnd
 {
 // 0x63c9a0 → 0x647050: character_ex.tga (slot 0x13 of 0x61ca30), 118 × 54.
 inline constexpr Render::TextureSlot BalloonSlot = Assets::TextureSlots::SelectionCharacterEx;
-inline constexpr int BalloonImageWidth = 0x76;
-inline constexpr int BalloonImageHeight = 0x36;
-
-// The name's colour (+0xac) for each of 0x63cc60's tests of the CtlCode, in 0xAABBGGRR.
-[[nodiscard]] GAME_API Render::PackedColor BalloonNameColorOf(BalloonNameKind kind);
 
 // What 0x63ca20 adds to the character's z before projecting it (0x6b8c78).
 inline constexpr float BalloonHeadHeight = 280.0f;
@@ -66,8 +58,7 @@ struct CharacterBalloon
     Render::UiImage image;
     // +0xa0: 0x63cc60 sets it with a live record and clears it with a dead one; 0x647050 leaves it at 0.
     bool shown = false;
-    // +0xac, by the CtlCode; `nameKind` is the test that picked it.
-    Render::PackedColor nameColor{};
+    // +0xac, by the CtlCode: the test of 0x63cc60 that picked it. The document gives each kind its colour.
     BalloonNameKind nameKind = BalloonNameKind::Plain;
     // +0xb0, +0xc0 and +0xd0, as 0x5542f0 reads them (up to the first 0): the name, "(%s)" with the guild rank and
     // "%s %d" with the class and the level. The one at +0xc0 has 16 bytes: if it does not fit, it goes on into the one
@@ -98,15 +89,13 @@ public:
 
     // 0x63cf80 → 0x63ca20 on the five, with whatever blend is set: the box where it was and, then, the new place and
     // the texts. Each shown balloon carries its BalloonHead; it stops without it (0x63ca76).
-    // The fill and SelectionDrawing's draw, until the selection's document draws it (front end Task 6).
     // 0x63ca20's reads and writes, without drawing: each shown balloon's box where the last draw left it and its new
     // place and texts, and the image moved to the new place, as the draw does. Fails where the draw fails.
     [[nodiscard]] Core::Expected<BalloonsView, std::string>
     View(std::span<const std::optional<BalloonHead>, BalloonCount> heads, Core::PixelSize screen);
-
-    [[nodiscard]] Core::Expected<void, std::string>
-    Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen,
-         std::span<const std::optional<BalloonHead>, BalloonCount> heads);
+    // The same, up to where the draw stops: the view of what it draws before failing, with the reason in `cut`.
+    [[nodiscard]] BalloonsView ViewUpToTheCut(std::span<const std::optional<BalloonHead>, BalloonCount> heads,
+                                              Core::PixelSize screen);
 
     [[nodiscard]] const std::array<CharacterBalloon, BalloonCount>& Balloons() const;
 

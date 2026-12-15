@@ -77,6 +77,17 @@ and one that moves the art alone does not. A button's `state` and a notice's `ki
 `encima`, `marcado`, `desactivado` and the checked ones (`marcado-presionado`...); `sin-boton`, `aceptar`, `aceptar-cancelar`, `codigo`), a field's `focus`
 is `cuenta` or `clave`. The password reaches the document as its asterisks and nothing else.
 
+The selection is four documents more, in area pixels: `seleccion.rml` (the bar, model `selection`), `crear-fondo.rml` (the
+darkening under the create window, model `createBase`, which holds no field), `crear.rml` (the create window, model `create`)
+and `globos-seleccion.rml` (the balloons over the characters, model `balloons`, on the projected canvas). They share
+`seleccion.rcss`; its Esc window and notice are the login's `menu.rml` and `aviso.rml` on models of the selection's own.
+The zones: `selection` has `bar` (the only one that stops the pick of a character), `create`, `menu`, `connect` and
+`delete`; `create` has `class` (index = class), `ok`, `cancel` and `vista`. `vista` is where the preview's 3D stands: the
+game's camera stays its own, and a skin that moves `vista` moves the viewport the 3D is drawn in (the skin `movida` in the
+tests puts it 30 area pixels to the right). The balloons' boxes are drawn where the last draw left them and then moved, so
+the view carries both (`boxLeft`, `boxTop` and `left`, `top`). The create name's caret column (`nameColumns`) is measured
+by the game, which the document takes as data.
+
 Elements and keywords the login added: the `ui-image` keyword `frame <left> <top>` takes a piece of a texture as the
 original's frame; `mu-edit` takes `measure-font` (`normal`, `bold`, `other12`...: the font its text is measured in, as
 the original's EDIT was) and, in area pixels, its `left` and `top` are area pixels; `mu-text` takes `align="label"` (the

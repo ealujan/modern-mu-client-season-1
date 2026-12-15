@@ -373,6 +373,92 @@ Zones:
 | `textsTop` | int |
 | `versionTop` | int |
 
+## selection
+
+| Field | Kind |
+| --- | --- |
+| `left` | int |
+| `top` | int |
+| `width` | int |
+| `createFrame` | int |
+| `createState` | string |
+| `createLabel` | string |
+| `menuFrame` | int |
+| `menuState` | string |
+| `menuLabel` | string |
+| `connectFrame` | int |
+| `connectState` | string |
+| `connectLabel` | string |
+| `deleteFrame` | int |
+| `deleteState` | string |
+| `deleteLabel` | string |
+| `serverNotice` | string |
+| `rightText` | string |
+| `blocked0` | string |
+| `blocked1` | string |
+
+Zones:
+
+- `bar`
+- `create`
+- `menu`
+- `connect`
+- `delete`
+
+## createBase
+
+| Field | Kind |
+| --- | --- |
+
+## create
+
+| Field | Kind |
+| --- | --- |
+| `left` | int |
+| `top` | int |
+| `attributesHeight` | int |
+| `class0Frame` | int |
+| `class0State` | string |
+| `class0Label` | string |
+| `class1Frame` | int |
+| `class1State` | string |
+| `class1Label` | string |
+| `class2Frame` | int |
+| `class2State` | string |
+| `class2Label` | string |
+| `class3Frame` | int |
+| `class3State` | string |
+| `class3Label` | string |
+| `class4Frame` | int |
+| `class4State` | string |
+| `class4Label` | string |
+| `okFrame` | int |
+| `okState` | string |
+| `okLabel` | string |
+| `cancelFrame` | int |
+| `cancelState` | string |
+| `cancelLabel` | string |
+| `attributes` | list of records (value, label, row) |
+| `description0` | string |
+| `description1` | string |
+| `name` | string |
+| `nameLeft` | int |
+| `nameTop` | int |
+| `nameColumns` | int |
+
+Zones:
+
+- `class`
+- `ok`
+- `cancel`
+- `vista`
+
+## balloons
+
+| Field | Kind |
+| --- | --- |
+| `balloons` | list of records (boxLeft, boxTop, left, top, name, nameKind, guild, classAndLevel, extraLines, extra0, extra1, extra2) |
+
 ## loading
 
 | Field | Kind |

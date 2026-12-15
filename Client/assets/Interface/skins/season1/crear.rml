@@ -1,0 +1,55 @@
+<rml>
+<head>
+    <link type="text/rcss" href="seleccion.rcss"/>
+</head>
+<!-- The create window (0x63e0a0), drawn over the preview's 3D: the name's background, the attributes' box and the
+     strip, the five classes, OK and cancel, the attributes of the chosen class, its description and the name's text
+     with its caret. `vista` is where the preview's 3D stands. -->
+<body data-model="create">
+<div id="create-window" data-style-left="left + 'dp'" data-style-top="top + 'dp'">
+    <div id="create-preview" mu-zone="vista"/>
+    <mu-img id="create-name-back" src="Data/Interface/cha_id.tga" mode="alpha"/>
+    <mu-img id="create-attributes-box" mode="alpha" tint="0 0 0 0.56078434" data-style-height="attributesHeight + 'dp'"/>
+    <mu-img id="create-strip" mode="alpha" tint="0 0 0 0.56078434"/>
+    <mu-button class="create-class" mu-zone="class" mu-zone-index="0" src="Data/Interface/cha_bt.tga" mode="alpha"
+               colors="ffe2e2e2 ffe2e2e2 ffffffff ffe2e2e2 ffe2e2e2 ffffffff ff777777 ff777777"
+               data-attr-frame="class0Frame" data-attr-state="class0State" data-attr-label="class0Label"
+               style="top: 157dp;"/>
+    <mu-button class="create-class" mu-zone="class" mu-zone-index="1" src="Data/Interface/cha_bt.tga" mode="alpha"
+               colors="ffe2e2e2 ffe2e2e2 ffffffff ffe2e2e2 ffe2e2e2 ffffffff ff777777 ff777777"
+               data-attr-frame="class1Frame" data-attr-state="class1State" data-attr-label="class1Label"
+               style="top: 183dp;"/>
+    <mu-button class="create-class" mu-zone="class" mu-zone-index="2" src="Data/Interface/cha_bt.tga" mode="alpha"
+               colors="ffe2e2e2 ffe2e2e2 ffffffff ffe2e2e2 ffe2e2e2 ffffffff ff777777 ff777777"
+               data-attr-frame="class2Frame" data-attr-state="class2State" data-attr-label="class2Label"
+               style="top: 209dp;"/>
+    <mu-button class="create-class" mu-zone="class" mu-zone-index="3" src="Data/Interface/cha_bt.tga" mode="alpha"
+               colors="ffe2e2e2 ffe2e2e2 ffffffff ffe2e2e2 ffe2e2e2 ffffffff ff777777 ff777777"
+               data-attr-frame="class3Frame" data-attr-state="class3State" data-attr-label="class3Label"
+               style="top: 246dp;"/>
+    <mu-button class="create-class" mu-zone="class" mu-zone-index="4" src="Data/Interface/cha_bt.tga" mode="alpha"
+               colors="ffe2e2e2 ffe2e2e2 ffffffff ffe2e2e2 ffe2e2e2 ffffffff ff777777 ff777777"
+               data-attr-frame="class4Frame" data-attr-state="class4State" data-attr-label="class4Label"
+               style="top: 272dp;"/>
+    <mu-button id="create-ok" mu-zone="ok" src="Data/Interface/message_ok_b_all.tga" mode="alpha"
+               data-attr-frame="okFrame" data-attr-state="okState" data-attr-label="okLabel"/>
+    <mu-button id="create-cancel" mu-zone="cancel" src="Data/Interface/loding_cancel_b_all.tga" mode="alpha"
+               data-attr-frame="cancelFrame" data-attr-state="cancelState" data-attr-label="cancelLabel"/>
+    <div data-for="item : attributes" class="origin">
+        <mu-text class="attribute-value" font="other12" text-color="ff00b4ff" mode="alpha" data-attr-text="item.value"
+                 data-style-top="(60 + item.row * 17) + 'dp'"/>
+        <mu-text class="attribute-label" data-if="item.label != ''" font="other12" text-color="ffffffff" mode="alpha"
+                 data-attr-text="item.label" data-style-top="(60 + item.row * 17) + 'dp'"/>
+    </div>
+    <mu-text id="description-0" class="description-line" data-if="description0 != ''" font="other12"
+             text-color="ffffffff" mode="alpha" data-attr-text="description0"/>
+    <mu-text id="description-1" class="description-line" data-if="description1 != ''" font="other12"
+             text-color="ffffffff" mode="alpha" data-attr-text="description1"/>
+</div>
+<!-- The name EDIT's text and its caret, in the 640 x 480 design: where the game puts them and where its measure ends. -->
+<mu-text data-if="name != ''" font="normal" text-color="ffffffff" place="design" mode="alpha" data-attr-text="name"
+         data-style-left="nameLeft + 'dp'" data-style-top="nameTop + 'dp'"/>
+<mu-text font="normal" text-color="ffffffff" place="design" mode="alpha" text="_"
+         data-style-left="(nameLeft + nameColumns) + 'dp'" data-style-top="nameTop + 'dp'"/>
+</body>
+</rml>

@@ -1,4 +1,5 @@
 #include "Main/InterfaceHost.h"
+
 #include "Assets/ArtSampling.h"
 
 #include "App/SceneStartup.h"

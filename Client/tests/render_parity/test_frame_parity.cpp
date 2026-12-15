@@ -13,6 +13,10 @@
 #include "FrontEnd/LoadingViews.h"
 #include "Gui/LoadingWindows.h"
 #include "Gui/LoginWindows.h"
+#include "FrontEnd/CreateCharacterWindow.h"
+#include "FrontEnd/SelectionBar.h"
+#include "FrontEnd/SelectionViews.h"
+#include "Gui/SelectionWindows.h"
 #include "Ui/MenuBar.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/GuiDrawList.h"
@@ -987,6 +991,104 @@ TEST_F(LoginFrameParityTest, TheLoginMatchesAcrossBackends)
     ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
     constexpr std::size_t LoginPixelsAtLeast = 20000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheLogin.openGl).differingPixels, LoginPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+// The selection's windows on a game-like frame (front end Task 6): the balloons, the bar, the create window and the Esc
+// window, each drawn by its document at its point after the batch before it, with a sprite of the ported 2D between.
+class SelectionFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the selection alike, not a pixel apart, and the selection is drawn.
+TEST_F(SelectionFrameParityTest, TheSelectionMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    SkinDocuments documents(BarScreen);
+    const auto windows = documents.OpenWindows<GameGui::SelectionWindows>();
+    ASSERT_NE(windows, nullptr);
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(BarScreen);
+    const Render::CanvasTransform scene = layout.Grown(Render::Canvas::Scene);
+    const Render::CanvasTransform projected = layout.Grown(Render::Canvas::Projected);
+    std::vector<std::vector<GuiPiece>> pieces;
+    const auto drawn = [&](auto& window, const auto& view, const Render::CanvasTransform& canvas)
+    {
+        window.Show(view, canvas);
+        documents.list.ClearCommands();
+        window.Draw(canvas, documents.list);
+        pieces.push_back(PiecesOf(documents.list));
+    };
+    FrontEnd::BalloonsView balloons;
+    FrontEnd::BalloonView& first = balloons.balloons[0];
+    first.shown = true;
+    first.left = 120;
+    first.top = 160;
+    first.name = "Nombre";
+    first.guild = "Gremio";
+    first.classAndLevel = "Clase 100";
+    drawn(*windows->balloons, balloons, projected);
+    const FrontEnd::SelectionBarLayout barLayout = FrontEnd::LayoutSelectionBar(scene.area);
+    FrontEnd::SelectionBarView bar;
+    bar.left = barLayout.bar.x;
+    bar.top = barLayout.bar.y;
+    bar.width = barLayout.bar.width;
+    bar.serverNotice = "Un aviso";
+    bar.create.label = "Crear";
+    bar.connect.label = "Conectar";
+    drawn(*windows->bar, bar, scene);
+    drawn(*windows->createBase, FrontEnd::CreateBaseView{}, scene);
+    const FrontEnd::CreateWindowLayout createLayout = FrontEnd::LayoutCreateWindow(scene.area, 0);
+    FrontEnd::CreateView create;
+    create.left = createLayout.box.x;
+    create.top = createLayout.box.y;
+    create.attributesHeight = 80;
+    create.name = "Nombre";
+    create.description = {"Una clase", "dos lineas"};
+    create.attributes = {{.value = "20", .label = "Fuerza"}};
+    drawn(*windows->create, create, scene);
+    Ui::NoticeView noticeView;
+    noticeView.left = 200;
+    noticeView.top = 150;
+    noticeView.lines = {"Un aviso"};
+    drawn(*windows->notice, noticeView, scene);
+    std::vector<LoadedTexture> textures = UploadedTo(documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheSelection)
+    {
+        return [&pieces, withTheSelection](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 40.0f;
+            for (const std::vector<GuiPiece>& layer : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheSelection)
+                {
+                    DrawAtTheGuisPoint(layer, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 64.0f, .height = 48.0f, .du = 1.0f, .dv = 1.0f});
+                x += 100.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheSelection = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t SelectionPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheSelection.openGl).differingPixels, SelectionPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 

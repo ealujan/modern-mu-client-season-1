@@ -7,10 +7,12 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
 #include "Gui/BarWindows.h"
+#include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
 #include "Gui/InventoryWindows.h"
 #include "Gui/FrontEndFields.h"
 #include "FrontEnd/LoadingViews.h"
 #include "FrontEnd/LoginViews.h"
+#include "FrontEnd/SelectionViews.h"
 #include "Ui/MenuBar.h"
 #include "Ui/NoticeWindow.h"
 #include "Gui/GuiHost.h"
@@ -1095,6 +1097,14 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
         return FrontEndModel<Ui::NoticeView>("notice");
     if (window == "entrada-textos")
         return FrontEndModel<FrontEnd::LoginTextsView>("loginTexts");
+    if (window == "seleccion")
+        return FrontEndModel<FrontEnd::SelectionBarView>("selection", [](auto& fields) { fields.width = 100; });
+    if (window == "crear-fondo")
+        return FrontEndModel<FrontEnd::CreateBaseView>("createBase");
+    if (window == "crear")
+        return FrontEndModel<FrontEnd::CreateView>("create");
+    if (window == "globos-seleccion")
+        return FrontEndModel<FrontEnd::BalloonsView>("balloons");
     if (window == "cargando")
         return FrontEndModel<FrontEnd::LoadingView>("loading");
     if (window == "cargando-mundo")

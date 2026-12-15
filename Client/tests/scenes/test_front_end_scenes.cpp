@@ -23,10 +23,13 @@
 #include "support/GuiParity.h"
 #include "support/SessionPackets.h"
 
+#include <glm/ext/vector_int4.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <cmath>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -72,6 +75,10 @@ constexpr std::string_view QuadsHeader =
     "given. The scene stages (<name>-stage-*) are frames drawn without a cursor, so that the batch they end with is "
     "the\n"
     "one the windows stage leaves, and their pieces (<name>/<n>) the batches each flush took.\n"
+    "Task 6 removed the selection stages' pieces (selection-stage-create*/<n>): the documents flush around each "
+    "window.\n"
+    "Task 6 fix round 1 set the balloons-* states to the alpha blend: a real frame reaches the balloons with it (the\n"
+    "messages before them), the recorded additive was the windows' stage's.\n"
     "Recorded with MU_RECORD_GUI_DATA=1 on the code of 4ee2eec7.";
 constexpr std::string_view HandOffHeader =
     "The batch each state of quads.txt leaves (the hand-off alone), recorded with it.";
@@ -89,9 +96,13 @@ constexpr std::string_view LoginEdgesHeader =
     "covered. The line is the release's frame.\n"
     "Task 4 re-recorded `texts=`: the documents' texts, in the order they are drawn.";
 constexpr std::string_view SelectionHeader =
-    "The selection's presses at 1920 x 1080 (front end Task 2): each frame's step, draw, packets and probe.";
+    "The selection's presses at 1920 x 1080 (front end Task 2): each frame's step, draw, packets and probe.\n"
+    "Task 6 re-recorded `texts=` (a notice's lines, as the document breaks them); a script checked that nothing else "
+    "changed.";
 constexpr std::string_view SelectionEdgesHeader =
-    "The selection's edge presses at 1920 x 1080 (front end Task 2): as login-edges.txt.";
+    "The selection's edge presses at 1920 x 1080 (front end Task 2): as login-edges.txt.\n"
+    "Task 6 re-recorded `texts=` (a notice's lines, as the document breaks them); a script checked that nothing else "
+    "changed.";
 constexpr std::string_view EntriesHeader =
     "The selection's entries at 1920 x 1080 (front end Task 2): a double click on a character and the Connect\n"
     "button's click, each ending in the world loading (next=3; the F3 03 goes out in the next scene's first step).";
@@ -359,18 +370,20 @@ void ExpectEachInsideToDifferFromEachOutside(const std::vector<EdgeRun>& runs)
     }
 }
 
-// A layer of the login scene's frames (the first frame and the stages), whose windows and texts are the documents'.
-bool IsALoginScene(std::string_view name)
+// A layer of the login's or the selection's scene frames (the first frame and the stages), whose windows and texts are
+// the documents'.
+bool IsADocumentsScene(std::string_view name)
 {
-    return name.starts_with("login-first-frame") || name.starts_with("login-stage-");
+    return name.starts_with("login-first-frame") || name.starts_with("login-stage-") ||
+           name.starts_with("selection-stage-");
 }
 
-// A state of the login's windows, drawn by the documents.
-bool IsALoginState(std::string_view name)
+// A state of the `group`'s windows, drawn by the documents.
+bool IsAStateOf(Client::Tests::FrontEndScreen group, std::string_view name)
 {
     const auto states = Client::Tests::FrontEndStates();
-    return std::ranges::any_of(states, [name](const Client::Tests::FrontEndState& state)
-                               { return state.name == name && state.group == Client::Tests::FrontEndScreen::Login; });
+    return std::ranges::any_of(states, [name, group](const Client::Tests::FrontEndState& state)
+                               { return state.name == name && state.group == group; });
 }
 
 Client::Tests::SceneLayers DrawnEverywhere(std::vector<std::string>& rands)
@@ -627,19 +640,22 @@ TEST(FrontEndScenesTest, TheRecordedQuadsAreTodays)
             std::format("{} on {} x {}", drawn[index].name, drawn[index].screen.width, drawn[index].screen.height));
         EXPECT_EQ(quads[index].name, drawn[index].name);
         const std::string& name = drawn[index].name;
-        if (IsALoginScene(name))
+        if (IsADocumentsScene(name))
         {
-            // The login's texts and windows are the documents' now: the scene's batch holds none of what the recording
-            // has, which the documents' tests compare (test_season1_login). What the batch hands to the next ported
-            // piece is still the recorded one.
+            // The login's and the selection's texts and windows are the documents' now: the scene's batch holds none of
+            // what the recording has, which the documents' tests compare (test_season1_login). What the batch hands to
+            // the next ported piece is still the recorded one.
             EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
             continue;
         }
-        if (IsALoginState(name))
+        if (IsAStateOf(Client::Tests::FrontEndScreen::Login, name) ||
+            IsAStateOf(Client::Tests::FrontEndScreen::Selection, name))
         {
             // A state drawn by the documents leaves their list, not a batch: its vertices are compared with the texts'
             // letters as their boxes hold them, and the hand-off is the scene's.
-            Client::Tests::ExpectTheSameVerticesAsTheRecordedTexts(drawn[index].vertices, quads[index].vertices);
+            // The balloons' centered lines are cut at both sides of their box: their letters are a piece of the text.
+            Client::Tests::ExpectTheSameVerticesAsTheRecordedTexts(drawn[index].vertices, quads[index].vertices,
+                                                                   Client::Tests::ShownLettersOf(name));
             continue;
         }
         Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
@@ -747,4 +763,174 @@ TEST(FrontEndScenesTest, ALoginDocumentThatDoesNotOpenUsesTheOriginalBoxes)
     const std::vector<std::string> lines = scene.Play(Click(Middle(ok), "OK"));
     EXPECT_TRUE(std::ranges::any_of(lines, [](const std::string& line)
                                     { return line.find("sent login") != std::string::npos; }));
+}
+
+namespace
+{
+// The create window with a skin (front end Task 6): the scene's frames after the click on Create.
+struct CreateWindowWith
+{
+    glm::ivec4 viewport{};
+    // The left edge, on screen, of the window's strip.
+    float stripLeft = 0.0f;
+};
+
+// The left edge of the create window's strip (454 area pixels wide, black 143 / 255), not the bar's boxes.
+float TheStripsLeft(const Client::Tests::RecordedCase& drawn, float magnification)
+{
+    float left = 0.0f;
+    for (std::size_t index = 0; index + 6 <= drawn.vertices.size(); index += 6)
+    {
+        const Client::Tests::DrawnVertex& vertex = drawn.vertices[index];
+        if (!vertex.texture.empty())
+            continue;
+        float x0 = std::bit_cast<float>(vertex.bits[0]);
+        float x1 = x0;
+        for (std::size_t corner = 1; corner < 6; ++corner)
+        {
+            const float x = std::bit_cast<float>(drawn.vertices[index + corner].bits[0]);
+            x0 = std::min(x0, x);
+            x1 = std::max(x1, x);
+        }
+        // The tint of the attributes' box and the strip (143 / 255), not the base's darkening of the whole screen.
+        const bool black = std::bit_cast<float>(vertex.color[0]) == 0.0f &&
+                           std::fabs(std::bit_cast<float>(vertex.color[3]) - 0.56078434f) < 0.001f;
+        if (black && std::fabs((x1 - x0) - 454.0f * magnification) < 1.0f)
+            left = x0;
+    }
+    return left;
+}
+
+CreateWindowWith TheCreateWindowWith(const std::string& skin)
+{
+    CreateWindowWith window;
+    {
+        FrontEndScene scene(FrontEndScreen::Selection, Wide, skin);
+        Client::Tests::AtTheCreateWindow(scene);
+        scene.Run("the create window");
+        scene.Run("the create window again");
+        window.viewport = scene.LastModelViewport();
+        window.stripLeft =
+            TheStripsLeft(scene.GuiQuads("the create window"),
+                          Client::Render::ScreenLayout::For(Wide).Grown(Client::Render::Canvas::Scene).magnification);
+    }
+    return window;
+}
+
+// Whether a press at the OK of the create window, `movedBy` area pixels to the right of season1's, is taken (the empty
+// name opens its notice).
+bool TheOkTakesThePressAt(const std::string& skin, int movedBy)
+{
+    FrontEndScene scene(FrontEndScreen::Selection, Wide, skin);
+    Client::Tests::AtTheCreateWindow(scene);
+    scene.Run("the create window");
+    scene.Run("the create window again");
+    Rect ok = Client::FrontEnd::LayoutCreateWindow(scene.Area(), 0).ok;
+    ok.x += movedBy;
+    static_cast<void>(scene.Play(Click(Middle(ok), "the create window's OK")));
+    return scene.Selection().WindowsNow().notice.IsOpen();
+}
+} // namespace
+
+// A skin whose create window is 30 area pixels to the right of the game's (tests/gui/data/skins/movida/crear.rml): the
+// viewport the 3D pass is drawn in moves with the document's zone `vista`, 30 area pixels times the magnification on
+// screen, its size does not change, the window's art moves with it and so does the OK's press.
+TEST(FrontEndScenesTest, AMovedPreviewMovesItsThreeDAndTheWindowsArtWithIt)
+{
+    const CreateWindowWith own = TheCreateWindowWith("season1");
+    const CreateWindowWith moved = TheCreateWindowWith("movida");
+    const float magnification =
+        Client::Render::ScreenLayout::For(Wide).Grown(Client::Render::Canvas::Scene).magnification;
+
+    ASSERT_GT(own.viewport.z, 0);
+    EXPECT_NEAR(moved.viewport.x - own.viewport.x, 30.0f * magnification, 1.0f);
+    EXPECT_EQ(moved.viewport.y, own.viewport.y);
+    EXPECT_EQ(moved.viewport.z, own.viewport.z);
+    EXPECT_EQ(moved.viewport.w, own.viewport.w);
+    EXPECT_GT(own.stripLeft, 0.0f);
+    EXPECT_NEAR(moved.stripLeft - own.stripLeft, 30.0f * magnification, 1.0f);
+
+    EXPECT_TRUE(TheOkTakesThePressAt("season1", 0));
+    EXPECT_FALSE(TheOkTakesThePressAt("movida", 0));
+    EXPECT_TRUE(TheOkTakesThePressAt("movida", 30));
+}
+
+// The bar's zone, as its Bounds did, stops the pick: with a character chosen, a press one area pixel inside the bar's
+// rectangle (its top row) leaves the choice where it was, and one pixel above it, over nobody, clears it.
+TEST(FrontEndScenesTest, ThePickStopsAtTheBarsZone)
+{
+    const auto chosenAfterPressingAt = [](int rowFromTheTop)
+    {
+        FrontEndScene scene(FrontEndScreen::Selection, Wide);
+        Client::Tests::AtAChosenCharacter(scene);
+        EXPECT_NE(scene.Servers().session.ChosenCharacter(), nullptr);
+        const Rect bar = Client::FrontEnd::LayoutSelectionBar(scene.Area()).bar;
+        static_cast<void>(scene.Play(Click(Point{bar.x + bar.width / 2, bar.y + rowFromTheTop}, "on the bar's edge")));
+        return scene.Servers().session.ChosenCharacter() != nullptr;
+    };
+
+    EXPECT_TRUE(chosenAfterPressingAt(0));
+    EXPECT_FALSE(chosenAfterPressingAt(-1));
+}
+
+// What the sprites' batch holds when the create preview's 3D pass is made (the last flush of the models in the frame,
+// the cursor draws with it next) is what the ported base left.
+TEST(FrontEndScenesTest, TheNextPortedPieceGetsTheSameState)
+{
+    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(FrontEndData("handoff.txt"));
+    for (const PixelSize screen : Client::Tests::FrontEndScreens)
+    {
+        const auto base = std::ranges::find_if(handOffs, [&](const RecordedCase& one)
+                                               { return one.name == "create-base" && one.screen == screen; });
+        ASSERT_NE(base, handOffs.end());
+        FrontEndScene scene(FrontEndScreen::Selection, screen);
+        Client::Tests::AtTheCreateWindow(scene);
+        scene.Run("the create window");
+        const std::vector<Client::Tests::BatchHandOff>& atTheModels = scene.HandOffsAtTheModelFlushes();
+        ASSERT_FALSE(atTheModels.empty()) << screen.width << " x " << screen.height;
+        EXPECT_EQ(atTheModels.back(), base->handOff) << screen.width << " x " << screen.height;
+    }
+}
+
+// The notice before the list (the session fails before F3 00) is drawn alone, as the ported scene drew it: the letters
+// of the frame, joined, are the recorded state's text, and not a letter more (no bar, balloon or window text is drawn
+// with it).
+TEST(FrontEndScenesTest, TheNoticeBeforeTheListDraws)
+{
+    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(FrontEndData("quads.txt"));
+    const auto recorded =
+        std::ranges::find_if(quads, [](const RecordedCase& one)
+                             { return one.name == "selection-stage-notice-before-the-list" && one.screen == Wide; });
+    ASSERT_NE(recorded, quads.end());
+    FrontEndScene scene(FrontEndScreen::Selection, Wide);
+    Client::Tests::AtTheNoticeBeforeTheList(scene);
+    const std::vector<std::string> letters = LettersOfTheFrame(scene);
+
+    ASSERT_FALSE(letters.empty());
+    constexpr std::string_view Prefix = "text \"";
+    const auto textOf = [&](std::string_view named) -> std::string
+    {
+        EXPECT_TRUE(named.starts_with(Prefix) && named.ends_with('"')) << named;
+        return std::string(named.substr(Prefix.size(), named.size() - Prefix.size() - 1));
+    };
+    // The recording names each tile of a text by the whole text: the texts, one after the other, once each.
+    std::string recordedText;
+    std::string previous;
+    for (const Client::Tests::DrawnVertex& vertex : recorded->vertices)
+    {
+        if (!vertex.texture.starts_with(Prefix))
+            continue;
+        const std::string text = textOf(vertex.texture);
+        if (text != previous)
+            recordedText += text;
+        previous = text;
+    }
+    std::string drawnText;
+    for (const std::string& drawn : letters)
+        drawnText += textOf(drawn);
+
+    EXPECT_FALSE(recordedText.empty());
+    EXPECT_EQ(drawnText, recordedText);
+    EXPECT_TRUE(scene.DocumentOpen("aviso"));
+    EXPECT_TRUE(scene.Selection().WindowsNow().notice.IsOpen());
 }

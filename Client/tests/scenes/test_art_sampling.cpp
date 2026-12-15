@@ -1,16 +1,13 @@
 #include "Assets/ArtSampling.h"
 
-#include "Assets/TextureSets.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
 
 #include <gtest/gtest.h>
 
-#include <array>
-#include <map>
 #include <optional>
 #include <span>
-#include <string>
+#include <vector>
 
 // How the GUI samples the art a document draws as the ported 2D did: the game's texture sets say it by file.
 namespace Client::Assets
@@ -61,36 +58,28 @@ TEST(ArtSamplingTest, ArtNoSetNamesHasNoSampling)
 }
 
 // The first set that names a file answers for it, so a file two sets name with another sampling would be drawn by one
-// of them wrongly: no file of the Interface folder is named twice with different sampling.
+// of them wrongly: no file of the Interface folder is named twice with different sampling, in any set SamplingOfArt
+// consults (the same list), with its paths compared as it compares them.
 TEST(ArtSamplingTest, NoInterfaceFileIsNamedWithTwoSamplings)
 {
-    std::map<std::string, Sampling> seen;
-    const auto note = [&](std::span<const Data::Textures::TextureSetEntry> set)
+    std::vector<Data::Textures::TextureSetEntry> seen;
+    for (const std::span<const Data::Textures::TextureSetEntry> set : ArtSamplingSets())
     {
         for (const Data::Textures::TextureSetEntry& entry : set)
         {
-            const std::string path(entry.path);
-            if (!path.starts_with("Interface"))
+            if (!SameArtPath(entry.path.substr(0, 9), "Interface"))
                 continue;
-            const auto [at, added] = seen.emplace(path, entry.sampling);
-            if (!added)
+            for (const Data::Textures::TextureSetEntry& before : seen)
             {
-                EXPECT_EQ(at->second.filter, entry.sampling.filter) << path;
-                EXPECT_EQ(at->second.wrap, entry.sampling.wrap) << path;
+                if (SameArtPath(before.path, entry.path))
+                {
+                    EXPECT_EQ(before.sampling.filter, entry.sampling.filter) << entry.path;
+                    EXPECT_EQ(before.sampling.wrap, entry.sampling.wrap) << entry.path;
+                }
             }
+            seen.push_back(entry);
         }
-    };
-    note(DamageTextureSet);
-    note(HudTextureSet);
-    note(StartupSelectionTextureSet);
-    note(GameTailTextureSet);
-    note(LoginTextureSet);
-    note(WindowTextureSet);
-    note(LoadingTextureSet);
-    note(SelectionTextureSet);
-    note(WorldLoadingTextureSet);
-    for (const auto& pair : CreditIllustrationSets)
-        note(pair);
+    }
     EXPECT_GT(seen.size(), 100U);
 }
 } // namespace

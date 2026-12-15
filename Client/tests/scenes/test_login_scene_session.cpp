@@ -1806,7 +1806,7 @@ TEST(LoginSceneSessionTest, TheWindowsFollowTheScreenOfTheLastFrame)
 
 // The screen changes while the login is on (the options' Aceptar): the windows already open, the account and a notice,
 // go to where a login that began on that screen has them, in the quads of the next frame and in the zones that read the
-// mouse, with the press on the edge of the cancel button.
+// mouse, with the press on the middle of the cancel button.
 TEST(LoginSceneSessionTest, AScreenChangedAtTheLoginKeepsTheWindowsInPlace)
 {
     constexpr PixelSize Wide{1920, 1080};

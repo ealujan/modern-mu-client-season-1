@@ -84,7 +84,13 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
 - **Front end Task 4, the login (2026-12-15).** The login's windows (`entrada`, `servidores`, `barra-entrada`,
   `creditos`, `menu`, `aviso`) and its bottom texts (`entrada-textos`) are season1 documents written in area pixels
   (`GuiUnits::AreaPixels`, the texts in the reference) and drawn at each window's turn in `NewUi::DrawOrder`; the login's
-  ported drawing is deleted, and the notice's and the Esc window's stay until the selection's documents (Task 6).
+  ported drawing is deleted, and the notice's and the Esc window's went with the selection's documents (Task 6).
+- **Front end Task 6, the selection (2026-12-15).** The selection's bar, the create window with its base and the balloons
+  (`seleccion`, `crear-fondo`, `crear`, `globos-seleccion`) are season1 documents in area pixels (the balloons on the
+  projected canvas), and its Esc window and notice are the login's `menu` and `aviso`. The create window's zone `vista`
+  places the preview's 3D viewport, which the game's camera still fills. The selection's ported drawing is deleted;
+  `test_front_end_pixels` compares the recorded quads with the documents at 0 pixels on both backends, now for the
+  selection too.
 - **Front end Task 8, the loading screens: family 9 done (2026-12-15).** The loading (`cargando`) and the world loading
   (`cargando-mundo`) are season1 documents in Reference units on the Center canvas, in the 800 × 600 design with the
   scales of the views; `LoadingDrawing` is deleted, and `test_loading_pixels` compares them with the ported images at 0

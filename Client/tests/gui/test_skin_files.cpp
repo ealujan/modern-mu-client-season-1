@@ -273,6 +273,19 @@ TEST_F(SkinFallbackTest, TheLoginTestSkinsBringOnlyTheAccountWindow)
     EXPECT_NE(broken->find("</span>"), std::string::npos);
 }
 
+// movida also brings the create window (front end Task 6): the whole window, its art and its preview's 3D, 30 area
+// pixels to the right. The selection's other documents (and its Esc window and notice, the login's) are season1's.
+TEST_F(SkinFallbackTest, TheSelectionTestSkinBringsOnlyTheCreateWindow)
+{
+    EXPECT_EQ(DocumentPath(m_skins, "movida", "crear"), "skins/movida/crear.rml");
+    for (const std::string_view other : {"seleccion", "crear-fondo", "globos-seleccion", "menu", "aviso"})
+        EXPECT_EQ(DocumentPath(m_skins, "movida", other), std::format("skins/season1/{}.rml", other)) << other;
+    const std::optional<std::string> moved = m_skins.Read("skins/movida/crear.rml");
+    ASSERT_TRUE(moved.has_value());
+    EXPECT_NE(moved->find("create-preview"), std::string::npos);
+    EXPECT_NE(moved->find("(left + 30)"), std::string::npos);
+}
+
 // season1's loading documents (front end Task 8) are its own files in the repository's skins, with the sheet they
 // share; a skin that brings neither (the test skin movida) draws season1's, like the login's.
 TEST_F(SkinFallbackTest, Season1HasTheLoadingDocumentsAndASkinWithoutThemUsesThem)
