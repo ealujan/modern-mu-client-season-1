@@ -1,7 +1,6 @@
 #include "Core/PixelSize.h"
 #include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
-#include "FrontEnd/LoginDrawing.h"
 #include "FrontEnd/LoginViews.h"
 #include "FrontEnd/LoginWindow.h"
 #include "FrontEnd/ServerListModel.h"
@@ -15,7 +14,6 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Tables/Credits.h"
-#include "Tables/GameData.h"
 #include "Tables/TextTable.h"
 #include "Ui/Button.h"
 #include "Ui/EditView.h"
@@ -26,20 +24,14 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
-#include "support/FrontEndScenes.h"
-#include "support/GoldenDir.h"
-#include "support/GuiParity.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/UiInput.h"
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
-#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -126,13 +118,6 @@ int MiddleX(const Rect& rect)
 int MiddleY(const Rect& rect)
 {
     return rect.y + rect.height / 2;
-}
-
-// Whether any text of `drawing` holds `secret`.
-bool AnyTextHolds(const Drawing& drawing, std::string_view secret)
-{
-    return std::ranges::any_of(drawing.text.texts, [&](const Client::Tests::RecordedText& drawn)
-                               { return drawn.text.find(secret) != std::string::npos; });
 }
 
 // Whether any string of the login's view holds `secret`.
@@ -306,34 +291,6 @@ TEST(LoginViewsTest, TheBarViewHoldsItsBox)
     EXPECT_EQ(view.width, layout.bar.width);
 }
 
-// The login's states of the recording, drawn by the window's draw, which is now its fill and LoginDrawing's drawing
-// from the view: the same quads and the same batch after them. A window-level draw has no CrtRandom to take a number
-// from, so it takes none; the scene's frames, which do count them, replay in test_front_end_scenes.
-TEST(LoginViewsTest, TheSplitDrawsTheSameLogin)
-{
-    const Client::Tables::GameData data = Client::Tables::LoadGameData(Client::Tests::RepoDataDir()).Value();
-    const std::filesystem::path quadsFile = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "front-end" / "quads.txt";
-    const std::vector<Client::Tests::RecordedCase> recorded = Client::Tests::ReadRecordedCases(quadsFile);
-    std::size_t compared = 0;
-    for (const PixelSize screen : Client::Tests::FrontEndScreens)
-    {
-        for (const Client::Tests::FrontEndState& state : Client::Tests::FrontEndStates())
-        {
-            if (state.group != Client::Tests::FrontEndScreen::Login)
-                continue;
-            const auto found = std::ranges::find_if(recorded, [&](const Client::Tests::RecordedCase& one)
-                                                    { return one.name == state.name && one.screen == screen; });
-            ASSERT_NE(found, recorded.end()) << state.name;
-            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
-            const Client::Tests::RecordedCase drawn = Client::Tests::DrawnState(state, screen, data);
-            Client::Tests::ExpectTheSameVertices(drawn.vertices, found->vertices);
-            EXPECT_EQ(drawn.handOff, found->handOff);
-            ++compared;
-        }
-    }
-    EXPECT_GT(compared, 20U);
-}
-
 TEST(LoginViewsTest, ThePasswordReachesTheViewAsAsterisksOnly)
 {
     const Client::Tables::TextTable texts = MakeTextTable({{450, "Cuenta"}, {451, "Clave"}});
@@ -350,12 +307,6 @@ TEST(LoginViewsTest, ThePasswordReachesTheViewAsAsterisksOnly)
     const LoginView view = login.View(drawing.Context(), Screen1024);
     EXPECT_EQ(view.password.text, "*******");
     EXPECT_FALSE(ViewHolds(view, "secreto"));
-    // What the ported drawing shows of it is the same asterisks, and the account is typed as it is.
-    Client::FrontEnd::DrawLoginWindow(view, login.AccountEdit(), login.PasswordEdit(), drawing.Context(), LabSizes(),
-                                      Screen1024);
-    EXPECT_FALSE(AnyTextHolds(drawing, "secreto"));
-    EXPECT_TRUE(AnyTextHolds(drawing, "*******"));
-    EXPECT_TRUE(AnyTextHolds(drawing, "cuenta01"));
 }
 
 // A password that was pasted or cancelled shows the same way: nothing but asterisks, or nothing.
@@ -392,11 +343,6 @@ TEST(LoginViewsTest, TextsComeComposedInUtf8)
     EXPECT_EQ(view.passwordLabel, "Contrase\xc3\xb1"
                                   "a");
     EXPECT_EQ(view.title, "Servidor \xc3\xa1");
-    // The ported drawing gives the game its bytes back.
-    Client::FrontEnd::DrawLoginWindow(view, login.AccountEdit(), login.PasswordEdit(), drawing.Context(), LabSizes(),
-                                      Screen1024);
-    EXPECT_TRUE(std::ranges::any_of(drawing.text.texts, [&](const auto& drawn) { return drawn.text == account; }));
-    EXPECT_TRUE(std::ranges::any_of(drawing.text.texts, [&](const auto& drawn) { return drawn.text == title; }));
 
     // A group's name, in the server list.
     const Client::Tables::TextTable listTexts = MakeTextTable({{1829, "Grupo \xe1"}, {562, "Libre"}});

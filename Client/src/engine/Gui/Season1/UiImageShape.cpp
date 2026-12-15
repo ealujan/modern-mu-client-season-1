@@ -20,6 +20,7 @@ constexpr std::string_view ResizedWidthKeyword = "resized-width";
 constexpr std::string_view ResizedHeightKeyword = "resized-height";
 constexpr std::string_view UvHeightKeyword = "uv-height";
 constexpr std::string_view ScreenKeyword = "screen";
+constexpr std::string_view FrameKeyword = "frame";
 
 UiImageShape FromNineNumbers(const std::vector<float>& values)
 {
@@ -93,6 +94,14 @@ bool TakeKeyword(std::string_view word, std::string_view& rest, UiImageShape& sh
         const std::optional<float> height = TakeNumber(rest);
         shape.uvHeight = static_cast<int>(height.value_or(0.0f));
         return height.has_value() && *height >= 0.0f;
+    }
+    if (word == FrameKeyword)
+    {
+        const std::optional<float> left = TakeNumber(rest);
+        const std::optional<float> top = TakeNumber(rest);
+        shape.frameLeft = static_cast<int>(left.value_or(0.0f));
+        shape.frameTop = static_cast<int>(top.value_or(0.0f));
+        return left.has_value() && top.has_value() && *left >= 0.0f && *top >= 0.0f;
     }
     if (word == ResizedWidthKeyword)
     {

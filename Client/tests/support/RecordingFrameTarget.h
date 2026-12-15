@@ -183,6 +183,10 @@ public:
     {
         m_screen = screen;
     }
+    [[nodiscard]] Core::PixelSize Screen() const
+    {
+        return m_screen;
+    }
 
     // The texts the scenes asked for, in order, from all frames.
     [[nodiscard]] const std::vector<RecordedText>& Texts() const

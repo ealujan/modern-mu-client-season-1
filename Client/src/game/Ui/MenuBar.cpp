@@ -1,9 +1,7 @@
 #include "Ui/MenuBar.h"
 
 #include "Core/PixelSize.h"
-#include "Ui/MenuBarDrawing.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
@@ -132,16 +130,6 @@ MenuBarView MenuBar::View(Core::PixelSize screen) const
     const Rect bar = LayoutMenuBar(screen).bar;
     return MenuBarView{
         .left = bar.x, .top = bar.y, .width = bar.width, .menu = m_menu.View(), .credit = m_credit.View()};
-}
-
-void MenuBar::Draw(Render::SpriteBatch& sprites, Core::PixelSize screen)
-{
-    if (!m_open)
-    {
-        return;
-    }
-    Place(screen);
-    DrawMenuBar(View(screen), sprites, m_sizes);
 }
 
 void MenuBar::Place(Core::PixelSize screen)

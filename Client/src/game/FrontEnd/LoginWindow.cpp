@@ -2,7 +2,6 @@
 #include "FrontEnd/LoginWindow.h"
 
 #include "FrontEnd/Credentials.h"
-#include "FrontEnd/LoginDrawing.h"
 #include "Core/Windows1252.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
@@ -273,15 +272,6 @@ LoginView LoginWindow::View(const Ui::OldWindowDrawContext& context, Core::Pixel
     view.passwordLabel = Core::DecodeWindows1252(Ui::TextAt(m_texts, PasswordLabelText).value_or(std::string_view{}));
     view.title = Core::DecodeWindows1252(m_title);
     return view;
-}
-
-void LoginWindow::Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize screen)
-{
-    if (!m_open)
-    {
-        return;
-    }
-    DrawLoginWindow(View(context, screen), m_account, m_password, context, m_sizes, screen);
 }
 
 Ui::OldEdit& LoginWindow::Focused()

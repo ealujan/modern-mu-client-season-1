@@ -6,9 +6,7 @@
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/UiImage.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Assets/SceneTextures.h"
 #include "Assets/TextureSlots.h"
 #include "Ui/KitColors.h"
@@ -134,11 +132,6 @@ struct ServerListFrame
                                                              std::optional<std::size_t> selected,
                                                              const Ui::TextureSizes& sizes);
 
-// The five images of 0x66a1c0's box in `box`, in 0x66a960's order: the server_ex03 fill at (3, 3), repeated; the top
-// and bottom edges from server_ex01; and the server_ex02 sides, the left one repeated and the right one stretched (06
-// § La lista de servidores).
-[[nodiscard]] GAME_API std::array<Render::UiImage, 5> DescriptionBoxImages(Ui::Rect box, const Ui::TextureSizes& sizes);
-
 class GAME_API ServerListWindow final : public Ui::NewUiWindow
 {
 public:
@@ -171,12 +164,6 @@ public:
     // labels' state, the bars and, with group 20, its three texts and the color of the last label (Q-C83). It writes
     // nothing. The window is open.
     [[nodiscard]] ServerListView View(Core::PixelSize screen) const;
-
-    // The fill and LoginDrawing's draw, until the document draws it (front end Task 4).
-    // 0x6463b0 with normal blending (the batch arrives with the arena's additive one, Q-C80): the box, the frame pieces
-    // with the description lines, the buttons with their labels, the bars and, with group 20, its three texts. It lays
-    // everything out for `screen` first, in case it changed.
-    void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);
 
 private:
     void Select(std::size_t group);

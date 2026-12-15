@@ -5,9 +5,7 @@
 #include "Tables/Credits.h"
 #include "FrontEnd/LoginViews.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
@@ -87,9 +85,6 @@ public:
     // 0x66a050 and 0x63f6b0's reads and writes, without drawing: it lays the window out and moves the close button, as
     // their draw does, and gives the illustration, the rows' texts and the bars. The window is open.
     [[nodiscard]] CreditsView View(Core::PixelSize screen);
-    // The fill and LoginDrawing's draw, until the document draws it (front end Task 4).
-    // 0x66a050 and 0x63f6b0.
-    void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);
 
     [[nodiscard]] const Ui::Button& CloseButton() const;
     // +0x5b8, +0x5c8 and the alpha of the two illustrations (+0xa0 and +0x148).

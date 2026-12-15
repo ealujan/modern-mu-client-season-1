@@ -64,3 +64,21 @@ sheet colours with `[mark=gastada] { mu-tint: ...; }`. The zen's amount is not c
 baked into the text's pixels, so the document picks it from `zenKind` (`poco`, `cien-mil`, `millon`, `diez-millones`) in
 `data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or four floats (`mu-tint: 0.8 0.7 0 1`) for the
 colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.
+
+The login is seven documents, each on a model of its own and in area pixels (the bottom texts in the reference):
+`entrada.rml` (the account window, model `login`), `servidores.rml` (`servers`), `barra-entrada.rml` (`loginBar`),
+`creditos.rml` (`credits`), `menu.rml` (`menu`, the Esc window), `aviso.rml` (`notice`) and `entrada-textos.rml`
+(`loginTexts`). They share `entrada.rcss`. The game keeps every press, step and text field; the documents show the views
+the windows fill, and the windows read their places back from the zones: `login` has `window`, `account`, `password`,
+`ok` and `cancel`; `servers` `window`, `group` (index = button), `server` (index = row) and `description`; `loginBar` `bar`,
+`menu` and `credit`; `credits` `close`; `menu` `frame` and `button` (0 to 3); `notice` `box`, `ok`, `cancel` and `code`. A
+skin that moves a zone moves its click (a zone it lacks keeps the original's box, as does a document that fails to open),
+and one that moves the art alone does not. A button's `state` and a notice's `kind` are words (`normal`, `presionado`,
+`encima`, `marcado`, `desactivado` and the checked ones (`marcado-presionado`...); `sin-boton`, `aceptar`, `aceptar-cancelar`, `codigo`), a field's `focus`
+is `cuenta` or `clave`. The password reaches the document as its asterisks and nothing else.
+
+Elements and keywords the login added: the `ui-image` keyword `frame <left> <top>` takes a piece of a texture as the
+original's frame; `mu-edit` takes `measure-font` (`normal`, `bold`, `other12`...: the font its text is measured in, as
+the original's EDIT was) and, in area pixels, its `left` and `top` are area pixels; `mu-text` takes `align="label"` (the
+text centred on its box as the original's labels are, the box's pixels counted from its `left`) and `box="area"` (the box
+is the area's whole width).

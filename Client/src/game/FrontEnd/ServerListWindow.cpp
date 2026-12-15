@@ -2,7 +2,6 @@
 #include "FrontEnd/ServerListWindow.h"
 
 #include "Core/Windows1252.h"
-#include "FrontEnd/LoginDrawing.h"
 #include "Ui/WindowZones.h"
 
 #include "Core/PixelSize.h"
@@ -10,10 +9,8 @@
 #include "Input/InputState.h"
 #include "Protocol/Session/ServerList.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Assets/SceneTextures.h"
 #include "Ui/Button.h"
 #include "Ui/GameText.h"
@@ -211,49 +208,6 @@ ServerListFrame LayoutServerListFrame(const ServerListLayout& layout, std::size_
     return frame;
 }
 
-std::array<Render::UiImage, 5> DescriptionBoxImages(Ui::Rect box, const Ui::TextureSizes& sizes)
-{
-    // 0x66a4e0: the sides span the 10 lines, the box height minus both edges.
-    const int sideHeight = box.height - 2 * BoxEdgeHeight;
-
-    // The fill, 506 × (height − 6), and the left side follow 0x647370 (+0x98 at 1) and repeat their texture.
-    Render::UiImage fill = Ui::PixelImage(BoxFillSlot,
-                                          Ui::Rect{.x = box.x + BoxFillInset,
-                                                   .y = box.y + BoxFillInset,
-                                                   .width = box.width - 2 * BoxFillInset,
-                                                   .height = box.height - 2 * BoxFillInset},
-                                          sizes(BoxFillSlot));
-    fill.resizedWidth = true;
-    fill.resizedHeight = true;
-
-    const Render::UiImage top = Ui::PixelImage(
-        BoxEdgeSlot, Ui::Rect{.x = box.x, .y = box.y, .width = box.width, .height = BoxEdgeHeight}, sizes(BoxEdgeSlot));
-    Render::UiImage bottom = Ui::PixelImage(
-        BoxEdgeSlot,
-        Ui::Rect{.x = box.x, .y = box.y + box.height - BoxEdgeHeight, .width = box.width, .height = BoxEdgeHeight},
-        sizes(BoxEdgeSlot));
-    bottom.frameTop = BoxEdgeHeight;
-
-    Render::UiImage left =
-        Ui::PixelImage(DescriptionLineSlot,
-                       Ui::Rect{.x = box.x, .y = box.y + BoxEdgeHeight, .width = BoxSideWidth, .height = sideHeight},
-                       sizes(DescriptionLineSlot));
-    left.resizedHeight = true;
-
-    // The right one starts at (3, 0) of server_ex02: it has frames, and 0x647050 sets its +0x98 to 0. Its UVs stay on
-    // the 4 rows 0x6451d0 builds it with, not those of the buffer, and it stretches.
-    Render::UiImage right = Ui::PixelImage(DescriptionLineSlot,
-                                           Ui::Rect{.x = box.x + box.width - BoxSideWidth,
-                                                    .y = box.y + BoxEdgeHeight,
-                                                    .width = BoxSideWidth,
-                                                    .height = sideHeight},
-                                           sizes(DescriptionLineSlot));
-    right.frameTop = 0;
-    right.frameLeft = RightSideColumn;
-    right.uvHeight = RightSideRows;
-    return {fill, top, bottom, left, right};
-}
-
 ServerListWindow::ServerListWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts)
     : m_sizes(std::move(sizes)), m_texts(texts)
 {
@@ -391,6 +345,7 @@ ServerListView ServerListWindow::View(Core::PixelSize screen) const
     view.left = layout.window.x;
     view.top = layout.window.y;
     view.descriptionHeight = descriptionHeight;
+    view.serversTop = layout.serverButtons[0].y - layout.window.y;
     view.descriptionShown = m_selected.has_value();
     for (const std::string& line : m_description)
     {
@@ -415,16 +370,6 @@ ServerListView ServerListWindow::View(Core::PixelSize screen) const
     view.groupTwenty = GroupTwentyTexts();
     view.groupTwentyColor = LastLabelColor(screen, DescriptionColor);
     return view;
-}
-
-void ServerListWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
-{
-    if (!m_open)
-    {
-        return;
-    }
-    Place(screen);
-    DrawServerList(View(screen), sprites, text, m_sizes, screen);
 }
 
 std::vector<ServerFramePiece> ServerListWindow::FramePieces(const ServerListLayout& layout) const

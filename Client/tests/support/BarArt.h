@@ -29,6 +29,8 @@ class BarArt
 public:
     // A load that fails fails the test, and names nothing. `moreSlots`: other families' art to name besides the bar's.
     explicit BarArt(const std::filesystem::path& dataRoot, std::span<const std::uint16_t> moreSlots = {});
+    // The art of `entries` alone, in place of the bar's (the front end's sets, front end Task 4).
+    BarArt(const std::filesystem::path& dataRoot, std::span<const Data::Textures::TextureSetEntry> entries);
 
     // The game's slot whose art the GUI uploaded to `slot` of `store`: none for an unknown slot, a text, or art that is
     // not the bar's.

@@ -52,7 +52,6 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorAppearance.h"
@@ -102,10 +101,6 @@
 #include "Kernel/WorldMap.h"
 #include "Core/Windows1252.h"
 #include "FrontEnd/CreditsWindow.h"
-#include "FrontEnd/EscapeDrawing.h"
-#include "FrontEnd/LoginDrawing.h"
-#include "Ui/MenuBarDrawing.h"
-#include "Ui/NoticeDrawing.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
 #include "Ui/Widget.h"
@@ -453,6 +448,7 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
 
 LoginScene::~LoginScene()
 {
+    CloseTheDocuments();
     DetachTheDragonOwner();
 }
 
@@ -576,6 +572,7 @@ StageResult LoginScene::ArmTheWindows(EnterFrame& /*entry*/)
     m_options.Close();
     m_credits.Arm();
     ReleaseTheIllustrations();
+    OpenTheDocuments();
     // 0x65f300: each one at the head, in this order: the notice, the Esc one, the bar, the list, the account and the
     // credits; the options (+0x7e8), which went after the Esc one, are the panel's now.
     const std::array<Ui::NewUiWindow*, 6> uiWindows{&m_notice,     &m_escape, &m_menuBar,
@@ -1984,8 +1981,7 @@ StageResult LoginScene::EndTheScene(DrawFrame& draw)
 // 6: the texts, with the additive blend that remained (0x554000 does not change it).
 StageResult LoginScene::DrawTheTexts(DrawFrame& draw)
 {
-    draw.canvas.sprites.SetColor(TextColor);
-    FrontEnd::DrawLoginTexts(TextsView(draw.canvas.text, draw.canvas.screen), draw.canvas.sprites, draw.canvas.text);
+    DrawTheTextsOn(draw.canvas);
     return FrameFlow::Next;
 }
 
@@ -1998,62 +1994,11 @@ StageResult LoginScene::DrawTheNotices(DrawFrame& draw)
     return FrameFlow::Next;
 }
 
-// 8: the UI (0x65fe00), each window with its image and its color, from the tail to the head: the last one opened or
-// pressed on top (Q-C84).
+// 8: the UI (0x65fe00), each window with its document, from the tail to the head: the last one opened or pressed on
+// top (Q-C84).
 StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
 {
-    Render::Frame::SceneCanvas& canvas = draw.canvas;
-    Render::SpriteBatch& sprites = canvas.sprites;
-    const Render::CanvasScope center(sprites, WindowCanvas());
-    const Core::PixelSize screen = sprites.Screen();
-    const Ui::TextureSizes sizes = [this](Render::TextureSlot slot) { return BufferSize(slot); };
-    for (Ui::NewUiWindow* window : m_ui.DrawOrder())
-    {
-        if (!window->IsOpen())
-        {
-            continue;
-        }
-        if (window == &m_serverList)
-        {
-            FrontEnd::DrawServerList(m_serverList.View(screen), sprites, canvas.text, sizes, screen);
-        }
-        else if (window == &m_menuBar)
-        {
-            Ui::DrawMenuBar(m_menuBar.View(screen), sprites, sizes);
-        }
-        else if (window == &m_login)
-        {
-            const Ui::OldWindowDrawContext context{.sprites = sprites,
-                                                   .text = canvas.text,
-                                                   .dcFont = draw.hud->dcFont,
-                                                   .textColors = draw.hud->textColors,
-                                                   .arrowHeld = m_context.input != nullptr &&
-                                                                Ui::AnArrowIsDown(*m_context.input)};
-            FrontEnd::DrawLoginWindow(m_login.View(context, screen), m_login.AccountEdit(), m_login.PasswordEdit(),
-                                      context, sizes, screen);
-        }
-        else if (window == &m_notice)
-        {
-            Ui::DrawNotice(m_notice.View(screen), sprites, canvas.text, sizes, screen);
-        }
-        else if (window == &m_escape)
-        {
-            FrontEnd::DrawEscapeWindow(m_escape.View(screen), sprites, canvas.text, sizes, screen);
-        }
-        else if (window == &m_credits)
-        {
-            const Render::CanvasScope credits(sprites, CreditsCanvas());
-            const Core::PixelSize creditsScreen = sprites.Screen();
-            FrontEnd::DrawCredits(m_credits.View(creditsScreen), sprites, canvas.text, sizes, creditsScreen);
-        }
-    }
-    // The options panel over them, under the cursor.
-    if (m_options.IsOpen())
-    {
-        canvas.flushSprites();
-        m_options.Render(canvas.gui, canvas.screen);
-        canvas.flushGui();
-    }
+    DrawTheWindowsOn(draw.canvas, *draw.hud);
     return FrameFlow::Next;
 }
 
@@ -2496,20 +2441,20 @@ FrontEnd::LoginTextsView LoginScene::TextsView(Render::Frame::ITextDrawer& text,
     FrontEnd::LoginTextsView view;
     if (m_left)
     {
-        const Render::Text::TextExtent extent = text.Measure(FrontEnd::LoginTextStyle.font, *m_left);
+        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_left);
         view.left = Core::DecodeWindows1252(*m_left);
         view.leftX = Render::Text::RightAlignedAt(TextSplit, extent, center);
         view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_right)
     {
-        const Render::Text::TextExtent extent = text.Measure(FrontEnd::LoginTextStyle.font, *m_right);
+        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_right);
         view.right = Core::DecodeWindows1252(*m_right);
         view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_version)
     {
-        const Render::Text::TextExtent extent = text.Measure(FrontEnd::LoginTextStyle.font, *m_version);
+        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_version);
         view.version = Core::DecodeWindows1252(*m_version);
         view.versionTop =
             Render::Text::BottomAlignedAt(TextBottom, extent, layout.Transform(Render::Canvas::Left).area);
@@ -2519,6 +2464,7 @@ FrontEnd::LoginTextsView LoginScene::TextsView(Render::Frame::ITextDrawer& text,
 
 void LoginScene::Leave()
 {
+    CloseTheDocuments();
     m_serverList.Close();
     m_menuBar.Close();
     m_login.Close();

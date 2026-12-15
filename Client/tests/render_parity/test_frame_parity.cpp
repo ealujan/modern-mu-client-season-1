@@ -7,6 +7,10 @@
 #include "Data/Textures/TextureSet.h"
 #include "Gui/BarWindows.h"
 #include "Gui/InventoryWindows.h"
+#include "FrontEnd/LoginViews.h"
+#include "FrontEnd/LoginWindow.h"
+#include "Gui/LoginWindows.h"
+#include "Ui/MenuBar.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ITextureSlots.h"
@@ -877,6 +881,87 @@ TEST_F(InventoryFrameParityTest, TheInventoryMatchesAcrossBackends)
     ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
     constexpr std::size_t InventoryPixelsAtLeast = 20000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheInventory.openGl).differingPixels, InventoryPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+// The login's windows on a game-like frame (front end Task 4): the account window and the bar, each drawn by its
+// document at its point after the batch before it, with a sprite of the ported 2D between them.
+class LoginFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+namespace
+{
+FrontEnd::LoginView LoginViewAt(int left, int top)
+{
+    FrontEnd::LoginView view;
+    view.left = left;
+    view.top = top;
+    return view;
+}
+} // namespace
+
+// OpenGL and SDL GPU draw the login (its window, then its bar) alike, not a pixel apart, and the login is drawn.
+TEST_F(LoginFrameParityTest, TheLoginMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    SkinDocuments documents(BarScreen);
+    const auto windows = documents.OpenWindows<GameGui::LoginWindows>();
+    ASSERT_NE(windows, nullptr);
+    const Render::CanvasTransform scene = Render::ScreenLayout::For(BarScreen).Grown(Render::Canvas::Scene);
+    std::vector<std::vector<GuiPiece>> pieces;
+    const FrontEnd::LoginLayout login = FrontEnd::LayoutLogin(scene.area);
+    windows->login->Show(LoginViewAt(login.window.x, login.window.y), scene);
+    documents.list.ClearCommands();
+    windows->login->Draw(scene, documents.list);
+    pieces.push_back(PiecesOf(documents.list));
+    const Ui::MenuBarLayout bar = Ui::LayoutMenuBar(scene.area);
+    Ui::MenuBarView barView;
+    barView.left = bar.bar.x;
+    barView.top = bar.bar.y;
+    barView.width = bar.bar.width;
+    windows->bar->Show(barView, scene);
+    documents.list.ClearCommands();
+    windows->bar->Draw(scene, documents.list);
+    pieces.push_back(PiecesOf(documents.list));
+    std::vector<LoadedTexture> textures = UploadedTo(documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheLogin)
+    {
+        return [&pieces, withTheLogin](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 40.0f;
+            for (const std::vector<GuiPiece>& layer : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheLogin)
+                {
+                    DrawAtTheGuisPoint(layer, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 64.0f, .height = 48.0f, .du = 1.0f, .dv = 1.0f});
+                x += 150.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheLogin = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t LoginPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheLogin.openGl).differingPixels, LoginPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 } // namespace Client::Tests

@@ -43,9 +43,12 @@
 #include "Assets/TextureSets.h"
 #include "Ui/Notices.h"
 #include "FrontEnd/ServerListModel.h"
+#include "support/CodedLetters.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/GuiFlushQuads.h"
+#include "support/SkinDocuments.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
@@ -70,6 +73,7 @@
 #include "WorldObjects/WorldObjects.h"
 #include "Assets/WorldModels.h"
 #include "Kernel/StepTime.h"
+#include "support/BarArt.h"
 
 #include <glm/ext/matrix_double4x4.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
@@ -146,7 +150,11 @@ TEST_F(GoldenLoginScene, EntersWithTheLabData)
     RecordingSink sink;
     Log log(sink, LogLevel::Debug);
     const SingleModelLibrary models;
-    LoginScene scene(SceneContext{m_dataRoot, store, log}, data.Value(), models, nullptr, Version, FixedSeed);
+    // The login's three texts are the document's (front end Task 4): a host draws them, in the letters a test decodes.
+    Client::Tests::SkinDocuments documents({640, 480}, Client::Tests::CodedLettersFor);
+    const Client::Tests::BarArt art = Client::Tests::LoginDocumentsArt();
+    LoginScene scene(SceneContext{.dataRoot = m_dataRoot, .textures = store, .log = log, .gui = documents.host.get()},
+                     data.Value(), models, nullptr, Version, FixedSeed);
 
     const auto entered = scene.Enter();
 
@@ -177,14 +185,22 @@ TEST_F(GoldenLoginScene, EntersWithTheLabData)
     scene.Leave();
 
     // The three are in the lab's Text.bmd, and 456 has a "%s" for the version.
-    const std::vector<RecordedText>& texts = target.Texts();
-    ASSERT_EQ(texts.size(), 3u);
-    for (const RecordedText& text : texts)
+    std::vector<std::string> texts;
+    for (const Client::Tests::FrameEvent& event :
+         Client::Tests::GuiFlushesAsQuads(target.frames.back().events, documents.store, art))
     {
-        EXPECT_FALSE(text.text.empty());
+        if (event.kind == Client::Tests::FrameEvent::Kind::Text)
+            texts.push_back(event.text.text);
     }
-    EXPECT_NE(texts[2].text.find(Version), std::string::npos);
-    EXPECT_EQ(texts[2].text.find("%s"), std::string::npos);
+    ASSERT_GE(texts.size(), 3u);
+    for (const std::string& text : texts)
+    {
+        EXPECT_FALSE(text.empty());
+    }
+    const auto version =
+        std::ranges::find_if(texts, [](const std::string& text) { return text.find(Version) != std::string::npos; });
+    ASSERT_NE(version, texts.end());
+    EXPECT_EQ(version->find("%s"), std::string::npos);
     EXPECT_EQ(store.Size(), 0u);
 }
 

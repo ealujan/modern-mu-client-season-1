@@ -24,6 +24,7 @@
 #include "support/RecordingSink.h"
 #include "support/SessionHarness.h"
 #include "support/TemporaryFolder.h"
+#include "Gui/SkinFiles.h"
 
 #include <array>
 #include <cstddef>
@@ -87,7 +88,8 @@ using FrontEndProbeFunction = std::string (*)(const FrontEndScene&);
 class FrontEndScene
 {
 public:
-    FrontEndScene(FrontEndScreen screen, Core::PixelSize size);
+    // `skin`: the skin the documents are (a test's own, in tests/gui/data/skins, over the repository's).
+    FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::string skin = std::string(Gui::Season1Skin));
     ~FrontEndScene();
     FrontEndScene(const FrontEndScene&) = delete;
     FrontEndScene& operator=(const FrontEndScene&) = delete;
@@ -161,6 +163,16 @@ public:
     [[nodiscard]] FrontEnd::ServerListLayout ListLayout(std::size_t serverCount) const;
     [[nodiscard]] int BufferHeight(Render::TextureSlot slot) const;
 
+    // The texture slots the documents' commands used since ForgetTheGuiSlots, in the order they were drawn.
+    [[nodiscard]] const std::vector<std::uint32_t>& GuiSlotsDrawn() const
+    {
+        return m_guiSlots;
+    }
+    void ForgetTheGuiSlots()
+    {
+        m_guiSlots.clear();
+    }
+
     // Moves the mouse to the middle of a pixel of `canvas`'s area, the way Main routes it: the host first.
     void MoveTo(Ui::Point areaPixel, Render::Canvas canvas = Render::Canvas::Scene);
 
@@ -191,6 +203,7 @@ private:
     std::unique_ptr<Owned> m_owned;
     std::size_t m_connectIndex = 0;
     bool m_cursor = true;
+    std::vector<std::uint32_t> m_guiSlots;
     std::uint64_t m_stepRands = 0;
     std::uint64_t m_drawRands = 0;
 };
@@ -222,6 +235,10 @@ inline constexpr std::array<Core::PixelSize, 2> FrontEndScreens{{{1024, 768}, {1
 
 // `state` drawn by the ported code on `screen`: the vertices (a text named by the letters it shows) and the hand-off.
 [[nodiscard]] RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data);
+
+// ExpectTheSameVertices, but a text the documents drew whose letters are the start of the recorded text's counts as
+// it: the pixels of a text hold only the letters its box shows (front end Task 4).
+void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, const std::vector<DrawnVertex>& ported);
 
 // What the scenes' frames leave on `screen`: the bottom texts, the loading screens and the windows each scene state
 // opens, as the scene's stages draw them with no cursor (the texts stage alone, and the windows stage over it).

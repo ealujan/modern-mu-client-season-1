@@ -49,7 +49,8 @@ void AddTheStage(const Stage& stage, Core::PixelSize size, SceneLayers& layers)
     scene.Run("stage");
     layers.cases.push_back(scene.Layer(stage.name));
     std::vector<RecordedCase> pieces = scene.Pieces(stage.name);
-    if (pieces.size() > 1)
+    // The login's documents flush the batch around each window: its pieces are the documents', not recorded.
+    if (pieces.size() > 1 && stage.screen != FrontEndScreen::Login)
     {
         for (RecordedCase& piece : pieces)
             layers.cases.push_back(std::move(piece));

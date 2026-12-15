@@ -131,8 +131,6 @@ public:
     // 0x5763560 with the colors in white and 0 (0x641a7a..0x641a9b). The EDITs measure with the font the DC has
     // (`context.dcFont`). The window is open.
     [[nodiscard]] LoginView View(const Ui::OldWindowDrawContext& context, Core::PixelSize screen);
-    // The fill and LoginDrawing's draw, until the document draws it (front end Task 4).
-    void Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize screen);
 
 private:
     [[nodiscard]] Ui::OldEdit& Focused();

@@ -8,6 +8,10 @@
 #include "Core/Windows1252BestFit.h"
 #include "Gui/BarWindows.h"
 #include "Gui/InventoryWindows.h"
+#include "Gui/FrontEndFields.h"
+#include "FrontEnd/LoginViews.h"
+#include "Ui/MenuBar.h"
+#include "Ui/NoticeWindow.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
@@ -40,6 +44,7 @@
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
+#include "Gui/ViewFields.h"
 
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_surface.h>
@@ -1040,6 +1045,9 @@ struct WindowModel
         return bar.has_value() ? bar->Model() : model;
     }
 
+    // The front end's window models hold their fields and lists here, which the model points into.
+    std::shared_ptr<void> fields;
+
     Gui::GuiModel model;
     std::optional<OptionsPanel> options;
     std::optional<KeepScreen> keep;
@@ -1047,8 +1055,45 @@ struct WindowModel
     std::optional<InventoryModel> inventory;
 };
 
+// The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
+// FrontEndWindow binds them.
+template <typename View, typename Fill = void (*)(typename GameGui::FrontEndFields<View>::Fields&)>
+std::unique_ptr<WindowModel> FrontEndModel(std::string_view name, Fill fill = [](auto&) {})
+{
+    using Traits = GameGui::FrontEndFields<View>;
+    struct Held
+    {
+        typename Traits::Fields shown;
+        typename Traits::Lists lists;
+    };
+    auto opened = std::make_unique<WindowModel>(std::string(name));
+    auto held = std::make_shared<Held>();
+    GameGui::FieldBinder bind(opened->model);
+    Traits::Each(held->shown, held->shown, held->lists, bind);
+    for (const std::string_view zone : Traits::Zones())
+        opened->model.Zone(std::string(zone));
+    // A window with a size of its view the document sets a zone to (a zone of no size warns).
+    fill(held->shown);
+    opened->fields = std::move(held);
+    return opened;
+}
+
 std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& target, Core::Log& log)
 {
+    if (window == "entrada")
+        return FrontEndModel<FrontEnd::LoginView>("login");
+    if (window == "servidores")
+        return FrontEndModel<FrontEnd::ServerListView>("servers");
+    if (window == "barra-entrada")
+        return FrontEndModel<Ui::MenuBarView>("loginBar", [](auto& fields) { fields.width = 100; });
+    if (window == "creditos")
+        return FrontEndModel<FrontEnd::CreditsView>("credits");
+    if (window == "menu")
+        return FrontEndModel<FrontEnd::EscapeView>("menu", [](auto& fields) { fields.height = 100; });
+    if (window == "aviso")
+        return FrontEndModel<Ui::NoticeView>("notice");
+    if (window == "entrada-textos")
+        return FrontEndModel<FrontEnd::LoginTextsView>("loginTexts");
     if (window == OptionsWindow)
     {
         auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));

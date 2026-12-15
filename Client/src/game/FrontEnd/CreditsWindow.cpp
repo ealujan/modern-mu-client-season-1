@@ -2,15 +2,12 @@
 
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
-#include "FrontEnd/LoginDrawing.h"
 #include "FrontEnd/LoginViews.h"
 #include "Ui/WindowZones.h"
 #include "Tables/Credits.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
@@ -191,15 +188,6 @@ CreditsView CreditsWindow::View(Core::PixelSize screen)
     view.barAlphas = m_barAlphas;
     view.close = m_close.View();
     return view;
-}
-
-void CreditsWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
-{
-    if (!m_open)
-    {
-        return;
-    }
-    DrawCredits(View(screen), sprites, text, m_sizes, screen);
 }
 
 const Ui::Button& CreditsWindow::CloseButton() const

@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
 #include "Gui/Contracts.h"
+#include "Gui/LoginWindows.h"
 #include "Gui/GuiModel.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
@@ -18,12 +19,14 @@
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 
+#include "support/SkinDocuments.h"
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
 #include <filesystem>
 #include <format>
+#include <memory>
 #include <optional>
 #include <ostream>
 #include <string>
@@ -938,7 +941,8 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-// The panel's model, the one of the question it asks after a new screen, the bar's and the inventory's.
+// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's and the login's
+// seven (front end Task 4).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -951,8 +955,20 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                           m_log};
     BarModel bar;
     InventoryModel inventory;
-    const std::array<ModelContract, 4> models{
-        {{m_model, OptionsActions}, {keepModel, KeepScreenActions}, {bar.Model(), {}}, {inventory.Model(), {}}}};
+    Tests::SkinDocuments documents({1024, 768});
+    const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
+    ASSERT_NE(login, nullptr);
+    const std::array<ModelContract, 11> models{{{m_model, OptionsActions},
+                                                {keepModel, KeepScreenActions},
+                                                {bar.Model(), {}},
+                                                {inventory.Model(), {}},
+                                                {login->login->Model(), {}},
+                                                {login->servers->Model(), {}},
+                                                {login->bar->Model(), {}},
+                                                {login->credits->Model(), {}},
+                                                {login->menu->Model(), {}},
+                                                {login->notice->Model(), {}},
+                                                {login->texts->Model(), {}}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

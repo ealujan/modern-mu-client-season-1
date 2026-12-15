@@ -1131,6 +1131,63 @@ TEST_P(Season1PixelsTest, TheKeywordsGiveTheScaleTheResizedHeightAndTheUvHeight)
     ExpectDrawnAs(batch);
 }
 
+// The keyword `frame <left> <top>` is the original's frame of a piece: UiImage's frameLeft and frameTop (0x647260).
+TEST_P(Season1PixelsTest, TheFrameKeywordGivesTheFrameOfAPiece)
+{
+    ASSERT_TRUE(DrawInPixels(GetParam(), std::format(R"(<mu-img src="{}" mode="alpha" shape="ui-image frame 3 6"
+                                                      style="left: 100dp; top: 50dp; width: 16dp; height: 12dp;"/>)",
+                                                     LoginBack)));
+
+    Render::SpriteBatch batch = NewUiBatch(Scene());
+    batch.Image(Render::UiImage{.slot = Render::TextureSlot{},
+                                .x = 100,
+                                .y = 50,
+                                .width = 16,
+                                .height = 12,
+                                .textureWidth = LoginBackBufferWidth,
+                                .textureHeight = LoginBackBufferHeight,
+                                .frameTop = 6,
+                                .frameLeft = 3});
+    ExpectDrawnAs(batch);
+}
+
+// The horizontal extent of what the list drew, in window pixels.
+std::pair<float, float> DrawnSpan(const Render::GuiDrawList& list)
+{
+    float low = 1.0e9f;
+    float high = -1.0e9f;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        for (const Render::GuiVertex& vertex : list.Vertices(command.mesh))
+        {
+            low = std::min(low, vertex.position.x + command.translation.x);
+            high = std::max(high, vertex.position.x + command.translation.x);
+        }
+    }
+    return {low, high};
+}
+
+// align="label" centers a text on its box as a label does: with box="area" on the area's width, a text of any width
+// ends up centered on it, and without the box it keeps its left.
+TEST_P(Season1PixelsTest, ALabelAlignedTextCentersOnTheAreaOrKeepsItsLeft)
+{
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-text text="Hello" align="label" box="area" place="design"
+                                           style="left: 0dp; top: 50dp;"/>)"));
+    const auto [low, high] = DrawnSpan(m_list);
+    ASSERT_LT(low, high);
+    const Render::CanvasTransform scene = Scene();
+    // Window pixels: the area's middle is the middle of the text, to the pixel the design rounds to.
+    const float middle =
+        static_cast<float>(scene.offsetX) + static_cast<float>(scene.area.width) * scene.magnification / 2.0f;
+    EXPECT_NEAR((low + high) / 2.0f, middle, 2.0f * scene.magnification) << low << " " << high << " " << middle;
+
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-text text="Hello" align="label" place="design"
+                                           style="left: 100dp; top: 50dp;"/>)"));
+    const auto [keptLow, keptHigh] = DrawnSpan(m_list);
+    EXPECT_LT(keptLow, middle);
+    EXPECT_GT(keptHigh, keptLow);
+}
+
 TEST_P(Season1PixelsTest, TheScreenShapeDarkensTheWholeScreen)
 {
     ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-img shape="ui-image screen" canvas="stretch" mode="alpha"

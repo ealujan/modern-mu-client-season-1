@@ -45,7 +45,8 @@
 //   exactly (std::from_chars): "orb nan" is the orb of a maximum of 0. "ui-image" with keywords takes the texture's
 //   sides from the art's buffer as RmlUi is told them (without `src`, it is its tint's colour): `scale <fx> <fy>`,
 //   `resized-width`, `resized-height` (0x647370 changed the width or height after building it: the right u or the
-//   bottom v is the size over the buffer's), `uv-height <h>` and `screen`, the whole screen of its canvas
+//   bottom v is the size over the buffer's), `uv-height <h>`, `frame <left> <top>` (0x647260's frame: the piece of the
+//   art that starts at that texel) and `screen`, the whole screen of its canvas
 //   (Ui::DarkenTheWholeScreen, with canvas="stretch"), whatever the element's place and size.
 // - In a window of GuiUnits::AreaPixels, an image without `shape` is the new UI's: "ui-image" with no keywords. Its
 //   left, top, width and height are pixels of its canvas's area.

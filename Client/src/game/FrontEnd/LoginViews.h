@@ -50,6 +50,7 @@ struct ServerFramePiece
 struct ServerListView
 {
     std::int32_t left = 0, top = 0, descriptionHeight = 0; // LayoutServerList's corner; DescriptionHeight
+    std::int32_t serversTop = 0; // the first server button's y from the corner: 0x6456c0 moves it up with 10 or more
     bool descriptionShown = false;
     std::vector<std::string> description;
     std::vector<Ui::ButtonView> groups;
