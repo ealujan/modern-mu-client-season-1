@@ -126,6 +126,20 @@ public:
     [[nodiscard]] std::optional<std::string> Failure() const override;
     [[nodiscard]] const Kernel::ActorState& PreviewActor() const;
 
+    // The windows and the slot under the mouse as the last step left them, read by the tests' probes.
+    struct Windows
+    {
+        const Ui::NewUi& ui;
+        const FrontEnd::SelectionBar& bar;
+        const FrontEnd::CreateCharacterWindow& create;
+        const Ui::NoticeWindow& notice;
+        const FrontEnd::EscapeWindow& escape;
+        std::optional<std::uint8_t> hovered;
+        bool waitingForTheDeletion = false;
+        bool waitingForTheCreation = false;
+    };
+    [[nodiscard]] Windows WindowsNow() const;
+
     // The step and the draw as tables of stages (Scenes/FrameScript.h), in the original's order. Their frames are
     // defined in CharacterSelectScene.cpp.
     struct StepFrame;

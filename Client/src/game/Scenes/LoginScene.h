@@ -162,6 +162,19 @@ public:
     // The character's head as the last step left it (0x505de0), the one it draws.
     [[nodiscard]] const Kernel::CharacterHead& Head() const;
     [[nodiscard]] std::optional<std::string> Failure() const override;
+
+    // The windows as the last step left them, read by the tests' probes.
+    struct Windows
+    {
+        const Ui::NewUi& ui;
+        const FrontEnd::ServerListWindow& serverList;
+        const Ui::MenuBar& menuBar;
+        const FrontEnd::LoginWindow& login;
+        const Ui::NoticeWindow& notice;
+        const FrontEnd::EscapeWindow& escape;
+        const FrontEnd::CreditsWindow& credits;
+    };
+    [[nodiscard]] Windows WindowsNow() const;
     // The character the frame draws (0x510d00 → 0x50ba30): the step's body and head, the terrain light at its place
     // plus its own, and its cloth and the scene's sprite table. What hangs (the scepter with its glow) goes apart, with
     // DrawCharacterTail.

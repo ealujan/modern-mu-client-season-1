@@ -58,6 +58,8 @@ enum class Gesture : std::uint8_t
     Right,
     Key,
     CtrlKey,
+    // Text typed into a field (the front end's windows); the game scene's scripts do not use it.
+    Type,
 };
 
 // A gesture at a point of a canvas, in reference units: the mouse goes to the screen pixel the point maps to at the
@@ -79,6 +81,9 @@ using Probe = std::function<std::string(const GuiScene&)>;
 
 // A text as a line of the recording holds it: a byte outside printable ASCII, a backslash and a bar as \xNN.
 [[nodiscard]] std::string Escaped(std::string_view text);
+
+// The calls of rand() from `from` to `to`.
+[[nodiscard]] std::uint64_t RandomsBetween(std::uint32_t from, std::uint32_t to);
 
 // The game scene in Lorencia on a screen, with the GUI host as Main makes it and the panels' owners. A fixture: its
 // SetUp enters the game, takes its 31 first steps and calls TheWorld, where a family sets its state.

@@ -6,3 +6,7 @@ mu_add_module_tests(XOR_REMAP test_login_scene_loopback.cpp)
 # 4) and bar/presses.txt (what each press on the bar did with the ported rectangles, bar Task 6).
 target_compile_definitions(test_bar_view PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_bar_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The front end's recording (front end Task 2): front-end/quads.txt and handoff.txt (every window and layer's quads before the
+# front end's 2D moved), login-presses.txt and selection-presses.txt (what each press did) and preview.txt (the create
+# preview's viewport).
+target_compile_definitions(test_front_end_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
