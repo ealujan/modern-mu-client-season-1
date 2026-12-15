@@ -3,6 +3,10 @@ layer 1024x768 menu-closed
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 menu-closed
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 menu-open
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 menu-open
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 menu-row-0-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 menu-row-0-hovered
@@ -159,6 +163,10 @@ layer 1024x768 ok-90-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 ok-90-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 party-invitation
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 party-invitation
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 party-invitation-yes-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 party-invitation-yes-hovered
@@ -166,6 +174,10 @@ leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 party-invitation-no-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 party-invitation-no-hovered
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 trade-request
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 trade-request
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 trade-request-yes-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -175,6 +187,10 @@ layer 1024x768 trade-request-no-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 trade-request-no-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 war-request-type-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 war-request-type-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 war-request-type-0-yes-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 war-request-type-0-yes-hovered
@@ -182,6 +198,10 @@ leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 war-request-type-0-no-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 war-request-type-0-no-hovered
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 war-request-type-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 war-request-type-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 war-request-type-1-yes-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -238,6 +258,10 @@ leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 money-mark-2-typed
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 money-mark-2-typed
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 money-typed-caret-on
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 money-typed-caret-on
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 money-typed-caret-off
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -307,21 +331,37 @@ layer 1024x768 paged-middle-right-pressed
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 paged-middle-right-pressed
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-first-left-hovered
+layer 1024x768 paged-first-right-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-first-left-hovered
+layer 1920x1080 paged-first-right-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-first-left-pressed
+layer 1024x768 paged-first-right-pressed
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-first-left-pressed
+layer 1920x1080 paged-first-right-pressed
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-last-right-hovered
+layer 1024x768 paged-first-left-at-the-limit
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-last-right-hovered
+layer 1920x1080 paged-first-left-at-the-limit
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-last-right-pressed
+layer 1024x768 paged-first-left-pressed-at-the-limit
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-last-right-pressed
+layer 1920x1080 paged-first-left-pressed-at-the-limit
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 paged-last-left-hovered
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 paged-last-left-hovered
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 paged-last-left-pressed
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 paged-last-left-pressed
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 paged-last-right-at-the-limit
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 paged-last-right-at-the-limit
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 paged-last-right-pressed-at-the-limit
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 paged-last-right-pressed-at-the-limit
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 answers-0
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -439,6 +479,14 @@ layer 1024x768 warning-94-kind-6
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 warning-94-kind-6
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 warning-94-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 warning-94-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 warning-94-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 warning-94-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 warning-96-kind-0
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 warning-96-kind-0
@@ -452,9 +500,9 @@ leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
 layer 1920x1080 warning-96-kind-2
 leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
 layer 1024x768 warning-96-kind-3
-leaves 3f800000 3dcccccd 3dcccccd 3f800000 alpha 1 1
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 warning-96-kind-3
-leaves 3f800000 3dcccccd 3dcccccd 3f800000 alpha 1 1
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 warning-96-kind-4
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 warning-96-kind-4
@@ -467,6 +515,14 @@ layer 1024x768 warning-96-kind-6
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 warning-96-kind-6
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 warning-96-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 warning-96-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 warning-96-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 warning-96-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 warning-98-kind-0
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 warning-98-kind-0
@@ -480,9 +536,9 @@ leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
 layer 1920x1080 warning-98-kind-2
 leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
 layer 1024x768 warning-98-kind-3
-leaves 3f800000 3dcccccd 3dcccccd 3f800000 alpha 1 1
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 warning-98-kind-3
-leaves 3f800000 3dcccccd 3dcccccd 3f800000 alpha 1 1
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 warning-98-kind-4
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 warning-98-kind-4
@@ -495,6 +551,14 @@ layer 1024x768 warning-98-kind-6
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 warning-98-kind-6
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 warning-98-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 warning-98-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 warning-98-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 warning-98-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 warning-99-kind-0
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 warning-99-kind-0
@@ -508,9 +572,9 @@ leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
 layer 1920x1080 warning-99-kind-2
 leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
 layer 1024x768 warning-99-kind-3
-leaves 3f800000 3dcccccd 3dcccccd 3f800000 alpha 1 1
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 warning-99-kind-3
-leaves 3f800000 3dcccccd 3dcccccd 3f800000 alpha 1 1
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 warning-99-kind-4
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 warning-99-kind-4
@@ -523,6 +587,14 @@ layer 1024x768 warning-99-kind-6
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 warning-99-kind-6
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 warning-99-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 warning-99-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 warning-99-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 warning-99-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 mix-title-0x98-kind--3-cape-0
 leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
 layer 1920x1080 mix-title-0x98-kind--3-cape-0
@@ -611,17 +683,49 @@ layer 1024x768 question-9a-item-ff-kind-0
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 question-9a-item-ff-kind-0
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 question-9a-item-ff-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 question-9a-item-ff-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 question-9a-item-ff-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 question-9a-item-ff-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 question-9a-item-ff-kind-3
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 question-9a-item-ff-kind-3
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 question-9a-item-ff-kind-3-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 question-9a-item-ff-kind-3-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 question-9a-item-ff-kind-3-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 question-9a-item-ff-kind-3-no-hovered
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 question-9a-item-28-kind-0
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 question-9a-item-28-kind-0
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 question-9a-item-28-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 question-9a-item-28-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 question-9a-item-28-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 question-9a-item-28-kind-0-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 question-9a-item-28-kind-3
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 question-9a-item-28-kind-3
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 question-9a-item-28-kind-3-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 question-9a-item-28-kind-3-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 question-9a-item-28-kind-3-no-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 question-9a-item-28-kind-3-no-hovered
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 question-a3-kind-0
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
@@ -635,6 +739,10 @@ layer 1024x768 question-a3-kind-4
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1920x1080 question-a3-kind-4
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1024x768 question-a3-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
+layer 1920x1080 question-a3-kind-0-yes-hovered
+leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 question-a9-kind-0
 leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
 layer 1920x1080 question-a9-kind-0
@@ -643,33 +751,25 @@ layer 1024x768 question-a9-kind-6
 leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
 layer 1920x1080 question-a9-kind-6
 leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1024x768 question-aa-buttons-1-2
+layer 1024x768 question-a9-kind-0-no-hovered
+leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
+layer 1920x1080 question-a9-kind-0-no-hovered
+leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
+layer 1024x768 question-aa
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 question-aa-buttons-1-2
+layer 1920x1080 question-aa
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 question-aa-buttons-2-3
+layer 1024x768 question-aa-yes-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 question-aa-buttons-2-3
+layer 1920x1080 question-aa-yes-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 question-aa-buttons-3-4
+layer 1024x768 question-aa-no-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 question-aa-buttons-3-4
+layer 1920x1080 question-aa-no-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 question-aa-buttons-4-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 question-aa-buttons-4-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 question-a8-variant-0
+layer 1024x768 question-a8
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a8-variant-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-a8-variant-1
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a8-variant-1
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-a8-variant-2
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a8-variant-2
+layer 1920x1080 question-a8
 leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
 layer 1024x768 shop-title-empty
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -679,13 +779,17 @@ layer 1024x768 shop-title-typed
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 shop-title-typed
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 shop-title-short
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 shop-title-short
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 shop-price-empty
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 shop-price-empty
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 shop-price-typed
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 shop-price-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 shop-no-mode
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 shop-no-mode
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 shop-title-ok-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -695,9 +799,17 @@ layer 1024x768 shop-title-cancel-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 shop-title-cancel-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 shop-price-ok-hovered
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 shop-price-ok-hovered
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 confirm-two-buttons-1-row
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 confirm-two-buttons-1-row
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 confirm-two-buttons-2-rows
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 confirm-two-buttons-2-rows
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 confirm-two-buttons-5-rows
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -843,9 +955,9 @@ layer 1024x768 jewel-unmix-none
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 jewel-unmix-none
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-none-cancel-edge
+layer 1024x768 jewel-unmix-none-cancel-just-outside
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-none-cancel-edge
+layer 1920x1080 jewel-unmix-none-cancel-just-outside
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 jewel-unmix-none-cancel-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -867,9 +979,9 @@ layer 1024x768 jewel-unmix-soul-3-bundles-chosen
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 jewel-unmix-soul-3-bundles-chosen
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-soul-3-bundles-ok-hovered
+layer 1024x768 jewel-unmix-soul-3-bundles-ok-under-the-mouse
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-soul-3-bundles-ok-hovered
+layer 1920x1080 jewel-unmix-soul-3-bundles-ok-under-the-mouse
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 jewel-unmix-soul-3-bundles-cancel-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -899,6 +1011,10 @@ layer 1024x768 jewel-result-mode-0-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 jewel-result-mode-0-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 jewel-result-mode-0-just-outside
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 jewel-result-mode-0-just-outside
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 jewel-result-mode-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 jewel-result-mode-1
@@ -906,6 +1022,10 @@ leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 jewel-result-mode-1-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 jewel-result-mode-1-hovered
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 jewel-result-mode-1-just-outside
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 jewel-result-mode-1-just-outside
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 panels-ok
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -927,6 +1047,10 @@ layer 1024x768 panels-yes-no-yes-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 panels-yes-no-yes-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 panels-yes-no-yes-pressed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 panels-yes-no-yes-pressed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 panels-yes-no-no-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 panels-yes-no-no-hovered
@@ -942,6 +1066,10 @@ leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 panels-confirm-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 panels-confirm-hovered
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 panels-confirm-pressed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 panels-confirm-pressed
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 panels-cancel-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -997,19 +1125,19 @@ layer 1024x768 move-allowed-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 move-allowed-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 move-denied-hovered
+layer 1024x768 move-denied-row-under-the-mouse
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 move-denied-hovered
+layer 1920x1080 move-denied-row-under-the-mouse
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 move-close-hovered
+layer 1024x768 move-close-row-under-the-mouse
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 move-close-hovered
+layer 1920x1080 move-close-row-under-the-mouse
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 640x480 move-640-allowed-hovered
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 640x480 move-640-denied-hovered
+layer 640x480 move-640-denied-row-under-the-mouse
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 640x480 move-640-close-hovered
+layer 640x480 move-640-close-row-under-the-mouse
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 move-magic-gladiator
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1

@@ -3,6 +3,7 @@
 
 #include "ChaosMix/ChaosMixState.h"
 #include "ChaosMix/JewelBundleList.h"
+#include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Events/EventMapObject.h"
 #include "Events/EventsState.h"
@@ -10,16 +11,19 @@
 #include "Guild/GuildState.h"
 #include "Hud/GameInventoryHud.h"
 #include "Hud/ModuleStates.h"
+#include "PersonalShop/PersonalShopWindow.h"
+#include "Render/ScreenLayout.h"
+#include "Tables/DialogTable.h"
+#include "Tables/TextTable.h"
+#include "Ui/ZenText.h"
 #include "Items/ItemsState.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/PartyMembers.h"
-#include "Kernel/PersonalShopState.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WorldState.h"
-#include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Session/RuntimeStates.h"
 #include "Session/SessionContexts.h"
@@ -78,24 +82,47 @@ void SetRows(Ui::DialogBoxState& box, std::initializer_list<std::string_view> ro
     box.lineCount = static_cast<std::int32_t>(rows.size());
 }
 
-// A yes/no dialog as 0x633300 and its step (0x6282dc) leave it: the yes with the mouse over it (2) and the no outside
-// (3).
-void OpenYesNo(Kernel::WorldState& world, std::int32_t id, std::int32_t yes = 2, std::int32_t no = 3)
+// The state a warning's two buttons are left in by 0x62845c's step (StepTheWarningButtons): 1 and 3, each one more with
+// the mouse over it. The openers write (1, 3); the step is the only thing that moves them.
+enum class Over : std::uint8_t
 {
-    world.Dialogs().current = id;
-    world.DialogBox().buttons[0] = {.state = yes, .x = 0x15, .y = 0x5a, .width = 0x46, .height = 0x15};
-    world.DialogBox().buttons[1] = {.state = no, .x = 0x78, .y = 0x5a, .width = 0x46, .height = 0x15};
+    Nothing,
+    Yes,
+    No,
+};
+
+void StepTheWarningButtons(Ui::DialogBoxState& box, Over over)
+{
+    box.buttons[0].state = over == Over::Yes ? 2 : 1;
+    box.buttons[1].state = over == Over::No ? 4 : 3;
+}
+
+void Opened(const Core::Expected<void, std::string>& opened)
+{
+    EXPECT_TRUE(opened.HasValue()) << (opened.HasValue() ? std::string() : opened.Error());
 }
 
 void Add(std::vector<DialogState>& states, std::string name, DialogPiece piece, std::function<void(DialogSetup&)> open,
-         std::optional<Core::PixelSize> screen = std::nullopt)
+         std::optional<Core::PixelSize> screen = std::nullopt, std::string twin = {})
 {
-    states.push_back(DialogState{.name = std::move(name), .piece = piece, .open = std::move(open), .screen = screen});
+    states.push_back(DialogState{
+        .name = std::move(name), .piece = piece, .open = std::move(open), .screen = screen, .twin = std::move(twin)});
 }
 
-void AddDialog(std::vector<DialogState>& states, std::string name, std::function<void(DialogSetup&)> open)
+// `twin` is the plain state this one is the hovered, pressed or lit version of.
+void AddDialog(std::vector<DialogState>& states, std::string name, std::function<void(DialogSetup&)> open,
+               std::string twin = {})
 {
-    Add(states, std::move(name), DialogPiece::Dialogs, std::move(open));
+    Add(states, std::move(name), DialogPiece::Dialogs, std::move(open), std::nullopt, std::move(twin));
+}
+
+// The fields of the openers that are not exported (0x5ea127 and 0x5ece4c for the money box, 0x64fdb0 for the number
+// box): the text buffers emptied, the chat closed and the field count.
+void ClearTheFields(Kernel::WorldState& world, std::int32_t fieldCount)
+{
+    Ui::ResetTheTextBuffers(world.ChatInput(), false);
+    world.GameUi().chatOpen = false;
+    world.ChatInput().fieldCount = fieldCount;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -103,15 +130,19 @@ void AddDialog(std::vector<DialogState>& states, std::string name, std::function
 
 void AddTheEscapeMenu(std::vector<DialogState>& states)
 {
-    AddDialog(states, "menu-closed", [](DialogSetup& setup) { setup.world.Dialogs().current = 0; });
+    AddDialog(states, "menu-closed", [](DialogSetup&) {});
+    AddDialog(states, "menu-open",
+              [](DialogSetup& setup) { Ui::PushDialog(setup.world.Dialogs(), Ui::EscapeMenuDialog); });
     for (int row = 0; row < 5; ++row)
     {
-        AddDialog(states, std::format("menu-row-{}-hovered", row),
-                  [row](DialogSetup& setup)
-                  {
-                      setup.world.Dialogs().current = Ui::EscapeMenuDialog;
-                      setup.mouse = Point{0x110, 60 + 30 * row + 10};
-                  });
+        AddDialog(
+            states, std::format("menu-row-{}-hovered", row),
+            [row](DialogSetup& setup)
+            {
+                Ui::PushDialog(setup.world.Dialogs(), Ui::EscapeMenuDialog);
+                setup.mouse = Point{0x110, 60 + 30 * row + 10};
+            },
+            "menu-open");
     }
 }
 
@@ -122,23 +153,23 @@ void AddTheGenericOks(std::vector<DialogState>& states)
                                                0x7a, 0x7e, 0x74, 0x75, 0x85, 0x86, 0x89, 0x90};
     for (const std::int32_t id : Ids)
     {
-        for (const bool hovered : {false, true})
-        {
-            AddDialog(states, std::format("ok-{:02x}{}", id, hovered ? "-hovered" : ""),
-                      [id, hovered](DialogSetup& setup)
-                      {
-                          setup.world.Dialogs().current = id;
-                          if (hovered)
-                              setup.mouse = Point{0x130, 0x70};
-                      });
-        }
+        AddDialog(states, std::format("ok-{:02x}", id),
+                  [id](DialogSetup& s) { Ui::PushDialog(s.world.Dialogs(), id); });
+        AddDialog(
+            states, std::format("ok-{:02x}-hovered", id),
+            [id](DialogSetup& setup)
+            {
+                Ui::PushDialog(setup.world.Dialogs(), id);
+                setup.mouse = Point{0x130, 0x70};
+            },
+            std::format("ok-{:02x}", id));
     }
 }
 
-void ThePartyInvitation(DialogSetup& setup, Point mouse)
+void ThePartyInvitation(DialogSetup& setup, std::optional<Point> mouse)
 {
     Kernel::WorldState& world = setup.world;
-    world.Dialogs().current = 0x77;
+    Ui::PushDialog(world.Dialogs(), 0x77);
     Kernel::ActorState& dead = world.Actors()[3];
     dead.key = 0x8456;
     NameOf(dead.name, "Zorzal");
@@ -148,54 +179,64 @@ void ThePartyInvitation(DialogSetup& setup, Point mouse)
     NameOf(inviter.name, "\xD1"
                          "and\xFA");
     world.Party().requestKey = static_cast<std::int16_t>(0x8456);
-    setup.mouse = mouse;
+    setup.mouse = mouse.value_or(Point{});
 }
 
-void TheTradeRequest(DialogSetup& setup, Point mouse)
+void TheTradeRequest(DialogSetup& setup, std::optional<Point> mouse)
 {
-    setup.world.Dialogs().current = 0x78;
+    Ui::PushDialog(setup.world.Dialogs(), 0x78);
     NameOf(setup.world.Trade().otherName, "ABCDEFGHIJ");
-    setup.mouse = mouse;
+    setup.mouse = mouse.value_or(Point{});
 }
 
-void TheWarRequest(DialogSetup& setup, std::uint8_t warType, Point mouse)
+void TheWarRequest(DialogSetup& setup, std::uint8_t warType, std::optional<Point> mouse)
 {
-    setup.world.Dialogs().current = 0x7f;
+    Ui::PushDialog(setup.world.Dialogs(), 0x7f);
     setup.world.States().guild.rival = {'T', 'e', 'r', 'o', 's', '\0', 'x', 'x', '\0'};
     setup.world.States().guild.warType = warType;
-    setup.mouse = mouse;
+    setup.mouse = mouse.value_or(Point{});
 }
 
 void AddTheRequests(std::vector<DialogState>& states)
 {
     static constexpr Point YesHover{0x12f, 0x76};
     static constexpr Point NoHover{0x150, 0x70};
-    AddDialog(states, "party-invitation-yes-hovered", [](DialogSetup& s) { ThePartyInvitation(s, YesHover); });
-    AddDialog(states, "party-invitation-no-hovered", [](DialogSetup& s) { ThePartyInvitation(s, NoHover); });
-    AddDialog(states, "trade-request-yes-hovered", [](DialogSetup& s) { TheTradeRequest(s, YesHover); });
-    AddDialog(states, "trade-request-no-hovered", [](DialogSetup& s) { TheTradeRequest(s, NoHover); });
+    AddDialog(states, "party-invitation", [](DialogSetup& s) { ThePartyInvitation(s, std::nullopt); });
+    AddDialog(
+        states, "party-invitation-yes-hovered", [](DialogSetup& s) { ThePartyInvitation(s, YesHover); },
+        "party-invitation");
+    AddDialog(
+        states, "party-invitation-no-hovered", [](DialogSetup& s) { ThePartyInvitation(s, NoHover); },
+        "party-invitation");
+    AddDialog(states, "trade-request", [](DialogSetup& s) { TheTradeRequest(s, std::nullopt); });
+    AddDialog(
+        states, "trade-request-yes-hovered", [](DialogSetup& s) { TheTradeRequest(s, YesHover); }, "trade-request");
+    AddDialog(states, "trade-request-no-hovered", [](DialogSetup& s) { TheTradeRequest(s, NoHover); }, "trade-request");
     for (const std::uint8_t warType : {std::uint8_t{0}, std::uint8_t{1}})
     {
-        AddDialog(states, std::format("war-request-type-{}-yes-hovered", warType),
-                  [warType](DialogSetup& s) { TheWarRequest(s, warType, Point{0xf0, 0x70}); });
-        AddDialog(states, std::format("war-request-type-{}-no-hovered", warType),
-                  [warType](DialogSetup& s) { TheWarRequest(s, warType, NoHover); });
+        const std::string plain = std::format("war-request-type-{}", warType);
+        AddDialog(states, plain, [warType](DialogSetup& s) { TheWarRequest(s, warType, std::nullopt); });
+        AddDialog(
+            states, plain + "-yes-hovered", [warType](DialogSetup& s) { TheWarRequest(s, warType, Point{0xf0, 0x70}); },
+            plain);
+        AddDialog(
+            states, plain + "-no-hovered", [warType](DialogSetup& s) { TheWarRequest(s, warType, NoHover); }, plain);
     }
 }
 
-// The number boxes (0x7d and 0x95): the EDIT of [0x5763508], typed, with the caret on or off or lit by a held arrow.
+// The number boxes (0x7d and 0x95): the EDIT of [0x5763508] typed, its cursor inside the text (so that a caret is drawn
+// where the blink shows it), with the draw counter in the caret's on or off half (`draws` mod 24 below 12 is on), or
+// lit by a held arrow.
 void TheNumberBox(DialogSetup& setup, std::int32_t id, std::string_view typed, std::int32_t draws, bool held)
 {
-    setup.world.Dialogs().current = id;
+    Ui::PushDialog(setup.world.Dialogs(), id);
+    ClearTheFields(setup.world, 1);
     setup.world.GameUi().focusedList = -3;
     Ui::OldEdit& edit = setup.world.ChatInput().numberField;
     Ui::TypeInTheEdit(edit, typed);
+    edit.text.SetCursor(3);
     edit.draws = draws;
-    if (held)
-    {
-        edit.text.SetCursor(0);
-        setup.arrowHeld = true;
-    }
+    setup.arrowHeld = held;
 }
 
 void AddTheNumberBoxes(std::vector<DialogState>& states)
@@ -204,33 +245,45 @@ void AddTheNumberBoxes(std::vector<DialogState>& states)
     {
         const std::string prefix = std::format("number-{:02x}", id);
         AddDialog(states, prefix + "-empty", [id](DialogSetup& s) { TheNumberBox(s, id, "", 0, false); });
-        AddDialog(states, prefix + "-typed-caret-on",
-                  [id](DialogSetup& s) { TheNumberBox(s, id, "1234567", 0, false); });
+        AddDialog(
+            states, prefix + "-typed-caret-on", [id](DialogSetup& s) { TheNumberBox(s, id, "1234567", 0, false); },
+            prefix + "-typed-caret-off");
         AddDialog(states, prefix + "-typed-caret-off",
                   [id](DialogSetup& s) { TheNumberBox(s, id, "1234567", 12, false); });
-        AddDialog(states, prefix + "-held-arrow", [id](DialogSetup& s) { TheNumberBox(s, id, "12", 13, true); });
+        AddDialog(
+            states, prefix + "-held-arrow", [id](DialogSetup& s) { TheNumberBox(s, id, "1234567", 12, true); },
+            prefix + "-typed-caret-off");
     }
 }
 
-// The money box (0x73): the text by 0x78abacc, with the amount typed in the EDIT of [0x5763504].
-void TheMoneyBox(DialogSetup& setup, std::int32_t mark, std::string_view typed, std::int32_t draws)
+// The money box (0x73): the text by 0x78abacc, with the amount typed in the EDIT of [0x5763504] (0x5ea127's fields).
+void TheMoneyBox(DialogSetup& setup, std::int32_t mark, std::string_view typed, std::int32_t draws, bool cursorInside)
 {
-    setup.world.Dialogs().current = 0x73;
+    Ui::PushDialog(setup.world.Dialogs(), 0x73);
+    ClearTheFields(setup.world, 1);
+    setup.world.ChatInput().typedMoney = 0;
     setup.world.Trade().field78abacc = mark;
+    setup.world.ChatInput().dialogFieldLimit = 8;
+    setup.world.ChatInput().moneyField = 1;
     Ui::OldEdit& edit = setup.world.ChatInput().dialogEdit;
     Ui::TypeInTheEdit(edit, typed);
+    if (cursorInside)
+        edit.text.SetCursor(3);
     edit.draws = draws;
 }
 
 void AddTheMoneyBoxes(std::vector<DialogState>& states)
 {
-    AddDialog(states, "money-empty", [](DialogSetup& s) { TheMoneyBox(s, 0, "", 0); });
+    AddDialog(states, "money-empty", [](DialogSetup& s) { TheMoneyBox(s, 0, "", 0, false); });
     for (const std::int32_t mark : {0, 1, 2})
     {
         AddDialog(states, std::format("money-mark-{}-typed", mark),
-                  [mark](DialogSetup& s) { TheMoneyBox(s, mark, "500000", 0); });
+                  [mark](DialogSetup& s) { TheMoneyBox(s, mark, "500000", 0, false); });
     }
-    AddDialog(states, "money-typed-caret-off", [](DialogSetup& s) { TheMoneyBox(s, 0, "500000", 12); });
+    AddDialog(
+        states, "money-typed-caret-on", [](DialogSetup& s) { TheMoneyBox(s, 0, "500000", 0, true); },
+        "money-typed-caret-off");
+    AddDialog(states, "money-typed-caret-off", [](DialogSetup& s) { TheMoneyBox(s, 0, "500000", 12, true); });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -245,17 +298,21 @@ std::string MessageOf(int rows)
     return text;
 }
 
+// 0x8a through 0x632e30; hovered, the mouse over the OK and the dialogs' step (0x62d756) lighting it.
 void TheMessageBox(DialogSetup& setup, int rows, bool hovered)
 {
     Ui::OpenMessageBox(setup.world.DialogBox(), setup.world.Dialogs(), MessageOf(rows));
     if (hovered)
     {
-        setup.world.DialogBox().buttons[0].state = 2;
         setup.mouse = Point{0x47 + 0xd5 + 5, 0x8c + 0x3c + 5};
+        bool click = false;
+        bool held = false;
+        static_cast<void>(Ui::StepTheDialogButtons(setup.world.DialogBox(), setup.mouse, click, held));
     }
 }
 
-// A row of 0x26 bytes with no '\0' in it: the draw reads on into the next one (0x633300's strcpy).
+// A row of 0x26 bytes with no '\0' in it: the draw reads on into the next one (0x633300's strcpy). The rows are written
+// by hand over the opener's: no opener of 0x8a leaves one (0x632c90 cuts the text at 0x26).
 void TheSpillingMessageBox(DialogSetup& setup)
 {
     Ui::OpenMessageBox(setup.world.DialogBox(), setup.world.Dialogs(), "x");
@@ -271,7 +328,7 @@ void AddTheMessageBoxes(std::vector<DialogState>& states)
     for (int rows = 1; rows <= 7; ++rows)
         AddDialog(states, std::format("message-{}-rows", rows),
                   [rows](DialogSetup& s) { TheMessageBox(s, rows, false); });
-    AddDialog(states, "message-2-rows-ok-hovered", [](DialogSetup& s) { TheMessageBox(s, 2, true); });
+    AddDialog(states, "message-2-rows-ok-hovered", [](DialogSetup& s) { TheMessageBox(s, 2, true); }, "message-2-rows");
     AddDialog(states, "message-spills-into-the-next", TheSpillingMessageBox);
 }
 
@@ -282,11 +339,12 @@ enum class PagedAt : std::uint8_t
     Last,
 };
 
-// 0x8c on a page: its text of `lines` rows, the page and the last one.
+// 0x8c on a page: its text of two rows, the page and the last one. No opener of the game writes them out of a packet
+// (the dialog is opened by its id and the step reads the page's text), so they are written by hand.
 void ThePagedBox(DialogSetup& setup, PagedAt at, Point mouse, bool click)
 {
     Kernel::WorldState& world = setup.world;
-    world.Dialogs().current = Ui::PagedDialog;
+    Ui::PushDialog(world.Dialogs(), Ui::PagedDialog);
     SetRows(world.DialogBox(), {"Pagina de ayuda del servidor", "con el texto de esta pagina"});
     world.DialogBox().pageText = 2000;
     world.DialogBox().lastPage = 3;
@@ -295,6 +353,9 @@ void ThePagedBox(DialogSetup& setup, PagedAt at, Point mouse, bool click)
     setup.click = click;
 }
 
+// The arrows: the left one goes dark on the first page and the right one on the last (their limits), and hovered,
+// pressed one change the colour on a page where they work. At a limit an arrow stays dark, but the press still
+// reaches the draw (and the frame's click, which after.txt keeps).
 void AddThePagedBoxes(std::vector<DialogState>& states)
 {
     static constexpr Point Left{0x100, 0xd0};
@@ -303,54 +364,67 @@ void AddThePagedBoxes(std::vector<DialogState>& states)
     AddDialog(states, "paged-first", [](DialogSetup& s) { ThePagedBox(s, PagedAt::First, Away, false); });
     AddDialog(states, "paged-middle", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Middle, Away, false); });
     AddDialog(states, "paged-last", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Last, Away, false); });
-    AddDialog(states, "paged-middle-left-hovered",
-              [](DialogSetup& s) { ThePagedBox(s, PagedAt::Middle, Left, false); });
-    AddDialog(states, "paged-middle-right-hovered",
-              [](DialogSetup& s) { ThePagedBox(s, PagedAt::Middle, Right, false); });
-    AddDialog(states, "paged-middle-left-pressed", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Middle, Left, true); });
-    AddDialog(states, "paged-middle-right-pressed",
-              [](DialogSetup& s) { ThePagedBox(s, PagedAt::Middle, Right, true); });
-    AddDialog(states, "paged-first-left-hovered", [](DialogSetup& s) { ThePagedBox(s, PagedAt::First, Left, false); });
-    AddDialog(states, "paged-first-left-pressed", [](DialogSetup& s) { ThePagedBox(s, PagedAt::First, Left, true); });
-    AddDialog(states, "paged-last-right-hovered", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Last, Right, false); });
-    AddDialog(states, "paged-last-right-pressed", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Last, Right, true); });
+    AddDialog(
+        states, "paged-middle-left-hovered", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Middle, Left, false); },
+        "paged-middle");
+    AddDialog(
+        states, "paged-middle-right-hovered", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Middle, Right, false); },
+        "paged-middle");
+    AddDialog(
+        states, "paged-middle-left-pressed", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Middle, Left, true); },
+        "paged-middle-left-hovered");
+    AddDialog(
+        states, "paged-middle-right-pressed", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Middle, Right, true); },
+        "paged-middle-right-hovered");
+    AddDialog(
+        states, "paged-first-right-hovered", [](DialogSetup& s) { ThePagedBox(s, PagedAt::First, Right, false); },
+        "paged-first");
+    AddDialog(
+        states, "paged-first-right-pressed", [](DialogSetup& s) { ThePagedBox(s, PagedAt::First, Right, true); },
+        "paged-first-right-hovered");
+    AddDialog(states, "paged-first-left-at-the-limit",
+              [](DialogSetup& s) { ThePagedBox(s, PagedAt::First, Left, false); });
+    AddDialog(states, "paged-first-left-pressed-at-the-limit",
+              [](DialogSetup& s) { ThePagedBox(s, PagedAt::First, Left, true); });
+    AddDialog(
+        states, "paged-last-left-hovered", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Last, Left, false); },
+        "paged-last");
+    AddDialog(
+        states, "paged-last-left-pressed", [](DialogSetup& s) { ThePagedBox(s, PagedAt::Last, Left, true); },
+        "paged-last-left-hovered");
+    AddDialog(states, "paged-last-right-at-the-limit",
+              [](DialogSetup& s) { ThePagedBox(s, PagedAt::Last, Right, false); });
+    AddDialog(states, "paged-last-right-pressed-at-the-limit",
+              [](DialogSetup& s) { ThePagedBox(s, PagedAt::Last, Right, true); });
 }
 
-// An answer of 0x7d3691c as 0x632f70 writes it.
-void PutAnswer(Ui::DialogBoxState& box, std::size_t row, std::string_view text)
-{
-    std::ranges::copy(text, box.answers.begin() + static_cast<std::ptrdiff_t>(row * Ui::DialogRowBytes));
-    box.answers[row * Ui::DialogRowBytes + text.size()] = '\0';
-}
-
-// 0x8d with `lines` rows and `answers` answers; the mouse over the `hovered`th one, or none (-1). `empty` empties the
-// first answer.
+// 0x8d through 0x632f70 over a Dialog.bmd record made for the state: `lines` rows (of "Aviso numero N del servidor MU",
+// one per row) and `answers` answers (0 gives the "1) " and text 609 the opener writes). The mouse over the `hovered`th
+// one, or none (-1). `empty` empties the first answer's row after the opener (no record leaves one: the opener
+// writes "1) " first).
 void TheAnswersBox(DialogSetup& setup, int lines, int answers, int hovered, bool empty)
 {
     Kernel::WorldState& world = setup.world;
-    world.Dialogs().current = Ui::AnswersDialog;
-    Ui::DialogBoxState& box = world.DialogBox();
-    box.rows.fill('\0');
-    for (int row = 0; row < lines; ++row)
-    {
-        const std::string text = std::format("Viajero, tengo la linea {}", row + 1);
-        std::ranges::copy(text, box.rows.begin() +
-                                    static_cast<std::ptrdiff_t>(static_cast<std::size_t>(row) * Ui::DialogRowBytes));
-    }
-    box.lineCount = lines;
-    box.answerCount = answers;
-    box.answers.fill('\0');
+    Tables::DialogTable table(Tables::DialogCount);
+    Tables::DialogRecord& record = table.front();
+    const std::string text = MessageOf(lines);
+    std::ranges::copy(text, record.text.begin());
+    record.answerCount = answers;
     for (int answer = 0; answer < answers; ++answer)
-        PutAnswer(box, static_cast<std::size_t>(answer),
-                  std::format("{}) Respuesta numero {}", answer + 1, answer + 1));
+    {
+        const std::string line = std::format("Respuesta numero {}", answer + 1);
+        std::ranges::copy(line, record.answers[static_cast<std::size_t>(answer)].begin());
+    }
+    Opened(Ui::OpenTheAnswersDialog(world.DialogBox(), world.Dialogs(), &table, &*setup.data.text, 0));
+    Ui::DialogBoxState& box = world.DialogBox();
     if (empty && answers > 0)
         box.answers[0] = '\0';
     if (hovered >= 0)
     {
         // 0x632472..0x6324a6: ((7 - answers - rows) * 0x12) / 2 + 0x4c, no less than 0x46 in the 0x8d.
-        const std::int32_t first =
-            std::max(((7 - answers - lines) * Ui::DialogLineStep) / 2 + 0x4c, Ui::AnswersDialogTopMinimum);
-        const std::int32_t top = first + (lines + hovered) * Ui::DialogLineStep;
+        const std::int32_t first = std::max(((7 - box.answerCount - box.lineCount) * Ui::DialogLineStep) / 2 + 0x4c,
+                                            Ui::AnswersDialogTopMinimum);
+        const std::int32_t top = first + (box.lineCount + hovered) * Ui::DialogLineStep;
         setup.mouse = Point{Ui::AnswersCenterX, top + 6};
     }
 }
@@ -362,7 +436,8 @@ void AddTheAnswersBoxes(std::vector<DialogState>& states)
         AddDialog(states, std::format("answers-{}", answers),
                   [answers](DialogSetup& s) { TheAnswersBox(s, 2, answers, -1, false); });
     }
-    AddDialog(states, "answers-3-second-hovered", [](DialogSetup& s) { TheAnswersBox(s, 2, 3, 1, false); });
+    AddDialog(
+        states, "answers-3-second-hovered", [](DialogSetup& s) { TheAnswersBox(s, 2, 3, 1, false); }, "answers-3");
     AddDialog(states, "answers-3-first-empty", [](DialogSetup& s) { TheAnswersBox(s, 2, 3, -1, true); });
     // The frame's rows grow with (lines + answers) · 0x12: 4 (the least) to 8 (7 lines and 10 answers).
     for (const auto& [name, lines, answers] : {std::tuple<std::string_view, int, int>{"frame-4-rows", 3, 3},
@@ -378,7 +453,7 @@ void AddTheAnswersBoxes(std::vector<DialogState>& states)
 
 void TheEventBox(DialogSetup& setup, std::int32_t id, std::optional<Events::EventMapKind> kind)
 {
-    setup.world.Dialogs().current = id;
+    Ui::PushDialog(setup.world.Dialogs(), id);
     if (kind.has_value())
         setup.world.States().events.eventObject = Events::EventMapObject{.kind = *kind};
 }
@@ -402,16 +477,59 @@ void AddTheEventBoxes(std::vector<DialogState>& states)
 // ---------------------------------------------------------------------------------------------------------------
 // The yes/no questions, the shop's box and the confirm box.
 
-// The four lines of a question; the purchase's (the 5) has one.
-void TheWarning(DialogSetup& setup, std::int32_t id, std::int32_t kind)
+// The yes/no dialog `id` through the opener its callers use, with the texts of Text.bmd they pass (the lines and the
+// first text), and then what the callers write after it: the warning's kind (0x78abb14) and, in the buttons, what the
+// step leaves. The dialogs' item (0x78a59c8) is the fruit the 0x96 and 0xa8 name.
+//   0x94: the purchase (1 line, text 1100) or the changed trade (4 lines, 0x173); 0x96: the fruit (1, 0x178); 0x98: the
+//   sale (3, 0x218) or the mix (1, 0x21b); 0x99: the price warning (2 lines, 1132, with the zen); 0xa3: the jewel mix
+//   question; 0xa8: the luck (1, 0x76e); 0xa9: the bless (1, 0x749); 0xaa: the castle notice (1, 2020).
+void OpenTheWarning(DialogSetup& setup, std::int32_t id, std::int32_t kind, Over over)
 {
-    OpenYesNo(setup.world, id);
-    setup.world.Trade().warningKind = kind;
-    if (id == 0x94 && kind == 5)
-        SetRows(setup.world.DialogBox(), {"Comprar este objeto por 5000 zen?"});
-    else
-        SetRows(setup.world.DialogBox(), {"Objeto del otro jugador", "se cambia por tu objeto", "revisa el precio",
-                                          "esta accion no se deshace"});
+    Kernel::WorldState& world = setup.world;
+    Ui::DialogBoxState& box = world.DialogBox();
+    Ui::DialogState& dialogs = world.Dialogs();
+    const Tables::TextTable* texts = &*setup.data.text;
+    Kernel::ItemState& dialogItem = world.States().items.dialogItem;
+    if (id == Ui::ItemNameDialog || id == Ui::ItemNameWithLuckDialog)
+    {
+        dialogItem.id = 0x1a0f;
+        dialogItem.scalar1Low = 0;
+    }
+    switch (id)
+    {
+    case 0x94:
+        Opened(kind == 5 ? Ui::OpenTextDialog(box, dialogs, texts, 1, 1100, id)
+                         : Ui::OpenTextDialog(box, dialogs, texts, 4, 0x173, id));
+        break;
+    case Ui::ItemNameDialog:
+        Opened(Ui::OpenTextDialog(box, dialogs, texts, 1, 0x178, id, &dialogItem));
+        break;
+    case 0x98:
+        Opened(kind == 2 ? Ui::OpenTextDialog(box, dialogs, texts, 1, 0x21b, id)
+                         : Ui::OpenTextDialog(box, dialogs, texts, 3, 0x218, id));
+        break;
+    case Ui::MoneyTextDialog:
+        Opened(Ui::OpenTheMoneyTextDialog(box, dialogs, texts, 2, 1132, Ui::FormatZen(1000)));
+        break;
+    case Ui::ServerTimeDialog:
+    {
+        const Ui::DialogTextArguments arguments{
+            .jewelMode = 0, .jewelKind = 1, .jewelCount = 10, .jewelLevel = 0, .jewelPrice = 500000};
+        Opened(Ui::OpenTextDialog(box, dialogs, texts, 0, 0, id, nullptr, &arguments));
+        break;
+    }
+    case Ui::ItemNameWithLuckDialog:
+        Opened(Ui::OpenTextDialog(box, dialogs, texts, 1, 0x76e, id, &dialogItem));
+        break;
+    case 0xa9:
+        Opened(Ui::OpenTextDialog(box, dialogs, texts, 1, 0x749, id));
+        break;
+    default:
+        Opened(Ui::OpenTextDialog(box, dialogs, texts, 1, 0x7e4, id));
+        break;
+    }
+    world.Trade().warningKind = kind;
+    StepTheWarningButtons(box, over);
 }
 
 void AddTheWarnings(std::vector<DialogState>& states)
@@ -421,24 +539,28 @@ void AddTheWarnings(std::vector<DialogState>& states)
         for (std::int32_t kind = 0; kind <= 6; ++kind)
         {
             AddDialog(states, std::format("warning-{:02x}-kind-{}", id, kind),
-                      [id, kind](DialogSetup& s) { TheWarning(s, id, kind); });
+                      [id, kind](DialogSetup& s) { OpenTheWarning(s, id, kind, Over::Nothing); });
         }
+        AddDialog(
+            states, std::format("warning-{:02x}-kind-0-yes-hovered", id),
+            [id](DialogSetup& s) { OpenTheWarning(s, id, 0, Over::Yes); }, std::format("warning-{:02x}-kind-0", id));
+        AddDialog(
+            states, std::format("warning-{:02x}-kind-0-no-hovered", id),
+            [id](DialogSetup& s) { OpenTheWarning(s, id, 0, Over::No); }, std::format("warning-{:02x}-kind-0", id));
     }
 }
 
 // The mix title that 0x7d2dc98 (and the cape's 0x7d2dc9d) choose, before the rows of a warning of kind 2.
 void TheMixTitle(DialogSetup& setup, std::int32_t id, std::int32_t kind, std::int32_t cape)
 {
-    OpenYesNo(setup.world, id);
-    setup.world.Trade().warningKind = 2;
+    OpenTheWarning(setup, id, 2, Over::Nothing);
     setup.world.States().chaosMix.mixKind = kind;
     setup.world.States().chaosMix.mixCapeKind = cape;
-    SetRows(setup.world.DialogBox(), {"mezclar", "seguro"});
 }
 
 void AddTheMixTitles(std::vector<DialogState>& states)
 {
-    // The last three stop in the original's draw: a cape of another layer and a title of 100 bytes or more.
+    // The cape of another layer with the kind 0x1c stops in the original's draw (0x6327eb), and no other state does.
     constexpr std::array<std::pair<std::int32_t, std::int32_t>, 19> Kinds{{{-3, 0},
                                                                            {4, 0},
                                                                            {0xb, 0},
@@ -470,154 +592,167 @@ void AddTheMixTitles(std::vector<DialogState>& states)
     }
 }
 
-// 0x9a, 0xa3, 0xa9 and 0xaa.
+// 0x9a through 0x6333e9's opener with the packet's two texts (the buttons at y 0x78 are the opener's), the item
+// 0x78a59c8 holds (0xff: none) and the kind.
+void TheChaosCastleQuestion(DialogSetup& setup, std::uint32_t item, std::int32_t kind, Over over)
+{
+    Kernel::WorldState& world = setup.world;
+    world.States().items.dialogItem.scalar1Low = item;
+    const std::array<std::string_view, 2> texts{"entrar", "al castillo del caos"};
+    Opened(Ui::OpenTheChaosCastleDialog(world.DialogBox(), world.Dialogs(), texts));
+    world.Trade().warningKind = kind;
+    StepTheWarningButtons(world.DialogBox(), over);
+}
+
+// 0x9a, 0xa3, 0xa9 and 0xaa, each with its buttons as the opener leaves them and with the mouse over each.
 void AddTheOtherQuestions(std::vector<DialogState>& states)
 {
     for (const std::uint32_t item : {0xffu, 0x28u})
     {
         for (const std::int32_t kind : {0, 3})
         {
-            AddDialog(states, std::format("question-9a-item-{:02x}-kind-{}", item, kind),
-                      [item, kind](DialogSetup& s)
-                      {
-                          OpenYesNo(s.world, 0x9a);
-                          s.world.States().items.dialogItem.scalar1Low = item;
-                          s.world.Trade().warningKind = kind;
-                          SetRows(s.world.DialogBox(), {"entrar", "al castillo del caos"});
-                      });
+            const std::string plain = std::format("question-9a-item-{:02x}-kind-{}", item, kind);
+            AddDialog(states, plain,
+                      [item, kind](DialogSetup& s) { TheChaosCastleQuestion(s, item, kind, Over::Nothing); });
+            AddDialog(
+                states, plain + "-yes-hovered",
+                [item, kind](DialogSetup& s) { TheChaosCastleQuestion(s, item, kind, Over::Yes); }, plain);
+            AddDialog(
+                states, plain + "-no-hovered",
+                [item, kind](DialogSetup& s) { TheChaosCastleQuestion(s, item, kind, Over::No); }, plain);
         }
     }
     for (const std::int32_t kind : {0, 3, 4})
     {
         AddDialog(states, std::format("question-a3-kind-{}", kind),
-                  [kind](DialogSetup& s)
-                  {
-                      OpenYesNo(s.world, 0xa3);
-                      s.world.Trade().warningKind = kind;
-                      SetRows(s.world.DialogBox(), {"Juntar 10 joyas", "por 500000 zen"});
-                  });
+                  [kind](DialogSetup& s) { OpenTheWarning(s, Ui::ServerTimeDialog, kind, Over::Nothing); });
     }
+    AddDialog(
+        states, "question-a3-kind-0-yes-hovered",
+        [](DialogSetup& s) { OpenTheWarning(s, Ui::ServerTimeDialog, 0, Over::Yes); }, "question-a3-kind-0");
     for (const std::int32_t kind : {0, 6})
     {
         AddDialog(states, std::format("question-a9-kind-{}", kind),
-                  [kind](DialogSetup& s)
-                  {
-                      OpenYesNo(s.world, 0xa9);
-                      s.world.Trade().warningKind = kind;
-                      SetRows(s.world.DialogBox(), {"bendecir", "este objeto"});
-                  });
+                  [kind](DialogSetup& s) { OpenTheWarning(s, 0xa9, kind, Over::Nothing); });
     }
-    constexpr std::array<std::pair<std::int32_t, std::int32_t>, 4> Buttons{{{1, 2}, {2, 3}, {3, 4}, {4, 1}}};
-    for (const auto& [yes, no] : Buttons)
-    {
-        AddDialog(states, std::format("question-aa-buttons-{}-{}", yes, no),
-                  [yes, no](DialogSetup& s)
-                  {
-                      OpenYesNo(s.world, 0xaa, yes, no);
-                      SetRows(s.world.DialogBox(), {"Una pregunta del servidor", "con dos renglones"});
-                  });
-    }
+    AddDialog(
+        states, "question-a9-kind-0-no-hovered", [](DialogSetup& s) { OpenTheWarning(s, 0xa9, 0, Over::No); },
+        "question-a9-kind-0");
+    AddDialog(states, "question-aa", [](DialogSetup& s) { OpenTheWarning(s, 0xaa, 0, Over::Nothing); });
+    AddDialog(
+        states, "question-aa-yes-hovered", [](DialogSetup& s) { OpenTheWarning(s, 0xaa, 0, Over::Yes); },
+        "question-aa");
+    AddDialog(
+        states, "question-aa-no-hovered", [](DialogSetup& s) { OpenTheWarning(s, 0xaa, 0, Over::No); }, "question-aa");
 }
 
-// 0xa8: the three buttons of the luck question, in the states `first`, `second` and `third`.
+// 0xa8: the luck question, its three buttons as the opener leaves them: the first and the second in the states 1 and
+// 3 (the step's), the third in 5. Its buttons are drawn from their boxes whatever their state, so the mouse over them
+// does not change a quad: there is one state.
 void AddTheLuckQuestions(std::vector<DialogState>& states)
 {
-    constexpr std::array<std::array<std::int32_t, 3>, 3> Variants{{{2, 3, 0}, {3, 2, 0}, {1, 1, 2}}};
-    for (std::size_t variant = 0; variant < Variants.size(); ++variant)
-    {
-        AddDialog(
-            states, std::format("question-a8-variant-{}", variant),
-            [variant, Variants](DialogSetup& s)
-            {
-                Kernel::WorldState& world = s.world;
-                world.Dialogs().current = 0xa8;
-                Ui::DialogBoxState& box = world.DialogBox();
-                box.buttons[0] = {.state = Variants[variant][0], .x = 0x16, .y = 0x5c, .width = 0x31, .height = 0x10};
-                box.buttons[1] = {.state = Variants[variant][1], .x = 0x52, .y = 0x5c, .width = 0x31, .height = 0x10};
-                box.thirdButton = {.state = Variants[variant][2], .x = 0x8e, .y = 0x5c, .width = 0x31, .height = 0x10};
-                SetRows(box, {"( +3 Fruta de Vida )", "elige como seguir"});
-            });
-    }
+    AddDialog(states, "question-a8",
+              [](DialogSetup& s) { OpenTheWarning(s, Ui::ItemNameWithLuckDialog, 0, Over::Nothing); });
 }
 
-// 0x91, the personal shop's title or price box: the EDIT that 0x5eba70 built.
+// 0x91, the personal shop's title or price box, opened by 0x5eba70's opener (OpenTheShopDialog), which builds the EDIT.
 void TheShopBox(DialogSetup& setup, std::int32_t mode, std::string_view typed, Point mouse)
 {
-    Kernel::WorldState& world = setup.world;
-    world.Dialogs().current = 0x91;
-    world.PersonalShop().dialogMode = mode;
-    Ui::OldEdit& edit = world.ChatInput().dialogEdit;
-    edit.base.state = Ui::ShownWindow;
-    edit.filter = 0xc;
-    edit.backgroundColor = Render::PackedColor{};
-    edit.base.x = 0xfd;
-    edit.base.y = 0x8a;
-    edit.base.width = 0x85;
-    edit.base.height = 0xa;
-    Ui::TypeInTheEdit(edit, typed);
+    PersonalShop::OpenTheShopDialog(setup.world, mode);
+    Ui::TypeInTheEdit(setup.world.ChatInput().dialogEdit, typed);
     setup.mouse = mouse;
 }
 
 void AddTheShopBoxes(std::vector<DialogState>& states)
 {
     static constexpr Point Away{0x140, 0x40};
-    AddDialog(states, "shop-title-empty", [](DialogSetup& s) { TheShopBox(s, 1, "", Away); });
+    AddDialog(states, "shop-title-empty", [](DialogSetup& s) { TheShopBox(s, PersonalShop::ShopTitleMode, "", Away); });
     AddDialog(states, "shop-title-typed",
               [](DialogSetup& s)
               {
-                  TheShopBox(s, 1,
+                  TheShopBox(s, PersonalShop::ShopTitleMode,
                              "Puesto de \xC3\x91"
                              "and\xC3\xBA",
                              Away);
               });
-    AddDialog(states, "shop-price-typed", [](DialogSetup& s) { TheShopBox(s, 2, "250000", Away); });
-    AddDialog(states, "shop-no-mode", [](DialogSetup& s) { TheShopBox(s, 0, "Puesto", Away); });
-    AddDialog(states, "shop-title-ok-hovered", [](DialogSetup& s) { TheShopBox(s, 1, "Puesto", Point{0xff, 0xa0}); });
-    AddDialog(states, "shop-title-cancel-hovered",
-              [](DialogSetup& s) { TheShopBox(s, 1, "Puesto", Point{0x14a, 0xa0}); });
+    AddDialog(states, "shop-title-short",
+              [](DialogSetup& s) { TheShopBox(s, PersonalShop::ShopTitleMode, "Puesto", Away); });
+    AddDialog(states, "shop-price-empty", [](DialogSetup& s) { TheShopBox(s, PersonalShop::ShopPriceMode, "", Away); });
+    AddDialog(states, "shop-price-typed",
+              [](DialogSetup& s) { TheShopBox(s, PersonalShop::ShopPriceMode, "250000", Away); });
+    AddDialog(
+        states, "shop-title-ok-hovered", [](DialogSetup& s)
+        { TheShopBox(s, PersonalShop::ShopTitleMode, "Puesto", Point{0xff, 0xa0}); }, "shop-title-short");
+    AddDialog(
+        states, "shop-title-cancel-hovered", [](DialogSetup& s)
+        { TheShopBox(s, PersonalShop::ShopTitleMode, "Puesto", Point{0x14a, 0xa0}); }, "shop-title-short");
+    AddDialog(
+        states, "shop-price-ok-hovered", [](DialogSetup& s)
+        { TheShopBox(s, PersonalShop::ShopPriceMode, "250000", Point{0xff, 0xa0}); }, "shop-price-typed");
 }
 
-// 0x9c: 0x471ae0's confirm box, of `buttons` buttons (0, 1 or 2) and `rows` lines.
-void TheConfirmBox(DialogSetup& setup, std::int32_t buttons, int rows, Point mouse)
+// 0x9c: 0x471ae0's confirm box, opened by 0x4716e0's opener (OpenTheConfirmBox) with a text that wraps to `rows` lines
+// of its 25 bytes and `buttons` buttons (0, 1 or 2). The mouse over a button is at its row, which is `rows` lines of
+// the screen's font step plus 2 below the box's top (the draw's own arithmetic), at this state's screen.
+std::string ConfirmText(int rows)
 {
-    setup.world.Dialogs().current = 0x9c;
-    Social::ConfirmBoxState& box = setup.world.States().social.confirmBox;
-    box = Social::ConfirmBoxState{.id = 1000, .type = buttons, .lines = {}};
-    for (int row = 1; row <= rows && buttons > 0; ++row)
-        box.lines.push_back(std::format("Linea {} de la confirmacion", row));
-    setup.mouse = mouse;
+    std::string text;
+    for (int row = 1; row <= rows; ++row)
+        text += std::format("Linea {} de la confirmacion", row).substr(0, 25);
+    return text;
+}
+
+int ConfirmButtonRowY(Core::PixelSize screen, int rows)
+{
+    const int step = Render::Text::FontStepFor(Render::ScreenLayout::For(screen)) + 2;
+    return step * rows + 140 + 6;
+}
+
+// Inside the yes [0xff, 0x133], the no [0x14a, 0x17e] and the lone OK [0x127, 0x15b].
+constexpr int YesX = 0x110;
+constexpr int NoX = 0x160;
+constexpr int OkX = 0x140;
+
+void TheConfirmBox(DialogSetup& setup, std::int32_t buttons, int rows, std::optional<int> mouseX)
+{
+    static_cast<void>(PersonalShop::OpenTheConfirmBox(setup.world.States().social.confirmBox, setup.world.Dialogs(),
+                                                      1000, ConfirmText(rows), buttons));
+    if (mouseX.has_value())
+        setup.mouse = Point{*mouseX, ConfirmButtonRowY(setup.screen, rows)};
 }
 
 void AddTheConfirmBoxes(std::vector<DialogState>& states)
 {
-    constexpr int Two = 2 * (12 + 2);
-    constexpr int One = 12 + 2;
-    constexpr int Five = 5 * (12 + 2);
-    AddDialog(states, "confirm-two-buttons-1-row", [](DialogSetup& s) { TheConfirmBox(s, 2, 1, Point{0, 0}); });
-    AddDialog(states, "confirm-two-buttons-5-rows", [](DialogSetup& s) { TheConfirmBox(s, 2, 5, Point{0, 0}); });
-    AddDialog(states, "confirm-two-buttons-yes-hovered",
-              [](DialogSetup& s) { TheConfirmBox(s, 2, 2, Point{0x133, Two + 150}); });
-    AddDialog(states, "confirm-two-buttons-no-hovered",
-              [](DialogSetup& s) { TheConfirmBox(s, 2, 2, Point{0x17e, Two + 150}); });
-    AddDialog(states, "confirm-two-buttons-5-rows-yes-hovered",
-              [](DialogSetup& s) { TheConfirmBox(s, 2, 5, Point{0x133, Five + 150}); });
-    AddDialog(states, "confirm-one-button", [](DialogSetup& s) { TheConfirmBox(s, 1, 1, Point{0, 0}); });
-    AddDialog(states, "confirm-one-button-hovered",
-              [](DialogSetup& s) { TheConfirmBox(s, 1, 1, Point{0x127, One + 150}); });
-    AddDialog(states, "confirm-no-buttons", [](DialogSetup& s) { TheConfirmBox(s, 0, 0, Point{0, 0}); });
+    AddDialog(states, "confirm-two-buttons-1-row", [](DialogSetup& s) { TheConfirmBox(s, 2, 1, std::nullopt); });
+    AddDialog(states, "confirm-two-buttons-2-rows", [](DialogSetup& s) { TheConfirmBox(s, 2, 2, std::nullopt); });
+    AddDialog(states, "confirm-two-buttons-5-rows", [](DialogSetup& s) { TheConfirmBox(s, 2, 5, std::nullopt); });
+    AddDialog(
+        states, "confirm-two-buttons-yes-hovered", [](DialogSetup& s) { TheConfirmBox(s, 2, 2, YesX); },
+        "confirm-two-buttons-2-rows");
+    AddDialog(
+        states, "confirm-two-buttons-no-hovered", [](DialogSetup& s) { TheConfirmBox(s, 2, 2, NoX); },
+        "confirm-two-buttons-2-rows");
+    AddDialog(
+        states, "confirm-two-buttons-5-rows-yes-hovered", [](DialogSetup& s) { TheConfirmBox(s, 2, 5, YesX); },
+        "confirm-two-buttons-5-rows");
+    AddDialog(states, "confirm-one-button", [](DialogSetup& s) { TheConfirmBox(s, 1, 1, std::nullopt); });
+    AddDialog(
+        states, "confirm-one-button-hovered", [](DialogSetup& s) { TheConfirmBox(s, 1, 1, OkX); },
+        "confirm-one-button");
+    AddDialog(states, "confirm-no-buttons", [](DialogSetup& s) { TheConfirmBox(s, 0, 0, std::nullopt); });
 }
 
-// The dialog's 3D item: the cursor's, or the dialog's (0x633222 and 0x633249).
+// The dialog's 3D item: the cursor's, or the dialog's (0x633222 and 0x633249), with the dialog opened as its callers
+// do.
 void TheDialogItem(DialogSetup& setup, std::int32_t id, std::int32_t kind)
 {
-    OpenYesNo(setup.world, id);
-    setup.world.Trade().warningKind = kind;
     Kernel::ItemState& cursor = setup.world.Cursor().item;
     cursor.id = 0x0003;
     cursor.scalar1Low = 0x18;
     Kernel::ItemState& dialogItem = setup.world.States().items.dialogItem;
     dialogItem.id = 0x1a0f;
     dialogItem.scalar1Low = 0;
+    OpenTheWarning(setup, id, kind, Over::Nothing);
 }
 
 void AddTheDialogItems(std::vector<DialogState>& states)
@@ -635,33 +770,45 @@ void AddTheDialogItems(std::vector<DialogState>& states)
 // ---------------------------------------------------------------------------------------------------------------
 // The chaos box mode and the jewel mix.
 
+// The chaos box mode (0x8e) and the jewel dialogs: opened by id (0x6236f0, through PushDialog), with the jewel mix's
+// state (0x6c62e0 and the bundle list) as the mix's steps leave it.
 void TheChaosMode(DialogSetup& setup, Point mouse)
 {
-    setup.world.Dialogs().current = 0x8e;
+    Ui::PushDialog(setup.world.Dialogs(), 0x8e);
     setup.mouse = mouse;
 }
 
 void AddTheChaosModes(std::vector<DialogState>& states)
 {
     AddDialog(states, "chaos-mode", [](DialogSetup& s) { TheChaosMode(s, Point{0, 0}); });
-    AddDialog(states, "chaos-mode-first-hovered", [](DialogSetup& s) { TheChaosMode(s, Point{300, 200}); });
-    AddDialog(states, "chaos-mode-second-hovered", [](DialogSetup& s) { TheChaosMode(s, Point{300, 290}); });
-    AddDialog(states, "chaos-mode-second-edge", [](DialogSetup& s) { TheChaosMode(s, Point{395, 310}); });
+    AddDialog(
+        states, "chaos-mode-first-hovered", [](DialogSetup& s) { TheChaosMode(s, Point{300, 200}); }, "chaos-mode");
+    AddDialog(
+        states, "chaos-mode-second-hovered", [](DialogSetup& s) { TheChaosMode(s, Point{300, 290}); }, "chaos-mode");
+    AddDialog(states, "chaos-mode-second-edge", [](DialogSetup& s) { TheChaosMode(s, Point{395, 310}); }, "chaos-mode");
 }
 
 void TheJewelDialog(DialogSetup& setup, std::int32_t id, Point mouse)
 {
-    setup.world.Dialogs().current = id;
+    Ui::PushDialog(setup.world.Dialogs(), id);
     setup.mouse = mouse;
 }
 
 void AddTheJewelMenus(std::vector<DialogState>& states)
 {
     AddDialog(states, "jewel-menu", [](DialogSetup& s) { TheJewelDialog(s, 0xa1, Point{0, 0}); });
-    AddDialog(states, "jewel-menu-mix-hovered", [](DialogSetup& s) { TheJewelDialog(s, 0xa1, Point{300, 200}); });
-    AddDialog(states, "jewel-menu-unmix-hovered", [](DialogSetup& s) { TheJewelDialog(s, 0xa1, Point{300, 265}); });
-    AddDialog(states, "jewel-menu-unmix-edge", [](DialogSetup& s) { TheJewelDialog(s, 0xa1, Point{395, 290}); });
-    AddDialog(states, "jewel-menu-cancel-hovered", [](DialogSetup& s) { TheJewelDialog(s, 0xa1, Point{300, 330}); });
+    AddDialog(
+        states, "jewel-menu-mix-hovered", [](DialogSetup& s) { TheJewelDialog(s, 0xa1, Point{300, 200}); },
+        "jewel-menu");
+    AddDialog(
+        states, "jewel-menu-unmix-hovered", [](DialogSetup& s) { TheJewelDialog(s, 0xa1, Point{300, 265}); },
+        "jewel-menu");
+    AddDialog(
+        states, "jewel-menu-unmix-edge", [](DialogSetup& s) { TheJewelDialog(s, 0xa1, Point{395, 290}); },
+        "jewel-menu");
+    AddDialog(
+        states, "jewel-menu-cancel-hovered", [](DialogSetup& s) { TheJewelDialog(s, 0xa1, Point{300, 330}); },
+        "jewel-menu");
 }
 
 // 0xa2 with `kind` chosen (0 bless, 1 soul, 0xff none).
@@ -673,19 +820,25 @@ void TheJewelChoice(DialogSetup& setup, std::uint8_t kind, Point mouse)
 
 void AddTheJewelChoices(std::vector<DialogState>& states)
 {
+    // The kinds are 80 wide from x 235 and 325 at y 185 to 210 (the draw's own boxes, edges included).
     AddDialog(states, "jewel-choice-none", [](DialogSetup& s) { TheJewelChoice(s, 0xff, Point{0, 0}); });
-    AddDialog(states, "jewel-choice-none-kind-hovered",
-              [](DialogSetup& s) { TheJewelChoice(s, 0xff, Point{300, 240}); });
+    AddDialog(
+        states, "jewel-choice-none-kind-hovered", [](DialogSetup& s) { TheJewelChoice(s, 0xff, Point{275, 195}); },
+        "jewel-choice-none");
     AddDialog(states, "jewel-choice-bless", [](DialogSetup& s) { TheJewelChoice(s, 0, Point{0, 0}); });
     AddDialog(states, "jewel-choice-soul", [](DialogSetup& s) { TheJewelChoice(s, 1, Point{0, 0}); });
-    AddDialog(states, "jewel-choice-bless-soul-hovered", [](DialogSetup& s) { TheJewelChoice(s, 0, Point{405, 210}); });
+    AddDialog(
+        states, "jewel-choice-bless-soul-hovered", [](DialogSetup& s) { TheJewelChoice(s, 0, Point{365, 195}); },
+        "jewel-choice-bless");
     for (int bundle = 0; bundle < 3; ++bundle)
     {
-        AddDialog(states, std::format("jewel-choice-soul-bundle-{}-hovered", bundle),
-                  [bundle](DialogSetup& s) { TheJewelChoice(s, 1, Point{300, 235 + 45 * bundle}); });
+        AddDialog(
+            states, std::format("jewel-choice-soul-bundle-{}-hovered", bundle),
+            [bundle](DialogSetup& s) { TheJewelChoice(s, 1, Point{300, 235 + 45 * bundle}); }, "jewel-choice-soul");
     }
-    AddDialog(states, "jewel-choice-soul-cancel-hovered",
-              [](DialogSetup& s) { TheJewelChoice(s, 1, Point{300, 380}); });
+    AddDialog(
+        states, "jewel-choice-soul-cancel-hovered", [](DialogSetup& s) { TheJewelChoice(s, 1, Point{300, 380}); },
+        "jewel-choice-soul");
 }
 
 // 0xa4 with `kind` chosen, `bundles` bundles (from the cell 3 on) scrolled to `scroll` and the `chosen`th one (from 1).
@@ -706,10 +859,12 @@ void TheJewelUnmix(DialogSetup& setup, std::uint8_t kind, int bundles, int scrol
 void AddTheJewelUnmixes(std::vector<DialogState>& states)
 {
     AddDialog(states, "jewel-unmix-none", [](DialogSetup& s) { TheJewelUnmix(s, 0xff, 0, 0, 0, Point{0, 0}); });
-    AddDialog(states, "jewel-unmix-none-cancel-edge",
+    // The cancel alone is 80 wide from x 279.5: 279 is outside and 280 inside.
+    AddDialog(states, "jewel-unmix-none-cancel-just-outside",
               [](DialogSetup& s) { TheJewelUnmix(s, 0xff, 0, 0, 0, Point{279, 200}); });
-    AddDialog(states, "jewel-unmix-none-cancel-hovered",
-              [](DialogSetup& s) { TheJewelUnmix(s, 0xff, 0, 0, 0, Point{280, 200}); });
+    AddDialog(
+        states, "jewel-unmix-none-cancel-hovered",
+        [](DialogSetup& s) { TheJewelUnmix(s, 0xff, 0, 0, 0, Point{280, 200}); }, "jewel-unmix-none");
     AddDialog(states, "jewel-unmix-bless-no-bundles",
               [](DialogSetup& s) { TheJewelUnmix(s, 0, 0, 0, 0, Point{0, 0}); });
     AddDialog(states, "jewel-unmix-soul-no-bundles", [](DialogSetup& s) { TheJewelUnmix(s, 1, 0, 0, 0, Point{0, 0}); });
@@ -717,10 +872,12 @@ void AddTheJewelUnmixes(std::vector<DialogState>& states)
               [](DialogSetup& s) { TheJewelUnmix(s, 1, 3, 0, 0, Point{0, 0}); });
     AddDialog(states, "jewel-unmix-soul-3-bundles-chosen",
               [](DialogSetup& s) { TheJewelUnmix(s, 1, 3, 0, 2, Point{0, 0}); });
-    AddDialog(states, "jewel-unmix-soul-3-bundles-ok-hovered",
+    // The OK has no hover look (only its chosen or grey colour): the mouse over it draws what the chosen state draws.
+    AddDialog(states, "jewel-unmix-soul-3-bundles-ok-under-the-mouse",
               [](DialogSetup& s) { TheJewelUnmix(s, 1, 3, 0, 2, Point{260, 370}); });
-    AddDialog(states, "jewel-unmix-soul-3-bundles-cancel-hovered",
-              [](DialogSetup& s) { TheJewelUnmix(s, 1, 3, 0, 2, Point{330, 380}); });
+    AddDialog(
+        states, "jewel-unmix-soul-3-bundles-cancel-hovered",
+        [](DialogSetup& s) { TheJewelUnmix(s, 1, 3, 0, 2, Point{330, 380}); }, "jewel-unmix-soul-3-bundles-chosen");
     AddDialog(states, "jewel-unmix-soul-12-bundles-scrolled",
               [](DialogSetup& s) { TheJewelUnmix(s, 1, 12, 2, 5, Point{0, 0}); });
     AddDialog(states, "jewel-unmix-soul-12-bundles-at-the-end",
@@ -729,23 +886,24 @@ void AddTheJewelUnmixes(std::vector<DialogState>& states)
               [](DialogSetup& s) { TheJewelUnmix(s, 0, 3, 0, 1, Point{0, 0}); });
 }
 
+// 0xa5 and 0xa6 (the OK is [287, 352] × [170, 195], edges included).
 void AddTheJewelEnds(std::vector<DialogState>& states)
 {
     AddDialog(states, "jewel-wait", [](DialogSetup& s) { TheJewelDialog(s, 0xa5, Point{0, 0}); });
     for (const std::int32_t mode : {0, 1})
     {
-        AddDialog(states, std::format("jewel-result-mode-{}", mode),
-                  [mode](DialogSetup& s)
-                  {
-                      TheJewelDialog(s, 0xa6, Point{0, 0});
-                      s.world.States().chaosMix.jewels.mode = mode;
-                  });
-        AddDialog(states, std::format("jewel-result-mode-{}-hovered", mode),
-                  [mode](DialogSetup& s)
-                  {
-                      TheJewelDialog(s, 0xa6, Point{353, 195});
-                      s.world.States().chaosMix.jewels.mode = mode;
-                  });
+        const std::string plain = std::format("jewel-result-mode-{}", mode);
+        const auto result = [mode](Point mouse)
+        {
+            return [mode, mouse](DialogSetup& s)
+            {
+                TheJewelDialog(s, 0xa6, mouse);
+                s.world.States().chaosMix.jewels.mode = mode;
+            };
+        };
+        AddDialog(states, plain, result(Point{0, 0}));
+        AddDialog(states, plain + "-hovered", result(Point{300, 185}), plain);
+        AddDialog(states, plain + "-just-outside", result(Point{353, 195}));
     }
 }
 
@@ -785,28 +943,33 @@ std::vector<std::string> PanelLines(int count)
 void AddThePanelDialogs(std::vector<DialogState>& states)
 {
     using namespace Ui;
-    const auto add =
-        [&states](std::string name, std::uint32_t flags, int lines, std::int32_t placed, int hovered, int pressed)
+    const auto add = [&states](std::string name, std::uint32_t flags, int lines, std::int32_t placed, int hovered,
+                               int pressed, std::string twin)
     {
-        Add(states, std::move(name), DialogPiece::PanelDialog, [flags, lines, placed, hovered, pressed](DialogSetup& s)
-            { ThePanelDialog(s, flags, PanelLines(lines), placed, hovered, pressed); });
+        Add(
+            states, std::move(name), DialogPiece::PanelDialog, [flags, lines, placed, hovered, pressed](DialogSetup& s)
+            { ThePanelDialog(s, flags, PanelLines(lines), placed, hovered, pressed); }, std::nullopt, std::move(twin));
     };
-    add("panels-ok", PanelDialogOk, 3, 0, -1, -1);
-    add("panels-ok-hovered", PanelDialogOk, 3, 0, static_cast<int>(PanelOkButton), -1);
-    add("panels-ok-pressed", PanelDialogOk, 3, 0, static_cast<int>(PanelOkButton), static_cast<int>(PanelOkButton));
-    add("panels-yes-no", PanelDialogYesNo, 3, 0, -1, -1);
-    add("panels-yes-no-yes-hovered", PanelDialogYesNo, 3, 0, static_cast<int>(PanelOkButton), -1);
-    add("panels-yes-no-no-hovered", PanelDialogYesNo, 3, 0, static_cast<int>(PanelNoButton), -1);
-    add("panels-yes-no-no-pressed", PanelDialogYesNo, 3, 0, static_cast<int>(PanelNoButton),
-        static_cast<int>(PanelNoButton));
-    add("panels-confirm-cancel", PanelDialogConfirm, 3, 0, -1, -1);
-    add("panels-confirm-hovered", PanelDialogConfirm, 3, 0, static_cast<int>(PanelConfirmButton), -1);
-    add("panels-cancel-hovered", PanelDialogConfirm, 3, 0, static_cast<int>(PanelCancelButton), -1);
-    add("panels-cancel-pressed", PanelDialogConfirm, 3, 0, static_cast<int>(PanelCancelButton),
-        static_cast<int>(PanelCancelButton));
-    add("panels-ten-lines", PanelDialogYesNo, 10, 0, -1, -1);
-    add("panels-one-line", PanelDialogOk, 1, 0, -1, -1);
-    add("panels-placed-at-the-top", PanelDialogYesNo, 3, 1, -1, -1);
+    const int ok = static_cast<int>(PanelOkButton);
+    const int no = static_cast<int>(PanelNoButton);
+    const int confirm = static_cast<int>(PanelConfirmButton);
+    const int cancel = static_cast<int>(PanelCancelButton);
+    add("panels-ok", PanelDialogOk, 3, 0, -1, -1, {});
+    add("panels-ok-hovered", PanelDialogOk, 3, 0, ok, -1, "panels-ok");
+    add("panels-ok-pressed", PanelDialogOk, 3, 0, ok, ok, "panels-ok-hovered");
+    add("panels-yes-no", PanelDialogYesNo, 3, 0, -1, -1, {});
+    add("panels-yes-no-yes-hovered", PanelDialogYesNo, 3, 0, ok, -1, "panels-yes-no");
+    add("panels-yes-no-yes-pressed", PanelDialogYesNo, 3, 0, ok, ok, "panels-yes-no-yes-hovered");
+    add("panels-yes-no-no-hovered", PanelDialogYesNo, 3, 0, no, -1, "panels-yes-no");
+    add("panels-yes-no-no-pressed", PanelDialogYesNo, 3, 0, no, no, "panels-yes-no-no-hovered");
+    add("panels-confirm-cancel", PanelDialogConfirm, 3, 0, -1, -1, {});
+    add("panels-confirm-hovered", PanelDialogConfirm, 3, 0, confirm, -1, "panels-confirm-cancel");
+    add("panels-confirm-pressed", PanelDialogConfirm, 3, 0, confirm, confirm, "panels-confirm-hovered");
+    add("panels-cancel-hovered", PanelDialogConfirm, 3, 0, cancel, -1, "panels-confirm-cancel");
+    add("panels-cancel-pressed", PanelDialogConfirm, 3, 0, cancel, cancel, "panels-cancel-hovered");
+    add("panels-ten-lines", PanelDialogYesNo, 10, 0, -1, -1, {});
+    add("panels-one-line", PanelDialogOk, 1, 0, -1, -1, {});
+    add("panels-placed-at-the-top", PanelDialogYesNo, 3, 1, -1, -1, {});
 }
 
 void ThePanelField(DialogSetup& setup, std::string_view typed)
@@ -860,7 +1023,7 @@ void TheMoveWindow(DialogSetup& setup, Point mouse)
 void AddTheMoveWindows(std::vector<DialogState>& states)
 {
     const auto add = [&states](std::string name, Point mouse, std::optional<Core::PixelSize> screen,
-                               void (*extra)(Kernel::WorldState&))
+                               void (*extra)(Kernel::WorldState&), std::string twin)
     {
         Add(
             states, std::move(name), DialogPiece::Move,
@@ -870,24 +1033,25 @@ void AddTheMoveWindows(std::vector<DialogState>& states)
                 if (extra != nullptr)
                     extra(s.world);
             },
-            screen);
+            screen, std::move(twin));
     };
     // The design widths: 640, 800 and 1280 have their own screens; 1024 is every state's.
-    add("move-640", Point{0, 0}, Core::PixelSize{640, 480}, nullptr);
-    add("move-800", Point{0, 0}, Core::PixelSize{800, 600}, nullptr);
-    add("move-1280", Point{0, 0}, Core::PixelSize{1280, 1024}, nullptr);
-    add("move", Point{0, 0}, std::nullopt, nullptr);
-    add("move-allowed-hovered", Point{50, 45}, std::nullopt, nullptr);
-    add("move-denied-hovered", Point{50, 59}, std::nullopt, nullptr);
-    add("move-close-hovered", Point{50, 125}, std::nullopt, nullptr);
-    add("move-640-allowed-hovered", Point{50, 45}, Core::PixelSize{640, 480}, nullptr);
-    add("move-640-denied-hovered", Point{50, 59}, Core::PixelSize{640, 480}, nullptr);
-    add("move-640-close-hovered", Point{50, 125}, Core::PixelSize{640, 480}, nullptr);
+    add("move-640", Point{0, 0}, Core::PixelSize{640, 480}, nullptr, {});
+    add("move-800", Point{0, 0}, Core::PixelSize{800, 600}, nullptr, {});
+    add("move-1280", Point{0, 0}, Core::PixelSize{1280, 1024}, nullptr, {});
+    add("move", Point{0, 0}, std::nullopt, nullptr, {});
+    add("move-allowed-hovered", Point{50, 45}, std::nullopt, nullptr, "move");
+    // A denied row and the close row have no hover look: the mouse over them draws what the plain window draws.
+    add("move-denied-row-under-the-mouse", Point{50, 59}, std::nullopt, nullptr, {});
+    add("move-close-row-under-the-mouse", Point{50, 125}, std::nullopt, nullptr, {});
+    add("move-640-allowed-hovered", Point{50, 45}, Core::PixelSize{640, 480}, nullptr, "move-640");
+    add("move-640-denied-row-under-the-mouse", Point{50, 59}, Core::PixelSize{640, 480}, nullptr, {});
+    add("move-640-close-row-under-the-mouse", Point{50, 125}, Core::PixelSize{640, 480}, nullptr, {});
     add("move-magic-gladiator", Point{50, 59}, std::nullopt,
-        [](Kernel::WorldState& world) { world.OwnCharacter().characterClass = 0x23; });
-    add("move-zen-short", Point{50, 45}, std::nullopt,
-        [](Kernel::WorldState& world) { world.OwnCharacter().zen = 50; });
-    add("move-pk-6", Point{50, 45}, std::nullopt, [](Kernel::WorldState& world) { world.Hero().pk = 6; });
+        [](Kernel::WorldState& world) { world.OwnCharacter().characterClass = 0x23; }, {});
+    add("move-zen-short", Point{50, 45}, std::nullopt, [](Kernel::WorldState& world) { world.OwnCharacter().zen = 50; },
+        {});
+    add("move-pk-6", Point{50, 45}, std::nullopt, [](Kernel::WorldState& world) { world.Hero().pk = 6; }, {});
 }
 } // namespace
 

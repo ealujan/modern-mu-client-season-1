@@ -15,8 +15,12 @@
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/ModelBatch.h"
 #include "Render/SpriteBatch.h"
+#include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextCache.h"
+#include "Render/Text/TextBox.h"
+#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "Ui/GameHudContext.h"
@@ -32,6 +36,7 @@
 #include <functional>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <string>
 #include <vector>
 
@@ -56,6 +61,8 @@ struct DialogSetup
     bool arrowHeld = false;
     // GetTickCount() of the frame (the panels' dialog's timer).
     std::uint32_t tick = 0;
+    // The screen the state is drawn on, for the mouse points that depend on the font's step.
+    Core::PixelSize screen{1024, 768};
 };
 
 // Which piece of the frame a state draws: the dialogs' stage, the panels' dialog (the end of the HUD's windows), the
@@ -75,6 +82,9 @@ struct DialogState
     std::function<void(DialogSetup& setup)> open;
     // The state's own screen; empty for the two sizes every state is recorded on.
     std::optional<Core::PixelSize> screen{};
+    // The name of the state it is a hovered, pressed or caret-lit version of; its quads must differ from that one's
+    // (lesson 13). Empty for the plain states.
+    std::string twin{};
 };
 
 // The 49 windows' states, in the order they are recorded.
@@ -82,6 +92,39 @@ struct DialogState
 
 // The screens `state` is recorded on.
 [[nodiscard]] std::vector<Core::PixelSize> DialogScreensOf(const DialogState& state);
+
+// The text drawer the dialogs draw through: it forwards to the cache's drawer and keeps each text's bytes, in draw
+// order (ruling R5: the fake letters hold only the lengths).
+class DialogTextTap final : public Render::Frame::ITextDrawer
+{
+public:
+    explicit DialogTextTap(Render::Frame::ITextDrawer& inner) : m_inner(inner) {}
+
+    [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override
+    {
+        return m_inner.Measure(font, text);
+    }
+    [[nodiscard]] float LetterGrowth(Render::Text::FontKind font) const override
+    {
+        return m_inner.LetterGrowth(font);
+    }
+    void Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override;
+    void DrawClippedAtLeft(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override;
+    void DrawColumns(int x, int y, std::string_view text, const Render::Text::TextStyle& style, int firstColumn,
+                     int columns) override;
+    void DrawColumnsAtPixels(int pixelX, int pixelY, std::string_view text, const Render::Text::TextStyle& style,
+                             int firstColumn, int columns) override;
+    void DrawBoxed(int x, int y, std::string_view text, const Render::Text::TextStyle& style,
+                   const Render::Text::BoxShape& box, bool clampY) override;
+
+    // Each drawn text's bytes as hex ("-" for an empty one), in draw order.
+    std::vector<std::string> drawn;
+
+private:
+    void Keep(std::string_view text);
+
+    Render::Frame::ITextDrawer& m_inner;
+};
 
 // A HUD frame's world, its rand() and its 2D, fresh for each state.
 struct DialogScene
@@ -100,6 +143,7 @@ struct DialogScene
     RecordingSink sink;
     Core::Log log{sink, Core::LogLevel::Debug};
     Render::Frame::TextCacheDrawer text{cache, sprites, log};
+    DialogTextTap tap{text};
     const Tables::GameData& data;
     Ui::Point mouse{};
     bool arrowHeld = false;
@@ -134,11 +178,18 @@ Core::Expected<void, std::string> DrawTheDialogPiece(DialogScene& scene, const D
 std::string DialogTextureName(const FakeTextureStore& store, std::optional<Render::TextureSlot> slot);
 
 // What the dialogs' globals hold: 0x7d3a10c and 0x7d3a110, the buttons' states, the page, 0x6c932e, the panels'
-// dialog's handle and elapsed seconds, the EDITs' lengths and focus, the overlay mode, the last text measure and the
-// DC's font and text colors.
+// dialog's handle and elapsed seconds, the EDITs' lengths, focus and draw counters, the click the frame still holds
+// (the paged arrows spend it), the bundle list's frame kept for its step (0x46ebe0), the overlay mode, the last text
+// measure and the DC's font and text colors.
 std::string DialogProbeOf(const Kernel::WorldState& world);
 
-// The piece's quads, hand-off, rand() and counters as the recording lines hold them (the draw's error, if it stopped).
+// The first quad of the piece the frame draws after the state's (the tooltips, the event time, the set label or the
+// cursor), drawn by its own function on the scene after the state's piece: its six vertices as bits and the blend,
+// alpha test and texture it went out with. Call it after DialogAfterLine, which reads the world before it changes.
+std::string DialogNextQuadOf(DialogScene& scene, const DialogState& state);
+
+// The piece's rand(), globals, counters and the bytes of each text it drew, as the recording lines hold them (the
+// draw's error, if it stopped).
 std::string DialogAfterLine(const DialogScene& scene, const DialogState& state, Core::PixelSize screen,
                             const Core::Expected<void, std::string>& drawn);
 } // namespace Client::Tests
