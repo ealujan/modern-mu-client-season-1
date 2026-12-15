@@ -40,11 +40,11 @@ list included). Moving a bar zone in a skin moves its click, which is how a wind
 The inventory takes no input either. Its window draws between ported pieces (`inventario.rml`, at the HUD's stage 18)
 and its numbers after them (`inventario-numeros.rml`, stage 28), on the right canvas. The window's wrapper is the zone
 `inventory`: its left and top are the window's corner, which the game keeps in its own state, and its width and height
-the window's size; the zones `grid` (the 8 x 8 cells), `equipment` (index = slot, 0 to 11), `close`, `repair`, `shop` and
-`setLabel` are the places its steps and helps read, from the corner. A skin that moves the grid moves its clicks, its
-3D items and its numbers. The art of a cell or a slot takes the colour of its warning from the attribute `mark`, in
+the window's size; the zones `grid` (the 8 x 8 cells), `equipment` (index = slot, 0 to 11), `close`, `repair`, `shop`
+and `setLabel` are the places its steps and helps read, from the corner. A skin that moves the grid moves its clicks,
+its 3D items and its numbers. The art of a cell or a slot takes the colour of its warning from the attribute `mark`, in
 words (`normal`, `gris`, `encima`, `rechazada`, `joya`, `gastada`, `muy-gastada`, `casi-rota`, `rota`) that the style
-sheet colours with `[mark=gastada] { mu-tint: ...; }`. The zen's amount is not coloured by the style sheet: its colour is
-baked into the text's pixels, so the document picks it from `zenKind` (`poco`, `cien-mil`, `millon`, `diez-millones`) in
-`data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or four floats (`mu-tint: 0.8 0.7 0 1`) for
-the colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.
+sheet colours with `[mark=gastada] { mu-tint: ...; }`. The zen's amount is not coloured by the style sheet: its colour
+is baked into the text's pixels, so the document picks it from `zenKind` (`poco`, `cien-mil`, `millon`, `diez-millones`)
+in `data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or
+four floats (`mu-tint: 0.8 0.7 0 1`) for the colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.
