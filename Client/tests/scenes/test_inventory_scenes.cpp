@@ -248,14 +248,13 @@ std::vector<Stretch> TheShopLevelStretches()
              }}};
 }
 
-// The chat-less window beside the character with the event chips' window open as well: the chips draw after the
-// inventory and hold the shared corner (450), so the next frame's presses find the grid at 450 + 15 although the
-// inventory stands at 260.
+// The chat-less window beside the character with the event chips' window open as well (ChipsScenesTest opens both: the
+// C key does not open the character while the chips are open): the chips draw after the inventory and hold the shared
+// corner (450), so the next frame's presses find the grid at 450 + 15 although the inventory stands at 260.
 Stretch TheChipsHoldTheCorner()
 {
     return {true,
             {
-                At(Gesture::Key, 200.0f, 200.0f, "open-the-character", Key::C),
                 At(Gesture::Hover, 330.0f, 250.0f, "beside"),
                 At(Gesture::Hover, 200.0f, 200.0f, "away"),
                 Cell(Gesture::Hover, 3, 3, "over-the-chips-cell"),
@@ -421,13 +420,16 @@ protected:
     }
 };
 
-// The event chips' window (0x78abb00) open with the inventory.
+// The event chips' window (0x78abb00) and the character open with the inventory, so that the inventory stands beside
+// the character (260) while the chips write the shared corner (450). They are opened here, not with the C key: the
+// panel registry does not open a window while the chips are open.
 class ChipsScenesTest : public InventoryScenesTest
 {
 protected:
     void OpenWindows() override
     {
         InventoryScenesTest::OpenWindows();
+        m_world->Panels().character = 1;
         m_world->Panels().field78abb00 = 1;
     }
 };
@@ -473,14 +475,17 @@ TEST_F(MovedLayoutScenesTest, AMovedLayoutMovesTheClicksAndTheNumbers)
     EXPECT_EQ(m_world->Cursor().item.id, 0x1c00);
 }
 
-// The event chips' window holds the shared corner at 450 while the inventory stands beside the character at 260: the
-// grid is where the chips' corner puts it (the recording of the same presses is presses-chips.txt).
+// The character is open, so the inventory stands beside it at 260, and the event chips' window holds the shared corner
+// at 450: the clicks' grid is where the chips' corner puts it, not where the window stands (the recording of the same
+// presses is presses-chips.txt).
 TEST_F(ChipsScenesTest, AnotherWindowsCornerMovesTheInventorysPlaces)
 {
-    (void)Play(At(Gesture::Key, 200.0f, 200.0f, "open-the-character", Key::C));
     (void)Play(At(Gesture::Hover, 200.0f, 200.0f, "away"));
-    (void)Play(Cell(Gesture::Hover, 3, 3, "the-chips-corner"));
+    ASSERT_NE(m_world->Panels().character, 0);
+    ASSERT_NE(m_world->Panels().field78abb00, 0);
+    ASSERT_NE(m_world->Panels().inventory, 0);
     EXPECT_EQ(m_world->Hud().inventoryX, 450);
+    (void)Play(Cell(Gesture::Hover, 3, 3, "the-chips-corner"));
     EXPECT_EQ(static_cast<int>(m_world->GameUi().hoveredItem.place),
               static_cast<int>(Client::Ui::HoveredItem::Place::InventoryCell));
     EXPECT_EQ(m_world->GameUi().hoveredItem.index, 27u);
