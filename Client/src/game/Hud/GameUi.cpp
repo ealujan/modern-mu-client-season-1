@@ -2520,7 +2520,7 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
         return chat;
     StepTheUnownedClick(context.world);
     // 0x636ed6: 0x5ebca0, does nothing with 0x78abad9 at 0.
-    if (auto duel = Social::StepTheDuelRequest(center, states.social.duelPorts); !duel.HasValue())
+    if (auto duel = Social::StepTheDuelRequest(center, &states.social.duelPorts); !duel.HasValue())
         return duel;
     // 0x636edb.
     if (auto crywolf = StepTheCrywolfInterface(center); !crywolf.HasValue())
