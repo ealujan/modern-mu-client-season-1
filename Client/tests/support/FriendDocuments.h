@@ -88,9 +88,7 @@ struct FriendDocuments
         const Render::CanvasTransform hud = HudOf(screen);
         const auto show = [&](const Ui::OldWindowView& view)
         {
-            windows->Show(view, hud);
-            windows->Draw(view.kind, hud, documents.list);
-            Ui::LeaveTheBatchAfterTheWindow(scene.sprites, view);
+            windows->Present(view, hud, documents.list, scene.sprites, [] {}, collect);
             collect();
         };
         Ui::GameHudContext hudContext = FriendContextOf(scene);

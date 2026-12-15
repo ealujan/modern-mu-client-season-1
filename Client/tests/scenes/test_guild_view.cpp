@@ -188,6 +188,10 @@ TEST_F(GuildViewTest, TheViewsHoldWhatTheWindowsDraw)
     EXPECT_EQ(name.create->page, 1);
     EXPECT_TRUE(name.create->nameFieldShown);
     EXPECT_TRUE(name.create->nameFieldFocused);
+    // The typed name is in the view's field (UTF-8): a state with an empty field would let the pixel test pass without
+    // ever drawing the typed letters.
+    EXPECT_EQ(name.create->nameField.text, "\xC3\x91"
+                                           "and\xC3\xBA");
     EXPECT_EQ(name.layers, std::vector<Client::Guild::GuildLayer>{Client::Guild::GuildLayer::Create});
 
     const Seen positions = ShownByName("positions-battle-master");

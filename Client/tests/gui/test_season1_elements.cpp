@@ -786,6 +786,21 @@ TEST_F(Season1ElementsTest, MuRectInAlphaModeDrawsWithoutTheAlphaTestAsThePorted
     EXPECT_EQ(m_list.Commands()[1].blend, Render::GuiBlend::Alpha);
 }
 
+// The window list's blink: the kind gives the colour (RCSS) and the model a number, which multiplies the colour's
+// alpha. A float that no byte over 255 gives back is read exactly.
+TEST_F(Season1ElementsTest, MuRectAlphaMultipliesTheColorsAlphaExactly)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-rect mode="alpha" color="1 0.5 0 0.5" alpha="0.1" style="{0}"/>)"
+                                         R"(<mu-rect mode="alpha" color="1 0.5 0 1" style="{0}"/>)",
+                                         Place)));
+
+    const std::vector<glm::vec4> colors = ColorsOf(m_list);
+    ASSERT_EQ(colors.size(), 12u);
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(colors.front().a), std::bit_cast<std::uint32_t>(0.5f * 0.1f));
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(colors.back().a), std::bit_cast<std::uint32_t>(1.0f));
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(colors.front().g), std::bit_cast<std::uint32_t>(0.5f));
+}
+
 // "straight:" is the name GuiTextures gives the art a mode asks for, not one for a document to write: the element says
 // so and draws nothing, as art that did not load does, in any case of the letters.
 TEST_F(Season1ElementsTest, ASrcWithTheStraightPrefixIsRefused)
