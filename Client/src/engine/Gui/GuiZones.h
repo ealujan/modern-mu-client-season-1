@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gui/GuiHost.h"
+#include "Gui/GuiBox.h"
 
 #include <glm/ext/vector_float2.hpp>
 

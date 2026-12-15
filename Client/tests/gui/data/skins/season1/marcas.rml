@@ -25,5 +25,6 @@
     <mu-rect color="0 1 0 1" data-attr-mark="marca"/>
     <mu-img src="Data/Interface/op1_stone.jpg" tint="0 1 0 1" data-attr-mark="marca"/>
     <mu-text text="Hola" tint="0 1 0 1" data-attr-mark="marca"/>
+    <mu-text text="Hola" tint="0 1 0 1" data-attr-mark="marca" style="left: 200dp; mu-letter-size: 12;"/>
 </body>
 </rml>

@@ -1,6 +1,7 @@
 #include "support/DocumentBar.h"
 
 #include "Core/PixelSize.h"
+#include "Gui/BarWindows.h"
 #include "Hud/BarView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -9,7 +10,7 @@
 #include "Render/TextureSlot.h"
 #include "Ui/Widget.h"
 #include "support/BarArt.h"
-#include "support/BarDocuments.h"
+#include "support/SkinDocuments.h"
 #include "support/CodedLetters.h"
 #include "support/FakeTextureStore.h"
 #include "support/OriginalBarZones.h"
@@ -105,16 +106,19 @@ void DocumentBar::Show(Hud::BarLayer layer, const Hud::BarView& view)
         m_zones.Show(view);
     const Core::PixelSize screen = m_sprites.PixelScreen();
     if (!m_documents.has_value())
+    {
         m_documents.emplace(screen, CodedLettersFor);
+        m_windows = m_documents->OpenWindows<GameGui::BarWindows>();
+    }
     else if (screen != m_screen)
         m_documents->host->Resize(screen);
     m_screen = screen;
-    if (m_documents->windows == nullptr)
+    if (m_windows == nullptr)
         return;
     const Render::CanvasTransform hud = HudOf(screen);
-    m_documents->windows->Show(layer, view, hud);
+    m_windows->Show(layer, view, hud);
     m_documents->list.ClearCommands();
-    m_documents->windows->Draw(layer, hud, m_documents->list);
+    m_windows->Draw(layer, hud, m_documents->list);
     layers.push_back(DocumentLayer{.layer = layer, .batchVertices = m_sprites.Vertices().size(), .quads = Drawn()});
 }
 

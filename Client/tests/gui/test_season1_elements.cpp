@@ -1302,8 +1302,8 @@ TEST_F(Season1ElementsTest, FromBottomDrawsAsTheDelay)
                     static_cast<float>(Width), Fill);
     EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
 }
-// marcas.rml: a mu-rect, a mu-img and a mu-text, each green by its attribute, with `data-attr-mark="marca"`; RCSS gives
-// the kind `rechazada` mu-tint #ff3319ff and `joya` #3399ff80.
+// marcas.rml: a mu-rect, a mu-img and two mu-texts (the second in the skin's letters), each green by its attribute,
+// with `data-attr-mark="marca"`; RCSS gives the kind `rechazada` mu-tint #ff3319ff and `joya` #3399ff80.
 class Season1TintTest : public ::testing::Test
 {
 protected:
@@ -1314,7 +1314,8 @@ protected:
                                                 .log = m_log,
                                                 .dataRoot = Tests::RepoDataDir(),
                                                 .skins = m_skins,
-                                                .fonts = LayoutFonts(nullptr)},
+                                                .fonts = LayoutFonts(nullptr),
+                                                .letters = EmFonts(m_ems, m_rasterized)},
                                     Xga);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
@@ -1333,6 +1334,7 @@ protected:
         std::vector<std::uint32_t> colors;
         for (const glm::vec4& color : ColorsOf(m_list))
             colors.push_back(Tests::PackedBytesOf(color));
+        m_commands = m_list.Commands().size();
         std::ranges::sort(colors);
         colors.erase(std::ranges::unique(colors).begin(), colors.end());
         return colors;
@@ -1343,6 +1345,11 @@ protected:
     Tests::FakeClock m_clock;
     Tests::FakeTextureStore m_store;
     FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    // How many commands the last Colors() drew: it counts each element, which the colors, kept once, do not.
+    std::size_t m_commands = 0;
+    // The skin's letters: the ems they were opened at, and how many texts they rasterized.
+    std::vector<int> m_ems;
+    int m_rasterized = 0;
     // Before the host, so they outlive it.
     Render::GuiDrawList m_list;
     GuiModel m_model{"marcas"};
@@ -1355,6 +1362,34 @@ TEST_F(Season1TintTest, ATintPropertyColoursTheElement)
 {
     // #ff3319ff, over the green of each element's own attribute.
     EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(255, 51, 25, 255)});
+    // The rect, the image, the text and the text in letters, each coloured.
+    EXPECT_EQ(m_commands, 4u);
+    EXPECT_EQ(m_rasterized, 1);
+}
+
+TEST_F(Season1TintTest, AKindWithAnAlphaColoursThePremultipliedVertices)
+{
+    m_marca = "joya";
+    m_model.Changed("marca");
+
+    // #3399ff80, premultiplied by its alpha.
+    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(26, 77, 128, 128)});
+    EXPECT_EQ(m_commands, 4u);
+}
+
+// The property is not inherited: a marked parent leaves its child's own colour. A marked sibling of the parent does
+// take the tint, so that the mark did bind (a parent that never bound would pass the child's check alone).
+TEST_F(Season1TintTest, TheTintIsNotInherited)
+{
+    const auto parent = m_host->Open("marcas-padre", m_model);
+    ASSERT_TRUE(parent.HasValue()) << parent.Error();
+    m_host->Close(m_window);
+    m_window = parent.Value();
+
+    std::vector<std::uint32_t> expected{PackedRgba(0, 255, 0, 255), PackedRgba(255, 51, 25, 255)};
+    std::ranges::sort(expected);
+    EXPECT_EQ(Colors(), expected);
+    EXPECT_EQ(m_commands, 2u);
 }
 
 TEST_F(Season1TintTest, TheTintFollowsTheKind)
@@ -1376,6 +1411,7 @@ TEST_F(Season1TintTest, AKindWithoutARuleKeepsTheAttributesColor)
     m_model.Changed("marca");
 
     EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(0, 255, 0, 255)});
+    EXPECT_EQ(m_commands, 4u);
 }
 } // namespace
 } // namespace Client::Gui

@@ -9,5 +9,6 @@ mu_add_test(NAME test_season1_on_gl SOURCES test_season1_on_gl.cpp LINK_LIBS GlT
 # test_skin_files reads data/skins from the folder and from its own executable, as main carries its skins with
 # MU_SKIN_FOLDER off (cmake/EmbedSkins.cmake).
 mu_embed_skins(test_skin_files "${CMAKE_CURRENT_SOURCE_DIR}/data/skins" rota ajena)
-# The bar's ported layers recorded before its drawing was deleted (bar Task 7), which test_season1_bar reads.
-target_compile_definitions(test_season1_bar PRIVATE MU_CLIENT_BAR_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data/bar")
+# The families' recorded data (tests/data/<family>/): the bar's ported layers, recorded before its drawing was deleted
+# (bar Task 7), which test_season1_bar reads.
+target_compile_definitions(test_season1_bar PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

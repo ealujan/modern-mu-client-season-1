@@ -3,6 +3,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiModel.h"
 #include "Gui/SkinFiles.h"
 #include "Input/InputEvent.h"

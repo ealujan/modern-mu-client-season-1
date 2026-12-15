@@ -4,6 +4,7 @@
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
+#include "Gui/BarWindows.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ITextureSlots.h"
@@ -24,7 +25,7 @@
 #include "Render/TextureSlot.h"
 #include "Hud/BarView.h"
 #include "Render/CanvasTransform.h"
-#include "support/BarDocuments.h"
+#include "support/SkinDocuments.h"
 #include "support/BarScenes.h"
 #include "support/GuiPieces.h"
 #include "support/ParityPictures.h"
@@ -721,15 +722,16 @@ TEST_F(BarFrameParityTest, TheBarMatchesAcrossBackends)
     ASSERT_NE(state, BarStates.end());
     const std::vector<ShownLayer> layers = LayersOf(*state);
     ASSERT_EQ(layers.size(), 4U);
-    BarDocuments documents(BarScreen);
-    ASSERT_NE(documents.windows, nullptr);
+    SkinDocuments documents(BarScreen);
+    const auto windows = documents.OpenWindows<GameGui::BarWindows>();
+    ASSERT_NE(windows, nullptr);
     const Render::CanvasTransform hud = HudOf(BarScreen);
     std::vector<std::vector<GuiPiece>> pieces;
     for (const ShownLayer& layer : layers)
     {
-        documents.windows->Show(layer.layer, layer.view, hud);
+        windows->Show(layer.layer, layer.view, hud);
         documents.list.ClearCommands();
-        documents.windows->Draw(layer.layer, hud, documents.list);
+        windows->Draw(layer.layer, hud, documents.list);
         pieces.push_back(PiecesOf(documents.list));
     }
     std::vector<LoadedTexture> textures = UploadedTo(documents.store);

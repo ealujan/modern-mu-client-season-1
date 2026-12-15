@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiContext.h"
 #include "Gui/GuiFileInterface.h"
 #include "Gui/GuiInput.h"

@@ -22,6 +22,7 @@
 #include "Ui/Widget.h"
 #include "support/BarScenes.h"
 #include "support/DocumentBar.h"
+#include "support/GuiParity.h"
 #include "support/OriginalBarZones.h"
 #include "support/PortedBar.h"
 #include "support/RecordingTextDrawer.h"
@@ -130,17 +131,17 @@ constexpr std::array<SplitCase, 13> SplitCases{{
 
 std::filesystem::path SplitData()
 {
-    return std::filesystem::path(MU_CLIENT_BAR_DATA_DIR) / "split-before.txt";
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "split-before.txt";
 }
 
 std::filesystem::path SplitLayersData()
 {
-    return std::filesystem::path(MU_CLIENT_BAR_DATA_DIR) / "split-layers.txt";
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "split-layers.txt";
 }
 
 std::filesystem::path PortedData()
 {
-    return std::filesystem::path(MU_CLIENT_BAR_DATA_DIR) / "ported-layers.txt";
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "ported-layers.txt";
 }
 
 // Where a layer of the bar lay in a recorded frame: its batch vertices and its texts.
@@ -400,12 +401,12 @@ TEST_F(BarViewTest, TheNextPortedPieceGetsTheSameState)
         state.setUp(*scene);
         scene->mouse = state.mouse;
         Client::Tests::OriginalBarPorts zones(scene->mouse);
-        std::vector<std::pair<BarLayer, Client::Tests::LeftState>> left;
+        std::vector<std::pair<BarLayer, Client::Tests::BatchHandOff>> left;
         const BarPorts ports{.inZone = zones.Ports()->inZone,
                              .show = [&](BarLayer layer, const BarView& view)
                              {
                                  zones.Ports()->show(layer, view);
-                                 left.emplace_back(layer, Client::Tests::StateOf(scene->sprites));
+                                 left.emplace_back(layer, Client::Tests::HandOffOf(scene->sprites));
                              }};
 
         const auto drawn = Hud(*scene, &ports);
@@ -416,7 +417,7 @@ TEST_F(BarViewTest, TheNextPortedPieceGetsTheSameState)
         {
             const auto recorded = ported.find(Client::Tests::PortedLayerKey(Screen1024, state.name, layer));
             ASSERT_NE(recorded, ported.end());
-            EXPECT_EQ(leaves, recorded->second.leaves) << static_cast<int>(layer);
+            EXPECT_EQ(leaves, recorded->second.handOff) << static_cast<int>(layer);
         }
     }
 }

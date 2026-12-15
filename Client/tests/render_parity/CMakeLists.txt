@@ -7,5 +7,5 @@ mu_add_module_tests(LINK_LIBS ParityTestSupport OpenGL Gpu Platform SDL3::SDL3 L
 # reaches the app and mu_add_test links it with ClientLib and Game too; it reads the scenes from their folder.
 cmake_path(SET mu_characterization_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../characterization")
 target_compile_definitions(test_run_parity PRIVATE MU_CHARACTERIZATION_DIR="${mu_characterization_dir}")
-# test_bar_pixels draws the bar's recorded ported quads (data/bar), so it reads that folder.
-target_compile_definitions(test_bar_pixels PRIVATE MU_CLIENT_BAR_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data/bar")
+# test_bar_pixels draws the bar's recorded ported quads (data/bar), so it reads the recorded data.
+target_compile_definitions(test_bar_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

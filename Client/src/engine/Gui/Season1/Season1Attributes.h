@@ -67,6 +67,9 @@ void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std:
 // with RmlUi, which gives it its id again after each Initialise.
 void RegisterTintProperty();
 
+// An RmlUi colour as glColor4f's floats, each byte over 255.
+[[nodiscard]] Render::Color ColorOfBytes(const Rml::Colourb& color);
+
 // The element's mu-tint as glColor4f's floats (each byte over 255); none when no rule sets it.
 [[nodiscard]] std::optional<Render::Color> TintOf(Rml::Element& element);
 
