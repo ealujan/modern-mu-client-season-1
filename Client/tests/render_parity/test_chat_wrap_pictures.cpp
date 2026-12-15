@@ -49,7 +49,6 @@ constexpr int Gutter = 16;
 constexpr std::uint8_t GutterGray = 48;
 constexpr std::int32_t PictureRows = 16;
 constexpr std::int32_t WhisperType = 0;
-constexpr std::int32_t SystemType = 1;
 constexpr std::int32_t ChatType = 3;
 // The log in its window (the step's corner with nothing open on the left) and out of it.
 constexpr std::int32_t WindowX = 0xba;
@@ -70,16 +69,12 @@ struct Message
     std::int32_t type;
 };
 
-// The texts of chat Task 1's mensaje-largo stretch (tests/support/ChatScript.cpp, LongMessages): the system notice of
-// 150 bytes with spaces, a word of 60 letters and the line of 50 bytes with accents, in Windows-1252 bytes as the
-// packets bring them. Before them, a short line and a long whisper.
-// In its window the log hides the system notices (0x45c140), so there the long text comes as a line of Tordo's chat.
-std::vector<Message> TheMessages(bool inItsWindow)
+// The texts of chat Task 1's mensaje-largo stretch (tests/support/ChatScript.cpp, LongMessages): a word of 60 letters
+// and the line of 50 bytes with accents, in Windows-1252 bytes as the packets bring them. Before them, a short line, a
+// long whisper and a chat line of 141 bytes that WrapByWidth cuts inside "juntamos" (after "jun", 51 bytes) and
+// WrapAtWords cuts at the space before it (index 47).
+std::vector<Message> TheMessages()
 {
-    std::string spaces;
-    while (spaces.size() < 150)
-        spaces += "palabra de la linea larga con espacios y mas palabras ";
-    spaces.resize(150);
     std::string accents = "\xBFVamos \xF1"
                           "and\xFA y man\xE1 a Devias hoy, \xF1"
                           "and\xFA?";
@@ -89,7 +84,11 @@ std::vector<Message> TheMessages(bool inItsWindow)
                     .text = "\xBFVamos a Devias ma\xF1"
                             "ana a la torre? Trae pociones y el mapa de Atlans, que es largo el camino.",
                     .type = WhisperType},
-            Message{.name = inItsWindow ? "Tordo" : "", .text = spaces, .type = inItsWindow ? ChatType : SystemType},
+            Message{.name = "Gaviota",
+                    .text = "\xBF"
+                            "Alguien se anima a ir a Devias esta noche? Nos juntamos frente a la torre, traigan "
+                            "pociones de man\xE1 y de vida, y avisen si quieren que vaya.",
+                    .type = ChatType},
             Message{.name = "Zorzal", .text = std::string(60, 'w'), .type = ChatType},
             Message{.name = "\xD1"
                             "and\xFA",
@@ -117,10 +116,9 @@ void AddWithWordCut(Ui::ChatLogState& log, const Ui::ChatMeasure& measure, const
     }
 }
 
-void FillTheLog(Ui::ChatLogState& log, Ui::ChatModes modes, const Ui::ChatMeasure& measure, Cut cut, std::size_t first,
-                bool inItsWindow)
+void FillTheLog(Ui::ChatLogState& log, Ui::ChatModes modes, const Ui::ChatMeasure& measure, Cut cut, std::size_t first)
 {
-    const std::vector<Message> messages = TheMessages(inItsWindow);
+    const std::vector<Message> messages = TheMessages();
     for (const Message& message : std::span(messages).subspan(first))
     {
         if (cut == Cut::AtWords)
@@ -313,7 +311,7 @@ protected:
                     .measure = canvas.text,
                     .dcFont = dcFont,
                     .screen = Render::ScreenLayout::For(canvas.screen).CanvasArea(Render::Canvas::Left)};
-                FillTheLog(log, modes, measure, cut, scene.firstMessage, scene.placement == 1);
+                FillTheLog(log, modes, measure, cut, scene.firstMessage);
                 Ui::ChatLogFrame frame;
                 frame.x = scene.x;
                 frame.y = scene.y;
