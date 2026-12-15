@@ -36,6 +36,9 @@
 #include "support/PartyDocuments.h"
 #include "support/PartyPieces.h"
 #include "support/PartyScenes.h"
+#include "support/BarArt.h"
+#include "support/FriendDocuments.h"
+#include "support/FriendScenes.h"
 #include "support/GuildDocuments.h"
 #include "support/GuildScenes.h"
 #include "Render/ScreenLayout.h"
@@ -1027,6 +1030,79 @@ TEST_F(GuildFrameParityTest, TheGuildMatchesAcrossBackends)
     ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
     constexpr std::size_t GuildPixelsAtLeast = 20000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheGuild.openGl).differingPixels, GuildPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+// The old windows' documents on a game frame (social Task 8): a state of each kind of window, walked as the stage walks
+// them and drawn at the stage's point after the batch before it, over a world and with a sprite of the ported 2D
+// between them.
+class OldWindowsFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the friends window with its tabs, a chat, a letter being read with the window list over its
+// portrait, a letter being written and a box alike, not a pixel apart, and they are drawn.
+TEST_F(OldWindowsFrameParityTest, TheOldWindowsMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    FriendDocuments windows(BarScreen);
+    ASSERT_TRUE(windows.Opened());
+    const BarArt art(m_dataRoot, FriendArtSlots);
+    const std::vector<FriendCase> states = FriendStates();
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"friends-12-checked-hover-tab", "friends-letters-tab", "chat-invites",
+                                        "letter-read", "letter-write", "window-list-three-chats"})
+    {
+        const auto state = std::ranges::find(states, name, &FriendCase::name);
+        ASSERT_NE(state, states.end()) << name;
+        FriendScene scene(m_data, BarScreen);
+        state->setUp(scene);
+        std::vector<GuiPiece> kept;
+        windows.pieces = &kept;
+        windows.documents.list.ClearCommands();
+        static_cast<void>(windows.DrawTheWindows(scene, art));
+        windows.pieces = nullptr;
+        pieces.push_back(std::move(kept));
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheWindows)
+    {
+        return [&pieces, withTheWindows](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheWindows)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 440.0f, .width = 32.0f, .height = 24.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheWindows = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t WindowPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheWindows.openGl).differingPixels, WindowPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 } // namespace Client::Tests
