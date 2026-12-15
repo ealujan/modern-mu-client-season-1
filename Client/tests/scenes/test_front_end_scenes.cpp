@@ -855,6 +855,25 @@ TEST(FrontEndScenesTest, AMovedPreviewMovesItsThreeDAndTheWindowsArtWithIt)
     EXPECT_TRUE(TheOkTakesThePressAt("movida", 30));
 }
 
+// The preview reads this frame's `vista`: a window the click opened draws its 3D in the moved box on its first frame,
+// not at the original's box for one frame (plan call 3: the window is filled and shown before the 3D, drawn after it).
+TEST(FrontEndScenesTest, AMovedPreviewIsInItsPlaceOnTheFirstFrameOfAnOpening)
+{
+    const auto firstViewport = [](const std::string& skin)
+    {
+        FrontEndScene scene(FrontEndScreen::Selection, Wide, skin);
+        // The click's last frame opens the window and draws it: its first frame.
+        Client::Tests::AtTheCreateWindow(scene);
+        return scene.LastModelViewport();
+    };
+    const glm::ivec4 own = firstViewport("season1");
+    const glm::ivec4 moved = firstViewport("movida");
+    const float magnification =
+        Client::Render::ScreenLayout::For(Wide).Grown(Client::Render::Canvas::Scene).magnification;
+    ASSERT_GT(own.z, 0);
+    EXPECT_NEAR(moved.x - own.x, 30.0f * magnification, 1.0f);
+}
+
 // The bar's zone, as its Bounds did, stops the pick: with a character chosen, a press one area pixel inside the bar's
 // rectangle (its top row) leaves the choice where it was, and one pixel above it, over nobody, clears it.
 TEST(FrontEndScenesTest, ThePickStopsAtTheBarsZone)

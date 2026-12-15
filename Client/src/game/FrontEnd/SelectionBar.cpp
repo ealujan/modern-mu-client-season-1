@@ -101,6 +101,7 @@ void SelectionBar::Enable(bool aFreeSlot, bool aChosenOne)
 void SelectionBar::Open()
 {
     m_open = true;
+    m_zones.Opened();
 }
 
 void SelectionBar::Close()
@@ -115,7 +116,7 @@ bool SelectionBar::IsOpen() const
 
 void SelectionBar::SetZones(Ui::WindowZones zones)
 {
-    m_zones = std::move(zones);
+    m_zones.Set(std::move(zones));
 }
 
 Ui::Rect SelectionBar::Bounds(Core::PixelSize screen) const
@@ -180,6 +181,7 @@ SelectionBarView SelectionBar::View(std::string_view serverNotice, Core::PixelSi
         view.blockedLines[1] =
             Core::DecodeWindows1252(Ui::TextAt(m_texts, SelectionBlockedSiteText).value_or(std::string_view{}));
     }
+    m_zones.Drawn();
     return view;
 }
 

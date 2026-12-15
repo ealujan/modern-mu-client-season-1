@@ -184,21 +184,27 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     if (!m_create.IsOpen())
         return;
     const Render::CanvasTransform windows = WindowCanvas();
-    if (m_documents != nullptr)
+    if (m_documents == nullptr)
     {
-        DrawDocument(canvas, *m_documents->createBase, FrontEnd::CreateBaseView{}, windows);
-        LeaveTheBatchAsTheBaseDid(canvas.sprites);
-    }
-    DrawThePreview(canvas, windows);
-    if (m_failure || m_documents == nullptr)
+        DrawThePreview(canvas, windows);
         return;
-    // The name is measured on the windows' canvas, as the ported window did.
+    }
+    DrawDocument(canvas, *m_documents->createBase, FrontEnd::CreateBaseView{}, windows);
+    LeaveTheBatchAsTheBaseDid(canvas.sprites);
+    // The window is filled and shown before the preview, which reads this frame's `vista`; it is drawn after it, so
+    // that the order stays base, 3D, window. The name is measured on the windows' canvas, as the ported window did.
     FrontEnd::CreateView view;
     {
         const Render::CanvasScope center(canvas.sprites, windows);
         view = m_create.View(canvas.text, windows.area);
     }
-    DrawDocument(canvas, *m_documents->create, view, windows);
+    m_documents->create->Show(view, windows);
+    DrawThePreview(canvas, windows);
+    if (m_failure)
+        return;
+    canvas.flushSprites();
+    m_documents->create->Draw(windows, canvas.gui);
+    canvas.flushGui();
     LeaveTheBatchAs(canvas.sprites, Render::BlendMode::Alpha);
 }
 } // namespace Client::Scenes

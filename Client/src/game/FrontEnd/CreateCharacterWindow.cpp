@@ -168,6 +168,7 @@ void CreateCharacterWindow::EnableClasses(std::uint8_t creatable)
 void CreateCharacterWindow::Open()
 {
     m_open = true;
+    m_zones.Opened();
     m_name.Clear();
     m_buffer.fill('\0');
 }
@@ -311,7 +312,7 @@ std::optional<CreateWindowEvent> CreateCharacterWindow::Step(const Input::InputS
 
 void CreateCharacterWindow::SetZones(Ui::WindowZones zones)
 {
-    m_zones = std::move(zones);
+    m_zones.Set(std::move(zones));
 }
 
 Ui::Rect CreateCharacterWindow::PreviewBox(Core::PixelSize screen) const
@@ -378,6 +379,7 @@ CreateView CreateCharacterWindow::View(Render::Frame::ITextDrawer& text, Core::P
     view.nameTop = layout.nameField.y;
     // The caret goes after the name's width, which the drawer measures: 0 for an empty name.
     view.nameColumns = name.empty() ? 0 : Render::Text::DesignX(text.Measure(NameFont, name).width, screen);
+    m_zones.Drawn();
     return view;
 }
 
