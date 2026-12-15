@@ -1,10 +1,12 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Tables/GameData.h"
 #include "Data/Models/Model.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Gui/BarWindows.h"
+#include "Gui/InventoryWindows.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ITextureSlots.h"
@@ -24,15 +26,20 @@
 #include "Render/TextureEnvMode.h"
 #include "Render/TextureSlot.h"
 #include "Hud/BarView.h"
+#include "Hud/InventoryView.h"
 #include "Render/CanvasTransform.h"
 #include "support/SkinDocuments.h"
 #include "support/BarScenes.h"
 #include "support/GuiPieces.h"
+#include "support/InventoryScenes.h"
+#include "support/InventoryViews.h"
+#include "Render/ScreenLayout.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
 #include "support/SkinnedScenes.h"
 #include "support/TemporaryFolder.h"
 #include "support/TestSquares.h"
+#include "support/GoldenDir.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
@@ -773,4 +780,103 @@ TEST_F(BarFrameParityTest, TheBarMatchesAcrossBackends)
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 } // namespace
+// The inventory's window and its numbers on a game frame (inventory Task 4): the busy state, each layer drawn by the
+// documents at its point after the batch before it, over a world and with a sprite of the ported 2D between them.
+class InventoryFrameParityTest : public GoldenDataTest
+{
+protected:
+    void SetUp() override
+    {
+        GoldenDataTest::SetUp();
+        if (IsSkipped() || HasFatalFailure())
+        {
+            return;
+        }
+        auto loaded = Tables::LoadGameData(m_dataRoot);
+        ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+        m_data = std::move(loaded).Value();
+        m_targets.emplace(BarScreen);
+        m_targets->Open(TinyFonts(m_folder.Path()));
+        if (IsSkipped() || HasFatalFailure())
+        {
+            return;
+        }
+        m_targets->RequireVulkanConventions();
+    }
+
+    void TearDown() override
+    {
+        if (m_targets.has_value())
+        {
+            m_targets->Close();
+        }
+        GoldenDataTest::TearDown();
+    }
+
+    // Before the targets: the fonts read their file until the frames close.
+    TemporaryFolder m_folder{"inventory-parity"};
+    Tables::GameData m_data;
+    std::optional<ParityTargets> m_targets;
+};
+
+// OpenGL and SDL GPU draw the busy inventory (its window, then its numbers) alike, not a pixel apart (the GUI's
+// tolerance in this file), and the inventory is drawn.
+TEST_F(InventoryFrameParityTest, TheInventoryMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    const auto* state = std::ranges::find(InventoryStates, std::string_view{"busy"}, &InventoryState::name);
+    ASSERT_NE(state, InventoryStates.end());
+    SkinDocuments documents(BarScreen);
+    const auto windows = documents.OpenWindows<GameGui::InventoryWindows>();
+    ASSERT_NE(windows, nullptr);
+    const Render::CanvasTransform right = Render::ScreenLayout::For(BarScreen).Transform(Render::Canvas::Right);
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const Hud::InventoryLayer layer : {Hud::InventoryLayer::Window, Hud::InventoryLayer::Numbers})
+    {
+        windows->Show(layer, InventoryViewOf(m_data, *state, BarScreen, layer), right);
+        documents.list.ClearCommands();
+        windows->Draw(layer, right, documents.list);
+        pieces.push_back(PiecesOf(documents.list));
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheInventory)
+    {
+        return [&pieces, withTheInventory](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 40.0f;
+            for (const std::vector<GuiPiece>& layer : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheInventory)
+                {
+                    DrawAtTheGuisPoint(layer, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 64.0f, .height = 48.0f, .du = 1.0f, .dv = 1.0f});
+                x += 150.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheInventory = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t InventoryPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheInventory.openGl).differingPixels, InventoryPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
 } // namespace Client::Tests

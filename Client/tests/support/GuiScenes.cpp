@@ -12,6 +12,7 @@
 #include "Network/Packet.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/TextureSlot.h"
 #include "Render/ScreenLayout.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
@@ -28,6 +29,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -88,6 +90,8 @@ void GuiSkins::Append(std::string file, std::string text)
 std::optional<std::string> GuiSkins::Read(std::string_view path) const
 {
     std::optional<std::string> read = m_files.Read(path);
+    if (!read)
+        read = m_tests.Read(path);
     if (read && !m_file.empty() && path.ends_with(m_file))
         *read += m_text;
     return read;
@@ -95,12 +99,13 @@ std::optional<std::string> GuiSkins::Read(std::string_view path) const
 
 std::optional<std::int64_t> GuiSkins::Stamp(std::string_view path) const
 {
-    return m_files.Stamp(path);
+    const std::optional<std::int64_t> stamp = m_files.Stamp(path);
+    return stamp ? stamp : m_tests.Stamp(path);
 }
 
 bool GuiSkins::HasFolder(std::string_view path) const
 {
-    return m_files.HasFolder(path);
+    return m_files.HasFolder(path) || m_tests.HasFolder(path);
 }
 
 GuiScene::GuiScene(Core::PixelSize screen) : m_screen(screen) {}
@@ -128,6 +133,7 @@ void GuiScene::EnterTheGame()
                                                          .log = m_guiLog,
                                                          .dataRoot = m_dataRoot,
                                                          .skins = m_skins,
+                                                         .skin = SkinName(),
                                                          .fonts = CodedLettersFor},
                                         m_screen);
     ASSERT_TRUE(created.HasValue()) << created.Error();
@@ -260,6 +266,11 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .drew = !list.Commands().empty(),
                                    .textsBefore = m_target.Texts().size(),
                                    .texts = DecodedGuiTexts(list, m_guiTextures)});
+    const std::vector<DrawnVertex> drawn =
+        VerticesOf(list, [](std::optional<Render::TextureSlot>) { return std::string(); });
+    m_guiPoints.back().vertices = drawn.size();
+    if (!drawn.empty())
+        m_guiPoints.back().firstX = std::bit_cast<float>(drawn.front().bits[0]);
 }
 
 // The texts drawn since the last call, the text drawer's and the GUI's (a help's, in a family's documents), in the

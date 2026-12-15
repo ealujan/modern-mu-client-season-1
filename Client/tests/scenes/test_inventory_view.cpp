@@ -7,7 +7,6 @@
 #include "Ui/ItemMarks.h"
 #include "Ui/ZenText.h"
 #include "Render/PackedColor.h"
-#include "Render/TextureSlot.h"
 #include "Tables/TextTable.h"
 #include "support/SceneDataFiles.h"
 #include "Render/CanvasTransform.h"
@@ -26,38 +25,19 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <optional>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
-// The inventory's view (inventory Task 3): what the HUD's stages 18 and 28 fill, and the drawing they make of it, which
-// must equal the drawing recorded before the split (data/inventory/quads.txt and handoff.txt).
+// The inventory's view (inventory Task 3): what the HUD's stages 18 and 28 fill and ask of the documents' ports. What
+// the documents draw of it is test_season1_inventory's (data/inventory/quads.txt).
 namespace
 {
 using Client::Tests::InventoryScene;
 using Client::Tests::InventoryState;
-using Client::Tests::RecordedCase;
-
-std::filesystem::path InventoryData(std::string_view name)
-{
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "inventory" / name;
-}
-
-constexpr std::string_view QuadsHeader =
-    "inventory Task 3, Step 1: the quads of stages 18 (\"window\") and 28 (\"numbers\", the inventory's part) of\n"
-    "each state of support/InventoryScenes.h at 1024 x 768 and 1920 x 1080 on the Right canvas, as the ported\n"
-    "drawing of 4ee2eec7 made them, with the batch's hand-off after each.";
-
-constexpr std::string_view AfterHeader =
-    "inventory Task 3, Step 1: per state, layer and size, what the ported drawing of 4ee2eec7 left besides its quads:\n"
-    "the rand() state after it (the reads that take one: the own record's accesses, the trade and shop queries), the\n"
-    "DC's text colors and font (hud.textColors, hud.dcFont) and the corner (hud.inventoryX, inventoryY).";
-
-constexpr std::string_view HandOffHeader =
-    "inventory Task 3, Step 1: the batch's state after each layer of quads.txt, as the ported drawing left it.";
 
 class InventoryViewTest : public Client::Tests::GoldenDataTest
 {
@@ -71,109 +51,67 @@ protected:
         m_data = std::move(loaded).Value();
     }
 
-    // The corner the frame holds at the numbers: the window's (stage 18 wrote it) or the event chips'.
-    static void HoldTheCorner(InventoryScene& scene, bool chips)
-    {
-        const bool beside = scene.world.Panels().character != 0 || scene.world.Panels().party != 0;
-        constexpr std::int32_t ChipsLeft = 0x1c2;
-        constexpr std::int32_t BesideLeft = 0x104;
-        scene.world.Hud().inventoryX = beside && !chips ? BesideLeft : ChipsLeft;
-        scene.world.Hud().inventoryY = 0;
-    }
-
-    // The vertices and the hand-off of `layer` of `state` on `screen`, drawn by the ported code.
-    RecordedCase Drawn(const InventoryState& state, Client::Core::PixelSize screen, std::string_view layer)
-    {
-        InventoryScene scene(m_data);
-        scene.sprites.Begin(screen);
-        state.setUp(scene);
-        Client::Ui::PanelRegistry panels(scene.world, scene.random);
-        Client::Ui::GameHudContext context = Client::Tests::InventoryContextOf(scene);
-        {
-            const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
-            if (layer == "window")
-            {
-                const auto drawn = Client::Hud::DrawTheInventory(context, panels);
-                EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-            }
-            else
-            {
-                HoldTheCorner(scene, state.chips);
-                const auto drawn = Client::Hud::DrawTheGridNumbers(context, panels);
-                EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-            }
-        }
-        m_after.push_back(std::format("{} {} {}x{} rand={:08x} text={:08x} background={:08x} font={} corner={},{}",
-                                      state.name, layer, screen.width, screen.height, scene.random.State(),
-                                      Client::Render::BitsOf(scene.world.Hud().textColors.text),
-                                      Client::Render::BitsOf(scene.world.Hud().textColors.background),
-                                      static_cast<int>(scene.world.Hud().dcFont), scene.world.Hud().inventoryX,
-                                      scene.world.Hud().inventoryY));
-        return RecordedCase{.name = std::format("{} {}", state.name, layer),
-                            .screen = screen,
-                            .vertices = Client::Tests::VerticesOf(
-                                scene.sprites, [&scene](std::optional<Client::Render::TextureSlot> slot)
-                                { return Client::Tests::InventoryTextureName(scene.store, slot); }),
-                            .handOff = Client::Tests::HandOffOf(scene.sprites)};
-    }
-
-    std::vector<RecordedCase> DrawnEverywhere()
-    {
-        m_after.clear();
-        std::vector<RecordedCase> cases;
-        for (const InventoryState& state : Client::Tests::InventoryStates)
-        {
-            for (const Client::Core::PixelSize screen : Client::Tests::InventoryScreens)
-            {
-                for (const std::string_view layer : {"window", "numbers"})
-                    cases.push_back(Drawn(state, screen, layer));
-            }
-        }
-        return cases;
-    }
-
     Client::Tables::GameData m_data;
-    // A line per case of DrawnEverywhere: the rand(), the DC's writes and the corner after it.
-    std::vector<std::string> m_after;
 };
 
-void ExpectNoDifference(const std::vector<std::string>& differ)
+std::filesystem::path InventoryData(std::string_view name)
 {
-    for (const std::string& line : differ)
-        ADD_FAILURE() << line;
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "inventory" / name;
 }
 
-// Every state at both sizes draws the quads, leaves the batch, the rand(), the DC's colors and font and the corner as
-// recorded before the split.
-TEST_F(InventoryViewTest, TheSplitDrawsTheSameInventory)
+constexpr std::string_view AfterHeader =
+    "inventory Task 3, Step 1: per state, layer and size, what the ported drawing of 4ee2eec7 left besides its quads:\n"
+    "the rand() state after it (the reads that take one: the own record's accesses, the trade and shop queries), the\n"
+    "DC's text colors and font (hud.textColors, hud.dcFont) and the corner (hud.inventoryX, inventoryY).";
+
+// A state's stage 18 or 28 with no ports: the line of what it leaves besides what it draws.
+std::string AfterOf(const Client::Tables::GameData& data, const InventoryState& state, Client::Core::PixelSize screen,
+                    std::string_view layer)
 {
-    const std::vector<RecordedCase> drawn = DrawnEverywhere();
-    if (Client::Tests::RecordingGuiData())
+    InventoryScene scene(data);
+    scene.sprites.Begin(screen);
+    state.setUp(scene);
+    Client::Ui::PanelRegistry panels(scene.world, scene.random);
+    Client::Ui::GameHudContext context = Client::Tests::InventoryContextOf(scene);
     {
-        Client::Tests::WriteRecordedCases(InventoryData("quads.txt"), drawn, QuadsHeader);
-        std::vector<RecordedCase> leaves = drawn;
-        for (RecordedCase& recorded : leaves)
-            recorded.vertices.clear();
-        Client::Tests::WriteRecordedCases(InventoryData("handoff.txt"), leaves, HandOffHeader);
-        Client::Tests::WriteLines(InventoryData("after.txt"), m_after, AfterHeader);
-        Client::Tests::FailBecauseRecorded(InventoryData("quads.txt"));
-        return;
+        const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
+        if (layer == "window")
+        {
+            const auto drawn = Client::Hud::DrawTheInventory(context, panels);
+            EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        }
+        else
+        {
+            // The corner the frame holds at the numbers: the window's (stage 18 wrote it) or the event chips'.
+            const bool beside = scene.world.Panels().character != 0 || scene.world.Panels().party != 0;
+            scene.world.Hud().inventoryX = beside && !state.chips ? 0x104 : 0x1c2;
+            scene.world.Hud().inventoryY = 0;
+            const auto drawn = Client::Hud::DrawTheGridNumbers(context, panels);
+            EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        }
     }
-    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("after.txt"), m_after, AfterHeader));
-    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(InventoryData("quads.txt"));
-    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(InventoryData("handoff.txt"));
-    ASSERT_EQ(quads.size(), drawn.size());
-    ASSERT_EQ(handOffs.size(), drawn.size());
-    for (std::size_t index = 0; index < drawn.size(); ++index)
+    return std::format(
+        "{} {} {}x{} rand={:08x} text={:08x} background={:08x} font={} corner={},{}", state.name, layer, screen.width,
+        screen.height, scene.random.State(), Client::Render::BitsOf(scene.world.Hud().textColors.text),
+        Client::Render::BitsOf(scene.world.Hud().textColors.background), static_cast<int>(scene.world.Hud().dcFont),
+        scene.world.Hud().inventoryX, scene.world.Hud().inventoryY);
+}
+
+// Every state at both sizes leaves the rand(), the DC's colors and font and the corner as the ported drawing did
+// (recorded before the split, data/inventory/after.txt): the documents draw what the fills read, nothing else changes.
+TEST_F(InventoryViewTest, TheFillsLeaveTheRandAndTheDcAsTheyWere)
+{
+    std::vector<std::string> lines;
+    for (const InventoryState& state : Client::Tests::InventoryStates)
     {
-        SCOPED_TRACE(
-            std::format("{} on {} x {}", drawn[index].name, drawn[index].screen.width, drawn[index].screen.height));
-        EXPECT_EQ(quads[index].name, drawn[index].name);
-        EXPECT_FALSE(quads[index].vertices.empty() && drawn[index].name.ends_with("window"));
-        Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
-        EXPECT_EQ(drawn[index].handOff, quads[index].handOff);
-        EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
+        for (const Client::Core::PixelSize screen : Client::Tests::InventoryScreens)
+        {
+            for (const std::string_view layer : {"window", "numbers"})
+                lines.push_back(AfterOf(m_data, state, screen, layer));
+        }
     }
+    for (const std::string& differ : Client::Tests::CompareOrRecord(InventoryData("after.txt"), lines, AfterHeader))
+        ADD_FAILURE() << differ;
 }
 
 // What the ports see: the views of the layers and the places they were asked for.

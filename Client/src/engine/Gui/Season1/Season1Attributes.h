@@ -62,9 +62,12 @@ void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std:
 // "r g b a" as glColor4f takes them; a missing alpha is 1, and no text is white.
 [[nodiscard]] Render::Color ColorOf(std::string_view text);
 
-// The RCSS property `mu-tint: <colour>` (not inherited), which a skin gives a kind (`[mark=rechazada] { mu-tint: ...;
-// }`): when set, it is the colour of a mu-img, mu-rect or mu-text, over its `tint` or `color` attribute. Registers it
-// with RmlUi, which gives it its id again after each Initialise.
+// The RCSS property `mu-tint: <colour>` or `mu-tint: r g b [a]` (not inherited), which a skin gives a kind
+// (`[mark=rechazada] { mu-tint: ...; }`). The colour is bytes (#rrggbbaa); the floats are glColor4f's, read exactly,
+// for a colour no byte holds (0.7 is between 178 and 179 over 255). When set, it is the colour of a mu-img, mu-rect or
+// mu-text, over its `tint` or `color` attribute. Registers it with RmlUi, which gives it its id again after each
+// Initialise. The floats are stored with RmlUi's `Unit::UNKNOWN` (its "no value" sentinel) and a VECTOR4 value, so a
+// floats tint cannot be animated or transitioned; a skin changes it by the kind's rule, not over time.
 void RegisterTintProperty();
 
 // An RmlUi colour as glColor4f's floats, each byte over 255.
