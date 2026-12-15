@@ -182,9 +182,9 @@ TEST_F(GoldenLoginScene, EntersWithTheLabData)
     RecordingFrameTarget target;
     scene.Render(target.BeginFrame(std::chrono::milliseconds{40}));
     target.Present();
-    scene.Leave();
 
-    // The three are in the lab's Text.bmd, and 456 has a "%s" for the version.
+    // The three are in the lab's Text.bmd, and 456 has a "%s" for the version. Read before leaving: the host forgets
+    // the texts its windows drew when the last window closes (front end Task 4 fix 5), and their letters go with them.
     std::vector<std::string> texts;
     for (const Client::Tests::FrameEvent& event :
          Client::Tests::GuiFlushesAsQuads(target.frames.back().events, documents.store, art))
@@ -192,6 +192,7 @@ TEST_F(GoldenLoginScene, EntersWithTheLabData)
         if (event.kind == Client::Tests::FrameEvent::Kind::Text)
             texts.push_back(event.text.text);
     }
+    scene.Leave();
     ASSERT_GE(texts.size(), 3u);
     for (const std::string& text : texts)
     {

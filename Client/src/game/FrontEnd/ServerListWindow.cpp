@@ -215,6 +215,7 @@ ServerListWindow::ServerListWindow(Ui::TextureSizes sizes, const Tables::TextTab
 
 void ServerListWindow::Open(ServerGroups groups)
 {
+    m_zones.Opened();
     // +0x3138, the chosen group: only the build (0x6454a3, −1) and the click (0x645e89) write it. Each F4 06 reads it
     // (0x645860) and shows that group again with the new list's servers (0x645ba0 → 0x645ce0).
     const std::optional<std::size_t> chosen = m_selected;
@@ -275,7 +276,7 @@ Ui::Rect ServerListWindow::Bounds(Core::PixelSize screen) const
 
 void ServerListWindow::SetZones(Ui::WindowZones zones)
 {
-    m_zones = std::move(zones);
+    m_zones.Set(std::move(zones));
 }
 
 std::optional<ServerClick> ServerListWindow::Step(const Input::InputState& input, Core::PixelSize screen,
@@ -369,6 +370,7 @@ ServerListView ServerListWindow::View(Core::PixelSize screen) const
     view.frame = FramePieces(layout);
     view.groupTwenty = GroupTwentyTexts();
     view.groupTwentyColor = LastLabelColor(screen, DescriptionColor);
+    m_zones.Drawn();
     return view;
 }
 

@@ -151,6 +151,7 @@ void EscapeWindow::Arm(Ui::NewUiMode mode)
 void EscapeWindow::Open()
 {
     m_open = true;
+    m_zones.Opened();
 }
 
 void EscapeWindow::Close()
@@ -261,6 +262,7 @@ EscapeView EscapeWindow::View(Core::PixelSize screen) const
         view.buttons[i] = m_buttons[i].View();
     }
     view.anotherServer = m_buttons[ServerButton].Enabled();
+    m_zones.Drawn();
     return view;
 }
 
@@ -276,7 +278,7 @@ void EscapeWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer
 
 void EscapeWindow::SetZones(Ui::WindowZones zones)
 {
-    m_zones = std::move(zones);
+    m_zones.Set(std::move(zones));
 }
 
 void EscapeWindow::Place(Core::PixelSize screen)

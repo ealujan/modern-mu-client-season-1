@@ -153,6 +153,6 @@ private:
     Ui::Button m_cancel;
     std::string m_title;
     LoginLayout m_layout;
-    Ui::WindowZones m_zones;
+    Ui::OpenWindowZones m_zones;
 };
 } // namespace Client::FrontEnd

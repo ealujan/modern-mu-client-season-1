@@ -625,6 +625,8 @@ TEST(LoginViewsTest, AZoneMovesItsRectangle)
     {
         LoginWindow login = OpenLogin(nullptr);
         login.SetZones(zones);
+        Drawing drawing(Screen1024);
+        static_cast<void>(login.View(drawing.Context(), Screen1024));
         InputState input;
         TypeText(input, "cuenta01");
         StepOnce(login, input, Screen1024);
@@ -646,6 +648,8 @@ TEST(LoginViewsTest, AZoneMovesItsRectangle)
     LoginWindow login = OpenLogin(nullptr);
     login.SetZones([window](std::string_view zone, int /*index*/) -> std::optional<Rect>
                    { return zone == "window" ? std::optional<Rect>(window) : std::nullopt; });
+    Drawing drawing(Screen1024);
+    static_cast<void>(login.View(drawing.Context(), Screen1024));
     EXPECT_EQ(login.Bounds(Screen1024), window);
 }
 
@@ -683,6 +687,7 @@ TEST(LoginViewsTest, TheOtherWindowsReadTheirZonesToo)
     credit.x -= 30;
     bar.SetZones([credit](std::string_view zone, int) -> std::optional<Rect>
                  { return zone == "credit" ? std::optional<Rect>(credit) : std::nullopt; });
+    static_cast<void>(bar.View(Screen1024));
     InputState input;
     ClickAt(input, MiddleX(oldCredit), MiddleY(oldCredit));
     EXPECT_FALSE(bar.Step(input, Screen1024).has_value());
@@ -701,6 +706,7 @@ TEST(LoginViewsTest, TheOtherWindowsReadTheirZonesToo)
     close.y += 100;
     credits.SetZones([close](std::string_view zone, int) -> std::optional<Rect>
                      { return zone == "close" ? std::optional<Rect>(close) : std::nullopt; });
+    static_cast<void>(credits.View(Screen1024));
     InputState closing;
     ClickAt(closing, MiddleX(close), MiddleY(close));
     EXPECT_EQ(credits.Step(closing, Screen1024, 40.0).closes, 1);

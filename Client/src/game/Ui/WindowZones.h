@@ -15,6 +15,25 @@ namespace Client::Ui
 // hides, and then the window keeps the original's rectangle. An empty function is a window with no document.
 using WindowZones = std::function<std::optional<Rect>(std::string_view zone, int index)>;
 
+// The zones a window reads: its document's, from its first draw after each opening. Before that draw the document's
+// layout is an earlier opening's (a notice of another kind, a screen changed since), so the window keeps the original's
+// rectangles, as one opened in a step finds them until its first draw.
+class GAME_API OpenWindowZones
+{
+public:
+    void Set(WindowZones zones);
+    // The window was opened: the original's rectangles until it is drawn.
+    void Opened();
+    // The window was drawn: the document has laid it out.
+    void Drawn() const;
+    [[nodiscard]] std::optional<Rect> operator()(std::string_view zone, int index) const;
+
+private:
+    WindowZones m_zones;
+    mutable bool m_drawn = false;
+};
+
 // The zone `zone` (its `index`, -1 for one that is not a list's), or `original`.
 [[nodiscard]] GAME_API Rect ZoneOr(const WindowZones& zones, std::string_view zone, int index, Rect original);
+[[nodiscard]] GAME_API Rect ZoneOr(const OpenWindowZones& zones, std::string_view zone, int index, Rect original);
 } // namespace Client::Ui

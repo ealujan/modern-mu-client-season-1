@@ -303,12 +303,67 @@ TEST_F(Season1LoginTest, ASkinWithoutAZoneKeepsTheOriginalBox)
     EXPECT_FALSE(m_windows->login->Zones()("nothing", -1).has_value());
     FrontEnd::LoginWindow moved = openedLogin();
     moved.SetZones(m_windows->login->Zones());
+    // Drawn once since it opened: only then does it read the document (F20).
+    {
+        Render::SpriteBatch batch;
+        batch.Begin(windows.area);
+        Tests::RecordingTextDrawer text{batch};
+        Render::Text::TextColors colors{};
+        Render::Text::FontKind font = Render::Text::FontKind::Bold;
+        static_cast<void>(
+            moved.View(Ui::OldWindowDrawContext{.sprites = batch, .text = text, .dcFont = font, .textColors = colors},
+                       windows.area));
+    }
     EXPECT_EQ(moved.Bounds(windows.area).x, 100);
 
     // A skin that gives none: the original's box.
     FrontEnd::LoginWindow bare = openedLogin();
     bare.SetZones([](std::string_view, int) { return std::optional<Ui::Rect>{}; });
     EXPECT_EQ(bare.Bounds(windows.area), original);
+}
+
+// Call 3 of the plan: before a window's first draw after EACH opening, its zones are the original's box. A document
+// that was shown before holds the last layout of an earlier opening (another kind of notice, another screen), which a
+// window reopened in a step, with no draw in between, must not read.
+TEST_F(Season1LoginTest, AWindowOpenedWithoutADrawUsesItsOriginalBox)
+{
+    Open({1024, 768});
+    ASSERT_FALSE(HasFatalFailure());
+    const CanvasTransform windows = WindowsOn({1024, 768});
+    const PixelSize area = windows.area;
+
+    // A notice with two buttons was drawn; a notice with one opens and takes its first press at the OK it lays out.
+    Ui::NoticeWindow notice(Sizes(), nullptr);
+    notice.SetZones(m_windows->notice->Zones());
+    notice.Open(Ui::ConfirmDeletionNotice);
+    m_windows->notice->Show(notice.View(area), windows);
+    notice.Close();
+    notice.Open(Ui::ServerFullNotice);
+    const Ui::NoticeLayout layout = Ui::LayoutNotice(area);
+    const std::optional<Ui::Rect> ok = Ui::NoticeControlsOf(Ui::NoticeKind::Ok, layout.box).ok;
+    ASSERT_TRUE(ok.has_value());
+    Input::InputState input;
+    Tests::ClickAt(input, ok->x + ok->width / 2, ok->y + ok->height / 2);
+    EXPECT_EQ(notice.Step(input, area), std::optional<Ui::NoticeId>{Ui::ServerFullNotice});
+
+    // The account window was drawn on one screen and opens on another with no draw between: its original box there.
+    FrontEnd::LoginWindow login(Sizes(), nullptr);
+    login.SetZones(m_windows->login->Zones());
+    login.Arm();
+    login.Open();
+    Render::SpriteBatch sprites;
+    Tests::RecordingTextDrawer text(sprites);
+    Render::Text::FontKind font = Render::Text::FontKind::Normal;
+    Render::Text::TextColors colors{};
+    const Ui::OldWindowDrawContext context{.sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
+    m_windows->login->Show(login.View(context, area), windows);
+    login.Close();
+    login.Open();
+    const CanvasTransform bigger = WindowsOn({1920, 1080});
+    EXPECT_EQ(login.Bounds(bigger.area), FrontEnd::LayoutLogin(bigger.area).window);
+    // After its first draw it reads the document again.
+    m_windows->login->Show(login.View(context, bigger.area), bigger);
+    EXPECT_EQ(login.Bounds(bigger.area), *m_windows->login->Zones()("window", -1));
 }
 
 // The password the window holds reaches the view as asterisks only: no field of the login's model, no line of the log

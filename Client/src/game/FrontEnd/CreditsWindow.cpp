@@ -91,6 +91,7 @@ void CreditsWindow::Arm()
 CreditsStep CreditsWindow::Open()
 {
     m_open = true;
+    m_zones.Opened();
     CreditsStep step;
     // 0x63fbf0.
     m_illustrationHold = 0.0;
@@ -163,7 +164,7 @@ void CreditsWindow::PlaceTheClose(Core::PixelSize screen)
 
 void CreditsWindow::SetZones(Ui::WindowZones zones)
 {
-    m_zones = std::move(zones);
+    m_zones.Set(std::move(zones));
 }
 
 std::string CreditsWindow::TextOf(std::size_t index) const
@@ -187,6 +188,7 @@ CreditsView CreditsWindow::View(Core::PixelSize screen)
     view.names = NamesIn(screen);
     view.barAlphas = m_barAlphas;
     view.close = m_close.View();
+    m_zones.Drawn();
     return view;
 }
 
