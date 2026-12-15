@@ -1,0 +1,59 @@
+#pragma once
+
+#include "GameApi.h"
+#include "Ui/OldControls.h"
+#include "Ui/OldWindowBase.h"
+#include "Ui/OldWindowDraw.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+
+// The old controls as views (interface step 6, family 4): what the ported draws of the old list's bar (0x461890), the
+// chosen row (0x461cd0) and the button (0x45b2e0) work out of the control and the mouse, as plain structs a window
+// fills and a document or the temporary drawing shows. The writes the draws did (the bar's re-placing, the arrows'
+// flips) happen once, in the fill; the drawing from a view writes nothing.
+namespace Client::Ui
+{
+// A list's frame and bar as 0x461890 leaves them: PlaceTheListBar runs in its fill (the write the draw does). The
+// rectangle hangs from the base's bottom edge (rectMode 2), which is where the draw puts the bar.
+struct OldListFrame
+{
+    std::int32_t left = 0;
+    std::int32_t top = 0; // base.y - base.height
+    std::int32_t width = 0;
+    std::int32_t height = 0;
+    float trackTop = 0.0f; // +0x70 and +0x74
+    float trackBottom = 0.0f;
+    float thumbWidth = 0.0f;
+    float thumbTop = 0.0f;          // the whole track with fewer than the rows
+    float thumbHeight = 0.0f;       // the same
+    float placedThumbHeight = 0.0f; // +0x7c as PlaceTheListBar left it: the bottom tip is drawn from it
+    bool upPressed = false;         // flipped arrows: the click on them at draw time
+    bool downPressed = false;
+    std::int32_t firstShown = 0;
+};
+[[nodiscard]] GAME_API OldListFrame FrameOfTheList(OldList& list, std::size_t size, const OldWindowDrawView& view);
+
+// 0x461cd0's band: "elegida" (alpha 0.3) or "elegida-con-teclas" (0.7, the list has the arrow keys); empty, none.
+[[nodiscard]] GAME_API std::string RowKindOf(const OldList& list, std::size_t size, std::int32_t row,
+                                             std::int32_t focusedList);
+
+// 0x45b2e0: the button, its label centred as ((side - text) + 0.5) * 0.5, measured by the game, and what it looks like
+// with the mouse and the click.
+struct OldButtonView
+{
+    bool shown = false;
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    std::int32_t width = 0;
+    std::int32_t height = 0;
+    std::string label;
+    std::int32_t labelLeft = 0;
+    std::int32_t labelTop = 0;
+    // "normal", "encima" (the mouse over it), "apretado" (the click started over it) or "deshabilitado".
+    std::string kind;
+};
+[[nodiscard]] GAME_API OldButtonView ViewOfTheButton(const OldButton& button, const OldWindowDrawContext& context,
+                                                     const OldWindowDrawView& view);
+} // namespace Client::Ui

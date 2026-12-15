@@ -1364,8 +1364,8 @@ game/Chat/Emotes.cpp	134	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|M
 game/Chat/Emotes.h	26	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/FrontEnd/EscapeWindow.cpp	293	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/EscapeWindow.h	116	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/Ui/EditView.cpp	202	game/Ui	game/Ui	high	an EDIT's view for the season1 documents (mu-edit), made from the kit's EDIT state, beside its draw
-game/Ui/EditView.h	42	game/Ui	game/Ui	high	an EDIT's view for the season1 documents (mu-edit), made from the kit's EDIT state, beside its draw
+game/Ui/EditView.cpp	197	game/Ui	game/Ui	high	an EDIT's view for the season1 documents (mu-edit), made from the kit's EDIT state, beside its draw
+game/Ui/EditView.h	44	game/Ui	game/Ui	high	an EDIT's view for the season1 documents (mu-edit), made from the kit's EDIT state, beside its draw
 game/Ui/FriendModel.cpp	98	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
 game/Ui/FriendModel.h	83	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
 game/Ui/FriendWindows.cpp	1348	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
@@ -1410,6 +1410,8 @@ game/Ui/NoticeWindow.cpp	328	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextFie
 game/Ui/NoticeWindow.h	95	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/Notices.cpp	224	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/Notices.h	99	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/OldControlViews.cpp	101	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/OldControlViews.h	59	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldControls.cpp	506	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldControls.h	262	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldEditFocus.cpp	142	game/Ui	game/Ui	high	the old windows' EDIT with the focus, which the chat types into and the friends' and letters' windows own (AR4.4 design: out of Messenger)
@@ -1421,9 +1423,9 @@ game/Ui/OldEditLines.h	91	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|
 game/Ui/OldEditWordMovement.cpp	64	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldEditWordMovement.h	11	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldWindowBase.h	105	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/OldWindowDraw.cpp	997	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/OldWindowDraw.cpp	929	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldWindowDraw.h	95	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/OldWindowDrawParts.h	125	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/OldWindowDrawParts.h	145	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldWindowRuntime.cpp	43	game/Ui	game/Ui	high	what the old windows read from the game's runtime (their globals and whether a text field is busy), which every module with a window reads (AR4.5 design: out of the HUD)
 game/Ui/OldWindowRuntime.h	23	game/Ui	game/Ui	high	what the old windows read from the game's runtime (their globals and whether a text field is busy), which every module with a window reads (AR4.5 design: out of the HUD)
 game/Ui/OldWindowSteps.h	174	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
