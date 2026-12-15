@@ -1,0 +1,19 @@
+<template name="s1-caja" content="content">
+<head>
+    <style>
+        /* 0x471532's frame: Trading_line above and below (the lower one a unit wider), Item_Back01's edge at the
+           sides, two units thick. A rule of the window's style sheet gives the size (`.c<width>x<height>`). The blend is the variable `mode`
+           the window aliases: the batch's, which a filled frame before it leaves without the alpha test. */
+        .caja-arriba, .caja-abajo, .caja-izquierda, .caja-derecha { position: absolute; display: block; }
+    </style>
+</head>
+<body>
+    <mu-img class="caja-arriba" src="Data/Interface/Trading_line.jpg" data-attr-mode="mode" uv="0.0390625 0.3125 0.6640625 0.125"/>
+    <mu-img class="caja-abajo" src="Data/Interface/Trading_line.jpg" data-attr-mode="mode" uv="0.0390625 0.3125 0.6640625 0.125"/>
+    <mu-img class="caja-izquierda" src="Data/Interface/Item_Back01.jpg" data-attr-mode="mode"
+            uv="0.00390625 0.3125 0.0078125 0.48828125"/>
+    <mu-img class="caja-derecha" src="Data/Interface/Item_Back01.jpg" data-attr-mode="mode"
+            uv="0.00390625 0.3125 0.0078125 0.48828125"/>
+    <div id="content"></div>
+</body>
+</template>

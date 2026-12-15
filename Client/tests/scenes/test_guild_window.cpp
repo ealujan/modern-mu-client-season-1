@@ -1,4 +1,5 @@
 #include "Network/Xor32Packet.h"
+#include "Guild/GuildView.h"
 #include "Guild/GuildWindow.h"
 
 #include "Core/Expected.h"
@@ -10,8 +11,6 @@
 #include "Render/SpriteBatch.h"
 #include "Models/LogicalAccess.h"
 #include "Render/SpriteVertex.h"
-#include "Render/TextureSlot.h"
-#include "Render/Text/FontSet.h"
 #include "Render/PackedColor.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/ActorState.h"
@@ -105,72 +104,6 @@ std::vector<std::byte> PlainOf(const Client::Protocol::Outgoing& sent)
 {
     const auto plain = Client::Network::Xor32Decode(sent.packet);
     return {plain.Bytes().begin(), plain.Bytes().end()};
-}
-
-struct DrawnQuad
-{
-    int slot = NoTexture;
-    SpriteVertex first{};
-    SpriteVertex third{};
-};
-
-// The batch's quads, without the text markers.
-std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        int slot = NoTexture;
-        if (command.texture == Client::Tests::TextMarkerSlot)
-            slot = Marker;
-        else if (command.texture)
-            slot = command.texture->value;
-        if (slot == Marker)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            quads.push_back(DrawnQuad{.slot = slot, .first = vertices[first], .third = vertices[first + 2]});
-        }
-    }
-    return quads;
-}
-
-void ExpectQuadAt(const DrawnQuad& quad, int slot, float x, float y, float width, float height)
-{
-    constexpr float Tolerance = 1e-3f;
-    EXPECT_EQ(quad.slot, slot);
-    EXPECT_NEAR(quad.first.x, x, Tolerance);
-    EXPECT_NEAR(quad.first.y, 480.0f - y, Tolerance);
-    EXPECT_NEAR(quad.third.x, x + width, Tolerance);
-    EXPECT_NEAR(quad.third.y, 480.0f - y - height, Tolerance);
-}
-
-// How many quads of the batch go with `slot` at (x, y), w × h.
-std::size_t CountQuadsAt(const std::vector<DrawnQuad>& quads, int slot, float x, float y, float width, float height)
-{
-    constexpr float Tolerance = 1e-3f;
-    return static_cast<std::size_t>(std::count_if(quads.begin(), quads.end(),
-                                                  [&](const DrawnQuad& quad)
-                                                  {
-                                                      return quad.slot == slot &&
-                                                             std::abs(quad.first.x - x) < Tolerance &&
-                                                             std::abs(quad.first.y - (480.0f - y)) < Tolerance &&
-                                                             std::abs(quad.third.x - (x + width)) < Tolerance &&
-                                                             std::abs(quad.third.y - (480.0f - y - height)) < Tolerance;
-                                                  }));
-}
-
-// The position of the first text `text` from `from`, or the end.
-std::size_t FindText(const std::vector<Client::Tests::RecordedText>& texts, std::string_view text, std::size_t from = 0)
-{
-    for (std::size_t at = from; at < texts.size(); ++at)
-    {
-        if (texts[at].text == text)
-            return at;
-    }
-    return texts.size();
 }
 
 template <std::size_t Size> void Fill(std::array<char, Size>& target, std::string_view text)
@@ -396,6 +329,23 @@ protected:
         return Client::Guild::DrawTheGuildWindow(context, m_world->States().guild);
     }
 
+    // Draw() with a port that keeps the view the window shows its document (what the window writes, without drawing
+    // it).
+    Client::Core::Expected<void, std::string> DrawAndKeepTheView()
+    {
+        Client::Guild::GuildPorts ports;
+        ports.show = [this](Client::Guild::GuildLayer layer, const Client::Guild::GuildViews& views)
+        {
+            if (layer == Client::Guild::GuildLayer::Window && views.window != nullptr)
+                m_view = *views.window;
+        };
+        m_view.reset();
+        Guild().ports = &ports;
+        auto drawn = Draw();
+        Guild().ports = nullptr;
+        return drawn;
+    }
+
     // 0x6605b0 with the guild panel's answer, as the UI step runs it.
     Client::Core::Expected<void, std::string> StepTheDialog()
     {
@@ -484,76 +434,10 @@ protected:
     GuildMarkTextures m_marks{m_store};
     std::vector<Client::Protocol::Outgoing> m_sent;
     std::vector<std::uint8_t> m_edges;
+    std::optional<Client::Guild::GuildWindowView> m_view;
     std::int32_t m_mouseX = 0;
     std::int32_t m_mouseY = 300;
 };
-
-// 0x651c20 with the hero without a guild (+0x368 at 0xff): the background, the title in bold and texts 185 to 187 in
-// the normal font, every 0xf, and the close button; neither the score nor the tabs. The step does not reach the tabs
-// either. No rand().
-TEST_P(GuildWindowTest, WithoutAGuildItShowsTheThreeTextsAndNoTabs)
-{
-    ASSERT_TRUE(Step().HasValue());
-    ASSERT_TRUE(Draw().HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 3U);
-    ExpectQuadAt(quads[0], 0x104, Left, 0.0f, 190.0f, 256.0f);
-    ExpectQuadAt(quads[1], 0x105, Left, 256.0f, 190.0f, 177.0f);
-    ExpectQuadAt(quads[2], 0x118, Left + 25.0f, 395.0f, 24.0f, 24.0f);
-    ASSERT_EQ(m_text.texts.size(), 4U);
-    EXPECT_EQ(m_text.texts[0].text, "Gremio");
-    EXPECT_EQ(m_text.texts[0].x, WindowX + 0x23);
-    EXPECT_EQ(m_text.texts[0].y, 0xc);
-    EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
-    EXPECT_EQ(m_text.texts[0].style.colors.background, PackedColor{});
-    EXPECT_EQ(m_text.texts[0].style.font, Client::Render::Text::FontKind::Bold);
-    const std::array<std::string_view, 3> lines{"Sin gremio", "busca uno", "o arma otro"};
-    for (std::size_t line = 0; line < lines.size(); ++line)
-    {
-        SCOPED_TRACE(line);
-        const auto& text = m_text.texts[line + 1];
-        EXPECT_EQ(text.text, lines[line]);
-        EXPECT_EQ(text.x, WindowX + 0x14);
-        EXPECT_EQ(text.y, 0x32 + 0xf * static_cast<int>(line));
-        EXPECT_EQ(text.style.colors.text, PackedColor{0xffe6e6e6u});
-        EXPECT_EQ(text.style.font, Client::Render::Text::FontKind::Normal);
-    }
-    EXPECT_TRUE(m_sent.empty());
-    EXPECT_EQ(Draws(m_random), 0);
-}
-
-// With a guild: "%s ( Score:%d )" in 0xff64ffc8 under the title, the lines under tabs 0 and 2 (without a texture), the
-// three tabs (1, chosen since 0x64f3e0, white and 2 taller and higher; the others at 0.6) with their texts at
-// y + 0x4b + 4 (the chosen one, one higher). The members one (0x6507d0), without members and without being master,
-// draws nothing.
-TEST_P(GuildWindowTest, WithAGuildItDrawsTheScoreAndTheTabs)
-{
-    JoinTheGuild("");
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 8U);
-    ExpectQuadAt(quads[3], NoTexture, Left + 0xf, 0x5b, 54.0f, 1.0f);
-    ExpectQuadAt(quads[4], NoTexture, Left + 0xf + 0x6c, 0x5b, 54.0f, 1.0f);
-    EXPECT_FLOAT_EQ(quads[3].first.color.red, 146.0f / 255.0f);
-    ExpectQuadAt(quads[5], 0x646, Left + 0xf, 0x4b, 52.0f, 16.0f);
-    ExpectQuadAt(quads[6], 0x646, Left + 0xf + 0x36, 0x4b - 2, 52.0f, 18.0f);
-    ExpectQuadAt(quads[7], 0x646, Left + 0xf + 0x6c, 0x4b, 52.0f, 16.0f);
-    EXPECT_FLOAT_EQ(quads[5].first.color.red, 0.6f);
-    EXPECT_FLOAT_EQ(quads[6].first.color.red, 1.0f);
-    ASSERT_EQ(m_text.texts.size(), 5U);
-    EXPECT_EQ(m_text.texts[1].text, "Talas ( Score:17 )");
-    EXPECT_EQ(m_text.texts[1].x, WindowX + 0x23);
-    EXPECT_EQ(m_text.texts[1].y, 0x35);
-    EXPECT_EQ(m_text.texts[1].style.colors.text, PackedColor{0xff64ffc8u});
-    EXPECT_EQ(m_text.texts[2].text, "Aviso");
-    EXPECT_EQ(m_text.texts[2].y, 0x4b + 4);
-    EXPECT_EQ(m_text.texts[3].text, "Miembros");
-    EXPECT_EQ(m_text.texts[3].y, 0x4b + 3);
-    EXPECT_EQ(m_text.texts[4].text, "Alianza");
-    EXPECT_EQ(m_text.texts[4].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(Draws(m_random), 0);
-}
 
 // With +0x368 set and +0x1f2 at −1, the original takes the name from byte 9 of member 74; MuRet's entry −1 is empty
 // (07 Q-C1281). Outside the table, it stops.
@@ -562,9 +446,14 @@ TEST_P(GuildWindowTest, TheHerosGuildNameWithoutAGuildIsEmpty)
     JoinTheGuild("");
     Hero().word1f2 = 0xffff;
     Guild().members[74].name[9] = 'x';
-    static_cast<void>(Draw());
-    ASSERT_GE(m_text.texts.size(), 2U);
-    EXPECT_EQ(m_text.texts[1].text, " ( Score:17 )");
+    ASSERT_TRUE(DrawAndKeepTheView().HasValue());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(m_view->guildLine, " ( Score:17 )");
+}
+
+TEST_P(GuildWindowTest, AGuildOutsideTheTableStopsTheDraw)
+{
+    JoinTheGuild("");
     Hero().word1f2 = 2000;
     const auto cut = Draw();
     ASSERT_FALSE(cut.HasValue());
@@ -897,69 +786,6 @@ TEST_P(GuildWindowTest, TheAssignButtonHooksThePositionsOntoTheOpenDialog)
     EXPECT_EQ(Draws(m_random), 0);
 }
 
-// 0x64f1c0: the 0x96 box at (0xd6, 0x37), which leaves the corner for the step; the two 170 × 20 boxes at
-// (x + 0x14, y + 0x13) and (x + 0x14, y + 0x27), the chosen position's filled (0x621aa0); the texts centered in 170
-// from x + 0x14, with the font and colors that were set; and the two buttons at y + 0x75. No rand().
-TEST_P(GuildWindowTest, ThePositionsWindowDrawsItsBoxesAndTexts)
-{
-    OpenThePositionsFor("Sauce", MemberStatus);
-    m_world->Hud().textColors = Client::Render::Text::TextColors{.text = RowText, .background = PackedColor{}};
-    const auto drawn = DrawTheDialog();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(Guild().positions.x, 0xd6);
-    EXPECT_EQ(Guild().positions.y, 0x37);
-
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    EXPECT_EQ(CountQuadsAt(quads, 0xfc, 214.0f, 55.0f, 213.0f, 5.0f), 1U);
-    EXPECT_EQ(CountQuadsAt(quads, 0xfb, 214.0f, 60.0f, 213.0f, 40.0f), 1U);
-    EXPECT_EQ(CountQuadsAt(quads, 0xfb, 214.0f, 180.0f, 213.0f, 20.0f), 1U);
-    EXPECT_EQ(CountQuadsAt(quads, 0xfc, 214.0f, 200.0f, 213.0f, 5.0f), 1U);
-    // The assistant's (0x40, the one 0x64f3e0 leaves), filled; the warrior's, not.
-    EXPECT_EQ(CountQuadsAt(quads, NoTexture, 234.0f, 74.0f, 170.0f, 20.0f), 1U);
-    EXPECT_EQ(CountQuadsAt(quads, 0x117, 234.0f, 74.0f, 170.0f, 2.0f), 1U);
-    EXPECT_EQ(CountQuadsAt(quads, 0x104, 234.0f, 74.0f, 2.0f, 20.0f), 1U);
-    EXPECT_EQ(CountQuadsAt(quads, NoTexture, 234.0f, 94.0f, 170.0f, 20.0f), 0U);
-    EXPECT_EQ(CountQuadsAt(quads, 0x117, 234.0f, 94.0f, 170.0f, 2.0f), 1U);
-
-    struct Line
-    {
-        std::string_view text;
-        int y;
-    };
-    const std::array<Line, 4> lines{Line{"Hacerlo ayudante", 55 + 0x18}, Line{"Hacerlo guerrero", 55 + 0x2e},
-                                    Line{"Sauce sera Ayudante", 55 + 0x4b}, Line{"Elegi el cargo", 55 + 0x5d}};
-    std::size_t at = 0;
-    for (const Line& line : lines)
-    {
-        SCOPED_TRACE(line.text);
-        at = FindText(m_text.texts, line.text, at);
-        ASSERT_LT(at, m_text.texts.size());
-        const auto& text = m_text.texts[at];
-        const int width = Client::Tests::RecordingTextDrawer::LetterWidth * static_cast<int>(line.text.size());
-        EXPECT_EQ(text.x, 234);
-        EXPECT_EQ(text.y, line.y);
-        EXPECT_TRUE(text.windowed);
-        EXPECT_EQ(text.firstColumn, -((170 - width) / 2));
-        EXPECT_EQ(text.style.colors.text, RowText);
-    }
-    EXPECT_LT(FindText(m_text.texts, "Aceptar", at), m_text.texts.size());
-    EXPECT_LT(FindText(m_text.texts, "Cancelar", at), m_text.texts.size());
-    EXPECT_EQ(Guild().positions.buttons[Client::Guild::GuildPositionsOkButton].base.x, 214 + 0x37);
-    EXPECT_EQ(Guild().positions.buttons[Client::Guild::GuildPositionsCancelButton].base.x, 214 + 0x6e);
-    EXPECT_EQ(Guild().positions.buttons[Client::Guild::GuildPositionsOkButton].base.y, 55 + 0x75);
-
-    // With the warrior chosen, the filled one is the bottom one and the text says 1302.
-    Guild().positions.choice = Client::Guild::BattleMasterChoice;
-    m_text.texts.clear();
-    m_sprites.Begin(Screen640);
-    ASSERT_TRUE(DrawTheDialog().HasValue());
-    const std::vector<DrawnQuad> again = QuadsOf(m_sprites);
-    EXPECT_EQ(CountQuadsAt(again, NoTexture, 234.0f, 74.0f, 170.0f, 20.0f), 0U);
-    EXPECT_EQ(CountQuadsAt(again, NoTexture, 234.0f, 94.0f, 170.0f, 20.0f), 1U);
-    EXPECT_LT(FindText(m_text.texts, "Sauce sera Guerrero"), m_text.texts.size());
-    EXPECT_EQ(Draws(m_random), 0);
-}
-
 // 0x64e600: with the click's edge, the boxes choose the position (0x40 or 0x20) from the last draw's corner; Accept
 // sends C1 0F E1 01 (the chosen one without a position), the position and the 10 bytes of 0x7d535a8, and C1 03 52,
 // and closes the dialog. No rand().
@@ -1014,64 +840,10 @@ TEST_P(GuildWindowTest, ThePositionsWindowChangesAPositionOrCancels)
     EXPECT_EQ(Draws(m_random), 0);
 }
 
-// 0x64fdf0 without being master: the 53 frame with the 48 mark of the hero's guild (0x5f16a0(3, 1)), the 140 × 62
-// frame with the guild, the score, the members (1310) and who wrote the notice in boxes of 140 from x + 0x1e, every
-// 0xd from y + 0xb2; the notice title at y + 0xfa in one of 136; the notice list, 0x88 × 0x50, hanging from
-// y + 0x154, its row (the chosen one, in black) and the 140 × 95 frame; the +0x42c button with 189. No rand().
-TEST_P(GuildWindowTest, TheNoticeTabDrawsTheGuildAndItsNotice)
-{
-    JoinTheGuild("");
-    Guild().window.tab = 0;
-    Fill(Guild().window.name88, "Ceibo");
-    AddMember("Sauce", MemberStatus);
-    AddMember("Ombu", MemberStatus);
-    AddNotice("Hola socios");
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    EXPECT_EQ(CountQuadsAt(quads, 0x117, Left + 0x45, 0x68, 53.0f, 2.0f), 1U);
-    EXPECT_EQ(CountQuadsAt(quads, GuildMarkTextures::SlotOf(InTheGuild, true).value, Left + 0x48, 0x6b, 48.0f, 48.0f),
-              1U);
-    EXPECT_EQ(CountQuadsAt(quads, 0x117, Left + 0x19, 0xaa, 140.0f, 2.0f), 1U);
-    EXPECT_EQ(CountQuadsAt(quads, 0x104, Left + 0x19, 0xaa, 2.0f, 62.0f), 1U);
-    EXPECT_EQ(CountQuadsAt(quads, 0x117, Left + 0x19, 0xf6, 140.0f, 2.0f), 1U);
-    EXPECT_EQ(CountQuadsAt(quads, 0x104, Left + 0x19, 0xf6, 2.0f, 95.0f), 1U);
-
-    const Client::Ui::OldList& list = Guild().window.noticeList;
-    EXPECT_EQ(list.base.x, WindowX + 0x1c);
-    EXPECT_EQ(list.base.y, 0x104 + 0x50);
-    EXPECT_EQ(list.base.width, 0x88);
-    EXPECT_EQ(list.base.height, 0x50);
-
-    ASSERT_EQ(m_text.texts.size(), 12U);
-    const std::array<std::string_view, 4> lines{"Clan :", "Puntos: 17", "Socios: 2", "Aviso de : Ceibo"};
-    for (std::size_t line = 0; line < lines.size(); ++line)
-    {
-        SCOPED_TRACE(line);
-        const auto& text = m_text.texts[5 + line];
-        EXPECT_EQ(text.text, lines[line]);
-        EXPECT_EQ(text.x, WindowX + 0x1e);
-        EXPECT_EQ(text.y, 0xb2 + 0xd * static_cast<int>(line));
-        EXPECT_TRUE(text.windowed);
-        EXPECT_EQ(text.firstColumn, 0);
-        EXPECT_EQ(text.columns, 140);
-    }
-    EXPECT_EQ(m_text.texts[9].text, "El aviso");
-    EXPECT_EQ(m_text.texts[9].y, 0xfa);
-    EXPECT_EQ(m_text.texts[9].columns, 136);
-    EXPECT_EQ(m_text.texts[10].text, "Hola socios");
-    EXPECT_EQ(m_text.texts[10].x, WindowX + 0x1c + 4);
-    EXPECT_EQ(m_text.texts[10].y, Client::Ui::ListRowY(list, 1, 0));
-    EXPECT_EQ(m_text.texts[10].style.colors.text, ChosenText);
-    EXPECT_EQ(m_text.texts[11].text, "Dejar");
-    EXPECT_EQ(Draws(m_random), 0);
-}
-
 // 0x6500e8: the master opens its record (0x57630c8) for the member limit and when closing it draws its rand(): level
 // / 10, or with class 4 (+0xb & 7) leadership / 10 plus level / 10, up to 0x50. Without whoever wrote the notice,
 // 1361; the button, with 188.
-TEST_P(GuildWindowTest, TheMastersNoticeTabShowsTheMemberCapAndClosesTheRecord)
+TEST_P(GuildWindowTest, TheMastersNoticeTabClosesTheRecord)
 {
     JoinTheGuild("");
     Hero().guildStatus = MasterStatus;
@@ -1082,201 +854,16 @@ TEST_P(GuildWindowTest, TheMastersNoticeTabShowsTheMemberCapAndClosesTheRecord)
     record.characterClass = 1;
     record.level = 123;
     record.leadership = 700;
-    ASSERT_TRUE(Draw().HasValue());
-    ASSERT_EQ(m_text.texts.size(), 11U);
-    EXPECT_EQ(m_text.texts[7].text, "Socios: 2/12");
-    EXPECT_EQ(m_text.texts[8].text, "Aviso de : Nadie");
-    EXPECT_EQ(m_text.texts.back().text, "Disolver");
+    ASSERT_TRUE(DrawAndKeepTheView().HasValue());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(m_view->info[2].text, "Socios: 2/12");
     EXPECT_EQ(Draws(m_random), Client::Models::OwnRecordCloseRandoms);
-
-    m_text.texts.clear();
     record.characterClass = 0x14;
     record.level = 400;
-    ASSERT_TRUE(Draw().HasValue());
-    ASSERT_GE(m_text.texts.size(), 8U);
-    EXPECT_EQ(m_text.texts[7].text, "Socios: 2/80");
+    ASSERT_TRUE(DrawAndKeepTheView().HasValue());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(m_view->info[2].text, "Socios: 2/80");
     EXPECT_EQ(Draws(m_random), 2 * Client::Models::OwnRecordCloseRandoms);
-}
-
-// 0x6507d0 with the master: the member list (0x47a810 with 0x46cb20 and 0x46d050): headers 1389, 1307 and 1022 at
-// y − height − 0xc; each row with its name at x + 8, the rank in its color (0x20, 0xc8 and 0x64 with alpha 0x7f) and
-// its text centered in 0x46 from x + 8 + 0x2d, and the server + 1 in 0xff00c4ff; the chosen one in black. Then, the
-// three buttons.
-TEST_P(GuildWindowTest, TheMembersTabDrawsTheRowsAndTheMasterButtons)
-{
-    JoinTheGuild("");
-    Hero().guildStatus = MasterStatus;
-    AddMember("Sauce", BattleMasterStatus, 0);
-    AddMember("Ombu", MemberStatus, 0xff);
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const Client::Ui::OldList& list = Guild().window.memberList;
-    const auto& texts = m_text.texts;
-    ASSERT_GE(texts.size(), 8U);
-    const std::array<std::string_view, 3> headers{"Nombre", "Cargo", "Server"};
-    const std::array<int, 3> lefts{0xe, 0x41, 0x6a};
-    for (std::size_t header = 0; header < headers.size(); ++header)
-    {
-        SCOPED_TRACE(header);
-        EXPECT_EQ(texts[5 + header].text, headers[header]);
-        EXPECT_EQ(texts[5 + header].x, 0x1d2 + lefts[header]);
-        EXPECT_EQ(texts[5 + header].y, 0x159 - 0xeb - 0xc);
-    }
-
-    const std::size_t sauce = FindText(texts, "Sauce");
-    ASSERT_LT(sauce + 2, texts.size());
-    const int sauceY = Client::Ui::ListRowY(list, 2, 1);
-    EXPECT_EQ(texts[sauce].x, 0x1d2 + 8);
-    EXPECT_EQ(texts[sauce].y, sauceY);
-    EXPECT_EQ(texts[sauce].style.colors.text, ChosenText);
-    EXPECT_EQ(texts[sauce + 1].text, "Guerrero");
-    EXPECT_EQ(texts[sauce + 1].x, 0x1d2 + 8 + 0x2d);
-    EXPECT_TRUE(texts[sauce + 1].windowed);
-    EXPECT_EQ(texts[sauce + 1].firstColumn, -11);
-    EXPECT_EQ(texts[sauce + 1].columns, 70);
-    EXPECT_EQ(texts[sauce + 2].text, "1");
-    EXPECT_EQ(texts[sauce + 2].x, 0x1d2 + 0x9d - 0x1e);
-    EXPECT_EQ(texts[sauce + 2].style.colors.text, PackedColor{0xff00c4ffu});
-
-    const std::size_t ombu = FindText(texts, "Ombu");
-    ASSERT_LT(ombu + 1, texts.size());
-    EXPECT_EQ(texts[ombu].y, Client::Ui::ListRowY(list, 2, 0));
-    EXPECT_EQ(texts[ombu].style.colors.text, RowText);
-    EXPECT_NE(texts[ombu + 1].y, texts[ombu].y);
-
-    ASSERT_GE(texts.size(), 3U);
-    EXPECT_EQ(texts[texts.size() - 3].text, "Cargo");
-    EXPECT_EQ(texts[texts.size() - 2].text, "Quitar");
-    EXPECT_EQ(texts[texts.size() - 1].text, "Echar");
-
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    const auto band = std::find_if(quads.begin(), quads.end(),
-                                   [](const DrawnQuad& quad)
-                                   {
-                                       return quad.slot == NoTexture &&
-                                              std::abs(quad.first.color.green - 200.0f / 255.0f) < 1e-4f &&
-                                              std::abs(quad.first.color.blue - 100.0f / 255.0f) < 1e-4f;
-                                   });
-    ASSERT_NE(band, quads.end());
-    EXPECT_NEAR(band->first.x, 466.0f, 1e-3f);
-    EXPECT_NEAR(band->first.y, 480.0f - static_cast<float>(sauceY - 3), 1e-3f);
-    EXPECT_NEAR(band->first.color.alpha, 127.0f / 255.0f, 1e-4f);
-    EXPECT_EQ(Draws(m_random), 0);
-}
-
-// 0x651400 without a union (+4 of the hero's entry empty): texts 1257 to 1267 at x + 0x19 from y + 0x6a; from the
-// sixth, in white on 0xff0000cc, which stays.
-TEST_P(GuildWindowTest, WithoutAnAllianceTheUnionTabExplainsIt)
-{
-    JoinTheGuild("");
-    Guild().window.tab = 2;
-    ASSERT_TRUE(Draw().HasValue());
-    ASSERT_EQ(m_text.texts.size(), 16U);
-    const std::array<int, 11> tops{0x6a, 0x79, 0x88, 0x97, 0xa6, 0xbf, 0xce, 0xdd, 0xf1, 0x100, 0x10f};
-    for (std::size_t line = 0; line < tops.size(); ++line)
-    {
-        SCOPED_TRACE(line);
-        const auto& text = m_text.texts[5 + line];
-        EXPECT_EQ(text.text, std::format("Sin alianza {}", line));
-        EXPECT_EQ(text.x, WindowX + 0x19);
-        EXPECT_EQ(text.y, tops[line]);
-        if (line >= 5)
-        {
-            EXPECT_EQ(text.style.colors.text, PackedColor{0xffffffffu});
-            EXPECT_EQ(text.style.colors.background, PackedColor{0xff0000ccu});
-        }
-    }
-    EXPECT_NE(m_text.texts[9].style.colors.background, PackedColor{0xff0000ccu});
-    EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{0xff0000ccu});
-    EXPECT_EQ(Draws(m_random), 0);
-}
-
-// 0x651400 with a union: list +0x2f8, 0xa0 × 0x50, at x + 0xf, hanging from y + 0x6e plus the notice list's height,
-// which is 0x45a210's 100 until tab 0's first draw (Q-C1293); each row (0x46dfa0) with the 8 × 8 mark through entry
-// 1999 (which then goes back to the hero's guild's, Q-C1294), the name at x + 0x10 and the number right of x + 0x8e.
-// The union master sees +0x6d4 (1422) and +0x64c with 1324; the other master, +0x64c with 1325 and +0x6d4 off.
-TEST_P(GuildWindowTest, TheUnionTabListsTheGuildsAndTheMasterButtons)
-{
-    JoinTheGuild("Talas");
-    Hero().guildStatus = MasterStatus;
-    Guild().table[InTheGuild].mark.fill(5);
-    Guild().window.tab = 2;
-    AddUnion("Talas", 3, 1);
-    AddUnion("Ombues", 12, 2);
-    auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const Client::Ui::OldList& list = Guild().window.unionList;
-    EXPECT_EQ(list.base.x, WindowX + 0xf);
-    EXPECT_EQ(list.base.y, 0x6e + 100);
-    EXPECT_EQ(list.base.width, 0xa0);
-    EXPECT_EQ(list.base.height, 0x50);
-
-    const auto& texts = m_text.texts;
-    ASSERT_GE(texts.size(), 7U);
-    EXPECT_EQ(texts[5].text, "Gremios");
-    EXPECT_EQ(texts[5].x, WindowX + 0xf + 0xf);
-    EXPECT_EQ(texts[5].y, 0x6e + 100 - 0x50 - 0xc);
-    EXPECT_EQ(texts[6].text, "Miembros");
-    EXPECT_EQ(texts[6].x, WindowX + 0xf + 0x71);
-
-    const std::size_t talas = FindText(texts, "Talas");
-    ASSERT_LT(talas + 1, texts.size());
-    const int talasY = Client::Ui::ListRowY(list, 2, 1);
-    EXPECT_EQ(texts[talas].x, WindowX + 0xf + 4 + 0xc);
-    EXPECT_EQ(texts[talas].y, talasY);
-    EXPECT_EQ(texts[talas].style.colors.text, ChosenText);
-    EXPECT_EQ(texts[talas + 1].text, "3");
-    EXPECT_EQ(texts[talas + 1].x, WindowX + 0xf + 4 + 0x8a - 6);
-    const std::size_t ombues = FindText(texts, "Ombues");
-    ASSERT_LT(ombues + 1, texts.size());
-    EXPECT_EQ(texts[ombues].style.colors.text, RowText);
-    EXPECT_EQ(texts[ombues + 1].text, "12");
-    EXPECT_EQ(texts[ombues + 1].x, WindowX + 0xf + 4 + 0x8a - 12);
-
-    // P-C289: each row with its slot and its mark (Ombues, gray 2, in 0; Talas, black 1, in 1); nothing in the one of
-    // (1999, 1).
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    const int firstRow = Client::Render::FirstGuildUnionMarkTextureSlot.value;
-    EXPECT_EQ(CountQuadsAt(quads, firstRow + 1, static_cast<float>(WindowX + 0xf + 4), static_cast<float>(talasY), 8.0f,
-                           8.0f),
-              1U);
-    EXPECT_EQ(CountQuadsAt(quads, firstRow, static_cast<float>(WindowX + 0xf + 4),
-                           static_cast<float>(Client::Ui::ListRowY(list, 2, 0)), 8.0f, 8.0f),
-              1U);
-    EXPECT_FALSE(m_store.Find(GuildMarkTextures::SlotOf(Client::Kernel::CreatingGuildIndex, true)).has_value());
-    const auto ombuesMark = m_store.Find(Client::Render::TextureSlot{static_cast<std::uint16_t>(firstRow)});
-    const auto talasMark = m_store.Find(Client::Render::TextureSlot{static_cast<std::uint16_t>(firstRow + 1)});
-    ASSERT_TRUE(ombuesMark.has_value());
-    ASSERT_TRUE(talasMark.has_value());
-    EXPECT_EQ(ombuesMark->texture.pixels[0], 0x80);
-    EXPECT_EQ(talasMark->texture.pixels[0], 0);
-    EXPECT_EQ(talasMark->texture.pixels[3], 0xff);
-    EXPECT_EQ(Guild().table[static_cast<std::size_t>(Client::Kernel::CreatingGuildIndex)].mark,
-              Guild().table[InTheGuild].mark);
-
-    const Client::Guild::GuildWindowState& window = Guild().window;
-    EXPECT_EQ(texts[texts.size() - 2].text, "Echarlo");
-    EXPECT_EQ(texts[texts.size() - 1].text, "Romperla");
-    EXPECT_EQ(window.tabButtons[Client::Guild::GuildUnionKickButton].base.state, Client::Ui::ShownWindow);
-
-    EXPECT_EQ(Draws(m_random), 0);
-
-    // After tab 0 (which, with the master, opens and closes the own record), the list hangs from height 0x50.
-    Guild().window.tab = 0;
-    ASSERT_TRUE(Draw().HasValue());
-    Guild().window.tab = 2;
-    ASSERT_TRUE(Draw().HasValue());
-    EXPECT_EQ(list.base.y, 0x6e + 0x50);
-
-    // With another union: +0x64c with 1325 and +0x6d4 off, not drawn.
-    Fill(Guild().table[InTheGuild].unionName, "Ceibo");
-    m_text.texts.clear();
-    ASSERT_TRUE(Draw().HasValue());
-    ASSERT_FALSE(m_text.texts.empty());
-    EXPECT_EQ(m_text.texts.back().text, "Dejarla");
-    EXPECT_EQ(FindText(m_text.texts, "Echarlo"), m_text.texts.size());
-    EXPECT_EQ(window.tabButtons[Client::Guild::GuildUnionKickButton].base.state, Client::Ui::DisabledWindow);
-    EXPECT_EQ(Draws(m_random), Client::Models::OwnRecordCloseRandoms);
 }
 
 // 0x64fc00: the master of the guild that is the union's (+0xd equal to +4) gets notice 1270 with OK and no function.
@@ -1501,6 +1088,21 @@ TEST_P(GuildWindowTest, TheNoticeLinesGoFirstAndTheLastOnesStayInView)
     EXPECT_TRUE(window.notice.empty());
     EXPECT_EQ(window.noticeList.selection, 0);
     EXPECT_EQ(window.noticeList.scroll, 0);
+}
+
+// 0x46dfa0 (Q-C1294): each union row's mark goes through entry 1999, which then goes back to the hero guild's mark.
+TEST_P(GuildWindowTest, TheUnionRowsLeaveEntry1999WithTheHeroGuildsMark)
+{
+    JoinTheGuild("Talas");
+    Hero().guildStatus = MasterStatus;
+    Guild().table[InTheGuild].mark.fill(5);
+    Guild().window.tab = 2;
+    AddUnion("Talas", 3, 1);
+    AddUnion("Ombues", 12, 2);
+    ASSERT_TRUE(Draw().HasValue());
+    const auto& creating = Guild().table[static_cast<std::size_t>(Client::Kernel::CreatingGuildIndex)].mark;
+    EXPECT_EQ(creating, Guild().table[InTheGuild].mark);
+    EXPECT_EQ(creating[0], 5);
 }
 
 // 0x6517e0 → 0x46d900: without a name, nothing; the name with strncpy of 8 and the number, at the front. 0x651830

@@ -120,12 +120,4 @@ game/Ui/OldWindowDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas 
 game/Ui/SlideBanner.cpp	DrawTheQueue	hud	0x46a540	the Slide.bmd banner, over the bar and as wide as it
 game/Ui/SlideBanner.cpp	DrawTheStrip	hud	0x46a5c3	the Slide.bmd banner, over the bar and as wide as it
 game/Ui/Widget.cpp	DarkenTheWholeScreen	stretch	0x66a050	the full-screen windows' darkening, over the whole screen whatever canvas the caller set
-game/Guild/GuildViewDrawing.cpp	DrawBytes	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Guild/GuildViewDrawing.cpp	DrawInTitleBox	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Guild/GuildViewDrawing.cpp	DrawRun	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/Guild/GuildViewDrawing.cpp	DrawTheListHead	right	0x46be20	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/Guild/GuildViewDrawing.cpp	DrawTheMemberRow	right	0x46d050	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/Guild/GuildViewDrawing.cpp	DrawTheRowBand	right	0x46c2c0	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/Guild/GuildViewDrawing.cpp	DrawTheTabs	right	0x651f1c	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/Guild/GuildViewDrawing.cpp	QuadAt	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	DrawTheShownButton	caller	0x45b2e0	a helper: it draws on the canvas its caller set

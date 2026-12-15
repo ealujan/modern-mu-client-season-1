@@ -245,13 +245,13 @@ struct GuildViews
     const WarScoreView* war = nullptr;
 };
 
-// What the HUD asks of the guild's documents. Without them (nullptr in GuildState::ports, or no place), the corner
-// is today's and the layout the default, and the temporary drawing (GuildViewDrawing) draws.
+// What the HUD asks of the guild's documents. Without them (empty functions in GuildState::ports, or no place), the
+// corner is today's, the layout the default and nothing is drawn.
 struct GuildPorts
 {
     // The layer laid out with its view: its corner and its places.
     std::function<std::optional<GuildPlace>(GuildLayer layer, const GuildViews& views)> place;
-    // The layer's view, at its point of the frame.
+    // The layer's view, at its point of the frame, drawn by its document.
     std::function<void(GuildLayer layer, const GuildViews& views)> show;
 };
 } // namespace Client::Guild

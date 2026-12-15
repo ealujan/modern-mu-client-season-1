@@ -6,6 +6,8 @@
 #include "Ui/OldWindows.h"
 #include "support/LetterMeasure.h"
 #include "Render/Text/FontSet.h"
+#include "Guild/GuildState.h"
+#include "Guild/GuildView.h"
 #include "Hud/CommandsView.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
@@ -973,18 +975,32 @@ protected:
             shown->push_back({layer == Client::Social::DuelLayer::Score ? "score" : "request", m_guiPoints.size()});
             duel(layer, view);
         };
+        // The guild's: the war score and the guild master's window, also documents now.
+        m_guildPorts = *states.guild.ports;
+        auto guild = m_guildPorts.show;
+        m_guildPorts.show =
+            [this, shown, guild](Client::Guild::GuildLayer layer, const Client::Guild::GuildViews& views)
+        {
+            if (layer == Client::Guild::GuildLayer::War)
+                shown->push_back({"war", m_guiPoints.size()});
+            else if (layer == Client::Guild::GuildLayer::Create)
+                shown->push_back({"guildMaster", m_guiPoints.size()});
+            guild(layer, views);
+        };
+        states.guild.ports = &m_guildPorts;
         m_shows = shown;
     }
 
     std::shared_ptr<std::vector<Shown>> m_shows;
+    Client::Guild::GuildPorts m_guildPorts;
 };
 
 // The documents draw at the points of the frame where the ported windows were drawn, with the ported pieces around
 // them in the original's order:
-//  - the life (stage 3) after the war score and before the switch holders;
+//  - the war score (stage 2) first, then the life (stage 3) before the switch holders;
 //  - the duel's score (14) after the switch holders and before the slides;
 //  - the party (18) first of the windows: nothing is drawn between the slides and it, and the character window follows;
-//  - the commands between window 0x2000 and the guild master's, with nothing between them;
+//  - the commands between window 0x2000 and the guild master's document, with nothing between them;
 //  - the request after the old windows and before the dialogs, with no text between it and the dialog's.
 TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
 {
@@ -1016,7 +1032,7 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
         EXPECT_EQ(events[point.events - 1].kind, Client::Tests::FrameEvent::Kind::Flush) << shown.layer;
         at[shown.layer] = point.events;
     }
-    ASSERT_EQ(at.size(), 5u);
+    ASSERT_EQ(at.size(), 7u);
 
     // The index of the first or last text event with this text; the test fails if the piece did not draw.
     const auto textAt = [&events](std::string_view text)
@@ -1030,15 +1046,13 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
         }
         return found;
     };
-    const auto war = textAt("AzulBB");
     const auto holders = textAt("1 / Robles");
     const auto slides = textAt("SlideSlide");
     const auto character = textAt("Level: 50");
     const auto confirm = textAt("Confirmar");
-    const auto guildMaster = textAt("Guild");
     const auto friends = textAt("Conversa recudada");
     const auto dialog = textAt("Alguem esta te convidando para uma Party");
-    ASSERT_TRUE(war && holders && slides && character && confirm && guildMaster && friends && dialog);
+    ASSERT_TRUE(holders && slides && character && confirm && friends && dialog);
     // Only flushes between two events: nothing of the ported drawing was drawn between them.
     const auto onlyFlushesBetween = [&events](std::size_t from, std::size_t to)
     {
@@ -1050,7 +1064,7 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
         return true;
     };
 
-    EXPECT_GT(at["life"], *war);
+    EXPECT_GT(at["life"], at["war"]);
     EXPECT_LE(at["life"], *holders);
     EXPECT_GT(at["score"], *holders);
     EXPECT_LE(at["score"], *slides);
@@ -1058,8 +1072,9 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
     EXPECT_LE(at["party"], *character);
     EXPECT_TRUE(onlyFlushesBetween(*slides, at["party"])) << "something is drawn between the slides and the party";
     EXPECT_GT(at["commands"], *confirm);
-    EXPECT_LE(at["commands"], *guildMaster);
     EXPECT_TRUE(onlyFlushesBetween(*confirm, at["commands"]));
+    EXPECT_GE(at["guildMaster"], at["commands"]);
+    EXPECT_TRUE(onlyFlushesBetween(at["commands"], at["guildMaster"]));
     EXPECT_GT(at["request"], *friends);
     EXPECT_LE(at["request"], *dialog);
     EXPECT_TRUE(std::ranges::none_of(std::span(events).subspan(at["request"], *dialog - at["request"]),

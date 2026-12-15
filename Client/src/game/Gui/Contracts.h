@@ -22,15 +22,16 @@ struct ActionContract
     std::string_view arguments;
 };
 
-// A model and the arguments of its actions.
+// A model, the arguments of its actions and what its documents must know that no field says (`notes`, a paragraph).
 struct ModelContract
 {
     const Gui::GuiModel& model;
     std::span<const ActionContract> actions;
+    std::string_view notes = {};
 };
 
 // For each model in turn, its name, each field with its kind in the order they were bound (a record list with its
-// items' fields), each of its actions with its arguments and the zones its documents may name, each list only if it
-// has any.
+// items' fields), each of its actions with its arguments, the zones its documents may name and its notes, each list
+// only if it has any.
 [[nodiscard]] GAME_API std::string ContractsText(std::span<const ModelContract> models);
 } // namespace Client::GameGui

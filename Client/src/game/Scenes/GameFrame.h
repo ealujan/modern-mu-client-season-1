@@ -13,6 +13,8 @@
 #include "Gui/InventoryWindows.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/GuildWindows.h"
+#include "Guild/GuildView.h"
 #include "Gui/PartyWindows.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/JointPace.h"
@@ -134,6 +136,9 @@ struct GameFrame
     std::unique_ptr<GameGui::PartyWindows> party;
     std::unique_ptr<GameGui::CommandsWindows> commands;
     std::unique_ptr<GameGui::DuelWindows> duel;
+    // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.
+    std::unique_ptr<GameGui::GuildWindows> guild;
+    Guild::GuildPorts guildPorts;
     // The step's Enter kept a new screen in the options' question: the chat does not read it.
     bool enterTaken = false;
 };
