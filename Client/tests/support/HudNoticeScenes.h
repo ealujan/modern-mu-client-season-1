@@ -1,0 +1,260 @@
+#pragma once
+
+#include "Audio/SoundId.h"
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
+#include "Core/PixelSize.h"
+#include "Crt/CrtRandom.h"
+#include "Kernel/GameProjection.h"
+#include "Kernel/WorldState.h"
+#include "Render/Frame/ITextDrawer.h"
+#include "Render/Frame/TextCacheDrawer.h"
+#include "Render/SpriteBatch.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/TextCache.h"
+#include "Render/Text/TextBox.h"
+#include "Render/Text/TextStyle.h"
+#include "Render/TextureSlot.h"
+#include "Tables/GameData.h"
+#include "Ui/GameHudContext.h"
+#include "Ui/Widget.h"
+#include "support/FakeGlyphRasterizer.h"
+#include "support/FakeTextureStore.h"
+#include "support/GuiParity.h"
+#include "support/RecordingSink.h"
+#include "support/WindowPanels.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// The HUD's notices and what is drawn over the heads (interface step 6, family 5, chat Task 2): the status icons, the
+// hero's warnings, the macro time and the Slide.bmd banner (the notices), and the chat bubbles and personal shop signs
+// (the heads), in the states of data/hud-notices/ and data/heads/, drawn by the ported code in the HUD's own frame
+// (Hud::DrawTheHud), with the game's own texts and fake letters, so that a text is a textured quad named by its pixels.
+//
+// The frame is cut where it gives something away without a source change, as the bar's documents are (Task 1): the
+// party's life bars (stage 3, PartyPorts::show), the duel's score (stage 14, DuelPorts::show) and the bar's background
+// (stage 20, BarPorts::show). So:
+// - the status icons, the warnings, the macro time, the bubbles and the signs (stages 6 to 13) are what the frame drew
+//   between the first two cuts; a state wakes one piece and leaves the others idle (an idle piece draws nothing and
+//   leaves nothing in the batch but the white that stage 11 sets);
+// - the banner (stage 15) is what the frame drew between the second and the third;
+// - the batch at the first cut is what the group's first piece gets ("in"), the one at the second what the next ported
+//   piece gets after stage 13 ("out" of the group), and the banner's "out" is read from a call of DrawTheSlides alone
+//   on the same canvas, because the bar's own layer hides what the log leaves at stage 20.
+namespace Client::Tests
+{
+// Windows-1252 bytes of the accented names and texts, as the packets bring them.
+inline constexpr std::string_view HudNandu = "\xD1"
+                                             "and\xFA";
+inline constexpr std::string_view HudQuestion = "\xBF"
+                                                "Vamos a Devias ma\xF1"
+                                                "ana?";
+
+inline constexpr std::array<Core::PixelSize, 2> HudScreens{{{1024, 768}, {1920, 1080}}};
+
+enum class HudLayer : std::uint8_t
+{
+    // The eight status icons (stage 6).
+    Icons,
+    // The status help's box, drawn right after the icon it belongs to (Tooltips::DrawTheTooltipBox).
+    StatusHelp,
+    // The arrows and the bolts, the helper and the summon, and the durability warnings (stages 7 to 9).
+    Warnings,
+    // The macro brake's text and bar (stage 10).
+    Macro,
+    // The Slide.bmd banner (stage 15).
+    Banner,
+    // The chat bubbles (stage 12).
+    Bubbles,
+    // The personal shop signs (stage 13).
+    Signs,
+};
+
+[[nodiscard]] std::string_view NameOfHudLayer(HudLayer layer);
+
+// A text the frame drew, in draw order, as the text drawer was asked for it: the mode (D draw, C clipped at the left, K
+// columns, P columns at pixels, B boxed), the font and the bytes in hex (R5: the fake letters only know a text's
+// length).
+class TextTap final : public Render::Frame::ITextDrawer
+{
+public:
+    explicit TextTap(Render::Frame::ITextDrawer& inner) : m_inner(inner) {}
+
+    [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override;
+    void Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override;
+    void DrawClippedAtLeft(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override;
+    void DrawColumns(int x, int y, std::string_view text, const Render::Text::TextStyle& style, int firstColumn,
+                     int columns) override;
+    void DrawColumnsAtPixels(int pixelX, int pixelY, std::string_view text, const Render::Text::TextStyle& style,
+                             int firstColumn, int columns) override;
+    void DrawBoxed(int x, int y, std::string_view text, const Render::Text::TextStyle& style,
+                   const Render::Text::BoxShape& box, bool clampY) override;
+
+    // The texts drawn since the last call, as "D:6e..;B:.." and so on, and forgets them.
+    [[nodiscard]] std::string Take();
+
+private:
+    void Note(char mode, Render::Text::FontKind font, std::string_view text);
+
+    Render::Frame::ITextDrawer& m_inner;
+    std::vector<std::string> m_drawn;
+};
+
+// What a state's setUp is given: the world it fills with the game's own openers where they can be called, and what
+// they measure with. On a real scene (the hand-off test) `projection` is null: the camera gives the places.
+struct HudWorld
+{
+    Kernel::WorldState& world;
+    Crt::CrtRandom& random;
+    const Tables::GameData& data;
+    Core::Log& log;
+    const Render::Text::ITextMeasure& measure;
+    Core::PixelSize screen;
+    Kernel::GameProjection* projection;
+};
+
+// A HUD frame's world and its 2D with the text as pixels, fresh for each state.
+class HudScene
+{
+public:
+    static constexpr std::uint32_t Seed = 0x1357fdb9u;
+
+    HudScene(const Tables::GameData& tables, Core::PixelSize size);
+
+    Core::PixelSize screen;
+    Kernel::WorldState world;
+    Crt::CrtRandom random{Seed};
+    WindowPanels windowPanels{world, random};
+    std::optional<Audio::SoundId> sound;
+    Render::SpriteBatch sprites;
+    FakeGlyphRasterizer letters;
+    FakeTextureStore store;
+    Render::Text::TextCache cache{letters, store};
+    RecordingSink sink;
+    Core::Log log{sink, Core::LogLevel::Debug};
+    Render::Frame::TextCacheDrawer text{cache, sprites, log};
+    TextTap tap{text};
+    const Tables::GameData& data;
+    // The world pass's projection, which the bubbles and the signs read: a flat one, with the eye on the plane, so that
+    // an actor at (x, y) lands at the center minus x and plus y in screen pixels (PlaceTheActor).
+    Kernel::GameProjection projection{};
+    // The game's mouse in the drawn canvas's units.
+    Ui::Point mouse{-100, -100};
+
+    [[nodiscard]] Ui::GameHudContext Context();
+    // What a state's setUp is given for this scene.
+    [[nodiscard]] HudWorld AsWorld();
+};
+
+// Where the mouse is for a frame, in the drawn canvas's units, read from the world as the earlier frames left it (a
+// bubble's box, a queue's band), so that every point comes from the code's own edges at that size.
+using HudAim = std::function<Ui::Point(const HudWorld&)>;
+
+struct HudState
+{
+    std::string name;
+    HudLayer layer = HudLayer::Icons;
+    std::function<void(HudWorld&)> setUp;
+    // Frames drawn before the recorded one, each with the mouse of `warmAims` at its index (away past the end).
+    int warm = 0;
+    std::vector<HudAim> warmAims{};
+    // The mouse of the recorded frame; away without it.
+    HudAim aim{};
+    // Called before every frame of the state, the recorded one last (`frame` is its index): what the state changes
+    // while it plays (a second queued text, the blink of the message area).
+    std::function<void(HudWorld&, int)> each{};
+    // The state opens a window (the party's, the commands'), so the frame draws more after the banner than the HUD's
+    // own pieces.
+    bool windows = false;
+    // The interface size, in percent.
+    int percent = 100;
+    // The state it must differ from, by name (lesson 13); empty for none. The test asserts the difference.
+    std::string twin{};
+    // For a status help: the icon (0 to 7) whose box the state shows.
+    std::size_t iconIndex = 0;
+};
+
+[[nodiscard]] std::span<const HudState> HudNoticeStates();
+[[nodiscard]] std::span<const HudState> HeadStates();
+
+inline constexpr Ui::Point HudAway{-100, -100};
+
+// The handed-over batch of the cuts, and what the frame wrote besides its quads.
+struct DrawnHud
+{
+    // The layer's vertices and the batch after it ("out").
+    RecordedCase drawn;
+    // The batch the group gets ("in"); for the banner, the batch at the duel's cut.
+    BatchHandOff in{};
+    // What the frame drew before the first cut and after the third, which a state must leave empty.
+    std::size_t strayBefore = 0;
+    std::size_t strayAfter = 0;
+    // For a status help: the whole stretch (icons and box) and the vertices that are the box.
+    std::vector<DrawnVertex> whole;
+    // For a status help: the same stretch with the mouse away, which `whole` minus the box must be.
+    std::vector<DrawnVertex> plain;
+    // The line of what the draw wrote: the rand(), the DC's font and colors, 0x77f31b8 and 0x77f31bc, the durability's
+    // flags, the tooltip's lines, the bubbles' and signs' boxes, the slide queues, and every text drawn in hex.
+    std::string after;
+    // For a banner: the vertices of the call of DrawTheSlides alone, to be the same as `drawn`'s.
+    std::vector<DrawnVertex> alone;
+};
+
+// `state` drawn by the ported code on `screen`.
+[[nodiscard]] DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tables::GameData& data);
+
+// A scene as a state starts: the hero with life and mana, the chat log outside its window, the flat projection. A
+// script (the presses' harness) calls it once, then plays frames with `DrawTheHudFrame`.
+void StartTheHudScene(HudScene& scene);
+
+// One frame of the HUD on `scene` with its mouse (the batch begins first) and what it left, as the after line records
+// it: the rand(), the DC, the probe, the tooltip and the texts of this frame in hex.
+[[nodiscard]] std::string DrawTheHudFrame(HudScene& scene);
+
+// The probe of a world as the frame leaves it, for the presses and the after line.
+[[nodiscard]] std::string HudProbeOf(Kernel::WorldState& world, Core::PixelSize screen);
+
+// The name of what a slot draws: the art's file of the HUD's sets, or a text by its pixels.
+[[nodiscard]] std::string HudTextureName(const FakeTextureStore& store, std::optional<Render::TextureSlot> slot);
+
+// A scene in Lorencia where `talkers` characters, each in view, say a two-line message over their heads and `signs`
+// of them have a personal shop sign: what Task 2 measures the crowd with at 1920 x 1080 (and any other size).
+// The scene is filled through Chat::AddChatBubble and Social::AddShopTitle, the openers of 0x557170 and 0x4511f0.
+// A frame of its HUD is `DrawTheCrowd`.
+[[nodiscard]] std::unique_ptr<HudScene> CrowdScene(int talkers, int signs, const Tables::GameData& data,
+                                                   Core::PixelSize screen);
+
+// One frame of the crowd's HUD into `scene`'s own batch (it begins it first).
+void DrawTheCrowd(HudScene& scene);
+
+// A scene of the crowd drawn into another batch and text drawer: the frames the backends measure. `into` has Begin
+// called; the texts go to `text`.
+void DrawTheCrowdInto(HudScene& scene, Render::SpriteBatch& into, Render::Frame::ITextDrawer& text);
+
+// A character of the world at a pixel of the screen, as the flat projection places it (an actor at (x, y) lands at the
+// center minus x and plus y): alive, in view, a player without a guild, with `name` (Windows-1252 bytes).
+void MakeAHudTalker(HudWorld& world, std::size_t slot, std::string_view name, int pixelX, int pixelY);
+
+// What the HUD's cuts saw: the batch at the party's life bars and at the duel's score, once per frame.
+struct HudCuts
+{
+    std::optional<std::size_t> partyVertices;
+    std::optional<std::size_t> duelVertices;
+    std::optional<std::size_t> barVertices;
+    BatchHandOff partyHandOff{};
+    BatchHandOff duelHandOff{};
+};
+
+// The size of the slice of a layer, for the asserts of the test.
+[[nodiscard]] std::size_t VerticesOfLayer(const DrawnHud& drawn);
+} // namespace Client::Tests

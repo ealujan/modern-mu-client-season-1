@@ -1,0 +1,396 @@
+# The batch each state of quads.txt hands over, twice per state: "<name> in" is what the group's first ported piece
+# got (the batch at the party's life bars; for the banner, at the duel's score) and "<name> out" what the next one
+# gets (at the duel's score, the state after the shop signs; for the banner, from DrawTheSlides alone on the same
+# canvas, because the bar's own layer hides what the log leaves at stage 20).
+layer 1024x768 bubble-one in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-one out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-one in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-one out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-two-lines in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-two-lines out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-two-lines in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-two-lines out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-name-only in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-name-only out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-name-only in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-name-only out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-lines-one-fading in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-lines-one-fading out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-lines-one-fading in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-lines-one-fading out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-nandu in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-nandu out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-nandu in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-nandu out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-1280-columns in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-1280-columns out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-1280-columns in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-1280-columns out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-guild-post in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-guild-post out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-guild-post in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-guild-post out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-alliance in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-alliance out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-alliance in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-alliance out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-relation-1 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-relation-1 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-relation-1 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-relation-1 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-relation-2 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-relation-2 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-relation-2 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-relation-2 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-relation-4 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-relation-4 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-relation-4 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-relation-4 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-relation-8 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-relation-8 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-relation-8 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-relation-8 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-same-guild in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-same-guild out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-same-guild in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-same-guild out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-shop-title in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-shop-title out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-shop-title in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-shop-title out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-color-0 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-color-0 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-color-0 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-color-0 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-color-1 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-color-1 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-color-1 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-color-1 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-color-2 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-color-2 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-color-2 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-color-2 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-color-3 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-color-3 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-color-3 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-color-3 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-color-4 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-color-4 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-color-4 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-color-4 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-color-5 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-color-5 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-color-5 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-color-5 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-color-6 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-color-6 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-color-6 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-color-6 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-edge-left in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-edge-left out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-edge-left in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-edge-left out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-edge-right in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-edge-right out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-edge-right in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-edge-right out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-edge-top in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-edge-top out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-edge-top in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-edge-top out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-edge-bottom in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-edge-bottom out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-edge-bottom in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-edge-bottom out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-pair-apart in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-pair-apart out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-pair-apart in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-pair-apart out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-pair-overlapping in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-pair-overlapping out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-pair-overlapping in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-pair-overlapping out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-siege-both-seen in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-siege-both-seen out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-siege-both-seen in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-siege-both-seen out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-siege-other-side-hidden in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-siege-other-side-hidden out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-siege-other-side-hidden in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-siege-other-side-hidden out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-hover-away in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-hover-away out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-hover-away in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-hover-away out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-hover-swap in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-hover-swap out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-hover-swap in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-hover-swap out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bubble-durability-clamp in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bubble-durability-clamp out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bubble-durability-clamp in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bubble-durability-clamp out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-one in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-one out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-one in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-one out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-two-lines in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-two-lines out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-two-lines in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-two-lines out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-name-only in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-name-only out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-name-only in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-name-only out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-pair-apart in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-pair-apart out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-pair-apart in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-pair-apart out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-pair-overlapping in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-pair-overlapping out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-pair-overlapping in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-pair-overlapping out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-edge-left in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-edge-left out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-edge-left in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-edge-left out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-edge-right in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-edge-right out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-edge-right in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-edge-right out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-edge-top in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-edge-top out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-edge-top in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-edge-top out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-edge-bottom in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-edge-bottom out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-edge-bottom in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-edge-bottom out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-bar-line in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-bar-line out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-bar-line in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-bar-line out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-hidden-still-pushes in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-hidden-still-pushes out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-hidden-still-pushes in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-hidden-still-pushes out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-pk-0 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-pk-0 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-pk-0 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-pk-0 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-pk-4 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-pk-4 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-pk-4 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-pk-4 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-pk-5 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-pk-5 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-pk-5 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-pk-5 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-pk-6 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-pk-6 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-pk-6 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-pk-6 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-chosen-blinking-on in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-chosen-blinking-on out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-chosen-blinking-on in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-chosen-blinking-on out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sign-chosen-blinking-off in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 sign-chosen-blinking-off out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sign-chosen-blinking-off in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 sign-chosen-blinking-off out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

@@ -1,0 +1,17 @@
+# chat Task 2: the batch a real game frame (the game scene of the harness at 1920 x 1080, with the GUI host and the panels'
+# owners) hands over at the cuts of the HUD's frame, after each state of the notices that the real world can play (the
+# banner needs the text measure of the real fonts and the heads need the real camera: they are only recorded with the
+# flat projection). "in" is what the HUD's first piece of the group got (the party's life bars, stage 3) and "out" what
+# the duel's score got (stage 14), as support/HudNoticeScenes.cpp's cuts give them.
+icon-bit-200 in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=0 alphaTest=true texture=true color=3f800000,3f800000,3f800000,3f800000]
+icons-all in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=0 alphaTest=true texture=true color=3f800000,3f800000,3f800000,3f800000]
+arrows-100 in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=0 alphaTest=true texture=true color=3f800000,3f800000,3f800000,3f800000]
+arrows-and-bolts in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=0 alphaTest=true texture=true color=3f800000,3f800000,3f800000,3f800000]
+helper-fenrir in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=0 alphaTest=true texture=true color=3f800000,3f800000,3f800000,3f800000]
+summon-100 in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=0 alphaTest=true texture=true color=3f800000,3f800000,3f800000,3f800000]
+durability-broken in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=0 alphaTest=true texture=true color=3f800000,3f800000,3f800000,3f800000]
+durability-20 in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=0 alphaTest=true texture=true color=3f800000,3f800000,3f800000,3f800000]
+durability-every-slot in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=0 alphaTest=true texture=true color=3f800000,3f800000,3f800000,3f800000]
+macro-100 in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000]
+macro-1 in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000]
+helper-with-arrows in=[blend=2 alphaTest=false texture=true color=3f800000,3f800000,3f800000,3f800000] out=[blend=0 alphaTest=true texture=true color=3f800000,3f800000,3f800000,3f800000]
