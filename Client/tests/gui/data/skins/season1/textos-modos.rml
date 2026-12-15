@@ -1,0 +1,24 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 1024dp;
+            height: 768dp;
+            pointer-events: none;
+        }
+        mu-text {
+            display: block;
+            position: absolute;
+        }
+    </style>
+</head>
+<!-- One text with every mode's attribute bound to a test model: align="end", left-box, clip-left and boxed (shared
+     Task 1), besides the older align, box and columns. An attribute the model leaves empty is not set. -->
+<body data-model="modos">
+    <mu-text mode="alpha" data-attr-text="texto" data-attr-font="fuente" data-attr-align="alinear"
+             data-attr-box="caja" data-attr-columns="columnas" data-attr-left-box="cajaDesdeLaIzquierda"
+             data-attr-clip-left="recorte" data-attr-boxed="renglon" data-attr-prefix-columns="columnasDelPrefijo"
+             data-attr-prefix-color="colorDelPrefijo" data-attr-clamp-y="sujetarY"
+             data-style-left="izquierda + 'dp'" data-style-top="arriba + 'dp'"></mu-text>
+</body>
+</rml>
