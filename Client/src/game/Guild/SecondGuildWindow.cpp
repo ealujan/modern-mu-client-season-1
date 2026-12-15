@@ -1,4 +1,9 @@
 #include "Guild/SecondGuildWindow.h"
+#include "Core/Windows1252.h"
+#include "Guild/GuildView.h"
+#include "Guild/GuildViewDrawing.h"
+#include "Guild/GuildViewFill.h"
+#include "Ui/EditView.h"
 
 #include "Core/Expected.h"
 #include "Math/X87.h"
@@ -106,12 +111,8 @@ constexpr float EditorHeroAngle = 112.5f;
 // (x + 0xf, y + 0x104).
 constexpr std::int32_t GridSide = 8;
 constexpr std::int32_t GridStep = 15;
-constexpr std::int32_t GridLeft = 0x32;
-constexpr std::int32_t GridTop = 0x64;
 constexpr std::int32_t PaletteRows = 2;
 constexpr std::int32_t PaletteStep = 20;
-constexpr std::int32_t PaletteLeft = 0xf;
-constexpr std::int32_t PaletteTop = 0x104;
 // 0x653750: the grid squares at (x + 50 + 1, y + 100 + 1) of 13, the palette ones at (x + 15 + 1, y + 260 + 1) of 18
 // and the chosen one at (x + 15 + 1, y + 230 + 1) of 23, the sums on the x87; the two rows at (x + 0x32, y + 0xe6)
 // and (x + 0x32, y + 0xf5).
@@ -150,9 +151,6 @@ constexpr float NameFieldDv = 0.5625f;
 // 0x6563e0..0x656504: the page's text at (x + 0x19, y + 0x3c) and the two buttons at x + 0x2d, 0x1e and 0x36 lower.
 constexpr std::int32_t PageLeft = 0x19;
 constexpr std::int32_t PageTop = 0x3c;
-constexpr std::int32_t ButtonsLeft = 0x2d;
-constexpr std::int32_t FirstButtonBelow = 0x1e;
-constexpr std::int32_t SecondButtonBelow = 0x18;
 // 0x656e70: the title at (x + 0x23, y + 0xc).
 constexpr std::int32_t TitleLeft = 0x23;
 constexpr std::int32_t TitleTop = 0xc;
@@ -164,9 +162,6 @@ constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffd
 constexpr Render::Text::TextColors PageColors{.text = Render::PackedColor{0xffe6e6e6u}};
 // 0x6551e8..0x655223: the EDIT without a filter (+0x4c at 0), the background at 0 (+0x44(0, 0, 0, 0)), 0x46 × 0xe at
 // (x + 0x3f, y + 0x3c).
-constexpr std::int32_t FieldWidth = 0x46;
-constexpr std::int32_t FieldHeight = 0xe;
-constexpr std::int32_t FieldLeft = 0x26;
 // The hero's +0x368 without a guild.
 constexpr std::uint8_t NoGuildStatus = 0xff;
 
@@ -275,13 +270,14 @@ void StepTheMarkEditor(Kernel::WorldState& world, GuildState& guild, std::int32_
                        std::int32_t mouseX, std::int32_t mouseY)
 {
     world.Hero().angles.z = EditorHeroAngle;
+    const SecondGuildLayout& layout = guild.secondWindow.layout;
     auto& mark = guild.table[CreatingIndex].mark;
     for (std::int32_t row = 0; row < GridSide; ++row)
     {
-        const std::int32_t top = y + GridTop + row * GridStep;
+        const std::int32_t top = y + layout.grid.top + row * GridStep;
         for (std::int32_t column = 0; column < GridSide; ++column)
         {
-            const std::int32_t left = x + GridLeft + column * GridStep;
+            const std::int32_t left = x + layout.grid.left + column * GridStep;
             if (mouseX < left || mouseX >= left + GridStep || mouseY < top || mouseY >= top + GridStep)
                 continue;
             const auto cell = static_cast<std::size_t>(row * GridSide + column);
@@ -294,10 +290,10 @@ void StepTheMarkEditor(Kernel::WorldState& world, GuildState& guild, std::int32_
     }
     for (std::int32_t row = 0; row < PaletteRows; ++row)
     {
-        const std::int32_t top = y + PaletteTop + row * PaletteStep;
+        const std::int32_t top = y + layout.palette.top + row * PaletteStep;
         for (std::int32_t column = 0; column < GridSide; ++column)
         {
-            const std::int32_t left = x + PaletteLeft + column * PaletteStep;
+            const std::int32_t left = x + layout.palette.left + column * PaletteStep;
             if (mouseX < left || mouseX >= left + PaletteStep || mouseY < top || mouseY >= top + PaletteStep ||
                 !world.Mouse().pendingClick)
                 continue;
@@ -362,8 +358,10 @@ Core::Expected<void, std::string> StepTheQuestion(const SecondGuildStepContext& 
         window.dialog2a0 = opened.Value();
     }
     const Ui::OldWindowBase& base = window.base;
-    if (!context.world.Mouse().pendingClick || !Ui::MouseInRect(context.mouseX, context.mouseY, base.x + CloseLeft,
-                                                                base.y + CloseTop, CloseSize, CloseSize, TopLeftRect))
+    const Kernel::LayoutBox& close = guild.secondWindow.layout.close;
+    if (!context.world.Mouse().pendingClick ||
+        !Ui::MouseInRect(context.mouseX, context.mouseY, base.x + close.left, base.y + close.top, close.width,
+                         close.height, TopLeftRect))
         return {};
     context.world.Mouse().pendingClick = false;
     context.world.Mouse().updateTime = 0;
@@ -490,92 +488,50 @@ Core::Expected<void, std::string> StepTheConfirmation(const SecondGuildStepConte
     return {};
 }
 
-// 0x621b60 with u and v.
-void QuadAt(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
-            float v, float du, float dv)
-{
-    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
-}
-
-// 0x5f1bb0(x, y, w, h, color): the 0x116 frame and the color's square.
-Core::Expected<void, std::string> DrawTheSwatch(Ui::GameHudContext& context, float x, float y, std::int32_t width,
-                                                std::int32_t height, std::int32_t color)
+// 0x5f1bb0(x, y, w, h, color): the color's square, painted in the slot 0x5f1bb0 uploads it to.
+Core::Expected<Render::TextureSlot, std::string> UploadTheSwatch(Ui::GameHudContext& context, std::int32_t color)
 {
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x5f1bb0: el color del editor de la marca sin la tabla de las marcas"));
-    Render::SpriteBatch& sprites = context.sprites;
-    const auto fw = static_cast<float>(width);
-    const auto fh = static_cast<float>(height);
-    QuadAt(sprites, SwatchFrameSlot, F32(static_cast<double>(x) - SwatchFrameOut),
-           F32(static_cast<double>(y) - SwatchFrameOut), F32(static_cast<double>(fw) + SwatchFrameGrow),
-           F32(static_cast<double>(fh) + SwatchFrameGrow), 0.0f, 0.0f,
-           F32(static_cast<double>(fw) * static_cast<double>(SwatchDuStep)),
-           F32(static_cast<double>(fh) * static_cast<double>(SwatchDvStep)));
-    auto slot = context.guildMarks->UploadSwatch(color);
-    if (!slot.HasValue())
-        return Core::Unexpected(std::move(slot).Error());
-    Ui::WindowDrawing::Quad(sprites, slot.Value().value, x, y, fw, fh, 1.0f, 1.0f);
-    return {};
+    return context.guildMarks->UploadSwatch(color);
 }
 
 // 0x653750(x, y): the grid with the new mark, the palette and the chosen color, and the two rows in the normal font.
-Core::Expected<void, std::string> DrawTheMarkEditor(Ui::GameHudContext& context, const GuildState& guild,
-                                                    std::int32_t x, std::int32_t y)
+Core::Expected<void, std::string> FillTheMarkEditor(Ui::GameHudContext& context, const GuildState& guild,
+                                                    SecondGuildView& view)
 {
-    const auto fx = static_cast<double>(static_cast<float>(x));
-    const auto fy = static_cast<double>(static_cast<float>(y));
     const auto& mark = guild.table[CreatingIndex].mark;
-    for (std::int32_t row = 0; row < GridSide; ++row)
+    for (std::size_t cell = 0; cell < view.cellSources.size(); ++cell)
     {
-        const float top = F32(static_cast<double>(row * GridStep) + fy + GridDrawTop + SwatchInset);
-        for (std::int32_t column = 0; column < GridSide; ++column)
-        {
-            const float left = F32(static_cast<double>(column * GridStep) + fx + GridDrawLeft + SwatchInset);
-            const std::uint8_t nibble = mark[static_cast<std::size_t>(row * GridSide + column)];
-            if (auto drawn = DrawTheSwatch(context, left, top, GridSwatch, GridSwatch, nibble); !drawn.HasValue())
-                return drawn;
-        }
+        auto slot = UploadTheSwatch(context, mark[cell]);
+        if (!slot.HasValue())
+            return Core::Unexpected(std::move(slot).Error());
+        view.cellSources[cell] = slot.Value();
     }
-    std::int32_t color = 0;
-    for (std::int32_t row = 0; row < PaletteRows; ++row)
+    for (std::size_t color = 0; color < view.paletteSources.size(); ++color)
     {
-        const float top = F32(static_cast<double>(row * PaletteStep) + fy + PaletteDrawTop + SwatchInset);
-        for (std::int32_t column = 0; column < GridSide; ++column)
-        {
-            const float left = F32(static_cast<double>(column * PaletteStep) + fx + PaletteDrawLeft + SwatchInset);
-            if (auto drawn = DrawTheSwatch(context, left, top, PaletteSwatch, PaletteSwatch, color); !drawn.HasValue())
-                return drawn;
-            ++color;
-        }
+        auto slot = UploadTheSwatch(context, static_cast<std::int32_t>(color));
+        if (!slot.HasValue())
+            return Core::Unexpected(std::move(slot).Error());
+        view.paletteSources[color] = slot.Value();
     }
-    if (auto drawn = DrawTheSwatch(context, F32(fx + PaletteDrawLeft + SwatchInset), F32(fy + ChosenTop + SwatchInset),
-                                   ChosenSwatch, ChosenSwatch, guild.markColor);
-        !drawn.HasValue())
-        return drawn;
+    auto chosen = UploadTheSwatch(context, guild.markColor);
+    if (!chosen.HasValue())
+        return Core::Unexpected(std::move(chosen).Error());
+    view.chosenSource = chosen.Value();
     SelectFont(context, FontKind::Normal);
     context.hud.textColors = PageColors;
     auto first = TextOf(context.texts, FirstEditorText, "0x6538ab");
     if (!first.HasValue())
         return Core::Unexpected(std::move(first).Error());
-    DrawText(context, x + HelpLeft, y + FirstHelpTop, first.Value());
+    Ui::WindowDrawing::KeepTheMeasure(context, first.Value(), 0);
+    view.firstRow = Core::DecodeWindows1252(first.Value());
     auto second = TextOf(context.texts, SecondEditorText, "0x6538c3");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
-    DrawText(context, x + HelpLeft, y + SecondHelpTop, second.Value());
+    Ui::WindowDrawing::KeepTheMeasure(context, second.Value(), 0);
+    view.secondRow = Core::DecodeWindows1252(second.Value());
     return {};
-}
-
-// 0x5542f0(x, y, text, box, 2, 0): the text centered in the box (0x467060 in mode 2), without measuring.
-void DrawInTheBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
-{
-    const auto rx = static_cast<double>(Render::RatioX(context.sprites.Screen()));
-    const std::int32_t box = Truncate(rx * TextBox);
-    if (text.empty() && box == 0)
-        return;
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, text, box);
-    context.text.DrawColumns(x, y, text,
-                             Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors},
-                             -placed.textColumn, placed.width);
 }
 
 // The hero's guild (+0x1f2) in the table, for "%s ( Score:%d )" (0x6d67cc).
@@ -599,32 +555,43 @@ Core::Expected<void, std::string> UploadTheNewMark(Ui::GameHudContext& context, 
     return {};
 }
 
-void DrawTheButton(Ui::GameHudContext& context, const Ui::OldButton& button)
+// The buttons the constructor places (0x654926..0x654a7a) and no draw writes: Next and Back, from the corner and the
+// layout, so a skin that moves them moves their click (preflight X-5).
+void PlaceTheSteppedButtons(SecondGuildWindowState& window, std::int32_t x, std::int32_t y)
 {
-    const Ui::OldWindowDrawContext buttons{.sprites = context.sprites,
-                                           .text = context.text,
-                                           .dcFont = context.hud.dcFont,
-                                           .textColors = context.hud.textColors};
-    Ui::DrawTheOldButton(buttons, button, Ui::OldWindowDrawView{.mouseX = context.mouse.x, .mouseY = context.mouse.y});
+    const SecondGuildLayout& layout = window.layout;
+    Ui::OldWindowBase& next = window.buttons[SecondGuildNextButton].base;
+    next.x = x + layout.next.left;
+    next.y = y + layout.next.top;
+    Ui::OldWindowBase& back = window.buttons[SecondGuildBackButton].base;
+    back.x = x + layout.back.left;
+    back.y = y + layout.back.top;
+}
+
+Core::Expected<void, std::string> FillTheBackAndNext(Ui::GameHudContext& context, GuildState& guild,
+                                                     SecondGuildView& view)
+{
+    view.back = ViewOfTheGuildButton(context, ButtonOf(guild, SecondGuildBackButton));
+    view.next = ViewOfTheGuildButton(context, ButtonOf(guild, SecondGuildNextButton));
+    return {};
 }
 
 // 0x6563e0, page 0: without a guild (+0x368 at 0xff), the question (181) with Create shown and Change the mark off;
 // with a guild, its name and the score (0x78aba3c) centered, Create off and the mark shown. The two buttons below,
 // and the close button with its help (1002) with the mouse over it.
-Core::Expected<void, std::string> DrawTheQuestion(Ui::GameHudContext& context, GuildState& guild, std::int32_t x,
-                                                  std::int32_t y)
+Core::Expected<void, std::string> FillTheQuestion(Ui::GameHudContext& context, GuildState& guild, SecondGuildView& view)
 {
     context.hud.textColors = PageColors;
     Ui::OldButton& create = ButtonOf(guild, SecondGuildCreateButton);
     Ui::OldButton& mark = ButtonOf(guild, SecondGuildMarkButton);
-    const std::int32_t left = x + PageLeft;
-    std::int32_t top = y + PageTop;
-    if (context.world.Hero().guildStatus == NoGuildStatus)
+    view.hasGuild = context.world.Hero().guildStatus != NoGuildStatus;
+    if (!view.hasGuild)
     {
         auto question = TextOf(context.texts, QuestionText, "0x656497");
         if (!question.HasValue())
             return Core::Unexpected(std::move(question).Error());
-        DrawText(context, left, top, question.Value());
+        Ui::WindowDrawing::KeepTheMeasure(context, question.Value(), 0);
+        view.question = Core::DecodeWindows1252(question.Value());
         create.base.state = Ui::ShownWindow;
         mark.base.state = Ui::DisabledWindow;
     }
@@ -633,124 +600,149 @@ Core::Expected<void, std::string> DrawTheQuestion(Ui::GameHudContext& context, G
         auto line = HeroGuildLine(context, guild, "0x65641e");
         if (!line.HasValue())
             return Core::Unexpected(std::move(line).Error());
-        DrawInTheBox(context, left, top, line.Value());
+        view.guildLine = CenteredRun(context, line.Value(), BoxOfWidth(context, TextBox));
         create.base.state = Ui::DisabledWindow;
         mark.base.state = Ui::ShownWindow;
     }
-    top += FirstButtonBelow;
-    create.base.x = x + ButtonsLeft;
-    create.base.y = top;
-    DrawTheButton(context, create);
-    mark.base.x = x + ButtonsLeft;
-    mark.base.y = top + SecondButtonBelow;
-    DrawTheButton(context, mark);
-    if (!Ui::WindowDrawing::DrawTheCloseButton(context, x, y))
+    const SecondGuildLayout& layout = guild.secondWindow.layout;
+    create.base.x = view.x + layout.create.left;
+    create.base.y = view.y + layout.create.top;
+    view.create = ViewOfTheGuildButton(context, create);
+    mark.base.x = view.x + layout.mark.left;
+    mark.base.y = view.y + layout.mark.top;
+    view.mark = ViewOfTheGuildButton(context, mark);
+    if (!MouseOverTheClose(context, view.x + layout.close.left, view.y + layout.close.top, layout.close.width))
         return {};
     auto help = TextOf(context.texts, CloseHelpText, "0x6565ba");
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
-    Ui::WindowDrawing::DrawTheCloseHelp(context, x, y, help.Value());
+    view.closeHelpShown = true;
+    view.closeHelp = Core::DecodeWindows1252(help.Value());
+    Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }
 
-// 0x655130, page 1: the name box, "name" in bold, the EDIT (shown, the background at 0, EM_LIMITTEXT 8, at
-// (x + 0x3f, y + 0x3c), the focus without changing the selection and its draw), the new mark (without a quad), the
-// editor and Back and Next.
-Core::Expected<void, std::string> DrawTheName(Ui::GameHudContext& context, GuildState& guild, std::int32_t x,
-                                              std::int32_t y)
+// "name" in bold (pages 1 and 2).
+Core::Expected<void, std::string> FillTheNameLabel(Ui::GameHudContext& context, SecondGuildView& view,
+                                                   std::string_view where)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    Ui::WindowDrawing::Quad(sprites, NameFieldSlot, static_cast<float>(x + PageLeft + 0x21),
-                            static_cast<float>(y + PageTop - 4), NameFieldWidth, NameFieldHeight, NameFieldDu,
-                            NameFieldDv);
     SelectFont(context, FontKind::Bold);
     context.hud.textColors = PageColors;
-    auto name = TextOf(context.texts, NameText, "0x6551b7");
+    auto name = TextOf(context.texts, NameText, where);
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
-    DrawText(context, x + PageLeft, y + PageTop, name.Value());
+    Ui::WindowDrawing::KeepTheMeasure(context, name.Value(), 0);
+    view.nameLabel = Core::DecodeWindows1252(name.Value());
+    return {};
+}
+
+// 0x655130, page 1: "name" in bold, the EDIT (shown, the background at 0, EM_LIMITTEXT 8, at its place, the focus
+// without changing the selection and its draw), the new mark (without a quad), the editor and Back and Next.
+Core::Expected<void, std::string> FillTheName(Ui::GameHudContext& context, GuildState& guild, SecondGuildView& view)
+{
+    if (auto label = FillTheNameLabel(context, view, "0x6551b7"); !label.HasValue())
+        return label;
     Ui::ChatInputState& input = context.world.ChatInput();
     Ui::OldEdit& field = input.dialogEdit;
     Ui::ShowTheDialogField(input, ShownField);
     field.filter = 0;
     field.backgroundColor = Render::PackedColor{};
     Ui::LimitTheEdit(field, GuildNameLimit, context.arrowHeld);
-    field.base.width = FieldWidth;
-    field.base.height = FieldHeight;
-    field.base.x = x + PageLeft + FieldLeft;
-    field.base.y = y + PageTop;
+    const Kernel::LayoutBox& place = guild.secondWindow.layout.nameField;
+    field.base.width = place.width;
+    field.base.height = place.height;
+    field.base.x = view.x + place.left;
+    field.base.y = view.y + place.top;
     // 0x655232: the vtable + 0x30 (0x4682a0), the focus and the EDIT's id (7) in 0x5762ec0 (the list that takes the
     // arrows).
     Ui::FocusTheDialogField(input);
     context.world.GameUi().focusedList = field.base.id;
     // 0x65523d: the EDIT's vtable + 0x14 (0x468320), with the cursor if it has the focus.
-    Ui::OldDraw::DrawTheOldEdit(Ui::OldWindowDrawContext{.sprites = context.sprites,
-                                                         .text = context.text,
-                                                         .dcFont = context.hud.dcFont,
-                                                         .textColors = context.hud.textColors,
-                                                         .arrowHeld = context.arrowHeld},
-                                field, input.focus == Ui::ChatFocus::Dialog);
+    view.nameFieldFocused = input.focus == Ui::ChatFocus::Dialog;
+    if (field.base.state != Ui::HiddenWindow)
+    {
+        Ui::OldWindowDrawContext editContext = OldContextOf(context);
+        editContext.arrowHeld = context.arrowHeld;
+        view.nameField = Ui::ViewOfTheEdit(field, view.nameFieldFocused, editContext);
+        view.nameFieldShown = true;
+    }
     if (auto uploaded = UploadTheNewMark(context, guild); !uploaded.HasValue())
         return uploaded;
-    if (auto editor = DrawTheMarkEditor(context, guild, x, y); !editor.HasValue())
+    if (auto editor = FillTheMarkEditor(context, guild, view); !editor.HasValue())
         return editor;
-    DrawTheButton(context, ButtonOf(guild, SecondGuildBackButton));
-    DrawTheButton(context, ButtonOf(guild, SecondGuildNextButton));
-    return {};
+    return FillTheBackAndNext(context, guild, view);
 }
 
 // 0x655c70, page 2: "name" in bold and, in the same place, the hero's guild with the score centered (Q-C1288); the
 // normal font, the new mark (without a quad), the editor and the two buttons.
-Core::Expected<void, std::string> DrawTheMark(Ui::GameHudContext& context, GuildState& guild, std::int32_t x,
-                                              std::int32_t y)
+Core::Expected<void, std::string> FillTheMark(Ui::GameHudContext& context, GuildState& guild, SecondGuildView& view)
 {
-    SelectFont(context, FontKind::Bold);
-    context.hud.textColors = PageColors;
-    auto name = TextOf(context.texts, NameText, "0x655cb4");
-    if (!name.HasValue())
-        return Core::Unexpected(std::move(name).Error());
-    DrawText(context, x + PageLeft, y + PageTop, name.Value());
+    if (auto label = FillTheNameLabel(context, view, "0x655cb4"); !label.HasValue())
+        return label;
     auto line = HeroGuildLine(context, guild, "0x655cce");
     if (!line.HasValue())
         return Core::Unexpected(std::move(line).Error());
-    DrawInTheBox(context, x + PageLeft, y + PageTop, line.Value());
+    view.guildLine = CenteredRun(context, line.Value(), BoxOfWidth(context, TextBox));
     SelectFont(context, FontKind::Normal);
     if (auto uploaded = UploadTheNewMark(context, guild); !uploaded.HasValue())
         return uploaded;
-    if (auto editor = DrawTheMarkEditor(context, guild, x, y); !editor.HasValue())
+    if (auto editor = FillTheMarkEditor(context, guild, view); !editor.HasValue())
         return editor;
-    DrawTheButton(context, ButtonOf(guild, SecondGuildBackButton));
-    DrawTheButton(context, ButtonOf(guild, SecondGuildNextButton));
-    return {};
+    return FillTheBackAndNext(context, guild, view);
 }
 
 // 0x655ac0, page 3: the normal font, the text background at 0, the name frame with "name : <name>" centered, the mark
 // frame with the new 48 mark and the two buttons.
-Core::Expected<void, std::string> DrawTheConfirmation(Ui::GameHudContext& context, GuildState& guild, std::int32_t x,
-                                                      std::int32_t y)
+Core::Expected<void, std::string> FillTheConfirmation(Ui::GameHudContext& context, GuildState& guild,
+                                                      SecondGuildView& view)
 {
-    Render::SpriteBatch& sprites = context.sprites;
     SelectFont(context, FontKind::Normal);
     context.hud.textColors.background = Render::PackedColor{};
-    Ui::WindowDrawing::DrawTheFrame(sprites, static_cast<float>(x + PageLeft), static_cast<float>(y + 0x41),
-                                    NameBoxWidth, NameBoxHeight, false);
+    view.textColors = context.hud.textColors;
     auto name = TextOf(context.texts, NameText, "0x655b2a");
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
-    DrawInTheBox(context, x + PageLeft, y + 0x47,
-                 std::format("{} : {}", name.Value(), NameOf(guild.table[CreatingIndex].guildName)));
-    Ui::WindowDrawing::DrawTheFrame(sprites, static_cast<float>(x + 0x45), static_cast<float>(y + 0x68), MarkBoxSide,
-                                    MarkBoxSide, false);
+    view.name = CenteredRun(context, std::format("{} : {}", name.Value(), NameOf(guild.table[CreatingIndex].guildName)),
+                            BoxOfWidth(context, TextBox));
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x655b98: la marca nueva sin la tabla de las marcas"));
     auto slot = context.guildMarks->Upload(guild, Kernel::CreatingGuildIndex, true);
     if (!slot.HasValue())
         return Core::Unexpected(std::move(slot).Error());
-    Ui::WindowDrawing::Quad(sprites, slot.Value().value, static_cast<float>(x + 0x48), static_cast<float>(y + 0x6b),
-                            MarkSide, MarkSide, 1.0f, 1.0f);
-    DrawTheButton(context, ButtonOf(guild, SecondGuildBackButton));
-    DrawTheButton(context, ButtonOf(guild, SecondGuildNextButton));
-    return {};
+    view.newMarkSource = slot.Value();
+    return FillTheBackAndNext(context, guild, view);
+}
+
+// 0x656e70: the title (the page's text), then the page.
+Core::Expected<void, std::string> FillThePage(Ui::GameHudContext& context, GuildState& guild, SecondGuildView& view)
+{
+    switch (guild.createStep)
+    {
+    case QuestionPage:
+        return FillTheQuestion(context, guild, view);
+    case NamePage:
+        return FillTheName(context, guild, view);
+    case MarkPage:
+        return FillTheMark(context, guild, view);
+    case ConfirmPage:
+        return FillTheConfirmation(context, guild, view);
+    default:
+        return {};
+    }
+}
+
+// The documents' place (or today's corner and layout), written with the corner the step reads a frame later.
+void PlaceTheCreateWindow(GuildState& guild, const SecondGuildView& view)
+{
+    if (guild.ports == nullptr || !guild.ports->place)
+        return;
+    const GuildViews views{.create = &view};
+    if (const std::optional<GuildPlace> place = guild.ports->place(GuildLayer::Create, views))
+    {
+        guild.secondWindow.base.x = place->x;
+        guild.secondWindow.base.y = place->y;
+        guild.secondWindow.layout = place->create;
+    }
 }
 } // namespace
 
@@ -760,7 +752,8 @@ Core::Expected<void, std::string> StepTheSecondGuildWindow(const SecondGuildStep
     const Ui::OldWindowBase& base = guild.secondWindow.base;
     if (!Ui::PassesTheRegistryWindowGate(base, context.world.GameUi(), context.mouseX, context.mouseY))
         return {};
-    if (Ui::MouseInRect(context.mouseX, context.mouseY, base.x, base.y, base.width, MouseHeight, TopLeftRect))
+    if (Ui::MouseInRect(context.mouseX, context.mouseY, base.x, base.y, base.width, guild.secondWindow.layout.height,
+                        TopLeftRect))
         context.world.GameUi().mouseOnUi = 1;
     const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(context.world);
     switch (guild.createStep)
@@ -792,13 +785,14 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
             return Core::Unexpected(std::move(label).Error());
         window.buttons[button].label = std::string(label.Value());
     }
-    const std::int32_t x = window.base.x;
-    const std::int32_t y = window.base.y;
-    Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Opaque);
-    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    sprites.SetBlend(BlendMode::Alpha);
+    SecondGuildView view;
+    view.page = guild.createStep;
+    view.x = window.base.x;
+    view.y = window.base.y;
+    PlaceTheCreateWindow(guild, view);
+    view.x = window.base.x;
+    view.y = window.base.y;
+    PlaceTheSteppedButtons(window, view.x, view.y);
     context.hud.textColors = TitleColors;
     SelectFont(context, FontKind::Bold);
     std::size_t title = GuildTitleText;
@@ -811,19 +805,14 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
     auto text = TextOf(context.texts, title, "0x656f89");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, text.Value());
-    switch (guild.createStep)
-    {
-    case QuestionPage:
-        return DrawTheQuestion(context, guild, x, y);
-    case NamePage:
-        return DrawTheName(context, guild, x, y);
-    case MarkPage:
-        return DrawTheMark(context, guild, x, y);
-    case ConfirmPage:
-        return DrawTheConfirmation(context, guild, x, y);
-    default:
-        return {};
-    }
+    Ui::WindowDrawing::KeepTheTitleMeasure(context, text.Value());
+    view.title = Core::DecodeWindows1252(text.Value());
+    if (auto page = FillThePage(context, guild, view); !page.HasValue())
+        return page;
+    const GuildViews views{.create = &view};
+    if (guild.ports != nullptr && guild.ports->show)
+        guild.ports->show(GuildLayer::Create, views);
+    DrawTheSecondGuildView(view, context.world.ChatInput().dialogEdit, context.sprites, context.text);
+    return {};
 }
 } // namespace Client::Guild

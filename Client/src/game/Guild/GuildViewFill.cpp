@@ -1,0 +1,80 @@
+#include "Guild/GuildViewFill.h"
+
+#include "Core/Windows1252.h"
+#include "Kernel/HudState.h"
+#include "Kernel/WorldState.h"
+#include "Ui/GameUiState.h"
+#include "Math/X87.h"
+#include "Render/ReferenceScreen.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/TextLayout.h"
+#include "Ui/GameHudContext.h"
+#include "Ui/KitColors.h"
+#include "Ui/OldWindowDraw.h"
+
+#include <cstdint>
+#include <string>
+#include <string_view>
+
+namespace Client::Guild
+{
+Ui::OldWindowDrawContext OldContextOf(Ui::GameHudContext& context)
+{
+    return Ui::OldWindowDrawContext{.sprites = context.sprites,
+                                    .text = context.text,
+                                    .dcFont = context.hud.dcFont,
+                                    .textColors = context.hud.textColors};
+}
+
+Ui::OldWindowDrawView OldViewOf(const Ui::GameHudContext& context)
+{
+    return Ui::OldWindowDrawView{.mouseX = context.mouse.x,
+                                 .mouseY = context.mouse.y,
+                                 .leftClick = context.world.Mouse().pendingClick,
+                                 .focusedList = context.world.GameUi().focusedList};
+}
+
+GuildText CenteredRun(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box)
+{
+    if (bytes.empty() && box == 0)
+        return {};
+    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, bytes, box);
+    return GuildText{
+        .text = Core::DecodeWindows1252(bytes), .boxed = true, .column = -placed.textColumn, .width = placed.width};
+}
+
+GuildText ColumnRun(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box)
+{
+    if (box <= 0)
+        return GuildText{.text = Core::DecodeWindows1252(bytes)};
+    const int measured = context.text.Measure(context.hud.dcFont, bytes.empty() ? std::string_view("0") : bytes).width;
+    return GuildText{.text = Core::DecodeWindows1252(bytes),
+                     .boxed = true,
+                     .column = box < measured ? measured - box : 0,
+                     .width = box};
+}
+
+std::int32_t BoxOfWidth(const Ui::GameHudContext& context, double design)
+{
+    return Math::Truncate(static_cast<double>(Render::RatioX(context.sprites.Screen())) * design);
+}
+
+Ui::OldButtonView ViewOfTheGuildButton(Ui::GameHudContext& context, const Ui::OldButton& button)
+{
+    Ui::OldButtonView shown = Ui::ViewOfTheButton(
+        button, OldContextOf(context), Ui::OldWindowDrawView{.mouseX = context.mouse.x, .mouseY = context.mouse.y});
+    if (button.label)
+        context.hud.textColors = Render::Text::TextColors{.text = Ui::KitColors::Pearl};
+    shown.label = Core::DecodeWindows1252(shown.label);
+    return shown;
+}
+
+bool MouseOverTheClose(const Ui::GameHudContext& context, std::int32_t left, std::int32_t top, std::int32_t size)
+{
+    const auto x = static_cast<double>(context.mouse.x);
+    const auto y = static_cast<double>(context.mouse.y);
+    const auto fl = static_cast<double>(static_cast<float>(left));
+    const auto ft = static_cast<double>(static_cast<float>(top));
+    return fl <= x && x < fl + size && ft <= y && y < ft + size;
+}
+} // namespace Client::Guild

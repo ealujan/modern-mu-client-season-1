@@ -53,6 +53,8 @@ struct OldButtonView
     std::int32_t labelTop = 0;
     // "normal", "encima" (the mouse over it), "apretado" (the click started over it) or "deshabilitado".
     std::string kind;
+    // The mouse is over it: the gray it is painted in (a pressed button with the mouse outside is painted as idle).
+    bool mouseOver = false;
 };
 [[nodiscard]] GAME_API OldButtonView ViewOfTheButton(const OldButton& button, const OldWindowDrawContext& context,
                                                      const OldWindowDrawView& view);

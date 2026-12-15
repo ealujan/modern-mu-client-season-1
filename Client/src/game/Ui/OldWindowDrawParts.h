@@ -3,6 +3,8 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Render/EditRows.h"
+#include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/FontSet.h"
 #include "Ui/EditView.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldControlViews.h"
@@ -69,6 +71,11 @@ double DrawText(const OldWindowDrawContext& context, std::int32_t x, std::int32_
 // 0x45b2e0, the button's vtable + 0x14: win_button.tga in the mouse's gray and the text centered. Disabled, in red and
 // without going back to the opaque blend.
 void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view);
+// What DrawTheButton draws from the button's view (ViewOfTheButton): the quad in the mouse's gray and the label in the
+// button's color, in `font`. It writes nothing to the game, so a window that fills its views first (the guild) draws
+// them later.
+GAME_API void DrawTheShownButton(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                                 Render::Text::FontKind font, const OldButtonView& shown);
 
 // 0x4a2460(x, y, w, h, count, current): `count` w × h headers, side by side from x. The current one, with the top
 // line and the sides (palette 2) and the fill of the 5, one point inside; the others, one point lower, with the top

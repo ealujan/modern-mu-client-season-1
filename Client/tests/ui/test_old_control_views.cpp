@@ -225,6 +225,23 @@ TEST_F(OldControlViewsTest, ADisabledButtonIsDeshabilitado)
     EXPECT_EQ(view.labelTop, 203);
 }
 
+// A pressed button with the mouse gone from it is painted in the idle gray: the kind says "apretado", mouseOver says
+// the gray.
+TEST_F(OldControlViewsTest, APressedButtonWithTheMouseOutsideIsNotOver)
+{
+    OldButton button = Button("OK");
+    button.pressed = 1;
+    OldWindowDrawView view;
+    view.mouseX = ButtonX + 1;
+    view.mouseY = ButtonY + 1;
+    EXPECT_TRUE(ViewOfTheButton(button, Context(), view).mouseOver);
+    view.mouseX = 0;
+    view.mouseY = 0;
+    const OldButtonView outside = ViewOfTheButton(button, Context(), view);
+    EXPECT_EQ(outside.kind, "apretado");
+    EXPECT_FALSE(outside.mouseOver);
+}
+
 TEST_F(OldControlViewsTest, AButtonIsEncimaWithTheMouseOverItAndNormalWithout)
 {
     const OldButton button = Button("OK");

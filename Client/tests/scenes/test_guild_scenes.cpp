@@ -1,3 +1,4 @@
+#include "Guild/GuildView.h"
 #include "Guild/GuildState.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
@@ -23,6 +24,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -464,5 +466,40 @@ TEST_F(GuildScenesTest, ThePressesDoWhatTheyDid)
     }
     for (const std::string& differ : Client::Tests::CompareOrRecord(GuildData("presses.txt"), played, PressesHeader))
         ADD_FAILURE() << differ;
+}
+
+// A skin that moves the kick button 10 units right moves its click: the old place misses and the new one opens the
+// dialog (the layout is written to the control's base at the draw, preflight X-5).
+TEST_F(GuildScenesTest, AMovedButtonMovesItsClick)
+{
+    StartAfresh(Stretch{"moved", Start::Master, {}, "", {}, {}});
+    Client::Guild::GuildPorts ports;
+    ports.place = [](Client::Guild::GuildLayer layer,
+                     const Client::Guild::GuildViews& views) -> std::optional<Client::Guild::GuildPlace>
+    {
+        if (layer != Client::Guild::GuildLayer::Window || views.window == nullptr)
+            return std::nullopt;
+        Client::Guild::GuildPlace place;
+        place.x = views.window->x;
+        place.y = views.window->y;
+        place.window.memberButtons[Client::Guild::GuildKickButton].left += 10;
+        return place;
+    };
+    m_world->States().guild.ports = &ports;
+    const std::vector<ScenePress> before{At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G),
+                                         Over(TabLefts[1], TabTop, TabWidth, TabHeight, Gesture::Left, "members"),
+                                         At(Gesture::Left, 520.0f, 135.0f, "row-1")};
+    static_cast<void>(PlayTheScript(before));
+    // The old place is 572..622 and the new one 582..632: a press at 575 is in the old one only, one at 627 in the new
+    // one only.
+    const auto kick = [this](float x, const char* note)
+    {
+        static_cast<void>(Play(At(Gesture::Left, x, MasterTop + SmallHeight / 2.0f, note)));
+        return m_world->States().guild.window.dialog;
+    };
+    EXPECT_EQ(m_world->States().guild.window.memberButtons[Client::Guild::GuildKickButton].base.x, 0x1c2 + 0x7a + 10);
+    EXPECT_EQ(kick(MasterLefts[2] + 3.0f, "old place"), 0U);
+    EXPECT_NE(kick(MasterLefts[2] + 55.0f, "new place"), 0U);
+    m_world->States().guild.ports = nullptr;
 }
 } // namespace

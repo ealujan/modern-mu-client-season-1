@@ -72,11 +72,12 @@ OldButtonView ViewOfTheButton(const OldButton& button, const OldWindowDrawContex
     shown.top = base.y;
     shown.width = base.width;
     shown.height = base.height;
+    shown.mouseOver = OldDraw::MouseIn(view, base.x, base.y, base.width, base.height);
     if (disabled)
         shown.kind = "deshabilitado";
     else if (pressed)
         shown.kind = "apretado";
-    else if (OldDraw::MouseIn(view, base.x, base.y, base.width, base.height))
+    else if (shown.mouseOver)
         shown.kind = "encima";
     else
         shown.kind = "normal";

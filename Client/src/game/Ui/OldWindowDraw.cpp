@@ -551,37 +551,41 @@ double DrawText(const OldWindowDrawContext& context, std::int32_t x, std::int32_
     return text.front() == '\n' ? height / 2.0 : height;
 }
 
-// 0x45b2e0, the button's vtable + 0x14: win_button.tga in the mouse's gray and the text centered. Disabled, in red and
-// without going back to the opaque blend.
-void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view)
+void DrawTheShownButton(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Render::Text::FontKind font,
+                        const OldButtonView& shown)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    const OldWindowBase& base = button.base;
     sprites.SetBlend(Render::BlendMode::Alpha);
-    const bool disabled = base.state == DisabledWindow;
-    const bool pressed = !disabled && button.pressed == 1;
+    const bool disabled = shown.kind == "deshabilitado";
+    const bool pressed = shown.kind == "apretado";
     if (disabled)
         sprites.SetColor(Render::Color{.red = 1.0f, .green = DisabledGreen, .blue = DisabledGreen, .alpha = 1.0f});
-    else if (!Ui::MouseInRect(view.mouseX, view.mouseY, base.x, base.y, base.width, base.height, TopLeftRect))
+    else if (!shown.mouseOver)
         Gray(sprites, IdleGray);
     else
         Gray(sprites, pressed ? PressedGray : 1.0f);
     if (pressed)
-        Quad(sprites, WindowButtonSlot, ToFloat(base.x + 1), ToFloat(base.y + 1), ToFloat(base.width) - 1.0f,
-             ToFloat(base.height) - 1.0f, 0.0f, 0.0f, PressedButtonDu, PressedButtonDv);
+        Quad(sprites, WindowButtonSlot, ToFloat(shown.left + 1), ToFloat(shown.top + 1), ToFloat(shown.width) - 1.0f,
+             ToFloat(shown.height) - 1.0f, 0.0f, 0.0f, PressedButtonDu, PressedButtonDv);
     else
-        Quad(sprites, WindowButtonSlot, ToFloat(base.x), ToFloat(base.y), ToFloat(base.width), ToFloat(base.height),
-             0.0f, 0.0f, ButtonDu, ButtonDv);
-    if (button.label)
-    {
-        // The label's place is the view's (the measure and the centring).
-        const OldButtonView shown = ViewOfTheButton(button, context, view);
-        context.textColors = Render::Text::TextColors{.text = ButtonTextColor};
-        static_cast<void>(DrawText(context, shown.labelLeft, shown.labelTop, shown.label));
-    }
+        Quad(sprites, WindowButtonSlot, ToFloat(shown.left), ToFloat(shown.top), ToFloat(shown.width),
+             ToFloat(shown.height), 0.0f, 0.0f, ButtonDu, ButtonDv);
+    if (!shown.label.empty())
+        text.Draw(shown.labelLeft, shown.labelTop, shown.label,
+                  Render::Text::TextStyle{.font = font, .colors = Render::Text::TextColors{.text = ButtonTextColor}});
     sprites.SetColor(Render::Color{});
     if (!disabled)
         sprites.SetBlend(Render::BlendMode::Opaque);
+}
+
+// 0x45b2e0, the button's vtable + 0x14: win_button.tga in the mouse's gray and the text centered. Disabled, in red and
+// without going back to the opaque blend.
+void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view)
+{
+    // The label's place is the view's (the measure and the centring).
+    const OldButtonView shown = ViewOfTheButton(button, context, view);
+    if (button.label)
+        context.textColors = Render::Text::TextColors{.text = ButtonTextColor};
+    DrawTheShownButton(context.sprites, context.text, context.dcFont, shown);
 }
 
 bool MouseIn(const OldWindowDrawView& view, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height)
