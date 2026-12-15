@@ -1,5 +1,5 @@
-#include "Assets/ArtSampling.h"
 #include "support/FrontEndScenes.h"
+#include "Assets/ArtSampling.h"
 #include "support/RecordingSink.h"
 #include "support/GuiScenes.h"
 #include "support/BarArt.h"

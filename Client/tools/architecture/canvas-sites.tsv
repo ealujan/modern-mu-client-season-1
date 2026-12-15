@@ -76,7 +76,7 @@ game/Scenes/WorldLoadingScene.cpp	WorldLoadingScene::Render	center	0x6356f0	the 
 game/Social/GameSocialDrawing.cpp	DrawTheDuelScore	hud-top	0x5a6cd6	the duel score, centered on the world on the screen's top edge
 game/Tooltips/GameTooltips.cpp	DrawLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Tooltips/GameTooltips.cpp	DrawTheFrame	caller	0x5af1f5	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
-game/Ui/Button.cpp	DrawTheButtonLabel	caller	0x61ccb0	a helper: it draws on the canvas its caller set
+game/Ui/Button.cpp	DrawTheButtonLabel	caller	0x63c710	a helper: it draws on the canvas its caller set
 game/Ui/FriendWindowsDraw.cpp	DrawCenteredInABox	caller	0x465950	a helper: it draws on the canvas its caller set
 game/Ui/FriendWindowsDraw.cpp	DrawInABox	caller	0x465950	a helper: it draws on the canvas its caller set
 game/Ui/FriendWindowsDraw.cpp	DrawTheColumnBar	hud	0x492500	the friends window, an old window on the Hud canvas

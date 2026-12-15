@@ -1,7 +1,7 @@
-#include "Assets/ArtSampling.h"
 #include "support/ScriptedClientRun.h"
 
 #include "App/GameClient.h"
+#include "Assets/ArtSampling.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/LocalTime.h"

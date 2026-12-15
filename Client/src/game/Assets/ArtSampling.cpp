@@ -22,16 +22,10 @@ char Folded(char letter)
     return letter == '\\' ? '/' : Core::ToLowerAscii(letter);
 }
 
-// Windows' way: no difference of case or of slash.
-bool SamePath(std::string_view left, std::string_view right)
-{
-    return std::ranges::equal(left, right, [](char one, char other) { return Folded(one) == Folded(other); });
-}
-
 std::optional<Data::Textures::Sampling> FindIn(std::span<const TextureSetEntry> set, std::string_view path)
 {
     const auto found =
-        std::ranges::find_if(set, [&](const TextureSetEntry& entry) { return SamePath(entry.path, path); });
+        std::ranges::find_if(set, [&](const TextureSetEntry& entry) { return SameArtPath(entry.path, path); });
     if (found == set.end())
     {
         return std::nullopt;
@@ -40,24 +34,32 @@ std::optional<Data::Textures::Sampling> FindIn(std::span<const TextureSetEntry> 
 }
 } // namespace
 
+bool SameArtPath(std::string_view left, std::string_view right)
+{
+    return std::ranges::equal(left, right, [](char one, char other) { return Folded(one) == Folded(other); });
+}
+
+std::span<const std::span<const TextureSetEntry>> ArtSamplingSets()
+{
+    static const std::array<std::span<const TextureSetEntry>, 15 + CreditIllustrationSets.size()> sets = []
+    {
+        std::array<std::span<const TextureSetEntry>, 15 + CreditIllustrationSets.size()> all{
+            DamageTextureSet,     HudTextureSet,       CrywolfTextureSet,
+            GlowTextureSet,       EffectTextureSet,    StartupSelectionTextureSet,
+            FaunaJointTextureSet, GameTailTextureSet,  ClothTextureSet,
+            LoginTextureSet,      WindowTextureSet,    SandTextureSet,
+            LoadingTextureSet,    SelectionTextureSet, WorldLoadingTextureSet};
+        std::ranges::copy(CreditIllustrationSets, all.begin() + 15);
+        return all;
+    }();
+    return sets;
+}
+
 std::optional<Data::Textures::Sampling> SamplingOfArt(std::string_view dataPath)
 {
-    const std::array<std::span<const TextureSetEntry>, 15> sets{
-        DamageTextureSet,     HudTextureSet,       CrywolfTextureSet,
-        GlowTextureSet,       EffectTextureSet,    StartupSelectionTextureSet,
-        FaunaJointTextureSet, GameTailTextureSet,  ClothTextureSet,
-        LoginTextureSet,      WindowTextureSet,    SandTextureSet,
-        LoadingTextureSet,    SelectionTextureSet, WorldLoadingTextureSet};
-    for (const std::span<const TextureSetEntry> set : sets)
+    for (const std::span<const TextureSetEntry> set : ArtSamplingSets())
     {
         if (const auto sampling = FindIn(set, dataPath))
-        {
-            return sampling;
-        }
-    }
-    for (const auto& pair : CreditIllustrationSets)
-    {
-        if (const auto sampling = FindIn(pair, dataPath))
         {
             return sampling;
         }
