@@ -9,6 +9,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <gtest/gtest.h>
@@ -75,6 +76,41 @@ public:
     }
 
 private:
+    Gui::FolderSkinFiles m_files{Tests::RepoDataDir().parent_path() / "Interface"};
+};
+
+// The repository's skins with one rule of amigos.rcss changed: a skin recolours the window list by its kinds.
+class RecolouredList final : public Gui::ISkinFiles
+{
+public:
+    RecolouredList(std::string_view from, std::string_view to) : m_from(from), m_to(to) {}
+
+    [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
+    {
+        std::optional<std::string> read = m_files.Read(path);
+        if (read && path.ends_with("amigos.rcss"))
+        {
+            const std::size_t at = read->find(m_from);
+            EXPECT_NE(at, std::string::npos) << m_from;
+            if (at != std::string::npos)
+                read->replace(at, m_from.size(), m_to);
+        }
+        return read;
+    }
+
+    [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override
+    {
+        return m_files.Stamp(path);
+    }
+
+    [[nodiscard]] bool HasFolder(std::string_view path) const override
+    {
+        return m_files.HasFolder(path);
+    }
+
+private:
+    std::string m_from;
+    std::string m_to;
     Gui::FolderSkinFiles m_files{Tests::RepoDataDir().parent_path() / "Interface"};
 };
 
@@ -298,6 +334,29 @@ TEST_F(Season1FriendsTest, TheFrameTemplateIsEveryWindowsFrame)
         EXPECT_GT(changed, 0);
         // Only a title bar's quad moved in each window (a few vertices of many).
         EXPECT_LT(static_cast<std::size_t>(changed) * 10, before.size());
+    }
+}
+
+// The window list's colours are the kinds' (amigos.rcss), and the blink is a number: recolouring a kind changes that
+// kind's quads and no other, in the colour and not in the places or the alpha the blink gives.
+TEST_F(Season1FriendsTest, ASkinRecoloursTheWindowListByItsKinds)
+{
+    const std::vector<Tests::DrawnVertex> plain = DocumentsDrawWith("window-list-three-chats", nullptr);
+    const std::array<std::pair<std::string_view, std::string_view>, 4> rules{
+        {{"fondo", "#000000ff"}, {"borde", "#c2c2c2ff"}, {"elegida", "#c2c2c2ff"}, {"en-espera", "#d1bc86ff"}}};
+    for (const auto& [kind, colour] : rules)
+    {
+        SCOPED_TRACE(kind);
+        const RecolouredList recoloured(std::format("kind=\"{}\"] {{ mu-tint: {};", kind, colour),
+                                        std::format("kind=\"{}\"] {{ mu-tint: #12ab34ff;", kind));
+        const std::vector<Tests::DrawnVertex> after = DocumentsDrawWith("window-list-three-chats", &recoloured);
+        ASSERT_EQ(plain.size(), after.size());
+        const auto changed = std::ranges::count_if(std::views::iota(std::size_t{0}, plain.size()),
+                                                   [&](std::size_t at) { return !(plain[at] == after[at]); });
+        EXPECT_GT(changed, 0);
+        EXPECT_LT(static_cast<std::size_t>(changed) * 2, plain.size());
+        for (std::size_t at = 0; at < plain.size(); ++at)
+            EXPECT_EQ(plain[at].bits, after[at].bits);
     }
 }
 

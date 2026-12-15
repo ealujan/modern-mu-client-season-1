@@ -19,7 +19,7 @@
 #include <string_view>
 
 // season1's documents for the old windows (interface step 6, family 4c): one document per kind (marco.rml for a bare
-// frame, caja.rml for the message boxes, agregar-amigo.rml, and the others as they land), bound to one model
+// frame, caja.rml for the message boxes, agregar-amigo.rml), bound to one model
 // "oldWindows" that holds the frame's fields and the fields of the kind shown. The game places the windows, so the
 // documents have no zones and take no input: they draw where the views say.
 namespace Client::GameGui
@@ -27,13 +27,21 @@ namespace Client::GameGui
 inline constexpr std::string_view OldWindowsModelName = "oldWindows";
 
 // What the old windows' documents must know that no field says (a paragraph of contracts.md): the words their `kind`
-// attributes take. The documents bind the kind, never a palette index.
+// attributes take, and which colours are data. A look that is a closed set is a `kind` and its colour is the skin's
+// (RCSS `mu-tint`): the buttons, the bands, the window list's background, edges and stripes, the chat lines. The text
+// colours of a row are not: they are the colours the original's DC held when it drew the row (a chat's by the line's
+// own kind number, a friend's by its state, a letter's by its row), computed per row, so they travel as data (`color`,
+// `background`, `nameColor`...) and a skin recolours a kind of text with `mu-tint`.
 inline constexpr std::string_view OldWindowsContractNotes =
     "- The old windows' documents name a look by its `kind`, in Spanish: a button is `normal`, `encima`, `apretado` "
     "or\n"
     "  `deshabilitado`; a chosen row's band is `elegida` (or `elegida-con-teclas`); a chat line is `sistema` or\n"
     "  `miembro`; a letter is `leida` or `nueva`; a window that lost the focus is `apagada`; a stripe of the window\n"
-    "  list is `elegida` or `en-espera`. The friend icons of the bar live in this model too (`icons...`): there is no\n"
+    "  list is `elegida` or `en-espera`; the window list's own pieces are `fondo` and `borde`, and the blink reaches "
+    "them\n"
+    "  as a number (`listBlink`, `listBackBlink`: the alpha the original's palette makes of it). A text's colour is\n"
+    "  data: the colours the original's DC held for that row, not a closed set. The friend icons of the bar live in "
+    "this model too (`icons...`): there is no\n"
     "  separate `friendIcons` section.";
 
 // The old windows' documents, in the order of their layers.

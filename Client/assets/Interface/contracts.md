@@ -486,9 +486,9 @@ Notes:
 | `listHeight` | exact float |
 | `listRightEdgeLeft` | exact float |
 | `listBottomEdgeTop` | exact float |
-| `listBackTint` | string |
-| `listEdgeTint` | string |
-| `listRows` | list of records (stripe, stripeKind, stripeTint, bandLeft, bandTop, bandWidth, bandHeight, text, textLeft, textTop, font, color, background, marked, markLeft, markTop) |
+| `listBackBlink` | exact float |
+| `listBlink` | exact float |
+| `listRows` | list of records (stripe, stripeKind, bandLeft, bandTop, bandWidth, bandHeight, text, textLeft, textTop, font, color, background, marked, markLeft, markTop) |
 | `iconsLeft` | int |
 | `iconsTop` | int |
 | `iconsWidth` | int |
@@ -769,5 +769,7 @@ Notes:
 - The old windows' documents name a look by its `kind`, in Spanish: a button is `normal`, `encima`, `apretado` or
   `deshabilitado`; a chosen row's band is `elegida` (or `elegida-con-teclas`); a chat line is `sistema` or
   `miembro`; a letter is `leida` or `nueva`; a window that lost the focus is `apagada`; a stripe of the window
-  list is `elegida` or `en-espera`. The friend icons of the bar live in this model too (`icons...`): there is no
+  list is `elegida` or `en-espera`; the window list's own pieces are `fondo` and `borde`, and the blink reaches them
+  as a number (`listBlink`, `listBackBlink`: the alpha the original's palette makes of it). A text's colour is
+  data: the colours the original's DC held for that row, not a closed set. The friend icons of the bar live in this model too (`icons...`): there is no
   separate `friendIcons` section.

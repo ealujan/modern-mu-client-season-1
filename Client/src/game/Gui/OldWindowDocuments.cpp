@@ -37,7 +37,7 @@ namespace Client::GameGui
 {
 namespace
 {
-// The palette entries of the window list's background and edges (0x491960).
+// The palette entries whose alpha rule the window list's background (the shadow's) and edges follow (0x491960).
 constexpr std::int32_t ListBackIndex = 3;
 constexpr std::int32_t ListEdgeIndex = 15;
 
@@ -66,7 +66,6 @@ struct OldChatRowFields
 {
     bool stripe = false;
     std::string stripeKind;
-    std::string stripeTint;
     float bandLeft = 0.0f;
     float bandTop = 0.0f;
     float bandWidth = 0.0f;
@@ -128,8 +127,10 @@ struct OldFields
     float listHeight = 0.0f;
     float listRightEdgeLeft = 0.0f;
     float listBottomEdgeTop = 0.0f;
-    std::string listBackTint;
-    std::string listEdgeTint;
+    // The blink as the original's glColor4ub takes it (ftol of the blink over 255; the background's over 179): the
+    // alpha of the kinds `fondo`, `borde` and the stripes, whose colours are the skin's (amigos.rcss).
+    float listBackBlink = 0.0f;
+    float listBlink = 0.0f;
     std::vector<OldChatRowFields> listRows;
 
     // 0x4a5120, the bar's friends icons.
@@ -161,7 +162,6 @@ struct EachChatRowField
     {
         visit("stripe", shown.stripe, view.stripe);
         visit("stripeKind", shown.stripeKind, view.stripeKind);
-        visit("stripeTint", shown.stripeTint, view.stripeTint);
         visit("bandLeft", shown.bandLeft, view.bandLeft);
         visit("bandTop", shown.bandTop, view.bandTop);
         visit("bandWidth", shown.bandWidth, view.bandWidth);
@@ -259,8 +259,8 @@ template <typename Visit> void EachListField(OldFields& shown, const OldFields& 
     visit("listHeight", shown.listHeight, view.listHeight);
     visit("listRightEdgeLeft", shown.listRightEdgeLeft, view.listRightEdgeLeft);
     visit("listBottomEdgeTop", shown.listBottomEdgeTop, view.listBottomEdgeTop);
-    visit("listBackTint", shown.listBackTint, view.listBackTint);
-    visit("listEdgeTint", shown.listEdgeTint, view.listEdgeTint);
+    visit("listBackBlink", shown.listBackBlink, view.listBackBlink);
+    visit("listBlink", shown.listBlink, view.listBlink);
     visit("listRows", ListOf<OldChatRowFields, EachChatRowField>(shown.listRows, lists.listRows), view.listRows);
 }
 
@@ -365,14 +365,12 @@ void FillTheAddBox(OldFields& fields, const Ui::AddFriendBoxView& box)
     fields.addField = EditFieldsOf(box.field);
 }
 
-// A palette color as the four floats of a tint: the game's glColor4ub bytes over 255, written so that they read back
-// exactly.
-std::string TintOf(std::int32_t index, float alpha)
+// The alpha the original's palette gives a color at `blink` (0x491960: glColor4ub of ftol(blink · 255), the shadow's of
+// ftol(blink · 179)). Only the alpha is the game's: the colors are the skin's, by kind.
+float BlinkAlpha(std::int32_t index, float blink)
 {
-    const std::optional<Render::Color> color = Ui::OldWindowPalette(index, alpha);
-    if (!color)
-        return "0 0 0 0";
-    return std::format("{} {} {} {}", color->red, color->green, color->blue, color->alpha);
+    const std::optional<Render::Color> color = Ui::OldWindowPalette(index, blink);
+    return color ? color->alpha : 0.0f;
 }
 
 void FillTheWindowList(OldFields& fields, const Ui::WindowListView& list)
@@ -386,16 +384,14 @@ void FillTheWindowList(OldFields& fields, const Ui::WindowListView& list)
     fields.listHeight = list.height;
     fields.listRightEdgeLeft = list.rightEdgeLeft;
     fields.listBottomEdgeTop = list.bottomEdgeTop;
-    fields.listBackTint = TintOf(ListBackIndex, list.blink);
-    fields.listEdgeTint = TintOf(ListEdgeIndex, list.blink);
+    fields.listBackBlink = BlinkAlpha(ListBackIndex, list.blink);
+    fields.listBlink = BlinkAlpha(ListEdgeIndex, list.blink);
     for (const Ui::ChatRowInListView& row : list.rows)
     {
         OldChatRowFields shown;
         shown.stripe = !row.kind.empty();
         if (shown.stripe)
             shown.stripeKind = row.kind;
-        if (shown.stripe)
-            shown.stripeTint = TintOf(row.paletteIndex, list.blink);
         shown.bandLeft = row.bandLeft;
         shown.bandTop = row.bandTop;
         shown.bandWidth = row.bandWidth;
