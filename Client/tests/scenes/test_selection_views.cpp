@@ -497,6 +497,8 @@ TEST(SelectionViewsTest, TheBarReadsItsZones)
         bar.SetZones(zones);
         bar.Open();
         bar.Enable(true, true);
+        // Drawn once since it opened: only then does it read the document (plan call 3).
+        static_cast<void>(bar.View({}, Screen1024));
         InputState input;
         ClickAt(input, MiddleX(where), MiddleY(where));
         return StepOnce(bar, input, Screen1024);
@@ -512,6 +514,9 @@ TEST(SelectionViewsTest, TheBarReadsItsZones)
     SelectionBar bar(LabSizes(), nullptr);
     bar.SetZones([barZone](std::string_view zone, int) -> std::optional<Rect>
                  { return zone == "bar" ? std::optional<Rect>(barZone) : std::nullopt; });
+    bar.Open();
+    EXPECT_EQ(bar.Bounds(Screen1024), original.bar) << "until it is drawn";
+    static_cast<void>(bar.View({}, Screen1024));
     EXPECT_EQ(bar.Bounds(Screen1024), barZone);
     // A window with no zones, or a document without the zone, keeps the original's boxes.
     for (const WindowZones& without :
@@ -545,6 +550,10 @@ TEST(SelectionViewsTest, TheCreateWindowReadsItsZones)
     window.SetZones(zones);
     window.Open();
     window.EnableClasses(4);
+    // Drawn once since it opened: only then does it read the document (plan call 3).
+    Client::Render::SpriteBatch batch;
+    Client::Tests::RecordingTextDrawer text(batch);
+    static_cast<void>(window.View(text, Screen1024));
     // The class button at its new place picks class 3; the old place does not.
     InputState input;
     ClickAt(input, MiddleX(original.classes[3]), MiddleY(original.classes[3]));
