@@ -732,6 +732,9 @@ template <BalloonsCase Case> void TheBalloons(FrontEndStage& stage)
         spilling.emplace(TextsWith(stage.data, {{0x514, "Guild Master of all"}}));
         texts = &*spilling;
     }
+    // A real frame reaches the balloons with the alpha blend (the messages before them leave it), not the windows'
+    // stage's additive: the box and the letters are drawn with it (the real client's capture, front end Task 6).
+    stage.sprites.SetBlend(Render::BlendMode::Alpha);
     FrontEnd::CharacterBalloons balloons(stage.Sizes(), texts);
     balloons.Build();
     if (Case != BalloonsCase::FirstFrame)

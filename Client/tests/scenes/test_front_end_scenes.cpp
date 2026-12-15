@@ -75,6 +75,8 @@ constexpr std::string_view QuadsHeader =
     "one the windows stage leaves, and their pieces (<name>/<n>) the batches each flush took.\n"
     "Task 6 removed the selection stages' pieces (selection-stage-create*/<n>): the documents flush around each "
     "window.\n"
+    "Task 6 fix round 1 set the balloons-* states to the alpha blend: a real frame reaches the balloons with it (the\n"
+    "messages before them), the recorded additive was the windows' stage's.\n"
     "Recorded with MU_RECORD_GUI_DATA=1 on the code of 4ee2eec7.";
 constexpr std::string_view HandOffHeader =
     "The batch each state of quads.txt leaves (the hand-off alone), recorded with it.";

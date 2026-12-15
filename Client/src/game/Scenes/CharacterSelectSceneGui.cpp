@@ -11,6 +11,7 @@
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/Pass3D.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -21,9 +22,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <memory>
 #include <optional>
-#include <string>
 #include <string_view>
 #include <utility>
 
@@ -139,9 +140,10 @@ void CharacterSelectScene::DrawTheBalloons(Render::Frame::SceneCanvas& canvas, c
         return;
     const FrontEnd::BalloonsView view = m_balloons.ViewUpToTheCut(heads, projected.area);
     DrawDocument(canvas, *m_documents->balloons, view, projected);
-    // The last box and text drawn with whatever blend was set: the sands' additive one, the white of the box's color.
+    // The last box and text drawn with the blend the frame reached them with (alpha, after the messages): the white of
+    // the box's color.
     if (std::ranges::any_of(view.balloons, [](const FrontEnd::BalloonView& balloon) { return balloon.shown; }))
-        LeaveTheBatchAs(canvas.sprites, Render::BlendMode::Additive);
+        LeaveTheBatchAs(canvas.sprites, Render::BlendMode::Alpha);
     if (view.cut)
         m_failure = *view.cut;
 }
