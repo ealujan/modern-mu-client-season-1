@@ -1,6 +1,7 @@
 #include "Gui/InventoryWindows.h"
 
 #include "Core/Expected.h"
+#include "Gui/BarWindows.h"
 #include "Gui/DocumentLayers.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
@@ -9,7 +10,6 @@
 #include "Hud/InventoryView.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WindowLayouts.h"
-#include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Ui/ItemMarks.h"
@@ -17,7 +17,6 @@
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -182,17 +181,6 @@ InventoryFields FieldsOf(const InventoryView& view)
             {.column = count.column, .row = count.row, .value = count.value, .bundle = count.bundle});
     return fields;
 }
-
-// A zone's sides as whole units, truncated as the original's integers are, from the corner.
-Kernel::LayoutBox LayoutBoxOf(const Gui::GuiBox& box, std::int32_t cornerX, std::int32_t cornerY)
-{
-    const std::int32_t left = Math::Truncate(box.left);
-    const std::int32_t top = Math::Truncate(box.top);
-    return Kernel::LayoutBox{.left = left - cornerX,
-                             .top = top - cornerY,
-                             .width = Math::Truncate(box.right) - left,
-                             .height = Math::Truncate(box.bottom) - top};
-}
 } // namespace
 
 std::string_view KindOf(Ui::ItemMark mark)
@@ -283,7 +271,7 @@ std::optional<InventoryPlace> InventoryWindows::Place(const InventoryView& view,
     if (!window.has_value())
         return std::nullopt;
     InventoryPlace place;
-    const Kernel::LayoutBox corner = LayoutBoxOf(*window, 0, 0);
+    const Kernel::LayoutBox corner = WholeUnitsBox(*window, 0, 0);
     place.x = corner.left;
     place.y = corner.top;
     Kernel::InventoryLayout& layout = place.layout;
@@ -292,7 +280,7 @@ std::optional<InventoryPlace> InventoryWindows::Place(const InventoryView& view,
     const auto read = [this, &place](std::string_view zone, int index, Kernel::LayoutBox& box)
     {
         if (const std::optional<Gui::GuiBox> found = m_layers->ZoneBox(zone, index))
-            box = LayoutBoxOf(*found, place.x, place.y);
+            box = WholeUnitsBox(*found, place.x, place.y);
     };
     read(GridZone, -1, layout.grid);
     for (std::size_t slot = 0; slot < Slots; ++slot)

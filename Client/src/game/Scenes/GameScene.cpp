@@ -26,7 +26,6 @@
 #include "Kernel/WorldState.h"
 #include "MapScripts/Tarkan/TarkanObjectStep.h"
 #include "Maps/MapId.h"
-#include "Math/X87.h"
 #include "Models/LogicalAccess.h"
 #include "Models/ModelTextureSlots.h"
 #include "Movement/GameMovementState.h"
@@ -84,19 +83,6 @@ Render::CanvasTransform HudCanvasOf(const GameFrame& frame)
     return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
 }
 
-// A zone's sides as whole units, truncated as the original's integers are.
-std::optional<Kernel::LayoutBox> WholeBoxOf(const std::optional<Gui::GuiBox>& box)
-{
-    if (!box.has_value())
-        return std::nullopt;
-    const std::int32_t left = Math::Truncate(box->left);
-    const std::int32_t top = Math::Truncate(box->top);
-    return Kernel::LayoutBox{.left = left,
-                             .top = top,
-                             .width = Math::Truncate(box->right) - left,
-                             .height = Math::Truncate(box->bottom) - top};
-}
-
 // A layer of the bar at its point of the frame: the view shown on the Hud canvas and, in a draw, its document drawn
 // there, after the batch with the ported 2D before it and before what follows.
 void ShowTheBarLayer(const GameFrame& frame, GameGui::BarWindows& bar, Hud::BarLayer layer, const Hud::BarView& view)
@@ -132,7 +118,10 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     auto box = [&frame, &bar](std::string_view zone, int index) -> std::optional<Kernel::LayoutBox>
     {
         bar.Place(HudCanvasOf(frame));
-        return WholeBoxOf(bar.ZoneBox(zone, index));
+        const std::optional<Gui::GuiBox> found = bar.ZoneBox(zone, index);
+        if (!found.has_value())
+            return std::nullopt;
+        return GameGui::WholeUnitsBox(*found);
     };
     auto show = [&frame, &bar](Hud::BarLayer layer, const Hud::BarView& view)
     { ShowTheBarLayer(frame, bar, layer, view); };
