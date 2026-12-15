@@ -12,6 +12,8 @@ target_compile_definitions(test_bar_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CM
 target_compile_definitions(test_front_end_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # The login views test (front end Task 3) compares the split drawing with front-end/quads.txt and handoff.txt.
 target_compile_definitions(test_login_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The selection views test (front end Task 5) compares the split drawing with the same data and the preview's viewports.
+target_compile_definitions(test_selection_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 
 # The inventory's recorded data (tests/data/inventory/, inventory Task 3): quads.txt and handoff.txt (the window's and the
 # numbers' drawings at two sizes), items.txt (the 3D items' placements) and presses.txt (the behavior script).
