@@ -2,7 +2,8 @@
 
 namespace Client::Gui
 {
-// A box in the reference units of a window's canvas: left and top in, right and bottom out.
+// A box in the units of a window (GuiUnits): the reference units of its canvas, or the pixels of its area. Left and top
+// in, right and bottom out.
 struct GuiBox
 {
     float left = 0.0f;

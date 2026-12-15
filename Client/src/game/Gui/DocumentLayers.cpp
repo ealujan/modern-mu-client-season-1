@@ -4,6 +4,7 @@
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiUnits.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 
@@ -19,13 +20,14 @@
 namespace Client::GameGui
 {
 Core::Expected<std::unique_ptr<DocumentLayers>, std::string>
-DocumentLayers::Open(Gui::GuiHost& host, Gui::GuiModel& model, std::span<const std::string_view> documents)
+DocumentLayers::Open(Gui::GuiHost& host, Gui::GuiModel& model, std::span<const std::string_view> documents,
+                     Gui::GuiUnits units)
 {
     std::unique_ptr<DocumentLayers> layers(new DocumentLayers(host));
     layers->m_windows.reserve(documents.size());
     for (const std::string_view document : documents)
     {
-        auto opened = host.Open(document, model);
+        auto opened = host.Open(document, model, units);
         if (!opened.HasValue())
             return Core::Unexpected(std::move(opened).Error());
         layers->m_windows.push_back(opened.Value());

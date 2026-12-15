@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Gui/GuiUnits.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
 
@@ -24,9 +25,13 @@ public:
     [[nodiscard]] const Render::CanvasTransform& Canvas() const;
     void SetCanvas(const Render::CanvasTransform& canvas);
     [[nodiscard]] Season1Services& Season1() const;
+    // What one dp of its window's document is (GuiHost::Open's units).
+    [[nodiscard]] GuiUnits Units() const;
+    void SetUnits(GuiUnits units);
 
 private:
     Render::CanvasTransform m_canvas;
+    GuiUnits m_units = GuiUnits::Reference;
     Season1Services& m_season1;
 };
 
