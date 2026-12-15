@@ -47,19 +47,10 @@ FillTheFriendsWindow(Ui::OldWindowManager& manager, Ui::OldWindow& window, const
                                                       const std::deque<FriendEntry>& friends, std::int32_t row,
                                                       std::size_t at, const Ui::OldWindowDrawView& view);
 
-// 0x461cd0, the friend list's vtable + 0x80 (0x460970): the row (DrawTheChosenRow), the name (sprintf "%s", 0x6c7084)
-// and, with +0x130 at 1, the place. Returns 1.
-std::int32_t DrawTheFriendRow(const Ui::OldWindowDrawContext& context, const Ui::OldList& list,
-                              const std::deque<FriendEntry>& friends, std::int32_t row, std::size_t at,
-                              const Ui::OldWindowDrawView& view);
-
 // 0x47a810, the vtable + 0x14 of a 0x460970 list (the friends tab's, and the members and invite lists of the chat with
 // a friend), as a view: the bar (0x461890) and the rows of 0x461cd0.
 [[nodiscard]] GAME_API FriendListView FillTheFriendList(const Ui::OldWindowDrawContext& context, Ui::OldList& list,
                                                         const std::deque<FriendEntry>& friends,
                                                         const Ui::OldWindowDrawView& view);
 
-// The same, drawn.
-void DrawTheFriendList(const Ui::OldWindowDrawContext& context, Ui::OldList& list,
-                       const std::deque<FriendEntry>& friends, const Ui::OldWindowDrawView& view);
 } // namespace Client::Ui

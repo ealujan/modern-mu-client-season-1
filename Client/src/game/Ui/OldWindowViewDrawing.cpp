@@ -247,7 +247,8 @@ void DrawTheEditFieldView(Render::SpriteBatch& sprites, Render::Frame::ITextDraw
 {
     if (!field.shown)
         return;
-    // The font and colors the DC had when the view was made: a later view may have left others in the game's.
+    // The font the DC had when the view was made: a later view may have left another in the game's. The drawing paints
+    // the text in the EDIT's own ink (InkOf) and never reads the DC's colors, so those stay empty.
     Render::Text::FontKind font = field.edit.dcFont;
     Render::Text::TextColors colors{};
     const OldWindowDrawContext context{.sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
