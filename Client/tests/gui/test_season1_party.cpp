@@ -4,6 +4,7 @@
 
 #include "Core/PixelSize.h"
 #include "Hud/CommandsView.h"
+#include "Kernel/PartySlot.h"
 #include "Kernel/WindowLayouts.h"
 #include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
@@ -40,7 +41,9 @@
 // HUD's function with the documents' ports, gives the quads the ported drawing gave, with the colors, the art and the
 // blends, and leaves the batch as it did, as recorded before the drawings were deleted (data/party/quads.txt and
 // handoff.txt); the windows lie where the game stood them with the layouts the steps had; the duel's zones are the
-// steps' rectangles.
+// steps' rectangles. The scenes' check that the next ported piece gets the same batch state (the brief's
+// TheNextPortedPieceGetsTheSameState) is EachLayerDrawsAsThePortedWindows' hand-off comparison, through
+// support/PartyDocuments.h's port; the backends' flush keeps the colour and blend the batch had, so it holds there too.
 namespace Client::GameGui
 {
 namespace
@@ -192,7 +195,11 @@ protected:
         const Render::CanvasTransform right = Tests::CanvasFor(windows.screen, Render::Canvas::Right);
         ASSERT_TRUE(kept.party.has_value());
         ASSERT_TRUE(kept.commands.has_value());
-        const std::optional<Party::PartyPlace> party = windows.party->Place(*kept.party, right);
+        // Five members, so that the kick zones of slots 3 and 4 are read from the document too.
+        Party::PartyView five = *kept.party;
+        ASSERT_FALSE(five.members.empty());
+        five.members.resize(Kernel::PartySlots, five.members.front());
+        const std::optional<Party::PartyPlace> party = windows.party->Place(five, right);
         ASSERT_TRUE(party.has_value());
         EXPECT_EQ(party->x, 450);
         EXPECT_EQ(party->y, 0);
@@ -243,7 +250,8 @@ TEST_F(Season1PartyPlaceTest, TheLayoutFollowsAnInterfaceSize)
 }
 
 // The request's zones are the rectangles the step compared the mouse with, half open, on the Hud canvas: duelo
-// 213..426 x 110..280, si 237..307 x 250..271, no 332..402 x 250..271.
+// 213..426 x 110..280, si 237..307 x 250..271, no 332..402 x 250..271. The walk goes to x 430, past duelo's right
+// edge (the brief's band ends at 420).
 TEST_F(Season1PartyPlaceTest, TheDuelZonesAreTheSteps)
 {
     constexpr Box Boxes[]{
@@ -261,9 +269,9 @@ TEST_F(Season1PartyPlaceTest, TheDuelZonesAreTheSteps)
         std::string first;
         for (const Box& box : Boxes)
         {
-            for (float y = Tests::PixelOf(hud, {200, 100}).y; y <= Tests::PixelOf(hud, {420, 290}).y; y += 1.0f)
+            for (float y = Tests::PixelOf(hud, {200, 100}).y; y <= Tests::PixelOf(hud, {430, 290}).y; y += 1.0f)
             {
-                for (float x = Tests::PixelOf(hud, {200, 100}).x; x <= Tests::PixelOf(hud, {420, 290}).x; x += 1.0f)
+                for (float x = Tests::PixelOf(hud, {200, 100}).x; x <= Tests::PixelOf(hud, {430, 290}).x; x += 1.0f)
                 {
                     const glm::vec2 reference = hud.ToReference({x, y});
                     if (!NearAnEdge(box, reference) && (static_cast<int>(x) % 7 != 0 || static_cast<int>(y) % 7 != 0))
