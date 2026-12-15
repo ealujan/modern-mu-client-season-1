@@ -19,7 +19,7 @@ app/App/SceneStartup.cpp	57	app/App	app/App	high	composition root: what WinMain 
 app/App/SceneStartup.h	29	app/App	app/App	high	composition root: what WinMain reads before scene 1, the tables and the fonts (AR5.5)
 app/App/Startup.cpp	117	app/App	app/App	high	composition root: the command line, the config, the keys and the account before the window (AR5.5)
 app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, the config, the keys and the account before the window (AR5.5)
-game/Hud/InventoryView.h	102	game/Hud	game/Hud	high	the inventory window and its numbers as plain data that the HUD fills, and the ports to its documents (inventory Task 3)
+game/Hud/InventoryView.h	104	game/Hud	game/Hud	high	the inventory window and its numbers as plain data that the HUD fills, and the ports to its documents (inventory Task 3)
 game/Kernel/WindowLayouts.h	54	game/Kernel	game/Kernel	high	where the windows put their places from their corner, read by the steps, the 3D items and the numbers (inventory Task 3)
 game/Session/ConnectionKeyFiles.cpp	117	game/Session	game/Session	medium	the session with the servers
 game/Session/ConnectionKeyFiles.h	29	game/Session	game/Session	medium	the session with the servers
@@ -47,12 +47,12 @@ game/Scenes/FrameScript.h	55	game/Scenes	game/Scenes	high	scenes: the frame scri
 game/Scenes/GameDrawStages.cpp	266	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameDrawStages.h	20	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.cpp	81	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameFrame.h	127	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameFrame.h	132	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/StageProfile.cpp	30	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/StageProfile.h	25	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/GameInterfacePass.cpp	566	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameObjectStep.cpp	349	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameStages.h	197	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameStages.h	209	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.cpp	286	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.h	19	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameWorldPass.cpp	461	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
@@ -812,10 +812,10 @@ game/Movement/GameHeroFacing.cpp	53	game/Movement	game/Movement	high	the still b
 game/Movement/GameHeroFacing.h	33	game/Movement	game/Movement	high	the still branch of MoveHero (addr.): it steps the movement's state and only Movement calls it (AR4.2)
 game/Hud/GameHover.cpp	148	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Hud/GameHover.h	76	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
-game/Hud/GameHud.cpp	2054	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
+game/Hud/GameHud.cpp	2094	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameHud.h	135	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
-game/Hud/GameInventoryHud.cpp	1343	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
-game/Hud/GameInventoryHud.h	104	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
+game/Hud/GameInventoryHud.cpp	1377	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
+game/Hud/GameInventoryHud.h	105	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
 game/Actors/Drawing/GameItemGlowEffects.cpp	319	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Actors/Drawing/GameItemGlowEffects.h	45	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Actors/Drawing/GameItemGlowSpecialDrawing.cpp	246	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
@@ -858,7 +858,7 @@ game/Kernel/GameProjection.cpp	109	game/Kernel	game/Kernel	high	the screen proje
 game/Kernel/GameProjection.h	48	game/Kernel	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
 game/Actors/Drawing/GameRibbonCreation.cpp	91	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
 game/Actors/Drawing/GameRibbonCreation.h	31	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
-game/Scenes/GameScene.cpp	1424	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
+game/Scenes/GameScene.cpp	476	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameScene.h	329	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameSceneLogic.cpp	484	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Effects.Models (5 vs 1 o
 game/Scenes/GameSceneMovement.cpp	270	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to WorldObjects (3 vs 1 own
@@ -873,11 +873,11 @@ game/Scenes/GameTailPasses.cpp	117	game/Scenes	game/Scenes	high	scene 5: logic/d
 game/Scenes/GameTailPasses.h	44	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
 game/Tooltips/GameTooltips.cpp	611	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/GameTooltips.h	52	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
-game/Hud/GameUi.cpp	2796	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
+game/Hud/GameUi.cpp	2797	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Hud/GameUi.h	108	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Ui/GameWindowDrawing.cpp	272	game/Ui	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
 game/Ui/GameWindowDrawing.h	92	game/Ui	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
-game/Items/GridItemUse.cpp	300	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
+game/Items/GridItemUse.cpp	301	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/GridItemUse.h	65	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Guild/GuildDrawing.cpp	542	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildDrawing.h	53	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
@@ -1649,7 +1649,7 @@ game/Kernel/GameContext.cpp	83	game/Kernel	game/Kernel	high	the GameContext: the
 game/Session/Route.h	351	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
 game/Session/Route.cpp	58	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
 game/Session/SessionContexts.h	77	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
-game/Session/SessionContexts.cpp	143	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
+game/Session/SessionContexts.cpp	192	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
 game/Session/GamePanelSet.h	69	game/Session	game/Session	high	each module's panel registered once per session in the world's panel table, with the session's wires (AR4.6)
 game/Session/GamePanelSet.cpp	59	game/Session	game/Session	high	each module's panel registered once per session in the world's panel table, with the session's wires (AR4.6)
 game/Session/In/SessionHandlers.h	103	game/Session/In	game/Session/In	high	the routed handlers that need the session itself: the warp, the regen, the trade request, the shop list, the events, the bound NPC windows and the short floor-item replies (AR2.3)
@@ -1750,21 +1750,21 @@ game/Ui/WindowSends.h	30	game/Ui	game/Ui	high	what the windows send through the 
 game/Ui/WindowSends.cpp	41	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
 game/Ui/UiTexts.h	14	game/Ui	game/Ui	high	the Text.bmd lines several files of Ui print
 game/Hud/ModuleStates.h	89	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
-game/Session/RuntimeStates.h	133	game/Session	game/Session	high	the modules' states the world holds, which the composition root hands out (AR6.4k)
+game/Session/RuntimeStates.h	138	game/Session	game/Session	high	the modules' states the world holds, which the composition root hands out (AR6.4k)
 engine/Diagnostics/CrashReporter.cpp	44	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
 engine/Diagnostics/CrashReporter.h	59	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
 app/CrashReports/CrashpadReporter.cpp	346	app/CrashReports	app	high	the Crashpad adapter of the crash reports, its own library (ADR 0033)
 app/CrashReports/CrashpadReporter.h	71	app/CrashReports	app	high	the Crashpad adapter of the crash reports, its own library (ADR 0033)
 app/CrashReports/ReportsSlot.cpp	121	app/CrashReports	app	high	the slot folder of one client's crash reports, locked for the run (ADR 0033)
 app/CrashReports/ReportsSlot.h	40	app/CrashReports	app	high	the slot folder of one client's crash reports, locked for the run (ADR 0033)
-game/Gui/BarWindows.cpp	268	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
-game/Gui/BarWindows.h	92	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
+game/Gui/BarWindows.cpp	282	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
+game/Gui/BarWindows.h	100	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
 game/Gui/ClientSettings.h	31	game/Gui	game/Gui	high	the port the options panel reads and saves the client settings through; app/ implements it
 game/Gui/Contracts.cpp	70	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
 game/Gui/Contracts.h	28	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
-game/Gui/DocumentLayers.cpp	78	game/Gui	game/Gui	high	a family's skin documents opened on one model, each shown, placed and drawn at its own point of the frame, and their zones
-game/Gui/DocumentLayers.h	55	game/Gui	game/Gui	high	a family's skin documents opened on one model, each shown, placed and drawn at its own point of the frame, and their zones
-game/Gui/ViewFields.h	143	game/Gui	game/Gui	high	the visitors that bind a family's view to its model and mark what changed (FieldBinder, FieldFiller, FieldList)
+game/Gui/DocumentLayers.cpp	79	game/Gui	game/Gui	high	a family's skin documents opened on one model, each shown, placed and drawn at its own point of the frame, and their zones
+game/Gui/DocumentLayers.h	56	game/Gui	game/Gui	high	a family's skin documents opened on one model, each shown, placed and drawn at its own point of the frame, and their zones
+game/Gui/ViewFields.h	155	game/Gui	game/Gui	high	the visitors that bind a family's view to its model and mark what changed (FieldBinder, FieldFiller, FieldList)
 game/Gui/KeepScreen.cpp	113	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends
 game/Gui/KeepScreen.h	89	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends
 game/Gui/OptionsPanel.cpp	417	game/Gui	game/Gui	high	the options panel's view model and the actions its skin document sends
@@ -1776,7 +1776,7 @@ game/Gui/OptionsSettings.h	54	game/Gui	game/Gui	high	the game options the panel 
 game/Gui/OptionsTarget.h	27	game/Gui	game/Gui	high	the port the options panel applies live changes through; WorldOptions implements it
 game/Gui/WorldOptions.cpp	103	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
 game/Gui/WorldOptions.h	71	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
-game/Hud/BarView.h	119	game/Hud	game/Hud	high	the bottom bar as plain data that the HUD fills, and the ports to its documents (bar Task 4)
-game/Gui/InventoryWindows.cpp	316	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
-game/Gui/InventoryWindows.h	139	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
-game/Scenes/GameSceneInventory.cpp	69	game/Scenes	game/Scenes	high	scene 5: the inventory's documents opened at Enter, closed at Leave, with their ports for the HUD (inventory Task 4)
+game/Hud/BarView.h	165	game/Hud	game/Hud	high	the bottom bar as plain data that the HUD fills, and the ports to its documents (bar Task 4)
+game/Gui/InventoryWindows.cpp	305	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
+game/Gui/InventoryWindows.h	140	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
+game/Scenes/GameSceneInventory.cpp	73	game/Scenes	game/Scenes	high	scene 5: the inventory's documents opened at Enter, closed at Leave, with their ports for the HUD (inventory Task 4)

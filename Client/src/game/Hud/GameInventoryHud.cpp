@@ -143,7 +143,7 @@ void DrawText(Ui::GameHudContext& context, int x, int y, std::string_view text)
 namespace
 {
 // ---------------------------------------------------------------------------------------------------------------
-// The window (0x5f2340), as a view and then its drawing (Hud/InventoryDrawing.h).
+// The window (0x5f2340), as a view (InventoryView), which the ports' documents draw.
 
 using Ui::ItemMark;
 

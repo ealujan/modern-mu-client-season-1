@@ -8,6 +8,9 @@
 #include "Kernel/MouseState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Render/CanvasTransform.h"
+#include "Render/ModelVertex.h"
+#include "Render/Pass3D.h"
+#include "Render/ScreenLayout.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
 #include "Session/GamePanelSet.h"
@@ -20,10 +23,13 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
 
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -34,6 +40,7 @@
 #include <memory>
 #include <optional>
 #include <ostream>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -60,6 +67,23 @@ constexpr std::string_view PressesHeader =
     "bar Task 6, Step 1: each frame of the presses on the bar (test_bar_scenes.cpp's Script) at 1920 x 1080,\n"
     "recorded with the ported rectangles at 5623fa3c: the state after the step, the rand() after the draw\n"
     "with the texts it drew, and the packets the GameServer got.";
+
+// The recording of each screen's potions: the 1920 x 1080 one is potions.txt.
+std::filesystem::path PotionsData(Client::Core::PixelSize screen)
+{
+    const std::string name =
+        screen.width == 1920 ? "potions.txt" : std::format("potions-{}x{}.txt", screen.width, screen.height);
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / name;
+}
+
+std::string PotionsHeader(Client::Core::PixelSize screen)
+{
+    return std::format(
+        "inventory Task 5, Step 1: the vertices of the UI items' pass (the quick slots' apple, mana potion\n"
+        "and antidote on the bar) at {} x {}: the count, then each vertex's x, y and z as float bits,\n"
+        "recorded with the potions at 208 + 31 x slot, 454 (before they stood on the bar's zones).",
+        screen.width, screen.height);
+}
 
 // Each zone in turn, at its middle (and both sides of some edges), in an order where the panels toggle: the buttons,
 // the helps, the skill's hover and button, the list's skills (slot 3 in the first row, 22 in the second) and Ctrl + 1
@@ -113,6 +137,8 @@ const std::vector<ScenePress>& Script()
 class BarScenesTest : public Client::Tests::GuiScene
 {
 protected:
+    explicit BarScenesTest(Client::Core::PixelSize screen = {1920, 1080}) : GuiScene(screen) {}
+
     void TheWorld() override
     {
         TheBar();
@@ -155,6 +181,14 @@ protected:
         item.durability = 3;
         item.occupied = 1;
     }
+
+    // The vertices of the UI items' pass of a frame (the quick slots' potions) with the pass that drew them.
+    struct Potions
+    {
+        Client::Render::Pass3D pass;
+        std::vector<glm::vec3> positions;
+    };
+    Potions PotionsDrawn();
 
     [[nodiscard]] std::size_t BarDocumentsOpen() const
     {
@@ -459,5 +493,154 @@ TEST_F(BarScenesTest, TheStepAfterANewScreenAsksTheLastDrawnOne)
     Step();
 
     EXPECT_NE(OpenPanels() & Client::Ui::CharacterPanel, 0u);
+}
+
+// The vertices of the UI items' pass in the last frame (the potions on the quick slots), not the world's models: the
+// models flushed after the scene's end, where the Hud's 3D items stand.
+BarScenesTest::Potions BarScenesTest::PotionsDrawn()
+{
+    Run("potions");
+    Potions potions;
+    const Client::Tests::RecordedFrame& frame = m_target.frames.back();
+    if (!frame.sceneEnd.has_value())
+    {
+        ADD_FAILURE() << "the last frame has no scene end";
+        return potions;
+    }
+    const auto uiItems = frame.events.begin() + static_cast<std::ptrdiff_t>(*frame.sceneEnd);
+    for (auto event = uiItems; event != frame.events.end(); ++event)
+    {
+        if (event->kind != Client::Tests::FrameEvent::Kind::Models)
+            continue;
+        EXPECT_TRUE(event->pass.has_value());
+        if (event->pass.has_value())
+            potions.pass = *event->pass;
+        for (const Client::Render::ModelVertex& vertex : event->modelVertices)
+            potions.positions.push_back(vertex.position);
+    }
+    return potions;
+}
+
+// A vertex's position as a line of float bits, and back.
+std::string PositionLine(const glm::vec3& position)
+{
+    return std::format("{:08x} {:08x} {:08x}", std::bit_cast<std::uint32_t>(position.x),
+                       std::bit_cast<std::uint32_t>(position.y), std::bit_cast<std::uint32_t>(position.z));
+}
+
+glm::vec3 PositionOf(const std::string& line)
+{
+    std::array<std::uint32_t, 3> bits{};
+    std::istringstream words(line);
+    for (std::uint32_t& word : bits)
+    {
+        std::string hex;
+        words >> hex;
+        word = static_cast<std::uint32_t>(std::stoul(hex, nullptr, 16));
+    }
+    return {std::bit_cast<float>(bits[0]), std::bit_cast<float>(bits[1]), std::bit_cast<float>(bits[2])};
+}
+
+// The recording of the potions at that screen: its vertices, after the count line.
+std::vector<glm::vec3> RecordedPotions(Client::Core::PixelSize screen)
+{
+    std::vector<std::string> lines = Client::Tests::ReadLines(PotionsData(screen));
+    std::vector<glm::vec3> positions;
+    if (lines.empty())
+        return positions;
+    lines.erase(lines.begin());
+    for (const std::string& line : lines)
+        positions.push_back(PositionOf(line));
+    return positions;
+}
+
+// Records the potions at the screen (MU_RECORD_GUI_DATA=1, with the ported places) or compares them with the recording.
+void ExpectTheRecordedPotions(Client::Core::PixelSize screen, const std::vector<glm::vec3>& drawn)
+{
+    if (Client::Tests::RecordingGuiData())
+    {
+        std::vector<std::string> lines{std::format("count {}", drawn.size())};
+        for (const glm::vec3& position : drawn)
+            lines.push_back(PositionLine(position));
+        Client::Tests::WriteLines(PotionsData(screen), lines, PotionsHeader(screen));
+        Client::Tests::FailBecauseRecorded(PotionsData(screen));
+        return;
+    }
+    const std::vector<glm::vec3> recorded = RecordedPotions(screen);
+    ASSERT_FALSE(recorded.empty());
+    ASSERT_EQ(drawn.size(), recorded.size());
+    for (std::size_t vertex = 0; vertex < drawn.size(); ++vertex)
+        ASSERT_EQ(PositionLine(drawn[vertex]), PositionLine(recorded[vertex])) << "vertex " << vertex;
+}
+
+// Call 8: with season1 the potions stand 2 units below the zones `quickSlot`, where they stood: the same vertices as
+// at 208 + 31 x slot, 454 (data/bar/potions*.txt, recorded before).
+TEST_F(BarScenesTest, TheQuickSlotItemsStandOnTheBarsZones)
+{
+    ExpectTheRecordedPotions(Screen(), PotionsDrawn().positions);
+}
+
+// The same on a 1024 x 768 screen, where the pixel layout rounds differently.
+class SmallScreenBarScenesTest : public BarScenesTest
+{
+protected:
+    SmallScreenBarScenesTest() : BarScenesTest({1024, 768}) {}
+};
+
+TEST_F(SmallScreenBarScenesTest, TheQuickSlotItemsStandOnTheBarsZonesAt1024)
+{
+    ExpectTheRecordedPotions(Screen(), PotionsDrawn().positions);
+}
+
+// Whether a frame of the press sent a packet to the server (a frame's line ends with the packets, " -" for none).
+bool SentAPacket(const std::vector<std::string>& frames)
+{
+    return std::ranges::any_of(frames, [](const std::string& frame) { return !frame.ends_with(" | sent -"); });
+}
+
+// The skin `movida` has its quick slot 1 40 units to the right: its potion moves with it, and the others stay.
+class MovedQuickSlotTest : public BarScenesTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+};
+
+// Slot 1's potion and its click both move 40 units right: against the season1 recording, the vertices of slots 0 and 2
+// stay and a run of them in the middle (slot 1's) moves all by the same 40 units on the screen. A right click on the
+// old place of slot 1 does nothing, and one on a place only the moved zone holds uses the mana potion.
+TEST_F(MovedQuickSlotTest, AMovedQuickSlotMovesItsPotion)
+{
+    const Potions moved = PotionsDrawn();
+    const std::vector<glm::vec3> recorded = RecordedPotions(Screen());
+    ASSERT_FALSE(recorded.empty());
+    ASSERT_EQ(moved.positions.size(), recorded.size());
+    const Client::Render::CanvasTransform hud =
+        Client::Render::ScreenLayout::For(Screen()).Transform(Client::Render::Canvas::Hud);
+    std::size_t first = recorded.size();
+    std::size_t last = 0;
+    for (std::size_t vertex = 0; vertex < recorded.size(); ++vertex)
+    {
+        if (PositionLine(moved.positions[vertex]) == PositionLine(recorded[vertex]))
+            continue;
+        first = std::min(first, vertex);
+        last = vertex;
+    }
+    ASSERT_LT(first, recorded.size()) << "no vertex moved";
+    EXPECT_GT(first, 0u);
+    EXPECT_LT(last, recorded.size() - 1);
+    for (std::size_t vertex = first; vertex <= last; ++vertex)
+    {
+        const std::optional<glm::vec2> before = moved.pass.Project(recorded[vertex]);
+        const std::optional<glm::vec2> after = moved.pass.Project(moved.positions[vertex]);
+        ASSERT_TRUE(before.has_value() && after.has_value()) << "vertex " << vertex;
+        EXPECT_NEAR(after->x - before->x, hud.Width(40.0f), 0.05f) << "vertex " << vertex;
+        EXPECT_NEAR(after->y, before->y, 0.05f) << "vertex " << vertex;
+    }
+
+    EXPECT_FALSE(SentAPacket(Play({Gesture::Right, Canvas::Hud, {249.0f, 462.0f}, Key{}, "old place"})));
+    EXPECT_TRUE(SentAPacket(Play({Gesture::Right, Canvas::Hud, {295.0f, 462.0f}, Key{}, "new place"})));
 }
 } // namespace
