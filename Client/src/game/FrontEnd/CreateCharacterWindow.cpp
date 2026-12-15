@@ -2,7 +2,6 @@
 
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
-#include "FrontEnd/SelectionDrawing.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Input/InputEvent.h"
@@ -306,15 +305,6 @@ Ui::Rect CreateCharacterWindow::PreviewBox(Core::PixelSize screen) const
                       Ui::Rect{.x = box.x, .y = box.y, .width = CreatePreviewWidth, .height = CreatePreviewHeight});
 }
 
-void CreateCharacterWindow::DrawBase(Render::SpriteBatch& sprites) const
-{
-    if (!m_open)
-    {
-        return;
-    }
-    DrawCreateBase(sprites);
-}
-
 std::vector<CreateAttribute> CreateCharacterWindow::AttributesOfTheClass() const
 {
     std::vector<CreateAttribute> attributes;
@@ -373,16 +363,6 @@ CreateView CreateCharacterWindow::View(Render::Frame::ITextDrawer& text, Core::P
     // The caret goes after the name's width, which the drawer measures: 0 for an empty name.
     view.nameColumns = name.empty() ? 0 : Render::Text::DesignX(text.Measure(NameFont, name).width, screen);
     return view;
-}
-
-void CreateCharacterWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
-{
-    if (!m_open)
-    {
-        return;
-    }
-    Place(screen);
-    DrawCreateWindow(View(text, screen), sprites, text, m_sizes, screen);
 }
 
 void CreateCharacterWindow::Place(Core::PixelSize screen)

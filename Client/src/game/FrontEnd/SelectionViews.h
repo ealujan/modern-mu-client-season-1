@@ -5,13 +5,14 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
 // What the selection's windows hold for a frame, each filled at the point of the frame where the window is drawn today
 // (front end Task 5): plain structs with no RmlUi type in them, texts in UTF-8 (the game's Windows-1252, decoded) and a
 // button's state as a kind. The windows keep their steps, their buttons and their text fields; a document shows
-// these, and until then SelectionDrawing draws them as the windows did.
+// these.
 namespace Client::FrontEnd
 {
 // The classes the create window offers, and the balloons of 0x63ce70, one per selection slot, in the pool's order
@@ -77,5 +78,8 @@ struct BalloonView
 struct BalloonsView
 {
     std::array<BalloonView, BalloonCount> balloons;
+    // Why the draw stopped (0x63ca76), if it did: the balloons before the cut are whole and the one it stopped at has
+    // only its box, shown with no texts.
+    std::optional<std::string> cut;
 };
 } // namespace Client::FrontEnd

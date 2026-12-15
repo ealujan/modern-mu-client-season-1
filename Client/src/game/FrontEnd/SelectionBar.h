@@ -96,11 +96,6 @@ public:
     // 0x63ec00's reads, without drawing: the bar's corner, the four buttons, the server notice (+0x511,
     // `serverNotice`, in the game's bytes), text 1710 and 436 and 437 with the account blocked. The bar is open.
     [[nodiscard]] SelectionBarView View(std::string_view serverNotice, Core::PixelSize screen) const;
-    // The fill and SelectionDrawing's draw, until the selection's document draws it (front end Task 6): the ornament
-    // and the strip, the server notice (+0x511, `serverNotice`), text 1710, 436 and 437 with the account blocked and
-    // the four buttons, with the normal blend.
-    void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen,
-              std::string_view serverNotice = {});
 
     [[nodiscard]] const Ui::Button& CreateButton() const;
     [[nodiscard]] const Ui::Button& ConnectButton() const;

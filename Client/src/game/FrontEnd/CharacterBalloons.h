@@ -98,15 +98,13 @@ public:
 
     // 0x63cf80 → 0x63ca20 on the five, with whatever blend is set: the box where it was and, then, the new place and
     // the texts. Each shown balloon carries its BalloonHead; it stops without it (0x63ca76).
-    // The fill and SelectionDrawing's draw, until the selection's document draws it (front end Task 6).
     // 0x63ca20's reads and writes, without drawing: each shown balloon's box where the last draw left it and its new
     // place and texts, and the image moved to the new place, as the draw does. Fails where the draw fails.
     [[nodiscard]] Core::Expected<BalloonsView, std::string>
     View(std::span<const std::optional<BalloonHead>, BalloonCount> heads, Core::PixelSize screen);
-
-    [[nodiscard]] Core::Expected<void, std::string>
-    Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen,
-         std::span<const std::optional<BalloonHead>, BalloonCount> heads);
+    // The same, up to where the draw stops: the view of what it draws before failing, with the reason in `cut`.
+    [[nodiscard]] BalloonsView ViewUpToTheCut(std::span<const std::optional<BalloonHead>, BalloonCount> heads,
+                                              Core::PixelSize screen);
 
     [[nodiscard]] const std::array<CharacterBalloon, BalloonCount>& Balloons() const;
 

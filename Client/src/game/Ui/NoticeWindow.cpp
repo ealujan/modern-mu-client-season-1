@@ -2,7 +2,6 @@
 
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
-#include "Ui/NoticeDrawing.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Input/InputEvent.h"
@@ -246,15 +245,6 @@ NoticeView NoticeWindow::View(Core::PixelSize screen)
     view.cancel = m_cancel.View();
     m_zones.Drawn();
     return view;
-}
-
-void NoticeWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
-{
-    if (!m_notice)
-    {
-        return;
-    }
-    DrawNotice(View(screen), sprites, text, m_sizes, screen);
 }
 
 NoticeControls NoticeControlsOf(NoticeKind kind, const Rect& box)

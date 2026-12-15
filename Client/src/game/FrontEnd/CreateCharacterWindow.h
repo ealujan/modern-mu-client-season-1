@@ -130,14 +130,6 @@ public:
     // chosen class and the name with where its caret goes. `text` measures the name. The window is open.
     [[nodiscard]] CreateView View(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const;
 
-    // 0x66a050: the full-screen black base with alpha 0x80. The preview goes between this and
-    // Draw, which is not darkened.
-    void DrawBase(Render::SpriteBatch& sprites) const;
-    // The fill and SelectionDrawing's draw, until the selection's document draws it (front end Task 6): 0x63e0a0 after
-    // the preview, the name background, the attributes box and the strip, the seven buttons, the attributes, the
-    // description and the field.
-    void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);
-
 private:
     void Place(Core::PixelSize screen);
     void Choose(std::uint8_t characterClass);

@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
-#include "FrontEnd/SelectionDrawing.h"
 #include "Tables/TextTable.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -207,10 +206,30 @@ bool CharacterBalloons::IsShown(std::size_t index) const
 Core::Expected<BalloonsView, std::string>
 CharacterBalloons::View(std::span<const std::optional<BalloonHead>, BalloonCount> heads, Core::PixelSize screen)
 {
+    BalloonsView view = ViewUpToTheCut(heads, screen);
+    if (view.cut)
+        return Core::Unexpected(*view.cut);
+    return view;
+}
+
+BalloonsView CharacterBalloons::ViewUpToTheCut(std::span<const std::optional<BalloonHead>, BalloonCount> heads,
+                                               Core::PixelSize screen)
+{
     BalloonsView view;
     std::size_t failed = 0;
-    if (auto filled = Fill(heads, screen, view, failed); !filled.HasValue())
-        return Core::Unexpected(filled.Error());
+    const Core::Expected<void, std::string> filled = Fill(heads, screen, view, failed);
+    if (!filled.HasValue())
+    {
+        // The draw gets as far as the failing balloon's box: the ones before it are whole.
+        BalloonView& stopped = view.balloons[failed];
+        const Ui::Point box{stopped.boxLeft, stopped.boxTop};
+        const BalloonView boxOnly{};
+        stopped = boxOnly;
+        stopped.shown = true;
+        stopped.boxLeft = box.x;
+        stopped.boxTop = box.y;
+        view.cut = filled.Error();
+    }
     return view;
 }
 
@@ -270,29 +289,6 @@ CharacterBalloons::Fill(std::span<const std::optional<BalloonHead>, BalloonCount
             }
         }
     }
-    return {};
-}
-
-Core::Expected<void, std::string>
-CharacterBalloons::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen,
-                        std::span<const std::optional<BalloonHead>, BalloonCount> heads)
-{
-    BalloonsView view;
-    std::size_t failed = 0;
-    const Core::Expected<void, std::string> filled = Fill(heads, screen, view, failed);
-    if (!filled.HasValue())
-    {
-        // The draw gets as far as the failing balloon's box: the ones before it are whole.
-        view.balloons[failed].shown = false;
-        DrawBalloons(view, sprites, text, m_sizes, screen);
-        const BalloonView& cut = view.balloons[failed];
-        sprites.Image(Ui::PixelImage(
-            BalloonSlot,
-            Ui::Rect{.x = cut.boxLeft, .y = cut.boxTop, .width = BalloonImageWidth, .height = BalloonImageHeight},
-            m_sizes ? m_sizes(BalloonSlot) : Assets::TextureBufferSize{}));
-        return Core::Unexpected(filled.Error());
-    }
-    DrawBalloons(view, sprites, text, m_sizes, screen);
     return {};
 }
 

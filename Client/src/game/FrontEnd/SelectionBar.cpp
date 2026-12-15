@@ -2,7 +2,6 @@
 
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
-#include "FrontEnd/SelectionDrawing.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
@@ -173,17 +172,6 @@ SelectionBarView SelectionBar::View(std::string_view serverNotice, Core::PixelSi
             Core::DecodeWindows1252(Ui::TextAt(m_texts, SelectionBlockedSiteText).value_or(std::string_view{}));
     }
     return view;
-}
-
-void SelectionBar::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen,
-                        std::string_view serverNotice)
-{
-    if (!m_open)
-    {
-        return;
-    }
-    Place(screen);
-    DrawSelectionBar(View(serverNotice, screen), sprites, text, m_sizes, screen);
 }
 
 const Ui::Button& SelectionBar::CreateButton() const

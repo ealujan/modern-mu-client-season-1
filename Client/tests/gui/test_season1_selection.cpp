@@ -12,12 +12,16 @@
 #include "Ui/Notices.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
+#include "Render/GuiDrawList.h"
+#include "support/BarArt.h"
+#include "support/CodedLetters.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
+#include <glm/vec2.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -189,6 +193,57 @@ TEST(Season1SelectionParityTest, EachSelectionDocumentDrawsAsThePortedWindow)
         }
     }
     EXPECT_GT(compared, 50U);
+}
+
+// Text 1710, which no recorded state shows, goes where the original put it (0x63ec00): at (W - 464, y + 40), the same
+// top as the server notice (x + 7, y + 40), whose place the recording does hold. The ornament (W - 189) and this text
+// hang from the screen's edge, 22 beyond the bar's right edge, which the document keeps as `width - 442` and
+// `width - 167` from the bar's left.
+TEST(Season1SelectionBarTest, TheRightTextHangsFromTheScreensEdgeAtTheNoticesTop)
+{
+    for (const PixelSize screen : Screens)
+    {
+        SCOPED_TRACE(std::format("{} x {}", screen.width, screen.height));
+        Tests::SkinDocuments documents(screen, Tests::CodedLettersFor);
+        const std::unique_ptr<SelectionWindows> windows = documents.OpenWindows<SelectionWindows>();
+        ASSERT_NE(windows, nullptr);
+        const CanvasTransform canvas = WindowsOn(screen);
+        const FrontEnd::SelectionBarLayout bar = FrontEnd::LayoutSelectionBar(canvas.area);
+        FrontEnd::SelectionBarView view = ViewAt<FrontEnd::SelectionBarView>(bar.bar.x, bar.bar.y);
+        view.width = bar.bar.width;
+        view.serverNotice = "Aviso";
+        view.rightText = "Aviso"; // the same letters: the same offset in their boxes
+        windows->bar->Show(view, canvas);
+        documents.list.ClearCommands();
+        windows->bar->Draw(canvas, documents.list);
+
+        std::optional<glm::vec2> notice, right;
+        for (const Render::GuiDrawCommand& command : documents.list.Commands())
+        {
+            if (!command.texture || !Tests::IsGuiText(*command.texture))
+                continue;
+            const auto found = documents.store.Find(*command.texture);
+            ASSERT_TRUE(found.has_value());
+            const std::string letters = Tests::DecodedText(found->texture, Tests::CodedLetters::LetterWidth);
+            glm::vec2 corner{1e9f, 1e9f};
+            for (const std::uint32_t index : documents.list.Indices(command.mesh))
+            {
+                const glm::vec2 at = documents.list.Vertices(command.mesh)[index].position + command.translation;
+                corner = {std::min(corner.x, at.x), std::min(corner.y, at.y)};
+            }
+            if (letters != "Aviso")
+                continue;
+            // The notice is drawn before the right text.
+            (notice ? right : notice) = corner;
+        }
+        ASSERT_TRUE(notice.has_value());
+        ASSERT_TRUE(right.has_value());
+        EXPECT_EQ(right->y, notice->y);
+        // The notice's x is bar.x + 7 and the text's own offset is the same for both.
+        const float magnification = canvas.magnification;
+        EXPECT_NEAR(right->x - notice->x, static_cast<float>(canvas.area.width - 464 - (bar.bar.x + 7)) * magnification,
+                    1.0f); // a text lands on a whole screen pixel
+    }
 }
 } // namespace
 } // namespace Client::GameGui

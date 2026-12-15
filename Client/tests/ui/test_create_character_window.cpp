@@ -1,6 +1,7 @@
 #include "FrontEnd/CreateCharacterWindow.h"
 
 #include "Core/PixelSize.h"
+#include "FrontEnd/SelectionViews.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/SpriteBatch.h"
@@ -17,6 +18,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -215,22 +217,9 @@ TEST(CreateCharacterWindowTest, UnderANoticeTheButtonsLetGoOfTheMouse)
     EXPECT_EQ(window.OkButton().Frame(), 0);
 }
 
-// 0xffff without a texture.
-std::vector<std::uint16_t> QuadSlots(const Client::Render::SpriteBatch& batch)
-{
-    std::vector<std::uint16_t> slots;
-    for (const auto& command : batch.Commands())
-    {
-        const std::uint16_t slot = command.texture ? command.texture->value : std::uint16_t{0xffff};
-        slots.insert(slots.end(), command.vertexCount / 6, slot);
-    }
-    return slots;
-}
-
-// 0x66a050 and 0x63e0a0 without the preview: the black base of the whole screen, the name background, the attributes
-// box and the strip, the seven buttons with labels 20 to 24 (the classes), the attributes in 0xff00b4ff with their
-// labels, the description and the name with the cursor.
-TEST(CreateCharacterWindowTest, TheDrawGoesBaseBacksButtonsAndTexts)
+// 0x63e0a0's texts as the view holds them (the document draws them): the classes' labels 20 to 24 on the seven
+// buttons, the attributes' values and labels, the description and the name, whose caret the document adds.
+TEST(CreateCharacterWindowTest, TheViewHoldsTheButtonsLabelsAndTexts)
 {
     const auto texts = Client::Tests::MakeTextTable({{20, "Wiz"},
                                                      {21, "Kni"},
@@ -251,43 +240,34 @@ TEST(CreateCharacterWindowTest, TheDrawGoesBaseBacksButtonsAndTexts)
     batch.Begin(Screen640);
     Client::Tests::RecordingTextDrawer text(batch);
 
-    window.DrawBase(batch);
-    window.Draw(batch, text, Screen640);
+    const Client::FrontEnd::CreateView view = window.View(text, Screen640);
 
-    const std::uint16_t marker = Client::Tests::TextMarkerSlot.value;
-    const std::vector<std::uint16_t> slots = QuadSlots(batch);
-    ASSERT_GE(slots.size(), 4u + 7u);
-    EXPECT_EQ((std::vector<std::uint16_t>(slots.begin(), slots.begin() + 4)),
-              (std::vector<std::uint16_t>{0xffff, 0xc, 0xffff, 0xffff}));
-    // Each button, with its label behind if it has one.
-    EXPECT_EQ(
-        (std::vector<std::uint16_t>(slots.begin() + 4, slots.begin() + 16)),
-        (std::vector<std::uint16_t>{0xd, marker, 0xd, marker, 0xd, marker, 0xd, marker, 0xd, marker, 0x724, 0x725}));
-    std::vector<std::string> drawn;
-    for (const auto& recorded : text.texts)
+    const CreateWindowLayout layout = LayoutCreateWindow(Screen640, 1);
+    EXPECT_EQ(view.left, layout.box.x);
+    EXPECT_EQ(view.top, layout.box.y);
+    EXPECT_EQ(view.attributesHeight, layout.attributes.height);
+    const std::array<std::string, 5> labels{"Wiz", "Kni", "Elf", "Mag", "Lor"};
+    for (std::size_t index = 0; index < labels.size(); ++index)
+        EXPECT_EQ(view.classes[index].label, labels[index]) << index;
+    ASSERT_EQ(view.attributes.size(), 4u);
+    const std::array<std::array<std::string, 2>, 4> attributes{
+        {{"28", "Str"}, {"20", "Agi"}, {"25", "Vit"}, {"10", "Ene"}}};
+    for (std::size_t row = 0; row < attributes.size(); ++row)
     {
-        drawn.push_back(recorded.text);
+        EXPECT_EQ(view.attributes[row].value, attributes[row][0]) << row;
+        EXPECT_EQ(view.attributes[row].label, attributes[row][1]) << row;
     }
-    EXPECT_EQ(drawn, (std::vector<std::string>{"Wiz", "Kni", "Elf", "Mag", "Lor", "28", "Str", "20", "Agi", "25", "Vit",
-                                               "10", "Ene", "Knight line", "char0001", "_"}));
-    // The values at (ax + 76, ay + 10 + 17 i) of 640 × 480, in 0xff00b4ff; the labels at ax + 22.
-    EXPECT_EQ(text.texts[5].x, 439 + 76);
-    EXPECT_EQ(text.texts[5].y, 87 + 10);
-    EXPECT_EQ(text.texts[5].style.colors.text, PackedColor{0xff00b4ffu});
-    EXPECT_EQ(text.texts[6].x, 439 + 22);
-    EXPECT_EQ(text.texts[6].style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(text.texts[11].y, 87 + 10 + 17 * 3);
-    // The description at (x + 10, y + 355 + 12), and the name in the field.
-    EXPECT_EQ(text.texts[13].x, 93 + 10);
-    EXPECT_EQ(text.texts[13].y, 37 + 355 + 12);
-    EXPECT_EQ(text.texts[14].x, 171);
-    EXPECT_EQ(text.texts[14].y, 375);
+    EXPECT_EQ(view.description, (std::vector<std::string>{"Knight line"}));
+    EXPECT_EQ(view.name, "char0001");
+    // The name goes in the field, (x + 78, y + 338) of 640 x 480.
+    EXPECT_EQ(view.nameLeft, layout.nameField.x);
+    EXPECT_EQ(view.nameTop, layout.nameField.y);
     // The chosen class (1) comes out checked: frame 3, row 78 of cha_bt.
     EXPECT_EQ(window.ClassButton(1).Frame(), 3);
 }
 
-// With the Dark Lord, the fifth attribute: "25" and text 1738, at ay + 78; and the description split into two lines
-// of under 75 bytes (SplitIntoLines), the second 19 lower.
+// With the Dark Lord, the fifth attribute: "25" and text 1738; and the description split into two lines of under 75
+// bytes (SplitIntoLines).
 TEST(CreateCharacterWindowTest, TheDarkLordHasCommandAndTwoLines)
 {
     const std::string longLine(60, 'a');
@@ -301,18 +281,15 @@ TEST(CreateCharacterWindowTest, TheDarkLordHasCommandAndTwoLines)
     batch.Begin(Screen640);
     Client::Tests::RecordingTextDrawer text(batch);
 
-    window.Draw(batch, text, Screen640);
+    const Client::FrontEnd::CreateView view = window.View(text, Screen640);
 
-    std::vector<std::string> drawn;
-    for (const auto& recorded : text.texts)
-    {
-        drawn.push_back(recorded.text);
-    }
+    ASSERT_EQ(view.attributes.size(), 5u);
+    EXPECT_EQ(view.attributes[4].value, "25");
+    EXPECT_EQ(view.attributes[4].label, "Com");
     // 0x632c90 cuts by bytes, under 75: 74 in the first and the rest in the second.
-    EXPECT_EQ(drawn, (std::vector<std::string>{"26", "20", "20", "15", "25", "Com",
-                                               longLine + " " + std::string(13, 'b'), std::string(17, 'b'), "_"}));
-    EXPECT_EQ(text.texts[4].y, 87 + 78);
-    EXPECT_EQ(text.texts[7].y, 37 + 355 + 12 + 19);
+    EXPECT_EQ(view.description,
+              (std::vector<std::string>{longLine + " " + std::string(13, 'b'), std::string(17, 'b')}));
+    EXPECT_EQ(view.attributesHeight, LayoutCreateWindow(Screen640, 4).attributes.height);
 }
 
 // U+00f1 keeps the same byte with the EDIT's XP profile.
