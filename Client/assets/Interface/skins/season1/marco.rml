@@ -1,0 +1,10 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-viejo.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- A window with nothing of its own (0x48fb00): its frame. -->
+<div id="marco"><template src="s1-marco"></template></div>
+</body>
+</rml>

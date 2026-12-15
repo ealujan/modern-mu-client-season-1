@@ -134,6 +134,7 @@ GameScene::~GameScene()
     CloseTheInventory(*m_frame);
     CloseTheParty(*m_frame);
     CloseTheGuild(*m_frame);
+    CloseTheOldWindows(*m_frame);
 }
 
 Core::Expected<void, std::string> GameScene::Enter()
@@ -174,7 +175,9 @@ Core::Expected<void, std::string> GameScene::Enter()
         return opened;
     if (auto opened = OpenTheParty(*m_frame); !opened.HasValue())
         return opened;
-    return OpenTheGuild(*m_frame);
+    if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
+        return opened;
+    return OpenTheOldWindows(*m_frame);
 }
 
 const Hud::BarPorts* BarPortsOf(const GameFrame& frame)
@@ -410,6 +413,7 @@ void GameScene::Leave()
     CloseTheInventory(*m_frame);
     CloseTheParty(*m_frame);
     CloseTheGuild(*m_frame);
+    CloseTheOldWindows(*m_frame);
     if (m_frame->context.states != nullptr)
     {
         LoadedFaunaModels(*m_frame).Bind(nullptr);

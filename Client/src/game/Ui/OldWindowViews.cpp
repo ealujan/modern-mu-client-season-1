@@ -29,6 +29,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 
 namespace Client::Ui
 {
@@ -133,6 +134,26 @@ Core::Expected<void, std::string> WalkOne(OldWindowManager& manager, OldWindow& 
     return Ui::DrawTheLetterPortrait(window, view);
 }
 } // namespace
+
+Render::BlendMode BlendAfterTheContent(const OldWindowContent& content)
+{
+    if (const auto* box = std::get_if<MessageBoxView>(&content))
+    {
+        const OldButtonView& last = box->buttons[static_cast<std::size_t>(box->buttonCount - 1)];
+        return last.kind == "deshabilitado" ? Render::BlendMode::Alpha : Render::BlendMode::Opaque;
+    }
+    if (std::holds_alternative<AddFriendBoxView>(content))
+        return Render::BlendMode::Opaque;
+    return Render::BlendMode::Alpha;
+}
+
+void LeaveTheBatchAfterTheWindow(Render::SpriteBatch& sprites, const OldWindowView& view)
+{
+    OldDraw::WhiteWithTexture(sprites);
+    const bool alpha =
+        !view.frame.dim && (view.frame.titled || BlendAfterTheContent(view.content) == Render::BlendMode::Alpha);
+    sprites.SetBlend(alpha ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
+}
 
 OldFrameView ShapeOfTheFrame(const OldWindowManager& manager, const OldWindow& window, const OldWindowDrawView& view)
 {
