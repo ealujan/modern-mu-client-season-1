@@ -1,0 +1,234 @@
+# The batch each state of quads.txt leaves (the hand-off alone): for the log, what the bar's background gets; for the
+# input, what the bar's meters get; for the messages, what the scene's next stage gets.
+layer 1024x768 log-out-empty
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-empty
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-empty
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-empty
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-aged
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-aged
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-age-ends
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-age-ends
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-scrolled
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-scrolled
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-types-a
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-types-a
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-types-b
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-types-b
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-name-11
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-name-11
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-selected-first-half
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-selected-first-half
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-selected-second-half
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-selected-second-half
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-filter
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-filter
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-f2-off
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-f2-off
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-out-accents
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-out-accents
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-rows-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-rows-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-rows-6
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-rows-6
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-rows-30
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-rows-30
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-alpha-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-alpha-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-alpha-08
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-alpha-08
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-not-scrolling
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-not-scrolling
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-scrolled
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-scrolled
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-thumb-hover
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-thumb-hover
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-thumb-dragged
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-thumb-dragged
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-thumb-dragged-down
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-thumb-dragged-down
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-arrow-up-hover
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-arrow-up-hover
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-arrow-up-pressed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-arrow-up-pressed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-arrow-down-hover
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-arrow-down-hover
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-arrow-down-pressed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-arrow-down-pressed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-top-edge-grabbed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-top-edge-grabbed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-filter
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-filter
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 log-in-accents
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 log-in-accents
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-alpha-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-alpha-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-alpha-06
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-alpha-06
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-alpha-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-alpha-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-hover-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-hover-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-hover-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-hover-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-hover-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-hover-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-pressed-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-pressed-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-pressed-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-pressed-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-pressed-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-pressed-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-f2-off
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-f2-off
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-f2-off-hover-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-f2-off-hover-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 buttons-chat-open
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 buttons-chat-open
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 crywolf-3-out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 crywolf-3-out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 crywolf-4-in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 crywolf-4-in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 crywolf-3-x-ba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 crywolf-3-x-ba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 crywolf-4-x-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 crywolf-4-x-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 input-closed
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-closed
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-open-empty
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-open-empty
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-typed-caret-on
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-typed-caret-on
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-typed-caret-off
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-typed-caret-off
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-selection-2-5
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-selection-2-5
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-scrolled-to-the-end
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-scrolled-to-the-end
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-whisper-field
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-whisper-field
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-whisper-names
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-whisper-names
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-whisper-mode-on
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-whisper-mode-on
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-whisper-mode-off
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-whisper-mode-off
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-other-input
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-other-input
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 input-other-input-shown
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 input-other-input-shown
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1

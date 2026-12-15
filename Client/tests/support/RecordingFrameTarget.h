@@ -197,6 +197,9 @@ public:
     std::vector<RecordedFrame> frames;
     // Shown the GUI's commands at each of its points of the frame (flushGui), before they are cleared.
     std::function<void(const Render::GuiDrawList&)> onGui;
+    // Shown the 2D batch at each of its ends (flushSprites), before it is drawn and left empty: a test reads the state
+    // the next ported piece gets.
+    std::function<void(const Render::SpriteBatch&)> onFlush;
 
 private:
     // A world that calls `draw`.
@@ -256,6 +259,10 @@ private:
         {
             ADD_FAILURE() << "flushSprites sin frame";
             return;
+        }
+        if (onFlush)
+        {
+            onFlush(m_sprites);
         }
         Sync();
         FrameEvent flush;
