@@ -814,7 +814,7 @@ game/Hud/GameHover.cpp	148	game/Hud	game/Hud	medium	game UI step/frame order, HU
 game/Hud/GameHover.h	76	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Hud/GameHud.cpp	2054	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameHud.h	135	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
-game/Hud/GameInventoryHud.cpp	1343	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
+game/Hud/GameInventoryHud.cpp	1377	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
 game/Hud/GameInventoryHud.h	104	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
 game/Actors/Drawing/GameItemGlowEffects.cpp	319	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Actors/Drawing/GameItemGlowEffects.h	45	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
@@ -1757,14 +1757,14 @@ app/CrashReports/CrashpadReporter.cpp	346	app/CrashReports	app	high	the Crashpad
 app/CrashReports/CrashpadReporter.h	71	app/CrashReports	app	high	the Crashpad adapter of the crash reports, its own library (ADR 0033)
 app/CrashReports/ReportsSlot.cpp	121	app/CrashReports	app	high	the slot folder of one client's crash reports, locked for the run (ADR 0033)
 app/CrashReports/ReportsSlot.h	40	app/CrashReports	app	high	the slot folder of one client's crash reports, locked for the run (ADR 0033)
-game/Gui/BarWindows.cpp	268	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
-game/Gui/BarWindows.h	92	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
+game/Gui/BarWindows.cpp	282	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
+game/Gui/BarWindows.h	100	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
 game/Gui/ClientSettings.h	31	game/Gui	game/Gui	high	the port the options panel reads and saves the client settings through; app/ implements it
 game/Gui/Contracts.cpp	70	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
 game/Gui/Contracts.h	28	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
 game/Gui/DocumentLayers.cpp	78	game/Gui	game/Gui	high	a family's skin documents opened on one model, each shown, placed and drawn at its own point of the frame, and their zones
 game/Gui/DocumentLayers.h	55	game/Gui	game/Gui	high	a family's skin documents opened on one model, each shown, placed and drawn at its own point of the frame, and their zones
-game/Gui/ViewFields.h	143	game/Gui	game/Gui	high	the visitors that bind a family's view to its model and mark what changed (FieldBinder, FieldFiller, FieldList)
+game/Gui/ViewFields.h	155	game/Gui	game/Gui	high	the visitors that bind a family's view to its model and mark what changed (FieldBinder, FieldFiller, FieldList)
 game/Gui/KeepScreen.cpp	113	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends
 game/Gui/KeepScreen.h	89	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends
 game/Gui/OptionsPanel.cpp	417	game/Gui	game/Gui	high	the options panel's view model and the actions its skin document sends
@@ -1777,6 +1777,6 @@ game/Gui/OptionsTarget.h	27	game/Gui	game/Gui	high	the port the options panel ap
 game/Gui/WorldOptions.cpp	103	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
 game/Gui/WorldOptions.h	71	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
 game/Hud/BarView.h	119	game/Hud	game/Hud	high	the bottom bar as plain data that the HUD fills, and the ports to its documents (bar Task 4)
-game/Gui/InventoryWindows.cpp	316	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
+game/Gui/InventoryWindows.cpp	305	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/InventoryWindows.h	139	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
-game/Scenes/GameSceneInventory.cpp	69	game/Scenes	game/Scenes	high	scene 5: the inventory's documents opened at Enter, closed at Leave, with their ports for the HUD (inventory Task 4)
+game/Scenes/GameSceneInventory.cpp	73	game/Scenes	game/Scenes	high	scene 5: the inventory's documents opened at Enter, closed at Leave, with their ports for the HUD (inventory Task 4)

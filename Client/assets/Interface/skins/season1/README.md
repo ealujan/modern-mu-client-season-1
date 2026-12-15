@@ -46,5 +46,5 @@ the window's size; the zones `grid` (the 8 x 8 cells), `equipment` (index = slot
 words (`normal`, `gris`, `encima`, `rechazada`, `joya`, `gastada`, `muy-gastada`, `casi-rota`, `rota`) that the style
 sheet colours with `[mark=gastada] { mu-tint: ...; }`. The zen's amount is not coloured by the style sheet: its colour is
 baked into the text's pixels, so the document picks it from `zenKind` (`poco`, `cien-mil`, `millon`, `diez-millones`) in
-`data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or four floats (`mu-tint: 0.8 0.7 0 1`) for the
-colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.
+`data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or four floats (`mu-tint: 0.8 0.7 0 1`) for
+the colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.

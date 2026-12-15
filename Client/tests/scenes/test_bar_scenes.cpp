@@ -502,8 +502,12 @@ BarScenesTest::Potions BarScenesTest::PotionsDrawn()
     Run("potions");
     Potions potions;
     const Client::Tests::RecordedFrame& frame = m_target.frames.back();
-    EXPECT_TRUE(frame.sceneEnd.has_value());
-    const auto uiItems = frame.events.begin() + static_cast<std::ptrdiff_t>(frame.sceneEnd.value_or(0));
+    if (!frame.sceneEnd.has_value())
+    {
+        ADD_FAILURE() << "the last frame has no scene end";
+        return potions;
+    }
+    const auto uiItems = frame.events.begin() + static_cast<std::ptrdiff_t>(*frame.sceneEnd);
     for (auto event = uiItems; event != frame.events.end(); ++event)
     {
         if (event->kind != Client::Tests::FrameEvent::Kind::Models)
