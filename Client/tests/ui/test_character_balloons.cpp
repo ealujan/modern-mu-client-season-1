@@ -1,9 +1,8 @@
 #include "FrontEnd/CharacterBalloons.h"
+#include "FrontEnd/SelectionViews.h"
 
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/PackedColor.h"
 #include "Ui/Widget.h"
@@ -23,7 +22,6 @@
 #include <span>
 #include <string>
 #include <utility>
-#include <vector>
 
 using Client::Render::PackedColor;
 
@@ -34,6 +32,7 @@ namespace
 using Client::Core::PixelSize;
 using Client::FrontEnd::BalloonCount;
 using Client::FrontEnd::BalloonHead;
+using Client::FrontEnd::BalloonNameKind;
 using Client::FrontEnd::BalloonRecord;
 using Client::FrontEnd::CharacterBalloons;
 using Client::Render::Text::FontKind;
@@ -119,7 +118,7 @@ TEST(CharacterBalloonsTest, BuildingLeavesFiveHiddenBoxesAtTheOrigin)
         EXPECT_EQ(balloon.image.height, 54);
         EXPECT_FLOAT_EQ(balloon.image.textureWidth, 128.0f);
         EXPECT_FLOAT_EQ(balloon.image.textureHeight, 64.0f);
-        EXPECT_EQ(balloon.nameColor, PackedColor{});
+        EXPECT_EQ(balloon.nameKind, BalloonNameKind::Plain);
         EXPECT_TRUE(balloon.name.empty());
     }
     const Frame hidden = DrawOnce(balloons, Screen640, Heads{});
@@ -133,32 +132,30 @@ TEST(CharacterBalloonsTest, BuildingLeavesFiveHiddenBoxesAtTheOrigin)
     EXPECT_TRUE(NoneIsShown(released));
 }
 
-// 0x63cc60: the name color by the CtlCode, in the order of its tests: 1 yellow, 0x12 orange, 4 white before looking
-// at 8 and 0x20, which go red, and white with nothing.
-TEST(CharacterBalloonsTest, TheNameColorFollowsTheControlCode)
+// 0x63cc60: the name colour by the CtlCode, in the order of its tests: 1 first, 0x12 second, 4 before looking at 8 and
+// 0x20, and plain with nothing (the document colours each kind).
+TEST(CharacterBalloonsTest, TheNameKindFollowsTheControlCode)
 {
     const auto texts = LabTexts();
     CharacterBalloons balloons(LabSizes(), &texts);
     balloons.Build();
-    const auto colorsOf = [&balloons](std::array<std::uint8_t, BalloonCount> codes)
+    const auto kindsOf = [&balloons](std::array<std::uint8_t, BalloonCount> codes)
     {
         Records records{};
         for (std::size_t index = 0; index < BalloonCount; ++index)
             records[index] = Alive("uno", codes[index]);
         EXPECT_FALSE(Client::Tests::ErrorOf(balloons.Update(records)));
-        std::array<PackedColor, BalloonCount> colors{};
+        std::array<BalloonNameKind, BalloonCount> kinds{};
         for (std::size_t index = 0; index < BalloonCount; ++index)
-            colors[index] = balloons.Balloons()[index].nameColor;
-        return colors;
+            kinds[index] = balloons.Balloons()[index].nameKind;
+        return kinds;
     };
-    EXPECT_EQ(colorsOf({0x01, 0x02, 0x10, 0x04, 0x00}),
-              (std::array<PackedColor, BalloonCount>{PackedColor{0xffffff00u}, PackedColor{0xff27d9ffu},
-                                                     PackedColor{0xff27d9ffu}, PackedColor{0xffffffffu},
-                                                     PackedColor{0xffffffffu}}));
-    EXPECT_EQ(colorsOf({0x08, 0x20, 0x0c, 0x13, 0x80}),
-              (std::array<PackedColor, BalloonCount>{PackedColor{0xff0000ffu}, PackedColor{0xff0000ffu},
-                                                     PackedColor{0xffffffffu}, PackedColor{0xffffff00u},
-                                                     PackedColor{0xffffffffu}}));
+    using Kind = BalloonNameKind;
+    EXPECT_EQ(kindsOf({0x01, 0x02, 0x10, 0x04, 0x00}),
+              (std::array<Kind, BalloonCount>{Kind::Ctl01, Kind::Ctl12, Kind::Ctl12, Kind::Ctl04, Kind::Plain}));
+    EXPECT_EQ(
+        kindsOf({0x08, 0x20, 0x0c, 0x13, 0x80}),
+        (std::array<Kind, BalloonCount>{Kind::Ctl08Or20, Kind::Ctl08Or20, Kind::Ctl04, Kind::Ctl01, Kind::Plain}));
 }
 
 // 0x63cd0d..0x63cdba: "(%s)" with the guild rank and "%s %d" with the class (20 + (c >> 3) · 5 + (c & 7)) and the
@@ -263,7 +260,7 @@ TEST(CharacterBalloonsTest, ADeadRecordOnlyHidesItsBalloon)
     ASSERT_FALSE(Client::Tests::ErrorOf(balloons.Update(records)));
     EXPECT_FALSE(balloons.IsShown(3));
     EXPECT_EQ(balloons.Balloons()[3].name, "cuatro");
-    EXPECT_EQ(balloons.Balloons()[3].nameColor, PackedColor{0xffffff00u});
+    EXPECT_EQ(balloons.Balloons()[3].nameKind, BalloonNameKind::Ctl01);
     EXPECT_EQ(balloons.Balloons()[3].classAndLevel, "Mago 1");
 }
 

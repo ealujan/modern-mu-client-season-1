@@ -1,5 +1,6 @@
 #include "FrontEnd/CreateCharacterWindow.h"
 
+#include "Assets/TextureSlots.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Ui/WindowZones.h"
@@ -8,7 +9,6 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Kernel/CharacterClass.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
@@ -21,6 +21,7 @@
 #include "Ui/Widget.h"
 #include "Tables/TextIndex.h"
 #include "FrontEnd/SelectionViews.h"
+#include "Render/PackedColor.h"
 
 #include <algorithm>
 #include <array>
@@ -36,6 +37,21 @@ namespace Client::FrontEnd
 {
 namespace
 {
+// 0x63d1a0: the art of the classes (cha_bt.tga, four frames), and the OK and cancel (message_ok_b_all.tga and
+// loding_cancel_b_all.tga).
+constexpr Render::TextureSlot CreateClassSlot = Assets::TextureSlots::SelectionCharacterButtons;
+constexpr Render::TextureSlot CreateOkSlot = Assets::TextureSlots::OkButton;
+constexpr Render::TextureSlot CreateCancelSlot = Assets::TextureSlots::CancelButton;
+// 0x63c330's label colours for the five classes: the normal and pressed ones in 0xffe2e2e2, hovered in white, disabled
+// in 0xff777777.
+constexpr Ui::ButtonColors CreateClassColors{.normal = Render::PackedColor{0xffe2e2e2},
+                                             .pressed = Render::PackedColor{0xffe2e2e2},
+                                             .hover = Render::PackedColor{0xffffffff},
+                                             .checkedNormal = Render::PackedColor{0xffe2e2e2},
+                                             .checkedPressed = Render::PackedColor{0xffe2e2e2},
+                                             .checkedHover = Render::PackedColor{0xffffffff},
+                                             .disabled = Render::PackedColor{0xff777777},
+                                             .checkedDisabled = Render::PackedColor{0xff777777}};
 constexpr int BoxWidth = 454;
 constexpr int BoxHeight = 406;
 constexpr int NameBackTop = 317;
@@ -367,15 +383,15 @@ CreateView CreateCharacterWindow::View(Render::Frame::ITextDrawer& text, Core::P
 
 void CreateCharacterWindow::Place(Core::PixelSize screen)
 {
-    m_layout = LayoutCreateWindow(screen, m_class);
+    CreateWindowLayout layout = LayoutCreateWindow(screen, m_class);
     for (std::size_t i = 0; i < CreatableClassCount; ++i)
     {
-        m_layout.classes[i] = Ui::ZoneOr(m_zones, "class", static_cast<int>(i), m_layout.classes[i]);
-        m_classes[i].SetArea(m_layout.classes[i]);
+        layout.classes[i] = Ui::ZoneOr(m_zones, "class", static_cast<int>(i), layout.classes[i]);
+        m_classes[i].SetArea(layout.classes[i]);
     }
-    m_layout.ok = Ui::ZoneOr(m_zones, "ok", -1, m_layout.ok);
-    m_layout.cancel = Ui::ZoneOr(m_zones, "cancel", -1, m_layout.cancel);
-    m_ok.SetArea(m_layout.ok);
-    m_cancel.SetArea(m_layout.cancel);
+    layout.ok = Ui::ZoneOr(m_zones, "ok", -1, layout.ok);
+    layout.cancel = Ui::ZoneOr(m_zones, "cancel", -1, layout.cancel);
+    m_ok.SetArea(layout.ok);
+    m_cancel.SetArea(layout.cancel);
 }
 } // namespace Client::FrontEnd

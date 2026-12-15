@@ -4,6 +4,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Crypto/Xor3.h"
+#include "FrontEnd/SelectionViews.h"
 #include "FrontEnd/CharacterBalloons.h"
 #include "FrontEnd/CreateCharacterWindow.h"
 #include "FrontEnd/CreditsWindow.h"
@@ -171,11 +172,6 @@ struct FrontEndDocuments
         for (const auto& set : sets)
             entries.insert(entries.end(), set.begin(), set.end());
         return entries;
-    }
-
-    static std::vector<Data::Textures::TextureSetEntry> LoginEntries()
-    {
-        return EntriesOf(FrontEndScreen::Login);
     }
 
     FrontEndDocuments(FrontEndScreen group, Core::PixelSize size, int letters)
@@ -903,9 +899,9 @@ DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize s
     return drawn;
 }
 
-std::vector<Data::Textures::TextureSetEntry> LoginArtEntries()
+std::vector<Data::Textures::TextureSetEntry> ArtEntriesOf(FrontEndScreen group)
 {
-    return FrontEndDocuments::LoginEntries();
+    return FrontEndDocuments::EntriesOf(group);
 }
 
 namespace

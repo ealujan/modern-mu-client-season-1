@@ -5,16 +5,12 @@
 #include "Tables/TextTable.h"
 #include "FrontEnd/SelectionViews.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Render/TextureSlot.h"
-#include "Assets/TextureSlots.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/TextField.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
-#include "Render/PackedColor.h"
 
 #include <array>
 #include <cstddef>
@@ -55,22 +51,6 @@ struct CreateWindowLayout
 [[nodiscard]] GAME_API CreateWindowLayout LayoutCreateWindowAt(int left, int top, int attributesHeight,
                                                                Core::PixelSize screen);
 
-// 0x63d1a0: the art of the name's background (cha_id.tga), the classes (cha_bt.tga, four frames), and the notice's OK
-// and cancel (message_ok_b_all.tga and loding_cancel_b_all.tga).
-inline constexpr Render::TextureSlot CreateNameBackSlot = Assets::TextureSlots::SelectionCharacterId;
-inline constexpr Render::TextureSlot CreateClassSlot = Assets::TextureSlots::SelectionCharacterButtons;
-inline constexpr Render::TextureSlot CreateOkSlot = Assets::TextureSlots::OkButton;
-inline constexpr Render::TextureSlot CreateCancelSlot = Assets::TextureSlots::CancelButton;
-// 0x63c330's label colours for the five classes: the normal and pressed ones in 0xffe2e2e2, hovered in white, disabled
-// in 0xff777777.
-inline constexpr Ui::ButtonColors CreateClassColors{.normal = Render::PackedColor{0xffe2e2e2},
-                                                    .pressed = Render::PackedColor{0xffe2e2e2},
-                                                    .hover = Render::PackedColor{0xffffffff},
-                                                    .checkedNormal = Render::PackedColor{0xffe2e2e2},
-                                                    .checkedPressed = Render::PackedColor{0xffe2e2e2},
-                                                    .checkedHover = Render::PackedColor{0xffffffff},
-                                                    .disabled = Render::PackedColor{0xff777777},
-                                                    .checkedDisabled = Render::PackedColor{0xff777777}};
 // The preview's box in the window: 410 × 335 from the window's corner (0x63e460).
 inline constexpr int CreatePreviewWidth = 410;
 inline constexpr int CreatePreviewHeight = 335;
@@ -147,7 +127,6 @@ private:
     Ui::Button m_cancel;
     Ui::TextField m_name;
     std::array<char, NameBufferSize> m_buffer{};
-    CreateWindowLayout m_layout{};
     Ui::WindowZones m_zones;
 };
 } // namespace Client::FrontEnd

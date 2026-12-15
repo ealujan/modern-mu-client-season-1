@@ -5,16 +5,11 @@
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
-#include "Render/Frame/ITextDrawer.h"
-#include "Render/TextureSlot.h"
-#include "Assets/TextureSlots.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -26,18 +21,6 @@
 // handled in the step (Q-C81). *Static*, and the place *emulated* on four screens.
 namespace Client::FrontEnd
 {
-// 0x63e820: the ornament (deco.tga, 0xe) and the buttons of b_create (0xf), server_menu_b_all (0x10), b_connect (0x11)
-// and b_delete (0x12), 54 × 30.
-inline constexpr Render::TextureSlot SelectionDecoSlot = Assets::TextureSlots::SelectionDeco;
-inline constexpr Render::TextureSlot SelectionCreateSlot = Assets::TextureSlots::SelectionCreateButton;
-inline constexpr Render::TextureSlot SelectionMenuSlot = Assets::TextureSlots::SelectionMenuButton;
-inline constexpr Render::TextureSlot SelectionConnectSlot = Assets::TextureSlots::SelectionConnectButton;
-inline constexpr Render::TextureSlot SelectionDeleteSlot = Assets::TextureSlots::SelectionDeleteButton;
-// Text 1710 of 0x63ec00, and with +0x543 texts 436 and 437.
-inline constexpr std::size_t SelectionRightText = 1710;
-inline constexpr std::size_t SelectionBlockedText = 436;
-inline constexpr std::size_t SelectionBlockedSiteText = 437;
-
 struct SelectionBarLayout
 {
     Ui::Rect bar;   // (22, y), (W − 44) × 54
@@ -112,7 +95,6 @@ private:
     Ui::Button m_menu;
     Ui::Button m_connect;
     Ui::Button m_delete;
-    SelectionBarLayout m_layout;
     Ui::WindowZones m_zones;
 };
 } // namespace Client::FrontEnd

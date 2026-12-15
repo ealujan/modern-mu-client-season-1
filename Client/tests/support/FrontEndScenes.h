@@ -28,6 +28,8 @@
 #include "support/TemporaryFolder.h"
 #include "Gui/SkinFiles.h"
 
+#include <glm/ext/vector_int4.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -168,6 +170,10 @@ public:
     [[nodiscard]] FrontEnd::ServerListLayout ListLayout(std::size_t serverCount) const;
     [[nodiscard]] int BufferHeight(Render::TextureSlot slot) const;
 
+    // The viewport of the last 3D pass the scene's frame began, on screen: the create preview's, once its window is
+    // open.
+    [[nodiscard]] glm::ivec4 LastModelViewport() const;
+
     // The texture slots the documents' commands used since ForgetTheGuiSlots, in the order they were drawn.
     [[nodiscard]] const std::vector<std::uint32_t>& GuiSlotsDrawn() const
     {
@@ -252,9 +258,9 @@ struct DocumentsDrawn
 [[nodiscard]] DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize screen,
                                                  const Tables::GameData& data);
 
-// The art the login's states draw with, as the texture sets name it (the login's, the windows' and the first pair of
-// credits' illustrations).
-[[nodiscard]] std::vector<Data::Textures::TextureSetEntry> LoginArtEntries();
+// The art a screen group's states draw with, as the texture sets name it: the login's (its set, the windows' and the
+// first pair of credits' illustrations) or the selection's (its set and the windows').
+[[nodiscard]] std::vector<Data::Textures::TextureSetEntry> ArtEntriesOf(FrontEndScreen group);
 
 // How the letters a text's box shows stand in the recorded text: from its start (the tiles of a text that is cut on the
 // right, the login's) or anywhere in it (a line centered in a box, which the balloons cut on both sides).

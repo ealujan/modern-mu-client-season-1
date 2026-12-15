@@ -4,17 +4,13 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Tables/TextTable.h"
-#include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Assets/SceneTextures.h"
 #include "Ui/GameText.h"
 #include "Ui/Widget.h"
-#include "Ui/KitColors.h"
 #include "Math/Ftol.h"
 #include "Tables/TextIndex.h"
 #include "FrontEnd/SelectionViews.h"
@@ -38,17 +34,14 @@ using Render::Text::FontKind;
 // 0x63c9a0 → 0x647050(0x76, 0x36, 0x13, 0, 0, 0x3b, 0x36, 0, 0, 1, 1): character_ex.tga (slot 0x13 of 0x61ca30),
 // 118 × 54, in pixels (fx = fy = 1), with the point of +0x58 and +0x5c at (59, 54): 0x6472e0(x, y, 3) leaves it
 // centered on x with its bottom edge at y.
-constexpr int BalloonWidth = BalloonImageWidth;
-constexpr int BalloonHeight = BalloonImageHeight;
+constexpr int BalloonWidth = 0x76;
+constexpr int BalloonHeight = 0x36;
 constexpr double AnchorX = 0x3b;
 constexpr double AnchorY = 0x36;
 
-// 0x63cc60: the name color (+0xac) by the CtlCode, in the order of its tests, in 0xAABBGGRR.
-constexpr Render::PackedColor CyanName{0xffffff00u};
-constexpr Render::PackedColor GoldName{0xff27d9ffu};
-constexpr Render::PackedColor RedName = Ui::KitColors::Red;
-constexpr Render::PackedColor WhiteName = Ui::KitColors::White;
-
+// 0x63cc60: the name colour (+0xac) by the CtlCode, in the order of its tests: 1 cyan (0xffffff00), 0x12 gold
+// (0xff27d9ff), 4 white before looking at 8 and 0x20, which go red, and white with nothing. The colours are the
+// document's (globos-seleccion.rml), from the kind.
 BalloonNameKind NameKindOf(std::uint8_t controlCode)
 {
     if ((controlCode & 0x01) != 0)
@@ -105,24 +98,6 @@ std::string TextOf(const Tables::TextTable* texts, std::size_t index)
 }
 } // namespace
 
-Render::PackedColor BalloonNameColorOf(BalloonNameKind kind)
-{
-    switch (kind)
-    {
-    case BalloonNameKind::Ctl01:
-        return CyanName;
-    case BalloonNameKind::Ctl12:
-        return GoldName;
-    case BalloonNameKind::Ctl04:
-        return WhiteName;
-    case BalloonNameKind::Ctl08Or20:
-        return RedName;
-    case BalloonNameKind::Plain:
-        return WhiteName;
-    }
-    return WhiteName;
-}
-
 CharacterBalloons::CharacterBalloons(Ui::TextureSizes sizes, const Tables::TextTable* texts)
     : m_sizes(std::move(sizes)), m_texts(texts)
 {
@@ -168,7 +143,6 @@ Core::Expected<void, std::string> CharacterBalloons::Update(std::span<const Ball
         }
         balloon.shown = true;
         balloon.nameKind = NameKindOf(record.controlCode);
-        balloon.nameColor = BalloonNameColorOf(balloon.nameKind);
         // 0x63ccdb..0x63cd03: the strcpy of the name, up to 10 bytes and its 0, into the 16 of +0xb0.
         balloon.name = record.name;
         // 0x63cd70: sprintf("(%s)") at +0xc0, without a limit. What passes 16 bytes falls into +0xd0, which the next

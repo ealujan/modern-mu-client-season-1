@@ -1,13 +1,12 @@
 #include "FrontEnd/SelectionBar.h"
 
+#include "Assets/TextureSlots.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
@@ -19,12 +18,22 @@
 #include <optional>
 #include <string_view>
 #include <utility>
+#include <cstddef>
 
 namespace Client::FrontEnd
 {
 namespace
 {
 // create, connect and delete with frame 3 as disabled.
+// 0x63e820: the buttons of b_create (0xf), server_menu_b_all (0x10), b_connect (0x11) and b_delete (0x12), 54 × 30.
+constexpr Render::TextureSlot SelectionCreateSlot = Assets::TextureSlots::SelectionCreateButton;
+constexpr Render::TextureSlot SelectionMenuSlot = Assets::TextureSlots::SelectionMenuButton;
+constexpr Render::TextureSlot SelectionConnectSlot = Assets::TextureSlots::SelectionConnectButton;
+constexpr Render::TextureSlot SelectionDeleteSlot = Assets::TextureSlots::SelectionDeleteButton;
+// Text 1710 of 0x63ec00, and with +0x543 texts 436 and 437.
+constexpr std::size_t SelectionRightText = 1710;
+constexpr std::size_t SelectionBlockedText = 436;
+constexpr std::size_t SelectionBlockedSiteText = 437;
 constexpr int DisabledFrame = 3;
 constexpr int ButtonWidth = 54;
 constexpr int ButtonHeight = 30;
@@ -192,15 +201,14 @@ const Ui::Button& SelectionBar::DeleteButton() const
 void SelectionBar::Place(Core::PixelSize screen)
 {
     const SelectionBarLayout original = LayoutSelectionBar(screen);
-    m_layout = original;
-    m_layout.bar = Ui::ZoneOr(m_zones, "bar", -1, original.bar);
-    m_layout.create = Ui::ZoneOr(m_zones, "create", -1, original.create);
-    m_layout.menu = Ui::ZoneOr(m_zones, "menu", -1, original.menu);
-    m_layout.connect = Ui::ZoneOr(m_zones, "connect", -1, original.connect);
-    m_layout.remove = Ui::ZoneOr(m_zones, "delete", -1, original.remove);
-    m_create.SetArea(m_layout.create);
-    m_menu.SetArea(m_layout.menu);
-    m_connect.SetArea(m_layout.connect);
-    m_delete.SetArea(m_layout.remove);
+    SelectionBarLayout layout = original;
+    layout.create = Ui::ZoneOr(m_zones, "create", -1, original.create);
+    layout.menu = Ui::ZoneOr(m_zones, "menu", -1, original.menu);
+    layout.connect = Ui::ZoneOr(m_zones, "connect", -1, original.connect);
+    layout.remove = Ui::ZoneOr(m_zones, "delete", -1, original.remove);
+    m_create.SetArea(layout.create);
+    m_menu.SetArea(layout.menu);
+    m_connect.SetArea(layout.connect);
+    m_delete.SetArea(layout.remove);
 }
 } // namespace Client::FrontEnd

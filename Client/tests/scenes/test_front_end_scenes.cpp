@@ -23,6 +23,7 @@
 #include "support/GuiParity.h"
 #include "support/SessionPackets.h"
 
+#include <glm/ext/vector_int4.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -760,4 +761,102 @@ TEST(FrontEndScenesTest, ALoginDocumentThatDoesNotOpenUsesTheOriginalBoxes)
     const std::vector<std::string> lines = scene.Play(Click(Middle(ok), "OK"));
     EXPECT_TRUE(std::ranges::any_of(lines, [](const std::string& line)
                                     { return line.find("sent login") != std::string::npos; }));
+}
+
+namespace
+{
+// The create window with a skin (front end Task 6): the scene's frames after the click on Create.
+glm::ivec4 PreviewViewportWith(const std::string& skin)
+{
+    FrontEndScene scene(FrontEndScreen::Selection, Wide, skin);
+    Client::Tests::AtTheCreateWindow(scene);
+    scene.Run("the create window");
+    scene.Run("the create window again");
+    return scene.LastModelViewport();
+}
+} // namespace
+
+// A skin whose create window has the preview's 3D 30 area pixels to the right of the game's (tests/gui/data/skins/
+// movida/crear.rml): the viewport the 3D pass is drawn in moves with the document's zone `vista`, 30 area pixels times
+// the magnification on screen, and its size does not change. Only the preview moves: the window's own art is the one
+// season1's document draws.
+TEST(FrontEndScenesTest, AMovedPreviewMovesItsThreeD)
+{
+    const glm::ivec4 own = PreviewViewportWith("season1");
+    const glm::ivec4 moved = PreviewViewportWith("movida");
+    const float magnification =
+        Client::Render::ScreenLayout::For(Wide).Grown(Client::Render::Canvas::Scene).magnification;
+
+    ASSERT_GT(own.z, 0);
+    EXPECT_NEAR(moved.x - own.x, 30.0f * magnification, 1.0f);
+    EXPECT_EQ(moved.y, own.y);
+    EXPECT_EQ(moved.z, own.z);
+    EXPECT_EQ(moved.w, own.w);
+}
+
+// The bar's zone, as its Bounds did, stops the pick: with a character chosen, a press one area pixel inside the bar's
+// rectangle (its top row) leaves the choice where it was, and one pixel above it, over nobody, clears it.
+TEST(FrontEndScenesTest, ThePickStopsAtTheBarsZone)
+{
+    const auto chosenAfterPressingAt = [](int rowFromTheTop)
+    {
+        FrontEndScene scene(FrontEndScreen::Selection, Wide);
+        Client::Tests::AtAChosenCharacter(scene);
+        EXPECT_NE(scene.Servers().session.ChosenCharacter(), nullptr);
+        const Rect bar = Client::FrontEnd::LayoutSelectionBar(scene.Area()).bar;
+        static_cast<void>(scene.Play(Click(Point{bar.x + bar.width / 2, bar.y + rowFromTheTop}, "on the bar's edge")));
+        return scene.Servers().session.ChosenCharacter() != nullptr;
+    };
+
+    EXPECT_TRUE(chosenAfterPressingAt(0));
+    EXPECT_FALSE(chosenAfterPressingAt(-1));
+}
+
+// What the scene's frame leaves for the next ported piece (the sprites' colour, blend and texture) after the create
+// window's base is what the ported base left: the preview's 3D pass and the cursor that follow draw with it.
+TEST(FrontEndScenesTest, TheNextPortedPieceGetsTheSameState)
+{
+    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(FrontEndData("handoff.txt"));
+    for (const PixelSize screen : Client::Tests::FrontEndScreens)
+    {
+        const auto base = std::ranges::find_if(handOffs, [&](const RecordedCase& one)
+                                               { return one.name == "create-base" && one.screen == screen; });
+        ASSERT_NE(base, handOffs.end());
+        FrontEndScene scene(FrontEndScreen::Selection, screen);
+        Client::Tests::AtTheCreateWindow(scene);
+        scene.Run("the create window");
+        const std::vector<RecordedCase> frame = scene.Pieces("the create window");
+        EXPECT_TRUE(
+            std::ranges::any_of(frame, [&](const RecordedCase& piece) { return piece.handOff == base->handOff; }))
+            << screen.width << " x " << screen.height << ", " << frame.size() << " pieces";
+    }
+}
+
+// The notice before the list (the session fails before F3 00) is drawn alone, as the ported scene drew it: the texts of
+// the frame are the ones the recorded state has, and no window of the selection is drawn with it.
+TEST(FrontEndScenesTest, TheNoticeBeforeTheListDraws)
+{
+    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(FrontEndData("quads.txt"));
+    const auto recorded =
+        std::ranges::find_if(quads, [](const RecordedCase& one)
+                             { return one.name == "selection-stage-notice-before-the-list" && one.screen == Wide; });
+    ASSERT_NE(recorded, quads.end());
+    FrontEndScene scene(FrontEndScreen::Selection, Wide);
+    Client::Tests::AtTheNoticeBeforeTheList(scene);
+    const std::vector<std::string> letters = LettersOfTheFrame(scene);
+
+    ASSERT_FALSE(letters.empty());
+    constexpr std::string_view Prefix = "text \"";
+    for (const std::string& drawn : letters)
+    {
+        // A text box shows only the letters it holds: a tile of the recorded text.
+        ASSERT_TRUE(drawn.starts_with(Prefix) && drawn.ends_with('"')) << drawn;
+        const std::string tile = drawn.substr(Prefix.size(), drawn.size() - Prefix.size() - 1);
+        EXPECT_TRUE(std::ranges::any_of(
+            recorded->vertices, [&tile](const Client::Tests::DrawnVertex& vertex)
+            { return vertex.texture.starts_with("text \"") && vertex.texture.find(tile) != std::string::npos; }))
+            << drawn;
+    }
+    EXPECT_TRUE(scene.DocumentOpen("aviso"));
+    EXPECT_TRUE(scene.Selection().WindowsNow().notice.IsOpen());
 }

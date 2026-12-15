@@ -44,6 +44,7 @@
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/IWorldView.h"
+#include "FrontEnd/SelectionViews.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/GuiDrawList.h"
@@ -212,6 +213,12 @@ public:
     [[nodiscard]] std::vector<std::string> Texts() const
     {
         return m_texts;
+    }
+
+    // The viewport of the last 3D pass the frame began (the create preview's, when the window is open).
+    [[nodiscard]] glm::ivec4 ModelViewport() const
+    {
+        return m_models.Pass().viewport;
     }
 
     // What the frame drew after the scene's end.
@@ -557,6 +564,11 @@ void FrontEndScene::Start()
 Core::PixelSize FrontEndScene::Area() const
 {
     return Render::ScreenLayout::For(m_size).Grown(Render::Canvas::Scene).area;
+}
+
+glm::ivec4 FrontEndScene::LastModelViewport() const
+{
+    return m_owned->target.ModelViewport();
 }
 
 int FrontEndScene::BufferHeight(Render::TextureSlot slot) const
