@@ -36,7 +36,10 @@
 //   Render::PixelsFromReferenceX brings to the area's pixels as 0x554180's callers do; Render::Text::CenterInBox places
 //   it, and the background covers the whole box. It wins over `align`.
 // - `columns="<first> <width>"`: 0x5542f0's text as the game worked it out, from its pixel column `first` over `width`
-//   pixel columns of the area (a negative first shifts it right, as a centered one's). It wins over `box` and `align`.
+//   pixel columns of the area (a negative first shifts it right, as a centered one's). Both are whole numbers, in the
+//   area's pixels and not in reference units, and they are the game font's columns (the original's own measure): with
+//   `mu-letter-size` a skin's letters show only those columns, so larger letters are cut at them. It wins over `box`
+//   and `align`.
 // Both measure through the drawer, which on a grown canvas shrinks the measure to the area's size, as the ported
 // windows lay their texts out.
 //

@@ -36,12 +36,14 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 namespace Client::Gui
 {
@@ -304,7 +306,8 @@ void MuText::ReadColumns()
         return;
     const std::vector<float> numbers = NumbersOf(columns);
     constexpr std::size_t Pair = 2;
-    if (numbers.size() != Pair || numbers[1] < 0.0f)
+    const auto whole = [](float number) { return number == std::trunc(number); };
+    if (numbers.size() != Pair || numbers[1] < 0.0f || !whole(numbers[0]) || !whole(numbers[1]))
     {
         WarnAboutAttribute(*this, "columns", columns, "the first column and the width, in whole pixel columns");
         return;

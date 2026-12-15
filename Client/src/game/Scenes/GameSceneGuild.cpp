@@ -54,7 +54,7 @@ Core::Expected<void, std::string> OpenTheGuild(GameFrame& frame)
     CloseTheGuild(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto guild = GameGui::GuildWindows::Open(*frame.context.gui);
+    auto guild = GameGui::GuildWindows::Open(*frame.context.gui, frame.context.log);
     if (!guild.HasValue())
         return Core::Unexpected("el gremio no abre: " + guild.Error());
     frame.guild = std::move(guild).Value();

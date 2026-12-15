@@ -2,11 +2,13 @@
 #include "Core/PixelSize.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildView.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/GuiScenes.h"
 #include "support/GuildDocuments.h"
 #include "support/GuildScenes.h"
 #include "support/ScopedInterfaceScale.h"
@@ -227,6 +229,40 @@ TEST_F(Season1GuildPlaceTest, TheLayoutFollowsAResize)
     windows.screen = Hd900;
 
     ExpectTheOriginalsPlace(windows, kept);
+}
+
+// A skin moves the mark editor's grid and palette but does not resize their cells: another size is warned about once
+// and ignored.
+TEST_F(Season1GuildPlaceTest, AResizedGridOrPaletteIsWarnedAboutOnceAndKeepsItsCells)
+{
+    Tests::GuiSkins skins;
+    skins.Append("gremio.rcss", "#master-grid-zone { width: 150dp; height: 150dp; left: 60dp; } "
+                                "#master-palette-zone { width: 200dp; }");
+    Tests::GuildDocuments windows(FullHd, &skins);
+    ASSERT_TRUE(windows.Opened());
+    const Kept kept = ViewsOf(FullHd, {"page-name-four-colors"});
+    ASSERT_TRUE(kept.create.has_value());
+    const Render::CanvasTransform right = Tests::CanvasFor(FullHd, Render::Canvas::Right);
+    for (int times = 0; times < 2; ++times)
+    {
+        const std::optional<Guild::GuildPlace> place =
+            windows.guild->Place(Guild::GuildLayer::Create, Guild::GuildViews{.create = &*kept.create}, right);
+        ASSERT_TRUE(place.has_value());
+        const Guild::SecondGuildLayout original;
+        // The grid moved right 10, and neither kept the zone's size.
+        EXPECT_EQ(place->create.grid,
+                  (Kernel::LayoutBox{60, original.grid.top, original.grid.width, original.grid.height}));
+        EXPECT_EQ(place->create.palette, original.palette);
+    }
+    std::size_t gridLines = 0;
+    std::size_t paletteLines = 0;
+    for (const std::string& line : windows.documents.sink.lines)
+    {
+        gridLines += line.find("the zone \"grid\"") != std::string::npos ? 1U : 0U;
+        paletteLines += line.find("the zone \"palette\"") != std::string::npos ? 1U : 0U;
+    }
+    EXPECT_EQ(gridLines, 1U);
+    EXPECT_EQ(paletteLines, 1U);
 }
 
 TEST_F(Season1GuildPlaceTest, TheLayoutFollowsAnInterfaceSize)

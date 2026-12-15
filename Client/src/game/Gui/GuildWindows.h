@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/Log.h"
 #include "GameApi.h"
 #include "Gui/DocumentLayers.h"
 #include "Gui/GuiHost.h"
@@ -163,7 +164,7 @@ struct GuildFields
     std::string modeNoTest{"alpha-notest"};
     std::string windowTitle;
     bool inGuild = false;
-    GuildTextFields guildLine;
+    std::string guildLine;
     std::array<std::string, 3> noGuildLines;
     bool closeHelpShown = false;
     std::string closeHelpText;
@@ -300,8 +301,10 @@ private:
 class GAME_API GuildWindows
 {
 public:
-    // The skin's four guild documents (season1's where it lacks one) bound to one model "guild". `host` outlives them.
-    [[nodiscard]] static Core::Expected<std::unique_ptr<GuildWindows>, std::string> Open(Gui::GuiHost& host);
+    // The skin's four guild documents (season1's where it lacks one) bound to one model "guild". `host` and `log`
+    // outlive them.
+    [[nodiscard]] static Core::Expected<std::unique_ptr<GuildWindows>, std::string> Open(Gui::GuiHost& host,
+                                                                                         Core::Log& log);
     // Closes them.
     ~GuildWindows();
     GuildWindows(const GuildWindows&) = delete;
@@ -331,5 +334,9 @@ private:
     // Before the layers, which read it.
     GuildModel m_model;
     std::unique_ptr<DocumentLayers> m_layers;
+    Core::Log* m_log = nullptr;
+    // Whether a skin's resized grid or palette was already warned about.
+    bool m_gridWarned = false;
+    bool m_paletteWarned = false;
 };
 } // namespace Client::GameGui

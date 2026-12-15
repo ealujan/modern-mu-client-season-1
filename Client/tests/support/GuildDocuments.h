@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/TextureSet.h"
 #include "Gui/GuildWindows.h"
+#include "Gui/SkinFiles.h"
 #include "Guild/GuildView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/TextureSlot.h"
@@ -51,9 +52,11 @@ inline void CopyThePainted(const FakeTextureStore& from, FakeTextureStore& to)
 
 struct GuildDocuments
 {
-    explicit GuildDocuments(Core::PixelSize size) : screen(size), documents(size)
+    // `files`: other skin files than the repository's (a rule that resizes a zone).
+    explicit GuildDocuments(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr)
+        : screen(size), documents(size, SkinDocuments::FakeLetters, files)
     {
-        guild = documents.OpenWindows<GameGui::GuildWindows>();
+        guild = documents.OpenWindows<GameGui::GuildWindows>(documents.log);
     }
 
     [[nodiscard]] bool Opened() const

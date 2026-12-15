@@ -15,6 +15,13 @@ A `mu-text` draws the game's letters at the original's size. The style property 
 larger or smaller ones: the game's font ([Video] FontFile) rasterized at that em, in reference units that grow with the
 windows' scale like the rest of the window. It is inherited, so a window can set it once.
 
+`columns="<first> <width>"` on a `mu-text` shows that part of the text: from its pixel column `first` (a negative one
+leaves that many background columns first, as a centered text has) over `width` pixel columns. Both are whole numbers
+(another value is warned about once and ignored), in the pixels of the window's canvas and not in reference units, and
+they are the game font's own columns, the ones the original measured for that text. It wins over `box` and `align`.
+With `mu-letter-size`, a skin's own letters show only those columns, so letters larger than the game's are cut at them:
+a skin that resizes its letters uses `box` or `align` instead, or sizes its text by its own width.
+
 A `mu-edit` draws a text field (the EDIT of the old windows) from the game's state of it: `text`, `masked`,
 `multiline`, `first-column`, `caret-row`, `caret-column`, `selection-start`, `selection-end`, `black-under`, `row-height`, `visible-lines` and `line-count`, which the
 window's model gives (the last three are what the game measured once and keeps, so the rows keep their height after a

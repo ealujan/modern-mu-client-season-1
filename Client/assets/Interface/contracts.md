@@ -282,7 +282,6 @@ Zones:
 | `windowTitle` | string |
 | `inGuild` | bool |
 | `guildLine` | string |
-| `guildLineColumns` | string |
 | `noGuildLine0` | string |
 | `noGuildLine1` | string |
 | `noGuildLine2` | string |

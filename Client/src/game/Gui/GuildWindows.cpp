@@ -1,6 +1,7 @@
 #include "Gui/GuildWindows.h"
 
 #include "Core/Expected.h"
+#include "Core/Log.h"
 #include "Gui/DocumentLayers.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
@@ -339,7 +340,7 @@ template <typename Visit> void EachWindowFrameField(GuildFields& shown, const Gu
     visit("modeNoTest", shown.modeNoTest, view.modeNoTest);
     visit("windowTitle", shown.windowTitle, view.windowTitle);
     visit("inGuild", shown.inGuild, view.inGuild);
-    EachTextRun("guildLine", shown.guildLine, view.guildLine, visit);
+    visit("guildLine", shown.guildLine, view.guildLine);
     for (std::size_t index = 0; index < shown.noGuildLines.size(); ++index)
         visit(std::format("noGuildLine{}", index), shown.noGuildLines[index], view.noGuildLines[index]);
     visit("closeHelpShown", shown.closeHelpShown, view.closeHelpShown);
@@ -649,7 +650,7 @@ void FillTheWindow(GuildFields& fields, const Guild::GuildWindowView& view)
     fields.windowY = view.y;
     fields.windowTitle = view.title;
     fields.inGuild = view.inGuild;
-    fields.guildLine = TextFieldsOf(Guild::GuildText{.text = view.guildLine, .boxed = false});
+    fields.guildLine = view.guildLine;
     for (std::size_t index = 0; index < fields.noGuildLines.size(); ++index)
         fields.noGuildLines[index] = view.noGuildLines[index];
     fields.closeHelpShown = view.closeHelpShown;
@@ -769,9 +770,10 @@ void GuildModel::Fill(GuildLayer layer, const GuildViews& views)
     EachField(layer, m_shown, FieldsOf(layer, views), *m_lists, fill);
 }
 
-Core::Expected<std::unique_ptr<GuildWindows>, std::string> GuildWindows::Open(Gui::GuiHost& host)
+Core::Expected<std::unique_ptr<GuildWindows>, std::string> GuildWindows::Open(Gui::GuiHost& host, Core::Log& log)
 {
     std::unique_ptr<GuildWindows> windows(new GuildWindows());
+    windows->m_log = &log;
     auto layers = DocumentLayers::Open(host, windows->m_model.Model(), GuildDocuments);
     if (!layers.HasValue())
         return Core::Unexpected(std::move(layers).Error());
@@ -792,6 +794,21 @@ Kernel::LayoutBox ZoneFrom(const DocumentLayers& layers, GuildLayer layer, std::
     if (const std::optional<Gui::GuiBox> box = layers.ZoneBox(IndexOf(layer), zone, index))
         return LayoutBoxOf(*box, x, y);
     return fallback;
+}
+
+// A skin moves the mark editor's grid and palette but does not resize their cells (8 × 8 of 15, 2 × 8 of 20): another
+// size is warned about once and ignored.
+void KeepTheCellsSize(Core::Log* log, bool& warned, std::string_view zone, Kernel::LayoutBox& placed,
+                      const Kernel::LayoutBox& original)
+{
+    if (placed.width == original.width && placed.height == original.height)
+        return;
+    if (!warned && log != nullptr)
+        log->Warning("guild: the zone \"{}\" is {} x {}, but its cells keep the original's size, {} x {}", zone,
+                     placed.width, placed.height, original.width, original.height);
+    warned = true;
+    placed.width = original.width;
+    placed.height = original.height;
 }
 } // namespace
 
@@ -863,8 +880,12 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceTheCreate(const GuildViews& 
     layout.width = corner.width;
     layout.height = corner.height;
     layout.close = ZoneFrom(*m_layers, layer, CloseZone, -1, place.x, place.y, layout.close);
+    const Kernel::LayoutBox originalGrid = layout.grid;
+    const Kernel::LayoutBox originalPalette = layout.palette;
     layout.grid = ZoneFrom(*m_layers, layer, GridZone, -1, place.x, place.y, layout.grid);
     layout.palette = ZoneFrom(*m_layers, layer, PaletteZone, -1, place.x, place.y, layout.palette);
+    KeepTheCellsSize(m_log, m_gridWarned, GridZone, layout.grid, originalGrid);
+    KeepTheCellsSize(m_log, m_paletteWarned, PaletteZone, layout.palette, originalPalette);
     layout.create = ZoneFrom(*m_layers, layer, CreateZone, -1, place.x, place.y, layout.create);
     layout.mark = ZoneFrom(*m_layers, layer, MarkZone, -1, place.x, place.y, layout.mark);
     layout.next = ZoneFrom(*m_layers, layer, NextZone, -1, place.x, place.y, layout.next);
