@@ -1050,7 +1050,14 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
     const auto slides = textAt("SlideSlide");
     const auto character = textAt("Level: 50");
     const auto confirm = textAt("Confirmar");
-    const auto friends = textAt("Conversa recudada");
+    // The old windows are the documents' now: the last GUI flush before the request is theirs (the chat's), after the
+    // commands' and the guild master's points.
+    std::optional<std::size_t> friends;
+    for (std::size_t index = 0; index < at["request"]; ++index)
+    {
+        if (events[index].kind == Client::Tests::FrameEvent::Kind::GuiFlush)
+            friends = index;
+    }
     const auto dialog = textAt("Alguem esta te convidando para uma Party");
     ASSERT_TRUE(holders && slides && character && confirm && friends && dialog);
     // Only flushes between two events: nothing of the ported drawing was drawn between them.
@@ -1075,6 +1082,7 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
     EXPECT_TRUE(onlyFlushesBetween(*confirm, at["commands"]));
     EXPECT_GE(at["guildMaster"], at["commands"]);
     EXPECT_TRUE(onlyFlushesBetween(at["commands"], at["guildMaster"]));
+    EXPECT_GT(*friends, at["guildMaster"]);
     EXPECT_GT(at["request"], *friends);
     EXPECT_LE(at["request"], *dialog);
     EXPECT_TRUE(std::ranges::none_of(std::span(events).subspan(at["request"], *dialog - at["request"]),
