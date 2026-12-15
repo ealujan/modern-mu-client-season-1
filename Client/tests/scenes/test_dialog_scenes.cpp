@@ -7,6 +7,7 @@
 #include "Ui/Dialogs.h"
 #include "Ui/OldControls.h"
 #include "Ui/GameDialogs.h"
+#include "support/DialogPresses.h"
 #include "support/DialogScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -461,3 +462,24 @@ TEST_F(DialogFramesAt1920, ARealFrameHandsTheDialogsWhatTheHarnessDraws)
     ExpectTheFramesOfTheDialogs();
 }
 } // namespace
+// The presses of each group (support/DialogPressScripts.cpp), recorded in data/dialogs/presses-*.txt with the dialogs
+// as they were drawn by the ported code: every case's frames are the same as recorded and asserts the change it is
+// named for.
+class DialogPresses : public testing::TestWithParam<Client::Tests::PressGroup>
+{
+};
+
+TEST_P(DialogPresses, TheDialogPressesReplay)
+{
+    const Client::Tests::PressGroup group = GetParam();
+    const std::vector<std::string> played = Client::Tests::PlayTheGroup(group);
+    const std::vector<std::string> differ = Client::Tests::CompareOrRecord(
+        DialogData(Client::Tests::PressGroupFile(group)), played, Client::Tests::PressGroupHeader(group));
+    for (const std::string& frame : differ)
+        ADD_FAILURE() << frame;
+}
+
+INSTANTIATE_TEST_SUITE_P(Groups, DialogPresses,
+                         testing::Values(Client::Tests::PressGroup::MenuAndNotices, Client::Tests::PressGroup::Boxes,
+                                         Client::Tests::PressGroup::Questions, Client::Tests::PressGroup::Mix,
+                                         Client::Tests::PressGroup::PanelsAndMove));
