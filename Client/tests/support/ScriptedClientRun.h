@@ -156,8 +156,6 @@ public:
     [[nodiscard]] std::optional<std::string> Failure() const;
 
     [[nodiscard]] App::GameClient& Client();
-    // What the game has been given of the scripted input: not what a GUI window took.
-    [[nodiscard]] const Input::InputState& Input() const;
     [[nodiscard]] std::optional<Kernel::SceneId> CurrentScene() const;
     [[nodiscard]] const std::vector<std::string>& AudioRows() const;
     // The bytes the client sent during the last frame, as they left the socket.
