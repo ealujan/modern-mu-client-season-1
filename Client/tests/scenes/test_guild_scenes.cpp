@@ -3,6 +3,8 @@
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GuildDirectory.h"
+#include "Kernel/GuildBattle.h"
+#include "Hud/CommandsView.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
@@ -13,6 +15,7 @@
 #include "support/GuildScenes.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include <algorithm>
 #include <array>
 #include "Ui/OldControls.h"
 #include "Ui/OldWindows.h"
@@ -22,6 +25,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
+#include <memory>
+#include <span>
 #include <filesystem>
 #include <format>
 #include <optional>
@@ -44,6 +50,9 @@ std::filesystem::path GuildData(std::string_view name)
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "guild" / name;
 }
 
+// The `texts=` column of the file was re-recorded in social Task 6 with the documents' drawing (the GUI clips the rank
+// texts of the boxed rows, "tro de batal", where the ported drawing did not); the frames, rand(), states and packets
+// are the ones recorded at 21684fb9.
 constexpr std::string_view PressesHeader =
     "social Task 5, Step 1: each frame of the presses on the guild window, the guild master's window and the\n"
     "positions window (test_guild_scenes.cpp's stretches) at 1920 x 1080 (the Right canvas), recorded with the ported\n"
@@ -340,7 +349,10 @@ protected:
             Run("settle");
         m_world->Panels() = Client::Ui::PanelState{};
         m_world->Dialogs() = Client::Ui::DialogState{};
+        // The documents' ports are the scene's: a new state keeps them.
+        const Client::Guild::GuildPorts* ports = m_world->States().guild.ports;
         m_world->States().guild = Client::Guild::GuildState{};
+        m_world->States().guild.ports = ports;
         m_world->GameUi().mouseOnUi = 0;
         m_world->Mouse().pendingClick = false;
         m_world->ChatInput() = Client::Ui::ChatInputState{};
@@ -468,11 +480,12 @@ TEST_F(GuildScenesTest, ThePressesDoWhatTheyDid)
         ADD_FAILURE() << differ;
 }
 
-// A skin that moves the kick button 10 units right moves its click: the old place misses and the new one opens the
+// A layout that moves the kick button 10 units right moves its click: the old place misses and the new one opens the
 // dialog (the layout is written to the control's base at the draw, preflight X-5).
-TEST_F(GuildScenesTest, AMovedButtonMovesItsClick)
+TEST_F(GuildScenesTest, AMovedLayoutMovesTheKickClick)
 {
     StartAfresh(Stretch{"moved", Start::Master, {}, "", {}, {}});
+    const Client::Guild::GuildPorts* scenes = m_world->States().guild.ports;
     Client::Guild::GuildPorts ports;
     ports.place = [](Client::Guild::GuildLayer layer,
                      const Client::Guild::GuildViews& views) -> std::optional<Client::Guild::GuildPlace>
@@ -500,6 +513,208 @@ TEST_F(GuildScenesTest, AMovedButtonMovesItsClick)
     EXPECT_EQ(m_world->States().guild.window.memberButtons[Client::Guild::GuildKickButton].base.x, 0x1c2 + 0x7a + 10);
     EXPECT_EQ(kick(MasterLefts[2] + 3.0f, "old place"), 0U);
     EXPECT_NE(kick(MasterLefts[2] + 55.0f, "new place"), 0U);
-    m_world->States().guild.ports = nullptr;
+    m_world->States().guild.ports = scenes;
+}
+
+// The guild master's window opened without a draw yet keeps the corner its last draw left: a place that writes the
+// corner (100, 0) at the draw reaches the step a frame later. The frame that opens it, with the mouse at (460, 100),
+// is the UI's (the stale rectangle holds it, 450..640), and in the next one only the new rectangle (100..290) does.
+TEST_F(GuildScenesTest, TheOpeningFrameKeepsTheStaleCorner)
+{
+    StartAfresh(Stretch{"opening", Start::NoGuild, {}, "", {}, {}});
+    const Client::Guild::GuildPorts* scenes = m_world->States().guild.ports;
+    Client::Guild::GuildPorts ports;
+    ports.place = [](Client::Guild::GuildLayer layer,
+                     const Client::Guild::GuildViews& views) -> std::optional<Client::Guild::GuildPlace>
+    {
+        if (layer != Client::Guild::GuildLayer::Create || views.create == nullptr)
+            return std::nullopt;
+        Client::Guild::GuildPlace place;
+        place.x = 100;
+        return place;
+    };
+    m_world->States().guild.ports = &ports;
+    m_world->Panels().delegated.secondGuild = 1;
+    MoveTo(460.0f, 100.0f, Canvas::Right);
+    const std::string opening = FrameLine("opens", Probe());
+    EXPECT_NE(opening.find("onUi=1"), std::string::npos) << opening;
+    EXPECT_EQ(m_world->States().guild.secondWindow.base.x, 100);
+    const std::string next = FrameLine("the corner moved", Probe());
+    EXPECT_NE(next.find("onUi=0"), std::string::npos) << next;
+    MoveTo(110.0f, 100.0f, Canvas::Right);
+    const std::string inside = FrameLine("inside the new one", Probe());
+    EXPECT_NE(inside.find("onUi=1"), std::string::npos) << inside;
+    m_world->States().guild.ports = scenes;
+}
+
+// The name field, drawn by `mu-edit` in the guild master's document, types as before: its text, the eight letters it
+// takes and Backspace.
+TEST_F(GuildScenesTest, TheNameFieldTypesAsBefore)
+{
+    StartAfresh(Stretch{"name", Start::NoGuild, {}, "", {}, {}});
+    static_cast<void>(Play(At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G), Probe()));
+    // The server answers the key with the guild master's question.
+    Receive({std::byte{0xc1}, std::byte{0x04}, std::byte{0x54}, std::byte{0x00}});
+    static_cast<void>(PlayTheScript(
+        std::vector<ScenePress>{Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Hover, "create"),
+                                Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Left, "create"),
+                                Over(NameLeft, NameTop, NameWidth, NameHeight, Gesture::Left, "name-field")},
+        Probe()));
+    const auto field = [this]() -> const Client::Ui::OldEdit& { return m_world->ChatInput().dialogEdit; };
+    // One letter at a time, as the keyboard types them: the ninth and the tenth find the field full.
+    std::vector<std::string> lines;
+    for (const char* letter : {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"})
+    {
+        ScenePress typed = At(Gesture::Text, NameLeft + 10.0f, NameTop + 7.0f, "typed");
+        typed.text = letter;
+        lines = Play(typed, Probe());
+    }
+    EXPECT_EQ(std::string(field().text.Value()), "ABCDEFGH") << lines.back();
+    EXPECT_EQ(field().text.Cursor(), 8U);
+    // The field drew in the document: its letters are among the texts the GUI drew in the last frames.
+    bool drawn = false;
+    for (const auto& point : m_guiPoints)
+        drawn = drawn || std::ranges::find(point.texts, "ABCDEFGH") != point.texts.end();
+    EXPECT_TRUE(drawn);
+    static_cast<void>(Play(At(Gesture::Key, NameLeft + 10.0f, NameTop + 7.0f, "erase", Key::Backspace), Probe()));
+    EXPECT_EQ(std::string(field().text.Value()), "ABCDEFG");
+    EXPECT_EQ(field().text.Cursor(), 7U);
+}
+
+// The documents sit at the points of the frame where the ported windows were drawn: the war score (stage 2) before the
+// guild master's window and the guild window (18), those after the commands, the guild window after the guild master's,
+// and the positions' dialog after the windows.
+class TheGuildIsDrawnAtItsPointsTest : public GuildScenesTest
+{
+protected:
+    struct Shown
+    {
+        std::string layer;
+        std::size_t point = 0;
+    };
+
+    void RecordTheShows()
+    {
+        auto shown = std::make_shared<std::vector<Shown>>();
+        Client::Session::RuntimeStates& states = m_world->States();
+        const Client::Guild::GuildPorts* scenes = states.guild.ports;
+        m_recorded = *scenes;
+        auto show = scenes->show;
+        m_recorded.show = [this, shown, show](Client::Guild::GuildLayer layer, const Client::Guild::GuildViews& views)
+        {
+            using Client::Guild::GuildLayer;
+            const char* name = layer == GuildLayer::War      ? "war"
+                               : layer == GuildLayer::Window ? "window"
+                               : layer == GuildLayer::Create ? "create"
+                                                             : "positions";
+            shown->push_back({name, m_guiPoints.size()});
+            show(layer, views);
+        };
+        states.guild.ports = &m_recorded;
+        auto commands = states.commandsPorts.show;
+        states.commandsPorts.show = [this, shown, commands](const Client::Hud::CommandsView& view)
+        {
+            shown->push_back({"commands", m_guiPoints.size()});
+            commands(view);
+        };
+        m_shows = shown;
+    }
+
+    Client::Guild::GuildPorts m_recorded;
+    std::shared_ptr<std::vector<Shown>> m_shows;
+};
+
+TEST_F(TheGuildIsDrawnAtItsPointsTest, EachOneSitsBetweenItsNeighbours)
+{
+    const Stretch positions = Positions();
+    StartAfresh(positions);
+    // The dialog the assign button opens, with the guild window on the members tab.
+    constexpr std::size_t UntilTheDialog = 5;
+    static_cast<void>(PlayTheScript(std::span(positions.presses).first(UntilTheDialog)));
+    Client::Kernel::SoccerScoreGlobals& soccer = m_world->GuildBattle().soccer;
+    soccer.active = true;
+    Client::Tests::PutGuildText(soccer.firstName, "Teros");
+    Client::Tests::PutGuildText(soccer.secondName, "Ceibos");
+    m_world->Panels().delegated.secondGuild = 1;
+    m_world->Panels().delegated.commands = 1;
+    RecordTheShows();
+    const std::size_t points = m_guiPoints.size();
+
+    Run("drawn");
+
+    const std::size_t frame = m_target.frames.size() - 1;
+    std::map<std::string, std::size_t> at;
+    for (const Shown& shown : *m_shows)
+    {
+        ASSERT_LT(shown.point, m_guiPoints.size()) << shown.layer;
+        ASSERT_GE(shown.point, points) << shown.layer;
+        EXPECT_EQ(m_guiPoints[shown.point].frame, frame) << shown.layer;
+        EXPECT_TRUE(m_guiPoints[shown.point].drew) << shown.layer << " draws nothing";
+        at[shown.layer] = shown.point;
+    }
+    ASSERT_EQ(at.size(), 5U) << "war, window, create, positions and commands";
+    EXPECT_LT(at["war"], at["commands"]);
+    EXPECT_LT(at["commands"], at["create"]);
+    EXPECT_LT(at["create"], at["window"]);
+    EXPECT_LT(at["window"], at["positions"]);
+}
+
+// The skin `movida`: the kick button of its guild window is 10 units to the right and the grid of its guild master's
+// window 30 units lower, art and click.
+class MovedGuildScenesTest : public GuildScenesTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+
+    static std::string MarkOf(const std::string& line)
+    {
+        const std::size_t at = line.find(" mark=");
+        return at == std::string::npos ? std::string() : line.substr(at + 6, 8);
+    }
+};
+
+TEST_F(MovedGuildScenesTest, AMovedButtonMovesItsClick)
+{
+    StartAfresh(Stretch{"moved", Start::Master, {}, "", {}, {}});
+    const std::vector<ScenePress> before{At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G),
+                                         Over(TabLefts[1], TabTop, TabWidth, TabHeight, Gesture::Left, "members"),
+                                         At(Gesture::Left, 520.0f, 135.0f, "row-1")};
+    static_cast<void>(PlayTheScript(before));
+    EXPECT_EQ(m_world->States().guild.window.memberButtons[Client::Guild::GuildKickButton].base.x, 0x1c2 + 0x7a + 10);
+    // The old place is 572..622 and the new one 582..632: a press at 575 is in the old one only, one at 627 in the new
+    // one only.
+    const auto kick = [this](float x, const char* note)
+    {
+        static_cast<void>(Play(At(Gesture::Left, x, MasterTop + SmallHeight / 2.0f, note)));
+        return m_world->States().guild.window.dialog;
+    };
+    EXPECT_EQ(kick(MasterLefts[2] + 3.0f, "old place"), 0U);
+    EXPECT_NE(kick(MasterLefts[2] + 55.0f, "new place"), 0U);
+}
+
+TEST_F(MovedGuildScenesTest, AMovedGridMovesItsCells)
+{
+    StartAfresh(Stretch{"moved", Start::NoGuild, {}, "", {}, {}});
+    static_cast<void>(Play(At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G), Probe()));
+    Receive({std::byte{0xc1}, std::byte{0x04}, std::byte{0x54}, std::byte{0x00}});
+    static_cast<void>(PlayTheScript(
+        std::vector<ScenePress>{
+            Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Hover, "create"),
+            Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Left, "create"),
+            At(Gesture::Left, PaletteLeft + 3.0f * PaletteStep + 10.0f, PaletteTop + 10.0f, "palette")},
+        Probe()));
+    EXPECT_EQ(m_world->States().guild.secondWindow.layout.grid.top, 130);
+    const auto paint = [this](float y, const char* note)
+    {
+        const std::vector<std::string> lines = Play(At(Gesture::Left, GridLeft + 7.5f, y, note), Probe());
+        return MarkOf(lines.back());
+    };
+    const std::string start = MarkOf(FrameLine("start", Probe()));
+    // The old cell (0, 0) is at 100..115 and the new one at 130..145: the old place does not paint, the new one does.
+    EXPECT_EQ(paint(GridTop + 7.5f, "old place"), start);
+    EXPECT_NE(paint(GridTop + 30.0f + 7.5f, "new place"), start);
 }
 } // namespace

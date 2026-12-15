@@ -27,6 +27,12 @@ inline constexpr std::string_view GuildModelName = "guild";
 // The guild's documents, one for each Guild::GuildLayer in its order.
 inline constexpr std::array<std::string_view, 4> GuildDocuments{"guerra", "gremio", "gremio-crear", "gremio-cargos"};
 
+// What the guild's documents must know that no field says (a paragraph of contracts.md): the band of a chosen row.
+inline constexpr std::string_view GuildContractNotes =
+    "- A row whose `kind` is `elegida` is the chosen one, and its band is not the same in every window: the guild's\n"
+    "  rows (`FillTheRowBand`) draw it with the band at 0.5, while the lists that name their rows by `RowKindOf` (the\n"
+    "  old lists of the other windows, `s1-barra-lista`) draw their `elegida` with the band at 0.3.";
+
 // What the documents show of an old button: its size, its label's place from its corner, its look as words and the font
 // its label goes out in. A record list of one item: the template `s1-boton` reads it as `button.<name>`.
 struct GuildButtonFields
@@ -137,6 +143,17 @@ struct GuildLineFields
     friend bool operator==(const GuildLineFields&, const GuildLineFields&) = default;
 };
 
+// A color's square of the mark editor, as a record the document reads as `item.<name>`: the texture the game painted it
+// in and the place of its frame from the editor's grid or palette (the game's step: 15 and 20 units).
+struct GuildSwatchFields
+{
+    std::string mark;
+    int left = 0;
+    int top = 0;
+
+    friend bool operator==(const GuildSwatchFields&, const GuildSwatchFields&) = default;
+};
+
 struct GuildFields
 {
     // The guild window, 18.
@@ -182,6 +199,49 @@ struct GuildFields
     bool unionKickShown = false;
     std::vector<GuildButtonFields> unionLeaveButton;
     std::vector<GuildButtonFields> unionKickButton;
+
+    // 18, the guild master's window: the corner, the page, its title and the question or the guild's line, the four
+    // buttons and the close button with its help. The close button draws in the blend the button before it left.
+    int createX = 0;
+    int createY = 0;
+    int createPage = 0;
+    std::string createTitle;
+    bool createHasGuild = false;
+    std::string createQuestion;
+    GuildTextFields createGuildLine;
+    std::vector<GuildButtonFields> createButton;
+    std::vector<GuildButtonFields> createMarkButton;
+    std::vector<GuildButtonFields> createBackButton;
+    std::vector<GuildButtonFields> createNextButton;
+    std::string createCloseMode{"alpha"};
+    bool createCloseHelpShown = false;
+    std::string createCloseHelpText;
+    // Pages 1 and 2: "name", the field as the game drew it and the mark editor, in the blend the batch holds there.
+    std::string createNameLabel;
+    bool createFieldShown = false;
+    std::string createFieldText;
+    bool createFieldMasked = false;
+    bool createFieldMultiline = false;
+    int createFieldFirstColumn = 0;
+    int createFieldCaretRow = 0;
+    int createFieldCaretColumn = -1;
+    int createFieldSelectionStart = 0;
+    int createFieldSelectionEnd = 0;
+    bool createFieldBlackUnder = false;
+    int createFieldRowHeight = 0;
+    int createFieldVisibleLines = 0;
+    int createFieldLineCount = 0;
+    std::string createEditorMode{"alpha"};
+    std::vector<GuildSwatchFields> createCells;
+    std::vector<GuildSwatchFields> createPalette;
+    std::vector<GuildSwatchFields> createChosen;
+    std::string createFirstRow;
+    std::string createSecondRow;
+    // Page 3: "name : <name>" with the colors the DC holds, and the new mark.
+    GuildTextFields createName;
+    std::string createTextColor{"ffffffff"};
+    std::string createTextBackground{"00000000"};
+    std::string createNewMark;
 
     // 2.
     bool warShown = false;
@@ -263,6 +323,8 @@ private:
 
     [[nodiscard]] std::optional<Guild::GuildPlace> PlaceThePositions(const Guild::GuildViews& views,
                                                                      const Render::CanvasTransform& canvas);
+    [[nodiscard]] std::optional<Guild::GuildPlace> PlaceTheCreate(const Guild::GuildViews& views,
+                                                                  const Render::CanvasTransform& canvas);
     [[nodiscard]] std::optional<Guild::GuildPlace> PlaceTheWindow(const Guild::GuildViews& views,
                                                                   const Render::CanvasTransform& canvas);
 

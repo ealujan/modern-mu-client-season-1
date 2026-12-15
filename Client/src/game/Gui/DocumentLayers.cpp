@@ -76,4 +76,9 @@ std::optional<Gui::GuiBox> DocumentLayers::ZoneBox(std::string_view zone, int in
     }
     return std::nullopt;
 }
+
+std::optional<Gui::GuiBox> DocumentLayers::ZoneBox(std::size_t layer, std::string_view zone, int index) const
+{
+    return m_host.ZoneBox(m_windows.at(layer), zone, index);
+}
 } // namespace Client::GameGui

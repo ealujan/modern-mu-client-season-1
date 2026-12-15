@@ -1,7 +1,6 @@
 #include "Guild/SecondGuildWindow.h"
 #include "Core/Windows1252.h"
 #include "Guild/GuildView.h"
-#include "Guild/GuildViewDrawing.h"
 #include "Guild/GuildViewFill.h"
 #include "Ui/EditView.h"
 
@@ -9,13 +8,10 @@
 #include "Math/X87.h"
 #include "Protocol/Guild/Guild.h"
 #include "Protocol/Outgoing.h"
-#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
@@ -27,7 +23,6 @@
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLogWindow.h"
@@ -38,7 +33,6 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
@@ -555,17 +549,22 @@ Core::Expected<void, std::string> UploadTheNewMark(Ui::GameHudContext& context, 
     return {};
 }
 
+// A button at its box in the layout: the corner and the box's offset, and its size.
+void PlaceTheButton(Ui::OldWindowBase& base, const Kernel::LayoutBox& box, std::int32_t x, std::int32_t y)
+{
+    base.x = x + box.left;
+    base.y = y + box.top;
+    base.width = box.width;
+    base.height = box.height;
+}
+
 // The buttons the constructor places (0x654926..0x654a7a) and no draw writes: Next and Back, from the corner and the
 // layout, so a skin that moves them moves their click (preflight X-5).
 void PlaceTheSteppedButtons(SecondGuildWindowState& window, std::int32_t x, std::int32_t y)
 {
     const SecondGuildLayout& layout = window.layout;
-    Ui::OldWindowBase& next = window.buttons[SecondGuildNextButton].base;
-    next.x = x + layout.next.left;
-    next.y = y + layout.next.top;
-    Ui::OldWindowBase& back = window.buttons[SecondGuildBackButton].base;
-    back.x = x + layout.back.left;
-    back.y = y + layout.back.top;
+    PlaceTheButton(window.buttons[SecondGuildNextButton].base, layout.next, x, y);
+    PlaceTheButton(window.buttons[SecondGuildBackButton].base, layout.back, x, y);
 }
 
 Core::Expected<void, std::string> FillTheBackAndNext(Ui::GameHudContext& context, GuildState& guild,
@@ -605,11 +604,9 @@ Core::Expected<void, std::string> FillTheQuestion(Ui::GameHudContext& context, G
         mark.base.state = Ui::ShownWindow;
     }
     const SecondGuildLayout& layout = guild.secondWindow.layout;
-    create.base.x = view.x + layout.create.left;
-    create.base.y = view.y + layout.create.top;
+    PlaceTheButton(create.base, layout.create, view.x, view.y);
     view.create = ViewOfTheGuildButton(context, create);
-    mark.base.x = view.x + layout.mark.left;
-    mark.base.y = view.y + layout.mark.top;
+    PlaceTheButton(mark.base, layout.mark, view.x, view.y);
     view.mark = ViewOfTheGuildButton(context, mark);
     if (!MouseOverTheClose(context, view.x + layout.close.left, view.y + layout.close.top, layout.close.width))
         return {};
@@ -752,8 +749,8 @@ Core::Expected<void, std::string> StepTheSecondGuildWindow(const SecondGuildStep
     const Ui::OldWindowBase& base = guild.secondWindow.base;
     if (!Ui::PassesTheRegistryWindowGate(base, context.world.GameUi(), context.mouseX, context.mouseY))
         return {};
-    if (Ui::MouseInRect(context.mouseX, context.mouseY, base.x, base.y, base.width, guild.secondWindow.layout.height,
-                        TopLeftRect))
+    if (Ui::MouseInRect(context.mouseX, context.mouseY, base.x, base.y, guild.secondWindow.layout.width,
+                        guild.secondWindow.layout.height, TopLeftRect))
         context.world.GameUi().mouseOnUi = 1;
     const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(context.world);
     switch (guild.createStep)
@@ -810,8 +807,11 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
     if (auto page = FillThePage(context, guild, view); !page.HasValue())
         return page;
     const GuildViews views{.create = &view};
-    if (guild.ports == nullptr || !guild.ports->show || !guild.ports->show(GuildLayer::Create, views))
-        DrawTheSecondGuildView(view, context.world.ChatInput().dialogEdit, context.sprites, context.text);
+    if (guild.ports != nullptr && guild.ports->show)
+    {
+        guild.ports->show(GuildLayer::Create, views);
+        LeaveTheSecondGuildWindowBatch(context.sprites, view);
+    }
     return {};
 }
 } // namespace Client::Guild

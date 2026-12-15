@@ -16,6 +16,7 @@
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/PackedColor.h"
+#include "Ui/EditView.h"
 #include "Ui/OldControlViews.h"
 #include "Render/Text/FontSet.h"
 
@@ -53,11 +54,24 @@ constexpr std::string_view MemberButtonZone = "memberButton";
 constexpr std::string_view LeaveZone = "leave";
 constexpr std::string_view UnionLeaveZone = "unionLeave";
 constexpr std::string_view UnionKickZone = "unionKick";
-constexpr std::array<std::string_view, 15> Zones{
-    PositionsZone, AssistantZone, BattleMasterZone, OkZone,           CancelZone, GuildZone,      CloseZone,    TabZone,
-    MembersZone,   NoticeZone,    UnionsZone,       MemberButtonZone, LeaveZone,  UnionLeaveZone, UnionKickZone};
+constexpr std::string_view GuildMasterZone = "guildMaster";
+constexpr std::string_view CreateZone = "create";
+constexpr std::string_view MarkZone = "mark";
+constexpr std::string_view NextZone = "next";
+constexpr std::string_view BackZone = "back";
+constexpr std::string_view NameFieldZone = "nameField";
+constexpr std::string_view GridZone = "grid";
+constexpr std::string_view PaletteZone = "palette";
+constexpr std::array<std::string_view, 23> Zones{
+    PositionsZone, AssistantZone,  BattleMasterZone, OkZone,          CancelZone, GuildZone,
+    CloseZone,     TabZone,        MembersZone,      NoticeZone,      UnionsZone, MemberButtonZone,
+    LeaveZone,     UnionLeaveZone, UnionKickZone,    GuildMasterZone, CreateZone, MarkZone,
+    NextZone,      BackZone,       NameFieldZone,    GridZone,        PaletteZone};
 
 constexpr std::size_t PositionsTexts = 4;
+// 0x6535c0 and 0x653750: the mark editor's grid steps 15 units and its palette 20.
+constexpr int EditorGridStep = 15;
+constexpr int EditorPaletteStep = 20;
 
 // 0x461890: the arrows stand 12 units in from the list's edges. 0x46c2c0: the server's number is 0x1e from the right.
 constexpr double ListArrowInset = 12.0;
@@ -166,6 +180,17 @@ struct EachWarField
     }
 };
 
+struct EachSwatchField
+{
+    template <typename Swatch, typename Visit>
+    void operator()(Swatch& shown, const GuildSwatchFields& view, Visit& visit) const
+    {
+        visit("mark", shown.mark, view.mark);
+        visit("left", shown.left, view.left);
+        visit("top", shown.top, view.top);
+    }
+};
+
 // A record list of `shown`, in `records`.
 template <typename Item, typename Each>
 FieldList<Item, Each> ListOf(std::vector<Item>& shown, std::vector<Gui::GuiRecord>& records)
@@ -179,6 +204,13 @@ struct GuildModel::Lists
 {
     std::vector<Gui::GuiRecord> war;
     std::vector<Gui::GuiRecord> soccer;
+    std::vector<Gui::GuiRecord> createButton;
+    std::vector<Gui::GuiRecord> createMarkButton;
+    std::vector<Gui::GuiRecord> createBackButton;
+    std::vector<Gui::GuiRecord> createNextButton;
+    std::vector<Gui::GuiRecord> createCells;
+    std::vector<Gui::GuiRecord> createPalette;
+    std::vector<Gui::GuiRecord> createChosen;
     std::vector<Gui::GuiRecord> positionsOk;
     std::vector<Gui::GuiRecord> positionsCancel;
     std::vector<Gui::GuiRecord> noticeBar;
@@ -222,6 +254,59 @@ void EachWarScoreField(GuildFields& shown, const GuildFields& view, Lists& lists
     visit("soccerLeft", shown.soccerLeft, view.soccerLeft);
     visit("soccerTextLeft", shown.soccerTextLeft, view.soccerTextLeft);
     visit("soccer", ListOf<GuildWarFields, EachWarField>(shown.soccer, lists.soccer), view.soccer);
+}
+
+// 18, the guild master's window.
+template <typename Visit> void EachCreateField(GuildFields& shown, const GuildFields& view, Lists& lists, Visit& visit)
+{
+    visit("createX", shown.createX, view.createX);
+    visit("createY", shown.createY, view.createY);
+    visit("createPage", shown.createPage, view.createPage);
+    visit("createTitle", shown.createTitle, view.createTitle);
+    visit("createHasGuild", shown.createHasGuild, view.createHasGuild);
+    visit("createQuestion", shown.createQuestion, view.createQuestion);
+    EachTextRun("createGuildLine", shown.createGuildLine, view.createGuildLine, visit);
+    visit("createButton", ListOf<GuildButtonFields, EachButtonField>(shown.createButton, lists.createButton),
+          view.createButton);
+    visit("createMarkButton",
+          ListOf<GuildButtonFields, EachButtonField>(shown.createMarkButton, lists.createMarkButton),
+          view.createMarkButton);
+    visit("createBackButton",
+          ListOf<GuildButtonFields, EachButtonField>(shown.createBackButton, lists.createBackButton),
+          view.createBackButton);
+    visit("createNextButton",
+          ListOf<GuildButtonFields, EachButtonField>(shown.createNextButton, lists.createNextButton),
+          view.createNextButton);
+    visit("createCloseMode", shown.createCloseMode, view.createCloseMode);
+    visit("createCloseHelpShown", shown.createCloseHelpShown, view.createCloseHelpShown);
+    visit("createCloseHelpText", shown.createCloseHelpText, view.createCloseHelpText);
+    visit("createNameLabel", shown.createNameLabel, view.createNameLabel);
+    visit("createFieldShown", shown.createFieldShown, view.createFieldShown);
+    visit("createFieldText", shown.createFieldText, view.createFieldText);
+    visit("createFieldMasked", shown.createFieldMasked, view.createFieldMasked);
+    visit("createFieldMultiline", shown.createFieldMultiline, view.createFieldMultiline);
+    visit("createFieldFirstColumn", shown.createFieldFirstColumn, view.createFieldFirstColumn);
+    visit("createFieldCaretRow", shown.createFieldCaretRow, view.createFieldCaretRow);
+    visit("createFieldCaretColumn", shown.createFieldCaretColumn, view.createFieldCaretColumn);
+    visit("createFieldSelectionStart", shown.createFieldSelectionStart, view.createFieldSelectionStart);
+    visit("createFieldSelectionEnd", shown.createFieldSelectionEnd, view.createFieldSelectionEnd);
+    visit("createFieldBlackUnder", shown.createFieldBlackUnder, view.createFieldBlackUnder);
+    visit("createFieldRowHeight", shown.createFieldRowHeight, view.createFieldRowHeight);
+    visit("createFieldVisibleLines", shown.createFieldVisibleLines, view.createFieldVisibleLines);
+    visit("createFieldLineCount", shown.createFieldLineCount, view.createFieldLineCount);
+    visit("createEditorMode", shown.createEditorMode, view.createEditorMode);
+    visit("createCells", ListOf<GuildSwatchFields, EachSwatchField>(shown.createCells, lists.createCells),
+          view.createCells);
+    visit("createPalette", ListOf<GuildSwatchFields, EachSwatchField>(shown.createPalette, lists.createPalette),
+          view.createPalette);
+    visit("createChosen", ListOf<GuildSwatchFields, EachSwatchField>(shown.createChosen, lists.createChosen),
+          view.createChosen);
+    visit("createFirstRow", shown.createFirstRow, view.createFirstRow);
+    visit("createSecondRow", shown.createSecondRow, view.createSecondRow);
+    EachTextRun("createName", shown.createName, view.createName, visit);
+    visit("createTextColor", shown.createTextColor, view.createTextColor);
+    visit("createTextBackground", shown.createTextBackground, view.createTextBackground);
+    visit("createNewMark", shown.createNewMark, view.createNewMark);
 }
 
 // The panels' dialog.
@@ -326,6 +411,7 @@ void EachField(GuildLayer layer, GuildFields& shown, const GuildFields& view, Li
         EachPositionsField(shown, view, lists, visit);
         return;
     case GuildLayer::Create:
+        EachCreateField(shown, view, lists, visit);
         return;
     }
 }
@@ -583,6 +669,69 @@ void FillTheWindow(GuildFields& fields, const Guild::GuildWindowView& view)
     FillTheUnions(fields, view);
 }
 
+// The editor's squares in rows of 8, each frame `step` units from the one before.
+std::vector<GuildSwatchFields> SwatchesOf(const auto& sources, int step)
+{
+    constexpr std::size_t PerRow = 8;
+    std::vector<GuildSwatchFields> swatches;
+    swatches.reserve(sources.size());
+    for (std::size_t index = 0; index < sources.size(); ++index)
+        swatches.push_back({.mark = Gui::GameSource(sources[index]),
+                            .left = static_cast<int>(index % PerRow) * step,
+                            .top = static_cast<int>(index / PerRow) * step});
+    return swatches;
+}
+
+void FillTheCreateField(GuildFields& fields, const Guild::SecondGuildView& view)
+{
+    const Ui::EditView& edit = view.nameField;
+    fields.createFieldShown = view.nameFieldShown;
+    fields.createFieldText = edit.text;
+    fields.createFieldMasked = edit.masked;
+    fields.createFieldMultiline = edit.multiline;
+    fields.createFieldFirstColumn = edit.firstColumn;
+    fields.createFieldCaretRow = edit.caretRow;
+    fields.createFieldCaretColumn = edit.caretColumn;
+    fields.createFieldSelectionStart = edit.selectionStart;
+    fields.createFieldSelectionEnd = edit.selectionEnd;
+    fields.createFieldBlackUnder = edit.blackUnder;
+    fields.createFieldRowHeight = edit.rowHeight;
+    fields.createFieldVisibleLines = edit.visibleLines;
+    fields.createFieldLineCount = edit.lineCount;
+}
+
+void FillTheCreate(GuildFields& fields, const Guild::SecondGuildView& view)
+{
+    fields.createX = view.x;
+    fields.createY = view.y;
+    fields.createPage = view.page;
+    fields.createTitle = view.title;
+    fields.createHasGuild = view.hasGuild;
+    fields.createQuestion = view.question;
+    fields.createGuildLine = TextFieldsOf(view.guildLine);
+    fields.createButton = {ButtonFieldsOf(view.create, FontNameOf(Render::Text::FontKind::Bold))};
+    fields.createMarkButton = {ButtonFieldsOf(view.mark, FontNameOf(Render::Text::FontKind::Bold))};
+    fields.createBackButton = {ButtonFieldsOf(view.back, FontNameOf(Render::Text::FontKind::Normal))};
+    fields.createNextButton = {ButtonFieldsOf(view.next, FontNameOf(Render::Text::FontKind::Normal))};
+    // The close quad follows the mark button, which leaves the batch in the opaque blend unless it is disabled.
+    fields.createCloseMode = view.mark.kind == "deshabilitado" ? "alpha" : "opaque";
+    fields.createCloseHelpShown = view.closeHelpShown;
+    fields.createCloseHelpText = view.closeHelp;
+    fields.createNameLabel = view.nameLabel;
+    FillTheCreateField(fields, view);
+    // The field's quad leaves the batch without the alpha test, which the editor's squares then draw in.
+    fields.createEditorMode = view.page == 1 && view.nameFieldShown ? "alpha-notest" : "alpha";
+    fields.createCells = SwatchesOf(view.cellSources, EditorGridStep);
+    fields.createPalette = SwatchesOf(view.paletteSources, EditorPaletteStep);
+    fields.createChosen = SwatchesOf(std::array{view.chosenSource}, 0);
+    fields.createFirstRow = view.firstRow;
+    fields.createSecondRow = view.secondRow;
+    fields.createName = TextFieldsOf(view.name);
+    fields.createTextColor = HexOf(view.textColors.text);
+    fields.createTextBackground = HexOf(view.textColors.background);
+    fields.createNewMark = Gui::GameSource(view.newMarkSource);
+}
+
 GuildFields FieldsOf(GuildLayer layer, const GuildViews& views)
 {
     GuildFields fields;
@@ -592,6 +741,8 @@ GuildFields FieldsOf(GuildLayer layer, const GuildViews& views)
         FillThePositions(fields, *views.positions);
     else if (layer == GuildLayer::Window && views.window != nullptr)
         FillTheWindow(fields, *views.window);
+    else if (layer == GuildLayer::Create && views.create != nullptr)
+        FillTheCreate(fields, *views.create);
     return fields;
 }
 } // namespace
@@ -635,10 +786,10 @@ GuildWindows::~GuildWindows() = default;
 namespace
 {
 // The zone's box from the corner, or `fallback`: a zone a skin lacks or hides keeps the original's place.
-Kernel::LayoutBox ZoneFrom(const DocumentLayers& layers, std::string_view zone, int index, std::int32_t x,
-                           std::int32_t y, const Kernel::LayoutBox& fallback)
+Kernel::LayoutBox ZoneFrom(const DocumentLayers& layers, GuildLayer layer, std::string_view zone, int index,
+                           std::int32_t x, std::int32_t y, const Kernel::LayoutBox& fallback)
 {
-    if (const std::optional<Gui::GuiBox> box = layers.ZoneBox(zone, index))
+    if (const std::optional<Gui::GuiBox> box = layers.ZoneBox(IndexOf(layer), zone, index))
         return LayoutBoxOf(*box, x, y);
     return fallback;
 }
@@ -651,6 +802,8 @@ std::optional<Guild::GuildPlace> GuildWindows::Place(GuildLayer layer, const Gui
         return PlaceThePositions(views, canvas);
     if (layer == GuildLayer::Window)
         return PlaceTheWindow(views, canvas);
+    if (layer == GuildLayer::Create)
+        return PlaceTheCreate(views, canvas);
     return std::nullopt;
 }
 
@@ -660,7 +813,7 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceThePositions(const GuildView
     constexpr GuildLayer layer = GuildLayer::Positions;
     m_model.Fill(layer, views);
     m_layers->Show(IndexOf(layer), canvas);
-    const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(PositionsZone);
+    const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(IndexOf(layer), PositionsZone);
     if (!window.has_value())
         return std::nullopt;
     Guild::GuildPlace place;
@@ -679,10 +832,44 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceThePositions(const GuildView
     Guild::GuildPositionsLayout& layout = place.positions;
     layout.width = corner.width;
     layout.height = corner.height;
-    layout.assistant = ZoneFrom(*m_layers, AssistantZone, -1, place.x, place.y, layout.assistant);
-    layout.battleMaster = ZoneFrom(*m_layers, BattleMasterZone, -1, place.x, place.y, layout.battleMaster);
-    layout.ok = ZoneFrom(*m_layers, OkZone, -1, place.x, place.y, layout.ok);
-    layout.cancel = ZoneFrom(*m_layers, CancelZone, -1, place.x, place.y, layout.cancel);
+    layout.assistant = ZoneFrom(*m_layers, layer, AssistantZone, -1, place.x, place.y, layout.assistant);
+    layout.battleMaster = ZoneFrom(*m_layers, layer, BattleMasterZone, -1, place.x, place.y, layout.battleMaster);
+    layout.ok = ZoneFrom(*m_layers, layer, OkZone, -1, place.x, place.y, layout.ok);
+    layout.cancel = ZoneFrom(*m_layers, layer, CancelZone, -1, place.x, place.y, layout.cancel);
+    return place;
+}
+
+std::optional<Guild::GuildPlace> GuildWindows::PlaceTheCreate(const GuildViews& views,
+                                                              const Render::CanvasTransform& canvas)
+{
+    constexpr GuildLayer layer = GuildLayer::Create;
+    m_model.Fill(layer, views);
+    m_layers->Show(IndexOf(layer), canvas);
+    const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(IndexOf(layer), GuildMasterZone);
+    if (!window.has_value())
+        return std::nullopt;
+    Guild::GuildPlace place;
+    const Kernel::LayoutBox corner = LayoutBoxOf(*window, 0, 0);
+    place.x = corner.left;
+    place.y = corner.top;
+    if (views.create != nullptr && (views.create->x != place.x || views.create->y != place.y))
+    {
+        Guild::SecondGuildView moved = *views.create;
+        moved.x = place.x;
+        moved.y = place.y;
+        Show(layer, GuildViews{.create = &moved}, canvas);
+    }
+    Guild::SecondGuildLayout& layout = place.create;
+    layout.width = corner.width;
+    layout.height = corner.height;
+    layout.close = ZoneFrom(*m_layers, layer, CloseZone, -1, place.x, place.y, layout.close);
+    layout.grid = ZoneFrom(*m_layers, layer, GridZone, -1, place.x, place.y, layout.grid);
+    layout.palette = ZoneFrom(*m_layers, layer, PaletteZone, -1, place.x, place.y, layout.palette);
+    layout.create = ZoneFrom(*m_layers, layer, CreateZone, -1, place.x, place.y, layout.create);
+    layout.mark = ZoneFrom(*m_layers, layer, MarkZone, -1, place.x, place.y, layout.mark);
+    layout.next = ZoneFrom(*m_layers, layer, NextZone, -1, place.x, place.y, layout.next);
+    layout.back = ZoneFrom(*m_layers, layer, BackZone, -1, place.x, place.y, layout.back);
+    layout.nameField = ZoneFrom(*m_layers, layer, NameFieldZone, -1, place.x, place.y, layout.nameField);
     return place;
 }
 
@@ -692,7 +879,7 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceTheWindow(const GuildViews& 
     constexpr GuildLayer layer = GuildLayer::Window;
     m_model.Fill(layer, views);
     m_layers->Show(IndexOf(layer), canvas);
-    const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(GuildZone);
+    const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(IndexOf(layer), GuildZone);
     if (!window.has_value())
         return std::nullopt;
     Guild::GuildPlace place;
@@ -709,18 +896,19 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceTheWindow(const GuildViews& 
     Guild::GuildLayout& layout = place.window;
     layout.width = corner.width;
     layout.height = corner.height;
-    layout.close = ZoneFrom(*m_layers, CloseZone, -1, place.x, place.y, layout.close);
+    layout.close = ZoneFrom(*m_layers, layer, CloseZone, -1, place.x, place.y, layout.close);
     for (std::size_t tab = 0; tab < layout.tabs.size(); ++tab)
-        layout.tabs[tab] = ZoneFrom(*m_layers, TabZone, static_cast<int>(tab), place.x, place.y, layout.tabs[tab]);
-    layout.memberList = ZoneFrom(*m_layers, MembersZone, -1, place.x, place.y, layout.memberList);
-    layout.noticeList = ZoneFrom(*m_layers, NoticeZone, -1, place.x, place.y, layout.noticeList);
-    layout.unionList = ZoneFrom(*m_layers, UnionsZone, -1, place.x, place.y, layout.unionList);
+        layout.tabs[tab] =
+            ZoneFrom(*m_layers, layer, TabZone, static_cast<int>(tab), place.x, place.y, layout.tabs[tab]);
+    layout.memberList = ZoneFrom(*m_layers, layer, MembersZone, -1, place.x, place.y, layout.memberList);
+    layout.noticeList = ZoneFrom(*m_layers, layer, NoticeZone, -1, place.x, place.y, layout.noticeList);
+    layout.unionList = ZoneFrom(*m_layers, layer, UnionsZone, -1, place.x, place.y, layout.unionList);
     for (std::size_t button = 0; button < layout.memberButtons.size(); ++button)
-        layout.memberButtons[button] = ZoneFrom(*m_layers, MemberButtonZone, static_cast<int>(button), place.x, place.y,
-                                                layout.memberButtons[button]);
-    layout.tabButtons[0] = ZoneFrom(*m_layers, LeaveZone, -1, place.x, place.y, layout.tabButtons[0]);
-    layout.tabButtons[1] = ZoneFrom(*m_layers, UnionLeaveZone, -1, place.x, place.y, layout.tabButtons[1]);
-    layout.tabButtons[2] = ZoneFrom(*m_layers, UnionKickZone, -1, place.x, place.y, layout.tabButtons[2]);
+        layout.memberButtons[button] = ZoneFrom(*m_layers, layer, MemberButtonZone, static_cast<int>(button), place.x,
+                                                place.y, layout.memberButtons[button]);
+    layout.tabButtons[0] = ZoneFrom(*m_layers, layer, LeaveZone, -1, place.x, place.y, layout.tabButtons[0]);
+    layout.tabButtons[1] = ZoneFrom(*m_layers, layer, UnionLeaveZone, -1, place.x, place.y, layout.tabButtons[1]);
+    layout.tabButtons[2] = ZoneFrom(*m_layers, layer, UnionKickZone, -1, place.x, place.y, layout.tabButtons[2]);
     return place;
 }
 

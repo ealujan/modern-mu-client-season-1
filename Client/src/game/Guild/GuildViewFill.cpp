@@ -126,6 +126,21 @@ void LeaveTheGuildWindowBatch(Render::SpriteBatch& sprites, const GuildWindowVie
     }
 }
 
+void LeaveTheSecondGuildWindowBatch(Render::SpriteBatch& sprites, const SecondGuildView& view)
+{
+    if (view.page != 0)
+    {
+        LeaveTheBatchAfterAButton(sprites, view.next);
+        return;
+    }
+    LeaveTheBatchAfterAButton(sprites, view.mark);
+    if (!view.closeHelpShown)
+        return;
+    // The help's box and text leave the normal blend and the white.
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    sprites.SetColor(Render::Color{});
+}
+
 bool MouseOverTheClose(const Ui::GameHudContext& context, std::int32_t left, std::int32_t top, std::int32_t size)
 {
     const auto x = static_cast<double>(context.mouse.x);

@@ -40,6 +40,10 @@ void LeaveTheBatchAfterAButton(Render::SpriteBatch& sprites, const Ui::OldButton
 // and quad left (a coloured quad turns the alpha test off, the next blend turns it on).
 void LeaveTheGuildWindowBatch(Render::SpriteBatch& sprites, const GuildWindowView& view);
 
+// What 0x6563e0..0x655ac0 leave in the batch for the next ported piece when a document drew the guild master's window:
+// the last button's blend, and the white and the normal blend the close button's help leaves.
+void LeaveTheSecondGuildWindowBatch(Render::SpriteBatch& sprites, const SecondGuildView& view);
+
 // The mouse over a close button of 24 units at (left, top), with the sums on the x87 (0x5f11c2).
 [[nodiscard]] bool MouseOverTheClose(const Ui::GameHudContext& context, std::int32_t left, std::int32_t top,
                                      std::int32_t size);

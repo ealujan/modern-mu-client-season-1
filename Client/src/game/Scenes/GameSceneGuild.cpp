@@ -11,7 +11,6 @@
 #include "Session/RuntimeStates.h"
 
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
 
@@ -39,12 +38,11 @@ Guild::GuildPorts GuildPortsOf(GameFrame& frame, GameGui::GuildWindows& windows)
         const Render::CanvasTransform on = CanvasOf(frame, layer);
         windows.Show(layer, views, on);
         if (frame.canvas == nullptr)
-            return true;
+            return;
         Render::Frame::SceneCanvas& canvas = *frame.canvas;
         canvas.flushSprites();
         windows.Draw(layer, on, canvas.gui);
         canvas.flushGui();
-        return true;
     };
     return Guild::GuildPorts{.place = std::move(place), .show = std::move(show)};
 }

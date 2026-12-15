@@ -70,3 +70,16 @@ button moves its click. A member's name takes its `kind` in words (`lider`, `nor
 `no-listo`) in `data-attr-*`, because the colours of a text are baked into its pixels and live in the RML. `contracts.md`
 lists the fields and the lists' records. A bar's life, a member's life and the list's measures are exact floats: the
 game keeps the original's, and a skin that moves a bar must move it with a rule, not with arithmetic on them.
+
+The guild's four windows are `guerra.rml` (the war score, on the Hud canvas), `gremio.rml` (the guild window, on the right
+canvas), `gremio-crear.rml` (the guild master's window, where a guild is created and its mark drawn, on the right canvas)
+and `gremio-cargos.rml` (the positions' dialog), all with `gremio.rcss`. Their zones are `guild` (the guild window's
+wrapper: its left and top are the corner the game keeps, its width and height the window's size), `guildMaster` (the
+same for the guild master's), `positions`, and the places the steps read, from the corner: `close`, `tab` (index 0 to 2),
+`members`, `notice`, `unions`, `memberButton` (0 to 2), `leave`, `unionLeave`, `unionKick`, `create`, `mark`, `next`,
+`back`, `nameField`, `grid`, `palette`, `assistant`, `battleMaster`, `ok` and `cancel`; a zone's size is the control's.
+The two windows' `close` zones do not clash: a zone is looked up in its own document. A row's `kind` is `elegida`,
+`elegida-con-teclas` or empty, and the band of the chosen row of the guild's lists is 0.5 (see `contracts.md`). The
+three templates the guild uses, `s1-boton` (a button), `s1-caja` (a framed box) and `s1-barra-lista` (a list's scroll
+bar), live in `boton-viejo.rml`, `caja-vieja.rml` and `lista-vieja.rml`; **a template's name is global** (RmlUi keeps one
+per name and the last one loaded wins), so a skin that brings its own must give it another name.

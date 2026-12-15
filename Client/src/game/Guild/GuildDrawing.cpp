@@ -5,7 +5,6 @@
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -16,7 +15,6 @@
 #include "Kernel/IGuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildView.h"
-#include "Guild/GuildViewDrawing.h"
 #include "Guild/GuildViewFill.h"
 #include "Core/Windows1252.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -38,6 +36,7 @@
 #include "Ui/KitColors.h"
 #include "Kernel/GuildDirectory.h"
 #include "Tables/TextIndex.h"
+#include "Kernel/WindowLayouts.h"
 
 #include <algorithm>
 #include <array>
@@ -346,11 +345,10 @@ Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, U
     if (auto soccer = FillTheSoccerScore(context, panels, guild, scores, view); !soccer.HasValue())
         return soccer;
     const GuildViews views{.war = &view};
-    if (guild.ports != nullptr && guild.ports->show && guild.ports->show(GuildLayer::War, views))
-        // 0x5a76b0 leaves the batch in the normal blend if a score drew, and without blend if none did.
-        context.sprites.SetBlend(view.shown || view.secondScore ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
-    else
-        DrawTheWarScoreView(view, context.sprites, context.text);
+    if (guild.ports != nullptr && guild.ports->show)
+        guild.ports->show(GuildLayer::War, views);
+    // 0x5a76b0 leaves the batch in the normal blend if a score drew, and without blend if none did.
+    context.sprites.SetBlend(view.shown || view.secondScore ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
     return {};
 }
 
@@ -482,13 +480,16 @@ Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& cont
             index == GuildPositionsOkButton ? positions.layout.ok : positions.layout.cancel;
         button.base.x = view.x + place.left;
         button.base.y = view.y + place.top;
+        button.base.width = place.width;
+        button.base.height = place.height;
         (index == GuildPositionsOkButton ? view.ok : view.cancel) = ViewOfTheGuildButton(context, button);
     }
     const GuildViews views{.positions = &view};
-    if (guild.ports != nullptr && guild.ports->show && guild.ports->show(GuildLayer::Positions, views))
+    if (guild.ports != nullptr && guild.ports->show)
+    {
+        guild.ports->show(GuildLayer::Positions, views);
         LeaveTheBatchAfterAButton(context.sprites, view.cancel);
-    else
-        DrawTheGuildPositionsView(view, context.sprites, context.text);
+    }
     return {};
 }
 

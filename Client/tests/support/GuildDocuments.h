@@ -1,25 +1,22 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Data/Textures/TextureSet.h"
 #include "Gui/GuildWindows.h"
 #include "Guild/GuildView.h"
 #include "Render/CanvasTransform.h"
-#include "Render/ScreenLayout.h"
 #include "Render/TextureSlot.h"
 #include "support/BarArt.h"
 #include "support/FakeTextureStore.h"
 #include "support/GuildScenes.h"
 #include "support/GuiParity.h"
 #include "support/PartyDocuments.h"
-#include "support/PortedBar.h"
 #include "support/SkinDocuments.h"
 
 #include <array>
 #include <cstdint>
-#include <format>
 #include <memory>
 #include <optional>
-#include <string>
 #include <vector>
 
 // The guild's season1 documents on one host, and the ports that hand the HUD's views to them and draw them into the
@@ -76,7 +73,6 @@ struct GuildDocuments
             const Render::CanvasTransform on = CanvasFor(screen, CanvasOfLayer(layer));
             guild->Show(layer, views, on);
             guild->Draw(layer, on, documents.list);
-            return true;
         };
         return ports;
     }

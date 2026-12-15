@@ -7,6 +7,7 @@
 #include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/DuelWindows.h"
+#include "Gui/GuildWindows.h"
 #include "Gui/GuiModel.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
@@ -958,13 +959,15 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     PartyModel party;
     CommandsModel commands;
     DuelModel duel;
-    const std::array<ModelContract, 7> models{{{m_model, OptionsActions},
+    GuildModel guild;
+    const std::array<ModelContract, 8> models{{{m_model, OptionsActions},
                                                {keepModel, KeepScreenActions},
                                                {bar.Model(), {}},
                                                {inventory.Model(), {}},
                                                {party.Model(), {}},
                                                {commands.Model(), {}},
-                                               {duel.Model(), {}}}};
+                                               {duel.Model(), {}},
+                                               {guild.Model(), {}, GuildContractNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }
@@ -1022,6 +1025,27 @@ TEST(ContractsTextTest, LeavesOutTheActionsOfAModelWithNone)
                                "Zones:\n"
                                "\n"
                                "- `skill`\n"))
+        << text;
+}
+
+// What no field says goes after the zones, as a paragraph under "Notes".
+TEST(ContractsTextTest, ListsTheNotesOfAModelAfterItsZones)
+{
+    bool shown = false;
+    Gui::GuiModel model{"guild"};
+    model.Bind("shown", &shown);
+    model.Zone("close");
+    const std::array<ModelContract, 1> models{{{model, {}, "- A chosen row has a band."}}};
+
+    const std::string text = ContractsText(models);
+
+    EXPECT_TRUE(text.ends_with("Zones:\n"
+                               "\n"
+                               "- `close`\n"
+                               "\n"
+                               "Notes:\n"
+                               "\n"
+                               "- A chosen row has a band.\n"))
         << text;
 }
 

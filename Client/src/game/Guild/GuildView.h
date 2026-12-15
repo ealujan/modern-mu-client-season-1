@@ -246,13 +246,12 @@ struct GuildViews
 };
 
 // What the HUD asks of the guild's documents. Without them (empty functions in GuildState::ports, or no place), the
-// corner is today's and the layout the default.
+// corner is today's, the layout the default and nothing is drawn.
 struct GuildPorts
 {
     // The layer laid out with its view: its corner and its places.
     std::function<std::optional<GuildPlace>(GuildLayer layer, const GuildViews& views)> place;
-    // The layer's view, at its point of the frame, drawn by its document. False: no document drew it (the temporary
-    // drawing does).
-    std::function<bool(GuildLayer layer, const GuildViews& views)> show;
+    // The layer's view, at its point of the frame, drawn by its document.
+    std::function<void(GuildLayer layer, const GuildViews& views)> show;
 };
 } // namespace Client::Guild

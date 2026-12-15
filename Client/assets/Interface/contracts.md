@@ -263,3 +263,162 @@ Zones:
 - `duelo`
 - `si`
 - `no`
+
+## guild
+
+| Field | Kind |
+| --- | --- |
+| `warShown` | bool |
+| `warLeft` | exact float |
+| `warTextLeft` | int |
+| `war` | list of records (slot, mark, score, name, kind) |
+| `soccerShown` | bool |
+| `soccerLeft` | exact float |
+| `soccerTextLeft` | int |
+| `soccer` | list of records (slot, mark, score, name, kind) |
+| `windowX` | int |
+| `windowY` | int |
+| `modeNoTest` | string |
+| `windowTitle` | string |
+| `inGuild` | bool |
+| `guildLine` | string |
+| `guildLineColumns` | string |
+| `noGuildLine0` | string |
+| `noGuildLine1` | string |
+| `noGuildLine2` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `tab` | int |
+| `tabLabel0` | string |
+| `tabLabel0Columns` | string |
+| `tabLabel1` | string |
+| `tabLabel1Columns` | string |
+| `tabLabel2` | string |
+| `tabLabel2Columns` | string |
+| `textFont` | string |
+| `textColor` | string |
+| `textBackground` | string |
+| `markSource` | string |
+| `info0` | string |
+| `info0Columns` | string |
+| `info1` | string |
+| `info1Columns` | string |
+| `info2` | string |
+| `info2Columns` | string |
+| `info3` | string |
+| `info3Columns` | string |
+| `noticeTitle` | string |
+| `noticeTitleColumns` | string |
+| `noticeBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `noticeHeaders` | list of records (text, left, top, font, color, background) |
+| `notice` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
+| `noticeFrameMode` | string |
+| `leaveButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `membersShown` | bool |
+| `membersBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `membersHeaders` | list of records (text, left, top, font, color, background) |
+| `members` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
+| `masterButtonsShown` | bool |
+| `assignButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `dismissButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `kickButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `noUnion` | bool |
+| `noUnionLines` | list of records (top, text, highlighted) |
+| `unionsBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `unionsHeaders` | list of records (text, left, top, font, color, background) |
+| `unions` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
+| `unionButtonsShown` | bool |
+| `unionKickShown` | bool |
+| `unionLeaveButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `unionKickButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `createX` | int |
+| `createY` | int |
+| `createPage` | int |
+| `createTitle` | string |
+| `createHasGuild` | bool |
+| `createQuestion` | string |
+| `createGuildLine` | string |
+| `createGuildLineColumns` | string |
+| `createButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `createMarkButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `createBackButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `createNextButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `createCloseMode` | string |
+| `createCloseHelpShown` | bool |
+| `createCloseHelpText` | string |
+| `createNameLabel` | string |
+| `createFieldShown` | bool |
+| `createFieldText` | string |
+| `createFieldMasked` | bool |
+| `createFieldMultiline` | bool |
+| `createFieldFirstColumn` | int |
+| `createFieldCaretRow` | int |
+| `createFieldCaretColumn` | int |
+| `createFieldSelectionStart` | int |
+| `createFieldSelectionEnd` | int |
+| `createFieldBlackUnder` | bool |
+| `createFieldRowHeight` | int |
+| `createFieldVisibleLines` | int |
+| `createFieldLineCount` | int |
+| `createEditorMode` | string |
+| `createCells` | list of records (mark, left, top) |
+| `createPalette` | list of records (mark, left, top) |
+| `createChosen` | list of records (mark, left, top) |
+| `createFirstRow` | string |
+| `createSecondRow` | string |
+| `createName` | string |
+| `createNameColumns` | string |
+| `createTextColor` | string |
+| `createTextBackground` | string |
+| `createNewMark` | string |
+| `positionsX` | int |
+| `positionsY` | int |
+| `assistantChosen` | bool |
+| `battleMasterChosen` | bool |
+| `positionsMode0` | string |
+| `positionsMode1` | string |
+| `positionsText0` | string |
+| `positionsText0Columns` | string |
+| `positionsText1` | string |
+| `positionsText1Columns` | string |
+| `positionsText2` | string |
+| `positionsText2Columns` | string |
+| `positionsText3` | string |
+| `positionsText3Columns` | string |
+| `positionsFont` | string |
+| `positionsTextColor` | string |
+| `positionsTextBackground` | string |
+| `positionsOk` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `positionsCancel` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+
+Zones:
+
+- `positions`
+- `assistant`
+- `battleMaster`
+- `ok`
+- `cancel`
+- `guild`
+- `close`
+- `tab`
+- `members`
+- `notice`
+- `unions`
+- `memberButton`
+- `leave`
+- `unionLeave`
+- `unionKick`
+- `guildMaster`
+- `create`
+- `mark`
+- `next`
+- `back`
+- `nameField`
+- `grid`
+- `palette`
+
+Notes:
+
+- A row whose `kind` is `elegida` is the chosen one, and its band is not the same in every window: the guild's
+  rows (`FillTheRowBand`) draw it with the band at 0.5, while the lists that name their rows by `RowKindOf` (the
+  old lists of the other windows, `s1-barra-lista`) draw their `elegida` with the band at 0.3.

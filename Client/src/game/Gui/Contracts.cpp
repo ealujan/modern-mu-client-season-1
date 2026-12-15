@@ -76,14 +76,17 @@ void AddModel(std::string& text, const ModelContract& contract)
         text += std::format("- `{}({})`\n", action, ArgumentsOf(action, contract.actions));
     }
     const std::vector<std::string> zones = contract.model.Zones();
-    if (zones.empty())
+    if (!zones.empty())
     {
-        return;
+        text += "\nZones:\n\n";
+        for (const std::string& zone : zones)
+        {
+            text += std::format("- `{}`\n", zone);
+        }
     }
-    text += "\nZones:\n\n";
-    for (const std::string& zone : zones)
+    if (!contract.notes.empty())
     {
-        text += std::format("- `{}`\n", zone);
+        text += std::format("\nNotes:\n\n{}\n", contract.notes);
     }
 }
 } // namespace
