@@ -3,7 +3,6 @@
 #include "Core/Windows1252BestFit.h"
 #include "Guild/GuildView.h"
 #include "Math/X87.h"
-#include "Render/CanvasScope.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
@@ -17,6 +16,9 @@
 #include "Ui/GameWindowDrawing.h"
 #include "Ui/KitColors.h"
 #include "Ui/OldWindowDrawParts.h"
+#include "Ui/OldControlViews.h"
+#include "Ui/OldControls.h"
+#include "Ui/OldWindowDraw.h"
 
 #include <array>
 #include <cstddef>
@@ -207,10 +209,7 @@ void DrawInTitleBox(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& te
 void DrawTheButton(const Ui::OldButtonView& button, FontKind font, Render::SpriteBatch& sprites,
                    Render::Frame::ITextDrawer& text)
 {
-    Ui::OldButtonView shown = button;
-    // The view holds UTF-8; the game's bytes are what 0x45b2e0 draws.
-    shown.label = Core::EncodeWindows1252Xp(button.label).value_or(std::string());
-    Ui::OldDraw::DrawTheShownButton(sprites, text, font, shown);
+    Ui::OldDraw::DrawTheShownButton(sprites, text, font, button);
 }
 
 void DrawTheCloseButton(const GuildWindowView& view, Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text)
@@ -410,8 +409,9 @@ void DrawTheUnionTab(const GuildWindowView& view, Render::SpriteBatch& sprites, 
         {
             top += NoUnionSteps[line];
             const GuildNoUnionLine& shown = view.noUnionLines[line];
-            const TextColors colors =
-                shown.highlighted ? TextColors{.text = NoUnionColor, .background = NoUnionBackground} : view.textColors;
+            const TextColors colors = shown.kind == "resaltada"
+                                          ? TextColors{.text = NoUnionColor, .background = NoUnionBackground}
+                                          : view.textColors;
             DrawBytes(text, view.x + 0xf + 0xa, top, shown.text, view.textFont, colors);
         }
         return;

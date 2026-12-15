@@ -91,8 +91,12 @@ enum class Start : std::uint8_t
     Member,
     Master,
     MasterWithUnion,
+    // The hero's guild is the union's master (its name is the union's): the kick button is enabled.
+    MasterOfTheUnion,
     NoGuild,
     Creating,
+    // In the guild with no members and no notice yet: the server's 52 and 0D bring them.
+    Joined,
 };
 
 struct Stretch
@@ -106,6 +110,9 @@ struct Stretch
     std::vector<std::pair<std::size_t, std::string>> reaches;
     // The packets the server sends after the press of that index.
     std::vector<std::pair<std::size_t, std::vector<std::byte>>> packets;
+    // Only the frames of the last press go to the data (an edge press after a long way in: the way in still runs, so
+    // its counters carry, and its states are asserted by `reaches`).
+    bool onlyTheLast = false;
 };
 
 // The press one unit inside and one outside each side of a box (see test_party_scenes.cpp's EdgesOf).
@@ -260,6 +267,14 @@ constexpr float NameTop = 60.0f;
 constexpr float NameWidth = 70.0f;
 constexpr float NameHeight = 14.0f;
 
+// The text the platform sends for typed characters, over the name field.
+ScenePress Typed(const char* typed, const char* note)
+{
+    ScenePress press = At(Gesture::Text, NameLeft + 10.0f, NameTop + 7.0f, note);
+    press.text = typed;
+    return press;
+}
+
 Stretch Create()
 {
     std::vector<ScenePress> presses;
@@ -270,17 +285,11 @@ Stretch Create()
         if (*reached != '\0')
             reaches.emplace_back(presses.size() - 1, reached);
     };
-    const auto text = [](const char* typed, const char* note)
-    {
-        ScenePress press = At(Gesture::Text, NameLeft + 10.0f, NameTop + 7.0f, note);
-        press.text = typed;
-        return press;
-    };
     add(At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G), "second=1");
     add(Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Hover, "create"));
     add(Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Left, "create"), "create=1,1,0");
     add(Over(NameLeft, NameTop, NameWidth, NameHeight, Gesture::Left, "name-field"), "field=\"\",0");
-    add(text("Talas1", "typed"), "field=\"Talas1\",6");
+    add(Typed("Talas1", "typed"), "field=\"Talas1\",6");
     add(At(Gesture::Key, NameLeft + 10.0f, NameTop + 7.0f, "erase", Key::Backspace), "field=\"Talas\",5");
     // The palette's cell (3, 0) is the color 3, and the mark's first six cells take it.
     add(At(Gesture::Left, PaletteLeft + 3.0f * PaletteStep + 10.0f, PaletteTop + 10.0f, "palette"), "create=1,1,3");
@@ -294,7 +303,7 @@ Stretch Create()
     add(Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Hover, "next"));
     add(Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "next"), "create=3,1,3");
     add(Over(BackLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "back"), "create=1,1,3");
-    add(text("Talas", "typed-again"), "field=\"Talas\",5");
+    add(Typed("Talas", "typed-again"), "field=\"Talas\",5");
     add(Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "next-again"), "create=3,1,3");
     add(Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "confirm"), "second=0");
     return {"create",           Start::NoGuild,
@@ -327,6 +336,237 @@ std::vector<Stretch> TheEdges()
     const std::vector<ScenePress> notice{Over(TabLefts[0], TabTop, TabWidth, TabHeight, Gesture::Left, "notice")};
     add("leave", Start::Member, Key{}, notice, LeaveLeft, LeaveTop, SmallWidth, SmallHeight);
     return stretches;
+}
+
+// The server's C1 04 54 00 (the guild master's question): it opens the second window.
+const std::vector<std::byte> MasterQuestion{std::byte{0xc1}, std::byte{0x04}, std::byte{0x54}, std::byte{0x00}};
+
+// Edge presses of a window one is already in: the way in (`before`) runs, the edge press is the only thing recorded,
+// and `reached` is what the way in has to have left (the state at the "away" press before the edge).
+void AddEdges(std::vector<Stretch>& stretches, const char* name, Start start,
+              const std::vector<std::pair<std::size_t, std::vector<std::byte>>>& packets,
+              const std::vector<ScenePress>& before, const char* reached, const std::vector<Edge>& edges,
+              Canvas canvas = Canvas::Right)
+{
+    for (const Edge& edge : edges)
+    {
+        std::vector<ScenePress> presses{At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G)};
+        presses.insert(presses.end(), before.begin(), before.end());
+        presses.push_back(At(Gesture::Hover, 200.0f, 200.0f, "away"));
+        const std::size_t away = presses.size() - 1;
+        presses.push_back(ScenePress{Gesture::Left, canvas, {edge.x, edge.y}, Key{}, edge.note});
+        Stretch stretch{
+            std::format("edge {} {}", name, edge.note), start, std::move(presses), "", {{away, reached}}, packets};
+        stretch.onlyTheLast = true;
+        stretches.push_back(std::move(stretch));
+    }
+}
+
+// The way into the second window's name page with the colour 3 chosen, and the name typed: Create, the field, "Talas",
+// the palette's cell (3, 0), and a cell of the mark painted (so that Next has a name and a mark).
+std::vector<ScenePress> TheNamePage(bool typed)
+{
+    std::vector<ScenePress> before{Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Left, "create")};
+    if (typed)
+    {
+        before.push_back(Over(NameLeft, NameTop, NameWidth, NameHeight, Gesture::Left, "name-field"));
+        before.push_back(Typed("Talas", "typed"));
+    }
+    before.push_back(At(Gesture::Left, PaletteLeft + 3.0f * PaletteStep + 10.0f, PaletteTop + 10.0f, "palette"));
+    if (typed)
+        before.push_back(At(Gesture::Left, GridLeft + 7.5f, GridTop + 7.5f, "paint"));
+    return before;
+}
+
+// The edges of the second window's controls (Create, Mark, a corner cell of the grid and of the palette, Next, Back)
+// and of the positions window's and the union tab's, which the first recording left out.
+std::vector<Stretch> TheSecondWindowEdges()
+{
+    std::vector<Stretch> stretches;
+    const std::vector<std::pair<std::size_t, std::vector<std::byte>>> question{{0, MasterQuestion}};
+    AddEdges(stretches, "create", Start::NoGuild, question, {}, "second=1",
+             EdgesOf(CreateLeft, CreateTop, CreateWidth, CreateHeight));
+    AddEdges(stretches, "mark", Start::NoGuild, question, {}, "second=1",
+             EdgesOf(CreateLeft, CreateTop + 24.0f, CreateWidth, CreateHeight));
+    // The last cell of the grid (7, 7) and of the palette (7, 1).
+    AddEdges(stretches, "cell", Start::NoGuild, question, TheNamePage(false), "create=1,1,3",
+             EdgesOf(GridLeft + 7.0f * GridStep, GridTop + 7.0f * GridStep, GridStep, GridStep));
+    AddEdges(stretches, "cell-first", Start::NoGuild, question, TheNamePage(false), "create=1,1,3",
+             EdgesOf(GridLeft, GridTop, GridStep, GridStep));
+    AddEdges(stretches, "palette", Start::NoGuild, question,
+             {Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Left, "create")}, "create=1,1,0",
+             EdgesOf(PaletteLeft + 7.0f * PaletteStep, PaletteTop + PaletteStep, PaletteStep, PaletteStep));
+    AddEdges(stretches, "palette-first", Start::NoGuild, question,
+             {Over(CreateLeft, CreateTop, CreateWidth, CreateHeight, Gesture::Left, "create")}, "create=1,1,0",
+             EdgesOf(PaletteLeft, PaletteTop, PaletteStep, PaletteStep));
+    AddEdges(stretches, "next", Start::NoGuild, question, TheNamePage(true), "mark=3000",
+             EdgesOf(NextLeft, PageButtonTop, SmallWidth, SmallHeight));
+    std::vector<ScenePress> onThePage = TheNamePage(true);
+    onThePage.push_back(Over(NextLeft, PageButtonTop, SmallWidth, SmallHeight, Gesture::Left, "next"));
+    AddEdges(stretches, "back", Start::NoGuild, question, onThePage, "create=3,1,3",
+             EdgesOf(BackLeft, PageButtonTop, SmallWidth, SmallHeight));
+    return stretches;
+}
+
+// The positions window's corner (the draw writes it) and the layout from it: the assistant box at y + 0x13, the battle
+// master's at y + 0x29 (the step) where the art is at y + 0x27, OK and Cancel at y + 0x75.
+constexpr float PositionsLeft = 214.0f;
+constexpr float PositionsTop = 55.0f;
+constexpr float PositionsBoxLeft = PositionsLeft + 20.0f;
+constexpr float PositionsBoxWidth = 170.0f;
+constexpr float PositionsBoxHeight = 20.0f;
+constexpr float AssistantTop = PositionsTop + 19.0f;
+constexpr float BattleMasterTop = PositionsTop + 41.0f;
+constexpr float BattleMasterArtTop = PositionsTop + 39.0f;
+constexpr float PositionsButtonTop = PositionsTop + 117.0f;
+
+std::vector<Stretch> ThePositionsAndUnionEdges()
+{
+    std::vector<Stretch> stretches;
+    const std::vector<ScenePress> assigned{
+        Over(TabLefts[1], TabTop, TabWidth, TabHeight, Gesture::Left, "members"),
+        At(Gesture::Left, 520.0f, 135.0f, "row-1"),
+        Over(MasterLefts[0], MasterTop, SmallWidth, SmallHeight, Gesture::Left, "assign"),
+        ScenePress{Gesture::Hover, Canvas::Hud, {320.0f, 200.0f}, Key{}, "dialog"}};
+    const char* const open = "positions=214,55,64";
+    const float middle = PositionsBoxLeft + PositionsBoxWidth / 2.0f + 0.5f;
+    std::vector<ScenePress> chosen = assigned;
+    chosen.push_back(ScenePress{
+        Gesture::Left, Canvas::Hud, {middle, BattleMasterTop + PositionsBoxHeight / 2.0f}, Key{}, "battle-master"});
+    AddEdges(stretches, "assistant", Start::Master, {}, chosen, "positions=214,55,32",
+             EdgesOf(PositionsBoxLeft, AssistantTop, PositionsBoxWidth, PositionsBoxHeight), Canvas::Hud);
+    // The step looks at y + 0x29 and the art stands at y + 0x27: the two presses between them are the art's edges.
+    std::vector<Edge> battleMaster = EdgesOf(PositionsBoxLeft, BattleMasterTop, PositionsBoxWidth, PositionsBoxHeight);
+    battleMaster.push_back({middle, BattleMasterArtTop + 0.5f, "art-top-in"});
+    battleMaster.push_back({middle, BattleMasterArtTop + PositionsBoxHeight + 0.5f, "art-bottom-out"});
+    AddEdges(stretches, "battle-master", Start::Master, {}, assigned, open, battleMaster, Canvas::Hud);
+    AddEdges(stretches, "positions-ok", Start::Master, {}, chosen, "positions=214,55,32",
+             EdgesOf(PositionsLeft + 55.0f, PositionsButtonTop, SmallWidth, SmallHeight), Canvas::Hud);
+    AddEdges(stretches, "positions-cancel", Start::Master, {}, chosen, "positions=214,55,32",
+             EdgesOf(PositionsLeft + 110.0f, PositionsButtonTop, SmallWidth, SmallHeight), Canvas::Hud);
+    // The union tab's two buttons, with a union row chosen.
+    const std::vector<ScenePress> unions{Over(TabLefts[2], TabTop, TabWidth, TabHeight, Gesture::Left, "union"),
+                                         At(Gesture::Left, 520.0f, 250.0f, "row")};
+    AddEdges(stretches, "union-leave", Start::MasterWithUnion, {}, unions, "tab=2",
+             EdgesOf(LeaveLeft, MasterTop, SmallWidth, SmallHeight));
+    AddEdges(stretches, "union-kick", Start::MasterOfTheUnion, {}, unions, "tab=2",
+             EdgesOf(LeaveLeft, 220.0f, SmallWidth, SmallHeight));
+    return stretches;
+}
+
+// The wheel over the member list, and the thumb dragged along its track.
+Stretch TheWheelAndTheThumb()
+{
+    std::vector<ScenePress> presses{At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G),
+                                    Over(TabLefts[1], TabTop, TabWidth, TabHeight, Gesture::Left, "members"),
+                                    At(Gesture::Hover, MemberRowsLeft + 54.0f, RowMiddle(9), "list")};
+    const auto wheel = [&presses](float notches, const char* note)
+    {
+        ScenePress press = At(Gesture::Wheel, MemberRowsLeft + 54.0f, RowMiddle(9), note);
+        press.notches = notches;
+        presses.push_back(std::move(press));
+    };
+    const auto drag = [&presses](float fromY, float toY, const char* note)
+    {
+        ScenePress press = At(Gesture::Drag, TrackLeft + 6.5f, fromY, note);
+        press.to = {TrackLeft + 6.5f, toY};
+        presses.push_back(std::move(press));
+    };
+    wheel(1.0f, "wheel-up");
+    wheel(1.0f, "wheel-up");
+    wheel(-1.0f, "wheel-down");
+    wheel(-1.0f, "wheel-down");
+    wheel(-1.0f, "wheel-down");
+    wheel(-1.0f, "wheel-down");
+    drag(228.0f, 160.0f, "thumb-up");
+    drag(160.0f, 300.0f, "thumb-down");
+    drag(300.0f, 120.0f, "thumb-past-the-top");
+    // The list opens at its end (scroll 7): a notch up stays there, each notch down goes three rows; the thumb takes
+    // the scroll from where it is dragged to.
+    std::vector<std::pair<std::size_t, std::string>> reaches{
+        {4, "members=25,7@"}, {5, "members=25,4@"},  {6, "members=25,1@"}, {7, "members=25,0@"},
+        {9, "members=25,7@"}, {10, "members=25,0@"}, {11, "members=25,1@"}};
+    return {"wheel and thumb", Start::Master, std::move(presses), "tab=1", std::move(reaches), {}};
+}
+
+// C2 .. 52: the member list of guild "Talas" (17 points) with three members, from the 24th byte on (0x4d7b60).
+std::vector<std::byte> TheMemberListPacket()
+{
+    constexpr std::size_t HeaderBytes = 0x18;
+    constexpr std::size_t EntryBytes = 0xd;
+    struct Member
+    {
+        std::string_view name;
+        std::uint8_t number;
+        std::uint8_t server;
+        std::uint8_t status;
+    };
+    constexpr std::array<Member, 3> members{
+        {{"Socio00", 0, 0x84, 0x80}, {"Socio01", 1, 0x01, 0x40}, {"Socio02", 2, 0xff, 0x20}}};
+    std::vector<std::byte> bytes(HeaderBytes + EntryBytes * members.size(), std::byte{0});
+    bytes[0] = std::byte{0xc2};
+    bytes[2] = static_cast<std::byte>(bytes.size());
+    bytes[3] = std::byte{0x52};
+    bytes[4] = std::byte{0x01};
+    bytes[5] = static_cast<std::byte>(members.size());
+    bytes[8] = std::byte{17};
+    constexpr std::string_view guild = "Talas";
+    for (std::size_t at = 0; at < guild.size(); ++at)
+        bytes[0x0d + at] = static_cast<std::byte>(guild[at]);
+    for (std::size_t index = 0; index < members.size(); ++index)
+    {
+        const std::size_t first = HeaderBytes + index * EntryBytes;
+        for (std::size_t at = 0; at < members[index].name.size(); ++at)
+            bytes[first + at] = static_cast<std::byte>(members[index].name[at]);
+        bytes[first + 10] = static_cast<std::byte>(members[index].number);
+        bytes[first + 11] = static_cast<std::byte>(members[index].server);
+        bytes[first + 12] = static_cast<std::byte>(members[index].status);
+    }
+    return bytes;
+}
+
+// C1 .. 0D with the type 2 (the guild's notice): the text from the 14th byte on.
+std::vector<std::byte> TheNoticePacket()
+{
+    constexpr std::string_view text = "Reunion en Devias";
+    constexpr std::size_t TextAt = 13;
+    std::vector<std::byte> bytes(TextAt + text.size(), std::byte{0});
+    bytes[0] = std::byte{0xc1};
+    bytes[1] = static_cast<std::byte>(bytes.size());
+    bytes[2] = std::byte{0x0d};
+    bytes[3] = std::byte{0x02};
+    for (std::size_t at = 0; at < text.size(); ++at)
+        bytes[TextAt + at] = static_cast<std::byte>(text[at]);
+    return bytes;
+}
+
+// G opens the window and asks for the list (C1 03 52); the server answers with the 52 and the notice, and the tabs show
+// them.
+Stretch TheOpening()
+{
+    std::vector<ScenePress> presses{At(Gesture::Key, 200.0f, 200.0f, "open-with-g", Key::G),
+                                    Over(TabLefts[0], TabTop, TabWidth, TabHeight, Gesture::Left, "notice"),
+                                    At(Gesture::Hover, 520.0f, 250.0f, "notice-rows"),
+                                    Over(TabLefts[1], TabTop, TabWidth, TabHeight, Gesture::Left, "members"),
+                                    At(Gesture::Left, 520.0f, 135.0f, "row-1")};
+    // The 52 fills the members and the 0D (type 2) the notice's list, before any tab is looked at.
+    std::vector<std::pair<std::size_t, std::string>> reaches{
+        {0, "members=3,0@"}, {0, "notice=1,0@"}, {1, "tab=0"}, {3, "tab=1"}, {4, "members=2,0@"}};
+    return {"opening", Start::Joined,      std::move(presses),
+            "tab=1",   std::move(reaches), {{0, TheMemberListPacket()}, {0, TheNoticePacket()}}};
+}
+
+std::vector<Stretch> TheMoreEdges()
+{
+    std::vector<Stretch> stretches = TheSecondWindowEdges();
+    for (Stretch& stretch : ThePositionsAndUnionEdges())
+        stretches.push_back(std::move(stretch));
+    return stretches;
+}
+
+std::vector<Stretch> TheLastStretches()
+{
+    return {TheWheelAndTheThumb(), TheOpening()};
 }
 
 class GuildScenesTest : public Client::Tests::GuiScene
@@ -366,6 +606,13 @@ protected:
             Client::Tests::JoinTheGuild(world, Client::Tests::MasterStatus, "Alianza", 5);
             Client::Tests::ThreeUnionGuilds(world);
             break;
+        case Start::Joined:
+            Client::Tests::JoinTheGuild(world, Client::Tests::MemberStatus, "", 0);
+            break;
+        case Start::MasterOfTheUnion:
+            Client::Tests::JoinTheGuild(world, Client::Tests::MasterStatus, "Talas", 5);
+            Client::Tests::ThreeUnionGuilds(world);
+            break;
         case Start::NoGuild:
         case Start::Creating:
             break;
@@ -395,9 +642,9 @@ protected:
                 std::string mark;
                 for (const std::uint8_t nibble : guild.table[Client::Kernel::CreatingGuildIndex].mark)
                     mark += std::format("{:x}", nibble);
-                creating =
-                    std::format(" field=\"{}\",{} mark={}", Client::Tests::Escaped(std::string(field.text.Value())),
-                                field.text.Cursor(), mark.substr(0, 8));
+                creating = std::format(" field=\"{}\",{} draws={} mark={}",
+                                       Client::Tests::Escaped(std::string(field.text.Value())), field.text.Cursor(),
+                                       field.draws, mark);
             }
             return std::format(
                 "guild={} second={} tab={} req={} members={} notice={} union={} buttons{} create={},{},{} chosen={} "
@@ -415,8 +662,11 @@ protected:
     {
         StartAfresh(stretch);
         std::vector<std::string> lines{std::format("stretch {}", stretch.name)};
+        std::size_t keptFrom = 1;
         for (std::size_t at = 0; at < stretch.presses.size(); ++at)
         {
+            if (stretch.onlyTheLast && at + 1 == stretch.presses.size())
+                keptFrom = lines.size();
             for (std::string& line : Play(stretch.presses[at], Probe()))
                 lines.push_back(std::move(line));
             for (const auto& [index, bytes] : stretch.packets)
@@ -443,6 +693,8 @@ protected:
                 << stretch.name << " did not reach " << stretch.needs << ": "
                 << lines.back().substr(lines.back().find(" guild="));
         }
+        if (keptFrom > 1)
+            lines.erase(lines.begin() + 1, lines.begin() + static_cast<std::ptrdiff_t>(keptFrom));
         return lines;
     }
 
@@ -450,6 +702,11 @@ protected:
     {
         std::vector<Stretch> stretches{Tabs(), Lists(), Positions(), Leave(), Union(), Create()};
         for (Stretch& stretch : TheEdges())
+            stretches.push_back(std::move(stretch));
+        // Added after the first recording: they come last so that the counters of every line before them stay.
+        for (Stretch& stretch : TheMoreEdges())
+            stretches.push_back(std::move(stretch));
+        for (Stretch& stretch : TheLastStretches())
             stretches.push_back(std::move(stretch));
         return stretches;
     }

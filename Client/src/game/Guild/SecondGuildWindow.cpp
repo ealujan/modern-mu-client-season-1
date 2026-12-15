@@ -9,13 +9,9 @@
 #include "Math/X87.h"
 #include "Protocol/Guild/Guild.h"
 #include "Protocol/Outgoing.h"
-#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
@@ -27,7 +23,6 @@
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildWindow.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLogWindow.h"
@@ -38,7 +33,6 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
@@ -67,10 +61,7 @@ using Render::Text::FontKind;
 using Ui::WindowDrawing::DrawText;
 using Ui::WindowDrawing::SelectFont;
 
-constexpr Render::Color White{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f};
-
 // 0x656df0: the UI's mouse rectangle, 0xbe (+0x58) × 0x1b1, with mode 1.
-constexpr std::int32_t MouseHeight = 0x1b1;
 constexpr std::int32_t TopLeftRect = 1;
 // The pages (0x7d536ec) and what they build (0x7d536e4).
 constexpr std::int32_t QuestionPage = 0;
@@ -83,9 +74,6 @@ constexpr std::int32_t NewMark = 2;
 constexpr std::uint8_t CreateAnswer = 1;
 constexpr std::uint8_t ClosedAnswer = 0;
 // 0x6560c3..0x6560e9: the close button, 0x18 × 0x18 at (0x19, 0x18b) from the corner, and what it leaves in 0x6c8dcc.
-constexpr std::int32_t CloseLeft = 0x19;
-constexpr std::int32_t CloseTop = 0x18b;
-constexpr std::int32_t CloseSize = 0x18;
 constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 // 0x41ed10(0x19, 0, 0): the click of the close button and of the palette (CL10).
 constexpr Audio::SoundId ClickSound = Sound::ButtonClickSound;
@@ -113,47 +101,8 @@ constexpr std::int32_t GridSide = 8;
 constexpr std::int32_t GridStep = 15;
 constexpr std::int32_t PaletteRows = 2;
 constexpr std::int32_t PaletteStep = 20;
-// 0x653750: the grid squares at (x + 50 + 1, y + 100 + 1) of 13, the palette ones at (x + 15 + 1, y + 260 + 1) of 18
-// and the chosen one at (x + 15 + 1, y + 230 + 1) of 23, the sums on the x87; the two rows at (x + 0x32, y + 0xe6)
-// and (x + 0x32, y + 0xf5).
-constexpr double GridDrawLeft = 50.0;
-constexpr double GridDrawTop = 100.0;
-constexpr double PaletteDrawLeft = 15.0;
-constexpr double PaletteDrawTop = 260.0;
-constexpr double ChosenTop = 230.0;
-constexpr double SwatchInset = 1.0;
-constexpr std::int32_t GridSwatch = 13;
-constexpr std::int32_t PaletteSwatch = 18;
-constexpr std::int32_t ChosenSwatch = 23;
-constexpr std::int32_t HelpLeft = 0x32;
-constexpr std::int32_t FirstHelpTop = 0xe6;
-constexpr std::int32_t SecondHelpTop = 0xf5;
-// 0x5f1bb0: the square's frame (Interface\..., 0x116) 1 outside and 2 bigger, with du = w · 0.03125 and
-// dv = h · 0.033333335 (0x6b8880 and 0x6ba29c), and the square with du = dv = 1.
-constexpr std::uint16_t SwatchFrameSlot = 0x116;
-constexpr double SwatchFrameOut = 1.0;
-constexpr double SwatchFrameGrow = 2.0;
-constexpr float SwatchDuStep = 0.03125f;
-constexpr float SwatchDvStep = 0.033333335f;
-// 0x655ac0: the two frames (140 × 20 at (x + 0x19, y + 0x41) and 53 × 53 at (x + 0x45, y + 0x68)), the text at
-// (x + 0x19, y + 0x47) and the 48 mark at (x + 0x48, y + 0x6b).
-constexpr float NameBoxWidth = 140.0f;
-constexpr float NameBoxHeight = 20.0f;
-constexpr float MarkBoxSide = 53.0f;
-constexpr float MarkSide = 48.0f;
-// 0x655130: the name box (0x10f, 110 × 18 at (x + 0x3a, y + 0x38), du 0.859375 and dv 0.5625) and the 0x46 × 0xe EDIT
-// at (x + 0x3f, y + 0x3c).
-constexpr std::uint16_t NameFieldSlot = 0x10f;
-constexpr float NameFieldWidth = 110.0f;
-constexpr float NameFieldHeight = 18.0f;
-constexpr float NameFieldDu = 0.859375f;
-constexpr float NameFieldDv = 0.5625f;
-// 0x6563e0..0x656504: the page's text at (x + 0x19, y + 0x3c) and the two buttons at x + 0x2d, 0x1e and 0x36 lower.
-constexpr std::int32_t PageLeft = 0x19;
-constexpr std::int32_t PageTop = 0x3c;
-// 0x656e70: the title at (x + 0x23, y + 0xc).
-constexpr std::int32_t TitleLeft = 0x23;
-constexpr std::int32_t TitleTop = 0xc;
+// 0x655130: the 0x46 × 0xe EDIT at (x + 0x3f, y + 0x3c).
+// 0x6563e0..0x656504: the two buttons at x + 0x2d, 0x1e and 0x36 lower.
 // 0x6563e0, 0x655c70 and 0x655ac0: 0x5542f0(…, _ftol(rx · 140), 2, 0), the text centered in a 140 · rx box.
 constexpr double TextBox = 140.0;
 // The colors of 0x6c8e5c and 0x6c8e64 for the title (0x656f2e) and the pages (0x6563f6).

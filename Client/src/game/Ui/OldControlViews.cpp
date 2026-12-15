@@ -1,6 +1,7 @@
 #include "Ui/OldControlViews.h"
 
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Math/FloatConstants.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/SpriteBatch.h"
@@ -52,9 +53,8 @@ OldListFrame FrameOfTheList(OldList& list, std::size_t size, const OldWindowDraw
     return frame;
 }
 
-std::string RowKindOf(const OldList& list, std::size_t size, std::int32_t row, std::int32_t focusedList)
+std::string RowKindOf(const OldList& list, std::int32_t row, std::int32_t focusedList)
 {
-    static_cast<void>(size);
     if (list.selection != list.scroll + row + 1)
         return {};
     return focusedList == list.base.id ? "elegida-con-teclas" : "elegida";
@@ -83,10 +83,10 @@ OldButtonView ViewOfTheButton(const OldButton& button, const OldWindowDrawContex
         shown.kind = "normal";
     if (!button.label)
         return shown;
-    shown.label = *button.label;
+    shown.label = Core::DecodeWindows1252(*button.label);
     // The label's top and left: the side less the text (in 640 x 480), plus a half, halved, from the button's corner
     // one down (two with the click) and one right with it.
-    const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, shown.label);
+    const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, *button.label);
     const Core::PixelSize screen = context.sprites.Screen();
     const std::int32_t top = base.y + (pressed ? 2 : 1);
     const std::int32_t left = base.x + (pressed ? 1 : 0);

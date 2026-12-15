@@ -63,7 +63,9 @@ enum class Gesture : std::uint8_t
     CtrlKey,
     // `text` as the text-input event the platform sends for typed characters (the focused EDIT takes it).
     Text,
-    // The left button down at `reference`, the mouse moved to `to` while it is down, and the button up there.
+    // The wheel turned `notches` over the point (the first notch up is positive, as the platform reports it).
+    Wheel,
+    // The left button down at the point, the mouse moved to `to` with it held (one frame there), and let go.
     Drag,
 };
 
@@ -78,6 +80,8 @@ struct ScenePress
     Input::Key key{};
     std::string note;
     std::string text{};
+    // Wheel: the notches turned. Drag: where the mouse is dragged to.
+    float notches = 0.0f;
     glm::vec2 to{};
 };
 

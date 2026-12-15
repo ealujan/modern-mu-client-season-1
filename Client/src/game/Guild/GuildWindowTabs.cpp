@@ -8,10 +8,8 @@
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
@@ -29,10 +27,12 @@
 #include "Ui/OldWindowDrawParts.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/CharacterClass.h"
-#include "Ui/GameUiState.h"
 #include "Ui/KitColors.h"
 #include "Kernel/GuildDirectory.h"
 #include "Tables/TextIndex.h"
+#include "Ui/OldControlViews.h"
+#include "Render/Text/FontSet.h"
+#include "Kernel/WindowLayouts.h"
 
 #include <array>
 #include <cstddef>
@@ -56,16 +56,9 @@ constexpr std::uint8_t MasterStatus = 0x80;
 constexpr std::uint8_t AssistantStatus = 0x40;
 constexpr std::uint8_t BattleMasterStatus = 0x20;
 
-// 0x64fdf0: the frames (0x471520), the 48 mark (0x621b60(0x22, …)) and the rows every 0xd in boxes of 140 · rx
-// (0x6b8ca8) and 136 · rx (0x6baa88).
-constexpr float MarkBoxSide = 53.0f;
-constexpr float MarkSide = 48.0f;
-constexpr float InfoBoxWidth = 140.0f;
-constexpr float InfoBoxHeight = 62.0f;
-constexpr float NoticeBoxHeight = 95.0f;
+// 0x64fdf0: the rows in boxes of 140 · rx (0x6b8ca8) and 136 · rx (0x6baa88).
 constexpr double InfoTextBox = 140.0;
 constexpr double NoticeTitleBox = 136.0;
-constexpr std::int32_t InfoStep = 0xd;
 constexpr std::size_t GuildText = 1332;
 constexpr std::size_t ScoreText = 1256;
 constexpr std::size_t MasterMembersText = 1362;
@@ -92,19 +85,13 @@ constexpr Render::PackedColor NoUnionColor = Ui::KitColors::White;
 constexpr Render::PackedColor NoUnionBackground{0xff0000ccu};
 constexpr std::size_t UnionMasterButtonText = 1324;
 constexpr std::size_t UnionButtonText = 1325;
-// 0x46be20, 0x46cb20 and 0x46daa0: the box of palette 7 with alpha 0.4 and the headers at y − h − 0xc.
-constexpr std::int32_t ListBoxPalette = 7;
-constexpr float ListBoxAlpha = 0.4f;
+// 0x46be20, 0x46cb20 and 0x46daa0: the headers at y − h − 0xc.
 constexpr std::int32_t HeaderAbove = 0xc;
 constexpr std::array<std::size_t, 3> MemberHeaders{1389, 1307, 1022};
 constexpr std::array<std::int32_t, 3> MemberHeaderLefts{0xe, 0x41, 0x6a};
 constexpr std::array<std::size_t, 2> UnionHeaders{182, 1330};
 constexpr std::array<std::int32_t, 2> UnionHeaderLefts{0xf, 0x71};
-// 0x46c2c0, 0x46d050 and 0x46dfa0: the chosen one's band (glColor4f(1, 1, 1, 0.5)), 13 high from the row's y − 3, and
-// the text colors.
-constexpr std::int32_t RowAbove = 3;
-constexpr float RowHeight = 13.0f;
-constexpr float ChosenAlpha = 0.5f;
+// 0x46c2c0, 0x46d050 and 0x46dfa0: the text colors of the chosen row and of the others.
 constexpr Render::PackedColor ChosenTextColor = Ui::KitColors::Black;
 constexpr Render::PackedColor RowTextColor = Ui::KitColors::Pearl;
 // 0x46d07e..0x46d131: the rank's color (glColor4ub, alpha 0x7f) and its text (1300 to 1302) centered in 0x46 from
@@ -118,18 +105,12 @@ struct StatusLook
 };
 constexpr std::array<StatusLook, 3> StatusLooks{
     {{MasterStatus, 0x64, 0x32, 1300}, {AssistantStatus, 0x96, 0x50, 1301}, {BattleMasterStatus, 0xc8, 0x64, 1302}}};
-constexpr float StatusAlpha = 127.0f / 255.0f;
-constexpr std::int32_t MemberNameLeft = 8;
-constexpr std::int32_t StatusLeft = 0x2d;
 constexpr std::int32_t StatusBox = 0x46;
-constexpr std::int32_t ServerRight = 0x1e;
 constexpr std::uint8_t NoServer = 0xff;
 constexpr Render::PackedColor ServerColor{0xff00c4ffu};
 // 0x46c386 and 0x46e06c: the notice text and the union mark at x + 4; the 8 × 8 mark with table entry 1999
 // (0x78a5986), the name 0xc further right and the number with mode 4 (right of x + 4 + 0x8a).
 constexpr std::int32_t RowLeft = 4;
-constexpr float UnionMarkSide = 8.0f;
-constexpr std::int32_t UnionNameLeft = 0xc;
 constexpr std::int32_t UnionNumberRight = 0x8a;
 
 constexpr Render::Color White{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f};
@@ -459,8 +440,8 @@ Core::Expected<void, std::string> FillTheNoUnion(Ui::GameHudContext& context, Gu
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
-        view.noUnionLines[line] =
-            GuildNoUnionLine{.text = Core::DecodeWindows1252(text.Value()), .highlighted = line >= FirstColoredText};
+        view.noUnionLines[line] = GuildNoUnionLine{.text = Core::DecodeWindows1252(text.Value()),
+                                                   .kind = line >= FirstColoredText ? "resaltada" : ""};
     }
     // 0x651540: the text in white again (the background stays at 0xff0000cc).
     context.hud.textColors.text = NoUnionColor;
