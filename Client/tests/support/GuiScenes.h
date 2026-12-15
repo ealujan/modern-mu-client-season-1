@@ -63,6 +63,8 @@ enum class Gesture : std::uint8_t
     CtrlKey,
     // `text` as the text-input event the platform sends for typed characters (the focused EDIT takes it).
     Text,
+    // The left button down at `reference`, the mouse moved to `to` while it is down, and the button up there.
+    Drag,
 };
 
 // A gesture at a point of a canvas, in reference units: the mouse goes to the screen pixel the point maps to at the
@@ -76,6 +78,7 @@ struct ScenePress
     Input::Key key{};
     std::string note;
     std::string text{};
+    glm::vec2 to{};
 };
 
 class GuiScene;
