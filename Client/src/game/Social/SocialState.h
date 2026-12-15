@@ -26,7 +26,8 @@ struct ConfirmBoxState
 struct SocialState
 {
     ConfirmBoxState confirmBox{};
-    // The duel's documents, if the scene has them: they hold the request's zones and see the score and the request.
-    const DuelPorts* duelPorts = nullptr;
+    // The duel's documents, empty functions without the scene: they hold the request's zones and see the score and the
+    // request.
+    DuelPorts duelPorts{};
 };
 } // namespace Client::Social

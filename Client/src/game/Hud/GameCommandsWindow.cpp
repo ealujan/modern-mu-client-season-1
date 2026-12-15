@@ -139,6 +139,9 @@ constexpr std::int32_t CheckInset = 2;
 constexpr float CheckSize = 5.0f;
 constexpr float CheckUv = 0.625f;
 
+// The layout holds a button for each command (the steps and the hover index it).
+static_assert(Kernel::CommandButtonCount == Ui::CommandCount);
+
 // Text.bmd texts: (the address − 0x76bd1dc) / 300.
 constexpr std::size_t TitleText = 938;
 constexpr std::size_t CloseHelpText = Tables::Texts::CloseShortcutText;
