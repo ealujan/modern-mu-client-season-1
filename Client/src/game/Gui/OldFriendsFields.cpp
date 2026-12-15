@@ -186,6 +186,7 @@ OldBarFields BarFieldsOf(const Ui::OldListFrame& frame, std::string_view mode, s
     bar.tipY = F32(static_cast<double>(frame.placedThumbHeight) + static_cast<double>(frame.thumbTop) - One);
     bar.mode = std::string(mode);
     bar.edgeMode = std::string(edgeMode);
+    bar.thumbMode = std::string(edgeMode);
     return bar;
 }
 

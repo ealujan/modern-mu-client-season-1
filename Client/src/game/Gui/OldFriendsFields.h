@@ -87,7 +87,8 @@ void EachCheck(std::string_view prefix, Check& shown, const OldCheckFields& view
 }
 
 // A list's bar as the template `s1-barra-vieja` reads it (0x461890): the exact places the game worked out, and the
-// blends of its pieces (`mode` the arrows', `edgeMode` the track's and the thumb's) as the batch was when it drew.
+// blends of its pieces (`mode` the arrows', `edgeMode` the track's and `thumbMode` the thumb's) as the batch was when
+// it drew.
 struct OldBarFields
 {
     float arrowX = 0.0f;
@@ -106,6 +107,7 @@ struct OldBarFields
     float tipY = 0.0f;
     std::string mode{"alpha"};
     std::string edgeMode{"alpha"};
+    std::string thumbMode{"alpha"};
 
     friend bool operator==(const OldBarFields&, const OldBarFields&) = default;
 };
@@ -130,6 +132,7 @@ struct EachBarField
         visit("tipY", shown.tipY, view.tipY);
         visit("mode", shown.mode, view.mode);
         visit("edgeMode", shown.edgeMode, view.edgeMode);
+        visit("thumbMode", shown.thumbMode, view.thumbMode);
     }
 };
 

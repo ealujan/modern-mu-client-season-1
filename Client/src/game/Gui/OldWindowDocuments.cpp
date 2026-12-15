@@ -6,6 +6,7 @@
 #include "Gui/GuiModel.h"
 #include "Gui/OldChatFields.h"
 #include "Gui/OldFriendsFields.h"
+#include "Gui/OldLetterFields.h"
 #include "Gui/OldWindowFields.h"
 #include "Gui/ViewFields.h"
 #include "Render/CanvasTransform.h"
@@ -50,10 +51,12 @@ enum class Document : std::size_t
     Icons,
     Friends,
     Chat,
+    Read,
+    Write,
 };
-constexpr std::array<Document, 7> AllDocuments{Document::Frame,      Document::Box,   Document::AddFriend,
+constexpr std::array<Document, 9> AllDocuments{Document::Frame,      Document::Box,   Document::AddFriend,
                                                Document::WindowList, Document::Icons, Document::Friends,
-                                               Document::Chat};
+                                               Document::Chat,       Document::Read,  Document::Write};
 // 0x4a5120: the push button's art takes 1/64 and 1/32 of its size from the texture.
 constexpr float PushDu = 0.015625f;
 constexpr float PushDv = 0.03125f;
@@ -144,6 +147,10 @@ struct OldFields
 
     // 0x493fc0, the chat with a friend.
     OldChatFields chat;
+
+    // 0x499d60 and 0x498480, the letters.
+    OldReadFields read;
+    OldWriteFields write;
 };
 
 struct EachChatRowField
@@ -212,6 +219,8 @@ struct OldLists
     std::vector<Gui::GuiRecord> listRows;
     OldFriendsLists friends;
     OldChatLists chat;
+    OldReadLists read;
+    OldWriteLists write;
 };
 
 namespace
@@ -285,6 +294,10 @@ void EachField(Document document, OldFields& shown, const OldFields& view, OldLi
         EachFriendsField(shown.friends, view.friends, lists.friends, visit);
     else if (document == Document::Chat)
         EachChatField(shown.chat, view.chat, lists.chat, visit);
+    else if (document == Document::Read)
+        EachReadField(shown.read, view.read, lists.read, visit);
+    else if (document == Document::Write)
+        EachWriteField(shown.write, view.write, lists.write, visit);
 }
 // The blend the content leaves the batch in: the opaque one of a button, otherwise the alpha one, without the alpha
 // test once the shadow's untextured rectangle has been drawn.
@@ -420,6 +433,10 @@ Document DocumentOf(Ui::OldWindowKind kind)
         return Document::Friends;
     case Ui::OldWindowKind::ChatWindow:
         return Document::Chat;
+    case Ui::OldWindowKind::LetterReadWindow:
+        return Document::Read;
+    case Ui::OldWindowKind::LetterWriteWindow:
+        return Document::Write;
     default:
         return Document::Frame;
     }
@@ -439,6 +456,10 @@ OldFields FieldsOf(const Ui::OldWindowView& view)
         fields.friends = FriendsFieldsOf(*friends);
     else if (const auto* chat = std::get_if<Ui::ChatWindowView>(&view.content))
         fields.chat = ChatFieldsOf(*chat);
+    else if (const auto* read = std::get_if<Ui::LetterReadView>(&view.content))
+        fields.read = ReadFieldsOf(*read);
+    else if (const auto* write = std::get_if<Ui::LetterWriteView>(&view.content))
+        fields.write = WriteFieldsOf(*write);
     return fields;
 }
 } // namespace
@@ -543,6 +564,8 @@ bool OldWindowDocuments::Draws(Ui::OldWindowKind kind)
     case Ui::OldWindowKind::WindowList:
     case Ui::OldWindowKind::FriendsWindow:
     case Ui::OldWindowKind::ChatWindow:
+    case Ui::OldWindowKind::LetterReadWindow:
+    case Ui::OldWindowKind::LetterWriteWindow:
         return true;
     default:
         return false;
