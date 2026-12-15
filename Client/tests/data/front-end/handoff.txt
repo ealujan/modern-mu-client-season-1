@@ -33,6 +33,10 @@ layer 1024x768 login-caret-on
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1024x768 login-caret-off
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 login-account-caret-on
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 login-account-caret-off
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1024x768 login-all-selected
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1024x768 login-long-account
@@ -155,6 +159,48 @@ layer 1024x768 loading-10
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 world-loading
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 login-stage-texts
+leaves 3f4ccccd 3f333333 3f19999a 3f800000 additive 0 1
+layer 1024x768 login-stage-texts-without-text
+leaves 3f4ccccd 3f333333 3f19999a 3f800000 additive 0 1
+layer 1024x768 login-stage-list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 login-stage-group
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 login-stage-full-server-notice
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 login-stage-account
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 login-stage-rejection
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 login-stage-escape
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 login-stage-credits
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 selection-stage-before-the-list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 selection-stage-notice-before-the-list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 selection-stage-list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 selection-stage-chosen
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 selection-stage-create
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 selection-stage-create/0
+leaves 00000000 00000000 00000000 3f008081 alpha 1 0
+layer 1024x768 selection-stage-create/1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 selection-stage-create-named
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 selection-stage-create-named/0
+leaves 00000000 00000000 00000000 3f008081 alpha 1 0
+layer 1024x768 selection-stage-create-named/1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 selection-stage-deletion-notice
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 selection-stage-escape
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 list-no-group
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 list-group-20
@@ -188,6 +234,10 @@ leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1920x1080 login-caret-on
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1920x1080 login-caret-off
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1920x1080 login-account-caret-on
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1920x1080 login-account-caret-off
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1920x1080 login-all-selected
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
@@ -310,4 +360,46 @@ leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 loading-10
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 world-loading
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 login-stage-texts
+leaves 3f4ccccd 3f333333 3f19999a 3f800000 additive 0 1
+layer 1920x1080 login-stage-texts-without-text
+leaves 3f4ccccd 3f333333 3f19999a 3f800000 additive 0 1
+layer 1920x1080 login-stage-list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 login-stage-group
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 login-stage-full-server-notice
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 login-stage-account
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1920x1080 login-stage-rejection
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 login-stage-escape
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 login-stage-credits
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 selection-stage-before-the-list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 selection-stage-notice-before-the-list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 selection-stage-list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 selection-stage-chosen
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 selection-stage-create
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 selection-stage-create/0
+leaves 00000000 00000000 00000000 3f008081 alpha 1 0
+layer 1920x1080 selection-stage-create/1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 selection-stage-create-named
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 selection-stage-create-named/0
+leaves 00000000 00000000 00000000 3f008081 alpha 1 0
+layer 1920x1080 selection-stage-create-named/1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 selection-stage-deletion-notice
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 selection-stage-escape
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

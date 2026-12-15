@@ -74,6 +74,13 @@ Render::GuiBlend GuiBlendOf(const Render::DrawCommand& command)
     return Render::GuiBlend::Premultiplied;
 }
 
+// A coordinate's bits, with a -0 as the +0 it draws as: the GUI's mesh holds a ported blend's y negated, so the top row
+// of a canvas that starts at the screen's top comes back as -0 where the batch has 0.
+std::uint32_t PositionBits(float value)
+{
+    return value == 0.0f ? 0u : Math::Bits(value);
+}
+
 template <typename Value, std::size_t Count>
 std::string_view NameOf(const std::array<std::pair<std::string_view, Value>, Count>& names, Value value)
 {
@@ -305,12 +312,12 @@ std::vector<DrawnVertex> VerticesOf(const Render::SpriteBatch& batch, const Text
     {
         for (const Render::SpriteVertex& vertex : batch.Vertices().subspan(command.firstVertex, command.vertexCount))
         {
-            drawn.push_back(
-                {.bits = {Math::Bits(vertex.x), Math::Bits(vertex.y), Math::Bits(vertex.u), Math::Bits(vertex.v)},
-                 .color = {Math::Bits(vertex.color.red), Math::Bits(vertex.color.green), Math::Bits(vertex.color.blue),
-                           Math::Bits(vertex.color.alpha)},
-                 .texture = name(command.texture),
-                 .blend = GuiBlendOf(command)});
+            drawn.push_back({.bits = {PositionBits(vertex.x), PositionBits(vertex.y), PositionBits(vertex.u),
+                                      PositionBits(vertex.v)},
+                             .color = {Math::Bits(vertex.color.red), Math::Bits(vertex.color.green),
+                                       Math::Bits(vertex.color.blue), Math::Bits(vertex.color.alpha)},
+                             .texture = name(command.texture),
+                             .blend = GuiBlendOf(command)});
         }
     }
     return drawn;
@@ -328,11 +335,11 @@ std::vector<DrawnVertex> VerticesOf(const Render::GuiDrawList& list, const Textu
             const Render::GuiVertex& vertex = vertices[index];
             const glm::vec2 position = vertex.position + command.translation;
             const float y = Render::UsesSpriteSpace(command.blend) ? -position.y : position.y;
-            drawn.push_back(
-                {.bits = {Math::Bits(position.x), Math::Bits(y), Math::Bits(vertex.uv.x), Math::Bits(vertex.uv.y)},
-                 .color = BitsOfColor(vertex.color),
-                 .texture = texture,
-                 .blend = command.blend});
+            drawn.push_back({.bits = {PositionBits(position.x), PositionBits(y), PositionBits(vertex.uv.x),
+                                      PositionBits(vertex.uv.y)},
+                             .color = BitsOfColor(vertex.color),
+                             .texture = texture,
+                             .blend = command.blend});
         }
     }
     return drawn;

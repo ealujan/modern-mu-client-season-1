@@ -1036,19 +1036,6 @@ std::vector<std::vector<std::uint8_t>> TextBoxesOf(const Tests::FakeTextureStore
     return boxes;
 }
 
-// A y of -0 is a y of 0: the GUI's mesh holds a ported blend's y negated, so the top row of a canvas that starts at the
-// screen's top comes back as -0 where the batch has 0, which draws the same pixels.
-std::vector<Tests::DrawnVertex> WithoutNegativeZero(std::vector<Tests::DrawnVertex> vertices)
-{
-    constexpr std::uint32_t NegativeZero = 0x80000000u;
-    for (Tests::DrawnVertex& vertex : vertices)
-    {
-        if (vertex.bits[1] == NegativeZero)
-            vertex.bits[1] = 0;
-    }
-    return vertices;
-}
-
 class Season1PixelsTest : public Season1ElementsTest, public ::testing::WithParamInterface<Core::PixelSize>
 {
 protected:
@@ -1075,8 +1062,8 @@ protected:
 
     void ExpectDrawnAs(const Render::SpriteBatch& batch)
     {
-        Tests::ExpectTheSameVertices(WithoutNegativeZero(Tests::VerticesOf(m_list, ListTextureName)),
-                                     WithoutNegativeZero(Tests::VerticesOf(batch, BatchTextureName)));
+        Tests::ExpectTheSameVertices(Tests::VerticesOf(m_list, ListTextureName),
+                                     Tests::VerticesOf(batch, BatchTextureName));
     }
 };
 
