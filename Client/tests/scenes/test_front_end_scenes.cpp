@@ -80,12 +80,14 @@ constexpr std::string_view RandHeader =
     "have no random source), at both sizes.";
 constexpr std::string_view LoginHeader =
     "The login's presses at 1920 x 1080 (front end Task 2): each frame's step, draw, packets and probe. The\n"
-    "credentials never reach a line: the F1 01 is its length alone.";
+    "credentials never reach a line: the F1 01 is its length alone.\n"
+    "Task 4 re-recorded `texts=`: the documents' texts, in the order they are drawn, as the ported drawer's were.";
 constexpr std::string_view LoginEdgesHeader =
     "The login's edge presses at 1920 x 1080 (front end Task 2): for each control, one area pixel outside each side\n"
     "and one on each inside edge, each in a fresh scene taken to a state where the control is enabled, visible and "
     "not\n"
-    "covered. The line is the release's frame.";
+    "covered. The line is the release's frame.\n"
+    "Task 4 re-recorded `texts=`: the documents' texts, in the order they are drawn.";
 constexpr std::string_view SelectionHeader =
     "The selection's presses at 1920 x 1080 (front end Task 2): each frame's step, draw, packets and probe.";
 constexpr std::string_view SelectionEdgesHeader =
@@ -357,6 +359,20 @@ void ExpectEachInsideToDifferFromEachOutside(const std::vector<EdgeRun>& runs)
     }
 }
 
+// A layer of the login scene's frames (the first frame and the stages), whose windows and texts are the documents'.
+bool IsALoginScene(std::string_view name)
+{
+    return name.starts_with("login-first-frame") || name.starts_with("login-stage-");
+}
+
+// A state of the login's windows, drawn by the documents.
+bool IsALoginState(std::string_view name)
+{
+    const auto states = Client::Tests::FrontEndStates();
+    return std::ranges::any_of(states, [name](const Client::Tests::FrontEndState& state)
+                               { return state.name == name && state.group == Client::Tests::FrontEndScreen::Login; });
+}
+
 Client::Tests::SceneLayers DrawnEverywhere(std::vector<std::string>& rands)
 {
     const Client::Tables::GameData data = Client::Tables::LoadGameData(Client::Tests::RepoDataDir()).Value();
@@ -610,8 +626,125 @@ TEST(FrontEndScenesTest, TheRecordedQuadsAreTodays)
         SCOPED_TRACE(
             std::format("{} on {} x {}", drawn[index].name, drawn[index].screen.width, drawn[index].screen.height));
         EXPECT_EQ(quads[index].name, drawn[index].name);
+        const std::string& name = drawn[index].name;
+        if (IsALoginScene(name))
+        {
+            // The login's texts and windows are the documents' now: the scene's batch holds none of what the recording
+            // has, which the documents' tests compare (test_season1_login). What the batch hands to the next ported
+            // piece is still the recorded one.
+            EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
+            continue;
+        }
+        if (IsALoginState(name))
+        {
+            // A state drawn by the documents leaves their list, not a batch: its vertices are compared with the texts'
+            // letters as their boxes hold them, and the hand-off is the scene's.
+            Client::Tests::ExpectTheSameVerticesAsTheRecordedTexts(drawn[index].vertices, quads[index].vertices);
+            continue;
+        }
         Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
         EXPECT_EQ(drawn[index].handOff, quads[index].handOff);
         EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
     }
+}
+
+// A skin whose OK button is 40 area pixels to the right of the game's (tests/gui/data/skins/movida): a press at the
+// OK's place in the game's skin sends the login (the login packet); in this one only a press 40 pixels to the right
+// does.
+TEST(FrontEndScenesTest, AMovedButtonMovesItsClick)
+{
+    const auto sent = [](const std::string& skin, int movedBy)
+    {
+        FrontEndScene scene(FrontEndScreen::Login, Wide, skin);
+        Client::Tests::AtTheTypedAccount(scene);
+        Rect ok = Client::FrontEnd::LayoutLogin(scene.Area()).ok;
+        ok.x += movedBy;
+        const std::vector<std::string> lines = scene.Play(Click(Middle(ok), "OK"));
+        return std::ranges::any_of(lines, [](const std::string& line)
+                                   { return line.find("sent login") != std::string::npos; });
+    };
+
+    EXPECT_TRUE(sent("season1", 0));
+    EXPECT_FALSE(sent("movida", 0));
+    EXPECT_TRUE(sent("movida", 40));
+}
+
+// The letters of each text the documents drew in the scene's last frame, in the order they were drawn.
+std::vector<std::string> LettersOfTheFrame(FrontEndScene& scene)
+{
+    const Client::Tests::RecordedCase drawn = scene.GuiTexts("frame");
+    std::vector<std::string> letters;
+    for (std::size_t index = 0; index < drawn.vertices.size(); index += 6)
+    {
+        letters.push_back(drawn.vertices[index].texture);
+    }
+    return letters;
+}
+
+// The windows go in NewUi::DrawOrder, the one with the focus last (F6): the Esc window's texts come after the list's,
+// and the full server's notice is the focused window.
+TEST(FrontEndScenesTest, TheWindowsAreDrawnInTheirOrder)
+{
+    const auto before = [](const std::string& line, std::string_view first, std::string_view second)
+    {
+        const std::size_t one = line.find(first);
+        const std::size_t other = line.find(second);
+        return one != std::string::npos && other != std::string::npos && one < other;
+    };
+    {
+        FrontEndScene scene(FrontEndScreen::Login, Wide);
+        Client::Tests::AtTheLoginEscapeWindow(scene);
+        const std::string line = scene.FrameLine("escape");
+        EXPECT_NE(line.find("ui=escape* bar list"), std::string::npos) << line;
+        EXPECT_TRUE(before(line, "Mu Baires 3 server|", "Opciones|")) << line;
+    }
+    {
+        FrontEndScene scene(FrontEndScreen::Login, Wide);
+        Client::Tests::AtTheFullServerNotice(scene);
+        const std::string line = scene.FrameLine("notice");
+        EXPECT_NE(line.find("ui=notice*"), std::string::npos) << line;
+        // The documents' own list: the focused notice's text goes after the list's and the bar's.
+        const std::vector<std::string> letters = LettersOfTheFrame(scene);
+        const auto at = [&letters](std::string_view text)
+        {
+            return std::ranges::find_if(letters, [text](const std::string& one)
+                                        { return one.starts_with(std::format("text \"{}", text)); });
+        };
+        ASSERT_NE(at("Servidor esta cheio"), letters.end());
+        ASSERT_NE(at("Mu Baires 3-2 Firewall"), letters.end());
+        EXPECT_LT(at("Mu Baires 3-2 Firewall"), at("Servidor esta cheio"));
+        EXPECT_LT(at("Version 0.0.0"), at("Mu Baires 3-2 Firewall"));
+    }
+    {
+        // The options panel opened from the Esc window is above the list: its letters come after the list's.
+        FrontEndScene scene(FrontEndScreen::Login, Wide);
+        Client::Tests::AtTheLoginEscapeWindow(scene);
+        const Client::FrontEnd::EscapeWindowLayout escape =
+            Client::FrontEnd::LayoutEscapeWindow(scene.Area(), 6, scene.BufferHeight(Client::Tests::EscapeLineSlot));
+        static_cast<void>(scene.Play(Click(Middle(escape.buttons[2]), "the Esc window's options")));
+        static_cast<void>(scene.FrameLine("options"));
+        const std::vector<std::string> letters = LettersOfTheFrame(scene);
+        const auto at = [&letters](std::string_view text)
+        {
+            return std::ranges::find_if(letters, [text](const std::string& one)
+                                        { return one.starts_with(std::format("text \"{}", text)); });
+        };
+        ASSERT_NE(at("Alianca"), letters.end());
+        ASSERT_NE(at("Opciones"), letters.end());
+        EXPECT_LT(at("Version 0.0.0"), at("Alianca"));
+        EXPECT_LT(at("Alianca"), at("Opciones"));
+        EXPECT_EQ(letters.back(), "text \"Cancelar\"");
+    }
+}
+
+// A document that does not open leaves each window its original box, and the login plays as before (F20): the press at
+// the original OK's place sends the login.
+TEST(FrontEndScenesTest, ALoginDocumentThatDoesNotOpenUsesTheOriginalBoxes)
+{
+    FrontEndScene scene(FrontEndScreen::Login, Wide, "rota-entrada");
+    Client::Tests::AtTheTypedAccount(scene);
+    const Rect ok = Client::FrontEnd::LayoutLogin(scene.Area()).ok;
+    const std::vector<std::string> lines = scene.Play(Click(Middle(ok), "OK"));
+    EXPECT_TRUE(std::ranges::any_of(lines, [](const std::string& line)
+                                    { return line.find("sent login") != std::string::npos; }));
 }

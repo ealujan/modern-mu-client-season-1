@@ -26,6 +26,6 @@ struct UiImageShape
 
 // `text` after "ui-image": nothing, the nine numbers (fx fy tw th resizedWidth resizedHeight frameTop frameLeft
 // uvHeight, -1 for no frame or no uv height), or the keywords `scale <fx> <fy>`, `resized-width`, `resized-height`,
-// `uv-height <h>` and `screen`, each once. None for anything else.
+// `uv-height <h>`, `frame <left> <top>` and `screen`, each once. None for anything else.
 [[nodiscard]] std::optional<UiImageShape> ParseUiImageShape(std::string_view text);
 } // namespace Client::Gui

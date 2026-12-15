@@ -67,7 +67,8 @@ CodedLettersFor(const Render::ScreenLayout& /*layout*/)
 // The bytes CodedLetters drew into a text box's RGBA texture: the letters with their mark, from the first mark of
 // row 0 up to the first letter without one. A pixel is ink when its alpha is from 128 and it is not the color of the
 // box's last row, which no letter reaches (a text with an opaque background has ink and background of two colors).
-[[nodiscard]] inline std::string DecodedText(const Data::Textures::Texture& texture)
+[[nodiscard]] inline std::string DecodedText(const Data::Textures::Texture& texture,
+                                             int letterWidth = CodedLetters::LetterWidth)
 {
     constexpr std::size_t RgbaBytes = 4;
     constexpr std::size_t ColorBytes = 3;
@@ -93,7 +94,7 @@ CodedLettersFor(const Render::ScreenLayout& /*layout*/)
     while (column < texture.width && !inked(0, column))
         ++column;
     std::string text;
-    for (; column < texture.width && inked(0, column); column += CodedLetters::LetterWidth)
+    for (; column < texture.width && inked(0, column); column += letterWidth)
     {
         unsigned byte = 0;
         for (int bit = 0; bit < CodedLetters::BitCount; ++bit)

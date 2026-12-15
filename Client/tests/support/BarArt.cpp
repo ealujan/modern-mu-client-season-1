@@ -60,6 +60,23 @@ BarArt::BarArt(const std::filesystem::path& dataRoot, std::span<const std::uint1
     m_art = std::move(loaded).Value();
 }
 
+BarArt::BarArt(const std::filesystem::path& dataRoot, std::span<const Data::Textures::TextureSetEntry> entries)
+{
+    std::vector<Data::Textures::TextureSetEntry> unique;
+    for (const Data::Textures::TextureSetEntry& entry : entries)
+    {
+        if (m_files.emplace(entry.slot, entry.path).second)
+            unique.push_back(entry);
+    }
+    auto loaded = Data::Textures::LoadTextureSet(dataRoot, unique);
+    if (!loaded.HasValue())
+    {
+        ADD_FAILURE() << Data::Textures::Describe(loaded.Error());
+        return;
+    }
+    m_art = std::move(loaded).Value();
+}
+
 std::optional<std::uint16_t> BarArt::SlotOf(const FakeTextureStore& store, Render::TextureSlot slot) const
 {
     const std::optional<Data::Textures::LoadedTexture> uploaded = store.Find(slot);

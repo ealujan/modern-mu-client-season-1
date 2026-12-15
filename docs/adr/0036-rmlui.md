@@ -81,6 +81,10 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   the recorded quads with the documents at 0 pixels on both backends. The window's corner and the layout of its places
   (the grid, the slots, the buttons) come from the documents' zones, in offsets from the corner the HUD's state holds,
   and `mu-tint` takes floats because a byte cannot hold the ported colours.
+- **Front end Task 4, the login (2026-12-15).** The login's windows (`entrada`, `servidores`, `barra-entrada`,
+  `creditos`, `menu`, `aviso`) and its bottom texts (`entrada-textos`) are season1 documents written in area pixels
+  (`GuiUnits::AreaPixels`, the texts in the reference) and drawn at each window's turn in `NewUi::DrawOrder`; the login's
+  ported drawing is deleted, and the notice's and the Esc window's stay until the selection's documents (Task 6).
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

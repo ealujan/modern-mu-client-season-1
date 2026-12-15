@@ -9,6 +9,7 @@
 #include "Render/PackedColor.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteVertex.h"
+#include "Render/Text/FontSet.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
@@ -230,6 +231,24 @@ void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std:
 {
     const std::string warning = std::format("{} {}=\"{}\": {}", element.GetTagName(), name, value, expected);
     Rml::Log::Message(Rml::Log::LT_WARNING, "%s", warning.c_str());
+}
+
+std::optional<Render::Text::FontKind> FontNamed(std::string_view name)
+{
+    using Render::Text::FontKind;
+    constexpr std::array<std::pair<std::string_view, FontKind>, 5> FontNames{{
+        {"normal", FontKind::Normal},
+        {"bold", FontKind::Bold},
+        {"bigbold", FontKind::BigBold},
+        {"other12", FontKind::OtherFace12},
+        {"credits", FontKind::Credits},
+    }};
+    for (const auto& [named, font] : FontNames)
+    {
+        if (named == name)
+            return font;
+    }
+    return std::nullopt;
 }
 
 std::optional<Render::PackedColor> PackedColorOf(std::string_view hex)

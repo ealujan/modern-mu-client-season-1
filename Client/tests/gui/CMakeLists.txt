@@ -15,3 +15,6 @@ target_compile_definitions(test_season1_bar PRIVATE MU_CLIENT_TEST_DATA_DIR="${C
 # test_season1_inventory: the inventory's ported quads (data/inventory/quads.txt), recorded before its drawing was deleted
 # (inventory Task 4).
 target_compile_definitions(test_season1_inventory PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_login: the front end's recorded quads (data/front-end/quads.txt), recorded before the login's ported drawing
+# was deleted (front end Task 4).
+target_compile_definitions(test_season1_login PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

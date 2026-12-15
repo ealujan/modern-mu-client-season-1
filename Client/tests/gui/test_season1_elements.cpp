@@ -661,6 +661,24 @@ TEST_F(Season1ElementsTest, MuTextPlacesTheTextLikeTextPieces)
     }
 }
 
+// The boxes a text cache keeps are what the windows drew: when the last window closes they go, so that a window opened
+// later (the game's, after the login's) is given the slots a new host gives, and what it draws does not depend on what
+// the login drew (the behavior golden's `draw` of the world's frames).
+TEST_F(Season1ElementsTest, TheTextsOfTheLastWindowToCloseAreForgotten)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp;"/>)"));
+    ASSERT_FALSE(m_list.Commands().empty());
+    const std::optional<Render::TextureSlot> first = m_list.Commands().front().texture;
+    ASSERT_TRUE(IsGuiTextSlot(first));
+
+    m_host->Close(m_window);
+    WriteDocument(R"(<mu-text text="World" style="left: 100dp; top: 50dp;"/>)");
+    ASSERT_TRUE(Shown(Xga, m_host->OpenDocument(DocumentName)));
+
+    ASSERT_FALSE(m_list.Commands().empty());
+    EXPECT_EQ(m_list.Commands().front().texture, first);
+}
+
 TEST_F(Season1ElementsTest, MuTextDrawsWithTheNewScreensFonts)
 {
     ASSERT_TRUE(Draw(Xga, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp;"/>)"));
@@ -1129,6 +1147,72 @@ TEST_P(Season1PixelsTest, TheKeywordsGiveTheScaleTheResizedHeightAndTheUvHeight)
                                 .resizedHeight = true,
                                 .uvHeight = 200});
     ExpectDrawnAs(batch);
+}
+
+// The keyword `frame <left> <top>` is the original's frame of a piece: UiImage's frameLeft and frameTop (0x647260).
+TEST_P(Season1PixelsTest, TheFrameKeywordGivesTheFrameOfAPiece)
+{
+    ASSERT_TRUE(DrawInPixels(GetParam(), std::format(R"(<mu-img src="{}" mode="alpha" shape="ui-image frame 3 6"
+                                                      style="left: 100dp; top: 50dp; width: 16dp; height: 12dp;"/>)",
+                                                     LoginBack)));
+
+    Render::SpriteBatch batch = NewUiBatch(Scene());
+    batch.Image(Render::UiImage{.slot = Render::TextureSlot{},
+                                .x = 100,
+                                .y = 50,
+                                .width = 16,
+                                .height = 12,
+                                .textureWidth = LoginBackBufferWidth,
+                                .textureHeight = LoginBackBufferHeight,
+                                .frameTop = 6,
+                                .frameLeft = 3});
+    ExpectDrawnAs(batch);
+}
+
+// The horizontal extent of what the list drew, in window pixels.
+std::pair<float, float> DrawnSpan(const Render::GuiDrawList& list)
+{
+    float low = 1.0e9f;
+    float high = -1.0e9f;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        for (const Render::GuiVertex& vertex : list.Vertices(command.mesh))
+        {
+            low = std::min(low, vertex.position.x + command.translation.x);
+            high = std::max(high, vertex.position.x + command.translation.x);
+        }
+    }
+    return {low, high};
+}
+
+// align="label" centers a text on its box as a label does: with box="area" on the area's width, a text of any width
+// ends up centered on it, and without the box it keeps its left.
+TEST_P(Season1PixelsTest, ALabelAlignedTextCentersOnTheAreaOrKeepsItsLeft)
+{
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-text text="Hello" align="label" box="area" place="design"
+                                           style="left: 0dp; top: 50dp;"/>)"));
+    const auto [low, high] = DrawnSpan(m_list);
+    ASSERT_LT(low, high);
+    const Render::CanvasTransform scene = Scene();
+    // Window pixels: the area's middle is the middle of the text, to the pixel the design rounds to.
+    const float middle =
+        static_cast<float>(scene.offsetX) + static_cast<float>(scene.area.width) * scene.magnification / 2.0f;
+    EXPECT_NEAR((low + high) / 2.0f, middle, 2.0f * scene.magnification) << low << " " << high << " " << middle;
+
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-text text="Hello" align="label" place="design"
+                                           style="left: 100dp; top: 50dp;"/>)"));
+    const auto [keptLow, keptHigh] = DrawnSpan(m_list);
+    // Without the box the text keeps its left: it is not on the area's middle, and 100 design pixels more of left move
+    // it exactly 100 design pixels.
+    EXPECT_GT(keptHigh, keptLow);
+    EXPECT_NE((keptLow + keptHigh) / 2.0f, middle);
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-text text="Hello" align="label" place="design"
+                                           style="left: 200dp; top: 50dp;"/>)"));
+    const auto [movedLow, movedHigh] = DrawnSpan(m_list);
+    // A design pixel of a text placed in the design is the screen's width over the reference's 640.
+    const float designPixel = static_cast<float>(GetParam().width) / 640.0f;
+    EXPECT_NEAR(movedLow - keptLow, 100.0f * designPixel, 1.0f) << movedLow << " " << keptLow;
+    EXPECT_NEAR(movedHigh - keptHigh, 100.0f * designPixel, 1.0f);
 }
 
 TEST_P(Season1PixelsTest, TheScreenShapeDarkensTheWholeScreen)

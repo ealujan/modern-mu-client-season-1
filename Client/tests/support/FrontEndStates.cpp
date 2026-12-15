@@ -12,6 +12,7 @@
 #include "FrontEnd/SelectionBar.h"
 #include "FrontEnd/ServerListModel.h"
 #include "FrontEnd/ServerListWindow.h"
+#include "Gui/LoginWindows.h"
 #include "Input/InputState.h"
 #include "Protocol/Session/ServerList.h"
 #include "Render/CanvasScope.h"
@@ -32,6 +33,7 @@
 #include "Ui/Notices.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/Widget.h"
+#include "support/BarArt.h"
 #include "support/CodedLetters.h"
 #include "support/FakeTextureStore.h"
 #include "support/FrontEndScenes.h"
@@ -41,13 +43,19 @@
 #include "support/GuiScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/GuiPieces.h"
 #include "support/RecordingSink.h"
+#include "support/SkinDocuments.h"
 #include "support/SlotNamedText.h"
 #include "support/UiInput.h"
+#include "Core/Expected.h"
+#include "FrontEnd/LoginViews.h"
+#include "Render/Text/IGlyphRasterizer.h"
 
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cstdlib>
 #include <cstddef>
 #include <filesystem>
 #include <cstdint>
@@ -140,6 +148,54 @@ const FrontEndArt& ArtOf(FrontEndScreen group)
 }
 } // namespace
 
+// The login's documents over the real art, with the letters the state's texts are measured in: what the login's states
+// are drawn with since the ported drawing went (front end Task 4).
+struct FrontEndDocuments
+{
+    static std::vector<Data::Textures::TextureSetEntry> LoginEntries()
+    {
+        std::vector<Data::Textures::TextureSetEntry> entries;
+        for (const auto& set :
+             {std::span<const Data::Textures::TextureSetEntry>(Assets::LoginTextureSet),
+              std::span<const Data::Textures::TextureSetEntry>(Assets::WindowTextureSet),
+              std::span<const Data::Textures::TextureSetEntry>(Assets::CreditIllustrationSets.front())})
+            entries.insert(entries.end(), set.begin(), set.end());
+        return entries;
+    }
+
+    FrontEndDocuments(Core::PixelSize size, int letters)
+        : letterWidth(letters),
+          documents(size,
+                    [letters](const Render::ScreenLayout&)
+                    {
+                        return Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>(
+                            std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<CodedLetters>(letters)));
+                    }),
+          art(RepoDataDir(), LoginEntries())
+    {
+        windows = documents.OpenWindows<GameGui::LoginWindows>();
+    }
+
+    // What the documents drew into `documents.list`, a text named by the letters it shows.
+    [[nodiscard]] std::string NameOf(std::optional<Render::TextureSlot> slot) const
+    {
+        if (!slot.has_value())
+            return {};
+        if (IsGuiText(*slot))
+        {
+            const std::optional<Data::Textures::LoadedTexture> text = documents.store.Find(*slot);
+            return text ? std::format("text \"{}\"", Escaped(DecodedText(text->texture, letterWidth)))
+                        : "a text not drawn";
+        }
+        return art.NameOf(documents.store, slot);
+    }
+
+    int letterWidth;
+    SkinDocuments documents;
+    BarArt art;
+    std::unique_ptr<GameGui::LoginWindows> windows;
+};
+
 // What a state draws with: a batch with the state a scene's frame leaves it in, the letters (a text names itself by
 // the bytes its texture codes), the group's art and Text.bmd.
 struct FrontEndStage
@@ -148,6 +204,8 @@ struct FrontEndStage
         : art(ArtOf(state.group)), data(tables), screen(size), letters(state.letterWidth), cache(letters, textStore),
           cacheDrawer(cache, sprites, log), text(cacheDrawer, sprites)
     {
+        if (state.group == FrontEndScreen::Login)
+            docs = std::make_unique<FrontEndDocuments>(size, state.letterWidth);
         sprites.Begin(size);
         // What the windows' stage finds: the sands' additive blend and a color the texts left.
         sprites.SetBlend(Render::BlendMode::Additive);
@@ -216,10 +274,13 @@ struct FrontEndStage
     // The DC's font and colors, which the login's EDITs read and write.
     Render::Text::FontKind dcFont = Render::Text::FontKind::Normal;
     Render::Text::TextColors textColors{};
+    // The documents of the login's states: none for the selection's, which the ported drawing still draws.
+    std::unique_ptr<FrontEndDocuments> docs;
 };
 
 namespace
 {
+using FrontEnd::LoginView;
 using Protocol::Session::ServerEntry;
 
 // A step of a window's: the stage's input, then its edges consumed.
@@ -240,6 +301,15 @@ void ClickAt(FrontEndStage& stage, const Ui::Rect& rect)
 Render::SpriteBatch& Batch(FrontEndStage& stage)
 {
     return stage.sprites;
+}
+
+// The view shown by `window`'s document on `canvas` and drawn: the list the documents drew holds only this window.
+template <typename Window, typename View>
+void ShowAndDraw(FrontEndStage& stage, Window& window, const View& view, const Render::CanvasTransform& canvas)
+{
+    window.Show(view, canvas);
+    stage.docs->documents.list.ClearCommands();
+    window.Draw(canvas, stage.docs->documents.list);
 }
 
 // The server list's servers: a group of 1 (0 to 0), of 3, of 12, and group 20's, with loads that give each text.
@@ -272,8 +342,7 @@ FrontEnd::ServerListWindow OpenTheList(FrontEndStage& stage, std::optional<std::
 // The list with group `index` chosen: its server buttons are laid out for `count` servers.
 void DrawTheList(FrontEndStage& stage, FrontEnd::ServerListWindow& list)
 {
-    const Render::CanvasScope windows(Batch(stage), stage.Windows());
-    list.Draw(stage.sprites, stage.text, stage.Area());
+    ShowAndDraw(stage, *stage.docs->windows->servers, list.View(stage.Area()), stage.Windows());
 }
 
 void ListWithoutGroup(FrontEndStage& stage)
@@ -329,8 +398,7 @@ template <int Button> void TheBar(FrontEndStage& stage)
             PressLeft(stage.input);
         StepOf(stage, bar);
     }
-    const Render::CanvasScope windows(Batch(stage), stage.Windows());
-    bar.Draw(stage.sprites, stage.Area());
+    ShowAndDraw(stage, *stage.docs->windows->bar, bar.View(stage.Area()), stage.Windows());
 }
 
 // The account window as a step of the login leaves it.
@@ -352,17 +420,18 @@ void Type(FrontEndStage& stage, FrontEnd::LoginWindow& login, std::string_view t
 
 void DrawTheLogin(FrontEndStage& stage, FrontEnd::LoginWindow& login, int draws = 1)
 {
-    const Render::CanvasScope windows(Batch(stage), stage.Windows());
+    // The caret's phase moves with each fill: the frames before the last only fill.
+    LoginView view;
     for (int draw = 0; draw < draws; ++draw)
     {
-        stage.sprites.Restart();
-        login.Draw(Ui::OldWindowDrawContext{.sprites = stage.sprites,
-                                            .text = stage.text,
-                                            .dcFont = stage.dcFont,
-                                            .textColors = stage.textColors,
-                                            .arrowHeld = false},
-                   stage.Area());
+        view = login.View(Ui::OldWindowDrawContext{.sprites = stage.sprites,
+                                                   .text = stage.text,
+                                                   .dcFont = stage.dcFont,
+                                                   .textColors = stage.textColors,
+                                                   .arrowHeld = false},
+                          stage.Area());
     }
+    ShowAndDraw(stage, *stage.docs->windows->login, view, stage.Windows());
 }
 
 void LoginEmpty(FrontEndStage& stage)
@@ -442,14 +511,25 @@ void LoginWithAPressedButton(FrontEndStage& stage)
     DrawTheLogin(stage, login);
 }
 
+// The notice by the login's document, or by the ported drawing at the selection (until front end Task 6).
+void DrawTheNotice(FrontEndStage& stage, Ui::NoticeWindow& notice)
+{
+    if (stage.docs)
+    {
+        ShowAndDraw(stage, *stage.docs->windows->notice, notice.View(stage.Area()), stage.Windows());
+        return;
+    }
+    const Render::CanvasScope windows(Batch(stage), stage.Windows());
+    notice.Draw(stage.sprites, stage.text, stage.Area());
+}
+
 // A notice by its number, with the name for the one that takes it.
 template <Ui::NoticeId Notice> void ANotice(FrontEndStage& stage)
 {
     Ui::NoticeWindow notice(stage.Sizes(), stage.Texts());
     notice.Open(Notice, "char0001");
     StepOf(stage, notice);
-    const Render::CanvasScope windows(Batch(stage), stage.Windows());
-    notice.Draw(stage.sprites, stage.text, stage.Area());
+    DrawTheNotice(stage, notice);
 }
 
 // The deletion code's notice with three digits typed and the mouse over OK.
@@ -462,8 +542,7 @@ void TheCodeNotice(FrontEndStage& stage)
     StepOf(stage, notice);
     stage.MouseAtMiddleOf(*notice.Layout().ok);
     StepOf(stage, notice);
-    const Render::CanvasScope windows(Batch(stage), stage.Windows());
-    notice.Draw(stage.sprites, stage.text, stage.Area());
+    DrawTheNotice(stage, notice);
 }
 
 // The Esc window of a mode, and with the mouse over its options button.
@@ -479,6 +558,11 @@ template <Ui::NewUiMode Mode, bool Hover> void TheEscapeWindow(FrontEndStage& st
             stage.Area(), Mode == Ui::NewUiMode::Login ? 6 : 10, stage.art.BufferSize(EscapeLineSlot).height);
         stage.MouseAtMiddleOf(layout.buttons[2]);
         StepOf(stage, escape, 40.0);
+    }
+    if (stage.docs)
+    {
+        ShowAndDraw(stage, *stage.docs->windows->menu, escape.View(stage.Area()), stage.Windows());
+        return;
     }
     const Render::CanvasScope windows(Batch(stage), stage.Windows());
     escape.Draw(stage.sprites, stage.text, stage.Area());
@@ -510,8 +594,7 @@ template <std::size_t Names, int Steps, int StepMs> void TheCredits(FrontEndStag
         static_cast<void>(window.Step(stage.input, area, static_cast<double>(StepMs)));
         stage.input.ConsumeEdges();
     }
-    const Render::CanvasScope credits1(Batch(stage), stage.Credits());
-    window.Draw(stage.sprites, stage.text, stage.sprites.Screen());
+    ShowAndDraw(stage, *stage.docs->windows->credits, window.View(area), stage.Credits());
 }
 
 // The selection's bar.
@@ -757,10 +840,103 @@ RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, cons
 {
     FrontEndStage stage(state, screen, data);
     state.draw(stage);
+    if (stage.docs)
+    {
+        // The documents' own list, and the batch the stage was given: what the scene leaves is the scenes' test.
+        return RecordedCase{.name = std::string(state.name),
+                            .screen = screen,
+                            .vertices =
+                                VerticesOf(stage.docs->documents.list, [&stage](std::optional<Render::TextureSlot> slot)
+                                           { return stage.docs->NameOf(slot); }),
+                            .handOff = HandOffOf(stage.sprites)};
+    }
     return RecordedCase{.name = std::string(state.name),
                         .screen = screen,
                         .vertices = VerticesOf(stage.sprites, [&stage](std::optional<Render::TextureSlot> slot)
                                                { return stage.NameOf(slot); }),
                         .handOff = HandOffOf(stage.sprites)};
+}
+} // namespace Client::Tests
+
+namespace Client::Tests
+{
+DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data)
+{
+    FrontEndStage stage(state, screen, data);
+    state.draw(stage);
+    DocumentsDrawn drawn;
+    if (stage.docs)
+    {
+        drawn.pieces = PiecesOf(stage.docs->documents.list);
+        drawn.textures = UploadedTo(stage.docs->documents.store);
+    }
+    return drawn;
+}
+
+std::vector<Data::Textures::TextureSetEntry> LoginArtEntries()
+{
+    return FrontEndDocuments::LoginEntries();
+}
+
+namespace
+{
+// The string a vertex's text name holds, or none for art and for no texture.
+std::optional<std::string_view> LettersOf(const std::string& texture)
+{
+    constexpr std::string_view Prefix = "text \"";
+    if (!texture.starts_with(Prefix) || !texture.ends_with('"') || texture.size() < Prefix.size() + 1)
+        return std::nullopt;
+    return std::string_view(texture).substr(Prefix.size(), texture.size() - Prefix.size() - 1);
+}
+} // namespace
+
+void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, const std::vector<DrawnVertex>& ported)
+{
+    // A text wider than a letter box is drawn in tiles, each holding the letters its box shows, and a text that fits
+    // in the first leaves an empty one after it; the recording names every tile by the whole text. The letters of the
+    // tiles of a text, one after the other, are exactly the recorded text: a prefix of it as they come and the whole of
+    // it at the end of the text. The place, the colors and the blend are compared as they come.
+    constexpr std::size_t QuadVertices = 6;
+    std::string current;
+    std::string collected;
+    const auto closeTheText = [&](std::size_t quad)
+    {
+        if (collected != current)
+            ADD_FAILURE() << std::format("the tiles before quad {} hold \"{}\" and the recorded text is \"{}\"", quad,
+                                         collected, current);
+    };
+    std::size_t quads = 0;
+    for (std::size_t index = 0; index + QuadVertices <= drawn.size() && index + QuadVertices <= ported.size();
+         index += QuadVertices, ++quads)
+    {
+        const std::optional<std::string_view> seen = LettersOf(drawn[index].texture);
+        const std::optional<std::string_view> recorded = LettersOf(ported[index].texture);
+        if (!seen || !recorded)
+            continue;
+        const bool finished = collected == current;
+        const bool trailingTile = finished && !current.empty() && *recorded == current && seen->empty();
+        if (!trailingTile)
+        {
+            if (finished && (*recorded != current || !seen->empty()))
+            {
+                current = std::string(*recorded);
+                collected.clear();
+            }
+            else if (*recorded != current)
+            {
+                closeTheText(quads);
+                current = std::string(*recorded);
+                collected.clear();
+            }
+            collected += *seen;
+            if (!current.starts_with(collected))
+                ADD_FAILURE() << std::format("quad {} holds \"{}\", which is not the next of \"{}\"", quads, *seen,
+                                             current);
+        }
+        for (std::size_t vertex = index; vertex < index + QuadVertices; ++vertex)
+            drawn[vertex].texture = ported[vertex].texture;
+    }
+    closeTheText(quads);
+    ExpectTheSameVertices(drawn, ported);
 }
 } // namespace Client::Tests

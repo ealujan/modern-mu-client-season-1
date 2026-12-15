@@ -3,7 +3,6 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
@@ -73,9 +72,6 @@ public:
     void SetZones(WindowZones zones);
     // 0x641440's reads, without drawing. The bar is open.
     [[nodiscard]] MenuBarView View(Core::PixelSize screen) const;
-    // The fill and LoginDrawing's draw, until the document draws it (front end Task 4): the ornament and then both
-    // buttons, without labels, with the normal blend (Q-C80).
-    void Draw(Render::SpriteBatch& sprites, Core::PixelSize screen);
 
 private:
     void Place(Core::PixelSize screen);
@@ -85,6 +81,6 @@ private:
     Button m_menu;
     Button m_credit;
     MenuBarLayout m_layout;
-    WindowZones m_zones;
+    OpenWindowZones m_zones;
 };
 } // namespace Client::Ui

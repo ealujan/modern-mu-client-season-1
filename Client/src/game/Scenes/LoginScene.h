@@ -57,6 +57,7 @@
 #include "Ui/NoticeWindow.h"
 #include "Ui/Notices.h"
 #include "FrontEnd/ServerListWindow.h"
+#include "Gui/LoginWindows.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
 #include "Render/ReferenceScreen.h"
@@ -341,6 +342,14 @@ private:
     [[nodiscard]] Render::CanvasTransform WindowCanvas() const;
     // The credits keep the center canvas: their illustrations scale by each side of their screen.
     [[nodiscard]] Render::CanvasTransform CreditsCanvas() const;
+    // Opens the documents and gives each window its zones; or, with no host or a document that fails to open, leaves
+    // every window with the original's boxes (LoginSceneGui.cpp).
+    void OpenTheDocuments();
+    // The texts' and the windows' documents at their turns of the frame (LoginSceneGui.cpp).
+    void DrawTheTextsOn(Render::Frame::SceneCanvas& canvas);
+    void DrawTheWindowsOn(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud);
+    // The windows back to their original boxes, before the documents whose zones they read go.
+    void CloseTheDocuments();
     // 0x65f690: opens the window with its own and raises it with the focus.
     void OpenNotice(Ui::NoticeId notice);
     void OpenTheEscapeWindow();
@@ -440,6 +449,9 @@ private:
     GameGui::OptionsPanelWindow m_options;
     // The credits (+0x4578), with GameData's credit.bmd table.
     FrontEnd::CreditsWindow m_credits;
+    // The login's season1 documents (front end Task 4): none without a GUI host, and then nothing of the windows is
+    // drawn and each keeps its original boxes.
+    std::unique_ptr<GameGui::LoginWindows> m_documents;
     // The credits' illustration pair (0x6f8 and 0x6f9) that the last 0x63fc50 uploaded.
     std::optional<Assets::SceneTextures> m_illustrations;
     // The new UI's manager: the windows' order, focus and mouse.

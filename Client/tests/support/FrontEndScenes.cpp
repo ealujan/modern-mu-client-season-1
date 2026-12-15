@@ -1,6 +1,8 @@
 #include "support/FrontEndScenes.h"
+#include "Assets/ArtSampling.h"
 #include "support/RecordingSink.h"
 #include "support/GuiScenes.h"
+#include "support/BarArt.h"
 #include "support/GuiParity.h"
 #include "support/FakeTextureStore.h"
 #include "Ui/Widget.h"
@@ -65,6 +67,7 @@
 #include "support/SceneDataFiles.h"
 #include "support/SlotNamedText.h"
 #include "support/TestGameServer.h"
+#include "FrontEnd/LoginViews.h"
 
 #include <gtest/gtest.h>
 #include <glm/ext/vector_float3.hpp>
@@ -175,6 +178,7 @@ public:
         m_sprites.Begin(m_screen);
         m_models.Begin(Render::Pass3D{}, false);
         m_texts.clear();
+        guiTextQuads.clear();
         m_afterTheScene.clear();
         m_pieces.clear();
         m_mark.reset();
@@ -198,6 +202,11 @@ public:
     }
     void Discard() override {}
 
+    // Notes the texts the documents drew in a GUI list as it is flushed (front end Task 4): set by the scene.
+    std::function<void(const Render::GuiDrawList&, std::vector<std::string>&)> noteGuiTexts;
+    // The vertices of the documents' texts, in the order the frame flushed them (cleared with each frame).
+    std::vector<DrawnVertex> guiTextQuads;
+
     // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
     // panel's, recorded with its own tests.
     [[nodiscard]] std::vector<std::string> Texts() const
@@ -210,6 +219,11 @@ public:
     {
         return RecordedCase{
             .name = std::string(name), .screen = m_screen, .vertices = m_afterTheScene, .handOff = m_handOff};
+    }
+    // The documents' texts the frame drew, named by their letters.
+    [[nodiscard]] RecordedCase GuiTexts(std::string_view name) const
+    {
+        return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = guiTextQuads, .handOff = {}};
     }
     // What each flush of the frame took, one case each.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name) const
@@ -265,6 +279,8 @@ private:
     }
     void FlushGui()
     {
+        if (noteGuiTexts)
+            noteGuiTexts(m_gui, m_texts);
         m_gui.ClearCommands();
     }
     // The vertices already in the batch are the scene's.
@@ -418,7 +434,7 @@ struct FrontEndScene::Owned
     std::int64_t frames = 0;
 };
 
-FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size)
+FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::string skin)
     : m_screen(screen), m_size(size), m_data(TheGameData()), m_owned(std::make_unique<Owned>(size))
 {
     switch (screen)
@@ -444,12 +460,50 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size)
                                                          .log = m_guiLog,
                                                          .dataRoot = RepoDataDir(),
                                                          .skins = m_skins,
-                                                         .fonts = CodedLettersFor},
+                                                         .skin = std::move(skin),
+                                                         .fonts = CodedLettersFor,
+                                                         .artSampling = Assets::SamplingOfArt},
                                         size);
     EXPECT_TRUE(created.HasValue()) << (created.HasValue() ? "" : created.Error());
     if (created.HasValue())
         m_gui = std::move(created).Value();
     m_servers.socket.onStartConnect = [this] { m_owned->connectStarts.push_back(m_servers.socket.sent.size()); };
+    // The documents' texts, in the order they are drawn, as the ported drawer's were: what each letter box of the
+    // season1 texts holds (the straight text slots; the options panel's own are not).
+    m_owned->target.noteGuiTexts = [this](const Render::GuiDrawList& list, std::vector<std::string>& texts)
+    {
+        constexpr std::size_t First = Render::FirstGuiStraightTextTextureSlot.value;
+        for (const Render::GuiDrawCommand& command : list.Commands())
+            if (command.texture)
+                m_guiSlots.push_back(command.texture->value);
+        const std::vector<DrawnVertex> flushed = VerticesOf(
+            list,
+            [this](std::optional<Render::TextureSlot> slot) -> std::string
+            {
+                if (!slot || !IsGuiText(*slot))
+                    return {};
+                const std::optional<Data::Textures::LoadedTexture> found = m_guiTextures.Find(*slot);
+                return found ? std::format("text \"{}\"", Escaped(DecodedText(found->texture))) : "a text not drawn";
+            });
+        for (const DrawnVertex& vertex : flushed)
+        {
+            if (!vertex.texture.empty())
+                m_owned->target.guiTextQuads.push_back(vertex);
+        }
+        // A text wider than a letter box has several: each box is noted as the text it holds.
+        for (const Render::GuiDrawCommand& command : list.Commands())
+        {
+            if (!command.texture || command.texture->value < First ||
+                command.texture->value >= First + Render::GuiStraightTextTextureSlotCount)
+                continue;
+            const std::optional<Data::Textures::LoadedTexture> found = m_guiTextures.Find(*command.texture);
+            if (!found)
+                continue;
+            std::string decoded = DecodedText(found->texture);
+            if (!decoded.empty())
+                texts.push_back(std::move(decoded));
+        }
+    };
 }
 
 FrontEndScene::~FrontEndScene()
@@ -709,6 +763,11 @@ std::vector<std::string> FrontEndScene::ReceiveAndPress(std::string_view label, 
 RecordedCase FrontEndScene::Layer(std::string_view name)
 {
     return m_owned->target.After(name);
+}
+
+RecordedCase FrontEndScene::GuiTexts(std::string_view name)
+{
+    return m_owned->target.GuiTexts(name);
 }
 
 std::vector<RecordedCase> FrontEndScene::Pieces(std::string_view name)

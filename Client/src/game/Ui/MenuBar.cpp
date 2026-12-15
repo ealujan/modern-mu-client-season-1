@@ -1,9 +1,7 @@
 #include "Ui/MenuBar.h"
 
 #include "Core/PixelSize.h"
-#include "Ui/MenuBarDrawing.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
@@ -78,6 +76,7 @@ void MenuBar::Open()
         return;
     }
     m_open = true;
+    m_zones.Opened();
     m_menu = Button(MenuSlot, ButtonWidth, ButtonHeight);
     m_credit = Button(CreditSlot, ButtonWidth, ButtonHeight);
 }
@@ -94,7 +93,7 @@ bool MenuBar::IsOpen() const
 
 void MenuBar::SetZones(WindowZones zones)
 {
-    m_zones = std::move(zones);
+    m_zones.Set(std::move(zones));
 }
 
 Rect MenuBar::Bounds(Core::PixelSize screen) const
@@ -130,18 +129,9 @@ std::optional<MenuBarClick> MenuBar::Step(const Input::InputState& input, Core::
 MenuBarView MenuBar::View(Core::PixelSize screen) const
 {
     const Rect bar = LayoutMenuBar(screen).bar;
+    m_zones.Drawn();
     return MenuBarView{
         .left = bar.x, .top = bar.y, .width = bar.width, .menu = m_menu.View(), .credit = m_credit.View()};
-}
-
-void MenuBar::Draw(Render::SpriteBatch& sprites, Core::PixelSize screen)
-{
-    if (!m_open)
-    {
-        return;
-    }
-    Place(screen);
-    DrawMenuBar(View(screen), sprites, m_sizes);
 }
 
 void MenuBar::Place(Core::PixelSize screen)

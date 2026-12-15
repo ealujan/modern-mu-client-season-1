@@ -34,7 +34,6 @@
 #include <RmlUi/Core/Types.h>
 
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
@@ -42,7 +41,6 @@
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <utility>
 
 namespace Client::Gui
 {
@@ -50,28 +48,9 @@ namespace
 {
 using Render::Text::FontKind;
 
-constexpr std::array<std::pair<std::string_view, FontKind>, 5> FontNames{{
-    {"normal", FontKind::Normal},
-    {"bold", FontKind::Bold},
-    {"bigbold", FontKind::BigBold},
-    {"other12", FontKind::OtherFace12},
-    {"credits", FontKind::Credits},
-}};
 constexpr std::string_view LetterSizeName = "mu-letter-size";
 // The property's id, from the registration: RmlUi hands out ids again at each Initialise.
 Rml::PropertyId LetterSizeId = Rml::PropertyId::Invalid;
-
-std::optional<FontKind> FontNamed(std::string_view name)
-{
-    for (const auto& [named, font] : FontNames)
-    {
-        if (named == name)
-        {
-            return font;
-        }
-    }
-    return std::nullopt;
-}
 
 // A place in reference units on an area side, exactly.
 double AreaPixel(float reference, std::int32_t areaSide, std::int32_t referenceSide)
@@ -176,6 +155,12 @@ void MuText::OnRender()
     // The area the canvas lays the reference out on, which the ported windows measure against.
     const Core::PixelSize area = m_batch.Screen();
     int boxPixels = static_cast<int>(Render::PixelsFromReferenceX(m_box, area));
+    if (m_labelled)
+    {
+        DrawLabelled(m_drawer.On(*cache, m_batch, season1.Log()), *context, x, y);
+        m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
+        return;
+    }
     if (InAreaPixels(*context))
     {
         x = Render::Text::DesignX(x, area);
@@ -184,6 +169,19 @@ void MuText::OnRender()
     }
     DrawPlaced(m_drawer.On(*cache, m_batch, season1.Log()), x, y, boxPixels);
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
+}
+
+void MuText::DrawLabelled(Render::Frame::TextCacheDrawer& drawer, const GuiContext& context, int left, int top)
+{
+    // 0x5542f0 in mode 2 as a button's label and the credits' lines draw: the text centered in `box` area pixels that
+    // start at the left, in one piece, and the design's DesignX of the result.
+    const Core::PixelSize area = m_batch.Screen();
+    const bool inPixels = InAreaPixels(context);
+    const int pixelLeft = inPixels ? left : static_cast<int>(Render::ScaleX(static_cast<float>(left), area));
+    const int boxPixels = m_boxIsArea ? area.width : static_cast<int>(m_box);
+    const Render::Text::TextExtent extent = drawer.Measure(m_style.font, *m_text);
+    const int x = Render::Text::DesignX(pixelLeft + (boxPixels - extent.width) / 2, area);
+    drawer.Draw(x, inPixels ? Render::Text::DesignY(top, area) : top, *m_text, m_style);
 }
 
 void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y, int boxPixels)
@@ -299,9 +297,10 @@ void MuText::ReadAlign()
 {
     const Rml::String align = GetAttribute<Rml::String>("align", "left");
     m_centered = align == "center";
-    if (!m_centered && align != "left")
+    m_labelled = align == "label";
+    if (!m_centered && !m_labelled && align != "left")
     {
-        WarnAboutAttribute(*this, "align", align, "left or center");
+        WarnAboutAttribute(*this, "align", align, "left, center or label");
     }
 }
 
@@ -323,6 +322,12 @@ void MuText::ReadPlace()
 void MuText::ReadBox()
 {
     const Rml::String box = GetAttribute<Rml::String>("box", "");
+    m_boxIsArea = box == "area";
+    if (m_boxIsArea)
+    {
+        m_box = 0;
+        return;
+    }
     const std::optional<std::uint32_t> columns = box.empty() ? std::nullopt : ColumnsOf(box);
     if (!box.empty() && !columns.has_value())
     {

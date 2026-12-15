@@ -48,8 +48,11 @@ void AddTheStage(const Stage& stage, Core::PixelSize size, SceneLayers& layers)
     stage.reach(scene);
     scene.Run("stage");
     layers.cases.push_back(scene.Layer(stage.name));
+    if (stage.screen == FrontEndScreen::Login)
+        layers.guiTexts.push_back(scene.GuiTexts(stage.name));
     std::vector<RecordedCase> pieces = scene.Pieces(stage.name);
-    if (pieces.size() > 1)
+    // The login's documents flush the batch around each window: its pieces are the documents', not recorded.
+    if (pieces.size() > 1 && stage.screen != FrontEndScreen::Login)
     {
         for (RecordedCase& piece : pieces)
             layers.cases.push_back(std::move(piece));
@@ -99,6 +102,7 @@ SceneLayers DrawnSceneLayers(Core::PixelSize screen)
         scene.Run("first");
         const std::string_view name = withTheTexts ? "login-first-frame" : "login-first-frame-without-text";
         layers.cases.push_back(scene.Layer(name));
+        layers.guiTexts.push_back(scene.GuiTexts(name));
         layers.rands.push_back(std::format("{} {}x{} {}", name, screen.width, screen.height, scene.LastRands()));
     }
     for (const int progress : {0, 5, 10})

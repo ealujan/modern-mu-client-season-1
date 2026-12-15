@@ -39,8 +39,8 @@ constexpr std::uint32_t MaxChannel = 255;
 // The original's interface art, texel for texel (its table loads it with GL_NEAREST); repeating, so a decorator's
 // `repeat` tiles it.
 constexpr Sampling ArtSampling{Filter::Nearest, Wrap::Repeat};
-// As game/Assets/TextureSets.h loads the Interface entries the ported 2D draws the bar with (NearestClamp; other
-// entries, such as the cursors, are LinearClamp, and "straight:" does not read them).
+// As game/Assets/TextureSets.h loads the Interface entries the ported 2D draws the bar with (NearestClamp), for the art
+// the game's sampling does not know.
 constexpr Sampling StraightArtSampling{Filter::Nearest, Wrap::Clamp};
 // RmlUi's font pages and mu-text's letters are drawn at the pixels they were rasterized for.
 constexpr Wrap GeneratedWrap = Wrap::Clamp;
@@ -118,8 +118,10 @@ void Premultiply(Data::Textures::Texture& texture)
     }
 }
 
-GuiTextures::GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, Core::Log& log)
-    : m_store(store), m_dataRoot(std::move(dataRoot)), m_log(log), m_used(Render::GuiImageTextureSlotCount, false)
+GuiTextures::GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, Core::Log& log,
+                         ArtSamplingOf artSampling)
+    : m_store(store), m_dataRoot(std::move(dataRoot)), m_log(log), m_artSampling(std::move(artSampling)),
+      m_used(Render::GuiImageTextureSlotCount, false)
 {
 }
 
@@ -134,6 +136,12 @@ GuiTextures::~GuiTextures()
     }
 }
 
+Data::Textures::Sampling GuiTextures::StraightSampling(std::string_view path) const
+{
+    const std::optional<Data::Textures::Sampling> known = m_artSampling ? m_artSampling(path) : std::nullopt;
+    return known.value_or(StraightArtSampling);
+}
+
 std::optional<GuiTexture> GuiTextures::Load(std::string_view source)
 {
     if (source.starts_with(SlotPrefix))
@@ -146,8 +154,9 @@ std::optional<GuiTexture> GuiTextures::Load(std::string_view source)
         return std::nullopt;
     }
     const bool straight = source.starts_with(StraightPrefix);
-    const Data::Textures::TextureSetEntry entry{.path = WithoutStraight(source).substr(DataPrefix.size()),
-                                                .sampling = straight ? StraightArtSampling : ArtSampling};
+    const std::string_view path = WithoutStraight(source).substr(DataPrefix.size());
+    const Data::Textures::TextureSetEntry entry{.path = path,
+                                                .sampling = straight ? StraightSampling(path) : ArtSampling};
     Core::Expected<std::vector<Data::Textures::LoadedTexture>, Data::Textures::TextureSetError> loaded =
         Data::Textures::LoadTextureSet(m_dataRoot, std::span(&entry, 1));
     if (!loaded.HasValue())

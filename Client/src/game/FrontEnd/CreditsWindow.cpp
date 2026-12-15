@@ -2,15 +2,12 @@
 
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
-#include "FrontEnd/LoginDrawing.h"
 #include "FrontEnd/LoginViews.h"
 #include "Ui/WindowZones.h"
 #include "Tables/Credits.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
@@ -94,6 +91,7 @@ void CreditsWindow::Arm()
 CreditsStep CreditsWindow::Open()
 {
     m_open = true;
+    m_zones.Opened();
     CreditsStep step;
     // 0x63fbf0.
     m_illustrationHold = 0.0;
@@ -166,7 +164,7 @@ void CreditsWindow::PlaceTheClose(Core::PixelSize screen)
 
 void CreditsWindow::SetZones(Ui::WindowZones zones)
 {
-    m_zones = std::move(zones);
+    m_zones.Set(std::move(zones));
 }
 
 std::string CreditsWindow::TextOf(std::size_t index) const
@@ -190,16 +188,8 @@ CreditsView CreditsWindow::View(Core::PixelSize screen)
     view.names = NamesIn(screen);
     view.barAlphas = m_barAlphas;
     view.close = m_close.View();
+    m_zones.Drawn();
     return view;
-}
-
-void CreditsWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
-{
-    if (!m_open)
-    {
-        return;
-    }
-    DrawCredits(View(screen), sprites, text, m_sizes, screen);
 }
 
 const Ui::Button& CreditsWindow::CloseButton() const
