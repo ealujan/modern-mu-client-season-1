@@ -143,6 +143,10 @@ layer 1024x768 etiqueta-mascota-1c17 pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 etiqueta-mascota-1c17 pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-sin-mascota pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-sin-mascota pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 etiqueta-fenrir pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 etiqueta-fenrir pet
@@ -195,17 +199,89 @@ layer 1024x768 etiqueta-orden-7 pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 etiqueta-orden-7 pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 etiqueta-orden-sin-ayuda pet
+layer 1024x768 etiqueta-orden-0-sin-ayuda pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 etiqueta-orden-sin-ayuda pet
+layer 1920x1080 etiqueta-orden-0-sin-ayuda pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 etiqueta-orden-sin-ayuda-abajo pet
+layer 1024x768 etiqueta-orden-1-sin-ayuda pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 etiqueta-orden-sin-ayuda-abajo pet
+layer 1920x1080 etiqueta-orden-1-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-2-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-2-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-3-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-3-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-4-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-4-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-5-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-5-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-6-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-6-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-7-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-7-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-3-izquierda-dentro pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-3-izquierda-dentro pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-3-izquierda-fuera pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-3-izquierda-fuera pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-3-derecha-dentro pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-3-derecha-dentro pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-3-derecha-fuera pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-3-derecha-fuera pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-3-arriba-dentro pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-3-arriba-dentro pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-3-arriba-fuera pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-3-arriba-fuera pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-3-abajo-dentro pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-3-abajo-dentro pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-3-abajo-fuera pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-3-abajo-fuera pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 etiqueta-450-orden-5 pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 etiqueta-450-orden-5 pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-450-orden-5-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-450-orden-5-sin-ayuda pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-260-orden-6 pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-260-orden-6 pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-con-grupo pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-con-grupo pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 etiqueta-orden-fenrir pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 etiqueta-orden-fenrir pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 etiqueta-75 pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1

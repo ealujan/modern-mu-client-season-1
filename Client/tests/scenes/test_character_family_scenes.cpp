@@ -150,6 +150,138 @@ TEST_F(CharacterFamilyTest, TheWindowsLeaveTheRandAndTheDcAsTheyWere)
     }
 }
 
+// What a state draws and leaves at both sizes, without its name: two states with the same one are twins.
+struct StateLook
+{
+    std::vector<Client::Tests::DrawnVertex> vertices;
+    std::string after;
+};
+
+std::string AfterWithoutTheName(const std::string& line)
+{
+    const std::size_t rand = line.find(" rand=");
+    return rand == std::string::npos ? line : line.substr(rand);
+}
+
+// Lesson 13: a state named for a difference draws differently from its plain twin. The groups below are the states the
+// code cannot tell apart, each for the reason beside it; any other pair of states that draws and leaves the same is
+// a silent twin and fails.
+const std::vector<std::vector<std::string>>& TheTwinsOf(FamilyWindow window)
+{
+    static const std::vector<std::vector<std::string>> Character{
+        // The hero's PK level is 3, the fade at 1000 is exactly 1 and no set gives no rate: the plain state.
+        {"clase-caballero", "sin-conjunto-sin-tasa", "pk-3", "fundido-1"},
+        // A party of 2 adds nothing to the agility bonus (it starts at 3).
+        {"danio-agilidad-sin-grupo", "danio-agilidad-grupo-2"},
+        // No left button down: the button is not pressed.
+        {"puntos", "boton-0-sin-apretar"},
+        // The help is drawn from the close button's first unit.
+        {"cierre-ayuda", "cierre-ayuda-borde"},
+    };
+    static const std::vector<std::vector<std::string>> Pet{
+        // The Dark Horse, its durability 128 and its leadership enough or just enough: the plain open state.
+        {"boton-abierto", "caballo-sin-cetro", "caballo-liderazgo-justo", "caballo-durabilidad-128"},
+        // The help of the first command: its icon's edges.
+        {"cuervo-ayuda-0", "cuervo-ayuda-borde-arriba", "cuervo-ayuda-borde-abajo"},
+        // Every pet from 0x1c12 to 0x1c16 and Fenrir shift the label by the Dark Horse's 60; order 0 is the default.
+        {"etiqueta-640", "etiqueta-mascota-1c12", "etiqueta-mascota-1c13", "etiqueta-mascota-1c14",
+         "etiqueta-mascota-1c15", "etiqueta-mascota-1c16", "etiqueta-fenrir", "etiqueta-barra-102",
+         "etiqueta-orden-0-sin-ayuda"},
+        {"etiqueta-con-grupo", "etiqueta-fenrir-con-grupo"},
+        // 0x1c11 and 0x1c17 shift nothing, as no pet.
+        {"etiqueta-mascota-1c11", "etiqueta-mascota-1c17", "etiqueta-sin-mascota"},
+        // The order's help is drawn from the icon's edges inside, and not outside.
+        {"etiqueta-orden-3", "etiqueta-orden-3-izquierda-dentro", "etiqueta-orden-3-derecha-dentro",
+         "etiqueta-orden-3-arriba-dentro", "etiqueta-orden-3-abajo-dentro"},
+        {"etiqueta-orden-3-sin-ayuda", "etiqueta-orden-3-izquierda-fuera", "etiqueta-orden-3-derecha-fuera",
+         "etiqueta-orden-3-arriba-fuera", "etiqueta-orden-3-abajo-fuera"},
+        // Fenrir shifts the label as the Dark Horse does.
+        {"etiqueta-orden-4", "etiqueta-orden-fenrir"},
+    };
+    static const std::vector<std::vector<std::string>> Quest{
+        // The dialogs of the answers' tables are the same dialogs: 3x2 is the not-started one, 1x2 the failed one and
+        // 1x1 the done one.
+        {"solo-sin-empezar", "solo-respuestas-3x2"},
+        {"solo-condicion-fallida", "solo-respuestas-1x2"},
+        {"solo-hecha", "solo-respuestas-1x1"},
+        {"junto-sin-empezar", "junto-respuestas-3x2"},
+        {"junto-condicion-fallida", "junto-respuestas-1x2"},
+        {"junto-hecha", "junto-respuestas-1x1"},
+        // The red hover needs the mouse in the answers' column (x + 0x6a) and the answer's rows: past the edge, or on
+        // a row below the last, it draws nothing (Q-C870, Q-C871).
+        {"solo-respuestas-4x2", "solo-respuesta-encima-lejos", "solo-respuesta-encima-borde"},
+        {"junto-respuestas-4x2", "junto-respuesta-encima-lejos", "junto-respuesta-encima-borde"},
+        // The truncating division: 10 above the first answer is the first.
+        {"solo-respuesta-0-encima", "solo-respuesta-encima-arriba"},
+        {"junto-respuesta-0-encima", "junto-respuesta-encima-arriba"},
+        // The list ignores the state 3, and the button's help starts at its first unit.
+        {"solo-lista-0", "solo-lista-estado-3"},
+        {"junto-lista-0", "junto-lista-estado-3"},
+        {"junto-lista-1", "boton-abierto"},
+        {"boton-abierto-ayuda", "boton-abierto-borde"},
+    };
+    switch (window)
+    {
+    case FamilyWindow::Character:
+        return Character;
+    case FamilyWindow::Pet:
+        return Pet;
+    case FamilyWindow::Quest:
+        return Quest;
+    }
+    return Character;
+}
+
+TEST_F(CharacterFamilyTest, NoStateIsASilentTwinOfAnother)
+{
+    for (const FamilyWindow window : {FamilyWindow::Character, FamilyWindow::Pet, FamilyWindow::Quest})
+    {
+        SCOPED_TRACE(Client::Tests::WindowName(window));
+        const std::vector<FamilyState> states = Client::Tests::FamilyStates(window);
+        std::vector<StateLook> looks;
+        for (const FamilyState& state : states)
+        {
+            StateLook look;
+            for (const Client::Core::PixelSize screen : Client::Tests::FamilyScreens)
+            {
+                Client::Tests::FamilyDrawn drawn = Client::Tests::DrawnFamilyState(m_data, state, screen);
+                look.vertices.insert(look.vertices.end(), drawn.quads.vertices.begin(), drawn.quads.vertices.end());
+                look.after += AfterWithoutTheName(drawn.after);
+            }
+            looks.push_back(std::move(look));
+        }
+        // The twins found, each as the names of its states in the order of the states.
+        std::vector<std::vector<std::string>> found;
+        std::vector<bool> grouped(states.size(), false);
+        for (std::size_t first = 0; first < states.size(); ++first)
+        {
+            if (grouped[first])
+                continue;
+            std::vector<std::string> twins{states[first].name};
+            for (std::size_t other = first + 1; other < states.size(); ++other)
+            {
+                if (looks[first].after == looks[other].after && looks[first].vertices == looks[other].vertices)
+                {
+                    twins.push_back(states[other].name);
+                    grouped[other] = true;
+                }
+            }
+            if (twins.size() > 1)
+                found.push_back(std::move(twins));
+        }
+        for (const std::vector<std::string>& twins : found)
+        {
+            std::string names;
+            for (const std::string& name : twins)
+                names += name + " ";
+            EXPECT_TRUE(std::ranges::find(TheTwinsOf(window), twins) != TheTwinsOf(window).end())
+                << "silent twins: " << names;
+        }
+        for (const std::vector<std::string>& twins : TheTwinsOf(window))
+            EXPECT_TRUE(std::ranges::find(found, twins) != found.end()) << "no longer twins: " << twins.front();
+    }
+}
+
 bool HasAskedItems(const FamilyState& state)
 {
     return state.window == FamilyWindow::Quest &&
@@ -340,6 +472,8 @@ protected:
         m_world->OwnCharacter().zen = stretch.zen;
         m_world->Panels().delegated.quest = 0;
         OpenAsTheStretchStarts(stretch.start);
+        // The quest tables (made by the opening) give the hero 5000 zen: the stretch's zen is what the answers check.
+        m_world->OwnCharacter().zen = stretch.zen;
     }
 
     void OpenAsTheStretchStarts(Start start)
@@ -400,8 +534,9 @@ protected:
     }
 
     // The script of `stretches` against the recording at `path`.
-    void ExpectTheRecording(const std::filesystem::path& path, const std::vector<Stretch>& stretches,
-                            std::string_view windows, const std::vector<std::string_view>& packets)
+    std::vector<std::string> ExpectTheRecording(const std::filesystem::path& path,
+                                                const std::vector<Stretch>& stretches, std::string_view windows,
+                                                const std::vector<std::string_view>& packets)
     {
         std::vector<std::string> played;
         for (const Stretch& stretch : stretches)
@@ -419,6 +554,7 @@ protected:
         }
         for (const std::string& differ : Client::Tests::CompareOrRecord(path, played, PressesHeaderOf(windows)))
             ADD_FAILURE() << differ;
+        return played;
     }
 };
 
@@ -436,8 +572,8 @@ constexpr int CloseTop = 395;
 std::vector<Stretch> TheCharacterStretches()
 {
     std::vector<Stretch> stretches;
-    // C opens it with the corner of a window never drawn, a hover over the window, the close help and the close button,
-    // and C again once the corner is (450, 0).
+    // C opens it (the corner is never seen at 0, 0 by a step: the draw of the opening frame writes it), a hover over
+    // the window, the close help and the close button, and C again.
     stretches.push_back(
         {.name = "opening",
          .neverDrawn = true,
@@ -447,15 +583,18 @@ std::vector<Stretch> TheCharacterStretches()
              At(Gesture::Left, 485.0f, 405.0f, "close"), At(Gesture::Hover, 200.0f, 200.0f, "world-again"),
              At(Gesture::Key, 200.0f, 200.0f, "open-again", Key::C), At(Gesture::Hover, 500.0f, 250.0f, "window-again"),
              At(Gesture::Key, 200.0f, 200.0f, "close-with-c", Key::C), Idle()}});
-    // The mouse over where the window will be, at the first opening: the step sees the window at (0, 0), where the
-    // press is not on any button.
-    stretches.push_back({.name = "first-opening-press-on-a-stat",
+    // The first opening with C, with the corner never drawn (0, 0 as the .bss leaves it): the step does NOT see (0, 0).
+    // StepThePanels (GameUi.cpp:2528) runs before StepTheKeysAndButtons (:2530), which opens the window on C or on the
+    // bar's button, so the window's first step comes after its first draw wrote 450, 0 (GameCharacterHud.cpp:813).
+    // The press on the stat spends the point, as in any later opening (ruling R7: plan call 3 and Review Focus 1 do not
+    // hold for C or the bar button; no path opens the window before the panels' step).
+    stretches.push_back({.name = "first-c-opening-press-on-a-stat",
                          .points = 5,
                          .neverDrawn = true,
                          .presses = {At(Gesture::Hover, Unit(StatLeft + 10), Unit(StatTop + 10), "mouse-there"),
                                      At(Gesture::Key, Unit(StatLeft + 10), Unit(StatTop + 10), "open-with-c", Key::C),
                                      At(Gesture::Left, Unit(StatLeft + 10), Unit(StatTop + 10), "press"), Idle()}});
-    stretches.push_back({.name = "first-opening-press-in-the-corner",
+    stretches.push_back({.name = "first-c-opening-press-in-the-corner",
                          .points = 5,
                          .neverDrawn = true,
                          .presses = {At(Gesture::Hover, 100.0f, 100.0f, "mouse-there"),
@@ -568,6 +707,47 @@ std::vector<Stretch> TheDarkLordStretches()
     return stretches;
 }
 
+// The frame lines of the stretch `name` in the played lines (the lines after "stretch <name>" up to the next one).
+std::vector<std::string> LinesOfTheStretch(const std::vector<std::string>& played, std::string_view name)
+{
+    std::vector<std::string> lines;
+    bool inside = false;
+    for (const std::string& line : played)
+    {
+        if (line.starts_with("stretch "))
+            inside = std::string_view(line).substr(8) == name;
+        else if (inside)
+            lines.push_back(line);
+    }
+    return lines;
+}
+
+// The first frame line of `lines` that starts with `label`, which must have been played.
+std::string FrameOf(const std::vector<std::string>& lines, std::string_view label)
+{
+    const auto found =
+        std::ranges::find_if(lines, [label](const std::string& line) { return line.starts_with(label); });
+    EXPECT_NE(found, lines.end()) << "no frame " << label;
+    return found == lines.end() ? std::string() : *found;
+}
+
+// The texts a frame line drew ("texts=" up to the packets).
+std::string TextsOfTheFrame(const std::string& line)
+{
+    const std::size_t from = line.find(" texts=");
+    const std::size_t to = line.find(" | sent", from);
+    if (from == std::string::npos || to == std::string::npos)
+        return {};
+    return line.substr(from + 7, to - from - 7);
+}
+
+bool SentInTheFrames(const std::vector<std::string>& lines, std::string_view packet)
+{
+    const std::string sent = std::format("| sent {}", packet);
+    return std::ranges::any_of(lines,
+                               [&sent](const std::string& line) { return line.find(sent) != std::string::npos; });
+}
+
 TEST_F(CharacterScenesTest, TheCharacterPressesReplay)
 {
     ExpectTheRecording(DataOf(FamilyWindow::Character, "presses.txt"), TheCharacterStretches(), "character window",
@@ -629,22 +809,35 @@ std::vector<Stretch> ThePetStretches()
     stretches.push_back(dark("close-art-and-button", Start::CharacterAndPet,
                              {OnUnit(Gesture::Left, PetCloseLeft + 24, 405, "press-x-plus-44-art-only"),
                               OnUnit(Gesture::Left, PetCloseLeft + 23, 405, "press-x-plus-43"),
-                              OnUnit(Gesture::Left, PetButtonLeft + 5, 405, "pet-button-closes"),
                               OnUnit(Gesture::Left, PetButtonLeft + 5, 405, "pet-button-opens"),
-                              OnUnit(Gesture::Left, PetButtonLeft + 5, 405, "pet-button-closes-again"), Idle()}));
+                              OnUnit(Gesture::Left, PetButtonLeft + 5, 405, "pet-button-closes"),
+                              OnUnit(Gesture::Left, PetButtonLeft + 5, 405, "pet-button-opens-again"), Idle()}));
     stretches.push_back(dark("reopening-asks-again", Start::Character,
                              {OnUnit(Gesture::Left, PetButtonLeft + 5, 405, "pet-button"),
                               OnUnit(Gesture::Left, PetButtonLeft + 5, 405, "pet-button-closes"),
                               OnUnit(Gesture::Left, PetButtonLeft + 5, 405, "pet-button-opens-again"), Idle()}));
-    // The raven's label: the order's icon hovered at each world width.
+    // The raven's label: the order's icon (with the Dark Horse out, at world width − 145) hovered at each world width,
+    // and the edges of the icon's box (x to x + 12, y 5 to 25, all included) at 640.
     stretches.push_back(
         dark("label-order-hover", Start::Closed,
-             {At(Gesture::Hover, 200.0f, 200.0f, "world"), AtTop(Gesture::Hover, 558.0f, 12.0f, "icon-640"),
-              At(Gesture::Key, 200.0f, 200.0f, "open-with-c", Key::C), AtTop(Gesture::Hover, 368.0f, 12.0f, "icon-450"),
-              AtTop(Gesture::Hover, 558.0f, 12.0f, "icon-640-now-empty"), Idle()}));
-    stretches.push_back(dark(
-        "label-without-raven", Start::Closed,
-        {At(Gesture::Hover, 200.0f, 200.0f, "world"), AtTop(Gesture::Hover, 558.0f, 12.0f, "icon"), Idle()}, false));
+             {At(Gesture::Hover, 200.0f, 200.0f, "world"),
+              AtTop(Gesture::Hover, Unit(Client::Tests::RavenIconX(640, false) + 3), Unit(12), "icon-640"),
+              At(Gesture::Key, 200.0f, 200.0f, "open-with-c", Key::C),
+              AtTop(Gesture::Hover, Unit(Client::Tests::RavenIconX(450, false) + 3), Unit(12), "icon-450"),
+              AtTop(Gesture::Hover, Unit(Client::Tests::RavenIconX(640, false) + 3), Unit(12), "icon-640-now-empty"),
+              Idle()}));
+    for (const Edge& edge :
+         EdgesOf(Client::Tests::RavenIconX(640, false), 5, Client::Tests::RavenIconX(640, false) + 12, 25))
+    {
+        stretches.push_back(dark(std::format("label-order-edge {}", edge.note), Start::Closed,
+                                 {At(Gesture::Hover, 200.0f, 200.0f, "away"),
+                                  AtTop(Gesture::Hover, Unit(edge.x), Unit(edge.y), edge.note.c_str()), Idle()}));
+    }
+    stretches.push_back(
+        dark("label-without-raven", Start::Closed,
+             {At(Gesture::Hover, 200.0f, 200.0f, "world"),
+              AtTop(Gesture::Hover, Unit(Client::Tests::RavenIconX(640, false) + 3), Unit(12), "icon"), Idle()},
+             false));
     // The edges of the tabs (float edges, both included), the close button and the pet button.
     for (const Edge& edge : EdgesOf(TabLeft + TabStepUnits, 67, TabLeft + TabStepUnits + TabWidth, 83))
     {
@@ -681,8 +874,26 @@ std::vector<Stretch> ThePetStretches()
 
 TEST_F(CharacterScenesTest, ThePetPressesReplay)
 {
-    ExpectTheRecording(DataOf(FamilyWindow::Pet, "presses.txt"), ThePetStretches(), "pet window and the raven's label",
-                       {"c106a9010008", "c106a9000001"});
+    const std::vector<std::string> played =
+        ExpectTheRecording(DataOf(FamilyWindow::Pet, "presses.txt"), ThePetStretches(),
+                           "pet window and the raven's label", {"c106a9010008", "c106a9000001"});
+    // Lesson 14: the label's order help is drawn with the mouse on the icon (at both world widths) and not off it.
+    constexpr std::string_view OrderHelp = "Acao Basica|";
+    const std::vector<std::string> hover = LinesOfTheStretch(played, "label-order-hover");
+    EXPECT_TRUE(TextsOfTheFrame(FrameOf(hover, "icon-640 hover")).ends_with(OrderHelp));
+    EXPECT_TRUE(TextsOfTheFrame(FrameOf(hover, "icon-450 hover")).ends_with(OrderHelp));
+    EXPECT_FALSE(TextsOfTheFrame(FrameOf(hover, "icon-640-now-empty hover")).ends_with(OrderHelp));
+    EXPECT_FALSE(TextsOfTheFrame(FrameOf(hover, "world hover")).ends_with(OrderHelp));
+    for (const Edge& edge :
+         EdgesOf(Client::Tests::RavenIconX(640, false), 5, Client::Tests::RavenIconX(640, false) + 12, 25))
+    {
+        const std::vector<std::string> lines = LinesOfTheStretch(played, std::format("label-order-edge {}", edge.note));
+        const bool inside = edge.note.ends_with("-in");
+        EXPECT_EQ(TextsOfTheFrame(FrameOf(lines, std::format("{} hover", edge.note))).ends_with(OrderHelp), inside)
+            << edge.note;
+    }
+    EXPECT_FALSE(
+        TextsOfTheFrame(FrameOf(LinesOfTheStretch(played, "label-without-raven"), "icon hover")).ends_with(OrderHelp));
 }
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -922,7 +1133,15 @@ TEST_F(CharacterScenesTest, TheRecordedStatesStartFromARealFrame)
 
 TEST_F(CharacterScenesTest, TheAnswerPressesReplay)
 {
-    ExpectTheRecording(DataOf(FamilyWindow::Quest, "presses-answers.txt"), TheAnswerStretches(),
-                       "quest dialog's answers and finish button", {"c105a20001", "c105a20b01", "c10331"});
+    const std::vector<std::string> played =
+        ExpectTheRecording(DataOf(FamilyWindow::Quest, "presses-answers.txt"), TheAnswerStretches(),
+                           "quest dialog's answers and finish button", {"c105a20001", "c105a20b01", "c10331"});
+    // Answer 1 checks the zen (Quests.cpp CheckTheQuestConditions): with too little it shows the failed dialog and
+    // sends nothing; with enough it sends the A2.
+    const std::vector<std::string> little = LinesOfTheStretch(played, "answer-1-with-too-little-zen");
+    const std::vector<std::string> enough = LinesOfTheStretch(played, "answer-1-with-enough-zen");
+    EXPECT_FALSE(SentInTheFrames(little, "c105a20001"));
+    EXPECT_TRUE(SentInTheFrames(enough, "c105a20001"));
+    EXPECT_NE(TextsOfTheFrame(FrameOf(little, "idle hover")), TextsOfTheFrame(FrameOf(enough, "idle hover")));
 }
 } // namespace

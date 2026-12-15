@@ -21,12 +21,17 @@
 #include "Quests/QuestState.h"
 #include "Quests/QuestWindow.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/TextBox.h"
 #include "Render/Text/TextCache.h"
+#include "Render/Text/TextStyle.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/DialogTable.h"
 #include "Tables/GameData.h"
@@ -95,6 +100,73 @@ inline std::string_view WindowName(FamilyWindow window)
     return "?";
 }
 
+// The bytes of a text as hex pairs (the fake letters draw every byte as one block, so the quads name only its length).
+inline std::string HexOf(std::string_view text)
+{
+    std::string hex;
+    for (const char letter : text)
+        hex += std::format("{:02x}", static_cast<unsigned>(static_cast<unsigned char>(letter)));
+    return hex;
+}
+
+// A text drawer that notes each text it is given, in draw order, and passes it on (ruling R5: the recording holds
+// every drawn text's bytes).
+class NotingTextDrawer final : public Render::Frame::ITextDrawer
+{
+public:
+    explicit NotingTextDrawer(Render::Frame::ITextDrawer& inner) : m_inner(inner) {}
+
+    [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override
+    {
+        return m_inner.Measure(font, text);
+    }
+    [[nodiscard]] float LetterGrowth(Render::Text::FontKind font) const override
+    {
+        return m_inner.LetterGrowth(font);
+    }
+    void Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override
+    {
+        m_drawn.push_back(HexOf(text));
+        m_inner.Draw(x, y, text, style);
+    }
+    void DrawClippedAtLeft(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override
+    {
+        m_drawn.push_back(HexOf(text));
+        m_inner.DrawClippedAtLeft(x, y, text, style);
+    }
+    void DrawColumns(int x, int y, std::string_view text, const Render::Text::TextStyle& style, int firstColumn,
+                     int columns) override
+    {
+        m_drawn.push_back(HexOf(text));
+        m_inner.DrawColumns(x, y, text, style, firstColumn, columns);
+    }
+    void DrawColumnsAtPixels(int pixelX, int pixelY, std::string_view text, const Render::Text::TextStyle& style,
+                             int firstColumn, int columns) override
+    {
+        m_drawn.push_back(HexOf(text));
+        m_inner.DrawColumnsAtPixels(pixelX, pixelY, text, style, firstColumn, columns);
+    }
+    void DrawBoxed(int x, int y, std::string_view text, const Render::Text::TextStyle& style,
+                   const Render::Text::BoxShape& box, bool clampY) override
+    {
+        m_drawn.push_back(HexOf(text));
+        m_inner.DrawBoxed(x, y, text, style, box, clampY);
+    }
+
+    // The drawn texts, as hex joined by "|" in draw order ("-" with none).
+    [[nodiscard]] std::string Drawn() const
+    {
+        std::string joined;
+        for (const std::string& text : m_drawn)
+            joined += text + "|";
+        return joined.empty() ? "-" : joined;
+    }
+
+private:
+    Render::Frame::ITextDrawer& m_inner;
+    std::vector<std::string> m_drawn;
+};
+
 // A HUD frame's world, its rand() and its 2D, fresh for each state, with the texts drawn into the batch by the fake
 // letters (so that a text is a textured quad, named by its pixels).
 struct CharacterScene
@@ -113,7 +185,8 @@ struct CharacterScene
     Render::Text::TextCache cache{letters, store};
     RecordingSink sink;
     Core::Log log{sink, Core::LogLevel::Debug};
-    Render::Frame::TextCacheDrawer text{cache, sprites, log};
+    Render::Frame::TextCacheDrawer cacheText{cache, sprites, log};
+    NotingTextDrawer text{cacheText};
     Ui::Point mouse{};
     bool leftDown = false;
     float worldClock = 0.0f;
@@ -279,21 +352,25 @@ inline std::vector<FamilyState> CharacterStates()
             scene.world.OwnCharacter().equipment[0].id = 0x0001;
             scene.world.OwnCharacter().equipment[1].id = 0x0001;
         });
-    add("danio-agilidad-con-grupo",
-        [](CharacterScene& scene)
-        {
-            TheCharacter(scene.world);
-            scene.world.Hero().flags78 = 0x400;
-            scene.world.Hud().partyCount = 3;
-            scene.world.OwnCharacter().word4e = 7;
-        });
-    add("danio-agilidad-sin-grupo",
-        [](CharacterScene& scene)
-        {
-            TheCharacter(scene.world);
-            scene.world.Hero().flags78 = 0x400;
-            scene.world.OwnCharacter().word4e = 7;
-        });
+    // The agility bonus of the damage line: word4e + agility, and with a party of 3 or more (party − 2) · 0.01f ·
+    // agility more, truncated. With agility 200 the bonus is 207 alone and with a party of 2, and 208, 210 and 212 with
+    // a party of 3 and 5 (the term is 1.99999995, as 0.01f is a little below 0.01, and so on).
+    const auto agile = [&add](std::string name, int party)
+    {
+        add(std::move(name),
+            [party](CharacterScene& scene)
+            {
+                TheCharacter(scene.world);
+                scene.world.OwnCharacter().agility = 200;
+                scene.world.Hero().flags78 = 0x400;
+                scene.world.Hud().partyCount = party;
+                scene.world.OwnCharacter().word4e = 7;
+            });
+    };
+    agile("danio-agilidad-sin-grupo", 0);
+    agile("danio-agilidad-grupo-2", 2);
+    agile("danio-agilidad-con-grupo", 3);
+    agile("danio-agilidad-grupo-5", 5);
     add("danio-nivel",
         [](CharacterScene& scene)
         {
@@ -488,6 +565,13 @@ inline void TheRavenTab(Kernel::WorldState& world)
     world.States().petWindow.tab = 1;
 }
 
+// The raven's order icon's left in units: _ftol(width − 20 − offset − 65), with the offset 60 for a pet out and 50 more
+// with a party.
+inline int RavenIconX(int worldWidth, bool party)
+{
+    return worldWidth - 20 - 60 - (party ? 50 : 0) - 65;
+}
+
 inline std::vector<FamilyState> PetStates()
 {
     std::vector<FamilyState> states;
@@ -629,6 +713,7 @@ inline std::vector<FamilyState> PetStates()
     }
     label("etiqueta-mascota-1c11", 0, [](CharacterScene& scene) { scene.world.Hero().pet.model = 0x1c11; });
     label("etiqueta-mascota-1c17", 0, [](CharacterScene& scene) { scene.world.Hero().pet.model = 0x1c17; });
+    label("etiqueta-sin-mascota", 0, [](CharacterScene& scene) { scene.world.Hero().pet.model = 0xffff; });
     label("etiqueta-fenrir", 0,
           [](CharacterScene& scene) { scene.world.Hero().pet.model = Tables::Word(Tables::ItemModels::HornOfDoom); });
     label("etiqueta-fenrir-con-grupo", 0,
@@ -642,33 +727,67 @@ inline std::vector<FamilyState> PetStates()
         label(std::format("etiqueta-barra-{}", gauge), 0,
               [gauge](CharacterScene& scene) { scene.world.OwnCharacter().equipment[1].durability = gauge; });
     }
+    // The order's icon is at (width − 20 − offset − 65, 5), 12 wide: the mouse hovers it from its x to x + 12 and from
+    // y 5 to 25, all included (GamePetWindow.cpp's DrawTheRavenHud). Every label state has the Dark Horse out (offset
+    // 60, a party 50 more), so the icon is at 495 with the world 640 wide, 305 at 450 and 115 at 260.
     for (int order = 0; order < 8; ++order)
     {
-        // The order's icon is at (width − 85, 5): 555 with the world 640 wide, 12 wide and 20 high for the mouse.
         label(std::format("etiqueta-orden-{}", order), 0,
               [order](CharacterScene& scene)
               {
                   scene.world.Hero().darkSpirit->order = static_cast<std::uint8_t>(order);
-                  scene.mouse = Ui::Point{558, 12};
+                  scene.mouse = Ui::Point{RavenIconX(640, false) + 3, 12};
               });
     }
-    label("etiqueta-orden-sin-ayuda", 0,
-          [](CharacterScene& scene)
-          {
-              scene.world.Hero().darkSpirit->order = 3;
-              scene.mouse = Ui::Point{570, 12};
-          });
-    label("etiqueta-orden-sin-ayuda-abajo", 0,
-          [](CharacterScene& scene)
-          {
-              scene.world.Hero().darkSpirit->order = 3;
-              scene.mouse = Ui::Point{558, 26};
-          });
+    for (int order = 0; order < 8; ++order)
+    {
+        label(std::format("etiqueta-orden-{}-sin-ayuda", order), 0, [order](CharacterScene& scene)
+              { scene.world.Hero().darkSpirit->order = static_cast<std::uint8_t>(order); });
+    }
+    struct IconEdge
+    {
+        std::string_view name;
+        int dx;
+        int y;
+    };
+    for (const IconEdge& edge :
+         {IconEdge{"izquierda-dentro", 0, 12}, IconEdge{"izquierda-fuera", -1, 12}, IconEdge{"derecha-dentro", 12, 12},
+          IconEdge{"derecha-fuera", 13, 12}, IconEdge{"arriba-dentro", 3, 5}, IconEdge{"arriba-fuera", 3, 4},
+          IconEdge{"abajo-dentro", 3, 25}, IconEdge{"abajo-fuera", 3, 26}})
+    {
+        label(std::format("etiqueta-orden-3-{}", edge.name), 0,
+              [edge](CharacterScene& scene)
+              {
+                  scene.world.Hero().darkSpirit->order = 3;
+                  scene.mouse = Ui::Point{RavenIconX(640, false) + edge.dx, edge.y};
+              });
+    }
     label("etiqueta-450-orden-5", 1,
           [](CharacterScene& scene)
           {
               scene.world.Hero().darkSpirit->order = 5;
-              scene.mouse = Ui::Point{368, 12};
+              scene.mouse = Ui::Point{RavenIconX(450, false) + 3, 12};
+          });
+    label("etiqueta-450-orden-5-sin-ayuda", 1, [](CharacterScene& scene) { scene.world.Hero().darkSpirit->order = 5; });
+    label("etiqueta-260-orden-6", 2,
+          [](CharacterScene& scene)
+          {
+              scene.world.Hero().darkSpirit->order = 6;
+              scene.mouse = Ui::Point{RavenIconX(260, false) + 3, 12};
+          });
+    label("etiqueta-orden-con-grupo", 0,
+          [](CharacterScene& scene)
+          {
+              scene.world.Hud().partyCount = 2;
+              scene.world.Hero().darkSpirit->order = 2;
+              scene.mouse = Ui::Point{RavenIconX(640, true) + 3, 12};
+          });
+    label("etiqueta-orden-fenrir", 0,
+          [](CharacterScene& scene)
+          {
+              scene.world.Hero().pet.model = Tables::Word(Tables::ItemModels::HornOfDoom);
+              scene.world.Hero().darkSpirit->order = 4;
+              scene.mouse = Ui::Point{RavenIconX(640, false) + 3, 12};
           });
     // At an interface size of 75 % the label stays on the screen's top.
     add(
@@ -1138,12 +1257,13 @@ inline std::string AfterLineOf(const FamilyState& state, Core::PixelSize screen,
     const Kernel::MouseState& mouse = scene.world.Mouse();
     const Quests::QuestState& quest = scene.world.States().quest;
     return std::format("{} {} {}x{} rand={:08x} text={:08x} background={:08x} font={} measure={}x{} character={},{} "
-                       "quest={},{} pet={} mouse={},{},{}",
+                       "quest={},{} pet={} mouse={},{},{} texts={}",
                        state.name, WindowName(state.window), screen.width, screen.height, scene.random.State(),
                        Render::BitsOf(hud.textColors.text), Render::BitsOf(hud.textColors.background),
                        static_cast<int>(hud.dcFont), hud.arrowsTextWidth, hud.arrowsTextHeight, hud.characterX,
                        hud.characterY, quest.x, quest.y, static_cast<int>(scene.world.Panels().delegated.pet),
-                       mouse.pendingClick ? 1 : 0, mouse.releasedClick ? 1 : 0, mouse.leftHeld ? 1 : 0);
+                       mouse.pendingClick ? 1 : 0, mouse.releasedClick ? 1 : 0, mouse.leftHeld ? 1 : 0,
+                       scene.text.Drawn());
 }
 
 // `state` on `screen` as the window draws it, with the scene started as the state sets it.

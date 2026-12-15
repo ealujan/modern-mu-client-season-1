@@ -43,13 +43,21 @@ layer 1024x768 danio-resaltado character
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 danio-resaltado character
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 danio-agilidad-sin-grupo character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 danio-agilidad-sin-grupo character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 danio-agilidad-grupo-2 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 danio-agilidad-grupo-2 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 danio-agilidad-con-grupo character
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 danio-agilidad-con-grupo character
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 danio-agilidad-sin-grupo character
+layer 1024x768 danio-agilidad-grupo-5 character
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 danio-agilidad-sin-grupo character
+layer 1920x1080 danio-agilidad-grupo-5 character
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 danio-nivel character
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
