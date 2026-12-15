@@ -111,12 +111,10 @@ Core::Expected<void, std::string> OpenTheParty(GameFrame& frame)
     frame.party = std::move(party).Value();
     frame.commands = std::move(commands).Value();
     frame.duel = std::move(duel).Value();
-    frame.partyPorts = PartyPortsOf(frame, *frame.party);
-    frame.duelPorts = DuelPortsOf(frame, *frame.duel);
     Session::RuntimeStates& states = frame.context.world->States();
-    states.partyWindow.ports = &frame.partyPorts;
+    states.partyWindow.ports = PartyPortsOf(frame, *frame.party);
     states.commandsPorts = CommandsPortsOf(frame, *frame.commands);
-    states.social.duelPorts = &frame.duelPorts;
+    states.social.duelPorts = DuelPortsOf(frame, *frame.duel);
     return {};
 }
 
@@ -125,12 +123,10 @@ void CloseTheParty(GameFrame& frame)
     if (frame.context.world != nullptr)
     {
         Session::RuntimeStates& states = frame.context.world->States();
-        states.partyWindow.ports = nullptr;
+        states.partyWindow.ports = {};
         states.commandsPorts = {};
-        states.social.duelPorts = nullptr;
+        states.social.duelPorts = {};
     }
-    frame.partyPorts = {};
-    frame.duelPorts = {};
     frame.party.reset();
     frame.commands.reset();
     frame.duel.reset();

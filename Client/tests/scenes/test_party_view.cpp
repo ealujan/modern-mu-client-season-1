@@ -46,7 +46,7 @@ std::filesystem::path PartyData(std::string_view name)
 }
 
 constexpr std::string_view AfterHeader =
-    "social Task 2, Step 1: per state and size, what the ported drawing of 1a5b02bc left besides its quads: the "
+    "social Task 2, Step 1: per state and size, what the ported drawing of 7b730ce1 left besides its quads: the "
     "rand()\n"
     "state after it (the world's width and the own record's accesses), the DC's text colors and font (hud.textColors,\n"
     "hud.dcFont), the last text measure (0x77f31b8, 0x77f31bc) and the corners (partyX, partyY, commandsX, commandsY).";

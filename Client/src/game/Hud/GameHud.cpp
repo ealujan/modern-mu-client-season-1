@@ -1705,7 +1705,7 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 3. 0x5a89b0: the party's bars, on the world's right edge.
     {
         const Ui::HudCanvasScope right(context, Canvas::Right);
-        if (auto life = Party::DrawThePartyLife(context, states.partyWindow.ports); !life.HasValue())
+        if (auto life = Party::DrawThePartyLife(context, &states.partyWindow.ports); !life.HasValue())
             return life;
     }
     // 4. 0x5a6fc0: who holds the switches, from the left edge.
@@ -1792,7 +1792,7 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     Kernel::WorldState& world = context.world;
     Kernel::HudState& hud = context.hud;
     // 14. 0x5a6cc0: the duel score, with 0x78abad8, which the AA turns on (CL9 milestone 7).
-    Social::DrawTheDuelScore(context, frame.panels, states.social.duelPorts);
+    Social::DrawTheDuelScore(context, frame.panels, &states.social.duelPorts);
     // 15. 0x46b090: the Slide.bmd banner ([0x5763528]), over the bar, as wide as it.
     std::optional<Ui::HudCanvasScope> canvas;
     canvas.emplace(context, Canvas::Hud);

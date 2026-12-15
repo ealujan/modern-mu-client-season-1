@@ -9,6 +9,7 @@
 #include "Render/Text/TextBox.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
+#include "support/GameSlotImage.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 #include "support/TemporaryFolder.h"
@@ -27,7 +28,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace Client::Gui
@@ -149,23 +149,9 @@ TEST_F(GuiTexturesTest, ASlotOutsideTheTextSlotsIsRefusedInTheLog)
     EXPECT_NE(m_sink.lines[0].find("slot:21"), std::string_view::npos);
 }
 
-// What the game paints into `slot`: an 8 × 8 image, as Guild::GuildMarkTextures uploads it.
-void PaintTheGameSlot(Tests::FakeTextureStore& store, Render::TextureSlot slot)
-{
-    Data::Textures::Texture image{.width = 8,
-                                  .height = 8,
-                                  .textureWidth = 8,
-                                  .textureHeight = 8,
-                                  .format = Data::Textures::PixelFormat::Rgba,
-                                  .pixels = std::vector<std::uint8_t>(8 * 8 * 4, White)};
-    const std::array<Data::Textures::LoadedTexture, 1> upload{
-        Data::Textures::LoadedTexture{.slot = slot.value, .texture = std::move(image)}};
-    ASSERT_TRUE(store.Load(upload).HasValue());
-}
-
 TEST_F(GuiTexturesTest, AGameSlotIsTheGamesTexture)
 {
-    PaintTheGameSlot(m_store, Render::FirstGuildMarkTextureSlot);
+    ASSERT_TRUE(Tests::PaintTheGameSlot(m_store, Render::FirstGuildMarkTextureSlot));
     const int uploads = m_store.loadCalls;
 
     const std::optional<GuiTexture> texture = m_textures.Load(GameSource(Render::FirstGuildMarkTextureSlot));
@@ -189,7 +175,8 @@ TEST_F(GuiTexturesTest, TheGamesRangeRunsFromTheFirstMarkToTheLastAllianceMark)
         Render::FirstGuildUnionMarkTextureSlot.value + Render::GuildUnionMarkTextureSlotCount - 1;
     for (const std::uint16_t value :
          {Render::FirstGuildMarkTextureSlot.value, lastMark, Render::FirstGuildSwatchTextureSlot.value,
-          static_cast<std::uint16_t>(Render::FirstGuildSwatchTextureSlot.value + 15),
+          static_cast<std::uint16_t>(Render::FirstGuildSwatchTextureSlot.value + Render::GuildSwatchTextureSlotCount -
+                                     1),
           Render::FirstGuildUnionMarkTextureSlot.value, lastAlliance})
     {
         const std::optional<GuiTexture> texture = m_textures.Load(GameSource(Render::TextureSlot{value}));
@@ -218,7 +205,7 @@ TEST_F(GuiTexturesTest, AGameSlotOutsideTheRangeIsNone)
 
 TEST_F(GuiTexturesTest, TheGuiDoesNotReleaseAGameSlot)
 {
-    PaintTheGameSlot(m_store, Render::FirstGuildSwatchTextureSlot);
+    ASSERT_TRUE(Tests::PaintTheGameSlot(m_store, Render::FirstGuildSwatchTextureSlot));
     const std::optional<GuiTexture> texture = m_textures.Load(GameSource(Render::FirstGuildSwatchTextureSlot));
     ASSERT_TRUE(texture.has_value());
 

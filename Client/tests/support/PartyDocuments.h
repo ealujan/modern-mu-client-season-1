@@ -65,7 +65,7 @@ struct PartyDocuments
             commands->Show(view, right);
             commands->Draw(right, documents.list);
         };
-        ports.duel.inZone = [this, hud, &mouse](std::string_view zone)
+        ports.duel.inZone = [this, hud, mouse](std::string_view zone)
         {
             duel->Place(hud);
             static_cast<void>(documents.host->MouseMove(PixelOf(hud, mouse)));

@@ -69,7 +69,8 @@ std::string DecodedGuiText(const FakeTextureStore& store, Render::TextureSlot sl
 std::vector<std::string> DecodedGuiTexts(const Render::GuiDrawList& list, const FakeTextureStore& store)
 {
     // A text wider than a texture goes in pieces (a full box of 256 columns, whose letters are the first 43), side by
-    // side at the same height: a piece that starts where a full one ends goes on the same text.
+    // side at the same height: a piece that starts where a full one ends goes on the same text. This is a heuristic:
+    // two separate texts of exactly that many letters laid edge to edge at the same height would be joined too.
     constexpr int FullBoxLetters =
         (Render::Text::TextBoxWidth + CodedLetters::LetterWidth - 1) / CodedLetters::LetterWidth;
     constexpr float SameEdge = 0.01f;

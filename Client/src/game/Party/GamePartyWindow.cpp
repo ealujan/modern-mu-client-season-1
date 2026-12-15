@@ -528,7 +528,7 @@ Core::Expected<void, std::string> PartyPanels::Draw(Ui::PanelId /*window*/, Ui::
                                                     Ui::PanelRegistry& panels)
 {
     // 0x5f7474: 0x5f0be0(0x1c2, 0), which starts with its IsOpen.
-    return DrawThePartyWindow(context, panels, PartyWindowLeft, 0, m_window == nullptr ? nullptr : m_window->ports);
+    return DrawThePartyWindow(context, panels, PartyWindowLeft, 0, m_window == nullptr ? nullptr : &m_window->ports);
 }
 
 } // namespace Client::Party
