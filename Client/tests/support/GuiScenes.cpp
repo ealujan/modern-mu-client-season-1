@@ -48,22 +48,21 @@ namespace
 // The steps that settle a world entry before a family's state.
 constexpr int SettlingSteps = 31;
 constexpr std::chrono::seconds EntryWait{4};
-constexpr std::uint64_t RandomLimit = 50'000'000;
+} // namespace
 
-// The calls of rand() from `from` to `to`.
 std::uint64_t RandomsBetween(std::uint32_t from, std::uint32_t to)
 {
+    constexpr std::uint64_t randomLimit = 50'000'000;
     Crt::CrtRandom random(from);
-    for (std::uint64_t count = 0; count < RandomLimit; ++count)
+    for (std::uint64_t count = 0; count < randomLimit; ++count)
     {
         if (random.State() == to)
             return count;
         static_cast<void>(random.Next());
     }
     ADD_FAILURE() << "no rand() count reaches the state";
-    return RandomLimit;
+    return randomLimit;
 }
-} // namespace
 
 std::string Escaped(std::string_view text)
 {
@@ -332,6 +331,9 @@ std::vector<std::string> GuiScene::Play(const ScenePress& press, const Probe& pr
         lines.push_back(FrameLine(std::format("{} release", press.note), probe));
         break;
     }
+    case Gesture::Type:
+        ADD_FAILURE() << "the game scene's scripts do not type: " << press.note;
+        break;
     }
     return lines;
 }
