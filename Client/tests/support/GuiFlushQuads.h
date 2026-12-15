@@ -32,6 +32,16 @@ namespace Client::Tests
     return BarArt(RepoDataDir(), entries);
 }
 
+// The same for the selection's sets (front end Task 6).
+[[nodiscard]] inline BarArt SelectionDocumentsArt()
+{
+    std::vector<Data::Textures::TextureSetEntry> entries;
+    for (const auto& set : {std::span<const Data::Textures::TextureSetEntry>(Assets::SelectionTextureSet),
+                            std::span<const Data::Textures::TextureSetEntry>(Assets::WindowTextureSet)})
+        entries.insert(entries.end(), set.begin(), set.end());
+    return BarArt(RepoDataDir(), entries);
+}
+
 [[nodiscard]] inline std::vector<FrameEvent> GuiFlushesAsQuads(const std::vector<FrameEvent>& events,
                                                                const FakeTextureStore& store, const BarArt& art,
                                                                int letterWidth = CodedLetters::LetterWidth)
@@ -72,6 +82,10 @@ namespace Client::Tests
                     sprite.vertices[corner].y = -(vertex.position.y + command.command.translation.y);
                     sprite.vertices[corner].u = vertex.uv.x;
                     sprite.vertices[corner].v = vertex.uv.y;
+                    // An untextured piece (a strip, a darkening) is only its color.
+                    if (!command.command.texture)
+                        sprite.vertices[corner].color = {vertex.color.r, vertex.color.g, vertex.color.b,
+                                                         vertex.color.a};
                 }
                 read.push_back(std::move(sprite));
             }
