@@ -66,7 +66,6 @@ void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std:
 // A color attribute: the 0xAABBGGRR dword in hex (Render::PackedColor), without a prefix. None for text that is not.
 [[nodiscard]] std::optional<Render::PackedColor> PackedColorOf(std::string_view hex);
 
-
 // The RCSS property `mu-tint: <colour>` or `mu-tint: r g b [a]` (not inherited), which a skin gives a kind
 // (`[mark=rechazada] { mu-tint: ...; }`). The colour is bytes (#rrggbbaa); the floats are glColor4f's, read exactly,
 // for a colour no byte holds (0.7 is between 178 and 179 over 255). When set, it is the colour of a mu-img, mu-rect or
