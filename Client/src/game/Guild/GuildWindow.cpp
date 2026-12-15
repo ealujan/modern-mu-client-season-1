@@ -19,7 +19,6 @@
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildView.h"
-#include "Guild/GuildViewDrawing.h"
 #include "Guild/GuildViewFill.h"
 #include "Guild/GuildWindowTabs.h"
 #include "Core/Windows1252.h"
@@ -855,8 +854,10 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
     }
     const GuildViews views{.window = &view};
     if (guild.ports != nullptr && guild.ports->show)
+    {
         guild.ports->show(GuildLayer::Window, views);
-    DrawTheGuildWindowView(view, context.sprites, context.text);
+        LeaveTheGuildWindowBatch(context.sprites, view);
+    }
     return {};
 }
 } // namespace Client::Guild

@@ -1,0 +1,49 @@
+<template name="s1-barra-lista" content="content">
+<head>
+    <style>
+        .barra-pieza { position: absolute; display: block; }
+        .barra-flecha { left: 0dp; top: 0dp; width: 13dp; height: 13dp; }
+        .barra-borde { left: 0dp; top: 0dp; width: 1dp; mu-tint: #6a6158ff; }
+        .barra-fondo { left: 0dp; top: 0dp; mu-tint: #00000066; }
+    </style>
+</head>
+<body>
+    <!-- 0x46be20: the box (palette 7 at 0.4), then 0x461890's arrows, the track's two edges (palette 2) and the thumb
+         with its two tips, at the exact places the game worked out. The item is `bar`'s one record. -->
+    <div data-for="item : bar">
+        <div>
+            <div class="barra-pieza" data-style-left="item.boxLeft + 'dp'" data-style-top="item.boxTop + 'dp'">
+                <mu-rect class="barra-fondo" mode="alpha" data-style-width="item.boxWidth + 'dp'"
+                         data-style-height="item.boxHeight + 'dp'"/>
+            </div>
+            <div class="barra-pieza" data-style-left="item.arrowX + 'dp'" data-style-top="item.upY + 'dp'">
+                <mu-img class="barra-flecha" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
+                        data-attr-uv="item.upPressed ? '0.8125 0.90625 -0.8125 -0.40625' : '0 0.09375 0.8125 0.40625'"/>
+            </div>
+            <div class="barra-pieza" data-style-left="item.arrowX + 'dp'" data-style-top="item.downY + 'dp'">
+                <mu-img class="barra-flecha" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
+                        data-attr-uv="item.downPressed ? '0.8125 0.5 -0.8125 -0.40625' : '0 0.5 0.8125 0.40625'"/>
+            </div>
+            <div class="barra-pieza" data-style-left="item.trackX1 + 'dp'" data-style-top="item.trackTop + 'dp'">
+                <mu-rect class="barra-borde" mode="alpha" data-style-height="item.track + 'dp'"/>
+            </div>
+            <div class="barra-pieza" data-style-left="item.trackX2 + 'dp'" data-style-top="item.trackTop + 'dp'">
+                <mu-rect class="barra-borde" mode="alpha" data-style-height="item.track + 'dp'"/>
+            </div>
+            <div class="barra-pieza" data-style-left="item.thumbX + 'dp'" data-style-top="item.thumbTop + 'dp'">
+                <mu-img class="barra-flecha" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
+                        uv="0 0.03125 0.6875 0.03125" data-style-width="item.thumbWidth + 'dp'"
+                        data-style-height="item.thumbHeight + 'dp'"/>
+                <mu-img class="barra-flecha" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
+                        uv="0 0 0.6875 0.03125" data-style-width="item.thumbWidth + 'dp'" style="height: 1dp;"/>
+            </div>
+            <div class="barra-pieza" data-style-left="item.thumbX + 'dp'" data-style-top="item.tipY + 'dp'">
+                <mu-img class="barra-flecha" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
+                        uv="0 0.0625 0.6875 0.03125" data-style-width="item.thumbWidth + 'dp'"
+                        style="height: 1dp;"/>
+            </div>
+        </div>
+    </div>
+    <div id="content"></div>
+</body>
+</template>

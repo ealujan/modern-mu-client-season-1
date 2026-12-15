@@ -759,6 +759,43 @@ TEST_F(Season1ElementsTest, ATextWithAModeIsInTheStraightTextSlots)
     EXPECT_TRUE(IsGuiTextSlot(m_list.Commands()[1].texture));
 }
 
+// `columns="<first> <width>"`: the text from its pixel column `first` over `width` columns, and it wins over `box` and
+// `align`.
+TEST_F(Season1ElementsTest, AMuTextWithColumnsDrawsThoseColumnsAndWinsOverBoxAndAlign)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-text text="{}" columns="-5 40" box="{}" align="center")"
+                                         R"( style="left: 100dp; top: 50dp;"/>)",
+                                         Label, LabelBox)));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    const Render::Text::TextExtent extent =
+        LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, Label);
+    QuadOf(batch, {.width = 40, .height = extent.height}, 100, 50);
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+    EXPECT_EQ(m_inkColumns, std::vector<int>{5});
+    EXPECT_EQ(LinesWith("columns="), 0u);
+}
+
+TEST_F(Season1ElementsTest, AMuTextWithBadColumnsIsWarnedAboutOnceAndDrawsPlain)
+{
+    ASSERT_TRUE(
+        Draw(FullHd, std::format(R"(<mu-text text="{}" columns="7" style="left: 100dp; top: 50dp;"/>)", Label)));
+    DrawAgain(FullHd);
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    QuadOf(batch, LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, Label), 100, 50);
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+    EXPECT_EQ(LinesWith(R"(mu-text columns="7")"), 1u);
+}
+
+TEST_F(Season1ElementsTest, AMuTextWithColumnsThatAreNotWholeIsWarnedAbout)
+{
+    ASSERT_TRUE(
+        Draw(FullHd, std::format(R"(<mu-text text="{}" columns="2.5 40" style="left: 100dp; top: 50dp;"/>)", Label)));
+
+    EXPECT_EQ(LinesWith(R"(mu-text columns="2.5 40")"), 1u);
+}
+
 TEST_F(Season1ElementsTest, MuTextIsDrawnInWindows1252)
 {
     ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-text text="{}" style="left: 100dp; top: 50dp;"/>)", GraficosUtf8)));

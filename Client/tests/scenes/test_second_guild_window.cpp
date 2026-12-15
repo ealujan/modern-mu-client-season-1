@@ -9,7 +9,6 @@
 #include "Protocol/Outgoing.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
 #include "Render/PackedColor.h"
 #include "Kernel/MouseState.h"
@@ -82,53 +81,9 @@ constexpr float Left = 450.0f;
 constexpr std::size_t Creating = 1999;
 constexpr std::uint32_t Now = 5000;
 
-struct DrawnQuad
-{
-    int slot = NoTexture;
-    BlendMode blend = BlendMode::Alpha;
-    SpriteVertex first{};
-    SpriteVertex third{};
-};
-
-std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        int slot = NoTexture;
-        if (command.texture == Client::Tests::TextMarkerSlot)
-            slot = Marker;
-        else if (command.texture)
-            slot = command.texture->value;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            quads.push_back(DrawnQuad{
-                .slot = slot, .blend = command.blend, .first = vertices[first], .third = vertices[first + 2]});
-        }
-    }
-    return quads;
-}
-
-void ExpectQuadAt(const DrawnQuad& quad, int slot, float x, float y, float width, float height)
-{
-    constexpr float Tolerance = 1e-3f;
-    EXPECT_EQ(quad.slot, slot);
-    EXPECT_NEAR(quad.first.x, x, Tolerance);
-    EXPECT_NEAR(quad.first.y, 480.0f - y, Tolerance);
-    EXPECT_NEAR(quad.third.x, x + width, Tolerance);
-    EXPECT_NEAR(quad.third.y, 480.0f - y - height, Tolerance);
-}
-
 int SwatchSlot(int color)
 {
     return Client::Render::FirstGuildSwatchTextureSlot.value + color;
-}
-
-int NewMarkSlot()
-{
-    return GuildMarkTextures::SlotOf(static_cast<std::int32_t>(Creating), true).value;
 }
 
 std::vector<std::byte> PlainOf(const Client::Protocol::Outgoing& sent)
@@ -344,30 +299,30 @@ TEST_P(SecondGuildWindowTest, TheWindowStartsOnTheQuestion)
     EXPECT_EQ(window.buttons[3].base.y, 0x168);
 }
 
-// 0x656e70 and 0x6563e0 without a guild: the opaque background, the title "Gremio" in bold centered in 120, the
-// question at (x + 0x19, y + 0x3c), Create shown and the mark off at x + 0x2d, 0x1e and 0x36 lower, and the close
-// button.
-TEST_P(SecondGuildWindowTest, TheQuestionPageDrawsTheQuestionAndPlacesTheButtons)
+// The size a skin gives each button reaches the control as its place does: Create, Mark, Back and Next.
+TEST_P(SecondGuildWindowTest, TheLayoutGivesTheButtonsTheirSize)
+{
+    Client::Guild::SecondGuildLayout& layout = Guild().secondWindow.layout;
+    layout.create.width = 90;
+    layout.create.height = 22;
+    layout.mark.width = 80;
+    layout.next.width = 60;
+    layout.back.height = 16;
+    ASSERT_TRUE(Step().HasValue());
+    ASSERT_TRUE(Draw().HasValue());
+    const Client::Guild::SecondGuildWindowState& window = Guild().secondWindow;
+    EXPECT_EQ(window.buttons[Client::Guild::SecondGuildCreateButton].base.width, 90);
+    EXPECT_EQ(window.buttons[Client::Guild::SecondGuildCreateButton].base.height, 22);
+    EXPECT_EQ(window.buttons[Client::Guild::SecondGuildMarkButton].base.width, 80);
+    EXPECT_EQ(window.buttons[Client::Guild::SecondGuildNextButton].base.width, 60);
+    EXPECT_EQ(window.buttons[Client::Guild::SecondGuildBackButton].base.height, 16);
+}
+
+// 0x656e70 and 0x6563e0 without a guild: Create shown and the mark off at x + 0x2d, 0x1e and 0x36 lower (the drawing
+// is the document's, tested in test_season1_guild).
+TEST_P(SecondGuildWindowTest, TheQuestionPagePlacesTheButtons)
 {
     ASSERT_TRUE(Draw().HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 9u);
-    ExpectQuadAt(quads[0], 0x104, 450.0f, 0.0f, 190.0f, 256.0f);
-    EXPECT_EQ(quads[0].blend, BlendMode::Opaque);
-    ExpectQuadAt(quads[1], 0x105, 450.0f, 256.0f, 190.0f, 177.0f);
-    ExpectQuadAt(quads[8], 0x118, 475.0f, 395.0f, 24.0f, 24.0f);
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 4u);
-    EXPECT_EQ(texts[0].text, "Gremio");
-    EXPECT_EQ(texts[0].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
-    EXPECT_EQ(texts[0].style.colors.background, PackedColor{0xff141414u});
-    EXPECT_EQ(texts[1].text, "Armas uno?");
-    EXPECT_EQ(texts[1].x, WindowX + 0x19);
-    EXPECT_EQ(texts[1].y, 0x3c);
-    EXPECT_EQ(texts[1].style.colors.text, PackedColor{0xffe6e6e6u});
-    EXPECT_EQ(texts[2].text, "Armar gremio");
-    EXPECT_EQ(texts[3].text, "Otra marca");
     const Client::Guild::SecondGuildWindowState& window = Guild().secondWindow;
     EXPECT_EQ(window.buttons[0].base.x, WindowX + 0x2d);
     EXPECT_EQ(window.buttons[0].base.y, 0x3c + 0x1e);
@@ -379,7 +334,7 @@ TEST_P(SecondGuildWindowTest, TheQuestionPageDrawsTheQuestionAndPlacesTheButtons
 
 // With a guild (+0x368 other than 0xff), its name and the score centered in the 140 box (0x5542f0 with 2), Create off
 // and the mark shown; with the mouse over the close button, its help.
-TEST_P(SecondGuildWindowTest, WithAGuildTheQuestionPageShowsTheGuildAndTheScore)
+TEST_P(SecondGuildWindowTest, WithAGuildTheQuestionPageTurnsCreateOffAndTheMarkOn)
 {
     Hero().guildStatus = 0x80;
     Hero().word1f2 = 4;
@@ -388,13 +343,6 @@ TEST_P(SecondGuildWindowTest, WithAGuildTheQuestionPageShowsTheGuildAndTheScore)
     m_mouseX = 480;
     m_mouseY = 400;
     ASSERT_TRUE(Draw().HasValue());
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 5u);
-    EXPECT_EQ(texts[1].text, "Talas ( Score:17 )");
-    EXPECT_TRUE(texts[1].windowed);
-    EXPECT_EQ(texts[1].x, WindowX + 0x19);
-    EXPECT_EQ(texts[1].columns, 140);
-    EXPECT_EQ(texts[4].text, "Cerrar");
     EXPECT_EQ(Guild().secondWindow.buttons[0].base.state, Client::Ui::DisabledWindow);
     EXPECT_EQ(Guild().secondWindow.buttons[1].base.state, Client::Ui::ShownWindow);
 }
@@ -524,7 +472,7 @@ TEST_P(SecondGuildWindowTest, TheEditorPaintsErasesAndChoosesColors)
 // 0x655130 and 0x653750: the name box, "nombre" in bold, what was typed at (x + 0x3f, y + 0x3c), the grid of 13 at
 // (x + 51, y + 101) every 15 with its 0x116 frame, the palette of 18 at (x + 16, y + 261) every 20, the chosen color of
 // 23 at (x + 16, y + 231), the two rows and Back and Next.
-TEST_P(SecondGuildWindowTest, TheNamePageDrawsTheFieldAndTheEditor)
+TEST_P(SecondGuildWindowTest, TheNamePageKeepsTheFieldAndUploadsTheSwatches)
 {
     OpenIt();
     Guild().createKind = 1;
@@ -541,46 +489,7 @@ TEST_P(SecondGuildWindowTest, TheNamePageDrawsTheFieldAndTheEditor)
     m_sprites.Begin(Screen640);
     m_text.texts.clear();
     ASSERT_TRUE(Draw().HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 175u);
-    ExpectQuadAt(quads[3], 0x10f, Left + 0x3a, 56.0f, 110.0f, 18.0f);
-    // 0x468320, after "nombre" (4): the EDIT's box on +0xa0's background (0), as high as the EDIT (0xe), and the text
-    // (6). Each WM_CHAR of "Ceibo" sets +0x80 to 0 (the subclass, 0x467b9d), and the second draw's cursor (+0x80 at 0,
-    // on) goes at column 3 + cx + 1 of a bitmap of ftol(3 + cx): at the end of the text it is clipped (the XP edit of
-    // Ui::OldDraw::DrawTheOldEdit).
-    constexpr float Tolerance = 1e-3f;
-    EXPECT_EQ(quads[4].slot, Marker);
-    EXPECT_EQ(quads[5].slot, NoTexture);
-    EXPECT_NEAR(quads[5].first.x, Left + 0x3f, Tolerance);
-    EXPECT_NEAR(quads[5].first.y, 480.0f - 0x3c, Tolerance);
-    EXPECT_NEAR(quads[5].third.y, 480.0f - 0x3c - 0xe, Tolerance);
-    EXPECT_EQ(quads[6].slot, Marker);
     EXPECT_EQ(Input().dialogEdit.draws, 1);
-    // The grid starts at 7: its frame and color 0's square (cell 9 is color 4).
-    ExpectQuadAt(quads[7], 0x116, Left + 50.0f, 100.0f, 15.0f, 15.0f);
-    ExpectQuadAt(quads[8], SwatchSlot(0), Left + 51.0f, 101.0f, 13.0f, 13.0f);
-    ExpectQuadAt(quads[7 + 2 * 9 + 1], SwatchSlot(4), Left + 51.0f + 15.0f, 101.0f + 15.0f, 13.0f, 13.0f);
-    ExpectQuadAt(quads[7 + 128 + 1], SwatchSlot(0), Left + 16.0f, 261.0f, 18.0f, 18.0f);
-    ExpectQuadAt(quads[7 + 128 + 2 * 15 + 1], SwatchSlot(15), Left + 16.0f + 140.0f, 281.0f, 18.0f, 18.0f);
-    ExpectQuadAt(quads[7 + 160 + 1], SwatchSlot(6), Left + 16.0f, 231.0f, 23.0f, 23.0f);
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 7u);
-    EXPECT_EQ(texts[0].text, "Armar gremio");
-    EXPECT_EQ(texts[1].text, "nombre");
-    EXPECT_EQ(texts[1].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(texts[2].text, "Ceibo");
-    EXPECT_EQ(texts[2].x, WindowX + 0x3f + 3);
-    EXPECT_EQ(texts[2].y, 0x3c);
-    EXPECT_EQ(texts[2].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(texts[2].style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(texts[2].style.colors.background, PackedColor{});
-    EXPECT_EQ(texts[3].text, "Elegi un color");
-    EXPECT_EQ(texts[3].x, WindowX + 0x32);
-    EXPECT_EQ(texts[3].y, 0xe6);
-    EXPECT_EQ(texts[3].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(texts[4].y, 0xf5);
-    EXPECT_EQ(texts[5].text, "Vuelve");
-    EXPECT_EQ(texts[6].text, "Sigue");
     // 0x5f1bb0 with 0: black with the gray diagonals.
     const auto black = m_store.Find(Client::Render::TextureSlot{static_cast<std::uint16_t>(SwatchSlot(0))});
     ASSERT_TRUE(black.has_value());
@@ -661,35 +570,6 @@ TEST_P(SecondGuildWindowTest, TheMarkOnlyPagesSendNoCreate)
     ASSERT_EQ(m_sent.size(), 2u);
     EXPECT_EQ(PlainOf(m_sent[0]), BytesOf({0xc1, 0x04, 0x54, 0x00}));
     EXPECT_EQ(m_world->Panels().delegated.secondGuild, 0);
-}
-
-// 0x655ac0: the name frame (0x117 above and below, 0x104 on the sides), "nombre : <name>" centered in 140 at
-// (x + 0x19, y + 0x47), the 53 frame and the new 48 mark at (x + 0x48, y + 0x6b).
-TEST_P(SecondGuildWindowTest, TheConfirmationDrawsTheNameAndTheMark)
-{
-    Guild().createKind = 1;
-    Guild().createStep = 3;
-    Fill(Guild().table[Creating].guildName, "Ceibo");
-    Guild().table[Creating].mark.fill(12);
-    ASSERT_TRUE(Draw().HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 17u);
-    ExpectQuadAt(quads[3], 0x117, Left + 0x19, 65.0f, 140.0f, 2.0f);
-    ExpectQuadAt(quads[4], 0x117, Left + 0x19, 85.0f, 141.0f, 2.0f);
-    ExpectQuadAt(quads[5], 0x104, Left + 0x19, 65.0f, 2.0f, 20.0f);
-    ExpectQuadAt(quads[6], 0x104, Left + 0x19 + 140, 65.0f, 2.0f, 20.0f);
-    ExpectQuadAt(quads[8], 0x117, Left + 0x45, 104.0f, 53.0f, 2.0f);
-    ExpectQuadAt(quads[12], NewMarkSlot(), Left + 0x48, 107.0f, 48.0f, 48.0f);
-    EXPECT_FLOAT_EQ(quads[3].first.u, 0.0390625f);
-    EXPECT_FLOAT_EQ(quads[5].first.u, 0.00390625f);
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 4u);
-    EXPECT_EQ(texts[0].text, "Listo");
-    EXPECT_EQ(texts[1].text, "nombre : Ceibo");
-    EXPECT_EQ(texts[1].y, 0x47);
-    EXPECT_EQ(texts[1].columns, 140);
-    EXPECT_EQ(texts[1].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(texts[1].style.colors.background, PackedColor{});
 }
 
 // Without the marks table, the name page stops; without Text.bmd, the title.

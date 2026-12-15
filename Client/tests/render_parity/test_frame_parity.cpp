@@ -36,6 +36,8 @@
 #include "support/PartyDocuments.h"
 #include "support/PartyPieces.h"
 #include "support/PartyScenes.h"
+#include "support/GuildDocuments.h"
+#include "support/GuildScenes.h"
 #include "Render/ScreenLayout.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
@@ -43,6 +45,7 @@
 #include "support/TemporaryFolder.h"
 #include "support/TestSquares.h"
 #include "support/GoldenDir.h"
+#include "Guild/GuildView.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
@@ -951,6 +954,79 @@ TEST_F(PartyFrameParityTest, ThePartyMatchesAcrossBackends)
     ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
     constexpr std::size_t PartyPixelsAtLeast = 20000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheParty.openGl).differingPixels, PartyPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+// The guild's documents on a game frame (social Task 6): a state of each of its pieces, shown by the HUD's function
+// with the documents' ports and drawn at its point after the batch before it, over a world and with a sprite of the
+// ported 2D between them.
+class GuildFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the guild window's tabs, the guild master's name page, the positions' dialog and the war
+// score alike, not a pixel apart, and they are drawn.
+TEST_F(GuildFrameParityTest, TheGuildMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    GuildDocuments windows(BarScreen);
+    ASSERT_TRUE(windows.Opened());
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name :
+         {"@war", "members-master", "page-name-typed-caret-on", "page-mark", "positions-assistant"})
+    {
+        const auto state = name == "@war" ? std::ranges::find(GuildStates, GuildPiece::War, &GuildCase::piece)
+                                          : std::ranges::find(GuildStates, name, &GuildCase::name);
+        ASSERT_NE(state, GuildStates.end()) << name;
+        GuildScene scene(m_data);
+        scene.sprites.Begin(BarScreen);
+        state->setUp(scene);
+        const Guild::GuildPorts ports = windows.Ports(scene);
+        scene.Guild().ports = &ports;
+        windows.documents.list.ClearCommands();
+        DrawTheGuildPiece(scene, *state);
+        scene.Guild().ports = nullptr;
+        pieces.push_back(PiecesOf(windows.documents.list));
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheGuild)
+    {
+        return [&pieces, withTheGuild](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheGuild)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 32.0f, .height = 24.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheGuild = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t GuildPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheGuild.openGl).differingPixels, GuildPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 } // namespace Client::Tests

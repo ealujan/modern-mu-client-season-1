@@ -57,11 +57,12 @@ struct SkinDocuments
 
     // A family's windows (`Windows::Open(host)`, as GameGui::BarWindows has) opened on the host: none, with a failure,
     // when the host or the documents do not open.
-    template <typename Windows> [[nodiscard]] std::unique_ptr<Windows> OpenWindows()
+    // `extra` goes after the host, for a family that opens with more (the guild's log).
+    template <typename Windows, typename... Extra> [[nodiscard]] std::unique_ptr<Windows> OpenWindows(Extra&... extra)
     {
         if (host == nullptr)
             return nullptr;
-        auto opened = Windows::Open(*host);
+        auto opened = Windows::Open(*host, extra...);
         if (!opened.HasValue())
         {
             ADD_FAILURE() << opened.Error();
