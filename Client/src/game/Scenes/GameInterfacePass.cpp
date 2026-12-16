@@ -13,6 +13,7 @@
 #include "Guild/GuildDrawing.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/GameHover.h"
+#include "Hud/FriendIconsPorts.h"
 #include "Hud/GameHud.h"
 #include "Hud/GameInventoryHud.h"
 #include "Hud/GameUi.h"
@@ -44,6 +45,8 @@
 #include "Ui/GameKeys.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameUiState.h"
+#include "Ui/LetterWindowViewDrawing.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldEditInput.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"
@@ -524,6 +527,10 @@ StageResult DrawThe2D(GameFrame& frame)
     // 0x621a90 and 0x620fc0 close it: whoever presents the frame draws the batch.
     Hud::ModuleStates states = Session::HudModuleStatesOf(*frame.context.world);
     states.bar = BarPortsOf(frame);
+    // 0x5a9ddb: the bar's friends icons, shown by the temporary drawing until the documents show them.
+    const Hud::FriendIconsPorts friendIcons{.show = [&canvas](const Ui::FriendIconsView& icons)
+                                            { Ui::DrawTheFriendIconsView(canvas.sprites, icons); }};
+    states.friendIcons = &friendIcons;
     GameInterface ui{.frame = frame, .hud = hud, .states = states, .itemContext = itemContext, .projection = projected};
     return Then(RunTheStages(GameInterfaceStages(), ui));
 }

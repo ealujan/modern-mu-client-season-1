@@ -1,6 +1,7 @@
 #include "Hud/GameHud.h"
 
 #include "Hud/BarView.h"
+#include "Hud/FriendIconsPorts.h"
 #include "Hud/ModuleStates.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -45,6 +46,7 @@
 #include "Ui/ChatLog.h"
 #include "Ui/GameText.h"
 #include "Ui/LetterModel.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Crt/OriginalFormat.h"
 #include "Crt/SprintfFormat.h"
@@ -566,6 +568,7 @@ protected:
         Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(context.world);
         documents->layers.clear();
         states.bar = ports != nullptr ? ports : documents->Ports();
+        states.friendIcons = friendIcons;
         return Client::Hud::DrawTheHud(context, states);
     }
 
@@ -669,6 +672,7 @@ protected:
     Client::Ui::Point mouse{};
     std::optional<Client::Tests::DocumentBar> documents;
     const Client::Hud::BarPorts* ports = nullptr;
+    const Client::Hud::FriendIconsPorts* friendIcons = nullptr;
     Client::Items::UiItemResources* uiItems = nullptr;
     bool leftDown = false;
     bool controlDown = false;
@@ -1960,6 +1964,31 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
             EXPECT_LE(frame[part - 1].second->end, span->first) << frame[part - 1].first << " before " << name;
         }
     }
+}
+
+// The friends' icons (0x4a5120) are handed to their port once a frame, between the bar's layers (29): the point the
+// document draws them at. With the port, the temporary drawing draws none of them.
+TEST_F(GameHudTest, TheFriendIconsGoToTheirPortOnceBetweenBarraAndFrente)
+{
+    Client::Ui::OldWindowManager& windows = world.OldWindows();
+    windows.windowList.list.waiting.push_back(7);
+    windows.windowList.list.newLetter = 1;
+    Client::Ui::AddALetter(windows.letterModel, 3, "Tordo", "Asado", "2026/11/13", "21:30", 0);
+    std::vector<std::string> events;
+    const Client::Hud::BarPorts bar{.inZone = [](std::string_view /*zone*/, int /*index*/) { return false; },
+                                    .show = [&events](Client::Hud::BarLayer layer, const Client::Hud::BarView& /*view*/)
+                                    { events.emplace_back(LayerNames.at(static_cast<std::size_t>(layer))); }};
+    const Client::Hud::FriendIconsPorts icons{.show = [&events](const Client::Ui::FriendIconsView& /*view*/)
+                                              { events.emplace_back("icons"); }};
+    ports = &bar;
+    friendIcons = &icons;
+
+    const auto drawn = Hud();
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    const std::vector<std::string> expected{"Fondo", "Medidores", "Barra", "icons", "Frente"};
+    EXPECT_EQ(events, expected);
+    EXPECT_FALSE(SpanOfSlots(sprites, {0x64e, 0x64d}).has_value()) << "the temporary drawing drew the icons too";
 }
 
 // 4. 0x5a6fc0 with the object of 0x5767924 (the B2 20, milestone 13): the hero's two cells with their accesses and,

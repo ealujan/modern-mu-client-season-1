@@ -77,13 +77,8 @@ game/Scenes/WorldLoadingScene.cpp	WorldLoadingScene::Render	center	0x6356f0	the 
 game/Tooltips/GameTooltips.cpp	DrawLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Tooltips/GameTooltips.cpp	DrawTheFrame	caller	0x5af1f5	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Ui/Button.cpp	Button::DrawLabel	caller	0x63c7bf	a helper: it draws on the canvas its caller set
-game/Ui/FriendWindowsDraw.cpp	DrawCenteredInABox	caller	0x465950	a helper: it draws on the canvas its caller set
-game/Ui/FriendWindowsDraw.cpp	DrawInABox	caller	0x465950	a helper: it draws on the canvas its caller set
-game/Ui/FriendWindowsDraw.cpp	DrawTheColumnBar	hud	0x492500	the friends window, an old window on the Hud canvas
-game/Ui/FriendWindowsDraw.cpp	DrawTheFriendTab	hud	0x49cc20	the friends window, an old window on the Hud canvas
-game/Ui/FriendWindowsDraw.cpp	DrawTheFriendsWindow	hud	0x492500	the friends window, an old window on the Hud canvas
-game/Ui/FriendWindowsDraw.cpp	DrawTheLettersTab	hud	0x4a0a30	the friends window, an old window on the Hud canvas
-game/Ui/FriendWindowsDraw.cpp	DrawTheTabBottom	hud	0x49cc20	the friends window, an old window on the Hud canvas
+game/Ui/FriendWindowViewDrawing.cpp	DrawTheColumnBar	hud	0x492500	the friends window, an old window on the Hud canvas
+game/Ui/FriendWindowViewDrawing.cpp	DrawTheTabBottom	hud	0x49cc20	the friends window, an old window on the Hud canvas
 game/Ui/GameCursor.cpp	DrawGameCursor	projected	0x5ac2d0	the cursor, at the mouse over the whole screen
 game/Ui/GameWindowDrawing.cpp	DrawClipped	caller	0x467060	a helper: it draws on the canvas its caller set
 game/Ui/GameWindowDrawing.cpp	DrawInBoxWithoutMeasure	caller	0x465950	a helper: it draws on the canvas its caller set
@@ -93,13 +88,7 @@ game/Ui/GameWindowDrawing.cpp	Quad	caller	0x5f0be0	a helper: it draws on the can
 game/Ui/HudPrimitives.cpp	DrawGauge	caller	0x6218f0	a helper: it draws on the canvas its caller set
 game/Ui/HudPrimitives.cpp	DrawHelp	caller	0x554346	a helper: it draws on the canvas its caller set
 game/Ui/HudText.cpp	DrawHudLine	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Ui/LetterWindowsDraw.cpp	DrawRightAligned	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/Ui/LetterWindowsDraw.cpp	DrawTheChatRowsOfTheList	hud	0x4a5750	the letter and chat windows, old windows on the Hud canvas
-game/Ui/LetterWindowsDraw.cpp	DrawTheChatWindow	hud	0x492500	the letter and chat windows, old windows on the Hud canvas
-game/Ui/LetterWindowsDraw.cpp	DrawTheChatsInTheList	hud	0x492500	the letter and chat windows, old windows on the Hud canvas
-game/Ui/LetterWindowsDraw.cpp	DrawTheListSeparator	hud	0x491ba0	the letter and chat windows, old windows on the Hud canvas
-game/Ui/LetterWindowsDraw.cpp	DrawTheReadWindow	hud	0x492500	the letter and chat windows, old windows on the Hud canvas
-game/Ui/LetterWindowsDraw.cpp	DrawTheWriteWindow	hud	0x6c8e5c	the letter and chat windows, old windows on the Hud canvas
+game/Ui/LetterWindowViewDrawing.cpp	DrawTheListSeparator	hud	0x491ba0	the letter and chat windows, old windows on the Hud canvas
 game/Ui/MenuBar.cpp	MenuBar::Draw	center	0x641000	a login or selection window, on the center canvas the scene sets
 game/Ui/MessageArea.cpp	DrawTheMessageArea	left-top	0x6c8eb4	the message area, from the left edge on the screen's top edge
 game/Ui/MessageArea.cpp	DrawTheNotices	caller	0x554810	the server's notices, centered: Chat/GameMessages.cpp sets Hud in the game and Center in the front end
@@ -108,16 +97,26 @@ game/Ui/NoticeWindow.cpp	DrawTwoTexts	caller	0x6429b0	a helper: it draws on the 
 game/Ui/NoticeWindow.cpp	NoticeWindow::Draw	center	0x642f00	a login or selection window, on the center canvas the scene sets; its darkening covers the whole screen
 game/Ui/OldWindowDraw.cpp	DrawText	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	DrawTheCheckbox	hud	0x490390	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheChosenRow	hud	0x490390	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheEdges	hud	0x492180	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheEditBar	hud	0x490390	the old windows (0x490390), on the Hud canvas
+game/Ui/OldWindowViewDrawing.cpp	DrawTheEdges	hud	0x492180	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheListFrame	hud	0x461a53	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheShadow	hud	0x490390	the old windows (0x490390), on the Hud canvas
+game/Ui/OldWindowViewDrawing.cpp	DrawTheShadow	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheTabHeaders	hud	0x490390	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheTitle	hud	0x459c70	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheTitleEdges	hud	0x490390	the old windows (0x490390), on the Hud canvas
+game/Ui/OldWindowViewDrawing.cpp	DrawTheTitle	hud	0x459c70	the old windows (0x490390), on the Hud canvas
+game/Ui/OldWindowViewDrawing.cpp	DrawTheTitleEdges	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Ui/SlideBanner.cpp	DrawTheQueue	hud	0x46a540	the Slide.bmd banner, over the bar and as wide as it
 game/Ui/SlideBanner.cpp	DrawTheStrip	hud	0x46a5c3	the Slide.bmd banner, over the bar and as wide as it
 game/Ui/Widget.cpp	DarkenTheWholeScreen	stretch	0x66a050	the full-screen windows' darkening, over the whole screen whatever canvas the caller set
 game/Ui/OldWindowDraw.cpp	DrawTheShownButton	caller	0x45b2e0	a helper: it draws on the canvas its caller set
+game/Ui/OldWindowViewDrawing.cpp	DrawTheShownText	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/OldWindowDraw.cpp	DrawTheShownEditBar	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/FriendWindowViewDrawing.cpp	DrawTheColumnMarks	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/FriendWindowViewDrawing.cpp	DrawTheFriendsWindowView	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/OldWindowDraw.cpp	DrawTheShownRowBand	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/LetterWindowViewDrawing.cpp	DrawTheChatWindowView	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/FriendWindowViewDrawing.cpp	DrawTheBoxedTextView	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/LetterWindowViewDrawing.cpp	DrawTheLineAndBar	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/LetterWindowViewDrawing.cpp	DrawTheReadWindowView	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/LetterWindowViewDrawing.cpp	DrawTheWriteWindowView	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/LetterWindowViewDrawing.cpp	DrawTheChatRowInTheList	caller	0x490390	a helper: it draws on the canvas its caller set
+game/Ui/LetterWindowViewDrawing.cpp	DrawTheWindowListView	caller	0x490390	a helper: it draws on the canvas its caller set

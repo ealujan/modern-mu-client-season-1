@@ -11,6 +11,7 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Hud/BarView.h"
+#include "Hud/FriendIconsPorts.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ModelSlot.h"
@@ -78,6 +79,8 @@
 #include "Chat/ChatLogDraw.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
+#include "Ui/LetterWindowViewDrawing.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
@@ -1577,7 +1580,12 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame, BarView& bar)
     // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
     // come out with the blend and color it leaves (P-C63), which ShowTheLayer left. 0x5a9ddb: 0x4a5120, the friends and
     // letters icons of the old UI (CL9 milestone 10), with the world's window list.
-    Ui::DrawTheFriendBarIcons(context.world.OldWindows(), context.sprites);
+    const Ui::FriendIconsView icons = Ui::FillTheFriendIcons(context.world.OldWindows());
+    const FriendIconsPorts* iconsPorts = frame.states.friendIcons;
+    if (iconsPorts != nullptr && iconsPorts->show)
+        iconsPorts->show(icons);
+    else
+        Ui::DrawTheFriendIconsView(context.sprites, icons);
     if (auto over = FillTheBarOverTheIcons(frame, bar); !over.HasValue())
         return over;
     ShowTheLayer(frame, BarLayer::Frente, bar);

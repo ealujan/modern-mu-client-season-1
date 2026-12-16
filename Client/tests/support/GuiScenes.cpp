@@ -16,12 +16,15 @@
 #include "Render/ScreenLayout.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
+#include "Network/IdentityObfuscation.h"
 #include "Session/GamePanelSet.h"
+#include "Session/ServerSession.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "scenes/test_game_t16_support.h"
 #include "support/CodedLetters.h"
 #include "support/DocumentBar.h"
+#include "support/FakeSocket.h"
 #include "support/GuiParity.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -296,6 +299,36 @@ std::string GuiScene::NewTexts()
     return texts.empty() ? "-" : texts;
 }
 
+void GuiScene::EnableTheChatRooms()
+{
+    m_online->session.EnableChatRooms(Session::ChatRoomSockets{.make =
+                                                                   [this]
+                                                               {
+                                                                   auto socket = std::make_unique<FakeSocket>();
+                                                                   socket->pollsUntilConnected = 1;
+                                                                   socket->sentCopy = &m_roomSent.emplace_back();
+                                                                   m_roomSeen.push_back(0);
+                                                                   return socket;
+                                                               },
+                                                               .obfuscation = &Network::IdentityObfuscation::Shared(),
+                                                               .paddingSeed = 1});
+}
+
+std::string GuiScene::TakeTheChatRoomBytes()
+{
+    std::string bytes;
+    for (std::size_t room = 0; room < m_roomSent.size(); ++room)
+    {
+        const std::vector<std::byte>& sent = m_roomSent[room];
+        if (m_roomSeen[room] == sent.size())
+            continue;
+        bytes += std::format(" room{}:", room);
+        for (; m_roomSeen[room] < sent.size(); ++m_roomSeen[room])
+            bytes += std::format("{:02x}", static_cast<unsigned>(sent[m_roomSeen[room]]));
+    }
+    return bytes;
+}
+
 std::string GuiScene::SentPackets()
 {
     std::string bytes;
@@ -349,6 +382,16 @@ std::vector<std::string> GuiScene::Play(const ScenePress& press, const Probe& pr
         lines.push_back(FrameLine(std::format("{} down", press.note), probe));
         MoveTo(press.to.x, press.to.y, press.canvas);
         lines.push_back(FrameLine(std::format("{} drag", press.note), probe));
+        Button(Input::MouseButton::Left, false);
+        lines.push_back(FrameLine(std::format("{} up", press.note), probe));
+        break;
+    }
+    case Gesture::Held:
+    {
+        Button(Input::MouseButton::Left, true);
+        lines.push_back(FrameLine(std::format("{} down", press.note), probe));
+        for (std::int32_t frame = 1; frame < press.frames; ++frame)
+            lines.push_back(FrameLine(std::format("{} held {}", press.note, frame), probe));
         Button(Input::MouseButton::Left, false);
         lines.push_back(FrameLine(std::format("{} up", press.note), probe));
         break;

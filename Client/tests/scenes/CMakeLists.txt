@@ -22,3 +22,6 @@ target_compile_definitions(test_party_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${
 # script).
 target_compile_definitions(test_guild_view PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_guild_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The old windows' recorded data (tests/data/friends/, social Task 7): the presses' script (presses.txt).
+target_compile_definitions(test_friend_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

@@ -116,11 +116,12 @@ struct OldListDrawing
 void DrawTheOldList(const OldWindowDrawContext& context, const OldList& list, std::size_t size,
                     const OldListDrawing& drawing);
 
-// The start of 0x461cd0 and 0x462a60 (vtable + 0x80): with the normal blend, the chosen row (+0x68 equal to the
-// scroll + row + 1) goes over a white band 13 high, 3 above its y, with alpha 0.7 if the list has the arrow keys
-// (0x5762ec0) and 0.3 otherwise, and the text in black; the others, in 0xffc8dce6. The text background at 0.
-void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, std::size_t size, std::int32_t row,
-                      std::int32_t focusedList);
+// The start of 0x461cd0 and 0x462a60 (vtable + 0x80), as a view (FillTheRowBand in Ui/OldControlViews.h): with the
+// normal blend, the chosen row (+0x68 equal to the scroll + row + 1) goes over a white band 13 high, 3 above its y,
+// with alpha 0.7 if the list has the arrow keys (0x5762ec0) and 0.3 otherwise, and the text in black; the others, in
+// 0xffc8dce6. The text background at 0.
+// The band that fill gives, drawn: the blend and, on the chosen row, the band.
+GAME_API void DrawTheShownRowBand(Render::SpriteBatch& sprites, const OldRowBand& band);
 
 // 0x468320, the EDIT's vtable + 0x14, with what MuRet has of it (P-C181): the EDIT's bitmap box in +0xa0's color
 // (without +0xc4, the text width plus +0xa8 + 1.5, up to the EDIT's, and its height; with +0xc4, the whole width and,
@@ -149,4 +150,7 @@ GAME_API void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdi
 // without blend, the thumb in three quads.
 void DrawTheEditBar(const OldWindowDrawContext& context, OldEdit& edit, std::int32_t lineCount,
                     const OldWindowDrawView& view);
+// What DrawTheEditBar draws after FillTheEditBar (Ui/OldControlViews.h): the arrows, the track's edges and the thumb.
+// It writes nothing, so a window that fills the bar first and draws it later does not place it twice.
+GAME_API void DrawTheShownEditBar(Render::SpriteBatch& sprites, const EditBarView& bar);
 } // namespace Client::Ui::OldDraw
