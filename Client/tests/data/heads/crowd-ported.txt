@@ -1,0 +1,6 @@
+# chat Task 2: what 600 frames of the ported HUD's 2D cost with CrowdScene(40, 8) (40 players saying two-line messages,
+# 8 shop signs, all in view) at 1920 x 1080: the median and the 95th percentile of a frame in milliseconds, on this
+# machine (OpenGL: Mesa llvmpipe, SDL GPU: lavapipe), measured with MU_MEASURE_CROWD=1. The family's later tasks compare
+# the RmlUi frames with these on the same machine; a time from another machine is not comparable.
+opengl 1920x1080 frames=600 talkers=40 signs=8 median_ms=15.058 p95_ms=23.993
+sdl-gpu 1920x1080 frames=600 talkers=40 signs=8 median_ms=49.916 p95_ms=75.546
