@@ -35,3 +35,8 @@ target_compile_definitions(test_guild_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${
 
 # The old windows' recorded data (tests/data/friends/, social Task 7): the presses' script (presses.txt).
 target_compile_definitions(test_friend_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The dialogs' recorded data (tests/data/dialogs/, dialogs Task 1): quads.txt and handoff.txt (the dialogs', the panels'
+# dialog's and the /move window's drawings at their sizes), after.txt (what they leave: the rand(), the globals, the DC)
+# and items.txt (where the dialog's 3D item stands).
+target_compile_definitions(test_dialog_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
