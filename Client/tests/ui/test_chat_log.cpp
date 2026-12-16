@@ -297,11 +297,17 @@ TEST(MessageLogTest, TheClockAddsAnEmptyMessageEvery151Steps)
 
 // The word wrap (chat Task 4, not used by the game yet): letters of 6 columns on a 640 screen make a 180-column line 30
 // bytes, so the first byte that does not fit is the one at index 30.
-std::vector<std::string> WordLines(std::string_view text, const ITextMeasure& letters = SettableLetterMeasure())
+std::vector<std::string> WordLinesWith(const ITextMeasure& letters, std::string_view text)
 {
     auto wrapped = Client::Ui::WrapAtWords(text, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth);
     EXPECT_TRUE(wrapped.HasValue()) << (wrapped.HasValue() ? "" : wrapped.Error());
     return wrapped.HasValue() ? wrapped.Value() : std::vector<std::string>{};
+}
+
+std::vector<std::string> WordLines(std::string_view text)
+{
+    const SettableLetterMeasure letters;
+    return WordLinesWith(letters, text);
 }
 
 TEST(WrapAtWordsTest, WrapAtWordsCutsAtTheLastSpaceThatFits)
@@ -377,21 +383,50 @@ TEST(WrapAtWordsTest, ATextThatFitsIsOneLine)
     EXPECT_EQ(WordLines(std::string(30, 'a')), (std::vector<std::string>{std::string(30, 'a')}));
 }
 
+// Letters of two widths (spaces and 'i' narrow, the rest wide), so the first guess of the halving is wrong and its
+// ±4 slack and the move back to a space both matter.
+class TwoWidthMeasure final : public ITextMeasure
+{
+public:
+    [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
+    {
+        int width = 0;
+        for (const char letter : text)
+            width += letter == ' ' || letter == 'i' ? 3 : 8;
+        return {width, 13};
+    }
+};
+
+// Every line is at most what WrapByWidth cuts from the same rest, and measures at most 180 + 4.
 TEST(WrapAtWordsTest, NoLineMeasuresMoreThanWrapByWidthsCut)
 {
-    const SettableLetterMeasure letters;
-    const std::string text =
-        "palabra de la linea larga con espacios y mas palabras de otra manera hasta pasar de tres lineas";
-    const auto today =
-        Client::Ui::WrapByWidth(text, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth, 1, 0);
-    ASSERT_TRUE(today.HasValue());
-
-    const std::vector<std::string> lines = WordLines(text);
+    const TwoWidthMeasure letters;
+    const std::string text = "iiii palabras wwww de la linea iiiiiiii larga con espacios y mas palabras de otra "
+                             "manera iiii hasta pasar de tres lineas, quedando bien lejos del final de la linea";
+    const auto wrapped = Client::Ui::WrapAtWords(text, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth);
+    ASSERT_TRUE(wrapped.HasValue()) << wrapped.Error();
+    const std::vector<std::string>& lines = wrapped.Value();
 
     ASSERT_GT(lines.size(), 3u);
-    EXPECT_LE(lines[0].size(), today.Value().lines[0].size());
+    std::size_t start = 0;
     for (const std::string& line : lines)
+    {
+        const std::string_view rest = std::string_view(text).substr(start);
+        const auto today =
+            Client::Ui::WrapByWidth(rest, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth, 1, 0);
+        ASSERT_TRUE(today.HasValue());
+        EXPECT_LE(line.size(), today.Value().lines[0].size()) << line;
         EXPECT_LE(letters.Measure(FontKind::Normal, line).width, Client::Ui::ChatWrapWidth + 4) << line;
+        start += line.size() + 1;
+    }
+}
+
+// A letter wider than the line leaves a count of 0: the cut takes one byte, so the text ends instead of looping.
+TEST(WrapAtWordsTest, ALetterWiderThanTheLineTakesOneByteEach)
+{
+    const SettableLetterMeasure wide(200);
+
+    EXPECT_EQ(WordLinesWith(wide, "ab"), (std::vector<std::string>{"a", "b"}));
 }
 
 // "mañana" in Windows-1252 is six bytes: with the 30 bytes up to its end the line keeps it, and a count in UTF-8 (seven

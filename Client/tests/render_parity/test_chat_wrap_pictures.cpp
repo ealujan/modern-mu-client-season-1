@@ -13,7 +13,6 @@
 #include "support/BarArt.h"
 #include "support/GoldenDir.h"
 #include "support/ParityPictures.h"
-#include "support/TemporaryFolder.h"
 
 #include <gtest/gtest.h>
 
@@ -50,6 +49,8 @@ constexpr std::uint8_t GutterGray = 48;
 constexpr std::int32_t PictureRows = 16;
 constexpr std::int32_t WhisperType = 0;
 constexpr std::int32_t ChatType = 3;
+// 0x45bb20: with fewer bytes than this between the name and the text, the message goes in whole.
+constexpr std::size_t ShortMessageBytes = 0x14;
 // The log in its window (the step's corner with nothing open on the left) and out of it.
 constexpr std::int32_t WindowX = 0xba;
 constexpr std::int32_t WindowY = 0x1a4;
@@ -101,7 +102,7 @@ std::vector<Message> TheMessages()
 void AddWithWordCut(Ui::ChatLogState& log, const Ui::ChatMeasure& measure, const Message& message)
 {
     Ui::ChatEntry entry{.name = message.name, .text = message.text, .type = message.type};
-    if (message.name.size() + message.text.size() < 0x14)
+    if (message.name.size() + message.text.size() < ShortMessageBytes)
     {
         log.entries.push_front(entry);
         return;
@@ -312,6 +313,8 @@ protected:
                     .dcFont = dcFont,
                     .screen = Render::ScreenLayout::For(canvas.screen).CanvasArea(Render::Canvas::Left)};
                 FillTheLog(log, modes, measure, cut, scene.firstMessage);
+                // The log draws only `rows` entries: more would push the oldest line out of the picture unseen.
+                EXPECT_LE(log.entries.size(), static_cast<std::size_t>(scene.rows)) << scene.name;
                 Ui::ChatLogFrame frame;
                 frame.x = scene.x;
                 frame.y = scene.y;
@@ -322,7 +325,13 @@ protected:
                         .sprites = canvas.sprites, .text = canvas.text, .dcFont = dcFont, .textColors = colors},
                     Chat::ChatLogDrawView{.mouseX = -100, .mouseY = -100, .texts = &*m_data.text});
             });
-        EXPECT_EQ(pictures.openGl.size(), static_cast<std::size_t>(FullHd.width) * FullHd.height * 3);
+        const std::size_t expected =
+            static_cast<std::size_t>(FullHd.width) * static_cast<std::size_t>(FullHd.height) * 3;
+        if (pictures.openGl.size() != expected)
+        {
+            ADD_FAILURE() << "OpenGL's picture has " << pictures.openGl.size() << " bytes, not " << expected;
+            return Image(FullHd.width, FullHd.height);
+        }
         return FromTheReader(pictures.openGl, FullHd);
     }
 
@@ -367,8 +376,6 @@ protected:
     std::filesystem::path m_font;
     Tables::GameData m_data;
     std::optional<BarArt> m_art;
-    // Before the targets: the fonts read their file until the frames close.
-    TemporaryFolder m_folder{"chat-wrap"};
 };
 
 TEST_F(ChatWrapPicturesTest, TheLogTodayAndWithTheFix)
