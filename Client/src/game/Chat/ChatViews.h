@@ -69,8 +69,9 @@ struct ChatLogView
     float thumbY = 0.0f;
     float thumbWidth = 0.0f;
     float thumbHeight = 0.0f;
-    // Fewer visible than rows: the thumb fills the track.
-    bool scrolls = false;
+    // Everything fits: fewer rows are visible than the log's `rows`. The step runs no track click and the thumb fills
+    // the track.
+    bool allFit = false;
     bool gripPressed = false;
     // "754: words", empty without a filter.
     std::string filterTitle;

@@ -228,7 +228,7 @@ void DrawTheThumb(const LogPass& pass)
     const float thumbX = F32(right0 - static_cast<double>(ThumbInset));
     const float thumbWidth = F32(static_cast<double>(view.thumbWidth) - static_cast<double>(ThumbNarrower));
     std::optional<std::array<float, 2>> veil;
-    if (view.scrolls)
+    if (view.allFit)
     {
         Quad(sprites, ChatThumbSlot, thumbX, view.barTop, thumbWidth, trackHeight, 0.0f, 0.0f, ThumbUv, ThumbUv);
         if (hovered)
@@ -433,7 +433,6 @@ void DrawTheChatLogView(const ChatLogView& view, Render::SpriteBatch& sprites, R
 void DrawTheChatInputView(const ChatInputView& view, const Ui::ChatInputState& input, Render::SpriteBatch& sprites,
                           Render::Frame::ITextDrawer& text)
 {
-    sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
     if (!view.boxShown)
         return;
     sprites.SetBlend(Render::BlendMode::Opaque);

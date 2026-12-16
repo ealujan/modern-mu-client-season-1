@@ -606,6 +606,7 @@ Chat::ChatInputView FillTheChatInput(Frame& frame)
     Ui::GameHudContext& context = frame.context;
     Chat::ChatInputView view;
     Ui::ChatInputState& input = context.world.ChatInput();
+    context.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
     context.hud.dcFont = Render::Text::FontKind::Normal;
     view.boxShown = context.world.GameUi().chatOpen || input.otherInput;
     if (!view.boxShown)
@@ -621,8 +622,8 @@ Chat::ChatInputView FillTheChatInput(Frame& frame)
     return view;
 }
 
-// The input at its point of the frame: the EDITs where its document put them (from the draw after each opening on),
-// then the document draws it, or the ported drawing if the scene has none.
+// The input at its point of the frame: the EDITs where its document puts them (from this draw on: the opening's own
+// step read the original's boxes), then the document draws it, or the ported drawing if the scene has none.
 void ShowTheChatInput(Frame& frame, const Chat::ChatViews& views)
 {
     Ui::GameHudContext& context = frame.context;
@@ -630,7 +631,7 @@ void ShowTheChatInput(Frame& frame, const Chat::ChatViews& views)
     if (views.input.boxShown && chat.ports.place)
     {
         const std::optional<Chat::ChatPlace> place = chat.ports.place(views, Chat::ChatLayer::Input);
-        if (place && chat.inputZones.IsDrawn())
+        if (place)
             Ui::PlaceTheChatFields(context.world.ChatInput(), place->message, place->whisper);
     }
     if (chat.ports.show)

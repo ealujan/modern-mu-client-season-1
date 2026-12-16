@@ -5,7 +5,9 @@
 #include "Kernel/WindowLayouts.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
+#include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/GameData.h"
 #include "Ui/ChatInput.h"
@@ -249,9 +251,10 @@ TEST_F(ChatViewsTest, TheControlsAreKinds)
     EXPECT_EQ(ShownBy("log-in-arrow-down-pressed").log->log.downArrow, "apretado");
     EXPECT_EQ(ShownBy("log-in-thumb-hover").log->log.thumb, "encima");
     EXPECT_EQ(ShownBy("log-in-thumb-dragged").log->log.thumb, "arrastrado");
-    // `scrolls` is the view's name for "fewer visible than rows": the thumb fills the track.
-    EXPECT_FALSE(ShownBy("log-in-scrolled").log->log.scrolls);
-    EXPECT_TRUE(ShownBy("log-in-not-scrolling").log->log.scrolls);
+    // `allFit` is "fewer visible than rows": every row fits, the step runs no track click and the thumb fills the
+    // track.
+    EXPECT_FALSE(ShownBy("log-in-scrolled").log->log.allFit);
+    EXPECT_TRUE(ShownBy("log-in-not-scrolling").log->log.allFit);
     EXPECT_EQ(ShownBy("log-in-thumb-not-scrolling-hover").log->log.thumb, "encima");
     EXPECT_EQ(ShownBy("log-in-thumb-not-scrolling-pressed").log->log.thumb, "apretado");
     EXPECT_TRUE(ShownBy("log-in-top-edge-grabbed").log->log.gripPressed);
@@ -421,35 +424,80 @@ protected:
     }
 };
 
-// The first step after Enter reads the message field's original box (193, 422, 180 x 14) until the input's first draw:
-// the document's layout is from an earlier opening, and a click in the same breath as Enter must not read it. After
-// the draw it reads the document's, and each new opening starts again from the original's.
+// The step that opens the input reads the message field's original box (193, 422, 180 x 14): the document's layout is
+// from an earlier opening, and a click in the same breath as Enter must not read it. From the input's first draw on,
+// which is that same frame's, the next step reads the document's, and each new opening starts again from the
+// original's.
 TEST_F(ChatViewsSceneTest, AChatJustOpenedUsesTheOriginalBoxes)
 {
     StartAfresh();
     InstallDocuments();
     EXPECT_FALSE(m_world->GameUi().chatOpen);
-    // Enter opens the input in this frame's step and the frame draws it for the first time: the boxes stay the
-    // original's, which the next step reads.
+    // Enter opens the input in this frame's step (the original's boxes) and the frame draws it for the first time: its
+    // place is the document's from here, which the next step reads.
     EnterDown();
     ASSERT_TRUE(m_world->GameUi().chatOpen);
-    EXPECT_EQ(MessageBox(), Client::Ui::ChatMessageBox);
-    EXPECT_EQ(WhisperBox(), Client::Ui::ChatWhisperBox);
-    // From the second draw on they are where the document put them.
-    EnterUp();
     EXPECT_EQ(MessageBox(), MovedMessage);
     EXPECT_EQ(WhisperBox(), MovedWhisper);
+    EnterUp();
+    EXPECT_EQ(MessageBox(), MovedMessage);
     Run("steady");
     EXPECT_EQ(MessageBox(), MovedMessage);
-    // Enter on the empty field closes it; Enter opens it again, and the boxes are the original's again.
+    // Enter on the empty field closes it; Enter opens it again, and the boxes are the document's from its first draw.
     EnterDown();
     ASSERT_FALSE(m_world->GameUi().chatOpen);
     EnterUp();
     EnterDown();
     ASSERT_TRUE(m_world->GameUi().chatOpen);
-    EXPECT_EQ(MessageBox(), Client::Ui::ChatMessageBox);
-    EnterUp();
     EXPECT_EQ(MessageBox(), MovedMessage);
+}
+
+// The click in Enter's own step lands on the original's whisper box, where the opening put it, though the document's is
+// elsewhere: the click in the next step lands on the document's.
+TEST_F(ChatViewsSceneTest, AClickInEntersOwnStepReadsTheOriginalBox)
+{
+    StartAfresh();
+    InstallDocuments();
+    MoveTo(Client::Ui::ChatWhisperBox.x + 25.0f, Client::Ui::ChatWhisperBox.y + 7.0f, Client::Render::Canvas::Hud);
+    Send({.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::Enter});
+    Button(Client::Input::MouseButton::Left, true);
+    Run("enter-and-click");
+    ASSERT_TRUE(m_world->GameUi().chatOpen);
+    EXPECT_EQ(m_world->ChatInput().field, Client::Ui::WhisperField);
+    EXPECT_EQ(m_world->ChatInput().focus, Client::Ui::ChatFocus::Whisper);
+    EXPECT_EQ(WhisperBox(), MovedWhisper);
+}
+
+// The colour is the fill's, whether the document or the ported drawing draws (the brief's order at 22): white when the
+// input is shown. Stage 21 (the Crywolf interface) also starts with white in this frame, so this guards the fill's
+// write against the day the ported drawing, which used to hold it, is deleted; it cannot see a missing write today.
+TEST_F(ChatViewsTest, TheInputIsShownInWhite)
+{
+    const auto states = Client::Tests::ChatStates();
+    const auto state =
+        std::ranges::find_if(states, [](const ChatState& one) { return one.piece == Client::Tests::ChatPiece::Input; });
+    ASSERT_NE(state, states.end());
+    std::optional<Client::Render::Color> shown;
+    static_cast<void>(
+        Client::Tests::DrawnChatState(*state, Client::Tests::ChatScreens[1], m_data,
+                                      [&shown](Client::Tests::ChatScene& scene)
+                                      {
+                                          Client::Chat::ChatPorts& ports = scene.world.States().chat.ports;
+                                          ports.show = [&scene, &shown](Client::Chat::ChatLayer layer, const ChatViews&)
+                                          {
+                                              if (layer == Client::Chat::ChatLayer::Log)
+                                              {
+                                                  scene.sprites.SetColor(Client::Render::Color{1.0f, 0.0f, 0.0f, 0.5f});
+                                                  return;
+                                              }
+                                              const std::size_t before = scene.sprites.Vertices().size();
+                                              scene.sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
+                                              ASSERT_GT(scene.sprites.Vertices().size(), before);
+                                              shown = scene.sprites.Vertices()[before].color;
+                                          };
+                                      }));
+    ASSERT_TRUE(shown.has_value());
+    EXPECT_EQ(*shown, (Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f}));
 }
 
 // Without documents (no ports) nothing moves the boxes.

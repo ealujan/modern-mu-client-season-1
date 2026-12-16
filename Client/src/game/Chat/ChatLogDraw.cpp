@@ -90,11 +90,11 @@ int HoverOf(const Ui::ChatLogFrame& frame, const ChatLogDrawView& view)
 }
 
 // What the thumb shows: under the mouse, with the veil the drawing gives it.
-const char* ThumbKind(int hover, bool scrolls, const Ui::ChatLogState& log, const ChatLogDrawView& view)
+const char* ThumbKind(int hover, bool allFit, const Ui::ChatLogState& log, const ChatLogDrawView& view)
 {
     if (hover != 3)
         return "normal";
-    if (scrolls)
+    if (allFit)
         return view.leftDown ? "apretado" : "encima";
     return log.state == 2 ? "arrastrado" : "encima";
 }
@@ -111,8 +111,8 @@ void FillTheBar(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatLogFrame&
     out.upArrow = PressKind(hover == 1 && log.state != 2, view.leftDown);
     out.downArrow = PressKind(hover == 2 && log.state != 2, view.leftDown);
     Ui::PlaceTheLogBar(log, modes, frame);
-    out.scrolls = Ui::VisibleInTheLog(log, modes) < log.rows;
-    out.thumb = ThumbKind(hover, out.scrolls, log, view);
+    out.allFit = Ui::VisibleInTheLog(log, modes) < log.rows;
+    out.thumb = ThumbKind(hover, out.allFit, log, view);
     out.gripPressed = log.state == 1;
     out.barTop = frame.barTop;
     out.barBottom = frame.barBottom;

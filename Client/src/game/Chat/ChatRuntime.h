@@ -41,8 +41,8 @@ struct ChatRuntime
     bool slidesOn = true;
     // The chat log's and the chat input's documents, if the scene has them (chat Task 3).
     ChatPorts ports{};
-    // The input's zones: the original's boxes for its two EDITs after each Enter that opens it, until its first draw
-    // (Opened() where the fields are shown, Drawn() at stage 22's view).
+    // The input's zones: Opened() where the fields are shown (the opening's step reads the original's boxes), Drawn()
+    // at stage 22's view. The EDITs take the document's boxes from that draw on.
     Ui::OpenWindowZones inputZones{};
 };
 } // namespace Client::Chat
