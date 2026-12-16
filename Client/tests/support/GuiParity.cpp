@@ -28,6 +28,7 @@
 #include <ios>
 #include <istream>
 #include <iterator>
+#include <optional>
 #include <ostream>
 #include <span>
 #include <sstream>
@@ -476,5 +477,95 @@ std::vector<std::string> CompareOrRecord(const std::filesystem::path& path, cons
         return {};
     }
     return Differences(LinesOf(played), LinesOf(ReadRecordedCases(path)));
+}
+
+namespace
+{
+// The string a vertex's text name holds, or none for art and for no texture.
+std::optional<std::string_view> LettersOf(const std::string& texture)
+{
+    constexpr std::string_view Prefix = "text \"";
+    if (!texture.starts_with(Prefix) || !texture.ends_with('"') || texture.size() < Prefix.size() + 1)
+        return std::nullopt;
+    return std::string_view(texture).substr(Prefix.size(), texture.size() - Prefix.size() - 1);
+}
+} // namespace
+
+void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, const std::vector<DrawnVertex>& ported,
+                                             ShownLetters shown)
+{
+    // A text wider than a letter box is drawn in tiles, each holding the letters its box shows, and a text that fits
+    // in the first leaves an empty one after it; the recording names every tile by the whole text. The letters of the
+    // tiles of a text, one after the other, are exactly the recorded text: a prefix of it as they come and the whole of
+    // it at the end of the text. The place, the colors and the blend are compared as they come.
+    constexpr std::size_t QuadVertices = 6;
+    std::string current;
+    std::string collected;
+    const auto closeTheText = [&](std::size_t quad)
+    {
+        if (collected != current)
+            ADD_FAILURE() << std::format("the tiles before quad {} hold \"{}\" and the recorded text is \"{}\"", quad,
+                                         collected, current);
+    };
+    // A line centered in a box is cut at both sides: the letters its tiles show, joined, are a piece of the recorded
+    // text, and not an empty one when the recorded text is not empty.
+    const auto closeTheCenteredText = [&](std::size_t quad)
+    {
+        if (current.empty() && collected.empty())
+            return;
+        if (collected.empty() || current.find(collected) == std::string::npos)
+            ADD_FAILURE() << std::format(
+                "the tiles before quad {} hold \"{}\", which is no piece of the recorded text \"{}\"", quad, collected,
+                current);
+    };
+    std::size_t quads = 0;
+    for (std::size_t index = 0; index + QuadVertices <= drawn.size() && index + QuadVertices <= ported.size();
+         index += QuadVertices, ++quads)
+    {
+        const std::optional<std::string_view> seen = LettersOf(drawn[index].texture);
+        const std::optional<std::string_view> recorded = LettersOf(ported[index].texture);
+        if (!seen || !recorded)
+            continue;
+        if (shown == ShownLetters::Anywhere)
+        {
+            if (*recorded != current)
+            {
+                closeTheCenteredText(quads);
+                current = std::string(*recorded);
+                collected.clear();
+            }
+            collected += *seen;
+            for (std::size_t vertex = index; vertex < index + QuadVertices; ++vertex)
+                drawn[vertex].texture = ported[vertex].texture;
+            continue;
+        }
+        const bool finished = collected == current;
+        const bool trailingTile = finished && !current.empty() && *recorded == current && seen->empty();
+        if (!trailingTile)
+        {
+            if (finished && (*recorded != current || !seen->empty()))
+            {
+                current = std::string(*recorded);
+                collected.clear();
+            }
+            else if (*recorded != current)
+            {
+                closeTheText(quads);
+                current = std::string(*recorded);
+                collected.clear();
+            }
+            collected += *seen;
+            if (!current.starts_with(collected))
+                ADD_FAILURE() << std::format("quad {} holds \"{}\", which is not the next of \"{}\"", quads, *seen,
+                                             current);
+        }
+        for (std::size_t vertex = index; vertex < index + QuadVertices; ++vertex)
+            drawn[vertex].texture = ported[vertex].texture;
+    }
+    if (shown == ShownLetters::Anywhere)
+        closeTheCenteredText(quads);
+    else
+        closeTheText(quads);
+    ExpectTheSameVertices(drawn, ported);
 }
 } // namespace Client::Tests

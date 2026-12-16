@@ -1720,6 +1720,28 @@ TEST_F(Season1ElementsTest, AlignCenterCentersASizedTextOnItsLeft)
     EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
 }
 
+// align="end": the text ends at its left, 225 less its 65 columns.
+TEST_F(Season1ElementsTest, AlignEndEndsASizedTextAtItsLeft)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize, R"(align="end")")));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.Quad(SizedQuad(SizedX - 5 * FullHdLetter, SizedY, 5 * FullHdLetter, FullHdCell));
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
+// left-box: the box's pixels from the left (20 units are 45 pixels of the area), and the text wider than it from its
+// end.
+TEST_F(Season1ElementsTest, ALeftBoxShowsTheEndOfASizedText)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize, R"(left-box="20")")));
+
+    constexpr int BoxColumns = 45;
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.Quad(SizedQuad(SizedX, SizedY, BoxColumns, FullHdCell));
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
 // CenterInBox's columns in the box's pixels, with the background across it: 77 units are 173 pixels of the area.
 TEST_F(Season1ElementsTest, ABoxCentersASizedTextInIt)
 {
