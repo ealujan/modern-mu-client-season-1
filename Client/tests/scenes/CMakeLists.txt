@@ -35,3 +35,8 @@ target_compile_definitions(test_guild_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${
 
 # The old windows' recorded data (tests/data/friends/, social Task 7): the presses' script (presses.txt).
 target_compile_definitions(test_friend_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The chat's recorded data (tests/data/chat/ and tests/data/messages/, chat Task 1): quads.txt and handoff.txt (the log's,
+# the input's, the message area's and the centred notices' drawings at two sizes), after.txt (what they leave), real-
+# handoff.txt (the batch the real scenes' frames hand over) and presses.txt (the behavior scripts).
+target_compile_definitions(test_chat_record PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
