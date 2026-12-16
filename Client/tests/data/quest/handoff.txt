@@ -1,0 +1,459 @@
+# character Task 2, lesson 17: the batch's hand-offs of the windows, of two kinds.
+# A case named like a state of quads.txt is the batch's state after that state, as the ported drawing left it.
+# "in <window> <start>" is the batch when that window starts drawing in a real GuiScene frame, and "out <window>
+# <start>" the batch when the next ported piece of the frame starts (the inventory after the character, the pet
+# after the quest and panel 0x2000 after the pet). <start> is which windows the frame has open. Every in and out
+# is read by a spy at the seam of PanelRegistry::DrawTheWindows, so none is derived from the stage before. The
+# documents tasks' TheNextPortedPieceGetsTheSameState checks against these lines.
+layer 1024x768 solo-en-curso-completa quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-en-curso-completa quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-en-curso-falta-uno quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-en-curso-falta-uno quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-en-curso-pedidos-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-en-curso-pedidos-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-en-curso-pedidos-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-en-curso-pedidos-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-en-curso-pedidos-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-en-curso-pedidos-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-en-curso-pedidos-4 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-en-curso-pedidos-4 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-terminar-apretado quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-terminar-apretado quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-terminar-soltado quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-terminar-soltado quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-terminar-apretado-faltando quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-terminar-apretado-faltando quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-disponible-zen-5000 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-disponible-zen-5000 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-disponible-zen-123456 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-disponible-zen-123456 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-disponible-zen-1234567 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-disponible-zen-1234567 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-disponible-zen-12345678 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-disponible-zen-12345678 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-sin-empezar quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-sin-empezar quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-condicion-fallida quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-condicion-fallida quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-hecha quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-hecha quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-npc-especial quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-npc-especial quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-npc-especial-clase-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-npc-especial-clase-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-npc-sin-nombre quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-npc-sin-nombre quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-1x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-1x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-1x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-1x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-1x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-1x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-2x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-2x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-2x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-2x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-2x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-2x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-3x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-3x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-3x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-3x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-3x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-3x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-4x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-4x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-4x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-4x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuestas-4x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuestas-4x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-en-curso-respuestas-3x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-en-curso-respuestas-3x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-en-curso-respuestas-3x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-en-curso-respuestas-3x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-en-curso-respuestas-3x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-en-curso-respuestas-3x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuesta-0-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuesta-0-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuesta-1-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuesta-1-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuesta-2-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuesta-2-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuesta-3-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuesta-3-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-en-curso-respuesta-1-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-en-curso-respuesta-1-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuesta-encima-lejos quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuesta-encima-lejos quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuesta-encima-borde quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuesta-encima-borde quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-respuesta-encima-arriba quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-respuesta-encima-arriba quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-lista-0 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-lista-0 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-lista-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-lista-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-lista-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-lista-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-lista-estado-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-lista-estado-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-lista-pestania-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-lista-pestania-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-lista-pestania-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-lista-pestania-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-lista-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-lista-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 solo-lista-pestania-2-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 solo-lista-pestania-2-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-en-curso-completa quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-en-curso-completa quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-en-curso-falta-uno quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-en-curso-falta-uno quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-en-curso-pedidos-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-en-curso-pedidos-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-en-curso-pedidos-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-en-curso-pedidos-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-en-curso-pedidos-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-en-curso-pedidos-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-en-curso-pedidos-4 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-en-curso-pedidos-4 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-terminar-apretado quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-terminar-apretado quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-terminar-soltado quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-terminar-soltado quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-terminar-apretado-faltando quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-terminar-apretado-faltando quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-disponible-zen-5000 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-disponible-zen-5000 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-disponible-zen-123456 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-disponible-zen-123456 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-disponible-zen-1234567 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-disponible-zen-1234567 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-disponible-zen-12345678 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-disponible-zen-12345678 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-sin-empezar quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-sin-empezar quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-condicion-fallida quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-condicion-fallida quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-hecha quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-hecha quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-npc-especial quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-npc-especial quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-npc-especial-clase-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-npc-especial-clase-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-npc-sin-nombre quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-npc-sin-nombre quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-1x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-1x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-1x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-1x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-1x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-1x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-2x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-2x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-2x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-2x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-2x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-2x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-3x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-3x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-3x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-3x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-3x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-3x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-4x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-4x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-4x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-4x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuestas-4x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuestas-4x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-en-curso-respuestas-3x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-en-curso-respuestas-3x1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-en-curso-respuestas-3x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-en-curso-respuestas-3x2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-en-curso-respuestas-3x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-en-curso-respuestas-3x3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuesta-0-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuesta-0-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuesta-1-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuesta-1-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuesta-2-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuesta-2-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuesta-3-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuesta-3-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-en-curso-respuesta-1-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-en-curso-respuesta-1-encima quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuesta-encima-lejos quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuesta-encima-lejos quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuesta-encima-borde quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuesta-encima-borde quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-respuesta-encima-arriba quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-respuesta-encima-arriba quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-lista-0 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-lista-0 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-lista-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-lista-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-lista-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-lista-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-lista-estado-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-lista-estado-3 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-lista-pestania-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-lista-pestania-1 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-lista-pestania-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-lista-pestania-2 quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-lista-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-lista-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 junto-lista-pestania-2-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 junto-lista-pestania-2-cierre-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-cerrado quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-cerrado quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-cerrado-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-cerrado-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-abierto quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-abierto quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-abierto-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-abierto-ayuda quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-abierto-borde quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-abierto-borde quest
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 cerrado-sin-personaje quest
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 cerrado-sin-personaje quest
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in quest closed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out quest closed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in quest character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out quest character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in quest quest-alone
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out quest quest-alone
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in quest quest-and-character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out quest quest-and-character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in quest character-and-pet
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out quest character-and-pet
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
