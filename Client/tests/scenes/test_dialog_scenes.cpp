@@ -79,26 +79,30 @@ constexpr std::string_view QuadsHeader =
     "ca8a9f39 made them, with the batch's hand-off after each.";
 
 constexpr std::string_view HandOffHeader =
-    "dialogs Task 1 (lesson 17): the batch around each case of quads.txt: \"in\", the batch when the piece starts\n"
-    "drawing in a real frame, and \"out\", the batch when the next ported piece starts (the color's four channels as\n"
-    "bits, blend 0 normal 1 additive 2 opaque, alpha test, texture). The real frame (ARealFrameHandsThePieces... at "
-    "1024 x 768\n"
-    "and 1920 x 1080) shows them:\n"
-    "- the dialogs' \"in\" is read at the duel request's port, which every frame calls right before the dialogs' "
-    "stage\n"
-    "  (0x637696): the old windows' tint (1; 0.95; 0.75), alpha blend;\n"
-    "- the panels' dialog (step 18 of the HUD's stage, 0x660830) is read at its own turn in 0x6579e0: white, opaque;\n"
-    "- /move (the overlays, 0x6376bb) and the dialog's item (0x6376dc) have no seam in the frame: their \"in\" is "
-    "derived\n"
-    "  from the stage before, the dialogs' (the stages between draw nothing in a quiet frame), and the real frame "
-    "draws\n"
-    "  /move's art quad for quad from it (the item is 3D and is not played in a real frame);\n"
-    "- the \"out\" of the panels' dialog is the Crywolf notice's first quad (step 21, the first of steps 19 to 31 "
+    "dialogs Task 1 (lesson 17, R15): the batch around each case of quads.txt: \"in\", the batch when the piece "
+    "starts\n"
+    "drawing, and \"out\", the batch when it stops (the color's four channels as bits, blend 0 normal 1 additive 2\n"
+    "opaque, alpha test, texture). The real frames of ARealFrameHandsThePieces... (1024 x 768 and 1920 x 1080) and\n"
+    "EveryDialogsStateLeavesTheBatchAsRecorded compare each as a whole with the batch read at a seam of the frame:\n"
+    "- dialogs (0x637696): \"in\" at the duel request's port, called right before the stage: the old windows' tint\n"
+    "  (1; 0.95; 0.75), alpha blend. \"out\" at the options panel's flushSprites, the stage right after (the panel\n"
+    "  open): nothing in between writes the batch;\n"
+    "- panels' dialog (step 18 of the HUD's stage, 0x660830): \"in\" and \"out\" at its turn in 0x6579e0, before and\n"
+    "  after it draws (PanelDialogSeam): white, opaque on the way in;\n"
+    "- /move (the overlays, 0x6376bb): no seam at its entry. \"in\" is DERIVED from the stage right before, the "
+    "messages\n"
+    "  (0x6376a0), which always write Alpha and white (MessageArea.cpp:312-314) and draw nothing in a quiet frame;\n"
+    "  the stage is not callable on its own (it is not exported), so a real frame with /move shut and the set label\n"
+    "  on shows it: the label measures its first line before it writes anything (white, alpha, alpha test on). The\n"
+    "  tooltips' opaque blend and the dialogs' tint before it do not reach /move. \"out\" is the same read with /move\n"
+    "  open;\n"
+    "- the dialog's item (0x6376dc): \"in\" is what the cursor (0x6376d7), the stage right before, leaves: the "
+    "harness\n"
+    "  runs Hud::DrawTheGameCursor and drops its quad; a real frame shows it at the item pass's flushSprites (the "
+    "pass\n"
+    "  starts with it). \"out\" is read at the flushModels that ends the pass, inside the item's own draw. A kind "
     "that\n"
-    "  draws once it is turned on) and /move's is the set label's; the dialogs' next piece, the tooltips, is turned "
-    "on\n"
-    "  only by the bar's skill hover, so it is read where a quiet frame always draws after the dialogs: the cursor.\n"
-    "  Each is compared by blend, alpha test, texture and color.";
+    "  draws no item has no pass: its \"in\" and \"out\" are the same, and the cursor's quad goes out with them.";
 
 constexpr std::string_view AfterHeader =
     "dialogs Task 1: per state and size, what the ported drawing at ca8a9f39 left besides its quads: the rand() state\n"
@@ -108,7 +112,7 @@ constexpr std::string_view AfterHeader =
     "last text measure (0x77f31b8, 0x77f31bc), the DC's font and text colors, the bytes of each text it drew (hex, in\n"
     "draw order), whether the draw stopped and the first quad of the piece that follows it in the frame (the "
     "tooltips,\n"
-    "the event time, the set label or the cursor), drawn by that piece's own function on what the batch was left.";
+    "the Crywolf notice, the set label or the cursor), drawn by that piece's own function on what the batch was left.";
 
 constexpr std::string_view ItemsHeader =
     "dialogs Task 1: where the dialog's 3D item stands in each state of the item's piece, at both sizes: the origin "
@@ -360,18 +364,23 @@ TEST_F(DialogScenesTest, TheWarningsHoveredStatesHaveTheMouseInsideTheButton)
 // data's are empty).
 TEST_F(DialogScenesTest, TheEventBoxesAndTheNoticeRowsAreRecorded)
 {
-    const auto played = [this](std::string_view name)
+    struct PlayedState
+    {
+        std::unique_ptr<DialogScene> scene;
+        std::string after;
+    };
+    static constexpr Client::Core::PixelSize Screen{1024, 768};
+    const auto played = [this](std::string_view name, PlayedState& result)
     {
         const auto found = std::ranges::find_if(Client::Tests::DialogStates(),
                                                 [name](const DialogState& state) { return state.name == name; });
-        EXPECT_NE(found, Client::Tests::DialogStates().end()) << name;
-        auto scene = std::make_unique<DialogScene>(m_data);
-        scene->sprites.Begin(Client::Core::PixelSize{1024, 768});
-        if (found != Client::Tests::DialogStates().end())
-            scene->Open(*found);
-        const auto drawn = Client::Tests::DrawTheDialogPiece(*scene, *found);
+        ASSERT_NE(found, Client::Tests::DialogStates().end()) << name;
+        result.scene = std::make_unique<DialogScene>(m_data);
+        result.scene->sprites.Begin(Screen);
+        result.scene->Open(*found);
+        const auto drawn = Client::Tests::DrawTheDialogPiece(*result.scene, *found);
         EXPECT_TRUE(drawn.HasValue()) << name;
-        return scene;
+        result.after = Client::Tests::DialogAfterLine(*result.scene, *found, Screen, drawn);
     };
     const auto okButtonQuads = [](const DialogScene& scene)
     {
@@ -381,25 +390,29 @@ TEST_F(DialogScenesTest, TheEventBoxesAndTheNoticeRowsAreRecorded)
         return std::ranges::count_if(quads, [](const Client::Tests::DrawnVertex& vertex)
                                      { return vertex.texture.find("\\ok") != std::string::npos; });
     };
-    const auto devil = played("event-8b-devil-square");
-    EXPECT_EQ(devil->world.Dialogs().current, 0x8b);
-    EXPECT_EQ(devil->world.DialogBox().buttons[0].y, 0x104);
-    EXPECT_GT(devil->world.DialogBox().buttons[0].state, 0);
-    EXPECT_GT(okButtonQuads(*devil), 0);
+    PlayedState devil;
+    ASSERT_NO_FATAL_FAILURE(played("event-8b-devil-square", devil));
+    EXPECT_EQ(devil.scene->world.Dialogs().current, 0x8b);
+    EXPECT_EQ(devil.scene->world.DialogBox().buttons[0].y, 0x104);
+    EXPECT_GT(devil.scene->world.DialogBox().buttons[0].state, 0);
+    EXPECT_GT(okButtonQuads(*devil.scene), 0);
     // The own record (the first) goes in the last row; the ranking's names are drawn.
-    const std::string drawnTexts =
-        DialogAfterLine(*devil, *Client::Tests::DialogStates().begin(), Client::Core::PixelSize{1024, 768}, {});
-    EXPECT_NE(drawnTexts.find("d1616e64fa"), std::string::npos);
-    EXPECT_EQ(played("event-97-blood-castle-won")->world.Dialogs().current, 0x97);
-    EXPECT_EQ(played("event-97-blood-castle-won")->world.DialogBox().buttons[0].y, 0x82);
-    EXPECT_EQ(played("event-9b-chaos-castle-won")->world.Dialogs().current, 0x9b);
-    EXPECT_GT(okButtonQuads(*played("event-9b-chaos-castle-lost")), 0);
+    EXPECT_NE(devil.after.find("d1616e64fa"), std::string::npos);
+    PlayedState blood;
+    ASSERT_NO_FATAL_FAILURE(played("event-97-blood-castle-won", blood));
+    EXPECT_EQ(blood.scene->world.Dialogs().current, 0x97);
+    EXPECT_EQ(blood.scene->world.DialogBox().buttons[0].y, 0x82);
+    PlayedState chaosWon;
+    ASSERT_NO_FATAL_FAILURE(played("event-9b-chaos-castle-won", chaosWon));
+    EXPECT_EQ(chaosWon.scene->world.Dialogs().current, 0x9b);
+    PlayedState chaosLost;
+    ASSERT_NO_FATAL_FAILURE(played("event-9b-chaos-castle-lost", chaosLost));
+    EXPECT_GT(okButtonQuads(*chaosLost.scene), 0);
     for (const std::string_view name : {"question-a9-kind-0", "question-aa"})
     {
-        const auto scene = played(name);
-        const std::string after =
-            DialogAfterLine(*scene, *Client::Tests::DialogStates().begin(), Client::Core::PixelSize{1024, 768}, {});
-        EXPECT_EQ(after.find("texts=-"), std::string::npos) << name;
+        PlayedState notice;
+        ASSERT_NO_FATAL_FAILURE(played(name, notice));
+        EXPECT_EQ(notice.after.find("texts=-"), std::string::npos) << name;
     }
 }
 
@@ -419,6 +432,10 @@ TEST_F(DialogScenesTest, StatesThatAreByteIdenticalSayTheyAre)
             const Played played = Play(state, screen);
             key += KeyOf(played.quads.vertices);
             key += withoutName(played.handOff, state) + withoutName(played.after, state);
+            // The dialog's item is the item piece's drawing: its lines (items.txt) tell two states apart too.
+            for (const std::string& line : played.items)
+                key += line.starts_with("case ") ? line.substr(std::string_view("case ").size() + state.name.size())
+                                                 : line;
         }
         groups[key].push_back(&state);
     }
@@ -579,12 +596,12 @@ std::vector<Client::Tests::FrameEvent> EventsBetween(const std::vector<Client::T
 }
 
 // Stands in the panels' dialog's turn of the HUD's frame (0x6579e0, step 18) in the world's panel table: it notes the
-// batch the dialog starts from and gives the turn to the dialog that was there.
+// batch the dialog starts from and the one it leaves, and gives the turn to the dialog that was there.
 class PanelDialogSeam final : public Client::Ui::IPanelDialog
 {
 public:
-    PanelDialogSeam(Client::Kernel::WorldState& world, std::function<void()> seen)
-        : m_world(world), m_inner(world.PanelTable().Dialog()), m_seen(std::move(seen))
+    PanelDialogSeam(Client::Kernel::WorldState& world, std::function<void()> seen, std::function<void()> left)
+        : m_world(world), m_inner(world.PanelTable().Dialog()), m_seen(std::move(seen)), m_left(std::move(left))
     {
         m_world.PanelTable().RegisterTheDialog(this);
     }
@@ -610,21 +627,34 @@ public:
     [[nodiscard]] Client::Core::Expected<void, std::string> DrawTheDialog(Client::Ui::GameHudContext& context) override
     {
         m_seen();
-        return m_inner->DrawTheDialog(context);
+        auto drawn = m_inner->DrawTheDialog(context);
+        m_left();
+        return drawn;
     }
 
 private:
     Client::Kernel::WorldState& m_world;
     Client::Ui::IPanelDialog* m_inner;
     std::function<void()> m_seen;
+    std::function<void()> m_left;
 };
 
 class DialogFrames : public Client::Tests::GuiScene
 {
 public:
-    explicit DialogFrames(Client::Core::PixelSize screen) : GuiScene(screen) {}
+    explicit DialogFrames(Client::Core::PixelSize screen, bool optionsOpen = false)
+        : GuiScene(screen), m_optionsOpen(optionsOpen)
+    {
+    }
 
 protected:
+    // The options panel open for the whole test: its flushSprites is the seam right after the dialogs.
+    void TheWorld() override
+    {
+        if (m_optionsOpen)
+            m_world->GameUi().optionsRequested = true;
+    }
+
     // The set label after /move needs ItemSetOption.bmd.
     Client::Scenes::GameChatTables ChatTables() override
     {
@@ -639,16 +669,27 @@ protected:
         bool seen = false;
         Client::Tests::BatchHandOff panelIn{};
         bool panelSeen = false;
+        // The batch the panels' dialog leaves, read as the dialog returns to its turn.
+        Client::Tests::BatchHandOff panelOut{};
+        bool panelLeft = false;
+        // The batch at each end of the 2D (the options panel's, right after the dialogs, is one), in order.
+        std::vector<Client::Tests::BatchHandOff> flushes;
+        // The batch at each end of the models' pass (the dialog item's pass ends inside the item's own draw).
+        std::vector<Client::Tests::BatchHandOff> modelFlushes;
+        // The batch at each measure of a text that is a bare line end (the set label's first line, which the label
+        // measures before it writes anything), in order.
+        std::vector<Client::Tests::BatchHandOff> labelMeasures;
     };
 
-    // The scene's windows shut and the next piece's triggers off, so that each frame starts from the same world.
+    // The scene's windows shut and the next piece's triggers off (the skill tooltip's off value is -1), so that each
+    // frame starts from the same world.
     void ShutTheWindows()
     {
         m_world->Dialogs() = Client::Ui::DialogState{};
         m_world->DialogBox() = Client::Ui::DialogBoxState{};
         m_world->Panels().delegated.panelDialog = Client::Ui::PanelDialogState{};
         m_world->Panels().overlayMode = 0;
-        m_world->GameUi().skillTooltip = 0;
+        m_world->GameUi().skillTooltip = -1;
         m_world->Crywolf().ui.message = -1;
         m_world->ItemSets().byte9305 = 0;
         m_world->States().events.eventObject.reset();
@@ -659,7 +700,7 @@ protected:
     // frame calls once, right before the dialogs' stage, and at the panels' dialog's turn.
     Opened FrameOf(const Client::Tables::GameData& data, const DialogState* state,
                    std::optional<Client::Ui::Point> mouse, bool next, Client::Render::Canvas canvas,
-                   Client::Ui::Point* mouseOut = nullptr)
+                   Client::Ui::Point* mouseOut = nullptr, bool label = false)
     {
         ShutTheWindows();
         Client::Tests::DialogSetup setup{.world = *m_world, .data = data, .measure = m_letters, .screen = Screen()};
@@ -676,6 +717,8 @@ protected:
             *mouseOut = setup.mouse;
         if (next && state != nullptr)
             Client::Tests::PrepareTheNextPiece(*m_world, state->piece);
+        if (label)
+            Client::Tests::PrepareTheNextPiece(*m_world, DialogPiece::Move);
         Opened opened;
         auto& ports = m_world->States().social.duelPorts;
         const auto before = ports.show;
@@ -689,20 +732,145 @@ protected:
             if (before)
                 before(layer, view);
         };
-        const PanelDialogSeam seam(*m_world,
-                                   [&]
-                                   {
-                                       opened.panelIn = Client::Tests::HandOffOf(m_target.Sprites());
-                                       opened.panelSeen = true;
-                                   });
+        // Each seam keeps only the last frame's reads (a press plays more than one frame).
+        std::size_t seamFrame = 0;
+        const auto noted =
+            [&](std::vector<Client::Tests::BatchHandOff>& reads, const Client::Render::SpriteBatch& batch)
+        {
+            if (seamFrame != m_target.frames.size())
+            {
+                seamFrame = m_target.frames.size();
+                opened.flushes.clear();
+                opened.modelFlushes.clear();
+                opened.labelMeasures.clear();
+            }
+            reads.push_back(Client::Tests::HandOffOf(batch));
+        };
+        m_target.onFlush = [&](const Client::Render::SpriteBatch& batch) { noted(opened.flushes, batch); };
+        m_target.onFlushModels = [&](const Client::Render::SpriteBatch& batch) { noted(opened.modelFlushes, batch); };
+        m_target.TextDrawer().onMeasure = [&](std::string_view text)
+        {
+            if (text == "\n")
+                noted(opened.labelMeasures, m_target.Sprites());
+        };
+        const PanelDialogSeam seam(
+            *m_world,
+            [&]
+            {
+                opened.panelIn = Client::Tests::HandOffOf(m_target.Sprites());
+                opened.panelSeen = true;
+            },
+            [&]
+            {
+                opened.panelOut = Client::Tests::HandOffOf(m_target.Sprites());
+                opened.panelLeft = true;
+            });
         static_cast<void>(Play(Client::Tests::ScenePress{
             .gesture = Client::Tests::Gesture::Hover,
             .canvas = canvas,
             .reference = {static_cast<float>(setup.mouse.x), static_cast<float>(setup.mouse.y)},
             .note = state != nullptr ? state->name : std::string("baseline")}));
         ports.show = before;
+        m_target.onFlush = nullptr;
+        m_target.onFlushModels = nullptr;
+        m_target.TextDrawer().onMeasure = nullptr;
+        if (seamFrame != m_target.frames.size())
+        {
+            opened.flushes.clear();
+            opened.modelFlushes.clear();
+            opened.labelMeasures.clear();
+        }
         opened.events = m_target.frames.back().events;
         return opened;
+    }
+
+    static void ExpectTheSameArtQuads(const std::vector<ArtQuad>& real, const std::vector<ArtQuad>& recorded)
+    {
+        ASSERT_FALSE(recorded.empty());
+        ASSERT_EQ(real.size(), recorded.size());
+        for (std::size_t quad = 0; quad < real.size(); ++quad)
+        {
+            SCOPED_TRACE(std::format("quad {}", quad));
+            EXPECT_EQ(real[quad].slot, recorded[quad].slot);
+            EXPECT_EQ(real[quad].blend, recorded[quad].blend);
+            EXPECT_EQ(real[quad].alphaTest, recorded[quad].alphaTest);
+            EXPECT_TRUE(SameVertices(real[quad].vertices, recorded[quad].vertices));
+        }
+    }
+
+    // The batch `state`'s piece starts from and leaves, in the real frame, read at the seams that come before the next
+    // stage writes it (lesson 17, R15), against the harness's. The whole batch is compared: the color's four channels,
+    // the blend, the alpha test and the texture switch.
+    // - The dialogs' "in" is read at the duel request's port, called right before their stage; their "out" has its seam
+    //   only where the options panel is open (DialogFramesWithTheOptions): its flushSprites comes right after them.
+    // - The panels' dialog's "in" and "out" are read at its turn in 0x6579e0, before and after the dialog draws.
+    // - /move's "in" is what the messages (the stage before) left: read at the set label's first measure with /move
+    // shut
+    //   (the label measures before it writes anything), and its "out" at the same measure with /move open.
+    // - The dialog item's "in" is the flushSprites its 3D pass starts with, and its "out" the flushModels that ends it.
+    struct HarnessBatch
+    {
+        Client::Tests::BatchHandOff in;
+        Client::Tests::BatchHandOff out;
+        // The item piece: whether it drew a 3D item (some kinds of the warnings draw none).
+        bool itemDrawn = false;
+    };
+
+    void ExpectTheBatchAround(const DialogState& state, const HarnessBatch& harness, const Opened& with,
+                              const Client::Tables::GameData& data, Client::Ui::Point mouse,
+                              Client::Render::Canvas canvas)
+    {
+        const Client::Tests::BatchHandOff& in = harness.in;
+        const Client::Tests::BatchHandOff& out = harness.out;
+        switch (state.piece)
+        {
+        case DialogPiece::Dialogs:
+            EXPECT_TRUE(with.seen);
+            EXPECT_EQ(with.in, in);
+            break;
+        case DialogPiece::PanelDialog:
+            EXPECT_TRUE(with.panelSeen);
+            EXPECT_EQ(with.panelIn, in);
+            EXPECT_TRUE(with.panelLeft);
+            EXPECT_EQ(with.panelOut, out);
+            break;
+        case DialogPiece::Move:
+        {
+            EXPECT_TRUE(with.labelMeasures.empty()) << "the label is off in this frame";
+            const Opened shut = FrameOf(data, nullptr, mouse, false, canvas, nullptr, true);
+            ASSERT_FALSE(shut.labelMeasures.empty());
+            EXPECT_EQ(shut.labelMeasures.front(), in);
+            const Opened onward = FrameOf(data, &state, mouse, true, canvas);
+            ASSERT_FALSE(onward.labelMeasures.empty());
+            EXPECT_EQ(onward.labelMeasures.front(), out);
+            break;
+        }
+        case DialogPiece::Item:
+        {
+            if (!harness.itemDrawn)
+            {
+                // No pass: nothing is drawn, so the batch stays as the cursor left it, and the cursor's quad (the
+                // frame's last) went out with it.
+                EXPECT_EQ(in, out);
+                const Client::Tests::FrameEvent& cursor = with.events.back();
+                ASSERT_EQ(cursor.kind, Client::Tests::FrameEvent::Kind::Quad);
+                EXPECT_EQ(cursor.blend, in.blend);
+                EXPECT_EQ(cursor.alphaTest, in.alphaTest);
+                EXPECT_EQ(cursor.vertices[0].color, in.color);
+                break;
+            }
+            // The frame's last events: the cursor's quad, the pass's flushSprites and flushModels, the cursor's quad.
+            ASSERT_GE(with.events.size(), 4u);
+            const auto last = with.events.size();
+            EXPECT_EQ(with.events[last - 3].kind, Client::Tests::FrameEvent::Kind::Flush);
+            EXPECT_EQ(with.events[last - 2].kind, Client::Tests::FrameEvent::Kind::Models);
+            ASSERT_FALSE(with.flushes.empty());
+            ASSERT_FALSE(with.modelFlushes.empty());
+            EXPECT_EQ(with.flushes.back(), in);
+            EXPECT_EQ(with.modelFlushes.back(), out);
+            break;
+        }
+        }
     }
 
     // `name` in the scene's real frame and in the harness: its art quads, the batch it starts from and the first quad
@@ -721,7 +889,9 @@ protected:
         harness.sprites.Begin(Screen());
         harness.Open(*found);
         const Client::Tests::BatchHandOff harnessIn = Client::Tests::HandOffOf(harness.sprites);
-        ASSERT_TRUE(Client::Tests::DrawTheDialogPiece(harness, *found).HasValue());
+        DialogItemsRig rig;
+        ASSERT_TRUE(Client::Tests::DrawTheDialogPiece(harness, *found, &rig).HasValue());
+        const Client::Tests::BatchHandOff harnessOut = Client::Tests::HandOffOf(harness.sprites);
         const std::vector<ArtQuad> recorded = ArtQuadsOfTheBatch(harness.sprites);
         static_cast<void>(Client::Tests::DialogAfterLine(harness, *found, Screen(), {}));
         const Client::Tests::DialogNextQuad harnessNext = Client::Tests::DialogNextQuadOf(harness, *found);
@@ -738,28 +908,15 @@ protected:
             if (event.kind == Client::Tests::FrameEvent::Kind::Quad && IsArt(event.texture))
                 real.push_back(ArtQuadOf(event.texture, event.blend, event.alphaTest, event.vertices.data()));
         }
-        ASSERT_FALSE(recorded.empty());
-        ASSERT_EQ(real.size(), recorded.size());
-        for (std::size_t quad = 0; quad < real.size(); ++quad)
-        {
-            SCOPED_TRACE(std::format("quad {}", quad));
-            EXPECT_EQ(real[quad].slot, recorded[quad].slot);
-            EXPECT_EQ(real[quad].blend, recorded[quad].blend);
-            EXPECT_EQ(real[quad].alphaTest, recorded[quad].alphaTest);
-            EXPECT_TRUE(SameVertices(real[quad].vertices, recorded[quad].vertices));
-        }
+        // The item is 3D and draws no art quad of its own (the real frame's quads are its dialog's, the dialogs'
+        // piece).
+        if (found->piece != DialogPiece::Item)
+            ExpectTheSameArtQuads(real, recorded);
 
-        // What the piece starts from: the seam of the frame, where there is one.
-        if (found->piece == DialogPiece::Dialogs)
-        {
-            EXPECT_TRUE(with.seen);
-            EXPECT_EQ(with.in, harnessIn);
-        }
-        if (found->piece == DialogPiece::PanelDialog)
-        {
-            EXPECT_TRUE(with.panelSeen);
-            EXPECT_EQ(with.panelIn, harnessIn);
-        }
+        ExpectTheBatchAround(*found, {harnessIn, harnessOut, !rig.TriangleOrigins().empty()}, with, data, mouse,
+                             canvas);
+        if (found->piece == DialogPiece::Item)
+            return;
 
         // What the next piece gets. The panels' dialog is followed by the Crywolf notice, /move by the set label (the
         // scene is given the table): each is turned on in a second frame, and its first quad is the one that frame has
@@ -802,16 +959,81 @@ protected:
         EXPECT_EQ(got->vertices[0].color.blue, expected.vertices[0].color.blue);
     }
 
+    // The batch the dialogs leave: the harness's, and the real frame's at the options panel's flushSprites, the stage
+    // right after the dialogs (the one before the frame's last GuiFlush, which is the panel's). Needs the panel open.
+    void ExpectTheDialogsLeaveTheBatch(const DialogState& state)
+    {
+        SCOPED_TRACE(state.name);
+        auto loaded = Client::Tables::LoadGameData(m_dataRoot);
+        ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+        const Client::Tables::GameData data = std::move(loaded).Value();
+        DialogScene harness(data);
+        harness.sprites.Begin(Screen());
+        harness.Open(state);
+        ASSERT_TRUE(Client::Tests::DrawTheDialogPiece(harness, state).HasValue());
+        const Client::Tests::BatchHandOff out = Client::Tests::HandOffOf(harness.sprites);
+
+        const Opened with = FrameOf(data, &state, std::nullopt, false, Client::Render::Canvas::Hud);
+        ASSERT_TRUE(DocumentOpen("opciones"));
+        const auto panel =
+            std::ranges::find_if(with.events.rbegin(), with.events.rend(), [](const Client::Tests::FrameEvent& event)
+                                 { return event.kind == Client::Tests::FrameEvent::Kind::GuiFlush; });
+        ASSERT_NE(panel, with.events.rend());
+        const auto guiAt = static_cast<std::size_t>(with.events.rend() - panel) - 1;
+        ASSERT_GE(guiAt, 1u);
+        ASSERT_EQ(with.events[guiAt - 1].kind, Client::Tests::FrameEvent::Kind::Flush);
+        const auto flushesBefore = static_cast<std::size_t>(
+            std::ranges::count_if(with.events.begin(), with.events.begin() + static_cast<std::ptrdiff_t>(guiAt - 1),
+                                  [](const Client::Tests::FrameEvent& event)
+                                  { return event.kind == Client::Tests::FrameEvent::Kind::Flush; }));
+        ASSERT_LT(flushesBefore, with.flushes.size());
+        EXPECT_EQ(with.flushes[flushesBefore], out);
+    }
+
+    void ExpectTheDialogsLeaveTheBatchOfEveryState()
+    {
+        std::size_t checked = 0;
+        for (const DialogState& state : Client::Tests::DialogStates())
+        {
+            // The two states that stop in the original's draw (the cape of another layer) stop the real frame too.
+            const auto screens = Client::Tests::DialogScreensOf(state);
+            if (state.piece != DialogPiece::Dialogs || state.name.starts_with("mix-title-0x98-kind-28-cape-") ||
+                std::ranges::find(screens, Screen()) == screens.end())
+                continue;
+            ExpectTheDialogsLeaveTheBatch(state);
+            ++checked;
+        }
+        EXPECT_GT(checked, 200u);
+    }
+
     void ExpectTheFramesOfThePieces()
     {
-        for (const std::string_view name :
-             {"menu-row-1-hovered", "ok-70", "ok-70-hovered", "party-invitation-yes-hovered",
-              "trade-request-no-hovered", "number-7d-typed-caret-on", "money-mark-1-typed", "chaos-mode-first-hovered",
-              "jewel-menu-unmix-hovered", "jewel-choice-soul", "event-8b-devil-square-ok-hovered",
-              "event-97-blood-castle-won", "question-a9-kind-0", "question-aa", "warning-94-kind-0-yes-hovered",
-              "panels-ok-hovered", "panels-yes-no", "move", "move-allowed-hovered"})
+        for (const std::string_view name : {"menu-row-1-hovered",
+                                            "ok-70",
+                                            "ok-70-hovered",
+                                            "party-invitation-yes-hovered",
+                                            "trade-request-no-hovered",
+                                            "number-7d-typed-caret-on",
+                                            "money-mark-1-typed",
+                                            "chaos-mode-first-hovered",
+                                            "jewel-menu-unmix-hovered",
+                                            "jewel-choice-soul",
+                                            "event-8b-devil-square-ok-hovered",
+                                            "event-97-blood-castle-won",
+                                            "question-a9-kind-0",
+                                            "question-aa",
+                                            "warning-94-kind-0-yes-hovered",
+                                            "panels-ok-hovered",
+                                            "panels-yes-no",
+                                            "move",
+                                            "move-allowed-hovered",
+                                            "item-94-kind-1",
+                                            "item-98-kind-5"})
             ExpectTheRealFrameDrawsWhatWasRecorded(name);
     }
+
+private:
+    bool m_optionsOpen;
 };
 
 class DialogFramesAt1024 : public DialogFrames
@@ -826,6 +1048,18 @@ public:
     DialogFramesAt1920() : DialogFrames(Client::Core::PixelSize{1920, 1080}) {}
 };
 
+class DialogFramesWithTheOptionsAt1024 : public DialogFrames
+{
+public:
+    DialogFramesWithTheOptionsAt1024() : DialogFrames(Client::Core::PixelSize{1024, 768}, true) {}
+};
+
+class DialogFramesWithTheOptionsAt1920 : public DialogFrames
+{
+public:
+    DialogFramesWithTheOptionsAt1920() : DialogFrames(Client::Core::PixelSize{1920, 1080}, true) {}
+};
+
 TEST_F(DialogFramesAt1024, ARealFrameHandsThePiecesWhatTheHarnessDrawsAndGetsWhatItLeaves)
 {
     ExpectTheFramesOfThePieces();
@@ -834,5 +1068,53 @@ TEST_F(DialogFramesAt1024, ARealFrameHandsThePiecesWhatTheHarnessDrawsAndGetsWha
 TEST_F(DialogFramesAt1920, ARealFrameHandsThePiecesWhatTheHarnessDrawsAndGetsWhatItLeaves)
 {
     ExpectTheFramesOfThePieces();
+}
+
+// The dialogs' "out" in a real frame (lesson 17, R15): with the options panel open, its flushSprites comes right after
+// the dialogs' stage, so every dialogs state (but the two that stop) leaves the batch handoff.txt records, as a whole.
+TEST_F(DialogFramesWithTheOptionsAt1024, EveryDialogsStateLeavesTheBatchAsRecorded)
+{
+    ExpectTheDialogsLeaveTheBatchOfEveryState();
+}
+
+TEST_F(DialogFramesWithTheOptionsAt1920, EveryDialogsStateLeavesTheBatchAsRecorded)
+{
+    ExpectTheDialogsLeaveTheBatchOfEveryState();
+}
+
+// The two pieces without a seam at their entry start from what the stage before them leaves (R15): the messages for
+// /move and the cursor for the dialog's item both write Alpha and white. A real frame shows each (the set label's first
+// measure with /move shut, the cursor's own quad), and the harness starts both pieces from it.
+TEST_F(DialogFramesAt1024, TheMessagesAndTheCursorLeaveTheBatchWhiteAndAlpha)
+{
+    constexpr Client::Tests::BatchHandOff WhiteAndAlpha{.color = Client::Render::Color{},
+                                                        .blend = Client::Render::BlendMode::Alpha,
+                                                        .alphaTest = true,
+                                                        .texture = true};
+    auto loaded = Client::Tables::LoadGameData(m_dataRoot);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const Client::Tables::GameData data = std::move(loaded).Value();
+
+    // The messages: the label (on, /move shut) measures its first line before it writes anything.
+    const Opened shut = FrameOf(data, nullptr, std::nullopt, false, Client::Render::Canvas::Left, nullptr, true);
+    ASSERT_FALSE(shut.labelMeasures.empty());
+    EXPECT_EQ(shut.labelMeasures.front(), WhiteAndAlpha);
+    // The cursor: its quad, the frame's last, went out with white and alpha, and the harness runs the same stage.
+    const Opened quiet = FrameOf(data, nullptr, std::nullopt, false, Client::Render::Canvas::Hud);
+    const Client::Tests::FrameEvent& cursor = quiet.events.back();
+    ASSERT_EQ(cursor.kind, Client::Tests::FrameEvent::Kind::Quad);
+    EXPECT_EQ(cursor.blend, WhiteAndAlpha.blend);
+    EXPECT_EQ(cursor.alphaTest, WhiteAndAlpha.alphaTest);
+    EXPECT_EQ(cursor.vertices[0].color, WhiteAndAlpha.color);
+    for (const std::string_view name : {"move", "item-94-kind-1"})
+    {
+        const auto found = std::ranges::find_if(Client::Tests::DialogStates(),
+                                                [name](const DialogState& state) { return state.name == name; });
+        ASSERT_NE(found, Client::Tests::DialogStates().end()) << name;
+        DialogScene harness(data);
+        harness.sprites.Begin(Screen());
+        harness.Open(*found);
+        EXPECT_EQ(Client::Tests::HandOffOf(harness.sprites), WhiteAndAlpha) << name;
+    }
 }
 } // namespace

@@ -1195,16 +1195,15 @@ namespace
 {
 // The states that draw, start from, hand over and leave what an earlier state does (lesson 13): the kind of a warning
 // that no row, button or text reads, the mix title's kinds that share a text, the typed zen under another mark. The
-// test lists what is repeated and asserts each pair here is.
+// test lists what is repeated and asserts each pair here is, the dialog item's lines (items.txt) included: kinds 1 and
+// 5 of 0x94 and 0x98 draw the item differently, so they are not here.
 struct SameState
 {
     std::string_view name;
     std::string_view as;
 };
-constexpr std::array<SameState, 36> SameStates{{
-    {"item-94-kind-5", "item-94-kind-1"},
+constexpr std::array<SameState, 34> SameStates{{
     {"item-96-kind-5", "item-96-kind-1"},
-    {"item-98-kind-5", "item-98-kind-1"},
     {"item-99-kind-5", "item-99-kind-1"},
     {"item-a8-kind-5", "item-a8-kind-1"},
     {"move-640-denied-row-under-the-mouse", "move-640"},

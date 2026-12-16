@@ -203,6 +203,16 @@ public:
     std::vector<RecordedFrame> frames;
     // Shown the GUI's commands at each of its points of the frame (flushGui), before they are cleared.
     std::function<void(const Render::GuiDrawList&)> onGui;
+    // Shown the batch at each end of the 2D (flushSprites), with its state, before it is emptied.
+    std::function<void(const Render::SpriteBatch&)> onFlush;
+    // The same at each end of the models' pass (flushModels): the batch there is the 2D's, untouched by the pass.
+    std::function<void(const Render::SpriteBatch&)> onFlushModels;
+
+    // The text drawer the scenes draw through.
+    [[nodiscard]] RecordingTextDrawer& TextDrawer()
+    {
+        return m_text;
+    }
 
 private:
     // A world that calls `draw`.
@@ -263,6 +273,8 @@ private:
             ADD_FAILURE() << "flushSprites sin frame";
             return;
         }
+        if (onFlush)
+            onFlush(m_sprites);
         Sync();
         FrameEvent flush;
         flush.kind = FrameEvent::Kind::Flush;
@@ -316,6 +328,8 @@ private:
             ADD_FAILURE() << "flushModels sin frame";
             return;
         }
+        if (onFlushModels)
+            onFlushModels(m_sprites);
         Sync();
         FrameEvent event;
         event.kind = FrameEvent::Kind::Models;

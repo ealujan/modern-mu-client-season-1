@@ -230,7 +230,7 @@ DialogNextQuad DialogNextQuadOf(DialogScene& scene, const DialogState& state);
 [[nodiscard]] std::string HandOffText(const BatchHandOff& handOff);
 
 // A state's line of handoff.txt: "in", the batch when the piece starts drawing in a real frame, and "out", the batch
-// when the next ported piece starts.
+// when it stops (the header of handoff.txt says where each is read in a real frame).
 [[nodiscard]] std::string HandOffLineOf(const DialogState& state, Core::PixelSize screen, const BatchHandOff& in,
                                         const BatchHandOff& out);
 

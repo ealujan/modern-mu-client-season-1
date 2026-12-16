@@ -1,17 +1,22 @@
-# dialogs Task 1 (lesson 17): the batch around each case of quads.txt: "in", the batch when the piece starts
-# drawing in a real frame, and "out", the batch when the next ported piece starts (the color's four channels as
-# bits, blend 0 normal 1 additive 2 opaque, alpha test, texture). The real frame (ARealFrameHandsThePieces... at 1024 x 768
-# and 1920 x 1080) shows them:
-# - the dialogs' "in" is read at the duel request's port, which every frame calls right before the dialogs' stage
-#   (0x637696): the old windows' tint (1; 0.95; 0.75), alpha blend;
-# - the panels' dialog (step 18 of the HUD's stage, 0x660830) is read at its own turn in 0x6579e0: white, opaque;
-# - /move (the overlays, 0x6376bb) and the dialog's item (0x6376dc) have no seam in the frame: their "in" is derived
-#   from the stage before, the dialogs' (the stages between draw nothing in a quiet frame), and the real frame draws
-#   /move's art quad for quad from it (the item is 3D and is not played in a real frame);
-# - the "out" of the panels' dialog is the Crywolf notice's first quad (step 21, the first of steps 19 to 31 that
-#   draws once it is turned on) and /move's is the set label's; the dialogs' next piece, the tooltips, is turned on
-#   only by the bar's skill hover, so it is read where a quiet frame always draws after the dialogs: the cursor.
-#   Each is compared by blend, alpha test, texture and color.
+# dialogs Task 1 (lesson 17, R15): the batch around each case of quads.txt: "in", the batch when the piece starts
+# drawing, and "out", the batch when it stops (the color's four channels as bits, blend 0 normal 1 additive 2
+# opaque, alpha test, texture). The real frames of ARealFrameHandsThePieces... (1024 x 768 and 1920 x 1080) and
+# EveryDialogsStateLeavesTheBatchAsRecorded compare each as a whole with the batch read at a seam of the frame:
+# - dialogs (0x637696): "in" at the duel request's port, called right before the stage: the old windows' tint
+#   (1; 0.95; 0.75), alpha blend. "out" at the options panel's flushSprites, the stage right after (the panel
+#   open): nothing in between writes the batch;
+# - panels' dialog (step 18 of the HUD's stage, 0x660830): "in" and "out" at its turn in 0x6579e0, before and
+#   after it draws (PanelDialogSeam): white, opaque on the way in;
+# - /move (the overlays, 0x6376bb): no seam at its entry. "in" is DERIVED from the stage right before, the messages
+#   (0x6376a0), which always write Alpha and white (MessageArea.cpp:312-314) and draw nothing in a quiet frame;
+#   the stage is not callable on its own (it is not exported), so a real frame with /move shut and the set label
+#   on shows it: the label measures its first line before it writes anything (white, alpha, alpha test on). The
+#   tooltips' opaque blend and the dialogs' tint before it do not reach /move. "out" is the same read with /move
+#   open;
+# - the dialog's item (0x6376dc): "in" is what the cursor (0x6376d7), the stage right before, leaves: the harness
+#   runs Hud::DrawTheGameCursor and drops its quad; a real frame shows it at the item pass's flushSprites (the pass
+#   starts with it). "out" is read at the flushModels that ends the pass, inside the item's own draw. A kind that
+#   draws no item has no pass: its "in" and "out" are the same, and the cursor's quad goes out with them.
 menu-closed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 menu-closed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 menu-open 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
@@ -426,26 +431,26 @@ confirm-one-button-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend
 confirm-one-button-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 confirm-no-buttons 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 confirm-no-buttons 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-item-94-kind-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-94-kind-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-94-kind-5 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-94-kind-5 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-96-kind-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-96-kind-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-96-kind-5 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-96-kind-5 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-98-kind-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-98-kind-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-98-kind-5 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-98-kind-5 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-99-kind-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-99-kind-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-99-kind-5 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-99-kind-5 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-a8-kind-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-a8-kind-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-a8-kind-5 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
-item-a8-kind-5 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1
+item-94-kind-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-94-kind-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-94-kind-5 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-94-kind-5 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-96-kind-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-96-kind-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-96-kind-5 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-96-kind-5 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-98-kind-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-98-kind-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-98-kind-5 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-98-kind-5 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-99-kind-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-99-kind-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-99-kind-5 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-99-kind-5 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-a8-kind-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-a8-kind-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-a8-kind-5 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-a8-kind-5 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 chaos-mode 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 chaos-mode 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 chaos-mode-first-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
@@ -562,23 +567,23 @@ panels-timer-2500ms 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alph
 panels-timer-2500ms 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
 panels-timer-5000ms 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
 panels-timer-5000ms 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-640 640x480 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-800 800x600 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-1280 1280x1024 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-allowed-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-allowed-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-denied-row-under-the-mouse 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-denied-row-under-the-mouse 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-close-row-under-the-mouse 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-close-row-under-the-mouse 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-640-allowed-hovered 640x480 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-640-denied-row-under-the-mouse 640x480 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-640-close-row-under-the-mouse 640x480 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-magic-gladiator 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-magic-gladiator 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-zen-short 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-zen-short 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-pk-6 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
-move-pk-6 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-640 640x480 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-800 800x600 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-1280 1280x1024 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-allowed-hovered 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-allowed-hovered 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-denied-row-under-the-mouse 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-denied-row-under-the-mouse 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-close-row-under-the-mouse 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-close-row-under-the-mouse 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-640-allowed-hovered 640x480 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-640-denied-row-under-the-mouse 640x480 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-640-close-row-under-the-mouse 640x480 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-magic-gladiator 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-magic-gladiator 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-zen-short 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-zen-short 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-pk-6 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-pk-6 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1

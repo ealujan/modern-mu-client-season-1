@@ -156,21 +156,47 @@ void DialogTextTap::DrawBoxed(int x, int y, std::string_view text, const Render:
     m_inner.DrawBoxed(x, y, text, style, box, clampY);
 }
 
+namespace
+{
+// The stage right before the dialog's item (0x6376d7, "cursor"), run as the frame runs it: it writes the blend and the
+// color itself and draws its quad, which is dropped, so that the item's quads are its own.
+void RunTheCursorStage(DialogScene& scene)
+{
+    Ui::GameHudContext context = DialogContextOf(scene);
+    const Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
+    const Ui::HudCanvasScope canvas(context, Render::Canvas::Projected);
+    static_cast<void>(Hud::DrawTheGameCursor(context, states));
+    scene.sprites.Restart();
+}
+} // namespace
+
 void DialogScene::Open(const DialogState& state)
 {
-    // The batch a real frame hands each piece, read at a seam of the frame: the dialogs get the old windows' tint at
-    // the duel request's port, which every frame calls right before them; the panels' dialog gets white and opaque at
-    // its turn in the HUD's stage. /move and the dialog's item have no seam in the frame: they start from the dialogs'
-    // (the stages between draw nothing in a quiet frame, and the real-frame test draws /move's art from it).
-    if (state.piece == DialogPiece::PanelDialog)
+    // The batch a real frame hands each piece (lesson 17): the dialogs get the old windows' tint at the duel request's
+    // port, which every frame calls right before them, and the panels' dialog gets white and opaque at its turn in
+    // the HUD's stage: both are read in a real frame. /move and the dialog's item have no seam at their entry, so each
+    // starts from what the stage right before leaves (lesson 17, R15): the messages (0x6376a0) write Alpha and white
+    // (MessageArea.cpp:312-314) and draw nothing in a quiet frame, which a real frame shows at the set label's first
+    // measure with /move shut; the cursor (0x6376d7) is run here, as the frame runs it.
+    switch (state.piece)
     {
+    case DialogPiece::PanelDialog:
         sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
         sprites.SetBlend(Render::BlendMode::Opaque);
-    }
-    else
-    {
+        break;
+    case DialogPiece::Dialogs:
         sprites.SetColor(FrameColor);
         sprites.SetBlend(Render::BlendMode::Alpha);
+        break;
+    case DialogPiece::Move:
+        sprites.SetBlend(Render::BlendMode::Alpha);
+        sprites.SetColor(Render::Color{});
+        break;
+    case DialogPiece::Item:
+        sprites.SetColor(FrameColor);
+        sprites.SetBlend(Render::BlendMode::Opaque);
+        RunTheCursorStage(*this);
+        break;
     }
     DialogSetup setup{
         .world = world, .data = data, .measure = text, .screen = sprites.PixelScreen(), .random = &random};
