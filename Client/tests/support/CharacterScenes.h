@@ -17,7 +17,11 @@
 #include "Kernel/WorldState.h"
 #include "Kernel/ActorSpirit.h"
 #include "Pets/GamePetWindow.h"
+#include "Pets/In/PetOrders.h"
 #include "Pets/PetWindowState.h"
+#include "Protocol/FrontEnd/CharacterSelectResult.h"
+#include "Protocol/Party/Party.h"
+#include "Protocol/Pets/PetOrders.h"
 #include "Quests/QuestState.h"
 #include "Quests/QuestWindow.h"
 #include "Render/CanvasTransform.h"
@@ -33,6 +37,7 @@
 #include "Render/Text/TextCache.h"
 #include "Render/Text/TextStyle.h"
 #include "Session/RuntimeStates.h"
+#include "Social/In/SocialReplies.h"
 #include "Tables/DialogTable.h"
 #include "Tables/GameData.h"
 #include "Tables/ItemCode.h"
@@ -241,6 +246,45 @@ inline void PutOwnName(Kernel::OwnCharacterRecord& own, std::string_view name)
         own.name[at] = static_cast<std::byte>(name[at]);
 }
 
+// The raven's order as the A7 puts it (Pets::In::ApplyPetOrder), on the hero's raven.
+inline void TheRavenOrder(Kernel::WorldState& world, std::uint8_t order)
+{
+    Pets::In::ApplyPetOrder(Protocol::Pets::PetOrder{.order = order, .key = 0}, world);
+}
+
+// A party of `count` members as the GS's 42 leaves it (Social::In::ApplyPartyList): hud.partyCount and the slots.
+inline void TheParty(CharacterScene& scene, std::size_t count)
+{
+    Protocol::Party::PartyList list;
+    list.members.resize(count);
+    Social::In::ApplyPartyList(list, scene.world, scene.log);
+}
+
+// The own record's agility as the select result brings it (OwnCharacterRecord::ApplyStats): every other stat the
+// result carries is given back as it is.
+inline void TheAgility(CharacterScene& scene, std::uint16_t agility)
+{
+    const Kernel::OwnCharacterRecord& own = scene.world.OwnCharacter();
+    const Protocol::FrontEnd::CharacterSelectResult reply{.experience = own.experience,
+                                                          .nextExperience = own.nextExperience,
+                                                          .levelUpPoints = own.levelUpPoints,
+                                                          .strength = own.strength,
+                                                          .agility = agility,
+                                                          .vitality = own.vitality,
+                                                          .energy = own.energy,
+                                                          .life = own.life,
+                                                          .maxLife = own.maxLife,
+                                                          .mana = own.mana,
+                                                          .maxMana = own.maxMana,
+                                                          .bp = own.bp,
+                                                          .maxBp = own.maxBp,
+                                                          .zen = own.zen,
+                                                          .addedPoints = own.addedPoints,
+                                                          .maxAddedPoints = own.maxAddedPoints,
+                                                          .leadership = own.leadership};
+    scene.world.OwnCharacter().ApplyStats(reply, scene.log);
+}
+
 // The hero of class `characterClass` at level 50 with the character window open, as a world entry and an F3 10 with
 // no items leave it.
 inline void TheCharacter(Kernel::WorldState& world, std::uint8_t characterClass = KnightClass)
@@ -353,17 +397,17 @@ inline std::vector<FamilyState> CharacterStates()
             scene.world.OwnCharacter().equipment[1].id = 0x0001;
         });
     // The agility bonus of the damage line: word4e + agility, and with a party of 3 or more (party − 2) · 0.01f ·
-    // agility more, truncated. With agility 200 the bonus is 207 alone and with a party of 2, and 208, 210 and 212 with
+    // agility more, truncated. With agility 200 the bonus is 207 alone and with a party of 2, and 208 and 212 with
     // a party of 3 and 5 (the term is 1.99999995, as 0.01f is a little below 0.01, and so on).
-    const auto agile = [&add](std::string name, int party)
+    const auto agile = [&add](std::string name, std::size_t party)
     {
         add(std::move(name),
             [party](CharacterScene& scene)
             {
                 TheCharacter(scene.world);
-                scene.world.OwnCharacter().agility = 200;
+                TheAgility(scene, 200);
                 scene.world.Hero().flags78 = 0x400;
-                scene.world.Hud().partyCount = party;
+                TheParty(scene, party);
                 scene.world.OwnCharacter().word4e = 7;
             });
     };
@@ -705,7 +749,7 @@ inline std::vector<FamilyState> PetStates()
     label("etiqueta-640", 0, {});
     label("etiqueta-450", 1, {});
     label("etiqueta-260", 2, {});
-    label("etiqueta-con-grupo", 0, [](CharacterScene& scene) { scene.world.Hud().partyCount = 2; });
+    label("etiqueta-con-grupo", 0, [](CharacterScene& scene) { TheParty(scene, 2); });
     for (int pet = 0; pet < 5; ++pet)
     {
         label(std::format("etiqueta-mascota-{:x}", FirstPetModelWord + pet), 0, [pet](CharacterScene& scene)
@@ -720,7 +764,7 @@ inline std::vector<FamilyState> PetStates()
           [](CharacterScene& scene)
           {
               scene.world.Hero().pet.model = Tables::Word(Tables::ItemModels::HornOfDoom);
-              scene.world.Hud().partyCount = 2;
+              TheParty(scene, 2);
           });
     for (const std::uint8_t gauge : std::array<std::uint8_t, 3>{0, 102, 255})
     {
@@ -735,14 +779,14 @@ inline std::vector<FamilyState> PetStates()
         label(std::format("etiqueta-orden-{}", order), 0,
               [order](CharacterScene& scene)
               {
-                  scene.world.Hero().darkSpirit->order = static_cast<std::uint8_t>(order);
+                  TheRavenOrder(scene.world, static_cast<std::uint8_t>(order));
                   scene.mouse = Ui::Point{RavenIconX(640, false) + 3, 12};
               });
     }
     for (int order = 0; order < 8; ++order)
     {
-        label(std::format("etiqueta-orden-{}-sin-ayuda", order), 0, [order](CharacterScene& scene)
-              { scene.world.Hero().darkSpirit->order = static_cast<std::uint8_t>(order); });
+        label(std::format("etiqueta-orden-{}-sin-ayuda", order), 0,
+              [order](CharacterScene& scene) { TheRavenOrder(scene.world, static_cast<std::uint8_t>(order)); });
     }
     struct IconEdge
     {
@@ -758,35 +802,35 @@ inline std::vector<FamilyState> PetStates()
         label(std::format("etiqueta-orden-3-{}", edge.name), 0,
               [edge](CharacterScene& scene)
               {
-                  scene.world.Hero().darkSpirit->order = 3;
+                  TheRavenOrder(scene.world, 3);
                   scene.mouse = Ui::Point{RavenIconX(640, false) + edge.dx, edge.y};
               });
     }
     label("etiqueta-450-orden-5", 1,
           [](CharacterScene& scene)
           {
-              scene.world.Hero().darkSpirit->order = 5;
+              TheRavenOrder(scene.world, 5);
               scene.mouse = Ui::Point{RavenIconX(450, false) + 3, 12};
           });
-    label("etiqueta-450-orden-5-sin-ayuda", 1, [](CharacterScene& scene) { scene.world.Hero().darkSpirit->order = 5; });
+    label("etiqueta-450-orden-5-sin-ayuda", 1, [](CharacterScene& scene) { TheRavenOrder(scene.world, 5); });
     label("etiqueta-260-orden-6", 2,
           [](CharacterScene& scene)
           {
-              scene.world.Hero().darkSpirit->order = 6;
+              TheRavenOrder(scene.world, 6);
               scene.mouse = Ui::Point{RavenIconX(260, false) + 3, 12};
           });
     label("etiqueta-orden-con-grupo", 0,
           [](CharacterScene& scene)
           {
-              scene.world.Hud().partyCount = 2;
-              scene.world.Hero().darkSpirit->order = 2;
+              TheParty(scene, 2);
+              TheRavenOrder(scene.world, 2);
               scene.mouse = Ui::Point{RavenIconX(640, true) + 3, 12};
           });
     label("etiqueta-orden-fenrir", 0,
           [](CharacterScene& scene)
           {
               scene.world.Hero().pet.model = Tables::Word(Tables::ItemModels::HornOfDoom);
-              scene.world.Hero().darkSpirit->order = 4;
+              TheRavenOrder(scene.world, 4);
               scene.mouse = Ui::Point{RavenIconX(640, false) + 3, 12};
           });
     // At an interface size of 75 % the label stays on the screen's top.
@@ -805,7 +849,7 @@ inline std::vector<FamilyState> PetStates()
         [](CharacterScene& scene)
         {
             TheRavenTab(scene.world);
-            scene.world.Hero().darkSpirit->order = 2;
+            TheRavenOrder(scene.world, 2);
         },
         75);
     return states;
