@@ -127,6 +127,30 @@ int TheCountThatFits(const DesignMeasure& design, std::string_view rest, int cou
     }
     return count;
 }
+
+// 0x459d21: the bytes of `rest` (measured `measured` wide, more than `limit`) that fit in `limit`. The error is the
+// original's: a text that measures under one point a letter. One copy for WrapByWidth and WrapAtWords.
+Core::Expected<int, std::string> TheCountForTheLine(const DesignMeasure& design, std::string_view rest, int measured,
+                                                    int limit)
+{
+    const auto length = static_cast<int>(rest.size());
+    const int perLetter = measured / length;
+    if (perLetter == 0)
+        return Core::Unexpected(
+            std::format("0x459d21: {} bytes que miden {} dan menos de un punto por letra", length, measured));
+    return TheCountThatFits(design, rest, limit / perLetter, limit);
+}
+
+// The last space at an index in [1, count] of `rest`: where the line ends. None, if there is no such space.
+std::optional<std::size_t> LastSpaceThatFits(std::string_view rest, std::size_t count)
+{
+    for (std::size_t at = std::min(count, rest.size() - 1); at >= 1; --at)
+    {
+        if (rest[at] == ' ')
+            return at;
+    }
+    return std::nullopt;
+}
 } // namespace
 
 std::string NameOf(const ChatEntry& entry)
@@ -289,17 +313,49 @@ Core::Expected<WrappedText, std::string> WrapByWidth(std::string_view text, cons
             wrapped.result = line + 1;
             return wrapped;
         }
-        const auto length = static_cast<int>(rest.size());
-        const int perLetter = measured / length;
-        if (perLetter == 0)
-            return Core::Unexpected(
-                std::format("0x459d21: {} bytes que miden {} dan menos de un punto por letra", length, measured));
-        const int count = TheCountThatFits(DesignMeasure{.measure = measure, .font = font, .ratio = ratio}, rest,
-                                           limit / perLetter, limit);
+        const Core::Expected<int, std::string> found =
+            TheCountForTheLine(DesignMeasure{.measure = measure, .font = font, .ratio = ratio}, rest, measured, limit);
+        if (!found.HasValue())
+            return Core::Unexpected(found.Error());
+        const int count = found.Value();
         // 0x459dbb..0x459dd7: _mbclen one byte at a time, up to `count` if positive.
         const std::size_t bytes = count > 0 ? static_cast<std::size_t>(count) : 0;
         out = std::string(rest.substr(0, std::min(bytes, rest.size())));
         rest = rest.substr(std::min(bytes, rest.size()));
+    }
+}
+
+Core::Expected<std::vector<std::string>, std::string> WrapAtWords(std::string_view text,
+                                                                  const Render::Text::ITextMeasure& measure,
+                                                                  Render::Text::FontKind font, Core::PixelSize screen,
+                                                                  int width)
+{
+    std::vector<std::string> lines;
+    const double ratio = RatioX(screen);
+    std::string_view rest = CString(text);
+    for (;;)
+    {
+        const Render::Text::TextExtent extent = measure.Measure(font, rest);
+        if (extent.width == 0)
+            return lines;
+        const int measured = Truncate(static_cast<double>(extent.width) / ratio);
+        if (measured <= width)
+        {
+            lines.emplace_back(rest.substr(0, ChatTextBytes));
+            return lines;
+        }
+        const Core::Expected<int, std::string> found =
+            TheCountForTheLine(DesignMeasure{.measure = measure, .font = font, .ratio = ratio}, rest, measured, width);
+        if (!found.HasValue())
+            return Core::Unexpected(found.Error());
+        const int count = found.Value();
+        // A count of 0 or less would never advance: it takes one byte, which WrapByWidth's two lines never reach.
+        const std::size_t bytes = std::min(static_cast<std::size_t>(std::max(count, 1)), rest.size());
+        const std::optional<std::size_t> space = LastSpaceThatFits(rest, bytes);
+        const std::size_t cut = space.value_or(bytes);
+        lines.emplace_back(rest.substr(0, cut));
+        // The space at the cut goes in neither line.
+        rest = rest.substr(space.has_value() ? cut + 1 : cut);
     }
 }
 

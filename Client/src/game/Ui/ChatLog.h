@@ -159,6 +159,14 @@ struct WrappedText
 WrapByWidth(std::string_view text, const Render::Text::ITextMeasure& measure, Render::Text::FontKind font,
             Core::PixelSize screen, int width, int lines, int indent);
 
+// The chat log's lines with the word-cut fix (chat Task 4; the game does not call it yet): each line's count as
+// WrapByWidth finds it (TheCountThatFits, `width` reference columns, +-4), moved back to the last space in [1, count]
+// of what is left; that space goes in neither line, and with no space the cut stays where it is. A text that fits is
+// one line and the rest take as many lines as they need, all `width` wide. The error is WrapByWidth's (0x459d21).
+[[nodiscard]] GAME_API Core::Expected<std::vector<std::string>, std::string>
+WrapAtWords(std::string_view text, const Render::Text::ITextMeasure& measure, Render::Text::FontKind font,
+            Core::PixelSize screen, int width);
+
 // What 0x45bb20 needs to measure when splitting.
 struct ChatMeasure
 {
