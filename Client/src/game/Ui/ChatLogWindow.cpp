@@ -1,5 +1,6 @@
 #include "Ui/ChatLogWindow.h"
 
+#include "Kernel/WindowLayouts.h"
 #include "Ui/ChatLog.h"
 #include "Audio/SoundId.h"
 
@@ -17,7 +18,8 @@ constexpr std::int32_t TopLeftRect = 1;
 constexpr std::int32_t BottomLeftRect = 2;
 // 0x479960: the arrows and the track repeat from 16 steps with the button pressed.
 constexpr std::int32_t RepeatSteps = 0xf;
-constexpr std::int32_t ArrowSize = 0xd;
+// With the bar mode 1 the arrows move by 8 (the original's inset and margin).
+constexpr std::int32_t BarModeShift = 8;
 // 0x45cbb0 and 0x45dec0: the lines, 13 high from 0x10 above the bottom edge, the name at x + 10.
 constexpr std::int32_t RowHeight = 0xd;
 constexpr std::int32_t RowsBottom = 0x10;
@@ -27,18 +29,10 @@ constexpr std::int32_t ResizeStep = 0x28;
 constexpr std::int32_t ResizeSlack = 5;
 constexpr std::int32_t MinRows = 3;
 constexpr std::int32_t MaxRows = 0x1e;
-// 0x45d760: the rectangle where the buttons appear and the height below which they leave.
-constexpr std::int32_t ButtonsAreaX = 0xa0;
-constexpr std::int32_t ButtonsAreaY = 0x1b4;
-constexpr std::int32_t ButtonsAreaWidth = 0x140;
-constexpr std::int32_t ButtonsAreaHeight = 0x32;
+// 0x45d760: the height below which the buttons leave (the rectangle where they appear is the layout's).
 constexpr std::int32_t ButtonsHideY = 0x1a0;
-// 0x6c7a90, 0x6c7a94 and 0x6c7a98: the first button and the step between them; 3.0 at 0x6b86b8.
-constexpr float ButtonsX = 295.0f;
-constexpr float ButtonsY = 417.0f;
-constexpr float ButtonsStep = 18.0f;
-constexpr float ButtonCount = 3.0f;
-constexpr std::int32_t ButtonSize = 0x10;
+// 0x6c7a98 and 0x6b86b8: the buttons are 3.0 steps wide together.
+constexpr std::int32_t ButtonCount = 3;
 // 0x45d990: the background's transparency goes up by 0.2 (0x6b8854) and past 0.9 (0x6b8a1c) goes back to 0.2.
 constexpr float AlphaStep = 0.2f;
 constexpr float AlphaTop = 0.9f;
@@ -90,22 +84,29 @@ bool OverTheLog(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGloba
         globals.rightDown = false;
     }
     SelectInTheLog(log, globals.modes, 0);
-    if (InRect(view, ButtonsAreaX, ButtonsAreaY, ButtonsAreaWidth, ButtonsAreaHeight, TopLeftRect))
+    const Kernel::ChatLogLayout& layout = view.layout;
+    const Kernel::LayoutBox& area = layout.buttonsArea;
+    if (InRect(view, area.left, area.top, area.width, area.height, TopLeftRect))
         log.buttonsShown = 1;
     else if (view.mouseY < ButtonsHideY)
         log.buttonsShown = 0;
-    if (InRect(view, frame.width - 0x1e + frame.x, frame.y - 6, 0x21, frame.height - 2, BottomLeftRect))
+    const Kernel::LayoutBox& resize = layout.resize;
+    if (InRect(view, frame.x + frame.width + resize.left, frame.y + resize.top, resize.width,
+               frame.height + resize.height, BottomLeftRect))
         return true;
-    return log.buttonsShown == 1 && InRect(view, Truncate(ButtonsX), Truncate(ButtonsY),
-                                           Truncate(ButtonsStep * ButtonCount), ButtonSize, TopLeftRect);
+    const Kernel::LayoutBox& first = layout.buttons[0];
+    const std::int32_t step = layout.buttons[1].left - first.left;
+    return log.buttonsShown == 1 && InRect(view, first.left, first.top, step * ButtonCount, first.height, TopLeftRect);
 }
 
 // 0x45d990, the vtable + 0x8c: the top edge and the three buttons (F2, the size and the transparency).
 void GrabOrPress(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlobals& globals,
                  const ChatLogStepView& view, ChatLogStepResult& result)
 {
-    if (InRect(view, frame.x, frame.y - frame.height, frame.width, 8, TopLeftRect) && globals.hovered == ChatLogId &&
-        log.state == 0 && globals.capture == 0)
+    const Kernel::LayoutBox& edge = view.layout.topEdge;
+    if (InRect(view, frame.x + edge.left, frame.y - frame.height + edge.top, edge.width != 0 ? edge.width : frame.width,
+               edge.height, TopLeftRect) &&
+        globals.hovered == ChatLogId && log.state == 0 && globals.capture == 0)
     {
         globals.capture = ChatLogId;
         log.state = 1;
@@ -113,9 +114,12 @@ void GrabOrPress(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlob
     }
     if (log.buttonsShown == 0 || view.chatOpen || globals.hovered != 0)
         return;
-    const auto button = [&](float x)
-    { return InRect(view, Truncate(x), Truncate(ButtonsY), ButtonSize, ButtonSize, TopLeftRect); };
-    if (button(ButtonsX))
+    const auto button = [&](std::size_t at)
+    {
+        const Kernel::LayoutBox& box = view.layout.buttons[at];
+        return InRect(view, box.left, box.top, box.width, box.height, TopLeftRect);
+    };
+    if (button(0))
     {
         globals.modes.showChat = !globals.modes.showChat;
         result.sounds.push_back(ChatButtonSound);
@@ -125,7 +129,7 @@ void GrabOrPress(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlob
     if (globals.hovered != 0)
         return;
     // 0x45da90: 18 + 295 on the x87.
-    if (button(ButtonsStep + ButtonsX))
+    if (button(1))
     {
         CycleTheLogSize(log, globals.modes);
         result.sounds.push_back(ChatButtonSound);
@@ -134,7 +138,7 @@ void GrabOrPress(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlob
     if (globals.hovered != 0)
         return;
     // 0x45dae5: 18 + 18 + 295.
-    if (button(ButtonsStep + ButtonsStep + ButtonsX))
+    if (button(2))
     {
         // FST stores the sum as float and FCOMP compares the one left on the x87 stack, without rounding.
         const double alpha = static_cast<double>(log.alpha) + static_cast<double>(AlphaStep);
@@ -211,8 +215,7 @@ void HoverTheRows(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlo
 void ClickTheLogTrack(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlobals& globals,
                       const ChatLogStepView& view, ChatLogStepResult& result)
 {
-    const std::int32_t inset = log.barMode == 1 ? 8 : 0;
-    const std::int32_t barX = frame.x + inset - 0x13 + frame.width;
+    const std::int32_t barX = frame.x + frame.width + view.layout.barLeft + (log.barMode == 1 ? BarModeShift : 0);
     const std::int32_t thumbWidth = Truncate(frame.thumbWidth);
     if (InRect(view, barX, Truncate(frame.thumbY), thumbWidth, Truncate(frame.thumbHeight), TopLeftRect))
     {
@@ -239,12 +242,14 @@ void ClickTheLog(ChatLogState& log, ChatLogFrame& frame, const ChatLogGlobals& g
 {
     globals.focusedList = ChatLogId;
     GrabOrPress(log, frame, globals, view, result);
-    const std::int32_t inset = log.barMode == 1 ? 8 : 0;
-    const std::int32_t margin = log.barMode != 1 ? 8 : 0;
-    const std::int32_t arrowX = frame.x + inset - 0x15 + frame.width;
-    if (InRect(view, arrowX, frame.y - frame.height + margin, ArrowSize, ArrowSize, TopLeftRect))
+    const std::int32_t shift = log.barMode == 1 ? BarModeShift : 0;
+    const Kernel::LayoutBox& up = view.layout.upArrow;
+    const Kernel::LayoutBox& down = view.layout.downArrow;
+    if (InRect(view, frame.x + frame.width + up.left + shift, frame.y - frame.height + up.top - shift, up.width,
+               up.height, TopLeftRect))
         Repeat(log, globals.modes, log.arrowRepeat, -1, ChatButtonSound, result);
-    if (InRect(view, arrowX, frame.y - (margin + ArrowSize), ArrowSize, ArrowSize, TopLeftRect))
+    if (InRect(view, frame.x + frame.width + down.left + shift, frame.y + down.top + shift, down.width, down.height,
+               TopLeftRect))
         Repeat(log, globals.modes, log.arrowRepeat, 1, ChatButtonSound, result);
     if (log.rows <= VisibleInTheLog(log, globals.modes))
         ClickTheLogTrack(log, frame, globals, view, result);

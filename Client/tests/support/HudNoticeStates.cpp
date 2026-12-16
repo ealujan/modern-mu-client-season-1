@@ -135,16 +135,25 @@ std::vector<HudState> StatusStates()
     for (const std::uint32_t bit : IconBits)
         states.push_back(IconState(std::format("icon-bit-{:x}", bit), bit));
     states.push_back(IconState("icons-all", AllIcons));
-    states.push_back(IconState("icons-all-75", AllIcons, 75));
+    // The interface size does not change the canvas at 1024 wide (the same quads there).
+    HudState small = IconState("icons-all-75", AllIcons, 75);
+    small.sameAs = "icons-all";
+    small.sameOnlyAtWidth = 1024;
+    states.push_back(std::move(small));
     for (std::size_t index = 0; index < IconBits.size(); ++index)
         states.push_back(HelpState(std::format("help-icon-{:x}", IconBits[index]), index));
-    states.push_back(HelpState("help-icon-10000-75", 7, 75));
+    HudState smallHelp = HelpState("help-icon-10000-75", 7, 75);
+    smallHelp.sameAs = "help-icon-10000";
+    smallHelp.sameOnlyAtWidth = 1024;
+    states.push_back(std::move(smallHelp));
     // Q-C597: the icon without help text keeps the lines the earlier help left, so the second hover is over 0x400
     // after the frame over 0x800.
     HudState keeps = HelpState("help-icon-400-keeps-the-lines", 1);
     keeps.warm = 1;
     keeps.warmAims = {[](const HudWorld&) { return OverTheIcon(2); }};
     keeps.twin = "help-icon-400";
+    // The box draws the same quads (the fake letters tell the texts of one length apart only in the after line).
+    keeps.sameQuadsAs = "help-icon-400";
     states.push_back(std::move(keeps));
     return states;
 }
@@ -393,11 +402,19 @@ std::vector<HudState> BannerStates()
     states.push_back(BannerState(
         "banner-normal-clipped-at-left", ClippedFrames, [](HudWorld& world) { Slide(world, 10, LongSlide); },
         "banner-normal-scrolling"));
-    states.push_back(BannerState(
+    HudState bold = BannerState(
         "banner-bold-clipped-at-left", ClippedFrames, [](HudWorld& world) { Slide(world, 13, LongSlide); },
-        "banner-normal-clipped-at-left"));
-    states.push_back(BannerState(
-        "banner-chunk-dropped", 13, [](HudWorld& world) { Slide(world, 10, LongSlide); }, "banner-normal-scrolling"));
+        "banner-normal-clipped-at-left");
+    // The fake letters are one size in both fonts: the font shows in the after line (the DC's font and the queue).
+    bold.sameQuadsAs = "banner-normal-clipped-at-left";
+    states.push_back(std::move(bold));
+    HudState chunk = BannerState(
+        "banner-chunk-dropped", 13, [](HudWorld& world) { Slide(world, 10, LongSlide); }, "banner-normal-fading-in");
+    // At 1024 wide the frame after 13 steps is the one after 40 (the text is clipped at the same letter); the dropped
+    // chunk shows in the queue's text, which the test compares with the faded-in state's.
+    chunk.sameQuadsAs = "banner-normal-scrolling";
+    chunk.sameOnlyAtWidth = 1024;
+    states.push_back(std::move(chunk));
     HudState waits = BannerState(
         "banner-bold-waits-for-normal", 4, [](HudWorld& world) { Slide(world, 10, LongSlide); },
         "banner-normal-fading-in");
@@ -411,6 +428,8 @@ std::vector<HudState> BannerStates()
     HudState hovered = BannerState(
         "banner-mouse-over-the-band", 40, [](HudWorld& world) { Slide(world, 10, LongSlide); },
         "banner-normal-scrolling");
+    // The mouse is over the band in the warm frames too, so the drawn frame is the slowed one (its scroll differs).
+    hovered.warmAims.assign(40, [](const HudWorld& world) { return OverTheBand(world, false); });
     hovered.aim = [](const HudWorld& world) { return OverTheBand(world, false); };
     states.push_back(std::move(hovered));
     HudState off = BannerState(

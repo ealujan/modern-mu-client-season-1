@@ -5,12 +5,10 @@
 #include "Kernel/CastleSiegeFlags.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/HudState.h"
-#include "Kernel/ItemState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/WorldState.h"
 #include "Social/PersonalShopTitles.h"
 #include "Tables/GameData.h"
-#include "Tables/ItemCode.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
@@ -83,8 +81,8 @@ void StandAndSay(HudWorld& world, std::string_view name, std::string_view text, 
 }
 
 // Hand-written: the guild directory's entry 0 (the 66 packet fills it) and the speaker's relation, post and guild byte.
-void InAGuild(HudWorld& world, std::size_t index, std::string_view guild, std::string_view alliance,
-              std::uint8_t relation)
+void InAGuildOf(HudWorld& world, ActorState& actor, std::string_view guild, std::string_view alliance,
+                std::uint8_t relation)
 {
     Kernel::GuildTableEntry& entry = world.world.GuildDirectory().table[0];
     entry.key = 1;
@@ -92,11 +90,16 @@ void InAGuild(HudWorld& world, std::size_t index, std::string_view guild, std::s
     entry.unionName.fill('\0');
     std::copy(guild.begin(), guild.end(), entry.guildName.begin());
     std::copy(alliance.begin(), alliance.end(), entry.unionName.begin());
-    ActorState& actor = TalkerAt(world, index);
     actor.word1f2 = 0;
     actor.byte370 = relation;
     actor.byte374 = 1;
     actor.guildStatus = 0;
+}
+
+void InAGuild(HudWorld& world, std::size_t index, std::string_view guild, std::string_view alliance,
+              std::uint8_t relation)
+{
+    InAGuildOf(world, TalkerAt(world, index), guild, alliance, relation);
 }
 
 // The steps (0x557650) that age the live bubble until its lower line has `time` left.
@@ -205,10 +208,16 @@ std::vector<HudState> GuildBubbleStates()
     states.push_back(BubbleState("bubble-alliance", guild(0, "Pajaros"), "bubble-guild-post"));
     for (const std::uint8_t relation : std::array<std::uint8_t, 4>{1, 2, 4, 8})
     {
-        states.push_back(
-            BubbleState(std::format("bubble-relation-{}", relation), guild(relation, "Pajaros"), "bubble-alliance"));
+        HudState state =
+            BubbleState(std::format("bubble-relation-{}", relation), guild(relation, "Pajaros"), "bubble-alliance");
+        // 0x513270 and 0x5132a0 take relations 2 and 8 alike.
+        if (relation == 8)
+            state.sameAs = "bubble-relation-2";
+        states.push_back(std::move(state));
     }
-    states.push_back(BubbleState(
+    // The speaker of the hero's own guild takes relation 1 whatever its byte says (0x556690): it is drawn as
+    // relation 1.
+    HudState sameGuild = BubbleState(
         "bubble-same-guild",
         [](HudWorld& world)
         {
@@ -218,7 +227,9 @@ std::vector<HudState> GuildBubbleStates()
             world.world.Hero().word1f2 = 0;
             Say(world, 0, "Zorzal", Hello);
         },
-        "bubble-alliance"));
+        "bubble-alliance");
+    sameGuild.sameAs = "bubble-relation-1";
+    states.push_back(std::move(sameGuild));
     states.push_back(BubbleState(
         "bubble-shop-title",
         [](HudWorld& world)
@@ -234,7 +245,8 @@ std::vector<HudState> GuildBubbleStates()
 std::vector<HudState> ColorBubbleStates()
 {
     std::vector<HudState> states;
-    for (std::uint8_t color = 0; color < 7; ++color)
+    // Colour 0 is what a bubble says with no colour at all (bubble-one), so the list starts at 1.
+    for (std::uint8_t color = 1; color < 7; ++color)
     {
         states.push_back(BubbleState(
             std::format("bubble-color-{}", color),
@@ -243,7 +255,7 @@ std::vector<HudState> ColorBubbleStates()
                 Stand(world, 0, "Zorzal", PixelOf(world, 0.5, 0.5));
                 Say(world, 0, "Zorzal", Hello, color);
             },
-            color == 0 ? "" : "bubble-color-0"));
+            "bubble-one"));
     }
     return states;
 }
@@ -310,7 +322,11 @@ std::vector<HudState> HoverBubbleStates()
         world.world.Hero().safeZone = 1;
     };
     std::vector<HudState> states;
-    states.push_back(BubbleState("bubble-hover-away", open, "bubble-two-lines"));
+    // The chat open in the safe zone with the mouse away draws the bubble as it is (the open chat only shows in the end
+    // of the frame).
+    HudState away = BubbleState("bubble-hover-away", open, "bubble-two-lines");
+    away.sameQuadsAs = "bubble-two-lines";
+    states.push_back(std::move(away));
     HudState hovered = BubbleState("bubble-hover-swap", open, "bubble-hover-away");
     // The first frame places the bubble; the second finds the mouse over it, with the message area's blink
     // (hand-written) at 0, in the half of its cycle where the colors swap.
@@ -318,18 +334,44 @@ std::vector<HudState> HoverBubbleStates()
     hovered.each = [](HudWorld& world, int) { world.world.Hud().messageFrame.areaBlink = 0; };
     hovered.aim = OverTheBubble;
     states.push_back(std::move(hovered));
-    HudState clamped = BubbleState(
-        "bubble-durability-clamp",
+    return states;
+}
+
+// The hero speaks: his bubble has colours of its own (OwnBackground and OwnPrefix) and the hover swap skips his name.
+// Hand-written: the hero stands where the flat projection puts him (MakeAHudTalker) and in the guild of entry 0.
+void TheHeroSays(HudWorld& world, bool inAGuild)
+{
+    const std::size_t hero = world.world.HeroIndex();
+    MakeAHudTalker(world, hero, "Halcon", PixelOf(world, 0.5, 0.5).x, PixelOf(world, 0.5, 0.5).y);
+    if (inAGuild)
+        InAGuildOf(world, world.world.Actors()[hero], "Aves", "", 0);
+    const auto said = Chat::AddChatBubble(world.world, world.world.States().chat, MeasureOf(world), "Halcon", Hello,
+                                          hero, Chat::ChatBubbleMode::Chat);
+    EXPECT_TRUE(said.HasValue()) << (said.HasValue() ? "" : said.Error());
+}
+
+std::vector<HudState> HeroBubbleStates()
+{
+    std::vector<HudState> states;
+    states.push_back(BubbleState("bubble-hero", [](HudWorld& world) { TheHeroSays(world, false); }, "bubble-one"));
+    states.push_back(
+        BubbleState("bubble-hero-guild", [](HudWorld& world) { TheHeroSays(world, true); }, "bubble-hero"));
+    // The mouse over his own bubble with the chat open in the safe zone: the colours do not swap (the swap asks for a
+    // name other than the hero's), so the frame is the one without the mouse. bubble-hover-swap is the control.
+    HudState hovered = BubbleState(
+        "bubble-hero-hover",
         [](HudWorld& world)
         {
-            StandAndSay(world, "Zorzal", LongHello, PixelOf(world, 0.5, 0.0));
-            // Hand-written: a broken weapon, whose warning (stage 9) makes the bubbles clamp their y (0x6c9304).
-            Kernel::ItemState& item = world.world.OwnCharacter().equipment[0];
-            item.id = Tables::Word(Tables::ItemCodes::Katana);
-            item.durability = 0;
+            TheHeroSays(world, true);
+            world.world.GameUi().chatOpen = true;
+            world.world.Hero().safeZone = 1;
         },
-        "bubble-edge-top");
-    states.push_back(std::move(clamped));
+        "bubble-hero");
+    hovered.warm = 1;
+    hovered.each = [](HudWorld& world, int) { world.world.Hud().messageFrame.areaBlink = 0; };
+    hovered.aim = OverTheBubble;
+    hovered.sameQuadsAs = "bubble-hero-guild";
+    states.push_back(std::move(hovered));
     return states;
 }
 
@@ -388,9 +430,15 @@ std::vector<HudState> PlainSignStates()
                                        {"bar-line", 0.5, 0.97}}};
     for (const Place& place : places)
     {
-        states.push_back(SignState(
+        HudState state = SignState(
             std::format("sign-{}", place.name), [place](HudWorld& world)
-            { Sell(world, 0, "Zorzal", PixelOf(world, place.x, place.y), LongTitle); }, "sign-two-lines"));
+            { Sell(world, 0, "Zorzal", PixelOf(world, place.x, place.y), LongTitle); }, "sign-two-lines");
+        // The bottom edge and the bar's line put the rows on the same line (Q-C976).
+        if (std::string_view(place.name) == "bar-line")
+        {
+            state.sameQuadsAs = "sign-edge-bottom";
+        }
+        states.push_back(std::move(state));
     }
     states.push_back(SignState(
         "sign-hidden-still-pushes",
@@ -407,7 +455,8 @@ std::vector<HudState> PlainSignStates()
 std::vector<HudState> PkSignStates()
 {
     std::vector<HudState> states;
-    for (const std::uint8_t pk : std::array<std::uint8_t, 4>{0, 4, 5, 6})
+    // PK 0 is a plain sign (sign-one), so the list starts at 4.
+    for (const std::uint8_t pk : std::array<std::uint8_t, 3>{4, 5, 6})
     {
         states.push_back(SignState(
             std::format("sign-pk-{}", pk),
@@ -416,7 +465,7 @@ std::vector<HudState> PkSignStates()
                 Sell(world, 0, "Zorzal", PixelOf(world, 0.5, 0.5), ShortTitle);
                 TalkerAt(world, 0).pk = pk;
             },
-            pk == 0 ? "" : "sign-pk-0"));
+            "sign-one"));
     }
     return states;
 }
@@ -436,6 +485,8 @@ std::vector<HudState> ChosenSignStates()
     HudState lit = SignState("sign-chosen-blinking-on", choosing, "sign-one");
     lit.windows = true;
     HudState dark = SignState("sign-chosen-blinking-off", choosing, "sign-chosen-blinking-on");
+    // The sign is not lit in this frame: it is drawn as the plain one (the blink shows in the probe).
+    dark.sameQuadsAs = "sign-one";
     // The sign's count runs 1, 2, ... in each drawn frame and the chosen one shows while it is below 3.
     dark.warm = 3;
     dark.windows = true;
@@ -451,7 +502,7 @@ std::span<const HudState> HeadStates()
     {
         std::vector<HudState> all;
         for (auto make : {PlainBubbleStates, GuildBubbleStates, ColorBubbleStates, PlacedBubbleStates,
-                          HoverBubbleStates, PlainSignStates, PkSignStates, ChosenSignStates})
+                          HoverBubbleStates, HeroBubbleStates, PlainSignStates, PkSignStates, ChosenSignStates})
         {
             for (HudState& state : make())
                 all.push_back(std::move(state));

@@ -45,14 +45,18 @@
 //
 // The log and the input are drawn by the HUD's own frame (Hud::DrawTheHud), read at the seams the frame has:
 // - the log's "in" is the batch at the duel score's port (stage 14, the last port before the log, with the slides and
-//   the battle clock, which draw nothing in these worlds, between);
-// - its "out" is the batch when the first window's turn starts (stage 18, the next ported piece after the log: a panel
-//   stands in the first window's place, notes the batch and gives the turn to the real one);
-// - the input's "in" is the batch the bar's background leaves (stage 20, the last port before it; the Crywolf
-//   interface of stage 21 begins with the normal blend, which the input's own test reads);
+//   the battle clock, which draw nothing in these worlds, between). It holds while the Slide.bmd banner is idle: with a
+//   banner showing (stage 15 draws), the log starts from the banner's out (opaque, no alpha test);
+// - the log's "out" and its "after" are what Chat::DrawTheChatLog leaves when it is drawn alone from that "in" (the
+//   batch, the DC's font and colours and the rand() as the frame had them at the port). The first window's turn (stage
+//   18) comes right after the log, but it writes white, opaque and the text colour 0xffff8080 before any seam can see,
+//   so the frame's seam there is only used to check that the log alone draws the same quads and writes the same;
+// - the input's "in" is what stage 21 (the Crywolf interface, which starts with the normal blend) leaves of the batch
+//   the bar's background leaves (stage 20): no seam sits between stage 21 and the input, so it is derived by running
+//   stage 21 on that batch (TheCrywolfInterfaceLeaves);
 // - its "out" is the batch when the experience's fill asks the bar for its zone (stage 23, the next ported piece).
-// What the frame drew up to stage 18 is the log and what it drew between the bar's background and stage 23 is the
-// input. The messages are drawn by Chat::DrawTheMessages in the game, the login and the selection.
+// What the frame drew up to the log is the log and what it drew from the end of stage 21 to stage 23 is the input. The
+// messages are drawn by Chat::DrawTheMessages in the game, the login and the selection.
 namespace Client::Tests
 {
 // Windows-1252 bytes of the accented names and texts, as the packets bring them.
@@ -67,9 +71,9 @@ inline constexpr std::array<Core::PixelSize, 2> ChatScreens{{{1024, 768}, {1920,
 
 enum class ChatPiece : std::uint8_t
 {
-    // The chat log (stage 17), cut at the bar's background.
+    // The chat log (stage 17), from the frame's start to the first window's turn.
     Log,
-    // The chat input (stage 22), cut between the bar's background and its meters.
+    // The chat input (stage 22), from the end of the Crywolf interface to the experience's fill.
     Input,
     // The message area and the centred notices (Chat::DrawTheMessages).
     Messages,
@@ -198,8 +202,10 @@ struct DrawnChat
     std::string after;
 };
 
-// `state` drawn by the ported code on `screen`.
-[[nodiscard]] DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data);
+// `state` drawn by the ported code on `screen`. `prepare`, if any, runs on the scene once the state is set up and
+// before its frame (the views' tests install the chat's ports there).
+[[nodiscard]] DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data,
+                                       const std::function<void(ChatScene&)>& prepare = {});
 
 // A message area's script on a scene without the front end's own frames (which need the loaded world's models): a
 // text, a chat line, an error and two notices arriving, the clocks running out (StepTheMessageClocks), the blinks and
@@ -236,9 +242,19 @@ public:
 
 // What a state's frame holds at a seam of the HUD's frame: the batch, how many vertices and texts were drawn, and the
 // line of what the frame had written.
+struct Moment
+{
+    Render::SpriteBatch batch;
+    Render::Text::TextColors colors{};
+    Render::Text::FontKind font = Render::Text::FontKind::Normal;
+    std::uint32_t rand = 0;
+};
+
 struct HudSeam
 {
     bool seen = false;
+    // The frame's batch, text colours, font and rand() at the seam, for the seams a piece is drawn again from.
+    std::optional<Moment> moment;
     std::size_t vertices = 0;
     std::size_t texts = 0;
     BatchHandOff handOff{};
@@ -253,6 +269,10 @@ struct HudSeams
     HudSeam barBackground;
     HudSeam inputOut;
 };
+
+// What stage 21 (Events::Crywolf::DrawTheCrywolfInterface) leaves of `before` in `state`'s world: the input's "in".
+[[nodiscard]] BatchHandOff TheCrywolfInterfaceLeaves(const ChatState& state, Core::PixelSize screen,
+                                                     const Tables::GameData& data, const Render::SpriteBatch& before);
 
 // Stands in the first window's turn of the HUD's frame (stage 18) in `world`'s panel table: it calls `seen` with the
 // batch and gives the turn to the panel that was there, and puts it back when it goes.

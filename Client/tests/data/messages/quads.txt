@@ -1,9 +1,10 @@
 # chat Task 1, Step 2: the quads of each state of support/ChatScenes.cpp at 1024 x 768 and 1920 x 1080, as the ported
-# drawing made them (claude/lanes-meet, ca8a9f39). The log is what the HUD's frame drew until the first window's turn
-# (stage 18) and the input what it drew from the bar's background (stage 20) until the experience's fill (stage 23);
-# the messages are Chat::DrawTheMessages in the game (the Left-top canvas), the login and the selection (the Left
-# canvas). A text is a textured quad named by its pixels (the fake rasterizer: 6 columns a letter). "leaves" is
-# what the batch holds when the next ported piece starts (handoff.txt's out).
+# drawing made them (claude/lanes-meet, ca8a9f39). The log is Chat::DrawTheChatLog drawn from the frame's state at the
+# duel score's port (stage 14; its quads are checked against what the HUD's frame drew until the first window's turn,
+# stage 18) and the input what the frame drew from the end of the Crywolf interface (stage 21) until the experience's
+# fill (stage 23); the messages are Chat::DrawTheMessages in the game (the Left-top canvas), the login and the selection
+# (the Left canvas). A text is a textured quad named by its pixels (the fake rasterizer: 6 columns a letter). "leaves"
+# is what the batch holds when the piece is done (handoff.txt's out).
 layer 1024x768 game-empty
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 game-empty

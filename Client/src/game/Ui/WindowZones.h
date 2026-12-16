@@ -26,6 +26,8 @@ public:
     void Opened();
     // The window was drawn: the document has laid it out.
     void Drawn() const;
+    // Whether it has been drawn since the last opening.
+    [[nodiscard]] bool IsDrawn() const;
     [[nodiscard]] std::optional<Rect> operator()(std::string_view zone, int index) const;
 
 private:

@@ -12,6 +12,7 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/PersonalShopState.h"
+#include "Render/Frame/TextCacheDrawer.h"
 #include "Party/PartyView.h"
 #include "PersonalShop/ShopSigns.h"
 #include "Render/CanvasTransform.h"
@@ -209,6 +210,54 @@ void SetTheProjection(Kernel::GameProjection& projection, Core::PixelSize screen
     projection.screenHeight = screen.height;
 }
 
+std::vector<DrawnVertex> Slice(const std::vector<DrawnVertex>& all, std::size_t from, std::size_t to)
+{
+    return {all.begin() + static_cast<std::ptrdiff_t>(from), all.begin() + static_cast<std::ptrdiff_t>(to)};
+}
+
+// What the frame has left in the DC, the measure and the durability flag (0x77f31b8, 0x77f31bc, 0x77f3b66).
+std::string LeavesOf(const Kernel::HudState& hud)
+{
+    return std::format("font={} text={:08x} background={:08x} durability={} measure={}x{}",
+                       static_cast<int>(hud.dcFont), Render::BitsOf(hud.textColors.text),
+                       Render::BitsOf(hud.textColors.background), static_cast<int>(hud.durabilityWarning),
+                       hud.arrowsTextWidth, hud.arrowsTextHeight);
+}
+
+// Stage 15 as the frame makes it next, on copies of the batch, the queues and the DC the frame has at the duel's cut
+// (no seam of the frame sits between the banner and the log): the batch and the DC it leaves and the quads it adds.
+BannerReplay ReplayTheBanner(HudScene& scene, std::size_t firstVertex)
+{
+    Render::SpriteBatch batch = scene.sprites;
+    Render::Frame::TextCacheDrawer text{scene.cache, batch, scene.log};
+    const Kernel::HudState& hud = scene.world.Hud();
+    Ui::SlideBanner slides = hud.slides;
+    Render::Text::FontKind font = hud.dcFont;
+    Render::Text::TextColors colors = hud.textColors;
+    Ui::GameHudContext context = HudContextOf(scene.world, scene.random, scene.sound, batch, text);
+    context.mouse = scene.mouse;
+    {
+        const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
+        const auto drawn =
+            Ui::DrawTheSlides(slides, Ui::SlideDrawContext{.sprites = batch,
+                                                           .text = text,
+                                                           .dcFont = font,
+                                                           .textColors = colors,
+                                                           .mouseX = context.mouse.x,
+                                                           .mouseY = context.mouse.y,
+                                                           .slidesOn = scene.world.States().chat.slidesOn,
+                                                           .time = &scene.world.Time()});
+        EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
+    }
+    const auto name = [&scene](std::optional<Render::TextureSlot> slot) { return HudTextureName(scene.store, slot); };
+    BannerReplay replay;
+    replay.out = HandOffOf(batch);
+    replay.vertices = Slice(VerticesOf(batch, name), firstVertex, batch.Vertices().size());
+    replay.leaves = std::format("font={} text={:08x} background={:08x}", static_cast<int>(font),
+                                Render::BitsOf(colors.text), Render::BitsOf(colors.background));
+    return replay;
+}
+
 // What a frame saw at its cuts, and where the HUD's own frame ran.
 HudCuts DrawOneFrame(HudScene& scene)
 {
@@ -237,6 +286,8 @@ HudCuts DrawOneFrame(HudScene& scene)
             return;
         cuts.duelVertices = scene.sprites.Vertices().size();
         cuts.duelHandOff = HandOffOf(scene.sprites);
+        cuts.duelLeaves = LeavesOf(scene.world.Hud());
+        cuts.banner = ReplayTheBanner(scene, *cuts.duelVertices);
     };
     Ui::GameHudContext context = scene.Context();
     Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
@@ -246,11 +297,6 @@ HudCuts DrawOneFrame(HudScene& scene)
     runtime.partyWindow.ports = {};
     runtime.social.duelPorts = {};
     return cuts;
-}
-
-std::vector<DrawnVertex> Slice(const std::vector<DrawnVertex>& all, std::size_t from, std::size_t to)
-{
-    return {all.begin() + static_cast<std::ptrdiff_t>(from), all.begin() + static_cast<std::ptrdiff_t>(to)};
 }
 
 std::uint32_t Bits(float value)
@@ -306,12 +352,13 @@ std::string HudProbeOf(Kernel::WorldState& world, Core::PixelSize screen)
 
 namespace
 {
-std::string AfterOf(HudScene& scene, const std::string& texts)
+// The after line: the rand(), what the frame had left at the duel's cut (stages 6 to 13) and what the banner leaves
+// (stage 15), then what stage 20 left, the probe, the tooltip and the texts.
+std::string AfterOf(HudScene& scene, const std::string& texts, const HudCuts& cuts)
 {
     const Kernel::HudState& hud = scene.world.Hud();
-    return std::format("rand={:08x} font={} text={:08x} background={:08x} measure={}x{} {} tip[{}] texts[{}]",
-                       scene.random.State(), static_cast<int>(hud.dcFont), Render::BitsOf(hud.textColors.text),
-                       Render::BitsOf(hud.textColors.background), hud.arrowsTextWidth, hud.arrowsTextHeight,
+    return std::format("rand={:08x} duel[{}] banner[{}] end[{}] {} tip[{}] texts[{}]", scene.random.State(),
+                       cuts.duelLeaves, cuts.banner ? cuts.banner->leaves : std::string("none"), LeavesOf(hud),
                        HudProbeOf(scene.world, scene.screen), TooltipOf(hud.tooltip), texts);
 }
 
@@ -344,45 +391,6 @@ HudCuts PlayTheState(HudScene& scene, const HudState& state, bool mouseAway)
     return {};
 }
 
-// The banner drawn by itself on the canvas the frame draws it on, after the same frames: what the log leaves at stage
-// 20 hides what the banner leaves, so its hand-off is read here.
-void DrawTheBannerAlone(const HudState& state, Core::PixelSize screen, const Tables::GameData& data, DrawnHud& result)
-{
-    HudScene scene(data, screen);
-    PrepareTheWorld(scene);
-    SetTheProjection(scene.projection, screen);
-    HudWorld hudWorld = scene.AsWorld();
-    if (state.setUp)
-        state.setUp(hudWorld);
-    const auto name = [&scene](std::optional<Render::TextureSlot> slot) { return HudTextureName(scene.store, slot); };
-    const int frames = state.warm + 1;
-    for (int frame = 0; frame < frames; ++frame)
-    {
-        const bool last = frame == frames - 1;
-        const auto at = static_cast<std::size_t>(frame);
-        if (state.each)
-            state.each(hudWorld, frame);
-        scene.mouse = last
-                          ? (state.aim ? state.aim(hudWorld) : HudAway)
-                          : (at < state.warmAims.size() && state.warmAims[at] ? state.warmAims[at](hudWorld) : HudAway);
-        scene.sprites.Begin(screen);
-        Ui::GameHudContext context = scene.Context();
-        Kernel::HudState& hud = context.hud;
-        const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
-        const auto drawn =
-            Ui::DrawTheSlides(hud.slides, Ui::SlideDrawContext{.sprites = context.sprites,
-                                                               .text = context.text,
-                                                               .dcFont = hud.dcFont,
-                                                               .textColors = hud.textColors,
-                                                               .mouseX = context.mouse.x,
-                                                               .mouseY = context.mouse.y,
-                                                               .slidesOn = scene.world.States().chat.slidesOn,
-                                                               .time = &scene.world.Time()});
-        EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
-    }
-    result.alone = VerticesOf(scene.sprites, name);
-    result.drawn.handOff = HandOffOf(scene.sprites);
-}
 } // namespace
 
 void StartTheHudScene(HudScene& scene)
@@ -394,8 +402,8 @@ void StartTheHudScene(HudScene& scene)
 std::string DrawTheHudFrame(HudScene& scene)
 {
     scene.sprites.Begin(scene.screen);
-    static_cast<void>(DrawOneFrame(scene));
-    return AfterOf(scene, scene.tap.Take());
+    const HudCuts cuts = DrawOneFrame(scene);
+    return AfterOf(scene, scene.tap.Take(), cuts);
 }
 
 DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tables::GameData& data)
@@ -406,8 +414,8 @@ DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tabl
     const auto name = [&scene](std::optional<Render::TextureSlot> slot) { return HudTextureName(scene.store, slot); };
     DrawnHud result;
     result.drawn = RecordedCase{.name = state.name, .screen = screen};
-    result.after = AfterOf(scene, scene.tap.Take());
-    if (!cuts.partyVertices || !cuts.duelVertices || !cuts.barVertices)
+    result.after = AfterOf(scene, scene.tap.Take(), cuts);
+    if (!cuts.partyVertices || !cuts.duelVertices || !cuts.barVertices || !cuts.banner)
     {
         ADD_FAILURE() << state.name << ": the frame never reached a cut";
         return result;
@@ -415,15 +423,20 @@ DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tabl
     const std::vector<DrawnVertex> all = VerticesOf(scene.sprites, name);
     result.strayBefore = *cuts.partyVertices;
     result.in = cuts.partyHandOff;
+    result.duelLeaves = cuts.duelLeaves;
+    result.bannerLeaves = cuts.banner->leaves;
     if (state.layer == HudLayer::Banner)
     {
         result.in = cuts.duelHandOff;
         result.strayAfter = 0;
         result.strayBefore = *cuts.duelVertices;
         result.drawn.vertices = Slice(all, *cuts.duelVertices, *cuts.barVertices);
-        DrawTheBannerAlone(state, screen, data, result);
+        result.drawn.handOff = cuts.banner->out;
+        result.replayed = cuts.banner->vertices;
         return result;
     }
+    if (state.layer == HudLayer::Bubbles || state.layer == HudLayer::Signs)
+        result.in = HandOffOfTheIdleHeads(screen, data);
     result.strayAfter = *cuts.barVertices - *cuts.duelVertices;
     result.drawn.handOff = cuts.duelHandOff;
     result.whole = Slice(all, *cuts.partyVertices, *cuts.duelVertices);
@@ -445,6 +458,17 @@ DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tabl
         result.drawn.vertices = Slice(result.whole, first, std::min(result.whole.size(), first + extra));
     }
     return result;
+}
+
+BatchHandOff HandOffOfTheIdleHeads(Core::PixelSize screen, const Tables::GameData& data)
+{
+    HudScene scene(data, screen);
+    HudState idle;
+    idle.name = "heads-idle";
+    idle.layer = HudLayer::Bubbles;
+    const HudCuts cuts = PlayTheState(scene, idle, false);
+    EXPECT_TRUE(cuts.duelVertices.has_value()) << "the idle frame never reached the duel's cut";
+    return cuts.duelHandOff;
 }
 
 std::size_t VerticesOfLayer(const DrawnHud& drawn)
