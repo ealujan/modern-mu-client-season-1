@@ -1109,7 +1109,8 @@ DuelSeam::~DuelSeam()
     m_world.States().social.duelPorts.show = m_inner;
 }
 
-DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data)
+DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data,
+                         const std::function<void(ChatScene&)>& prepare)
 {
     ChatScene scene(data, screen);
     PrepareTheWorld(scene);
@@ -1117,6 +1118,8 @@ DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const T
     state.setUp(scene.world);
     scene.mouse = state.mouse;
     scene.leftDown = state.leftDown;
+    if (prepare)
+        prepare(scene);
     const auto name = [&scene](std::optional<Render::TextureSlot> slot) { return ChatTextureName(scene.store, slot); };
     RecordedCase drawn{.name = std::string(state.name), .screen = screen};
     if (state.piece == ChatPiece::Messages)

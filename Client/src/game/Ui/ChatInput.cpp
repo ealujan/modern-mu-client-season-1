@@ -1,4 +1,5 @@
 #include "Ui/ChatInput.h"
+#include "Ui/Widget.h"
 
 #include "Ui/OldControls.h"
 #include "Ui/OldEditInput.h"
@@ -137,6 +138,24 @@ void ClickTheChatField(ChatInputState& input, std::int32_t field, std::int32_t* 
     const ChatFocus focus = field == WhisperField ? ChatFocus::Whisper : ChatFocus::Message;
     SetFocusOn(input, focus, focusedList);
     FieldOf(input, focus).Deselect();
+}
+
+void PlaceTheChatFields(ChatInputState& input, Rect message, Rect whisper)
+{
+    const auto place = [](OldEdit& edit, Rect box)
+    {
+        edit.base.x = box.x;
+        edit.base.y = box.y;
+        edit.base.width = box.width;
+        edit.base.height = box.height;
+    };
+    place(input.message, message);
+    place(input.whisper, whisper);
+}
+
+void PutTheChatFieldsInTheirBoxes(ChatInputState& input)
+{
+    PlaceTheChatFields(input, ChatMessageBox, ChatWhisperBox);
 }
 
 void ShowTheChatFields(ChatInputState& input, std::int32_t state, std::int32_t* focusedList)

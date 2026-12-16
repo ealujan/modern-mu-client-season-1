@@ -40,6 +40,10 @@ target_compile_definitions(test_friend_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 # the input's, the message area's and the centred notices' drawings at two sizes), after.txt (what they leave), real-
 # handoff.txt (the batch the real scenes' frames hand over) and presses.txt (the behavior scripts).
 target_compile_definitions(test_chat_record PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The chat's views (chat Task 3) are checked against the same data: test_chat_views (the views, and the ported drawing of a
+# view against quads.txt, handoff.txt and after.txt) and test_chat_scenes (presses.txt through the ports).
+target_compile_definitions(test_chat_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+target_compile_definitions(test_chat_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 
 # The HUD's notices and the heads' recorded data (tests/data/hud-notices/ and tests/data/heads/, chat Task 2): quads.txt and
 # handoff.txt (the drawings at two sizes, the hand-offs in and out), after.txt (what they leave, with each text's bytes in
