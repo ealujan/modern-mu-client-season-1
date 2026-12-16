@@ -1,0 +1,23 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-viejo.rml"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- 0x4a3a90, the message box: the frame, the two rows of the text and the one button or the two. -->
+<div id="marco">
+    <template src="s1-marco">
+        <div data-for="line : boxLines">
+            <mu-text data-attr-mode="frameShadow ? 'alpha-notest' : 'alpha'" data-attr-font="line.font" data-attr-text-color="line.color"
+                     data-attr-background="line.background" data-attr-text="line.text"
+                     data-style-left="line.left + 'dp'" data-style-top="line.top + 'dp'"/>
+        </div>
+        <div data-alias-button="boxButton0" data-style-left="boxButton0Left + 'dp'"
+             data-style-top="boxButton0Top + 'dp'"><template src="s1-boton"/></div>
+        <div data-if="boxButtonCount > 1" data-alias-button="boxButton1" data-style-left="boxButton1Left + 'dp'"
+             data-style-top="boxButton1Top + 'dp'"><template src="s1-boton"/></div>
+    </template>
+</div>
+</body>
+</rml>

@@ -1,12 +1,14 @@
 #pragma once
 
 #include "Gui/GuiModel.h"
+#include "Render/PackedColor.h"
 
 #include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -25,6 +27,12 @@
 // reads them, `item.<name>`).
 namespace Client::GameGui
 {
+// A packed color's eight hex digits, the dword (0xAABBGGRR) the documents' `colors` and `text-color` read.
+[[nodiscard]] inline std::string HexOf(Render::PackedColor color)
+{
+    return std::format("{:08x}", Render::BitsOf(color));
+}
+
 // The same value: a float by its bits, so a NaN that stays is no change.
 template <typename T> [[nodiscard]] bool SameValue(const T& a, const T& b)
 {

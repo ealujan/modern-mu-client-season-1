@@ -185,6 +185,598 @@ Zones:
 - `shop`
 - `setLabel`
 
+## party
+
+| Field | Kind |
+| --- | --- |
+| `lifeShown` | bool |
+| `lifeFont` | string |
+| `lifeTextColor` | string |
+| `lifeTextBackground` | string |
+| `bars` | list of records (left, top, hovered, tenths, text) |
+| `title` | string |
+| `emptyParty` | bool |
+| `emptyLine0` | string |
+| `emptyLine1` | string |
+| `emptyLine2` | string |
+| `emptyLine3` | string |
+| `emptyLine4` | string |
+| `emptyLine5` | string |
+| `emptyLine6` | string |
+| `members` | list of records (slot, kind, name, map, cell, numbers, life, kickShown, kickPressed, kickHelpShown, kickHelpText) |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `listShown` | bool |
+| `listLeft` | exact float |
+| `listEnd` | exact float |
+| `listSides` | exact float |
+| `list` | list of records (left, top, backShown, hovered, tenths, mark, name) |
+
+Zones:
+
+- `party`
+- `close`
+- `kick`
+
+## commands
+
+| Field | Kind |
+| --- | --- |
+| `title` | string |
+| `commands` | list of records (command, text, kind, chosen, checked) |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `chosenName` | string |
+| `cardShown` | bool |
+| `cardLeft` | exact float |
+| `cardTop` | exact float |
+| `cardName` | string |
+| `cardKind` | string |
+| `noticeShown` | bool |
+| `notice` | string |
+
+Zones:
+
+- `commands`
+- `close`
+- `command`
+
+## duel
+
+| Field | Kind |
+| --- | --- |
+| `scoreShown` | bool |
+| `scoreCenter` | exact float |
+| `heroName` | string |
+| `rivalName` | string |
+| `heroPoints` | string |
+| `rivalPoints` | string |
+| `requestShown` | bool |
+| `requestName` | string |
+| `requestLine0` | string |
+| `requestLine1` | string |
+| `yesHovered` | bool |
+| `noHovered` | bool |
+
+Zones:
+
+- `duelo`
+- `si`
+- `no`
+
+## guild
+
+| Field | Kind |
+| --- | --- |
+| `warShown` | bool |
+| `warLeft` | exact float |
+| `warTextLeft` | int |
+| `war` | list of records (slot, mark, score, name, kind) |
+| `soccerShown` | bool |
+| `soccerLeft` | exact float |
+| `soccerTextLeft` | int |
+| `soccer` | list of records (slot, mark, score, name, kind) |
+| `windowX` | int |
+| `windowY` | int |
+| `modeNoTest` | string |
+| `windowTitle` | string |
+| `inGuild` | bool |
+| `guildLine` | string |
+| `noGuildLine0` | string |
+| `noGuildLine1` | string |
+| `noGuildLine2` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `tab` | int |
+| `tabLabel0` | string |
+| `tabLabel0Columns` | string |
+| `tabLabel1` | string |
+| `tabLabel1Columns` | string |
+| `tabLabel2` | string |
+| `tabLabel2Columns` | string |
+| `textFont` | string |
+| `textColor` | string |
+| `textBackground` | string |
+| `markSource` | string |
+| `info0` | string |
+| `info0Columns` | string |
+| `info1` | string |
+| `info1Columns` | string |
+| `info2` | string |
+| `info2Columns` | string |
+| `info3` | string |
+| `info3Columns` | string |
+| `noticeTitle` | string |
+| `noticeTitleColumns` | string |
+| `noticeBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `noticeHeaders` | list of records (text, left, top, font, color, background) |
+| `notice` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
+| `noticeFrameMode` | string |
+| `leaveButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `membersShown` | bool |
+| `membersBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `membersHeaders` | list of records (text, left, top, font, color, background) |
+| `members` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
+| `masterButtonsShown` | bool |
+| `assignButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `dismissButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `kickButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `noUnion` | bool |
+| `noUnionLines` | list of records (top, text, kind) |
+| `unionsBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `unionsHeaders` | list of records (text, left, top, font, color, background) |
+| `unions` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
+| `unionButtonsShown` | bool |
+| `unionKickShown` | bool |
+| `unionLeaveButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `unionKickButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `createX` | int |
+| `createY` | int |
+| `createPage` | int |
+| `createTitle` | string |
+| `createHasGuild` | bool |
+| `createQuestion` | string |
+| `createGuildLine` | string |
+| `createGuildLineColumns` | string |
+| `createButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `createMarkButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `createBackButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `createNextButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `createCloseMode` | string |
+| `createCloseHelpShown` | bool |
+| `createCloseHelpText` | string |
+| `createNameLabel` | string |
+| `createFieldShown` | bool |
+| `createFieldText` | string |
+| `createFieldMasked` | bool |
+| `createFieldMultiline` | bool |
+| `createFieldFirstColumn` | int |
+| `createFieldCaretRow` | int |
+| `createFieldCaretColumn` | int |
+| `createFieldSelectionStart` | int |
+| `createFieldSelectionEnd` | int |
+| `createFieldBlackUnder` | bool |
+| `createFieldRowHeight` | int |
+| `createFieldVisibleLines` | int |
+| `createFieldLineCount` | int |
+| `createEditorMode` | string |
+| `createCells` | list of records (mark, left, top) |
+| `createPalette` | list of records (mark, left, top) |
+| `createChosen` | list of records (mark, left, top) |
+| `createFirstRow` | string |
+| `createSecondRow` | string |
+| `createName` | string |
+| `createNameColumns` | string |
+| `createTextColor` | string |
+| `createTextBackground` | string |
+| `createNewMark` | string |
+| `positionsX` | int |
+| `positionsY` | int |
+| `assistantChosen` | bool |
+| `battleMasterChosen` | bool |
+| `positionsMode0` | string |
+| `positionsMode1` | string |
+| `positionsText0` | string |
+| `positionsText0Columns` | string |
+| `positionsText1` | string |
+| `positionsText1Columns` | string |
+| `positionsText2` | string |
+| `positionsText2Columns` | string |
+| `positionsText3` | string |
+| `positionsText3Columns` | string |
+| `positionsFont` | string |
+| `positionsTextColor` | string |
+| `positionsTextBackground` | string |
+| `positionsOk` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `positionsCancel` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+
+Zones:
+
+- `positions`
+- `assistant`
+- `battleMaster`
+- `ok`
+- `cancel`
+- `guild`
+- `close`
+- `tab`
+- `members`
+- `notice`
+- `unions`
+- `memberButton`
+- `leave`
+- `unionLeave`
+- `unionKick`
+- `guildMaster`
+- `create`
+- `mark`
+- `next`
+- `back`
+- `nameField`
+- `grid`
+- `palette`
+
+Notes:
+
+- A row whose `kind` is `elegida` is the chosen one, and its band is not the same in every window: the guild's
+  rows (`FillTheRowBand`) draw it with the band at 0.5, while the lists that name their rows by `RowKindOf` (the
+  old lists of the other windows, whose bar is `s1-barra-vieja`) draw their `elegida` with the band at 0.3.
+- A text's colour in these documents (`textColor`, a header's `color`, `createTextColor`, `positionsTextColor`...)
+  is data: the colour the original's DC held when it drew that text, not a closed set of kinds. A skin recolours a
+  kind of text with `mu-tint`; the kinds that are a closed set (a row's `elegida`, a button's look) are words.
+
+## oldWindows
+
+| Field | Kind |
+| --- | --- |
+| `frameLeft` | int |
+| `frameTop` | int |
+| `frameWidth` | int |
+| `frameHeight` | int |
+| `frameShadow` | bool |
+| `frameBorder` | bool |
+| `frameTitled` | bool |
+| `frameResizable` | bool |
+| `frameDim` | bool |
+| `frameMinimize` | bool |
+| `frameStretch` | bool |
+| `frameStretched` | bool |
+| `frameMode` | string |
+| `minimizeKind` | string |
+| `stretchKind` | string |
+| `closeKind` | string |
+| `titleText` | string |
+| `titleLeft` | int |
+| `titleTop` | int |
+| `titleFont` | string |
+| `titleColor` | string |
+| `titleBackground` | string |
+| `boxLines` | list of records (text, left, top, font, color, background) |
+| `boxButtonCount` | int |
+| `boxButton0Left` | int |
+| `boxButton0Top` | int |
+| `boxButton1Left` | int |
+| `boxButton1Top` | int |
+| `boxButton0` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `boxButton1` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `addButton0Left` | int |
+| `addButton0Top` | int |
+| `addButton1Left` | int |
+| `addButton1Top` | int |
+| `addButton0` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `addButton1` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `addFieldShown` | bool |
+| `addFieldLeft` | int |
+| `addFieldTop` | int |
+| `addFieldWidth` | int |
+| `addFieldHeight` | int |
+| `addFieldText` | string |
+| `addFieldMasked` | bool |
+| `addFieldMultiline` | bool |
+| `addFieldFirstColumn` | int |
+| `addFieldCaretRow` | int |
+| `addFieldCaretColumn` | int |
+| `addFieldSelectionStart` | int |
+| `addFieldSelectionEnd` | int |
+| `addFieldBlackUnder` | bool |
+| `addFieldRowHeight` | int |
+| `addFieldVisibleLines` | int |
+| `addFieldLineCount` | int |
+| `listShown` | bool |
+| `listLeft` | exact float |
+| `listTop` | exact float |
+| `listWidth` | exact float |
+| `listHeight` | exact float |
+| `listRightEdgeLeft` | exact float |
+| `listBottomEdgeTop` | exact float |
+| `listBackBlink` | exact float |
+| `listBlink` | exact float |
+| `listRows` | list of records (stripe, stripeKind, bandLeft, bandTop, bandWidth, bandHeight, text, textLeft, textTop, font, color, background, marked, markLeft, markTop) |
+| `iconsLeft` | int |
+| `iconsTop` | int |
+| `iconsWidth` | int |
+| `iconsHeight` | int |
+| `iconsFriendsOpen` | bool |
+| `iconsManLit` | bool |
+| `iconsLetterShown` | bool |
+| `iconsPushUv` | string |
+| `tab` | int |
+| `bottomLeft` | exact float |
+| `bottomTop` | exact float |
+| `bottomWidth` | exact float |
+| `bottomHeight` | exact float |
+| `barLeft` | exact float |
+| `barWidth` | exact float |
+| `barLineTop` | exact float |
+| `barTop` | exact float |
+| `barLowerLineTop` | exact float |
+| `marksTop` | exact float |
+| `marksHeight` | exact float |
+| `marksTickTop` | exact float |
+| `listBar` | list of records (arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, mode, edgeMode, thumbMode) |
+| `friendRows` | list of records (bandKind, bandLeft, bandTop, bandWidth, nameText, nameLeft, nameTop, nameFont, nameColor, nameBackground, placeText, placeLeft, placeTop, placeFont, placeColor, placeBackground) |
+| `windowRows` | list of records (bandKind, bandLeft, bandTop, bandWidth, titleText, titleLeft, titleTop, titleFont, titleColor, titleBackground) |
+| `letterRows` | list of records (bandKind, bandLeft, bandTop, bandWidth, checkLeft, checkTop, checkChecked, mailLeft, mailTop, mailKind, senderText, senderLeft, senderTop, senderFont, senderColor, senderBackground, senderDrawn, senderColumns, dateText, dateLeft, dateTop, dateFont, dateColor, dateBackground, dateDrawn, dateColumns, subjectText, subjectLeft, subjectTop, subjectFont, subjectColor, subjectBackground, subjectDrawn, subjectColumns) |
+| `marks` | list of records (left) |
+| `tabTitle0Text` | string |
+| `tabTitle0Left` | int |
+| `tabTitle0Top` | int |
+| `tabTitle0Font` | string |
+| `tabTitle0Color` | string |
+| `tabTitle0Background` | string |
+| `tabTitle1Text` | string |
+| `tabTitle1Left` | int |
+| `tabTitle1Top` | int |
+| `tabTitle1Font` | string |
+| `tabTitle1Color` | string |
+| `tabTitle1Background` | string |
+| `tabTitle2Text` | string |
+| `tabTitle2Left` | int |
+| `tabTitle2Top` | int |
+| `tabTitle2Font` | string |
+| `tabTitle2Color` | string |
+| `tabTitle2Background` | string |
+| `allCheckLeft` | int |
+| `allCheckTop` | int |
+| `allCheckChecked` | bool |
+| `allMailLeft` | int |
+| `allMailTop` | int |
+| `tabButtonCount` | int |
+| `tabButtonLeft0` | int |
+| `tabButtonTop0` | int |
+| `tabButton0` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `tabButtonLeft1` | int |
+| `tabButtonTop1` | int |
+| `tabButton1` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `tabButtonLeft2` | int |
+| `tabButtonTop2` | int |
+| `tabButton2` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `tabButtonLeft3` | int |
+| `tabButtonTop3` | int |
+| `tabButton3` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `tabButtonLeft4` | int |
+| `tabButtonTop4` | int |
+| `tabButton4` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `bandLeft` | exact float |
+| `bandTop` | exact float |
+| `bandWidth` | exact float |
+| `headerPieces` | list of records (kind, left, top, width, height) |
+| `lineLeft` | exact float |
+| `lineTop` | exact float |
+| `lineWidth` | exact float |
+| `headerTitle0Text` | string |
+| `headerTitle0Left` | int |
+| `headerTitle0Top` | int |
+| `headerTitle0Font` | string |
+| `headerTitle0Color` | string |
+| `headerTitle0Background` | string |
+| `headerTitle1Text` | string |
+| `headerTitle1Left` | int |
+| `headerTitle1Top` | int |
+| `headerTitle1Font` | string |
+| `headerTitle1Color` | string |
+| `headerTitle1Background` | string |
+| `headerTitle2Text` | string |
+| `headerTitle2Left` | int |
+| `headerTitle2Top` | int |
+| `headerTitle2Font` | string |
+| `headerTitle2Color` | string |
+| `headerTitle2Background` | string |
+| `stateText` | string |
+| `stateLeft` | int |
+| `stateTop` | int |
+| `stateFont` | string |
+| `stateColor` | string |
+| `stateBackground` | string |
+| `stateCheckLeft` | int |
+| `stateCheckTop` | int |
+| `stateCheckChecked` | bool |
+| `chatLinesBar` | list of records (arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, mode, edgeMode, thumbMode) |
+| `chatLines` | list of records (kind, nameText, nameLeft, nameTop, nameFont, nameColor, nameBackground, textText, textLeft, textTop, textFont, textColor, textBackground) |
+| `chatMembersBar` | list of records (arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, mode, edgeMode, thumbMode) |
+| `chatMemberRows` | list of records (bandKind, bandLeft, bandTop, bandWidth, nameText, nameLeft, nameTop, nameFont, nameColor, nameBackground, placeText, placeLeft, placeTop, placeFont, placeColor, placeBackground) |
+| `chatInvitesBar` | list of records (arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, mode, edgeMode, thumbMode) |
+| `chatInviteRows` | list of records (bandKind, bandLeft, bandTop, bandWidth, nameText, nameLeft, nameTop, nameFont, nameColor, nameBackground, placeText, placeLeft, placeTop, placeFont, placeColor, placeBackground) |
+| `chatInvitesSeparatorShown` | bool |
+| `chatInvitesSeparatorLeft` | exact float |
+| `chatInvitesSeparatorMiddleLeft` | exact float |
+| `chatInvitesSeparatorFarLeft` | exact float |
+| `chatInvitesSeparatorTop` | exact float |
+| `chatInvitesSeparatorHeight` | exact float |
+| `chatInvitesSeparatorMode` | string |
+| `chatMembersSeparatorShown` | bool |
+| `chatMembersSeparatorLeft` | exact float |
+| `chatMembersSeparatorMiddleLeft` | exact float |
+| `chatMembersSeparatorFarLeft` | exact float |
+| `chatMembersSeparatorTop` | exact float |
+| `chatMembersSeparatorHeight` | exact float |
+| `chatMembersSeparatorMode` | string |
+| `chatBottomLeft` | exact float |
+| `chatBottomWidth` | exact float |
+| `chatBottomLineTop` | exact float |
+| `chatBottomBarTop` | exact float |
+| `chatInviteShown` | bool |
+| `chatInviteLeft` | int |
+| `chatInviteTop` | int |
+| `chatInvite` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `chatFieldShown` | bool |
+| `chatFieldLeft` | int |
+| `chatFieldTop` | int |
+| `chatFieldWidth` | int |
+| `chatFieldHeight` | int |
+| `chatFieldText` | string |
+| `chatFieldMasked` | bool |
+| `chatFieldMultiline` | bool |
+| `chatFieldFirstColumn` | int |
+| `chatFieldCaretRow` | int |
+| `chatFieldCaretColumn` | int |
+| `chatFieldSelectionStart` | int |
+| `chatFieldSelectionEnd` | int |
+| `chatFieldBlackUnder` | bool |
+| `chatFieldRowHeight` | int |
+| `chatFieldVisibleLines` | int |
+| `chatFieldLineCount` | int |
+| `chatFieldMode` | string |
+| `chatSendShown` | bool |
+| `chatSendLeft` | int |
+| `chatSendTop` | int |
+| `chatSend` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `readBodyBar` | list of records (arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, mode, edgeMode, thumbMode) |
+| `readBody` | list of records (text, left, top, font, color, background) |
+| `readLeft` | exact float |
+| `readWidth` | exact float |
+| `readButtonsWidth` | exact float |
+| `readButtonsLineTop` | exact float |
+| `readButtonsBarTop` | exact float |
+| `readPortraitSide` | bool |
+| `readPortraitLineLeft` | exact float |
+| `readHeaderLineTop` | exact float |
+| `readHeaderBarTop` | exact float |
+| `readMode` | string |
+| `readHeaderText` | string |
+| `readHeaderLeft` | int |
+| `readHeaderTop` | int |
+| `readHeaderFont` | string |
+| `readHeaderColor` | string |
+| `readHeaderBackground` | string |
+| `readButtonCount` | int |
+| `readButtonLeft0` | int |
+| `readButtonTop0` | int |
+| `readButton0` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `readButtonLeft1` | int |
+| `readButtonTop1` | int |
+| `readButton1` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `readButtonLeft2` | int |
+| `readButtonTop2` | int |
+| `readButton2` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `readButtonLeft3` | int |
+| `readButtonTop3` | int |
+| `readButton3` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `readButtonLeft4` | int |
+| `readButtonTop4` | int |
+| `readButton4` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `writeLeft` | exact float |
+| `writeWidth` | exact float |
+| `writeHeaderTop` | exact float |
+| `writeHeaderLine1Top` | exact float |
+| `writeHeaderLine2Top` | exact float |
+| `writeBottomTop` | exact float |
+| `writeToLabelText` | string |
+| `writeToLabelLeft` | int |
+| `writeToLabelTop` | int |
+| `writeToLabelFont` | string |
+| `writeToLabelColor` | string |
+| `writeToLabelBackground` | string |
+| `writeToLabelDrawn` | bool |
+| `writeToLabelColumns` | string |
+| `writeSubjectLabelText` | string |
+| `writeSubjectLabelLeft` | int |
+| `writeSubjectLabelTop` | int |
+| `writeSubjectLabelFont` | string |
+| `writeSubjectLabelColor` | string |
+| `writeSubjectLabelBackground` | string |
+| `writeSubjectLabelDrawn` | bool |
+| `writeSubjectLabelColumns` | string |
+| `writeToShown` | bool |
+| `writeToLeft` | int |
+| `writeToTop` | int |
+| `writeToWidth` | int |
+| `writeToHeight` | int |
+| `writeToText` | string |
+| `writeToMasked` | bool |
+| `writeToMultiline` | bool |
+| `writeToFirstColumn` | int |
+| `writeToCaretRow` | int |
+| `writeToCaretColumn` | int |
+| `writeToSelectionStart` | int |
+| `writeToSelectionEnd` | int |
+| `writeToBlackUnder` | bool |
+| `writeToRowHeight` | int |
+| `writeToVisibleLines` | int |
+| `writeToLineCount` | int |
+| `writeSubjectShown` | bool |
+| `writeSubjectLeft` | int |
+| `writeSubjectTop` | int |
+| `writeSubjectWidth` | int |
+| `writeSubjectHeight` | int |
+| `writeSubjectText` | string |
+| `writeSubjectMasked` | bool |
+| `writeSubjectMultiline` | bool |
+| `writeSubjectFirstColumn` | int |
+| `writeSubjectCaretRow` | int |
+| `writeSubjectCaretColumn` | int |
+| `writeSubjectSelectionStart` | int |
+| `writeSubjectSelectionEnd` | int |
+| `writeSubjectBlackUnder` | bool |
+| `writeSubjectRowHeight` | int |
+| `writeSubjectVisibleLines` | int |
+| `writeSubjectLineCount` | int |
+| `writeBodyShown` | bool |
+| `writeBodyLeft` | int |
+| `writeBodyTop` | int |
+| `writeBodyWidth` | int |
+| `writeBodyHeight` | int |
+| `writeBodyText` | string |
+| `writeBodyMasked` | bool |
+| `writeBodyMultiline` | bool |
+| `writeBodyFirstColumn` | int |
+| `writeBodyCaretRow` | int |
+| `writeBodyCaretColumn` | int |
+| `writeBodySelectionStart` | int |
+| `writeBodySelectionEnd` | int |
+| `writeBodyBlackUnder` | bool |
+| `writeBodyRowHeight` | int |
+| `writeBodyVisibleLines` | int |
+| `writeBodyLineCount` | int |
+| `writeBodyBar` | list of records (arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, mode, edgeMode, thumbMode) |
+| `writeMode` | string |
+| `writeButtonCount` | int |
+| `writeButtonLeft0` | int |
+| `writeButtonTop0` | int |
+| `writeButton0` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `writeButtonLeft1` | int |
+| `writeButtonTop1` | int |
+| `writeButton1` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `writeButtonLeft2` | int |
+| `writeButtonTop2` | int |
+| `writeButton2` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `writeButtonLeft3` | int |
+| `writeButtonTop3` | int |
+| `writeButton3` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `writeButtonLeft4` | int |
+| `writeButtonTop4` | int |
+| `writeButton4` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+
+Notes:
+
+- The old windows' documents name a look by its `kind`, in Spanish: a button is `normal`, `encima`, `apretado` or
+  `deshabilitado`; a chosen row's band is `elegida` (or `elegida-con-teclas`); a chat line is `sistema` or
+  `miembro`; a letter is `leida` or `nueva`; a window that lost the focus is `apagada`; a stripe of the window
+  list is `elegida` or `en-espera`; the window list's own pieces are `fondo` and `borde`, and the blink reaches them
+  as a number (`listBlink`, `listBackBlink`: the alpha the original's palette makes of it). A text's colour is
+  data: the colours the original's DC held for that row, not a closed set. The friend icons of the bar live in this model too (`icons...`): there is no
+  separate `friendIcons` section.
+
 ## login
 
 | Field | Kind |

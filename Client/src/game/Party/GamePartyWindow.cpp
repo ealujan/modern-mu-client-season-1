@@ -1,10 +1,11 @@
 #include "Party/GamePartyWindow.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Protocol/Party/Party.h"
-#include "Render/PackedColor.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -17,6 +18,7 @@
 #include "Maps/MapNames.h"
 #include "Kernel/PartyMembers.h"
 #include "Kernel/WorldState.h"
+#include "Party/PartyView.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
@@ -31,11 +33,11 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <functional>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -45,27 +47,12 @@ namespace Client::Party
 {
 namespace
 {
-using Render::BlendMode;
 using Render::Text::FontKind;
-
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // 0x5f7465: where the HUD puts the window.
 constexpr std::int32_t PartyWindowLeft = 0x1c2;
-// 0x5e3cb5..0x5e3ce8: the mouse over the window, 0xbe × 0x1b1 from the corner.
-constexpr std::int32_t WindowWidth = 0xbe;
-constexpr std::int32_t WindowHeight = 0x1b1;
-// 0x5e40d4..0x5e40f2: the close button, 0x18 × 0x18 at (0x19, 0x18b) from the corner.
-constexpr std::int32_t CloseLeft = 0x19;
-constexpr std::int32_t CloseTop = 0x18b;
-constexpr std::int32_t CloseSize = 0x18;
 // 0x5e410d..0x5e4113.
 constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
-// 0x5e3d83..0x5e3dc5: the kick button, 0x18 × 0x18 at (0x8c, 0x37 + 0x23 · slot) from the corner.
-constexpr std::int32_t KickLeft = 0x8c;
-constexpr std::int32_t KickTop = 0x37;
-constexpr std::int32_t KickStep = 0x23;
-constexpr std::int32_t KickSize = 0x18;
 // 0x5e3ddc.
 constexpr Audio::SoundId KickSound = Sound::ButtonClickSound;
 
@@ -74,114 +61,38 @@ constexpr Audio::SoundId KickSound = Sound::ButtonClickSound;
 constexpr std::size_t TitleText = 190;
 constexpr std::size_t FirstEmptyText = 191;
 constexpr std::size_t CloseHelpText = 221;
-// 0x5f0d3f..0x5f0dc3: the lines at x + 0x14 and at y + these.
-constexpr std::array<std::int32_t, 7> EmptyLineTops{0x32, 0x41, 0x50, 0x64, 0x73, 0x82, 0x91};
-constexpr std::int32_t EmptyLineLeft = 0x14;
-// 0x5f0cf3..0x5f0cfb: the title at (x + 0x23, y + 0xc).
-constexpr std::int32_t TitleLeft = 0x23;
-constexpr std::int32_t TitleTop = 0xc;
+constexpr std::size_t EmptyLineCount = 7;
 
-// 0x6c8e5c and 0x6c8e64 of the title (0x5f0cbe), of the lines (0x5f0d14) and of the closed party (0x5f12eb).
-constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffdcdcdcu},
-                                               .background = Render::PackedColor{0xff141414u}};
-constexpr Render::Text::TextColors LineColors{.text = Render::PackedColor{0xffe6e6e6u}};
-constexpr Render::Text::TextColors ClosedColors{.text = Render::PackedColor{0xffffffffu}};
-
-// The party's GL colors, with the PUSHes' bits.
-constexpr float Bits(std::uint32_t bits)
-{
-    return std::bit_cast<float>(bits);
-}
-constexpr Render::Color LifeBack{Bits(0x3e48c8c9u), Bits(0x3d20a0a1u), 0.0f, 1.0f};
-constexpr Render::Color LifeTenth{Bits(0x3f7afafbu), Bits(0x3d20a0a1u), 0.0f, 1.0f};
-
-// 0x5a89b0: the bar over the head (+0x138 + z + 100, 0x6b86b4), 19 to the left (0x5a8a3c), 42 × 5 with its shadow
-// (0, 0, 0, 0.5) one point down and right, the border (0.2, 0, 0) added, the 38 × 1 background and the 3 × 2 tenths
-// every 4. The "HP" with the mouse in [x, x + 38) × [y − 2, y + 6).
+constexpr std::uint8_t MaxTenths = 10;
+// 0x5a89b0: the bar over the head (+0x138 + z + 100, 0x6b86b4), 19 to the left (0x5a8a3c). The "HP" with the mouse in
+// [x, x + 38) × [y − 2, y + 6).
 constexpr double AboveTheHead = 100.0;
 constexpr std::int32_t LifeLeft = 0x13;
-constexpr float LifeWidth = 42.0f;
-constexpr float LifeHeight = 5.0f;
-constexpr float LifeInnerWidth = 38.0f;
-constexpr float LifeInnerHeight = 1.0f;
-constexpr float TenthWidth = 3.0f;
-constexpr float TenthHeight = 2.0f;
-constexpr std::int32_t TenthStep = 4;
-constexpr std::uint8_t MaxTenths = 10;
 constexpr double LifeHoverWidth = 38.0;
 constexpr std::int32_t LifeHoverAbove = 2;
 constexpr std::int32_t LifeHoverBelow = 6;
-constexpr std::int32_t LifeTextAbove = 6;
-constexpr Render::Color LifeShadow{0.0f, 0.0f, 0.0f, 0.5f};
-constexpr Render::Color LifeEdge{0.2f, 0.0f, 0.0f, 1.0f};
 
-// 0x5f130a..0x5f168a: the right-hand list, from the world's width − 50 (0x6b86b0) and y 5, every 19 (0x6b8870).
+// 0x5f130a: the right-hand list, from the world's width − 50 (0x6b86b0) and y 5, every 19 (0x6b8870).
 constexpr double ListFromTheRight = 50.0;
 constexpr float ListTop = 5.0f;
 constexpr double ListRow = 19.0;
 constexpr double ListBackLeft = 3.0;
-constexpr float ListBackWidth = 50.0f;
-constexpr float ListBackHeight = 19.0f;
-constexpr double ListBarLeft = 2.0;
-constexpr double ListBarTop = 12.0;
-constexpr float ListBarWidth = 43.0f;
-constexpr float ListBarHeight = 4.0f;
-constexpr double ListTenthTop = 13.0;
-constexpr std::int32_t ListNameTop = 2;
-constexpr Render::Color ListBackColor{0.1f, 0.1f, 0.1f, 0.7f};
-constexpr Render::Color ListHoverColor{0.5f, 0.5f, 0.5f, 0.8f};
-constexpr Render::Color ListMissingColor{0.3f, 0.0f, 0.0f, 0.5f};
-constexpr Render::Color ListFlaggedColor{0.2f, 1.0f, 0.2f, 0.2f};
-constexpr std::uint32_t ListFlag = 8;
-// 0x5f1583..0x5f1665: Message_box2 (0xfc) at top and bottom, 54 × 3 from x − 5, and the 1-wide sides at x − 4 and
-// x + 47 (0x6ba644), 19 per member from y 5.
-constexpr std::uint16_t ListEdgeSlot = 0xfc;
-constexpr double ListEdgeLeft = 5.0;
-constexpr float ListEdgeTop = 2.0f;
-constexpr float ListEdgeWidth = 54.0f;
-constexpr float ListEdgeHeight = 3.0f;
-constexpr float ListEdgeDu = 0.83203125f;
-constexpr float ListEdgeDv = 0.625f;
-constexpr double ListLeftSide = 4.0;
-constexpr double ListRightSide = 47.0;
-constexpr float ListSideTop = 5.0f;
-constexpr float ListSideWidth = 1.0f;
 constexpr std::int32_t ListSideStep = 19;
-constexpr Render::Color ListSideColor{Bits(0x3f38b8b9u), Bits(0x3f179798u), Bits(0x3ec2c2c3u), 0.5f};
+constexpr std::uint32_t ListFlag = 8;
 
-// 0x5f0df0..0x5f11ad: each member in the open window, every 0x23.
+// 0x5f0df0..0x5f11ad: each member in the open window, every 0x23, and its life bar (90 wide).
 constexpr std::int32_t MemberStep = 0x23;
-constexpr std::int32_t MemberLeft = 0x14;
-constexpr std::int32_t MemberNameTop = 0x34;
-constexpr std::int32_t MemberMapTop = 0x3c;
-constexpr std::int32_t MemberCellLeft = 0x5a;
-constexpr std::int32_t MemberBarLeft = 0x13;
-constexpr std::int32_t MemberBarTop = 0x45;
-constexpr float MemberBarWidth = 92.0f;
-constexpr float MemberBarHeight = 5.0f;
-constexpr std::int32_t MemberLifeTop = 0x46;
 constexpr double MemberLifeWidth = 90.0;
-constexpr float MemberLifeHeight = 3.0f;
-constexpr std::int32_t MemberNumbersLeft = 0x38;
-constexpr std::int32_t MemberNumbersTop = 0x4b;
-constexpr Render::Color MemberBarColor{0.2f, 0.0f, 0.0f, 1.0f};
-constexpr Render::Color MemberLifeColor{Bits(0x3f61e1e2u), Bits(0x3d70f0f1u), 0.0f, 1.0f};
-constexpr Render::Text::TextColors LeaderColors{.text = Render::PackedColor{0xffffffffu},
-                                                .background = Render::PackedColor{0xff962828u}};
-constexpr Render::Text::TextColors MemberColors{.text = Render::PackedColor{0xffffe6d2u}};
-constexpr Render::Text::TextColors MemberDataColors{.text = Render::PackedColor{0xffd2e6ffu}};
-// 0x5f108f..0x5f11a1: the kick button, exit_01.jpg (0x118) or exit_02.jpg (0x119) with the left button down, 24 × 24
-// at (x + 140, y + 55 + 0x23 · slot), with its help (text 189, 0x76caf58) 13 higher.
-constexpr std::uint16_t KickSlot = 0x118;
-constexpr std::uint16_t KickPressedSlot = 0x119;
-constexpr double KickDrawnLeft = 140.0;
-constexpr double KickDrawnTop = 55.0;
-constexpr float KickDrawnSize = 24.0f;
-constexpr float KickUv = 0.75f;
-constexpr std::int32_t KickHelpAbove = 0xd;
+// 0x5f108f..0x5f11a1: the kick button's help (text 189, 0x76caf58).
 constexpr std::size_t KickHelpText = Tables::Texts::WithdrawText;
-constexpr Render::Text::TextColors KickHelpColors{.text = Render::PackedColor{0xffffffffu},
-                                                  .background = Render::PackedColor{0xff000000u}};
+
+// What the documents' pieces leave in the batch for the next ported piece: the blend and white, as the ported drawing
+// left them (the documents draw on their own batches).
+void LeaveTheBatch(Render::SpriteBatch& sprites, Render::BlendMode blend)
+{
+    sprites.SetBlend(blend);
+    sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+}
 
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
@@ -197,12 +108,7 @@ std::string_view NameView(std::span<const std::byte> name)
 }
 
 using Math::F32;
-
-// _ftol: toward 0.
-std::int32_t Truncate(double value)
-{
-    return static_cast<std::int32_t>(value);
-}
+using Math::Truncate;
 
 Core::Expected<std::size_t, std::string> Members(std::int32_t count, std::string_view where)
 {
@@ -218,153 +124,206 @@ std::int32_t TenthsOf(const Kernel::PartySlot& slot)
     return std::min(slot.tenths, MaxTenths);
 }
 
-void DrawTheListRow(Ui::GameHudContext& context, const Kernel::PartySlot& slot, float left, float top)
+// The mouse's FILD against a float box: left ≤ x < left + width and top ≤ y < top + height, with the sums on the x87.
+bool MouseInBox(const Ui::GameHudContext& context, float left, float top, std::int32_t width, std::int32_t height)
 {
-    Render::SpriteBatch& sprites = context.sprites;
+    const auto x = static_cast<double>(context.mouse.x);
+    const auto y = static_cast<double>(context.mouse.y);
+    return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(width) &&
+           static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(height);
+}
+
+// 0x5f0be0 with the party closed, one row of 0x5f130a: the mouse over its background (in the viewport only), the bar's
+// tenths, the mark and the name, which measures in the normal font.
+PartyListRow FillTheListRow(Ui::GameHudContext& context, const Kernel::PartySlot& slot, float left, float top)
+{
     const auto mouseX = static_cast<double>(context.mouse.x);
     const auto mouseY = static_cast<double>(context.mouse.y);
-    const float barLeft = F32(static_cast<double>(left) - ListBarLeft);
     const float backLeft = F32(static_cast<double>(left) - ListBackLeft);
-    sprites.SetBlend(BlendMode::Alpha);
-    if (slot.actorIndex != -1)
-    {
-        const bool hover = mouseX >= static_cast<double>(backLeft) &&
-                           mouseX <= static_cast<double>(left) + ListFromTheRight &&
-                           mouseY >= static_cast<double>(top) && mouseY <= static_cast<double>(top) + ListRow;
-        sprites.SetColor(hover ? ListHoverColor : ListBackColor);
-        sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
-    }
-    sprites.SetColor(LifeBack);
-    sprites.ColorQuad(barLeft, F32(static_cast<double>(top) + ListBarTop), ListBarWidth, ListBarHeight);
-    sprites.SetColor(LifeTenth);
-    const float tenthTop = F32(static_cast<double>(top) + ListTenthTop);
-    for (std::int32_t tenth = 0; tenth < TenthsOf(slot); ++tenth)
-        sprites.ColorQuad(F32(static_cast<double>(tenth * TenthStep) + static_cast<double>(left)), tenthTop, TenthWidth,
-                          TenthHeight);
+    PartyListRow row;
+    row.left = left;
+    row.top = top;
+    row.backShown = slot.actorIndex != -1;
+    row.tenths = TenthsOf(slot);
+    row.hovered = row.backShown && mouseX >= static_cast<double>(backLeft) &&
+                  mouseX <= static_cast<double>(left) + ListFromTheRight && mouseY >= static_cast<double>(top) &&
+                  mouseY <= static_cast<double>(top) + ListRow;
+    row.mark = "normal";
     if (slot.actorIndex == -1)
-    {
-        sprites.SetColor(ListMissingColor);
-        sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
-    }
+        row.mark = "lejos";
     else if ((slot.actorFlags & ListFlag) == ListFlag)
-    {
-        sprites.SetColor(ListFlaggedColor);
-        sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
-    }
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Alpha);
+        row.mark = "marcado";
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    Ui::WindowDrawing::DrawText(context, Truncate(static_cast<double>(left)),
-                                Truncate(static_cast<double>(top)) + ListNameTop, NameView(slot.name));
+    const std::string_view name = NameView(slot.name);
+    Ui::WindowDrawing::KeepTheMeasure(context, name, 0);
+    row.name = Core::DecodeWindows1252(name);
+    return row;
 }
 
 // 0x5f130a..0x5f168a.
-Core::Expected<void, std::string> DrawThePartyList(Ui::GameHudContext& context, std::int32_t width)
+Core::Expected<void, std::string> FillTheClosedParty(Ui::GameHudContext& context, std::int32_t width, PartyView& view)
 {
     Kernel::HudState& hud = context.hud;
     auto counted = Members(hud.partyCount, "0x5f130a");
     if (!counted.HasValue())
         return Core::Unexpected(std::move(counted).Error());
-    Render::SpriteBatch& sprites = context.sprites;
     const Kernel::PartyState& party = context.world.Party();
-    const float left = F32(static_cast<double>(width) - ListFromTheRight);
+    view.listShown = true;
+    view.listLeft = F32(static_cast<double>(width) - ListFromTheRight);
     float top = ListTop;
     for (std::size_t at = 0; at < counted.Value(); ++at)
     {
-        DrawTheListRow(context, party.slots[at], left, top);
+        view.list.push_back(FillTheListRow(context, party.slots[at], view.listLeft, top));
         top = F32(static_cast<double>(top) + ListRow);
     }
-    const float edgeLeft = F32(static_cast<double>(left) - ListEdgeLeft);
-    Ui::WindowDrawing::Quad(sprites, ListEdgeSlot, edgeLeft, ListEdgeTop, ListEdgeWidth, ListEdgeHeight, ListEdgeDu,
-                            ListEdgeDv);
-    Ui::WindowDrawing::Quad(sprites, ListEdgeSlot, edgeLeft, top, ListEdgeWidth, ListEdgeHeight, ListEdgeDu,
-                            ListEdgeDv);
-    sprites.SetColor(ListSideColor);
-    const auto sides = static_cast<float>(hud.partyCount * ListSideStep);
-    sprites.ColorQuad(F32(static_cast<double>(left) - ListLeftSide), ListSideTop, ListSideWidth, sides);
-    sprites.ColorQuad(F32(static_cast<double>(left) + ListRightSide), ListSideTop, ListSideWidth, sides);
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(White);
+    view.listEnd = top;
+    view.listSides = static_cast<float>(hud.partyCount * ListSideStep);
     return {};
 }
 
-void DrawTheMemberLife(Ui::GameHudContext& context, const Kernel::PartySlot& slot, std::int32_t x, std::int32_t top)
+// 0x5f0df0..0x5f10c6: a member's name, map, cell and life, with the texts' measures.
+Core::Expected<void, std::string> FillTheMember(Ui::GameHudContext& context, std::size_t at, bool heroLeads,
+                                                std::string_view hero, PartyMember& member)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetColor(MemberBarColor);
-    sprites.ColorQuad(static_cast<float>(x + MemberBarLeft), static_cast<float>(top + MemberBarTop), MemberBarWidth,
-                      MemberBarHeight);
-    sprites.SetColor(MemberLifeColor);
+    Kernel::HudState& hud = context.hud;
+    const Kernel::PartySlot& slot = context.world.Party().slots[at];
+    member.leader = at == 0;
+    hud.textColors = at == 0 ? PartyText::Leader : PartyText::Member;
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::KeepTheMeasure(context, NameView(slot.name), 0);
+    member.name = Core::DecodeWindows1252(NameView(slot.name));
+    hud.textColors = PartyText::MemberData;
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
+    auto map = TextOf(context, Maps::MapNameText(Maps::MapId{slot.map}), "0x5f0ec8");
+    if (!map.HasValue())
+        return Core::Unexpected(std::move(map).Error());
+    Ui::WindowDrawing::KeepTheMeasure(context, map.Value(), 0);
+    member.map = Core::DecodeWindows1252(map.Value());
+    member.cell = std::format("{},{}", slot.x, slot.y);
+    Ui::WindowDrawing::KeepTheMeasure(context, member.cell, 0);
     // 0x5f0f71..0x5f0fbb: the lesser, signed, FIDIV by the maximum (with 0, whatever the x87 gives) and · 90
     // (0x6b8948).
     const auto life = static_cast<std::int32_t>(slot.life);
     const auto maxLife = static_cast<std::int32_t>(slot.maxLife);
     const std::int32_t shown = life < maxLife ? life : maxLife;
-    const float lifeWidth = F32(static_cast<double>(shown) / static_cast<double>(maxLife) * MemberLifeWidth);
-    sprites.ColorQuad(static_cast<float>(x + MemberLeft), static_cast<float>(top + MemberLifeTop), lifeWidth,
-                      MemberLifeHeight);
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(White);
-    Ui::WindowDrawing::DrawText(context, x + MemberNumbersLeft, top + MemberNumbersTop,
-                                std::format("( {} / {} )", life, maxLife));
-}
-
-Core::Expected<void, std::string> DrawTheKickButton(Ui::GameHudContext& context, std::int32_t row)
-{
-    Render::SpriteBatch& sprites = context.sprites;
-    Kernel::HudState& hud = context.hud;
-    const float left = F32(static_cast<double>(hud.partyX) + KickDrawnLeft);
-    const float top = F32(static_cast<double>(row) + static_cast<double>(hud.partyY) + KickDrawnTop);
-    Ui::WindowDrawing::Quad(sprites, KickSlot, left, top, KickDrawnSize, KickDrawnSize, KickUv, KickUv);
-    const auto mouseX = static_cast<double>(context.mouse.x);
-    const auto mouseY = static_cast<double>(context.mouse.y);
-    if (mouseX < static_cast<double>(left) || mouseX >= static_cast<double>(left) + KickDrawnSize ||
-        mouseY < static_cast<double>(top) || mouseY >= static_cast<double>(top) + KickDrawnSize)
-        return {};
-    if (context.leftDown)
-        Ui::WindowDrawing::Quad(sprites, KickPressedSlot, left, top, KickDrawnSize, KickDrawnSize, KickUv, KickUv);
-    auto help = TextOf(context, KickHelpText, "0x5f118f");
-    if (!help.HasValue())
-        return Core::Unexpected(std::move(help).Error());
-    hud.textColors = KickHelpColors;
-    Ui::WindowDrawing::DrawText(context, Truncate(static_cast<double>(left)),
-                                Truncate(static_cast<double>(top)) - KickHelpAbove, help.Value());
+    member.life = F32(static_cast<double>(shown) / static_cast<double>(maxLife) * MemberLifeWidth);
+    member.numbers = std::format("( {} / {} )", life, maxLife);
+    Ui::WindowDrawing::KeepTheMeasure(context, member.numbers, 0);
+    // 0x5f1013..0x5f1089: the button with the hero as leader (the first slot) or in this slot.
+    member.kickShown = heroLeads || NameView(slot.name) == hero;
     return {};
 }
 
-// 0x5f0df0..0x5f11ad: the members in the open window at (x, y).
-Core::Expected<void, std::string> DrawTheMembers(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
+// 0x5f0df0..0x5f11ad: the members in the open window.
+Core::Expected<void, std::string> FillTheMembers(Ui::GameHudContext& context, PartyView& view)
 {
-    Kernel::HudState& hud = context.hud;
-    auto counted = Members(hud.partyCount, "0x5f0df0");
+    auto counted = Members(context.hud.partyCount, "0x5f0df0");
     if (!counted.HasValue())
         return Core::Unexpected(std::move(counted).Error());
     Kernel::WorldState& world = context.world;
     const Kernel::PartyState& party = world.Party();
     const std::string_view hero = NameView(world.Hero().name);
-    const bool leader = NameView(party.slots[0].name) == hero;
+    const bool heroLeads = NameView(party.slots[0].name) == hero;
     for (std::size_t at = 0; at < counted.Value(); ++at)
     {
-        const Kernel::PartySlot& slot = party.slots[at];
-        const std::int32_t row = static_cast<std::int32_t>(at) * MemberStep;
-        hud.textColors = at == 0 ? LeaderColors : MemberColors;
-        Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-        Ui::WindowDrawing::DrawText(context, x + MemberLeft, row + y + MemberNameTop, NameView(slot.name));
-        hud.textColors = MemberDataColors;
-        Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-        auto map = TextOf(context, Maps::MapNameText(Maps::MapId{slot.map}), "0x5f0ec8");
-        if (!map.HasValue())
-            return Core::Unexpected(std::move(map).Error());
-        Ui::WindowDrawing::DrawText(context, x + MemberLeft, row + y + MemberMapTop, map.Value());
-        Ui::WindowDrawing::DrawText(context, x + MemberCellLeft, row + y + MemberMapTop,
-                                    std::format("{},{}", slot.x, slot.y));
-        DrawTheMemberLife(context, slot, x, row + y);
-        // 0x5f1013..0x5f1089: the button with the hero as leader (the first slot) or in this slot.
-        if (!leader && NameView(slot.name) != hero)
-            continue;
-        if (auto kick = DrawTheKickButton(context, row); !kick.HasValue())
-            return kick;
+        PartyMember member;
+        if (auto filled = FillTheMember(context, at, heroLeads, hero, member); !filled.HasValue())
+            return filled;
+        view.members.push_back(std::move(member));
     }
+    return {};
+}
+
+// 0x5f0be0 with the party open, before its place: the title, the empty party's lines and the members.
+Core::Expected<void, std::string> FillTheOpenParty(Ui::GameHudContext& context, PartyView& view)
+{
+    Kernel::HudState& hud = context.hud;
+    view.open = true;
+    auto title = TextOf(context, TitleText, "0x5f0cf6");
+    if (!title.HasValue())
+        return Core::Unexpected(std::move(title).Error());
+    hud.textColors = PartyText::Title;
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
+    view.title = Core::DecodeWindows1252(title.Value());
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
+    hud.textColors = PartyText::Line;
+    if (hud.partyCount == 0)
+    {
+        view.emptyParty = true;
+        for (std::size_t line = 0; line < EmptyLineCount; ++line)
+        {
+            auto text = TextOf(context, FirstEmptyText + line, "0x5f0d45");
+            if (!text.HasValue())
+                return Core::Unexpected(std::move(text).Error());
+            Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
+            view.emptyLines[line] = Core::DecodeWindows1252(text.Value());
+        }
+    }
+    // 0x5f0dde..0x5f0dea: with members, their names, their life and their kick button; with a negative count, nothing.
+    return FillTheMembers(context, view);
+}
+
+// Where the window stands: the documents' place, or today's corner and the default layout. Written with the corner
+// and the layout the step reads a frame later.
+void PlaceTheWindow(Kernel::HudState& hud, const PartyPorts* ports, const PartyView& view, std::int32_t x,
+                    std::int32_t y)
+{
+    PartyPlace place;
+    place.x = x;
+    place.y = y;
+    if (ports != nullptr && ports->place)
+    {
+        if (const std::optional<PartyPlace> placed = ports->place(view))
+            place = *placed;
+    }
+    hud.partyX = place.x;
+    hud.partyY = place.y;
+    hud.partyLayout = place.layout;
+}
+
+// 0x5f108f..0x5f11a1: the kick button's pressed art and its help, with the mouse over the button where the layout
+// puts it. The help's colors and measure stay in the DC only if the next text is not another member's.
+Core::Expected<void, std::string> FillTheKickHelps(Ui::GameHudContext& context, PartyView& view)
+{
+    const Kernel::HudState& hud = context.hud;
+    for (std::size_t at = 0; at < view.members.size(); ++at)
+    {
+        PartyMember& member = view.members[at];
+        if (!member.kickShown)
+            continue;
+        const Kernel::LayoutBox& box = hud.partyLayout.kick[at];
+        const float left = F32(static_cast<double>(hud.partyX) + static_cast<double>(box.left));
+        const float top = F32(static_cast<double>(hud.partyY) + static_cast<double>(box.top));
+        if (!MouseInBox(context, left, top, box.width, box.height))
+            continue;
+        member.kickPressed = context.leftDown;
+        auto help = TextOf(context, KickHelpText, "0x5f118f");
+        if (!help.HasValue())
+            return Core::Unexpected(std::move(help).Error());
+        member.kickHelp = PartyHelp{.shown = true, .text = Core::DecodeWindows1252(help.Value())};
+        if (at + 1 == view.members.size())
+        {
+            context.hud.textColors = PartyText::KickHelp;
+            Ui::WindowDrawing::KeepTheMeasure(context, help.Value(), 0);
+        }
+    }
+    return {};
+}
+
+// 0x5f11c2..0x5f12aa: the close button's help with the mouse over it.
+Core::Expected<void, std::string> FillTheCloseHelp(Ui::GameHudContext& context, PartyView& view)
+{
+    const Kernel::HudState& hud = context.hud;
+    const Kernel::LayoutBox& box = hud.partyLayout.close;
+    if (!MouseInBox(context, F32(static_cast<double>(hud.partyX) + static_cast<double>(box.left)),
+                    F32(static_cast<double>(hud.partyY) + static_cast<double>(box.top)), box.width, box.height))
+        return {};
+    auto help = TextOf(context, CloseHelpText, "0x5f12aa");
+    if (!help.HasValue())
+        return Core::Unexpected(std::move(help).Error());
+    view.closeHelp = PartyHelp{.shown = true, .text = Core::DecodeWindows1252(help.Value())};
+    Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }
 
@@ -385,10 +344,11 @@ Core::Expected<void, std::string> StepTheKickButtons(const Ui::GameUiContext& co
         const Kernel::PartySlot& slot = party.slots[static_cast<std::size_t>(at)];
         if (hero != leader && hero != NameView(slot.name))
             continue;
-        const std::int32_t left = world.Hud().partyX + KickLeft;
-        const std::int32_t top = world.Hud().partyY + KickTop + at * KickStep;
-        if (context.mouseX < left || context.mouseX >= left + KickSize || context.mouseY < top ||
-            context.mouseY >= top + KickSize || !world.Mouse().pendingClick)
+        const Kernel::LayoutBox& box = world.Hud().partyLayout.kick[static_cast<std::size_t>(at)];
+        const std::int32_t left = world.Hud().partyX + box.left;
+        const std::int32_t top = world.Hud().partyY + box.top;
+        if (context.mouseX < left || context.mouseX >= left + box.width || context.mouseY < top ||
+            context.mouseY >= top + box.height || !world.Mouse().pendingClick)
             continue;
         world.Mouse().pendingClick = false;
         world.RequestSound(KickSound);
@@ -396,6 +356,27 @@ Core::Expected<void, std::string> StepTheKickButtons(const Ui::GameUiContext& co
             return Core::Unexpected(std::string("0x5e3ded: echar de la party (C1 04 43) sin el cable"));
         context.requests->SendGamePacket(Protocol::Party::WritePartyLeave(slot.number));
     }
+    return {};
+}
+
+// The party closed: the world's width (the list's x, minus 50) and the colors, before looking at the count.
+Core::Expected<void, std::string> DrawTheClosedPartyWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                                                           const PartyPorts* ports)
+{
+    // 0x5f12d0..0x5f1304
+    const std::int32_t width = panels.WorldWidth();
+    context.hud.textColors = PartyText::Closed;
+    PartyView view;
+    if (context.hud.partyCount != 0)
+    {
+        if (auto filled = FillTheClosedParty(context, width, view); !filled.HasValue())
+            return filled;
+    }
+    // 0x5f1685: the list leaves the batch in the normal blend and white, if it drew.
+    if (view.listShown)
+        LeaveTheBatch(context.sprites, Render::BlendMode::Alpha);
+    if (ports != nullptr && ports->show)
+        ports->show(PartyLayer::List, view);
     return {};
 }
 } // namespace
@@ -406,17 +387,19 @@ Core::Expected<void, std::string> StepThePartyWindow(const Ui::GameUiContext& co
         return {};
     const std::int32_t x = context.world.Hud().partyX;
     const std::int32_t y = context.world.Hud().partyY;
+    const Kernel::PartyLayout& layout = context.world.Hud().partyLayout;
     const std::int32_t mouseX = context.mouseX;
     const std::int32_t mouseY = context.mouseY;
-    if (mouseX >= x && mouseX < x + WindowWidth && mouseY >= y && mouseY < y + WindowHeight)
+    if (mouseX >= x && mouseX < x + layout.width && mouseY >= y && mouseY < y + layout.height)
         context.world.GameUi().mouseOnUi = 1;
     // 0x5e3cf0..0x5e40b6: with members, each one's kick button, if the hero is the first (the leader) or that member:
     // it spends the click, plays the sound and sends the C1 04 43 with its number, with the XOR32 and without C3. The
     // loop goes on with the click spent.
     if (auto kicked = StepTheKickButtons(context); !kicked.HasValue())
         return kicked;
-    if (mouseX < x + CloseLeft || mouseX >= x + CloseLeft + CloseSize || mouseY < y + CloseTop ||
-        mouseY >= y + CloseTop + CloseSize || !context.world.Mouse().pendingClick)
+    const Kernel::LayoutBox& close = layout.close;
+    if (mouseX < x + close.left || mouseX >= x + close.left + close.width || mouseY < y + close.top ||
+        mouseY >= y + close.top + close.height || !context.world.Mouse().pendingClick)
         return {};
     context.world.Mouse().pendingClick = false;
     context.world.Mouse().updateTime = 0;
@@ -428,117 +411,106 @@ Core::Expected<void, std::string> StepThePartyWindow(const Ui::GameUiContext& co
 }
 
 Core::Expected<void, std::string> DrawThePartyWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
-                                                     std::int32_t x, std::int32_t y)
+                                                     std::int32_t x, std::int32_t y, const PartyPorts* ports)
 {
     Kernel::HudState& hud = context.hud;
     if (!panels.IsOpen(Ui::PartyPanel))
-    {
-        // 0x5f12d0..0x5f1304: the world's width (the list's x, minus 50) and the colors, before looking at the count.
-        const std::int32_t width = panels.WorldWidth();
-        hud.textColors = ClosedColors;
-        if (hud.partyCount == 0)
-            return {};
-        return DrawThePartyList(context, width);
-    }
-    Render::SpriteBatch& sprites = context.sprites;
+        return DrawTheClosedPartyWindow(context, panels, ports);
     hud.partyX = x;
     hud.partyY = y;
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Opaque);
-    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    sprites.SetBlend(BlendMode::Alpha);
-    auto title = TextOf(context, TitleText, "0x5f0cf6");
-    if (!title.HasValue())
-        return Core::Unexpected(std::move(title).Error());
-    hud.textColors = TitleColors;
-    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-    Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
-    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    hud.textColors = LineColors;
-    if (hud.partyCount == 0)
-    {
-        for (std::size_t line = 0; line < EmptyLineTops.size(); ++line)
-        {
-            auto text = TextOf(context, FirstEmptyText + line, "0x5f0d45");
-            if (!text.HasValue())
-                return Core::Unexpected(std::move(text).Error());
-            Ui::WindowDrawing::DrawText(context, x + EmptyLineLeft, y + EmptyLineTops[line], text.Value());
-        }
-    }
-    // 0x5f0dde..0x5f0dea: with members, their names, their life and their kick button; with a negative count, nothing.
-    if (auto members = DrawTheMembers(context, x, y); !members.HasValue())
-        return members;
+    PartyView view;
+    if (auto filled = FillTheOpenParty(context, view); !filled.HasValue())
+        return filled;
+    PlaceTheWindow(hud, ports, view, x, y);
+    if (auto helped = FillTheKickHelps(context, view); !helped.HasValue())
+        return helped;
     // 0x5f11c2: the corner of 0x78a7068 and 0x78a706c, the one it just set.
-    if (!Ui::WindowDrawing::DrawTheCloseButton(context, hud.partyX, hud.partyY))
-        return {};
-    auto help = TextOf(context, CloseHelpText, "0x5f12aa");
-    if (!help.HasValue())
-        return Core::Unexpected(std::move(help).Error());
-    Ui::WindowDrawing::DrawTheCloseHelp(context, hud.partyX, hud.partyY, help.Value());
+    if (auto helped = FillTheCloseHelp(context, view); !helped.HasValue())
+        return helped;
+    LeaveTheBatch(context.sprites, Render::BlendMode::Alpha);
+    if (ports != nullptr && ports->show)
+        ports->show(PartyLayer::Window, view);
     return {};
 }
 
-Core::Expected<void, std::string> DrawThePartyLife(Ui::GameHudContext& context)
+namespace
+{
+// 0x5a8a42..0x5a8b3e: the mouse over the bar. 0x6c8e60 stays at 0xffd2e6ff: only 0x553e50 reads it, in the columns of
+// a balloon's prefix, which 0x555b00 sets first (MuRet does not keep it). The text goes out in the DC's font with
+// whatever colors are set (0x465950 with mode 1) and leaves its size in 0x77f31b8 and 0x77f31bc.
+PartyLifeBar FillTheLifeBar(Ui::GameHudContext& context, const Kernel::PartySlot& slot, std::int32_t x, std::int32_t y)
+{
+    const Ui::Point mouse = context.mouse;
+    PartyLifeBar bar;
+    bar.left = static_cast<float>(x);
+    bar.top = static_cast<float>(y);
+    bar.tenths = TenthsOf(slot);
+    bar.hovered = mouse.x >= x && static_cast<double>(x) + LifeHoverWidth > static_cast<double>(mouse.x) &&
+                  mouse.y >= y - LifeHoverAbove && mouse.y < y + LifeHoverBelow;
+    if (bar.hovered)
+    {
+        bar.text = std::format("HP : {}0%", slot.tenths);
+        Ui::WindowDrawing::KeepTheMeasure(context, bar.text, 0);
+    }
+    return bar;
+}
+
+// 0x5a89b0 for one member with a character: its bar's place from the projection.
+Core::Expected<PartyLifeBar, std::string> FillTheLifeOf(Ui::GameHudContext& context, const Kernel::PartySlot& slot)
+{
+    const auto actors = context.world.Actors();
+    const auto index = static_cast<std::size_t>(slot.actorIndex);
+    if (index >= actors.size())
+        return Core::Unexpected(std::format("0x5a89f1: el personaje {} de la party pasa el pool", index));
+    if (context.projection == nullptr)
+        return Core::Unexpected(std::string("0x5a8a2e: la barra de la party no tiene la proyección del pase del "
+                                            "mundo"));
+    const Kernel::ActorState& actor = actors[index];
+    // 0x5a8a00..0x5a8a2b: FLD +0x138, FADD +0x18 and FADD 100 on the x87, and FSTP to float.
+    const glm::vec3 above{
+        actor.position.x, actor.position.y,
+        F32(static_cast<double>(actor.boundsTop) + static_cast<double>(actor.position.z) + AboveTheHead)};
+    const auto projected = Kernel::ProjectGamePoint(*context.projection, above);
+    if (!projected.HasValue())
+        return Core::Unexpected(projected.Error());
+    return FillTheLifeBar(context, slot, projected.Value().x - LifeLeft, projected.Value().y);
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawThePartyLife(Ui::GameHudContext& context, const PartyPorts* ports)
 {
     Kernel::HudState& hud = context.hud;
-    if (hud.partyCount <= 0)
-        return {};
-    auto counted = Members(hud.partyCount, "0x5a89e5");
-    if (!counted.HasValue())
-        return Core::Unexpected(std::move(counted).Error());
-    Render::SpriteBatch& sprites = context.sprites;
-    Kernel::WorldState& world = context.world;
-    const auto actors = world.Actors();
-    const Kernel::PartyState& party = world.Party();
-    for (std::size_t at = 0; at < counted.Value(); ++at)
+    PartyView view;
+    if (hud.partyCount > 0)
     {
-        const Kernel::PartySlot& slot = party.slots[at];
-        if (slot.actorIndex <= -1)
-            continue;
-        const auto index = static_cast<std::size_t>(slot.actorIndex);
-        if (index >= actors.size())
-            return Core::Unexpected(std::format("0x5a89f1: el personaje {} de la party pasa el pool", index));
-        if (context.projection == nullptr)
-            return Core::Unexpected(std::string("0x5a8a2e: la barra de la party no tiene la proyección del pase del "
-                                                "mundo"));
-        const Kernel::ActorState& actor = actors[index];
-        // 0x5a8a00..0x5a8a2b: FLD +0x138, FADD +0x18 and FADD 100 on the x87, and FSTP to float.
-        const glm::vec3 above{
-            actor.position.x, actor.position.y,
-            F32(static_cast<double>(actor.boundsTop) + static_cast<double>(actor.position.z) + AboveTheHead)};
-        const auto projected = Kernel::ProjectGamePoint(*context.projection, above);
-        if (!projected.HasValue())
-            return Core::Unexpected(projected.Error());
-        const std::int32_t x = projected.Value().x - LifeLeft;
-        const std::int32_t y = projected.Value().y;
-        // 0x5a8a42..0x5a8b3e: the mouse over the bar. 0x6c8e60 stays at 0xffd2e6ff: only 0x553e50 reads it, in the
-        // columns of a balloon's prefix, which 0x555b00 sets first (MuRet does not keep it). The text goes out in the
-        // DC's font with whatever colors are set (0x465950 with mode 1) and leaves its size in 0x77f31b8 and 0x77f31bc.
-        const Ui::Point mouse = context.mouse;
-        if (mouse.x >= x && static_cast<double>(x) + LifeHoverWidth > static_cast<double>(mouse.x) &&
-            mouse.y >= y - LifeHoverAbove && mouse.y < y + LifeHoverBelow)
-            Ui::WindowDrawing::DrawText(context, x, y - LifeTextAbove, std::format("HP : {}0%", slot.tenths));
-        sprites.SetBlend(BlendMode::Alpha);
-        sprites.SetColor(LifeShadow);
-        sprites.ColorQuad(static_cast<float>(x + 1), static_cast<float>(y + 1), LifeWidth, LifeHeight);
-        sprites.SetBlend(BlendMode::Additive);
-        sprites.SetColor(LifeEdge);
-        sprites.ColorQuad(static_cast<float>(x), static_cast<float>(y), LifeWidth, LifeHeight);
-        sprites.SetColor(LifeBack);
-        sprites.ColorQuad(static_cast<float>(x + 2), static_cast<float>(y + 2), LifeInnerWidth, LifeInnerHeight);
-        sprites.SetColor(LifeTenth);
-        for (std::int32_t tenth = 0; tenth < TenthsOf(slot); ++tenth)
-            sprites.ColorQuad(static_cast<float>(x + tenth * TenthStep + 2), static_cast<float>(y + 2), TenthWidth,
-                              TenthHeight);
-        sprites.SetBlend(BlendMode::Opaque);
+        auto counted = Members(hud.partyCount, "0x5a89e5");
+        if (!counted.HasValue())
+            return Core::Unexpected(std::move(counted).Error());
+        view.lifeShown = true;
+        view.lifeFont = hud.dcFont;
+        view.lifeColors = hud.textColors;
+        const Kernel::PartyState& party = context.world.Party();
+        for (std::size_t at = 0; at < counted.Value(); ++at)
+        {
+            if (party.slots[at].actorIndex <= -1)
+                continue;
+            auto bar = FillTheLifeOf(context, party.slots[at]);
+            if (!bar.HasValue())
+                return Core::Unexpected(std::move(bar).Error());
+            view.life.push_back(std::move(bar).Value());
+        }
     }
-    // 0x5a8c81..0x5a8c95.
-    sprites.SetBlend(BlendMode::Opaque);
-    sprites.SetColor(White);
+    // 0x5a8c81..0x5a8c95: the bars leave the batch without blend and white, if they drew.
+    if (view.lifeShown)
+        LeaveTheBatch(context.sprites, Render::BlendMode::Opaque);
+    if (ports != nullptr && ports->show)
+        ports->show(PartyLayer::Life, view);
     return {};
 }
-PartyPanels::PartyPanels(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send)
-    : m_world(world), m_send(std::move(send))
+
+PartyPanels::PartyPanels(Kernel::WorldState& world, std::function<void(Protocol::Outgoing)> send,
+                         const PartyWindowState* window)
+    : m_world(world), m_send(std::move(send)), m_window(window)
 {
 }
 
@@ -556,7 +528,7 @@ Core::Expected<void, std::string> PartyPanels::Draw(Ui::PanelId /*window*/, Ui::
                                                     Ui::PanelRegistry& panels)
 {
     // 0x5f7474: 0x5f0be0(0x1c2, 0), which starts with its IsOpen.
-    return DrawThePartyWindow(context, panels, PartyWindowLeft, 0);
+    return DrawThePartyWindow(context, panels, PartyWindowLeft, 0, m_window == nullptr ? nullptr : &m_window->ports);
 }
 
 } // namespace Client::Party

@@ -7,6 +7,8 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CommandsWindows.h"
+#include "Gui/DuelWindows.h"
 #include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
 #include "Gui/InventoryWindows.h"
 #include "Gui/FrontEndFields.h"
@@ -16,10 +18,13 @@
 #include "Ui/MenuBar.h"
 #include "Ui/NoticeWindow.h"
 #include "Gui/GuiHost.h"
+#include "Gui/GuildWindows.h"
+#include "Gui/OldWindowDocuments.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/PartyWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Input/Key.h"
 #include "Platform/Resolution.h"
@@ -1045,6 +1050,16 @@ struct WindowModel
     {
         if (inventory.has_value())
             return inventory->Model();
+        if (party.has_value())
+            return party->Model();
+        if (commands.has_value())
+            return commands->Model();
+        if (duel.has_value())
+            return duel->Model();
+        if (guild.has_value())
+            return guild->Model();
+        if (oldWindows.has_value())
+            return oldWindows->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -1056,6 +1071,11 @@ struct WindowModel
     std::optional<KeepScreen> keep;
     std::optional<BarModel> bar;
     std::optional<InventoryModel> inventory;
+    std::optional<PartyModel> party;
+    std::optional<CommandsModel> commands;
+    std::optional<DuelModel> duel;
+    std::optional<GuildModel> guild;
+    std::optional<OldWindowsModel> oldWindows;
 };
 
 // The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
@@ -1131,6 +1151,36 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(InventoryModelName));
         opened->inventory.emplace();
+        return opened;
+    }
+    if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(PartyModelName));
+        opened->party.emplace();
+        return opened;
+    }
+    if (std::ranges::find(CommandsDocuments, window) != CommandsDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(CommandsModelName));
+        opened->commands.emplace();
+        return opened;
+    }
+    if (std::ranges::find(DuelDocuments, window) != DuelDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(DuelModelName));
+        opened->duel.emplace();
+        return opened;
+    }
+    if (std::ranges::find(GuildDocuments, window) != GuildDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(GuildModelName));
+        opened->guild.emplace();
+        return opened;
+    }
+    if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
+        opened->oldWindows.emplace();
         return opened;
     }
     return nullptr;
@@ -1399,6 +1449,12 @@ TEST(Season1OptionsSkins, TheQuestionNamesTheDisplayModesAsThePanelDoes)
     EXPECT_NE(document.find(shown), std::string::npos);
 }
 
+// A file of templates (`s1-boton`, `s1-caja`, `s1-barra-lista`) is not a window: a document links it.
+bool DefinesTemplates(const std::filesystem::path& rml)
+{
+    return FileText(rml).find("<template ") != std::string::npos;
+}
+
 // At each interface size.
 class Season1SkinsAtEachSize : public ::testing::TestWithParam<int>
 {
@@ -1413,7 +1469,7 @@ TEST_P(Season1SkinsAtEachSize, EveryDocumentLoadsWithItsModel)
     {
         for (const std::filesystem::directory_entry& file : std::filesystem::directory_iterator(skin.path()))
         {
-            if (file.path().extension() != ".rml")
+            if (file.path().extension() != ".rml" || DefinesTemplates(file.path()))
                 continue;
             ++documents;
             const std::string name = skin.path().filename().string();

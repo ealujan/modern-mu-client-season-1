@@ -36,11 +36,13 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <vector>
 
 namespace Client::Gui
 {
@@ -106,6 +108,10 @@ void MuText::OnAttributeChange(const Rml::ElementAttributes& changed)
     {
         ReadPlace();
     }
+    if (Changed(changed, "columns"))
+    {
+        ReadColumns();
+    }
     if (Changed(changed, "font") || Changed(changed, "text-color") || Changed(changed, "background"))
     {
         ReadStyle();
@@ -155,7 +161,7 @@ void MuText::OnRender()
     // The area the canvas lays the reference out on, which the ported windows measure against.
     const Core::PixelSize area = m_batch.Screen();
     int boxPixels = static_cast<int>(Render::PixelsFromReferenceX(m_box, area));
-    if (m_labelled)
+    if (m_labelled && !m_columns.has_value())
     {
         DrawLabelled(m_drawer.On(*cache, m_batch, season1.Log()), *context, x, y);
         m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
@@ -187,6 +193,11 @@ void MuText::DrawLabelled(Render::Frame::TextCacheDrawer& drawer, const GuiConte
 void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y, int boxPixels)
 {
     const Core::PixelSize area = m_batch.Screen();
+    if (m_columns.has_value())
+    {
+        drawer.DrawColumns(x, y, *m_text, m_style, m_columns->first, m_columns->width);
+        return;
+    }
     if (m_box != 0)
     {
         const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(drawer, m_style.font, *m_text, boxPixels);
@@ -257,6 +268,8 @@ bool MuText::DrawInLetters(const GuiContext& context, Render::GuiBlend blend)
 
 MuText::LetteredColumns MuText::ColumnsAt(const Render::Text::IGlyphRasterizer& letters, double x, int boxPixels) const
 {
+    if (m_columns.has_value())
+        return {.firstColumn = m_columns->first, .columns = m_columns->width, .left = x};
     if (m_box != 0)
     {
         const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(letters, m_style.font, *m_text, boxPixels);
@@ -317,6 +330,23 @@ void MuText::ReadPlace()
     {
         WarnAboutAttribute(*this, "place", place, "design, or none for the window's units");
     }
+}
+
+void MuText::ReadColumns()
+{
+    m_columns.reset();
+    const Rml::String columns = GetAttribute<Rml::String>("columns", "");
+    if (columns.empty())
+        return;
+    const std::vector<float> numbers = NumbersOf(columns);
+    constexpr std::size_t Pair = 2;
+    const auto whole = [](float number) { return number == std::trunc(number); };
+    if (numbers.size() != Pair || numbers[1] < 0.0f || !whole(numbers[0]) || !whole(numbers[1]))
+    {
+        WarnAboutAttribute(*this, "columns", columns, "the first column and the width, in whole pixel columns");
+        return;
+    }
+    m_columns = Columns{.first = static_cast<int>(numbers[0]), .width = static_cast<int>(numbers[1])};
 }
 
 void MuText::ReadBox()

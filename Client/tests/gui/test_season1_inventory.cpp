@@ -195,9 +195,6 @@ TEST_F(Season1InventoryPlaceTest, ASkinWithoutAZoneKeepsTheOriginalBox)
     ASSERT_NE(state, InventoryStates.end());
     const Hud::InventoryView view = Tests::InventoryViewOf(m_data, *state, FullHd, InventoryLayer::Window);
     const Render::CanvasTransform right = RightOf(FullHd);
-    Kernel::InventoryLayout moved;
-    moved.setLabel.left = 20;
-    moved.close.left = 30;
     {
         Tests::GuiSkins skins;
         skins.Append("inventario.rcss", "#set-label-zone { left: 20dp; } #close-zone { left: 30dp; }");
