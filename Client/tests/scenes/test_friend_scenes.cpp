@@ -56,7 +56,17 @@ constexpr std::string_view PressesHeader =
     "what\n"
     "the chat server's connections were given (C1 10 00 on joining, C1 04, C1 03 01). Not recorded: the letters (no "
     "models\n"
-    "in the scene, P-C212) and what the chat server sends back.";
+    "in the scene, P-C212) and what the chat server sends back.\n"
+    "social Task 8: the texts= column only was re-recorded once the window list's document drew its own texts: frames "
+    "118\n"
+    "and 119 lose six \"*Offline*\" texts from the text drawer's list. They are the window list's rows, whose text "
+    "alpha\n"
+    "follows the blink (0.25 and 0.5 in those frames), below the 0x80 threshold of the coded-letter decoder, which "
+    "skips\n"
+    "them; from 0.75 on they appear in both recordings. With the field cut out, every line is the one recorded at\n"
+    "0d2971ba. The same for the three letter-row frames and the windows-header move frame (the letters' dates and "
+    "times\n"
+    "are drawn by the friends window's document, not through the text drawer): one token each.";
 
 // One press of a stretch: what the world is given before it, the press, and the state the frame it ends in must show.
 struct PressStep

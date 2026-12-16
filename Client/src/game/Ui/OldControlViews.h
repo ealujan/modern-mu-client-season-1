@@ -16,7 +16,7 @@
 
 // The old controls as views (interface step 6, family 4): what the ported draws of the old list's bar (0x461890), the
 // chosen row (0x461cd0) and the button (0x45b2e0) work out of the control and the mouse, as plain structs a window
-// fills and a document or the temporary drawing shows. The writes the draws did (the bar's re-placing, the arrows'
+// fills and a document shows. The writes the draws did (the bar's re-placing, the arrows'
 // flips) happen once, in the fill; the drawing from a view writes nothing.
 namespace Client::Ui
 {
@@ -115,7 +115,7 @@ struct EditBarView
 };
 [[nodiscard]] GAME_API EditBarView FillTheEditBar(OldEdit& edit, std::int32_t lineCount, const OldWindowDrawView& view);
 // An EDIT of a window: 0x468320's view and, for a multiline one, the bar that 0x468970 draws after it. `field` is the
-// EDIT itself, which the temporary drawing reads its colors, text and caret from; a document shows `edit` and `bar`.
+// EDIT itself, which DrawTheOldEdit reads its colors, text and caret from; a document shows `edit` and `bar`.
 struct EditFieldView
 {
     bool shown = false;   // not hidden (IsWindowVisible, 0x468260)

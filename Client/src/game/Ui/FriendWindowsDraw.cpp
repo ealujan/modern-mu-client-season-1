@@ -12,7 +12,6 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "Core/Windows1252.h"
 #include "Ui/FriendModel.h"
-#include "Ui/FriendWindowViewDrawing.h"
 #include "Ui/FriendWindowViews.h"
 #include "Ui/FriendWindows.h"
 #include "Ui/LetterModel.h"
@@ -473,17 +472,6 @@ Core::Expected<FriendsWindowView, std::string> FillTheFriendsWindow(Ui::OldWindo
     shown.titles = FillTheHeaderTitles(window, context);
     FillTheStateButton(manager, window, context, view, shown);
     return shown;
-}
-
-Core::Expected<void, std::string> DrawTheFriendsWindow(Ui::OldWindowManager& manager, Ui::OldWindow& window,
-                                                       const Ui::OldWindowDrawContext& context,
-                                                       const Ui::OldWindowDrawView& view)
-{
-    auto shown = FillTheFriendsWindow(manager, window, context, view);
-    if (!shown.HasValue())
-        return Core::Unexpected(std::move(shown).Error());
-    DrawTheFriendsWindowView(context.sprites, context.text, shown.Value());
-    return {};
 }
 
 Core::Expected<AddFriendBoxView, std::string> FillTheAddFriendBox(Ui::OldWindowManager& manager, Ui::OldWindow& box,

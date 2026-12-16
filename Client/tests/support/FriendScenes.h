@@ -30,6 +30,7 @@
 #include "Ui/OldEditLines.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Ui/UiCanvas.h"
 #include "support/FakeGlyphRasterizer.h"
@@ -705,8 +706,9 @@ template <typename Body> inline void WithTheFriendDraw(FriendScene& scene, const
     body(windowContext, view);
 }
 
-// The state's piece drawn as the frame draws it: the old windows and the window list (stage "old windows") on the Hud
-// canvas, with a portrait that only marks its place; or the friends icons.
+// The state's piece walked as the frame walks it: the old windows and the window list (stage "old windows") on the Hud
+// canvas, with a portrait that only marks its place and nothing shown (the pictures are the documents' own tests); or
+// the friends icons filled.
 inline void DrawTheFriendPiece(FriendScene& scene, const FriendCase& state)
 {
     Ui::GameHudContext context = FriendContextOf(scene);
@@ -715,18 +717,15 @@ inline void DrawTheFriendPiece(FriendScene& scene, const FriendCase& state)
     if (state.piece == FriendPiece::Icons)
     {
         for (int frame = 0; frame < state.frames; ++frame)
-        {
-            if (frame + 1 == state.frames)
-                scene.sprites.Begin(scene.screen);
-            Ui::DrawTheFriendBarIcons(manager, scene.sprites);
-        }
+            static_cast<void>(Ui::FillTheFriendIcons(manager));
         return;
     }
     WithTheFriendDraw(scene,
                       [&](const Ui::OldWindowDrawContext& windowContext, const Ui::OldWindowDrawView& view)
                       {
-                          ASSERT_TRUE(Ui::DrawTheOldWindows(manager, windowContext, view).HasValue());
-                          ASSERT_TRUE(Ui::DrawTheWindowList(manager, windowContext, view).HasValue());
+                          const auto shown = [](const Ui::OldWindowView& /*window*/) {};
+                          ASSERT_TRUE(Ui::WalkTheOldWindows(manager, windowContext, view, shown).HasValue());
+                          ASSERT_TRUE(Ui::WalkTheWindowList(manager, windowContext, view, shown).HasValue());
                       });
 }
 

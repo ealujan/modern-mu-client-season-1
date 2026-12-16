@@ -19,16 +19,6 @@
 // title bar. The pieces they share with the other old windows are in Ui/OldWindowDrawParts.
 namespace Client::Ui
 {
-// 0x4a2620: dragged or resizing, it places the tabs (SettleTheFriendsForTheDraw); the tab on view (0x49cc20, 0x4a0a30
-// or 0x49e7f0; the letters one is from milestone 10); with the normal blend, the headers' black band (palette 7, 20
-// high), the headers (0x4a2460), the palette 2 line from 0x9f, the tabs' titles centered in their place (in white the
-// one on view or under the mouse), the state button's text against the right edge and its checkbox (0x463090), checked
-// with the manager's +0xe0 at 1.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheFriendsWindow(Ui::OldWindowManager& manager,
-                                                                              Ui::OldWindow& window,
-                                                                              const Ui::OldWindowDrawContext& context,
-                                                                              const Ui::OldWindowDrawView& view);
-
 // 0x4a2620's reads and writes in their order, as the view of the window: the tab on view, the headers' band, the titles
 // and the state. The error is the placing's (SettleTheFriendsForTheDraw).
 [[nodiscard]] GAME_API Core::Expected<FriendsWindowView, std::string>

@@ -1,6 +1,5 @@
 #include "Ui/OldWindowDraw.h"
 
-#include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
 #include "Math/X87.h"
@@ -23,7 +22,6 @@
 #include "Ui/OldEditLines.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDrawParts.h"
-#include "Ui/OldWindowViewDrawing.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Ui/TextField.h"
@@ -266,35 +264,6 @@ bool MouseIn(const OldWindowDrawView& view, std::int32_t x, std::int32_t y, std:
     return Ui::MouseInRect(view.mouseX, view.mouseY, x, y, width, height, TopLeftRect);
 }
 
-void DrawTheTabHeaders(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y, std::int32_t width,
-                       std::int32_t height, std::int32_t count, std::int32_t current)
-{
-    std::int32_t left = x;
-    for (std::int32_t at = 0; at < count; ++at, left += width)
-    {
-        SetThePalette(sprites, HeaderEdgeIndex, 1.0f);
-        const double fx = ToFloat(left);
-        const double fy = ToFloat(y);
-        const double fw = ToFloat(width);
-        const double fh = ToFloat(height);
-        if (at == current)
-        {
-            sprites.ColorQuad(F32(fx), F32(fy), F32(fw), 1.0f);
-            sprites.ColorQuad(F32(fx - One), F32(fy), 1.0f, F32(fh));
-            sprites.ColorQuad(F32(fw + fx - One), F32(fy), 1.0f, F32(fh));
-            SetThePalette(sprites, CurrentHeaderIndex, 1.0f);
-            sprites.ColorQuad(F32(fx), F32(fy + One), F32(fw - One), F32(fh - One));
-            continue;
-        }
-        const float below = F32(fy + One);
-        sprites.ColorQuad(F32(fx), below, F32(fw), 1.0f);
-        sprites.ColorQuad(F32(fw + fx - One), below, 1.0f, F32(fh - One));
-        sprites.ColorQuad(F32(fx), F32(fh + fy - One), F32(fw), 1.0f);
-        SetThePalette(sprites, OtherHeaderIndex, 1.0f);
-        sprites.ColorQuad(F32(fx), F32(fy + Two), F32(fw - One), F32(fh - Three));
-    }
-}
-
 void DrawTheCheckbox(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y, bool checked)
 {
     sprites.SetBlend(Render::BlendMode::Opaque);
@@ -368,17 +337,6 @@ void DrawTheOldList(const OldWindowDrawContext& context, const OldList& list, st
         drawing.tail();
 }
 
-void DrawTheShownRowBand(Render::SpriteBatch& sprites, const OldRowBand& band)
-{
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    if (band.kind.empty())
-        return;
-    const float alpha = band.kind == "elegida-con-teclas" ? FocusedBandAlpha : BandAlpha;
-    sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = alpha});
-    sprites.ColorQuad(band.left, band.top, band.width, ChosenBandHeight);
-    WhiteWithTexture(sprites);
-}
-
 void DrawTheShownEditBar(Render::SpriteBatch& sprites, const EditBarView& bar)
 {
     Quad(sprites, ScrollbarSlot, bar.arrowX, bar.upTop, ArrowSide, ArrowSide, bar.upPressed ? ArrowDu : 0.0f,
@@ -397,13 +355,6 @@ void DrawTheShownEditBar(Render::SpriteBatch& sprites, const EditBarView& bar)
     Quad(sprites, ScrollbarSlot, bar.thumbX, bar.thumbTop, bar.thumbWidth, 1.0f, 0.0f, 0.0f, ThumbDu, ThumbDv);
     Quad(sprites, ScrollbarSlot, bar.thumbX, bar.thumbTipTop, bar.thumbWidth, 1.0f, 0.0f, ThumbBottomV, ThumbDu,
          ThumbDv);
-}
-
-void DrawTheEditBar(const OldWindowDrawContext& context, OldEdit& edit, std::int32_t lineCount,
-                    const OldWindowDrawView& view)
-{
-    // The writes (+0xd4..+0xe4) are the fill's; the drawing is from its view.
-    DrawTheShownEditBar(context.sprites, FillTheEditBar(edit, lineCount, view));
 }
 
 namespace
@@ -516,6 +467,25 @@ void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit& edit, 
         DrawTheLines(drawing, edit, lines, caretLine, paint);
 }
 
+namespace
+{
+// An EDIT as 0x468320 drew it, with its bar after it (0x468970): nothing if it was hidden.
+void DrawTheEditFieldView(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const EditFieldView& field)
+{
+    if (!field.shown)
+        return;
+    // The font the DC had when the view was made: a later view may have left another in the game's. The drawing paints
+    // the text in the EDIT's own ink (InkOf) and never reads the DC's colors, so those stay empty.
+    Render::Text::FontKind font = field.edit.dcFont;
+    Render::Text::TextColors colors{};
+    const OldWindowDrawContext context{.sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
+    OldDraw::DrawTheShownEdit(context, *field.field, field.edit, field.focused);
+    if (field.bar)
+        OldDraw::DrawTheShownEditBar(sprites, *field.bar);
+}
+
+} // namespace
+
 void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused, const OldWindowDrawView& view)
 {
     DrawTheEditFieldView(context.sprites, context.text, FillTheEditField(edit, focused, context, view));
@@ -542,17 +512,4 @@ std::optional<Render::Color> OldWindowPalette(std::int32_t index, float alpha)
                          .alpha = byteOf(static_cast<double>(alpha) * scale)};
 }
 
-Core::Expected<void, std::string> DrawTheOldWindows(OldWindowManager& manager, const OldWindowDrawContext& context,
-                                                    const OldWindowDrawView& view)
-{
-    return WalkTheOldWindows(manager, context, view, [&context](const OldWindowView& shown)
-                             { DrawTheOldWindowView(context.sprites, context.text, shown); });
-}
-
-Core::Expected<void, std::string> DrawTheWindowList(OldWindowManager& manager, const OldWindowDrawContext& context,
-                                                    const OldWindowDrawView& view)
-{
-    return WalkTheWindowList(manager, context, view, [&context](const OldWindowView& shown)
-                             { DrawTheOldWindowView(context.sprites, context.text, shown); });
-}
 } // namespace Client::Ui

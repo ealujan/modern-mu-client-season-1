@@ -14,6 +14,7 @@
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/GuildWindows.h"
+#include "Gui/OldWindowDocuments.h"
 #include "Guild/GuildView.h"
 #include "Gui/PartyWindows.h"
 #include "Joints/EffectSpawner.h"
@@ -139,6 +140,9 @@ struct GameFrame
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.
     std::unique_ptr<GameGui::GuildWindows> guild;
     Guild::GuildPorts guildPorts;
+    // The old windows' documents from Enter to Leave, with a GUI host: the stage "old windows" shows each window in
+    // its turn.
+    std::unique_ptr<GameGui::OldWindowDocuments> oldWindows;
     // The step's Enter kept a new screen in the options' question: the chat does not read it.
     bool enterTaken = false;
 };

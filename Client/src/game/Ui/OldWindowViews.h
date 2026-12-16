@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Ui/FriendWindowViews.h"
 #include "Ui/LetterWindowViews.h"
+#include "Render/SpriteBatch.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
@@ -16,8 +17,8 @@
 #include <variant>
 
 // The old windows as plain data (interface step 6, social Task 7): what 0x490390's walk reads of each window and of
-// the game at the point where it draws it, with its writes in their order, for a document or the temporary drawing
-// (Ui/OldWindowViewDrawing) to show. Texts in UTF-8; a look is a kind.
+// the game at the point where it draws it, with its writes in their order, for a document to show. Texts in UTF-8; a
+// look is a kind.
 namespace Client::Ui
 {
 // 0x492500, the frame's part of every window. The base is as the game placed it.
@@ -72,6 +73,13 @@ struct OldWindowView
     OldFrameView frame;
     OldWindowContent content;
 };
+
+// The blend the content leaves the batch in, which the frame's title bar and border are drawn in: a button that is
+// not disabled goes back to the opaque blend (0x45b2e0), and so does the add-a-friend box's EDIT.
+[[nodiscard]] GAME_API Render::BlendMode BlendAfterTheContent(const OldWindowContent& content);
+// What a window's document leaves the batch for the next ported piece, as the ported drawing left it: white with a
+// texture, and the blend of its end (the opaque one of a window that is not on top, the alpha one of a titled window).
+GAME_API void LeaveTheBatchAfterTheWindow(Render::SpriteBatch& sprites, const OldWindowView& view);
 
 // The frame as 0x492500 reads it, and its two writes: what it does before the content (nothing, the DC's normal font
 // is the caller's) and after it (the title's measure, the DC's bold font and the title's colors, then the normal one).

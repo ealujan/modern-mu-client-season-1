@@ -90,3 +90,24 @@ The two windows' `close` zones do not clash: a zone is looked up in its own docu
 three templates the guild uses, `s1-boton` (a button), `s1-caja` (a framed box) and `s1-barra-lista` (a list's scroll
 bar), live in `boton-viejo.rml`, `caja-vieja.rml` and `lista-vieja.rml`; **a template's name is global** (RmlUi keeps one
 per name and the last one loaded wins), so a skin that brings its own must give it another name.
+
+The old windows (the friends window, the add-a-friend box, the message boxes, the chats, the letters, the window list and
+the bar's friends icons) are documents too, one for each kind, over one model `oldWindows`: `marco.rml` (a bare frame),
+`caja.rml` (the message boxes), `agregar-amigo.rml`, `lista-ventanas.rml` and `amigos-barra.rml` (the bar's friends
+icons, between the bar's layers), `amigos.rml` (the friends window with its three tabs), `charla.rml` (the chat),
+`carta-leer.rml` and `carta-escribir.rml` (the letters); `barra-vieja.rml` is the template `s1-barra-vieja`, the list bar
+the old windows share. It is not `s1-barra-lista` (the guild's, `lista-vieja.rml`) because the two bars are not the same
+drawing: the guild's has the box under the bar and draws every piece in one blend, and the old windows' has no box and
+each piece in the blend the batch had then (`mode`, `edgeMode`, `thumbMode`, which the game works out), so merging them
+would give the guild's fields a box flag and three modes to carry for nothing. A skin that restyles scroll bars edits
+both. The game places these windows (the player drags and resizes them, and the game puts their children), so the documents draw
+at the places the model gives, in whole reference units from the screen's corner, and have no zones and no input: a skin
+restyles them and does not move a control inside them yet. The frame of every window is the template `s1-marco`
+(`marco-viejo.rml`): the shadow, then the window's content, then the title bar, the border, the title with its buttons and
+the resize grip, in the order the original draws them; its `frameMode` is the blend the content leaves the batch in, which
+the title bar and the border are drawn in. The kinds are words: a title button is `normal`, `encima` or `apretado`, and a
+window that is not the top one is `apagada`; a row's band is `elegida` or `elegida-con-teclas`, a chat line `sistema` or
+`miembro`, a letter `leida` or `nueva`, and a stripe of the window list `elegida` or `en-espera` (contracts.md lists
+them). A skin cannot yet move the pieces inside a window, and the batch's state after a window (its blend, its alpha
+test) is the game's, not the document's. A template's name is global: a skin that brings its own frame names it
+differently.

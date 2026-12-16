@@ -7,7 +7,7 @@
 namespace Client::Hud
 {
 // What the HUD asks of the bar's friends-icons document, which it cannot name (game/Gui is above it). ModuleStates
-// carries a pointer to it; without one, the icons are drawn as the ported draw did (Ui::DrawTheFriendIconsView).
+// carries a pointer to it; without one, the icons are filled and not shown.
 struct FriendIconsPorts
 {
     // The icons' view, at stage 29 between the bar's layer and its front layer, where the document draws it.

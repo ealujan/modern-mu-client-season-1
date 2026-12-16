@@ -12,6 +12,7 @@
 #include "Gui/InventoryWindows.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuildWindows.h"
+#include "Gui/OldWindowDocuments.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
@@ -1049,6 +1050,8 @@ struct WindowModel
             return duel->Model();
         if (guild.has_value())
             return guild->Model();
+        if (oldWindows.has_value())
+            return oldWindows->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -1061,6 +1064,7 @@ struct WindowModel
     std::optional<CommandsModel> commands;
     std::optional<DuelModel> duel;
     std::optional<GuildModel> guild;
+    std::optional<OldWindowsModel> oldWindows;
 };
 
 std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& target, Core::Log& log)
@@ -1111,6 +1115,12 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(GuildModelName));
         opened->guild.emplace();
+        return opened;
+    }
+    if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
+        opened->oldWindows.emplace();
         return opened;
     }
     return nullptr;

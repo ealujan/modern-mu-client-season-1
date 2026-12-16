@@ -1,5 +1,6 @@
 #include "CastleSiege/CastleBattleState.h"
 #include "CastleSiege/CastleSiegeState.h"
+#include "Render/SpriteBatch.h"
 #include "Ui/SlideBanner.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/FriendWindows.h"
@@ -231,6 +232,25 @@ struct Stretch
     // longer opens its window or chooses its command fails here, and does not record presses on the world.
     std::vector<Need> needs;
 };
+
+// By value: a press's note is a std::string and a packet's a const char*, so the choice between them is a temporary.
+std::string NoteOf(const Beat& beat)
+{
+    return std::holds_alternative<Packet>(beat) ? std::string(std::get<Packet>(beat).note)
+                                                : std::get<ScenePress>(beat).note;
+}
+
+// The notes of the needs that no beat of the stretch has: such a need is never checked.
+std::vector<std::string> NeedsWithoutABeat(const Stretch& stretch)
+{
+    std::vector<std::string> orphans;
+    for (const Need& need : stretch.needs)
+    {
+        if (std::ranges::none_of(stretch.beats, [&need](const Beat& beat) { return NoteOf(beat) == need.note; }))
+            orphans.push_back(need.note);
+    }
+    return orphans;
+}
 
 // The party: P, the list, the hovers, the kick of the second, the close button, the closed list's rows and P again.
 Stretch TheParty()
@@ -607,8 +627,7 @@ protected:
     // The scene reached what the stretch needs after this beat (a frame of the beat holds each need's text).
     static void CheckTheNeeds(const Stretch& stretch, const Beat& beat, const std::vector<std::string>& played)
     {
-        const std::string_view note =
-            std::holds_alternative<Packet>(beat) ? std::get<Packet>(beat).note : std::get<ScenePress>(beat).note;
+        const std::string note = NoteOf(beat);
         for (const Need& need : stretch.needs)
         {
             if (need.note != note)
@@ -623,6 +642,9 @@ protected:
     [[nodiscard]] std::vector<std::string> PlayedStretch(const Stretch& stretch)
     {
         constexpr int ScoreFrames = 30;
+        for (const std::string& orphan : NeedsWithoutABeat(stretch))
+            ADD_FAILURE() << stretch.name << ": no beat has the note \"" << orphan
+                          << "\", so its need is never checked";
         StartAfresh(stretch);
         std::vector<std::string> lines;
         lines.push_back(std::format("stretch {}", stretch.name));
@@ -1034,7 +1056,7 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
     }
     ASSERT_EQ(at.size(), 7u);
 
-    // The index of the first or last text event with this text; the test fails if the piece did not draw.
+    // The index of the first text event with this text; the test fails if the piece did not draw.
     const auto textAt = [&events](std::string_view text)
     {
         std::optional<std::size_t> found;
@@ -1050,7 +1072,14 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
     const auto slides = textAt("SlideSlide");
     const auto character = textAt("Level: 50");
     const auto confirm = textAt("Confirmar");
-    const auto friends = textAt("Conversa recudada");
+    // The old windows are the documents' now: the last GUI flush before the request is theirs (the chat's), after the
+    // commands' and the guild master's points.
+    std::optional<std::size_t> friends;
+    for (std::size_t index = 0; index < at["request"]; ++index)
+    {
+        if (events[index].kind == Client::Tests::FrameEvent::Kind::GuiFlush)
+            friends = index;
+    }
     const auto dialog = textAt("Alguem esta te convidando para uma Party");
     ASSERT_TRUE(holders && slides && character && confirm && friends && dialog);
     // Only flushes between two events: nothing of the ported drawing was drawn between them.
@@ -1075,12 +1104,52 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
     EXPECT_TRUE(onlyFlushesBetween(*confirm, at["commands"]));
     EXPECT_GE(at["guildMaster"], at["commands"]);
     EXPECT_TRUE(onlyFlushesBetween(at["commands"], at["guildMaster"]));
+    EXPECT_GT(*friends, at["guildMaster"]);
     EXPECT_GT(at["request"], *friends);
     EXPECT_LE(at["request"], *dialog);
     EXPECT_TRUE(std::ranges::none_of(std::span(events).subspan(at["request"], *dialog - at["request"]),
                                      [](const Client::Tests::FrameEvent& event)
                                      { return event.kind == Client::Tests::FrameEvent::Kind::Text; }));
 }
+// What the next ported piece finds after the old windows: with the friends window (titled, the last of the windows)
+// open and the window list hidden, the batch is as the deleted window list left it (white, textured, opaque with no
+// alpha test: social Task 8). The duel request is the next piece; with no request its port is still asked, and it has
+// drawn nothing to the batch by then.
+TEST_F(TheWindowsAreDrawnAtTheirPointsTest, TheNextPieceFindsTheBatchAsTheWindowListLeavesIt)
+{
+    StartAfresh(TheParty());
+    OpenTheNeighbours();
+    ASSERT_FALSE(HasFatalFailure());
+    m_world->GameUi().field78abad9 = 0;
+    std::optional<Client::Tests::BatchHandOff> found;
+    Client::Social::DuelPorts& ports = m_world->States().social.duelPorts;
+    const auto show = ports.show;
+    ports.show = [this, &found, show](Client::Social::DuelLayer layer, const Client::Social::DuelView& view)
+    {
+        if (layer == Client::Social::DuelLayer::Request)
+            found = Client::Tests::HandOffOf(m_target.Sprites());
+        show(layer, view);
+    };
+
+    Run("drawn");
+
+    ASSERT_TRUE(found.has_value());
+    EXPECT_EQ(*found, (Client::Tests::BatchHandOff{.color = {1.0f, 1.0f, 1.0f, 1.0f},
+                                                   .blend = Client::Render::BlendMode::Opaque,
+                                                   .alphaTest = false,
+                                                   .texture = true}));
+}
+// A need whose note no beat has is never checked: the stretch would claim to open its window without being asked.
+TEST(PartyScriptNeedsTest, ANeedWithoutABeatIsNamed)
+{
+    Stretch stretch;
+    stretch.name = "orphan";
+    stretch.beats.push_back(Packet{.bytes = {}, .note = "first"});
+    stretch.needs = {Need{.note = "first", .text = "a"}, Need{.note = "second", .text = "b"}};
+
+    EXPECT_EQ(NeedsWithoutABeat(stretch), (std::vector<std::string>{"second"}));
+}
+
 // The batch draws none of the art the ported windows had (the window, the list, the life, the commands, the score and
 // the request), with only the party's windows open.
 TEST_F(PartyScenesTest, TheBatchDrawsNoneOfTheirArt)

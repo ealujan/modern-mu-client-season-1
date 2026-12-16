@@ -23,3 +23,6 @@ target_compile_definitions(test_season1_party PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 # test_season1_guild: the guild's ported quads (data/guild/quads.txt and handoff.txt), recorded before its drawing was
 # deleted (social Task 5), which test_season1_guild reads.
 target_compile_definitions(test_season1_guild PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_friends: the old windows' ported quads (data/friends/quads.txt and handoff.txt), recorded before their drawing
+# was deleted (social Task 7), which it reads.
+target_compile_definitions(test_season1_friends PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

@@ -212,5 +212,8 @@ void CloseTheParty(GameFrame& frame);
 // The guild's documents, with their ports in GuildState::ports.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheGuild(GameFrame& frame);
 void CloseTheGuild(GameFrame& frame);
+// The old windows' documents (GameSceneFriends.cpp), opened at Enter and closed at Leave; none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheOldWindows(GameFrame& frame);
+void CloseTheOldWindows(GameFrame& frame);
 
 } // namespace Client::Scenes

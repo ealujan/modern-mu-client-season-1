@@ -29,6 +29,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 
 namespace Client::Ui
 {
@@ -133,6 +134,37 @@ Core::Expected<void, std::string> WalkOne(OldWindowManager& manager, OldWindow& 
     return Ui::DrawTheLetterPortrait(window, view);
 }
 } // namespace
+
+Render::BlendMode BlendAfterTheContent(const OldWindowContent& content)
+{
+    if (const auto* box = std::get_if<MessageBoxView>(&content))
+    {
+        const OldButtonView& last = box->buttons[static_cast<std::size_t>(box->buttonCount - 1)];
+        return last.kind == "deshabilitado" ? Render::BlendMode::Alpha : Render::BlendMode::Opaque;
+    }
+    // The chat ends with its buttons and the opaque blend, as the add-a-friend box and the window list do.
+    if (std::holds_alternative<AddFriendBoxView>(content) || std::holds_alternative<WindowListView>(content) ||
+        std::holds_alternative<ChatWindowView>(content) || std::holds_alternative<LetterReadView>(content))
+        return Render::BlendMode::Opaque;
+    // The letter being written ends with its buttons: the opaque blend, unless the last one is disabled.
+    if (const auto* write = std::get_if<LetterWriteView>(&content))
+        return !write->buttons.empty() && write->buttons.back().kind == "deshabilitado" ? Render::BlendMode::Alpha
+                                                                                        : Render::BlendMode::Opaque;
+    return Render::BlendMode::Alpha;
+}
+
+void LeaveTheBatchAfterTheWindow(Render::SpriteBatch& sprites, const OldWindowView& view)
+{
+    OldDraw::WhiteWithTexture(sprites);
+    if (view.frame.dim)
+        sprites.SetBlend(Render::BlendMode::Opaque);
+    else if (view.frame.titled)
+        // The title's line is an untextured rectangle in the alpha blend, which the buttons and the grip do not change.
+        sprites.SetBlendWithoutAlphaTest();
+    else
+        sprites.SetBlend(BlendAfterTheContent(view.content) == Render::BlendMode::Alpha ? Render::BlendMode::Alpha
+                                                                                        : Render::BlendMode::Opaque);
+}
 
 OldFrameView ShapeOfTheFrame(const OldWindowManager& manager, const OldWindow& window, const OldWindowDrawView& view)
 {
