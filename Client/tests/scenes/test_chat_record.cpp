@@ -1,7 +1,6 @@
 #include "Core/PixelSize.h"
 #include "Render/SpriteBatch.h"
 #include "Tables/GameData.h"
-#include "Ui/GameHudContext.h"
 #include "support/ChatScenes.h"
 #include "support/ChatScript.h"
 #include "support/Fnv1a.h"
@@ -38,29 +37,46 @@ std::filesystem::path DataOf(std::string_view folder, std::string_view name)
 constexpr std::string_view QuadsHeader =
     "chat Task 1, Step 2: the quads of each state of support/ChatScenes.cpp at 1024 x 768 and 1920 x 1080, as the "
     "ported\n"
-    "drawing made them (claude/lanes-meet, ca8a9f39). The log is what the HUD's frame drew until the first window's "
-    "turn\n"
-    "(stage 18) and the input what it drew from the bar's background (stage 20) until the experience's fill (stage "
-    "23);\n"
-    "the messages are Chat::DrawTheMessages in the game (the Left-top canvas), the login and the selection (the Left\n"
-    "canvas). A text is a textured quad named by its pixels (the fake rasterizer: 6 columns a letter). \"leaves\" is\n"
-    "what the batch holds when the next ported piece starts (handoff.txt's out).";
+    "drawing made them (claude/lanes-meet, ca8a9f39). The log is Chat::DrawTheChatLog drawn from the frame's state at "
+    "the\n"
+    "duel score's port (stage 14; its quads are checked against what the HUD's frame drew until the first window's "
+    "turn,\n"
+    "stage 18) and the input what the frame drew from the end of the Crywolf interface (stage 21) until the "
+    "experience's\n"
+    "fill (stage 23); the messages are Chat::DrawTheMessages in the game (the Left-top canvas), the login and the "
+    "selection\n"
+    "(the Left canvas). A text is a textured quad named by its pixels (the fake rasterizer: 6 columns a letter). "
+    "\"leaves\"\n"
+    "is what the batch holds when the piece is done (handoff.txt's out).";
 constexpr std::string_view HandOffHeader =
-    "chat Task 1, Step 2: the batch of each state of quads.txt: \"in\" when the piece starts and \"out\" when the next "
-    "ported\n"
-    "piece starts (color's four channels as bits, blend 0 normal 1 additive 2 opaque, alpha test, texture), each read "
-    "at a\n"
-    "seam of the real HUD frame: the log's in at the duel score's port (stage 14), its out at the first window's turn\n"
-    "(stage 18); the input's in at the bar background's port (stage 20), its out at the experience's fill (stage 23).\n"
-    "The messages set their own state first: no \"in\", and out is what the scene's next stage gets.";
+    "chat Task 1, Step 2: the batch of each state of quads.txt: \"in\" when the piece starts and \"out\" when it is "
+    "done\n"
+    "(color's four channels as bits, blend 0 normal 1 additive 2 opaque, alpha test, texture).\n"
+    "The log's in is read at the duel score's port (stage 14), a real seam of the HUD's frame; it holds while the "
+    "Slide.bmd\n"
+    "banner is idle (these states): with a banner showing, the log starts from the banner's out (opaque, no alpha "
+    "test).\n"
+    "The log's out is what Chat::DrawTheChatLog leaves when it is drawn alone from that state: the first window's turn "
+    "(stage\n"
+    "18) comes right after it but writes the batch (white, opaque) before any seam can read it. The input's in is "
+    "DERIVED:\n"
+    "no seam sits between the bar's background (stage 20) and the input (stage 22), so it is the batch the "
+    "background's\n"
+    "port saw, after the Crywolf interface of stage 21 (TheCrywolfInterfaceLeaves; the real-frame test and the "
+    "stage-21\n"
+    "test show it); its out is read at the experience's fill (stage 23). The messages set their own state first: no "
+    "\"in\",\n"
+    "and out is what the scene's next stage gets.";
 constexpr std::string_view AfterHeader =
     "chat Task 1, Step 2: per state and size, what the ported drawing left besides its quads, read where \"out\" is "
     "read: the\n"
-    "rand() state, the DC's font and text colors, the last text's size (0x77f31b8, 0x77f31bc), the log's frame "
-    "(corner,\n"
-    "size, bar, blink, buttons' alpha), the message frame (blinks and a hash of the rows' widths) and the bytes (hex, "
-    "\"-\"\n"
-    "for an empty text) of each text the piece drew, in draw order (the fake letters record only their lengths).";
+    "rand() state, the DC's font and text colors (the log's own: stage 18 writes 0xffff8080 after it), the last "
+    "text's size\n"
+    "(0x77f31b8, 0x77f31bc), the log's frame (corner, size, bar, blink, buttons' alpha), the message frame (blinks and "
+    "a\n"
+    "hash of the rows' widths) and the bytes (hex, \"-\" for an empty text) of each text the piece drew, in draw "
+    "order\n"
+    "(the fake letters record only their lengths).";
 
 // The line of handoff.txt of a state.
 std::string HandOffLine(const DrawnChat& one)
@@ -252,22 +268,26 @@ TEST_F(ChatScriptTest, ThePressesDoWhatTheyDid)
 }
 
 // What a real game frame hands over (lessons 3 and 17): the same state set on the real scene, one frame drawn, the
-// batch read at the duel score's port (the log's "in") and at the first window's turn (its "out"), and the first end of
-// the 2D (the bar's background, the input's "in"). Each must be what data/chat/handoff.txt recorded at 1920 x 1080.
+// batch read at the duel score's port (the log's "in") and at the first end of the 2D (the bar's background), from
+// which stage 21 gives the input's "in". Each must be what data/chat/handoff.txt recorded at 1920 x 1080. The log's
+// "out" is not here: the first window's turn (stage 18) writes the batch before anything can read it, so it is recorded
+// from the log drawn alone (TheLogAlone), which the recording checks against the frame's quads.
 TEST_F(ChatScriptTest, TheRealFramesHandOverTheRecordedState)
 {
     if (Client::Tests::RecordingGuiData())
         GTEST_SKIP() << "handoff.txt is being recorded";
+    const auto loaded = Client::Tables::LoadGameData(Client::Tests::RepoDataDir());
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const Client::Core::PixelSize screen = Client::Tests::ChatScreens[1];
     std::map<std::string, std::string> recorded;
     for (const std::string& line : Client::Tests::ReadLines(DataOf("chat", "handoff.txt")))
         recorded.emplace(line.substr(0, line.find(" in ")), line);
-    std::optional<Client::Tests::BatchHandOff> first;
+    std::optional<Client::Render::SpriteBatch> first;
     std::optional<Client::Tests::BatchHandOff> in;
-    std::optional<Client::Tests::BatchHandOff> out;
     m_target.onFlush = [&first](const Client::Render::SpriteBatch& batch)
     {
         if (!first)
-            first = Client::Tests::HandOffOf(batch);
+            first = batch;
     };
     int compared = 0;
     for (const ChatState& state : Client::Tests::ChatStates())
@@ -280,26 +300,56 @@ TEST_F(ChatScriptTest, TheRealFramesHandOverTheRecordedState)
         Run("settle");
         first.reset();
         in.reset();
-        out.reset();
         {
             const Client::Tests::DuelSeam duel(*m_world, [&] { in = Client::Tests::HandOffOf(m_target.Sprites()); });
-            const Client::Tests::WindowsSeam windows(*m_world, [&](Client::Ui::GameHudContext&)
-                                                     { out = Client::Tests::HandOffOf(m_target.Sprites()); });
             Run("measured");
         }
         const std::string key = std::format("{} 1920x1080", state.name);
         const auto line = recorded.find(key);
         ASSERT_NE(line, recorded.end()) << key;
-        const std::string mine =
+        ASSERT_TRUE(first.has_value()) << key;
+        const Client::Tests::BatchHandOff piecesIn =
             state.piece == Client::Tests::ChatPiece::Log
-                ? std::format("{} in {} | out {}", key, in ? Client::Tests::HandOffText(*in) : "none",
-                              out ? Client::Tests::HandOffText(*out) : "none")
-                : std::format("{} in {}", key, first ? Client::Tests::HandOffText(*first) : "none");
+                ? in.value_or(Client::Tests::BatchHandOff{})
+                : Client::Tests::TheCrywolfInterfaceLeaves(state, screen, loaded.Value(), *first);
+        const std::string mine = std::format("{} in {} | out ", key, Client::Tests::HandOffText(piecesIn));
         EXPECT_EQ(line->second.substr(0, mine.size()), mine) << state.name;
         ++compared;
     }
     m_target.onFlush = {};
     EXPECT_GT(compared, 30);
+}
+
+// Stage 21 (the Crywolf interface) comes between the bar's background and the input and always starts with the normal
+// blend: the input starts from what it leaves of the background's batch, not from the background's own.
+TEST_F(ChatScriptTest, TheCrywolfInterfaceLeavesTheInputItsBatch)
+{
+    const auto loaded = Client::Tables::LoadGameData(Client::Tests::RepoDataDir());
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const Client::Core::PixelSize screen = Client::Tests::ChatScreens[1];
+    const auto state = std::ranges::find_if(Client::Tests::ChatStates(),
+                                            [](const ChatState& one) { return one.name == "input-closed"; });
+    ASSERT_NE(state, Client::Tests::ChatStates().end());
+    Client::Render::SpriteBatch background;
+    background.Begin(screen);
+    background.SetBlend(Client::Render::BlendMode::Opaque);
+    const Client::Tests::BatchHandOff before = Client::Tests::HandOffOf(background);
+    EXPECT_EQ(before.blend, Client::Render::BlendMode::Opaque);
+    EXPECT_FALSE(before.alphaTest);
+    const Client::Tests::BatchHandOff after =
+        Client::Tests::TheCrywolfInterfaceLeaves(*state, screen, loaded.Value(), background);
+    EXPECT_EQ(after.blend, Client::Render::BlendMode::Alpha);
+    EXPECT_TRUE(after.alphaTest);
+    EXPECT_TRUE(after.texture);
+    // The recording says the same: input-closed draws nothing, and it starts from what stage 21 left.
+    for (const std::string& line : Client::Tests::ReadLines(DataOf("chat", "handoff.txt")))
+    {
+        if (line.starts_with("input-closed 1920x1080 in "))
+        {
+            EXPECT_EQ(line.substr(0, line.find(" | out")),
+                      "input-closed 1920x1080 in " + Client::Tests::HandOffText(after));
+        }
+    }
 }
 
 constexpr std::string_view GamePressesHeader = "chat Task 1, Step 3: each frame of the messages in the game at 1920 x "

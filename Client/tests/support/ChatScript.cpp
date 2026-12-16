@@ -581,6 +581,12 @@ Stretch ChatScriptScene::Fields()
     // The same frame: the mouse is on the whisper field's original box, Enter and the left button go down together,
     // and both come up together one frame later.
     PressStep same;
+    // The step before left the whisper field focused: start with the message field focused, so a dropped click shows.
+    same.before = [this]
+    {
+        Input().field = Ui::MessageField;
+        Input().focus = Ui::ChatFocus::Message;
+    };
     same.custom = [this]
     {
         std::vector<std::string> lines;
@@ -599,8 +605,13 @@ Stretch ChatScriptScene::Fields()
         .named = "open the input and read the click at the original whisper box in Enter's own frame",
         .happened = [](const ChatSnap& before, const ChatSnap& after, const std::vector<std::string>& frames)
         {
-            return !before.chatOpen && after.chatOpen && after.field == Ui::WhisperField &&
-                   AnyFrameHas({frames[1]}, " field=1 ");
+            // The step starts with the focus on the message field, and the mouse over the whisper box already makes
+            // that the chosen field (the hover does, with the chat closed): only the click read in Enter's own frame
+            // gives the whisper box the focus.
+            return !before.chatOpen && before.focus == static_cast<std::int32_t>(Ui::ChatFocus::Message) &&
+                   after.chatOpen && after.field == Ui::WhisperField &&
+                   after.focus == static_cast<std::int32_t>(Ui::ChatFocus::Whisper) &&
+                   AnyFrameHas({frames[0]}, " focus=1 ") && AnyFrameHas({frames[1]}, " focus=2 ");
         }};
     stretch.steps.push_back(std::move(same));
     stretch.steps.push_back(Press([] { return KeyPress(Key::Enter, "enter-close"); }));
@@ -952,6 +963,10 @@ void ChatScriptScene::AddTheLogEdges(Stretch& stretch, std::int32_t rows)
 {
     const auto settle = [this, rows]
     {
+        // The log in its window as the options' packet leaves it, whatever an earlier press cycled (button 2 moves the
+        // log out of its window, button 3 changes the alpha, button 1 hides the chat).
+        m_world->GameUi().chatModes = Ui::ChatModes{.placement = 1, .showChat = true};
+        Log().alpha = 0.4f;
         Log().rows = rows;
         Log().scroll = 5;
         // The mouse into the buttons' area, which shows them, and a frame to draw the log as it is now.
