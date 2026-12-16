@@ -13,6 +13,8 @@
 #include "Kernel/PoseBuffer.h"
 #include "Kernel/WorldState.h"
 #include "Render/Frame/TextCacheDrawer.h"
+#include "Render/SpriteVertex.h"
+#include "support/GuiParity.h"
 #include "Render/ModelBatch.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -23,6 +25,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
+#include "Tables/ItemSetTables.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/Widget.h"
 #include "support/FakeGlyphRasterizer.h"
@@ -32,6 +35,7 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -46,6 +50,9 @@
 // pixels, and read from the game's own Text.bmd.
 namespace Client::Tests
 {
+// The color a real frame's batch holds when it reaches the dialogs' stage, read at a seam of the frame.
+extern const Render::Color FrameColor;
+
 // What a state sets: on the world of a DialogScene or on the one of a scene that plays presses (the openers are the
 // game's own), plus what the state asks of the mouse and the frame.
 struct DialogSetup
@@ -63,6 +70,9 @@ struct DialogSetup
     std::uint32_t tick = 0;
     // The screen the state is drawn on, for the mouse points that depend on the font's step.
     Core::PixelSize screen{1024, 768};
+    // The scene's rand(), for the openers that are packets (the event boxes close panels with it); empty where a state
+    // is opened on a world that has none of its own.
+    Crt::CrtRandom* random = nullptr;
 };
 
 // Which piece of the frame a state draws: the dialogs' stage, the panels' dialog (the end of the HUD's windows), the
@@ -85,6 +95,9 @@ struct DialogState
     // The name of the state it is a hovered, pressed or caret-lit version of; its quads must differ from that one's
     // (lesson 13). Empty for the plain states.
     std::string twin{};
+    // The earlier state it is byte for byte: its quads, hand-off and after line are the named state's (lesson 13: the
+    // state's name does not tell it from that one, and a test asserts it). Empty for a state no other repeats.
+    std::string sameAs{};
 };
 
 // The 49 windows' states, in the order they are recorded.
@@ -183,10 +196,43 @@ std::string DialogTextureName(const FakeTextureStore& store, std::optional<Rende
 // measure and the DC's font and text colors.
 std::string DialogProbeOf(const Kernel::WorldState& world);
 
-// The first quad of the piece the frame draws after the state's (the tooltips, the event time, the set label or the
-// cursor), drawn by its own function on the scene after the state's piece: its six vertices as bits and the blend,
-// alpha test and texture it went out with. Call it after DialogAfterLine, which reads the world before it changes.
-std::string DialogNextQuadOf(DialogScene& scene, const DialogState& state);
+// The first quad of the piece the frame draws after the state's: the tooltips after the dialogs, the Crywolf interface
+// (the first piece of steps 19 to 31 of the HUD's stage that draws, after the panels' dialog of step 18) after the
+// panels' dialog, the set label after /move and the cursor after the dialog's item. Drawn by its own function on the
+// scene after the state's piece.
+struct DialogNextQuad
+{
+    bool drawn = false;
+    std::array<Render::SpriteVertex, 6> vertices{};
+    Render::BlendMode blend = Render::BlendMode::Alpha;
+    bool alphaTest = true;
+    std::optional<Render::TextureSlot> texture;
+    // Its line of after.txt: its six vertices as bits and the blend, alpha test and texture it went out with.
+    std::string text;
+};
+
+// The first quad of the cursor, drawn after the state's piece: in a real frame with nothing open between, it is the
+// next piece that draws.
+DialogNextQuad DialogCursorQuadOf(DialogScene& scene);
+
+// ItemSetOption.bmd with one used set, for the set label after /move.
+[[nodiscard]] const Tables::ItemSetTables& SetLabelTables();
+
+// What makes the next piece draw something: the skill tooltip the tooltips show, the Crywolf notice's message, the set
+// label's byte. A real frame's test sets it in its world the same way.
+void PrepareTheNextPiece(Kernel::WorldState& world, DialogPiece piece);
+
+// Call it after DialogAfterLine, which reads the world before it changes.
+DialogNextQuad DialogNextQuadOf(DialogScene& scene, const DialogState& state);
+
+// A hand-off as a line of handoff.txt holds it: the color's four channels (the bits), the blend, the alpha test and
+// the texture switch.
+[[nodiscard]] std::string HandOffText(const BatchHandOff& handOff);
+
+// A state's line of handoff.txt: "in", the batch when the piece starts drawing in a real frame, and "out", the batch
+// when it stops (the header of handoff.txt says where each is read in a real frame).
+[[nodiscard]] std::string HandOffLineOf(const DialogState& state, Core::PixelSize screen, const BatchHandOff& in,
+                                        const BatchHandOff& out);
 
 // The piece's rand(), globals, counters and the bytes of each text it drew, as the recording lines hold them (the
 // draw's error, if it stopped).

@@ -1,1153 +1,589 @@
-# dialogs Task 1: the batch's state after each case of quads.txt, as the ported drawing left it.
-layer 1024x768 menu-closed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 menu-closed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 menu-open
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 menu-open
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 menu-row-0-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 menu-row-0-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 menu-row-1-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 menu-row-1-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 menu-row-2-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 menu-row-2-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 menu-row-3-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 menu-row-3-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 menu-row-4-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 menu-row-4-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-70
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-70
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-70-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-70-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-6f
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-6f
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-6f-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-6f-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-1a
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-1a
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-1a-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-1a-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-1c
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-1c
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-1c-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-1c-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-87
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-87
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-87-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-87-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-88
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-88
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-88-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-88-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-8f
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-8f
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-8f-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-8f-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-72
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-72
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-72-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-72-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-79
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-79
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-79-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-79-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-7a
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-7a
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-7a-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-7a-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-7e
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-7e
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-7e-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-7e-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-74
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-74
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-74-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-74-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-75
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-75
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-75-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-75-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-85
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-85
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-85-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-85-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-86
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-86
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-86-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-86-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-89
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-89
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-89-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-89-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-90
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-90
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 ok-90-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 ok-90-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 party-invitation
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 party-invitation
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 party-invitation-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 party-invitation-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 party-invitation-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 party-invitation-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 trade-request
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 trade-request
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 trade-request-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 trade-request-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 trade-request-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 trade-request-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 war-request-type-0
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 war-request-type-0
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 war-request-type-0-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 war-request-type-0-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 war-request-type-0-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 war-request-type-0-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 war-request-type-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 war-request-type-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 war-request-type-1-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 war-request-type-1-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 war-request-type-1-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 war-request-type-1-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 number-7d-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 number-7d-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 number-7d-typed-caret-on
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 number-7d-typed-caret-on
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 number-7d-typed-caret-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 number-7d-typed-caret-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 number-7d-held-arrow
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 number-7d-held-arrow
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 number-95-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 number-95-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 number-95-typed-caret-on
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 number-95-typed-caret-on
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 number-95-typed-caret-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 number-95-typed-caret-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 number-95-held-arrow
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 number-95-held-arrow
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 money-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 money-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 money-mark-0-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 money-mark-0-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 money-mark-1-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 money-mark-1-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 money-mark-2-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 money-mark-2-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 money-typed-caret-on
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 money-typed-caret-on
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 money-typed-caret-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 money-typed-caret-off
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 message-1-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 message-1-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 message-2-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 message-2-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 message-3-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 message-3-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 message-4-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 message-4-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 message-5-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 message-5-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 message-6-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 message-6-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 message-7-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 message-7-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 message-2-rows-ok-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 message-2-rows-ok-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 message-spills-into-the-next
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 message-spills-into-the-next
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-first
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-first
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-middle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-middle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-last
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-last
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-middle-left-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-middle-left-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-middle-right-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-middle-right-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-middle-left-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-middle-left-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-middle-right-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-middle-right-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-first-right-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-first-right-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-first-right-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-first-right-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-first-left-at-the-limit
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-first-left-at-the-limit
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-first-left-pressed-at-the-limit
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-first-left-pressed-at-the-limit
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-last-left-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-last-left-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-last-left-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-last-left-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-last-right-at-the-limit
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-last-right-at-the-limit
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 paged-last-right-pressed-at-the-limit
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 paged-last-right-pressed-at-the-limit
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 answers-0
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 answers-0
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 answers-3
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 answers-3
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 answers-10
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 answers-10
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 answers-3-second-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 answers-3-second-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 answers-3-first-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 answers-3-first-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 answers-frame-4-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 answers-frame-4-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 answers-frame-5-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 answers-frame-5-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 answers-frame-6-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 answers-frame-6-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 answers-frame-7-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 answers-frame-7-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 answers-frame-8-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 answers-frame-8-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-8b-none
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-8b-none
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-8b-devil-square
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-8b-devil-square
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-8b-blood-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-8b-blood-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-8b-chaos-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-8b-chaos-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-97-none
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-97-none
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-97-devil-square
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-97-devil-square
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-97-blood-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-97-blood-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-97-chaos-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-97-chaos-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-9b-none
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-9b-none
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-9b-devil-square
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-9b-devil-square
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-9b-blood-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-9b-blood-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 event-9b-chaos-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 event-9b-chaos-castle
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 warning-94-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-94-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-94-kind-1
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-94-kind-1
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-94-kind-2
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 warning-94-kind-2
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 warning-94-kind-3
-leaves 3f800000 3dcccccd 3dcccccd 3f800000 alpha 1 1
-layer 1920x1080 warning-94-kind-3
-leaves 3f800000 3dcccccd 3dcccccd 3f800000 alpha 1 1
-layer 1024x768 warning-94-kind-4
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-94-kind-4
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-94-kind-5
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-94-kind-5
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-94-kind-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 warning-94-kind-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 warning-94-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-94-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-94-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-94-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-96-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-96-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-96-kind-1
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-96-kind-1
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-96-kind-2
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 warning-96-kind-2
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 warning-96-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-96-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-96-kind-4
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-96-kind-4
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-96-kind-5
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-96-kind-5
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-96-kind-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 warning-96-kind-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 warning-96-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-96-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-96-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-96-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-98-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-98-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-98-kind-1
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-98-kind-1
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-98-kind-2
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 warning-98-kind-2
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 warning-98-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-98-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-98-kind-4
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-98-kind-4
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-98-kind-5
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-98-kind-5
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-98-kind-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 warning-98-kind-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 warning-98-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-98-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-98-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-98-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-99-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-99-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-99-kind-1
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-99-kind-1
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-99-kind-2
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 warning-99-kind-2
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 warning-99-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-99-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-99-kind-4
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-99-kind-4
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-99-kind-5
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-99-kind-5
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-99-kind-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 warning-99-kind-6
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 warning-99-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-99-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 warning-99-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 warning-99-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind--3-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind--3-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-4-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-4-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-11-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-11-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-12-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-12-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-22-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-22-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-23-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-23-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-15-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-15-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-16-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-16-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-17-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-17-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-25-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-25-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-26-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-26-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-27-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-27-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-28-cape-3
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-28-cape-3
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-28-cape-4
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-28-cape-4
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-24-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-24-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-5-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-5-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-28-cape-2
-leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-28-cape-2
-leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-28-cape-5
-leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-28-cape-5
-leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0x98-kind-6-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0x98-kind-6-cape-0
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0xa3-kind--3
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0xa3-kind--3
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 mix-title-0xa3-kind-24
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1920x1080 mix-title-0xa3-kind-24
-leaves 3f666666 3f666666 3f800000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-ff-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-ff-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-ff-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-ff-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-ff-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-ff-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-ff-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-ff-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-ff-kind-3-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-ff-kind-3-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-ff-kind-3-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-ff-kind-3-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-28-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-28-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-28-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-28-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-28-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-28-kind-0-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-28-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-28-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-28-kind-3-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-28-kind-3-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-9a-item-28-kind-3-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-9a-item-28-kind-3-no-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-a3-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a3-kind-0
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-a3-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a3-kind-3
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-a3-kind-4
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a3-kind-4
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-a3-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a3-kind-0-yes-hovered
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 question-a9-kind-0
-leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a9-kind-0
-leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1024x768 question-a9-kind-6
-leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a9-kind-6
-leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1024x768 question-a9-kind-0-no-hovered
-leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a9-kind-0-no-hovered
-leaves 3f800000 3f800000 00000000 3f800000 alpha 1 1
-layer 1024x768 question-aa
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 question-aa
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 question-aa-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 question-aa-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 question-aa-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 question-aa-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 question-a8
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1920x1080 question-a8
-leaves 3f800000 3f333333 00000000 3f800000 alpha 1 1
-layer 1024x768 shop-title-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 shop-title-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 shop-title-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 shop-title-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 shop-title-short
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 shop-title-short
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 shop-price-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 shop-price-empty
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 shop-price-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 shop-price-typed
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 shop-title-ok-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 shop-title-ok-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 shop-title-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 shop-title-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 shop-price-ok-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 shop-price-ok-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 confirm-two-buttons-1-row
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 confirm-two-buttons-1-row
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 confirm-two-buttons-2-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 confirm-two-buttons-2-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 confirm-two-buttons-5-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 confirm-two-buttons-5-rows
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 confirm-two-buttons-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 confirm-two-buttons-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 confirm-two-buttons-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 confirm-two-buttons-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 confirm-two-buttons-5-rows-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 confirm-two-buttons-5-rows-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 confirm-one-button
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 confirm-one-button
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 confirm-one-button-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 confirm-one-button-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 confirm-no-buttons
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 confirm-no-buttons
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 item-94-kind-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 item-94-kind-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 item-94-kind-5
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 item-94-kind-5
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 item-96-kind-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 item-96-kind-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 item-96-kind-5
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 item-96-kind-5
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 item-98-kind-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 item-98-kind-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 item-98-kind-5
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 item-98-kind-5
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 item-99-kind-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 item-99-kind-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 item-99-kind-5
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 item-99-kind-5
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 item-a8-kind-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 item-a8-kind-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 item-a8-kind-5
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 item-a8-kind-5
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 chaos-mode
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 chaos-mode
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 chaos-mode-first-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 chaos-mode-first-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 chaos-mode-second-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 chaos-mode-second-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 chaos-mode-second-edge
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 chaos-mode-second-edge
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-menu
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-menu
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-menu-mix-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-menu-mix-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-menu-unmix-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-menu-unmix-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-menu-unmix-edge
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-menu-unmix-edge
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-menu-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-menu-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-choice-none
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-choice-none
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-choice-none-kind-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-choice-none-kind-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-choice-bless
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-choice-bless
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-choice-soul
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-choice-soul
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-choice-bless-soul-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-choice-bless-soul-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-choice-soul-bundle-0-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-choice-soul-bundle-0-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-choice-soul-bundle-1-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-choice-soul-bundle-1-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-choice-soul-bundle-2-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-choice-soul-bundle-2-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-choice-soul-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-choice-soul-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-none
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-none
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-none-cancel-just-outside
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-none-cancel-just-outside
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-none-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-none-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-bless-no-bundles
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-bless-no-bundles
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-soul-no-bundles
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-soul-no-bundles
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-soul-3-bundles-unchosen
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-soul-3-bundles-unchosen
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-soul-3-bundles-chosen
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-soul-3-bundles-chosen
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-soul-3-bundles-ok-under-the-mouse
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-soul-3-bundles-ok-under-the-mouse
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-soul-3-bundles-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-soul-3-bundles-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-soul-12-bundles-scrolled
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-soul-12-bundles-scrolled
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-soul-12-bundles-at-the-end
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-soul-12-bundles-at-the-end
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-unmix-bless-3-bundles-chosen
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-unmix-bless-3-bundles-chosen
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-wait
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-wait
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-result-mode-0
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-result-mode-0
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-result-mode-0-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-result-mode-0-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-result-mode-0-just-outside
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-result-mode-0-just-outside
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-result-mode-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-result-mode-1
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-result-mode-1-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-result-mode-1-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 jewel-result-mode-1-just-outside
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 jewel-result-mode-1-just-outside
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 panels-ok
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-ok
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-ok-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-ok-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-ok-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-ok-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-yes-no
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-yes-no
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-yes-no-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-yes-no-yes-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-yes-no-yes-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-yes-no-yes-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-yes-no-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-yes-no-no-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-yes-no-no-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-yes-no-no-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-confirm-cancel
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-confirm-cancel
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-confirm-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-confirm-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-confirm-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-confirm-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-cancel-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-cancel-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-cancel-pressed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-ten-lines
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-ten-lines
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-one-line
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-one-line
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-placed-at-the-top
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-placed-at-the-top
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-field-empty
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-field-empty
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-field-typed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-field-typed
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-timer-0ms
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-timer-0ms
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-timer-2500ms
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-timer-2500ms
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 panels-timer-5000ms
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 panels-timer-5000ms
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 640x480 move-640
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 800x600 move-800
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1280x1024 move-1280
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 move
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 move
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 move-allowed-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 move-allowed-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 move-denied-row-under-the-mouse
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 move-denied-row-under-the-mouse
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 move-close-row-under-the-mouse
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 move-close-row-under-the-mouse
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 640x480 move-640-allowed-hovered
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 640x480 move-640-denied-row-under-the-mouse
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 640x480 move-640-close-row-under-the-mouse
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 move-magic-gladiator
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 move-magic-gladiator
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 move-zen-short
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 move-zen-short
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 move-pk-6
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 move-pk-6
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+# dialogs Task 1 (lesson 17, R15): the batch around each case of quads.txt: "in", the batch when the piece starts
+# drawing, and "out", the batch when it stops (the color's four channels as bits, blend 0 normal 1 additive 2
+# opaque, alpha test, texture). The real frames of ARealFrameHandsThePieces... (1024 x 768 and 1920 x 1080) and
+# EveryDialogsStateLeavesTheBatchAsRecorded compare each as a whole with the batch read at a seam of the frame:
+# - dialogs (0x637696): "in" at the duel request's port, called right before the stage: the old windows' tint
+#   (1; 0.95; 0.75), alpha blend. "out" at the options panel's flushSprites, the stage right after (the panel
+#   open): nothing in between writes the batch;
+# - panels' dialog (step 18 of the HUD's stage, 0x660830): "in" and "out" at its turn in 0x6579e0, before and
+#   after it draws (PanelDialogSeam): white, opaque on the way in;
+# - /move (the overlays, 0x6376bb): no seam at its entry. "in" is DERIVED from the stage right before, the messages
+#   (0x6376a0), which always write Alpha and white (MessageArea.cpp:312-314) and draw nothing in a quiet frame;
+#   the stage is not callable on its own (it is not exported), so a real frame with /move shut and the set label
+#   on shows it: the label measures its first line before it writes anything (white, alpha, alpha test on). The
+#   tooltips' opaque blend and the dialogs' tint before it do not reach /move. "out" is the same read with /move
+#   open;
+# - the dialog's item (0x6376dc): "in" is what the cursor (0x6376d7), the stage right before, leaves: the harness
+#   runs Hud::DrawTheGameCursor and drops its quad; a real frame shows it at the item pass's flushSprites (the pass
+#   starts with it). "out" is read at the flushModels that ends the pass, inside the item's own draw. A kind that
+#   draws no item has no pass: its "in" and "out" are the same, and the cursor's quad goes out with them.
+menu-closed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-closed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-open 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-open 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-row-0-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-row-0-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-row-1-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-row-1-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-row-2-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-row-2-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-row-3-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-row-3-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-row-4-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+menu-row-4-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-70 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-70 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-70-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-70-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-6f 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-6f 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-6f-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-6f-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-1a 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-1a 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-1a-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-1a-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-1c 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-1c 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-1c-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-1c-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-87 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-87 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-87-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-87-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-88 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-88 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-88-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-88-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-8f 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-8f 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-8f-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-8f-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-72 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-72 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-72-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-72-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-79 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-79 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-79-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-79-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-7a 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-7a 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-7a-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-7a-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-7e 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-7e 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-7e-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-7e-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-74 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-74 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-74-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-74-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-75 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-75 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-75-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-75-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-85 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-85 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-85-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-85-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-86 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-86 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-86-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-86-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-89 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-89 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-89-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-89-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-90 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-90 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-90-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+ok-90-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+party-invitation 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+party-invitation 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+party-invitation-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+party-invitation-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+party-invitation-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+party-invitation-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+trade-request 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+trade-request 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+trade-request-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+trade-request-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+trade-request-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+trade-request-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-0-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-0-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-0-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-0-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-1-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-1-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-1-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+war-request-type-1-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-7d-empty 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-7d-empty 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-7d-typed-caret-on 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-7d-typed-caret-on 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-7d-typed-caret-off 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-7d-typed-caret-off 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-7d-held-arrow 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-7d-held-arrow 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-95-empty 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-95-empty 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-95-typed-caret-on 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-95-typed-caret-on 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-95-typed-caret-off 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-95-typed-caret-off 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-95-held-arrow 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+number-95-held-arrow 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-empty 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-empty 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-mark-0-typed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-mark-0-typed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-mark-1-typed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-mark-1-typed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-mark-2-typed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-mark-2-typed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-typed-caret-on 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-typed-caret-on 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-typed-caret-off 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+money-typed-caret-off 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-1-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-1-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-2-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-2-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-3-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-3-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-4-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-4-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-5-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-5-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-6-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-6-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-7-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-7-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-2-rows-ok-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-2-rows-ok-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-spills-into-the-next 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+message-spills-into-the-next 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-first 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-first 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-middle 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-middle 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-last 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-last 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-middle-left-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-middle-left-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-middle-right-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-middle-right-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-middle-left-pressed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-middle-left-pressed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-middle-right-pressed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-middle-right-pressed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-first-right-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-first-right-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-first-right-pressed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-first-right-pressed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-first-left-at-the-limit 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-first-left-at-the-limit 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-first-left-pressed-at-the-limit 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-first-left-pressed-at-the-limit 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-last-left-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-last-left-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-last-left-pressed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-last-left-pressed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-last-right-at-the-limit 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-last-right-at-the-limit 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-last-right-pressed-at-the-limit 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+paged-last-right-pressed-at-the-limit 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-3 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-3 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-10 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-10 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-3-second-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-3-second-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-3-first-empty 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-3-first-empty 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-frame-4-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-frame-4-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-frame-5-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-frame-5-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-frame-6-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-frame-6-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-frame-7-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-frame-7-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-frame-8-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+answers-frame-8-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-8b-devil-square 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,00000000,3f800000 blend=0 alphaTest=1 texture=1
+event-8b-devil-square 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,00000000,3f800000 blend=0 alphaTest=1 texture=1
+event-8b-devil-square-ok-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,00000000,3f800000 blend=0 alphaTest=1 texture=1
+event-8b-devil-square-ok-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,00000000,3f800000 blend=0 alphaTest=1 texture=1
+event-8b-devil-square-1-record 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,00000000,3f800000 blend=0 alphaTest=1 texture=1
+event-8b-devil-square-1-record 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,00000000,3f800000 blend=0 alphaTest=1 texture=1
+event-97-blood-castle-won 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-97-blood-castle-won 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-9b-chaos-castle-won 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-9b-chaos-castle-won 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-97-blood-castle-won-ok-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-97-blood-castle-won-ok-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-9b-chaos-castle-won-ok-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-9b-chaos-castle-won-ok-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-97-blood-castle-lost 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-97-blood-castle-lost 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-9b-chaos-castle-lost 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+event-9b-chaos-castle-lost 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-2 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-2 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-3 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3dcccccd,3dcccccd,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-3 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3dcccccd,3dcccccd,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-4 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-4 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-5 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-5 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-6 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-6 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-0-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-0-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-0-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-94-kind-0-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-2 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-2 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-3 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-3 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-4 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-4 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-5 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-5 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-6 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-6 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-0-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-0-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-0-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-96-kind-0-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-2 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-2 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-3 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-3 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-4 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-4 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-5 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-5 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-6 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-6 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-0-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-0-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-0-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-98-kind-0-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-2 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-2 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-3 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-3 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-4 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-4 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-5 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-5 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-6 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-6 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-0-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-0-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-0-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+warning-99-kind-0-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind--3-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind--3-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-4-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-4-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-11-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-11-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-12-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-12-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-22-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-22-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-23-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-23-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-15-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-15-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-16-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-16-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-17-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-17-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-25-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-25-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-26-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-26-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-27-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-27-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-28-cape-3 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-28-cape-3 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-28-cape-4 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-28-cape-4 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-24-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-24-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-5-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-5-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-28-cape-2 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,00000000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-28-cape-2 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,00000000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-28-cape-5 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,00000000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-28-cape-5 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,00000000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-6-cape-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0x98-kind-6-cape-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0xa3-kind--3 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0xa3-kind--3 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0xa3-kind-24 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+mix-title-0xa3-kind-24 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f666666,3f666666,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-0-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-0-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-0-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-0-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-3 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-3 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-3-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-3-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-3-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-ff-kind-3-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-0-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-0-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-0-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-0-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-3 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-3 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-3-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-3-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-3-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-9a-item-28-kind-3-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a3-kind-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a3-kind-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a3-kind-3 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a3-kind-3 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a3-kind-4 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a3-kind-4 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a3-kind-0-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a3-kind-0-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a9-kind-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a9-kind-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a9-kind-6 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a9-kind-6 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a9-kind-0-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a9-kind-0-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-aa 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+question-aa 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+question-aa-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+question-aa-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+question-aa-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+question-aa-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+question-a8 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+question-a8 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f333333,00000000,3f800000 blend=0 alphaTest=1 texture=1
+shop-title-empty 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-title-empty 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-title-typed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-title-typed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-title-short 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-title-short 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-price-empty 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-price-empty 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-price-typed 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-price-typed 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-title-ok-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-title-ok-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-title-cancel-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-title-cancel-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-price-ok-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+shop-price-ok-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-1-row 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-1-row 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-2-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-2-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-5-rows 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-5-rows 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-no-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-no-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-5-rows-yes-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-two-buttons-5-rows-yes-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-one-button 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-one-button 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-one-button-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-one-button-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-no-buttons 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+confirm-no-buttons 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-94-kind-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-94-kind-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-94-kind-5 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-94-kind-5 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-96-kind-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-96-kind-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-96-kind-5 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-96-kind-5 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-98-kind-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-98-kind-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-98-kind-5 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-98-kind-5 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-99-kind-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-99-kind-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-99-kind-5 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-99-kind-5 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-a8-kind-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-a8-kind-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-a8-kind-5 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+item-a8-kind-5 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+chaos-mode 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+chaos-mode 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+chaos-mode-first-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+chaos-mode-first-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+chaos-mode-second-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+chaos-mode-second-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+chaos-mode-second-edge 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+chaos-mode-second-edge 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-menu 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-menu 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-menu-mix-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-menu-mix-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-menu-unmix-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-menu-unmix-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-menu-unmix-edge 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-menu-unmix-edge 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-menu-cancel-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-menu-cancel-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-none 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-none 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-none-kind-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-none-kind-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-bless 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-bless 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-soul 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-soul 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-bless-soul-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-bless-soul-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-soul-bundle-0-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-soul-bundle-0-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-soul-bundle-1-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-soul-bundle-1-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-soul-bundle-2-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-soul-bundle-2-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-soul-cancel-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-choice-soul-cancel-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-none 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-none 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-none-cancel-just-outside 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-none-cancel-just-outside 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-none-cancel-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-none-cancel-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-bless-no-bundles 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-bless-no-bundles 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-no-bundles 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-no-bundles 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-3-bundles-unchosen 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-3-bundles-unchosen 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-3-bundles-chosen 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-3-bundles-chosen 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-3-bundles-ok-under-the-mouse 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-3-bundles-ok-under-the-mouse 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-3-bundles-cancel-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-3-bundles-cancel-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-12-bundles-scrolled 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-12-bundles-scrolled 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-12-bundles-at-the-end 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-soul-12-bundles-at-the-end 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-bless-3-bundles-chosen 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-unmix-bless-3-bundles-chosen 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-wait 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-wait 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-0 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-0 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-0-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-0-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-0-just-outside 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-0-just-outside 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-1 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-1 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-1-hovered 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-1-hovered 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-1-just-outside 1024x768 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+jewel-result-mode-1-just-outside 1920x1080 in 3f800000,3f733333,3f400000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+panels-ok 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-ok 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-ok-hovered 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-ok-hovered 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-ok-pressed 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-ok-pressed 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-yes-no 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-yes-no 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-yes-no-yes-hovered 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-yes-no-yes-hovered 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-yes-no-yes-pressed 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-yes-no-yes-pressed 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-yes-no-no-hovered 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-yes-no-no-hovered 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-yes-no-no-pressed 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-yes-no-no-pressed 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-confirm-cancel 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-confirm-cancel 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-confirm-hovered 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-confirm-hovered 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-confirm-pressed 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-confirm-pressed 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-cancel-hovered 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-cancel-hovered 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-cancel-pressed 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-cancel-pressed 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-ten-lines 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-ten-lines 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-one-line 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-one-line 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-placed-at-the-top 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-placed-at-the-top 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-field-empty 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-field-empty 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-field-typed 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-field-typed 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-timer-0ms 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-timer-0ms 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-timer-2500ms 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-timer-2500ms 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-timer-5000ms 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+panels-timer-5000ms 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-640 640x480 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-800 800x600 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-1280 1280x1024 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-allowed-hovered 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-allowed-hovered 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-denied-row-under-the-mouse 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-denied-row-under-the-mouse 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-close-row-under-the-mouse 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-close-row-under-the-mouse 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-640-allowed-hovered 640x480 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-640-denied-row-under-the-mouse 640x480 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-640-close-row-under-the-mouse 640x480 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-magic-gladiator 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-magic-gladiator 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-zen-short 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-zen-short 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-pk-6 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+move-pk-6 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1

@@ -5,7 +5,9 @@
 #include "ChaosMix/JewelBundleList.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Crt/CrtRandom.h"
 #include "Events/EventMapObject.h"
+#include "Events/In/EventPackets.h"
 #include "Events/EventsState.h"
 #include "Guild/GuildDrawing.h"
 #include "Guild/GuildState.h"
@@ -24,6 +26,9 @@
 #include "Kernel/PartyMembers.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
+#include "Protocol/Events/Events.h"
+#include "support/SceneDataFiles.h"
 #include "Render/Text/FontSet.h"
 #include "Session/RuntimeStates.h"
 #include "Session/SessionContexts.h"
@@ -95,6 +100,24 @@ void StepTheWarningButtons(Ui::DialogBoxState& box, Over over)
 {
     box.buttons[0].state = over == Over::Yes ? 2 : 1;
     box.buttons[1].state = over == Over::No ? 4 : 3;
+}
+
+// The warning's step with the mouse inside the button it is over, by the step's own edges (OverTheWarningButton): the
+// button's x + 0xd5 and y + 0x64 (0xd2 in 0xa3) from its corner, so that a real frame's step leaves the state this one
+// writes.
+void StepTheWarning(DialogSetup& setup, Over over)
+{
+    constexpr std::int32_t ButtonsX = 0xd5;
+    constexpr std::int32_t ButtonsY = 0x64;
+    constexpr std::int32_t ServerTimeButtonsY = 0xd2;
+    constexpr std::int32_t Inside = 5;
+    Ui::DialogBoxState& box = setup.world.DialogBox();
+    StepTheWarningButtons(box, over);
+    if (over == Over::Nothing)
+        return;
+    const Ui::DialogButton& button = box.buttons[over == Over::Yes ? 0 : 1];
+    const std::int32_t top = setup.world.Dialogs().current == Ui::ServerTimeDialog ? ServerTimeButtonsY : ButtonsY;
+    setup.mouse = Point{button.x + ButtonsX + Inside, button.y + top + Inside};
 }
 
 void Opened(const Core::Expected<void, std::string>& opened)
@@ -451,31 +474,142 @@ void AddTheAnswersBoxes(std::vector<DialogState>& states)
     }
 }
 
-void TheEventBox(DialogSetup& setup, std::int32_t id, std::optional<Events::EventMapKind> kind)
+// One record of the 0x93 packet's scores: the 10-byte name (Windows-1252 bytes), then, from byte 12, the three numbers
+// the boxes show (the points, the experience and the zen).
+struct EventScore
 {
-    Ui::PushDialog(setup.world.Dialogs(), id);
-    if (kind.has_value())
-        setup.world.States().events.eventObject = Events::EventMapObject{.kind = *kind};
+    std::string_view name;
+    std::uint32_t points = 0;
+    std::uint32_t experience = 0;
+    std::uint32_t zen = 0;
+};
+
+std::vector<std::byte> ScoresOf(std::initializer_list<EventScore> records)
+{
+    std::vector<std::byte> bytes(records.size() * 24);
+    std::size_t at = 0;
+    for (const EventScore& record : records)
+    {
+        for (std::size_t letter = 0; letter < record.name.size() && letter < 10; ++letter)
+            bytes[at + letter] = static_cast<std::byte>(record.name[letter]);
+        const std::array<std::uint32_t, 3> numbers{record.points, record.experience, record.zen};
+        for (std::size_t number = 0; number < numbers.size(); ++number)
+        {
+            for (std::size_t byte = 0; byte < 4; ++byte)
+                bytes[at + 12 + number * 4 + byte] = static_cast<std::byte>((numbers[number] >> (8 * byte)) & 0xffu);
+        }
+        at += 24;
+    }
+    return bytes;
+}
+
+// The event boxes (0x8b, 0x97 and 0x9b) opened as the session opens them: the 0x93 EventResult packet applied to the
+// map's event object (0x4e4959 -> 0x40bd20, 0x40c0c0 or 0x404da0), which writes the OK button (SetTheResultButtons),
+// the record count (+0x24), the rank (+0x28) and the records (+0x2c) and pushes the dialog. Devil Square (maps 9 and
+// 32) with a count below 200 opens 0x8b; Blood Castle (maps 11 to 17) with 0xff opens 0x97 and Chaos Castle (18 to 23)
+// with 0xfe opens 0x9b. No other opener reaches them, so there is no event box without its object.
+struct EventResultPacket
+{
+    Events::EventMapKind kind = Events::EventMapKind::DevilSquare;
+    std::int32_t map = 9;
+    std::uint8_t rank = 0;
+    std::uint8_t count = 0;
+    std::vector<std::byte> scores;
+};
+
+void TheEventBox(DialogSetup& setup, const EventResultPacket& result, bool okHovered)
+{
+    Kernel::WorldState& world = setup.world;
+    world.CurrentMap() = Maps::MapId{result.map};
+    world.States().events.eventObject = Events::EventMapObject{.kind = result.kind};
+    Crt::CrtRandom own{1};
+    const Events::In::EventPacketContext context{.world = world,
+                                                 .events = world.States().events,
+                                                 .chat = world.States().chat,
+                                                 .chaosMix = world.States().chaosMix,
+                                                 .tables = world.States().tables,
+                                                 .random = setup.random != nullptr ? *setup.random : own,
+                                                 .texts = &*setup.data.text,
+                                                 .items = &setup.data.items->table,
+                                                 .measure = &setup.measure,
+                                                 .screen = setup.screen};
+    const auto applied = Events::In::ApplyEventPacket(
+        Protocol::Events::EventResult{.rank = result.rank, .count = result.count, .scores = result.scores}, context);
+    EXPECT_TRUE(applied.HasValue()) << (applied.HasValue() ? std::string() : applied.Error());
+    EXPECT_TRUE(applied.HasValue() && !applied.Value().discarded.has_value());
+    EXPECT_NE(world.Dialogs().current, 0);
+    if (!okHovered)
+        return;
+    // The OK the packet wrote, [x + 0xd5, y + 0x3c] on the 0xfc frame, and the dialogs' step (0x62d756) lighting it.
+    const Ui::DialogButton& ok = world.DialogBox().buttons[0];
+    setup.mouse = Point{ok.x + 0xd5 + 5, ok.y + 0x3c + 5};
+    bool click = false;
+    bool held = false;
+    static_cast<void>(Ui::StepTheDialogButtons(world.DialogBox(), setup.mouse, click, held));
 }
 
 void AddTheEventBoxes(std::vector<DialogState>& states)
 {
     using Events::EventMapKind;
-    for (const std::int32_t id : {0x8b, 0x97, 0x9b})
+    const auto devil = [](std::uint8_t rank, std::initializer_list<EventScore> records)
     {
-        for (const auto& [name, kind] : {std::pair<std::string_view, std::optional<EventMapKind>>{"none", std::nullopt},
-                                         {"devil-square", EventMapKind::DevilSquare},
-                                         {"blood-castle", EventMapKind::BloodCastle},
-                                         {"chaos-castle", EventMapKind::ChaosCastle}})
+        return EventResultPacket{.kind = EventMapKind::DevilSquare,
+                                 .map = 9,
+                                 .rank = rank,
+                                 .count = static_cast<std::uint8_t>(records.size()),
+                                 .scores = ScoresOf(records)};
+    };
+    const auto castle = [](EventMapKind kind, std::int32_t map, std::uint8_t count, std::uint8_t rank)
+    {
+        return EventResultPacket{.kind = kind,
+                                 .map = map,
+                                 .rank = rank,
+                                 .count = count,
+                                 .scores = ScoresOf({{"Heroe", 12000, 450000, 90000}})};
+    };
+    // The records: the own one first (record 0 goes in the last row), then the ranking.
+    const std::initializer_list<EventScore> ranking{{"Heroe", 800, 120000, 30000},
+                                                    {"\xD1"
+                                                     "and\xFA",
+                                                     1500, 300000, 60000},
+                                                    {"Zorzal", 900, 150000, 40000}};
+    const EventResultPacket threeRows = devil(2, ranking);
+    AddDialog(states, "event-8b-devil-square", [threeRows](DialogSetup& s) { TheEventBox(s, threeRows, false); });
+    AddDialog(
+        states, "event-8b-devil-square-ok-hovered", [threeRows](DialogSetup& s) { TheEventBox(s, threeRows, true); },
+        "event-8b-devil-square");
+    const EventResultPacket oneRow = devil(1, {{"Heroe", 800, 120000, 30000}});
+    AddDialog(states, "event-8b-devil-square-1-record", [oneRow](DialogSetup& s) { TheEventBox(s, oneRow, false); });
+    for (const std::uint8_t rank : {std::uint8_t{5}, std::uint8_t{0}})
+    {
+        const std::string result = rank != 0 ? "won" : "lost";
+        const EventResultPacket blood = castle(EventMapKind::BloodCastle, 11, 0xff, rank);
+        const EventResultPacket chaos = castle(EventMapKind::ChaosCastle, 18, 0xfe, rank);
+        AddDialog(states, "event-97-blood-castle-" + result, [blood](DialogSetup& s) { TheEventBox(s, blood, false); });
+        AddDialog(states, "event-9b-chaos-castle-" + result, [chaos](DialogSetup& s) { TheEventBox(s, chaos, false); });
+        if (rank != 0)
         {
-            AddDialog(states, std::format("event-{:02x}-{}", id, name),
-                      [id, kind](DialogSetup& s) { TheEventBox(s, id, kind); });
+            AddDialog(
+                states, "event-97-blood-castle-won-ok-hovered",
+                [blood](DialogSetup& s) { TheEventBox(s, blood, true); }, "event-97-blood-castle-won");
+            AddDialog(
+                states, "event-9b-chaos-castle-won-ok-hovered",
+                [chaos](DialogSetup& s) { TheEventBox(s, chaos, true); }, "event-9b-chaos-castle-won");
         }
     }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // The yes/no questions, the shop's box and the confirm box.
+
+// Text.bmd of the data has 1865 and 2020 empty, so that 0xa9's and 0xaa's rows would be no rows: the table the two
+// dialogs open over has both records filled (as 0x8d's Dialog.bmd record is made). Each fits a row of 0x26 bytes.
+const Tables::TextTable& NoticeTexts()
+{
+    static const Tables::TextTable Texts =
+        MakeTextTable({{1865, "Quieres bendecir el objeto?"}, {2020, "Aviso del castillo"}});
+    return Texts;
+}
 
 // The yes/no dialog `id` through the opener its callers use, with the texts of Text.bmd they pass (the lines and the
 // first text), and then what the callers write after it: the warning's kind (0x78abb14) and, in the buttons, what the
@@ -522,14 +656,14 @@ void OpenTheWarning(DialogSetup& setup, std::int32_t id, std::int32_t kind, Over
         Opened(Ui::OpenTextDialog(box, dialogs, texts, 1, 0x76e, id, &dialogItem));
         break;
     case 0xa9:
-        Opened(Ui::OpenTextDialog(box, dialogs, texts, 1, 0x749, id));
+        Opened(Ui::OpenTextDialog(box, dialogs, &NoticeTexts(), 1, 0x749, id));
         break;
     default:
-        Opened(Ui::OpenTextDialog(box, dialogs, texts, 1, 0x7e4, id));
+        Opened(Ui::OpenTextDialog(box, dialogs, &NoticeTexts(), 1, 0x7e4, id));
         break;
     }
     world.Trade().warningKind = kind;
-    StepTheWarningButtons(box, over);
+    StepTheWarning(setup, over);
 }
 
 void AddTheWarnings(std::vector<DialogState>& states)
@@ -601,7 +735,7 @@ void TheChaosCastleQuestion(DialogSetup& setup, std::uint32_t item, std::int32_t
     const std::array<std::string_view, 2> texts{"entrar", "al castillo del caos"};
     Opened(Ui::OpenTheChaosCastleDialog(world.DialogBox(), world.Dialogs(), texts));
     world.Trade().warningKind = kind;
-    StepTheWarningButtons(world.DialogBox(), over);
+    StepTheWarning(setup, over);
 }
 
 // 0x9a, 0xa3, 0xa9 and 0xaa, each with its buttons as the opener leaves them and with the mouse over each.
@@ -715,8 +849,10 @@ constexpr int OkX = 0x140;
 
 void TheConfirmBox(DialogSetup& setup, std::int32_t buttons, int rows, std::optional<int> mouseX)
 {
-    static_cast<void>(PersonalShop::OpenTheConfirmBox(setup.world.States().social.confirmBox, setup.world.Dialogs(),
-                                                      1000, ConfirmText(rows), buttons));
+    // The opener answers whether it opened: it does for one or two buttons and not for none.
+    EXPECT_EQ(PersonalShop::OpenTheConfirmBox(setup.world.States().social.confirmBox, setup.world.Dialogs(), 1000,
+                                              ConfirmText(rows), buttons),
+              buttons > 0);
     if (mouseX.has_value())
         setup.mouse = Point{*mouseX, ConfirmButtonRowY(setup.screen, rows)};
 }
@@ -1055,6 +1191,55 @@ void AddTheMoveWindows(std::vector<DialogState>& states)
 }
 } // namespace
 
+namespace
+{
+// The states that draw, start from, hand over and leave what an earlier state does (lesson 13): the kind of a warning
+// that no row, button or text reads, the mix title's kinds that share a text, the typed zen under another mark. The
+// test lists what is repeated and asserts each pair here is, the dialog item's lines (items.txt) included: kinds 1 and
+// 5 of 0x94 and 0x98 draw the item differently, so they are not here.
+struct SameState
+{
+    std::string_view name;
+    std::string_view as;
+};
+constexpr std::array<SameState, 34> SameStates{{
+    {"item-96-kind-5", "item-96-kind-1"},
+    {"item-99-kind-5", "item-99-kind-1"},
+    {"item-a8-kind-5", "item-a8-kind-1"},
+    {"move-640-denied-row-under-the-mouse", "move-640"},
+    {"move-640-close-row-under-the-mouse", "move-640"},
+    {"move-denied-row-under-the-mouse", "move"},
+    {"move-close-row-under-the-mouse", "move"},
+    {"jewel-unmix-soul-3-bundles-ok-under-the-mouse", "jewel-unmix-soul-3-bundles-chosen"},
+    {"jewel-menu-unmix-edge", "jewel-menu-unmix-hovered"},
+    {"chaos-mode-second-edge", "chaos-mode-second-hovered"},
+    {"jewel-unmix-none-cancel-just-outside", "jewel-unmix-none"},
+    {"jewel-result-mode-0-just-outside", "jewel-result-mode-0"},
+    {"jewel-result-mode-1-just-outside", "jewel-result-mode-1"},
+    {"question-9a-item-ff-kind-3", "question-9a-item-ff-kind-0"},
+    {"question-9a-item-ff-kind-3-no-hovered", "question-9a-item-ff-kind-0-no-hovered"},
+    {"question-9a-item-ff-kind-3-yes-hovered", "question-9a-item-ff-kind-0-yes-hovered"},
+    {"question-9a-item-28-kind-3", "question-9a-item-28-kind-0"},
+    {"question-9a-item-28-kind-3-no-hovered", "question-9a-item-28-kind-0-no-hovered"},
+    {"question-9a-item-28-kind-3-yes-hovered", "question-9a-item-28-kind-0-yes-hovered"},
+    {"question-a9-kind-6", "question-a9-kind-0"},
+    {"mix-title-0x98-kind--3-cape-0", "warning-98-kind-2"},
+    {"mix-title-0x98-kind-26-cape-0", "mix-title-0x98-kind-25-cape-0"},
+    {"mix-title-0x98-kind-27-cape-0", "mix-title-0x98-kind-25-cape-0"},
+    {"warning-99-kind-5", "warning-99-kind-0"},
+    {"mix-title-0x98-kind-28-cape-4", "mix-title-0x98-kind-28-cape-3"},
+    {"warning-98-kind-5", "warning-98-kind-0"},
+    {"warning-96-kind-3", "warning-96-kind-0"},
+    {"warning-96-kind-4", "warning-96-kind-0"},
+    {"warning-96-kind-5", "warning-96-kind-0"},
+    {"number-7d-held-arrow", "number-7d-typed-caret-on"},
+    {"number-95-held-arrow", "number-95-typed-caret-on"},
+    {"money-mark-2-typed", "money-mark-0-typed"},
+    {"paged-first-left-at-the-limit", "paged-first"},
+    {"paged-last-right-at-the-limit", "paged-last"},
+}};
+} // namespace
+
 std::span<const DialogState> DialogStates()
 {
     static const std::vector<DialogState> States = []
@@ -1084,6 +1269,13 @@ std::span<const DialogState> DialogStates()
         AddThePanelDialogs(states);
         AddThePanelFieldsAndTimers(states);
         AddTheMoveWindows(states);
+        for (const auto& [name, as] : SameStates)
+        {
+            const auto found = std::ranges::find(states, name, &DialogState::name);
+            EXPECT_NE(found, states.end()) << name;
+            if (found != states.end())
+                found->sameAs = std::string(as);
+        }
         return states;
     }();
     return States;
