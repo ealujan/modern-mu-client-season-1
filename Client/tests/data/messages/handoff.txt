@@ -1,8 +1,13 @@
-# chat Task 1, Step 2: the batch of each state of quads.txt: "in" when the piece starts and "out" when the next ported
-# piece starts (color's four channels as bits, blend 0 normal 1 additive 2 opaque, alpha test, texture), each read at a
-# seam of the real HUD frame: the log's in at the duel score's port (stage 14), its out at the first window's turn
-# (stage 18); the input's in at the bar background's port (stage 20), its out at the experience's fill (stage 23).
-# The messages set their own state first: no "in", and out is what the scene's next stage gets.
+# chat Task 1, Step 2: the batch of each state of quads.txt: "in" when the piece starts and "out" when it is done
+# (color's four channels as bits, blend 0 normal 1 additive 2 opaque, alpha test, texture).
+# The log's in is read at the duel score's port (stage 14), a real seam of the HUD's frame; it holds while the Slide.bmd
+# banner is idle (these states): with a banner showing, the log starts from the banner's out (opaque, no alpha test).
+# The log's out is what Chat::DrawTheChatLog leaves when it is drawn alone from that state: the first window's turn (stage
+# 18) comes right after it but writes the batch (white, opaque) before any seam can read it. The input's in is DERIVED:
+# no seam sits between the bar's background (stage 20) and the input (stage 22), so it is the batch the background's
+# port saw, after the Crywolf interface of stage 21 (TheCrywolfInterfaceLeaves; the real-frame test and the stage-21
+# test show it); its out is read at the experience's fill (stage 23). The messages set their own state first: no "in",
+# and out is what the scene's next stage gets.
 game-empty 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 game-empty 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 game-area-types 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1

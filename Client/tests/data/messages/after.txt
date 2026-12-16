@@ -1,7 +1,8 @@
 # chat Task 1, Step 2: per state and size, what the ported drawing left besides its quads, read where "out" is read: the
-# rand() state, the DC's font and text colors, the last text's size (0x77f31b8, 0x77f31bc), the log's frame (corner,
-# size, bar, blink, buttons' alpha), the message frame (blinks and a hash of the rows' widths) and the bytes (hex, "-"
-# for an empty text) of each text the piece drew, in draw order (the fake letters record only their lengths).
+# rand() state, the DC's font and text colors (the log's own: stage 18 writes 0xffff8080 after it), the last text's size
+# (0x77f31b8, 0x77f31bc), the log's frame (corner, size, bar, blink, buttons' alpha), the message frame (blinks and a
+# hash of the rows' widths) and the bytes (hex, "-" for an empty text) of each text the piece drew, in draw order
+# (the fake letters record only their lengths).
 game-empty 1024x768 rand=2468ace1 font=0 text=8050c8ff background=80000000 measure=0x8 log[-10,101 268x250 bar=00000000,00000000,00000000,41500000,00000000 blink=0 buttons=00000000] msg[area=1 notice=1 widths=dbacacbbc7e7cc25] texts[]
 game-empty 1920x1080 rand=2468ace1 font=0 text=8050c8ff background=80000000 measure=0x6 log[-10,101 268x250 bar=00000000,00000000,00000000,41500000,00000000 blink=0 buttons=00000000] msg[area=1 notice=1 widths=dbacacbbc7e7cc25] texts[]
 game-area-types 1024x768 rand=2468ace1 font=0 text=ff000000 background=c896ff00 measure=104x8 log[-10,101 268x250 bar=00000000,00000000,00000000,41500000,00000000 blink=0 buttons=00000000] msg[area=1 notice=1 widths=9c48b542e6be596e] texts[5a6f727a616c3a206d656e73616a6520302064656c2061726561,486f726e65726f3a206d656e73616a6520312064656c2061726561,546f72646f3a206d656e73616a6520322064656c2061726561,43616c616e647269613a206d656e73616a6520332064656c2061726561,42656e746576656f3a206d656e73616a6520342064656c2061726561,4368696e676f6c6f3a206d656e73616a6520352064656c2061726561]
