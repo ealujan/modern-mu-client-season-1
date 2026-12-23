@@ -1,5 +1,6 @@
 #include "FrontEnd/LoginWindow.h"
 
+#include "FrontEnd/LoginViews.h"
 #include "Core/PixelSize.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
