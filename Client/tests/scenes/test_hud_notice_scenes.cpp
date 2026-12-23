@@ -3,6 +3,11 @@
 #include "Hud/HeroNoticesView.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/HudState.h"
+#include "Kernel/ItemState.h"
+#include "Tables/ModelSlot.h"
+#include "Render/SpriteVertex.h"
+#include "Tables/ItemCode.h"
+#include "Ui/HudPrimitives.h"
 #include "Render/PackedColor.h"
 #include "Tables/GameData.h"
 #include "Ui/ChatInput.h"
@@ -18,6 +23,8 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -34,6 +41,12 @@
 namespace
 {
 using Client::Tests::HudScene;
+
+std::array<std::uint32_t, 4> BitsOfColor(const Client::Render::Color& color)
+{
+    return {std::bit_cast<std::uint32_t>(color.red), std::bit_cast<std::uint32_t>(color.green),
+            std::bit_cast<std::uint32_t>(color.blue), std::bit_cast<std::uint32_t>(color.alpha)};
+}
 
 // The game's own scene, with a status icon and the macro brake on.
 class HudNoticeGameTest : public Client::Tests::GuiScene
@@ -69,6 +82,41 @@ TEST_F(HudNoticeGameTest, TheNoticesAreDrawnAtTheirPoints)
     ASSERT_TRUE(macro.has_value()) << "the macro time's document drew its text";
     ASSERT_TRUE(icons.has_value()) << "the status icon's document drew";
     EXPECT_LT(*icons, *macro);
+}
+
+// The helper's name and gauge over the macro's: the text that follows takes the colour the gauge's fill leaves.
+class HudNoticeHelperGameTest : public HudNoticeGameTest
+{
+protected:
+    void TheWorld() override
+    {
+        HudNoticeGameTest::TheWorld();
+        Client::Kernel::ItemState& helper = m_world->OwnCharacter().equipment[8];
+        helper.id = Client::Tables::Word(Client::Tables::ItemCodes::GuardianAngel);
+        helper.durability = 100;
+        m_world->Hero().pet.model = Client::Tables::Word(Client::Tables::ItemModels::GuardianAngel);
+        // With the trade open there are no durability warnings, which would set the colour back to white.
+        m_world->Panels().trade = 1;
+    }
+};
+
+// The scene's own port gives the documents the batch's colour: after the helper's gauge, "Macro Time" is its fill's.
+TEST_F(HudNoticeHelperGameTest, TheMacrosTextTakesTheHelpersGaugeColour)
+{
+    Run("drawn");
+
+    const std::array<std::uint32_t, 4> fill = BitsOfColor(Client::Ui::GaugeFillColor(false));
+    bool seen = false;
+    for (const GuiPoint& point : m_guiPoints)
+    {
+        if (std::ranges::find(point.texts, "Macro Time") == point.texts.end())
+            continue;
+        seen = true;
+        ASSERT_FALSE(point.textColors.empty());
+        for (const std::array<std::uint32_t, 4>& color : point.textColors)
+            EXPECT_EQ(color, fill);
+    }
+    EXPECT_TRUE(seen) << "the macro time's document drew its text";
 }
 
 class HudNoticeScenesTest : public Client::Tests::GoldenDataTest
@@ -203,6 +251,40 @@ protected:
     int m_shows = 0;
 };
 
+// The helper's gauge leaves its fill's colour, in which the summon's name is then drawn; the helper's own name, before
+// the gauge, is white.
+TEST_F(HudNoticeScenesTest, TheSummonsNameTakesTheHelpersGaugeColour)
+{
+    const std::unique_ptr<HudScene> scene = Scene();
+    const auto states = Client::Tests::HudNoticeStates();
+    const auto helper = std::ranges::find(states, "helper-guardian-angel", &Client::Tests::HudState::name);
+    ASSERT_NE(helper, states.end());
+    Client::Tests::HudWorld world = scene->AsWorld();
+    helper->setUp(world);
+    scene->world.Hud().summonLife = 100;
+
+    static_cast<void>(Client::Tests::DrawTheHudFrame(*scene));
+
+    const std::array<std::uint32_t, 4> fill = BitsOfColor(Client::Ui::GaugeFillColor(false));
+    const std::array<std::uint32_t, 4> white = BitsOfColor(Client::Render::Color{});
+    // In the warnings' canvas the summon's name is left of the helper's.
+    float tintedRight = 0.0f;
+    float whiteLeft = static_cast<float>(Client::Tests::HudScreens[1].width);
+    for (const Client::Tests::DrawnVertex& vertex : m_notices->drawn)
+    {
+        if (vertex.texture.empty())
+            continue;
+        const float x = std::bit_cast<float>(vertex.bits[0]);
+        ASSERT_TRUE(vertex.color == fill || vertex.color == white);
+        if (vertex.color == fill)
+            tintedRight = std::max(tintedRight, x);
+        else
+            whiteLeft = std::min(whiteLeft, x);
+    }
+    EXPECT_GT(tintedRight, 0.0f) << "no text in the fill's colour";
+    EXPECT_LT(tintedRight, whiteLeft);
+}
+
 TEST_F(HudNoticeScenesTest, ThePressesDoWhatTheyDid)
 {
     Icons();
@@ -252,6 +334,9 @@ TEST_F(HudNoticeScenesTest, AMovedIconMovesItsHelp)
     EXPECT_FALSE(helped({180, 113})) << "the zone's left side is outside, as the original's";
     EXPECT_TRUE(helped({199, 124}));
     EXPECT_FALSE(helped({200, 113}));
+    EXPECT_FALSE(helped({190, 101})) << "the zone's top side is outside";
+    EXPECT_TRUE(helped({190, 102}));
+    EXPECT_FALSE(helped({190, 125})) << "the zone's bottom side is outside";
     Client::Tests::ExpectNoWarning(moved.documents.sink);
 }
 } // namespace

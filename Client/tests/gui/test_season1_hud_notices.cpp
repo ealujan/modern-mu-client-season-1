@@ -6,6 +6,9 @@
 #include "Render/SpriteVertex.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
+#include "support/CodedLetters.h"
+#include "support/DocumentBar.h"
+#include "support/SkinDocuments.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/HudNoticeDocuments.h"
@@ -206,6 +209,29 @@ TEST_F(Season1HudNoticesTest, TheIconZonesAreTheHoverRectangles)
         EXPECT_EQ(box->bottom, 25.0f);
     }
     EXPECT_FALSE(notices.windows->IconBox(8).has_value());
+}
+
+// The ammo's, the helper's and the summon's texts, each read back from its document in draw order: two of the same
+// length swapped in avisos-heroe.rml would draw the same quads with the fake letters.
+TEST_F(Season1HudNoticesTest, TheWarningsDocumentDrawsEachTextAtItsPlace)
+{
+    constexpr Core::PixelSize Screen{1024, 768};
+    Tests::SkinDocuments documents(Screen, Tests::CodedLettersFor);
+    const auto windows = documents.OpenWindows<GameGui::HeroNoticeWindows>();
+    ASSERT_NE(windows, nullptr);
+    Hud::HeroNoticesView view;
+    view.ammo.push_back({.left = 500, .top = 4, .text = "Flechas"});
+    view.ammo.push_back({.left = 500, .top = 20, .text = "Virotes"});
+    view.helper = {.shown = true, .end = 600, .top = 4, .text = "Guardia", .gaugeLeft = 550.0f, .gaugeTop = 16.0f};
+    view.summon = {.shown = true, .end = 500, .top = 4, .text = "Criatur", .gaugeLeft = 450.0f, .gaugeTop = 16.0f};
+    view.colours = {.text = 0xffffffffu, .background = 0u};
+    const Render::CanvasTransform on = Render::ScreenLayout::For(Screen).Transform(Render::Canvas::RightTop);
+
+    windows->Show(Hud::HeroNoticeLayer::Warnings, view, Render::Color{}, on);
+    windows->Draw(Hud::HeroNoticeLayer::Warnings, on, documents.list);
+
+    EXPECT_EQ(Tests::DecodedGuiTexts(documents.list, documents.store),
+              (std::vector<std::string>{"Flechas", "Virotes", "Guardia", "Criatur"}));
 }
 
 // The icons and the texts take the colour the batch holds where they draw (health bars leave their gauge's).

@@ -39,13 +39,12 @@
 #include <string_view>
 #include <vector>
 
-// The notices and the banner are drawn by season1's documents (chat Task 9): without them the frame draws only the
-// status help's box, and the recorded quads of their states are what the documents must draw.
-//
 // The HUD's notices and what is drawn over the heads (interface step 6, family 5, chat Task 2): the status icons, the
 // hero's warnings, the macro time and the Slide.bmd banner (the notices), and the chat bubbles and personal shop signs
-// (the heads), in the states of data/hud-notices/ and data/heads/, drawn by the ported code in the HUD's own frame
-// (Hud::DrawTheHud), with the game's own texts and fake letters, so that a text is a textured quad named by its pixels.
+// (the heads), in the states of data/hud-notices/ and data/heads/, played in the HUD's own frame (Hud::DrawTheHud) with
+// the game's own texts and fake letters, so that a text is a textured quad named by its pixels. The notices and the
+// banner are drawn by season1's documents (chat Task 9): without them the frame draws only the status help's box, and
+// the recorded quads of their states are what the documents must draw. The heads are drawn by the ported code.
 //
 // The frame is cut where it gives something away without a source change, as the bar's documents are (Task 1): the
 // party's life bars (stage 3, PartyPorts::show), the duel's score (stage 14, DuelPorts::show) and the bar's background
