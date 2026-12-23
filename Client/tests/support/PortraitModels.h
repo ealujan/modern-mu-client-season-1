@@ -42,8 +42,7 @@ public:
         Models::SkeletonBone horse;
         Models::BoneKey still;
         still.rotation = Math::AngleQuaternion({0.0f, 0.0f, 0.0f});
-        horse.actions.assign(HorseActions,
-                             std::vector<Models::BoneKey>(static_cast<std::size_t>(HorseKeys), still));
+        horse.actions.assign(HorseActions, std::vector<Models::BoneKey>(static_cast<std::size_t>(HorseKeys), still));
         m_horse.bones.push_back(horse);
         m_horse.actions.assign(HorseActions, {.repeats = true, .speed = 0.0f, .keyCount = HorseKeys});
         Data::Models::Mesh mesh;
@@ -68,8 +67,7 @@ public:
             return &m_player;
         return model == Tables::ModelIdOf(Pets::DarkHorseModel) ? &m_horse : nullptr;
     }
-    [[nodiscard]] std::span<const Render::TextureSlot>
-    MeshTextures(Models::ModelId /*model*/) const override
+    [[nodiscard]] std::span<const Render::TextureSlot> MeshTextures(Models::ModelId /*model*/) const override
     {
         return m_textures;
     }

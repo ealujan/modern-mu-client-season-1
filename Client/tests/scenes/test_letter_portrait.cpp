@@ -6,7 +6,6 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
-#include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -16,9 +15,6 @@
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
-#include "Math/HalfLifeMath.h"
-#include "Models/Skeleton.h"
-#include "Models/ModelId.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -32,7 +28,6 @@
 #include "Kernel/ActorState.h"
 #include "Joints/EffectSpawner.h"
 #include "Chat/In/ChatReceive.h"
-#include "Pets/DarkHorse.h"
 #include "Actors/Drawing/GameCharacters.h"
 #include "Messenger/GameFriends.h"
 #include "Ui/GameHudContext.h"
@@ -100,9 +95,9 @@ using Client::Kernel::BodyPart;
 using Client::Kernel::ClassPartModel;
 using Client::Kernel::NoItemModel;
 using Client::Messenger::LetterPortrait;
-using Client::Tests::PortraitModels;
 using Client::Tables::PlayerSkeletonModel;
 using Client::Tests::AfterDraws;
+using Client::Tests::PortraitModels;
 
 constexpr std::uint32_t Seed = 0x1e77e5;
 // 0x4961d0 from scratch: the character's two entries (4 + 4), the hero's cell (4 + 4) and 0x511290 (28).

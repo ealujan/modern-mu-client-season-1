@@ -5,27 +5,37 @@
 #include "FrontEnd/SelectionState.h"
 #include "Joints/EffectSpawner.h"
 #include "Hud/GameHud.h"
+#include "Kernel/CharacterAppearance.h"
+#include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Messenger/LetterPortrait.h"
 #include "Models/Cloth.h"
 #include "Particles/Sprites.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ModelBatch.h"
 #include "Session/CharacterStepHooks.h"
 #include "Session/ModuleStates.h"
 #include "Session/SessionContexts.h"
+#include "Tables/ItemCode.h"
+#include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/WorldTerrain.h"
 #include "Tooltips/ItemHelpLevels.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
+#include "support/CharacterScenes.h"
 #include "support/Fnv1a.h"
+#include "support/GoldenDir.h"
+#include "support/GuiScenes.h"
 #include "support/ItemTooltipScenes.h"
 #include "support/PlayerActors.h"
 #include "support/PortraitModels.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
+#include "support/TooltipScenes.h"
 
+#include <functional>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -53,8 +63,14 @@ inline constexpr std::uint16_t DragonArmor = 0x1001;
 // 0x421c10's slots are 0x78 to 0x7b, the Dark Lord's.
 inline constexpr std::int32_t FirstRavenOrder = 0x78;
 
+struct RecordByte
+{
+    std::size_t at = 0;
+    std::uint8_t value = 0;
+};
+
 // An Item.bmd with only a sword, "Palo", at ShortSword's place, with damage and the bytes `more`.
-inline Tables::ItemTable SwordTableOf(std::span<const std::pair<std::size_t, std::uint8_t>> more)
+inline Tables::ItemTable SwordTableOf(std::span<const RecordByte> more)
 {
     std::vector<std::byte> plain(Tables::ItemTableSize);
     const std::size_t base = std::size_t{ShortSword} * Tables::ItemRecordSize;
@@ -63,8 +79,8 @@ inline Tables::ItemTable SwordTableOf(std::span<const std::pair<std::size_t, std
         plain[base + i] = static_cast<std::byte>(Name[i]);
     plain[base + 0x26] = std::byte{1};
     plain[base + 0x27] = std::byte{2};
-    for (const auto& [offset, value] : more)
-        plain[base + offset] = static_cast<std::byte>(value);
+    for (const RecordByte& byte : more)
+        plain[base + byte.at] = static_cast<std::byte>(byte.value);
     const std::vector<std::byte> encrypted = EncryptRecords(plain, Tables::ItemRecordSize);
     return Tables::ItemTable(std::span<const std::byte>(encrypted));
 }
@@ -80,7 +96,7 @@ inline const Tables::ItemTable& TheFreeSwordTable()
 // with a help has.
 inline const Tables::ItemTable& TheFullSwordTable()
 {
-    static const std::array<std::pair<std::size_t, std::uint8_t>, 9> Bytes{
+    static const std::array<RecordByte, 9> Bytes{
         {{0x28, 4}, {0x29, 5}, {0x2f, 6}, {0x30, 20}, {0x32, 15}, {0x34, 10}, {0x36, 8}, {0x38, 7}, {0x3a, 30}}};
     static const Tables::ItemTable Table = SwordTableOf(Bytes);
     return Table;
@@ -103,8 +119,8 @@ inline std::string HelpTableOf(const Kernel::WorldState& world)
 {
     const Tooltips::ItemHelpLevels& table = world.Hud().itemHelp;
     return std::format("item={} table={}:{:016x} label={}", world.Panels().helpItem,
-                       static_cast<std::int32_t>(Tables::Number(table.item)), Fnv1a64(std::as_bytes(std::span(table.rows))),
-                       world.ItemSets().byte9305);
+                       static_cast<std::int32_t>(Tables::Number(table.item)),
+                       Fnv1a64(std::as_bytes(std::span(table.rows))), world.ItemSets().byte9305);
 }
 
 // A help's frame before the recorded one: what it leaves in the world stays and its quads do not.
@@ -261,9 +277,9 @@ struct PortraitStage
 {
     static constexpr std::uint8_t DarkKnight = PortraitClass;
 
-    explicit PortraitStage(TooltipScene& scene) : scene(scene)
+    explicit PortraitStage(TooltipScene& over) : scene(over)
     {
-        Kernel::ActorState& hero = scene.world.Actors()[0];
+        Kernel::ActorState& hero = over.world.Actors()[0];
         hero = UnarmedPlayer(DarkKnight);
         hero.alive = true;
         hero.cellX = 0x88;
@@ -340,14 +356,6 @@ struct PortraitStage
             const auto drawn = Messenger::DrawTheLetterPortrait(*part, draw, resources);
             EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
         }
-    }
-
-    [[nodiscard]] std::string Helps() const
-    {
-        std::string helps;
-        for (const auto& part : parts)
-            helps += std::format("{}", part->help);
-        return helps;
     }
 
     TooltipScene& scene;

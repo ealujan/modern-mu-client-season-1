@@ -1,19 +1,23 @@
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
 #include "Items/HudItems.h"
+#include "Kernel/OwnCharacterRecord.h"
 #include "Protocol/Messenger/Letters.h"
 #include "Render/CanvasTransform.h"
+#include "Scenes/GameScene.h"
 #include "Session/CharacterStepHooks.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ItemRecord.h"
 #include "Tooltips/GameTooltips.h"
 #include "Tooltips/ItemHelpLevels.h"
-#include "Tooltips/TooltipLines.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/UiCanvas.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/HelpScenes.h"
+#include "support/ItemTooltipScenes.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/TooltipScenes.h"
 
@@ -29,6 +33,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The help overlays, recorded before they move (tooltips Task 7): each state's drawing, what each frame of the presses
@@ -57,12 +62,14 @@ std::filesystem::path DataOf(std::string_view name)
 constexpr std::string_view QuadsHeader =
     "tooltips Task 7, Step 1: the quads of each state of support/HelpScenes.h at 1024 x 768 and 1920 x 1080 (the item\n"
     "help also at 640, 800, 1280 and 2560 wide), as the stage \"overlays\" drew F1's helps and the item help and\n"
-    "DrawTheLetterPortrait the portrait with its icon and help, with 0x5af090 (no document), with the batch's hand-off\n"
+    "DrawTheLetterPortrait the portrait with its icon and help, with 0x5af090 (no document), with the batch's "
+    "hand-off\n"
     "after each.";
 
 constexpr std::string_view AfterHeader =
     "tooltips Task 7, Step 1: per help state and size, what the piece left besides its quads\n"
-    "(support/TooltipScenes.h, AfterLine, with each drawn text's bytes in hex in draw order), then the item help's item\n"
+    "(support/TooltipScenes.h, AfterLine, with each drawn text's bytes in hex in draw order), then the item help's "
+    "item\n"
     "and table (its item and the FNV-1a of its rows) and the set's label byte (support/HelpScenes.h, HelpTableOf).";
 
 constexpr std::string_view PressesHeader =
@@ -72,14 +79,16 @@ constexpr std::string_view PressesHeader =
 
 constexpr std::string_view HandOffHeader =
     "tooltips Task 7, Step 2: the batch's hand-off around the helps at 1920 x 1080.\n"
-    "Overlays: \"overlays-in\" is read from a real frame with a server notice: the colour, blend and alpha test of the\n"
+    "Overlays: \"overlays-in\" is read from a real frame with a server notice: the colour, blend and alpha test of "
+    "the\n"
     "notice's letters, the last thing the stage \"messages\" (right before) draws; the stage changes none after them.\n"
     "No later stage has a seam that shows what the helps leave (the set label draws nothing and the cursor sets its\n"
     "own blend and colour before it draws), so \"overlays-out-N\" (the set label's \"in\") is derived by drawing mode\n"
     "N's help from \"overlays-in\" on a new TooltipScene, and \"cursor-in-N\" by running DrawTheSetLabel after it.\n"
     "Portrait: with two letters and both helps on, \"portrait-in\" is read from a real frame when the first letter's\n"
     "window draws its document, right before its portrait, and \"portrait-out\" when the second letter's does (what\n"
-    "the first portrait's help left). \"help-in\" (after the icon) is derived: DrawTheLetterPortrait with the help off, run\n"
+    "the first portrait's help left). \"help-in\" (after the icon) is derived: DrawTheLetterPortrait with the help "
+    "off, run\n"
     "from \"portrait-in\" on a new TooltipScene, leaves what the icon leaves.";
 
 // The states on the two screens, then the item help's layout states on the others.
@@ -186,8 +195,8 @@ TEST(HelpStatesTest, TheStatesCoverTheHelps)
     for (const Tooltips::ItemHelpColumn column :
          {Tooltips::ItemHelpUsable, Tooltips::ItemHelpMinDamage, Tooltips::ItemHelpMaxDamage, Tooltips::ItemHelpMagic,
           Tooltips::ItemHelpScepterMagic, Tooltips::ItemHelpDefense, Tooltips::ItemHelpDefenseRate,
-          Tooltips::ItemHelpStrength, Tooltips::ItemHelpAgility, Tooltips::ItemHelpEnergy,
-          Tooltips::ItemHelpLeadership, Tooltips::ItemHelpVitality, Tooltips::ItemHelpRequiredLevel})
+          Tooltips::ItemHelpStrength, Tooltips::ItemHelpAgility, Tooltips::ItemHelpEnergy, Tooltips::ItemHelpLeadership,
+          Tooltips::ItemHelpVitality, Tooltips::ItemHelpRequiredLevel})
         EXPECT_TRUE(columns.contains(column)) << static_cast<int>(column);
 }
 
