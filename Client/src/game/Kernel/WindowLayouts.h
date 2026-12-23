@@ -101,4 +101,48 @@ struct CommandsLayout
 
     friend bool operator==(const CommandsLayout&, const CommandsLayout&) = default;
 };
+
+// The character window (0x5ee2e0, its step 0x5e4510): `window` in screen units (the corner its draw writes, and the
+// UI's box), the rest from its corner.
+struct CharacterLayout
+{
+    LayoutBox window{450, 0, 190, 433};
+    std::array<LayoutBox, 5> points{{{125, 115, 24, 24},
+                                     {125, 175, 24, 24},
+                                     {125, 235, 24, 24},
+                                     {125, 295, 24, 24},
+                                     {125, 355, 24, 24}}}; // the fifth, the Dark Lord's
+    LayoutBox close{25, 395, 24, 24};
+
+    friend bool operator==(const CharacterLayout&, const CharacterLayout&) = default;
+};
+
+// The pet window (0x424160, its step 0x424759): `window` and `button` in screen units, the rest from the corner.
+struct PetLayout
+{
+    LayoutBox window{260, 0, 190, 433};
+    LayoutBox button{535, 395, 24, 24};
+    std::array<LayoutBox, 2> tabs{{{15, 67, 49, 16}, {60, 67, 49, 16}}}; // the one not chosen
+    std::array<LayoutBox, 2> chosenTabs{{{15, 63, 49, 20}, {60, 63, 49, 20}}};
+    LayoutBox close{20, 395, 24, 24}; // the click; the art is 5 to its right
+    std::array<LayoutBox, 4> commands{{{24, 260, 22, 26}, {24, 288, 22, 26}, {24, 316, 22, 26}, {24, 344, 22, 26}}};
+
+    friend bool operator==(const PetLayout&, const PetLayout&) = default;
+};
+
+// The quest window (0x41ca40, its step 0x41b5a0): its corner alone or beside the character, `button` and `items` in
+// screen units, the rest from the corner.
+struct QuestLayout
+{
+    LayoutBox alone{450, 0, 190, 433};
+    LayoutBox beside{260, 0, 190, 433};
+    LayoutBox button{505, 395, 24, 24};
+    LayoutBox close{25, 395, 24, 24};
+    LayoutBox finish{35, 355, 120, 24};
+    std::array<LayoutBox, 3> tabs{{{20, 237, 49, 14}, {71, 237, 49, 14}, {122, 237, 49, 14}}};
+    std::array<LayoutBox, 3> chosenTabs{{{20, 235, 49, 16}, {71, 235, 49, 16}, {122, 235, 49, 16}}};
+    LayoutBox items{480, 235, 20, 20}; // the first asked item's 3D box; each next one 25 lower (the game's)
+
+    friend bool operator==(const QuestLayout&, const QuestLayout&) = default;
+};
 } // namespace Client::Kernel
