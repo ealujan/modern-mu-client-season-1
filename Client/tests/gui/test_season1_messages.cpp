@@ -1,8 +1,11 @@
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
+#include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/MessageWindows.h"
+#include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
+#include "Render/ScreenLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
@@ -17,6 +20,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -44,6 +48,19 @@ using Tests::RecordedCase;
 std::filesystem::path MessagesData(std::string_view name)
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "messages" / name;
+}
+
+// The open window whose document read the file `document`.
+Gui::WindowId WindowOf(const Gui::GuiHost& host, std::string_view document)
+{
+    for (const Gui::GuiWindowFiles& window : host.OpenFiles())
+    {
+        if (std::ranges::any_of(window.skinFiles,
+                                [document](const std::string& file) { return file.ends_with(document); }))
+            return window.window;
+    }
+    ADD_FAILURE() << "no window read " << document;
+    return {};
 }
 
 // The lines of `name`, by their state and size.
@@ -220,6 +237,32 @@ TEST_F(Season1MessagesTest, ALayerFillsOnlyItsOwnFields)
     model.Fill(Ui::MessageLayer::Notices,
                {.notices = {{.top = 300, .text = "Aviso", .kind = "resaltado"}}, .areaShown = false, .area = {}});
     EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"notices"});
+}
+
+// The notices lie on one canvas and the area on another: showing one layer leaves the other's document where it was,
+// so the same view shown again places neither of them, and a frame with messages lays nothing out again.
+TEST_F(Season1MessagesTest, EachDocumentStaysOnItsOwnCanvas)
+{
+    constexpr Core::PixelSize Screen{1920, 1080};
+    Tests::MessageDocuments messages(Screen);
+    ASSERT_TRUE(messages.Opened());
+    const auto layout = Render::ScreenLayout::For(Screen);
+    const Render::CanvasTransform notices = layout.Transform(Render::Canvas::Hud);
+    const Render::CanvasTransform area = layout.Transform(Render::Canvas::LeftTop);
+    ASSERT_NE(notices, area);
+    Gui::GuiHost& host = *messages.documents.host;
+    const Ui::MessagesView view{.notices = {{.top = 300, .text = "Aviso", .kind = "resaltado"}},
+                                .areaShown = true,
+                                .area = {{.top = 13, .text = "Zorzal: hola", .kind = "charla"}}};
+
+    for (int frame = 0; frame < 2; ++frame)
+    {
+        messages.windows->Show(Ui::MessageLayer::Notices, view, notices);
+        messages.windows->Show(Ui::MessageLayer::Area, view, area);
+
+        EXPECT_EQ(host.CanvasOf(WindowOf(host, "avisos-centro.rml")), notices);
+        EXPECT_EQ(host.CanvasOf(WindowOf(host, "mensajes.rml")), area);
+    }
 }
 
 // Every state of the area and the notices at both sizes and in the three scenes: the same vertices, colors and blends

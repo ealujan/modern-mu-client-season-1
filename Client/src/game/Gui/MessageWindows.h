@@ -110,6 +110,8 @@ private:
 
     // Before the layers, which read it.
     MessagesModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
+    // Each document in layers of its own, in MessageDocuments' order: they lie on two canvases, and layers that share
+    // them move every document to the one being shown, which lays it out again.
+    std::array<std::unique_ptr<DocumentLayers>, MessageDocuments.size()> m_layers;
 };
 } // namespace Client::GameGui

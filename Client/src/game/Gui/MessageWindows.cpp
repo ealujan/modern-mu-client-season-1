@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <format>
 #include <memory>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -107,10 +108,13 @@ void MessagesModel::Fill(Ui::MessageLayer layer, const Ui::MessagesView& view)
 Core::Expected<std::unique_ptr<MessageWindows>, std::string> MessageWindows::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<MessageWindows> windows(new MessageWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), MessageDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
+    for (std::size_t at = 0; at < MessageDocuments.size(); ++at)
+    {
+        auto layers = DocumentLayers::Open(host, windows->m_model.Model(), std::span(MessageDocuments).subspan(at, 1));
+        if (!layers.HasValue())
+            return Core::Unexpected(std::move(layers).Error());
+        windows->m_layers.at(at) = std::move(layers).Value();
+    }
     return windows;
 }
 
@@ -121,11 +125,11 @@ MessageWindows::~MessageWindows() = default;
 void MessageWindows::Show(Ui::MessageLayer layer, const Ui::MessagesView& view, const Render::CanvasTransform& canvas)
 {
     m_model.Fill(layer, view);
-    m_layers->Show(static_cast<std::size_t>(layer), canvas);
+    m_layers.at(static_cast<std::size_t>(layer))->Show(0, canvas);
 }
 
 void MessageWindows::Draw(Ui::MessageLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
 {
-    m_layers->Draw(static_cast<std::size_t>(layer), canvas, list);
+    m_layers.at(static_cast<std::size_t>(layer))->Draw(0, canvas, list);
 }
 } // namespace Client::GameGui
