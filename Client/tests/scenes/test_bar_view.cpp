@@ -434,6 +434,20 @@ constexpr std::size_t RavenLabelTexts = 1;
 constexpr const char* RavenName = "Corvo Negro";
 // The pet button, one quad (its document draws it too).
 constexpr std::uint16_t PetButtonSlot = 0x65d;
+// The character window's quest button, one quad (its document draws it too).
+constexpr std::uint16_t QuestButtonClosedSlot = 0x102;
+constexpr std::uint16_t QuestButtonOpenSlot = 0x103;
+
+std::size_t QuestButtonAt(const HudDrawing& drawing)
+{
+    for (std::size_t at = 0; at + 6 <= drawing.vertices.size(); at += 6)
+    {
+        const std::optional<std::uint16_t> slot = SlotAt(drawing, at);
+        if (slot == QuestButtonClosedSlot || slot == QuestButtonOpenSlot)
+            return at;
+    }
+    return drawing.vertices.size();
+}
 
 std::size_t PetButtonAt(const HudDrawing& drawing)
 {
@@ -485,8 +499,8 @@ struct VertexRange
     std::size_t count = 0;
 };
 
-// The recorded frame's windows that the documents draw now: the character's, the pet button, the raven's label, the
-// inventory's window and numbers, the party's, the commands' and the guild's.
+// The recorded frame's windows that the documents draw now: the character's, the pet and quest buttons, the raven's
+// label, the inventory's window and numbers, the party's, the commands' and the guild's.
 std::vector<VertexRange> DocumentWindowsOf(const HudDrawing& drawing)
 {
     std::vector<VertexRange> ranges{{InventoryWindowAt(drawing), InventoryWindowVertices},
@@ -495,6 +509,8 @@ std::vector<VertexRange> DocumentWindowsOf(const HudDrawing& drawing)
         ranges.push_back({character, CharacterWindowVertices});
     if (const std::size_t pet = PetButtonAt(drawing); pet < drawing.vertices.size())
         ranges.push_back({pet, 6});
+    if (const std::size_t quest = QuestButtonAt(drawing); quest < drawing.vertices.size())
+        ranges.push_back({quest, 6});
     if (const std::size_t raven = RavenLabelAt(drawing); raven < drawing.vertices.size())
         ranges.push_back({raven, RavenLabelVertices});
     for (const DrawCommand& command : drawing.commands)

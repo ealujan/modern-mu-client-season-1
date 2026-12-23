@@ -5,7 +5,6 @@
 #include "Quests/QuestView.h"
 #include "Quests/QuestWindow.h"
 #include "Tables/GameData.h"
-#include "Ui/GameText.h"
 #include "support/BarArt.h"
 #include "support/CharacterScenes.h"
 #include "support/GoldenDir.h"
