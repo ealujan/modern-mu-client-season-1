@@ -1,3 +1,4 @@
+#include "Core/Environment.h"
 #include "Core/PixelSize.h"
 #include "Gui/SkinFiles.h"
 #include "Ui/OldEditFocus.h"
@@ -18,7 +19,6 @@
 #include <bit>
 #include <chrono>
 #include <cstddef>
-#include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <iostream>
@@ -388,7 +388,7 @@ TEST_F(Season1FriendsTest, FiveWindowsDrawTheSameQuadsEveryFrame)
         Tests::ExpectTheSameVertices(documents.DrawTheWindows(scene, *m_art).vertices, first);
     const std::chrono::duration<double, std::milli> spent = std::chrono::steady_clock::now() - start;
 
-    if (std::getenv("MU_PRINT_FRAME_COST") != nullptr)
+    if (Core::ReadEnvironmentVariable("MU_PRINT_FRAME_COST").has_value())
         std::cout << std::format("five windows, two chats: {:.3f} ms a frame\n", spent.count() / Frames);
 }
 
