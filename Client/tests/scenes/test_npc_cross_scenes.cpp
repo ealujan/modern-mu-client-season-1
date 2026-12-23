@@ -129,6 +129,7 @@ TEST_P(NpcCrossScenesTest, TheCrossClosesTheNpcsWindowAndTheInventory)
 // first 5 units do nothing. The skin `movida` has its cross at the top right and no place of its own for this one.
 INSTANTIATE_TEST_SUITE_P(EachSkin, NpcCrossScenesTest,
                          ::testing::Values(Cross{"season1", 25.0f, 395.0f, 24.0f, 24.0f, {22.5f, 407.0f}},
-                                           Cross{"movida", 160.0f, 4.0f, 20.0f, 16.0f, {37.0f, 407.0f}}),
+                                           Cross{"movida", 160.0f, 4.0f, 20.0f, 16.0f, {37.0f, 407.0f}},
+                                           Cross{"ejemplo", 163.0f, 5.0f, 19.0f, 19.0f, {37.0f, 407.0f}}),
                          [](const ::testing::TestParamInfo<Cross>& tested) { return std::string(tested.param.skin); });
 } // namespace

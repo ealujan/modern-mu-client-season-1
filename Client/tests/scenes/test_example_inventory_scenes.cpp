@@ -80,7 +80,25 @@ protected:
     void AtTheCell(Gesture gesture, int column, int row, float windowLeft = WindowLeft)
     {
         At(gesture, 15.0f + 20.0f * (static_cast<float>(column) + 0.5f),
-           190.0f + 20.0f * (static_cast<float>(row) + 0.5f), windowLeft);
+           193.0f + 20.0f * (static_cast<float>(row) + 0.5f), windowLeft);
+    }
+
+    // How much the GUI drew in the last frame: a button that lights, and its help, draw more.
+    [[nodiscard]] std::size_t DrawnInTheLastFrame() const
+    {
+        std::size_t vertices = 0;
+        for (const GuiPoint& point : m_guiPoints)
+        {
+            if (point.frame + 1 == m_target.frames.size())
+                vertices += point.vertices;
+        }
+        return vertices;
+    }
+
+    [[nodiscard]] std::size_t DrawnWithTheMouseAt(float x, float y)
+    {
+        At(Gesture::Hover, x, y);
+        return DrawnInTheLastFrame();
     }
 
     [[nodiscard]] bool IsOpen() const
@@ -95,7 +113,7 @@ TEST_F(ExampleInventoryScenesTest, TheCrossCloses)
     At(Gesture::Left, 32.0f, 407.0f);
     EXPECT_TRUE(IsOpen()) << "season1's place";
 
-    At(Gesture::Left, 178.0f, 11.0f);
+    At(Gesture::Left, 172.0f, 14.0f);
 
     EXPECT_FALSE(IsOpen());
 }
@@ -107,14 +125,26 @@ TEST_F(ExampleInventoryScenesTest, TheRepairAndTheShopTurnOnAndOff)
     EXPECT_EQ(m_world->Panels().repairMode, 0) << "season1's place";
     EXPECT_EQ(m_world->Panels().personalShop, 0) << "season1's place";
 
-    At(Gesture::Left, 51.0f, 374.0f);
+    At(Gesture::Left, 51.0f, 375.0f);
     EXPECT_NE(m_world->Panels().repairMode, 0);
-    At(Gesture::Left, 51.0f, 374.0f);
+    At(Gesture::Left, 51.0f, 375.0f);
     EXPECT_EQ(m_world->Panels().repairMode, 0);
 
-    At(Gesture::Left, 139.0f, 374.0f);
+    At(Gesture::Left, 139.0f, 375.0f);
     EXPECT_NE(m_world->Panels().personalShop, 0);
     EXPECT_TRUE(IsOpen());
+}
+
+// The two are wide: only over them, not in the square of their width, which reaches the zen.
+TEST_F(ExampleInventoryScenesTest, TheRepairAndTheShopShowTheirHelpOnlyUnderTheMouse)
+{
+    const std::size_t none = DrawnWithTheMouseAt(95.0f, 360.0f);
+    EXPECT_GT(DrawnWithTheMouseAt(51.0f, 375.0f), none);
+    EXPECT_GT(DrawnWithTheMouseAt(139.0f, 375.0f), none);
+
+    EXPECT_EQ(DrawnWithTheMouseAt(51.0f, 386.0f), none) << "under the repair";
+    EXPECT_EQ(DrawnWithTheMouseAt(51.0f, 410.0f), none) << "over the zen";
+    EXPECT_EQ(DrawnWithTheMouseAt(139.0f, 410.0f), none) << "over the zen's amount";
 }
 
 TEST_F(ExampleInventoryScenesTest, TheSetsOptionsOpenUnderTheMouse)
@@ -122,7 +152,7 @@ TEST_F(ExampleInventoryScenesTest, TheSetsOptionsOpenUnderTheMouse)
     At(Gesture::Hover, 50.0f, 50.0f);
     EXPECT_EQ(m_world->ItemSets().byte9304, 0) << "a box of the equipment";
 
-    At(Gesture::Hover, 120.0f, 11.0f);
+    At(Gesture::Hover, 120.0f, 15.0f);
 
     EXPECT_NE(m_world->ItemSets().byte9304, 0);
 }
@@ -138,18 +168,18 @@ TEST_F(ExampleInventoryScenesTest, TheMouseFindsEachWornItemInItsBox)
         float y = 0.0f;
     };
     // By slot: the hands, helm, armor, pants, gloves, boots, wings, pet, pendant and the two rings.
-    constexpr std::array<WornItem, Client::Kernel::OwnEquipmentSlotCount> Worn{{{0x0a07, 29.0f, 103.0f},
-                                                                                {0x0c07, 117.0f, 103.0f},
-                                                                                {0x0e03, 73.0f, 49.0f},
-                                                                                {0x1003, 73.0f, 103.0f},
-                                                                                {0x1203, 73.0f, 157.0f},
-                                                                                {0x1403, 29.0f, 157.0f},
-                                                                                {0x1603, 117.0f, 157.0f},
-                                                                                {0x1800, 139.0f, 49.0f},
-                                                                                {0x1a00, 29.0f, 49.0f},
-                                                                                {0x1a0c, 161.0f, 89.0f},
-                                                                                {0x1a08, 161.0f, 125.0f},
-                                                                                {0x1a09, 161.0f, 161.0f}}};
+    constexpr std::array<WornItem, Client::Kernel::OwnEquipmentSlotCount> Worn{{{0x0a07, 29.0f, 107.0f},
+                                                                                {0x0c07, 117.0f, 107.0f},
+                                                                                {0x0e03, 73.0f, 53.0f},
+                                                                                {0x1003, 73.0f, 107.0f},
+                                                                                {0x1203, 73.0f, 161.0f},
+                                                                                {0x1403, 29.0f, 161.0f},
+                                                                                {0x1603, 117.0f, 161.0f},
+                                                                                {0x1800, 139.0f, 53.0f},
+                                                                                {0x1a00, 29.0f, 53.0f},
+                                                                                {0x1a0c, 161.0f, 93.0f},
+                                                                                {0x1a08, 161.0f, 129.0f},
+                                                                                {0x1a09, 161.0f, 165.0f}}};
     for (std::size_t slot = 0; slot < Worn.size(); ++slot)
     {
         Client::Kernel::ItemState& item = m_world->OwnCharacter().equipment[slot];
@@ -166,10 +196,10 @@ TEST_F(ExampleInventoryScenesTest, TheMouseFindsEachWornItemInItsBox)
     }
 }
 
-// The example's grid starts 10 units over season1's, whose top is at 200: a press at 192 takes the sword.
+// The example's grid starts 7 units over season1's, whose top is at 200: a press at 195 takes the sword.
 TEST_F(ExampleInventoryScenesTest, TheGridGivesAnItemAndMarksWhereItWouldGo)
 {
-    At(Gesture::Left, 15.0f + 20.0f * 2.5f, 192.0f);
+    At(Gesture::Left, 15.0f + 20.0f * 2.5f, 195.0f);
     ASSERT_GT(m_world->Cursor().count, 0);
     EXPECT_EQ(m_world->Cursor().item.id, Sword);
 
