@@ -2,7 +2,7 @@
 
 #include "Core/Log.h"
 #include "Data/Textures/Sampling.h"
-#include "EngineApi.h"
+#include "Gui/ExactColors.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiTextures.h"
 #include "Render/GuiDrawList.h"
@@ -28,7 +28,7 @@
 // blend. Textures are GuiTextures' slots, the slot number being the handle.
 namespace Client::Gui
 {
-class ENGINE_API GuiRenderInterface final : public Rml::RenderInterface
+class GuiRenderInterface final : public Rml::RenderInterface
 {
 public:
     GuiRenderInterface(GuiTextures& textures, Core::Log& log);
@@ -82,12 +82,10 @@ private:
     [[nodiscard]] std::optional<Render::GuiScissor> Scissor() const;
 
     GuiTextures& m_textures;
-    Core::Log& m_log;
+    ExactColors m_exact;
     Data::Textures::Filter m_generatedFilter = Data::Textures::Filter::Linear;
     Render::GuiBlend m_blend = Render::GuiBlend::Premultiplied;
     std::span<const Render::Color> m_colors;
-    // The mismatch of the colors' count with the vertices' was logged.
-    bool m_warnedAboutColors = false;
     // Handles count up from 1 (0 is RmlUi's failure) and are never reused.
     std::map<Rml::CompiledGeometryHandle, Geometry> m_geometry;
     Rml::CompiledGeometryHandle m_nextGeometry = 1;

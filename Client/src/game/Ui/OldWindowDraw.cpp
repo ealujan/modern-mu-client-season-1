@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
-#include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Render/EditRows.h"
 #include "Render/OriginalQuad.h"
@@ -144,8 +143,7 @@ constexpr float ButtonDu = 0.765625f;
 constexpr float ButtonDv = 1.0f;
 constexpr float PressedButtonDu = 0.75f;
 constexpr float PressedButtonDv = 0.9375f;
-// 0x45b2e0: the button's text, centered with ((side − text) + 0.5) · 0.5 (0x6b882c).
-constexpr double Half = Math::HalfAsDouble;
+// 0x45b2e0: the button's text.
 constexpr Render::PackedColor ButtonTextColor = Ui::KitColors::Pearl;
 // 0x4a3a90: the box's text, in white, at (5, 8) of the inner area; the second row 8 below the first's height
 // (0x6b86c4).

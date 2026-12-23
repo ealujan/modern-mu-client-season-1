@@ -607,7 +607,8 @@ protected:
     // The scene reached what the stretch needs after this beat (a frame of the beat holds each need's text).
     static void CheckTheNeeds(const Stretch& stretch, const Beat& beat, const std::vector<std::string>& played)
     {
-        const std::string_view note =
+        // A copy: the two notes are a const char* and a std::string, so a view would hang on a temporary.
+        const std::string note =
             std::holds_alternative<Packet>(beat) ? std::get<Packet>(beat).note : std::get<ScenePress>(beat).note;
         for (const Need& need : stretch.needs)
         {
