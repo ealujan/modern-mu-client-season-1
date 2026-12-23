@@ -15,6 +15,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <utility>
+#include <format>
 
 // What the presses on the chat do (interface step 6, family 5, chat Task 1), recorded with MU_RECORD_GUI_DATA=1 as test
 // data so that the check outlives the ported drawing, and what a real game frame hands the log and the input. The

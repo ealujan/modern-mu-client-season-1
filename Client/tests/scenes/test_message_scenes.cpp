@@ -9,6 +9,8 @@
 #include "support/GuiParity.h"
 #include "support/MessageDocuments.h"
 #include "support/RecordingFrameTarget.h"
+#include "Render/GuiDrawList.h"
+#include "Core/PixelSize.h"
 
 #include <gtest/gtest.h>
 

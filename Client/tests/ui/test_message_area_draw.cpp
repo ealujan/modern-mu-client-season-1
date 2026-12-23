@@ -5,6 +5,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "support/RecordingTextDrawer.h"
+#include "Ui/MessageViews.h"
 
 #include <gtest/gtest.h>
 

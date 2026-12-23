@@ -115,6 +115,7 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/TradeState.h"
+#include "Render/GuiDrawList.h"
 
 #include <gtest/gtest.h>
 

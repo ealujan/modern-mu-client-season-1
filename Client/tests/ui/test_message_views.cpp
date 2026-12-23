@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <utility>
 
 // The message area and the centred notices as views (interface step 6, family 5, chat Task 6): what the scenes' draw
 // fills. What their documents draw from them is checked against the ported drawing's recording by

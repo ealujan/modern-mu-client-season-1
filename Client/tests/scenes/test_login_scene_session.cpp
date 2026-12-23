@@ -82,6 +82,7 @@
 #include "support/LoginLogoFiles.h"
 #include "support/PlayerActors.h"
 #include "Chat/ChatRuntime.h"
+#include "Render/GuiDrawList.h"
 
 #include <gtest/gtest.h>
 

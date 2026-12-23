@@ -1,4 +1,3 @@
-#include "Render/CanvasTransform.h"
 #include "Chat/ChatRuntime.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
 #include "Gui/MessageWindows.h"
 #include "Render/CanvasTransform.h"
@@ -14,6 +13,7 @@
 
 #include <memory>
 #include <vector>
+#include <utility>
 
 // The messages' season1 documents on one host, and the ports that hand the fills' views to them and draw them into the
 // host's list at the point of the draw where the port is called (chat Task 7).

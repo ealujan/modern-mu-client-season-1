@@ -17,6 +17,7 @@
 #include "Render/SpriteVertex.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
+#include "Gui/MessageWindows.h"
 
 #include <glm/ext/vector_float3.hpp>
 

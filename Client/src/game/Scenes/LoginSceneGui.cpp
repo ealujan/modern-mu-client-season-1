@@ -12,6 +12,7 @@
 #include "Ui/OldEditInput.h"
 #include "Ui/OldWindowDraw.h"
 #include "Kernel/HudState.h"
+#include "Gui/MessageWindows.h"
 
 #include <memory>
 #include <utility>

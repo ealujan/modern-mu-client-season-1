@@ -22,6 +22,7 @@
 #include "Gui/OldWindowDocuments.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
+#include "Gui/MessageWindows.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/ChatWindows.h"
@@ -1065,6 +1066,8 @@ struct WindowModel
             return chatLog->Model();
         if (chatInput.has_value())
             return chatInput->Model();
+        if (messages.has_value())
+            return messages->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -1083,6 +1086,7 @@ struct WindowModel
     std::optional<OldWindowsModel> oldWindows;
     std::optional<ChatLogModel> chatLog;
     std::optional<ChatInputModel> chatInput;
+    std::optional<MessagesModel> messages;
 };
 
 // The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
@@ -1170,6 +1174,12 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(ChatInputModelName));
         opened->chatInput.emplace();
+        return opened;
+    }
+    if (std::ranges::find(MessageDocuments, window) != MessageDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(MessagesModelName));
+        opened->messages.emplace();
         return opened;
     }
     if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())

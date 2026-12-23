@@ -1,5 +1,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
+#include "Render/PackedColor.h"
+#include "Render/Text/TextStyle.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
 #include "support/ChatScenes.h"
@@ -7,10 +9,15 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/MessageDocuments.h"
+#include "Ui/MessageViews.h"
+#include "Render/Text/FontSet.h"
+#include "Render/TextureSlot.h"
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <map>
@@ -19,6 +26,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <functional>
 
 // season1's message documents against the ported drawing (chat Task 7): each state of the message area and the centred
 // notices, in the game, the login and the selection, gives the quads, the hand-off and the writes that chat Task 1
@@ -102,6 +110,61 @@ protected:
     std::map<std::string, std::string> m_handOffs;
     std::map<std::string, std::string> m_afters;
 };
+
+// The colors 0x5554e0 gives each kind of row, text and background, 0xAABBGGRR.
+struct KindColors
+{
+    const char* kind;
+    std::uint32_t text;
+    std::uint32_t background;
+};
+
+constexpr std::uint32_t InheritedText = 0xff123456u;
+constexpr std::uint32_t InheritedBackground = 0x80654321u;
+constexpr std::array<KindColors, 7> PortedKindColors{{{"susurro", 0xff000000u, 0x9632c8ffu},
+                                                      {"sistema", 0xffff9664u, 0x96000000u},
+                                                      {"error", 0xff001effu, 0x96000000u},
+                                                      {"charla", 0xffc8dce6u, 0x96000000u},
+                                                      {"grupo", 0xff000000u, 0x96ffc800u},
+                                                      {"gremio", 0xff000000u, 0xc896ff00u},
+                                                      {"heredado", InheritedText, InheritedBackground}}};
+
+// The recorded states swap only some kinds: every kind, as it is and swapped by the mouse, gets the text the ported
+// drawing made with its colors.
+TEST_F(Season1MessagesTest, EveryKindOfRowHasItsColorsSwappedOrNot)
+{
+    constexpr Core::PixelSize Screen{1024, 768};
+    Tests::MessageDocuments messages(Screen);
+    ASSERT_TRUE(messages.Opened());
+    for (const KindColors& colors : PortedKindColors)
+    {
+        for (const bool swapped : {false, true})
+        {
+            SCOPED_TRACE(std::format("{} swapped={}", colors.kind, swapped));
+            Tests::ChatScene scene(m_data, Screen);
+            scene.sprites.Begin(Screen);
+            const Ui::MessagesView view{.notices = {},
+                                        .areaShown = true,
+                                        .area = {{.top = 13,
+                                                  .text = "Zorzal: hola",
+                                                  .kind = colors.kind,
+                                                  .swapped = swapped,
+                                                  .inheritedText = InheritedText,
+                                                  .inheritedBackground = InheritedBackground}}};
+            messages.Ports(scene, *m_art).show(Ui::MessageLayer::Area, view, true);
+            const Render::PackedColor text{swapped ? colors.background : colors.text};
+            const Render::PackedColor background{swapped ? colors.text : colors.background};
+            scene.drawer.Draw(0, 13, "Zorzal: hola",
+                              Render::Text::TextStyle{.font = Render::Text::FontKind::Normal,
+                                                      .colors = {.text = text, .background = background}});
+            const std::vector<Tests::DrawnVertex> ported =
+                Tests::VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot)
+                                  { return Tests::ChatTextureName(scene.store, slot); });
+            ASSERT_FALSE(ported.empty());
+            Tests::ExpectTheSameVerticesAsTheRecordedTexts(messages.Take(), ported);
+        }
+    }
+}
 
 // Every state of the area and the notices at both sizes and in the three scenes: the same vertices, colors and blends
 // as the ported drawing, and the batch and the frame left as it left them for the next piece.

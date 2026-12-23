@@ -1,7 +1,5 @@
 #pragma once
 
-#include "Ui/MessageViews.h"
-
 namespace Client::GameGui
 {
 class MessageWindows;

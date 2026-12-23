@@ -36,6 +36,7 @@
 #include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
 #include "support/OriginalBarZones.h"
+#include "Ui/MessageViews.h"
 
 #include <gtest/gtest.h>
 #include <array>
