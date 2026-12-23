@@ -880,7 +880,9 @@ Notes:
   `cerrar` (the unmix's cancel while no jewel is chosen) the OK and the cancels; and `lista` the bundle list's
   frame, whose rows, bar and arrows the game counts from it. As elsewhere, a zone with `-clic` takes the press
   and the one without it lights the button; the rest do both. A skin moves a button by its `.dentro` (the
-  `.sitio` has its zone as `zona` and its index as `indice`), and the list by `.lista .dentro`.
+  `.sitio` has its zone as `zona` and its index as `indice`), and the list by `.lista .dentro`. The six dialogs share a
+  document: its parent has the open dialog's `dialogKind` word as its class, so that a rule moves one dialog's
+  piece alone (`.joyas-menu .sitio[zona="cancelar"] .dentro`).
 
 ## login
 

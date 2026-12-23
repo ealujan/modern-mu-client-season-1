@@ -8,7 +8,11 @@
 <body data-model="dialogs">
 <!-- The chaos box mode (0x8e) and the jewel mix (0xa1 to 0xa6). The game keeps every press. -->
 <template src="s1-marco-caja">
-<div data-if="dialogOpen">
+<!-- The parent has the open dialog's word: a skin's rule moves one dialog's piece alone. -->
+<div data-if="dialogOpen" data-class-modo-mezcla="dialogKind == 'modo-mezcla'"
+     data-class-joyas-menu="dialogKind == 'joyas-menu'" data-class-joyas-eleccion="dialogKind == 'joyas-eleccion'"
+     data-class-joyas-separar="dialogKind == 'joyas-separar'" data-class-joyas-espera="dialogKind == 'joyas-espera'"
+     data-class-joyas-resultado="dialogKind == 'joyas-resultado'">
     <!-- What the game draws, in its order: the pieces before the bundle list, the list and the pieces after it. A piece
          is a button (0xf0, Message_box, tinted by `tint`) with its text, or a text alone (`art` empty); `tint` and
          `textTint` are the game's glColor3f and `ink` the word of the text's own color. A button is a place (`sitio`,

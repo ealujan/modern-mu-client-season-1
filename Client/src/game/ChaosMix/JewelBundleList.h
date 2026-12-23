@@ -46,6 +46,8 @@ struct BundleListStep
     // The original does it in the middle of the loop over the rows; the rest of the loop reads nothing 0x402a90 writes
     // (the dialog, the mix and the message area), so the caller asks for it on return.
     std::optional<ChaosMix::JewelBundleList::Row> asked{};
+    // The mouse was over the list's frame.
+    bool over = false;
 };
 
 // 0x402af0: 0x5762eb4 at the list's id, its step (0x45aa80(0): the queue with vtable + 0x28, 0x4834a0, the mouse over

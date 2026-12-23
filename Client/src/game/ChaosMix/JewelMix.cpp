@@ -396,7 +396,8 @@ Core::Expected<void, std::string> StepTheJewelMenu(const Ui::GameUiContext& cont
         OpenAfter(context.world.Dialogs(), button == 0 ? ChoiceDialog : UnmixDialog);
         mix.jewels.mode = button == 0 ? MixMode : UnmixMode;
         LeaveTheMouseTime(context.world);
-        break;
+        // A press belongs to one place: the first that holds it (season1's are apart).
+        return {};
     }
     // 0x625abb..0x625b0d.
     if (Within(context, close))
@@ -415,40 +416,31 @@ Core::Expected<void, std::string> StepTheJewelChoice(const Ui::GameUiContext& co
     const std::array<Ui::Rect, 2> kinds = BoxesOf<2>(context, ports, &Ui::JewelKindPress);
     const std::array<Ui::Rect, 3> bundles = BoxesOf<3>(context, ports, &Ui::JewelBundlePress);
     const Ui::Rect close = BoxOf(context, ports, Ui::JewelChoiceClose());
-    // 0x625b42: BL, the jewel, which is stored at the end.
-    std::uint8_t kind = jewels.kind;
+    // A press belongs to one place: the first that holds it (season1's are apart).
     for (std::size_t button = 0; button < kinds.size(); ++button)
     {
         // 0x625b59..0x625bbf: x from 245 + 80 · k, while the drawing places them from 235 + 90 · k (07 Q-C951).
         if (!Within(context, kinds[button]))
             continue;
-        kind = button != 0 ? SoulKind : BlessKind;
+        jewels.kind = button != 0 ? SoulKind : BlessKind;
         LeaveTheMouseTime(context.world);
-        break;
+        return {};
     }
-    // 0x625bf9: with BL negative (no jewel), the bundles are not checked.
-    for (std::size_t count = 0; count < Counts.size() && static_cast<std::int8_t>(kind) >= 0; ++count)
+    // 0x625bf9: with no jewel (a negative byte), the bundles are not checked.
+    for (std::size_t count = 0; count < Counts.size() && static_cast<std::int8_t>(jewels.kind) >= 0; ++count)
     {
         if (!Within(context, bundles[count]))
             continue;
         // 0x625c83..0x625cef.
-        jewels.kind = kind;
         jewels.count = Counts[count];
         auto enough = AskForTheJewels(context, mix, chat);
         if (!enough.HasValue())
             return Core::Unexpected(std::move(enough).Error());
         if (enough.Value())
-        {
-            if (auto asked = AskTheQuestion(context, jewels); !asked.HasValue())
-                return asked;
-        }
-        // 0x625c5f: the close, with the jewel already stored.
-        if (Within(context, close))
-            return CloseTheJewelMix(context, mix);
+            return AskTheQuestion(context, jewels);
         return {};
     }
-    // 0x625c57.
-    jewels.kind = kind;
+    // 0x625c5f.
     if (Within(context, close))
         return CloseTheJewelMix(context, mix);
     return {};
@@ -477,17 +469,22 @@ UnmixBoxes UnmixBoxesOf(const Ui::GameUiContext& context, const ChaosMix::JewelB
 }
 
 // 0x625dbe: the list's step, on the mouse moved back by where the document put the list. The left double click on a
-// row asks for its bundle from inside (0x46f297).
-Core::Expected<void, std::string> StepTheBundles(const Ui::GameUiContext& context, ChaosMixState& mix,
+// row asks for its bundle from inside (0x46f297). Whether the mouse is over the list's frame.
+Core::Expected<bool, std::string> StepTheBundles(const Ui::GameUiContext& context, ChaosMixState& mix,
                                                  Chat::ChatRuntime& chat, Ui::Point shift)
 {
     Ui::GameUiContext moved = context;
     moved.mouseX -= shift.x;
     moved.mouseY -= shift.y;
     const BundleListStep listed = StepTheBundleList(moved, mix.jewels.bundles);
-    if (!listed.asked)
-        return {};
-    return AskForTheBundle(context, mix, chat, listed.asked->cell, static_cast<std::int8_t>(listed.asked->level));
+    if (listed.asked)
+    {
+        if (auto asked =
+                AskForTheBundle(context, mix, chat, listed.asked->cell, static_cast<std::int8_t>(listed.asked->level));
+            !asked.HasValue())
+            return Core::Unexpected(std::move(asked).Error());
+    }
+    return listed.over;
 }
 } // namespace
 
@@ -506,8 +503,12 @@ Core::Expected<void, std::string> StepTheJewelUnmix(const Ui::GameUiContext& con
             return CloseTheJewelMix(context, mix);
         return {};
     }
-    if (auto listed = StepTheBundles(context, mix, chat, boxes.list); !listed.HasValue())
-        return listed;
+    const auto overTheList = StepTheBundles(context, mix, chat, boxes.list);
+    if (!overTheList.HasValue())
+        return Core::Unexpected(overTheList.Error());
+    // A press on the list is the list's, whatever a skin puts under it.
+    if (overTheList.Value())
+        return {};
     // 0x625dc3..0x625eb8: the OK, x in [234.5, 314.5] and y in [height + 0xf0 + 10, + 25]; the click (which it clears)
     // asks for the chosen one (vtable + 0x64) with its signed level (0x625ea7); without a chosen one, nothing.
     if (Within(context, boxes.ok) && click)

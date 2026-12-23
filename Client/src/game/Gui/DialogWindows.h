@@ -32,8 +32,9 @@ inline constexpr std::string_view DialogModelName = "dialogs";
 // The dialogs' documents, one for each Ui::DialogLayer they draw, in its order.
 using Ui::DialogDocumentNames;
 // The zones of the documents: each button's art, where the mouse lights it, and its `-clic`, where a press takes it;
-// one zone where both tests are the same (`boton`, `respuesta`, the shop's `aceptar` and `cancelar`); and `objeto`,
-// where the dialog's 3D item stands.
+// one zone where both tests are the same (`boton`, `respuesta`, the shop's `aceptar` and `cancelar`, and the mix's
+// `opcion`, `joya-separar`, `aceptar`, `cancelar` and `cerrar`); `lista`, the bundle list's frame; and `objeto`, where
+// the dialog's 3D item stands.
 inline constexpr std::array<std::string_view, 24> DialogZoneNames{
     "fila",    "fila-clic", "aceptar",   "aceptar-clic", "cancelar",     "si",           "si-clic", "no",
     "no-clic", "boton",     "flecha",    "flecha-clic",  "respuesta",    "objeto",       "modo",    "modo-clic",
@@ -82,7 +83,10 @@ inline constexpr std::string_view DialogContractNotes =
     "  `cerrar` (the unmix's cancel while no jewel is chosen) the OK and the cancels; and `lista` the bundle list's\n"
     "  frame, whose rows, bar and arrows the game counts from it. As elsewhere, a zone with `-clic` takes the press\n"
     "  and the one without it lights the button; the rest do both. A skin moves a button by its `.dentro` (the\n"
-    "  `.sitio` has its zone as `zona` and its index as `indice`), and the list by `.lista .dentro`.";
+    "  `.sitio` has its zone as `zona` and its index as `indice`), and the list by `.lista .dentro`. The six dialogs "
+    "share a\n"
+    "  document: its parent has the open dialog's `dialogKind` word as its class, so that a rule moves one dialog's\n"
+    "  piece alone (`.joyas-menu .sitio[zona=\"cancelar\"] .dentro`).";
 
 // What the documents show of a text and of a button: the fields as they read them.
 struct DialogRowFields

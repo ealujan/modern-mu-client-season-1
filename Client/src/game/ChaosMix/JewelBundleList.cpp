@@ -438,7 +438,7 @@ BundleListStep StepTheBundleList(const Ui::GameUiContext& context, ChaosMix::Jew
         }
         ui.mouseOnUi = 1;
     }
-    BundleListStep result{};
+    BundleListStep result{.over = over};
     result.asked = HoverTheRows(context, list, click, ui.doubleClick);
     ui.capture = 0;
     return result;
