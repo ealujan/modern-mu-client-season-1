@@ -78,9 +78,6 @@ using Client::Ui::GameHudContext;
 
 constexpr std::uint32_t Seed = 23;
 constexpr Client::Core::PixelSize Screen640{640, 480};
-constexpr int NoTexture = -1;
-constexpr int Marker = -2;
-constexpr float Left = 450.0f;
 constexpr std::int32_t WindowX = 0x1c2;
 constexpr std::uint16_t InTheGuild = 0x3;
 constexpr std::uint8_t MemberStatus = 0x00;
@@ -89,8 +86,6 @@ constexpr std::uint8_t BattleMasterStatus = 0x20;
 constexpr std::uint32_t Now = 5000;
 constexpr std::uint8_t PageUp = 0x21;
 constexpr std::uint8_t PageDown = 0x22;
-constexpr PackedColor ChosenText{0xff000000u};
-constexpr PackedColor RowText{0xffc8dce6u};
 
 std::vector<std::byte> BytesOf(std::initializer_list<int> values)
 {

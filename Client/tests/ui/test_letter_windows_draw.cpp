@@ -74,8 +74,6 @@ using Client::Ui::OldWindowTexts;
 using Client::Ui::PortraitCallKind;
 
 constexpr PixelSize Screen640{640, 480};
-constexpr TextureSlot ScrollbarSlot{0x649};
-constexpr TextureSlot ButtonSlot{Client::Ui::WindowButtonSlot};
 constexpr PackedColor Dim{0xffc8dce6u};
 constexpr std::string_view Hero = "Heroico";
 constexpr std::int32_t ChatX = 100;

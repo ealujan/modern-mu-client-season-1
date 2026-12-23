@@ -267,6 +267,12 @@ struct PortedSide
 class Season1EditTest : public ::testing::Test
 {
 protected:
+    // Once: the model outlives every host Open makes, and a field is bound once.
+    Season1EditTest()
+    {
+        BindTheView();
+    }
+
     void Open(Core::PixelSize screen)
     {
         m_screen = screen;
@@ -281,7 +287,6 @@ protected:
             screen);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
-        BindTheView();
         const auto window = m_host->Open(m_document, m_model, m_units);
         ASSERT_TRUE(window.HasValue()) << window.Error();
         m_window = window.Value();

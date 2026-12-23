@@ -1,12 +1,12 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "FrontEnd/EscapeWindow.h"
 #include "FrontEnd/SelectionViews.h"
+#include "FrontEnd/LoginViews.h"
 #include "GameApi.h"
 #include "Gui/FrontEndWindow.h"
 #include "Gui/GuiHost.h"
-#include "Gui/SelectionFields.h"
+#include "Gui/SelectionFields.h" // IWYU pragma: keep, the views' FrontEndFields
 #include "Ui/NoticeWindow.h"
 
 #include <memory>

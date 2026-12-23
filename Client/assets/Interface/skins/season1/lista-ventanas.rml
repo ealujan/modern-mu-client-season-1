@@ -6,25 +6,26 @@
 <body data-model="oldWindows">
 <!-- 0x637680, the window list: its frame (the list has none to show) and, with chats open, their background with its
      blinking edges and each chat's row (the stripe of the chosen or waiting one, the friend and the mark of a chat
-     of more than two). The colors of the blink are the model's tints. -->
+     of more than two). The colors are the kinds' (amigos.rcss: `fondo`, `borde`, `elegida`, `en-espera`); the model gives the blink as the
+     alpha the original's palette makes of it (`listBackBlink` for the background, `listBlink` for the rest). -->
 <div id="marco">
     <template src="s1-marco">
         <div data-if="listShown">
-            <mu-rect mode="alpha" data-attr-color="listBackTint" data-style-left="listLeft + 'dp'"
+            <mu-rect mode="alpha" class="lista" kind="fondo" data-attr-alpha="listBackBlink" data-style-left="listLeft + 'dp'"
                      data-style-top="listTop + 'dp'" data-style-width="listWidth + 'dp'"
                      data-style-height="listHeight + 'dp'"/>
-            <mu-rect mode="alpha" data-attr-color="listEdgeTint" data-style-left="listLeft + 'dp'"
+            <mu-rect mode="alpha" class="lista" kind="borde" data-attr-alpha="listBlink" data-style-left="listLeft + 'dp'"
                      data-style-top="listTop + 'dp'" data-style-width="listWidth + 'dp'" style="height: 1dp;"/>
-            <mu-rect mode="alpha" data-attr-color="listEdgeTint" data-style-left="listLeft + 'dp'"
+            <mu-rect mode="alpha" class="lista" kind="borde" data-attr-alpha="listBlink" data-style-left="listLeft + 'dp'"
                      data-style-top="listTop + 'dp'" style="width: 1dp;" data-style-height="listHeight + 'dp'"/>
-            <mu-rect mode="alpha" data-attr-color="listEdgeTint" data-style-left="listRightEdgeLeft + 'dp'"
+            <mu-rect mode="alpha" class="lista" kind="borde" data-attr-alpha="listBlink" data-style-left="listRightEdgeLeft + 'dp'"
                      data-style-top="listTop + 'dp'" style="width: 1dp;" data-style-height="listHeight + 'dp'"/>
-            <mu-rect mode="alpha" data-attr-color="listEdgeTint" data-style-left="listLeft + 'dp'"
+            <mu-rect mode="alpha" class="lista" kind="borde" data-attr-alpha="listBlink" data-style-left="listLeft + 'dp'"
                      data-style-top="listBottomEdgeTop + 'dp'" data-style-width="listWidth + 'dp'"
                      style="height: 1dp;"/>
             <div data-for="row : listRows">
                 <div>
-                    <mu-rect data-if="row.stripe" mode="alpha" data-attr-kind="row.stripeKind" data-attr-color="row.stripeTint"
+                    <mu-rect data-if="row.stripe" mode="alpha" class="lista" data-attr-kind="row.stripeKind" data-attr-alpha="listBlink"
                              data-style-left="row.bandLeft + 'dp'" data-style-top="row.bandTop + 'dp'"
                              data-style-width="row.bandWidth + 'dp'" data-style-height="row.bandHeight + 'dp'"/>
                     <mu-text mode="alpha-notest" data-attr-font="row.font" data-attr-text-color="row.color"

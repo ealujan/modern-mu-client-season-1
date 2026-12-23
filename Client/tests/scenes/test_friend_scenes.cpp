@@ -57,10 +57,16 @@ constexpr std::string_view PressesHeader =
     "the chat server's connections were given (C1 10 00 on joining, C1 04, C1 03 01). Not recorded: the letters (no "
     "models\n"
     "in the scene, P-C212) and what the chat server sends back.\n"
-    "social Task 8: the texts= column only was re-recorded once the window list's document drew its own texts (frames\n"
-    "118 and 119 lose six \"*Offline*\" texts from the text drawer's list; which window drew them was not traced): "
-    "with the\n"
-    "field cut out, every line is the one recorded at 0d2971ba.";
+    "social Task 8: the texts= column only was re-recorded once the window list's document drew its own texts: frames "
+    "118\n"
+    "and 119 lose six \"*Offline*\" texts from the text drawer's list. They are the window list's rows, whose text "
+    "alpha\n"
+    "follows the blink (0.25 and 0.5 in those frames), below the 0x80 threshold of the coded-letter decoder, which "
+    "skips\n"
+    "them; from 0.75 on they appear in both recordings. With the field cut out, every line is the one recorded at\n"
+    "0d2971ba. The same for the three letter-row frames and the windows-header move frame (the letters' dates and "
+    "times\n"
+    "are drawn by the friends window's document, not through the text drawer): one token each.";
 
 // One press of a stretch: what the world is given before it, the press, and the state the frame it ends in must show.
 struct PressStep
@@ -411,9 +417,9 @@ protected:
                     return window;
             return Friends();
         };
-        stretch.steps.push_back(Press([this, box] { return OnBase(box().add.edit.base, Gesture::Left, "field"); }));
+        stretch.steps.push_back(Press([box] { return OnBase(box().add.edit.base, Gesture::Left, "field"); }));
         stretch.steps.push_back(Press(
-            [this, box]
+            []
             {
                 return Typed(300.0f, 170.0f,
                              "\xC3\x91"
@@ -421,8 +427,8 @@ protected:
                              "typed");
             },
             "add edit='\\xd1"));
-        stretch.steps.push_back(Press([this, box] { return OnBase(box().add.buttons[0].base, Gesture::Hover, "ok"); }));
-        stretch.steps.push_back(Press([this, box] { return OnBase(box().add.buttons[0].base, Gesture::Left, "ok"); }));
+        stretch.steps.push_back(Press([box] { return OnBase(box().add.buttons[0].base, Gesture::Hover, "ok"); }));
+        stretch.steps.push_back(Press([box] { return OnBase(box().add.buttons[0].base, Gesture::Left, "ok"); }));
         return stretch;
     }
 
@@ -556,10 +562,10 @@ protected:
         stretch.steps.push_back(Do([this] { Receive(TheRoomAnswer()); },
                                    [] { return At(Gesture::Hover, 320.0f, 100.0f, "answer"); }, "chat mode"));
         stretch.steps.push_back(Press([] { return At(Gesture::Hover, 330.0f, 100.0f, "connected"); }));
-        stretch.steps.push_back(Press([this, chat] { return OnBase(chat().chat.edit.base, Gesture::Left, "field"); }));
+        stretch.steps.push_back(Press([chat] { return OnBase(chat().chat.edit.base, Gesture::Left, "field"); }));
         stretch.steps.push_back(Press([] { return Typed(100.0f, 100.0f, "hola", "typed"); }, "edit='hola',4"));
         stretch.steps.push_back(Press([] { return At(Gesture::Key, 100.0f, 100.0f, "enter", Key::Enter); }));
-        stretch.steps.push_back(Press([this, chat] { return CrossOf(chat().base, "close-chat"); }));
+        stretch.steps.push_back(Press([chat] { return CrossOf(chat().base, "close-chat"); }));
         return stretch;
     }
 
@@ -576,24 +582,23 @@ protected:
             m_chat = Client::Tests::OpenAChatIn(*m_world, 40, 30, 1, 20);
         };
         const auto chat = [this]() -> Client::Ui::OldWindow& { return Windows().windows.at(m_chat); };
-        stretch.steps.push_back(Press([this, chat] { return OnBase(chat().chat.edit.base, Gesture::Left, "field"); }));
+        stretch.steps.push_back(Press([chat] { return OnBase(chat().chat.edit.base, Gesture::Left, "field"); }));
         stretch.steps.push_back(Press([] { return Typed(100.0f, 100.0f, "hola", "typed"); }, "edit='hola',4"));
         stretch.steps.push_back(Press([] { return At(Gesture::Key, 100.0f, 100.0f, "enter", Key::Enter); }));
         stretch.steps.push_back(
-            Press([this, chat] { return OnBase(chat().chat.inviteButton.base, Gesture::Hover, "invite"); }));
+            Press([chat] { return OnBase(chat().chat.inviteButton.base, Gesture::Hover, "invite"); }));
         stretch.steps.push_back(
-            Press([this, chat] { return OnBase(chat().chat.inviteButton.base, Gesture::Left, "invite"); }));
+            Press([chat] { return OnBase(chat().chat.inviteButton.base, Gesture::Left, "invite"); }));
         // The button's message is handled one step later.
         stretch.steps.push_back(Press([] { return At(Gesture::Hover, 320.0f, 20.0f, "after-invite"); }, "mode=2"));
         stretch.steps.push_back(
-            Press([this, chat]
+            Press([chat]
                   { return OnRow(chat().chat.invite, chat().chat.invitable.size(), 0, Gesture::Left, "invite-row"); }));
         stretch.steps.push_back(
-            Press([this, chat] { return OnBase(chat().chat.sendButton.base, Gesture::Left, "send-invite"); }));
-        stretch.steps.push_back(
-            Press([this, chat]
-                  { return OnRow(chat().chat.lines, chat().chat.wrappedRows.size(), 3, Gesture::Left, "line"); }));
-        stretch.steps.push_back(Press([this, chat] { return CrossOf(chat().base, "close-chat"); }));
+            Press([chat] { return OnBase(chat().chat.sendButton.base, Gesture::Left, "send-invite"); }));
+        stretch.steps.push_back(Press(
+            [chat] { return OnRow(chat().chat.lines, chat().chat.wrappedRows.size(), 3, Gesture::Left, "line"); }));
+        stretch.steps.push_back(Press([chat] { return CrossOf(chat().base, "close-chat"); }));
         return stretch;
     }
 
