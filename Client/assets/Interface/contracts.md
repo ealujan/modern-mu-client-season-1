@@ -786,7 +786,7 @@ Notes:
 | `dialogRows` | list of records (text, x, y, centered, font, kind, color, background) |
 | `dialogButtons` | list of records (art, state, x, y, width, height, uv, noItem, zone, label, labelX, labelY, labelCentered, labelFont, labelKind, labelColor, labelBackground) |
 | `dialogFrame` | list of records (art, top, height) |
-| `dialogAnswers` | list of records (top) |
+| `dialogAnswers` | list of records (top, text, textX, centered, font, kind, color, background) |
 | `dialogLeftArrow` | string |
 | `dialogRightArrow` | string |
 | `dialogFieldShown` | bool |
@@ -848,15 +848,16 @@ Notes:
   and sizes are in dp. A dialog uses the game's boxes until its first draw.
 - In the boxes and the questions, `boton` (index 0 to 2) is a button of a box or a question, `aceptar` and
   `cancelar` the two of the personal shop's box, `flecha` and `flecha-clic` (index 0 the left, 1 the right) the
-  arrows of a paged box, and `respuesta` (index 0 to 9) an NPC's answer, whose text is a row of its own. A
-  button stands where the game puts it (`x`, `y`, from the opener) and a skin moves it from there, with the
-  `.dentro` inside it. `boton`, `respuesta` and the shop's `aceptar` and `cancelar` take both the light and the
-  press. Only `left` and `top` in dp place an element or a zone (its own and its parents'), never margin,
-  padding, `transform`, `right`, `bottom` or %.
+  arrows of a paged box, and `respuesta` (index 0 to 9) an NPC's answer. A button stands where the game puts it
+  (`x`, `y`, from the opener) and a skin moves it from there, with the `.dentro` inside it. An answer is a place
+  too, at the game's `top`, whose `.dentro` holds its zone and its text. `boton`, `respuesta` and the shop's
+  `aceptar` and `cancelar` take both the light and the press. Only `left` and `top` in dp place an element or a
+  zone (its own and its parents'), never margin, padding, `transform`, `right`, `bottom` or %.
 - The chaos box and the jewel mix add the `dialogKind` words `modo-mezcla`, `joyas-menu`, `joyas-eleccion`,
-  `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja` and `caja-clara`, the `state`
-  `elegido`, `no-elegido`, `gris` and `blanco`, and the `kind` `rotulo` (a button's ink) and `heredado` (an ink
-  the game did not choose).
+  `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja`, `caja-clara` (0xa1's cancel and 0xa6's
+  OK, lighter at rest) and `caja-blanca` (0xa4's OK, never tinted), the `state` `elegido`, `no-elegido` and `gris`,
+  and the `kind` `rotulo` (a button's ink), `titulo-mezcla` (the title's ink) and `heredado` (an ink the game did
+  not choose): in the mix a text's `kind` is its ink.
 
 ## login
 
