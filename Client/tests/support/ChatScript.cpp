@@ -1058,8 +1058,8 @@ std::vector<Stretch> ChatScriptScene::ChatScript()
 // after each.
 // On the area's last row, another's: the hover swap with the chat open in the safe zone over a few frames, and the
 // right click that takes the name (0x59ff98, which reads the width the draw wrote). The row is put by the game's own
-// opener: no packet leaves a named row in the old area. The click is on the Hud canvas, where the step reads the mouse
-// (StepTheKeysAndButtons), and not on the LeftTop one, where the row is drawn: a finding of this script.
+// opener, with a name and an error's type, as a failed whisper's reply puts its target's. The click is on the Hud
+// canvas, where the step reads the mouse (StepTheKeysAndButtons), not on the LeftTop one, where the row is drawn.
 void ChatScriptScene::AddTheAreaPresses(Stretch& stretch)
 {
     constexpr float LastRowY = 71.0f;
