@@ -283,6 +283,9 @@ struct GuiHost::State
     [[nodiscard]] Window* Find(WindowId id);
     // Season1's document stands where Open would try the skin's: the skin's did not load, or came after.
     [[nodiscard]] bool FellBack(const Window& window) const;
+    // The sources `window` loaded; for one that fell back, with every source that failed, as a source has one owner
+    // (the last window to ask), which is not always the window that lacks it.
+    [[nodiscard]] std::vector<std::string> ArtAskedBy(WindowId window, bool fellBack) const;
     // On top first.
     [[nodiscard]] std::vector<Window*> InputOrder();
     // Whether input reaches the window: not one that passes every press, whatever its document says later (a class
@@ -342,6 +345,18 @@ bool GuiHost::State::FellBack(const Window& window) const
         return window.setFellBack;
     }
     return window.model != nullptr && window.path != DocumentPath(skins, skin, window.name);
+}
+
+std::vector<std::string> GuiHost::State::ArtAskedBy(WindowId window, bool fellBack) const
+{
+    std::vector<std::string> own = render.SourcesOf(window);
+    if (!fellBack)
+    {
+        return own;
+    }
+    std::vector<std::string> all;
+    std::ranges::set_union(own, render.Failed(), std::back_inserter(all));
+    return all;
 }
 
 bool GuiHost::State::TakesInput(const Window& window) const
@@ -970,7 +985,8 @@ std::vector<GuiWindowFiles> GuiHost::OpenFiles() const
     std::vector<GuiWindowFiles> open;
     for (const Window* window : m_state->InputOrder())
     {
-        std::vector<std::string> art = m_state->render.SourcesOf(window->id);
+        const bool fellBack = m_state->FellBack(*window);
+        std::vector<std::string> art = m_state->ArtAskedBy(window->id, fellBack);
         std::erase_if(art, [](const std::string& source) { return !IsDataSource(source) && !IsSkinSource(source); });
         std::vector<std::string> failed;
         std::ranges::copy_if(art, std::back_inserter(failed),
@@ -979,7 +995,7 @@ std::vector<GuiWindowFiles> GuiHost::OpenFiles() const
                                       .skinFiles = window->files,
                                       .art = std::move(art),
                                       .failedArt = std::move(failed),
-                                      .fellBack = m_state->FellBack(*window)});
+                                      .fellBack = fellBack});
     }
     return open;
 }
