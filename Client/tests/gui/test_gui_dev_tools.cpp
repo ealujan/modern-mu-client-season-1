@@ -721,6 +721,16 @@ std::string CapaWithPicture(std::string_view picture, int top)
                        picture, top);
 }
 
+// A capa document with its zone `top` dp down, and no picture.
+std::string CapaWithZone(int top)
+{
+    return std::format(R"rml(<rml>
+<head><link type="text/rcss" href="capas.rcss"/></head>
+<body data-model="capas"><div style="left: 30dp; top: {}dp;" mu-zone="capa"></div></body>
+</rml>)rml",
+                       top);
+}
+
 // The test skins' capa windows (data/skins), a set of three that passes every press. rota's capa-1 is a syntax error,
 // so its set is season1's; parcial's capa-2 is at (30, 40) dp and season1's at (30, 10).
 class GuiDevToolsSetTest : public GuiDevToolsTest
@@ -800,6 +810,57 @@ TEST_F(GuiDevToolsSetTest, APictureAddedAfterTheOthersBringsTheSetBack)
     const std::size_t reopens = LinesWith("changed", "reopens");
     PollASecondLater();
     EXPECT_EQ(LinesWith("changed", "reopens"), reopens) << "a set that is back does not reopen again";
+}
+
+// A set that falls back warns once each time it loads, so the warnings count its loads. Every member reopens for
+// Ctrl+R, and Reopen of one opens them all.
+TEST_F(GuiDevToolsSetTest, CtrlRLoadsASetOnce)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("rota"));
+    ASSERT_EQ(OpenCapas().size(), 3u);
+    ASSERT_EQ(LinesWith("open instead of skin", "rota"), 1u);
+
+    m_tools->ReloadAll();
+
+    EXPECT_EQ(LinesWith("open instead of skin", "rota"), 2u);
+    m_tools->ReloadAll();
+    EXPECT_EQ(LinesWith("open instead of skin", "rota"), 3u) << "and once more the next time";
+}
+
+// Every member reads the style sheet.
+TEST_F(GuiDevToolsSetTest, ASavedFileOfTheWholeSetLoadsItOnce)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("rota"));
+    ASSERT_EQ(OpenCapas().size(), 3u);
+    m_tools->Poll();
+
+    Save("skins/season1/capas.rcss", "body { width: 200dp; height: 100dp; }\n"
+                                     "div { display: block; position: absolute; width: 10dp; height: 10dp; }\n");
+    PollASecondLater();
+
+    EXPECT_EQ(LinesWith("open instead of skin", "rota"), 2u);
+}
+
+// The set stops at its first member that fails, so the next member's document is first read in a reopen: mended before
+// the next look, it still has to be seen as changed.
+TEST_F(GuiDevToolsSetTest, ADocumentMendedBeforeTheNextLookBringsTheSetBack)
+{
+    const std::filesystem::path mia = m_skinsRoot.Path() / "skins/mia";
+    std::filesystem::copy(m_skinsRoot.Path() / "skins/parcial", mia, std::filesystem::copy_options::recursive);
+    WriteFile(mia / "capa-1.rml", BrokenDocument);
+    WriteFile(mia / "capa-2.rml", BrokenDocument);
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const std::vector<WindowId> set = OpenCapas();
+    ASSERT_EQ(set.size(), 3u);
+    m_tools->Poll();
+    Save("skins/mia/capa-1.rml", CapaWithZone(10));
+    PollASecondLater();
+    ASSERT_TRUE(InCapa(set[1], Season1sCapa2));
+
+    Save("skins/mia/capa-2.rml", CapaWithZone(40));
+    PollASecondLater();
+
+    EXPECT_TRUE(InCapa(set[1], SkinsCapa2));
 }
 
 TEST_F(GuiDevToolsSetTest, AStyleThatLetsTheMouseInTakesTheSetToSeason1)
