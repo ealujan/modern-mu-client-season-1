@@ -331,6 +331,8 @@ void DialogPressScene::SetUp()
     GoldenDataTest::SetUp();
     if (HasFatalFailure())
         return;
+    // No line of these recordings reads the models' pass.
+    m_target.keepModels = false;
     // The Esc menu's exits and the options panel write Macro.txt, and other tests read the repository's: not ours.
     m_dataCopy.emplace("dialog-presses");
     LinkTheData(m_dataRoot, m_dataCopy->Path());
@@ -402,7 +404,9 @@ std::uint32_t DialogPressScene::LookOfTheFrame() const
 std::string DialogPressScene::ProbeOfTheFrame()
 {
     m_looks.push_back(LookOfTheFrame());
-    m_states.push_back(StateOfTheWorld());
+    // Asked once a frame: the host reads each open window's file from the disk to answer.
+    const bool options = DocumentOpen("opciones");
+    m_states.push_back(StateOfTheWorld(options));
     const Ui::GameUiState& ui = m_world->GameUi();
     const ChaosMix::ChaosMixState& mix = m_world->States().chaosMix;
     const ChaosMix::JewelBundleList& list = mix.jewels.bundles;
@@ -411,10 +415,10 @@ std::string DialogPressScene::ProbeOfTheFrame()
                        ui.logoutRequested ? 1 : 0, m_world->ChatInput().typedMoney, m_world->OwnCharacter().zen,
                        mix.chaosMixMode, mix.jewels.mode, mix.jewels.kind, mix.jewels.count, mix.jewels.refusal,
                        mix.jewels.counted, mix.jewels.cell, list.scroll, list.selection, list.rows.size(),
-                       DocumentOpen("opciones") ? 1 : 0);
+                       options ? 1 : 0);
 }
 
-std::string DialogPressScene::StateOfTheWorld() const
+std::string DialogPressScene::StateOfTheWorld(bool optionsOpen) const
 {
     const Ui::GameUiState& ui = m_world->GameUi();
     const ChaosMix::ChaosMixState& mix = m_world->States().chaosMix;
@@ -422,15 +426,15 @@ std::string DialogPressScene::StateOfTheWorld() const
     const Ui::DialogBoxState& box = m_world->DialogBox();
     const Ui::PanelDialogState& panel = m_world->Panels().delegated.panelDialog;
     const Ui::ChatInputState& input = m_world->ChatInput();
-    return std::format(
-        "dialog={:#x} pending={:#x} page={}/{} answer={:#x} panel={:#x} edits={},{} focus={} overlay={} "
-        "quit={},{},{} money={}/{} mix={} jewel={}/{}/{}/{}/{} cell={} list={}/{}/{} options={}",
-        m_world->Dialogs().current, m_world->Dialogs().pending, box.page, box.lastPage, m_world->Trade().warningByte,
-        Ui::PanelDialogHandle(panel), input.dialogEdit.text.Value().size(), input.numberField.text.Value().size(),
-        static_cast<int>(input.focus), m_world->Panels().overlayMode, ui.destroyRequested ? 1 : 0,
-        ui.optionsRequested ? 1 : 0, ui.logoutRequested ? 1 : 0, input.typedMoney, m_world->OwnCharacter().zen,
-        mix.chaosMixMode, mix.jewels.mode, mix.jewels.kind, mix.jewels.count, mix.jewels.refusal, mix.jewels.counted,
-        mix.jewels.cell, list.scroll, list.selection, list.rows.size(), DocumentOpen("opciones") ? 1 : 0);
+    return std::format("dialog={:#x} pending={:#x} page={}/{} answer={:#x} panel={:#x} edits={},{} focus={} overlay={} "
+                       "quit={},{},{} money={}/{} mix={} jewel={}/{}/{}/{}/{} cell={} list={}/{}/{} options={}",
+                       m_world->Dialogs().current, m_world->Dialogs().pending, box.page, box.lastPage,
+                       m_world->Trade().warningByte, Ui::PanelDialogHandle(panel), input.dialogEdit.text.Value().size(),
+                       input.numberField.text.Value().size(), static_cast<int>(input.focus),
+                       m_world->Panels().overlayMode, ui.destroyRequested ? 1 : 0, ui.optionsRequested ? 1 : 0,
+                       ui.logoutRequested ? 1 : 0, input.typedMoney, m_world->OwnCharacter().zen, mix.chaosMixMode,
+                       mix.jewels.mode, mix.jewels.kind, mix.jewels.count, mix.jewels.refusal, mix.jewels.counted,
+                       mix.jewels.cell, list.scroll, list.selection, list.rows.size(), optionsOpen ? 1 : 0);
 }
 
 std::string DialogPressScene::Frame(std::string_view label)
@@ -566,7 +570,7 @@ void DialogPressScene::CheckTheReach(const PressCase& pressCase, const std::vect
         EXPECT_EQ(m_world->Dialogs().pending, waitedWith);
         EXPECT_TRUE(packets.empty());
         EXPECT_FALSE(sounded);
-        EXPECT_EQ(StateOfTheWorld(), stateBefore);
+        EXPECT_EQ(StateOfTheWorld(DocumentOpen("opciones")), stateBefore);
     }
     if (reach.stays)
     {

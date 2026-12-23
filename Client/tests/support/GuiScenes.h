@@ -25,6 +25,7 @@
 #include <deque>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -194,10 +195,18 @@ protected:
     std::vector<GuiPoint> m_guiPoints;
     // A test that reads GuiPoint::art sets it: a long replay would otherwise keep every frame's vertices.
     bool m_keepTheArt = false;
+    // A GUI text's name by its slot, with the pixels it was hashed from: most frames draw the same texts.
+    struct NamedText
+    {
+        std::vector<std::uint8_t> pixels;
+        std::string name;
+    };
+    std::map<std::uint16_t, NamedText> m_textNames;
     std::size_t m_guiTexts = 0;
 
 private:
     void RecordTheGui(const Render::GuiDrawList& list);
+    [[nodiscard]] const std::string& NameOfText(Render::TextureSlot slot);
     [[nodiscard]] std::string StepState(std::uint32_t before, std::uint32_t stepped) const;
     [[nodiscard]] std::string Keys() const;
     std::string NewTexts();

@@ -208,6 +208,10 @@ public:
     // The same at each end of the models' pass (flushModels): the batch there is the 2D's, untouched by the pass.
     std::function<void(const Render::SpriteBatch&)> onFlushModels;
 
+    // Off, a models pass is recorded without its commands and vertices: for a replay that reads none of them, where the
+    // world's triangles are a good part of the time.
+    bool keepModels = true;
+
     // The text drawer the scenes draw through.
     [[nodiscard]] RecordingTextDrawer& TextDrawer()
     {
@@ -334,7 +338,17 @@ private:
         FrameEvent event;
         event.kind = FrameEvent::Kind::Models;
         event.pass = m_models.Pass();
-        // The skinned draws as the triangles they stand for, as a backend without skinning draws them.
+        if (keepModels)
+            CopyTheModels(event);
+        frames.back().events.push_back(std::move(event));
+        const auto state = m_models.State();
+        m_models.Begin(m_models.Pass(), false);
+        m_models.SetState(state);
+    }
+
+    // The skinned draws as the triangles they stand for, as a backend without skinning draws them.
+    void CopyTheModels(FrameEvent& event)
+    {
         const Render::ModelBatch* recorded = &m_models;
         if (m_models.SkinnedDrawCount() > 0)
         {
@@ -343,10 +357,6 @@ private:
         }
         event.modelCommands.assign(recorded->Commands().begin(), recorded->Commands().end());
         event.modelVertices.assign(recorded->Vertices().begin(), recorded->Vertices().end());
-        frames.back().events.push_back(std::move(event));
-        const auto state = m_models.State();
-        m_models.Begin(m_models.Pass(), false);
-        m_models.SetState(state);
     }
 
     void RecordWorld(Render::Frame::SceneWorld world, const Render::Pass3D& pass)

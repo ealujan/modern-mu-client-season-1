@@ -276,7 +276,7 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
     {
         if (!slot.has_value())
             return std::string();
-        return IsGuiText(*slot) ? TextNamed(m_guiTextures, *slot) : std::format("art {}", slot->value);
+        return IsGuiText(*slot) ? NameOfText(*slot) : std::format("art {}", slot->value);
     };
     const std::vector<DrawnVertex> drawn = VerticesOf(list, nameOf);
     m_guiPoints.back().vertices = drawn.size();
@@ -305,6 +305,19 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
         }
     }
     m_guiPoints.back().vertexHash = hash;
+}
+
+// TextNamed hashes every byte of the text's texture: once for each content, which comparing tells.
+const std::string& GuiScene::NameOfText(Render::TextureSlot slot)
+{
+    NamedText& named = m_textNames[slot.value];
+    const auto text = m_guiTextures.Find(slot);
+    if (!text.has_value() || named.name.empty() || named.pixels != text->texture.pixels)
+    {
+        named.name = TextNamed(m_guiTextures, slot);
+        named.pixels = text.has_value() ? text->texture.pixels : std::vector<std::uint8_t>{};
+    }
+    return named.name;
 }
 
 // The texts drawn since the last call, the text drawer's and the GUI's (a help's, in a family's documents), in the

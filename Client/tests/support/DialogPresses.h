@@ -226,7 +226,7 @@ private:
     [[nodiscard]] std::uint32_t LookOfTheFrame() const;
     // What a press can change in the world, as text: the probe's fields without the buttons' look, the draw's leftovers
     // and the counters of a step.
-    [[nodiscard]] std::string StateOfTheWorld() const;
+    [[nodiscard]] std::string StateOfTheWorld(bool optionsOpen) const;
     void CheckTheReach(const PressCase& pressCase, const std::vector<std::string>& lines, std::int32_t openedWith,
                        std::int32_t waitedWith, const std::string& stateBefore);
 
