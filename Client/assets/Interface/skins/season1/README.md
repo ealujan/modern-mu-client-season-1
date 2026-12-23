@@ -4,13 +4,22 @@ A skin folder holds one document per window, named after it (`opciones.rml` is t
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`), and the style sheets, fonts and art its
 documents name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the
-original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, and the bar's `mu-number` and `mu-help`)
+original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, and the front end's `mu-button`)
 and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the
 executable, without these notes.
 
 A `mu-text` draws the game's letters at the original's size. The style property `mu-letter-size: <number>` asks for
 larger or smaller ones: the game's font ([Video] FontFile) rasterized at that em, in reference units that grow with the
 windows' scale like the rest of the window. It is inherited, so a window can set it once.
+
+The windows of the new UI (the login, the character selection and the loading screens) are written in the pixels of
+their canvas's area, not in the 640 × 480 reference: one dp is one area pixel, drawn as many times larger as the canvas
+magnifies. In them a `mu-img` without a `shape` is the new UI's image (`shape="ui-image"`, which takes the keywords
+`scale <fx> <fy>`, `resized-width`, `resized-height`, `uv-height <h>` and `screen`), a `mu-text` takes its `left` and
+`top` as area pixels (`place="design"` reads them as the 640 × 480 design) and its `box` counts pixels, and
+`<mu-button src frame state label colors>` is a button: frame `frame` of an art that stacks its frames, and a centred
+label in the colour its `state` has among the eight `colors` (the dwords in hex, one for each of `normal`,
+`presionado`, `encima`, `marcado`, `marcado-presionado`, `marcado-encima`, `desactivado` and `marcado-desactivado`).
 
 Where the game asks whether the mouse is over a place of a window (a button of the bar, a skill of the list), the
 document names it: an element with `mu-zone="<name>"`, and `mu-zone-index="<n>"` for one of a list, is that place, at

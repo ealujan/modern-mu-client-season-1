@@ -5,6 +5,7 @@
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiUnits.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 
@@ -24,10 +25,11 @@ namespace Client::GameGui
 class GAME_API DocumentLayers
 {
 public:
-    // Each of `documents` opened on `model` (GuiHost::Open); the first that does not open is the error, and the ones
-    // opened before it close. `host` and `model` outlive the layers.
+    // Each of `documents` opened on `model` in `units` (GuiHost::Open); the first that does not open is the error, and
+    // the ones opened before it close. `host` and `model` outlive the layers.
     [[nodiscard]] static Core::Expected<std::unique_ptr<DocumentLayers>, std::string>
-    Open(Gui::GuiHost& host, Gui::GuiModel& model, std::span<const std::string_view> documents);
+    Open(Gui::GuiHost& host, Gui::GuiModel& model, std::span<const std::string_view> documents,
+         Gui::GuiUnits units = Gui::GuiUnits::Reference);
     // Closes them.
     ~DocumentLayers();
     DocumentLayers(const DocumentLayers&) = delete;

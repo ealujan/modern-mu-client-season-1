@@ -1,0 +1,26 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 1024dp;
+            height: 768dp;
+        }
+        div, mu-img {
+            display: block;
+            position: absolute;
+            left: 347dp;
+            top: 348dp;
+            width: 329dp;
+            height: 245dp;
+        }
+        div {
+            background-color: #ffffffff;
+        }
+    </style>
+</head>
+<!-- The login window's box in area pixels (the new UI's own pixels): its zone and its picture. -->
+<body data-model="pixeles">
+    <div mu-zone="zona"></div>
+    <mu-img src="Data/Interface/login_back.tga"></mu-img>
+</body>
+</rml>

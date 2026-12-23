@@ -1,10 +1,11 @@
 #include "Ui/Button.h"
 
+#include "Assets/SceneTextures.h"
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Render/ButtonQuads.h"
 #include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
@@ -24,10 +25,6 @@ namespace Client::Ui
 namespace
 {
 constexpr int NormalFrame = 0;
-
-// +0xd8: what 0x63c490 adds to the label's y in 640 × 480 (0x3f000000 and 0x3fc00000).
-constexpr double LabelOffset = 0.5;
-constexpr double PressedLabelOffset = 1.5;
 } // namespace
 
 Button::Button(Render::TextureSlot slot, int width, int height, std::optional<int> checkedFrame,
@@ -135,9 +132,9 @@ bool Button::Pressed() const
 
 Render::UiImage Button::Image(const TextureSizes& sizes) const
 {
-    Render::UiImage image = PixelImage(m_slot, m_area, sizes(m_slot));
-    image.frameTop = Frame() * m_area.height;
-    return image;
+    const Assets::TextureBufferSize buffer = sizes(m_slot);
+    return Render::ButtonImage(m_slot, m_area.x, m_area.y, m_area.width, m_area.height, Frame(),
+                               static_cast<float>(buffer.width), static_cast<float>(buffer.height));
 }
 
 void Button::SetLabel(std::string label, ButtonColors colors)
@@ -158,12 +155,8 @@ std::optional<Render::PackedColor> Button::DrawLabel(Render::Frame::ITextDrawer&
     // 0x63c7bf..0x63c7c9: the box, _ftol(right − left) wide, in 0x467060's mode 2: the text at column (width − cx) / 2,
     // with C division.
     const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(m_area.width, extent.width);
-    // 0x63c7e1..0x63c80d: fild of h − cy, fmul by 0.5, fiadd of the y, fdiv by ry and fadd of +0xd8, on the 53-bit x87;
-    // _ftol truncates.
-    const double middle = static_cast<double>(m_area.height - extent.height) * 0.5 + static_cast<double>(m_area.y);
-    const double ratioY = Render::RatioY(screen);
-    const double offset = Pressed() ? PressedLabelOffset : LabelOffset;
-    const int y = static_cast<int>(middle / ratioY + offset);
+    // 0x63c7e1..0x63c80d.
+    const int y = Render::ButtonLabelTop(m_area.y, m_area.height, extent.height, Pressed(), screen);
     const Render::PackedColor color = LabelColor();
     // 0x63c812..0x63c82c: the button's x goes to 640 × 480 (_ftol, fdiv by rx and _ftol), and the box starts there.
     text.DrawColumns(Render::Text::DesignX(m_area.x, screen), y, m_label,

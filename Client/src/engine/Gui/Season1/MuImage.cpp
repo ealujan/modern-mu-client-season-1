@@ -1,8 +1,11 @@
 #include "Gui/Season1/MuImage.h"
 
+#include "Core/PixelSize.h"
 #include "Gui/GuiContext.h"
+#include "Gui/GuiUnits.h"
 #include "Gui/Season1/BatchGeometry.h"
 #include "Gui/Season1/Season1Attributes.h"
+#include "Gui/Season1/UiImageShape.h"
 #include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -37,7 +40,7 @@ namespace
 constexpr std::string_view PixelsShape = "pixels";
 constexpr std::string_view RotatedShape = "rotated";
 constexpr std::string_view OrbShape = "orb";
-constexpr std::string_view UiImageShape = "ui-image ";
+constexpr std::string_view UiImageName = "ui-image";
 constexpr std::size_t RectValues = 4;
 constexpr std::size_t CellValues = 4;
 // 2^24: every whole number up to it is a float.
@@ -104,7 +107,7 @@ void MuImage::OnRender()
     const glm::vec2 place{Reference(*this, Rml::PropertyId::Left), Reference(*this, Rml::PropertyId::Top)};
     const glm::vec2 extent{Reference(*this, Rml::PropertyId::Width, false),
                            Reference(*this, Rml::PropertyId::Height, false)};
-    Build(CanvasOf(*this, *context), place, extent, blend);
+    Build(CanvasOf(*this, *context), place, extent, blend, ShapeIn(context->Units()));
     m_geometry.Render(*this, m_vertices, m_batch.Commands(), context->Canvas(), blend, m_texture);
 }
 
@@ -185,18 +188,18 @@ void MuImage::ReadShape()
         m_missing = *missing;
         return;
     }
-    if (text.starts_with(UiImageShape))
+    if (text.starts_with(UiImageName) && (text.size() == UiImageName.size() || text[UiImageName.size()] == ' '))
     {
-        if (const std::vector<float> values = NumbersOf(text.substr(UiImageShape.size()));
-            values.size() == UiImageValues)
+        if (const std::optional<UiImageShape> parsed = ParseUiImageShape(text.substr(UiImageName.size()));
+            parsed.has_value())
         {
             m_shape = Shape::UiImage;
-            std::ranges::copy(values, m_uiImage.begin());
+            m_ui = *parsed;
             return;
         }
     }
     WarnAboutAttribute(*this, "shape", shape,
-                       "pixels, rotated <degrees>, orb <missing> or ui-image and its nine numbers");
+                       "pixels, rotated <degrees>, orb <missing> or ui-image with its keywords or its nine numbers");
 }
 
 void MuImage::ReadTint()
@@ -243,7 +246,13 @@ Render::Color MuImage::ColorNow()
     return color;
 }
 
-void MuImage::Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm::vec2 extent, Render::GuiBlend blend)
+MuImage::Shape MuImage::ShapeIn(GuiUnits units) const
+{
+    return m_shape == Shape::Scaled && units == GuiUnits::AreaPixels ? Shape::UiImage : m_shape;
+}
+
+void MuImage::Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm::vec2 extent, Render::GuiBlend blend,
+                    Shape shape)
 {
     const Uvs uvs = UvsNow();
     const Render::Color color = ColorNow();
@@ -251,7 +260,7 @@ void MuImage::Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm:
     m_batch.SetCanvas(canvas);
     SetBatchBlend(m_batch, blend);
     m_batch.SetColor(color);
-    switch (m_shape)
+    switch (shape)
     {
     case Shape::Scaled:
         m_batch.Quad(Render::ScaledQuad({}, place.x, place.y, extent.x, extent.y, uvs.u, uvs.v, uvs.du, uvs.dv));
@@ -278,7 +287,7 @@ void MuImage::Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm:
     }
     const auto vertices = m_batch.Vertices();
     m_vertices.assign(vertices.begin(), vertices.end());
-    if (m_shape == Shape::Rotated)
+    if (shape == Shape::Rotated)
     {
         // 0x621cc0's UVs are 0 and 1: from u to u + du, as 0x621b60's.
         for (Render::SpriteVertex& vertex : m_vertices)
@@ -303,31 +312,33 @@ Render::OriginalQuad MuImage::OrbQuad(glm::vec2 place, glm::vec2 extent, Uvs uvs
 
 Render::UiImage MuImage::UiImageAt(glm::vec2 place, glm::vec2 extent, Render::Color color) const
 {
-    const auto& [scaleX, scaleY, textureWidth, textureHeight, resizedWidth, resizedHeight, frameTop, frameLeft,
-                 uvHeight] = m_uiImage;
+    // The art's buffer as RmlUi is told it, unless the nine numbers state the sides.
+    const Rml::Vector2i buffer = m_texture.GetDimensions();
     Render::UiImage image{
         .slot = m_texture ? std::optional(Render::TextureSlot{}) : std::nullopt,
         .x = static_cast<int>(place.x),
         .y = static_cast<int>(place.y),
         .width = static_cast<int>(extent.x),
         .height = static_cast<int>(extent.y),
-        .textureWidth = textureWidth,
-        .textureHeight = textureHeight,
-        .scaleX = scaleX,
-        .scaleY = scaleY,
+        .textureWidth = m_ui.textureWidth.value_or(m_texture ? static_cast<float>(buffer.x) : 1.0f),
+        .textureHeight = m_ui.textureHeight.value_or(m_texture ? static_cast<float>(buffer.y) : 1.0f),
+        .scaleX = m_ui.scaleX,
+        .scaleY = m_ui.scaleY,
         .color = color,
-        .resizedWidth = resizedWidth != 0.0f,
-        .resizedHeight = resizedHeight != 0.0f,
-        .frameLeft = static_cast<int>(frameLeft),
+        .resizedWidth = m_ui.resizedWidth,
+        .resizedHeight = m_ui.resizedHeight,
+        .frameTop = m_ui.frameTop,
+        .frameLeft = m_ui.frameLeft,
+        .uvHeight = m_ui.uvHeight,
     };
-    // -1 for none.
-    if (frameTop >= 0.0f)
+    if (m_ui.screen)
     {
-        image.frameTop = static_cast<int>(frameTop);
-    }
-    if (uvHeight >= 0.0f)
-    {
-        image.uvHeight = static_cast<int>(uvHeight);
+        // Ui::DarkenTheWholeScreen: the whole of the canvas's area from its corner.
+        const Core::PixelSize screen = m_batch.Screen();
+        image.x = 0;
+        image.y = 0;
+        image.width = screen.width;
+        image.height = screen.height;
     }
     return image;
 }

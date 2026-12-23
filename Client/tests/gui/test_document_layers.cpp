@@ -3,9 +3,11 @@
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiUnits.h"
 #include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -19,7 +21,10 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/vector_float2.hpp>
+
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -167,6 +172,38 @@ TEST_F(DocumentLayersTest, ADocumentThatDoesNotOpenIsTheError)
     ASSERT_FALSE(layers.HasValue());
     EXPECT_NE(layers.Error().find("no-existe"), std::string::npos) << layers.Error();
     EXPECT_TRUE(m_host->OpenFiles().empty());
+}
+
+// capa-uno.rml's `uno` is 20 × 20 dp at (10, 10): reference units in a Reference window, and pixels of the canvas's
+// area in an AreaPixels one, where the mouse's pixel on a grown canvas is divided by the magnification and nothing
+// else.
+TEST_F(DocumentLayersTest, LayersOpenInTheirUnits)
+{
+    constexpr Core::PixelSize FullHd{1920, 1080};
+    UseSkin(std::string(Gui::Season1Skin));
+    m_host->Resize(FullHd);
+    const Render::CanvasTransform scene = Render::ScreenLayout::For(FullHd).Grown(Render::Canvas::Scene);
+    ASSERT_GT(scene.magnification, 1.0f);
+    // The screen pixel of area pixel 20 on the row of area pixel 20.
+    const glm::vec2 pixel{std::ceil(20.0f * scene.magnification) + static_cast<float>(scene.offsetX),
+                          std::ceil(20.0f * scene.magnification) + static_cast<float>(scene.offsetY)};
+    ASSERT_EQ(std::floor((pixel.x - static_cast<float>(scene.offsetX)) / scene.magnification), 20.0f);
+
+    auto inPixels = DocumentLayers::Open(*m_host, m_model, Documents, Gui::GuiUnits::AreaPixels);
+    ASSERT_TRUE(inPixels.HasValue()) << inPixels.Error();
+    inPixels.Value()->Show(0, scene);
+    EXPECT_EQ(inPixels.Value()->ZoneBox("uno"), UnoBox);
+    static_cast<void>(m_host->MouseMove(pixel));
+    EXPECT_TRUE(inPixels.Value()->InZone("uno"));
+    inPixels.Value().reset();
+
+    auto inReference = DocumentLayers::Open(*m_host, m_model, Documents);
+    ASSERT_TRUE(inReference.HasValue()) << inReference.Error();
+    inReference.Value()->Show(0, scene);
+    EXPECT_EQ(inReference.Value()->ZoneBox("uno"), UnoBox);
+    // The same pixel is reference unit 9.4 of that canvas, left of the zone.
+    static_cast<void>(m_host->MouseMove(pixel));
+    EXPECT_FALSE(inReference.Value()->InZone("uno"));
 }
 
 TEST_F(DocumentLayersTest, ClosingTheLayersLeavesNoWindowOpen)

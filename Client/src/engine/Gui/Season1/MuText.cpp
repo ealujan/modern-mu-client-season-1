@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "Gui/GuiContext.h"
+#include "Gui/GuiUnits.h"
 #include "Gui/Season1/BatchGeometry.h"
 #include "Gui/Season1/ElementTextDrawer.h"
 #include "Gui/Season1/Season1Attributes.h"
@@ -56,7 +57,6 @@ constexpr std::array<std::pair<std::string_view, FontKind>, 5> FontNames{{
     {"other12", FontKind::OtherFace12},
     {"credits", FontKind::Credits},
 }};
-constexpr int Hexadecimal = 16;
 constexpr std::string_view LetterSizeName = "mu-letter-size";
 // The property's id, from the registration: RmlUi hands out ids again at each Initialise.
 Rml::PropertyId LetterSizeId = Rml::PropertyId::Invalid;
@@ -71,17 +71,6 @@ std::optional<FontKind> FontNamed(std::string_view name)
         }
     }
     return std::nullopt;
-}
-
-std::optional<Render::PackedColor> PackedOf(std::string_view hex)
-{
-    std::uint32_t bits = 0;
-    const auto [end, error] = std::from_chars(hex.data(), hex.data() + hex.size(), bits, Hexadecimal);
-    if (error != std::errc{} || end != hex.data() + hex.size())
-    {
-        return std::nullopt;
-    }
-    return Render::PackedColor{bits};
 }
 
 // A place in reference units on an area side, exactly.
@@ -134,6 +123,10 @@ void MuText::OnAttributeChange(const Rml::ElementAttributes& changed)
     {
         ReadBox();
     }
+    if (Changed(changed, "place"))
+    {
+        ReadPlace();
+    }
     if (Changed(changed, "font") || Changed(changed, "text-color") || Changed(changed, "background"))
     {
         ReadStyle();
@@ -178,19 +171,26 @@ void MuText::OnRender()
     m_batch.SetCanvas(canvas);
     SetBatchBlend(m_batch, blend);
     m_batch.SetColor(TintOf(*this).value_or(m_tint));
-    const auto x = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Left)));
-    const auto y = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Top)));
-    DrawPlaced(m_drawer.On(*cache, m_batch, season1.Log()), x, y);
+    auto x = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Left)));
+    auto y = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Top)));
+    // The area the canvas lays the reference out on, which the ported windows measure against.
+    const Core::PixelSize area = m_batch.Screen();
+    int boxPixels = static_cast<int>(Render::PixelsFromReferenceX(m_box, area));
+    if (InAreaPixels(*context))
+    {
+        x = Render::Text::DesignX(x, area);
+        y = Render::Text::DesignY(y, area);
+        boxPixels = static_cast<int>(m_box);
+    }
+    DrawPlaced(m_drawer.On(*cache, m_batch, season1.Log()), x, y, boxPixels);
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
 }
 
-void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y)
+void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y, int boxPixels)
 {
-    // The area the canvas lays the reference out on, which the ported windows measure against.
     const Core::PixelSize area = m_batch.Screen();
     if (m_box != 0)
     {
-        const auto boxPixels = static_cast<int>(Render::PixelsFromReferenceX(m_box, area));
         const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(drawer, m_style.font, *m_text, boxPixels);
         drawer.DrawColumns(x, y, *m_text, m_style, -placed.textColumn, placed.width);
         return;
@@ -207,7 +207,8 @@ bool MuText::DrawInLetters(const GuiContext& context, Render::GuiBlend blend)
 {
     Season1Services& season1 = context.Season1();
     // The letters keep their pixels on a grown canvas, as the game's do (TextCacheDrawer).
-    const Render::CanvasTransform drawn = CanvasOf(*this, context).AtDrawnSize();
+    const Render::CanvasTransform canvas = CanvasOf(*this, context);
+    const Render::CanvasTransform drawn = canvas.AtDrawnSize();
     const int pixelsPerEm = PixelsPerEm(m_letterSize, drawn.screen);
     const Render::Text::IGlyphRasterizer* letters = season1.Letters(pixelsPerEm);
     Rml::RenderManager* render = GetRenderManager();
@@ -220,9 +221,18 @@ bool MuText::DrawInLetters(const GuiContext& context, Render::GuiBlend blend)
         // Nothing can be drawn without a render manager, in these letters or the game's.
         return true;
     }
-    const double x = AreaPixel(Reference(*this, Rml::PropertyId::Left), drawn.area.width, Render::ReferenceWidth);
-    const double y = AreaPixel(Reference(*this, Rml::PropertyId::Top), drawn.area.height, Render::ReferenceHeight);
-    const LetteredColumns placed = ColumnsAt(*letters, x, drawn.area);
+    // The letters keep their pixels: an area pixel is `magnification` of them, a reference unit its share of the area.
+    const bool inPixels = InAreaPixels(context);
+    const auto magnification = static_cast<double>(canvas.magnification);
+    const float left = Reference(*this, Rml::PropertyId::Left);
+    const float top = Reference(*this, Rml::PropertyId::Top);
+    const double x = inPixels ? static_cast<double>(left) * magnification
+                              : AreaPixel(left, drawn.area.width, Render::ReferenceWidth);
+    const double y = inPixels ? static_cast<double>(top) * magnification
+                              : AreaPixel(top, drawn.area.height, Render::ReferenceHeight);
+    const int boxPixels = inPixels ? static_cast<int>(std::lround(static_cast<double>(m_box) * magnification))
+                                   : static_cast<int>(Render::PixelsFromReferenceX(m_box, drawn.area));
+    const LetteredColumns placed = ColumnsAt(*letters, x, boxPixels);
     if (placed.columns <= 0)
     {
         return true;
@@ -247,12 +257,10 @@ bool MuText::DrawInLetters(const GuiContext& context, Render::GuiBlend blend)
     return true;
 }
 
-MuText::LetteredColumns MuText::ColumnsAt(const Render::Text::IGlyphRasterizer& letters, double x,
-                                          Core::PixelSize area) const
+MuText::LetteredColumns MuText::ColumnsAt(const Render::Text::IGlyphRasterizer& letters, double x, int boxPixels) const
 {
     if (m_box != 0)
     {
-        const auto boxPixels = static_cast<int>(Render::PixelsFromReferenceX(m_box, area));
         const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(letters, m_style.font, *m_text, boxPixels);
         return {.firstColumn = -placed.textColumn, .columns = placed.width, .left = x};
     }
@@ -294,6 +302,21 @@ void MuText::ReadAlign()
     if (!m_centered && align != "left")
     {
         WarnAboutAttribute(*this, "align", align, "left or center");
+    }
+}
+
+bool MuText::InAreaPixels(const GuiContext& context) const
+{
+    return context.Units() == GuiUnits::AreaPixels && !m_design;
+}
+
+void MuText::ReadPlace()
+{
+    const Rml::String place = GetAttribute<Rml::String>("place", "");
+    m_design = place == "design";
+    if (!place.empty() && !m_design)
+    {
+        WarnAboutAttribute(*this, "place", place, "design, or none for the window's units");
     }
 }
 
