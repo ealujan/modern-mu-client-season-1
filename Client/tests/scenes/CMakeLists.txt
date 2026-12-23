@@ -40,3 +40,7 @@ target_compile_definitions(test_friend_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 # handoff.txt (the drawings at two sizes), after.txt (what they leave in the DC), items.txt (the quest's asked items in 3D)
 # and presses.txt (the behavior scripts).
 target_compile_definitions(test_character_family_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The tooltips' recorded data (tests/data/tooltips/, tooltips Task 1): box-quads.txt and box-after.txt (the box of
+# 0x5af090 at two sizes, before it had a view).
+target_compile_definitions(test_tooltip_box PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
