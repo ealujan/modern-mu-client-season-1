@@ -32,7 +32,6 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -82,16 +81,16 @@ inline void SetBlend(Render::SpriteBatch& sprites, Render::GuiBlend blend)
 class PortedPixelsTest : public GoldenDataTest
 {
 protected:
-    // The data of `family` and the art its documents draw.
-    void Load(std::string_view family, std::span<const std::uint16_t> artSlots)
+    // The recording in `folder` (a family's data, named by the test: a header has no data folder) and the art its
+    // documents draw.
+    void Load(const std::filesystem::path& folder, std::span<const std::uint16_t> artSlots)
     {
         auto loaded = Tables::LoadGameData(m_dataRoot);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         m_data = std::move(loaded).Value();
         m_art.emplace(m_dataRoot, artSlots);
         ASSERT_FALSE(HasFailure());
-        const std::filesystem::path path = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / family / "quads.txt";
-        for (RecordedCase& recorded : ReadRecordedCases(path))
+        for (RecordedCase& recorded : ReadRecordedCases(folder / "quads.txt"))
         {
             std::string key = std::format("{}x{} {}", recorded.screen.width, recorded.screen.height, recorded.name);
             m_ported.emplace(std::move(key), std::move(recorded));
