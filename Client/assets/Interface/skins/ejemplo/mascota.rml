@@ -65,11 +65,11 @@
     <div class="zona-orden" id="orden-1" mu-zone="orden" mu-zone-index="1"></div>
     <div class="zona-orden" id="orden-2" mu-zone="orden" mu-zone-index="2"></div>
     <div class="zona-orden" id="orden-3" mu-zone="orden" mu-zone-index="3"></div>
-    <!-- Without the tab's pet: its portrait, faded, and what the game says. -->
+    <!-- Without the tab's pet: its portrait, grey and faint, and what the game says. -->
     <div data-if="content == 'sin-caballo' || content == 'sin-cuervo'">
         <div id="hueco">
-            <img id="falta-caballo" data-if="content == 'sin-caballo'" src="mascota-caballo.png"/>
-            <img id="falta-cuervo" data-if="content == 'sin-cuervo'" src="mascota-cuervo.png"/>
+            <img id="falta-caballo" data-if="content == 'sin-caballo'" src="mascota-sin-caballo.png"/>
+            <img id="falta-cuervo" data-if="content == 'sin-cuervo'" src="mascota-sin-cuervo.png"/>
             <p id="falta">{{missing}}</p>
         </div>
     </div>

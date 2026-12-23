@@ -21,3 +21,7 @@ Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los PNG son dibujados para e
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
 Lo que se ve apagado en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es
 un dibujo: son objetos del juego tal como los dibuja el cliente, pasados a gris, a 4 píxeles por `dp`.
+Los retratos de la mascota tampoco son dibujos: son el Caballo Oscuro y el Cuervo Oscuro del juego
+(`Data/skill/DarkHorse.bmd` y `darkspirit.bmd`), con sus texturas. `mascota-caballo.png` y `mascota-cuervo.png` van en
+color; `mascota-sin-caballo.png` y `mascota-sin-cuervo.png`, en gris, para cuando falta la mascota. Los cuatro salen de
+`docs/superpowers/mockups/skin-ejemplo/retratos-mascota.js`, que dice al principio cómo volver a hacerlos.

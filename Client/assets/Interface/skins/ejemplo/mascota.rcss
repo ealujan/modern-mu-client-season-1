@@ -68,13 +68,13 @@ div, img, mu-img {
 #pestana-0, #raya-0, #zona-0, #elegida-0 { left: 13dp; }
 #pestana-1, #raya-1, #zona-1, #elegida-1 { left: 96dp; }
 
-/* The pet: its portrait in a well, its numbers under it. */
+/* The pet: its portrait in a well, its numbers under it. The portraits are the game's own models, in their colors. */
 #retrato { left: 11dp; top: 51dp; width: 168dp; height: 72dp; decorator: ninepatch(pozo, pozo-medio); }
 #retrato.alto { height: 172dp; }
-#retrato-luz { left: 34dp; top: 2dp; width: 100dp; height: 68dp; decorator: image(inventario-luz.png fill); image-color: #d9b0622e; }
-.alto #retrato-luz { left: 4dp; width: 160dp; height: 168dp; }
-#cuervo { left: 54dp; top: 6dp; width: 60dp; height: 60dp; image-color: #d9b062; }
-#caballo { left: 24dp; top: 26dp; width: 120dp; height: 120dp; image-color: #d9b062; }
+#retrato-luz { left: 4dp; top: 2dp; width: 160dp; height: 68dp; decorator: image(inventario-luz.png fill); image-color: #d9b0622e; }
+.alto #retrato-luz { height: 168dp; }
+#cuervo { left: 9dp; top: 4dp; width: 150dp; height: 64dp; }
+#caballo { left: 14dp; top: 11dp; width: 140dp; height: 150dp; }
 #datos { left: 13dp; top: 127dp; width: 164dp; height: 110dp; }
 #datos.abajo { top: 230dp; }
 #nombre { left: 0dp; top: 0dp; width: 104dp; height: 14dp; line-height: 14dp; font-size: 9dp; font-weight: bold; }
@@ -109,10 +109,10 @@ div, img, mu-img {
 #orden-2 { top: 335dp; }
 #orden-3 { top: 376dp; }
 
-/* No pet. */
+/* No pet: its portrait in grey, faint as what an empty box of the inventory waits for. */
 #hueco { left: 11dp; top: 51dp; width: 168dp; height: 370dp; decorator: ninepatch(pozo, pozo-medio); }
-#falta-caballo { left: 34dp; top: 90dp; width: 100dp; height: 100dp; image-color: #4a3f24; }
-#falta-cuervo { left: 39dp; top: 95dp; width: 90dp; height: 90dp; image-color: #4a3f24; }
+#falta-caballo { left: 30dp; top: 78dp; width: 108dp; height: 116dp; image-color: #b9a67c59; }
+#falta-cuervo { left: 9dp; top: 128dp; width: 150dp; height: 64dp; image-color: #b9a67c59; }
 #falta { display: block; position: absolute; left: 10dp; top: 206dp; width: 148dp; line-height: 12dp; font-size: 8.6dp; font-weight: bold; text-align: center; color: #a9a291; }
 
 /* The character window's button: the right one of the two in its foot, from 97 of its corner (450, 0). */
