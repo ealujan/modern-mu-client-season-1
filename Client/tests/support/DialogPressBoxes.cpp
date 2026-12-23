@@ -162,36 +162,67 @@ void AddTheAnswers(std::vector<PressCase>& cases, Core::PixelSize screen)
         ClickAt(MiddleOf(AnswerBox(1, 2), screen)), Reach{.open = Ui::AnswersDialog}));
 }
 
-// The results box of an event packet (0x40bd20, 0x40c0c0, 0x404da0) puts its first button where the packet's opener
-// does (the states of Task 1 do not: no packet of the results is built here), and then it is the event's.
-Opener OpenTheEventBox(const std::string& state, int id)
+// The OK of a results box, where the packet's opener put it: button + (0xd5, 0x3c), edges included.
+BoxOfTheScene ResultOkBox()
 {
-    return [state, id](DialogPressScene& scene)
+    return [](DialogPressScene& scene)
     {
-        scene.OpenTheState(state);
-        scene.World().DialogBox().buttons[0] =
-            Ui::DialogButton{.state = 1, .x = 0x47, .y = id == 0x8b ? 0x104 : 0x82, .width = 0x46, .height = 0x15};
+        const Ui::DialogButton& ok = scene.World().DialogBox().buttons[0];
+        return BoxOfEdges(ok.x + 0xd5, ok.y + 0x3c, ok.x + ok.width + 0xd5, ok.y + ok.height + 0x3c);
     };
 }
 
-void AddTheEventBoxes(std::vector<PressCase>& cases, Core::PixelSize screen)
+// One results box of each event's packet: the edges of its OK, Enter and Esc; the other results, the OK's middle.
+void AddTheEventBoxes(std::vector<PressCase>& cases)
 {
-    for (const int id : {0x8b, 0x97, 0x9b})
+    struct Result
     {
-        const int top = id == 0x8b ? 0x104 : 0x82;
-        const Box button = BoxOfEdges(0x47 + 0xd5, top + 0x3c, 0x47 + 0x46 + 0xd5, top + 0x15 + 0x3c);
-        for (const std::string kind : {"none", "devil-square", "blood-castle", "chaos-castle"})
-        {
-            const std::string state = std::format("event-{:02x}-{}", id, kind);
-            const Opener open = OpenTheEventBox(state, id);
-            if (kind == "none")
-                Append(cases, EdgeCases(state + " ok", open, button, screen, Closes(true), true));
-            else
-                cases.push_back(MiddleCase(state + " ok-middle", open, button, screen, Closes(true)));
-            cases.push_back(CaseOf(state + " enter", open, KeyPress(Key::Enter), Closed()));
-            cases.push_back(CaseOf(state + " escape", open, KeyPress(Key::Escape), Reach{.open = id}));
-        }
+        const char* state;
+        int id;
+        bool edges;
+    };
+    constexpr std::array<Result, 6> Results{{{"event-8b-devil-square", 0x8b, true},
+                                             {"event-8b-devil-square-1-record", 0x8b, false},
+                                             {"event-97-blood-castle-won", 0x97, true},
+                                             {"event-97-blood-castle-lost", 0x97, false},
+                                             {"event-9b-chaos-castle-won", 0x9b, true},
+                                             {"event-9b-chaos-castle-lost", 0x9b, false}}};
+    for (const Result& result : Results)
+    {
+        const std::string state = result.state;
+        const Opener open = OpenState(state);
+        if (result.edges)
+            Append(cases, LateEdgeCases(state + " ok", open, ResultOkBox(), Closes(true), true));
+        else
+            cases.push_back(LateMiddleCase(state + " ok-middle", open, ResultOkBox(), Closes(true)));
+        cases.push_back(CaseOf(state + " enter", open, KeyPress(Key::Enter), Closed()));
+        cases.push_back(CaseOf(state + " escape", open, KeyPress(Key::Escape), Reach{.open = result.id}));
     }
+}
+
+// A dialog asked for while the message box is open waits (0x7d3a110) and takes its place; the trade's (0x78) does not
+// wait: it takes the place at once.
+void AddTheWaitingDialogs(std::vector<PressCase>& cases, Core::PixelSize screen)
+{
+    constexpr int Party = 0x77;
+    constexpr int Trade = 0x78;
+    const Box yes = BoxOfSize(0xea, 0x62, 0x46, 0x15);
+    const Box no = BoxOfSize(0x14e, 0x62, 0x46, 0x15);
+    const Opener box = OpenState("message-1-rows");
+    const Opener waiting = ThenTheRequest(box, OpenTheParty(), Ui::MessageBoxDialog, Party);
+    cases.push_back(MiddleCase("waiting-8a-77 ok", waiting, MessageOkBox(), screen,
+                               Reach{.open = Party, .waiting = 0, .noPacket = true, .sound = true}));
+    const Opener replaced = ThenTheClick(waiting, Fixed(MessageOkBox()), Party, 0);
+    cases.push_back(MiddleCase("waiting-8a-77 then-yes", replaced, yes, screen,
+                               Reach{.open = 0, .waiting = 0, .sent = {"c10641018456"}, .sound = true}));
+    cases.push_back(MiddleCase("waiting-8a-77 then-no", replaced, no, screen,
+                               Reach{.open = 0, .waiting = 0, .sent = {"c10641008456"}, .sound = true}));
+    const Opener forced = ThenTheRequest(box, OpenTheTrade(), Trade, 0);
+    cases.push_back(MiddleCase("forced-78 over-8a yes", forced, yes, screen,
+                               Reach{.open = 0, .waiting = 0, .sent = {"c1043701"}, .sound = true}));
+    const Opener forcedOverBoth = ThenTheRequest(waiting, OpenTheTrade(), Trade, Party);
+    cases.push_back(MiddleCase("forced-78 over-8a-with-77-waiting yes", forcedOverBoth, yes, screen,
+                               Reach{.open = Party, .waiting = 0, .sent = {"c1043701"}, .sound = true}));
 }
 } // namespace
 
@@ -201,7 +232,8 @@ std::vector<PressCase> BoxCases(Core::PixelSize screen)
     AddTheMessageBox(cases, screen);
     AddThePagedBox(cases, screen);
     AddTheAnswers(cases, screen);
-    AddTheEventBoxes(cases, screen);
+    AddTheEventBoxes(cases);
+    AddTheWaitingDialogs(cases, screen);
     return cases;
 }
 } // namespace Client::Tests

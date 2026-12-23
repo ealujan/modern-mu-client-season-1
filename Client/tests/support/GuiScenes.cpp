@@ -275,6 +275,21 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
     m_guiPoints.back().vertices = drawn.size();
     if (!drawn.empty())
         m_guiPoints.back().firstX = std::bit_cast<float>(drawn.front().bits[0]);
+    std::uint32_t hash = m_guiPoints.back().vertexHash;
+    const auto add = [&hash](std::uint32_t word)
+    {
+        for (int shift = 0; shift < 32; shift += 8)
+            hash = (hash ^ ((word >> shift) & 0xffu)) * 0x01000193u;
+    };
+    for (const DrawnVertex& vertex : drawn)
+    {
+        for (const std::uint32_t bits : vertex.bits)
+            add(bits);
+        for (const std::uint32_t bits : vertex.color)
+            add(bits);
+        add(static_cast<std::uint32_t>(vertex.blend));
+    }
+    m_guiPoints.back().vertexHash = hash;
 }
 
 // The texts drawn since the last call, the text drawer's and the GUI's (a help's, in a family's documents), in the

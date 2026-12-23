@@ -1,7 +1,11 @@
+#include "support/GuiScenes.h"
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
 #include "support/DialogPressScripts.h"
 #include "support/DialogPresses.h"
+#include "Kernel/WorldState.h"
+
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
@@ -31,6 +35,41 @@ std::string SideOf(const std::string& note)
 Opener OpenState(std::string name)
 {
     return [name = std::move(name)](DialogPressScene& scene) { scene.OpenTheState(name); };
+}
+
+namespace
+{
+void ExpectTheDialogs(DialogPressScene& scene, std::int32_t open, std::int32_t waiting)
+{
+    EXPECT_EQ(scene.World().Dialogs().current, open);
+    EXPECT_EQ(scene.World().Dialogs().pending, waiting);
+}
+} // namespace
+
+Opener ThenTheRequest(Opener first, Opener request, std::int32_t open, std::int32_t waiting)
+{
+    return [first = std::move(first), request = std::move(request), open, waiting](DialogPressScene& scene)
+    {
+        first(scene);
+        request(scene);
+        static_cast<void>(scene.Frame("request"));
+        ExpectTheDialogs(scene, open, waiting);
+    };
+}
+
+Opener ThenTheClick(Opener first, BoxOfTheScene box, std::int32_t open, std::int32_t waiting)
+{
+    return [first = std::move(first), box = std::move(box), open, waiting](DialogPressScene& scene)
+    {
+        first(scene);
+        static_cast<void>(scene.PlayThePress(ClickAt(MiddlePixelOf(box(scene), scene.Screen())), "first"));
+        ExpectTheDialogs(scene, open, waiting);
+    };
+}
+
+BoxOfTheScene Fixed(const Box& box)
+{
+    return [box](DialogPressScene&) { return box; };
 }
 
 std::vector<std::byte> BytesOf(std::initializer_list<int> values)
@@ -206,6 +245,11 @@ void WithoutEdges(std::vector<PressCase>& cases, std::initializer_list<std::stri
 void Append(std::vector<PressCase>& cases, std::vector<PressCase> more)
 {
     cases.insert(cases.end(), std::make_move_iterator(more.begin()), std::make_move_iterator(more.end()));
+}
+
+Reach EnterGoesToTheChat()
+{
+    return Reach{.stays = true, .noPacket = true, .sound = false, .line = " focus=1 "};
 }
 
 Reach Closed()

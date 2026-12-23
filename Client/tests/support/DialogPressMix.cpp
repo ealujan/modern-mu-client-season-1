@@ -1,5 +1,5 @@
+#include "support/GuiScenes.h"
 #include "ChaosMix/ChaosMixState.h"
-#include "ChaosMix/JewelBundleList.h"
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
 #include "Kernel/OwnInventory.h"
@@ -10,8 +10,8 @@
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -145,6 +145,43 @@ Opener OpenTheChoice(const std::string& state, bool withJewels)
     };
 }
 
+// The kind a click at one of the draw's edges chooses: the step's boxes say it, the first kind's where they touch.
+std::optional<int> KindClickedAt(const Box& drawn, std::string_view side)
+{
+    int x = (drawn.x.low + drawn.x.high) / 2;
+    int y = (drawn.y.low + drawn.y.high) / 2;
+    if (side.starts_with("left"))
+        x = side.ends_with("-in") ? drawn.x.low : drawn.x.low - 1;
+    else if (side.starts_with("right"))
+        x = side.ends_with("-in") ? drawn.x.high : drawn.x.high + 1;
+    else if (side.starts_with("top"))
+        y = side.ends_with("-in") ? drawn.y.low : drawn.y.low - 1;
+    else
+        y = side.ends_with("-in") ? drawn.y.high : drawn.y.high + 1;
+    for (int kind = 0; kind < 2; ++kind)
+    {
+        const Box step = KindStepBox(kind);
+        if (x >= step.x.low && x <= step.x.high && y >= step.y.low && y <= step.y.high)
+            return kind;
+    }
+    return std::nullopt;
+}
+
+// The draw's edges clicked: each chooses the kind of the step's box under it, or nothing.
+void AddTheDrawClicks(std::vector<PressCase>& cases, const std::string& base, const Opener& open, int kind,
+                      Core::PixelSize screen)
+{
+    std::vector<PressCase> clicks = EdgeCases(base, open, KindDrawBox(kind), screen, Reach{.nothing = true}, false);
+    for (const std::string_view side :
+         {"left-in", "left-out", "right-in", "right-out", "top-in", "top-out", "bottom-in", "bottom-out"})
+    {
+        const std::optional<int> chosen = KindClickedAt(KindDrawBox(kind), side);
+        ReachOf(clicks, side,
+                chosen ? Reach{.open = 0xa2, .line = JewelLine(0, *chosen, 255)} : Reach{.nothing = true});
+    }
+    Append(cases, std::move(clicks));
+}
+
 void AddAKindChoice(std::vector<PressCase>& cases, const std::string& state, int kind, int was, Core::PixelSize screen)
 {
     const Opener open = OpenTheChoice(state, false);
@@ -164,7 +201,7 @@ void AddAKindChoice(std::vector<PressCase>& cases, const std::string& state, int
         EdgeCases(base + " draw", open, KindDrawBox(kind), screen, Reach{.nothing = true}, lit);
     AsHovers(drawEdges);
     Append(cases, std::move(drawEdges));
-    Append(cases, EdgeCases(base + " draw-click", open, KindDrawBox(kind), screen, Reach{}, false));
+    AddTheDrawClicks(cases, base + " draw-click", open, kind, screen);
 }
 
 void AddTheCounts(std::vector<PressCase>& cases, const std::string& state, int kind, Core::PixelSize screen)
@@ -235,7 +272,6 @@ void AddTheJewelResults(std::vector<PressCase>& cases, Core::PixelSize screen)
 
 // The unmix (0xa4): the kind, the bundles' list, its OK and its cancel. The step reads float boxes (x of .5 edges) and
 // the list the draw placed (x 0xe4, y height + 0xf0), so the openers draw a frame before the presses read the boxes.
-constexpr int ListX = 0xe4;
 constexpr int ListRowHeight = 13;
 constexpr int ListRowsBottom = 10;
 constexpr int ListRowRise = 3;
@@ -426,6 +462,12 @@ void AddTheUnmixBar(std::vector<PressCase>& cases, const std::string& state, int
             LateEdgeCases(base, open, ArrowBox(up),
                           Reach{.open = 0xa4, .sound = true, .line = std::format("bundles={}/", once)}, false);
         OutsideShows(edges, std::format("bundles={}/", scroll));
+        // The pixel left of the up arrow is on the top row, which it chooses; left of the down one there is a row only
+        // with more than the eight shown.
+        const int shown = rows < 8 ? rows : 8;
+        if (up || rows > 8)
+            ReachOf(edges, "left-out",
+                    Reach{.open = 0xa4, .line = ListLine(scroll, up ? scroll + shown : scroll + 1, rows)});
         if (rows > 8)
         {
             // The bar's track starts where the up arrow ends (y 252) and ends where the down one starts (y 336): the
@@ -480,6 +522,24 @@ void AddTheJewelUnmixes(std::vector<PressCase>& cases, Core::PixelSize screen)
     AddTheUnmixBar(cases, "jewel-unmix-soul-3-bundles-unchosen", 0, 3);
     AddTheUnmixBar(cases, "jewel-unmix-bless-3-bundles-chosen", 0, 3);
 }
+
+// The jewel menu with a dialog waiting: its button closes it, the waiting one opens and the next waits (OpenAfter); its
+// cancel leaves the waiting one open.
+void AddTheWaitingMix(std::vector<PressCase>& cases, Core::PixelSize screen)
+{
+    constexpr int Menu = 0xa1;
+    constexpr int Choice = 0xa2;
+    constexpr int Party = 0x77;
+    const Box yes = BoxOfSize(0xea, 0x62, 0x46, 0x15);
+    const Opener waiting = ThenTheRequest(OpenState("jewel-menu"), OpenTheParty(), Menu, Party);
+    cases.push_back(MiddleCase("waiting-jewel-menu-77 button-0", waiting, MenuButtonBox(0), screen,
+                               Reach{.open = Party, .waiting = Choice, .noPacket = true}));
+    cases.push_back(MiddleCase("waiting-jewel-menu-77 button-0 then-yes",
+                               ThenTheClick(waiting, Fixed(MenuButtonBox(0)), Party, Choice), yes, screen,
+                               Reach{.open = Choice, .waiting = 0, .sent = {"c10641018456"}, .sound = true}));
+    cases.push_back(MiddleCase("waiting-jewel-menu-77 cancel", waiting, MenuCancelBox(), screen,
+                               Reach{.open = Party, .waiting = 0, .sent = {"c10331"}}));
+}
 } // namespace
 
 std::vector<PressCase> MixCases(Core::PixelSize screen)
@@ -490,6 +550,7 @@ std::vector<PressCase> MixCases(Core::PixelSize screen)
     AddTheJewelChoice(cases, screen);
     AddTheJewelResults(cases, screen);
     AddTheJewelUnmixes(cases, screen);
+    AddTheWaitingMix(cases, screen);
     return cases;
 }
 } // namespace Client::Tests

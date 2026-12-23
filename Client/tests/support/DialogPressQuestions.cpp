@@ -10,7 +10,6 @@
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <format>
 #include <string>
 #include <utility>
@@ -52,7 +51,7 @@ void AddAWarning(std::vector<PressCase>& cases, const std::string& state, const 
     const Opener open = OpenState(state);
     Append(cases, LateEdgeCases(state + " yes", open, ButtonOf(0), yes, true));
     Append(cases, LateEdgeCases(state + " no", open, ButtonOf(1), no, true));
-    cases.push_back(CaseOf(state + " enter", open, KeyPress(Key::Enter), Reach{.nothing = true}));
+    cases.push_back(CaseOf(state + " enter", open, KeyPress(Key::Enter), EnterGoesToTheChat()));
     // Esc is the no.
     Reach escape = no;
     escape.lights = false;
@@ -106,6 +105,21 @@ void AddTheWarnings(std::vector<PressCase>& cases)
         AddTheAnswers(cases, std::format("question-a3-kind-{}", kind), mix, back);
 }
 
+// The mix question with a dialog waiting: the yes closes it, the waiting one opens and the wait (0xa5) waits.
+void AddTheWaitingQuestion(std::vector<PressCase>& cases)
+{
+    constexpr int Question = 0xa3;
+    constexpr int Party = 0x77;
+    constexpr int Wait = 0xa5;
+    const Box yes = BoxOfSize(0xea, 0x62, 0x46, 0x15);
+    const Opener waiting = ThenTheRequest(OpenState("question-a3-kind-0"), OpenTheParty(), Question, Party);
+    cases.push_back(LateMiddleCase("waiting-question-a3-77 yes", waiting, ButtonOf(0),
+                                   Reach{.open = Party, .waiting = Wait, .sent = {"c106bc00ffff"}, .sound = true}));
+    cases.push_back(LateMiddleCase("waiting-question-a3-77 then-yes", ThenTheClick(waiting, ButtonOf(0), Party, Wait),
+                                   Fixed(yes),
+                                   Reach{.open = Wait, .waiting = 0, .sent = {"c10641018456"}, .sound = true}));
+}
+
 void AddTheOtherQuestions(std::vector<PressCase>& cases)
 {
     // 0x9a: the yes with an item (C1 AF 01) closes; without one it does nothing (and the dialog stays), the no closes.
@@ -123,7 +137,7 @@ void AddTheOtherQuestions(std::vector<PressCase>& cases)
     Append(cases, LateEdgeCases("question-a8 yes", luck, ButtonOf(0), Answered(""), false));
     Append(cases, LateEdgeCases("question-a8 no", luck, ButtonOf(1), Answered(""), false));
     Append(cases, LateEdgeCases("question-a8 third", luck, ButtonOf(2), Reach{.open = 0, .sound = false}, false));
-    cases.push_back(CaseOf("question-a8 enter", luck, KeyPress(Key::Enter), Reach{.nothing = true}));
+    cases.push_back(CaseOf("question-a8 enter", luck, KeyPress(Key::Enter), EnterGoesToTheChat()));
     cases.push_back(CaseOf("question-a8 escape", luck, KeyPress(Key::Escape), Answered("")));
 }
 
@@ -234,6 +248,7 @@ std::vector<PressCase> QuestionCases(Core::PixelSize screen)
     std::vector<PressCase> cases;
     AddTheWarnings(cases);
     AddTheOtherQuestions(cases);
+    AddTheWaitingQuestion(cases);
     AddTheShopBoxes(cases, screen);
     AddTheConfirmBoxes(cases);
     return cases;

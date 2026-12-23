@@ -39,6 +39,18 @@ namespace Client::Tests
 // The pixel at the middle of a box on a screen.
 [[nodiscard]] MousePixel MiddleOf(const Box& box, Core::PixelSize screen);
 
+// `first`, then the packet of `request`, taken in a frame of its own; 0x7d3a10c and 0x7d3a110 are then `open` and
+// `waiting`.
+[[nodiscard]] Opener ThenTheRequest(Opener first, Opener request, std::int32_t open, std::int32_t waiting);
+// `first`, then a click at the middle of the box, which leaves `open` and `waiting`.
+[[nodiscard]] Opener ThenTheClick(Opener first, BoxOfTheScene box, std::int32_t open, std::int32_t waiting);
+// The box, wherever the scene is.
+[[nodiscard]] BoxOfTheScene Fixed(const Box& box);
+
+// The server's requests, by their packets: a party's (0x77) and a trade's (0x78).
+[[nodiscard]] Opener OpenTheParty();
+[[nodiscard]] Opener OpenTheTrade();
+
 // A press of the left button at a pixel, a key (the mouse stays at a corner) and a typed text.
 [[nodiscard]] PressOf ClickAt(MousePixel pixel);
 [[nodiscard]] PressOf KeyPress(Input::Key key);
@@ -83,6 +95,10 @@ void WithoutEdges(std::vector<PressCase>& cases, std::initializer_list<std::stri
 
 // Appends `more` to `cases`.
 void Append(std::vector<PressCase>& cases, std::vector<PressCase> more);
+
+// What Enter reaches on a dialog that has no use for it: the dialog stays, nothing is sent and the chat takes the
+// focus.
+[[nodiscard]] Reach EnterGoesToTheChat();
 
 // What a closing press reaches: the dialog closed, with or without the button's sound.
 [[nodiscard]] Reach Closes(bool sound);

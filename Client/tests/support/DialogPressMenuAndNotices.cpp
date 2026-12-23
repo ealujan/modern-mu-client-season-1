@@ -3,10 +3,11 @@
 #include "support/DialogPressScripts.h"
 #include "support/DialogPresses.h"
 
+#include <gtest/gtest.h>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <format>
 #include <string>
 #include <utility>
@@ -24,6 +25,17 @@ using Input::Key;
 Box MenuRowBox(int row)
 {
     return BoxOfSize(0x104, (6 + 3 * row) * 10, 0x17c - 0x104, 0x16);
+}
+
+// The options panel as the menu's fourth row leaves it (the step after the click opens it).
+Opener OpenTheOptions()
+{
+    return [](DialogPressScene& scene)
+    {
+        scene.OpenTheState("menu-open");
+        static_cast<void>(scene.PlayThePress(ClickAt(MiddleOf(MenuRowBox(3), scene.Screen())), "row-3"));
+        EXPECT_TRUE(scene.DocumentOpen("opciones"));
+    };
 }
 
 } // namespace
@@ -55,6 +67,13 @@ std::vector<PressCase> MenuCases(Core::PixelSize screen)
                            ClickAt(MiddleOf(BoxOfSize(0x104, 60 + 22, 0x17c - 0x104, 8), screen)),
                            Reach{.nothing = true}));
     cases.push_back(CaseOf("menu-escape-closes", open, KeyPress(Key::Escape), Closes(true)));
+    // Enter is not the menu's: it stays.
+    cases.push_back(CaseOf("menu-enter stays", open, KeyPress(Key::Enter),
+                           Reach{.open = 0x6e, .waiting = 0, .noPacket = true, .line = "dialog=0x6e "}));
+    // Esc closes the panel the menu asked for, as it closed dialog 0x93.
+    cases.push_back(CaseOf("menu-row-3 options escape-closes", OpenTheOptions(), KeyPress(Key::Escape),
+                           Reach{.open = 0, .waiting = 0, .line = "options=0"}));
+    cases.back().spoilsTheScene = true;
     return cases;
 }
 

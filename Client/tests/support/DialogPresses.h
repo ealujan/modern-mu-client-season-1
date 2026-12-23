@@ -1,21 +1,22 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Kernel/WorldState.h"
+#include "Render/Text/IGlyphRasterizer.h"
+#include "Tables/GameData.h"
 #include "Input/Key.h"
+#include "Events/EventMapObject.h"
 #include "Kernel/OwnInventory.h"
+#include "Maps/MapId.h"
 #include "Render/CanvasTransform.h"
 #include "Tables/DialogTable.h"
-#include "support/DialogScenes.h"
 #include "support/GuiScenes.h"
-
-#include <glm/ext/vector_float2.hpp>
+#include "support/TemporaryFolder.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <functional>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -78,8 +79,12 @@ struct Reach
     // 0x7d3a10c and 0x7d3a110 at the end of the case.
     std::optional<std::int32_t> open{};
     std::optional<std::int32_t> waiting{};
-    // Nothing changed: both dialogs as they were opened, no packet, no sound, the click still waiting.
+    // Nothing changed: both dialogs as they were opened, no packet, no sound, and the world's state as the press's
+    // first frame left it, the mouse moved and nothing pressed yet (StateOfTheWorld: the dialogs, the fields, the jewel
+    // mix, the list, the panels' dialog and the options panel; not the look of the buttons, which a hover changes).
     bool nothing = false;
+    // Both dialogs as the opener left them (`open` and `waiting` without naming them).
+    bool stays = false;
     // Each of these (hex) is in the packets the GameServer got during the case, and `noPacket` says there is none.
     std::vector<std::string> sent{};
     bool noPacket = false;
@@ -87,6 +92,9 @@ struct Reach
     std::optional<bool> sound{};
     // A substring of the last frame's line (a window's state, a field).
     std::string line{};
+    // A substring of the press's first frame (the one where the mouse moved or the key went down): what the first step
+    // leaves, before the idle step that follows (a timer one step from its end).
+    std::string firstFrame{};
     // The first frame (the mouse moved) draws something different from the same case's outside press (a lit button).
     bool lights = false;
 };
@@ -189,6 +197,12 @@ public:
     {
         return m_caseLines;
     }
+    // What each of the case's frames drew, one word per line of CaseLines (the same order): never written to the
+    // recordings, only compared between two frames of the same run (the lit check).
+    [[nodiscard]] const std::vector<std::uint32_t>& LooksOfTheCase() const
+    {
+        return m_looks;
+    }
 
 protected:
     // SceneTest's and GuiScene's SetUp, with a character chosen in the session between the login and the entry (the
@@ -197,15 +211,28 @@ protected:
     void TheWorld() override;
 
 private:
-    [[nodiscard]] std::string ProbeOfTheFrame() const;
+    // The frame's probe, which also keeps the frame's look (LooksOfTheCase) beside its line.
+    [[nodiscard]] std::string ProbeOfTheFrame();
+    [[nodiscard]] std::uint32_t LookOfTheFrame() const;
+    // What a press can change in the world, as text: the probe's fields without the buttons' look, the draw's leftovers
+    // and the counters of a step.
+    [[nodiscard]] std::string StateOfTheWorld() const;
     void CheckTheReach(const PressCase& pressCase, const std::vector<std::string>& lines, std::int32_t openedWith,
-                       std::int32_t waitedWith);
+                       std::int32_t waitedWith, const std::string& stateBefore);
 
     std::vector<std::string> m_caseLines;
+    std::vector<std::uint32_t> m_looks;
+    // StateOfTheWorld after each of those frames.
+    std::vector<std::string> m_states;
     bool m_roomsEnabled = false;
     bool m_roomsWatched = false;
     // The Dialog.bmd the scene loaded, kept while a case uses its own.
     Tables::DialogTable m_realDialogs;
+    // The data root the scene reads and writes: the repository's Data, linked, with its own copy of Macro.txt.
+    std::optional<TemporaryFolder> m_dataCopy;
+    // The scene's map and event object as it entered (an event box's state sets both).
+    Maps::MapId m_map{};
+    std::optional<Events::EventMapObject> m_eventObject;
     // The inventory the scene entered with, which each case starts from (the jewel mix counts what is in it).
     std::optional<Kernel::OwnInventory> m_inventory;
 };

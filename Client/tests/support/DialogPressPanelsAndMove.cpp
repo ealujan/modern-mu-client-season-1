@@ -1,3 +1,5 @@
+#include "Render/CanvasTransform.h"
+#include "Ui/OldWindowBase.h"
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
 #include "Kernel/WorldState.h"
@@ -9,6 +11,7 @@
 #include "support/DialogPressScripts.h"
 #include "support/DialogPresses.h"
 
+#include <initializer_list>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -116,22 +119,25 @@ void AddTheKeys(std::vector<PressCase>& cases)
     for (const char* state : {"panels-ok", "panels-yes-no", "panels-confirm-cancel"})
     {
         const Opener open = OpenThePanelDialog(state);
-        cases.push_back(CaseOf(std::format("{} enter", state), open, KeyPress(Key::Enter), Reach{.noPacket = true}));
+        cases.push_back(CaseOf(std::format("{} enter", state), open, KeyPress(Key::Enter),
+                               Reach{.noPacket = true, .line = "panel=0x3e8/"}));
         cases.push_back(CaseOf(std::format("{} escape", state), open, KeyPress(Key::Escape), Answered));
     }
 }
 
+// The dialog runs out when its end is reached and the step answers with the timeout; one millisecond short of it, the
+// step of the next frame does.
 void AddTheTimers(std::vector<PressCase>& cases)
 {
-    for (const std::uint32_t elapsed : {0u, 2500u, 4999u, 5000u})
-    {
-        // The dialog runs out when its end is reached: the step answers with the timeout.
-        const Reach reach = elapsed >= 5000 ? Answered : Reach{.noPacket = true, .line = "panel=0x"};
-        cases.push_back(
-            CaseOf(std::format("panels-timer-{}ms runs-out", elapsed),
-                   OpenTheTimedDialog(std::format("panels-timer-{}ms", elapsed == 4999 ? 2500 : elapsed), elapsed),
-                   HoverAt({4, 4}), reach));
-    }
+    const Reach stays{.noPacket = true, .line = "panel=0x3e8/"};
+    const Reach aStepLater{.open = 0, .noPacket = true, .line = "panel=0x0/", .firstFrame = "panel=0x3e8/"};
+    const Reach atOnce{.open = 0, .noPacket = true, .line = "panel=0x0/", .firstFrame = "panel=0x0/"};
+    const auto add = [&cases](const std::string& name, const char* state, std::uint32_t elapsed, const Reach& reach)
+    { cases.push_back(CaseOf(name, OpenTheTimedDialog(state, elapsed), HoverAt({4, 4}), reach)); };
+    add("panels-timer-0ms stays-open", "panels-timer-0ms", 0, stays);
+    add("panels-timer-2500ms stays-open", "panels-timer-2500ms", 2500, stays);
+    add("panels-timer-4999ms runs-out-a-step-later", "panels-timer-2500ms", 4999, aStepLater);
+    add("panels-timer-5000ms runs-out", "panels-timer-5000ms", 5000, atOnce);
 }
 
 // The field: Enter answers with what was typed (the OK), the OK button too, Esc answers.

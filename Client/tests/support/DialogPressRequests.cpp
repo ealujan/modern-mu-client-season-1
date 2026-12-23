@@ -1,3 +1,4 @@
+#include "Kernel/ActorState.h"
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
 #include "Kernel/WorldState.h"
@@ -5,7 +6,6 @@
 #include "support/DialogPresses.h"
 
 #include <cstddef>
-#include <cstdint>
 #include <format>
 #include <string>
 #include <utility>
@@ -28,6 +28,8 @@ Box NoBox()
 {
     return BoxOfSize(0x14e, 0x62, 0x46, 0x15);
 }
+} // namespace
+
 // The party request: the inviter must be in the viewport with the key the packet names (hand-written fields, as Task
 // 1's state: no opener puts an actor in the viewport).
 Opener OpenTheParty()
@@ -56,6 +58,8 @@ Opener OpenTheTrade()
     };
 }
 
+namespace
+{
 Opener OpenTheWar(int type)
 {
     return [type](DialogPressScene& scene)
@@ -68,13 +72,14 @@ Opener OpenTheWar(int type)
     };
 }
 
-// One request: each button's edges, the answer's packet, Enter (the step reads only Esc for the no) and Esc.
+// One request: each button's edges, the answer's packet, Enter (the step reads only Esc for the no: it goes to the
+// chat) and Esc.
 void AddARequest(std::vector<PressCase>& cases, const std::string& base, const Opener& open, const Box& yes,
                  const Box& no, Core::PixelSize screen, const Reach& answerYes, const Reach& answerNo)
 {
     Append(cases, EdgeCases(base + " yes", open, yes, screen, answerYes, true));
     Append(cases, EdgeCases(base + " no", open, no, screen, answerNo, true));
-    cases.push_back(CaseOf(base + " enter", open, KeyPress(Key::Enter), Reach{.nothing = true}));
+    cases.push_back(CaseOf(base + " enter", open, KeyPress(Key::Enter), EnterGoesToTheChat()));
     cases.push_back(CaseOf(base + " escape", open, KeyPress(Key::Escape), answerNo));
 }
 } // namespace

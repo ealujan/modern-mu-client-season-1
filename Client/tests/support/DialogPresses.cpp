@@ -1,5 +1,8 @@
 #include "support/DialogPresses.h"
 
+#include "Render/PackedColor.h"
+#include "Render/SpriteVertex.h"
+#include "support/CharacterPackets.h"
 #include "Core/PixelSize.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
@@ -17,11 +20,9 @@
 #include "Kernel/TradeState.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Frame/IFrameTarget.h"
 #include "Render/ScreenLayout.h"
 #include "Render/TextureSlot.h"
 #include "ChaosMix/ChaosMixState.h"
-#include "ChaosMix/JewelBundleList.h"
 #include "Social/SocialState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/PanelDialog.h"
@@ -29,7 +30,6 @@
 #include "Ui/Dialogs.h"
 #include "Ui/GameUiState.h"
 #include "support/DialogScenes.h"
-#include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/RecordingFrameTarget.h"
 
@@ -44,8 +44,6 @@
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <system_error>
 #include <cstddef>
 #include <cstdint>
@@ -247,9 +245,14 @@ bool IsDialogArt(const std::optional<Render::TextureSlot>& texture)
     return (slot >= 0xf0 && slot <= 0xf4) || slot == 0xfb || slot == 0xfc || slot == 9 || slot == 0x646;
 }
 
-std::uint32_t DialogDrawOf(const RecordedFrame& frame)
+// What a frame drew that the dialogs own, in both drawings: the ported quads of the dialogs' art and every text the
+// text drawer drew (until a family moves them to documents), and `guiHash`, the vertices the GUI drew in the frame (the
+// documents' art and letters). Left out of the lines on purpose: a documents task replays the lines on RmlUi, where
+// the first part is empty and the second holds the dialog.
+std::uint32_t DialogLookOf(const RecordedFrame& frame, std::uint32_t guiHash)
 {
     DrawHash hash;
+    hash.Add(guiHash);
     for (const FrameEvent& event : frame.events)
     {
         if (event.kind == FrameEvent::Kind::Quad && IsDialogArt(event.texture))
@@ -298,6 +301,27 @@ ScenePress ScenePressOf(const PressOf& press, Core::PixelSize screen, std::strin
                           .frames = press.frames};
     return scenePress;
 }
+
+// `copy` with everything `data` holds: linked (copied where the system will not link), but Macro.txt, which is copied.
+void LinkTheData(const std::filesystem::path& data, const std::filesystem::path& copy)
+{
+    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(data))
+    {
+        const std::filesystem::path from = std::filesystem::absolute(entry.path());
+        const std::filesystem::path to = copy / from.filename();
+        std::error_code error;
+        if (from.filename() != "Macro.txt")
+        {
+            if (entry.is_directory())
+                std::filesystem::create_directory_symlink(from, to, error);
+            else
+                std::filesystem::create_symlink(from, to, error);
+            if (!error)
+                continue;
+        }
+        std::filesystem::copy(from, to, std::filesystem::copy_options::recursive);
+    }
+}
 } // namespace
 
 void DialogPressScene::SetUp()
@@ -306,6 +330,10 @@ void DialogPressScene::SetUp()
     GoldenDataTest::SetUp();
     if (HasFatalFailure())
         return;
+    // The Esc menu's exits and the options panel write Macro.txt, and other tests read the repository's: not ours.
+    m_dataCopy.emplace("dialog-presses");
+    LinkTheData(m_dataRoot, m_dataCopy->Path());
+    m_dataRoot = m_dataCopy->Path();
     auto data = Tables::LoadGameData(m_dataRoot);
     ASSERT_TRUE(data.HasValue()) << data.Error();
     m_data = std::move(data).Value();
@@ -345,6 +373,8 @@ void DialogPressScene::SetUp()
     TheWorld();
     static_cast<void>(Sent());
     m_inventory = m_world->Inventory();
+    m_map = m_world->CurrentMap();
+    m_eventObject = m_world->States().events.eventObject;
     m_texts = m_target.Texts().size();
     m_guiTexts = m_guiPoints.size();
 }
@@ -356,17 +386,50 @@ void DialogPressScene::TheWorld()
         key = 0xff;
 }
 
-std::string DialogPressScene::ProbeOfTheFrame() const
+std::uint32_t DialogPressScene::LookOfTheFrame() const
+{
+    const std::size_t frame = m_target.frames.size() - 1;
+    std::uint32_t guiHash = 0x811c9dc5u;
+    for (const GuiPoint& point : m_guiPoints)
+    {
+        if (point.frame == frame)
+            guiHash = (guiHash ^ point.vertexHash) * 0x01000193u;
+    }
+    return DialogLookOf(m_target.frames.back(), guiHash);
+}
+
+std::string DialogPressScene::ProbeOfTheFrame()
+{
+    m_looks.push_back(LookOfTheFrame());
+    m_states.push_back(StateOfTheWorld());
+    const Ui::GameUiState& ui = m_world->GameUi();
+    const ChaosMix::ChaosMixState& mix = m_world->States().chaosMix;
+    const ChaosMix::JewelBundleList& list = mix.jewels.bundles;
+    return std::format("{} quit={},{},{} money={}/{} mix={} jewel={}/{}/{}/{}/{} cell={} bundles={}/{}/{} options={}",
+                       DialogProbeOf(*m_world), ui.destroyRequested ? 1 : 0, ui.optionsRequested ? 1 : 0,
+                       ui.logoutRequested ? 1 : 0, m_world->ChatInput().typedMoney, m_world->OwnCharacter().zen,
+                       mix.chaosMixMode, mix.jewels.mode, mix.jewels.kind, mix.jewels.count, mix.jewels.refusal,
+                       mix.jewels.counted, mix.jewels.cell, list.scroll, list.selection, list.rows.size(),
+                       DocumentOpen("opciones") ? 1 : 0);
+}
+
+std::string DialogPressScene::StateOfTheWorld() const
 {
     const Ui::GameUiState& ui = m_world->GameUi();
     const ChaosMix::ChaosMixState& mix = m_world->States().chaosMix;
     const ChaosMix::JewelBundleList& list = mix.jewels.bundles;
-    return std::format("{} draw={:08x} quit={},{},{} money={}/{} mix={} jewel={}/{}/{}/{}/{} cell={} bundles={}/{}/{}",
-                       DialogProbeOf(*m_world), DialogDrawOf(m_target.frames.back()), ui.destroyRequested ? 1 : 0,
-                       ui.optionsRequested ? 1 : 0, ui.logoutRequested ? 1 : 0, m_world->ChatInput().typedMoney,
-                       m_world->OwnCharacter().zen, mix.chaosMixMode, mix.jewels.mode, mix.jewels.kind,
-                       mix.jewels.count, mix.jewels.refusal, mix.jewels.counted, mix.jewels.cell, list.scroll,
-                       list.selection, list.rows.size());
+    const Ui::DialogBoxState& box = m_world->DialogBox();
+    const Ui::PanelDialogState& panel = m_world->Panels().delegated.panelDialog;
+    const Ui::ChatInputState& input = m_world->ChatInput();
+    return std::format(
+        "dialog={:#x} pending={:#x} page={}/{} answer={:#x} panel={:#x} edits={},{} focus={} overlay={} "
+        "quit={},{},{} money={}/{} mix={} jewel={}/{}/{}/{}/{} cell={} list={}/{}/{} options={}",
+        m_world->Dialogs().current, m_world->Dialogs().pending, box.page, box.lastPage, m_world->Trade().warningByte,
+        Ui::PanelDialogHandle(panel), input.dialogEdit.text.Value().size(), input.numberField.text.Value().size(),
+        static_cast<int>(input.focus), m_world->Panels().overlayMode, ui.destroyRequested ? 1 : 0,
+        ui.optionsRequested ? 1 : 0, ui.logoutRequested ? 1 : 0, input.typedMoney, m_world->OwnCharacter().zen,
+        mix.chaosMixMode, mix.jewels.mode, mix.jewels.kind, mix.jewels.count, mix.jewels.refusal, mix.jewels.counted,
+        mix.jewels.cell, list.scroll, list.selection, list.rows.size(), DocumentOpen("opciones") ? 1 : 0);
 }
 
 std::string DialogPressScene::Frame(std::string_view label)
@@ -410,6 +473,7 @@ void DialogPressScene::ResetTheWorld()
     m_world->GameUi().capture = 0;
     m_world->GameUi().chatOpen = false;
     m_world->LastSoundId().reset();
+    m_world->States().events.eventObject = m_eventObject;
     if (!m_realDialogs.empty())
         m_world->States().tables.dialogs = m_realDialogs;
     if (m_inventory)
@@ -429,6 +493,8 @@ void DialogPressScene::OpenTheState(std::string_view name)
     ASSERT_NE(found, DialogStates().end()) << name;
     DialogSetup setup{.world = *m_world, .data = *m_data, .measure = m_letters, .screen = Screen()};
     found->open(setup);
+    // An event box's state sets the map of its packet; the scene's frames run on the map it loaded.
+    m_world->CurrentMap() = m_map;
 }
 
 std::uint32_t DialogPressScene::NowMs()
@@ -474,7 +540,7 @@ std::vector<std::string> DialogPressScene::PlayThePress(const PressOf& press, st
 }
 
 void DialogPressScene::CheckTheReach(const PressCase& pressCase, const std::vector<std::string>& lines,
-                                     std::int32_t openedWith, std::int32_t waitedWith)
+                                     std::int32_t openedWith, std::int32_t waitedWith, const std::string& stateBefore)
 {
     const Reach& reach = pressCase.reach;
     std::vector<std::string> packets;
@@ -495,6 +561,12 @@ void DialogPressScene::CheckTheReach(const PressCase& pressCase, const std::vect
         EXPECT_EQ(m_world->Dialogs().pending, waitedWith);
         EXPECT_TRUE(packets.empty());
         EXPECT_FALSE(sounded);
+        EXPECT_EQ(StateOfTheWorld(), stateBefore);
+    }
+    if (reach.stays)
+    {
+        EXPECT_EQ(m_world->Dialogs().current, openedWith);
+        EXPECT_EQ(m_world->Dialogs().pending, waitedWith);
     }
     if (reach.open)
     {
@@ -522,11 +594,17 @@ void DialogPressScene::CheckTheReach(const PressCase& pressCase, const std::vect
     {
         EXPECT_NE(lines.back().find(reach.line), std::string::npos) << lines.back();
     }
+    if (!reach.firstFrame.empty())
+    {
+        EXPECT_NE(lines.front().find(reach.firstFrame), std::string::npos) << lines.front();
+    }
 }
 
 std::vector<std::string> DialogPressScene::PlayTheCase(const PressCase& pressCase)
 {
     m_caseLines.clear();
+    m_looks.clear();
+    m_states.clear();
     ResetTheWorld();
     pressCase.open(*this);
     const std::int32_t openedWith = m_world->Dialogs().current;
@@ -552,7 +630,9 @@ std::vector<std::string> DialogPressScene::PlayTheCase(const PressCase& pressCas
     Frame("idle");
     const std::vector<std::string> pressLines(m_caseLines.begin() + static_cast<std::ptrdiff_t>(openedLines),
                                               m_caseLines.end());
-    CheckTheReach(pressCase, pressLines, openedWith, waitedWith);
+    // The world as the press's first frame left it: the mouse there, nothing pressed yet (the first frame after an
+    // opener also gives the focus to the dialog's EDIT).
+    CheckTheReach(pressCase, pressLines, openedWith, waitedWith, m_states[openedLines]);
     std::vector<std::string> lines{std::format("case {}", pressCase.name)};
     lines.insert(lines.end(), m_caseLines.begin(), m_caseLines.end());
     if (m_roomsWatched)
@@ -565,53 +645,17 @@ std::vector<std::string> DialogPressScene::PlayTheCase(const PressCase& pressCas
 
 namespace
 {
-std::string DrawOfTheLine(std::string_view line)
+// What the press's first frame drew (the one where the mouse moved to it, after whatever the opener played).
+std::optional<std::uint32_t> MovedLookOf(const DialogPressScene& scene, const std::string& note)
 {
-    const std::size_t at = line.rfind(" draw=");
-    return at == std::string_view::npos ? std::string() : std::string(line.substr(at + 6, 8));
+    const std::vector<std::string>& lines = scene.CaseLines();
+    const std::string start = note + " move step ";
+    const auto moved =
+        std::ranges::find_if(lines, [&start](const std::string& line) { return line.starts_with(start); });
+    if (moved == lines.end() || scene.LooksOfTheCase().size() != lines.size())
+        return std::nullopt;
+    return scene.LooksOfTheCase()[static_cast<std::size_t>(moved - lines.begin())];
 }
-
-// The frame of the case after the opening's: the one where the mouse moved to the press.
-std::string MovedDrawOf(const std::vector<std::string>& caseLines)
-{
-    const auto moved = std::ranges::find_if(caseLines, [](const std::string& line)
-                                            { return line.find(" move step ") != std::string::npos; });
-    return moved == caseLines.end() ? std::string() : DrawOfTheLine(*moved);
-}
-} // namespace
-
-namespace
-{
-// The Esc menu's exits save the options (Data/Macro.txt of the data root the scene reads): the file as it was, put back
-// when the group has played so that the recording leaves the repository's assets as they were.
-class MacroFileGuard
-{
-public:
-    MacroFileGuard() : m_path(RepoDataDir() / "Macro.txt")
-    {
-        std::ifstream in(m_path, std::ios::binary);
-        m_bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-        m_existed = in.is_open();
-    }
-    MacroFileGuard(const MacroFileGuard&) = delete;
-    MacroFileGuard& operator=(const MacroFileGuard&) = delete;
-    ~MacroFileGuard()
-    {
-        std::error_code ignored;
-        if (!m_existed)
-        {
-            std::filesystem::remove(m_path, ignored);
-            return;
-        }
-        std::ofstream out(m_path, std::ios::binary | std::ios::trunc);
-        out.write(m_bytes.data(), static_cast<std::streamsize>(m_bytes.size()));
-    }
-
-private:
-    std::filesystem::path m_path;
-    std::string m_bytes;
-    bool m_existed = false;
-};
 } // namespace
 
 namespace
@@ -626,7 +670,6 @@ void MoveTheMouseOnce(DialogPressScene& scene)
 
 std::vector<std::string> PlayTheGroup(PressGroup group)
 {
-    const MacroFileGuard macroFile;
     std::vector<std::string> all;
     for (const Core::PixelSize screen : {Core::PixelSize{1024, 768}, Core::PixelSize{1920, 1080}})
     {
@@ -636,19 +679,19 @@ std::vector<std::string> PlayTheGroup(PressGroup group)
             return all;
         MoveTheMouseOnce(*scene);
         all.push_back(std::format("screen {}x{}", screen.width, screen.height));
-        std::map<std::string, std::string> plainDraw;
-        std::vector<std::pair<const PressCase*, std::string>> lit;
+        std::map<std::string, std::optional<std::uint32_t>> plainLook;
+        std::vector<std::pair<const PressCase*, std::optional<std::uint32_t>>> lit;
         const std::vector<PressCase> cases = PressCasesOf(group, screen);
         for (const PressCase& pressCase : cases)
         {
             std::vector<std::string> lines = scene->PlayTheCase(pressCase);
-            const std::string moved = MovedDrawOf(scene->CaseLines());
+            const std::optional<std::uint32_t> moved = MovedLookOf(*scene, pressCase.name);
             if (!pressCase.pair.empty())
             {
                 if (pressCase.reach.lights)
                     lit.emplace_back(&pressCase, moved);
                 else
-                    plainDraw[pressCase.pair] = moved;
+                    plainLook[pressCase.pair] = moved;
             }
             all.insert(all.end(), lines.begin(), lines.end());
             if (pressCase.spoilsTheScene)
@@ -663,13 +706,13 @@ std::vector<std::string> PlayTheGroup(PressGroup group)
         }
         for (const auto& [lightCase, moved] : lit)
         {
-            const auto plain = plainDraw.find(lightCase->pair);
-            if (plain == plainDraw.end())
+            const auto plain = plainLook.find(lightCase->pair);
+            if (plain == plainLook.end() || !plain->second || !moved)
             {
                 ADD_FAILURE() << lightCase->name << " has no outside press to compare with";
                 continue;
             }
-            EXPECT_NE(plain->second, moved) << lightCase->name << " draws what its outside press draws";
+            EXPECT_NE(*plain->second, *moved) << lightCase->name << " draws what its outside press draws";
         }
         scene->End();
     }

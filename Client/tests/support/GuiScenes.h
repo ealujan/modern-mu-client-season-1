@@ -182,6 +182,9 @@ protected:
         // How many vertices it drew, and the x (in screen pixels) of the first.
         std::size_t vertices = 0;
         float firstX = 0.0f;
+        // FNV-1a over the bits of every vertex it drew (place, uv, color, blend), so that two frames' GUI draws can be
+        // told apart without keeping them.
+        std::uint32_t vertexHash = 0x811c9dc5u;
     };
     std::vector<GuiPoint> m_guiPoints;
     std::size_t m_guiTexts = 0;
