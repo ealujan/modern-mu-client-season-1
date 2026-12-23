@@ -16,6 +16,7 @@
 
 #include <map>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <vector>
@@ -52,6 +53,9 @@ public:
     [[nodiscard]] std::vector<std::string> TakeSources(WindowId window);
     // The sources of the textures `window` loaded, still its own.
     [[nodiscard]] std::vector<std::string> SourcesOf(WindowId window) const;
+    // The skin's art that did not load since the last call. Each holds an empty texel in its place, so RmlUi gives it
+    // up when its source is released (RmlUi never asks again for one it got no texture for), and is read again.
+    [[nodiscard]] std::vector<std::string> TakeFailed();
 
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
                                                 Rml::Span<const int> indices) override;
@@ -76,6 +80,8 @@ private:
         Render::GuiMeshId mesh{};
     };
 
+    // The texel that stands for `source`, which did not load, after telling RmlUi's log what RmlUi would have.
+    [[nodiscard]] std::optional<GuiTexture> EmptyTexel(const Rml::String& source);
     void MoveTo(Render::GuiDrawList& list, Geometry& geometry);
     [[nodiscard]] std::optional<Render::GuiScissor> Scissor() const;
 
@@ -93,5 +99,6 @@ private:
     Rml::Rectanglei m_scissor;
     // Which window loaded each file texture, by RmlUi's source.
     std::map<std::string, WindowId> m_sources;
+    std::set<std::string> m_failed;
 };
 } // namespace Client::Gui

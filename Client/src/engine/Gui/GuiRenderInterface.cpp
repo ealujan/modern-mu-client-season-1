@@ -9,6 +9,7 @@
 #include "Render/TextureSlot.h"
 
 #include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/Log.h>
 #include <RmlUi/Core/Span.h>
 #include <RmlUi/Core/Types.h>
 #include <RmlUi/Core/Vertex.h>
@@ -17,6 +18,7 @@
 #include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int2.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -121,6 +123,13 @@ std::vector<std::string> GuiRenderInterface::SourcesOf(WindowId window) const
     return sources;
 }
 
+std::vector<std::string> GuiRenderInterface::TakeFailed()
+{
+    std::vector<std::string> failed(m_failed.begin(), m_failed.end());
+    m_failed.clear();
+    return failed;
+}
+
 Rml::CompiledGeometryHandle GuiRenderInterface::CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
                                                                 Rml::Span<const int> indices)
 {
@@ -171,7 +180,11 @@ void GuiRenderInterface::ReleaseGeometry(Rml::CompiledGeometryHandle geometry)
 
 Rml::TextureHandle GuiRenderInterface::LoadTexture(Rml::Vector2i& textureDimensions, const Rml::String& source)
 {
-    const std::optional<GuiTexture> texture = m_textures.Load(source);
+    std::optional<GuiTexture> texture = m_textures.Load(source);
+    if (!texture.has_value() && IsSkinSource(source))
+    {
+        texture = EmptyTexel(source);
+    }
     if (!texture.has_value())
     {
         return 0;
@@ -182,6 +195,15 @@ Rml::TextureHandle GuiRenderInterface::LoadTexture(Rml::Vector2i& textureDimensi
     }
     textureDimensions = Rml::Vector2i(texture->size.width, texture->size.height);
     return texture->slot.value;
+}
+
+std::optional<GuiTexture> GuiRenderInterface::EmptyTexel(const Rml::String& source)
+{
+    // RmlUi's own words: a load with this warning counts as failed (GuiHost).
+    Rml::Log::Message(Rml::Log::LT_WARNING, "Could not load texture: %s", source.c_str());
+    m_failed.insert(source);
+    constexpr std::array<std::uint8_t, 4> clear{};
+    return m_textures.Generate(clear, {1, 1});
 }
 
 Rml::TextureHandle GuiRenderInterface::GenerateTexture(Rml::Span<const Rml::byte> source,
