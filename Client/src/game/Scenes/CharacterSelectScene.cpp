@@ -57,7 +57,6 @@
 #include "Assets/FaunaModels.h"
 #include "Assets/GameModels.h"
 #include "Assets/ModelTextureTable.h"
-#include "Kernel/GameProjection.h"
 #include "Actors/FullSetScan.h"
 #include "Actors/Drawing/GameCharacters.h"
 #include "Tables/GameData.h"
