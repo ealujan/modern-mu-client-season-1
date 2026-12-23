@@ -7,6 +7,7 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CharacterWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
@@ -25,6 +26,8 @@
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/PetWindows.h"
+#include "Gui/QuestWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Input/Key.h"
 #include "Platform/Resolution.h"
@@ -1058,6 +1061,12 @@ struct WindowModel
             return duel->Model();
         if (guild.has_value())
             return guild->Model();
+        if (character.has_value())
+            return character->Model();
+        if (pet.has_value())
+            return pet->Model();
+        if (quest.has_value())
+            return quest->Model();
         if (oldWindows.has_value())
             return oldWindows->Model();
         return bar.has_value() ? bar->Model() : model;
@@ -1071,6 +1080,9 @@ struct WindowModel
     std::optional<KeepScreen> keep;
     std::optional<BarModel> bar;
     std::optional<InventoryModel> inventory;
+    std::optional<CharacterModel> character;
+    std::optional<PetModel> pet;
+    std::optional<QuestModel> quest;
     std::optional<PartyModel> party;
     std::optional<CommandsModel> commands;
     std::optional<DuelModel> duel;
@@ -1151,6 +1163,24 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(InventoryModelName));
         opened->inventory.emplace();
+        return opened;
+    }
+    if (std::ranges::find(CharacterDocuments, window) != CharacterDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(CharacterModelName));
+        opened->character.emplace();
+        return opened;
+    }
+    if (std::ranges::find(PetDocuments, window) != PetDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(PetModelName));
+        opened->pet.emplace();
+        return opened;
+    }
+    if (std::ranges::find(QuestDocuments, window) != QuestDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(QuestModelName));
+        opened->quest.emplace();
         return opened;
     }
     if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())

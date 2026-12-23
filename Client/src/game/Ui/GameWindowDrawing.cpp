@@ -67,6 +67,25 @@ bool MouseInSquare(const Ui::Point mouse, float left, float top, float size)
     return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(size) &&
            static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(size);
 }
+
+// DrawTheCloseButton's quad, without the hover.
+void DrawTheCloseQuad(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
+{
+    sprites.SetColor(White);
+    const float left = F32(static_cast<double>(x) + CloseLeft);
+    const float top = F32(static_cast<double>(y) + CloseTop);
+    Quad(sprites, CloseSlot, left, top, CloseSize, CloseSize, CloseUv, CloseUv);
+}
+
+// The close button's help box (0x554340) at the corner (x, y), with whatever the DC holds: DrawHelp's own colors.
+void DrawTheCloseHelpBox(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, std::int32_t x, std::int32_t y,
+                         std::string_view help)
+{
+    const float left = F32(static_cast<double>(x) + CloseLeft);
+    const float top = F32(static_cast<double>(y) + CloseTop);
+    Ui::DrawHelp(sprites, text, Truncate(static_cast<double>(left)), Truncate(static_cast<double>(top)) - HelpAbove,
+                 help);
+}
 } // namespace
 
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,
@@ -218,28 +237,11 @@ void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
     DrawText(context, Render::Text::CenteredAt(x, extent, context.sprites.Screen()), y, text);
 }
 
-void DrawTheCloseQuad(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
-{
-    sprites.SetColor(White);
-    const float left = F32(static_cast<double>(x) + CloseLeft);
-    const float top = F32(static_cast<double>(y) + CloseTop);
-    Quad(sprites, CloseSlot, left, top, CloseSize, CloseSize, CloseUv, CloseUv);
-}
-
 bool DrawTheCloseButton(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
 {
     DrawTheCloseQuad(context.sprites, x, y);
     return MouseInSquare(context.mouse, F32(static_cast<double>(x) + CloseLeft), F32(static_cast<double>(y) + CloseTop),
                          CloseSize);
-}
-
-void DrawTheCloseHelpBox(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, std::int32_t x, std::int32_t y,
-                         std::string_view help)
-{
-    const float left = F32(static_cast<double>(x) + CloseLeft);
-    const float top = F32(static_cast<double>(y) + CloseTop);
-    Ui::DrawHelp(sprites, text, Truncate(static_cast<double>(left)), Truncate(static_cast<double>(top)) - HelpAbove,
-                 help);
 }
 
 void LeaveTheCloseHelp(Ui::GameHudContext& context)
@@ -289,5 +291,13 @@ bool MouseInSquare(const Ui::GameHudContext& context, float left, float top, flo
     const auto y = static_cast<double>(static_cast<float>(context.mouse.y));
     return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(size) &&
            static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(size);
+}
+
+bool MouseInBox(const Ui::Point mouse, float left, float top, std::int32_t width, std::int32_t height)
+{
+    const auto x = static_cast<double>(mouse.x);
+    const auto y = static_cast<double>(mouse.y);
+    return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(width) &&
+           static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(height);
 }
 } // namespace Client::Ui::WindowDrawing
