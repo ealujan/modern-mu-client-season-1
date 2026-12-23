@@ -1,7 +1,7 @@
 'use strict';
 // The inventory's pieces of the example skin (inventario.rcss), for export.js: the wells and the small icons. All white:
 // the style sheet gives them their color. What an empty box of the equipment waits for is not drawn here: those eleven
-// pictures are the client's own drawing of the game's items (see the skin's README.md).
+// pictures are the outlines of the game's items as the client draws them (see the skin's README.md).
 module.exports = ({ svg, box }) => {
   const icon = (inner) => [11, 11, svg(11, 11, inner).replace('stroke-width="1.5"', 'stroke-width="1.9"')];
   return {
