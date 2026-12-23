@@ -325,7 +325,7 @@ public:
     // original's box for a zone it lacks or hides). None without the wrapper, and for the war score, which has none.
     [[nodiscard]] std::optional<Guild::GuildPlace> Place(Guild::GuildLayer layer, const Guild::GuildViews& views,
                                                          const Render::CanvasTransform& canvas);
-    // The layer's fields from `views`, the documents laid out on `canvas` and the layer's updated.
+    // The layer's fields from `views`, the layer's document laid out on `canvas` and updated.
     void Show(Guild::GuildLayer layer, const Guild::GuildViews& views, const Render::CanvasTransform& canvas);
     // The layer's document, as last shown, into `list`.
     void Draw(Guild::GuildLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
