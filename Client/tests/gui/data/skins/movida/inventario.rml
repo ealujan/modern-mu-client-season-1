@@ -1,9 +1,12 @@
 <rml>
 <head>
     <link type="text/rcss" href="../season1/inventario.rcss"/>
-    <!-- This skin has its grid 10 units lower than the game's; the rest is season1's. -->
+    <!-- This skin has its grid 10 units lower than the game's, and its cross at the top right, where it also closes an
+         NPC's window (it has no npcClose zone); the rest is season1's. -->
     <style>
         body #grid, body #grid-zone { top: 210dp; }
+        body #close, body #close-zone { left: 160dp; top: 4dp; width: 20dp; height: 16dp; }
+        body #close-help { left: 130dp; top: 24dp; }
     </style>
 </head>
 <body data-model="inventory" data-class-beside="neighborOpen">

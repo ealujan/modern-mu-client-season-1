@@ -218,6 +218,39 @@ TEST_F(Season1InventoryPlaceTest, ASkinWithoutAZoneKeepsTheOriginalBox)
     EXPECT_EQ(place->layout.close.left, 30);
 }
 
+// With an NPC's window open the original takes the cross's click in another place, which season1 marks with a zone of
+// its own. A skin without that zone has one place for its cross.
+TEST_F(Season1InventoryPlaceTest, TheCrossOfTheNpcWindowsIsTheCrossUnlessTheSkinGivesItAZone)
+{
+    const auto state = std::ranges::find(InventoryStates, std::string_view{"busy"}, &InventoryState::name);
+    ASSERT_NE(state, InventoryStates.end());
+    const Hud::InventoryView view = Tests::InventoryViewOf(m_data, *state, FullHd, InventoryLayer::Window);
+    const auto placed = [&view](std::string rule)
+    {
+        Tests::GuiSkins skins;
+        skins.Append("inventario.rcss", std::move(rule));
+        Tests::SkinDocuments documents(FullHd, Tests::SkinDocuments::FakeLetters, &skins);
+        const auto windows = documents.OpenWindows<InventoryWindows>();
+        EXPECT_NE(windows, nullptr);
+        return windows->Place(view, RightOf(FullHd)).value_or(Hud::InventoryPlace{}).layout;
+    };
+    constexpr Kernel::LayoutBox Moved{160, 4, 20, 16};
+
+    const Kernel::InventoryLayout own =
+        placed("#close-zone { left: 160dp; top: 4dp; width: 20dp; height: 16dp; } #npc-close-zone { left: 30dp; }");
+    EXPECT_EQ(own.close, Moved);
+    EXPECT_EQ(own.npcClose, (Kernel::LayoutBox{30, 395, 24, 24}));
+
+    const Kernel::InventoryLayout one =
+        placed("#close-zone { left: 160dp; top: 4dp; width: 20dp; height: 16dp; } #npc-close-zone { display: none; }");
+    EXPECT_EQ(one.close, Moved);
+    EXPECT_EQ(one.npcClose, Moved);
+
+    const Kernel::InventoryLayout none = placed("#close-zone, #npc-close-zone { display: none; }");
+    EXPECT_EQ(none.close, Kernel::InventoryLayout{}.close);
+    EXPECT_EQ(none.npcClose, Kernel::InventoryLayout{}.npcClose);
+}
+
 TEST(InventoryKindsTest, EachMarkAndEachZenKindHasItsWord)
 {
     using Ui::ItemMark;
