@@ -13,10 +13,12 @@
 #include "support/GuiScenes.h"
 #include "support/TemporaryFolder.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -265,7 +267,10 @@ inline constexpr std::size_t PressGroupCount = 5;
 [[nodiscard]] std::string_view PressGroupHeader(PressGroup group);
 [[nodiscard]] std::vector<PressCase> PressCasesOf(PressGroup group, Core::PixelSize screen);
 
-// Every case of the group at both sizes (1024 x 768, 1920 x 1080), each with a "screen" line before its cases; the
+// The sizes the groups are recorded at, in the order of their files.
+inline constexpr std::array<Core::PixelSize, 2> PressScreens{Core::PixelSize{1024, 768}, Core::PixelSize{1920, 1080}};
+
+// Every case of the group at each of `screens`, each with a "screen" line before its cases; with PressScreens, the
 // lines to compare with or record into the group's file.
-[[nodiscard]] std::vector<std::string> PlayTheGroup(PressGroup group);
+[[nodiscard]] std::vector<std::string> PlayTheGroup(PressGroup group, std::span<const Core::PixelSize> screens);
 } // namespace Client::Tests

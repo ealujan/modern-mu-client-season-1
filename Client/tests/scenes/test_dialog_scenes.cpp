@@ -15,6 +15,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/OldControls.h"
 #include "Ui/GameDialogs.h"
+#include "support/TemporaryFolder.h"
 #include "support/DialogPressScripts.h"
 #include "support/DialogDocuments.h"
 #include "support/DialogPresses.h"
@@ -38,7 +39,10 @@
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <span>
+#include <fstream>
 #include <functional>
+#include <ios>
 #include <map>
 #include <memory>
 #include <optional>
@@ -1236,21 +1240,77 @@ TEST_F(DialogFramesAt1024, TheMessagesAndTheCursorLeaveTheBatchWhiteAndAlpha)
     }
 }
 } // namespace
+// A group's presses at one of its sizes.
+struct PressRun
+{
+    Client::Tests::PressGroup group;
+    std::size_t screen = 0; // in PressScreens
+};
+
+// The part of a group's recording at one size: its "screen" line and the cases up to the next one.
+std::vector<std::string> RecordedAtTheSize(const std::filesystem::path& path, const Client::Core::PixelSize& screen)
+{
+    std::ifstream file(path, std::ios::binary);
+    EXPECT_TRUE(file.good()) << path.generic_string();
+    const std::string wanted = std::format("screen {}x{}", screen.width, screen.height);
+    std::vector<std::string> lines;
+    bool inside = false;
+    for (std::string line; std::getline(file, line);)
+    {
+        if (line.ends_with('\r'))
+            line.pop_back();
+        if (line.starts_with("screen "))
+            inside = line == wanted;
+        if (inside)
+            lines.push_back(line);
+    }
+    return lines;
+}
+
 // The presses of each group (support/DialogPressScripts.cpp), recorded in data/dialogs/presses-*.txt with the dialogs
 // as they were drawn by the ported code: every case's frames are the same as recorded and asserts the change it is
-// named for.
-class DialogPresses : public testing::TestWithParam<Client::Tests::PressGroup>
+// named for. One run for each size, for its time; a recording takes both at once, in the first.
+class DialogPresses : public testing::TestWithParam<PressRun>
 {
 };
 
 TEST_P(DialogPresses, TheDialogPressesReplay)
 {
-    const Client::Tests::PressGroup group = GetParam();
-    const std::vector<std::string> played = Client::Tests::PlayTheGroup(group);
-    const std::vector<std::string> differ = Client::Tests::CompareOrRecord(
-        DialogData(Client::Tests::PressGroupFile(group)), played, Client::Tests::PressGroupHeader(group));
-    for (const std::string& frame : differ)
+    const auto [group, screen] = GetParam();
+    const std::filesystem::path file = DialogData(Client::Tests::PressGroupFile(group));
+    const std::span<const Client::Core::PixelSize> screens(Client::Tests::PressScreens);
+    if (Client::Tests::RecordingGuiData())
+    {
+        if (screen != 0)
+            GTEST_SKIP() << "recorded with the first size";
+        static_cast<void>(Client::Tests::CompareOrRecord(file, Client::Tests::PlayTheGroup(group, screens),
+                                                         Client::Tests::PressGroupHeader(group)));
+        return;
+    }
+    const std::vector<std::string> played = Client::Tests::PlayTheGroup(group, screens.subspan(screen, 1));
+    const Client::Tests::TemporaryFolder folder("dialog-presses-size");
+    const std::filesystem::path part = folder.Path() / file.filename();
+    {
+        std::ofstream out(part, std::ios::binary);
+        for (const std::string& line : RecordedAtTheSize(file, screens[screen]))
+            out << line << '\n';
+    }
+    for (const std::string& frame :
+         Client::Tests::CompareOrRecord(part, played, Client::Tests::PressGroupHeader(group)))
         ADD_FAILURE() << frame;
+}
+
+std::vector<PressRun> PressRuns()
+{
+    std::vector<PressRun> runs;
+    for (const auto group : {Client::Tests::PressGroup::MenuAndNotices, Client::Tests::PressGroup::Boxes,
+                             Client::Tests::PressGroup::Questions, Client::Tests::PressGroup::Mix,
+                             Client::Tests::PressGroup::PanelsAndMove})
+    {
+        for (std::size_t screen = 0; screen < Client::Tests::PressScreens.size(); ++screen)
+            runs.push_back({.group = group, .screen = screen});
+    }
+    return runs;
 }
 
 // The buttons the skin `movida` moves (tests/gui/data/skins/movida: 0x8a's OK and 0x91's OK 20 units right, the paged
@@ -1327,7 +1387,4 @@ TEST(DialogSkinPresses, AMovedBoxButtonMovesItsClick)
     }
 }
 
-INSTANTIATE_TEST_SUITE_P(Groups, DialogPresses,
-                         testing::Values(Client::Tests::PressGroup::MenuAndNotices, Client::Tests::PressGroup::Boxes,
-                                         Client::Tests::PressGroup::Questions, Client::Tests::PressGroup::Mix,
-                                         Client::Tests::PressGroup::PanelsAndMove));
+INSTANTIATE_TEST_SUITE_P(Groups, DialogPresses, testing::ValuesIn(PressRuns()));

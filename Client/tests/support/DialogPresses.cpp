@@ -51,6 +51,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -672,10 +673,10 @@ void MoveTheMouseOnce(DialogPressScene& scene)
 }
 } // namespace
 
-std::vector<std::string> PlayTheGroup(PressGroup group)
+std::vector<std::string> PlayTheGroup(PressGroup group, std::span<const Core::PixelSize> screens)
 {
     std::vector<std::string> all;
-    for (const Core::PixelSize screen : {Core::PixelSize{1024, 768}, Core::PixelSize{1920, 1080}})
+    for (const Core::PixelSize screen : screens)
     {
         auto scene = std::make_unique<DialogPressScene>(screen);
         scene->Begin();

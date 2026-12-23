@@ -192,6 +192,10 @@ void DialogScene::Open(const DialogState& state)
     DialogSetup setup{
         .world = world, .data = data, .measure = text, .screen = sprites.PixelScreen(), .random = &random};
     state.open(setup);
+    // One set of documents draws many scenes' dialogs, each on its own world, where the openings count from 0: two
+    // dialogs must not pass for one, or the second would be lit on the boxes the first was left with.
+    static std::uint32_t scenesOpened = 0;
+    world.Dialogs().openings += ++scenesOpened * 0x10000U;
     mouse = setup.mouse;
     arrowHeld = setup.arrowHeld;
     tick = setup.tick;
