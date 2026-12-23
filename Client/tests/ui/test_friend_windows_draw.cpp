@@ -84,8 +84,6 @@ using Client::Ui::OldWindowStepView;
 using Client::Ui::OldWindowTexts;
 
 constexpr PixelSize Screen640{640, 480};
-constexpr TextureSlot ScrollbarSlot{0x649};
-constexpr TextureSlot CheckSlot{0x64a};
 constexpr PackedColor Dim{0xffc8dce6u};
 constexpr PackedColor White{0xffffffffu};
 constexpr PackedColor Black{0xff000000u};
