@@ -14,6 +14,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
+#include "Ui/Widget.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
@@ -219,6 +220,47 @@ TEST_F(InventoryPortsTest, ThePlaceTheDocumentsGiveIsTheCornerAndTheLayoutTheFra
     EXPECT_EQ(scene.world.Hud().inventoryX, 300);
     EXPECT_EQ(scene.world.Hud().inventoryY, 20);
     EXPECT_EQ(scene.world.Hud().inventoryLayout, layout);
+}
+
+// A button wider than it is tall lights and shows its help in its own box, not in a square of its width.
+TEST_F(InventoryPortsTest, AButtonsHelpIsShownOverItsWholeBoxAndNoFurther)
+{
+    struct Over
+    {
+        Client::Ui::Point mouse{};
+        bool close = false;
+        bool repair = false;
+        bool shop = false;
+    };
+    // From the corner at 450: the close at 169,3 (18 x 16), the repair at 9,364 and the shop at 97,364 (84 x 20). The
+    // zen of that skin is under the two, at y 403.
+    constexpr std::array<Over, 11> Mouses{{{.mouse = {450 + 169, 3}, .close = true},
+                                           {.mouse = {450 + 186, 18}, .close = true},
+                                           {.mouse = {450 + 178, 19}},
+                                           {.mouse = {450 + 9, 364}, .repair = true},
+                                           {.mouse = {450 + 92, 383}, .repair = true},
+                                           {.mouse = {450 + 93, 374}},
+                                           {.mouse = {450 + 51, 384}},
+                                           {.mouse = {450 + 51, 410}},
+                                           {.mouse = {450 + 97, 364}, .shop = true},
+                                           {.mouse = {450 + 180, 383}, .shop = true},
+                                           {.mouse = {450 + 139, 410}}}};
+    Client::Kernel::InventoryLayout layout;
+    layout.close = {169, 3, 18, 16};
+    layout.repair = {9, 364, 84, 20};
+    layout.shop = {97, 364, 84, 20};
+    for (const Over& over : Mouses)
+    {
+        SCOPED_TRACE(std::format("{},{}", over.mouse.x, over.mouse.y));
+        Seen seen;
+        seen.place = Client::Hud::InventoryPlace{.x = 450, .y = 0, .layout = layout};
+        InventoryScene scene(m_data);
+        scene.mouse = over.mouse;
+        const Client::Hud::InventoryView view = WindowOf(StateNamed("busy"), seen, scene);
+        EXPECT_EQ(view.closeHelp.shown, over.close);
+        EXPECT_EQ(view.repairHelp.shown, over.repair);
+        EXPECT_EQ(view.shopHelp.shown, over.shop);
+    }
 }
 
 TEST_F(InventoryPortsTest, TheNumbersViewHasTheGridFromTheCornerTheFrameHolds)
