@@ -1,0 +1,90 @@
+/*
+ * season1's pet window (mascota.rml, stage 20, on the Right canvas) and the raven's label (mascota-cuervo.rml, on the
+ * RightTop one): one dp is a reference unit, and every place and size is the ported drawing's own number, from the
+ * window's corner (260, 0) or the screen's. The documents take no input: the game keeps every press, and reads the
+ * places it clicks from the zones (mu-zone): `mascota` (the corner, width and height), `boton` (the pet button, a
+ * screen place), `pestana` and `pestana-elegida` (index 0 and 1), `cerrar` (the close button's click, 5 left of its
+ * art) and `orden` (index 0 to 3).
+ *
+ * A line of the column is `normal`, or `falta` when the leadership falls short.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-rect, mu-help, div {
+    position: absolute;
+    display: block;
+}
+
+#button, #button-zone { left: 535dp; top: 395dp; width: 24dp; height: 24dp; }
+#button-help { left: 535dp; top: 382dp; }
+#window { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+.tab { width: 49dp; }
+.tab.other { top: 67dp; height: 16dp; mu-tint: 0.6 0.6 0.6 1; }
+.tab.chosen { top: 63dp; height: 20dp; }
+#other-0, #chosen-0 { left: 15dp; }
+#other-1, #chosen-1 { left: 60dp; }
+.line-art { left: 0dp; width: 190dp; height: 10dp; }
+#line-top { top: 80dp; }
+#line-bottom { top: 380dp; }
+.frame { mu-tint: 0.9 0.9 0.6 1; }
+#frame-top { left: 12dp; top: 90dp; width: 166dp; height: 1dp; }
+#frame-bottom { left: 12dp; top: 380dp; width: 166dp; height: 1dp; }
+#frame-left { left: 12dp; top: 90dp; width: 1dp; height: 290dp; }
+#frame-right { left: 178dp; top: 90dp; width: 1dp; height: 291dp; }
+#close { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+#close-help { left: 25dp; top: 382dp; }
+#close-zone { left: 20dp; top: 395dp; width: 24dp; height: 24dp; }
+#title { left: 35dp; top: 12dp; }
+.tab-name { top: 70dp; }
+#horse-tab { left: 40dp; }
+#raven-tab { left: 85dp; }
+.stats-back { left: 13dp; width: 75dp; height: 21dp; }
+#stats-back-0 { top: 96dp; }
+#stats-back-1 { top: 236dp; }
+#horse-name { left: 85dp; top: 20dp; }
+#raven-name { left: 35dp; top: 20dp; }
+#level { left: 14dp; top: 100dp; }
+.line { left: 24dp; }
+.durability { left: 0dp; }
+.durability-back { left: 24dp; top: 0dp; width: 145dp; height: 8dp; mu-tint: 0.2 0 0 1; }
+.durability-fill { left: 25dp; top: 1dp; width: 1dp; height: 6dp; mu-tint: 0.88235295 0.05882353 0 1; }
+#commands-title { left: 14dp; top: 240dp; }
+.command { left: 24dp; width: 22dp; height: 26dp; }
+.command-text { left: 54dp; }
+.command-help { left: 24dp; }
+#command-help-0 { top: 260dp; }
+#command-help-1 { top: 288dp; }
+#command-help-2 { top: 316dp; }
+#command-help-3 { top: 344dp; }
+#missing-shadow { left: 95dp; top: 220dp; }
+#missing { left: 94dp; top: 219dp; }
+.tab-zone { top: 67dp; width: 49dp; height: 16dp; }
+.chosen-zone { top: 63dp; width: 49dp; height: 20dp; }
+#tab-zone-0, #chosen-zone-0 { left: 15dp; }
+#tab-zone-1, #chosen-zone-1 { left: 60dp; }
+.command-zone { left: 24dp; width: 22dp; height: 26dp; }
+#command-zone-0 { top: 260dp; }
+#command-zone-1 { top: 288dp; }
+#command-zone-2 { top: 316dp; }
+#command-zone-3 { top: 344dp; }
+
+/* The column's lines. */
+[kind="normal"] { mu-text-color: #e6e6e6ff; }
+[kind="falta"] { mu-text-color: #dc3c3cff; }
+
+/* The raven's label: its name's top, the gauge (from the label's left) and the order's icon and help. */
+#label-name { top: 4dp; }
+#gauge { top: 16dp; }
+#gauge-shadow { left: 1dp; top: 1dp; width: 54dp; height: 6dp; mu-tint: 0 0 0 0.5; }
+#gauge-edge { left: 0dp; top: 0dp; width: 54dp; height: 6dp; mu-tint: 0 0.2 0.2 1; }
+#gauge-back { left: 2dp; top: 2dp; width: 50dp; height: 2dp; mu-tint: 0 0.19607843 0.19607843 1; }
+#gauge-fill { left: 2dp; top: 2dp; height: 2dp; mu-tint: 0 0.78431374 0.19607843 1; }
+#order { top: 5dp; width: 16dp; height: 20dp; }
+#order-help { top: 25dp; }
