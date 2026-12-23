@@ -1603,7 +1603,8 @@ TEST_F(GameSceneDrawTest, TheFrameDrawsTheChatBubblesWithTheWorldProjection)
     bubble.nameTime = 100;
     bubble.owner = HeroSlot;
     Client::Tests::RecordingFrameTarget target;
-    // Without a GUI host the scene leaves the port alone: what the HUD hands to the bubbles' document.
+    // Without a GUI host the scene has no document of its own to set: this port stands for it while the frame draws,
+    // and gets what the HUD hands to the bubbles' document.
     std::vector<Client::Chat::BubbleView> shown;
     world.States().chat.bubblePorts.show = [&shown](const Client::Chat::BubblesView& view) { shown = view.bubbles; };
 

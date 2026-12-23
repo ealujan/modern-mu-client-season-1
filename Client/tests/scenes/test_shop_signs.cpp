@@ -49,7 +49,6 @@ namespace
 using Client::Core::PixelSize;
 using Client::Crt::CrtRandom;
 using Client::Kernel::GameProjection;
-using Client::Kernel::ShopSignColors;
 using Client::Kernel::ShopTitle;
 using Client::Kernel::ShopTitleLines;
 using Client::Kernel::WorldState;
@@ -71,11 +70,6 @@ constexpr std::size_t Buyer = 9;
 // Text 1104: 8 letters, 48 columns.
 constexpr std::string_view Header = "[Puesto]";
 constexpr int HeaderWidth = 48;
-// 0x452a10: the colors without PK 4, 5 or 6, still and chosen.
-constexpr ShopSignColors Plain{
-    .name = PackedColor{0xff00e6e6u}, .header = PackedColor{0xff0096fau}, .background = PackedColor{0x8029396cu}};
-constexpr ShopSignColors Hovered{
-    .name = PackedColor{0xffffe6e6u}, .header = PackedColor{0xff29396cu}, .background = PackedColor{0x800096fau}};
 
 GameProjection FlatProjection(PixelSize screen)
 {
@@ -478,22 +472,9 @@ TEST_P(ShopSignsTest, TheChosenSignBlinksWithTheShopCommand)
     EXPECT_EQ(hoveredAfter(), 0);
 }
 
-// 0x452a10: with PK 4, 5 or 6, text 1104 and the name in the same color and the background of the three cases.
+// 0x452a10: with PK 4, 5 or 6, text 1104 and the name take the PK's kind, whose colours the documents hold.
 TEST_P(ShopSignsTest, ThePkColorsTheSign)
 {
-    using Client::Kernel::ShopSignColorsOf;
-    EXPECT_EQ(ShopSignColorsOf(3, false), Plain);
-    EXPECT_EQ(ShopSignColorsOf(0, true), Hovered);
-    EXPECT_EQ(ShopSignColorsOf(4, false), (ShopSignColors{.name = PackedColor{0xff00b4e6u},
-                                                          .header = PackedColor{0xff00b4e6u},
-                                                          .background = PackedColor{0x8029396cu}}));
-    EXPECT_EQ(ShopSignColorsOf(5, true), (ShopSignColors{.name = PackedColor{0xff006ee6u},
-                                                         .header = PackedColor{0xff006ee6u},
-                                                         .background = PackedColor{0x80527ab6u}}));
-    EXPECT_EQ(ShopSignColorsOf(6, false), (ShopSignColors{.name = PackedColor{0xff0014f0u},
-                                                          .header = PackedColor{0xff0014f0u},
-                                                          .background = PackedColor{0x8029396cu}}));
-
     Sign(Seller, "Brezal", "Arcos");
     m_world->Actors()[Seller].pk = 6;
     ASSERT_TRUE(Draw().HasValue());
@@ -503,27 +484,23 @@ TEST_P(ShopSignsTest, ThePkColorsTheSign)
     EXPECT_EQ(Texts()[2].kind, "linea");
 }
 
-// 0x4517c0, 0x451af0, 0x451b50 and 0x451bb0: the character's sign's +0x60 (false without a sign), and the sign's
-// colors with +0x370 at 2 or 8 as PK 6.
+// 0x4517c0, 0x451af0, 0x451b50 and 0x451bb0: the character's sign's +0x60 (false without a sign), and the bubble's
+// title takes PK 6 with +0x370 at 2 or 8.
 TEST_P(ShopSignsTest, TheBubbleColorsFollowTheSign)
 {
-    const auto bubbleColors = [](const Client::Kernel::ActorState& talker, bool hovered)
-    { return Client::Kernel::ShopSignColorsOf(Client::Kernel::ShopBubblePkOf(talker), hovered); };
     Sign(Seller, "Brezal", "Arcos").hovered = 1;
     EXPECT_TRUE(Client::Kernel::ShopSignHovered(Shops(), Seller));
     EXPECT_FALSE(Client::Kernel::ShopSignHovered(Shops(), Buyer));
 
     Client::Kernel::ActorState& owner = m_world->Actors()[Seller];
-    EXPECT_EQ(bubbleColors(owner, false), Plain);
+    EXPECT_EQ(Client::Kernel::ShopBubblePkOf(owner), owner.pk);
     owner.byte370 = 2;
-    EXPECT_EQ(bubbleColors(owner, true), (ShopSignColors{.name = PackedColor{0xff0014f0u},
-                                                         .header = PackedColor{0xff0014f0u},
-                                                         .background = PackedColor{0x80527ab6u}}));
+    EXPECT_EQ(Client::Kernel::ShopBubblePkOf(owner), 6);
     owner.byte370 = 8;
     owner.pk = 4;
-    EXPECT_EQ(bubbleColors(owner, false).name, PackedColor{0xff0014f0u});
+    EXPECT_EQ(Client::Kernel::ShopBubblePkOf(owner), 6);
     owner.byte370 = 1;
-    EXPECT_EQ(bubbleColors(owner, false).name, PackedColor{0xff00b4e6u});
+    EXPECT_EQ(Client::Kernel::ShopBubblePkOf(owner), 4);
 }
 
 // Without the world pass's projection or without Text.bmd, a sign stops with its address.

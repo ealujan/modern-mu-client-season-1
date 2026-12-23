@@ -427,6 +427,28 @@ TEST_F(Season1HeadColoursTest, AShopBubblesColoursAreThePortedOnes)
     }
 }
 
+// Someone speaks and then opens a shop: the bubble is narrower than text 1104, and the title has no column left. The
+// ported drawing drew nothing of it, silently; so do the documents (Q-C978).
+TEST_F(Season1HeadColoursTest, ATitleWithoutWidthIsNotDrawnNorWarnedAbout)
+{
+    Chat::BubblesView view;
+    view.bubbles.push_back({.left = 10, .top = 20, .width = 24, .shop = {}, .lines = {}, .hovered = false});
+    view.bubbles.back().shop = Chat::BubbleShopView{.top = 20,
+                                                    .header = "Tienda",
+                                                    .headerWidth = 36,
+                                                    .title = "Zorzal",
+                                                    .rows = 14,
+                                                    .headerKind = "cabecera",
+                                                    .nameKind = "nombre",
+                                                    .chosen = false,
+                                                    .clampY = false};
+    const std::size_t logged = m_heads->documents.sink.lines.size();
+
+    EXPECT_EQ(Drawn(view).size(), 1u) << "the header alone";
+    for (std::size_t at = logged; at < m_heads->documents.sink.lines.size(); ++at)
+        ADD_FAILURE() << "logged: " << m_heads->documents.sink.lines[at];
+}
+
 // Every word of a sign's row, chosen or not.
 TEST_F(Season1HeadColoursTest, ASignsColoursAreThePortedOnes)
 {

@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/PersonalShopState.h"
-#include "Render/PackedColor.h"
 #include "Tables/TextTable.h"
 
 #include <algorithm>
@@ -91,34 +90,6 @@ std::string ShortShopTitle(const PersonalShopState& shops, std::size_t index)
     if (found == shops.titles.end())
         return {};
     return ShortShopTitle(found->second.title);
-}
-
-ShopSignColors ShopSignColorsOf(std::uint8_t pk, bool hovered)
-{
-    // 0x452a2f..0x452a8a: neg, sbb, and, add with +0x60.
-    const Render::PackedColor background{hovered ? 0x800096fau : 0x8029396cu};
-    ShopSignColors colors{.name = Render::PackedColor{hovered ? 0xffffe6e6u : 0xff00e6e6u},
-                          .header = Render::PackedColor{hovered ? 0xff29396cu : 0xff0096fau},
-                          .background = background};
-    std::uint32_t text = 0;
-    switch (pk)
-    {
-    case PkFour:
-        text = 0xff00b4e6u;
-        break;
-    case PkFive:
-        text = 0xff006ee6u;
-        break;
-    case PkSix:
-        text = 0xff0014f0u;
-        break;
-    default:
-        return colors;
-    }
-    // 0x452a9b..0x452b02: both texts in the same color and the background of the three cases.
-    return ShopSignColors{.name = Render::PackedColor{text},
-                          .header = Render::PackedColor{text},
-                          .background = Render::PackedColor{hovered ? 0x80527ab6u : 0x8029396cu}};
 }
 
 std::uint8_t ShopBubblePkOf(const ActorState& owner)
