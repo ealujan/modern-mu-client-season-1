@@ -188,7 +188,7 @@ TEST_F(DialogViewsTest, TheFillLeavesWhatTheDrawLeft)
     std::vector<const DialogState*> states = NoticeStates();
     const std::vector<const DialogState*> boxes = Client::Tests::BoxAndQuestionStates(m_data);
     states.insert(states.end(), boxes.begin(), boxes.end());
-    const std::vector<const DialogState*> mix = Client::Tests::MixStates(m_data);
+    const std::vector<const DialogState*> mix = Client::Tests::MixDocumentStates(m_data);
     states.insert(states.end(), mix.begin(), mix.end());
     for (const DialogState* state : states)
     {
@@ -642,7 +642,7 @@ TEST_F(DialogViewsTest, TheSplitDrawsTheSameMix)
     const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DialogData("quads.txt"));
     const std::vector<std::string> after = RecordedAfterLines();
     std::size_t played = 0;
-    for (const DialogState* state : Client::Tests::MixStates(m_data))
+    for (const DialogState* state : Client::Tests::MixDocumentStates(m_data))
     {
         for (const Client::Core::PixelSize screen : Client::Tests::DialogScreensOf(*state))
         {

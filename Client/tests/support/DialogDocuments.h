@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Gui/DialogWindows.h"
+#include "Gui/GuildWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/Dialogs/GameDialogFill.h"
@@ -42,6 +43,9 @@ struct DialogDocuments
             windows->ShowTheDialog(view);
             windows->Draw(view.layer, HudOf(screen), documents.list);
         };
+        // The game opens the guild's documents after the dialogs', and each load forgets the templates read before it:
+        // a document that looks one up after its own load fails here as in the game.
+        later = documents.OpenWindows<GameGui::GuildWindows>(documents.log);
     }
 
     [[nodiscard]] bool Opened() const
@@ -63,6 +67,7 @@ struct DialogDocuments
     Core::PixelSize screen;
     SkinDocuments documents;
     std::unique_ptr<GameGui::DialogWindows> windows;
+    std::unique_ptr<GameGui::GuildWindows> later;
     Ui::DialogPorts ports;
 };
 
@@ -105,8 +110,8 @@ struct DialogDocuments
     return states;
 }
 
-// The states of the dialogs' stage whose open dialog is the chaos box mode or one of the jewel mix.
-[[nodiscard]] inline std::vector<const DialogState*> MixStates(const Tables::GameData& data)
+// The states of the chaos box mode and the jewel mix (season1 draws them from Task 10 on).
+[[nodiscard]] inline std::vector<const DialogState*> MixDocumentStates(const Tables::GameData& data)
 {
     constexpr std::int32_t Ids[] = {0x8e, 0xa1, 0xa2, 0xa4, 0xa5, 0xa6};
     std::vector<const DialogState*> states;
@@ -139,24 +144,6 @@ struct DialogDocuments
                       Ui::DialogView view;
                       return !Hud::Dialogs::FillTheOpenDialog(context, modules, view).HasValue();
                   });
-    return states;
-}
-
-// The states of the chaos box mode and the jewel mix (season1 draws them from Task 10 on).
-[[nodiscard]] inline std::vector<const DialogState*> MixDocumentStates(const Tables::GameData& data)
-{
-    constexpr std::int32_t Ids[] = {0x8e, 0xa1, 0xa2, 0xa4, 0xa5, 0xa6};
-    std::vector<const DialogState*> states;
-    for (const DialogState& state : DialogStates())
-    {
-        if (state.piece != DialogPiece::Dialogs)
-            continue;
-        DialogScene scene(data);
-        scene.sprites.Begin(Core::PixelSize{1024, 768});
-        scene.Open(state);
-        if (std::ranges::find(Ids, scene.world.Dialogs().current) != std::end(Ids))
-            states.push_back(&state);
-    }
     return states;
 }
 } // namespace Client::Tests

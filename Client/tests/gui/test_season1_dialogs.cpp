@@ -32,9 +32,10 @@
 #include <utility>
 #include <vector>
 
-// season1's Esc menu and notices against the ported drawing (dialogs Task 4): each state of the two groups, drawn by
-// the HUD's function with the documents' port, gives the quads the ported drawing gave, with the colors, the art, the
-// texts and the blends, and leaves the batch as it did (data/dialogs/quads.txt, recorded before the documents).
+// season1's dialogs (the Esc menu and notices, the boxes and questions, the chaos box and the jewel mix) against the
+// ported drawing (dialogs Task 4): each state, drawn by the HUD's function with the documents' port, gives the quads
+// the ported drawing gave, with the colors, the art, the texts and the blends, and leaves the batch as it did
+// (data/dialogs/quads.txt, recorded before the documents).
 namespace Client::GameGui
 {
 namespace
