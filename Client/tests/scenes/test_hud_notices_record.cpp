@@ -59,8 +59,8 @@
 
 // The HUD's notices and what is drawn over the heads, before they move to RmlUi (interface step 6, family 5, chat Task
 // 2): the status icons, the hero's warnings, the macro time and the slide banner (data/hud-notices/), and the chat
-// bubbles and the personal shop signs (data/heads/), as the ported drawing makes them, recorded with
-// MU_RECORD_GUI_DATA=1 as test data so that the check outlives the ported drawing.
+// bubbles and the personal shop signs (data/heads/), as the ported drawing made them: recorded as test data, so that
+// the check outlives the ported drawing.
 namespace
 {
 using Client::Tests::DrawnHud;
@@ -117,25 +117,7 @@ protected:
         return text ? HexOf(Client::Crt::Sprintf(*text)) : std::string("no-text-") + std::to_string(index);
     }
 
-    // The states' cases: a state's own vertices, its hand-off as "<name> out" and the one it was given as "<name> in".
-    static std::vector<RecordedCase> HandOffsOf(const std::vector<DrawnHud>& drawn)
-    {
-        std::vector<RecordedCase> cases;
-        for (const DrawnHud& one : drawn)
-        {
-            RecordedCase in{
-                .name = one.drawn.name + " in", .screen = one.drawn.screen, .vertices = {}, .handOff = one.in};
-            RecordedCase out{.name = one.drawn.name + " out",
-                             .screen = one.drawn.screen,
-                             .vertices = {},
-                             .handOff = one.drawn.handOff};
-            cases.push_back(std::move(in));
-            cases.push_back(std::move(out));
-        }
-        return cases;
-    }
-
-    // Records the states' quads, hand-offs and afters, or compares them with the recording.
+    // The state `name` at `screen` among those drawn.
     const DrawnHud* Find(const std::vector<DrawnHud>& drawn, std::string_view name,
                          Client::Core::PixelSize screen) const
     {

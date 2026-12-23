@@ -186,6 +186,8 @@ protected:
         float firstY = 0.0f;
         // The colour of each vertex it drew with a texture (its texts, where it draws no art).
         std::vector<std::array<std::uint32_t, 4>> textColors{};
+        // And each one's blend.
+        std::vector<Render::GuiBlend> textBlends{};
     };
     std::vector<GuiPoint> m_guiPoints;
     std::size_t m_guiTexts = 0;

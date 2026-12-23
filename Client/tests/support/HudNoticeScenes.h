@@ -45,7 +45,8 @@
 // (the heads), in the states of data/hud-notices/ and data/heads/, played in the HUD's own frame (Hud::DrawTheHud) with
 // the game's own texts and fake letters, so that a text is a textured quad named by its pixels. The notices and the
 // banner are drawn by season1's documents (chat Task 9): without them the frame draws only the status help's box, and
-// the recorded quads of their states are what the documents must draw. The heads are drawn by the ported code.
+// the recorded quads of their states are what the documents must draw. So are the bubbles' and the signs' (chat
+// Task 11).
 //
 // The frame is cut where it gives something away without a source change, as the bar's documents are (Task 1): the
 // party's life bars (stage 3, PartyPorts::show), the duel's score (stage 14, DuelPorts::show) and the bar's background
@@ -178,7 +179,7 @@ public:
     // `world` and here in shopSigns, note theirs the same way (NoteTheBubbleTexts, NoteTheSignTexts).
     Hud::HeroNoticesPorts heroNotices{};
     Ui::SlidesPorts slides{};
-    // The signs' document: empty, the ported drawing draws them. The bubbles' is the runtime's (chat.bubblePorts).
+    // The signs' document: by default it only notes their texts. The bubbles' is the runtime's (chat.bubblePorts).
     PersonalShop::ShopSignsPorts shopSigns{};
 
     [[nodiscard]] Ui::GameHudContext Context();
@@ -279,6 +280,10 @@ void StartTheHudScene(HudScene& scene);
 
 // One frame of the crowd's HUD into `scene`'s own batch (it begins it first).
 void DrawTheCrowd(HudScene& scene);
+
+// Moves every head of CrowdScene by a reference unit of 1920 x 1080 (3 pixels), one way on even `frame`s and back on
+// odd ones: what a frame finds while the hero walks, with every bubble and sign at another pixel.
+void StepTheCrowd(HudScene& scene, int frame);
 
 // A scene of the crowd drawn into another batch and text drawer: the frames the backends measure. `into` has Begin
 // called; the texts go to `text`.

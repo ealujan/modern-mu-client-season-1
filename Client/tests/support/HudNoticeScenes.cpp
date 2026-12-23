@@ -605,6 +605,16 @@ std::unique_ptr<HudScene> CrowdScene(int talkers, int signs, const Tables::GameD
     return scene;
 }
 
+void StepTheCrowd(HudScene& scene, int frame)
+{
+    constexpr float Step = 3.0f;
+    for (const Chat::ChatBubble& bubble : scene.world.States().chat.bubbles)
+    {
+        if (bubble.owner)
+            scene.world.Actors()[*bubble.owner].position.x += frame % 2 == 0 ? Step : -Step;
+    }
+}
+
 void DrawTheCrowdInto(HudScene& scene, Render::SpriteBatch& into, Render::Frame::ITextDrawer& text)
 {
     Ui::GameHudContext context = scene.Context();

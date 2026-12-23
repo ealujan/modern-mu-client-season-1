@@ -89,6 +89,9 @@ void AddTheShopHeader(const Chat::BubbleView& bubble, const Chat::BubbleShopView
     title.prefixColumns = 0;
     fields.boxes.push_back(header);
     fields.places.push_back({.left = bubble.left, .top = shop.top});
+    // A bubble narrower than text 1104 (its owner spoke and then opened the shop) leaves the title no column (Q-C978).
+    if (title.width <= 0)
+        return;
     fields.boxes.push_back(std::move(title));
     fields.places.push_back({.left = bubble.left + shop.headerWidth, .top = shop.top});
 }
