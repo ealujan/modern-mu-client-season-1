@@ -48,7 +48,8 @@ div, img {
     text-overflow: ellipsis;
 }
 
-/* The window: its panel, which leaves 3 around it and whose shadow is 10 wider on each side, and the gold line. */
+/* The window: its panel, which leaves 3 around it and whose shadow is 10 wider on each side, and the gold line. These
+   and the title's row are the character window's (personaje.rcss), to the unit: the two are seen side by side. */
 #ventana { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
 .al-lado #ventana { left: 260dp; }
 #panel { left: -7dp; top: -7dp; width: 204dp; height: 447dp; decorator: ninepatch(ventana, ventana-medio); }
