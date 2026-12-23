@@ -1,7 +1,6 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/PngImage.h"
 #include "Data/Textures/Texture.h"
-#include "Gui/GuiHost.h"
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
 #include "Kernel/WindowLayouts.h"
@@ -29,8 +28,6 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
-#include <glm/common.hpp>
-#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
@@ -44,7 +41,6 @@
 #include <initializer_list>
 #include <iterator>
 #include <optional>
-#include <ostream>
 #include <set>
 #include <span>
 #include <string>
