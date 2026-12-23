@@ -130,7 +130,9 @@ corner is the game's, so `chat.rml` places its pieces from the view's `x`, `fram
 boxes the clicks read: `upArrow`, `downArrow`, `track` (the bar's column, its left), `topEdge`, `resize` (the rectangle
 that counts as over the log), `buttonsArea` (where the buttons appear) and `button` (index 0 to 2). A skin that moves one
 moves its click and its highlight under the mouse, from the edge it hangs from; a moved piece is clicked over its whole
-box, also out of `resize`, over the frame or, for a button, above the height where the buttons leave. `chatLog` only
+box, also out of `resize`, over the frame or, for a button, above the height where the buttons leave. A button moved
+out of the strip they leave from (above y 416) needs `buttonsArea` to reach it: there they leave unless the mouse is in
+that area or on one of them, so on the way up to a button that the area does not reach they are gone. `chatLog` only
 names the frame's box, and the help of a button is drawn where the document puts its `mu-help`. `chat-entrada.rml` names
 `messageField` and `whisperField`, the two fields' rectangles: a chat opened with Enter reads the original's until its
 first draw. The colours of a row's kind are baked into its pixels, so they live in `chat.rml`'s `data-attr-text-color`

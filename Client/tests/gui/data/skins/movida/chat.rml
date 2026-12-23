@@ -97,7 +97,8 @@
     </div>
 </div>
 <!-- 0x45d420: the F2, size and transparency buttons, and the help of the one under the mouse. -->
-<div id="buttons-area" mu-zone="buttonsArea"></div>
+<!-- The area reaches the button put at 380: above 416 the buttons leave unless the mouse is in it or on one. -->
+<div id="buttons-area" mu-zone="buttonsArea" style="top: 380dp; height: 106dp;"></div>
     <div id="button-0" mu-zone="button" mu-zone-index="0">
         <mu-img class="button-art" data-if="buttonsShown" src="Data/Interface/nis_btnchat.jpg"
                 mode="alpha"

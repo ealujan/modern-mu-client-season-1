@@ -40,8 +40,9 @@ inline constexpr std::string_view ChatLogContractNotes =
     "window. The zones are what the game clicks and highlights: `upArrow`, `downArrow`, `track` (its left), `topEdge`, "
     "`resize` (the rectangle that counts as over the log), `buttonsArea` (where the buttons appear) and `button` "
     "(index "
-    "0 to 2); a piece moved from season1's place is clicked over its whole box. `chatLog` only names the frame's box: "
-    "the game clicks nothing by it.";
+    "0 to 2); a piece moved from season1's place is clicked over its whole box. A button moved out of the strip they "
+    "leave from (above y 416) needs `buttonsArea` to reach it: there they leave unless the mouse is in that area or on "
+    "one of them. `chatLog` only names the frame's box: the game clicks nothing by it.";
 inline constexpr std::string_view ChatInputContractNotes =
     "`messageText`... and `whisperText`... are `mu-edit`'s attributes of the two fields, and `messageField` and "
     "`whisperField` the rectangles the game gives them. `names` lists the other places' whisper names that are not "
