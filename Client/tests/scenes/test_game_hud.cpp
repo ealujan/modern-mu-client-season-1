@@ -1890,6 +1890,25 @@ std::optional<BatchSpan> SpanOfSlots(const SpriteBatch& sprites, std::initialize
     return span;
 }
 
+// 16 and 17: the siege's battle clock is in the batch already when the chat log's document takes its turn.
+TEST_F(GameHudTest, TheChatLogIsShownAfterTheBattleClock)
+{
+    world.CurrentMap() = Client::Maps::CastleSiegeMap;
+    world.CastleFlags().siegeActive = true;
+    bool clockBefore = false;
+    world.States().chat.ports.show =
+        [&clockBefore, this](Client::Chat::ChatLayer layer, const Client::Chat::ChatViews& /*views*/)
+    {
+        if (layer == Client::Chat::ChatLayer::Log)
+            clockBefore = SpanOfSlots(sprites, {0x6a3}).has_value();
+    };
+
+    const auto drawn = Hud();
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_TRUE(clockBefore);
+}
+
 // 0x5a9290, 0x5a8cc0 and 0x5a9630 (bar Task 7): the bar's layers come in their order, each at the point of the frame
 // where the ported drawing was, between the same neighbors: the back (20) before the Crywolf interface (21) and the
 // chat input (22), the meters (23 and 24) before the siege's battle skill (25) and the UI's 3D items (27), the bar
