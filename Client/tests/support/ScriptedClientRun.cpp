@@ -379,6 +379,12 @@ Core::Expected<void, std::string> ScriptedClientRun::Start()
     return m_client.Start();
 }
 
+void ScriptedClientRun::Send(const Input::InputEvent& event)
+{
+    const bool taken = m_gui != nullptr && m_gui->Offer(event, m_input);
+    m_input.Apply(taken ? Input::InputEvent{.kind = Input::InputEvent::Kind::Message} : event);
+}
+
 Core::Expected<void, std::string> ScriptedClientRun::Apply(const ScriptRow& row)
 {
     if (row.event == "gs" || row.event == "gs-encrypted")
@@ -399,9 +405,9 @@ Core::Expected<void, std::string> ScriptedClientRun::Apply(const ScriptRow& row)
         {
             return Core::Unexpected(std::format("unknown key {}", row.value));
         }
-        m_input.Apply(Input::InputEvent{.kind = row.event == "key-down" ? Input::InputEvent::Kind::KeyDown
-                                                                        : Input::InputEvent::Kind::KeyUp,
-                                        .key = *key});
+        Send(Input::InputEvent{.kind = row.event == "key-down" ? Input::InputEvent::Kind::KeyDown
+                                                               : Input::InputEvent::Kind::KeyUp,
+                               .key = *key});
         return {};
     }
     if (row.event == "button-down" || row.event == "button-up")
@@ -411,9 +417,9 @@ Core::Expected<void, std::string> ScriptedClientRun::Apply(const ScriptRow& row)
         {
             return Core::Unexpected(std::format("unknown button {}", row.value));
         }
-        m_input.Apply(Input::InputEvent{.kind = row.event == "button-down" ? Input::InputEvent::Kind::ButtonDown
-                                                                           : Input::InputEvent::Kind::ButtonUp,
-                                        .button = *button});
+        Send(Input::InputEvent{.kind = row.event == "button-down" ? Input::InputEvent::Kind::ButtonDown
+                                                                  : Input::InputEvent::Kind::ButtonUp,
+                               .button = *button});
         return {};
     }
     if (row.event == "mouse")
@@ -421,14 +427,14 @@ Core::Expected<void, std::string> ScriptedClientRun::Apply(const ScriptRow& row)
         float x = 0.0f;
         float y = 0.0f;
         std::istringstream(row.value) >> x >> y;
-        m_input.Apply(Input::InputEvent{.kind = Input::InputEvent::Kind::Motion, .x = x, .y = y});
+        Send(Input::InputEvent{.kind = Input::InputEvent::Kind::Motion, .x = x, .y = y});
         return {};
     }
     if (row.event == "text")
     {
         Input::InputEvent event{.kind = Input::InputEvent::Kind::Text};
         event.text = row.value;
-        m_input.Apply(event);
+        Send(event);
         return {};
     }
     if (row.event == "end")

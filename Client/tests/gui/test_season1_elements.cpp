@@ -908,7 +908,7 @@ TEST_F(Season1ElementsTest, AGameSourceDrawsTheSlotTheGamePainted)
 
 // The game's 8 x 8 image at its first mark slot, drawn by a document: the quad is on that slot and nothing but the
 // game's own upload reached the store. The skin tools' list (OpenFiles) names the Data folder's art only, so the
-// game's is not in it; that the window's art is named "game:<n>" is the render interface's test.
+// game's is not in it.
 TEST_F(Season1ElementsTest, AGameSlotIsTheGamesTexture)
 {
     const Render::TextureSlot mark = Render::FirstGuildMarkTextureSlot;
