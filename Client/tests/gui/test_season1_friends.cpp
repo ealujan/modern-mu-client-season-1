@@ -1,3 +1,4 @@
+#include "Core/Environment.h"
 #include "Core/PixelSize.h"
 #include "Gui/SkinFiles.h"
 #include "Ui/OldEditFocus.h"
@@ -9,18 +10,22 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <iostream>
 #include <map>
 #include <optional>
 #include <ranges>
+#include <ratio>
 #include <set>
 #include <string>
 #include <string_view>
@@ -75,6 +80,41 @@ public:
     }
 
 private:
+    Gui::FolderSkinFiles m_files{Tests::RepoDataDir().parent_path() / "Interface"};
+};
+
+// The repository's skins with one rule of amigos.rcss changed: a skin recolours the window list by its kinds.
+class RecolouredList final : public Gui::ISkinFiles
+{
+public:
+    RecolouredList(std::string_view from, std::string_view to) : m_from(from), m_to(to) {}
+
+    [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
+    {
+        std::optional<std::string> read = m_files.Read(path);
+        if (read && path.ends_with("amigos.rcss"))
+        {
+            const std::size_t at = read->find(m_from);
+            EXPECT_NE(at, std::string::npos) << m_from;
+            if (at != std::string::npos)
+                read->replace(at, m_from.size(), m_to);
+        }
+        return read;
+    }
+
+    [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override
+    {
+        return m_files.Stamp(path);
+    }
+
+    [[nodiscard]] bool HasFolder(std::string_view path) const override
+    {
+        return m_files.HasFolder(path);
+    }
+
+private:
+    std::string m_from;
+    std::string m_to;
     Gui::FolderSkinFiles m_files{Tests::RepoDataDir().parent_path() / "Interface"};
 };
 
@@ -298,6 +338,86 @@ TEST_F(Season1FriendsTest, TheFrameTemplateIsEveryWindowsFrame)
         EXPECT_GT(changed, 0);
         // Only a title bar's quad moved in each window (a few vertices of many).
         EXPECT_LT(static_cast<std::size_t>(changed) * 10, before.size());
+    }
+}
+
+// The window list's colours are the kinds' (amigos.rcss), and the blink is a number: recolouring a kind changes that
+// kind's quads and no other, in the colour and not in the places or the alpha the blink gives.
+TEST_F(Season1FriendsTest, ASkinRecoloursTheWindowListByItsKinds)
+{
+    const std::vector<Tests::DrawnVertex> plain = DocumentsDrawWith("window-list-three-chats", nullptr);
+    const std::array<std::pair<std::string_view, std::string_view>, 4> rules{
+        {{"fondo", "#000000ff"}, {"borde", "#c2c2c2ff"}, {"elegida", "#c2c2c2ff"}, {"en-espera", "#d1bc86ff"}}};
+    for (const auto& [kind, colour] : rules)
+    {
+        SCOPED_TRACE(kind);
+        const RecolouredList recoloured(std::format("kind=\"{}\"] {{ mu-tint: {};", kind, colour),
+                                        std::format("kind=\"{}\"] {{ mu-tint: #12ab34ff;", kind));
+        const std::vector<Tests::DrawnVertex> after = DocumentsDrawWith("window-list-three-chats", &recoloured);
+        ASSERT_EQ(plain.size(), after.size());
+        const auto changed = std::ranges::count_if(std::views::iota(std::size_t{0}, plain.size()),
+                                                   [&](std::size_t at) { return !(plain[at] == after[at]); });
+        EXPECT_GT(changed, 0);
+        EXPECT_LT(static_cast<std::size_t>(changed) * 2, plain.size());
+        for (std::size_t at = 0; at < plain.size(); ++at)
+            EXPECT_EQ(plain[at].bits, after[at].bits);
+    }
+}
+
+// What a frame with five windows open (the friends window, two chats, a letter and a box) costs the documents: each
+// frame shows each window's document and the window list's, whose kinds alternate. It prints the time of a frame
+// (MU_PRINT_FRAME_COST=1) and checks that the frames draw the same quads: a field that changed reaches every window,
+// and what did not change is not drawn again differently.
+TEST_F(Season1FriendsTest, FiveWindowsDrawTheSameQuadsEveryFrame)
+{
+    const Core::PixelSize screen{1024, 768};
+    Tests::FriendScene scene(m_data, screen);
+    Tests::TheFriendsTabWith(scene, 12, false, 0);
+    Tests::OpenAChatWith(scene, 60, 40, 1, 8);
+    Tests::OpenAChatWith(scene, 300, 120, 2, 6);
+    Tests::TheReadLetter(scene, 0);
+    Tests::TheMessageBox(scene, Ui::NoticeCase, false, false);
+    Tests::FriendDocuments documents(screen);
+    ASSERT_TRUE(documents.Opened());
+    const std::vector<Tests::DrawnVertex> first = documents.DrawTheWindows(scene, *m_art).vertices;
+    ASSERT_FALSE(first.empty());
+
+    constexpr int Frames = 100;
+    const auto start = std::chrono::steady_clock::now();
+    for (int frame = 0; frame < Frames; ++frame)
+        Tests::ExpectTheSameVertices(documents.DrawTheWindows(scene, *m_art).vertices, first);
+    const std::chrono::duration<double, std::milli> spent = std::chrono::steady_clock::now() - start;
+
+    if (Core::ReadEnvironmentVariable("MU_PRINT_FRAME_COST").has_value())
+        std::cout << std::format("five windows, two chats: {:.3f} ms a frame\n", spent.count() / Frames);
+}
+
+// One host shows several kinds in a row (a frame does, every frame): what changed in a field reaches the window that
+// shows it, whichever the others showed in between. Each drawing is the one a fresh host gives for that state.
+TEST_F(Season1FriendsTest, AChangedFieldReachesEachWindowWhicheverTheOthersShowedBetween)
+{
+    const Core::PixelSize screen{1024, 768};
+    const std::array<std::string_view, 10> names{
+        "friends-12",        "letter-read", "friends-12-checked-hover-tab", "box-modal-notice", "chat-two-members",
+        "letter-read-hover", "friends-12",  "window-list-three-chats",      "friends-0",        "chat-two-members"};
+    // RmlUi has one state for the process: each fresh drawing is made and its host closed before the shared one opens.
+    std::vector<std::vector<Tests::DrawnVertex>> fresh;
+    for (const std::string_view name : names)
+        fresh.push_back(DocumentsDrawWith(name, nullptr));
+    Tests::FriendDocuments shared(screen);
+    ASSERT_TRUE(shared.Opened());
+    for (std::size_t at = 0; at < names.size(); ++at)
+    {
+        SCOPED_TRACE(names[at]);
+        ASSERT_FALSE(fresh[at].empty());
+        for (const FriendCase& state : Tests::FriendStates())
+        {
+            if (state.piece != Tests::FriendPiece::Windows || state.name != names[at])
+                continue;
+            Tests::FriendScene scene(m_data, screen);
+            state.setUp(scene);
+            Tests::ExpectTheSameVertices(shared.DrawTheWindows(scene, *m_art).vertices, fresh[at]);
+        }
     }
 }
 

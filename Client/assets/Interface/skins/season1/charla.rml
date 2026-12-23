@@ -12,8 +12,8 @@
         <div data-alias-bar="chatLinesBar"><template src="s1-barra-vieja"/></div>
         <div data-for="line : chatLines">
             <div>
-                <mu-text data-if="line.nameText != ''" mode="alpha" data-attr-font="line.nameFont" data-attr-text-color="line.nameColor" data-attr-background="line.nameBackground" data-attr-text="line.nameText" data-style-left="line.nameLeft + 'dp'" data-style-top="line.nameTop + 'dp'"/>
-                <mu-text data-if="line.textText != ''" mode="alpha" data-attr-font="line.textFont" data-attr-text-color="line.textColor" data-attr-background="line.textBackground" data-attr-text="line.textText" data-style-left="line.textLeft + 'dp'" data-style-top="line.textTop + 'dp'"/>
+                <mu-text data-if="line.nameText != ''" mode="alpha" data-attr-kind="line.kind" data-attr-font="line.nameFont" data-attr-text-color="line.nameColor" data-attr-background="line.nameBackground" data-attr-text="line.nameText" data-style-left="line.nameLeft + 'dp'" data-style-top="line.nameTop + 'dp'"/>
+                <mu-text data-if="line.textText != ''" mode="alpha" data-attr-kind="line.kind" data-attr-font="line.textFont" data-attr-text-color="line.textColor" data-attr-background="line.textBackground" data-attr-text="line.textText" data-style-left="line.textLeft + 'dp'" data-style-top="line.textTop + 'dp'"/>
             </div>
         </div>
         <div data-alias-bar="chatMembersBar"><template src="s1-barra-vieja"/></div>

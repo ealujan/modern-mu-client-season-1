@@ -20,10 +20,11 @@ struct GuildWindowView;
 // 0x652291..0x6522c0: the draw of tab `view.tab` after the tabs (0x651f1c..0x652275, with the bold in white on 0 they
 // left), as the reads and writes it does and the view it leaves.
 //
-// 0x64fdf0, tab 0: it reads the score (0x78aba3c) and the members (0x78aba38: the master's own record is opened, and
-// its closing draws the rand()) with class 4's limit in 1362 (leadership / 10 + level / 10 up to 0x50, or level / 10
-// in the others); the notice list, 0x88 × 0x50, hangs from y + 0x154 at x + 0x1c; the +0x42c button gets 188 (the
-// master) or 189.
+// 0x64fdf0, tab 0: it uploads the mark of the hero's guild (0x5f16a0(+0x1f2, 1), at 0x64fe4a) to the view's
+// `markSource` for the frame's 48 mark, and reads the score (0x78aba3c) and the members (0x78aba38: the master's own
+// record is opened, and its closing draws the rand()) with class 4's limit in 1362 (leadership / 10 + level / 10 up to
+// 0x50, or level / 10 in the others); the notice list, 0x88 × 0x50, hangs from y + 0x154 at x + 0x1c; the +0x42c button
+// gets 188 (the master) or 189.
 //
 // 0x6507d0, the members one: with 0x78aba38 above 0, the list +0x94 (0x46cb20 and 0x46d050); with the hero as master,
 // the three buttons.

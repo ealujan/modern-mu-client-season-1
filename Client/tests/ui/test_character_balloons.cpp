@@ -8,7 +8,6 @@
 #include "Ui/Widget.h"
 
 #include "support/ExpectedError.h"
-#include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/UiInput.h"
 
@@ -40,7 +39,6 @@ using Client::Ui::Point;
 
 constexpr PixelSize Screen640{640, 480};
 constexpr std::uint16_t BalloonSlot = 0x13;
-const std::uint16_t Marker = Client::Tests::TextMarkerSlot.value;
 
 using Records = std::array<BalloonRecord, BalloonCount>;
 using Heads = std::array<std::optional<BalloonHead>, BalloonCount>;
