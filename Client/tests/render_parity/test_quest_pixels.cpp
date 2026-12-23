@@ -22,7 +22,7 @@ namespace
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
 // The states go in batches, so that no case takes long.
-constexpr std::size_t Batches = 4;
+constexpr std::size_t Batches = 8;
 
 class QuestPixelsTest : public PortedPixelsTest, public ::testing::WithParamInterface<std::size_t>
 {

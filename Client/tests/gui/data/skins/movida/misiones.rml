@@ -2,7 +2,8 @@
 <head>
     <link type="text/rcss" href="../season1/misiones.rcss"/>
     <!-- A skin that moves the asked items' column and the finish button ten units down: their art, the names and the
-         zones the game reads. Besides this, only the asked names' top differs from season1's (250, not 240). -->
+         zones the game reads. Besides this block and the stylesheet's path, only the asked names' top differs from
+         season1's (250, not 240). -->
     <style>
         body #finish { top: 365dp; }
         body #finish-zone { top: 365dp; }
