@@ -73,11 +73,8 @@ using Client::Ui::GameHudContext;
 
 constexpr std::uint32_t Seed = 11;
 constexpr Client::Core::PixelSize Screen640{640, 480};
-constexpr int NoTexture = -1;
-constexpr int Marker = -2;
 constexpr std::int32_t WindowX = 0x1c2;
 constexpr std::int32_t WindowY = 0;
-constexpr float Left = 450.0f;
 constexpr std::size_t Creating = 1999;
 constexpr std::uint32_t Now = 5000;
 

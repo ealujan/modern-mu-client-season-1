@@ -3,6 +3,8 @@
 #include "Guild/GuildView.h"
 #include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/OldControlViews.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldWindowBase.h"

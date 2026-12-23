@@ -28,11 +28,17 @@ inline constexpr std::string_view GuildModelName = "guild";
 // The guild's documents, one for each Guild::GuildLayer in its order.
 inline constexpr std::array<std::string_view, 4> GuildDocuments{"guerra", "gremio", "gremio-crear", "gremio-cargos"};
 
-// What the guild's documents must know that no field says (a paragraph of contracts.md): the band of a chosen row.
+// What the guild's documents must know that no field says (paragraphs of contracts.md): the band of a chosen row, and
+// which colours are data.
 inline constexpr std::string_view GuildContractNotes =
     "- A row whose `kind` is `elegida` is the chosen one, and its band is not the same in every window: the guild's\n"
     "  rows (`FillTheRowBand`) draw it with the band at 0.5, while the lists that name their rows by `RowKindOf` (the\n"
-    "  old lists of the other windows, `s1-barra-lista`) draw their `elegida` with the band at 0.3.";
+    "  old lists of the other windows, whose bar is `s1-barra-vieja`) draw their `elegida` with the band at 0.3.\n"
+    "- A text's colour in these documents (`textColor`, a header's `color`, `createTextColor`, "
+    "`positionsTextColor`...)\n"
+    "  is data: the colour the original's DC held when it drew that text, not a closed set of kinds. A skin recolours "
+    "a\n"
+    "  kind of text with `mu-tint`; the kinds that are a closed set (a row's `elegida`, a button's look) are words.";
 
 // What the documents show of an old button: its size, its label's place from its corner, its look as words and the font
 // its label goes out in. A record list of one item: the template `s1-boton` reads it as `button.<name>`.
