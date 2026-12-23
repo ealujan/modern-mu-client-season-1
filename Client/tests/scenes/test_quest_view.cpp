@@ -199,7 +199,6 @@ void GiveOnlyTheSecondItem(CharacterScene& scene)
     Client::Tests::PutInventoryItem(scene.world, 9, 14 * 512 + 24);
 }
 
-// With one item missing the label takes the colour of the last name, missing or not: its kind.
 // With the window open, the turn leaves the batch as the ported window did, whatever colour it entered with.
 TEST_F(QuestViewTest, TheOpenWindowLeavesTheBatchWhite)
 {
@@ -214,6 +213,7 @@ TEST_F(QuestViewTest, TheOpenWindowLeavesTheBatchWhite)
     EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites).color, (Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f}));
 }
 
+// With one item missing the label takes the colour of the last name, missing or not: its kind.
 TEST_F(QuestViewTest, TheFinishLabelTakesTheLastItemsColour)
 {
     const QuestView first = SeenIn("solo-en-curso-falta-uno", GiveOnlyTheSecondItem);
