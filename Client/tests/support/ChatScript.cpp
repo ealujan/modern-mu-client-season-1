@@ -1058,8 +1058,8 @@ std::vector<Stretch> ChatScriptScene::ChatScript()
 // after each.
 // On the area's last row, another's: the hover swap with the chat open in the safe zone over a few frames, and the
 // right click that takes the name (0x59ff98, which reads the width the draw wrote). The row is put by the game's own
-// opener, with a name and an error's type, as a failed whisper's reply puts its target's. The click is on the Hud
-// canvas, where the step reads the mouse (StepTheKeysAndButtons), not on the LeftTop one, where the row is drawn.
+// opener, with a name and an error's type, as a failed whisper's reply puts its target's. The click is on the LeftTop
+// canvas, where the row is drawn and the step reads the mouse.
 void ChatScriptScene::AddTheAreaPresses(Stretch& stretch)
 {
     constexpr float LastRowY = 71.0f;
@@ -1090,7 +1090,7 @@ void ChatScriptScene::AddTheAreaPresses(Stretch& stretch)
         stretch.steps.push_back(std::move(hover));
     }
     stretch.steps.push_back(With(
-        Press([] { return At(Gesture::Right, Canvas::Hud, 8.0f, LastRowY, "right-click-area-row"); }),
+        Press([] { return At(Gesture::Right, Canvas::LeftTop, 8.0f, LastRowY, "right-click-area-row"); }),
         "take the name of the area's row to the whisper", [this](const ChatSnap&, const ChatSnap& after, const auto&)
         { return Ui::CStringOf(Input().whisperBuffer) == "Zorzal" && after.sound == ButtonSoundValue; }));
     stretch.steps.push_back(Then());

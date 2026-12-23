@@ -1992,11 +1992,13 @@ Core::Expected<void, std::string> StepTheSkillBar(const Ui::GameUiContext& conte
 // 0x59ff45..0x5a009b: the right click on a drawn row of the old area (0x77d9868, from 0x6c8eb4) (with text and,
 // without F2, not of the normal chat), someone else's, with the chat open and the hero in the safe zone: their name to
 // the whisper buffer, without the EDIT (Q-C530), and the 0x19. The row's width is the one its draw left, in pixels.
+// The mouse is read on the screen's left top, where the rows are drawn (ADR 0031).
 void StepTheOldAreaRows(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     Ui::GameUiState& ui = context.world.GameUi();
     const Kernel::ActorState& hero = context.world.Hero();
     const Ui::MessageAreaState& area = states.chat.area;
+    const Ui::GameUiContext rows = Ui::OnCanvas(context, Render::Canvas::LeftTop);
     for (std::int32_t y = 0, shown = 0; y < OldAreaBottom; y += OldAreaRowHeight, ++shown)
     {
         const std::int32_t index = area.firstShown + shown;
@@ -2007,10 +2009,9 @@ void StepTheOldAreaRows(const Ui::GameUiContext& context, const ModuleStates& st
             continue;
         const std::uint32_t width =
             static_cast<std::uint32_t>(context.world.Hud().messageFrame.widths[static_cast<std::size_t>(index)]);
-        const std::uint32_t right =
-            context.screen.width > 0 ? Render::ReferenceFromPixelsX(width, context.screen) : width;
-        if (context.mouseX < 0 || context.mouseX >= static_cast<std::int32_t>(right) || context.mouseY < y ||
-            context.mouseY >= y + OldAreaRowHeight || !ui.chatOpen || hero.safeZone == 0)
+        const std::uint32_t right = rows.screen.width > 0 ? Render::ReferenceFromPixelsX(width, rows.screen) : width;
+        if (rows.mouseX < 0 || rows.mouseX >= static_cast<std::int32_t>(right) || rows.mouseY < y ||
+            rows.mouseY >= y + OldAreaRowHeight || !ui.chatOpen || hero.safeZone == 0)
             continue;
         if (row.name == Actors::HeroNameOf(hero) || !ui.rightClick)
             continue;

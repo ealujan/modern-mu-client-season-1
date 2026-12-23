@@ -1,4 +1,10 @@
 #include "Chat/ChatRuntime.h"
+#include "Ui/ChatInput.h"
+#include "Render/ReferenceScreen.h"
+#include "Render/CanvasTransform.h"
+#include "Input/Key.h"
+#include "Input/InputEvent.h"
+#include "Chat/GameMessages.h"
 #include "Ui/MessageArea.h"
 #include "Tables/GameData.h"
 #include "Ui/MessageViews.h"
@@ -57,6 +63,42 @@ TEST_F(MessageScenesTest, ThePressesDoWhatTheyDid)
                                 return std::ranges::any_of(point.texts, [](const std::string& text)
                                                            { return text.starts_with("Zorzal"); });
                             }));
+}
+
+// 0x59ff98: the right click on a row of the old area is read on the canvas that draws the rows, the screen's left top.
+// On a 1920 x 1080 screen the Hud canvas, where the bar is, starts 240 pixels further right: a click there, that far
+// from the drawn name, does nothing.
+TEST_F(MessageScenesTest, ARightClickOnADrawnNameWhispersToIt)
+{
+    ASSERT_EQ(Screen(), (Client::Core::PixelSize{1920, 1080}));
+    ThePacketOfTheOptions();
+    const Client::Tests::SixColumnMeasure measure;
+    auto& chat = m_world->States().chat;
+    ASSERT_TRUE(Client::Chat::AddTheEmptyMessages(*m_world, chat, &measure).HasValue());
+    ASSERT_TRUE(Client::Chat::AddGameMessage(*m_world, chat, measure, Client::Render::ReferenceScreen, "Zorzal", "x",
+                                             Client::Ui::SystemMessage)
+                    .HasValue());
+    m_world->Hero().safeZone = 1;
+    Send({.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::Enter});
+    Run("enter");
+    Send({.kind = Client::Input::InputEvent::Kind::KeyUp, .key = Client::Input::Key::Enter});
+    Run("open");
+    // The last of the area's six rows, over the name.
+    const auto rightClick = [this](Client::Render::Canvas canvas)
+    {
+        MoveTo(8.0f, 71.0f, canvas);
+        Run("there");
+        Button(Client::Input::MouseButton::Right, true);
+        Run("down");
+        Button(Client::Input::MouseButton::Right, false);
+        Run("up");
+    };
+
+    rightClick(Client::Render::Canvas::Hud);
+    EXPECT_EQ(Client::Ui::CStringOf(Input().whisperBuffer), "");
+
+    rightClick(Client::Render::Canvas::LeftTop);
+    EXPECT_EQ(Client::Ui::CStringOf(Input().whisperBuffer), "Zorzal");
 }
 
 // The scene opens the messages' documents when it enters and closes them when it leaves; the ports that draw them live
