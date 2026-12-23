@@ -1,5 +1,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Gui/SkinFiles.h"
+#include "Render/GuiDrawList.h"
 #include "Hud/ModuleStates.h"
 #include "Hud/GameInventoryHud.h"
 #include "Hud/GameUi.h"
