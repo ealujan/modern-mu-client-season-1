@@ -37,9 +37,8 @@ namespace Client::FrontEnd
 {
 namespace
 {
-// 0x6415c0: the background (login_back, slot 0x13), the fields (login_me, 0x14) and the buttons of 0x61ccb0
-// (message_ok_b_all, 0x724, and loding_cancel_b_all, 0x725), of three frames.
-constexpr Render::TextureSlot BackgroundSlot = Assets::TextureSlots::LoginBack;
+// 0x6415c0: the window's size and, in it, the fields and the buttons of 0x61ccb0 (message_ok_b_all, 0x724, and
+// loding_cancel_b_all, 0x725), of three frames.
 constexpr Render::TextureSlot OkSlot = Assets::TextureSlots::OkButton;
 constexpr Render::TextureSlot CancelSlot = Assets::TextureSlots::CancelButton;
 constexpr int Width = 329;
@@ -63,14 +62,9 @@ constexpr Render::PackedColor EditBackgroundColor{0x002d2d2d};
 // 0x641756..0x6417ec: each EDIT at its field's corner plus 6 pixels, taken to 640 × 480.
 constexpr int EditInset = 6;
 
-// 0x641990: labels 450 and 451 at (+30, +113) and (+30, +139); the title at (+111, +80).
+// 0x641990: the labels are texts 450 and 451.
 constexpr std::size_t AccountLabelText = 450;
 constexpr std::size_t PasswordLabelText = 451;
-constexpr int LabelLeft = 30;
-constexpr int AccountLabelTop = 113;
-constexpr int PasswordLabelTop = 139;
-constexpr int TitleLeft = 111;
-constexpr int TitleTop = 80;
 
 // 0x641a7a..0x641a9b: the labels with DAT_05763560, in white and without a background.
 constexpr Render::Text::TextStyle LabelStyle{Render::Text::FontKind::OtherFace12,
