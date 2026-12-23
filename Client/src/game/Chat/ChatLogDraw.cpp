@@ -35,7 +35,6 @@ constexpr std::int32_t RowsBottom = 0x10;
 constexpr std::int32_t CrywolfRowsBelow = 0x65;
 constexpr std::int32_t CrywolfListX = 0xba;
 constexpr std::int32_t CrywolfListY = 0x12f;
-constexpr std::int32_t NameX = 10;
 // 0x45c460: 40 high every 3 lines, plus 10.
 constexpr std::int32_t RowsPerSide = 3;
 constexpr std::int32_t SideHeight = 0x28;
