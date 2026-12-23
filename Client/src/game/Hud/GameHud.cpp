@@ -1890,7 +1890,8 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
                                                                .leftDown = context.leftDown,
                                                                .chatOpen = world.GameUi().chatOpen,
                                                                .crywolfStage = world.Crywolf().stage,
-                                                               .texts = context.texts});
+                                                               .texts = context.texts,
+                                                               .layout = hud.chatLogLayout});
     ShowTheChatLog(frame, chatViews);
     return {};
 }

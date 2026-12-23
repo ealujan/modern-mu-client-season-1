@@ -4,6 +4,7 @@
 #include "Ui/ChatLog.h"
 #include "Audio/SoundId.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -70,6 +71,61 @@ void Repeat(ChatLogState& log, ChatModes modes, std::int32_t& counter, std::int3
         ScrollTheLog(log, modes, lines);
 }
 
+bool InBox(const ChatLogStepView& view, const Kernel::LayoutBox& box)
+{
+    return InRect(view, box.left, box.top, box.width, box.height, TopLeftRect);
+}
+
+// The boxes of the frame's pieces from its corner, as 0x479960 and 0x45d990 ask about them.
+Kernel::LayoutBox UpArrowBox(const ChatLogState& log, const ChatLogFrame& frame, const Kernel::ChatLogLayout& layout)
+{
+    const std::int32_t shift = log.barMode == 1 ? BarModeShift : 0;
+    const Kernel::LayoutBox& up = layout.upArrow;
+    return {frame.x + frame.width + up.left + shift, frame.y - frame.height + up.top - shift, up.width, up.height};
+}
+
+Kernel::LayoutBox DownArrowBox(const ChatLogState& log, const ChatLogFrame& frame, const Kernel::ChatLogLayout& layout)
+{
+    const std::int32_t shift = log.barMode == 1 ? BarModeShift : 0;
+    const Kernel::LayoutBox& down = layout.downArrow;
+    return {frame.x + frame.width + down.left + shift, frame.y + down.top + shift, down.width, down.height};
+}
+
+std::int32_t BarLeft(const ChatLogState& log, const ChatLogFrame& frame, const Kernel::ChatLogLayout& layout)
+{
+    return frame.x + frame.width + layout.barLeft + (log.barMode == 1 ? BarModeShift : 0);
+}
+
+Kernel::LayoutBox TopEdgeBox(const ChatLogFrame& frame, const Kernel::ChatLogLayout& layout)
+{
+    const Kernel::LayoutBox& edge = layout.topEdge;
+    return {frame.x + edge.left, frame.y - frame.height + edge.top, edge.width != 0 ? edge.width : frame.width,
+            edge.height};
+}
+
+// The mouse on a piece of the frame that the skin drew elsewhere, which is part of the log there. The original's boxes
+// stay as they are: its arrows and track lie inside the resize rectangle, and its top edge is clicked only where it
+// crosses it. So only a moved piece counts, or any of them with that rectangle moved.
+bool OnAMovedPiece(const ChatLogState& log, const ChatLogFrame& frame, ChatModes modes, const ChatLogStepView& view)
+{
+    if (modes.placement != 1)
+        return false;
+    const Kernel::ChatLogLayout original{};
+    const Kernel::ChatLogLayout& layout = view.layout;
+    const bool column = layout.resize != original.resize;
+    const Kernel::LayoutBox track{BarLeft(log, frame, layout), Truncate(frame.barTop), Truncate(frame.thumbWidth),
+                                  Truncate(static_cast<double>(frame.barBottom) - static_cast<double>(frame.barTop))};
+    return ((column || layout.upArrow != original.upArrow) && InBox(view, UpArrowBox(log, frame, layout))) ||
+           ((column || layout.downArrow != original.downArrow) && InBox(view, DownArrowBox(log, frame, layout))) ||
+           ((column || layout.barLeft != original.barLeft) && InBox(view, track)) ||
+           ((column || layout.topEdge != original.topEdge) && InBox(view, TopEdgeBox(frame, layout)));
+}
+
+bool OnAButton(const ChatLogStepView& view)
+{
+    return std::ranges::any_of(view.layout.buttons, [&view](const Kernel::LayoutBox& box) { return InBox(view, box); });
+}
+
 // 0x45d760, the vtable + 0x78: the right click on the selected one, the selection at 0, the buttons in view and
 // whether the mouse is over the bar or over the buttons.
 bool OverTheLog(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlobals& globals,
@@ -85,39 +141,43 @@ bool OverTheLog(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGloba
     }
     SelectInTheLog(log, globals.modes, 0);
     const Kernel::ChatLogLayout& layout = view.layout;
-    const Kernel::LayoutBox& area = layout.buttonsArea;
-    if (InRect(view, area.left, area.top, area.width, area.height, TopLeftRect))
+    if (InBox(view, layout.buttonsArea))
         log.buttonsShown = 1;
-    else if (view.mouseY < ButtonsHideY)
+    // A button that the skin put higher stays while the mouse is on it.
+    else if (view.mouseY < ButtonsHideY && !OnAButton(view))
         log.buttonsShown = 0;
     const Kernel::LayoutBox& resize = layout.resize;
     if (InRect(view, frame.x + frame.width + resize.left, frame.y + resize.top, resize.width,
-               frame.height + resize.height, BottomLeftRect))
+               frame.height + resize.height, BottomLeftRect) ||
+        OnAMovedPiece(log, frame, globals.modes, view))
         return true;
     const Kernel::LayoutBox& first = layout.buttons[0];
     const std::int32_t step = layout.buttons[1].left - first.left;
-    return log.buttonsShown == 1 && InRect(view, first.left, first.top, step * ButtonCount, first.height, TopLeftRect);
+    return log.buttonsShown == 1 &&
+           (InRect(view, first.left, first.top, step * ButtonCount, first.height, TopLeftRect) || OnAButton(view));
 }
 
 // 0x45d990, the vtable + 0x8c: the top edge and the three buttons (F2, the size and the transparency).
 void GrabOrPress(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlobals& globals,
                  const ChatLogStepView& view, ChatLogStepResult& result)
 {
-    const Kernel::LayoutBox& edge = view.layout.topEdge;
-    if (InRect(view, frame.x + edge.left, frame.y - frame.height + edge.top, edge.width != 0 ? edge.width : frame.width,
-               edge.height, TopLeftRect) &&
-        globals.hovered == ChatLogId && log.state == 0 && globals.capture == 0)
+    if (InBox(view, TopEdgeBox(frame, view.layout)) && globals.hovered == ChatLogId && log.state == 0 &&
+        globals.capture == 0)
     {
         globals.capture = ChatLogId;
         log.state = 1;
         result.sounds.push_back(ChatButtonSound);
     }
-    if (log.buttonsShown == 0 || view.chatOpen || globals.hovered != 0)
+    if (log.buttonsShown == 0 || view.chatOpen)
         return;
+    // The frame under the mouse takes it from a button that lies on it (the original's reach 3 units into the frame);
+    // one the skin moved keeps its click there.
     const auto button = [&](std::size_t at)
     {
         const Kernel::LayoutBox& box = view.layout.buttons[at];
-        return InRect(view, box.left, box.top, box.width, box.height, TopLeftRect);
+        const bool free =
+            globals.hovered == 0 || (globals.hovered == ChatLogId && box != Kernel::ChatLogLayout{}.buttons[at]);
+        return free && InBox(view, box);
     };
     if (button(0))
     {
@@ -126,8 +186,6 @@ void GrabOrPress(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlob
         ScrollTheLog(log, globals.modes, 0);
         globals.leftClick = false;
     }
-    if (globals.hovered != 0)
-        return;
     // 0x45da90: 18 + 295 on the x87.
     if (button(1))
     {
@@ -135,8 +193,6 @@ void GrabOrPress(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlob
         result.sounds.push_back(ChatButtonSound);
         globals.leftClick = false;
     }
-    if (globals.hovered != 0)
-        return;
     // 0x45dae5: 18 + 18 + 295.
     if (button(2))
     {
@@ -215,7 +271,7 @@ void HoverTheRows(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlo
 void ClickTheLogTrack(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlobals& globals,
                       const ChatLogStepView& view, ChatLogStepResult& result)
 {
-    const std::int32_t barX = frame.x + frame.width + view.layout.barLeft + (log.barMode == 1 ? BarModeShift : 0);
+    const std::int32_t barX = BarLeft(log, frame, view.layout);
     const std::int32_t thumbWidth = Truncate(frame.thumbWidth);
     if (InRect(view, barX, Truncate(frame.thumbY), thumbWidth, Truncate(frame.thumbHeight), TopLeftRect))
     {
@@ -242,14 +298,9 @@ void ClickTheLog(ChatLogState& log, ChatLogFrame& frame, const ChatLogGlobals& g
 {
     globals.focusedList = ChatLogId;
     GrabOrPress(log, frame, globals, view, result);
-    const std::int32_t shift = log.barMode == 1 ? BarModeShift : 0;
-    const Kernel::LayoutBox& up = view.layout.upArrow;
-    const Kernel::LayoutBox& down = view.layout.downArrow;
-    if (InRect(view, frame.x + frame.width + up.left + shift, frame.y - frame.height + up.top - shift, up.width,
-               up.height, TopLeftRect))
+    if (InBox(view, UpArrowBox(log, frame, view.layout)))
         Repeat(log, globals.modes, log.arrowRepeat, -1, ChatButtonSound, result);
-    if (InRect(view, frame.x + frame.width + down.left + shift, frame.y + down.top + shift, down.width, down.height,
-               TopLeftRect))
+    if (InBox(view, DownArrowBox(log, frame, view.layout)))
         Repeat(log, globals.modes, log.arrowRepeat, 1, ChatButtonSound, result);
     if (log.rows <= VisibleInTheLog(log, globals.modes))
         ClickTheLogTrack(log, frame, globals, view, result);
@@ -393,7 +444,8 @@ ChatLogStepResult StepTheChatLog(ChatLogState& log, ChatLogFrame& frame, const C
     ChatLogStepResult result;
     // 0x45aa8c..0x45aab1: the window's message queue (+0x30) is empty: nobody sends anything to the list. The vtable +
     // 0x1c is 0x403160, a ret 4.
-    if (InRect(view, frame.x, frame.y, frame.width, frame.height, BottomLeftRect))
+    if (InRect(view, frame.x, frame.y, frame.width, frame.height, BottomLeftRect) ||
+        OnAMovedPiece(log, frame, globals.modes, view))
     {
         if (globals.hovered == 0)
         {

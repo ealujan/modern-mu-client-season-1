@@ -3,6 +3,7 @@
 #include "Chat/ChatViews.h"
 #include "Core/Windows1252.h"
 #include "Kernel/StepTime.h"
+#include "Kernel/WindowLayouts.h"
 #include "Protocol/Events/Events.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
@@ -39,18 +40,8 @@ constexpr std::int32_t CrywolfListY = 0x12f;
 constexpr std::int32_t RowsPerSide = 3;
 constexpr std::int32_t SideHeight = 0x28;
 constexpr std::int32_t FrameExtra = 10;
-// 0x45d420: the buttons, from (295, 417) every 18, of 16 x 16; their transparency goes up or down by 0.2 (0x6b8854).
-constexpr float ButtonsX = 295.0f;
-constexpr float ButtonsY = 417.0f;
-constexpr float ButtonsStep = 18.0f;
-constexpr std::int32_t ButtonPixels = 0x10;
+// 0x45d420: the buttons' transparency goes up or down by 0.2 (0x6b8854).
 constexpr float ButtonsFade = 0.2f;
-// 0x6b8b10 and 0x6b86c4: the up arrow's box, as the bar's hover tests it.
-constexpr std::int32_t ArrowBoxSize = 0xd;
-constexpr std::int32_t BarColumn = 0x13;
-constexpr std::int32_t ArrowColumn = 0x15;
-constexpr std::int32_t ArrowAbove = 0x15;
-
 // _ftol (0x69fd3c): truncates toward 0.
 std::int32_t Truncate(double value)
 {
@@ -78,11 +69,14 @@ const char* PressKind(bool pressed, bool leftDown)
 // With the previous bar (this draw's is computed by 0x47a230 after the arrows).
 int HoverOf(const Ui::ChatLogFrame& frame, const ChatLogDrawView& view)
 {
-    if (InRect(view, frame.x - ArrowColumn + frame.width, frame.y - frame.height + 8, ArrowBoxSize, ArrowBoxSize))
+    const std::int32_t right = frame.x + frame.width;
+    const Kernel::LayoutBox& up = view.layout.upArrow;
+    if (InRect(view, right + up.left, frame.y - frame.height + up.top, up.width, up.height))
         return 1;
-    if (InRect(view, frame.x - ArrowColumn + frame.width, frame.y - ArrowAbove, ArrowBoxSize, ArrowBoxSize))
+    const Kernel::LayoutBox& down = view.layout.downArrow;
+    if (InRect(view, right + down.left, frame.y + down.top, down.width, down.height))
         return 2;
-    if (InRect(view, frame.x - BarColumn + frame.width, Truncate(frame.thumbY), Truncate(frame.thumbWidth),
+    if (InRect(view, right + view.layout.barLeft, Truncate(frame.thumbY), Truncate(frame.thumbWidth),
                Truncate(frame.thumbHeight)))
         return 3;
     return 0;
@@ -270,6 +264,18 @@ std::int32_t FillTheRow(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatL
     return 1;
 }
 
+// The button under the mouse, from 1; 0 with none.
+int HoveredButton(const ChatLogDrawView& view)
+{
+    for (std::size_t at = 0; at < view.layout.buttons.size(); ++at)
+    {
+        const Kernel::LayoutBox& box = view.layout.buttons[at];
+        if (InRect(view, box.left, box.top, box.width, box.height))
+            return static_cast<int>(at) + 1;
+    }
+    return 0;
+}
+
 // 0x45d420, through 0x45cba0 (the vtable + 0x84): the buttons appear and leave by 0.2 per draw; without the chat field
 // open, the F2 one (turned off, darker and moved by one point), the size one and the transparency one, and the help of
 // the one under the mouse.
@@ -286,17 +292,7 @@ void FillTheButtons(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatLogFr
     out.buttonsShown = true;
     context.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
                                                   .background = Render::PackedColor{0xff000000u}};
-    const float second = F32(static_cast<double>(ButtonsStep) + static_cast<double>(ButtonsX));
-    const float third =
-        F32(static_cast<double>(ButtonsStep) + static_cast<double>(ButtonsStep) + static_cast<double>(ButtonsX));
-    const std::int32_t buttonY = Truncate(static_cast<double>(ButtonsY));
-    int hover = 0;
-    if (InRect(view, Truncate(static_cast<double>(ButtonsX)), buttonY, ButtonPixels, ButtonPixels))
-        hover = 1;
-    else if (InRect(view, Truncate(static_cast<double>(second)), buttonY, ButtonPixels, ButtonPixels))
-        hover = 2;
-    else if (InRect(view, Truncate(static_cast<double>(third)), buttonY, ButtonPixels, ButtonPixels))
-        hover = 3;
+    const int hover = HoveredButton(view);
     for (std::size_t button = 0; button < out.buttons.size(); ++button)
         out.buttons[button] = PressKind(hover == static_cast<int>(button) + 1, view.leftDown);
     if (!modes.showChat)

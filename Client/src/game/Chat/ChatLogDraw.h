@@ -3,6 +3,7 @@
 #include "Chat/ChatViews.h"
 #include "GameApi.h"
 #include "Tables/TextTable.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/ChatLog.h"
@@ -54,6 +55,9 @@ struct ChatLogDrawView
     std::uint8_t crywolfStage = 0;
     // Text.bmd, for the filter's title (754) and the buttons' helps (750, 751 and 752).
     const Tables::TextTable* texts = nullptr;
+    // Where the log's document put its boxes on its last draw (HudState::chatLogLayout): the highlight under the mouse
+    // and the buttons' help are found there.
+    Kernel::ChatLogLayout layout{};
 };
 
 // 0x479080: the frame (and the bar, 0x47a230), from the first visible one up to `rows` lines or the end, and the
