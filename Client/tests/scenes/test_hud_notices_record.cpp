@@ -111,7 +111,9 @@ constexpr std::string_view HandOffHeader =
     "of the\n"
     "  batch, the queues and the DC taken at that cut, which is the call the frame makes next (no seam of the frame "
     "sits\n"
-    "  between stage 15 and the log's); a test checks that the quads of that call are the ones the frame drew.";
+    "  between stage 15 and the log's); a test checks that the quads of that call are the ones the frame drew. Since "
+    "chat\n"
+    "  Task 9 the test reads out from the frame itself, where the chat log's first port is asked (stage 17).";
 constexpr std::string_view AfterHeader =
     "chat Task 2, Step 2: per state and size, what the ported drawing left besides its quads: the rand() state; "
     "duel[...]\n"

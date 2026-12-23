@@ -62,9 +62,10 @@
 //     (the batch after stages 6 to 11); an idle stage 12 or 13 leaves the batch as it finds it (a test runs both);
 //   * "out" of those two is the batch at the duel's cut (stage 14) of the state's own frame; the other of the two
 //     stages is idle in a state, so it is the "in" of stage 13 for a bubble and the "out" of stage 12 for a sign;
-//   * "in" of the banner (stage 15) is the batch at the duel's cut, and its "out" and what it leaves in the DC are what
-//     FillTheSlides and LeaveTheSlidesBatch give on copies of the batch, the queues and the DC taken at that cut: the
-//     same calls the frame makes next, because no seam of the frame sits between stage 15 and the log's;
+//   * "in" of the banner (stage 15) is the batch at the duel's cut, and its "out" is the batch of the real frame where
+//     the chat log's first port is asked (stage 17): stage 16 draws nothing in these states and the log's fill does
+//     not touch the batch. What the banner leaves in the DC is what FillTheSlides gives on copies taken at the duel's
+//     cut, because the log's fill writes the DC before any seam;
 //   * "out" of the macro is read at the duel's cut too: stage 11 sets the colour white before the event object, so the
 //     colour the next piece gets is white whatever the macro leaves, and the blend, the alpha test and the texture
 //     survive the idle stages 11 to 13.
@@ -281,20 +282,14 @@ void DrawTheCrowdInto(HudScene& scene, Render::SpriteBatch& into, Render::Frame:
 // center minus x and plus y): alive, in view, a player without a guild, with `name` (Windows-1252 bytes).
 void MakeAHudTalker(HudWorld& world, std::size_t slot, std::string_view name, int pixelX, int pixelY);
 
-// The banner's stage run on copies of what the frame has at the duel's cut: the batch it leaves and the DC it leaves.
-struct BannerReplay
-{
-    BatchHandOff out{};
-    std::string leaves;
-};
-
 // The texts the documents draw of a notices' layer and of the banner, noted in `tap` in draw order as the ported
 // drawing drew them: Windows-1252 bytes.
 void NoteTheNoticeTexts(TextTap& tap, Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view);
 void NoteTheSlideTexts(TextTap& tap, const Ui::SlidesView& view);
 
 // What the HUD's cuts saw: the batch at the party's life bars and at the duel's score, once per frame, what the frame
-// had left in its DC and flags at the duel's cut, and the banner's replay.
+// had left in its DC and flags at the duel's cut, what the banner leaves in the DC, and the batch where the chat log
+// starts (the banner's "out").
 struct HudCuts
 {
     std::optional<std::size_t> partyVertices;
@@ -303,7 +298,8 @@ struct HudCuts
     BatchHandOff partyHandOff{};
     BatchHandOff duelHandOff{};
     std::string duelLeaves;
-    std::optional<BannerReplay> banner;
+    std::optional<std::string> bannerLeaves;
+    std::optional<BatchHandOff> logHandOff;
 };
 
 // The batch at the duel's cut of a frame with nothing over the heads and no notice: what stage 12 starts from.

@@ -210,6 +210,7 @@ TEST_F(HudNoticeViewsTest, TheMeasuresStayIn0x77f31b8)
 TEST_F(HudNoticeViewsTest, TheStatusHelpKeepsItsReadsInTheLoop)
 {
     Shown shown;
+    Shown away;
     const HudState* state = StateNamed("help-icon-800");
     ASSERT_NE(state, nullptr);
     const DrawnHud kept = Client::Tests::DrawnHudState(*state, Client::Tests::HudScreens[0], m_data,
@@ -222,6 +223,12 @@ TEST_F(HudNoticeViewsTest, TheStatusHelpKeepsItsReadsInTheLoop)
     EXPECT_EQ(shown.icons.help->y, 29);
     EXPECT_EQ(shown.icons.help->lines, 5);
     EXPECT_FALSE(shown.helpLineAtTheIcons.empty());
+    // The help's rand() is already spent when the icons are shown: the mouse away spends none there.
+    HudState unhovered = *state;
+    unhovered.aim = {};
+    static_cast<void>(Client::Tests::DrawnHudState(unhovered, Client::Tests::HudScreens[0], m_data,
+                                                   [&away](HudScene& scene) { Keep(scene, away); }));
+    EXPECT_NE(shown.randAtTheIcons, away.randAtTheIcons);
     const std::string recorded = RecordedAfter("help-icon-800");
     EXPECT_EQ(kept.after.substr(0, kept.after.find(' ')), recorded.substr(0, recorded.find(' ')));
 }
@@ -247,7 +254,7 @@ TEST_F(HudNoticeViewsTest, TheDurabilityWritesItsWarnings)
         EXPECT_EQ(every.warnings.durability.rows[at].top, every.warnings.durability.rows[at - 1].top + 12) << at;
     }
 
-    // The items' warnings (+0x... of each, which the inventory reads) are written by the fill.
+    // The items' warnings (D+0x44 of each, which the inventory reads) are written by the fill.
     const HudState* state = StateNamed("durability-every-slot");
     ASSERT_NE(state, nullptr);
     Shown unused;

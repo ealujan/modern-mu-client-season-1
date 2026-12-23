@@ -270,9 +270,9 @@ std::string LeavesOf(const Kernel::HudState& hud)
                        hud.arrowsTextWidth, hud.arrowsTextHeight);
 }
 
-// Stage 15 as the frame makes it next, on copies of the batch, the queues and the DC the frame has at the duel's cut
-// (no seam of the frame sits between the banner and the log): the batch and the DC it leaves.
-BannerReplay ReplayTheBanner(HudScene& scene)
+// What the banner leaves in the DC: stage 15's fill on copies of the queues and the DC the frame has at the duel's cut
+// (no seam of the frame sits between the banner and the log's fill, which writes the DC itself).
+std::string ReplayTheBannerDc(HudScene& scene)
 {
     Render::SpriteBatch batch = scene.sprites;
     Render::Frame::TextCacheDrawer text{scene.cache, batch, scene.log};
@@ -298,11 +298,8 @@ BannerReplay ReplayTheBanner(HudScene& scene)
         EXPECT_TRUE(filled.HasValue()) << (filled.HasValue() ? "" : filled.Error());
         Ui::LeaveTheSlidesBatch(view, batch);
     }
-    BannerReplay replay;
-    replay.out = HandOffOf(batch);
-    replay.leaves = std::format("font={} text={:08x} background={:08x}", static_cast<int>(font),
-                                Render::BitsOf(colors.text), Render::BitsOf(colors.background));
-    return replay;
+    return std::format("font={} text={:08x} background={:08x}", static_cast<int>(font), Render::BitsOf(colors.text),
+                       Render::BitsOf(colors.background));
 }
 
 // What a frame saw at its cuts, and where the HUD's own frame ran.
@@ -334,7 +331,15 @@ HudCuts DrawOneFrame(HudScene& scene)
         cuts.duelVertices = scene.sprites.Vertices().size();
         cuts.duelHandOff = HandOffOf(scene.sprites);
         cuts.duelLeaves = LeavesOf(scene.world.Hud());
-        cuts.banner = ReplayTheBanner(scene);
+        cuts.bannerLeaves = ReplayTheBannerDc(scene);
+    };
+    // Stage 17's first port: the batch as the banner left it, its document included (stage 16 draws nothing in these
+    // states and the log's fill does not touch the batch).
+    runtime.chat.ports.place = [&](const Chat::ChatViews&, Chat::ChatLayer layer) -> std::optional<Chat::ChatPlace>
+    {
+        if (layer == Chat::ChatLayer::Log)
+            cuts.logHandOff = HandOffOf(scene.sprites);
+        return std::nullopt;
     };
     Ui::GameHudContext context = scene.Context();
     Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
@@ -407,7 +412,7 @@ std::string AfterOf(HudScene& scene, const std::string& texts, const HudCuts& cu
 {
     const Kernel::HudState& hud = scene.world.Hud();
     return std::format("rand={:08x} duel[{}] banner[{}] end[{}] {} tip[{}] texts[{}]", scene.random.State(),
-                       cuts.duelLeaves, cuts.banner ? cuts.banner->leaves : std::string("none"), LeavesOf(hud),
+                       cuts.duelLeaves, cuts.bannerLeaves.value_or("none"), LeavesOf(hud),
                        HudProbeOf(scene.world, scene.screen), TooltipOf(hud.tooltip), texts);
 }
 
@@ -467,7 +472,7 @@ DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tabl
     DrawnHud result;
     result.drawn = RecordedCase{.name = state.name, .screen = screen};
     result.after = AfterOf(scene, scene.tap.Take(), cuts);
-    if (!cuts.partyVertices || !cuts.duelVertices || !cuts.barVertices || !cuts.banner)
+    if (!cuts.partyVertices || !cuts.duelVertices || !cuts.barVertices || !cuts.bannerLeaves || !cuts.logHandOff)
     {
         ADD_FAILURE() << state.name << ": the frame never reached a cut";
         return result;
@@ -476,14 +481,14 @@ DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tabl
     result.strayBefore = *cuts.partyVertices;
     result.in = cuts.partyHandOff;
     result.duelLeaves = cuts.duelLeaves;
-    result.bannerLeaves = cuts.banner->leaves;
+    result.bannerLeaves = *cuts.bannerLeaves;
     if (state.layer == HudLayer::Banner)
     {
         result.in = cuts.duelHandOff;
         result.strayAfter = 0;
         result.strayBefore = *cuts.duelVertices;
         result.drawn.vertices = Slice(all, *cuts.duelVertices, *cuts.barVertices);
-        result.drawn.handOff = cuts.banner->out;
+        result.drawn.handOff = *cuts.logHandOff;
         return result;
     }
     if (state.layer == HudLayer::Bubbles || state.layer == HudLayer::Signs)
