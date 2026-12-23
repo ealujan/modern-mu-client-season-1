@@ -58,6 +58,7 @@
     <mu-img class="dibujo" rect="6 3 20 28" data-attr-src="'Data/Interface/' + skillArt + '.jpg'"
             data-attr-cell="skillCell + ' 8 32 36'"
             data-attr-tint="skillUnusable ? '1 0.45 0.4 1' : (skillChosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <div class="roja" data-if="skillUnusable"></div>
     <div class="demora" data-if="skillDelay != '0'" data-style-height="(skillDelay * 28) + 'dp'"
          data-style-top="(32 - skillDelay * 28) + 'dp'"></div>
     <div class="texto tecla-habilidad" data-if="skillNumbered">{{skillNumber}}</div>
@@ -73,6 +74,7 @@
     <mu-img class="dibujo" rect="6 3 20 28" data-attr-src="'Data/Interface/' + item.art + '.jpg'"
             data-attr-cell="item.cell + ' 8 32 36'"
             data-attr-tint="item.unusable ? '1 0.45 0.4 1' : (item.chosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <div class="roja" data-if="item.unusable"></div>
     <div class="demora" data-if="item.delay != '0'" data-style-height="(item.delay * 28) + 'dp'"
          data-style-top="(32 - item.delay * 28) + 'dp'"></div>
     <div class="texto tecla-habilidad" data-if="item.numbered">{{item.number}}</div>
@@ -85,6 +87,7 @@
     <mu-img class="dibujo" rect="6 3 20 28" data-attr-src="'Data/Interface/' + item.art + '.jpg'"
             data-attr-cell="item.cell + ' 8 32 36'"
             data-attr-tint="item.unusable ? '1 0.45 0.4 1' : (item.chosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <div class="roja" data-if="item.unusable"></div>
     <div class="demora" data-if="item.delay != '0'" data-style-height="(item.delay * 28) + 'dp'"
          data-style-top="(32 - item.delay * 28) + 'dp'"></div>
     <div class="texto tecla-habilidad" data-if="item.numbered">{{item.number}}</div>
