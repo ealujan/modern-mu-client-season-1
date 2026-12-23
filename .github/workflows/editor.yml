@@ -32,6 +32,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: editor-${{ github.ref }}
@@ -63,18 +64,45 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # As in ci.yml: a PR with another open PR stacked on it does not build, the top of the stack builds its code. The
+      # job still ends green, so the required check reports. A stacked PR labeled full-ci builds anyway.
+      - name: What builds this PR
+        id: scope
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; then
+            if labels="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.labels[].name')" \
+              && above="$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f base="$HEAD_REF" \
+                -f per_page=100 --jq 'map("#\(.number)") | join(" ")')"; then
+              if [ -n "$above" ] && ! grep -qx full-ci <<< "$labels"; then
+                build=false
+                echo "Stacked under $above: the top of the stack builds this code"
+              fi
+            else
+              echo "::warning::Could not read the PRs stacked on this one, so this one builds"
+            fi
+          fi
+          echo "build=$build" | tee -a "$GITHUB_OUTPUT"
+
       # Without vcpkg's cache, Qt builds from source and its build folders fill the runner's disk: the cache's own save
       # then fails for lack of space, so every run starts cold again. The runner's Android, .NET, Haskell and CodeQL
       # toolchains, which this job never uses, give back about 30 GB.
       - name: Free disk space on Linux
-        if: runner.os == 'Linux'
+        if: steps.scope.outputs.build == 'true' && runner.os == 'Linux'
         run: |
           df -h /
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
 
       - name: Linux dependencies
-        if: runner.os == 'Linux'
+        if: steps.scope.outputs.build == 'true' && runner.os == 'Linux'
         run: |
           sudo apt-get -o Acquire::Retries=5 update
           sudo apt-get -o Acquire::Retries=5 install -y ninja-build ccache clang-tidy-18 pkg-config nasm \
@@ -84,6 +112,7 @@ jobs:
             libxkbcommon-dev libxkbcommon-x11-dev libgl-dev libegl1-mesa-dev
 
       - name: Set up vcpkg
+        if: steps.scope.outputs.build == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -98,6 +127,7 @@ jobs:
       # pcre2's port asks GitHub's API for its sljit gitlink without a token, and shared runner addresses often hit the
       # anonymous rate limit (HTTP 403). With the workflow's token, vcpkg finds the file already downloaded.
       - name: Prefetch pcre2's sljit gitlink
+        if: steps.scope.outputs.build == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -115,14 +145,15 @@ jobs:
           fi
 
       - name: Bootstrap vcpkg on Linux
-        if: runner.os == 'Linux'
+        if: steps.scope.outputs.build == 'true' && runner.os == 'Linux'
         run: '"$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics'
 
       - name: Bootstrap vcpkg on Windows
-        if: runner.os == 'Windows'
+        if: steps.scope.outputs.build == 'true' && runner.os == 'Windows'
         run: '& (Join-Path $env:VCPKG_ROOT "bootstrap-vcpkg.bat") -disableMetrics'
 
       - name: Restore vcpkg's binary cache
+        if: steps.scope.outputs.build == 'true'
         id: vcpkg-cache
         uses: actions/cache/restore@v6
         with:
@@ -133,7 +164,7 @@ jobs:
             vcpkg-editor-${{ runner.os }}-
 
       - name: MSVC environment
-        if: runner.os == 'Windows'
+        if: steps.scope.outputs.build == 'true' && runner.os == 'Windows'
         run: |
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
           $msvc = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -165,12 +196,14 @@ jobs:
           (Join-Path $ccacheDirectory "ccache-$version-windows-x86_64") | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - uses: actions/cache@v6
+        if: steps.scope.outputs.build == 'true'
         with:
           path: ${{ runner.temp }}/editor-ccache
           key: editor-ccache-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: editor-ccache-${{ runner.os }}-
 
       - name: Configure
+        if: steps.scope.outputs.build == 'true'
         shell: bash
         run: |
           temp="$(cygpath -m "$RUNNER_TEMP" 2>/dev/null || echo "$RUNNER_TEMP")"
@@ -193,6 +226,7 @@ jobs:
       # What the build reads is in the build folder's vcpkg_installed and in the binary cache: vcpkg's own build
       # folders and the sources it downloaded only take room from the cache's save and from the build.
       - name: Drop vcpkg's build folders and downloads
+        if: steps.scope.outputs.build == 'true'
         shell: bash
         run: |
           rm -rf "$VCPKG_ROOT/buildtrees" "$VCPKG_ROOT/packages" "$VCPKG_ROOT/downloads"
@@ -201,6 +235,7 @@ jobs:
       # The key is the set of package ABIs vcpkg printed, which already covers the compiler, the ports and the
       # triplets, so a new runner image with the same compiler keeps Qt. Old packages are dropped before saving.
       - name: Keep only the vcpkg packages this build used
+        if: steps.scope.outputs.build == 'true'
         id: vcpkg-packages
         shell: bash
         run: |
@@ -221,20 +256,21 @@ jobs:
           echo "key=vcpkg-editor-$RUNNER_OS-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}-$suffix" >> "$GITHUB_OUTPUT"
 
       - name: Save vcpkg's binary cache
-        if: steps.vcpkg-cache.outputs.cache-matched-key != steps.vcpkg-packages.outputs.key
+        if: steps.scope.outputs.build == 'true' && steps.vcpkg-cache.outputs.cache-matched-key != steps.vcpkg-packages.outputs.key
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/vcpkg-editor-cache
           key: ${{ steps.vcpkg-packages.outputs.key }}
 
       - name: Build and test the editor
+        if: steps.scope.outputs.build == 'true'
         shell: bash
         run: |
           cmake --build --preset ${{ matrix.preset }} --target muworldeditor muworld Client/tests/editor/all
           ctest --test-dir "build/${{ matrix.preset }}/Client/tests/editor" --output-on-failure
 
       - name: Check Qt includes
-        if: runner.os == 'Linux'
+        if: steps.scope.outputs.build == 'true' && runner.os == 'Linux'
         run: |
           git ls-files -z -- 'Client/src/editor/Ui/*.cpp' 'Client/src/editor/Ui/*.h' \
             'Client/src/editor/App/MuWorldEditorMain.cpp' 'Client/tests/editor/ui/*.cpp' 'Client/tests/editor/ui/*.h' \
