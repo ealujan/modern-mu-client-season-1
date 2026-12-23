@@ -1,0 +1,30 @@
+# tooltips Task 7, Step 2: the batch's hand-off around the helps at 1920 x 1080.
+# Overlays: "overlays-in" is read from a real frame with a server notice: the colour, blend and alpha test of the
+# notice's letters, the last thing the stage "messages" (right before) draws; the stage changes none after them.
+# No later stage has a seam that shows what the helps leave (the set label draws nothing and the cursor sets its
+# own blend and colour before it draws), so "overlays-out-N" (the set label's "in") is derived by drawing mode
+# N's help from "overlays-in" on a new TooltipScene, and "cursor-in-N" by running DrawTheSetLabel after it.
+# Portrait: with two letters and both helps on, "portrait-in" is read from a real frame when the first letter's
+# window draws its document, right before its portrait, and "portrait-out" when the second letter's does (what
+# the first portrait's help left). "help-in" (after the icon) is derived: DrawTheLetterPortrait with the help off, run
+# from "portrait-in" on a new TooltipScene, leaves what the icon leaves.
+layer 1920x1080 overlays-in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 overlays-out-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 cursor-in-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 overlays-out-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 cursor-in-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 overlays-out-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 cursor-in-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 portrait-in
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 help-in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 portrait-out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1

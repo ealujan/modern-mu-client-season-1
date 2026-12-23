@@ -1,0 +1,533 @@
+#include "Core/PixelSize.h"
+#include "Input/Key.h"
+#include "Items/HudItems.h"
+#include "Protocol/Messenger/Letters.h"
+#include "Render/CanvasTransform.h"
+#include "Session/CharacterStepHooks.h"
+#include "Tables/ItemCode.h"
+#include "Tables/ItemRecord.h"
+#include "Tooltips/GameTooltips.h"
+#include "Tooltips/ItemHelpLevels.h"
+#include "Tooltips/TooltipLines.h"
+#include "Ui/OldWindows.h"
+#include "Ui/PanelRegistry.h"
+#include "support/GuiParity.h"
+#include "support/GuiScenes.h"
+#include "support/HelpScenes.h"
+#include "support/RecordingFrameTarget.h"
+#include "support/TooltipScenes.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <cstdio>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// The help overlays, recorded before they move (tooltips Task 7): each state's drawing, what each frame of the presses
+// did, and what the stages around the helps get from the frame.
+namespace
+{
+namespace Ui = Client::Ui;
+namespace Tables = Client::Tables;
+namespace Items = Client::Items;
+namespace Kernel = Client::Kernel;
+namespace Tooltips = Client::Tooltips;
+using Client::Core::PixelSize;
+using Client::Render::Canvas;
+using Client::Tests::BatchHandOff;
+using Client::Tests::Gesture;
+using Client::Tests::RecordedCase;
+using Client::Tests::ScenePress;
+using Client::Tests::TooltipDrawn;
+using Client::Tests::TooltipState;
+
+std::filesystem::path DataOf(std::string_view name)
+{
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "tooltips" / name;
+}
+
+constexpr std::string_view QuadsHeader =
+    "tooltips Task 7, Step 1: the quads of each state of support/HelpScenes.h at 1024 x 768 and 1920 x 1080 (the item\n"
+    "help also at 640, 800, 1280 and 2560 wide), as the stage \"overlays\" drew F1's helps and the item help and\n"
+    "DrawTheLetterPortrait the portrait with its icon and help, with 0x5af090 (no document), with the batch's hand-off\n"
+    "after each.";
+
+constexpr std::string_view AfterHeader =
+    "tooltips Task 7, Step 1: per help state and size, what the piece left besides its quads\n"
+    "(support/TooltipScenes.h, AfterLine, with each drawn text's bytes in hex in draw order), then the item help's item\n"
+    "and table (its item and the FNV-1a of its rows) and the set's label byte (support/HelpScenes.h, HelpTableOf).";
+
+constexpr std::string_view PressesHeader =
+    "tooltips Task 7, Step 3: each frame of the presses that show and hide the helps (test_help_scenes.cpp) at\n"
+    "1920 x 1080, recorded before any help moved: the state after the step, the rand() after the draw with the texts\n"
+    "it drew, the packets the GameServer got, and HelpProbe.";
+
+constexpr std::string_view HandOffHeader =
+    "tooltips Task 7, Step 2: the batch's hand-off around the helps at 1920 x 1080.\n"
+    "Overlays: \"overlays-in\" is read from a real frame with a server notice: the colour, blend and alpha test of the\n"
+    "notice's letters, the last thing the stage \"messages\" (right before) draws; the stage changes none after them.\n"
+    "No later stage has a seam that shows what the helps leave (the set label draws nothing and the cursor sets its\n"
+    "own blend and colour before it draws), so \"overlays-out-N\" (the set label's \"in\") is derived by drawing mode\n"
+    "N's help from \"overlays-in\" on a new TooltipScene, and \"cursor-in-N\" by running DrawTheSetLabel after it.\n"
+    "Portrait: with two letters and both helps on, \"portrait-in\" is read from a real frame when the first letter's\n"
+    "window draws its document, right before its portrait, and \"portrait-out\" when the second letter's does (what\n"
+    "the first portrait's help left). \"help-in\" (after the icon) is derived: DrawTheLetterPortrait with the help off, run\n"
+    "from \"portrait-in\" on a new TooltipScene, leaves what the icon leaves.";
+
+// The states on the two screens, then the item help's layout states on the others.
+struct HelpCase
+{
+    TooltipState state;
+    PixelSize screen;
+};
+
+std::vector<HelpCase> Cases()
+{
+    std::vector<HelpCase> cases;
+    for (const TooltipState& state : Client::Tests::HelpStates())
+    {
+        for (const PixelSize screen : Client::Tests::TooltipScreens)
+            cases.push_back({state, screen});
+    }
+    for (const TooltipState& state : Client::Tests::HelpLayoutStates())
+    {
+        for (const PixelSize screen : Client::Tests::HelpLayoutScreens)
+            cases.push_back({state, screen});
+    }
+    return cases;
+}
+
+TooltipDrawn Drawn(const HelpCase& one)
+{
+    std::string table;
+    TooltipDrawn drawn = Client::Tests::DrawnTooltip(one.state, one.screen,
+                                                     [&](Client::Tests::TooltipScene& scene)
+                                                     {
+                                                         one.state.draw(scene);
+                                                         table = Client::Tests::HelpTableOf(scene.world);
+                                                     });
+    drawn.after += " " + table;
+    return drawn;
+}
+
+TEST(HelpStatesTest, TheRecordedHelpsAreTodays)
+{
+    std::vector<RecordedCase> quads;
+    std::vector<std::string> after;
+    for (const HelpCase& one : Cases())
+    {
+        SCOPED_TRACE(one.state.name);
+        const TooltipDrawn drawn = Drawn(one);
+        quads.push_back(drawn.quads);
+        after.push_back(drawn.after);
+    }
+    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("helps-quads.txt"), quads, QuadsHeader))
+        ADD_FAILURE() << differ;
+    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("helps-after.txt"), after, AfterHeader))
+        ADD_FAILURE() << differ;
+}
+
+// Lesson 13: two states draw something different, unless one says it repeats the other (then it draws the same).
+TEST(HelpStatesTest, NoTwoStatesAreTwins)
+{
+    const auto states = Client::Tests::HelpStates();
+    std::vector<std::vector<Client::Tests::DrawnVertex>> drawn;
+    for (const TooltipState& state : states)
+    {
+        SCOPED_TRACE(state.name);
+        for (const PixelSize screen : Client::Tests::TooltipScreens)
+            drawn.push_back(Drawn({state, screen}).quads.vertices);
+    }
+    const std::size_t sizes = Client::Tests::TooltipScreens.size();
+    for (std::size_t one = 0; one < states.size(); ++one)
+    {
+        for (std::size_t other = one + 1; other < states.size(); ++other)
+        {
+            bool alike = true;
+            for (std::size_t size = 0; size < sizes; ++size)
+                alike = alike && drawn[one * sizes + size] == drawn[other * sizes + size];
+            EXPECT_EQ(alike, states[other].sameAs == states[one].name)
+                << states[one].name << " and " << states[other].name;
+        }
+    }
+}
+
+// Every state draws a box, and between them the item help's states give every column a table of the game has.
+TEST(HelpStatesTest, TheStatesCoverTheHelps)
+{
+    std::set<std::size_t> columns;
+    std::set<std::int32_t> modes;
+    for (const TooltipState& state : Client::Tests::HelpStates())
+    {
+        SCOPED_TRACE(state.name);
+        Client::Tests::TooltipScene scene({1024, 768});
+        state.prepare(scene);
+        state.draw(scene);
+        EXPECT_EQ(scene.sprites.Vertices().empty(), state.name == "ayuda-alas-sin-ayuda");
+        modes.insert(scene.world.Panels().overlayMode);
+        if (scene.world.Panels().overlayMode != Ui::ItemHelpMode)
+            continue;
+        for (std::size_t column = 0; column < Tooltips::ItemHelpColumnCount; ++column)
+        {
+            if (scene.world.Hud().itemHelp.rows[0][column] > 0)
+                columns.insert(column);
+        }
+    }
+    // The portraits' states and the wings' leave the mode at 0.
+    EXPECT_EQ(modes, (std::set<std::int32_t>{0, Ui::FirstHelpMode, Ui::SecondHelpMode, Ui::ItemHelpMode}));
+    for (const Tooltips::ItemHelpColumn column :
+         {Tooltips::ItemHelpUsable, Tooltips::ItemHelpMinDamage, Tooltips::ItemHelpMaxDamage, Tooltips::ItemHelpMagic,
+          Tooltips::ItemHelpScepterMagic, Tooltips::ItemHelpDefense, Tooltips::ItemHelpDefenseRate,
+          Tooltips::ItemHelpStrength, Tooltips::ItemHelpAgility, Tooltips::ItemHelpEnergy,
+          Tooltips::ItemHelpLeadership, Tooltips::ItemHelpVitality, Tooltips::ItemHelpRequiredLevel})
+        EXPECT_TRUE(columns.contains(column)) << static_cast<int>(column);
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The presses
+
+std::byte B(std::uint32_t value)
+{
+    return static_cast<std::byte>(value & 0xffu);
+}
+
+void PutText(std::vector<std::byte>& packet, std::size_t at, std::string_view text)
+{
+    for (std::size_t i = 0; i < text.size(); ++i)
+        packet[at + i] = B(static_cast<std::uint8_t>(text[i]));
+}
+
+// C1 C6 (0x4dc9e0), a row of the letters' list.
+std::vector<std::byte> LetterRowPacket(std::uint16_t index, std::string_view name, std::string_view subject)
+{
+    std::vector<std::byte> packet(0x4f);
+    packet[0] = B(0xc1);
+    packet[1] = B(0x4f);
+    packet[2] = B(0xc6);
+    packet[4] = B(index);
+    PutText(packet, 6, name);
+    PutText(packet, 0x10, "2026/12/13");
+    PutText(packet, 0x1b, "21:30");
+    PutText(packet, 0x2e, subject);
+    return packet;
+}
+
+// C2 C7 (0x4dcb70), a letter's body, with the Dark Knight who wrote it with nothing worn.
+std::vector<std::byte> LetterReadPacket(std::uint16_t index, std::string_view body)
+{
+    std::vector<std::byte> packet(0x1c + body.size() + 1);
+    packet[0] = B(0xc2);
+    packet[1] = B(static_cast<std::uint32_t>(packet.size() >> 8U));
+    packet[2] = B(static_cast<std::uint32_t>(packet.size()));
+    packet[3] = B(0xc7);
+    packet[4] = B(index);
+    packet[6] = B(static_cast<std::uint32_t>(body.size()));
+    packet[8] = B(0x20);
+    std::fill_n(packet.begin() + 9, Client::Protocol::Messenger::PortraitEquipmentSize, B(0xff));
+    packet[9 + 8] = B(0xf8);
+    packet[9 + 9] = B(0);
+    packet[9 + 10] = B(0);
+    packet[9 + 11] = B(0xf0);
+    packet[9 + 15] = B(0);
+    packet[0x1a] = B(0x0f);
+    packet[0x1b] = B(2);
+    PutText(packet, 0x1c, body);
+    return packet;
+}
+
+ScenePress KeyPress(Client::Input::Key key, std::string note)
+{
+    return {Gesture::Key, Canvas::Hud, {320.0f, 100.0f}, key, std::move(note)};
+}
+
+ScenePress Typed(std::string text, std::string note)
+{
+    ScenePress press{Gesture::Text, Canvas::Hud, {320.0f, 100.0f}, {}, std::move(note)};
+    press.text = std::move(text);
+    return press;
+}
+
+class HelpScenesTest : public Client::Tests::GuiScene
+{
+protected:
+    void TheWorld() override
+    {
+        // The portrait's step asks for the hooks of a character's step, which the scenes' resources leave out.
+        m_resources->characterStepHooks = &m_stepHooks;
+        Kernel::OwnCharacterRecord& own = m_world->OwnCharacter();
+        own.life = 100;
+        own.maxLife = 100;
+        own.mana = 100;
+        own.maxMana = 100;
+        own.level = 150;
+        own.strength = 300;
+        own.agility = 200;
+        for (auto& keys : own.skillKeys)
+            keys.fill(0xff);
+    }
+
+    Client::Scenes::GameChatTables ChatTables() override
+    {
+        return Client::Scenes::GameChatTables{.setOptions = &m_data->itemSets->options,
+                                              .itemSetTables = &*m_data->itemSets};
+    }
+
+    bool LendsTheWorldEntry() const override
+    {
+        return true;
+    }
+
+    void Server(std::vector<std::byte> packet)
+    {
+        Receive(std::move(packet), false);
+        ASSERT_FALSE(m_pollFailure.has_value()) << *m_pollFailure;
+    }
+
+    std::vector<std::string> Stretch(const std::vector<ScenePress>& presses)
+    {
+        std::vector<std::string> lines = PlayTheScript(presses, Client::Tests::HelpProbe);
+        m_played.insert(m_played.end(), lines.begin(), lines.end());
+        return lines;
+    }
+
+    // F1's edge.
+    void F1(std::string note)
+    {
+        Stretch({KeyPress(Client::Input::Key::F1, std::move(note))});
+    }
+
+    void Say(const std::string& text, const std::string& note)
+    {
+        Stretch({KeyPress(Client::Input::Key::Enter, note + "-open"), Typed(text, note + "-text"),
+                 KeyPress(Client::Input::Key::Enter, note + "-send")});
+    }
+
+    [[nodiscard]] std::string Name(Tables::ItemCode item) const
+    {
+        const auto record = Tables::ItemRecordAt(m_data->items->table, Tables::Word(item));
+        return record ? Items::ItemRecordName(*record) : std::string("?");
+    }
+
+    [[nodiscard]] std::int32_t Mode() const
+    {
+        return m_world->Panels().overlayMode;
+    }
+
+    void TheFunctionKey();
+    void TheTypedHelps();
+    void TheLetters();
+    void ExpectHelpButtonToggles(std::int32_t window, std::int32_t shows, const std::string& note);
+    void ThePortraitsHandOffs(std::vector<RecordedCase>& handOffs);
+    [[nodiscard]] std::int32_t NewestLetterWindow() const;
+
+    Client::Session::CharacterStepHooks m_stepHooks;
+    std::vector<std::string> m_played;
+};
+
+void HelpScenesTest::TheFunctionKey()
+{
+    constexpr std::array<std::int32_t, 4> Modes{Ui::FirstHelpMode, Ui::SecondHelpMode, 0, Ui::FirstHelpMode};
+    constexpr std::array<const char*, 4> Notes{"f1-first", "f1-second", "f1-off", "f1-first-again"};
+    for (std::size_t press = 0; press < Modes.size(); ++press)
+    {
+        SCOPED_TRACE(Notes[press]);
+        F1(Notes[press]);
+        EXPECT_EQ(Mode(), Modes[press]);
+    }
+    F1("f1-to-the-second");
+    F1("f1-closed");
+    EXPECT_EQ(Mode(), 0);
+}
+
+void HelpScenesTest::TheTypedHelps()
+{
+    const Tables::ItemCode sword{Client::Tests::ShortSword};
+    Say("/" + Name(sword), "item");
+    EXPECT_EQ(Mode(), Ui::ItemHelpMode);
+    EXPECT_EQ(m_world->Panels().helpItem, Client::Tests::ShortSword);
+    F1("f1-over-the-item-help");
+    EXPECT_EQ(Mode(), 0);
+    // The arrows have no help: the frame's own draw closes the mode.
+    Say("/" + Name(Tables::ItemCodes::Arrow), "arrow");
+    EXPECT_EQ(Mode(), 0);
+    EXPECT_EQ(m_world->Panels().helpItem, Tables::Word(Tables::ItemCodes::Arrow));
+    Say("/" + Name(sword), "item-again");
+    EXPECT_EQ(Mode(), Ui::ItemHelpMode);
+    Say("/move", "move-after-the-item");
+    EXPECT_EQ(Mode(), Ui::MoveOverlayMode);
+    F1("f1-over-move");
+    EXPECT_EQ(Mode(), 0);
+}
+
+std::int32_t HelpScenesTest::NewestLetterWindow() const
+{
+    std::int32_t newest = -1;
+    for (const auto& [id, window] : m_world->OldWindows().windows)
+    {
+        if (window.kind == Ui::OldWindowKind::LetterReadWindow)
+            newest = std::max(newest, id);
+    }
+    return newest;
+}
+
+// The help button at 0x4979df's edges: (x + 1, y + height − 0x11), 16 by 16. One press shows the help and the next
+// hides it.
+void HelpScenesTest::ExpectHelpButtonToggles(std::int32_t window, std::int32_t shows, const std::string& note)
+{
+    const auto found = m_world->OldWindows().windows.find(window);
+    ASSERT_NE(found, m_world->OldWindows().windows.end());
+    const Ui::OldWindowBase base = found->second.letter.portrait.base;
+    Stretch({{Gesture::Left,
+              Canvas::Hud,
+              {static_cast<float>(base.x) + 9.0f, static_cast<float>(base.y + base.height) - 9.0f},
+              {},
+              note}});
+    EXPECT_EQ(m_world->OldWindows().windows.at(window).letter.portrait.help, shows);
+}
+
+void HelpScenesTest::TheLetters()
+{
+    Server(LetterRowPacket(1, "Tordo", "Saludos"));
+    Server(LetterRowPacket(2, "Asado", "Noticias"));
+    Server(LetterReadPacket(1, "Hola che"));
+    Stretch({{Gesture::Hover, Canvas::Hud, {320.0f, 100.0f}, {}, "first-letter"}});
+    const std::int32_t first = NewestLetterWindow();
+    ASSERT_GE(first, 0);
+    ExpectHelpButtonToggles(first, 1, "one-letter-help-on");
+    ExpectHelpButtonToggles(first, 0, "one-letter-help-off");
+    ExpectHelpButtonToggles(first, 1, "one-letter-help-kept-on");
+    Server(LetterReadPacket(2, "Chau"));
+    Stretch({{Gesture::Hover, Canvas::Hud, {320.0f, 100.0f}, {}, "second-letter"}});
+    const std::int32_t second = NewestLetterWindow();
+    ASSERT_NE(second, first);
+    ExpectHelpButtonToggles(second, 1, "two-letters-second-help-on");
+    EXPECT_EQ(m_world->OldWindows().windows.at(first).letter.portrait.help, 1);
+    ExpectHelpButtonToggles(second, 0, "two-letters-second-help-off");
+    ExpectHelpButtonToggles(second, 1, "two-letters-both-on");
+}
+
+TEST_F(HelpScenesTest, ThePressesDoWhatTheyDid)
+{
+    TheFunctionKey();
+    TheTypedHelps();
+    TheLetters();
+    for (const std::string& differ :
+         Client::Tests::CompareOrRecord(DataOf("helps-presses.txt"), m_played, PressesHeader))
+        ADD_FAILURE() << differ;
+}
+
+// The GUI's point of the frame whose document shows `text`.
+const BatchHandOff* HandOffWhereShown(const auto& points, std::string_view text)
+{
+    for (const auto& point : points)
+    {
+        if (std::ranges::find(point.texts, text) != point.texts.end())
+            return &point.handOff;
+    }
+    return nullptr;
+}
+
+void SetTheHandOff(Client::Tests::TooltipScene& scene, const BatchHandOff& handOff)
+{
+    scene.sprites.SetColor(handOff.color);
+    scene.sprites.SetBlend(handOff.blend);
+    if (!handOff.alphaTest)
+        scene.sprites.SetBlendWithoutAlphaTest();
+}
+
+RecordedCase HandOffCase(std::string name, PixelSize screen, const BatchHandOff& handOff)
+{
+    return {.name = std::move(name), .screen = screen, .handOff = handOff};
+}
+
+void HelpScenesTest::ThePortraitsHandOffs(std::vector<RecordedCase>& handOffs)
+{
+    m_world->Panels().overlayMode = 0;
+    TheLetters();
+    m_guiPoints.clear();
+    Run("drawn");
+    // The first letter's window is drawn first, then its portrait, then the second letter's window.
+    const BatchHandOff* in = HandOffWhereShown(m_guiPoints, "Hola che");
+    const BatchHandOff* out = HandOffWhereShown(m_guiPoints, "Chau");
+    ASSERT_NE(in, nullptr);
+    ASSERT_NE(out, nullptr);
+    const auto drawnFrom = [this, in](std::int32_t help)
+    {
+        Client::Tests::TooltipScene scene(Screen());
+        Client::Tests::TheHelpHero(scene);
+        SetTheHandOff(scene, *in);
+        Client::Tests::PortraitStage stage(scene);
+        stage.Add(262, 170, help);
+        const Ui::HudCanvasScope hud(scene.context, Canvas::Hud);
+        stage.Draw();
+        return Client::Tests::HandOffOf(scene.sprites);
+    };
+    handOffs.push_back(HandOffCase("portrait-in", Screen(), *in));
+    handOffs.push_back(HandOffCase("help-in", Screen(), drawnFrom(0)));
+    handOffs.push_back(HandOffCase("portrait-out", Screen(), *out));
+    // The state's own drawing leaves what the real frame's does.
+    EXPECT_EQ(drawnFrom(1), *out);
+}
+
+// C1 0D with the type 0: a notice in the middle of the screen, its text from the 14th byte on.
+std::vector<std::byte> NoticePacket(std::string_view text)
+{
+    constexpr std::size_t TextAt = 13;
+    std::vector<std::byte> packet(TextAt + text.size() + 1);
+    packet[0] = B(0xc1);
+    packet[1] = B(static_cast<std::uint32_t>(packet.size()));
+    packet[2] = B(0x0d);
+    PutText(packet, TextAt, text);
+    return packet;
+}
+
+// The batch state of the letters of `text` in the frame: what the drawer's marker quad went out with.
+std::optional<BatchHandOff> StateOfTheText(const Client::Tests::RecordedFrame& frame, std::string_view text)
+{
+    for (const Client::Tests::FrameEvent& event : frame.events)
+    {
+        if (event.kind != Client::Tests::FrameEvent::Kind::Text || event.text.text != text)
+            continue;
+        return BatchHandOff{.color = event.vertices.front().color, .blend = event.blend, .alphaTest = event.alphaTest};
+    }
+    return std::nullopt;
+}
+
+TEST_F(HelpScenesTest, TheHelpsStartAndEndAsInARealFrame)
+{
+    constexpr std::string_view Notice = "Aviso del servidor";
+    Server(NoticePacket(Notice));
+    m_world->Panels().overlayMode = Ui::FirstHelpMode;
+    Run("drawn");
+    const std::optional<BatchHandOff> in = StateOfTheText(m_target.frames.back(), Notice);
+    ASSERT_TRUE(in.has_value());
+    std::vector<RecordedCase> handOffs{HandOffCase("overlays-in", Screen(), *in)};
+    for (const std::int32_t mode : {Ui::FirstHelpMode, Ui::SecondHelpMode, Ui::ItemHelpMode})
+    {
+        Client::Tests::TooltipScene scene(Screen());
+        Client::Tests::TheHelpHero(scene);
+        SetTheHandOff(scene, *in);
+        const std::string number = std::to_string(mode);
+        const Ui::HudCanvasScope hud(scene.context, Canvas::Hud);
+        scene.world.Panels().overlayMode = mode;
+        scene.world.Panels().helpItem = Client::Tests::ShortSword;
+        Client::Tests::DrawTheHelps(scene);
+        handOffs.push_back(HandOffCase("overlays-out-" + number, Screen(), Client::Tests::HandOffOf(scene.sprites)));
+        const auto label = Tooltips::DrawTheSetLabel(scene.context);
+        ASSERT_TRUE(label.HasValue()) << label.Error();
+        handOffs.push_back(HandOffCase("cursor-in-" + number, Screen(), Client::Tests::HandOffOf(scene.sprites)));
+    }
+    ThePortraitsHandOffs(handOffs);
+    for (const std::string& differ :
+         Client::Tests::CompareOrRecord(DataOf("helps-handoff.txt"), handOffs, HandOffHeader))
+        ADD_FAILURE() << differ;
+}
+} // namespace

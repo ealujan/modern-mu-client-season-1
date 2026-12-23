@@ -48,3 +48,7 @@ target_compile_definitions(test_tooltip_box PRIVATE MU_CLIENT_TEST_DATA_DIR="${C
 # The item, repair, pet and sale tooltips' recorded data (tests/data/tooltips/, tooltips Task 2): items-quads.txt,
 # items-after.txt, items-handoff.txt and items-presses.txt.
 target_compile_definitions(test_item_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The help overlays' recorded data (tests/data/tooltips/, tooltips Task 7): helps-quads.txt, helps-after.txt,
+# helps-handoff.txt and helps-presses.txt.
+target_compile_definitions(test_help_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

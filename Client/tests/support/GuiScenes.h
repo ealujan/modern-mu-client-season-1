@@ -154,6 +154,12 @@ protected:
         return {};
     }
 
+    // Whether the scene gets the world entry's resources, which the letters' portrait is built from; not by default.
+    virtual bool LendsTheWorldEntry() const
+    {
+        return false;
+    }
+
     // The scene entered with the host, before its first step.
     void EnterTheGame();
     // Main's routing (Platform::Sdl::PumpEvents with the host's offer): the game gets what no window took.
