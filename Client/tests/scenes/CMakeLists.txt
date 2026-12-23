@@ -44,3 +44,7 @@ target_compile_definitions(test_character_family_scenes PRIVATE MU_CLIENT_TEST_D
 # The tooltips' recorded data (tests/data/tooltips/, tooltips Task 1): box-quads.txt and box-after.txt (the box of
 # 0x5af090 at two sizes, before it had a view).
 target_compile_definitions(test_tooltip_box PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The skill, status and set tooltips' recorded data (tests/data/tooltips/, tooltips Task 4): skills-quads.txt,
+# skills-after.txt, skills-handoff.txt and skills-presses.txt.
+target_compile_definitions(test_skill_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
