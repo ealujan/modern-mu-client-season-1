@@ -1140,6 +1140,7 @@ protected:
                                             "chaos-mode-first-hovered",
                                             "jewel-menu-unmix-hovered",
                                             "jewel-choice-soul",
+                                            "jewel-unmix-soul-3-bundles-chosen",
                                             "event-8b-devil-square-ok-hovered",
                                             "event-97-blood-castle-won",
                                             "question-a9-kind-0",

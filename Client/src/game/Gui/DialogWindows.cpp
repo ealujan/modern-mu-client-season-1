@@ -1,11 +1,13 @@
 #include "Gui/DialogWindows.h"
 
 #include "Core/Expected.h"
+#include "Gui/DialogMixFields.h"
 #include "Gui/DocumentLayers.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/GuiBox.h"
+#include "Gui/ListBarFields.h"
 #include "Gui/ViewFields.h"
 #include "Gui/ZoneBoxes.h"
 #include "Render/CanvasTransform.h"

@@ -14,23 +14,23 @@ namespace Client::GameGui
 // (Ui::MixTintOf) and `textTint` the text's; `ink` is the word of the text's own color. `mode` is the blend of both.
 struct DialogMixPieceFields
 {
-    std::string art;
-    std::string state;
-    std::string tint;
+    std::string art{};
+    std::string state{};
+    std::string tint{};
     float x = 0.0f;
     float y = 0.0f;
     float width = 0.0f;
     float height = 0.0f;
-    std::string mode;
-    std::string text;
+    std::string mode{};
+    std::string text{};
     int textX = 0;
     int textY = 0;
     bool centered = false;
-    std::string font;
-    std::string ink;
-    std::string textTint;
-    std::string color;
-    std::string background;
+    std::string font{};
+    std::string ink{};
+    std::string textTint{};
+    std::string color{};
+    std::string background{};
 
     friend bool operator==(const DialogMixPieceFields&, const DialogMixPieceFields&) = default;
 };

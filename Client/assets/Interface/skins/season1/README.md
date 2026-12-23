@@ -212,7 +212,7 @@ The parent has the class `mensaje`, `advertencia`, `suerte` (0xa8), `tienda` or 
 starts with `- 0` (`(button.x - 0 + 20) + 'dp'`). The answers' texts are rows of their own.
 
 The chaos box mode and the jewel mix are `dialogo-mezcla.rml`, over the same model, with the frame `s1-marco-caja`. The
-game draws texts and buttons in one order, so the model gives them as pieces (`s1-pieza-mezcla`, `pieza-mezcla.rml`),
+game draws texts and buttons in one order, so the model gives them as pieces,
 before and after the bundle list, whose bar is the guild's `s1-barra-lista` (`lista-vieja.rml`). A button's colour and
 that of the texts after it are the rules on `tint` in `dialogo.rcss`, and the chosen bundle's veil is `.velo-fondo`.
 The document has no click zones yet: the game keeps the original's boxes. The panels' dialog is still drawn by the game.

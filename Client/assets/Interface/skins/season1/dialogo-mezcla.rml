@@ -3,14 +3,26 @@
     <link type="text/rcss" href="dialogo.rcss"/>
     <link type="text/template" href="marco-caja.rml"/>
     <link type="text/template" href="lista-vieja.rml"/>
-    <link type="text/template" href="pieza-mezcla.rml"/>
 </head>
 <body data-model="dialogs">
 <!-- The chaos box mode (0x8e) and the jewel mix (0xa1 to 0xa6). The game keeps every press. -->
 <template src="s1-marco-caja">
 <div data-if="dialogOpen">
-    <!-- What the game draws, in its order: texts and buttons (s1-pieza-mezcla), the bundle list and what follows it. -->
-    <div data-for="piece : dialogMixBefore"><template src="s1-pieza-mezcla"/></div>
+    <!-- What the game draws, in its order: the pieces before the bundle list, the list and the pieces after it. A piece
+         is a button (0xf0, Message_box, tinted by `tint`) with its text, or a text alone (`art` empty); `tint` and
+         `textTint` are the game's glColor3f and `ink` the word of the text's own color. The two lists of pieces are
+         written alike, without a template: one inside data-for shows its pieces a frame late. -->
+    <div data-for="piece : dialogMixBefore">
+        <mu-img class="caja" data-if="piece.art != ''" src="Data/Interface/Message_box.jpg" uv="0 0 0.83203125 1"
+                data-attr-mode="piece.mode" data-attr-art="piece.art" data-attr-state="piece.state"
+                data-attr-tint="piece.tint" data-style-left="piece.x + 'dp'" data-style-top="piece.y + 'dp'"
+                data-style-width="piece.width + 'dp'" data-style-height="piece.height + 'dp'"/>
+        <mu-text data-if="piece.text != ''" data-style-left="piece.textX + 'dp'" data-style-top="piece.textY + 'dp'"
+                 data-attr-text="piece.text" data-attr-font="piece.font"
+                 data-attr-align="piece.centered ? 'center' : 'left'" data-attr-text-color="piece.color"
+                 data-attr-background="piece.background" data-attr-ink="piece.ink" data-attr-tint="piece.textTint"
+                 data-attr-mode="piece.mode"/>
+    </div>
     <!-- 0x4832e0: 0xa4's bundle list, with the guild's bar; the chosen bundle has a white veil. -->
     <div data-alias-bar="dialogListBar"><template src="s1-barra-lista"/></div>
     <div data-for="row : dialogListRows">
@@ -21,7 +33,17 @@
                  data-attr-text="row.text" font="normal" data-attr-text-color="row.color"
                  data-attr-background="row.background" data-attr-mode="row.mode"/>
     </div>
-    <div data-for="piece : dialogMixAfter"><template src="s1-pieza-mezcla"/></div>
+    <div data-for="piece : dialogMixAfter">
+        <mu-img class="caja" data-if="piece.art != ''" src="Data/Interface/Message_box.jpg" uv="0 0 0.83203125 1"
+                data-attr-mode="piece.mode" data-attr-art="piece.art" data-attr-state="piece.state"
+                data-attr-tint="piece.tint" data-style-left="piece.x + 'dp'" data-style-top="piece.y + 'dp'"
+                data-style-width="piece.width + 'dp'" data-style-height="piece.height + 'dp'"/>
+        <mu-text data-if="piece.text != ''" data-style-left="piece.textX + 'dp'" data-style-top="piece.textY + 'dp'"
+                 data-attr-text="piece.text" data-attr-font="piece.font"
+                 data-attr-align="piece.centered ? 'center' : 'left'" data-attr-text-color="piece.color"
+                 data-attr-background="piece.background" data-attr-ink="piece.ink" data-attr-tint="piece.textTint"
+                 data-attr-mode="piece.mode"/>
+    </div>
 </div>
 </template>
 </body>
