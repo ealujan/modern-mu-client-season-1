@@ -216,7 +216,8 @@ The chaos box mode and the jewel mix are `dialogo-mezcla.rml`, over the same mod
 game draws texts and buttons in one order, so the model gives them as pieces,
 before and after the bundle list, whose bar is the guild's `s1-barra-lista` (`lista-vieja.rml`). A button's colour and
 that of the texts after it are the rules on `tint` in `dialogo.rcss`, and the chosen bundle's veil is `.velo-fondo`.
-The panels' dialog is still drawn by the game.
+The pieces are the template `s1-piezas-mezcla` (`piezas-mezcla.rml`). Never put a `<template>` inside a `data-for`:
+nothing of it is drawn; put the `data-for` in the template and give it the list with `data-alias-…`.
 
 Their clicks come from their zones, under the same rule as the other dialogs'. `modo` (the chaos box's two modes),
 `joya` (the two jewels of the choice) and `paquete` (the three bundles) light a button where it is drawn, and
@@ -229,3 +230,5 @@ Their clicks come from their zones, under the same rule as the other dialogs'. `
 .sitio[zona="joya"][indice="1"] .dentro { left: 20dp; }
 .lista .dentro { top: 10dp; }
 ```
+
+The panels' dialog is still drawn by the game.

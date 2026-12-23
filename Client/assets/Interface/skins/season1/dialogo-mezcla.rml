@@ -3,6 +3,7 @@
     <link type="text/rcss" href="dialogo.rcss"/>
     <link type="text/template" href="marco-caja.rml"/>
     <link type="text/template" href="lista-vieja.rml"/>
+    <link type="text/template" href="piezas-mezcla.rml"/>
 </head>
 <body data-model="dialogs">
 <!-- The chaos box mode (0x8e) and the jewel mix (0xa1 to 0xa6). The game keeps every press. -->
@@ -13,31 +14,9 @@
          `textTint` are the game's glColor3f and `ink` the word of the text's own color. A button is a place (`sitio`,
          the model's, with its zone as `zona` and its index as `indice`) with one `dentro`, which holds its art, its
          zones and its text: a skin moves that one. Its zone lights it (and takes the press without `press`, the zone
-         that does when the game's two boxes differ). The two lists of pieces are written alike, without a template:
-         one inside data-for shows its pieces a frame late. -->
-    <div data-for="piece : dialogMixBefore">
-        <div class="sitio" data-attr-zona="piece.zone" data-attr-indice="piece.zoneIndex"
-             data-style-left="piece.x + 'dp'" data-style-top="piece.y + 'dp'">
-            <div class="dentro">
-                <mu-img class="caja pieza" data-if="piece.art != ''" src="Data/Interface/Message_box.jpg"
-                        uv="0 0 0.83203125 1" data-attr-mode="piece.mode" data-attr-art="piece.art"
-                        data-attr-state="piece.state" data-attr-tint="piece.tint"
-                        data-style-width="piece.width + 'dp'" data-style-height="piece.height + 'dp'"/>
-                <div class="zona" data-if="piece.zone != ''" data-attr-mu-zone="piece.zone"
-                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.zoneX + 'dp'"
-                     data-style-width="piece.zoneWidth + 'dp'" data-style-height="piece.height + 'dp'"></div>
-                <div class="zona" data-if="piece.press != ''" data-attr-mu-zone="piece.press"
-                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.pressX + 'dp'"
-                     data-style-top="piece.pressY + 'dp'" data-style-width="piece.pressWidth + 'dp'"
-                     data-style-height="piece.height + 'dp'"></div>
-                <mu-text data-if="piece.text != ''" data-style-left="piece.textX + 'dp'"
-                         data-style-top="piece.textY + 'dp'" data-attr-text="piece.text" data-attr-font="piece.font"
-                         data-attr-align="piece.centered ? 'center' : 'left'" data-attr-text-color="piece.color"
-                         data-attr-background="piece.background" data-attr-ink="piece.ink"
-                         data-attr-tint="piece.textTint" data-attr-mode="piece.mode"/>
-            </div>
-        </div>
-    </div>
+         that does when the game's two boxes differ). Both lists of pieces are the template
+         `s1-piezas-mezcla`, whose `data-for` is inside it: nothing of a `<template>` inside a `data-for` is drawn. -->
+    <div data-alias-pieces="dialogMixBefore"><template src="s1-piezas-mezcla"/></div>
     <!-- 0x4832e0: 0xa4's bundle list, with the guild's bar; the chosen bundle has a white veil. It stands where the game
          puts it: a skin moves `.lista .dentro`, and its zone `lista` (the frame) goes with it. -->
     <div class="lista">
@@ -59,29 +38,7 @@
             </div>
         </div>
     </div>
-    <div data-for="piece : dialogMixAfter">
-        <div class="sitio" data-attr-zona="piece.zone" data-attr-indice="piece.zoneIndex"
-             data-style-left="piece.x + 'dp'" data-style-top="piece.y + 'dp'">
-            <div class="dentro">
-                <mu-img class="caja pieza" data-if="piece.art != ''" src="Data/Interface/Message_box.jpg"
-                        uv="0 0 0.83203125 1" data-attr-mode="piece.mode" data-attr-art="piece.art"
-                        data-attr-state="piece.state" data-attr-tint="piece.tint"
-                        data-style-width="piece.width + 'dp'" data-style-height="piece.height + 'dp'"/>
-                <div class="zona" data-if="piece.zone != ''" data-attr-mu-zone="piece.zone"
-                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.zoneX + 'dp'"
-                     data-style-width="piece.zoneWidth + 'dp'" data-style-height="piece.height + 'dp'"></div>
-                <div class="zona" data-if="piece.press != ''" data-attr-mu-zone="piece.press"
-                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.pressX + 'dp'"
-                     data-style-top="piece.pressY + 'dp'" data-style-width="piece.pressWidth + 'dp'"
-                     data-style-height="piece.height + 'dp'"></div>
-                <mu-text data-if="piece.text != ''" data-style-left="piece.textX + 'dp'"
-                         data-style-top="piece.textY + 'dp'" data-attr-text="piece.text" data-attr-font="piece.font"
-                         data-attr-align="piece.centered ? 'center' : 'left'" data-attr-text-color="piece.color"
-                         data-attr-background="piece.background" data-attr-ink="piece.ink"
-                         data-attr-tint="piece.textTint" data-attr-mode="piece.mode"/>
-            </div>
-        </div>
-    </div>
+    <div data-alias-pieces="dialogMixAfter"><template src="s1-piezas-mezcla"/></div>
 </div>
 </template>
 </body>
