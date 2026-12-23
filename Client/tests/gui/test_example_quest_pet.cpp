@@ -1,4 +1,5 @@
 #include "Core/PixelSize.h"
+#include "Data/Textures/PngImage.h"
 #include "Data/Textures/Texture.h"
 #include "Gui/GuiHost.h"
 #include "Gui/PetWindows.h"
@@ -15,7 +16,10 @@
 #include "Ui/GameDialogs.h"
 #include "Ui/ZenText.h"
 #include "gui/support/ExampleArt.h"
+#include "gui/support/ExampleSkin.h"
+#include "gui/support/SkinWindows.h"
 #include "support/CharacterScenes.h"
+#include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiPieces.h"
@@ -42,6 +46,7 @@
 #include <optional>
 #include <ostream>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -65,43 +70,12 @@ constexpr Core::PixelSize FullHdScreen{1920, 1080};
 // half a pixel is a third of a unit.
 constexpr float HalfAPixel = 0.35f;
 
-// A rectangle in reference units, of the screen.
-struct Box
-{
-    float left = 0.0f;
-    float top = 0.0f;
-    float right = 0.0f;
-    float bottom = 0.0f;
-};
-
-void PrintTo(const Box& box, std::ostream* out)
-{
-    *out << std::format("({:.1f}, {:.1f}) to ({:.1f}, {:.1f})", box.left, box.top, box.right, box.bottom);
-}
-
 // `layout` from the corner of `window`, if it is a place of one.
 Box BoxOf(const LayoutBox& layout, const LayoutBox& window = {})
 {
     const auto left = static_cast<float>(window.left + layout.left);
     const auto top = static_cast<float>(window.top + layout.top);
     return {left, top, left + static_cast<float>(layout.width), top + static_cast<float>(layout.height)};
-}
-
-bool IsInside(const Box& box, const Box& outer, float margin = HalfAPixel)
-{
-    return box.left >= outer.left - margin && box.top >= outer.top - margin && box.right <= outer.right + margin &&
-           box.bottom <= outer.bottom + margin;
-}
-
-bool Overlap(const Box& one, const Box& other)
-{
-    return one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
-}
-
-Box Cut(const Box& box, const Box& to)
-{
-    return {std::max(box.left, to.left), std::max(box.top, to.top), std::min(box.right, to.right),
-            std::min(box.bottom, to.bottom)};
 }
 
 // An art's middle is its zone's.
@@ -112,52 +86,12 @@ bool IsCentredOn(const Box& art, const Box& zone)
            std::abs(art.top + art.bottom - zone.top - zone.bottom) < 2.0f * Near;
 }
 
-// One mesh the documents drew.
-struct DrawnPiece
-{
-    Box box;
-    // `box` as its scissor leaves it.
-    Box seen;
-    Render::TextureSlot texture;
-    // The first vertex's.
-    glm::vec4 color{0.0f};
-};
-
 // What a document drew for one view, in its order.
 struct DrawnWindow
 {
     std::vector<DrawnPiece> art;
     std::vector<DrawnPiece> texts;
 };
-
-DrawnPiece PieceOf(const Tests::GuiPiece& drawn, const Render::CanvasTransform& canvas)
-{
-    glm::vec2 least{1.0e9f};
-    glm::vec2 most{-1.0e9f};
-    for (const Render::GuiVertex& vertex : drawn.vertices)
-    {
-        least = glm::min(least, vertex.position + drawn.command.translation);
-        most = glm::max(most, vertex.position + drawn.command.translation);
-    }
-    const auto boxOf = [&canvas](glm::vec2 from, glm::vec2 to)
-    {
-        const glm::vec2 first = canvas.ToReference(from);
-        const glm::vec2 last = canvas.ToReference(to);
-        return Box{first.x, first.y, last.x, last.y};
-    };
-    DrawnPiece piece{.box = boxOf(least, most),
-                     .seen = {},
-                     .texture = drawn.command.texture.value_or(Render::TextureSlot{}),
-                     .color = drawn.vertices.empty() ? glm::vec4(0.0f) : drawn.vertices.front().color};
-    piece.seen = piece.box;
-    if (const auto& scissor = drawn.command.scissor)
-    {
-        const glm::vec2 from(static_cast<float>(scissor->x), static_cast<float>(scissor->y));
-        const glm::vec2 size(static_cast<float>(scissor->width), static_cast<float>(scissor->height));
-        piece.seen = Cut(piece.box, boxOf(from, from + size));
-    }
-    return piece;
-}
 
 // The art drawn with its middle on `zone`'s.
 const DrawnPiece* ArtOn(const DrawnWindow& window, const Box& zone)
@@ -174,7 +108,7 @@ std::uint32_t TopArtOn(const DrawnWindow& window, const Box& zone)
     for (const DrawnPiece& piece : window.art)
     {
         if (IsCentredOn(piece.box, zone))
-            top = piece.texture.value;
+            top = piece.texture->value;
     }
     return top;
 }
@@ -184,7 +118,7 @@ std::vector<DrawnPiece> TextsIn(const DrawnWindow& window, const Box& box)
 {
     std::vector<DrawnPiece> texts;
     std::ranges::copy_if(window.texts, std::back_inserter(texts),
-                         [&box](const DrawnPiece& piece) { return IsInside(piece.box, box); });
+                         [&box](const DrawnPiece& piece) { return IsInside(piece.box, box, HalfAPixel); });
     return texts;
 }
 
@@ -325,7 +259,8 @@ protected:
     }
 
     // What `list` has: a piece with a texture is the skin's or the game's art, or a text.
-    [[nodiscard]] DrawnWindow ReadTheList(Tests::SkinDocuments& documents, const Render::CanvasTransform& canvas) const
+    [[nodiscard]] DrawnWindow ReadTheList(Tests::SkinDocuments& documents, const Render::CanvasTransform& canvas,
+                                          Core::PixelSize screen) const
     {
         DrawnWindow window;
         for (const Tests::GuiPiece& drawn : Tests::PiecesOf(documents.list))
@@ -335,7 +270,9 @@ protected:
             const auto texture = documents.store.Find(*drawn.command.texture);
             const bool isArt = !texture.has_value() || IsOneOf(m_exampleArt, texture->texture) ||
                                texture->texture.width == GameArtWidth;
-            (isArt ? window.art : window.texts).push_back(PieceOf(drawn, canvas));
+            DrawnPiece piece = PieceOn(drawn, canvas, screen);
+            piece.kind = isArt ? PieceKind::Art : PieceKind::Letters;
+            (isArt ? window.art : window.texts).push_back(std::move(piece));
         }
         return window;
     }
@@ -348,7 +285,7 @@ protected:
         m_quest = layout.value_or(Kernel::QuestLayout{});
         windows.documents.list.ClearCommands();
         windows.quests->Draw(canvas, windows.documents.list);
-        return ReadTheList(windows.documents, canvas);
+        return ReadTheList(windows.documents, canvas, windows.screen);
     }
 
     [[nodiscard]] DrawnWindow Draw(Tests::PetWindowsRig& windows, PetLayer layer, const Pets::PetView& view) const
@@ -359,22 +296,7 @@ protected:
         m_pet = layout.value_or(m_pet);
         windows.documents.list.ClearCommands();
         windows.pet->Draw(layer, canvas, windows.documents.list);
-        return ReadTheList(windows.documents, canvas);
-    }
-
-    // The windows opened from the example's files, none of them season1's, and RmlUi said nothing about them.
-    static void ExpectTheExamplesFiles(Tests::SkinDocuments& documents)
-    {
-        for (const Gui::GuiWindowFiles& files : documents.host->OpenFiles())
-        {
-            const auto isTheExamples = [](const std::string& file) { return file.starts_with("skins/ejemplo/"); };
-            EXPECT_FALSE(files.fellBack);
-            EXPECT_TRUE(std::ranges::all_of(files.skinFiles, isTheExamples));
-            // The raven's orders have the bar's icons, which are the game's.
-            EXPECT_TRUE(std::ranges::all_of(files.art, [&isTheExamples](const std::string& file)
-                                            { return isTheExamples(file) || file == "Data/Interface/command.jpg"; }));
-        }
-        Tests::ExpectNoWarning(documents.sink);
+        return ReadTheList(windows.documents, canvas, windows.screen);
     }
 
     // The raven's orders' icons are of the game's command.jpg.
@@ -433,7 +355,8 @@ TEST_F(ExampleQuestPetTest, EveryQuestStateIsDrawnWithTheExamplesFilesAlone)
                 EXPECT_EQ(TextsIn(drawn, AnswerBox(answer, window)).size(), 1u) << answer.text;
             }
         }
-        ExpectTheExamplesFiles(windows.documents);
+        ExpectTheExamplesOwnFiles(*windows.documents.host, QuestDocuments);
+        Tests::ExpectNoWarning(windows.documents.sink);
     }
 }
 
@@ -466,7 +389,9 @@ TEST_F(ExampleQuestPetTest, EveryPetStateIsDrawnWithTheExamplesFilesAlone)
                 EXPECT_EQ(TextsIn(drawn, BoxOf(m_pet.commands[command], m_pet.window)).size(), 1 + help) << command;
             }
         }
-        ExpectTheExamplesFiles(windows.documents);
+        // The raven's orders have the bar's icons, which are the game's.
+        ExpectTheExamplesOwnFiles(*windows.documents.host, PetDocuments, "Data/Interface/command.jpg");
+        Tests::ExpectNoWarning(windows.documents.sink);
     }
 }
 
@@ -555,10 +480,10 @@ TEST_F(ExampleQuestPetTest, TheAskedItemsStandInTheirBoxes)
         for (std::size_t item = 0; item < view.askedItems.size(); ++item)
         {
             const Box box = ItemBox(m_quest.items, item);
-            EXPECT_TRUE(IsInside(box, BoxOf(WindowOf(m_quest, view))));
+            EXPECT_TRUE(IsInside(box, BoxOf(WindowOf(m_quest, view)), HalfAPixel));
             const DrawnPiece* const drawnBox = ArtOn(drawn, box);
             ASSERT_NE(drawnBox, nullptr);
-            EXPECT_TRUE(IsInside(box, drawnBox->box));
+            EXPECT_TRUE(IsInside(box, drawnBox->box, HalfAPixel));
             // Its name is at its right, in its row.
             const Box row{box.right, box.top, BoxOf(WindowOf(m_quest, view)).right, box.bottom};
             EXPECT_EQ(TextsIn(drawn, row).size(), 1u);
@@ -589,7 +514,7 @@ TEST_F(ExampleQuestPetTest, TheGamesOwnDialogsFit)
             const auto firstAnswer = static_cast<float>(view.answers.front().top);
             for (const DrawnPiece& text : drawn.texts)
             {
-                EXPECT_TRUE(IsInside(text.box, window)) << ::testing::PrintToString(text.box);
+                EXPECT_TRUE(IsInside(text.box, window, HalfAPixel)) << ::testing::PrintToString(text.box);
                 EXPECT_TRUE(text.box.bottom <= firstAnswer - 4.0f || text.box.top >= firstAnswer - HalfAPixel)
                     << ::testing::PrintToString(text.box) << " against the answer at " << firstAnswer;
             }
@@ -678,7 +603,7 @@ void ExpectWhole(const std::vector<DrawnPiece>& texts, const std::vector<DrawnPi
     for (std::size_t text = 0; text < texts.size(); ++text)
     {
         SCOPED_TRACE(std::format("text {} at {}", text, ::testing::PrintToString(texts[text].seen)));
-        EXPECT_TRUE(IsInside(texts[text].seen, window));
+        EXPECT_TRUE(IsInside(texts[text].seen, window, HalfAPixel));
         // A text at the right of its box leaves it to the left.
         EXPECT_NEAR(texts[text].seen.left, whole[text].box.left, HalfAPixel);
         EXPECT_NEAR(texts[text].seen.right, whole[text].box.right, HalfAPixel);
@@ -759,8 +684,8 @@ TEST_F(ExampleQuestPetTest, WhatIsMissingShows)
     const auto markOf = [&rowOf](const DrawnWindow& drawn, std::size_t item)
     {
         const auto mark = std::ranges::find_if(drawn.art, [&rowOf, item](const DrawnPiece& piece)
-                                               { return IsInside(piece.box, rowOf(item)); });
-        return mark == drawn.art.end() ? Render::TextureSlot{} : mark->texture;
+                                               { return IsInside(piece.box, rowOf(item), HalfAPixel); });
+        return mark == drawn.art.end() ? Render::TextureSlot{} : *mark->texture;
     };
     view.askedItems[0].missing = true;
     view.finish = Quests::FinishKind::Missing;
@@ -823,7 +748,7 @@ TEST_F(ExampleQuestPetTest, TheZenAndTheAnswersHaveTheirKindsColors)
         EXPECT_EQ(ColorOf(TextsIn(quiet, row).at(0)) != ColorOf(TextsIn(hovered, row).at(0)), changes) << answer;
         ASSERT_NE(ArtOn(quiet, row), nullptr);
         ASSERT_NE(ArtOn(hovered, row), nullptr);
-        EXPECT_EQ(ArtOn(quiet, row)->texture.value != ArtOn(hovered, row)->texture.value, changes) << answer;
+        EXPECT_EQ(*ArtOn(quiet, row)->texture != *ArtOn(hovered, row)->texture, changes) << answer;
     }
 }
 
@@ -836,9 +761,12 @@ TEST_F(ExampleQuestPetTest, TheChosenTabStandsOut)
         std::vector<std::pair<bool, std::tuple<float, float, float>>> seen;
         for (const Box& tab : tabs)
         {
-            const bool lined = std::ranges::any_of(
-                drawn.art, [&tab](const DrawnPiece& piece)
-                { return IsInside(piece.box, tab) && piece.box.right - piece.box.left > (tab.right - tab.left) / 2; });
+            const bool lined =
+                std::ranges::any_of(drawn.art,
+                                    [&tab](const DrawnPiece& piece) {
+                                        return IsInside(piece.box, tab, HalfAPixel) &&
+                                               piece.box.right - piece.box.left > (tab.right - tab.left) / 2;
+                                    });
             seen.emplace_back(lined, ColorOf(TextsIn(drawn, tab).at(0)));
         }
         return seen;
@@ -901,13 +829,115 @@ TEST_F(ExampleQuestPetTest, TheButtonsShowTheMouseAndTheOpenWindow)
     EXPECT_EQ(looks.size(), 3u);
 }
 
+// The example's PNG `name`.
+Data::Textures::Texture PictureOf(std::string_view name)
+{
+    const std::optional<std::vector<char>> bytes =
+        Tests::ReadFileBytes(InterfaceRoot() / "skins" / Example / std::format("{}.png", name));
+    EXPECT_TRUE(bytes.has_value()) << name;
+    if (!bytes.has_value())
+        return {};
+    auto decoded = Data::Textures::DecodePng(std::as_bytes(std::span(*bytes)));
+    EXPECT_TRUE(decoded.HasValue()) << name;
+    return decoded.HasValue() ? std::move(decoded).Value() : Data::Textures::Texture{};
+}
+
+constexpr std::size_t Channels = 4;
+constexpr std::size_t Alpha = Channels - 1;
+constexpr int Most = 255;
+
+// Whether `drawn` is `picture` with its colors, which the GUI multiplies by their alpha.
+bool IsThePicture(const Data::Textures::Texture& drawn, const Data::Textures::Texture& picture)
+{
+    if (!IsOneOf(std::span(&picture, 1), drawn))
+        return false;
+    for (std::size_t value = 0; value < picture.pixels.size(); ++value)
+    {
+        if (value % Channels == Alpha)
+            continue;
+        const int alpha = picture.pixels[value - value % Channels + Alpha];
+        const int multiplied = picture.pixels[value] * alpha / Most;
+        if (std::abs(drawn.pixels[value] - multiplied) > 1)
+            return false;
+    }
+    return true;
+}
+
+bool IsGrey(const Data::Textures::Texture& picture)
+{
+    for (std::size_t pixel = 0; pixel < picture.pixels.size(); pixel += Channels)
+    {
+        if (picture.pixels[pixel] != picture.pixels[pixel + 1] || picture.pixels[pixel] != picture.pixels[pixel + 2])
+            return false;
+    }
+    return true;
+}
+
+// The horse's tab has the horse and the raven's the raven, in their own colors; without the pet, the same one is grey
+// and faint. None is stretched, nor under a text.
+TEST_F(ExampleQuestPetTest, ThePortraitIsTheTabsPet)
+{
+    struct Portrait
+    {
+        std::string_view state;
+        std::string_view file;
+        bool missing = false;
+    };
+    constexpr std::array<Portrait, 4> Portraits{{{"caballo-sin-cetro", "mascota-caballo"},
+                                                 {"cuervo", "mascota-cuervo"},
+                                                 {"caballo-ausente", "mascota-sin-caballo", true},
+                                                 {"cuervo-sin-cuervo", "mascota-sin-cuervo", true}}};
+    constexpr float PixelsAUnit = 4.0f;
+    Tests::PetWindowsRig windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_NE(windows.pet, nullptr);
+    std::vector<Data::Textures::Texture> pictures;
+    for (const Portrait& portrait : Portraits)
+        pictures.push_back(PictureOf(portrait.file));
+    for (const auto& [state, file, missing] : Portraits)
+    {
+        SCOPED_TRACE(state);
+        const DrawnWindow drawn = Draw(windows, PetLayer::Window, PetOf(state));
+        std::vector<std::string_view> shown;
+        DrawnPiece portrait;
+        for (const DrawnPiece& piece : drawn.art)
+        {
+            const auto texture = windows.documents.store.Find(*piece.texture);
+            for (std::size_t picture = 0; texture.has_value() && picture < pictures.size(); ++picture)
+            {
+                if (!IsThePicture(texture->texture, pictures[picture]))
+                    continue;
+                shown.push_back(Portraits.at(picture).file);
+                portrait = piece;
+            }
+        }
+        ASSERT_EQ(shown, std::vector{file});
+
+        const Data::Textures::Texture picture = PictureOf(file);
+        EXPECT_EQ(IsGrey(picture), missing);
+        if (missing)
+            EXPECT_LT(portrait.color.a, 0.5f);
+        else
+            EXPECT_EQ(portrait.color, glm::vec4(1.0f));
+        EXPECT_GT(portrait.color.a, 0.25f);
+        EXPECT_NEAR(portrait.box.Width(), static_cast<float>(picture.width) / PixelsAUnit, HalfAPixel);
+        EXPECT_NEAR(portrait.box.Height(), static_cast<float>(picture.height) / PixelsAUnit, HalfAPixel);
+        const Box window = BoxOf(m_pet.window);
+        EXPECT_TRUE(IsInside(portrait.box, window, 0.0f));
+        EXPECT_NEAR(portrait.box.left - window.left, window.right - portrait.box.right, 2.0f * HalfAPixel);
+        for (const DrawnPiece& text : drawn.texts)
+            EXPECT_FALSE(Overlap(text.box, portrait.box)) << ::testing::PrintToString(text.box);
+    }
+}
+
 // The life's fill in the gauge at `row`, or none.
 std::optional<Box> FillIn(const DrawnWindow& drawn, const Box& row)
 {
     // The fill is the one art of the row that starts one unit in and is lower than its well.
-    const auto fill = std::ranges::find_if(
-        drawn.art, [&row](const DrawnPiece& piece)
-        { return IsInside(piece.box, row) && piece.box.bottom - piece.box.top < row.bottom - row.top - 1.0f; });
+    const auto fill = std::ranges::find_if(drawn.art,
+                                           [&row](const DrawnPiece& piece) {
+                                               return IsInside(piece.box, row, HalfAPixel) &&
+                                                      piece.box.bottom - piece.box.top < row.bottom - row.top - 1.0f;
+                                           });
     return fill == drawn.art.end() ? std::nullopt : std::optional(fill->box);
 }
 
@@ -945,7 +975,7 @@ std::ptrdiff_t IconsIn(const DrawnWindow& drawn, const Box& row)
     return std::ranges::count_if(drawn.art,
                                  [&row](const DrawnPiece& piece)
                                  {
-                                     return IsInside(piece.box, row) &&
+                                     return IsInside(piece.box, row, HalfAPixel) &&
                                             std::abs(piece.box.right - piece.box.left - 20.0f) < HalfAPixel &&
                                             std::abs(piece.box.bottom - piece.box.top - 28.0f) < HalfAPixel;
                                  });
@@ -987,8 +1017,9 @@ TEST_F(ExampleQuestPetTest, TheRavensOrderAndWhatFallsShortShow)
 
     const DrawnWindow label = Draw(windows, PetLayer::Raven, view);
     const Box asked{view.orderLeft, 5.0f, view.orderLeft + 12.0f, 25.0f};
-    EXPECT_TRUE(std::ranges::any_of(label.art, [&asked](const DrawnPiece& piece)
-                                    { return IsInside(asked, piece.box) && !IsInside(piece.box, asked); }));
+    EXPECT_TRUE(std::ranges::any_of(
+        label.art, [&asked](const DrawnPiece& piece)
+        { return IsInside(asked, piece.box, HalfAPixel) && !IsInside(piece.box, asked, HalfAPixel); }));
 }
 } // namespace
 } // namespace Client::GameGui
