@@ -1286,8 +1286,8 @@ inline std::vector<FamilyState> FamilyStates(FamilyWindow window)
 // ------------------------------------------------------------------------------------------------------------------
 // Drawing a state
 
-// The character window's texts in the order its document draws them (the order the ported drawing drew them, which
-// after.txt holds).
+// The view's texts, for after.txt's column, listed in the order the ported drawing drew them. Nothing here reads the
+// document: its bytes and its order are held by its replays.
 inline void NoteTheCharacterTexts(const Hud::CharacterView& view, NotingTextDrawer& text)
 {
     for (const std::string* line :
@@ -1308,8 +1308,8 @@ inline void NoteTheCharacterTexts(const Hud::CharacterView& view, NotingTextDraw
         text.NoteTheDocumentsText(view.closeHelp.text);
 }
 
-// The pet window's texts, and then the raven label's, in the order their documents draw them (the order the ported
-// drawing drew them, which after.txt holds).
+// The pet window's texts, and then the raven label's, in the order the ported drawing drew them, which after.txt
+// holds. The list is this function's own: it does not read the documents.
 inline void NoteThePetWindowTexts(const Pets::PetView& view, NotingTextDrawer& text)
 {
     const auto note = [&text](const std::string& line)

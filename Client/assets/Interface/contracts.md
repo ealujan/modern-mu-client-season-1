@@ -235,6 +235,14 @@ Zones:
 - `punto`
 - `cerrar`
 
+Notes:
+
+- `pkLevel`, the colour of the name, the class and the server, is the hero's PK level: `nivel-0` to `nivel-5`,
+  and `nivel-otro` for any other.
+- `stat0Kind` to `stat4Kind` are `base`, or `sumado` when the items add to the stat.
+- `damageKind` is `normal` or `resaltado`.
+- `pressed0` to `pressed4`, the look of a stat's button, are `normal` or `apretado`.
+
 ## pet
 
 | Field | Kind |
@@ -279,6 +287,13 @@ Zones:
 - `pestana-elegida`
 - `cerrar`
 - `orden`
+
+Notes:
+
+- The tabs' kinds, `elegida` and `otra`, are not words of their own: `tab` is the chosen tab's index (0 or 1),
+  and the other one is `otra`.
+- `content`, what the window's tab shows, is `nada` (the window is closed), `caballo`, `sin-caballo`, `cuervo`
+  or `sin-cuervo` (the tab's pet, or its missing text).
 
 ## quest
 

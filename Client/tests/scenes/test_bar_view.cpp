@@ -425,8 +425,8 @@ std::size_t CharacterWindowAt(const HudDrawing& drawing)
     return drawing.vertices.size();
 }
 
-// The raven's label (its document draws it: test_season1_pet): its gauge's five quads and its order's icon, 16 x 20 on
-// the 640 x 480 design, and its name.
+// The raven's label (its document draws it: test_season1_pet): its gauge's four quads, its name's marker and its
+// order's icon, 16 x 20 on the 640 x 480 design, and its name.
 constexpr std::uint16_t OrderIconSlot = 0x12c;
 constexpr std::size_t RavenGaugeVertices = 5 * 6;
 constexpr std::size_t RavenLabelVertices = RavenGaugeVertices + 6;

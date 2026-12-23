@@ -23,7 +23,8 @@ namespace Client::Pets
 {
 struct PetWindowState;
 
-// The colors of 0x6c8e5c (the text) and 0x6c8e64 (the background), which the window writes in the DC and draws with.
+// The colors of 0x6c8e5c (the text) and 0x6c8e64 (the background), which the window writes in the DC; the documents'
+// stylesheet has the same ones.
 namespace PetColors
 {
 inline constexpr Render::PackedColor Name{0xffdcdcdcu};

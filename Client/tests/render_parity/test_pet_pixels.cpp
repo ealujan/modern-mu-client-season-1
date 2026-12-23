@@ -6,7 +6,6 @@
 #include "support/PortedPixels.h"
 #include "support/CharacterScenes.h"
 
-#include <cstddef>
 #include <gtest/gtest.h>
 
 #include <format>
@@ -32,8 +31,7 @@ protected:
         Load("pet", PetArtSlots);
     }
 
-    // The states from `first`, every `step`.
-    void ExpectTheSamePixelsOn(Core::PixelSize screen, std::size_t first, std::size_t step)
+    void ExpectTheSamePixelsOn(Core::PixelSize screen)
     {
         ParityTargets targets(screen);
         targets.Open(TinyFonts(m_folder.Path()));
@@ -41,9 +39,8 @@ protected:
             return;
         ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
         const std::vector<FamilyState> states = PetStates();
-        for (std::size_t index = first; index < states.size(); index += step)
+        for (const FamilyState& state : states)
         {
-            const FamilyState& state = states[index];
             SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
             const ScopedInterfaceScale scale(state.interfacePercent);
             PetWindowsRig windows(screen);
@@ -63,12 +60,12 @@ protected:
 
 TEST_F(PetPixelsTest, TheDocumentsDrawThePetOfThePortedGameAt1024x768)
 {
-    ExpectTheSamePixelsOn(Xga, 0, 1);
+    ExpectTheSamePixelsOn(Xga);
 }
 
 TEST_F(PetPixelsTest, TheDocumentsDrawThePetOfThePortedGameAt1920x1080)
 {
-    ExpectTheSamePixelsOn(FullHd, 0, 1);
+    ExpectTheSamePixelsOn(FullHd);
 }
 } // namespace
 } // namespace Client::Tests

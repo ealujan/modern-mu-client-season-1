@@ -27,6 +27,13 @@ inline constexpr std::string_view PetModelName = "pet";
 // In the order of Pets::PetLayer.
 inline constexpr std::array<std::string_view, 2> PetDocuments{"mascota", "mascota-cuervo"};
 
+// The kinds of the contract's fields (a paragraph of contracts.md).
+inline constexpr std::string_view PetContractNotes =
+    "- The tabs' kinds, `elegida` and `otra`, are not words of their own: `tab` is the chosen tab's index (0 or 1),\n"
+    "  and the other one is `otra`.\n"
+    "- `content`, what the window's tab shows, is `nada` (the window is closed), `caballo`, `sin-caballo`, `cuervo`\n"
+    "  or `sin-cuervo` (the tab's pet, or its missing text).";
+
 // A line of the column, or one of the raven's commands.
 struct PetItem
 {
@@ -73,8 +80,8 @@ struct PetFields
 };
 
 // The model "pet": each field of a Pets::PetView under its name, a help as <name>Shown and <name>Text, content as a
-// word, lines as records (text, top, lacking) and commands as records (text, top). Its zones are the window's places
-// the game asks about (contracts.md).
+// word, lines as records (text, top, lacking) and commands as records (text, top,
+// lacking). Its zones are the window's places the game asks about (contracts.md).
 class GAME_API PetModel
 {
 public:

@@ -1,7 +1,8 @@
 <rml>
 <head>
     <link type="text/rcss" href="../season1/personaje.rcss"/>
-    <!-- A skin that moves the first stat button ten units down: its art and the zone the game reads. -->
+    <!-- A skin that moves the first stat button ten units down: its art and the zone the game reads. Besides this
+         block and the stylesheet's path, the document is season1's. -->
     <style>
         body #point-0, body #point-zone-0 { top: 125dp; }
     </style>
