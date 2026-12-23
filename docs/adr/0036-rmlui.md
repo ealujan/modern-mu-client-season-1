@@ -110,8 +110,8 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
 - **Front end Task 8, the loading screens: family 9 done (2026-12-15).** The loading (`cargando`) and the world loading
   (`cargando-mundo`) are season1 documents in Reference units on the Center canvas, in the 800 × 600 design with the
   scales of the views; `LoadingDrawing` is deleted, and `test_loading_pixels` compares them with the ported images at 0
-  pixels on both backends. The front end has no ported drawing left but the message area (the chat family's) and the
-  cursor (family 10).
+  pixels on both backends. The front end had no ported drawing left but the message area (the chat family's, deleted in
+  chat Task 7) and the cursor (family 10).
 - **Step 6, the guild (social Task 6, 2026-12-15).** The guild's four windows (the war score `guerra.rml`, the guild
   window `gremio.rml`, the guild master's `gremio-crear.rml` and the positions' dialog `gremio-cargos.rml`) are season1
   documents, drawn at the points where the ported drawing was and filled from `Guild::GuildViews`; the ported drawing
@@ -191,3 +191,8 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex
   (`ExpectTheSameVerticesAsTheRecordedTexts`). The log's boxes and the two EDITs' rectangles come from the documents'
   zones.
+- **Step 6, the message area and the centred notices (chat Task 7, 2026-12-23).** `avisos-centro.rml` and
+  `mensajes.rml` (model `messages`) are season1 documents drawn in the game, the login and the selection from
+  `Ui::MessagesView`; the ported drawing (`MessageDrawing`) is deleted. The pixel claim: every recorded state, art pixel
+  for pixel offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by
+  vertex (`ExpectTheSameVerticesAsTheRecordedTexts`). The documents have no zones: the game places the rows.

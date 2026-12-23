@@ -13,7 +13,6 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/StepTime.h"
-#include "Ui/MessageDrawing.h"
 #include "Ui/MessageViews.h"
 
 #include <cstddef>
@@ -28,7 +27,7 @@ namespace Client::Ui
 {
 namespace
 {
-const Kernel::StepTime& TimeOf(const MessageDrawContext& context)
+const Kernel::StepTime& TimeOf(const MessageFillContext& context)
 {
     return context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
 }
@@ -170,7 +169,7 @@ HalvedText OriginalHalves(std::string_view source)
 }
 
 // 0x77f31b8 and 0x77f31bc: ftol(cx / rx) and ftol(cy / ry).
-void KeepTheSize(const MessageDrawContext& context, Render::Text::TextExtent extent)
+void KeepTheSize(const MessageFillContext& context, Render::Text::TextExtent extent)
 {
     context.textWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
     context.textHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
@@ -200,7 +199,7 @@ bool Swaps(const MessageAreaView& view, const MessageAreaRow& row, int y, std::u
 }
 
 // The row of the area at `y`: its colors into the DC, its measures and its line.
-MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, const MessageDrawContext& context,
+MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, const MessageFillContext& context,
                        const MessageAreaView& view, std::int32_t blink)
 {
     ColorsOf(row.type, context.textColors);
@@ -320,7 +319,7 @@ void StepTheNoticeClock(MessageAreaState& area, const Render::Text::ITextMeasure
     AddNotice(area, measure, dcFont, {}, 0);
 }
 
-void FillTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
+void FillTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, const MessageFillContext& context,
                         const MessageAreaView& view, std::vector<MessageLine>& lines)
 {
     context.sprites.SetColor(Render::Color{});
@@ -341,7 +340,7 @@ void FillTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, 
         ++frame.areaBlink;
 }
 
-void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
+void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageFillContext& context,
                     std::int32_t chatPlacement, std::vector<NoticeLine>& notices)
 {
     context.sprites.SetBlend(Render::BlendMode::Alpha);
@@ -364,21 +363,5 @@ void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, cons
     }
     if (TimeOf(context).DrawnFrame()) // 0x554810
         ++frame.noticeBlink;
-}
-
-void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                        const MessageAreaView& view)
-{
-    MessagesView filled;
-    FillTheMessageArea(area, frame, context, view, filled.area);
-    DrawTheMessagesView(MessageLayer::Area, filled, context.sprites, context.text);
-}
-
-void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                    std::int32_t chatPlacement)
-{
-    MessagesView filled;
-    FillTheNotices(area, frame, context, chatPlacement, filled.notices);
-    DrawTheMessagesView(MessageLayer::Notices, filled, context.sprites, context.text);
 }
 } // namespace Client::Ui

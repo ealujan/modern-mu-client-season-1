@@ -43,6 +43,7 @@
 #include "Ui/NewUi.h"
 #include "Ui/NoticeWindow.h"
 #include "Ui/Notices.h"
+#include "Gui/MessageWindows.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/SelectionWindows.h"
 #include "Gui/OptionsSettings.h"
@@ -370,6 +371,8 @@ private:
     FrontEnd::EscapeWindow m_escape;
     // The selection's season1 documents: none without a GUI host, and then nothing of the windows is drawn.
     std::unique_ptr<GameGui::SelectionWindows> m_documents;
+    // The message area's and the centred notices' documents.
+    std::unique_ptr<GameGui::MessageWindows> m_messages;
     // What the options keep when the scene has no world (the tests), and the panel in place of the options (+0x7e8)
     // with what it changes, which outlives its window.
     GameGui::OptionsSettings m_localOptions;

@@ -124,13 +124,14 @@ struct MessageAreaView
     std::uint8_t crywolfStage = 0;
 };
 
-// The text and the font each draw leaves. `dcFont` is the text DC's (0x57634f4): the SelectObject calls choose it and
-// the GetTextExtentPointA calls that choose no other use it, like 0x555190.
-struct MessageDrawContext
+// What the fills measure with, and the text and the font they leave. `dcFont` is the text DC's (0x57634f4): the
+// SelectObject calls choose it and the GetTextExtentPointA calls that choose no other use it, like 0x555190.
+struct MessageFillContext
 {
     // The fills set the color and the blend each draw set.
     Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    // Only to measure: the documents draw the texts.
+    const Render::Frame::ITextDrawer& text;
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64.
     Render::Text::TextColors& textColors;
@@ -173,17 +174,11 @@ void StepTheNoticeClock(MessageAreaState& area, const Render::Text::ITextMeasure
 // 0x5554e0: 6 rows from firstShown at y = 0, 13, ..., 65 (x = 0), with the normal font. Fills `lines` with the rows it
 // draws.
 GAME_API void FillTheMessageArea(const MessageAreaState& area, MessageFrameState& frame,
-                                 const MessageDrawContext& context, const MessageAreaView& view,
+                                 const MessageFillContext& context, const MessageAreaView& view,
                                  std::vector<MessageLine>& lines);
 
 // 0x554810: the 6 notices, centered on 320, from y = 300 (or 20 with the chat log in its window, 0x6c7a88 at 1), with
 // the bold font and the normal blend. Fills `notices` with the ones with a text.
-GAME_API void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
+GAME_API void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageFillContext& context,
                              std::int32_t chatPlacement, std::vector<NoticeLine>& notices);
-
-// The fills drawn as 0x5554e0 and 0x554810 drew them (Ui/MessageDrawing).
-GAME_API void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame,
-                                 const MessageDrawContext& context, const MessageAreaView& view);
-void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                    std::int32_t chatPlacement);
 } // namespace Client::Ui

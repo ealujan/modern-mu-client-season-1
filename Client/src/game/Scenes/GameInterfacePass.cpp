@@ -39,6 +39,7 @@
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
 #include "Scenes/SceneContext.h"
+#include "Scenes/SceneMessages.h"
 #include "Scenes/SceneUiRequests.h"
 #include "Session/SessionContexts.h"
 #include "Social/GameSocialDrawing.h"
@@ -443,7 +444,8 @@ StageResult DrawTheTooltips(GameInterface& ui)
 StageResult DrawTheMessages(GameInterface& ui)
 {
     // 0x6376a0..0x6376b6: the notices and, with the chat record in its window, the old area.
-    const Render::Frame::SceneCanvas& canvas = *ui.frame.canvas;
+    Render::Frame::SceneCanvas& canvas = *ui.frame.canvas;
+    const ScopedMessagePorts documents(ui.states.chat, ui.frame.messages.get(), canvas);
     Chat::DrawTheMessages(*ui.frame.context.world, ui.states.chat, ui.hud.hud, canvas.sprites, canvas.text,
                           ui.hud.mouse, true);
     return FrameFlow::Next;

@@ -81,6 +81,11 @@ void CharacterSelectScene::OpenTheDocuments()
         return;
     }
     m_documents = std::move(opened).Value();
+    auto messages = GameGui::MessageWindows::Open(*m_context.gui);
+    if (messages.HasValue())
+        m_messages = std::move(messages).Value();
+    else
+        m_context.log.Warning("los documentos de los mensajes no abren: {}", messages.Error());
     m_bar.SetZones(m_documents->bar->Zones());
     m_create.SetZones(m_documents->create->Zones());
     m_notice.SetZones(m_documents->notice->Zones());
@@ -95,6 +100,7 @@ void CharacterSelectScene::CloseTheDocuments()
     m_notice.SetZones({});
     m_escape.SetZones({});
     m_documents.reset();
+    m_messages.reset();
 }
 
 void CharacterSelectScene::DrawTheBalloons(Render::Frame::SceneCanvas& canvas, const Render::Pass3D& pass,

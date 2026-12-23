@@ -1,0 +1,124 @@
+#include "Gui/MessageWindows.h"
+
+#include "Core/Expected.h"
+#include "Gui/DocumentLayers.h"
+#include "Gui/GuiHost.h"
+#include "Gui/GuiModel.h"
+#include "Gui/ViewFields.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Ui/MessageViews.h"
+
+#include <cstddef>
+#include <format>
+#include <memory>
+#include <string>
+#include <utility>
+
+namespace Client::GameGui
+{
+namespace
+{
+// A notice as `notice.<name>` in data-for.
+struct EachNoticeField
+{
+    template <typename Notice, typename Visit>
+    void operator()(Notice& shown, const CentredNoticeFields& view, Visit& visit) const
+    {
+        visit("top", shown.top, view.top);
+        visit("text", shown.text, view.text);
+        visit("kind", shown.kind, view.kind);
+    }
+};
+
+// A row of the area as `line.<name>` in data-for.
+struct EachLineField
+{
+    template <typename Line, typename Visit>
+    void operator()(Line& shown, const MessageLineFields& view, Visit& visit) const
+    {
+        visit("top", shown.top, view.top);
+        visit("text", shown.text, view.text);
+        visit("kind", shown.kind, view.kind);
+        visit("swapped", shown.swapped, view.swapped);
+        visit("inheritedText", shown.inheritedText, view.inheritedText);
+        visit("inheritedBackground", shown.inheritedBackground, view.inheritedBackground);
+    }
+};
+
+using NoticeRecords = FieldList<CentredNoticeFields, EachNoticeField>;
+using LineRecords = FieldList<MessageLineFields, EachLineField>;
+
+template <typename Visit>
+void EachMessagesField(MessagesFields& shown, const MessagesFields& view, const NoticeRecords& notices,
+                       const LineRecords& area, Visit& visit)
+{
+    visit("notices", notices, view.notices);
+    visit("areaShown", shown.areaShown, view.areaShown);
+    visit("area", area, view.area);
+}
+
+MessagesFields FieldsOfTheMessages(const Ui::MessagesView& view)
+{
+    MessagesFields fields{.notices = {}, .areaShown = view.areaShown, .area = {}};
+    for (const Ui::NoticeLine& notice : view.notices)
+        fields.notices.push_back({.top = notice.top, .text = notice.text, .kind = notice.kind});
+    for (const Ui::MessageLine& line : view.area)
+    {
+        fields.area.push_back({.top = line.top,
+                               .text = line.text,
+                               .kind = line.kind,
+                               .swapped = line.swapped,
+                               .inheritedText = std::format("{:08x}", line.inheritedText),
+                               .inheritedBackground = std::format("{:08x}", line.inheritedBackground)});
+    }
+    return fields;
+}
+} // namespace
+
+MessagesModel::MessagesModel()
+{
+    FieldBinder bind(m_model);
+    const NoticeRecords notices{.shown = m_shown.notices, .records = m_notices, .each = {}};
+    const LineRecords area{.shown = m_shown.area, .records = m_area, .each = {}};
+    EachMessagesField(m_shown, m_shown, notices, area, bind);
+}
+
+Gui::GuiModel& MessagesModel::Model()
+{
+    return m_model;
+}
+
+void MessagesModel::Fill(const Ui::MessagesView& view)
+{
+    FieldFiller fill(m_model);
+    const NoticeRecords notices{.shown = m_shown.notices, .records = m_notices, .each = {}};
+    const LineRecords area{.shown = m_shown.area, .records = m_area, .each = {}};
+    EachMessagesField(m_shown, FieldsOfTheMessages(view), notices, area, fill);
+}
+
+Core::Expected<std::unique_ptr<MessageWindows>, std::string> MessageWindows::Open(Gui::GuiHost& host)
+{
+    std::unique_ptr<MessageWindows> windows(new MessageWindows());
+    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), MessageDocuments);
+    if (!layers.HasValue())
+        return Core::Unexpected(std::move(layers).Error());
+    windows->m_layers = std::move(layers).Value();
+    return windows;
+}
+
+MessageWindows::MessageWindows() = default;
+
+MessageWindows::~MessageWindows() = default;
+
+void MessageWindows::Show(Ui::MessageLayer layer, const Ui::MessagesView& view, const Render::CanvasTransform& canvas)
+{
+    m_model.Fill(view);
+    m_layers->Show(static_cast<std::size_t>(layer), canvas);
+}
+
+void MessageWindows::Draw(Ui::MessageLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
+{
+    m_layers->Draw(static_cast<std::size_t>(layer), canvas, list);
+}
+} // namespace Client::GameGui

@@ -50,6 +50,11 @@ void LoginScene::OpenTheDocuments()
         return;
     }
     m_documents = std::move(opened).Value();
+    auto messages = GameGui::MessageWindows::Open(*m_context.gui);
+    if (messages.HasValue())
+        m_messages = std::move(messages).Value();
+    else
+        m_context.log.Warning("los documentos de los mensajes no abren: {}", messages.Error());
     m_login.SetZones(m_documents->login->Zones());
     m_serverList.SetZones(m_documents->servers->Zones());
     m_menuBar.SetZones(m_documents->bar->Zones());
@@ -68,6 +73,7 @@ void LoginScene::CloseTheDocuments()
     m_escape.SetZones({});
     m_notice.SetZones({});
     m_documents.reset();
+    m_messages.reset();
 }
 
 // 6: the texts, with the additive blend that remained (0x554000 does not change it).

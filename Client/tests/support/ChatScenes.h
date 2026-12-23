@@ -52,8 +52,8 @@
 //   the bar's background leaves (stage 20): no seam sits between stage 21 and the input, so it is derived by running
 //   stage 21 on that batch (TheCrywolfInterfaceLeaves);
 // - its "out" is the batch when the experience's fill asks the bar for its zone (stage 23, the next ported piece).
-// The log's and the input's quads are their documents': the ports `prepare` installs draw them. The messages are drawn
-// by Chat::DrawTheMessages in the game, the login and the selection, and their quads are the batch's.
+// The log's, the input's and the messages' quads are their documents': the ports `prepare` installs draw them. The
+// messages are filled by Chat::DrawTheMessages in the game, the login and the selection.
 namespace Client::Tests
 {
 // Windows-1252 bytes of the accented names and texts, as the packets bring them.
@@ -185,8 +185,8 @@ struct ChatState
 [[nodiscard]] std::span<const ChatState> ChatStates();
 [[nodiscard]] std::span<const ChatState> MessageStates();
 
-// What a state's drawing gave and left: the messages' vertices (empty for the log and the input, whose documents draw
-// them), the batch's state it left, and what the frame writes besides.
+// What a state's drawing gave and left: the batch's vertices (empty: the documents draw), the batch's state it left,
+// and what the frame writes besides.
 struct DrawnChat
 {
     // The vertices, and in `handOff` what the batch holds when the next ported piece starts ("out").
@@ -209,7 +209,8 @@ struct DrawnChat
 // the hover swap. A line for each frame, and the batch's state each left.
 [[nodiscard]] std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
                                                       const Tables::GameData& data, std::vector<std::string>& handOffs,
-                                                      const std::function<void(ChatScene&)>& prepare = {});
+                                                      const std::function<void(ChatScene&)>& prepare = {},
+                                                      const std::function<std::vector<DrawnVertex>()>& drawnBy = {});
 
 // The name of what a slot draws: the art's file of the HUD's sets, or a text by its pixels.
 [[nodiscard]] std::string ChatTextureName(const FakeTextureStore& store, std::optional<Render::TextureSlot> slot);

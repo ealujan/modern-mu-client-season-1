@@ -11,7 +11,6 @@
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
-#include "Ui/MessageDrawing.h"
 #include "Ui/MessageViews.h"
 #include "Ui/MessageLog.h"
 #include "Ui/Widget.h"
@@ -112,7 +111,7 @@ Core::Expected<void, std::string> StepTheMessageClocks(Kernel::WorldState& world
 void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, Kernel::HudState& hud,
                      Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Ui::Point mouse, bool inTheGame)
 {
-    const Ui::MessageDrawContext context{.sprites = sprites,
+    const Ui::MessageFillContext context{.sprites = sprites,
                                          .text = text,
                                          .dcFont = hud.dcFont,
                                          .textColors = hud.textColors,
@@ -120,12 +119,10 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                          .textHeight = hud.arrowsTextHeight,
                                          .time = &world.Time()};
     Ui::MessagesView filled;
-    const auto show = [&chat, &filled, &sprites, &text, inTheGame](Ui::MessageLayer layer)
+    const auto show = [&chat, &filled, inTheGame](Ui::MessageLayer layer)
     {
         if (chat.messagePorts.show)
             chat.messagePorts.show(layer, filled, inTheGame);
-        else
-            Ui::DrawTheMessagesView(layer, filled, sprites, text);
     };
     {
         // The notices are centered on the center canvas (ADR 0031), the game's Hud in the game; the area stays on the

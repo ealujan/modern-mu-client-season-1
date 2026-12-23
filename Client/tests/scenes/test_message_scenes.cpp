@@ -1,30 +1,31 @@
 #include "Chat/ChatRuntime.h"
-#include "Render/Frame/SceneCanvas.h"
+#include "Ui/MessageArea.h"
 #include "Tables/GameData.h"
-#include "Ui/MessageDrawing.h"
 #include "Ui/MessageViews.h"
+#include "support/BarArt.h"
 #include "support/ChatScenes.h"
 #include "support/ChatScript.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/MessageDocuments.h"
 #include "support/RecordingFrameTarget.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <filesystem>
+#include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
-// The messages' scripts (chat Task 1) with the message area and the centred notices filled into views and drawn from
-// them through the chat's ports (chat Task 6): whatever they did with the ported drawing they must do now
-// (data/messages/presses-*.txt and clocks-game.txt).
+// The messages' scripts (chat Task 1) with the message area and the centred notices drawn by season1's documents (chat
+// Task 7): whatever they did with the ported drawing they must do now (data/messages/presses-*.txt and
+// clocks-game.txt), and what draws after the messages gets the batch the ported drawing left (handoff.txt).
 namespace
 {
-using Client::Ui::MessageLayer;
-using Client::Ui::MessagesView;
-
 std::filesystem::path MessagesData(std::string_view name)
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "messages" / name;
@@ -42,44 +43,111 @@ class MessageScenesTest : public Client::Tests::ChatScriptScene
 {
 };
 
+// The game scene draws its messages with its own documents: nothing is installed here.
 TEST_F(MessageScenesTest, ThePressesDoWhatTheyDid)
 {
-    int shown = 0;
-    m_world->States().chat.messagePorts.show =
-        [this, &shown](MessageLayer layer, const MessagesView& view, bool inTheGame)
-    {
-        EXPECT_TRUE(inTheGame);
-        ++shown;
-        Client::Render::Frame::SceneCanvas& canvas = m_target.Canvas();
-        Client::Ui::DrawTheMessagesView(layer, view, canvas.sprites, canvas.text);
-    };
+    const std::size_t points = m_guiPoints.size();
     const std::vector<std::string> played = PlayedStretch(MessagesInTheGame());
     ExpectTheRecordedLines(played, "presses-game.txt");
-    EXPECT_GT(shown, 0);
+    EXPECT_GT(m_guiPoints.size(), points);
 }
 
-// The login's, the selection's and the game's clocks scripts, with their vertices and hand-offs.
+// The scene opens the messages' documents when it enters and closes them when it leaves; the ports that draw them live
+// only while the draw runs.
+TEST_F(MessageScenesTest, TheSceneOpensTheDocumentsAndKeepsNoPorts)
+{
+    EXPECT_TRUE(DocumentOpen("avisos-centro"));
+    EXPECT_TRUE(DocumentOpen("mensajes"));
+    Run("drawn");
+    EXPECT_FALSE(static_cast<bool>(m_world->States().chat.messagePorts.show));
+
+    m_scene->Leave();
+
+    EXPECT_FALSE(DocumentOpen("avisos-centro"));
+    EXPECT_FALSE(DocumentOpen("mensajes"));
+    m_scene = nullptr;
+}
+
+// The overlays, which draw after the messages on the real frame, get the batch the ported drawing left: each recorded
+// state with a text, its hand-off read when the documents' last flush comes.
+TEST_F(MessageScenesTest, TheNextPortedPieceGetsTheSameState)
+{
+    std::map<std::string, std::string> recorded;
+    for (const std::string& line : Client::Tests::ReadLines(MessagesData("handoff.txt")))
+        recorded.emplace(line.substr(0, line.find(" in ")), line.substr(line.find("| out ") + 6));
+    const auto record = m_target.onGui;
+    std::vector<Client::Tests::BatchHandOff> atEachFlush;
+    m_target.onGui = [this, &record, &atEachFlush](const Client::Render::GuiDrawList& list)
+    {
+        record(list);
+        atEachFlush.push_back(Client::Tests::HandOffOf(m_target.Sprites()));
+    };
+    int compared = 0;
+    for (const Client::Tests::ChatState& state : Client::Tests::MessageStates())
+    {
+        if (state.where != Client::Tests::ChatWhere::Game || state.mouse.x >= 0)
+            continue;
+        SCOPED_TRACE(state.name);
+        StartAfresh();
+        state.setUp(*m_world);
+        const Client::Kernel::WorldState& world = *m_world;
+        const bool drawsSomething = world.States().chat.area.noticeCount > 0 || world.States().chat.area.count > 0;
+        if (!drawsSomething)
+            continue;
+        const std::size_t points = m_guiPoints.size();
+        atEachFlush.clear();
+        Run("measured");
+        // The last flush with a text of the area or the notices.
+        std::vector<std::string> messageTexts;
+        for (const Client::Ui::NoticeRow& notice : world.States().chat.area.notices)
+            messageTexts.push_back(notice.text);
+        for (const Client::Ui::MessageAreaRow& row : world.States().chat.area.rows)
+            messageTexts.push_back(row.text);
+        std::erase(messageTexts, std::string());
+        std::optional<std::size_t> last;
+        for (std::size_t point = points; point < m_guiPoints.size(); ++point)
+        {
+            const bool mine = std::ranges::any_of(
+                m_guiPoints[point].texts,
+                [&messageTexts](const std::string& text)
+                {
+                    // The letters read back are the game's Windows-1252 bytes; a row's text is drawn after its name,
+                    // and a notice's may be cut.
+                    return std::ranges::any_of(messageTexts, [&text](const std::string& message)
+                                               { return text.ends_with(message) || message.starts_with(text); });
+                });
+            if (mine)
+                last = point - points;
+        }
+        ASSERT_TRUE(last.has_value());
+        ASSERT_LT(*last, atEachFlush.size());
+        const auto line = recorded.find(std::string(state.name) + " 1920x1080");
+        ASSERT_NE(line, recorded.end());
+        EXPECT_EQ(Client::Tests::HandOffText(atEachFlush[*last]), line->second);
+        ++compared;
+    }
+    m_target.onGui = record;
+    EXPECT_GT(compared, 8);
+}
+
+// The login's, the selection's and the game's clocks scripts through the documents, with their vertices and hand-offs.
 void ExpectTheScript(Client::Tests::ChatWhere where, std::string_view file)
 {
     const auto loaded = Client::Tables::LoadGameData(Client::Tests::RepoDataDir());
     ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
-    int shown = 0;
+    const Client::Core::PixelSize screen = Client::Tests::ChatScreens[1];
+    Client::Tests::MessageDocuments messages(screen);
+    ASSERT_TRUE(messages.Opened());
+    const Client::Tests::BarArt art(Client::Tests::RepoDataDir(), Client::Tests::ChatArtSlots);
     std::vector<std::string> handOffs;
     std::vector<std::string> played = Client::Tests::MessagesScript(
-        where, Client::Tests::ChatScreens[1], loaded.Value(), handOffs,
-        [&shown](Client::Tests::ChatScene& scene)
-        {
-            scene.world.States().chat.messagePorts.show =
-                [&scene, &shown](MessageLayer layer, const MessagesView& view, bool /*inTheGame*/)
-            {
-                ++shown;
-                Client::Ui::DrawTheMessagesView(layer, view, scene.sprites, scene.text);
-            };
-        });
+        where, screen, loaded.Value(), handOffs, [&messages, &art](Client::Tests::ChatScene& scene)
+        { scene.world.States().chat.messagePorts = messages.Ports(scene, art); },
+        [&messages] { return messages.Take(); });
     played.emplace_back("hand-offs");
     played.insert(played.end(), handOffs.begin(), handOffs.end());
     ExpectTheRecordedLines(played, file);
-    EXPECT_GT(shown, 0);
+    Client::Tests::ExpectNoWarning(messages.documents.sink);
 }
 
 TEST(MessageScriptsTest, ThePressesAtTheLoginDoWhatTheyDid)

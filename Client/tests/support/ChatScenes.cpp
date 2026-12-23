@@ -1005,6 +1005,30 @@ void WatchTheShows(ChatScene& scene, ShownChat& shown)
     };
 }
 
+// The bytes of the texts the messages' views show, noted each time the ports `scene` has are shown.
+void WatchTheMessages(ChatScene& scene, std::vector<std::string>& texts)
+{
+    Ui::MessagePorts& ports = scene.world.States().chat.messagePorts;
+    if (!ports.show)
+        return;
+    auto inner = std::move(ports.show);
+    ports.show =
+        [&texts, inner = std::move(inner)](Ui::MessageLayer layer, const Ui::MessagesView& view, bool inTheGame)
+    {
+        if (layer == Ui::MessageLayer::Notices)
+        {
+            for (const Ui::NoticeLine& notice : view.notices)
+                AddTheText(texts, notice.text);
+        }
+        else
+        {
+            for (const Ui::MessageLine& line : view.area)
+                AddTheText(texts, line.text);
+        }
+        inner(layer, view, inTheGame);
+    };
+}
+
 // What stage 21 leaves of `before`.
 BatchHandOff TheCrywolfLeaves(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data,
                               const Render::SpriteBatch& before)
@@ -1069,11 +1093,13 @@ DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const T
     RecordedCase drawn{.name = std::string(state.name), .screen = screen};
     if (state.piece == ChatPiece::Messages)
     {
+        std::vector<std::string> texts;
+        WatchTheMessages(scene, texts);
         DrawTheMessagesOf(scene, state.where);
         drawn.vertices = VerticesOf(scene.sprites, name);
         drawn.handOff = HandOffOf(scene.sprites);
         return DrawnChat{
-            .drawn = std::move(drawn), .in = std::nullopt, .after = AfterOf(scene, 0, scene.text.Drawn().size())};
+            .drawn = std::move(drawn), .in = std::nullopt, .after = WithTheTexts(AfterOf(scene, 0, 0), texts)};
     }
     ShownChat shown;
     WatchTheShows(scene, shown);
@@ -1096,7 +1122,8 @@ DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const T
 
 std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen, const Tables::GameData& data,
                                         std::vector<std::string>& handOffs,
-                                        const std::function<void(ChatScene&)>& prepare)
+                                        const std::function<void(ChatScene&)>& prepare,
+                                        const std::function<std::vector<DrawnVertex>()>& drawnBy)
 {
     ChatScene scene(data, screen);
     PrepareTheWorld(scene);
@@ -1105,6 +1132,8 @@ std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
         scene.world.GameUi().chatModes.placement = 1;
     if (prepare)
         prepare(scene);
+    std::vector<std::string> texts;
+    WatchTheMessages(scene, texts);
     Kernel::WorldState& world = scene.world;
     Chat::ChatRuntime& chat = world.States().chat;
     const SixColumnMeasure measure;
@@ -1113,9 +1142,9 @@ std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
     const auto frame = [&](std::string_view note)
     {
         scene.sprites.Begin(screen);
-        const std::size_t textsBefore = scene.text.Drawn().size();
+        texts.clear();
         DrawTheMessagesOf(scene, where);
-        const std::vector<DrawnVertex> drawn = VerticesOf(scene.sprites, name);
+        const std::vector<DrawnVertex> drawn = drawnBy ? drawnBy() : VerticesOf(scene.sprites, name);
         std::string written;
         for (const DrawnVertex& vertex : drawn)
         {
@@ -1126,7 +1155,7 @@ std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
         lines.push_back(std::format("{} vertices={} hash={:016x} area[count={} notices={} clock={} nclock={}] {}", note,
                                     drawn.size(), Fnv1a64(std::as_bytes(std::span(written))), chat.area.count,
                                     chat.area.noticeCount, chat.area.clock, chat.area.noticeClock,
-                                    AfterOf(scene, textsBefore, scene.text.Drawn().size())));
+                                    WithTheTexts(AfterOf(scene, 0, 0), texts)));
         const BatchHandOff handOff = HandOffOf(scene.sprites);
         handOffs.push_back(std::format("{} {}", note, HandOffText(handOff)));
     };

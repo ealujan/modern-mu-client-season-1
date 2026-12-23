@@ -1157,3 +1157,15 @@ Zones:
 Notes:
 
 `messageText`... and `whisperText`... are `mu-edit`'s attributes of the two fields, and `messageField` and `whisperField` the rectangles the game gives them. `names` lists the other places' whisper names that are not empty, each with its `top`.
+
+## messages
+
+| Field | Kind |
+| --- | --- |
+| `notices` | list of records (top, text, kind) |
+| `areaShown` | bool |
+| `area` | list of records (top, text, kind, swapped, inheritedText, inheritedBackground) |
+
+Notes:
+
+`notices` are the centred notices with a text, each at its `top` and centred on 320; a `kind` is `resaltado`, `encendido` or `apagado`. `area` are the old message area's rows, shown when `areaShown`: a `kind` is `susurro`, `sistema`, `error`, `charla`, `grupo`, `gremio` or `heredado` (the row's `inheritedText` and `inheritedBackground` are its colours, 0xAABBGGRR in hex digits), and `swapped` swaps the text's colour and the background's.

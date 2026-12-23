@@ -25,3 +25,5 @@ target_compile_definitions(test_friend_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 target_compile_definitions(test_crowd_frame_time PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_chat_pixels does the same with the chat log's and the input's recorded quads (data/chat).
 target_compile_definitions(test_chat_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_message_pixels reads the messages' recorded quads (data/messages, chat Task 7).
+target_compile_definitions(test_message_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

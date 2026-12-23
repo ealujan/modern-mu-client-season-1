@@ -56,6 +56,7 @@
 #include "support/FriendScenes.h"
 #include "support/GuildDocuments.h"
 #include "support/GuildScenes.h"
+#include "support/MessageDocuments.h"
 #include "Render/ScreenLayout.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
@@ -1294,6 +1295,67 @@ TEST_F(ChatFrameParityTest, TheChatMatchesAcrossBackends)
     ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
     constexpr std::size_t ChatPixelsAtLeast = 15000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheChat.openGl).differingPixels, ChatPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The messages' documents on a game frame (chat Task 7): the centred notices and the old message area, each shown from
+// the fills' views and drawn over a world, with a sprite of the ported 2D after each.
+class MessageFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the centred notices and the message area alike, not a pixel apart, and they are drawn.
+TEST_F(MessageFrameParityTest, TheMessagesMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    MessageDocuments messages(BarScreen);
+    ASSERT_TRUE(messages.Opened());
+    const BarArt art(m_dataRoot, ChatArtSlots);
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"game-notices-mixed", "game-area-types"})
+    {
+        const auto states = Client::Tests::MessageStates();
+        const auto state = std::ranges::find(states, name, &ChatState::name);
+        ASSERT_NE(state, states.end()) << name;
+        static_cast<void>(DrawnChatState(*state, BarScreen, m_data, [&messages, &art](ChatScene& scene)
+                                         { scene.world.States().chat.messagePorts = messages.Ports(scene, art); }));
+        pieces.push_back(messages.pieces);
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(messages.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheMessages)
+    {
+        return [&pieces, withTheMessages](SceneCanvas& canvas)
+        {
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheMessages)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 460.0f, .width = 32.0f, .height = 12.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheMessages = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t MessagePixelsAtLeast = 1000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheMessages.openGl).differingPixels, MessagePixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 

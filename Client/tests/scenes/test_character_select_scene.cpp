@@ -89,6 +89,7 @@
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
 #include "support/GoldenDir.h"
+#include "support/GuiParity.h"
 #include "support/CodedLetters.h"
 #include "support/GuiFlushQuads.h"
 #include "support/SkinDocuments.h"
@@ -3662,5 +3663,50 @@ TEST(CharacterSelectSceneTest, EscWithAListOpenKeepsThePanel)
     selection.tested.Tap(Key::Escape);
 
     EXPECT_TRUE(selection.gui.PanelOpen());
+}
+// The batch at each GUI flush of a frame, what the piece drawing there gets.
+std::vector<Client::Tests::BatchHandOff> HandOffsAtTheGuiFlushes(Harness& tested)
+{
+    std::vector<Client::Tests::BatchHandOff> atEachFlush;
+    tested.target.onGui = [&tested, &atEachFlush](const Client::Render::GuiDrawList&)
+    { atEachFlush.push_back(Client::Tests::HandOffOf(tested.target.Sprites())); };
+    static_cast<void>(tested.Frame());
+    tested.target.onGui = {};
+    return atEachFlush;
+}
+
+// 0x63ca20: the balloons draw right after the messages (flushes 0 and 1, the notices and the area) with the blend the
+// messages' fill leaves, with a message or a notice on screen or with none, as the ported drawing left it (the front
+// end's final review, Minor 1).
+TEST(CharacterSelectSceneTest, TheSelectionBalloonsGetAlphaAfterTheMessages)
+{
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
+    Client::Ui::MessageAreaState& area = with.world.States().chat.area;
+    const auto expectAlpha = [&tested](std::string_view when)
+    {
+        SCOPED_TRACE(when);
+        const std::vector<Client::Tests::BatchHandOff> atEachFlush = HandOffsAtTheGuiFlushes(tested);
+        constexpr std::size_t Balloons = 2;
+        ASSERT_GT(atEachFlush.size(), Balloons);
+        const Client::Tests::BatchHandOff& in = atEachFlush[Balloons];
+        EXPECT_EQ(in.blend, Client::Render::BlendMode::Alpha);
+        EXPECT_TRUE(in.alphaTest);
+        EXPECT_EQ(in.color.red, 1.0f);
+        EXPECT_EQ(in.color.alpha, 1.0f);
+    };
+
+    area = {};
+    expectAlpha("no message");
+    area.notices[0] = Client::Ui::NoticeRow{.text = "aviso", .highlighted = 1};
+    area.noticeCount = 1;
+    expectAlpha("a notice");
+    area.rows[static_cast<std::size_t>(area.firstShown)] =
+        Client::Ui::MessageAreaRow{.name = "Zorzal", .text = "hola", .type = Client::Ui::ChatMessage};
+    area.count = 120;
+    expectAlpha("a notice and a row");
+    area = {};
+    expectAlpha("the messages gone");
 }
 } // namespace

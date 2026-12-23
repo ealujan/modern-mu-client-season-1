@@ -1,0 +1,24 @@
+/*
+ * season1's messages (interface step 6, family 5): avisos-centro.rml, the centred notices (0x554810), on the Hud canvas
+ * in the game and the center one at the front end, and mensajes.rml, the old message area (0x5554e0), on the screen's
+ * left top in the game and the left canvas at the front end. One dp is a reference unit, and every place is the ported
+ * drawing's own number. The documents take no input: the game keeps the right click on a row, over the width it measured.
+ *
+ * The kinds are words the model gives: a notice's is `resaltado`, `encendido` or `apagado`, and a row's `susurro`,
+ * `sistema`, `error`, `charla`, `grupo`, `gremio` or `heredado` (the row carries its colours). The colours of a kind are
+ * baked into the pixels, so they live in the documents (`data-attr-text-color`, `data-attr-background`).
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+/* The wrappers that data-for repeats sit at the body's corner: every place is the text's own. */
+mu-text, div {
+    position: absolute;
+    display: block;
+    left: 0dp;
+    top: 0dp;
+}

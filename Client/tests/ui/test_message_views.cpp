@@ -2,42 +2,31 @@
 #include "Core/PixelSize.h"
 #include "Tables/GameData.h"
 #include "Ui/MessageArea.h"
-#include "Ui/MessageDrawing.h"
 #include "Ui/MessageViews.h"
 #include "support/ChatScenes.h"
 #include "support/GoldenDir.h"
-#include "support/GuiParity.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <format>
-#include <functional>
-#include <map>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 // The message area and the centred notices as views (interface step 6, family 5, chat Task 6): what the scenes' draw
-// fills, and that the views drawn as the ported drawing did give what chat Task 1 recorded (data/messages/).
+// fills. What their documents draw from them is checked against the ported drawing's recording by
+// gui/test_season1_messages.cpp.
 namespace
 {
 using Client::Tests::ChatState;
 using Client::Tests::DrawnChat;
-using Client::Tests::RecordedCase;
 using Client::Ui::MessageLayer;
 using Client::Ui::MessageLine;
 using Client::Ui::MessagesView;
 using Client::Ui::NoticeLine;
-
-std::filesystem::path MessagesData(std::string_view name)
-{
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "messages" / name;
-}
 
 // What the ports were handed, layer by layer, and what the fills wrote.
 struct Shown
@@ -60,7 +49,7 @@ protected:
         m_data = std::move(loaded).Value();
     }
 
-    // `state` drawn through ports that keep the views and draw them as the ported drawing did.
+    // `state` drawn through ports that keep the views.
     DrawnChat Drawn(const ChatState& state, Client::Core::PixelSize screen, Shown& shown)
     {
         return Client::Tests::DrawnChatState(
@@ -73,7 +62,6 @@ protected:
                     shown.layers.push_back(layer);
                     (layer == MessageLayer::Notices ? shown.notices : shown.area) = view;
                     shown.frame = scene.world.Hud().messageFrame;
-                    Client::Ui::DrawTheMessagesView(layer, view, scene.sprites, scene.text);
                 };
             });
     }
@@ -133,39 +121,6 @@ TEST_F(MessageViewsTest, TheViewsHoldWhatTheMessagesDraw)
     EXPECT_EQ(six.area.area[2].kind, "heredado");
     EXPECT_EQ(six.area.area[2].inheritedText, 0xffc8dce6u);
     EXPECT_EQ(six.area.area[2].inheritedBackground, 0x96000000u);
-}
-
-// Every state of the recording, at both sizes and in the three scenes: the same quads, batch and writes.
-TEST_F(MessageViewsTest, TheSplitDrawsTheSameMessages)
-{
-    std::map<std::string, RecordedCase, std::less<>> quads;
-    for (RecordedCase& one : Client::Tests::ReadRecordedCases(MessagesData("quads.txt")))
-    {
-        std::string key = std::format("{} {}x{}", one.name, one.screen.width, one.screen.height);
-        quads.emplace(std::move(key), std::move(one));
-    }
-    std::map<std::string, std::string> afters;
-    for (const std::string& line : Client::Tests::ReadLines(MessagesData("after.txt")))
-        afters.emplace(line.substr(0, line.find(' ', line.find(' ') + 1)), line);
-    int drawn = 0;
-    for (const ChatState& state : Client::Tests::MessageStates())
-    {
-        for (const Client::Core::PixelSize screen : Client::Tests::ChatScreens)
-        {
-            const std::string key = std::format("{} {}x{}", state.name, screen.width, screen.height);
-            SCOPED_TRACE(key);
-            Shown shown;
-            const DrawnChat one = Drawn(state, screen, shown);
-            ASSERT_FALSE(shown.layers.empty());
-            const auto recorded = quads.find(key);
-            ASSERT_NE(recorded, quads.end());
-            Client::Tests::ExpectTheSameVertices(one.drawn.vertices, recorded->second.vertices);
-            EXPECT_EQ(one.drawn.handOff, recorded->second.handOff);
-            EXPECT_EQ(std::format("{} {}", key, one.after), afters[key]);
-            drawn += one.drawn.vertices.empty() ? 0 : 1;
-        }
-    }
-    EXPECT_GT(drawn, 60);
 }
 
 // The right click on a row reads the width the fill measured (0x59ff98).

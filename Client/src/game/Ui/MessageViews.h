@@ -63,8 +63,8 @@ enum class MessageLayer : std::uint8_t
     Area,
 };
 
-// What the scenes' draw asks of the messages' documents, which Chat cannot name (game/Gui is above it). Empty, the
-// ported drawing draws.
+// What the scenes' draw asks of the messages' documents, which Chat cannot name (game/Gui is above it). Empty, nothing
+// is drawn.
 struct MessagePorts
 {
     std::function<void(MessageLayer layer, const MessagesView& view, bool inTheGame)> show;

@@ -11,6 +11,7 @@
 #include "Gui/CommandsWindows.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/InventoryWindows.h"
+#include "Gui/MessageWindows.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/ChatWindows.h"
@@ -138,6 +139,8 @@ struct GameFrame
     std::unique_ptr<GameGui::PartyWindows> party;
     // The chat's documents from Enter to Leave, with a GUI host; their ports are ChatRuntime::ports.
     std::unique_ptr<GameGui::ChatWindows> chatWindows;
+    // The message area's and the centred notices' documents (GameSceneMessages.cpp).
+    std::unique_ptr<GameGui::MessageWindows> messages;
     std::unique_ptr<GameGui::CommandsWindows> commands;
     std::unique_ptr<GameGui::DuelWindows> duel;
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.

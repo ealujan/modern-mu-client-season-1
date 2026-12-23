@@ -6,7 +6,8 @@ question it asks after a new screen; the bottom bar is four, one for each point 
 the window and `inventario-numeros.rml` for the numbers over its items; the party is three, `grupo.rml` for the open
 window, `grupo-lista.rml` for its list when closed and `grupo-vida.rml` for the life bars over the heads; the commands
 window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score and `duelo.rml` for the request; the chat is two, `chat.rml`
-for the log and `chat-entrada.rml` for the input), and the style sheets, fonts and art its
+for the log and `chat-entrada.rml` for the input; the messages are two, `avisos-centro.rml` for the centred notices and
+`mensajes.rml` for the old message area), and the style sheets, fonts and art its
 documents name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the
 original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, and the front end's `mu-button`)
 and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the
@@ -133,6 +134,12 @@ the highlight under the mouse, which the game still finds in the original's plac
 `messageField` and `whisperField`, the two fields' rectangles: a chat opened with Enter reads the original's until its
 first draw. The colours of a row's kind are baked into its pixels, so they live in `chat.rml`'s `data-attr-text-color`
 and `data-attr-background` (`contracts.md` lists the kinds).
+
+The messages take no input and have no zones: the game places every row (the right click on one reads the width the
+game measured). `avisos-centro.rml` draws the centred notices, on the Hud canvas in the game and the center one at the
+front end, and `mensajes.rml` the old message area, from the screen's left top in the game (with the chat log in its
+window) and on the left canvas at the front end; both bind the model `messages` and use `avisos.rcss`. A skin restyles
+them; the colours of a notice's or a row's kind live in their `data-attr-text-color` and `data-attr-background`.
 
 The guild's four windows are `guerra.rml` (the war score, on the Hud canvas), `gremio.rml` (the guild window, on the right
 canvas), `gremio-crear.rml` (the guild master's window, where a guild is created and its mark drawn, on the right canvas)
