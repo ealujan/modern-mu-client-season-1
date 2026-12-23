@@ -353,6 +353,7 @@ TEST_F(GpuGuiRendererTest, ACommandWhoseTextureIsMissingDrawsNothing)
 
     EXPECT_EQ(PixelAt(pixels, 30, 30), Black);
 }
+
 // The same picture, pixel for pixel; else how many bytes differ and the first.
 void ExpectSamePixels(const std::vector<std::uint8_t>& actual, const std::vector<std::uint8_t>& expected)
 {

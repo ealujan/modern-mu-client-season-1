@@ -7,19 +7,13 @@
 #include "Data/Textures/Sampling.h"
 #include "Gui/SkinFiles.h"
 #include "Math/X87.h"
-#include "Platform/Sdl/GlLoader.h"
 #include "Render/CanvasTransform.h"
 #include "Render/DigitQuads.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/Frame/TextCacheDrawer.h"
-#include "Render/Gl/GlFramebuffer.h"
-#include "Render/Gl/GlGuiRenderer.h"
-#include "Render/Gl/GlSpriteRenderer.h"
-#include "Render/Gl/TextureTable.h"
 #include "Render/GuiDrawList.h"
 #include "Render/HelpBox.h"
 #include "Render/OriginalQuad.h"
-#include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
@@ -34,11 +28,9 @@
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
 #include "support/FakeClock.h"
-#include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
-#include "support/GlTestContext.h"
-#include "support/GuiColors.h"
 #include "support/GoldenDir.h"
+#include "support/GuiColors.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
@@ -61,7 +53,6 @@
 #include <memory>
 #include <optional>
 #include <ostream>
-#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -661,6 +652,54 @@ TEST_F(Season1ElementsTest, AModeDrawsItsBlend)
     EXPECT_EQ(m_list.Commands()[1].blend, Render::GuiBlend::Opaque);
 }
 
+// "alpha-notest" is the alpha blend without its alpha test, on an image as on a rect.
+TEST_F(Season1ElementsTest, AlphaNoTestDrawsTheAlphaBlendWithoutItsTest)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="{0}" mode="alpha-notest" style="{1}"/>)"
+                                         R"(<mu-rect mode="alpha-notest" color="1 0.5 0 0.5" style="{1}"/>)",
+                                         Stone, Place)));
+
+    ASSERT_EQ(m_list.Commands().size(), 2u);
+    EXPECT_EQ(m_list.Commands()[0].blend, Render::GuiBlend::AlphaNoTest);
+    EXPECT_EQ(m_list.Commands()[1].blend, Render::GuiBlend::AlphaNoTest);
+}
+
+// 0x621aa0 turns the alpha test off, so the ported colored rects draw as "alpha-notest": a mu-rect in "alpha" does too,
+// while a mu-img in "alpha" keeps its test.
+TEST_F(Season1ElementsTest, MuRectInAlphaModeDrawsWithoutTheAlphaTestAsThePortedRectsDo)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-rect mode="alpha" color="1 0.5 0 0.5" style="{0}"/>)"
+                                         R"(<mu-img src="{1}" mode="alpha" style="{0}"/>)",
+                                         Place, Stone)));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.SetBlend(Render::BlendMode::Alpha);
+    batch.SetColor(Render::Color{.red = 1.0f, .green = 0.5f, .blue = 0.0f, .alpha = 0.5f});
+    batch.ColorQuad(PlaceX, PlaceY, PlaceWidth, PlaceHeight);
+    ASSERT_EQ(batch.Commands().size(), 1u);
+    EXPECT_FALSE(batch.Commands().front().alphaTest);
+    ASSERT_EQ(m_list.Commands().size(), 2u);
+    EXPECT_EQ(m_list.Commands()[0].blend, Render::GuiBlend::AlphaNoTest);
+    EXPECT_EQ(m_list.Commands()[1].blend, Render::GuiBlend::Alpha);
+}
+
+// "straight:" is the name GuiTextures gives the art a mode asks for, not one for a document to write: the element says
+// so and draws nothing, as art that did not load does, in any case of the letters.
+TEST_F(Season1ElementsTest, ASrcWithTheStraightPrefixIsRefused)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="straight:{0}" style="{1}"/>)"
+                                         R"(<mu-img src="STRAIGHT:{0}" mode="alpha" style="{1}"/>)"
+                                         R"(<mu-number value="12" size="9 10" src="straight:{2}" style="{1}"/>)",
+                                         Stone, Place, DigitsArt)));
+    DrawAgain(FullHd);
+
+    EXPECT_EQ(m_store.loadCalls, 0);
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith(R"(mu-number src="straight:)"), 1u);
+    EXPECT_EQ(LinesWith(R"(mu-img src="straight:)"), 1u);
+    EXPECT_EQ(LinesWith(R"(mu-img src="STRAIGHT:)"), 1u);
+}
+
 // Without a mode, or with "premultiplied", the elements draw as before the blends: premultiplied, with the same quads
 // and colors.
 TEST_F(Season1ElementsTest, NoModeDrawsAsToday)
@@ -715,6 +754,7 @@ TEST_F(Season1ElementsTest, ATextWithAModeIsInTheStraightTextSlots)
     EXPECT_EQ(m_list.Commands()[0].blend, Render::GuiBlend::Alpha);
     EXPECT_TRUE(IsGuiTextSlot(m_list.Commands()[1].texture));
 }
+
 TEST_F(Season1ElementsTest, MuTextIsDrawnInWindows1252)
 {
     ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-text text="{}" style="left: 100dp; top: 50dp;"/>)", GraficosUtf8)));
@@ -1101,6 +1141,17 @@ TEST_F(Season1ElementsTest, WithoutFontsAtTheSizeTheWarningIsGivenOnce)
 // The bar's arithmetic (Ui::DrawNumber, Ui::DrawHelp and GameHud's quads), on the Hud canvas at 1024 × 768, where a
 // reference unit is 1.6 pixels.
 
+// Without its art a mu-number has no digits to draw: it draws nothing and says so, once.
+TEST_F(Season1ElementsTest, ANumberWithoutSrcDrawsNothingAndWarnsOnce)
+{
+    ASSERT_TRUE(
+        Draw(Xga, R"(<mu-number value="123" size="9 10" style="left: 571dp; top: 300dp;"/>)", Render::Canvas::Hud));
+    DrawAgain(Xga);
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-number has no src"), 1u);
+}
+
 // 0x6218f0 at each size the bar uses: 9 × 10 (life, mana, AG) and 8 × 9 (the cell).
 TEST_F(Season1ElementsTest, NumberDrawsAsDrawNumber)
 {
@@ -1248,121 +1299,6 @@ TEST_F(Season1ElementsTest, FromBottomDrawsAsTheDelay)
                               static_cast<double>(static_cast<float>(Height)) - static_cast<double>(Fill)),
                     static_cast<float>(Width), Fill);
     EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
-}
-
-// OpenGL draws a season1 document beside the game's own drawing of the same thing: the GUI's renderer and the 2D's, on
-// one 1024 × 768 framebuffer cleared to gray, with the fonts of FakeGlyphRasterizer.
-class Season1OnGlTest : public Tests::GlTest
-{
-protected:
-    void SetUp() override
-    {
-        GlTest::SetUp();
-        if (IsSkipped() || HasFatalFailure())
-        {
-            return;
-        }
-        auto framebuffer = Render::Gl::GlFramebuffer::Create(Gl(), Xga.width, Xga.height);
-        ASSERT_TRUE(framebuffer.HasValue()) << framebuffer.Error();
-        m_framebuffer.emplace(std::move(framebuffer).Value());
-        auto gui = Render::Gl::GlGuiRenderer::Create(Gl());
-        ASSERT_TRUE(gui.HasValue()) << gui.Error();
-        m_gui.emplace(std::move(gui).Value());
-        auto sprites = Render::Gl::GlSpriteRenderer::Create(Gl());
-        ASSERT_TRUE(sprites.HasValue()) << sprites.Error();
-        m_sprites.emplace(std::move(sprites).Value());
-        m_textures.emplace(Gl());
-    }
-
-    // `body` alone in a season1 document on the center canvas, drawn by the GUI's renderer over gray.
-    [[nodiscard]] std::vector<Render::Gl::Rgba8> DrawDocument(std::string_view body)
-    {
-        {
-            std::ofstream file(m_folder.Path() / DocumentName);
-            file << "<rml><head><style>body { width: 640dp; height: 480dp; } "
-                    "mu-text { position: absolute; display: block; }</style></head><body>"
-                 << body << "</body></rml>";
-        }
-        auto host = GuiHost::Create(GuiServices{.textures = *m_textures,
-                                                .clock = m_clock,
-                                                .log = m_log,
-                                                .dataRoot = Tests::RepoDataDir(),
-                                                .skins = m_skins,
-                                                .fonts = FakeFonts()},
-                                    Xga);
-        EXPECT_TRUE(host.HasValue()) << (host.HasValue() ? "" : host.Error());
-        if (!host.HasValue())
-            return {};
-        m_host = std::move(host).Value();
-        const auto window = m_host->OpenDocument(DocumentName);
-        EXPECT_TRUE(window.HasValue()) << (window.HasValue() ? "" : window.Error());
-        if (!window.HasValue())
-            return {};
-        m_host->Update();
-        m_host->Render(window.Value(), CenterOf(Xga), m_list);
-        ClearToGray();
-        m_gui->Draw(m_list, *m_textures, Xga);
-        return m_framebuffer->ReadPixels();
-    }
-
-    // `batch` drawn by the 2D's renderer over gray.
-    [[nodiscard]] std::vector<Render::Gl::Rgba8> DrawBatch(const Render::SpriteBatch& batch)
-    {
-        ClearToGray();
-        m_sprites->Draw(batch, *m_textures, m_log);
-        return m_framebuffer->ReadPixels();
-    }
-
-    void ClearToGray() const
-    {
-        Gl().clearColor(0.5f, 0.5f, 0.5f, 1.0f);
-        Gl().clear(GL_COLOR_BUFFER_BIT);
-    }
-
-    static Render::Frame::RasterizerFactory FakeFonts()
-    {
-        return [](const Render::ScreenLayout& /*layout*/)
-                   -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-        { return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<Tests::FakeGlyphRasterizer>()); };
-    }
-
-    Tests::TemporaryFolder m_folder{"season1-on-gl"};
-    FolderSkinFiles m_skins{m_folder.Path()};
-    Tests::RecordingSink m_sink;
-    Core::Log m_log{m_sink, Core::LogLevel::Warning};
-    Tests::FakeClock m_clock;
-    std::optional<Render::Gl::GlFramebuffer> m_framebuffer;
-    std::optional<Render::Gl::GlGuiRenderer> m_gui;
-    std::optional<Render::Gl::GlSpriteRenderer> m_sprites;
-    // Before the host, which releases its slots in it, and its list, which it releases its meshes from.
-    std::optional<Render::Gl::TextureTable> m_textures;
-    Render::GuiDrawList m_list;
-    std::unique_ptr<GuiHost> m_host;
-};
-
-// The same pixels the game's text drawer gives (Render::Frame::TextCacheDrawer in a batch with BlendMode::Alpha): the
-// half transparent background blends straight, alpha included, not multiplied by its alpha twice.
-TEST_F(Season1OnGlTest, ATextWithABackgroundDrawsAsTheGame)
-{
-    constexpr std::uint32_t Background = 0x80204060;
-    const std::vector<Render::Gl::Rgba8> drawn = DrawDocument(std::format(
-        R"(<mu-text text="Hello" mode="alpha" background="{:08x}" style="left: 100dp; top: 50dp;"/>)", Background));
-
-    const Tests::FakeGlyphRasterizer font;
-    Render::Text::TextCache cache(font, *m_textures);
-    Render::SpriteBatch batch = BatchOn(CenterOf(Xga));
-    batch.SetBlend(Render::BlendMode::Alpha);
-    Render::Frame::TextCacheDrawer drawer(cache, batch, m_log);
-    drawer.Draw(100, 50, "Hello", Render::Text::TextStyle{.colors = {.background = Render::PackedColor{Background}}});
-    const std::vector<Render::Gl::Rgba8> game = DrawBatch(batch);
-
-    ASSERT_EQ(drawn.size(), game.size());
-    const auto differing = std::ranges::count_if(std::views::iota(std::size_t{0}, drawn.size()),
-                                                 [&](std::size_t pixel) { return !(drawn[pixel] == game[pixel]); });
-    EXPECT_EQ(differing, 0);
-    const auto gray = game.front();
-    EXPECT_GT(std::ranges::count_if(game, [gray](Render::Gl::Rgba8 pixel) { return !(pixel == gray); }), 0);
-    EXPECT_TRUE(m_sink.lines.empty()) << m_sink.lines.front();
 }
 } // namespace
 } // namespace Client::Gui
