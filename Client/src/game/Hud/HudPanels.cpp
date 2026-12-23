@@ -79,7 +79,7 @@ Core::Expected<void, std::string> HudPanels::Draw(Ui::PanelId window, Ui::GameHu
         // 0x5f7487: 0x5ee2e0 and the close button, with the character window open.
         if (!panels.IsOpen(Ui::CharacterPanel))
             return {};
-        return DrawTheCharacterWindow(context);
+        return DrawTheCharacterWindow(context, m_states.character);
     case Ui::InventoryPanel:
         // 0x5f2340, which starts with its IsOpen.
         return DrawTheInventory(context, panels, m_states.inventory);
