@@ -1,3 +1,4 @@
+#include "Chat/BubblesView.h"
 #include "Core/PixelSize.h"
 #include "support/PortedBar.h"
 #include "PersonalShop/ShopSignsView.h"
@@ -77,6 +78,45 @@ TEST_F(Season1HeadsTest, EachLayerDrawsAsThePortedHeads)
         }
     }
     EXPECT_GT(compared, 0u);
+}
+
+// Two characters without a guild take the ally's colours (the original's same guild), under the mouse too.
+TEST_F(Season1HeadsTest, BothWithoutAGuildArePaintedAsAllies)
+{
+    constexpr Core::PixelSize Screen{1024, 768};
+    Tests::HeadDocuments heads(Screen);
+    ASSERT_TRUE(heads.Opened());
+    const Render::CanvasTransform on = Render::ScreenLayout::For(Screen).Transform(Render::Canvas::Projected);
+    const auto drawnWith = [&](const char* kind, bool swapped)
+    {
+        Chat::BubblesView view;
+        view.bubbles.push_back({.left = 10,
+                                .top = 20,
+                                .width = 60,
+                                .shop = {},
+                                .lines = {{.top = 20,
+                                           .text = "Zorzal",
+                                           .rows = 14,
+                                           .textKind = "comun",
+                                           .backgroundKind = kind,
+                                           .prefixColumns = 30,
+                                           .prefixKind = kind,
+                                           .clampY = false,
+                                           .swapped = swapped}},
+                                .hovered = swapped});
+        heads.windows->ShowTheBubbles(view, on);
+        heads.documents.list.ClearCommands();
+        heads.windows->DrawTheBubbles(on, heads.documents.list);
+        return Tests::GuiVertices(heads.documents.list, heads.documents.store, *m_art);
+    };
+    for (const bool swapped : {false, true})
+    {
+        SCOPED_TRACE(swapped ? "swapped" : "plain");
+        const auto ally = drawnWith("aliado", swapped);
+        ASSERT_FALSE(ally.empty());
+        EXPECT_NE(drawnWith("otro-gremio", swapped), ally) << "the colours do not show";
+        Tests::ExpectTheSameVertices(drawnWith("sin-gremio-ambos", swapped), ally);
+    }
 }
 
 // The signs draw in the colour and the blend the frame reaches them with: after the macro's gauge, with no bubble, the

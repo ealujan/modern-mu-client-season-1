@@ -37,8 +37,8 @@ inline constexpr std::string_view BubblesContractNotes =
     "the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, "
     "`heroe`, "
     "`heroe-menor`, `comun`, `aviso-pk`, `asesino`, `asesino-mayor`, `linea` or `apagada`; `backgroundKind` is "
-    "`propio`, `aliado`, `rival`, `otro`, `sin-gremio`, `gremio` or `otro-gremio`; `prefixKind` is `propio`, `aliado`, "
-    "`rival` or `otro`, and `swapped` exchanges text and background under the mouse. The first `prefixColumns` columns "
+    "`propio`, `aliado`, `sin-gremio-ambos` (neither has a guild), `rival`, `otro`, `sin-gremio`, `gremio` or "
+    "`otro-gremio`; `prefixKind` is `propio`, `aliado`, `sin-gremio-ambos`, `rival` or `otro`, and `swapped` exchanges text and background under the mouse. The first `prefixColumns` columns "
     "are in the prefix's colour.";
 inline constexpr std::string_view ShopSignsContractNotes =
     "`rows` are the signs' one-line boxes in draw order, a sign after another, at pixels of the projected canvas, in "
