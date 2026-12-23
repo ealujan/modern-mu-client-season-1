@@ -36,7 +36,8 @@ constexpr std::int32_t AnswersTopWithoutTheQuest = 0xfa;
 // 0x419c62..0x419c71: no more than 0x6a from x = 0x236 (Q-C871).
 constexpr std::int32_t AnswersCenterX = 0x236;
 constexpr std::int32_t AnswersHalfWidth = 0x6a;
-// 0x41b1d5..0x41b22e: the three tabs; their tops are in absolute y (Q-C872), as the finish button's.
+// 0x41b1d5..0x41b22e: the three tabs; their tops, as the finish button's, are absolute in the original, where y is
+// always 0; here from the corner, as Kernel/WindowLayouts.h says (Q-C872).
 constexpr std::int32_t TabCount = 3;
 // 0x6c8dcc with a button's click.
 constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
