@@ -566,6 +566,54 @@ inline std::vector<TooltipState> SetStates()
     };
 }
 
+// The stage as real frames can reach it (Task 2's review): the bold font in the DC, which measures the top of a skill's
+// and an order's box, or the last tooltip's bolds in the lines, which the rows no builder writes keep.
+inline void EnterInBold(TooltipScene& scene)
+{
+    scene.world.Hud().dcFont = Render::Text::FontKind::Bold;
+}
+
+inline void LeaveOldBolds(TooltipScene& scene)
+{
+    scene.world.Hud().tooltip.bold.fill(1);
+}
+
+// The state of `name` with `before` done after its own preparation.
+inline TooltipState Entering(std::string_view name, const TooltipState& state,
+                             const std::function<void(TooltipScene&)>& before, std::string_view sameAs = {})
+{
+    return TooltipState{.name = name,
+                        .sameAs = sameAs,
+                        .prepare =
+                            [prepare = state.prepare, before](TooltipScene& scene)
+                        {
+                            prepare(scene);
+                            before(scene);
+                        },
+                        .draw = state.draw};
+}
+
+inline std::vector<TooltipState> EntryStates(std::span<const TooltipState> states)
+{
+    const auto of = [states](std::string_view name) -> const TooltipState&
+    {
+        const auto found = std::ranges::find(states, name, &TooltipState::name);
+        EXPECT_NE(found, states.end()) << name;
+        return *found;
+    };
+    return {
+        Entering("habilidad-entrando-en-negrita", of("mago-bola-de-fuego"), EnterInBold),
+        Entering("orden-entrando-en-negrita", of("orden-uno"), EnterInBold),
+        // The HUD sets its own font before the siege's skill, and the set window writes every bold it uses.
+        Entering("asedio-entrando-en-negrita", of("asedio-con-su-lugar"), EnterInBold, "asedio-con-su-lugar"),
+        Entering("habilidad-con-negritas-viejas", of("mago-bola-de-fuego"), LeaveOldBolds),
+        Entering("orden-con-negritas-viejas", of("orden-uno"), LeaveOldBolds),
+        Entering("estado-con-negritas-viejas", of("estado-40"), LeaveOldBolds),
+        Entering("conjunto-con-negritas-viejas", of("conjunto-uno"), LeaveOldBolds, "conjunto-uno"),
+        Entering("cartel-con-negritas-viejas", of("cartel-hyon"), LeaveOldBolds),
+    };
+}
+
 inline std::span<const TooltipState> SkillTooltipStates()
 {
     static const std::vector<TooltipState> States = []
@@ -576,6 +624,8 @@ inline std::span<const TooltipState> SkillTooltipStates()
             for (TooltipState& state : family())
                 states.push_back(std::move(state));
         }
+        for (TooltipState& state : EntryStates(states))
+            states.push_back(std::move(state));
         return states;
     }();
     return States;
