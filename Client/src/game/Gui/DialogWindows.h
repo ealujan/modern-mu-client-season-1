@@ -11,6 +11,7 @@
 #include "Ui/Widget.h"
 #include "Ui/DialogView.h"
 #include "Ui/DialogZones.h"
+#include "Ui/Dialogs.h"
 
 #include <array>
 #include <memory>
@@ -19,29 +20,40 @@
 #include <string_view>
 #include <vector>
 
-// The game's dialogs in season1 (interface step 6, family 7): dialogo-menu.rml (the Esc menu) and dialogo-aviso.rml
-// (the notices' frame with its buttons, texts and EDIT), bound to one model "dialogs" that holds a Ui::DialogView.
+// The game's dialogs in season1 (interface step 6, family 7): dialogo-menu.rml (the Esc menu), dialogo-aviso.rml (the
+// notices' frame with its buttons, texts and EDIT), dialogo-caja.rml (the message boxes) and dialogo-pregunta.rml (the
+// questions, with the zone `objeto` of the dialog's 3D item), bound to one model "dialogs" that holds a Ui::DialogView.
 // The documents take no input: the game keeps every press, on the boxes of the documents' zones.
 namespace Client::GameGui
 {
 inline constexpr std::string_view DialogModelName = "dialogs";
 // The dialogs' documents, one for each Ui::DialogLayer they draw, in its order.
-inline constexpr std::array<std::string_view, 2> DialogDocumentNames{"dialogo-menu", "dialogo-aviso"};
-// The zones of the documents: each button's art, where the mouse lights it, and its `-clic`, where a press takes it.
-inline constexpr std::array<std::string_view, 8> DialogZoneNames{"fila", "fila-clic", "aceptar", "aceptar-clic",
-                                                                 "si",   "si-clic",   "no",      "no-clic"};
+inline constexpr std::array<std::string_view, 4> DialogDocumentNames{"dialogo-menu", "dialogo-aviso", "dialogo-caja",
+                                                                     "dialogo-pregunta"};
+// The zones of the documents: each button's art, where the mouse lights it, and its `-clic`, where a press takes it;
+// and `objeto`, where the dialog's 3D item stands.
+inline constexpr std::array<std::string_view, 9> DialogZoneNames{
+    "fila", "fila-clic", "aceptar", "aceptar-clic", "si", "si-clic", "no", "no-clic", "objeto"};
 
 // The kinds the model "dialogs" gives, for contracts.md.
 inline constexpr std::string_view DialogContractNotes =
     "- The dialogs name a look by a word, in Spanish. `dialogKind` is `menu` (the Esc menu), `aceptar`, `si-no`,\n"
-    "  `numero` or `dinero`; a button's `art` is `menu`, `aceptar` or `cancelar` and its `state` `normal` or `encima`\n"
-    "  (the mouse over it); a text's `kind` is `normal` (white) or `rojo`, and its `font` `normal`, `bold` or\n"
-    "  `bigbold`. A text is centred at its `x` when `centered`.\n"
+    "  `numero`, `dinero`, `mensaje`, `paginas`, `respuestas`, `evento`, `advertencia`, `suerte`, `tienda` or\n"
+    "  `confirmar`; a button's `art` is `menu`, `aceptar`, `cancelar` or `suerte` and its `state` `normal` or\n"
+    "  `encima` (the mouse over it); `noItem` is the yes of a question whose item is missing. A text's `font` is\n"
+    "  `normal`, `bold` or `bigbold`, and it is centred at its `x` when `centered`.\n"
+    "- A text's `kind` in the menu and the notices is its ink: `normal` (white) or `rojo`. In the boxes and the\n"
+    "  questions it is the tint over the ink `color` on `background`: `normal` (white), `rojo`, `amarillo`,\n"
+    "  `respuesta-encima`, `naranja`, `alerta`, `celeste`, `titulo`, `cabecera` and `propio` (season1's colours are\n"
+    "  in dialogo.rcss).\n"
+    "- `dialogLeftArrow` and `dialogRightArrow` are empty without an arrow, else `tope`, `normal`, `encima` or\n"
+    "  `apretada`. `dialogFrame` holds the pieces of a box's frame, `borde` or `fila`, each with its `top` and\n"
+    "  `height`.\n"
     "- A skin moves a button by moving its zones with it: the game tests the mouse and the press on them. `fila` and\n"
     "  `fila-clic` (index 0 to 4) are the Esc menu's rows, `aceptar` the OK of a notice, `si` and `no` the two of a\n"
     "  question and of a number box. The zone without `-clic` lights the button (its edges are the mouse test's), the\n"
-    "  `-clic` one takes the press. Their places and sizes are in dp. A dialog uses the game's boxes until its\n"
-    "  first draw.";
+    "  `-clic` one takes the press. `objeto` (in dialogo-pregunta) is where the dialog's 3D item stands. Their places\n"
+    "  and sizes are in dp. A dialog uses the game's boxes until its first draw.";
 
 // What the documents show of a text and of a button: the fields as they read them.
 struct DialogRowFields
@@ -52,6 +64,8 @@ struct DialogRowFields
     bool centered = false;
     std::string font;
     std::string kind;
+    std::string color;
+    std::string background;
 
     friend bool operator==(const DialogRowFields&, const DialogRowFields&) = default;
 };
@@ -60,8 +74,32 @@ struct DialogButtonFields
 {
     std::string art;
     std::string state;
+    float x = 0.0f;
+    float y = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    std::string uv; // <mu-img>'s, of a box's OK and no
+    bool noItem = false;
+    std::string label;
+    int labelX = 0;
+    int labelY = 0;
+    bool labelCentered = false;
+    std::string labelFont;
+    std::string labelKind;
+    std::string labelColor;
+    std::string labelBackground;
 
     friend bool operator==(const DialogButtonFields&, const DialogButtonFields&) = default;
+};
+
+// A piece of a box's frame: "borde" (0xfc) or "fila" (0xfb).
+struct DialogPieceFields
+{
+    std::string art;
+    int top = 0;
+    int height = 0;
+
+    friend bool operator==(const DialogPieceFields&, const DialogPieceFields&) = default;
 };
 
 struct DialogFields
@@ -70,6 +108,9 @@ struct DialogFields
     std::string kind;
     std::vector<DialogRowFields> rows;
     std::vector<DialogButtonFields> buttons;
+    std::vector<DialogPieceFields> frame;
+    std::string leftArrow;
+    std::string rightArrow;
     bool fieldShown = false;
     float fieldX = 0.0f;
     float fieldY = 0.0f;
@@ -104,6 +145,7 @@ private:
     DialogFields m_shown;
     std::vector<Gui::GuiRecord> m_rows;
     std::vector<Gui::GuiRecord> m_buttons;
+    std::vector<Gui::GuiRecord> m_frame;
     EditNames m_fieldNames{"dialogField"};
 };
 
@@ -125,6 +167,9 @@ public:
     void Draw(Ui::DialogLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
     // Where the open dialog's document put its buttons, for Ui::DialogPorts::zones.
     [[nodiscard]] const Ui::DialogZones& Zones() const;
+    // Where dialogo-pregunta's zone `objeto` puts the dialog's 3D item; the original's box until the document's first
+    // draw after each opening.
+    [[nodiscard]] Ui::DialogItemBox ItemBox(const Ui::DialogState& dialogs) const;
 
 private:
     DialogWindows();

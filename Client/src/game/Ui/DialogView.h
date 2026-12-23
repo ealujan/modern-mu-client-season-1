@@ -70,6 +70,7 @@ struct DialogView
 {
     bool open = false;
     std::int32_t id = 0;
+    std::uint32_t openings = 0; // DialogState::openings of the dialog filled: the zones of a reopened one start over
     DialogLayer layer = DialogLayer::Notice;
     // "menu", "aceptar", "si-no", "numero", "dinero", "mensaje", "paginas", "respuestas", "evento", "advertencia",
     // "suerte", "tienda", "confirmar", "modo-mezcla", "joyas-menu", "joyas-eleccion", "joyas-separar",

@@ -106,25 +106,6 @@ protected:
         return Client::Tests::MenuAndNoticeStates(m_data);
     }
 
-    // The states of the dialogs' stage whose open dialog is a message box or a question.
-    std::vector<const DialogState*> BoxAndQuestionStates() const
-    {
-        constexpr std::int32_t Ids[] = {0x8a, 0x8b, 0x8c, 0x8d, 0x97, 0x9b, 0x91, 0x94, 0x96,
-                                        0x98, 0x99, 0x9a, 0x9c, 0xa3, 0xa8, 0xa9, 0xaa};
-        std::vector<const DialogState*> states;
-        for (const DialogState& state : Client::Tests::DialogStates())
-        {
-            if (state.piece != Client::Tests::DialogPiece::Dialogs)
-                continue;
-            DialogScene scene(m_data);
-            scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
-            scene.Open(state);
-            if (std::ranges::find(Ids, scene.world.Dialogs().current) != std::end(Ids))
-                states.push_back(&state);
-        }
-        return states;
-    }
-
     // Null without a state of that name.
     static const DialogState* StateNamed(std::string_view name)
     {
@@ -388,7 +369,7 @@ TEST_F(DialogViewsTest, TheSplitDrawsTheSameBoxesAndQuestions)
     const std::vector<std::string> after = RecordedAfterLines();
     std::size_t played = 0;
     std::size_t stopped = 0;
-    for (const DialogState* state : BoxAndQuestionStates())
+    for (const DialogState* state : Client::Tests::BoxAndQuestionStates(m_data))
     {
         for (const Client::Core::PixelSize screen : Client::Tests::DialogScreensOf(*state))
         {
@@ -567,7 +548,7 @@ TEST_F(DialogViewsTest, TheItemBoxIsTheOriginalsWithoutPorts)
 }
 
 // The boxes and the questions have no document yet: a port is told of them, and they are drawn from the view.
-TEST_F(DialogViewsTest, ABoxWithoutADocumentIsStillDrawnWithAPort)
+TEST_F(DialogViewsTest, ABoxIsShownByItsDocumentAndNotDrawnByTheGame)
 {
     const DialogState* state = StateNamed("message-2-rows");
     ASSERT_NE(state, nullptr);
@@ -585,8 +566,8 @@ TEST_F(DialogViewsTest, ABoxWithoutADocumentIsStillDrawnWithAPort)
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     ASSERT_EQ(shown.size(), 1u);
     EXPECT_EQ(shown.front().layer, Client::Ui::DialogLayer::Box);
-    EXPECT_FALSE(scene.sprites.Vertices().empty());
-    EXPECT_FALSE(scene.tap.drawn.empty());
+    EXPECT_TRUE(scene.sprites.Vertices().empty());
+    EXPECT_TRUE(scene.tap.drawn.empty());
 }
 
 // With a port, `show` gets the view and the ported drawing stays out; with no dialog open it is still called, so a

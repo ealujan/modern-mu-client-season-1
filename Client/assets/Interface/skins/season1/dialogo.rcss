@@ -1,12 +1,13 @@
 /*
- * season1's dialogs (dialogo-menu.rml, the Esc menu; dialogo-aviso.rml, the notices), drawn at the dialogs' point of the
+ * season1's dialogs (dialogo-menu.rml, the Esc menu; dialogo-aviso.rml, the notices; dialogo-caja.rml, the message
+ * boxes; dialogo-pregunta.rml, the questions), drawn at the dialogs' point of the
  * frame on the Hud canvas: one dp is a reference unit, and every place and size is the ported drawing's own number. The
  * documents take no input: the game keeps every press.
  *
- * The kinds are words the model gives. The dialog is `menu`, `aceptar`, `si-no`, `numero` or `dinero`; a button's `art`
- * is `menu`, `aceptar` or `cancelar` and its `state` `normal` or `encima` (the mouse over it). A text's kind is `normal`
- * (white) or `rojo`: its colour is baked into its pixels, so the document sets it (`data-attr-text-color`), and a skin
- * recolours it there.
+ * The kinds are words the model gives (contracts.md lists them). A button's `state` is `normal` or `encima` (the mouse
+ * over it). In the menu and the notices a text's kind is `normal` (white) or `rojo`: its colour is baked into its
+ * pixels, so the document sets it (`data-attr-text-color`), and a skin recolours it there. In the boxes and the
+ * questions the model gives the ink and the kind is a tint over it, which a skin changes with the rules at the end.
  */
 
 body {
@@ -46,3 +47,29 @@ mu-img.fila-art { left: 0dp; top: 0dp; width: 120dp; height: 22dp; }
 .numero .boton.cancelar { left: 373dp; }
 .numero .boton .art, .numero .boton .clic { width: 40dp; }
 .numero .boton .luz { width: 39dp; }
+
+/*
+ * dialogo-caja.rml and dialogo-pregunta.rml: the buttons, the texts and 0x8c's arrows; their places come from the model.
+ * `objeto` is where the dialog's 3D item stands.
+ */
+#objeto { left: 245dp; top: 115dp; width: 40dp; height: 60dp; }
+.flecha { top: 210dp; width: 25dp; height: 16dp; }
+.flecha.izquierda { left: 253dp; }
+.flecha.derecha { left: 383dp; }
+.flecha[state="tope"] { mu-tint: 0.2 0.2 0.2 1; }
+.flecha[state="encima"] { mu-tint: 0.7 0.7 0.7 1; }
+.flecha[state="apretada"] { mu-tint: 0.5 0.5 0.5 1; }
+
+/* 0x9a's yes without the item. */
+.pieza.sin-objeto { mu-tint: 1 0.3 0.3 1; }
+
+/* 0x62db60's glColor3f over the texts' ink. */
+mu-text[kind="rojo"] { mu-tint: 1 0 0 1; }
+mu-text[kind="amarillo"] { mu-tint: 1 1 0 1; }
+mu-text[kind="respuesta-encima"] { mu-tint: 1 0 0 1; }
+mu-text[kind="naranja"] { mu-tint: 1 0.7 0 1; }
+mu-text[kind="alerta"] { mu-tint: 1 0.1 0.1 1; }
+mu-text[kind="celeste"] { mu-tint: 0.9 0.9 1 1; }
+mu-text[kind="titulo"] { mu-tint: 0.5 1 0.5 1; }
+mu-text[kind="cabecera"] { mu-tint: 0.5 0.5 1 1; }
+mu-text[kind="propio"] { mu-tint: 0.9 0.9 0 1; }

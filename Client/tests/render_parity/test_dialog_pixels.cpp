@@ -36,18 +36,19 @@
 #include <utility>
 #include <vector>
 
-// The Esc menu and the notices drawn by season1's documents are the ported dialogs, pixel for pixel (the spec's "0
-// pixels of difference"): each recorded state's quads (data/dialogs/quads.txt, as the batch held them) go through
-// SpriteBatch on one frame, the documents (shown by the HUD's function, as the game does) through the GUI on another,
-// over a black world, on OpenGL and on SDL GPU, at both sizes.
+// The Esc menu, the notices, the boxes and the questions drawn by season1's documents are the ported dialogs, pixel for
+// pixel (the spec's "0 pixels of difference"): each recorded state's quads (data/dialogs/quads.txt, as the batch held
+// them) go through SpriteBatch on one frame, the documents (shown by the HUD's function, as the game does) through the
+// GUI on another, over a black world, on OpenGL and on SDL GPU, at both sizes.
 namespace Client::Tests
 {
 namespace
 {
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
-// 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2.
-constexpr std::array<std::uint16_t, 5> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4};
+// 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2; the boxes' frame (Message_box1 and 2), the
+// paged arrows (CursorSitDown) and 0xa8's button (win_button).
+constexpr std::array<std::uint16_t, 9> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xfb, 0xfc, 0x09, 0x646};
 
 Render::Color ColorOf(const std::array<std::uint32_t, 4>& bits)
 {
@@ -138,7 +139,7 @@ protected:
     }
 
     // Both backends draw the ported quads and the documents, and each draws the two alike: not a pixel apart.
-    void ExpectTheSamePixelsOn(Core::PixelSize screen)
+    void ExpectTheSamePixelsOn(Core::PixelSize screen, const std::vector<const DialogState*>& states)
     {
         ParityTargets targets(screen);
         targets.Open(TinyFonts(m_folder.Path()));
@@ -147,7 +148,7 @@ protected:
         ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
         DialogDocuments windows(screen);
         ASSERT_TRUE(windows.Opened());
-        for (const DialogState* state : MenuAndNoticeStates(m_data))
+        for (const DialogState* state : states)
         {
             SCOPED_TRACE(std::format("{} at {}", state->name, screen.width));
             ExpectTheSameFrames(targets, windows, *state);
@@ -218,12 +219,22 @@ protected:
 
 TEST_F(DialogPixelsTest, TheNoticesArePixelIdenticalAt1024x768)
 {
-    ExpectTheSamePixelsOn(Xga);
+    ExpectTheSamePixelsOn(Xga, MenuAndNoticeStates(m_data));
 }
 
 TEST_F(DialogPixelsTest, TheNoticesArePixelIdenticalAt1920x1080)
 {
-    ExpectTheSamePixelsOn(FullHd);
+    ExpectTheSamePixelsOn(FullHd, MenuAndNoticeStates(m_data));
+}
+
+TEST_F(DialogPixelsTest, TheBoxesAndQuestionsArePixelIdenticalAt1024x768)
+{
+    ExpectTheSamePixelsOn(Xga, BoxAndQuestionDocumentStates(m_data));
+}
+
+TEST_F(DialogPixelsTest, TheBoxesAndQuestionsArePixelIdenticalAt1920x1080)
+{
+    ExpectTheSamePixelsOn(FullHd, BoxAndQuestionDocumentStates(m_data));
 }
 } // namespace
 } // namespace Client::Tests

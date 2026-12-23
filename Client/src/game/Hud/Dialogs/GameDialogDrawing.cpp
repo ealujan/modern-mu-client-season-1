@@ -768,7 +768,7 @@ Core::Expected<void, std::string> DrawTheDialogTail(Frame& frame, std::int32_t i
 // Whether a season1 document draws the view's group; the rest are drawn from the view, as they were.
 bool HasADocument(const Ui::DialogView& view)
 {
-    return view.layer == Ui::DialogLayer::Menu || view.layer == Ui::DialogLayer::Notice;
+    return view.layer != Ui::DialogLayer::Mix && view.layer != Ui::DialogLayer::Panels;
 }
 
 // The view shown by the documents, or drawn as the ported drawing did. The port always gets it, so that a document

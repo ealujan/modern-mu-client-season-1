@@ -1,0 +1,34 @@
+<rml>
+<head>
+    <link type="text/rcss" href="dialogo.rcss"/>
+    <link type="text/template" href="marco-caja.rml"/>
+</head>
+<body data-model="dialogs">
+<!-- The message boxes (0x8a), the paged help (0x8c), an NPC's answers (0x8d) and the event boxes. -->
+<template src="s1-marco-caja">
+<div data-if="dialogOpen">
+    <!-- ok and ok2, cancel and cancel2, at the game's own places. -->
+    <div data-for="button : dialogButtons">
+        <div data-if="button.art == 'aceptar' || button.art == 'cancelar'">
+            <mu-img class="pieza" mode="opaque" data-class-sin-objeto="button.noItem"
+                    data-attr-src="button.art == 'aceptar' ? (button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg') : (button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg')"
+                    data-attr-uv="button.uv" data-style-left="button.x + 'dp'" data-style-top="button.y + 'dp'"
+                    data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"/>
+        </div>
+    </div>
+    <!-- 0x631297..0x6313fa: 0x8c's arrows, CursorSitDown turned; their state is their tint. -->
+    <mu-img class="flecha izquierda" data-if="dialogLeftArrow != ''" src="Data/Interface/CursorSitDown.tga"
+            mode="alpha" shape="rotated 270" data-attr-state="dialogLeftArrow"/>
+    <mu-img class="flecha derecha" data-if="dialogRightArrow != ''" src="Data/Interface/CursorSitDown.tga"
+            mode="alpha" shape="rotated 90" data-attr-state="dialogRightArrow"/>
+    <!-- 0x63140b: the texts, in their ink (`color` on `background`) and the tint of their kind (dialogo.rcss). -->
+    <div data-for="row : dialogRows">
+        <mu-text data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.text"
+                 data-attr-font="row.font" data-attr-align="row.centered ? 'center' : 'left'"
+                 data-attr-text-color="row.color" data-attr-background="row.background" data-attr-kind="row.kind"
+                 mode="alpha"/>
+    </div>
+</div>
+</template>
+</body>
+</rml>

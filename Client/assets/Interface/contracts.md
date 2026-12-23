@@ -783,8 +783,11 @@ Notes:
 | --- | --- |
 | `dialogOpen` | bool |
 | `dialogKind` | string |
-| `dialogRows` | list of records (text, x, y, centered, font, kind) |
-| `dialogButtons` | list of records (art, state) |
+| `dialogRows` | list of records (text, x, y, centered, font, kind, color, background) |
+| `dialogButtons` | list of records (art, state, x, y, width, height, uv, noItem, label, labelX, labelY, labelCentered, labelFont, labelKind, labelColor, labelBackground) |
+| `dialogFrame` | list of records (art, top, height) |
+| `dialogLeftArrow` | string |
+| `dialogRightArrow` | string |
 | `dialogFieldShown` | bool |
 | `dialogFieldX` | exact float |
 | `dialogFieldY` | exact float |
@@ -816,18 +819,27 @@ Zones:
 - `si-clic`
 - `no`
 - `no-clic`
+- `objeto`
 
 Notes:
 
 - The dialogs name a look by a word, in Spanish. `dialogKind` is `menu` (the Esc menu), `aceptar`, `si-no`,
-  `numero` or `dinero`; a button's `art` is `menu`, `aceptar` or `cancelar` and its `state` `normal` or `encima`
-  (the mouse over it); a text's `kind` is `normal` (white) or `rojo`, and its `font` `normal`, `bold` or
-  `bigbold`. A text is centred at its `x` when `centered`.
+  `numero`, `dinero`, `mensaje`, `paginas`, `respuestas`, `evento`, `advertencia`, `suerte`, `tienda` or
+  `confirmar`; a button's `art` is `menu`, `aceptar`, `cancelar` or `suerte` and its `state` `normal` or
+  `encima` (the mouse over it); `noItem` is the yes of a question whose item is missing. A text's `font` is
+  `normal`, `bold` or `bigbold`, and it is centred at its `x` when `centered`.
+- A text's `kind` in the menu and the notices is its ink: `normal` (white) or `rojo`. In the boxes and the
+  questions it is the tint over the ink `color` on `background`: `normal` (white), `rojo`, `amarillo`,
+  `respuesta-encima`, `naranja`, `alerta`, `celeste`, `titulo`, `cabecera` and `propio` (season1's colours are
+  in dialogo.rcss).
+- `dialogLeftArrow` and `dialogRightArrow` are empty without an arrow, else `tope`, `normal`, `encima` or
+  `apretada`. `dialogFrame` holds the pieces of a box's frame, `borde` or `fila`, each with its `top` and
+  `height`.
 - A skin moves a button by moving its zones with it: the game tests the mouse and the press on them. `fila` and
   `fila-clic` (index 0 to 4) are the Esc menu's rows, `aceptar` the OK of a notice, `si` and `no` the two of a
   question and of a number box. The zone without `-clic` lights the button (its edges are the mouse test's), the
-  `-clic` one takes the press. Their places and sizes are in dp. A dialog uses the game's boxes until its
-  first draw.
+  `-clic` one takes the press. `objeto` (in dialogo-pregunta) is where the dialog's 3D item stands. Their places
+  and sizes are in dp. A dialog uses the game's boxes until its first draw.
 
 ## login
 

@@ -5,6 +5,7 @@
 #include "Gui/DialogWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
+#include "Hud/Dialogs/GameDialogFill.h"
 #include "Hud/ModuleStates.h"
 #include "Session/SessionContexts.h"
 #include "Render/CanvasTransform.h"
@@ -17,6 +18,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -52,6 +54,7 @@ struct DialogDocuments
     {
         Ui::GameHudContext context = DialogContextOf(scene);
         const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
+        ports.itemBox = [this, &scene] { return std::optional(windows->ItemBox(scene.world.Dialogs())); };
         Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
         states.dialogs = &ports;
         return Hud::Dialogs::DrawTheGameDialogs(context, states);
@@ -79,6 +82,44 @@ struct DialogDocuments
         if (std::ranges::find(Ids, scene.world.Dialogs().current) != std::end(Ids))
             states.push_back(&state);
     }
+    return states;
+}
+
+// The states of the dialogs' stage whose open dialog is a message box or a question (the groups season1 draws from Task
+// 7 on).
+[[nodiscard]] inline std::vector<const DialogState*> BoxAndQuestionStates(const Tables::GameData& data)
+{
+    constexpr std::int32_t Ids[] = {0x8a, 0x8b, 0x8c, 0x8d, 0x97, 0x9b, 0x91, 0x94, 0x96,
+                                    0x98, 0x99, 0x9a, 0x9c, 0xa3, 0xa8, 0xa9, 0xaa};
+    std::vector<const DialogState*> states;
+    for (const DialogState& state : DialogStates())
+    {
+        if (state.piece != DialogPiece::Dialogs)
+            continue;
+        DialogScene scene(data);
+        scene.sprites.Begin(Core::PixelSize{1024, 768});
+        scene.Open(state);
+        if (std::ranges::find(Ids, scene.world.Dialogs().current) != std::end(Ids))
+            states.push_back(&state);
+    }
+    return states;
+}
+
+// Those whose fill goes to the end: the mix titles it stops at are drawn by the game, as far as they get.
+[[nodiscard]] inline std::vector<const DialogState*> BoxAndQuestionDocumentStates(const Tables::GameData& data)
+{
+    std::vector<const DialogState*> states = BoxAndQuestionStates(data);
+    std::erase_if(states,
+                  [&data](const DialogState* state)
+                  {
+                      DialogScene scene(data);
+                      scene.sprites.Begin(Core::PixelSize{1024, 768});
+                      scene.Open(*state);
+                      Ui::GameHudContext context = DialogContextOf(scene);
+                      const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
+                      const Hud::ModuleStates modules = Session::HudModuleStatesOf(scene.world);
+                      return !Hud::Dialogs::FillTheGameDialogs(context, modules).HasValue();
+                  });
     return states;
 }
 } // namespace Client::Tests

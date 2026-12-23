@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/Sampling.h"
 #include "Render/GuiDrawList.h"
 #include "Tables/GameData.h"
 #include "Ui/DialogView.h"
@@ -43,8 +44,9 @@ using Tests::RecordedCase;
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
 
-// 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2.
-constexpr std::array<std::uint16_t, 5> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4};
+// 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2; the boxes' frame (Message_box1 and 2), the
+// paged arrows (CursorSitDown) and 0xa8's button (win_button).
+constexpr std::array<std::uint16_t, 9> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xfb, 0xfc, 0x09, 0x646};
 
 class Season1DialogsTest : public Tests::GoldenDataTest
 {
@@ -92,10 +94,10 @@ protected:
         return Tests::GuiVertices(windows.documents.list, windows.documents.store, *m_art);
     }
 
-    void ExpectTheStatesOn(DialogDocuments& windows)
+    void ExpectTheStatesOn(DialogDocuments& windows, const std::vector<const DialogState*>& states, std::size_t least)
     {
         std::size_t drawn = 0;
-        for (const DialogState* state : Tests::MenuAndNoticeStates(m_data))
+        for (const DialogState* state : states)
         {
             SCOPED_TRACE(std::format("{} on {} x {}", state->name, windows.screen.width, windows.screen.height));
             DialogScene scene(m_data);
@@ -107,7 +109,7 @@ protected:
             EXPECT_TRUE(scene.sprites.Vertices().empty());
             drawn += recorded->vertices.empty() ? 0U : 1U;
         }
-        EXPECT_GE(drawn, 60u);
+        EXPECT_GE(drawn, least);
         Tests::ExpectNoWarning(windows.documents.sink);
     }
 
@@ -123,8 +125,52 @@ TEST_F(Season1DialogsTest, TheNoticeDocumentsDrawTheRecordedTexts)
     {
         DialogDocuments windows(screen);
         ASSERT_TRUE(windows.Opened());
-        ExpectTheStatesOn(windows);
+        ExpectTheStatesOn(windows, Tests::MenuAndNoticeStates(m_data), 60);
     }
+}
+
+TEST_F(Season1DialogsTest, TheBoxesAndQuestionsDrawTheRecordedTexts)
+{
+    for (const Core::PixelSize screen : {Xga, FullHd})
+    {
+        DialogDocuments windows(screen);
+        ASSERT_TRUE(windows.Opened());
+        ExpectTheStatesOn(windows, Tests::BoxAndQuestionDocumentStates(m_data), 100);
+    }
+}
+
+// CursorSitDown.tga is the game's one linear set of the dialogs; the frame is nearest.
+TEST_F(Season1DialogsTest, TheArrowsSampleLinear)
+{
+    DialogDocuments windows(Xga);
+    ASSERT_TRUE(windows.Opened());
+    DialogScene scene(m_data);
+    const DialogState* paged = StateNamed("paged-middle");
+    ASSERT_NE(paged, nullptr);
+    Draw(windows, *paged, scene);
+
+    std::size_t arrows = 0;
+    std::size_t frame = 0;
+    for (const Render::GuiDrawCommand& command : windows.documents.list.Commands())
+    {
+        if (!command.texture.has_value())
+            continue;
+        const auto texture = windows.documents.store.Find(*command.texture);
+        ASSERT_TRUE(texture.has_value());
+        const std::string name = m_art->NameOf(windows.documents.store, command.texture);
+        if (name.find("CursorSitDown") != std::string::npos)
+        {
+            EXPECT_EQ(texture->sampling.filter, Data::Textures::Filter::Linear);
+            ++arrows;
+        }
+        else if (name.find("Message_box") != std::string::npos)
+        {
+            EXPECT_EQ(texture->sampling.filter, Data::Textures::Filter::Nearest);
+            ++frame;
+        }
+    }
+    EXPECT_GE(arrows, 1u);
+    EXPECT_GE(frame, 1u);
 }
 
 TEST_F(Season1DialogsTest, OnlyTheOpenDialogsDocumentIsShown)

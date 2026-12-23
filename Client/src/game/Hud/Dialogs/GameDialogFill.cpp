@@ -495,6 +495,7 @@ Core::Expected<void, std::string> FillTheOpenDialog(Ui::GameHudContext& context,
     context.hud.dcFont = Render::Text::FontKind::Normal;
     context.hud.textColors = DialogTextColors;
     const std::int32_t id = context.world.Dialogs().current;
+    view.openings = context.world.Dialogs().openings;
     if (id == 0 || !FillsTheDialog(id))
         return {};
     view.open = true;

@@ -1,12 +1,16 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Hud/ModuleStates.h"
+#include "Hud/GameInventoryHud.h"
 #include "Hud/GameUi.h"
+#include "Items/UiItemDrawing.h"
 #include "Input/InputState.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
 #include "Ui/DialogView.h"
 #include "Ui/DialogZones.h"
+#include "Ui/GameHudContext.h"
+#include "Render/ModelBatch.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/Widget.h"
@@ -21,6 +25,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -43,6 +48,21 @@ constexpr Core::PixelSize Hd900{1600, 900};
 constexpr std::int32_t NoticeId = 0x87;
 // The trade's question, with a yes and a no.
 constexpr std::int32_t TradeQuestionId = 0x78;
+
+// 0x96, the warning with its item; where the item stands, and where the skin `movida` puts it.
+constexpr std::int32_t ItemQuestionId = 0x96;
+constexpr Ui::DialogItemBox OriginalItemBox{};
+constexpr Ui::DialogItemBox MovedItemBox{.x = 255.0f, .y = 120.0f};
+constexpr float FarPlane = 2000.0f;
+
+void ExpectTheBox(const std::optional<Ui::DialogItemBox>& box, const Ui::DialogItemBox& expected)
+{
+    ASSERT_TRUE(box.has_value());
+    EXPECT_EQ(box->x, expected.x);
+    EXPECT_EQ(box->y, expected.y);
+    EXPECT_EQ(box->width, expected.width);
+    EXPECT_EQ(box->height, expected.height);
+}
 
 struct Zone
 {
@@ -317,6 +337,87 @@ protected:
         static_cast<void>(Play({.gesture = Tests::Gesture::Left, .reference = {x, y}, .note = "press on the dialog"}));
     }
 };
+
+// The item of 0x96 as a real frame draws it: the port answers the original's box until the document's first draw after
+// the opening, then the moved zone.
+TEST_F(MovedDialogSceneTest, TheItemStandsInTheOriginalBoxUntilTheFirstDraw)
+{
+    Ui::PushDialog(m_world->Dialogs(), ItemQuestionId);
+    const Ui::DialogPorts& ports = m_world->States().dialogPorts;
+    ASSERT_TRUE(ports.itemBox != nullptr);
+    ExpectTheBox(ports.itemBox(), OriginalItemBox);
+    Run("the question drawn");
+    ExpectTheBox(ports.itemBox(), MovedItemBox);
+
+    Ui::PushDialog(m_world->Dialogs(), 0);
+    Ui::PushDialog(m_world->Dialogs(), ItemQuestionId);
+    ExpectTheBox(ports.itemBox(), OriginalItemBox);
+    Run("the question drawn again");
+    ExpectTheBox(ports.itemBox(), MovedItemBox);
+}
+
+TEST_F(DialogZonesTest, TheItemZoneIsTheOriginalsAtEveryPixel)
+{
+    const auto expectOn = [this](DialogDocuments& windows)
+    {
+        DialogScene scene(m_data);
+        Open(scene, ItemQuestionId);
+        Draw(windows, scene);
+        ExpectTheBox(windows.windows->ItemBox(scene.world.Dialogs()), OriginalItemBox);
+    };
+    for (const int percent : {100, 150})
+    {
+        const Tests::ScopedInterfaceScale scale(percent);
+        for (const Core::PixelSize screen : {Xga, FullHd})
+        {
+            SCOPED_TRACE(std::format("{} x {} at {} %", screen.width, screen.height, percent));
+            DialogDocuments windows(screen);
+            ASSERT_TRUE(windows.Opened());
+            expectOn(windows);
+        }
+        DialogDocuments resized(Xga);
+        ASSERT_TRUE(resized.Opened());
+        resized.documents.host->Resize(Hd900);
+        resized.screen = Hd900;
+        SCOPED_TRACE(std::format("resized at {} %", percent));
+        expectOn(resized);
+    }
+}
+
+// The moved zone moves the 3D item: its triangles are those of the game's item in a box 10 right and 5 lower.
+TEST_F(DialogZonesTest, AMovedItemZoneMovesTheThreeD)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    const auto state = std::ranges::find(Tests::DialogStates(), "item-96-kind-1", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    Ui::DialogPorts shifted;
+    shifted.itemBox = [] { return std::optional(MovedItemBox); };
+    const auto originsWith = [&](const Ui::DialogPorts* ports)
+    {
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Xga);
+        scene.Open(*state);
+        Draw(windows, scene);
+        Tests::DialogItemsRig rig;
+        rig.models.Begin(Render::Pass3D{});
+        Items::UiItemResources resources = rig.Resources(scene, scene.sprites.Screen());
+        Ui::GameHudContext context = Tests::DialogContextOf(scene);
+        const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
+        context.uiItems = &resources;
+        const auto drawn = Hud::DrawTheDialogItem(context, scene.world.States().items, FarPlane, ports);
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        Items::CloseUiItemPass(resources);
+        return rig.TriangleOrigins();
+    };
+    const auto original = originsWith(nullptr);
+    ASSERT_FALSE(original.empty());
+    const auto expected = originsWith(&shifted);
+    ASSERT_NE(expected, original);
+    // The documents' port, after the document's draw.
+    EXPECT_EQ(originsWith(&windows.ports), expected);
+}
 
 TEST_F(MovedDialogSceneTest, TheSceneTakesThePressWhereTheSkinPutTheButton)
 {

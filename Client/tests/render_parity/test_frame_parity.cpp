@@ -42,6 +42,8 @@
 #include "Render/CanvasTransform.h"
 #include "support/DialogDocuments.h"
 #include "support/DialogScenes.h"
+#include "Hud/GameInventoryHud.h"
+#include "Items/UiItemDrawing.h"
 #include "support/SkinDocuments.h"
 #include "support/BarScenes.h"
 #include "support/GuiPieces.h"
@@ -153,6 +155,15 @@ LoadedTexture TexelsIn(TextureSlot slot, Sampling sampling)
                                  .textureHeight = TexelSide,
                                  .format = PixelFormat::Rgba,
                                  .pixels = std::vector<std::uint8_t>(Texels.begin(), Texels.end())}};
+}
+
+LoadedTexture SolidIn(TextureSlot slot)
+{
+    LoadedTexture solid = TexelsIn(slot, Sampling{});
+    std::vector<std::uint8_t>& pixels = solid.texture.pixels;
+    for (std::size_t at = 4; at < pixels.size(); ++at)
+        pixels[at] = pixels[at % 4];
+    return solid;
 }
 
 // A pixel quad without flags: [left, right) × [bottom, top) with y up, the whole texture repeated `repeats` times.
@@ -1289,6 +1300,112 @@ TEST_F(DialogFrameParityTest, ANoticeMatchesAcrossBackends)
     constexpr std::size_t DialogPixelsAtLeast = 10000;
     EXPECT_GT(ComparePictures(pictures.openGl, without.openGl).differingPixels, DialogPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// An NPC's answers (0x8d) and the warning of 0x96 with its 3D item over the same frame (dialogs Task 7).
+class DialogBoxFrameParityTest : public InventoryFrameParityTest
+{
+protected:
+    // The dialog's document at its point over a world, and its item, if it has one, after it: as the game orders them.
+    void ExpectTheDialogToMatch(std::string_view name, bool withItem)
+    {
+        DialogDocuments windows(BarScreen);
+        ASSERT_TRUE(windows.Opened());
+        const auto state = std::ranges::find(DialogStates(), name, &DialogState::name);
+        ASSERT_NE(state, DialogStates().end());
+        DialogScene scene(m_data);
+        scene.sprites.Begin(BarScreen);
+        scene.Open(*state);
+        ASSERT_TRUE(windows.Draw(scene).HasValue());
+        const std::vector<GuiPiece> pieces = PiecesOf(windows.documents.list);
+        ASSERT_FALSE(pieces.empty());
+        std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+        textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+        // One color each: the item's passes take their UVs from its normals, and a UV on the edge between two texels
+        // picks one or the other in each backend.
+        textures.push_back(SolidIn(DialogItemsRig{}.uiModels.textures.front()));
+        textures.push_back(SolidIn(ChromeSlot));
+        const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+        ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+        const auto frame = [&](bool withTheDialog, bool withTheItem)
+        {
+            return [&, withTheDialog, withTheItem](SceneCanvas& canvas)
+            {
+                canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+                canvas.sprites.Quad(Render::OriginalQuad{.slot = CheckerSlot,
+                                                         .x = 0.0f,
+                                                         .y = 0.0f,
+                                                         .width = 640.0f,
+                                                         .height = 480.0f,
+                                                         .du = 4.0f,
+                                                         .dv = 4.0f});
+                canvas.flushSprites();
+                if (withTheDialog)
+                    DrawAtTheGuisPoint(pieces, canvas);
+                if (withTheItem)
+                    DrawTheItemOn(canvas, *state, windows);
+            };
+        };
+
+        const ParityPictures pictures = m_targets->Draw(frame(true, withItem));
+        const ParityPictures without = m_targets->Draw(frame(false, false));
+
+        ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+        ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+        constexpr std::size_t DialogPixelsAtLeast = 10000;
+        EXPECT_GT(ComparePictures(pictures.openGl, without.openGl).differingPixels, DialogPixelsAtLeast);
+        EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+        if (withItem)
+        {
+            const ParityPictures noItem = m_targets->Draw(frame(true, false));
+            EXPECT_GT(ComparePictures(pictures.openGl, noItem.openGl).differingPixels, 0u) << "the item is drawn";
+        }
+    }
+
+    static constexpr float ItemModelSize = 200.0f;
+    // The items' chrome.
+    static constexpr Render::TextureSlot ChromeSlot{0x5c1};
+
+    // A rig of its own for each frame: each backend draws the same item.
+    void DrawTheItemOn(SceneCanvas& canvas, const DialogState& state, DialogDocuments& windows)
+    {
+        DialogItemsRig rig;
+        // The made-up item's triangle, as large as an item's model (the UI pass scales it down to a few units) and in
+        // the plane that faces the camera after the item's turn.
+        rig.uiModels.model.meshes.front().vertices = {
+            {0, {0.0f, 0.0f, 0.0f}}, {0, {ItemModelSize, 0.0f, 0.0f}}, {0, {0.0f, 0.0f, ItemModelSize}}};
+        DialogScene scene(m_data);
+        scene.sprites.Begin(BarScreen);
+        scene.Open(state);
+        Items::UiItemResources made = rig.Resources(scene, BarScreen);
+        Items::UiItemResources resources{.batch = canvas.models,
+                                         .models = made.models,
+                                         .poseCarry = made.poseCarry,
+                                         .itemContext = made.itemContext,
+                                         .flushSprites = canvas.flushSprites,
+                                         .flushModels = canvas.flushModels,
+                                         .pass = made.pass};
+        Ui::GameHudContext context = DialogContextOf(scene);
+        const Ui::HudCanvasScope hud(context, Render::Canvas::Hud);
+        context.uiItems = &resources;
+        const auto drawn = Hud::DrawTheDialogItem(context, scene.world.States().items, 2000.0f, &windows.ports);
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        Items::CloseUiItemPass(resources);
+    }
+};
+
+TEST_F(DialogBoxFrameParityTest, AnNpcsAnswersMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+        return;
+    ExpectTheDialogToMatch("answers-3-second-hovered", false);
+}
+
+TEST_F(DialogBoxFrameParityTest, AWarningAndItsItemMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+        return;
+    ExpectTheDialogToMatch("item-96-kind-1", true);
 }
 
 // The guild's documents on a game frame (social Task 6): a state of each of its pieces, shown by the HUD's function

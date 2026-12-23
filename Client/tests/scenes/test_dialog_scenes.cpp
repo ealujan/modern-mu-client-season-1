@@ -874,10 +874,16 @@ protected:
         }
     }
 
-    // Whether the dialog of `world` is drawn by a document: the Esc menu and the notices.
+    // Whether the dialog of `world` is drawn by a document: the Esc menu, the notices, the boxes and the questions.
     static bool DrawnByADocument(const DialogScene& scene, const DialogState& state)
     {
-        static const auto Documented = Client::Tests::MenuAndNoticeStates(scene.data);
+        static const auto Documented = [&scene]
+        {
+            auto states = Client::Tests::MenuAndNoticeStates(scene.data);
+            const auto more = Client::Tests::BoxAndQuestionDocumentStates(scene.data);
+            states.insert(states.end(), more.begin(), more.end());
+            return states;
+        }();
         return state.piece == DialogPiece::Dialogs && std::ranges::find(Documented, &state) != Documented.end();
     }
 
@@ -1131,6 +1137,9 @@ protected:
                                             "question-a9-kind-0",
                                             "question-aa",
                                             "warning-94-kind-0-yes-hovered",
+                                            "message-2-rows-ok-hovered",
+                                            "paged-middle-left-hovered",
+                                            "answers-3-second-hovered",
                                             "panels-ok-hovered",
                                             "panels-yes-no",
                                             "move",

@@ -11,7 +11,7 @@ original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, th
 and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the
 executable, without these notes.
 
-A skin's dialog document (`dialogo-*.rml`) links the shared style sheet as `../season1/dialogo.rcss`: the bare name is
+A skin's dialog document (`dialogo-*.rml`, and `marco-caja.rml` if it brings one) links the shared style sheet as `../season1/dialogo.rcss`: the bare name is
 looked for in the skin's own folder only, and the whole document then comes from season1.
 
 A `mu-text` draws the game's letters at the original's size. The style property `mu-letter-size: <number>` asks for
@@ -166,4 +166,13 @@ the HUD's frame where the dialogs were, on the Hud canvas, and take no input: th
 the documents' (the frame at (213, 60), the OK at (284, 98), the menu's rows every 30), and the state of each button, the
 texts and the EDIT come from the model. A skin that moves a button moves its zones with it (`mu-zone`, contracts.md),
 and the game lights it and takes the press there, from the dialog's first draw; the texts stay where the game puts them
-and the money box has no button. The other dialogs are still drawn by the game.
+and the money box has no button.
+
+The message boxes (the paged help, an NPC's answers and the event boxes) are `dialogo-caja.rml` and the yes/no warnings,
+the personal shop's box and the confirm box `dialogo-pregunta.rml`, over the same model and style sheet. Their frame is
+the template `s1-marco-caja` (`marco-caja.rml`), its pieces placed by the model (`dialogFrame`), and their buttons stand
+where the model says (`dialogButtons`). The texts' tints by kind, 0x8c's arrows' by state and 0x9a's yes without the
+item are rules of `dialogo.rcss`, which a skin overrides. The zone `objeto` of `dialogo-pregunta.rml` is where the
+dialog's 3D item stands: the game draws the item, and a skin moves the zone (from the dialog's first draw). These two
+documents have no click zones yet: the game takes the press on its own boxes. The chaos box, the jewel mix and the
+panels' dialog are still drawn by the game.

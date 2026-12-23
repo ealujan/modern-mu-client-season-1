@@ -10,7 +10,9 @@
 #include "Session/RuntimeStates.h"
 #include "Ui/DialogView.h"
 
+#include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -26,7 +28,7 @@ void ShowTheDialog(const GameFrame& frame, GameGui::DialogWindows& windows, cons
 {
     windows.ShowTheDialog(view);
     if (frame.canvas == nullptr || !view.open ||
-        (view.layer != Ui::DialogLayer::Menu && view.layer != Ui::DialogLayer::Notice))
+        static_cast<std::size_t>(view.layer) >= GameGui::DialogDocumentNames.size())
         return;
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
     canvas.flushSprites();
@@ -48,6 +50,8 @@ Core::Expected<void, std::string> OpenTheDialogs(GameFrame& frame)
     frame.context.world->States().dialogPorts.show = [&frame, &windows = *frame.dialogs](const Ui::DialogView& view)
     { ShowTheDialog(frame, windows, view); };
     frame.context.world->States().dialogPorts.zones = &frame.dialogs->Zones();
+    frame.context.world->States().dialogPorts.itemBox = [&windows = *frame.dialogs, world = frame.context.world]
+    { return std::optional(windows.ItemBox(world->Dialogs())); };
     return {};
 }
 
