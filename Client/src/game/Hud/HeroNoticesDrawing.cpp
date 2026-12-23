@@ -1,5 +1,5 @@
-#include "Hud/HeroNoticesView.h"
 #include "Hud/HeroNoticesDrawing.h"
+#include "Hud/HeroNoticesView.h"
 
 #include "Core/Expected.h"
 #include "Core/Windows1252BestFit.h"

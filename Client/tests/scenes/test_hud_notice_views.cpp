@@ -252,17 +252,15 @@ TEST_F(HudNoticeViewsTest, TheMeasuresStayIn0x77f31b8)
 TEST_F(HudNoticeViewsTest, TheStatusHelpKeepsItsReadsInTheLoop)
 {
     Shown shown;
+    Shown away;
     const HudState* state = StateNamed("help-icon-800");
     ASSERT_NE(state, nullptr);
     // A help's state also plays a second scene with the mouse away: the views are the first one's.
     bool first = true;
     const DrawnHud kept = Client::Tests::DrawnHudState(*state, Client::Tests::HudScreens[0], m_data,
-                                                       [&shown, &first](HudScene& scene)
+                                                       [&shown, &away, &first](HudScene& scene)
                                                        {
-                                                           if (first)
-                                                               Keep(scene, shown);
-                                                           else
-                                                               Draw(scene);
+                                                           Keep(scene, first ? shown : away);
                                                            first = false;
                                                        });
     ASSERT_EQ(shown.icons.icons.size(), 8u);
@@ -273,6 +271,8 @@ TEST_F(HudNoticeViewsTest, TheStatusHelpKeepsItsReadsInTheLoop)
     EXPECT_EQ(shown.icons.help->y, 29);
     EXPECT_EQ(shown.icons.help->lines, 5);
     EXPECT_FALSE(shown.helpLineAtTheIcons.empty());
+    // The help's rand() is already spent when the icons are shown.
+    EXPECT_NE(shown.randAtTheIcons, away.randAtTheIcons);
     const std::string recorded = RecordedAfter("help-icon-800");
     EXPECT_EQ(kept.after.substr(0, kept.after.find(' ')), recorded.substr(0, recorded.find(' ')));
 }
@@ -298,7 +298,7 @@ TEST_F(HudNoticeViewsTest, TheDurabilityWritesItsWarnings)
         EXPECT_EQ(every.warnings.durability.rows[at].top, every.warnings.durability.rows[at - 1].top + 12) << at;
     }
 
-    // The items' warnings (+0x... of each, which the inventory reads) are written by the fill.
+    // The items' warnings (D+0x44 of each, which the inventory reads) are written by the fill.
     const HudState* state = StateNamed("durability-every-slot");
     ASSERT_NE(state, nullptr);
     Shown unused;
