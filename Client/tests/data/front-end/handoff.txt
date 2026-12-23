@@ -1,4 +1,6 @@
 # The batch each state of quads.txt leaves (the hand-off alone), recorded with it.
+# The balloons-* states leave alpha, not the additive of the windows' stage they were recorded in: a real frame reaches the
+# balloons with the alpha blend the messages before them leave, and the document draws them in alpha unconditionally.
 layer 1024x768 list-no-group
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 list-group-20

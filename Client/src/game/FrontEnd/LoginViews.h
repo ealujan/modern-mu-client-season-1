@@ -13,7 +13,7 @@
 // What the login's windows hold for a frame, each filled at the point of the frame where the window is drawn today
 // (front end Task 3): plain structs with no RmlUi type in them, texts in UTF-8 (the game's Windows-1252, decoded) and a
 // button's state as a kind. The password is only its asterisks. The windows keep their steps, their buttons and their
-// text fields; a document shows these, and until then LoginDrawing draws them as the windows did.
+// text fields; the windows' documents show these.
 namespace Client::FrontEnd
 {
 // Which of the two EDITs has the Windows focus.

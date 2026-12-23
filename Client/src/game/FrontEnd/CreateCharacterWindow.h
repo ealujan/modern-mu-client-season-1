@@ -127,6 +127,6 @@ private:
     Ui::Button m_cancel;
     Ui::TextField m_name;
     std::array<char, NameBufferSize> m_buffer{};
-    Ui::WindowZones m_zones;
+    Ui::OpenWindowZones m_zones;
 };
 } // namespace Client::FrontEnd

@@ -458,3 +458,18 @@ Zones:
 | Field | Kind |
 | --- | --- |
 | `balloons` | list of records (boxLeft, boxTop, left, top, name, nameKind, guild, classAndLevel, extraLines, extra0, extra1, extra2) |
+
+## loading
+
+| Field | Kind |
+| --- | --- |
+| `scaleX` | exact float |
+| `scaleY` | exact float |
+| `barWidth` | int |
+
+## worldLoading
+
+| Field | Kind |
+| --- | --- |
+| `scaleX` | exact float |
+| `scaleY` | exact float |

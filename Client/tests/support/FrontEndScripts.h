@@ -107,9 +107,6 @@ struct EdgePress
 [[nodiscard]] std::vector<EdgeControl> LoginEdgeControls();
 [[nodiscard]] std::vector<EdgeControl> SelectionEdgeControls();
 
-// The recording of the controls' edge presses: "<control> <where>: <line>".
-[[nodiscard]] std::vector<std::string> EdgeLinesOf(const std::vector<EdgeControl>& controls);
-
 // A frame's line without its label: what the press did, to tell two presses' effects.
 [[nodiscard]] std::string WithoutTheLabel(const std::string& line);
 } // namespace Client::Tests

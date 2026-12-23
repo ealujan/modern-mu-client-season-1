@@ -89,8 +89,29 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   (`seleccion`, `crear-fondo`, `crear`, `globos-seleccion`) are season1 documents in area pixels (the balloons on the
   projected canvas), and its Esc window and notice are the login's `menu` and `aviso`. The create window's zone `vista`
   places the preview's 3D viewport, which the game's camera still fills. The selection's ported drawing is deleted;
-  `test_front_end_pixels` compares the recorded quads with the documents at 0 pixels on both backends, now for the
-  selection too.
+  `test_front_end_pixels` compares the recorded art with the documents at 0 pixels on both backends, now for the
+  selection too (the scope of that claim is the next bullet).
+- **What the front end's "0 pixels" covers (final fix, 2026-12-15).** The art pixel for pixel offscreen: every selection
+  state, the loading screens, and eleven login states (the credits twice, the Esc window, three of the list, the bar's
+  three button states, the empty account window and a notice, which the selection's notices share) on OpenGL and SDL
+  GPU at 1024 x 768 and 1920 x 1080, in `test_front_end_pixels` and `test_loading_pixels`, with the texts removed on
+  both sides. The texts vertex by vertex and letter by letter (`ExpectTheSameVerticesAsTheRecordedTexts`), since the
+  ported side has only their strings. Real captures: 0 pixels for the windows with no 3D behind them (the account window,
+  the credits, the bottom texts and both loading screens); within the control for every window over the 3D (the
+  login's list, bar, notice and Esc window, and every selection window). No capture with the world in black was made.
+- **`straight:` art samples as the game's texture sets do (final fix, 2026-12-15).** The host is given the game's table
+  (`GuiServices::artSampling`, from `Assets/TextureSets.h`): the credits' illustrations are linear and clamped, the Esc
+  window's stone repeats unfiltered. Without it art is nearest, so a host that forgets it draws the credits blocky;
+  `OpenInterfaceHost` passes it, and a test pins that. The cost if wrong falls on every later family whose art is in a
+  texture set.
+- **`GuiHost::Close` gives the text caches back with the last window (final fix, 2026-12-15).** When the last window
+  closes, `Season1Services::ForgetTheTexts` empties the text slots, so the next window to open takes the first ones as
+  in a new host. The goldens' `draw` column moved with it.
+- **Front end Task 8, the loading screens: family 9 done (2026-12-15).** The loading (`cargando`) and the world loading
+  (`cargando-mundo`) are season1 documents in Reference units on the Center canvas, in the 800 × 600 design with the
+  scales of the views; `LoadingDrawing` is deleted, and `test_loading_pixels` compares them with the ported images at 0
+  pixels on both backends. The front end has no ported drawing left but the message area (the chat family's) and the
+  cursor (family 10).
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's
