@@ -191,7 +191,7 @@ div, img {
 /* inventario-numeros: with a dark edge, to read over any item. */
 #numeros { width: 160dp; height: 160dp; }
 .cuantos {
-    width: 19dp;
+    width: 18dp;
     height: 20dp;
     line-height: 33dp;
     font-size: 6.6dp;
