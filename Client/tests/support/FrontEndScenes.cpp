@@ -46,7 +46,6 @@
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/IWorldView.h"
-#include "FrontEnd/SelectionViews.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/GuiDrawList.h"
@@ -70,8 +69,6 @@
 #include "support/SceneDataFiles.h"
 #include "support/SlotNamedText.h"
 #include "support/TestGameServer.h"
-#include "FrontEnd/LoginViews.h"
-#include "FrontEnd/SelectionViews.h"
 
 #include <gtest/gtest.h>
 #include <glm/ext/vector_float3.hpp>
