@@ -214,7 +214,8 @@ Con el juego abierto, **guardá el archivo**. En un segundo se ve:
 
 - un `.rcss`: cambia el aspecto y la ventana queda como estaba (la pestaña abierta, por ejemplo);
 - un `.rml`: la ventana se abre de nuevo;
-- un PNG, nuevo o arreglado: se vuelve a leer. Si la ventana había vuelto a season1, apretá además **Ctrl+R**.
+- un PNG, nuevo o arreglado: se vuelve a leer. Si a la ventana le faltaba ese PNG o había vuelto a season1, se abre
+  de nuevo.
 
 El juego mira solo los archivos que las ventanas abiertas leyeron o pidieron. Si agregás un archivo que ninguna pidió
 (un `.rml` nuevo, por ejemplo), apretá **Ctrl+R**: lee todo de nuevo.
@@ -240,8 +241,8 @@ pasar, y la ventana se abre igual.
 Un PNG que falta o con el nombre mal escrito también es una falla si la ventana lo necesita al abrirse. Si es de algo
 que aparece después (una ayuda, por ejemplo), solo ese dibujo no se ve. En los dos casos el log lo nombra.
 
-Agregá el PNG o corregilo. Si la ventana había vuelto a season1, apretá **Ctrl+R**. Si solo faltaba ese dibujo,
-aparece en un segundo. Si lo que estaba mal era el nombre en el `.rml`, corregilo y guardá.
+Agregá el PNG o corregilo. En un segundo la ventana se abre de nuevo, con tu dibujo. Si lo que estaba mal era el
+nombre en el `.rml`, corregilo y guardá.
 
 ## Llevarla al juego
 
