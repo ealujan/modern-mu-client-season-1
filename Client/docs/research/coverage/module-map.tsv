@@ -1816,7 +1816,7 @@ game/Gui/InventoryWindows.h	140	game/Gui	game/Gui	high	the inventory's two skin 
 game/Gui/ZoneBoxes.h	22	game/Gui	game/Gui	high	a zone's box as a window's layout box from its corner, which the party, commands and inventory bindings share
 game/Gui/CharacterWindows.h	117	game/Gui	game/Gui	high	the character window's skin document over its model "character" (a Hud::CharacterView) and its zones
 game/Gui/CharacterWindows.cpp	193	game/Gui	game/Gui	high	the character window's skin document over its model "character" (a Hud::CharacterView) and its zones
-game/Gui/PetWindows.h	135	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
+game/Gui/PetWindows.h	137	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
 game/Gui/PetWindows.cpp	255	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
 game/Gui/PartyWindows.h	154	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
 game/Gui/PartyWindows.cpp	299	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones

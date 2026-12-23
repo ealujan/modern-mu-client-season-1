@@ -1,5 +1,6 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Gui/GuiHost.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/HudState.h"
@@ -10,6 +11,7 @@
 #include "Pets/PetView.h"
 #include "Quests/QuestState.h"
 #include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
@@ -21,6 +23,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/ScopedInterfaceScale.h"
 #include "Party/PartyView.h"
 #include "Hud/CharacterView.h"
 #include "Hud/InventoryView.h"
@@ -1444,5 +1447,33 @@ TEST_F(CharacterScenesTest, ThePetIsDrawnAtItsTurn)
         EXPECT_TRUE(m_guiPoints[shown[layer].second].drew);
         EXPECT_EQ(shown[layer].second + 1, shown[layer + 1].second);
     }
+}
+
+// ADR 0031 decision 10: the pet window's document lies on the right canvas and the raven label's on the screen's top
+// edge, which at 75 % of a 1080p screen are two places.
+TEST_F(CharacterScenesTest, ThePetsDocumentsLieOnTheirCanvasesAt75)
+{
+    const Client::Tests::ScopedInterfaceScale smaller(75);
+    m_gui->Resize(Screen());
+    StartAfresh(Stretch{.name = "canvases", .start = Start::CharacterAndPet, .horse = true, .raven = true});
+
+    Run("turn");
+
+    const auto layout = Client::Render::ScreenLayout::For(Screen());
+    ASSERT_NE(layout.Transform(Canvas::RightTop), layout.Transform(Canvas::Right));
+    std::vector<std::string> seen;
+    for (const Client::Gui::GuiWindowFiles& open : m_gui->OpenFiles())
+    {
+        for (const std::string& file : open.skinFiles)
+        {
+            const std::string name = std::filesystem::path(file).filename().string();
+            if (name != "mascota.rml" && name != "mascota-cuervo.rml")
+                continue;
+            seen.push_back(name);
+            const Canvas canvas = name == "mascota.rml" ? Canvas::Right : Canvas::RightTop;
+            EXPECT_EQ(m_gui->CanvasOf(open.window), layout.Transform(canvas)) << name;
+        }
+    }
+    EXPECT_EQ(seen.size(), 2U);
 }
 } // namespace

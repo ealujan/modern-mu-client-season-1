@@ -1307,8 +1307,8 @@ inline void NoteTheCharacterTexts(const Hud::CharacterView& view, NotingTextDraw
         text.NoteTheDocumentsText(view.closeHelp.text);
 }
 
-// The pet window's texts, and then the raven label's, in the order their documents draw them (the order the ported
-// drawing drew them, which after.txt holds).
+// The pet window's texts, and then the raven label's, in the order the ported drawing drew them, which after.txt
+// holds. The list is this function's own: it does not read the documents.
 inline void NoteThePetWindowTexts(const Pets::PetView& view, NotingTextDrawer& text)
 {
     const auto note = [&text](const std::string& line)

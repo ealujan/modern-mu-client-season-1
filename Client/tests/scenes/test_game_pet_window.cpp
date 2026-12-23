@@ -25,6 +25,7 @@
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/GuiParity.h"
 #include "support/ScopedInterfaceScale.h"
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
@@ -60,7 +61,6 @@ using Client::Pets::PetContent;
 using Client::Pets::PetLayer;
 using Client::Pets::PetView;
 using Client::Render::SpriteBatch;
-using Client::Render::SpriteVertex;
 using Client::Render::Text::FontKind;
 using Client::Ui::GameHudContext;
 
@@ -68,7 +68,6 @@ constexpr Client::Core::PixelSize Screen640{640, 480};
 constexpr std::uint32_t Seed = 0x5eed4243u;
 constexpr std::int32_t Lorencia = 0;
 constexpr std::int32_t Devias = 2;
-// The window always goes beside the character window: 0x104.
 // 0x414fd4: the horse damage skill, with 20 damage (+0x21): 20 and 30 more.
 constexpr std::uint8_t HorseSkill = 0x3e;
 constexpr std::uint8_t HorseSkillDamage = 20;
@@ -450,6 +449,21 @@ TEST_P(GamePetWindowTest, TheCloseButtonShowsItsHelp)
     EXPECT_FALSE(m_view.closeHelp.shown);
 }
 
+// The turn leaves the batch as the ported window did, whatever blend and color it entered with.
+TEST_P(GamePetWindowTest, TheWindowLeavesTheBatchAlphaAndWhite)
+{
+    OpenTheWindow(0);
+    GiveTheHorse();
+    m_sprites.SetBlend(Client::Render::BlendMode::Opaque);
+    m_sprites.SetColor(Client::Render::Color{1.0f, 0.0f, 0.0f, 0.5f});
+
+    ASSERT_TRUE(Draw().HasValue());
+
+    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(m_sprites);
+    EXPECT_EQ(left.blend, Client::Render::BlendMode::Alpha);
+    EXPECT_EQ(left.color, (Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f}));
+}
+
 // Without Skill.bmd, the horse damage stops (0x414fd6); without a text, it stops with its address.
 TEST_P(GamePetWindowTest, MissingTablesCut)
 {
@@ -481,9 +495,9 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
     EXPECT_NE(noTexts.Error().find("0x424dfb"), std::string::npos) << noTexts.Error();
 }
 
-// ADR 0031 decision 10: at 75 % the right canvas lies on the bottom of a 1080p screen, but the raven's label is shown
-// on the screen's top, on the right edge.
-TEST_P(GamePetWindowTest, At75PercentTheRavenHudStaysOnTheScreensTop)
+// The turn calls the label's port with the batch on RightTop, the screen's top edge (ADR 0031 decision 10). Where the
+// label's document lies is the scene's choice: test_character_family_scenes holds it.
+TEST_P(GamePetWindowTest, At75PercentTheLabelsPortIsCalledOnTheRightTopCanvas)
 {
     const Client::Tests::ScopedInterfaceScale scale(75);
     GiveTheRaven();

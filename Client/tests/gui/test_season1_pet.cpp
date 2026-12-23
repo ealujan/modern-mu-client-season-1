@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cstddef>
 #include <filesystem>
 #include <format>
 #include <functional>
@@ -204,13 +205,43 @@ TEST_F(Season1PetTest, ASkinWithoutAZoneKeepsTheOriginalBox)
     EXPECT_EQ(layout->window, Kernel::PetLayout{}.window);
 }
 
-// The label is a document of its own on the RightTop canvas: showing it moves neither the window's place nor its zones.
+// Every zone of season1's document moved by a rule, three units down (the window, which the others count from, three
+// taller): a zone the document lacks would keep the original's box.
+TEST_F(Season1PetTest, EveryZoneASkinMovesIsRead)
+{
+    const Pets::PetView view = ViewOf(Tests::PetStates().front(), FullHd);
+    Tests::GuiSkins moved;
+    moved.Append("mascota.rcss",
+                 "#window { height: 436dp; } #button-zone { top: 398dp; } .tab-zone { top: 70dp; } "
+                 ".chosen-zone { top: 66dp; } #close-zone { top: 398dp; } #command-zone-0 { top: 263dp; } "
+                 "#command-zone-1 { top: 291dp; } #command-zone-2 { top: 319dp; } "
+                 "#command-zone-3 { top: 347dp; }");
+    Tests::PetWindowsRig windows(FullHd, &moved);
+    ASSERT_NE(windows.pet, nullptr);
+    Kernel::PetLayout expected;
+    expected.window.height += 3;
+    expected.button.top += 3;
+    expected.close.top += 3;
+    for (std::size_t tab = 0; tab < expected.tabs.size(); ++tab)
+    {
+        expected.tabs[tab].top += 3;
+        expected.chosenTabs[tab].top += 3;
+    }
+    for (Kernel::LayoutBox& command : expected.commands)
+        command.top += 3;
+
+    const std::optional<Kernel::PetLayout> layout =
+        windows.pet->Show(PetLayer::Window, view, windows.Canvas(PetLayer::Window));
+
+    EXPECT_EQ(layout, expected);
+}
+
+// The label is a document of its own, on the RightTop canvas.
 TEST_F(Season1PetTest, TheLabelIsLaidOutOnRightTop)
 {
     const Tests::ScopedInterfaceScale smaller(75);
     Tests::PetWindowsRig windows(FullHd);
     ASSERT_NE(windows.pet, nullptr);
-    const Pets::PetView view = ViewOf(Tests::PetStates().front(), FullHd);
     Pets::PetView labelled = ViewOf(Tests::PetStates().front(), FullHd);
     labelled.ravenShown = true;
     labelled.ravenName = "Ave";
@@ -218,16 +249,11 @@ TEST_F(Season1PetTest, TheLabelIsLaidOutOnRightTop)
     labelled.ravenLeft = 515.0f;
     labelled.orderLeft = 495.0f;
 
-    ASSERT_TRUE(windows.pet->Show(PetLayer::Window, view, windows.Canvas(PetLayer::Window)).has_value());
     EXPECT_FALSE(windows.pet->Show(PetLayer::Raven, labelled, windows.Canvas(PetLayer::Raven)).has_value());
     windows.pet->Draw(PetLayer::Raven, windows.Canvas(PetLayer::Raven), windows.documents.list);
     const std::vector<Tests::DrawnVertex> label =
         Tests::GuiVertices(windows.documents.list, windows.documents.store, *m_art);
-    const std::optional<Kernel::PetLayout> after =
-        windows.pet->Show(PetLayer::Window, labelled, windows.Canvas(PetLayer::Window));
 
-    ASSERT_TRUE(after.has_value());
-    EXPECT_EQ(*after, Kernel::PetLayout{});
     ASSERT_FALSE(label.empty());
     // The RightTop canvas's row 0 is the screen's top: at 75 % the label's first rows are the screen's first (y up).
     float highest = 0.0f;

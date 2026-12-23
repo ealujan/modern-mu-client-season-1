@@ -1,7 +1,8 @@
 <rml>
 <head>
     <link type="text/rcss" href="../season1/mascota.rcss"/>
-    <!-- A skin that moves the close button ten units right: its art and the zone the game reads. -->
+    <!-- A skin that moves the close button ten units right: its art and the zone the game reads. Besides this
+         block and the stylesheet's path, the document is season1's. -->
     <style>
         body #close { left: 35dp; }
         body #close-zone { left: 30dp; }

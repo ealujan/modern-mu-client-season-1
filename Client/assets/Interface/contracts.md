@@ -290,6 +290,8 @@ Zones:
 
 Notes:
 
+- The tabs' kinds, `elegida` and `otra`, are not words of their own: `tab` is the chosen tab's index (0 or 1),
+  and the other one is `otra`.
 - `content`, what the window's tab shows, is `nada` (the window is closed), `caballo`, `sin-caballo`, `cuervo`
   or `sin-cuervo` (the tab's pet, or its missing text).
 
