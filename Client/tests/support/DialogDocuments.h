@@ -105,6 +105,24 @@ struct DialogDocuments
     return states;
 }
 
+// The states of the dialogs' stage whose open dialog is the chaos box mode or one of the jewel mix.
+[[nodiscard]] inline std::vector<const DialogState*> MixStates(const Tables::GameData& data)
+{
+    constexpr std::int32_t Ids[] = {0x8e, 0xa1, 0xa2, 0xa4, 0xa5, 0xa6};
+    std::vector<const DialogState*> states;
+    for (const DialogState& state : DialogStates())
+    {
+        if (state.piece != DialogPiece::Dialogs)
+            continue;
+        DialogScene scene(data);
+        scene.sprites.Begin(Core::PixelSize{1024, 768});
+        scene.Open(state);
+        if (std::ranges::find(Ids, scene.world.Dialogs().current) != std::end(Ids))
+            states.push_back(&state);
+    }
+    return states;
+}
+
 // Those whose fill goes to the end: the mix titles it stops at are drawn by the game, as far as they get.
 [[nodiscard]] inline std::vector<const DialogState*> BoxAndQuestionDocumentStates(const Tables::GameData& data)
 {

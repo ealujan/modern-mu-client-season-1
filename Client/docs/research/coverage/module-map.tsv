@@ -24,12 +24,13 @@ game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windo
 game/FrontEnd/SelectionViews.h	85	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views (front end Tasks 5 and 6)
 game/Gui/DialogWindows.cpp	302	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja and dialogo-pregunta over one model "dialogs" (a Ui::DialogView)
 game/Gui/DialogWindows.h	183	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja and dialogo-pregunta over one model "dialogs" (a Ui::DialogView)
-game/Hud/Dialogs/DialogViewDrawing.cpp	292	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
+game/Hud/Dialogs/DialogViewDrawing.cpp	353	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/DialogViewDrawing.h	24	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/GameDialogBoxFill.cpp	176	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the message boxes' fill
-game/Hud/Dialogs/GameDialogFill.cpp	514	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
-game/Hud/Dialogs/GameDialogFill.h	33	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
-game/Hud/Dialogs/GameDialogFillParts.h	44	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: what the fill's files share
+game/Hud/Dialogs/GameDialogFill.cpp	490	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
+game/Hud/Dialogs/GameDialogFill.h	29	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
+game/Hud/Dialogs/GameDialogMixFill.cpp	647	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the chaos box mode and the jewel mix fill
+game/Hud/Dialogs/GameDialogFillParts.h	55	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: what the fill's files share
 game/Hud/Dialogs/GameDialogQuestionFill.cpp	513	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the questions' fill
 game/Hud/InventoryView.h	104	game/Hud	game/Hud	high	the inventory window and its numbers as plain data that the HUD fills, and the ports to its documents (inventory Task 3)
 game/Hud/CommandsView.h	82	game/Hud	game/Hud	high	the commands window as plain data that the HUD fills, and the port to its document (social Task 2)
@@ -760,7 +761,7 @@ game/Events/EventsState.h	35	game/Events	game/Events	high	Devil Square/Blood Cas
 game/Events/EventMapObject.h	36	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Ui/DialogRows.cpp	48	game/Ui	game/Ui	high	the dialogs family: a text of 0x62db60 as a row of the view
 game/Ui/DialogRows.h	26	game/Ui	game/Ui	high	the dialogs family: a text of 0x62db60 as a row of the view
-game/Ui/DialogView.h	122	game/Ui	game/Ui	high	the dialog model that the game fills and season1 documents show
+game/Ui/DialogView.h	158	game/Ui	game/Ui	high	the dialog model that the game fills and season1 documents show
 game/Ui/DialogZones.cpp	44	game/Ui	game/Ui	high	where the dialogs' documents put the buttons the game tests the mouse on
 game/Ui/DialogZones.h	39	game/Ui	game/Ui	high	where the dialogs' documents put the buttons the game tests the mouse on
 game/Ui/ItemMarks.cpp	69	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
@@ -815,8 +816,8 @@ game/Hud/GameCommandsWindow.cpp	967	game/Hud	game/Hud	medium	the commands window
 game/Hud/GameCommandsWindow.h	65	game/Hud	game/Hud	medium	the commands window of the HUD; its right-click commands reach Chat and Social (AR0.1 review)
 game/Tables/GameData.cpp	472	game/Tables	game/Tables	medium	the tables read once before the first scene (texts, filters, gates, items); the macro file it also loads is Chat's (AR0.1 review)
 game/Tables/GameData.h	133	game/Tables	game/Tables	medium	the tables read once before the first scene (texts, filters, gates, items); the macro file it also loads is Chat's (AR0.1 review)
-game/Hud/Dialogs/GameDialogDrawing.cpp	814	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (2 vs 1 own)
-game/Hud/Dialogs/GameDialogDrawing.h	51	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (2 vs 1 own)
+game/Hud/Dialogs/GameDialogDrawing.cpp	83	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (2 vs 1 own)
+game/Hud/Dialogs/GameDialogDrawing.h	61	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (2 vs 1 own)
 game/Hud/Dialogs/GameDialogSteps.cpp	1215	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (4 vs 1 own)
 game/Hud/Dialogs/GameDialogSteps.h	88	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (4 vs 1 own)
 game/Scenes/GameDrawTail.cpp	862	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Effects.Joints (23 vs 5 
@@ -1015,8 +1016,8 @@ game/Tooltips/ItemTooltips.cpp	380	game/Tooltips	game/Tooltips	high	item, skill 
 game/Tooltips/ItemTooltips.h	35	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Effects/JavelinEffect.cpp	145	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/JavelinEffect.h	37	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
-game/ChaosMix/JewelBundleList.cpp	556	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
-game/ChaosMix/JewelBundleList.h	55	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
+game/ChaosMix/JewelBundleList.cpp	513	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
+game/ChaosMix/JewelBundleList.h	69	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/JewelMix.cpp	556	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/JewelMix.h	60	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/Joints/JointFamilies.h	194	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)

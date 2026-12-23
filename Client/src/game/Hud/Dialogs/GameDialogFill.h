@@ -17,8 +17,8 @@ struct GameHudContext;
 // with what it draws left in a Ui::DialogView. It draws nothing.
 namespace Client::Hud::Dialogs
 {
-// The dialogs that are filled into a view: none open, the Esc menu, the notices, the message boxes and the questions.
-// The rest are still drawn as they were (GameDialogDrawing).
+// The dialogs that are filled into a view: none open, the Esc menu, the notices, the message boxes, the questions, the
+// chaos box mode and the jewel mix. The rest stop (GameDialogDrawing).
 [[nodiscard]] GAME_API bool FillsTheDialog(std::int32_t id);
 
 // The open dialog (0x7d3a10c) into `view` (empty) if FillsTheDialog, with the DC left as 0x62db60 leaves it; with no

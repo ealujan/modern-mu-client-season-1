@@ -14,6 +14,8 @@
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/Dialogs/GameDialogFill.h"
 #include "Hud/ModuleStates.h"
+#include "ChaosMix/ChaosMixState.h"
+#include "Tables/TextIndex.h"
 #include "PersonalShop/PersonalShopWindow.h"
 #include "Render/PackedColor.h"
 #include "Render/CanvasTransform.h"
@@ -57,6 +59,8 @@ using Client::Tests::DialogState;
 using Client::Tests::RecordedCase;
 namespace Dialogs = Client::Hud::Dialogs;
 
+// The mix's.
+constexpr std::size_t MixPlays = 74;
 // The recorded plays of the menu's and the notices' states: each one on each of its screens.
 constexpr std::size_t RecordedPlays = 134;
 // The same for the boxes' and the questions' states.
@@ -184,6 +188,8 @@ TEST_F(DialogViewsTest, TheFillLeavesWhatTheDrawLeft)
     std::vector<const DialogState*> states = NoticeStates();
     const std::vector<const DialogState*> boxes = Client::Tests::BoxAndQuestionStates(m_data);
     states.insert(states.end(), boxes.begin(), boxes.end());
+    const std::vector<const DialogState*> mix = Client::Tests::MixStates(m_data);
+    states.insert(states.end(), mix.begin(), mix.end());
     for (const DialogState* state : states)
     {
         for (const Client::Core::PixelSize screen : Client::Tests::DialogScreensOf(*state))
@@ -205,7 +211,7 @@ TEST_F(DialogViewsTest, TheFillLeavesWhatTheDrawLeft)
             ++played;
         }
     }
-    EXPECT_EQ(played, RecordedPlays + BoxAndQuestionPlays);
+    EXPECT_EQ(played, RecordedPlays + BoxAndQuestionPlays + MixPlays);
 }
 
 // 0x62dc2c: the mouse lights a row of the Esc menu with x in (0x103, 0x17c).
@@ -605,5 +611,146 @@ TEST_F(DialogViewsTest, ThePortShowsTheViewInPlaceOfTheDrawing)
         EXPECT_TRUE(scene.sprites.Vertices().empty());
         EXPECT_TRUE(scene.tap.drawn.empty());
     }
+}
+
+// Fill then draw leaves what was recorded for every state of the chaos box mode and the jewel mix.
+TEST_F(DialogViewsTest, TheSplitDrawsTheSameMix)
+{
+    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DialogData("quads.txt"));
+    const std::vector<std::string> after = RecordedAfterLines();
+    std::size_t played = 0;
+    for (const DialogState* state : Client::Tests::MixStates(m_data))
+    {
+        for (const Client::Core::PixelSize screen : Client::Tests::DialogScreensOf(*state))
+        {
+            SCOPED_TRACE(std::format("{} on {} x {}", state->name, screen.width, screen.height));
+            DialogScene scene(m_data);
+            scene.sprites.Begin(screen);
+            scene.Open(*state);
+            Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+            const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+            const auto view = Fill(scene, context);
+            ASSERT_TRUE(view.HasValue()) << view.Error();
+            EXPECT_TRUE(view.Value().open);
+            EXPECT_EQ(view.Value().layer, Client::Ui::DialogLayer::Mix);
+            EXPECT_TRUE(scene.sprites.Vertices().empty()) << "the fill draws nothing";
+            EXPECT_TRUE(scene.tap.drawn.empty()) << "the fill draws nothing";
+            Dialogs::DrawTheDialogView(context, view.Value());
+            const auto recorded = std::ranges::find_if(quads, [&](const RecordedCase& entry)
+                                                       { return entry.name == state->name && entry.screen == screen; });
+            ASSERT_NE(recorded, quads.end());
+            Client::Tests::ExpectTheSameVertices(
+                Client::Tests::VerticesOf(scene.sprites, [&scene](std::optional<Client::Render::TextureSlot> slot)
+                                          { return Client::Tests::DialogTextureName(scene.store, slot); }),
+                recorded->vertices);
+            EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), recorded->handOff);
+            const std::string line = Client::Tests::DialogAfterLine(scene, *state, screen, {});
+            EXPECT_TRUE(RecordedAfterLine(after, line + " | ") != "") << line;
+            ++played;
+        }
+    }
+    EXPECT_EQ(played, MixPlays);
+}
+
+// Q-C950: the font and the color of a jewel's name do not come back before the next one.
+TEST_F(DialogViewsTest, TheChosenJewelLeavesItsFontToTheNext)
+{
+    const DialogState* bless = StateNamed("jewel-choice-bless");
+    const DialogState* soul = StateNamed("jewel-choice-soul");
+    ASSERT_NE(bless, nullptr);
+    ASSERT_NE(soul, nullptr);
+    DialogScene first(m_data);
+    first.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    first.Open(*bless);
+    const Client::Ui::DialogView view = ViewOf(first);
+    ASSERT_GE(view.buttons.size(), 2u);
+    EXPECT_EQ(view.buttons[0].state, "elegido");
+    EXPECT_EQ(view.buttons[1].state, "no-elegido");
+    EXPECT_EQ(view.buttons[0].labelRow.kind, "rotulo");
+    EXPECT_EQ(view.buttons[0].labelRow.font, "bold");
+    EXPECT_EQ(view.buttons[1].labelRow.kind, "heredado");
+    EXPECT_EQ(view.buttons[1].labelRow.font, "bold");
+    EXPECT_EQ(view.buttons[1].labelRow.color, Client::Render::PackedColor{0xfffff0c8u});
+
+    DialogScene second(m_data);
+    second.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    second.Open(*soul);
+    const Client::Ui::DialogView other = ViewOf(second);
+    ASSERT_GE(other.buttons.size(), 2u);
+    EXPECT_EQ(other.buttons[0].labelRow.kind, "heredado");
+    EXPECT_EQ(other.buttons[0].labelRow.font, "normal");
+    EXPECT_EQ(other.buttons[0].labelRow.color, Client::Render::PackedColor{0xffffffffu});
+    EXPECT_EQ(other.buttons[1].labelRow.font, "bold");
+}
+
+// 0x6e5660's list: 8 of its 12 rows from the fifth on.
+TEST_F(DialogViewsTest, TheBundlesScrollAsToday)
+{
+    const DialogState* state = StateNamed("jewel-unmix-soul-12-bundles-at-the-end");
+    ASSERT_NE(state, nullptr);
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    scene.Open(*state);
+    const Client::Ui::DialogView view = ViewOf(scene);
+    const Client::ChaosMix::JewelBundleList& list = scene.world.States().chaosMix.jewels.bundles;
+    ASSERT_EQ(list.rows.size(), 12u);
+    ASSERT_TRUE(view.listShown);
+    EXPECT_EQ(view.list.firstShown, 4);
+    ASSERT_EQ(view.listRows.size(), 8u);
+    for (std::size_t row = 0; row < view.listRows.size(); ++row)
+    {
+        const auto level = static_cast<int>(list.rows[row + 4].level);
+        EXPECT_TRUE(view.listRows[row].text.ends_with(std::format(",  {}", (level + 1) * 10))) << row;
+        // The twelfth is chosen, the last one shown.
+        EXPECT_EQ(view.listRows[row].kind.empty(), row != 7) << row;
+        if (row > 0)
+        {
+            EXPECT_EQ(view.listRows[row].y, view.listRows[row - 1].y - 13);
+        }
+    }
+}
+
+// 0x46ebe0: the fill keeps the list's place and bar for the step, without drawing.
+TEST_F(DialogViewsTest, TheBundleListKeepsItsFrameForTheStep)
+{
+    const DialogState* state = StateNamed("jewel-unmix-soul-12-bundles-scrolled");
+    ASSERT_NE(state, nullptr);
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    scene.Open(*state);
+    const Client::Ui::DialogView view = ViewOf(scene);
+    const Client::ChaosMix::JewelBundleList& list = scene.world.States().chaosMix.jewels.bundles;
+    EXPECT_TRUE(scene.sprites.Vertices().empty());
+    // As recorded after the ported drawing.
+    EXPECT_EQ(list.x, 228);
+    EXPECT_EQ(list.y, 349);
+    EXPECT_EQ(list.barTop, 252.0f);
+    EXPECT_EQ(list.barBottom, 337.0f);
+    EXPECT_EQ(view.list.left, 228);
+    EXPECT_EQ(view.list.top, 349 - 0x6d);
+    EXPECT_EQ(view.list.trackTop, list.barTop);
+    EXPECT_EQ(view.list.placedThumbHeight, list.thumbHeight);
+}
+
+// 0x62fd43: a result's text past its 256 bytes stops the fill, with the frame left to draw.
+TEST_F(DialogViewsTest, TheResultTextStillStopsWhenLong)
+{
+    const std::string longText(200, 'a');
+    const Client::Tables::TextTable texts = Client::Tests::MakeTextTable(
+        {{Client::Tables::Texts::MixJewelText, longText}, {Client::Tables::Texts::ToText, longText}, {858, "b"}});
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    Client::Ui::PushDialog(scene.world.Dialogs(), 0xa6);
+    Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+    context.texts = &texts;
+    const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+    const Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(scene.world);
+    Client::Ui::DialogView view;
+    const auto filled = Dialogs::FillTheOpenDialog(context, states, view);
+    ASSERT_FALSE(filled.HasValue());
+    EXPECT_NE(filled.Error().find("0x62fd43"), std::string::npos) << filled.Error();
+    EXPECT_EQ(view.frameRows, 2);
+    EXPECT_TRUE(view.rows.empty());
+    EXPECT_TRUE(view.buttons.empty());
 }
 } // namespace

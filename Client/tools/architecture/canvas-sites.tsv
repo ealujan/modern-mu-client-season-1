@@ -12,9 +12,7 @@ game/CastleSiege/SiegePanelDrawing.cpp	DrawBase	right	0x410261	the siege panel a
 game/CastleSiege/SiegePanelDrawing.cpp	DrawMemberPoints	right	0x4125b0	the siege panel at x 489, against the right edge (its step reads the same canvas)
 game/CastleSiege/SiegePanelDrawing.cpp	DrawTheActorDots	right	0x40f850	the siege panel at x 489, against the right edge (its step reads the same canvas)
 game/CastleSiege/SiegePanelDrawing.cpp	Quad	caller	0x4125b0	a helper: it draws on the canvas its caller set
-game/ChaosMix/JewelBundleList.cpp	DrawTheFrame	right	0x46ebe0	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/ChaosMix/JewelBundleList.cpp	DrawTheRow	right	0x46f020	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/ChaosMix/JewelBundleList.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/ChaosMix/JewelBundleList.cpp	DrawTheBundleView	caller	0x46ebe0	the unmix list, on its dialog's canvas
 game/Chat/ChatBubbleDraw.cpp	DrawTheBubbleRows	projected	0x5567ff	over the heads, placed by the projection
 game/Chat/ChatBubbleDraw.cpp	DrawTheShopHeader	projected	0x5563a4	over the heads, placed by the projection
 game/Chat/ChatLogDraw.cpp	Button	caller	0x45d230	a helper: it draws on the canvas its caller set
@@ -31,8 +29,7 @@ game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheRank	hud	0x436dba	the Cry
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheResults	hud	0x4366dc	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheState	hud	0x4370a8	the Crywolf interface, centered on the world
 game/Guild/GuildDrawing.cpp	DrawTheLine	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheRow	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Hud/Dialogs/GameDialogDrawing.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheRowText	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheArrows	hud	0x62db60	the dialogs (0x62db60), centered
 game/Hud/GameCharacterHud.cpp	DrawCentered	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/GameCharacterHud.cpp	DrawFromLeft	caller	0x554180	a helper: it draws on the canvas its caller set

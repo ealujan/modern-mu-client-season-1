@@ -10,6 +10,7 @@
 
 namespace Client::Ui
 {
+struct DialogView;
 struct GameHudContext;
 struct GameUiContext;
 } // namespace Client::Ui
@@ -50,9 +51,19 @@ struct BundleListStep
 [[nodiscard]] GAME_API BundleListStep StepTheBundleList(const Ui::GameUiContext& context,
                                                         ChaosMix::JewelBundleList& list);
 
-// 0x45a9d0(x, y) and 0x402b20 → 0x4832e0, vtable + 0x14: the bottom-left corner at (x, y), the frame with the arrows
-// and the bar (0x46ebe0, which saves it for the step) and, from the first visible one, up to 8 rows (0x46f020) with the
-// jewel's name (1806 or 1807, by 0x6c62e0) and the bundle's jewels, in the normal font. Fails without the jewel's text.
+// 0x45a9d0(x, y) and what 0x402b20 → 0x4832e0, vtable + 0x14, does before drawing: the bottom-left corner at (x, y),
+// the frame's bar (0x46ebe0, which saves it for the step) into `view.list` and, from the first visible one, up to 8
+// rows (0x46f020) with the jewel's name (1806 or 1807, by 0x6c62e0) and the bundle's jewels, in the normal font, into
+// `view.listRows`. Fails without the jewel's text, with the rows before it.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheBundleList(Ui::GameHudContext& context,
+                                                                           ChaosMix::JewelMixState& jewels,
+                                                                           std::int32_t x, std::int32_t y,
+                                                                           Ui::DialogView& view);
+
+// The list of `view` as the original draws it (0x46ebe0 and 0x46f020). Leaves the blend off after a row.
+GAME_API void DrawTheBundleView(Ui::GameHudContext& context, const Ui::DialogView& view);
+
+// FillTheBundleList and DrawTheBundleView: the list as 0x4832e0 does it.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels, std::int32_t x, std::int32_t y);
 } // namespace Client::ChaosMix

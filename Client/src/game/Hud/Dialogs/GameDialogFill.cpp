@@ -416,6 +416,8 @@ Core::Expected<void, std::string> FillTheDialog(Fill& fill, std::int32_t id)
         return FillTheBoxDialog(fill, id);
     if (IsAQuestionDialog(id))
         return FillTheQuestionDialog(fill, id);
+    if (IsAMixDialog(id))
+        return FillTheMixDialog(fill, id);
     view.kind = "si-no";
     if (id == WarRequestDialog)
         return FillTheWarRequest(fill);
@@ -466,7 +468,7 @@ bool FillsTheDialog(std::int32_t id)
 {
     return id == 0 || id == Ui::EscapeMenuDialog || GenericTextOf(id) != nullptr || id == PartyInviteDialog ||
            id == TradeInviteDialog || id == WarRequestDialog || id == NumberDialog || id == WarehouseNumberDialog ||
-           id == MoneyDialog || IsABoxDialog(id) || IsAQuestionDialog(id);
+           id == MoneyDialog || IsABoxDialog(id) || IsAQuestionDialog(id) || IsAMixDialog(id);
 }
 
 Core::Expected<void, std::string> FillTheOpenDialog(Ui::GameHudContext& context, const ModuleStates& states,

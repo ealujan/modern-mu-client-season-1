@@ -17,7 +17,7 @@ struct GameHudContext;
 } // namespace Client::Ui
 
 // What the files of the dialogs' fill share: GameDialogFill (the menu and the notices), GameDialogBoxFill (the message
-// boxes) and GameDialogQuestionFill (the questions).
+// boxes), GameDialogQuestionFill (the questions) and GameDialogMixFill (the chaos box mode and the jewel mix).
 namespace Client::Hud::Dialogs
 {
 struct Fill
@@ -42,6 +42,10 @@ struct Fill
 // The yes/no dialogs, the personal shop's box (0x91) and the confirm box (0x9c).
 [[nodiscard]] bool IsAQuestionDialog(std::int32_t id);
 [[nodiscard]] Core::Expected<void, std::string> FillTheQuestionDialog(Fill& fill, std::int32_t id);
+
+// The chaos box mode (0x8e) and the jewel mix (0xa1, 0xa2, 0xa4, 0xa5 and 0xa6).
+[[nodiscard]] bool IsAMixDialog(std::int32_t id);
+[[nodiscard]] Core::Expected<void, std::string> FillTheMixDialog(Fill& fill, std::int32_t id);
 
 // 0x468320's writes and what it draws of `edit`, left in the view: nothing of a hidden one.
 void FillTheField(Fill& fill, Ui::OldEdit& edit, bool focused);

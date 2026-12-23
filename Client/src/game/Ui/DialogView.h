@@ -54,13 +54,17 @@ struct DialogRowView
     std::string kind{};
     Render::PackedColor color{};
     Render::PackedColor background{};
+    // In the mix, `kind` is the ink's ("normal", "rotulo", "titulo" or "heredado", the one the game left) and this the
+    // glColor3f that tints it: a word of MixTintOf.
+    std::string tint{};
 };
 
 struct DialogButtonView
 {
-    // "aceptar" (ok/ok2), "cancelar" (cancel/cancel2), "menu" or "suerte" (0x646).
+    // "aceptar" (ok/ok2), "cancelar" (cancel/cancel2), "menu", "suerte" (0x646), and the mix's "caja" and "caja-clara"
+    // (0xf0, tinted by MixTintOf).
     std::string art{};
-    std::string state{}; // "normal" or "encima"
+    std::string state{}; // "normal" or "encima"; the mix's, also "elegido", "no-elegido", "gris" and "blanco"
     float x = 0.0f;      // exact, as drawn
     float y = 0.0f;
     float width = 0.0f;
@@ -70,7 +74,21 @@ struct DialogButtonView
     bool noItem = false;      // 0x9a's yes without the item, in (1; 0.3; 0.3)
     // The index of its zone `boton`: its place in 0x7d368b8 (0xa8's third, 2), or 0x9c's yes and no.
     int zone = 0;
+    // The mix's: how many of the view's rows are drawn before this button.
+    std::size_t rowsBefore = 0;
 };
+
+// The mix's glColor3f by a button's art and state, as a word: "normal" (white: hovered, or left so), "apagado" (0.7),
+// "claro" (0.8, 0xa1's cancel and 0xa6's OK), "gris" (0.5) or "elegido" (1; 1; 0.2). What is drawn after the button
+// keeps it.
+[[nodiscard]] constexpr std::string_view MixTintOf(std::string_view art, std::string_view state)
+{
+    if (state == "normal")
+        return art == "caja-clara" ? "claro" : "apagado";
+    if (state == "elegido")
+        return "elegido";
+    return state == "encima" || state == "blanco" ? "normal" : "gris";
+}
 
 // 0x8c's left and right.
 struct DialogArrow
@@ -112,6 +130,8 @@ struct DialogView
     bool listShown = false;
     OldListFrame list;
     std::vector<DialogRowView> listRows;
+    // The list is drawn before the button of this index (its rows are `listRows`, their kind RowKindOf's).
+    std::size_t buttonsBeforeList = 0;
     // The glColor3f the boxes and the questions leave set, as a row's kind; the next piece gets it.
     std::string leftKind = "normal";
     bool itemShown = false; // 0x633110 draws the dialog item this frame

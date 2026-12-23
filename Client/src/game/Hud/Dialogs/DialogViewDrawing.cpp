@@ -1,5 +1,6 @@
 #include "Hud/Dialogs/DialogViewDrawing.h"
 
+#include "ChaosMix/JewelBundleList.h"
 #include "Core/Windows1252BestFit.h"
 #include "Kernel/WorldState.h"
 #include "Render/SpriteVertex.h"
@@ -173,10 +174,8 @@ Render::Text::FontKind FontOf(const std::string& font)
 }
 
 // 0x554180: an empty text is not drawn. The view holds UTF-8; the game's bytes are what is drawn.
-void DrawTheRow(Ui::GameHudContext& context, const Ui::DialogRowView& row, bool tinted)
+void DrawTheRowText(Ui::GameHudContext& context, const Ui::DialogRowView& row, const Render::Text::TextColors& colors)
 {
-    if (tinted)
-        context.sprites.SetColor(TintOf(row.kind));
     const std::string bytes = Core::EncodeWindows1252Xp(row.text).value_or(std::string());
     if (bytes.empty())
         return;
@@ -184,10 +183,18 @@ void DrawTheRow(Ui::GameHudContext& context, const Ui::DialogRowView& row, bool 
     const int x = row.centered
                       ? Render::Text::CenteredAt(row.x, context.text.Measure(font, bytes), context.sprites.Screen())
                       : row.x;
-    Render::Text::TextColors colors{.text = row.color, .background = row.background};
-    if (!tinted)
-        colors = {.text = row.kind == "rojo" ? Ui::KitColors::Red : Ui::KitColors::White};
     context.text.Draw(x, row.y, bytes, Render::Text::TextStyle{.font = font, .colors = colors});
+}
+
+void DrawTheRow(Ui::GameHudContext& context, const Ui::DialogRowView& row, bool tinted)
+{
+    if (tinted)
+    {
+        context.sprites.SetColor(TintOf(row.kind));
+        DrawTheRowText(context, row, {.text = row.color, .background = row.background});
+        return;
+    }
+    DrawTheRowText(context, row, {.text = row.kind == "rojo" ? Ui::KitColors::Red : Ui::KitColors::White});
 }
 
 // 0x630e1f..0x630f50: 0xa8's button and its text, in the normal blend.
@@ -218,7 +225,7 @@ void DrawTheFrame(Render::SpriteBatch& sprites, const Ui::DialogView& view)
                                 1.0f);
         return;
     }
-    if (!IsTinted(view))
+    if (!IsTinted(view) && view.layer != Ui::DialogLayer::Mix)
         return;
     const auto piece = [&](std::uint16_t slot, float y, float height)
     { Ui::WindowDrawing::Quad(sprites, slot, BoxLeft, y, BoxWidth, height, MessageBoxDu, BoxDv); };
@@ -234,6 +241,54 @@ void DrawTheFrame(Render::SpriteBatch& sprites, const Ui::DialogView& view)
     for (int row = 0; row < view.frameRows; ++row, y += BoxRowHeight)
         piece(BoxRowSlot, y, BoxRowHeight);
     piece(BoxEdgeSlot, y, BoxEdgeHeight);
+}
+
+// The mix's glColor3f by its word (Ui::MixTintOf).
+constexpr std::array<Tint, 4> MixTints{{{"apagado", {0.7f, 0.7f, 0.7f, 1.0f}},
+                                        {"claro", {0.8f, 0.8f, 0.8f, 1.0f}},
+                                        {"gris", {0.5f, 0.5f, 0.5f, 1.0f}},
+                                        {"elegido", {1.0f, 1.0f, 0.2f, 1.0f}}}};
+
+Color MixColorOf(std::string_view tint)
+{
+    const auto found = std::ranges::find(MixTints, tint, &Tint::kind);
+    return found == MixTints.end() ? White : found->color;
+}
+
+void DrawTheMixRow(Ui::GameHudContext& context, const Ui::DialogRowView& row)
+{
+    context.sprites.SetColor(MixColorOf(row.tint));
+    DrawTheRowText(context, row, {.text = row.color, .background = row.background});
+}
+
+// The chaos box mode and the jewel mix, in the original's order: the rows before each button, the button, its text; the
+// bundle list where the view says; then, in white and with the normal blend (0x63140b), the title.
+void DrawTheMix(Ui::GameHudContext& context, const Ui::DialogView& view)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    std::size_t row = 0;
+    for (std::size_t index = 0; index <= view.buttons.size(); ++index)
+    {
+        const bool past = index == view.buttons.size();
+        const std::size_t before = past ? view.rows.size() : view.buttons[index].rowsBefore;
+        for (; row < before && view.rows[row].kind != "titulo"; ++row)
+            DrawTheMixRow(context, view.rows[row]);
+        if (view.listShown && index == view.buttonsBeforeList)
+            ChaosMix::DrawTheBundleView(context, view);
+        if (past)
+            break;
+        const Ui::DialogButtonView& button = view.buttons[index];
+        sprites.SetColor(MixColorOf(Ui::MixTintOf(button.art, button.state)));
+        Ui::WindowDrawing::Quad(sprites, MessageBoxSlot, button.x, button.y, button.width, button.height, MessageBoxDu,
+                                1.0f);
+        if (!button.labelRow.text.empty())
+            DrawTheMixRow(context, button.labelRow);
+    }
+    sprites.SetColor(White);
+    sprites.SetBlend(BlendMode::Alpha);
+    for (; row < view.rows.size(); ++row)
+        DrawTheMixRow(context, view.rows[row]);
+    sprites.SetColor(White);
 }
 
 void DrawTheArrows(Render::SpriteBatch& sprites, const Ui::DialogView& view)
@@ -261,6 +316,12 @@ void DrawTheDialogView(Ui::GameHudContext& context, const Ui::DialogView& view)
     Render::SpriteBatch& sprites = context.sprites;
     sprites.SetBlend(BlendMode::Opaque);
     sprites.SetColor(White);
+    if (view.open && view.layer == Ui::DialogLayer::Mix)
+    {
+        DrawTheFrame(sprites, view);
+        DrawTheMix(context, view);
+        return;
+    }
     if (view.open)
     {
         DrawTheFrame(sprites, view);

@@ -618,8 +618,6 @@ TEST_F(DialogZonesTest, TheGameLeavesOutExactlyWhatADocumentDraws)
         DialogScene scene(m_data);
         scene.sprites.Begin(Xga);
         scene.Open(*state);
-        // The jewel mix fills no view yet: the port is not called for it.
-        layer = Ui::DialogLayer::Mix;
         Draw(windows, scene);
         EXPECT_EQ(!windows.documents.list.Commands().empty(), Ui::HasADocument(layer));
         EXPECT_EQ(scene.sprites.Vertices().empty(), Ui::HasADocument(layer));
