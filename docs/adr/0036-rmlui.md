@@ -137,6 +137,13 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `alpha`); a text's colour is data, the one the original's DC held for that row (not a closed set), and a skin recolours
   a kind of text with `mu-tint`. There are two scroll-bar templates, `s1-barra-lista` (the guild's, with its box) and
   `s1-barra-vieja` (the old windows', with the blend of each piece as the game worked it out); the README says why.
+- **Step 6, the dialogs' menu and notices (dialogs Task 4).** The Esc menu and the notices (the OKs, the yes/no
+  questions, the number and money boxes) are season1 documents (`dialogo-menu.rml`, `dialogo-aviso.rml`) over one model
+  `dialogs`, drawn where the ported drawing was. `test_dialog_pixels` proves it for every recorded state of the two
+  groups: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080, for
+  every recorded state; the texts vertex by vertex (`test_season1_dialogs`). It was shown failing on purpose (the OK
+  moved by one dp: both sizes fail, thousands of pixels a state), then restored. The ported drawing from the view stays
+  until the family's last task, for the scenes without a GUI host and the recorded quads' tests.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

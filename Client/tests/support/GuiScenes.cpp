@@ -1,4 +1,5 @@
 #include "support/GuiScenes.h"
+#include "support/BarArt.h"
 
 #include "Assets/ArtSampling.h"
 #include "Audio/SoundId.h"
@@ -270,8 +271,13 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .drew = !list.Commands().empty(),
                                    .textsBefore = m_target.Texts().size(),
                                    .texts = DecodedGuiTexts(list, m_guiTextures)});
-    const std::vector<DrawnVertex> drawn =
-        VerticesOf(list, [](std::optional<Render::TextureSlot>) { return std::string(); });
+    const auto nameOf = [this](std::optional<Render::TextureSlot> slot)
+    {
+        if (!slot.has_value())
+            return std::string();
+        return IsGuiText(*slot) ? TextNamed(m_guiTextures, *slot) : std::format("art {}", slot->value);
+    };
+    const std::vector<DrawnVertex> drawn = VerticesOf(list, nameOf);
     m_guiPoints.back().vertices = drawn.size();
     if (!drawn.empty())
         m_guiPoints.back().firstX = std::bit_cast<float>(drawn.front().bits[0]);
@@ -288,6 +294,14 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
         for (const std::uint32_t bits : vertex.color)
             add(bits);
         add(static_cast<std::uint32_t>(vertex.blend));
+        for (const char letter : vertex.texture)
+            add(static_cast<std::uint32_t>(static_cast<unsigned char>(letter)));
+        if (vertex.texture.starts_with("art "))
+        {
+            DrawnVertex art = vertex;
+            art.texture.clear();
+            m_guiPoints.back().art.push_back(std::move(art));
+        }
     }
     m_guiPoints.back().vertexHash = hash;
 }

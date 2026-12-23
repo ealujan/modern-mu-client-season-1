@@ -82,6 +82,10 @@ struct DialogView
     float fieldX = 0.0f;
     float fieldY = 0.0f;
     float fieldWidth = 0.0f;
+    float fieldHeight = 0.0f;
+    // The EDIT's own ink and box (+0x9c and +0xa0): its owners leave them as they set them last.
+    Render::PackedColor fieldColor{};
+    Render::PackedColor fieldBackground{};
     bool timerShown = false;
     float timerWidth = 0.0f;
     float timerDu = 0.0f;

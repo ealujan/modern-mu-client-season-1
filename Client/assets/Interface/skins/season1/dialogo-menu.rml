@@ -1,0 +1,21 @@
+<rml>
+<head>
+    <link type="text/rcss" href="dialogo.rcss"/>
+</head>
+<body data-model="dialogs">
+<!-- 0x62dc2c: each row's button, the hovered one drawn again in additive with its colour, and its text. -->
+<div data-if="dialogOpen">
+    <div class="fila" data-for="button, i : dialogButtons" data-style-top="(60 + 30 * i) + 'dp'">
+        <mu-img class="fila-art" src="Data/Interface/Message_box.jpg" mode="opaque" uv="0 0 0.83203125 1"/>
+        <mu-img class="fila-art" data-if="button.state == 'encima'" src="Data/Interface/Message_box.jpg"
+                mode="additive" tint="0.8 0.6 0.4 1" uv="0 0 0.83203125 1"/>
+    </div>
+    <div data-for="row : dialogRows">
+        <mu-text data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.text"
+                 data-attr-font="row.font" data-attr-align="row.centered ? 'center' : 'left'"
+                 data-attr-text-color="row.kind == 'rojo' ? 'ff0000ff' : 'ffffffff'" background="00000000"
+                 mode="alpha"/>
+    </div>
+</div>
+</body>
+</rml>

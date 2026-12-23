@@ -1,0 +1,37 @@
+<rml>
+<head>
+    <link type="text/rcss" href="dialogo.rcss"/>
+</head>
+<body data-model="dialogs">
+<div data-if="dialogOpen" data-class-si-no="dialogKind == 'si-no'" data-class-numero="dialogKind == 'numero'">
+    <!-- 0x630818: the notices' frame. -->
+    <mu-img id="marco" src="Data/Interface/Message_box.jpg" mode="opaque" uv="0 0 0.83203125 1"/>
+    <!-- The number box's EDIT ([0x5763508], in the normal blend) or the money box's ([0x5763504]). -->
+    <mu-edit data-if="dialogFieldShown" data-attr-mode="dialogKind == 'numero' ? 'alpha' : 'opaque'"
+             data-style-left="dialogFieldX + 'dp'" data-style-top="dialogFieldY + 'dp'"
+             data-style-width="dialogFieldWidth + 'dp'" data-style-height="dialogFieldHeight + 'dp'"
+             data-attr-text-color="dialogFieldColor" data-attr-background="dialogFieldBackground"
+             data-attr-text="dialogFieldText" data-attr-masked="dialogFieldMasked"
+             data-attr-multiline="dialogFieldMultiline" data-attr-first-column="dialogFieldFirstColumn"
+             data-attr-caret-row="dialogFieldCaretRow" data-attr-caret-column="dialogFieldCaretColumn"
+             data-attr-selection-start="dialogFieldSelectionStart" data-attr-selection-end="dialogFieldSelectionEnd"
+             data-attr-black-under="dialogFieldBlackUnder" data-attr-row-height="dialogFieldRowHeight"
+             data-attr-visible-lines="dialogFieldVisibleLines" data-attr-line-count="dialogFieldLineCount"
+             data-attr-measure-font="dialogFieldMeasureFont"/>
+    <!-- The OK and the no: ok and ok2, cancel and cancel2. -->
+    <div data-for="button : dialogButtons">
+        <mu-img class="aceptar" data-if="button.art == 'aceptar'" mode="opaque" uv="0 0 0.546875 0.65625"
+                data-attr-src="button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg'"/>
+        <mu-img class="cancelar" data-if="button.art == 'cancelar'" mode="opaque" uv="0 0 0.546875 0.65625"
+                data-attr-src="button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg'"/>
+    </div>
+    <!-- 0x63140b: the texts, in the normal blend, those that start at the middle centred (0x623690). -->
+    <div data-for="row : dialogRows">
+        <mu-text data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.text"
+                 data-attr-font="row.font" data-attr-align="row.centered ? 'center' : 'left'"
+                 data-attr-text-color="row.kind == 'rojo' ? 'ff0000ff' : 'ffffffff'" background="00000000"
+                 mode="alpha"/>
+    </div>
+</div>
+</body>
+</rml>

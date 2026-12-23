@@ -40,6 +40,8 @@
 #include "Hud/BarView.h"
 #include "Hud/InventoryView.h"
 #include "Render/CanvasTransform.h"
+#include "support/DialogDocuments.h"
+#include "support/DialogScenes.h"
 #include "support/SkinDocuments.h"
 #include "support/BarScenes.h"
 #include "support/GuiPieces.h"
@@ -1232,6 +1234,63 @@ TEST_F(PartyFrameParityTest, ThePartyMatchesAcrossBackends)
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheParty.openGl).differingPixels, PartyPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
+// The dialogs' documents on a game frame (dialogs Task 4): the trade's request (0x78), shown by the HUD's function with
+// the documents' port and drawn at its point after the batch before it, over a world and before a sprite of the ported
+// 2D.
+class DialogFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the frame, its buttons and its texts alike, not a pixel apart, and they are drawn.
+TEST_F(DialogFrameParityTest, ANoticeMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    DialogDocuments windows(BarScreen);
+    ASSERT_TRUE(windows.Opened());
+    const auto state = std::ranges::find(DialogStates(), "trade-request", &DialogState::name);
+    ASSERT_NE(state, DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(BarScreen);
+    scene.Open(*state);
+    ASSERT_EQ(scene.world.Dialogs().current, 0x78);
+    ASSERT_TRUE(windows.Draw(scene).HasValue());
+    const std::vector<GuiPiece> pieces = PiecesOf(windows.documents.list);
+    ASSERT_FALSE(pieces.empty());
+    std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheDialog)
+    {
+        return [&pieces, withTheDialog](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = CheckerSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            canvas.flushSprites();
+            if (withTheDialog)
+            {
+                DrawAtTheGuisPoint(pieces, canvas);
+            }
+            canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = CheckerSlot, .x = 20.0f, .y = 420.0f, .width = 32.0f, .height = 24.0f, .du = 1.0f, .dv = 1.0f});
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures without = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t DialogPixelsAtLeast = 10000;
+    EXPECT_GT(ComparePictures(pictures.openGl, without.openGl).differingPixels, DialogPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
 // The guild's documents on a game frame (social Task 6): a state of each of its pieces, shown by the HUD's function
 // with the documents' ports and drawn at its point after the batch before it, over a world and with a sprite of the
 // ported 2D between them.

@@ -45,6 +45,7 @@
 #include "Skills/SkillsState.h"
 #include "Social/SocialState.h"
 #include "Tables/TablesState.h"
+#include "Ui/DialogView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
@@ -112,6 +113,8 @@ struct RuntimeStates
     // The party's documents (its window, list and life bars) and the commands' window's: the same, for their stages.
     Party::PartyWindowState partyWindow{};
     Hud::CommandsPorts commandsPorts{};
+    // The dialogs' documents: the same, for the dialogs' stage.
+    Ui::DialogPorts dialogPorts{};
     Kernel::MouseState mouse{};
     std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};
     Kernel::ChosenNpc chosenNpc{};

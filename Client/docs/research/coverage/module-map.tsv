@@ -22,6 +22,8 @@ app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, th
 game/FrontEnd/LoadingViews.h	21	game/FrontEnd	game/FrontEnd	high	the loading screens' plain views, bound by their documents (front end Tasks 7 and 8)
 game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/FrontEnd/SelectionViews.h	85	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views (front end Tasks 5 and 6)
+game/Gui/DialogWindows.cpp	145	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu and dialogo-aviso over one model "dialogs" (a Ui::DialogView)
+game/Gui/DialogWindows.h	125	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu and dialogo-aviso over one model "dialogs" (a Ui::DialogView)
 game/Hud/Dialogs/DialogViewDrawing.cpp	142	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/DialogViewDrawing.h	16	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/GameDialogFill.cpp	491	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
@@ -30,6 +32,7 @@ game/Hud/InventoryView.h	104	game/Hud	game/Hud	high	the inventory window and its
 game/Hud/CommandsView.h	82	game/Hud	game/Hud	high	the commands window as plain data that the HUD fills, and the port to its document (social Task 2)
 game/Hud/FriendIconsPorts.h	16	game/Hud	game/Hud	high	the port to the bar's friends icons' document (interface step 6, social Task 7)
 game/Party/PartyView.h	129	game/Party	game/Party	high	the party's window, list and life bars as plain data that the HUD fills, and the ports to their documents (social Task 2)
+game/Scenes/GameSceneDialogs.cpp	59	game/Scenes	game/Scenes	high	scene 5: the dialogs' documents opened at Enter, closed at Leave, with their port for the HUD (dialogs Task 4)
 game/Social/DuelView.h	56	game/Social	game/Social	high	the duel's score and request as plain data that the HUD fills, and the ports to their documents (social Task 2)
 game/Kernel/WindowLayouts.h	103	game/Kernel	game/Kernel	high	where the windows put their places from their corner, read by the steps, the 3D items and the numbers (inventory Task 3)
 game/Session/ConnectionKeyFiles.cpp	117	game/Session	game/Session	medium	the session with the servers

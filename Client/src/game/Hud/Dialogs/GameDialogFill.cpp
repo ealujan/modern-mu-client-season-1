@@ -376,6 +376,9 @@ void FillTheField(Fill& fill, Ui::OldEdit& edit, bool focused)
     fill.view.fieldX = static_cast<float>(edit.base.x);
     fill.view.fieldY = static_cast<float>(edit.base.y);
     fill.view.fieldWidth = static_cast<float>(edit.base.width);
+    fill.view.fieldHeight = static_cast<float>(edit.base.height);
+    fill.view.fieldColor = edit.textColor;
+    fill.view.fieldBackground = edit.backgroundColor;
 }
 
 // 0x630818..0x63084c and 0x630af0..0x630cb8: the number EDIT and the narrow yes and no. Each frame sets the EDIT again

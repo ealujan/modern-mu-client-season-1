@@ -15,7 +15,12 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/OldControls.h"
 #include "Ui/GameDialogs.h"
+#include "Hud/Dialogs/GameDialogFill.h"
+#include "support/DialogDocuments.h"
 #include "support/DialogPresses.h"
+#include "support/BarArt.h"
+#include "support/PortedBar.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/DialogScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -120,6 +125,9 @@ constexpr std::string_view ItemsHeader =
     "of\n"
     "each triangle it drew (the float bits) and the rand() and the angles after it.";
 
+// 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2.
+constexpr std::array<std::uint16_t, 5> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4};
+
 class DialogScenesTest : public Client::Tests::GoldenDataTest
 {
 protected:
@@ -192,6 +200,28 @@ protected:
     }
 
     Client::Tables::GameData m_data;
+
+    // `name` drawn by the ported drawing on one scene and by the documents on another: the same vertices.
+    void ExpectTheDocumentsDrawTheHarness(Client::Tests::DialogDocuments& windows, std::string_view name)
+    {
+        const auto found = std::ranges::find_if(Client::Tests::DialogStates(),
+                                                [name](const DialogState& state) { return state.name == name; });
+        ASSERT_NE(found, Client::Tests::DialogStates().end()) << name;
+        DialogScene ported(m_data);
+        ported.sprites.Begin(windows.screen);
+        ported.Open(*found);
+        ASSERT_TRUE(Client::Tests::DrawTheDialogPiece(ported, *found).HasValue());
+        DialogScene shown(m_data);
+        shown.sprites.Begin(windows.screen);
+        shown.Open(*found);
+        windows.documents.list.ClearCommands();
+        ASSERT_TRUE(windows.Draw(shown).HasValue());
+        const Client::Tests::BarArt art(m_dataRoot, DialogArtSlots);
+        Client::Tests::ExpectTheSameVertices(
+            Client::Tests::GuiVertices(windows.documents.list, windows.documents.store, art),
+            Client::Tests::VerticesOf(ported.sprites, [&ported](std::optional<Client::Render::TextureSlot> slot)
+                                      { return Client::Tests::DialogTextureName(ported.store, slot); }));
+    }
 };
 
 // Every state at its sizes draws the quads and leaves the batch as recorded before the dialogs move.
@@ -215,6 +245,28 @@ TEST_F(DialogScenesTest, TheRecordedDialogQuadsAreTodays)
         EXPECT_EQ(quads[index].name, drawn[index].name);
         Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
         EXPECT_EQ(drawn[index].handOff, quads[index].handOff);
+    }
+}
+
+// The documents lie where the ported drawing did after a resize and at another interface size (dialogs Task 4).
+TEST_F(DialogScenesTest, TheDialogsFollowTheInterfaceSize)
+{
+    constexpr Client::Core::PixelSize Xga{1024, 768};
+    constexpr Client::Core::PixelSize Hd900{1600, 900};
+    constexpr std::string_view States[] = {"menu-row-1-hovered", "ok-70-hovered", "party-invitation",
+                                           "money-mark-1-typed"};
+    for (const int percent : {100, 150})
+    {
+        const Client::Tests::ScopedInterfaceScale scale(percent);
+        Client::Tests::DialogDocuments windows(Xga);
+        ASSERT_TRUE(windows.Opened());
+        windows.documents.host->Resize(Hd900);
+        windows.screen = Hd900;
+        for (const std::string_view name : States)
+        {
+            SCOPED_TRACE(std::format("{} at {} %", name, percent));
+            ExpectTheDocumentsDrawTheHarness(windows, name);
+        }
     }
 }
 
@@ -536,6 +588,22 @@ bool IsArt(const std::optional<Client::Render::TextureSlot>& texture)
            texture->value >= Client::Render::FirstTextTextureSlot.value + Client::Render::TextTextureSlotCount;
 }
 
+// The batch's vertices of art (a text's and a flat quad's left out), their texture empty.
+std::vector<Client::Tests::DrawnVertex> ArtVerticesOf(const Client::Render::SpriteBatch& batch)
+{
+    const auto nameOf = [](std::optional<Client::Render::TextureSlot> slot)
+    { return std::string(slot.has_value() && IsArt(slot) ? "art" : ""); };
+    std::vector<Client::Tests::DrawnVertex> art;
+    for (Client::Tests::DrawnVertex vertex : Client::Tests::VerticesOf(batch, nameOf))
+    {
+        if (vertex.texture.empty())
+            continue;
+        vertex.texture.clear();
+        art.push_back(std::move(vertex));
+    }
+    return art;
+}
+
 ArtQuad ArtQuadOf(const std::optional<Client::Render::TextureSlot>& texture, Client::Render::BlendMode blend,
                   bool alphaTest, const Client::Render::SpriteVertex* vertices)
 {
@@ -665,6 +733,8 @@ protected:
     struct Opened
     {
         std::vector<Client::Tests::FrameEvent> events;
+        // The GUI's draws of the last frame.
+        std::vector<GuiPoint> gui;
         // The batch at the duel request's port (the dialogs' start) and at the panels' dialog's turn.
         Client::Tests::BatchHandOff in{};
         bool seen = false;
@@ -782,6 +852,8 @@ protected:
             opened.labelMeasures.clear();
         }
         opened.events = m_target.frames.back().events;
+        std::ranges::copy_if(m_guiPoints, std::back_inserter(opened.gui),
+                             [this](const GuiPoint& point) { return point.frame == m_target.frames.size() - 1; });
         return opened;
     }
 
@@ -797,6 +869,30 @@ protected:
             EXPECT_EQ(real[quad].alphaTest, recorded[quad].alphaTest);
             EXPECT_TRUE(SameVertices(real[quad].vertices, recorded[quad].vertices));
         }
+    }
+
+    // Whether the dialog of `world` is drawn by a document: the Esc menu and the notices (FillsTheDialog).
+    static bool DrawnByADocument(const DialogScene& scene, const DialogState& state)
+    {
+        return state.piece == DialogPiece::Dialogs &&
+               Client::Hud::Dialogs::FillsTheDialog(scene.world.Dialogs().current);
+    }
+
+    // A document's piece in the real frame: the GUI's draws the frame without the dialog lacks hold, in order, the art
+    // vertices of the ported quads.
+    static void ExpectTheSameArtInTheDocuments(const Opened& with, const Opened& without,
+                                               const std::vector<Client::Tests::DrawnVertex>& recorded)
+    {
+        std::vector<Client::Tests::DrawnVertex> drawn;
+        for (const GuiPoint& point : with.gui)
+        {
+            const bool alsoWithout = std::ranges::any_of(without.gui, [&point](const GuiPoint& other)
+                                                         { return other.vertexHash == point.vertexHash; });
+            if (!alsoWithout)
+                drawn.insert(drawn.end(), point.art.begin(), point.art.end());
+        }
+        ASSERT_FALSE(recorded.empty());
+        Client::Tests::ExpectTheSameVertices(drawn, recorded);
     }
 
     // The batch `state`'s piece starts from and leaves, in the real frame, read at the seams that come before the next
@@ -894,6 +990,7 @@ protected:
         ASSERT_TRUE(Client::Tests::DrawTheDialogPiece(harness, *found, &rig).HasValue());
         const Client::Tests::BatchHandOff harnessOut = Client::Tests::HandOffOf(harness.sprites);
         const std::vector<ArtQuad> recorded = ArtQuadsOfTheBatch(harness.sprites);
+        const std::vector<Client::Tests::DrawnVertex> artVertices = ArtVerticesOf(harness.sprites);
         static_cast<void>(Client::Tests::DialogAfterLine(harness, *found, Screen(), {}));
         const Client::Tests::DialogNextQuad harnessNext = Client::Tests::DialogNextQuadOf(harness, *found);
 
@@ -911,8 +1008,15 @@ protected:
         }
         // The item is 3D and draws no art quad of its own (the real frame's quads are its dialog's, the dialogs'
         // piece).
-        if (found->piece != DialogPiece::Item)
+        if (DrawnByADocument(harness, *found))
+        {
+            EXPECT_TRUE(real.empty()) << "the ported dialog is drawn beside its document";
+            ExpectTheSameArtInTheDocuments(with, without, artVertices);
+        }
+        else if (found->piece != DialogPiece::Item)
+        {
             ExpectTheSameArtQuads(real, recorded);
+        }
 
         ExpectTheBatchAround(*found, {harnessIn, harnessOut, !rig.TriangleOrigins().empty()}, with, data, mouse,
                              canvas);

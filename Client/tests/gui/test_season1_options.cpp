@@ -18,6 +18,7 @@
 #include "Ui/MenuBar.h"
 #include "Ui/NoticeWindow.h"
 #include "Gui/GuiHost.h"
+#include "Gui/DialogWindows.h"
 #include "Gui/GuildWindows.h"
 #include "Gui/OldWindowDocuments.h"
 #include "Gui/GuiModel.h"
@@ -1060,6 +1061,8 @@ struct WindowModel
             return guild->Model();
         if (oldWindows.has_value())
             return oldWindows->Model();
+        if (dialogs.has_value())
+            return dialogs->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -1076,6 +1079,7 @@ struct WindowModel
     std::optional<DuelModel> duel;
     std::optional<GuildModel> guild;
     std::optional<OldWindowsModel> oldWindows;
+    std::optional<DialogModel> dialogs;
 };
 
 // The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
@@ -1181,6 +1185,12 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
         opened->oldWindows.emplace();
+        return opened;
+    }
+    if (std::ranges::find(DialogDocumentNames, window) != DialogDocumentNames.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(DialogModelName));
+        opened->dialogs.emplace();
         return opened;
     }
     return nullptr;

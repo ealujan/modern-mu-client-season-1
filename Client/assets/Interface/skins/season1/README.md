@@ -156,3 +156,10 @@ window that is not the top one is `apagada`; a row's band is `elegida` or `elegi
 them). A skin cannot yet move the pieces inside a window, and the batch's state after a window (its blend, its alpha
 test) is the game's, not the document's. A template's name is global: a skin that brings its own frame names it
 differently.
+
+The Esc menu and the notices (the dialogs' OKs, the yes/no questions, the number and money boxes) are two documents,
+`dialogo-menu.rml` and `dialogo-aviso.rml`, over one model `dialogs`, with `dialogo.rcss`; they are drawn at the point of
+the HUD's frame where the dialogs were, on the Hud canvas, and take no input: the game keeps every press. The places are
+the documents' (the frame at (213, 60), the OK at (284, 98), the menu's rows every 30), and the state of each button, the
+texts and the EDIT come from the model. A skin that moves a button only moves its picture: the click stays where the
+game tests it. The other dialogs are still drawn by the game.

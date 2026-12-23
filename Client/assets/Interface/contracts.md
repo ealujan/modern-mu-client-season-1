@@ -777,6 +777,42 @@ Notes:
   data: the colours the original's DC held for that row, not a closed set. The friend icons of the bar live in this model too (`icons...`): there is no
   separate `friendIcons` section.
 
+## dialogs
+
+| Field | Kind |
+| --- | --- |
+| `dialogOpen` | bool |
+| `dialogKind` | string |
+| `dialogRows` | list of records (text, x, y, centered, font, kind) |
+| `dialogButtons` | list of records (art, state) |
+| `dialogFieldShown` | bool |
+| `dialogFieldX` | exact float |
+| `dialogFieldY` | exact float |
+| `dialogFieldWidth` | exact float |
+| `dialogFieldHeight` | exact float |
+| `dialogFieldColor` | string |
+| `dialogFieldBackground` | string |
+| `dialogFieldText` | string |
+| `dialogFieldMasked` | bool |
+| `dialogFieldMultiline` | bool |
+| `dialogFieldFirstColumn` | int |
+| `dialogFieldCaretRow` | int |
+| `dialogFieldCaretColumn` | int |
+| `dialogFieldSelectionStart` | int |
+| `dialogFieldSelectionEnd` | int |
+| `dialogFieldBlackUnder` | bool |
+| `dialogFieldRowHeight` | int |
+| `dialogFieldVisibleLines` | int |
+| `dialogFieldMeasureFont` | string |
+| `dialogFieldLineCount` | int |
+
+Notes:
+
+- The dialogs name a look by a word, in Spanish. `dialogKind` is `menu` (the Esc menu), `aceptar`, `si-no`,
+  `numero` or `dinero`; a button's `art` is `menu`, `aceptar` or `cancelar` and its `state` `normal` or `encima`
+  (the mouse over it); a text's `kind` is `normal` (white) or `rojo`, and its `font` `normal`, `bold` or
+  `bigbold`. A text is centred at its `x` when `centered`.
+
 ## login
 
 | Field | Kind |

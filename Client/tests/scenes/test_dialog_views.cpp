@@ -15,6 +15,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/UiCanvas.h"
 #include "Ui/Widget.h"
+#include "support/DialogDocuments.h"
 #include "support/DialogScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -86,22 +87,7 @@ protected:
     // The states of the dialogs' stage whose open dialog this task fills.
     std::vector<const DialogState*> NoticeStates() const
     {
-        std::vector<const DialogState*> states;
-        for (const DialogState& state : Client::Tests::DialogStates())
-        {
-            if (state.piece != Client::Tests::DialogPiece::Dialogs)
-                continue;
-            DialogScene scene(m_data);
-            scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
-            scene.Open(state);
-            const std::int32_t id = scene.world.Dialogs().current;
-            constexpr std::int32_t Notices[] = {0,    0x6e, 0x70, 0x6f, 0x1a, 0x1c, 0x87, 0x88, 0x8f,
-                                                0x72, 0x79, 0x7a, 0x7e, 0x74, 0x75, 0x85, 0x86, 0x89,
-                                                0x90, 0x77, 0x78, 0x7f, 0x7d, 0x95, 0x73};
-            if (std::ranges::find(Notices, id) != std::end(Notices))
-                states.push_back(&state);
-        }
-        return states;
+        return Client::Tests::MenuAndNoticeStates(m_data);
     }
 
     const DialogState& StateNamed(std::string_view name) const

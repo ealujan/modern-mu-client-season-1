@@ -1,0 +1,34 @@
+/*
+ * season1's dialogs (dialogo-menu.rml, the Esc menu; dialogo-aviso.rml, the notices), drawn at the dialogs' point of the
+ * frame on the Hud canvas: one dp is a reference unit, and every place and size is the ported drawing's own number. The
+ * documents take no input: the game keeps every press.
+ *
+ * The kinds are words the model gives. The dialog is `menu`, `aceptar`, `si-no`, `numero` or `dinero`; a button's `art`
+ * is `menu`, `aceptar` or `cancelar` and its `state` `normal` or `encima` (the mouse over it). A text's kind is `normal`
+ * (white) or `rojo`: its colour is baked into its pixels, so the document sets it (`data-attr-text-color`), and a skin
+ * recolours it there.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-edit, div {
+    position: absolute;
+    display: block;
+}
+
+/* dialogo-menu.rml: the five rows, one every 30 from y 60. */
+div.fila { left: 260dp; width: 120dp; height: 22dp; }
+mu-img.fila-art { left: 0dp; top: 0dp; width: 120dp; height: 22dp; }
+
+/* dialogo-aviso.rml: the frame and its buttons. The yes and the no of a question, and the number box's narrow ones. */
+#marco { left: 213dp; top: 60dp; width: 213dp; height: 64dp; }
+.aceptar, .cancelar { top: 98dp; height: 21dp; }
+.aceptar { left: 284dp; width: 70dp; }
+.cancelar { left: 334dp; width: 70dp; }
+.si-no .aceptar { left: 234dp; }
+.numero .aceptar { left: 323dp; width: 40dp; }
+.numero .cancelar { left: 373dp; width: 40dp; }

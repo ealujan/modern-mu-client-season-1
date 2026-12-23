@@ -9,6 +9,7 @@
 #include "Hud/BarView.h"
 #include "Gui/BarWindows.h"
 #include "Gui/CommandsWindows.h"
+#include "Gui/DialogWindows.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/OptionsPanelWindow.h"
@@ -132,6 +133,8 @@ struct GameFrame
     Hud::BarPorts barPorts;
     // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
     std::unique_ptr<GameGui::InventoryWindows> inventory;
+    // The dialogs' documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::dialogPorts.
+    std::unique_ptr<GameGui::DialogWindows> dialogs;
     // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are
     // PartyWindowState::ports, RuntimeStates::commandsPorts and SocialState::duelPorts.
     std::unique_ptr<GameGui::PartyWindows> party;

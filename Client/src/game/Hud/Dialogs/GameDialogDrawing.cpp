@@ -1415,6 +1415,14 @@ Core::Expected<void, std::string> DrawTheDialogTail(Frame& frame, const DialogSh
         return DrawTheShopText(frame);
     return {};
 }
+// The documents in place of the drawing from the view, and the batch left as that drawing leaves it for the next piece:
+// the normal blend and white.
+void ShowTheDocuments(Ui::GameHudContext& context, const Ui::DialogPorts& ports, const Ui::DialogView& view)
+{
+    ports.show(view);
+    context.sprites.SetBlend(Render::BlendMode::Alpha);
+    context.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context, const ModuleStates& states)
@@ -1425,7 +1433,7 @@ Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context
         if (!view.HasValue())
             return Core::Unexpected(std::move(view).Error());
         if (states.dialogs != nullptr && states.dialogs->show)
-            states.dialogs->show(view.Value());
+            ShowTheDocuments(context, *states.dialogs, view.Value());
         else
             DrawTheDialogView(context, view.Value());
         return {};

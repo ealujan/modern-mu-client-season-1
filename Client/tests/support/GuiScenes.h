@@ -12,6 +12,7 @@
 #include "Scenes/GameScene.h"
 #include "Session/GamePanelSet.h"
 #include "scenes/test_game_t16_support.h"
+#include "support/GuiParity.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
@@ -182,9 +183,12 @@ protected:
         // How many vertices it drew, and the x (in screen pixels) of the first.
         std::size_t vertices = 0;
         float firstX = 0.0f;
-        // FNV-1a over the bits of every vertex it drew (place, uv, color, blend), so that two frames' GUI draws can be
-        // told apart without keeping them.
+        // FNV-1a over the bits of every vertex it drew (place, uv, color, blend) and what it drew from (the art's slot,
+        // a text's pixels: ok and ok2 lie on the same vertices), so that two frames' GUI draws can be told apart
+        // without keeping them.
         std::uint32_t vertexHash = 0x811c9dc5u;
+        // The vertices it drew from the art, their texture empty: what a piece's ported quads of art are compared with.
+        std::vector<DrawnVertex> art;
     };
     std::vector<GuiPoint> m_guiPoints;
     std::size_t m_guiTexts = 0;
