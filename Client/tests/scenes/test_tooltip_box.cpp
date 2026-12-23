@@ -1,20 +1,31 @@
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
+#include "Render/CanvasTransform.h"
+#include "Tooltips/TooltipBox.h"
+#include "Ui/TooltipView.h"
+#include "Ui/UiCanvas.h"
 #include "support/GuiParity.h"
 #include "support/TooltipScenes.h"
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The box of every tooltip (0x5af090), recorded before its view (tooltips Task 1) and drawn again from the view.
 namespace
 {
 using Client::Tests::RecordedCase;
+using Client::Tests::TooltipScene;
+namespace Ui = Client::Ui;
+namespace Tooltips = Client::Tooltips;
 using Client::Tests::TooltipDrawn;
 using Client::Tests::TooltipState;
 
@@ -92,5 +103,186 @@ TEST(TooltipBoxTest, NoTwoStatesAreTwins)
             }
         }
     }
+}
+
+constexpr Client::Core::PixelSize Screen640{640, 480};
+
+Tooltips::TooltipBox BoxOf(const TooltipScene& scene)
+{
+    const Client::Tests::BoxCall& box = scene.box;
+    return Tooltips::TooltipBox{.source = Ui::TooltipSource::Item,
+                                .x = box.x,
+                                .y = box.y,
+                                .count = box.count,
+                                .width = box.width,
+                                .mode = box.mode,
+                                .framed = box.framed,
+                                .anchor = {.x = box.x, .top = box.y, .bottom = box.y}};
+}
+
+void PutTheBox(TooltipScene& scene)
+{
+    const auto put = Tooltips::PutTheTooltip(scene.context, BoxOf(scene));
+    EXPECT_TRUE(put.HasValue()) << put.Error();
+}
+
+// The view of `box` over a scene's lines.
+Ui::TooltipView ViewOf(TooltipScene& scene, const Tooltips::TooltipBox& box)
+{
+    auto view = Tooltips::FillTheTooltip(scene.context, box);
+    EXPECT_TRUE(view.HasValue()) << view.Error();
+    return view.HasValue() ? std::move(view).Value() : Ui::TooltipView{};
+}
+
+TEST(TooltipBoxTest, TheViewDrawsTheRecording)
+{
+    if (Client::Tests::RecordingGuiData())
+        GTEST_SKIP() << "the recording is today's box's";
+    ExpectTheRecording(Everywhere(PutTheBox));
+}
+
+// At 640 x 480 a unit is a pixel: the plain lines' box is 150 (the longest) + 4 wide and four rows of the last line's
+// 13 over 0.90909088 tall, and each line moves down 1.1 times its own height (15 the bold one's).
+TEST(TooltipBoxTest, TheViewHoldsThePlaces)
+{
+    constexpr std::int32_t BoxColumns = 152;
+    for (const std::int32_t mode : {1, 2, 3})
+    {
+        SCOPED_TRACE(mode);
+        TooltipScene scene(Screen640);
+        Client::Tests::PutLines(scene, Client::Tests::PlainLines());
+        scene.box.mode = mode;
+        Tooltips::TooltipBox box = BoxOf(scene);
+        box.source = Ui::TooltipSource::Skill;
+        box.anchor = {.x = 11, .top = 22, .bottom = 33};
+        const Ui::TooltipView view = ViewOf(scene, box);
+        EXPECT_EQ(view.source, Ui::TooltipSource::Skill);
+        EXPECT_EQ(view.anchor, box.anchor);
+        EXPECT_TRUE(view.framed);
+        EXPECT_EQ(view.left, 243);
+        EXPECT_EQ(view.top, 100);
+        EXPECT_EQ(view.width, 154.0f);
+        EXPECT_EQ(view.height, static_cast<float>(52.0 / static_cast<double>(0.90909088f)));
+        EXPECT_TRUE(view.cells.empty());
+        ASSERT_EQ(view.lines.size(), 4u);
+        const std::array<std::int32_t, 4> tops{100, 116, 130, 145};
+        const std::array<std::int32_t, 4> widths{49, 150, 114, 6};
+        for (std::size_t i = 0; i < view.lines.size(); ++i)
+        {
+            SCOPED_TRACE(i);
+            const Ui::TooltipLineView& line = view.lines[i];
+            EXPECT_EQ(line.left, 244);
+            EXPECT_EQ(line.top, tops[i]);
+            EXPECT_EQ(line.bold, i == 0);
+            const std::int32_t half = (BoxColumns - widths[i]) / 2;
+            const std::array<std::pair<std::int32_t, std::int32_t>, 3> columns{
+                {{0, BoxColumns}, {-half, widths[i] + 2 * half}, {widths[i] - BoxColumns, BoxColumns}}};
+            EXPECT_EQ(line.firstColumn, columns[static_cast<std::size_t>(mode - 1)].first);
+            EXPECT_EQ(line.columns, columns[static_cast<std::size_t>(mode - 1)].second);
+        }
+    }
+}
+
+TEST(TooltipBoxTest, EachColourIsItsKind)
+{
+    using enum Ui::TooltipKind;
+    TooltipScene scene(Screen640);
+    std::vector<Client::Tests::BoxLine> lines;
+    for (std::int32_t color = 0; color <= Tooltips::TooltipGray; ++color)
+        lines.push_back({"a line", color});
+    lines.push_back({"gold", Tooltips::TooltipGold});
+    lines.push_back({"unknown", Tooltips::TooltipGray + 1});
+    Client::Tests::PutLines(scene, lines);
+    const Ui::TooltipView view = ViewOf(scene, BoxOf(scene));
+    std::vector<Ui::TooltipKind> kinds;
+    for (const Ui::TooltipLineView& line : view.lines)
+        kinds.push_back(line.kind);
+    EXPECT_EQ(kinds, (std::vector<Ui::TooltipKind>{Normal, Option, Missing, Gold, Excellent, Warning, Archangel, Note,
+                                                   HeroRow, SetPiece, Off, Gold, Gold}));
+}
+
+TEST(TooltipBoxTest, TheGapCountsTheHalfRowsAbove)
+{
+    TooltipScene scene(Screen640);
+    Client::Tests::PutLines(scene, {{"\n"}, {"\n"}, {"first"}, {" "}, {"second"}, {"third"}, {"\n"}});
+    const Ui::TooltipView view = ViewOf(scene, BoxOf(scene));
+    ASSERT_EQ(view.lines.size(), 3u);
+    EXPECT_EQ(view.lines[0].gap, 2);
+    EXPECT_EQ(view.lines[1].gap, 2);
+    EXPECT_EQ(view.lines[2].gap, 0);
+}
+
+TEST(TooltipBoxTest, EveryByteComesBackInTheDrawing)
+{
+    std::vector<Client::Tests::BoxLine> lines;
+    for (int byte = 0x20; byte <= 0xff; ++byte)
+    {
+        if (byte % 16 == 0)
+            lines.push_back({});
+        lines.back().text.push_back(static_cast<char>(byte));
+    }
+    TooltipScene today(Screen640);
+    Client::Tests::PutLines(today, lines);
+    Client::Tests::TheBoxAsToday(today);
+    TooltipScene scene(Screen640);
+    Client::Tests::PutLines(scene, lines);
+    const Ui::TooltipView view = ViewOf(scene, BoxOf(scene));
+    ASSERT_EQ(view.lines.size(), lines.size());
+    for (std::size_t i = 0; i < lines.size(); ++i)
+        EXPECT_EQ(view.lines[i].text, Client::Core::DecodeWindows1252(lines[i].text)) << i;
+    Tooltips::ShowTheTooltip(scene.context, view);
+    EXPECT_EQ(scene.text.Drawn(), today.text.Drawn());
+}
+
+TEST(TooltipBoxTest, ThePortTakesTheBox)
+{
+    for (const bool takes : {true, false})
+    {
+        SCOPED_TRACE(takes);
+        TooltipScene today({1920, 1080});
+        TooltipScene scene({1920, 1080});
+        Client::Tests::PutLines(today, Client::Tests::PlainLines());
+        Client::Tests::PutLines(scene, Client::Tests::PlainLines());
+        std::vector<Ui::TooltipView> shown;
+        std::vector<Client::Render::CanvasTransform> canvases;
+        const Ui::TooltipPorts ports{
+            .show = [&](const Ui::TooltipView& view, const Client::Render::CanvasTransform& canvas)
+            {
+                shown.push_back(view);
+                canvases.push_back(canvas);
+                return takes;
+            }};
+        scene.context.tooltips = &ports;
+        {
+            const Ui::HudCanvasScope before(today.context, Client::Render::Canvas::Right);
+            Client::Tests::TheBoxAsToday(today);
+        }
+        const Ui::HudCanvasScope right(scene.context, Client::Render::Canvas::Right);
+        PutTheBox(scene);
+        ASSERT_EQ(shown.size(), 1u);
+        EXPECT_EQ(canvases[0], scene.sprites.ActiveCanvas());
+        EXPECT_EQ(shown[0].lines.size(), 4u);
+        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), Client::Tests::HandOffOf(today.sprites));
+        EXPECT_EQ(scene.sprites.Vertices().size(), takes ? 0u : today.sprites.Vertices().size());
+    }
+}
+
+std::string ErrorOf(const Tooltips::TooltipBox& box)
+{
+    TooltipScene scene(Screen640);
+    const auto put = Tooltips::PutTheTooltip(scene.context, box);
+    EXPECT_FALSE(put.HasValue());
+    EXPECT_TRUE(scene.sprites.Vertices().empty());
+    return put.HasValue() ? std::string() : put.Error();
+}
+
+TEST(TooltipBoxTest, AModeTheOriginalLacksStops)
+{
+    EXPECT_EQ(ErrorOf({.count = 1, .mode = 4}), "0x5af471: la caja de los tooltips con el modo 4 de 0x467060");
+}
+
+TEST(TooltipBoxTest, MoreThanThirtyLinesStop)
+{
+    EXPECT_EQ(ErrorOf({.count = 31}), "0x5af0c5: la caja de 31 renglones lee más allá de los 30 (0x7879f80)");
 }
 } // namespace

@@ -20,7 +20,7 @@
 #include "Render/Text/TextBox.h"
 #include "Render/Text/TextCache.h"
 #include "Render/TextureSlot.h"
-#include "Tooltips/GameTooltips.h"
+#include "Tooltips/TooltipBox.h"
 #include "Tooltips/TooltipLines.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
