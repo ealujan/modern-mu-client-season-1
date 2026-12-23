@@ -22,8 +22,8 @@ const portraits = [
     pictures: [{ name: 'mascota-caballo', size: [140, 150] }, { name: 'mascota-sin-caballo', size: [108, 116], grey: true }],
   },
   {
-    model: 'darkspirit', action: 0, at: 0, side: 30, up: 41, lens: 32, sky: ['#fff3e2', '#8a8278', 9],
-    lights: [['#fff1dc', 8.5, -35, 45], ['#ffe2b8', 6, 160, 35], ['#ffffff', 3, 45, 5]],
+    model: 'darkspirit', action: 0, at: 0, side: 30, up: 41, lens: 32, sky: ['#e2e8ff', '#767c98', 8],
+    lights: [['#eaf0ff', 8.5, -35, 45], ['#ffeed2', 3.5, 160, 35], ['#dfe6ff', 3, 45, 5]],
     meshes: [2, 3], // the only ones that the client draws (DrawDarkSpirit)
     dark: 0,
     pictures: [{ name: 'mascota-cuervo', size: [150, 64] }, { name: 'mascota-sin-cuervo', size: [150, 64], grey: true }],
