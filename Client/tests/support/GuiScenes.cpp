@@ -270,6 +270,7 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .drew = !list.Commands().empty(),
                                    .textsBefore = m_target.Texts().size(),
                                    .texts = DecodedGuiTexts(list, m_guiTextures)});
+    m_guiPoints.back().handOff = HandOffOf(m_target.Sprites());
     const std::vector<DrawnVertex> drawn =
         VerticesOf(list, [](std::optional<Render::TextureSlot>) { return std::string(); });
     m_guiPoints.back().vertices = drawn.size();

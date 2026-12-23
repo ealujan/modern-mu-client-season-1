@@ -1,0 +1,8 @@
+# tooltips Task 2, Step 2: the batch's hand-off around the stage "tooltips" at 1920 x 1080. "in" is read from a
+# real frame when the options panel, the stage right before, draws. "out" is derived: the stage run alone over
+# that frame's world from a batch with the "in" state, because no later stage of the frame has a seam that shows
+# the batch's colour.
+layer 1920x1080 in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1

@@ -15,6 +15,7 @@
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/GuiParity.h"
 #include "support/RecordingSink.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -126,6 +127,10 @@ public:
 
     // The panels' bits that PanelRegistry finds open, asked with a rand() of its own.
     [[nodiscard]] std::uint32_t OpenPanels() const;
+    [[nodiscard]] const Kernel::WorldState& World() const
+    {
+        return *m_world;
+    }
     // Whether a window of the host shows that skin document.
     [[nodiscard]] bool DocumentOpen(std::string_view document) const;
     [[nodiscard]] Core::PixelSize Screen() const
@@ -182,6 +187,8 @@ protected:
         // How many vertices it drew, and the x (in screen pixels) of the first.
         std::size_t vertices = 0;
         float firstX = 0.0f;
+        // What the frame's batch hands to a quad when the GUI draws.
+        BatchHandOff handOff{};
     };
     std::vector<GuiPoint> m_guiPoints;
     std::size_t m_guiTexts = 0;
