@@ -1006,11 +1006,8 @@ constexpr float LoginBackBufferHeight = 256.0f;
 constexpr std::string_view LoadBar = "Data/Interface/server_ex01.tga";
 constexpr float LoadBarBufferWidth = 512.0f;
 constexpr float LoadBarBufferHeight = 16.0f;
-constexpr std::string_view ButtonArt = "Data/Interface/b_connect.tga";
 constexpr int ButtonWidth = 54;
 constexpr int ButtonHeight = 30;
-constexpr float ButtonBufferWidth = 64.0f;
-constexpr float ButtonBufferHeight = 128.0f;
 constexpr int BalloonBox = 118;
 constexpr std::string_view WindowPlace = "left: 347dp; top: 348dp; width: 329dp; height: 245dp;";
 
