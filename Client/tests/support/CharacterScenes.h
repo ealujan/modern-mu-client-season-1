@@ -27,6 +27,7 @@
 #include "Protocol/Party/Party.h"
 #include "Protocol/Pets/PetOrders.h"
 #include "Quests/QuestState.h"
+#include "Quests/QuestView.h"
 #include "Quests/QuestWindow.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -1359,9 +1360,56 @@ inline void NoteThePetLabelTexts(const Pets::PetView& view, NotingTextDrawer& te
         text.NoteTheDocumentsText(view.orderHelp.text);
 }
 
-// The window's turn of the HUD's frame: its function on the Right canvas, as the panels call it. The character's and
-// the pet's documents are drawn elsewhere (support/CharacterDocuments.h and PetDocuments.h): here their turns only note
-// their texts.
+// The quest window's texts, and then its button's, in the order its document draws them (the order the ported drawing
+// drew them, which after.txt holds).
+inline void NoteTheQuestTexts(const Quests::QuestView& view, NotingTextDrawer& text)
+{
+    const auto note = [&text](const std::string& line)
+    {
+        if (!line.empty())
+            text.NoteTheDocumentsText(line);
+    };
+    const bool dialog = view.window == Quests::QuestDialogWindow;
+    if (dialog && view.finishShown)
+    {
+        for (const Quests::AskedItem& item : view.askedItems)
+            note(item.text);
+        note(view.finishLabel);
+    }
+    else if (dialog && view.zenShown)
+    {
+        note(view.zenLabel);
+        note(view.zenAmount);
+    }
+    if (view.window == Quests::QuestListWindow)
+    {
+        for (const std::string& name : view.tabNames)
+            note(name);
+    }
+    if (view.window != 0)
+    {
+        if (view.closeHelp.shown)
+            note(view.closeHelp.text);
+        if (view.titleShown)
+            text.NoteTheDocumentsText(view.title);
+        if (view.questNameShown)
+            text.NoteTheDocumentsText(view.questName);
+        for (const std::string& line : view.lines)
+            note(line);
+        for (const Quests::QuestRow& answer : view.answers)
+            note(answer.text);
+        note(view.state);
+        for (const std::string& line : view.thirdTabLines)
+            note(line);
+        note(view.thirdTabCount);
+    }
+    if (view.buttonShown && view.buttonHelp.shown)
+        note(view.buttonHelp.text);
+}
+
+// The window's turn of the HUD's frame: its function on the Right canvas, as the panels call it. The three windows'
+// documents are drawn elsewhere (support/CharacterDocuments.h, PetDocuments.h and QuestDocuments.h): here their turns
+// only note their texts.
 inline Core::Expected<void, std::string> DrawTheFamilyWindow(CharacterScene& scene, FamilyWindow window)
 {
     Ui::PanelRegistry panels(scene.world, scene.random);
@@ -1390,6 +1438,12 @@ inline Core::Expected<void, std::string> DrawTheFamilyWindow(CharacterScene& sce
             }};
         return Pets::DrawThePetWindow(context, panels, scene.world.States().petWindow);
     case FamilyWindow::Quest:
+        scene.world.States().quest.ports =
+            Quests::QuestPorts{.show = [&scene](const Quests::QuestView& view) -> std::optional<Kernel::QuestLayout>
+                               {
+                                   NoteTheQuestTexts(view, scene.text);
+                                   return std::nullopt;
+                               }};
         return Quests::DrawTheQuestWindow(context, panels, scene.world.States().quest, scene.world.States().tables);
     }
     return {};

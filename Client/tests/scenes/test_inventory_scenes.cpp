@@ -2,6 +2,7 @@
 #include "Gui/BarWindows.h"
 #include "Gui/CharacterWindows.h"
 #include "Gui/InventoryWindows.h"
+#include "Gui/QuestWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Hud/GameInventoryHud.h"
 #include "Input/InputEvent.h"
@@ -837,9 +838,9 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
                  std::back_inserter(drawn),
                  [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
-    // With the character open, the pet button's document has its point too.
-    ASSERT_EQ(drawn.size(), 1 + Client::GameGui::CharacterDocuments.size() + Client::GameGui::BarDocuments.size() +
-                                Client::GameGui::InventoryDocuments.size());
+    // With the character open, the pet and quest buttons' documents have their points too.
+    ASSERT_EQ(drawn.size(), 1 + Client::GameGui::CharacterDocuments.size() + Client::GameGui::QuestDocuments.size() +
+                                Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size());
     const GuiPoint& character = drawn.front();
     EXPECT_NE(std::ranges::find(character.texts, "Level: 50"), character.texts.end());
     const std::size_t window = drawn[1].events;

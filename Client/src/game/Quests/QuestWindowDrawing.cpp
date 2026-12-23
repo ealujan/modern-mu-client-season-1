@@ -6,6 +6,8 @@
 #include "Tables/QuestTable.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
@@ -13,7 +15,6 @@
 #include "Items/ItemNames.h"
 #include "Monsters/NpcNames.h"
 #include "Kernel/WindowLayouts.h"
-#include "Quests/QuestDrawing.h"
 #include "Quests/QuestState.h"
 #include "Quests/QuestView.h"
 #include "Ui/HelpView.h"
@@ -601,6 +602,14 @@ Core::Expected<void, std::string> FillTheQuestWindow(Turn& turn, Ui::PanelRegist
     return FillTheButton(turn);
 }
 
+// The batch as the ported window left it for the next ported piece: the normal blend and white. The quest button alone
+// draws with what there is and leaves it.
+void LeaveTheBatch(Render::SpriteBatch& sprites)
+{
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+}
+
 // 0x41b810(state, 0): each asked item in the box of the layout's column, every 25 (0x5e1480 with the level << 3).
 Core::Expected<void, std::string> DrawTheAskedItems(Ui::GameHudContext& context, const QuestState& quest,
                                                     std::uint8_t state)
@@ -635,9 +644,11 @@ Core::Expected<void, std::string> DrawTheQuestWindow(Ui::GameHudContext& context
     Turn turn{.context = context, .quest = quest, .tables = tables, .layout = layout, .view = view};
     if (auto filled = FillTheQuestWindow(turn, panels); !filled.HasValue())
         return filled;
+    if (view.window == QuestDialogWindow || view.window == QuestListWindow)
+        LeaveTheBatch(context.sprites);
     if (!quest.ports.show)
-        DrawTheQuestWindowFrom(view, quest.x, quest.y, context.sprites, context.text);
-    else if (const std::optional<Kernel::QuestLayout> shown = quest.ports.show(view))
+        return {};
+    if (const std::optional<Kernel::QuestLayout> shown = quest.ports.show(view))
         quest.layout = *shown;
     return {};
 }

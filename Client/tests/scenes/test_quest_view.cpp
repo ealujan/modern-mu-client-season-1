@@ -1,17 +1,16 @@
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Input/InputState.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
-#include "Quests/QuestDrawing.h"
 #include "Quests/QuestState.h"
 #include "Quests/QuestView.h"
 #include "Quests/QuestWindow.h"
+#include "Render/Text/FontSet.h"
 #include "Render/CanvasTransform.h"
-#include "Render/PackedColor.h"
+#include "Render/SpriteVertex.h"
 #include "Tables/GameData.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
@@ -33,8 +32,6 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
-#include <format>
 #include <functional>
 #include <ios>
 #include <optional>
@@ -44,8 +41,8 @@
 #include <utility>
 #include <vector>
 
-// The quest window's view (character family Task 6): what its turn reads of the game as plain data, drawn by the ported
-// QuestDrawing as recorded before the split, and its step and 3D items on the layout.
+// The quest window's view (character family Task 6): what its turn reads of the game as plain data, which its document
+// draws (tests/gui/test_season1_quest.cpp), and its step and 3D items on the layout.
 namespace
 {
 using Client::Crt::Sprintf;
@@ -56,12 +53,6 @@ using Client::Quests::QuestPorts;
 using Client::Quests::QuestView;
 using Client::Tests::CharacterScene;
 using Client::Tests::FamilyState;
-using Client::Tests::RecordedCase;
-
-std::filesystem::path DataOf(std::string_view name)
-{
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "quest" / name;
-}
 
 FamilyState StateOf(std::string_view name)
 {
@@ -160,6 +151,11 @@ TEST_F(QuestViewTest, TheViewHoldsWhatTheWindowDraws)
     EXPECT_EQ(zen.zenKind, Client::Ui::ZenKindOf(123456));
     ASSERT_FALSE(zen.answers.empty());
     EXPECT_EQ(zen.answers[0].top, 250);
+    // The zen's texts take the font the DC holds: nothing selects one before them.
+    EXPECT_EQ(SeenIn("solo-disponible-zen-123456",
+                     [](CharacterScene& scene) { scene.world.Hud().dcFont = Client::Render::Text::FontKind::BigBold; })
+                  .zenFont,
+              Client::Render::Text::FontKind::BigBold);
 
     const QuestView special = SeenIn("solo-npc-especial");
     EXPECT_EQ(special.title, "Elisa");
@@ -194,54 +190,6 @@ TEST_F(QuestViewTest, TheViewHoldsWhatTheWindowDraws)
     EXPECT_TRUE(SeenIn("solo-cierre-ayuda").closeHelp.shown);
 }
 
-// The view and the corner alone draw the window: every state at both sizes gives the quads, the hand-off and what is
-// left behind that were recorded before the split.
-TEST_F(QuestViewTest, TheSplitDrawsTheSameQuest)
-{
-    ASSERT_FALSE(Client::Tests::RecordingGuiData()) << "test_character_family_scenes records";
-    std::vector<RecordedCase> drawn;
-    std::vector<std::string> after;
-    for (const FamilyState& state : Client::Tests::QuestStates())
-    {
-        for (const Client::Core::PixelSize screen : Client::Tests::FamilyScreens)
-        {
-            const Client::Tests::FamilyDraw throughThePort =
-                [](CharacterScene& scene) -> Client::Core::Expected<void, std::string>
-            {
-                scene.world.States().quest.ports = QuestPorts{
-                    .show = [&scene](const QuestView& view) -> std::optional<QuestLayout>
-                    {
-                        const Client::Quests::QuestState& quest = scene.world.States().quest;
-                        Client::Quests::DrawTheQuestWindowFrom(view, quest.x, quest.y, scene.sprites, scene.text);
-                        return std::nullopt;
-                    }};
-                return DrawTheTurn(scene);
-            };
-            Client::Tests::FamilyDrawn result = Client::Tests::DrawnFamilyState(m_data, state, screen, throughThePort);
-            ASSERT_TRUE(result.drawn) << state.name << ": " << result.error;
-            drawn.push_back(std::move(result.quads));
-            after.push_back(std::move(result.after));
-        }
-    }
-    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
-    std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
-    std::erase_if(handOffs, [](const RecordedCase& recorded)
-                  { return recorded.name.starts_with("in ") || recorded.name.starts_with("out "); });
-    ASSERT_EQ(quads.size(), drawn.size());
-    ASSERT_EQ(handOffs.size(), drawn.size());
-    for (std::size_t index = 0; index < drawn.size(); ++index)
-    {
-        SCOPED_TRACE(
-            std::format("{} on {} x {}", drawn[index].name, drawn[index].screen.width, drawn[index].screen.height));
-        EXPECT_EQ(quads[index].name, drawn[index].name);
-        Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
-        EXPECT_EQ(drawn[index].handOff, quads[index].handOff);
-        EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
-    }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), after))
-        ADD_FAILURE() << differ;
-}
-
 // Quest 11 asks for one item 14-23 and two 14-24; only the two are there, so the last name asked for is not missing.
 void GiveOnlyTheSecondItem(CharacterScene& scene)
 {
@@ -251,21 +199,21 @@ void GiveOnlyTheSecondItem(CharacterScene& scene)
     Client::Tests::PutInventoryItem(scene.world, 9, 14 * 512 + 24);
 }
 
-// The colour the ported drawing gives the finish button's label (Text.bmd 699) in `state` with `setUp` over it.
-std::optional<Client::Render::PackedColor> LabelColorIn(const Client::Tables::GameData& data, std::string_view state,
-                                                        const Client::Tests::SceneSetUp& setUp = {})
+// With the window open, the turn leaves the batch as the ported window did, whatever colour it entered with.
+TEST_F(QuestViewTest, TheOpenWindowLeavesTheBatchWhite)
 {
-    CharacterScene scene(data);
-    scene.sprites.Begin({640, 480});
-    StateOf(state).setUp(scene);
-    if (setUp)
-        setUp(scene);
+    CharacterScene scene(m_data);
+    scene.sprites.Begin({1920, 1080});
+    StateOf("solo-en-curso-completa").setUp(scene);
+    scene.sprites.SetColor(Client::Render::Color{1.0f, 0.3f, 0.2f, 0.5f});
+
     const auto drawn = DrawTheTurn(scene);
-    EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-    return scene.text.ColorOf(Client::Ui::TextAt(&*data.text, 699).value_or("?"));
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites).color, (Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f}));
 }
 
-// With one item missing the label takes the colour of the last name, missing or not.
+// With one item missing the label takes the colour of the last name, missing or not: its kind.
 TEST_F(QuestViewTest, TheFinishLabelTakesTheLastItemsColour)
 {
     const QuestView first = SeenIn("solo-en-curso-falta-uno", GiveOnlyTheSecondItem);
@@ -280,13 +228,6 @@ TEST_F(QuestViewTest, TheFinishLabelTakesTheLastItemsColour)
     EXPECT_TRUE(last.askedItems[1].missing);
     EXPECT_EQ(last.finishLabelKind, FinishLabelKind::LastMissing);
     EXPECT_EQ(SeenIn("solo-en-curso-completa").finishLabelKind, FinishLabelKind::Complete);
-
-    using Client::Quests::QuestColors::Answer;
-    using Client::Quests::QuestColors::Body;
-    using Client::Quests::QuestColors::MissingItem;
-    EXPECT_EQ(LabelColorIn(m_data, "solo-en-curso-falta-uno", GiveOnlyTheSecondItem), Answer);
-    EXPECT_EQ(LabelColorIn(m_data, "solo-en-curso-falta-uno"), MissingItem);
-    EXPECT_EQ(LabelColorIn(m_data, "solo-en-curso-completa"), Body);
 }
 
 TEST_F(QuestViewTest, TextsComeComposedInUtf8)

@@ -48,6 +48,7 @@
 #include "support/CharacterDocuments.h"
 #include "support/PartyDocuments.h"
 #include "support/PetDocuments.h"
+#include "support/QuestDocuments.h"
 #include "support/PartyPieces.h"
 #include "support/PartyScenes.h"
 #include "support/BarArt.h"
@@ -1364,6 +1365,71 @@ TEST_F(PetFrameParityTest, ThePetMatchesAcrossBackends)
     ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
     constexpr std::size_t PetPixelsAtLeast = 20000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutThePet.openGl).differingPixels, PetPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The quest window's document on a game frame (character Task 9), as the character's above.
+class QuestFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the quest window and its button alike, not a pixel apart, and they are drawn.
+TEST_F(QuestFrameParityTest, TheQuestMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    QuestWindowsRig windows(BarScreen);
+    ASSERT_NE(windows.quests, nullptr);
+    const std::vector<FamilyState> states = QuestStates();
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"solo-en-curso-falta-uno", "junto-lista-0", "solo-disponible-zen-123456"})
+    {
+        const auto state = std::ranges::find(states, name, &FamilyState::name);
+        ASSERT_NE(state, states.end());
+        CharacterScene scene(m_data);
+        windows.documents.list.ClearCommands();
+        ASSERT_TRUE(DrawTheQuestState(scene, *state, BarScreen, windows.Ports()).HasValue()) << name;
+        pieces.push_back(PiecesOf(windows.documents.list));
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheQuest)
+    {
+        return [&pieces, withTheQuest](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheQuest)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 32.0f, .height = 24.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheQuest = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t QuestPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheQuest.openGl).differingPixels, QuestPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 

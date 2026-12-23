@@ -1178,8 +1178,6 @@ game/Actors/PlayerActionSpeeds.cpp	41	game/Actors	game/Actors	high	actor record/
 game/Actors/PlayerActionSpeeds.h	21	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Quests/In/QuestReplies.cpp	232	game/Quests/In	game/Quests/In	high	quests (2026-11-21 review)
 game/Quests/In/QuestReplies.h	55	game/Quests/In	game/Quests/In	high	quests (2026-11-21 review)
-game/Quests/QuestDrawing.cpp	339	game/Quests	game/Quests	high	the quest window's ported drawing from its view (character Task 6)
-game/Quests/QuestDrawing.h	25	game/Quests	game/Quests	high	the quest window's ported drawing from its view (character Task 6)
 game/Quests/QuestView.h	92	game/Quests	game/Quests	high	the quest window and its button as a view, and its ports (character Task 6)
 game/Quests/QuestState.h	66	game/Quests	game/Quests	high	quests (2026-11-21 review)
 game/Quests/QuestWindow.h	68	game/Quests	game/Quests	high	quests (2026-11-21 review)
@@ -1817,6 +1815,8 @@ game/Gui/ZoneBoxes.h	22	game/Gui	game/Gui	high	a zone's box as a window's layout
 game/Gui/CharacterWindows.h	117	game/Gui	game/Gui	high	the character window's skin document over its model "character" (a Hud::CharacterView) and its zones
 game/Gui/CharacterWindows.cpp	193	game/Gui	game/Gui	high	the character window's skin document over its model "character" (a Hud::CharacterView) and its zones
 game/Gui/PetWindows.h	137	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
+game/Gui/QuestWindows.cpp	308	game/Gui	game/Gui	high	binds the quest window's view to its skin document and reads its zones back as the window's layout
+game/Gui/QuestWindows.h	167	game/Gui	game/Gui	high	the quest window's skin document over its model "quest" (a Quests::QuestView) and the window's zones
 game/Gui/PetWindows.cpp	255	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
 game/Gui/PartyWindows.h	154	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
 game/Gui/PartyWindows.cpp	299	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
@@ -1839,6 +1839,7 @@ game/Gui/DuelWindows.cpp	145	game/Gui	game/Gui	high	the duel's two skin document
 game/Scenes/GameSceneInventory.cpp	73	game/Scenes	game/Scenes	high	scene 5: the inventory's documents opened at Enter, closed at Leave, with their ports for the HUD (inventory Task 4)
 game/Scenes/GameSceneCharacter.cpp	65	game/Scenes	game/Scenes	high	scene 5: the character window's document opened at Enter, closed at Leave, with its port for the HUD (character Task 7)
 game/Scenes/GameScenePet.cpp	69	game/Scenes	game/Scenes	high	scene 5: the pet window's and the raven label's documents opened at Enter, closed at Leave, with their port for the HUD (character Task 8)
+game/Scenes/GameSceneQuest.cpp	68	game/Scenes	game/Scenes	high	opens the quest window's document at Enter with its port for the HUD
 game/Scenes/GameSceneParty.cpp	139	game/Scenes	game/Scenes	high	scene 5: the party's, the commands' and the duel's documents opened at Enter, closed at Leave, with their ports for the HUD (social Task 3)
 game/Scenes/GameSceneGuild.cpp	73	game/Scenes	game/Scenes	high	scene 5: the guild's documents opened at Enter, closed at Leave, with their ports for the guild views (social Task 6)
 game/Scenes/GameSceneFriends.cpp	30	game/Scenes	game/Scenes	high	scene 5: the old windows' documents opened at Enter, closed at Leave (social Task 8)

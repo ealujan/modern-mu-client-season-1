@@ -9,7 +9,9 @@
 #include "Kernel/WorldState.h"
 #include "Pets/GamePetWindow.h"
 #include "Pets/PetView.h"
+#include "Kernel/WindowLayouts.h"
 #include "Quests/QuestState.h"
+#include "Quests/QuestView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
@@ -20,6 +22,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "support/CharacterScenes.h"
+#include "support/QuestDocuments.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -57,11 +60,6 @@ std::filesystem::path DataOf(FamilyWindow window, std::string_view name)
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / Client::Tests::WindowName(window) / name;
 }
-
-constexpr std::string_view QuadsHeader =
-    "character Task 2, Step 1: the quads of each state of support/CharacterScenes.h at 1024 x 768 and 1920 x 1080 on\n"
-    "the Right canvas (the raven's label on the RightTop one), as the ported drawing of ca8a9f39 made them, with the\n"
-    "batch's hand-off after each.";
 
 constexpr std::string_view HandOffHeader =
     "character Task 2, lesson 17: the batch's hand-offs of the windows, of two kinds.\n"
@@ -142,44 +140,6 @@ protected:
 
     Client::Tables::GameData m_data;
 };
-
-// Every state of the quest's window at both sizes draws the quads and leaves the batch as recorded before the windows
-// moved. The character's and the pet's are drawn by their documents (tests/gui/test_season1_character.cpp and
-// test_season1_pet.cpp).
-TEST_F(CharacterFamilyTest, TheRecordedQuadsAreTodays)
-{
-    for (const FamilyWindow window : {FamilyWindow::Quest})
-    {
-        SCOPED_TRACE(Client::Tests::WindowName(window));
-        const std::vector<Client::Tests::FamilyDrawn> everywhere = DrawnEverywhere(window);
-        std::vector<RecordedCase> drawn;
-        for (const Client::Tests::FamilyDrawn& state : everywhere)
-            drawn.push_back(state.quads);
-        if (Client::Tests::RecordingGuiData())
-        {
-            Client::Tests::WriteRecordedCases(DataOf(window, "quads.txt"), drawn, QuadsHeader);
-            std::vector<RecordedCase> leaves = drawn;
-            for (RecordedCase& recorded : leaves)
-                recorded.vertices.clear();
-            WriteHandOffFile(window, leaves, HandOffFileOf(window, true));
-            Client::Tests::FailBecauseRecorded(DataOf(window, "quads.txt"));
-            continue;
-        }
-        const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf(window, "quads.txt"));
-        const std::vector<RecordedCase> handOffs = HandOffFileOf(window, false);
-        ASSERT_EQ(quads.size(), drawn.size());
-        ASSERT_EQ(handOffs.size(), drawn.size());
-        for (std::size_t index = 0; index < drawn.size(); ++index)
-        {
-            SCOPED_TRACE(
-                std::format("{} on {} x {}", drawn[index].name, drawn[index].screen.width, drawn[index].screen.height));
-            EXPECT_EQ(quads[index].name, drawn[index].name);
-            Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
-            EXPECT_EQ(drawn[index].handOff, quads[index].handOff);
-            EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
-        }
-    }
-}
 
 // Every state at both sizes leaves the rand(), the DC's colors and font, the last measure, the corners, the pet's
 // 0x723911 and the mouse's click as the ported drawing did.
@@ -286,10 +246,8 @@ TEST_F(CharacterFamilyTest, NoStateIsASilentTwinOfAnother)
         SCOPED_TRACE(Client::Tests::WindowName(window));
         const std::vector<FamilyState> states = Client::Tests::FamilyStates(window);
         std::vector<StateLook> looks;
-        // The character's and the pet's vertices are the recorded ones: their documents draw them.
-        const std::vector<RecordedCase> recordedQuads =
-            window != FamilyWindow::Quest ? Client::Tests::ReadRecordedCases(DataOf(window, "quads.txt"))
-                                          : std::vector<RecordedCase>{};
+        // The vertices are the recorded ones: the windows' documents draw them.
+        const std::vector<RecordedCase> recordedQuads = Client::Tests::ReadRecordedCases(DataOf(window, "quads.txt"));
         std::size_t recordedCase = 0;
         for (const FamilyState& state : states)
         {
@@ -297,12 +255,9 @@ TEST_F(CharacterFamilyTest, NoStateIsASilentTwinOfAnother)
             for (const Client::Core::PixelSize screen : Client::Tests::FamilyScreens)
             {
                 Client::Tests::FamilyDrawn drawn = Client::Tests::DrawnFamilyState(m_data, state, screen);
-                if (window != FamilyWindow::Quest)
-                {
-                    ASSERT_LT(recordedCase, recordedQuads.size());
-                    ASSERT_EQ(recordedQuads[recordedCase].name, drawn.quads.name);
-                    drawn.quads = recordedQuads[recordedCase++];
-                }
+                ASSERT_LT(recordedCase, recordedQuads.size());
+                ASSERT_EQ(recordedQuads[recordedCase].name, drawn.quads.name);
+                drawn.quads = recordedQuads[recordedCase++];
                 look.vertices.insert(look.vertices.end(), drawn.quads.vertices.begin(), drawn.quads.vertices.end());
                 look.after += AfterWithoutTheName(drawn.after);
             }
@@ -412,6 +367,38 @@ ScenePress Held(float x, float y, const char* note, std::int32_t frames)
     ScenePress press = At(Gesture::Held, x, y, note);
     press.frames = frames;
     return press;
+}
+
+// The same items in the column the document gives (items.txt again): the quest's turn shows the document, which
+// writes the layout the 3D pass reads.
+TEST_F(CharacterFamilyTest, TheAskedItemsStandInTheDocumentsColumn)
+{
+    std::vector<std::string> lines;
+    for (const FamilyState& state : Client::Tests::FamilyStates(FamilyWindow::Quest))
+    {
+        if (!HasAskedItems(state))
+            continue;
+        for (const Client::Core::PixelSize screen : Client::Tests::FamilyScreens)
+        {
+            Client::Tests::QuestWindowsRig windows(screen);
+            ASSERT_NE(windows.quests, nullptr);
+            CharacterScene shown(m_data);
+            ASSERT_TRUE(Client::Tests::DrawTheQuestState(shown, state, screen, windows.Ports()).HasValue());
+            const Client::Kernel::QuestLayout layout = shown.world.States().quest.layout;
+            FamilyState placed = state;
+            placed.setUp = [&state, layout](CharacterScene& scene)
+            {
+                state.setUp(scene);
+                scene.world.States().quest.layout = layout;
+            };
+            for (std::string& line : Client::Tests::QuestItemsOf(m_data, placed, screen))
+                lines.push_back(std::move(line));
+        }
+    }
+    ASSERT_FALSE(Client::Tests::RecordingGuiData()) << "TheAskedItemsStandWhereTheyStood records";
+    for (const std::string& differ :
+         Client::Tests::CompareOrRecord(DataOf(FamilyWindow::Quest, "items.txt"), lines, ItemsHeader))
+        ADD_FAILURE() << differ;
 }
 
 // A press one unit inside and one outside each side of the box of the units [left, right] × [top, bottom], both ends
@@ -1172,6 +1159,26 @@ std::vector<Stretch> TheAnswerStretches()
     return stretches;
 }
 
+// Q-C870 and Q-C871: the answers are clicked in their screen column (460 to 672), whatever the window's place, so
+// beside the character they are drawn at 260 and clicked over the character window; and a press 1 to 17 units above
+// the first answer is the first answer's.
+TEST_F(CharacterScenesTest, TheAnswersKeepTheirQuirks)
+{
+    const std::vector<Stretch> all = TheAnswerStretches();
+    const auto sends = [this, &all](std::string_view name)
+    {
+        const auto found = std::ranges::find(all, name, &Stretch::name);
+        EXPECT_NE(found, all.end()) << name;
+        return found != all.end() && SentInTheFrames(PlayedStretch(*found), "c105a20001");
+    };
+
+    EXPECT_FALSE(sends("answers-column-beside-x-459"));
+    EXPECT_TRUE(sends("answers-column-beside-x-460"));
+    EXPECT_TRUE(sends("answer-1-beside"));
+    EXPECT_TRUE(sends("answer-17-above-the-first"));
+    EXPECT_FALSE(sends("answer-18-above-the-first"));
+}
+
 // A window's panel that notes what the batch holds as its turn begins, and then draws as it does.
 class HandOffSpy final : public Client::Ui::IPanel
 {
@@ -1449,6 +1456,60 @@ TEST_F(CharacterScenesTest, ThePetIsDrawnAtItsTurn)
     }
 }
 
+// The skin `movida` moves the asked items' column and the finish button ten units down: the finish button is clicked
+// from 365 to 388 in place of 355 to 378, and the 3D items read the moved column.
+TEST_F(MovedCharacterScenesTest, AMovedColumnMovesTheItemsAndTheFinish)
+{
+    const auto press = [this](int row)
+    {
+        Stretch stretch{.name = "moved-finish", .start = Start::QuestInProgress};
+        stretch.presses = {At(Gesture::Hover, 200.0f, 200.0f, "world"), OnUnit(Gesture::Left, 450 + 45, row, "press"),
+                           Idle()};
+        return PlayedStretch(stretch);
+    };
+
+    EXPECT_FALSE(SentInTheFrames(press(360), "c105a20b01"));
+    EXPECT_TRUE(SentInTheFrames(press(385), "c105a20b01"));
+    EXPECT_EQ(m_world->States().quest.layout.items.top, 245);
+    EXPECT_TRUE(DocumentOpen("misiones"));
+}
+
+// The quest's document is drawn at the quest's turn: after the event NPC windows' and before the pet's, at a point of
+// the GUI that drew.
+TEST_F(CharacterScenesTest, TheQuestIsDrawnAtItsTurn)
+{
+    StartAfresh(Stretch{.name = "turn", .start = Start::QuestListBesideTheCharacter});
+    Run("open");
+    Client::Ui::PanelTable& table = m_world->PanelTable();
+    std::vector<std::pair<std::string_view, std::size_t>> shown;
+    Client::Ui::IPanel* before = table.WindowOf(Client::Ui::EventNpcPanel);
+    Client::Ui::IPanel* after = table.WindowOf(Client::Ui::PetPanel);
+    ASSERT_NE(before, nullptr);
+    ASSERT_NE(after, nullptr);
+    TurnSpy beforeSpy(*before, [this, &shown] { shown.emplace_back("event", m_guiPoints.size()); });
+    TurnSpy afterSpy(*after, [this, &shown] { shown.emplace_back("pet", m_guiPoints.size()); });
+    table.RegisterTheWindows(Client::Ui::EventNpcPanel, beforeSpy);
+    table.RegisterTheWindows(Client::Ui::PetPanel, afterSpy);
+    Client::Session::RuntimeStates& states = m_world->States();
+    states.quest.ports.show = [this, &shown, show = states.quest.ports.show](const Client::Quests::QuestView& view)
+    {
+        shown.emplace_back("quest", m_guiPoints.size());
+        return show(view);
+    };
+
+    Run("turn");
+    table.RegisterTheWindows(Client::Ui::EventNpcPanel, *before);
+    table.RegisterTheWindows(Client::Ui::PetPanel, *after);
+
+    ASSERT_EQ(shown.size(), 3u);
+    EXPECT_EQ(shown[0].first, "event");
+    EXPECT_EQ(shown[1].first, "quest");
+    EXPECT_EQ(shown[2].first, "pet");
+    ASSERT_LT(shown[1].second, m_guiPoints.size());
+    EXPECT_TRUE(m_guiPoints[shown[1].second].drew);
+    EXPECT_EQ(shown[1].second + 1, shown[2].second);
+}
+
 // ADR 0031 decision 10: the pet window's document lies on the right canvas and the raven label's on the screen's top
 // edge, which at 75 % of a 1080p screen are two places.
 TEST_F(CharacterScenesTest, ThePetsDocumentsLieOnTheirCanvasesAt75)
@@ -1475,5 +1536,35 @@ TEST_F(CharacterScenesTest, ThePetsDocumentsLieOnTheirCanvasesAt75)
         }
     }
     EXPECT_EQ(seen.size(), 2U);
+}
+
+// ADR 0031 decision 10: the quest window's document lies on the right canvas, where its clicks and its 3D items are:
+// at 100 % of a 1080p screen the HUD's canvas is another place, and at 75 % the screen's top edge is too.
+TEST_F(CharacterScenesTest, TheQuestsDocumentLiesOnTheRightCanvas)
+{
+    for (const int percent : {100, 75})
+    {
+        SCOPED_TRACE(percent);
+        const Client::Tests::ScopedInterfaceScale scale(percent);
+        m_gui->Resize(Screen());
+        StartAfresh(Stretch{.name = "canvas", .start = Start::QuestListBesideTheCharacter});
+
+        Run("turn");
+
+        const auto layout = Client::Render::ScreenLayout::For(Screen());
+        ASSERT_NE(layout.Transform(Canvas::Hud), layout.Transform(Canvas::Right));
+        int seen = 0;
+        for (const Client::Gui::GuiWindowFiles& open : m_gui->OpenFiles())
+        {
+            for (const std::string& file : open.skinFiles)
+            {
+                if (std::filesystem::path(file).filename() != "misiones.rml")
+                    continue;
+                ++seen;
+                EXPECT_EQ(m_gui->CanvasOf(open.window), layout.Transform(Canvas::Right));
+            }
+        }
+        EXPECT_EQ(seen, 1);
+    }
 }
 } // namespace

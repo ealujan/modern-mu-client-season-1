@@ -295,6 +295,66 @@ Notes:
 - `content`, what the window's tab shows, is `nada` (the window is closed), `caballo`, `sin-caballo`, `cuervo`
   or `sin-cuervo` (the tab's pet, or its missing text).
 
+## quest
+
+| Field | Kind |
+| --- | --- |
+| `window` | int |
+| `beside` | bool |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `title` | string |
+| `questName` | string |
+| `titleShown` | bool |
+| `questNameShown` | bool |
+| `lines` | list of records (text, top) |
+| `linesBold` | bool |
+| `answers` | list of records (text, top, kind) |
+| `finishShown` | bool |
+| `finish` | string |
+| `finishLabel` | string |
+| `askedItems` | list of records (text, kind) |
+| `finishLabelKind` | string |
+| `zenShown` | bool |
+| `zenLabel` | string |
+| `zenAmount` | string |
+| `zenKind` | string |
+| `zenFont` | string |
+| `tab` | int |
+| `tabName0` | string |
+| `tabName1` | string |
+| `tabName2` | string |
+| `state` | string |
+| `thirdTabLines` | list of records (text) |
+| `thirdTabCount` | string |
+| `buttonShown` | bool |
+| `buttonOpen` | bool |
+| `buttonHelpShown` | bool |
+| `buttonHelpText` | string |
+
+Zones:
+
+- `ventana`
+- `boton`
+- `cerrar`
+- `terminar`
+- `pestana`
+- `pestana-elegida`
+- `objetos`
+
+Notes:
+
+- `window` is 0 with no window (only the button shows), 1 with an NPC's dialog and 2 with the list.
+- `finish` is the finish button's look: `normal`, `faltan` (an item is missing) or `apretado`.
+- `finishLabelKind` colours the button's label: `completa` with every item asked, `ultimo-tiene` with one missing
+  and the last one there, `ultimo-falta` with the last one missing.
+- An answer's `kind` is `encima` under the mouse and `normal` otherwise; an asked item's, `tiene` or `falta`.
+- The tabs' kinds, `elegida` and `otra`, are not words of their own: `tab` is the chosen tab's index (0 to 2),
+  and the others are `otra`.
+- `zenKind` is the inventory's zen kind (`poco`, `cien-mil`, `millon` or `diez-millones`), and `zenFont` is the
+  font the original's DC held, one of a `mu-text`'s.
+- A row's `top` is the game's, in units from the screen's top, where its click is too.
+
 ## party
 
 | Field | Kind |
