@@ -1,7 +1,6 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Texture.h"
 #include "Gui/CharacterWindows.h"
-#include "Gui/GuiHost.h"
 #include "Gui/SkinFiles.h"
 #include "Hud/CharacterView.h"
 #include "Kernel/WindowLayouts.h"
@@ -10,6 +9,7 @@
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "gui/support/ExampleArt.h"
+#include "gui/support/ExampleSkin.h"
 #include "support/CharacterDocuments.h"
 #include "support/CharacterScenes.h"
 #include "support/GoldenDir.h"
@@ -18,7 +18,6 @@
 #include "support/GuiScenes.h"
 #include "support/ScopedInterfaceScale.h"
 
-#include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 
@@ -31,7 +30,6 @@
 #include <cstdint>
 #include <format>
 #include <optional>
-#include <ostream>
 #include <set>
 #include <string>
 #include <string_view>
@@ -55,42 +53,11 @@ constexpr Core::PixelSize FullHdScreen{1920, 1080};
 // half a pixel is a third of a unit.
 constexpr float HalfAPixel = 0.35f;
 
-// A rectangle in reference units, from the window's corner.
-struct Box
-{
-    float left = 0.0f;
-    float top = 0.0f;
-    float right = 0.0f;
-    float bottom = 0.0f;
-};
-
-void PrintTo(const Box& box, std::ostream* out)
-{
-    *out << std::format("({:.1f}, {:.1f}) to ({:.1f}, {:.1f})", box.left, box.top, box.right, box.bottom);
-}
-
 Box BoxOf(const LayoutBox& layout)
 {
     const auto left = static_cast<float>(layout.left);
     const auto top = static_cast<float>(layout.top);
     return {left, top, left + static_cast<float>(layout.width), top + static_cast<float>(layout.height)};
-}
-
-bool IsInside(const Box& box, const Box& outer, float margin = HalfAPixel)
-{
-    return box.left >= outer.left - margin && box.top >= outer.top - margin && box.right <= outer.right + margin &&
-           box.bottom <= outer.bottom + margin;
-}
-
-bool Overlap(const Box& one, const Box& other)
-{
-    return one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
-}
-
-Box Cut(const Box& box, const Box& to)
-{
-    return {std::max(box.left, to.left), std::max(box.top, to.top), std::min(box.right, to.right),
-            std::min(box.bottom, to.bottom)};
 }
 
 // An art's middle is its zone's.
@@ -119,17 +86,6 @@ std::array<Box, 2> TheOtherWindowsButtons()
     }
     return buttons;
 }
-
-// One mesh the document drew.
-struct DrawnPiece
-{
-    Box box;
-    // `box` as its scissor leaves it.
-    Box seen;
-    Render::TextureSlot texture;
-    // The first vertex's.
-    glm::vec4 color{0.0f};
-};
 
 // What the document drew for one view, in its order.
 struct DrawnWindow
@@ -227,36 +183,6 @@ protected:
         return state == states.end() ? Hud::CharacterView{} : ViewOf(*state, Xga);
     }
 
-    [[nodiscard]] DrawnPiece PieceOf(const Tests::GuiPiece& drawn, const Render::CanvasTransform& right) const
-    {
-        glm::vec2 least{1.0e9f};
-        glm::vec2 most{-1.0e9f};
-        for (const Render::GuiVertex& vertex : drawn.vertices)
-        {
-            least = glm::min(least, vertex.position + drawn.command.translation);
-            most = glm::max(most, vertex.position + drawn.command.translation);
-        }
-        const auto corner = static_cast<float>(Kernel::CharacterLayout{}.window.left);
-        const auto boxOf = [&right, corner](glm::vec2 from, glm::vec2 to)
-        {
-            const glm::vec2 first = right.ToReference(from);
-            const glm::vec2 last = right.ToReference(to);
-            return Box{first.x - corner, first.y, last.x - corner, last.y};
-        };
-        DrawnPiece piece{.box = boxOf(least, most),
-                         .seen = {},
-                         .texture = drawn.command.texture.value_or(Render::TextureSlot{}),
-                         .color = drawn.vertices.empty() ? glm::vec4(0.0f) : drawn.vertices.front().color};
-        piece.seen = piece.box;
-        if (const auto& scissor = drawn.command.scissor)
-        {
-            const glm::vec2 from(static_cast<float>(scissor->x), static_cast<float>(scissor->y));
-            const glm::vec2 size(static_cast<float>(scissor->width), static_cast<float>(scissor->height));
-            piece.seen = Cut(piece.box, boxOf(from, from + size));
-        }
-        return piece;
-    }
-
     // `view` drawn by `windows`: a piece with a texture is the skin's art or a text.
     [[nodiscard]] DrawnWindow Draw(Tests::CharacterDocuments& windows, const Hud::CharacterView& view) const
     {
@@ -267,13 +193,16 @@ protected:
         window.layout = layout.value_or(Kernel::CharacterLayout{});
         windows.documents.list.ClearCommands();
         windows.character->Draw(right, windows.documents.list);
+        const glm::vec2 corner(static_cast<float>(Kernel::CharacterLayout{}.window.left), 0.0f);
         for (const Tests::GuiPiece& drawn : Tests::PiecesOf(windows.documents.list))
         {
             if (drawn.vertices.empty() || !drawn.command.texture.has_value())
                 continue;
             const auto texture = windows.documents.store.Find(*drawn.command.texture);
             const bool isArt = !texture.has_value() || IsOneOf(m_exampleArt, texture->texture);
-            (isArt ? window.art : window.texts).push_back(PieceOf(drawn, right));
+            DrawnPiece piece = PieceOn(drawn, right, windows.screen, corner);
+            piece.kind = isArt ? PieceKind::Art : PieceKind::Letters;
+            (isArt ? window.art : window.texts).push_back(std::move(piece));
         }
         return window;
     }
@@ -310,13 +239,7 @@ TEST_F(ExampleCharacterTest, EveryStateIsDrawnWithTheExamplesFilesAlone)
             for (std::size_t stat = 0; stat < window.layout.points.size(); ++stat)
                 EXPECT_EQ(ArtOn(window, window.layout.points[stat]) != nullptr, stat < PlusCount(view)) << stat;
         }
-        for (const Gui::GuiWindowFiles& files : windows.documents.host->OpenFiles())
-        {
-            const auto isTheExamples = [](const std::string& file) { return file.starts_with("skins/ejemplo/"); };
-            EXPECT_FALSE(files.fellBack);
-            EXPECT_TRUE(std::ranges::all_of(files.skinFiles, isTheExamples));
-            EXPECT_TRUE(std::ranges::all_of(files.art, isTheExamples));
-        }
+        ExpectTheExamplesOwnFiles(*windows.documents.host, CharacterDocuments);
         Tests::ExpectNoWarning(windows.documents.sink);
     }
 }
@@ -334,13 +257,13 @@ TEST_F(ExampleCharacterTest, EachPressHasItsOwnPlaceInTheWindow)
     {
         places.push_back(button);
         // Its socket shows around it.
-        EXPECT_TRUE(std::ranges::any_of(window.art,
-                                        [&button](const DrawnPiece& piece)
-                                        {
-                                            const Box around{button.left - 3.0f, button.top - 3.0f, button.right + 3.0f,
-                                                             button.bottom + 3.0f};
-                                            return IsInside(button, piece.box, 0.0f) && IsInside(piece.box, around);
-                                        }))
+        EXPECT_TRUE(std::ranges::any_of(
+            window.art,
+            [&button](const DrawnPiece& piece)
+            {
+                const Box around{button.left - 3.0f, button.top - 3.0f, button.right + 3.0f, button.bottom + 3.0f};
+                return IsInside(button, piece.box, 0.0f) && IsInside(piece.box, around, HalfAPixel);
+            }))
             << ::testing::PrintToString(button);
     }
 
@@ -386,7 +309,7 @@ TEST_F(ExampleCharacterTest, NoTextLeavesTheWindowNorIsCut)
             {
                 SCOPED_TRACE(
                     std::format("view {}, text {} at {}", view, text, ::testing::PrintToString(texts[text].seen)));
-                EXPECT_TRUE(IsInside(texts[text].seen, TheWindow()));
+                EXPECT_TRUE(IsInside(texts[text].seen, TheWindow(), HalfAPixel));
                 EXPECT_NEAR(texts[text].seen.right, whole[text].box.right, HalfAPixel);
             }
         }
@@ -444,7 +367,7 @@ TEST_F(ExampleCharacterTest, APressedPlusHasOtherArt)
             const DrawnPiece* const now = ArtOn(window, window.layout.points[stat]);
             ASSERT_NE(before, nullptr);
             ASSERT_NE(now, nullptr);
-            EXPECT_EQ(now->texture.value != before->texture.value, stat == pressed) << pressed << ", " << stat;
+            EXPECT_EQ(now->texture->value != before->texture->value, stat == pressed) << pressed << ", " << stat;
         }
     }
 }
