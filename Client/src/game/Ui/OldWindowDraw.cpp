@@ -93,7 +93,7 @@ constexpr float ButtonDu = 0.765625f;
 constexpr float ButtonDv = 1.0f;
 constexpr float PressedButtonDu = 0.75f;
 constexpr float PressedButtonDv = 0.9375f;
-// 0x45b2e0: the button's text, centered with ((side − text) + 0.5) · 0.5 (0x6b882c).
+// 0x45b2e0: the button's text.
 constexpr Render::PackedColor ButtonTextColor = Ui::KitColors::Pearl;
 // 0x6b87d4, 0x6b8818 and 0x6b86b8: the draws' float 1, 2 and 3.
 constexpr double One = 1.0;

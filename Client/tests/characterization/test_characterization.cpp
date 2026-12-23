@@ -85,6 +85,19 @@ public:
         return TakeTheDigest();
     }
 
+    // One frame, and how many GUI commands it flushed.
+    [[nodiscard]] std::size_t GuiCommandsOfNextFrame()
+    {
+        m_run.RunFrame();
+        std::size_t commands = 0;
+        for (const RecordedFrame& frame : m_target.frames)
+            for (const FrameEvent& event : frame.events)
+                if (event.kind == FrameEvent::Kind::GuiFlush)
+                    commands += event.guiCommands.size();
+        m_target.frames.clear();
+        return commands;
+    }
+
     // ScriptedClientRun::Play, with each frame's number and digest for `afterTheFrame`.
     bool Play(const Script& script, const std::function<void(int frame, const FrameDigest& digest)>& afterTheFrame = {})
     {
@@ -357,6 +370,27 @@ TEST_F(CharacterizationTest, IdleKeepalive)
 }
 
 // Not a golden scene: the JPEG goes to a file. The ConnectServer stays silent, so the session waits for its hello.
+// Hovering a button of the bar shows its help (a GUI command of the bar's help box): only when the host has been told
+// where the mouse is, as Main tells it by offering every event. No scene puts the mouse on the bar, so no golden says
+// it.
+TEST_F(CharacterizationTest, TheMouseOverTheBarShowsItsHelp)
+{
+    // One GUI host per process: the runs go one after the other.
+    const auto commandsAfterMovingTo = [this](const char* mouse)
+    {
+        const auto client = PlayLoginToLorenciaWith({});
+        EXPECT_NE(client, nullptr);
+        if (client == nullptr)
+            return std::size_t{0};
+        EXPECT_TRUE(client->Run().Apply(ScriptRow{.frame = 0, .event = "mouse", .value = mouse}).HasValue());
+        return client->GuiCommandsOfNextFrame();
+    };
+    const std::size_t overTheCommands = commandsAfterMovingTo("30 444");
+    const std::size_t awayFromTheBar = commandsAfterMovingTo("30 300");
+
+    EXPECT_GT(overTheCommands, awayFromTheBar);
+}
+
 TEST_F(CharacterizationTest, PrintScreenReadsTheScreenOnce)
 {
     const TemporaryFolder folder("print-screen");
