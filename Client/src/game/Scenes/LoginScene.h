@@ -4,6 +4,7 @@
 #include "Models/Cloth.h"
 #include "Models/IModelLibrary.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Frame/ITextDrawer.h"
 #include "Render/Pass3D.h"
 #include "Camera/GameCamera.h"
 
@@ -15,6 +16,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Core/PixelSize.h"
+#include "FrontEnd/LoginViews.h"
 #include "Tables/TextTable.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Input/InputState.h"
@@ -301,7 +303,9 @@ private:
     void ReportParticleFailure(const Particles::ParticleDrawingFailure& failure);
     // The terrain light at (x, y), or 0 without the world's.
     [[nodiscard]] glm::vec3 TerrainLightAt(const glm::vec3& position) const;
-    void DrawTexts(Render::Frame::SceneCanvas& canvas) const;
+    // The bottom texts, measured as they are drawn (`screen` is the physical screen): the two on the center canvas's
+    // area and the version on the left one's.
+    [[nodiscard]] FrontEnd::LoginTextsView TextsView(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const;
     // 0x63552a..0x63553f: the notices and the old area, before the UI.
     void DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud);
     // What changed in the session since the last step: opens or closes the windows.

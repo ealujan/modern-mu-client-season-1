@@ -1,4 +1,9 @@
 #include "FrontEnd/ServerListWindow.h"
+#include "FrontEnd/LoginViews.h"
+
+#include "Core/Windows1252.h"
+#include "FrontEnd/LoginDrawing.h"
+#include "Ui/WindowZones.h"
 
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
@@ -6,9 +11,6 @@
 #include "Protocol/Session/ServerList.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/TextLayout.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -19,7 +21,6 @@
 #include "FrontEnd/ServerListModel.h"
 #include "Ui/Widget.h"
 #include "Ui/KitColors.h"
-#include "Assets/TextureSlots.h"
 
 #include <algorithm>
 #include <array>
@@ -37,12 +38,7 @@ namespace
 {
 // 0x6451d0: the group buttons, 108 × 26 with cha_bt (slot 0xc) and four frames, the 3 checked; the server ones,
 // 193 × 26 with server_b2_all (0xd) and three; the load bar, 160 × 4 with server_b2_loding (0xe).
-constexpr Render::TextureSlot GroupButtonSlot = Assets::TextureSlots::LoginCharacterButtons;
-constexpr Render::TextureSlot ServerButtonSlot = Assets::TextureSlots::LoginServerButtons;
-constexpr Render::TextureSlot LoadBarSlot = Assets::TextureSlots::LoginServerLoadBar;
-constexpr Render::TextureSlot DescriptionLineSlot{0x19};
 // 0x6451d0: the frame, from server_deco_all; the box, from server_ex03, server_ex01 and server_ex02.
-constexpr Render::TextureSlot FrameSlot = Assets::TextureSlots::LoginServerDeco;
 constexpr Render::TextureSlot BoxFillSlot{0x17};
 constexpr Render::TextureSlot BoxEdgeSlot{0x18};
 constexpr int GroupButtonWidth = 108;
@@ -72,20 +68,6 @@ constexpr std::uint8_t FullLoad = 128;
 // 0x640580(load, 100): the bar is 160 · load / 100, with the load up to 100.
 constexpr unsigned MaxBarLoad = 100;
 
-// The label colors (0x645860), 0xAABBGGRR: light gray, white with the mouse over it; the server without PvP, light
-// yellow in all.
-constexpr Render::PackedColor LabelGray{0xffe2e2e2};
-constexpr Render::PackedColor LabelWhite = Ui::KitColors::White;
-constexpr Render::PackedColor NonPvpYellow{0xff79ffff};
-constexpr Ui::ButtonColors GroupColors{.normal = LabelGray,
-                                       .pressed = LabelGray,
-                                       .hover = LabelWhite,
-                                       .checkedNormal = LabelGray,
-                                       .checkedPressed = LabelGray,
-                                       .checkedHover = LabelWhite};
-constexpr Ui::ButtonColors ServerColors{.normal = LabelGray, .pressed = LabelGray, .hover = LabelWhite};
-constexpr Ui::ButtonColors NonPvpColors{.normal = NonPvpYellow, .pressed = NonPvpYellow, .hover = NonPvpYellow};
-
 // A piece of server_deco_all (0x647260): its place in the texture, its size and its point.
 struct FramePiece
 {
@@ -114,16 +96,9 @@ constexpr int BoxFillInset = 3;
 constexpr int RightSideColumn = 3;
 constexpr int RightSideRows = 4;
 
-// 0x6463b0: the lines go at (+11, +12) from the box, each 20 lower, with the font DAT_05763560, in white and with no
-// background; the group 20 texts, at (90, 104), (90, 119) and (90, 134) of 640 × 480.
-constexpr int DescriptionLeft = 11;
-constexpr int DescriptionTop = 12;
-constexpr int DescriptionLineStep = 20;
-constexpr Render::Text::FontKind ListFont = Render::Text::FontKind::OtherFace12;
+// 0x6463b0: the description's text is white (DAT_05763560), and stays the color of the texts up to the first label
+// (Q-C83).
 constexpr Render::PackedColor DescriptionColor = Ui::KitColors::White;
-constexpr int GroupTwentyLeft = 90;
-constexpr int GroupTwentyTop = 104;
-constexpr int GroupTwentyStep = 15;
 // The group whose name, text 1829, 0x6463b0 compares with the chosen one's.
 constexpr std::uint16_t GroupTwenty = 20;
 
@@ -132,9 +107,9 @@ constexpr std::uint16_t GroupTwenty = 20;
 Render::UiImage PlacePiece(const FramePiece& piece, Ui::Point at, const Ui::TextureSizes& sizes)
 {
     Render::UiImage image = Ui::PixelImage(
-        FrameSlot,
+        ServerFrameSlot,
         Ui::Rect{.x = at.x - piece.point.x, .y = at.y - piece.point.y, .width = piece.width, .height = piece.height},
-        sizes(FrameSlot));
+        sizes(ServerFrameSlot));
     if (piece.u != 0 || piece.v != 0)
     {
         image.frameLeft = piece.u;
@@ -298,10 +273,10 @@ void ServerListWindow::Open(ServerGroups groups)
     const std::size_t shown = std::min(m_groups.groups.size(), GroupButtonCount);
     for (std::size_t i = 0; i < shown; ++i)
     {
-        Ui::Button button(GroupButtonSlot, GroupButtonWidth, ButtonHeight, CheckedFrame);
+        Ui::Button button(ServerGroupButtonSlot, GroupButtonWidth, ButtonHeight, CheckedFrame);
         if (const auto name = Ui::TextAt(m_texts, GroupNameText(m_groups.groups[i].group)))
         {
-            button.SetLabel(std::string(*name), GroupColors);
+            button.SetLabel(std::string(*name), ServerGroupColors);
         }
         m_groupButtons.push_back(std::move(button));
     }
@@ -339,7 +314,14 @@ const std::vector<std::string>& ServerListWindow::Description() const
 
 Ui::Rect ServerListWindow::Bounds(Core::PixelSize screen) const
 {
-    return LayoutServerList(screen, DescriptionHeight(m_sizes(DescriptionLineSlot)), ShownServers()).window;
+    const ServerListLayout original =
+        LayoutServerList(screen, DescriptionHeight(m_sizes(DescriptionLineSlot)), ShownServers());
+    return Ui::ZoneOr(m_zones, "window", -1, original.window);
+}
+
+void ServerListWindow::SetZones(Ui::WindowZones zones)
+{
+    m_zones = std::move(zones);
 }
 
 std::optional<ServerClick> ServerListWindow::Step(const Input::InputState& input, Core::PixelSize screen,
@@ -401,6 +383,40 @@ std::optional<ServerClick> ServerListWindow::Step(const Input::InputState& input
     return std::nullopt;
 }
 
+ServerListView ServerListWindow::View(Core::PixelSize screen) const
+{
+    const int descriptionHeight = DescriptionHeight(m_sizes(DescriptionLineSlot));
+    const ServerListLayout layout = LayoutServerList(screen, descriptionHeight, ShownServers());
+    ServerListView view;
+    view.left = layout.window.x;
+    view.top = layout.window.y;
+    view.descriptionHeight = descriptionHeight;
+    view.descriptionShown = m_selected.has_value();
+    for (const std::string& line : m_description)
+    {
+        view.description.push_back(Core::DecodeWindows1252(line));
+    }
+    for (const Ui::Button& button : m_groupButtons)
+    {
+        view.groups.push_back(button.View());
+    }
+    if (const ServerGroup* group = SelectedGroup())
+    {
+        for (std::size_t i = 0; i < ShownServers(); ++i)
+        {
+            const Protocol::Session::ServerEntry& server = group->servers[i];
+            view.servers.push_back(ServerButtonView{.button = m_serverButtons[i].View(),
+                                                    .row = static_cast<std::int32_t>(i),
+                                                    .loadWidth = BarWidth(server.load),
+                                                    .nonPvp = IsNonPvp(group->slot, ServerNumber(server.code))});
+        }
+    }
+    view.frame = FramePieces(layout);
+    view.groupTwenty = GroupTwentyTexts();
+    view.groupTwentyColor = LastLabelColor(screen, DescriptionColor);
+    return view;
+}
+
 void ServerListWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
 {
     if (!m_open)
@@ -408,100 +424,68 @@ void ServerListWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDr
         return;
     }
     Place(screen);
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    DrawBoxAndDescription(sprites, text, screen);
-    // The text color stays white, the description's, up to the first label (Q-C83).
-    const Render::PackedColor lastLabel = DrawButtons(sprites, text, screen, DescriptionColor);
-    DrawGroupTwentyTexts(text, lastLabel);
+    DrawServerList(View(screen), sprites, text, m_sizes, screen);
 }
 
-void ServerListWindow::DrawBoxAndDescription(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
-                                             Core::PixelSize screen) const
+std::vector<ServerFramePiece> ServerListWindow::FramePieces(const ServerListLayout& layout) const
 {
-    // 1: the box, open with a group chosen (0x645ba0).
-    if (m_selected)
+    // The order 0x6463b0 draws them in: for each description line, its column's top piece and its chosen mark.
+    const ServerListFrame frame = LayoutServerListFrame(layout, m_groupButtons.size(), m_selected, m_sizes);
+    std::vector<ServerFramePiece> pieces;
+    for (std::size_t line = 0; line < frame.corners.size(); ++line)
     {
-        for (const Render::UiImage& image : DescriptionBoxImages(m_layout.description, m_sizes))
+        for (const std::optional<Render::UiImage>* image : {&frame.corners[line], &frame.markers[line]})
         {
-            sprites.Image(image);
+            if (image->has_value())
+            {
+                pieces.push_back(ServerFramePiece{.left = (*image)->x,
+                                                  .top = (*image)->y,
+                                                  .width = (*image)->width,
+                                                  .height = (*image)->height,
+                                                  .u = (*image)->frameLeft,
+                                                  .v = (*image)->frameTop.value_or(0),
+                                                  .line = static_cast<std::int32_t>(line)});
+            }
         }
     }
-
-    // 2: for each line, the top piece of the column with the same number, the mark and the line.
-    const ServerListFrame frame = LayoutServerListFrame(m_layout, m_groupButtons.size(), m_selected, m_sizes);
-    static_assert(DescriptionLines == std::tuple_size<decltype(ServerListFrame::corners)>::value,
-                  "un renglón por columna");
-    const Ui::Rect& box = m_layout.description;
-    for (std::size_t line = 0; line < DescriptionLines; ++line)
-    {
-        if (frame.corners[line])
-        {
-            sprites.Image(*frame.corners[line]);
-        }
-        if (frame.markers[line])
-        {
-            sprites.Image(*frame.markers[line]);
-        }
-        // 0x5542f0 does not draw an empty text.
-        if (line < m_description.size() && !m_description[line].empty())
-        {
-            const int y = box.y + DescriptionTop + static_cast<int>(line) * DescriptionLineStep;
-            text.Draw(Render::Text::DesignX(box.x + DescriptionLeft, screen), Render::Text::DesignY(y, screen),
-                      m_description[line],
-                      Render::Text::TextStyle{ListFont, Render::Text::TextColors{.text = DescriptionColor}});
-        }
-    }
+    return pieces;
 }
 
-Render::PackedColor ServerListWindow::DrawButtons(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
-                                                  Core::PixelSize screen, Render::PackedColor textColor) const
+std::vector<std::string> ServerListWindow::GroupTwentyTexts() const
 {
-    // 3: the buttons with their labels (0x66a090), first the group ones, then the bars.
-    const auto drawButton = [&](const Ui::Button& button)
+    // With group 20, its three texts; an empty one leaves nothing on screen, as in the other windows.
+    std::vector<std::string> texts;
+    if (!ShowsGroupTwentyTexts())
     {
-        sprites.Image(button.Image(m_sizes));
-        if (const std::optional<Render::PackedColor> color = button.DrawLabel(text, screen))
+        return texts;
+    }
+    for (std::size_t k = 0; k < GroupTwentyTextCount; ++k)
+    {
+        texts.push_back(Core::DecodeWindows1252(Ui::TextAt(m_texts, FirstGroupTwentyText + k).value_or("")));
+    }
+    return texts;
+}
+
+Render::PackedColor ServerListWindow::LastLabelColor(Core::PixelSize screen, Render::PackedColor textColor) const
+{
+    // 0x66a090 draws the group buttons and then, with a group chosen, the servers' (an empty label draws nothing and
+    // leaves the color).
+    const auto last = [&](const Ui::Button& button)
+    {
+        if (const std::optional<Render::PackedColor> color = button.LabelColorLeft(screen))
         {
             textColor = *color;
         }
     };
-    std::ranges::for_each(m_groupButtons, drawButton);
-    const ServerGroup* group = SelectedGroup();
-    if (group == nullptr)
+    std::ranges::for_each(m_groupButtons, last);
+    if (SelectedGroup() != nullptr)
     {
-        return textColor;
-    }
-    for (std::size_t i = 0; i < ShownServers(); ++i)
-    {
-        drawButton(m_serverButtons[i]);
-    }
-    for (std::size_t i = 0; i < ShownServers(); ++i)
-    {
-        Render::UiImage bar = Ui::PixelImage(LoadBarSlot, m_layout.loadBars[i], m_sizes(LoadBarSlot));
-        // 0x640580 changes its width with 0x647370(width, 0, 1): the right u, without the half texel.
-        bar.width = BarWidth(group->servers[i].load);
-        bar.resizedWidth = true;
-        sprites.Image(bar);
-    }
-    return textColor;
-}
-
-void ServerListWindow::DrawGroupTwentyTexts(Render::Frame::ITextDrawer& text, Render::PackedColor color) const
-{
-    // 4: with group 20, its three texts, in the last label's color (Q-C83). An empty one leaves nothing on screen, as
-    // in the other windows.
-    if (!ShowsGroupTwentyTexts())
-    {
-        return;
-    }
-    for (std::size_t k = 0; k < GroupTwentyTextCount; ++k)
-    {
-        if (const auto line = Ui::TextAt(m_texts, FirstGroupTwentyText + k); line && !line->empty())
+        for (std::size_t i = 0; i < ShownServers(); ++i)
         {
-            text.Draw(GroupTwentyLeft, GroupTwentyTop + static_cast<int>(k) * GroupTwentyStep, *line,
-                      Render::Text::TextStyle{ListFont, Render::Text::TextColors{.text = color}});
+            last(m_serverButtons[i]);
         }
     }
+    return textColor;
 }
 
 void ServerListWindow::Select(std::size_t index)
@@ -530,7 +514,7 @@ void ServerListWindow::Select(std::size_t index)
         {
             const std::string_view load = Ui::TextAt(m_texts, LoadText(server.load)).value_or(std::string_view{});
             button.SetLabel(single ? SingleServerLabel(*name, nonPvp, load) : ServerLabel(*name, number, nonPvp, load),
-                            nonPvp ? NonPvpColors : ServerColors);
+                            nonPvp ? ServerNonPvpColors : ServerColors);
         }
         m_serverButtons.push_back(std::move(button));
     }
@@ -540,13 +524,23 @@ void ServerListWindow::Place(Core::PixelSize screen)
 {
     const int description = DescriptionHeight(m_sizes(DescriptionLineSlot));
     m_layout = LayoutServerList(screen, description, ShownServers());
+    m_layout.window = Ui::ZoneOr(m_zones, "window", -1, m_layout.window);
+    m_layout.description = Ui::ZoneOr(m_zones, "description", -1, m_layout.description);
+    for (std::size_t i = 0; i < m_layout.groupButtons.size(); ++i)
+    {
+        m_layout.groupButtons[i] = Ui::ZoneOr(m_zones, "group", static_cast<int>(i), m_layout.groupButtons[i]);
+    }
+    for (std::size_t i = 0; i < m_layout.serverButtons.size(); ++i)
+    {
+        m_layout.serverButtons[i] = Ui::ZoneOr(m_zones, "server", static_cast<int>(i), m_layout.serverButtons[i]);
+    }
     for (std::size_t i = 0; i < m_groupButtons.size(); ++i)
     {
-        m_groupButtons[i].MoveTo(Ui::Point{m_layout.groupButtons[i].x, m_layout.groupButtons[i].y});
+        m_groupButtons[i].SetArea(m_layout.groupButtons[i]);
     }
     for (std::size_t i = 0; i < m_serverButtons.size(); ++i)
     {
-        m_serverButtons[i].MoveTo(Ui::Point{m_layout.serverButtons[i].x, m_layout.serverButtons[i].y});
+        m_serverButtons[i].SetArea(m_layout.serverButtons[i]);
     }
 }
 

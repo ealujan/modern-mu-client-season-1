@@ -11,10 +11,13 @@
 #include "Ui/Notices.h"
 #include "Ui/TextField.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // The new UI's notice (CL5.5 and CL6.5; 06 § Los avisos and "Los avisos de la selección"): 0x6429b0 and 0x642bf0
 // build it, 0x642f00 draws it and 0x642e30 handles it. It darkens the screen with a black base of alpha 0x80 and shows
@@ -42,6 +45,21 @@ struct NoticeControls
     std::optional<Rect> ok;
     std::optional<Rect> cancel;
     std::optional<Rect> codeBox;
+};
+
+// The controls `kind` puts in the box `box` (0x642bf0).
+[[nodiscard]] GAME_API NoticeControls NoticeControlsOf(NoticeKind kind, const Rect& box);
+
+// What the open notice holds for a frame (front end Task 3).
+struct NoticeView
+{
+    std::int32_t left = 0, top = 0; // LayoutNotice's box
+    NoticeKind kind{};
+    // None, one row (centered in the box) or two (on the left, one slot each: an empty one leaves its place blank), the
+    // 0x5e's name placed.
+    std::vector<std::string> lines;
+    std::string code; // TextField::Shown: asterisks
+    ButtonView ok, cancel;
 };
 
 class GAME_API NoticeWindow final : public NewUiWindow
@@ -74,7 +92,14 @@ public:
 
     // With the code field open.
     [[nodiscard]] bool WantsTextInput() const;
-    // The base, the box, the OK and the text, with the normal blend (Q-C80).
+    // Where the window's document puts the box, the OK, the cancel and the code field, which the clicks read; the
+    // original's boxes where it has none.
+    void SetZones(WindowZones zones);
+    // 0x642f00's reads and writes, without drawing: it lays the window out for `screen` (Layout() is the last layout,
+    // as the draw leaves it) and gives the box, the rows, the code as asterisks and the buttons. The notice is open.
+    [[nodiscard]] NoticeView View(Core::PixelSize screen);
+    // The fill and NoticeDrawing's draw, until the selection's document draws it (front end Task 6): the base, the box,
+    // the OK and the text, with the normal blend (Q-C80).
     void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);
 
 private:
@@ -88,5 +113,6 @@ private:
     Button m_cancel;
     TextField m_code;
     NoticeControls m_layout;
+    WindowZones m_zones;
 };
 } // namespace Client::Ui

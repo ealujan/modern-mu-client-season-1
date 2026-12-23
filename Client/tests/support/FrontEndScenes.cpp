@@ -28,6 +28,7 @@
 #include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "FrontEnd/LoginModels.h"
+#include "FrontEnd/LoginViews.h"
 #include "FrontEnd/LoginWindow.h"
 #include "FrontEnd/SelectionBar.h"
 #include "FrontEnd/ServerListWindow.h"

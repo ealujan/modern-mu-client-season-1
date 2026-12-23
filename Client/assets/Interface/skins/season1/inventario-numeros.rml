@@ -1,0 +1,21 @@
+<rml>
+<head>
+    <link type="text/rcss" href="inventario.rcss"/>
+</head>
+<body data-model="inventory">
+<!-- 28. 0x5f7840 for the inventory's grid, from its top left, which the game gives (the corner the frame holds plus the
+     grid's place: another window may have overwritten the corner). The potions' durability and the jewel bundles'
+     count over their item's cell, in the numbers' colour: 9 × 10 at +13, and 7 × 8 at +14 for a bundle. -->
+<div id="numbers" data-style-left="gridLeft + 'dp'" data-style-top="gridTop + 'dp'">
+    <div data-for="item : counts">
+        <div class="count" data-style-left="(item.column * 20 + (item.bundle ? 14 : 13)) + 'dp'"
+             data-style-top="(item.row * 20) + 'dp'">
+            <mu-number data-if="item.bundle" src="Data/Interface/FontTest.tga" size="7 8" mode="alpha"
+                       tint="1 0.9 0.7 1" data-attr-value="item.value"/>
+            <mu-number data-if="!item.bundle" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+                       tint="1 0.9 0.7 1" data-attr-value="item.value"/>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

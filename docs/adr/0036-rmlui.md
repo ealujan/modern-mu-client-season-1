@@ -76,6 +76,11 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   every press and its hover effects, and asks the documents whether the mouse is in a zone (`mu-zone`) where it once
   compared the mouse with a rectangle, so moving a zone in a skin moves its click and the packets stay in today's
   order. Whether a skin's bar may take input with `:hover` is Step 5's.
+- **Step 6, the inventory (2026-12-14).** The inventory window and its numbers are two season1 documents drawn at the
+  HUD's stages 18 and 28 from `Hud::InventoryView`; its ported drawing is deleted and `test_inventory_pixels` compares
+  the recorded quads with the documents at 0 pixels on both backends. The window's corner and the layout of its places
+  (the grid, the slots, the buttons) come from the documents' zones, in offsets from the corner the HUD's state holds,
+  and `mu-tint` takes floats because a byte cannot hold the ported colours.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

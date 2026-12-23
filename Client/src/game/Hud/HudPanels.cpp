@@ -82,7 +82,7 @@ Core::Expected<void, std::string> HudPanels::Draw(Ui::PanelId window, Ui::GameHu
         return DrawTheCharacterWindow(context);
     case Ui::InventoryPanel:
         // 0x5f2340, which starts with its IsOpen.
-        return DrawTheInventory(context, panels);
+        return DrawTheInventory(context, panels, m_states.inventory);
     case Ui::TradePanel:
         // 0x5f3b40, which starts with its IsOpen.
         return DrawTheTradeWindow(context, m_states.guild, panels);

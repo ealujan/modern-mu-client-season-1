@@ -111,7 +111,7 @@ void MuButton::ReadColors()
         rest.remove_prefix(first);
         const std::string_view word = rest.substr(0, std::min(rest.find(' '), rest.size()));
         rest.remove_prefix(word.size());
-        const std::optional<Render::PackedColor> color = PackedOf(word);
+        const std::optional<Render::PackedColor> color = PackedColorOf(word);
         if (!color.has_value() || read == m_colors.size())
         {
             WarnAboutAttribute(*this, "colors", colors, "eight dwords in hex, 0xAABBGGRR");

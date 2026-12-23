@@ -1,27 +1,29 @@
 #include "FrontEnd/LoginWindow.h"
+#include "FrontEnd/LoginViews.h"
 
 #include "FrontEnd/Credentials.h"
+#include "FrontEnd/LoginDrawing.h"
+#include "Core/Windows1252.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Input/TextInputEvent.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldEditInput.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/TextField.h"
+#include "Ui/EditView.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 #include "Assets/TextureSlots.h"
 
 #include <cstddef>
@@ -35,10 +37,8 @@ namespace Client::FrontEnd
 {
 namespace
 {
-// 0x6415c0: the background (login_back, slot 0x13), the fields (login_me, 0x14) and the buttons of 0x61ccb0
-// (message_ok_b_all, 0x724, and loding_cancel_b_all, 0x725), of three frames.
-constexpr Render::TextureSlot BackgroundSlot = Assets::TextureSlots::LoginBack;
-constexpr Render::TextureSlot FieldSlot{0x14};
+// 0x6415c0: the window's size and, in it, the fields and the buttons of 0x61ccb0 (message_ok_b_all, 0x724, and
+// loding_cancel_b_all, 0x725), of three frames.
 constexpr Render::TextureSlot OkSlot = Assets::TextureSlots::OkButton;
 constexpr Render::TextureSlot CancelSlot = Assets::TextureSlots::CancelButton;
 constexpr int Width = 329;
@@ -62,14 +62,9 @@ constexpr Render::PackedColor EditBackgroundColor{0x002d2d2d};
 // 0x641756..0x6417ec: each EDIT at its field's corner plus 6 pixels, taken to 640 × 480.
 constexpr int EditInset = 6;
 
-// 0x641990: labels 450 and 451 at (+30, +113) and (+30, +139); the title at (+111, +80).
+// 0x641990: the labels are texts 450 and 451.
 constexpr std::size_t AccountLabelText = 450;
 constexpr std::size_t PasswordLabelText = 451;
-constexpr int LabelLeft = 30;
-constexpr int AccountLabelTop = 113;
-constexpr int PasswordLabelTop = 139;
-constexpr int TitleLeft = 111;
-constexpr int TitleTop = 80;
 
 // 0x641a7a..0x641a9b: the labels with DAT_05763560, in white and without a background.
 constexpr Render::Text::TextStyle LabelStyle{Render::Text::FontKind::OtherFace12,
@@ -96,14 +91,18 @@ void PlaceTheEdit(Ui::OldEdit& edit, const Ui::Rect& field, Core::PixelSize scre
 
 LoginLayout LayoutLogin(Core::PixelSize screen)
 {
-    const int x = (screen.width - Width) / 2;
-    const int y = (screen.height - Height) * 2 / 3;
+    return LayoutLoginAt((screen.width - Width) / 2, (screen.height - Height) * 2 / 3);
+}
+
+LoginLayout LayoutLoginAt(int left, int top)
+{
     return LoginLayout{
-        .window = Ui::Rect{.x = x, .y = y, .width = Width, .height = Height},
-        .account = Ui::Rect{.x = x + FieldLeft, .y = y + AccountTop, .width = FieldWidth, .height = FieldHeight},
-        .password = Ui::Rect{.x = x + FieldLeft, .y = y + PasswordTop, .width = FieldWidth, .height = FieldHeight},
-        .ok = Ui::Rect{.x = x + OkLeft, .y = y + ButtonsTop, .width = ButtonWidth, .height = ButtonHeight},
-        .cancel = Ui::Rect{.x = x + CancelLeft, .y = y + ButtonsTop, .width = ButtonWidth, .height = ButtonHeight}};
+        .window = Ui::Rect{.x = left, .y = top, .width = Width, .height = Height},
+        .account = Ui::Rect{.x = left + FieldLeft, .y = top + AccountTop, .width = FieldWidth, .height = FieldHeight},
+        .password = Ui::Rect{.x = left + FieldLeft, .y = top + PasswordTop, .width = FieldWidth, .height = FieldHeight},
+        .ok = Ui::Rect{.x = left + OkLeft, .y = top + ButtonsTop, .width = ButtonWidth, .height = ButtonHeight},
+        .cancel =
+            Ui::Rect{.x = left + CancelLeft, .y = top + ButtonsTop, .width = ButtonWidth, .height = ButtonHeight}};
 }
 
 LoginWindow::LoginWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts)
@@ -172,9 +171,24 @@ const Ui::TextField& LoginWindow::Password() const
     return m_password.text;
 }
 
+const Ui::OldEdit& LoginWindow::AccountEdit() const
+{
+    return m_account;
+}
+
+const Ui::OldEdit& LoginWindow::PasswordEdit() const
+{
+    return m_password;
+}
+
+void LoginWindow::SetZones(Ui::WindowZones zones)
+{
+    m_zones = std::move(zones);
+}
+
 Ui::Rect LoginWindow::Bounds(Core::PixelSize screen) const
 {
-    return LayoutLogin(screen).window;
+    return Ui::ZoneOr(m_zones, "window", -1, LayoutLogin(screen).window);
 }
 
 std::optional<LoginRequest> LoginWindow::Step(const Input::InputState& input, Core::PixelSize screen,
@@ -233,42 +247,35 @@ std::optional<LoginRequest> LoginWindow::Step(const Input::InputState& input, Co
     return std::nullopt;
 }
 
+LoginView LoginWindow::View(const Ui::OldWindowDrawContext& context, Core::PixelSize screen)
+{
+    Place(screen);
+    const Ui::Rect window = LayoutLogin(screen).window;
+    LoginView view;
+    view.left = window.x;
+    view.top = window.y;
+    view.focus = m_focus;
+    view.account = Ui::ViewOfTheEdit(m_account, m_focus == LoginFocus::Account, context);
+    view.password = Ui::ViewOfTheEdit(m_password, m_focus == LoginFocus::Password, context);
+
+    context.textColors = LabelStyle.colors;
+    context.dcFont = LabelStyle.font;
+    view.ok = m_ok.View();
+    view.cancel = m_cancel.View();
+    // An empty label leaves nothing on screen, as in the other windows.
+    view.accountLabel = Core::DecodeWindows1252(Ui::TextAt(m_texts, AccountLabelText).value_or(std::string_view{}));
+    view.passwordLabel = Core::DecodeWindows1252(Ui::TextAt(m_texts, PasswordLabelText).value_or(std::string_view{}));
+    view.title = Core::DecodeWindows1252(m_title);
+    return view;
+}
+
 void LoginWindow::Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize screen)
 {
     if (!m_open)
     {
         return;
     }
-    Place(screen);
-    Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.Image(Ui::PixelImage(BackgroundSlot, m_layout.window, m_sizes(BackgroundSlot)));
-    sprites.Image(Ui::PixelImage(FieldSlot, m_layout.account, m_sizes(FieldSlot)));
-    sprites.Image(Ui::PixelImage(FieldSlot, m_layout.password, m_sizes(FieldSlot)));
-    sprites.Image(m_ok.Image(m_sizes));
-    sprites.Image(m_cancel.Image(m_sizes));
-
-    Ui::OldDraw::DrawTheOldEdit(context, m_account, m_focus == LoginFocus::Account);
-    Ui::OldDraw::DrawTheOldEdit(context, m_password, m_focus == LoginFocus::Password);
-
-    context.textColors = LabelStyle.colors;
-    context.dcFont = LabelStyle.font;
-    Render::Frame::ITextDrawer& text = context.text;
-    const Ui::Rect& window = m_layout.window;
-    const int labelX = Render::Text::DesignX(window.x + LabelLeft, screen);
-    if (const auto accountLabel = Ui::TextAt(m_texts, AccountLabelText); accountLabel && !accountLabel->empty())
-    {
-        text.Draw(labelX, Render::Text::DesignY(window.y + AccountLabelTop, screen), *accountLabel, LabelStyle);
-    }
-    if (const auto passwordLabel = Ui::TextAt(m_texts, PasswordLabelText); passwordLabel && !passwordLabel->empty())
-    {
-        text.Draw(labelX, Render::Text::DesignY(window.y + PasswordLabelTop, screen), *passwordLabel, LabelStyle);
-    }
-    if (!m_title.empty())
-    {
-        text.Draw(Render::Text::DesignX(window.x + TitleLeft, screen),
-                  Render::Text::DesignY(window.y + TitleTop, screen), m_title, LabelStyle);
-    }
+    DrawLoginWindow(View(context, screen), m_account, m_password, context, m_sizes, screen);
 }
 
 Ui::OldEdit& LoginWindow::Focused()
@@ -314,9 +321,14 @@ void LoginWindow::TypeInOrder(std::span<const Input::TextInputEvent> events, con
 
 void LoginWindow::Place(Core::PixelSize screen)
 {
-    m_layout = LayoutLogin(screen);
-    m_ok.MoveTo(Ui::Point{m_layout.ok.x, m_layout.ok.y});
-    m_cancel.MoveTo(Ui::Point{m_layout.cancel.x, m_layout.cancel.y});
+    const LoginLayout original = LayoutLogin(screen);
+    m_layout = LoginLayout{.window = Ui::ZoneOr(m_zones, "window", -1, original.window),
+                           .account = Ui::ZoneOr(m_zones, "account", -1, original.account),
+                           .password = Ui::ZoneOr(m_zones, "password", -1, original.password),
+                           .ok = Ui::ZoneOr(m_zones, "ok", -1, original.ok),
+                           .cancel = Ui::ZoneOr(m_zones, "cancel", -1, original.cancel)};
+    m_ok.SetArea(m_layout.ok);
+    m_cancel.SetArea(m_layout.cancel);
     PlaceTheEdit(m_account, m_layout.account, screen);
     PlaceTheEdit(m_password, m_layout.password, screen);
 }

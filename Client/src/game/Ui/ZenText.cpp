@@ -21,14 +21,35 @@ std::string FormatZen(std::uint32_t zen)
     return std::format("{}", units);
 }
 
-Render::PackedColor ZenColor(std::uint32_t zen)
+ZenKind ZenKindOf(std::uint32_t zen)
 {
     if (zen >= 10000000u)
-        return Render::PackedColor{0xff0000ffu};
+        return ZenKind::TenMillion;
     if (zen >= 1000000u)
-        return Render::PackedColor{0xff0096ffu};
+        return ZenKind::Million;
     if (zen >= 100000u)
+        return ZenKind::HundredThousand;
+    return ZenKind::Little;
+}
+
+Render::PackedColor ZenColorOf(ZenKind kind)
+{
+    switch (kind)
+    {
+    case ZenKind::TenMillion:
+        return Render::PackedColor{0xff0000ffu};
+    case ZenKind::Million:
+        return Render::PackedColor{0xff0096ffu};
+    case ZenKind::HundredThousand:
         return Render::PackedColor{0xff18c900u};
+    case ZenKind::Little:
+        return Render::PackedColor{0xff96dcffu};
+    }
     return Render::PackedColor{0xff96dcffu};
+}
+
+Render::PackedColor ZenColor(std::uint32_t zen)
+{
+    return ZenColorOf(ZenKindOf(zen));
 }
 } // namespace Client::Ui

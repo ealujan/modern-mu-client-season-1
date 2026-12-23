@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "GameApi.h"
+#include "Render/EditRows.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/OldControls.h"
 
@@ -28,9 +29,9 @@ inline constexpr Render::Text::FontKind EditFont = Render::Text::FontKind::Norma
 
 // The margin the SBCS EDIT's bitmap leaves before the text, observed on XP. With +0xc4 at 1, the area where the rows
 // wrap loses it on each side (*inferred*: the right one equal to the left, P-C217).
-inline constexpr std::int32_t EditTextMargin = 3;
+inline constexpr std::int32_t EditTextMargin = Render::EditTextMargin;
 // The right margin of the one-line EDIT's formatting rectangle, observed on XP (EM_GETMARGINS, 11-edit-win32.md).
-inline constexpr std::int32_t EditRightMargin = 2;
+inline constexpr std::int32_t EditRightMargin = Render::EditRightMargin;
 
 // 0x467fe0 with +0xc4 at 1 (0x4675e0 with 1 before): +0xd0, ftol(h · ry / cy), with cy the GetTextExtentPointA height
 // of "1" (0x6c7af0) in the DC; and the text area's width: the window's, ftol((w + ftol(−5 · rx)) · rx), minus its

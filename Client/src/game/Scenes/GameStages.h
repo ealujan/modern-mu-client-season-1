@@ -201,5 +201,9 @@ Camera::GameCamera& CameraState(GameFrame& frame);
 Camera::GameCameraInput& CameraInputState(GameFrame& frame);
 // The bar's documents for the HUD's step and draw (Hud::ModuleStates::bar); none without them.
 [[nodiscard]] const Hud::BarPorts* BarPortsOf(const GameFrame& frame);
+// The inventory's documents and their ports in RuntimeStates, opened at Enter and closed at Leave
+// (GameSceneInventory.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheInventory(GameFrame& frame);
+void CloseTheInventory(GameFrame& frame);
 
 } // namespace Client::Scenes

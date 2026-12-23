@@ -18,4 +18,18 @@ namespace Client::Ui
 // 0x5b10f0(zen): the text color by amount, with unsigned comparisons: from ten million 0xff0000ff, from a million
 // 0xff0096ff, from a hundred thousand 0xff18c900 and otherwise 0xff96dcff.
 [[nodiscard]] GAME_API Render::PackedColor ZenColor(std::uint32_t zen);
+
+// ZenColor's thresholds as kinds: below 100,000; from 100,000; from 1,000,000; from 10,000,000. A skin colours the
+// kinds (interface step 6).
+enum class ZenKind : std::uint8_t
+{
+    Little,
+    HundredThousand,
+    Million,
+    TenMillion,
+};
+[[nodiscard]] GAME_API ZenKind ZenKindOf(std::uint32_t zen);
+
+// The colour ZenColor gives a kind.
+[[nodiscard]] GAME_API Render::PackedColor ZenColorOf(ZenKind kind);
 } // namespace Client::Ui
