@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Kernel/ShopTitles.h"
+#include "PersonalShop/ShopSignsView.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/Widget.h"
@@ -110,6 +111,10 @@ struct ShopSignDrawContext
     Render::Text::FontKind& dcFont;
     const Tables::TextTable* texts = nullptr;
 };
+
+// 0x451c20 up to its drawing: what DrawTheShopSigns reads and writes, leaving in `view` what it draws.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheShopSigns(ShopSignDrawContext& context,
+                                                                          ShopSignsView& view);
 
 // 0x451c20, the HUD's child 13: with the map empty (+0xc at 0), nothing. Otherwise, 0x451d60 (0x5bb8d0 with its
 // rand(), and each sign's position), 0x451e40 (the spread position stays in each one's +0x48 and +0x4c) and the +0x10

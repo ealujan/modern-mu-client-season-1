@@ -697,8 +697,8 @@ game/Actors/CharacterStep.cpp	1301	game/Actors	game/Actors	high	actor record/poo
 game/Actors/CharacterStep.h	189	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; NOTE per-actor step dispa
 game/Actors/CharacterStepHooks.h	160	game/Actors	game/Actors	high	what the characters' step asks of other modules, one slot per call in the original's order (AR4.1)
 game/Actors/Drawing/CharacterDrawHooks.h	40	game/Actors/Drawing	game/Actors/Drawing	high	what the characters' draw asks of other modules, one slot per call (AR4.1)
-game/Chat/ChatBubbleDraw.cpp	408	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
-game/Chat/ChatBubbleDraw.h	76	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
+game/Chat/ChatBubbleDraw.cpp	485	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
+game/Chat/ChatBubbleDraw.h	96	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
 game/Chat/ChatBubbles.cpp	356	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
 game/Chat/ChatBubbles.h	125	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
 game/Chat/In/ChatReceive.cpp	332	game/Chat/In	game/Chat/In	high	the chat that was in Social (2026-11-21 review)
@@ -832,7 +832,7 @@ game/Movement/GameHeroFacing.cpp	53	game/Movement	game/Movement	high	the still b
 game/Movement/GameHeroFacing.h	33	game/Movement	game/Movement	high	the still branch of MoveHero (addr.): it steps the movement's state and only Movement calls it (AR4.2)
 game/Hud/GameHover.cpp	148	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Hud/GameHover.h	76	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
-game/Hud/GameHud.cpp	2226	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
+game/Hud/GameHud.cpp	2260	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameHud.h	48	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameInventoryHud.cpp	1377	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
 game/Hud/GameInventoryHud.h	105	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
@@ -1222,8 +1222,8 @@ game/FrontEnd/SelectionState.cpp	273	game/FrontEnd	game/FrontEnd	medium	login an
 game/FrontEnd/SelectionState.h	95	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/SelectionWorld.cpp	543	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/SelectionWorld.h	192	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
-game/PersonalShop/ShopSigns.cpp	445	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
-game/PersonalShop/ShopSigns.h	165	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
+game/PersonalShop/ShopSigns.cpp	364	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
+game/PersonalShop/ShopSigns.h	127	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
 game/CastleSiege/SiegeBattleUi.cpp	405	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeBattleUi.h	48	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeControlsDrawing.cpp	334	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
@@ -1368,7 +1368,7 @@ game/Ui/ChatInput.cpp	374	game/Ui	game/Ui	high	the old windows' text fields ever
 game/Ui/ChatInput.h	293	game/Ui	game/Ui	high	the old windows' text fields every window types into (the chat's, the dialog's and the number's), below their users
 game/Ui/ChatLog.cpp	468	game/Ui	game/Ui	high	the chat log and its filter, which the old windows and the UI state draw and keep, below their users
 game/Ui/ChatLog.h	203	game/Ui	game/Ui	high	the chat log and its filter, which the old windows and the UI state draw and keep, below their users
-game/Chat/ChatRuntime.h	48	game/Chat	game/Chat	high	the chat's state the runtime holds: the log, the input, the bubbles and the whisper senders
+game/Chat/ChatRuntime.h	50	game/Chat	game/Chat	high	the chat's state the runtime holds: the log, the input, the bubbles and the whisper senders
 game/Chat/ChatLogDraw.cpp	315	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/Chat/ChatLogDraw.h	83	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/Chat/ChatViews.h	130	game/Chat	game/Chat	high	the chat log and the chat input as plain data that the HUD fills, and the ports to their documents (chat Task 3)
@@ -1719,8 +1719,8 @@ game/Kernel/PartySlot.h	35	game/Kernel	game/Kernel	high	a place of the party, wh
 game/Kernel/DuelState.h	29	game/Kernel	game/Kernel	high	the duel, which the characters' cloth and the attack cursor read below Social (AR4.6)
 game/Kernel/TradeState.h	70	game/Kernel	game/Kernel	high	the trade, whose grid the inventory's moves write below Social (AR4.6)
 game/Kernel/PersonalShopState.h	87	game/Kernel	game/Kernel	high	the personal shops and their titles' map, which the inventory's moves and the chat bubbles read below Social (AR4.6)
-game/Kernel/ShopTitles.h	85	game/Kernel	game/Kernel	high	a shop title's texts, colors and the map queries the chat bubbles and the signs share, below PersonalShop and Social (AR4.6)
-game/Kernel/ShopTitles.cpp	153	game/Kernel	game/Kernel	high	a shop title's texts, colors and the map queries the chat bubbles and the signs share, below PersonalShop and Social (AR4.6)
+game/Kernel/ShopTitles.h	110	game/Kernel	game/Kernel	high	a shop title's texts, colors and the map queries the chat bubbles and the signs share, below PersonalShop and Social (AR4.6)
+game/Kernel/ShopTitles.cpp	192	game/Kernel	game/Kernel	high	a shop title's texts, colors and the map queries the chat bubbles and the signs share, below PersonalShop and Social (AR4.6)
 game/Actors/Drawing/PosePublishing.h	64	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) publishing a model pose into the global pose buffer (AR4.1)
 game/Actors/Drawing/PosePublishing.cpp	175	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) publishing a model pose into the global pose buffer (AR4.1)
 game/Session/ItemCreators.h	15	game/Session	game/Session	high	what the items create in the joints and model effects, outside the actors (AR4.1)
@@ -1782,7 +1782,7 @@ engine/Crt/Atoi.cpp	25	engine/Crt	engine/Crt	high	the MSVC 6 atoi (0x6a0c01) tha
 game/Ui/WindowSends.h	30	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
 game/Ui/WindowSends.cpp	41	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
 game/Ui/UiTexts.h	14	game/Ui	game/Ui	high	the Text.bmd lines several files of Ui print
-game/Hud/ModuleStates.h	112	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
+game/Hud/ModuleStates.h	119	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
 game/Session/RuntimeStates.h	143	game/Session	game/Session	high	the modules' states the world holds, which the composition root hands out (AR6.4k)
 engine/Diagnostics/CrashReporter.cpp	44	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
 engine/Diagnostics/CrashReporter.h	59	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
@@ -1854,3 +1854,9 @@ game/Scenes/CharacterSelectSceneGui.cpp	200	game/Scenes	game/Scenes	high	the sel
 game/Scenes/GameSceneHudNotices.cpp	71	game/Scenes	game/Scenes	high	the notices' documents in the game scene's draw and their opening (chat Task 9)
 game/Scenes/SceneHudNotices.h	29	game/Scenes	game/Scenes	high	the notices' documents in a scene's draw (chat Task 9)
 game/Scenes/SceneMessages.h	36	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw (chat Task 7)
+game/Chat/BubblesView.h	92	game/Chat	game/Chat	high	the chat bubbles as plain data and the port to their document (chat Task 10)
+game/Chat/BubblesDrawing.h	20	game/Chat	game/Chat	high	the ported drawing of the bubbles' view (chat Task 10)
+game/Chat/BubblesDrawing.cpp	81	game/Chat	game/Chat	high	the ported drawing of the bubbles' view (chat Task 10)
+game/PersonalShop/ShopSignsView.h	44	game/PersonalShop	game/PersonalShop	high	the shop signs as plain data and the port to their document (chat Task 10)
+game/PersonalShop/ShopSignsDrawing.h	15	game/PersonalShop	game/PersonalShop	high	the ported drawing of the signs' view (chat Task 10)
+game/PersonalShop/ShopSignsDrawing.cpp	34	game/PersonalShop	game/PersonalShop	high	the ported drawing of the signs' view (chat Task 10)

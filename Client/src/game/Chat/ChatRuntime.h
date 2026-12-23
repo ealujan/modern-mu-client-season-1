@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Chat/BubblesView.h"
 #include "Chat/ChatBubbles.h"
 #include "Chat/ChatViews.h"
 #include "Ui/ChatLog.h"
@@ -43,5 +44,7 @@ struct ChatRuntime
     ChatPorts ports{};
     // The message area's and the notices' documents, if the scene has them (chat Task 6).
     Ui::MessagePorts messagePorts{};
+    // The bubbles' document, if the scene has it (chat Task 10).
+    BubblePorts bubblePorts{};
 };
 } // namespace Client::Chat

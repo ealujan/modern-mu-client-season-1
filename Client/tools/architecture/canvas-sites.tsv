@@ -15,8 +15,8 @@ game/CastleSiege/SiegePanelDrawing.cpp	Quad	caller	0x4125b0	a helper: it draws o
 game/ChaosMix/JewelBundleList.cpp	DrawTheFrame	right	0x46ebe0	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/ChaosMix/JewelBundleList.cpp	DrawTheRow	right	0x46f020	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/ChaosMix/JewelBundleList.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
-game/Chat/ChatBubbleDraw.cpp	DrawTheBubbleRows	projected	0x5567ff	over the heads, placed by the projection
-game/Chat/ChatBubbleDraw.cpp	DrawTheShopHeader	projected	0x5563a4	over the heads, placed by the projection
+game/Chat/BubblesDrawing.cpp	DrawTheLine	projected	0x5567ff	over the heads, placed by the projection
+game/Chat/BubblesDrawing.cpp	DrawTheShopHeader	projected	0x5563a4	over the heads, placed by the projection
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheAltars	hud	0x437113	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheBoss	hud	0x437369	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheCrywolfContract	hud	0x436264	the Crywolf interface, centered on the world
@@ -40,7 +40,7 @@ game/Hud/GameInventoryHud.cpp	DrawTheShopStatus	right	0x5f310f	a window on the r
 game/Hud/GameMoveWindow.cpp	DrawTheDestination	left	0x44955b	a row of the /move window
 game/Hud/GameMoveWindow.cpp	DrawTheMoveWindow	left	0x448fa3	the /move window, an overlay of 0x5b0550 at the left edge
 game/Messenger/LetterPortrait.cpp	DrawTheBlankPortrait	hud	0x497c22	the letters, old windows on the Hud canvas
-game/PersonalShop/ShopSigns.cpp	DrawTheRow	projected	0x452d50	the shop signs over the sellers, placed by the projection
+game/PersonalShop/ShopSignsDrawing.cpp	DrawShopSignsView	projected	0x452d50	the shop signs over the sellers, placed by the projection
 game/Pets/GamePetWindow.cpp	DrawTheFrameLines	right	0x424759	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Pets/GamePetWindow.cpp	DrawTheLevelAndLife	right	0x4149da	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Pets/GamePetWindow.cpp	DrawTheRavenHud	right-top	0x4182e0	the raven's top-right label, on the screen's top edge

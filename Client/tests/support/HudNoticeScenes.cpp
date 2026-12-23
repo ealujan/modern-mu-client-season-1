@@ -1,4 +1,5 @@
 #include "support/HudNoticeScenes.h"
+#include "Chat/ChatViews.h"
 
 #include "Chat/ChatBubbles.h"
 #include "Chat/ChatRuntime.h"
@@ -346,6 +347,7 @@ HudCuts DrawOneFrame(HudScene& scene)
     states.bar = &ports;
     states.heroNotices = &scene.heroNotices;
     states.slides = &scene.slides;
+    states.shopSigns = &scene.shopSigns;
     const auto drawn = Hud::DrawTheHud(context, states);
     EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
     runtime.partyWindow.ports = {};

@@ -40,6 +40,11 @@ namespace Client::Npc
 struct NpcWindowState;
 } // namespace Client::Npc
 
+namespace Client::PersonalShop
+{
+struct ShopSignsPorts;
+} // namespace Client::PersonalShop
+
 namespace Client::Pets
 {
 struct PetWindowState;
@@ -108,5 +113,7 @@ struct ModuleStates
     const HeroNoticesPorts* heroNotices = nullptr;
     // The banner's document, if the scene has it: stage 15 shows it its view.
     const Ui::SlidesPorts* slides = nullptr;
+    // The shop signs' document, if the scene has it: stage 13 shows it its view.
+    const PersonalShop::ShopSignsPorts* shopSigns = nullptr;
 };
 } // namespace Client::Hud

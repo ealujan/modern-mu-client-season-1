@@ -30,6 +30,8 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
+#include "Chat/BubblesDrawing.h"
+#include "Chat/BubblesView.h"
 #include "Chat/ChatBubbleDraw.h"
 #include "Ui/GameCursor.h"
 #include "CastleSiege/CastleWindows.h"
@@ -64,6 +66,8 @@
 #include "Guild/SecondGuildWindow.h"
 #include "Quests/QuestWindow.h"
 #include "PersonalShop/ShopSigns.h"
+#include "PersonalShop/ShopSignsDrawing.h"
+#include "PersonalShop/ShopSignsView.h"
 #include "Tooltips/TooltipLines.h"
 #include "Items/UiItemDrawing.h"
 #include "Ui/BarDragons.h"
@@ -1865,17 +1869,15 @@ Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
     return DrawTheEventObject(frame);
 }
 
-Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
+// 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
+// writes in each entry where it ended up (+0x278..+0x284), which the right click of 0x557650 reads. The view and then
+// its document, if the scene has one; the ported drawing otherwise.
+Core::Expected<void, std::string> DrawTheBubbles(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    const ModuleStates& states = frame.states;
-    Kernel::WorldState& world = context.world;
     Kernel::HudState& hud = context.hud;
-    const Ui::HudCanvasScope projected(context, Canvas::Projected);
-    // 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
-    // writes in each entry where it ended up (+0x278..+0x284), which the right click of 0x557650 reads.
-    Chat::ChatBubbleDrawContext bubbles{.world = world,
-                                        .chat = states.chat,
+    Chat::ChatBubbleDrawContext bubbles{.world = context.world,
+                                        .chat = frame.states.chat,
                                         .projection = context.projection,
                                         .sprites = context.sprites,
                                         .text = context.text,
@@ -1887,19 +1889,45 @@ Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
                                         .mouse = context.mouse,
                                         .blink = hud.messageFrame.areaBlink,
                                         .texts = context.texts};
-    if (auto drawn = Chat::DrawTheChatBubbles(bubbles); !drawn.HasValue())
-        return drawn;
-    // 13. 0x451d10 and 0x451c20: the signs of the singleton at 0x7245c8 (PersonalShop/ShopSigns). With none (+0xc at
-    // 0), nothing; with some, 0x5bb8d0 with its rand(), their place (0x451d60), the spread so they do not overlap
-    // (0x451e40), the count of +0x10 and each sign (0x452a10).
-    PersonalShop::ShopSignDrawContext signs{.world = world,
+    Chat::BubblesView view;
+    auto filled = Chat::FillTheChatBubbles(bubbles, view);
+    const Chat::BubblePorts& ports = frame.states.chat.bubblePorts;
+    if (!ports.show)
+        Chat::DrawBubblesView(view, context.sprites, context.text);
+    else if (filled.HasValue())
+        ports.show(view);
+    return filled;
+}
+
+// 13. 0x451d10 and 0x451c20: the signs of the singleton at 0x7245c8 (PersonalShop/ShopSigns). With none (+0xc at 0),
+// nothing; with some, 0x5bb8d0 with its rand(), their place (0x451d60), the spread so they do not overlap (0x451e40),
+// the count of +0x10 and each sign (0x452a10).
+Core::Expected<void, std::string> DrawTheSigns(Frame& frame)
+{
+    Ui::GameHudContext& context = frame.context;
+    PersonalShop::ShopSignDrawContext signs{.world = context.world,
                                             .panels = frame.panels,
                                             .projection = context.projection,
                                             .sprites = context.sprites,
                                             .text = context.text,
-                                            .dcFont = hud.dcFont,
+                                            .dcFont = context.hud.dcFont,
                                             .texts = context.texts};
-    return PersonalShop::DrawTheShopSigns(signs);
+    PersonalShop::ShopSignsView view;
+    auto filled = PersonalShop::FillTheShopSigns(signs, view);
+    const PersonalShop::ShopSignsPorts* ports = frame.states.shopSigns;
+    if (ports == nullptr || !ports->show)
+        PersonalShop::DrawShopSignsView(view, context.text);
+    else if (filled.HasValue())
+        ports->show(view);
+    return filled;
+}
+
+Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
+{
+    const Ui::HudCanvasScope projected(frame.context, Canvas::Projected);
+    if (auto bubbles = DrawTheBubbles(frame); !bubbles.HasValue())
+        return bubbles;
+    return DrawTheSigns(frame);
 }
 
 // The log at its point of the frame: its boxes where its document put them (the original's without one), written for

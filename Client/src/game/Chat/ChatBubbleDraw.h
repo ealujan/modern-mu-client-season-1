@@ -1,7 +1,9 @@
 #pragma once
 
+#include "Chat/BubblesView.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
@@ -9,6 +11,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace Client::Tables
 {
@@ -72,6 +75,15 @@ struct ChatBubbleDrawContext
     // Text.bmd, with the text 1104 (0x770df9c) of a shop's title.
     const Tables::TextTable* texts = nullptr;
 };
+
+// The colours of the kinds of a bubble's lines.
+[[nodiscard]] GAME_API Render::PackedColor BubbleTextColor(std::string_view kind);
+[[nodiscard]] GAME_API Render::PackedColor BubbleBackgroundColor(std::string_view kind);
+[[nodiscard]] GAME_API Render::PackedColor BubblePrefixColor(std::string_view relationKind);
+
+// 0x5a9050 up to its drawing: what DrawTheChatBubbles reads and writes, leaving in `view` what it draws.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheChatBubbles(ChatBubbleDrawContext& context,
+                                                                            BubblesView& view);
 
 // 0x5a9050: SelectObject of the normal font; each entry with the name or the lower line with time goes 60 above its
 // owner's top (+0x138, 0x6b86cc), projected to 640 × 480, is measured, and ends up centered on the x and 0x24 higher;

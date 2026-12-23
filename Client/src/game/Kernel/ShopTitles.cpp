@@ -29,6 +29,9 @@ constexpr std::string_view ShortTitleTail = "..";
 // A byte of 0x80 or more starts a two-byte letter (TEST 0x80).
 constexpr unsigned char DoubleByteFlag = 0x80;
 // 0x452a90..0x452afa: the colors' PK values.
+// 0x452c0d: the title's lines, in white on this background.
+constexpr Render::PackedColor LineText{0xffffffffu};
+constexpr Render::PackedColor LineBackground{0xc829396cu};
 constexpr std::uint8_t PkFour = 4;
 constexpr std::uint8_t PkFive = 5;
 constexpr std::uint8_t PkSix = 6;
@@ -121,10 +124,46 @@ ShopSignColors ShopSignColorsOf(std::uint8_t pk, bool hovered)
                           .background = Render::PackedColor{hovered ? 0x80527ab6u : 0x8029396cu}};
 }
 
-ShopSignColors ShopBubbleColorsOf(const ActorState& owner, bool hovered)
+std::uint8_t ShopBubblePkOf(const ActorState& owner)
 {
     const bool enemy = owner.byte370 == RelationTwo || owner.byte370 == RelationEight;
-    return ShopSignColorsOf(enemy ? PkSix : owner.pk, hovered);
+    return enemy ? PkSix : owner.pk;
+}
+
+ShopSignColors ShopBubbleColorsOf(const ActorState& owner, bool hovered)
+{
+    return ShopSignColorsOf(ShopBubblePkOf(owner), hovered);
+}
+
+const char* ShopSignKindOf(std::uint8_t pk, const char* plain)
+{
+    switch (pk)
+    {
+    case PkFour:
+        return SignPkWarningKind;
+    case PkFive:
+        return SignMurdererKind;
+    case PkSix:
+        return SignGreaterMurdererKind;
+    default:
+        return plain;
+    }
+}
+
+ShopSignRowColors ShopSignColorsOfKind(std::string_view kind, bool chosen)
+{
+    // 0x452c0d: the title's lines.
+    if (kind == SignLineKind)
+        return ShopSignRowColors{.text = LineText, .background = LineBackground};
+    std::uint8_t pk = 0;
+    for (const std::uint8_t candidate : {PkFour, PkFive, PkSix})
+    {
+        if (kind == ShopSignKindOf(candidate, SignHeaderKind))
+            pk = candidate;
+    }
+    const ShopSignColors colors = ShopSignColorsOf(pk, chosen);
+    return ShopSignRowColors{.text = kind == SignHeaderKind ? colors.header : colors.name,
+                             .background = colors.background};
 }
 
 bool ShopSignHovered(const PersonalShopState& shops, std::size_t index)

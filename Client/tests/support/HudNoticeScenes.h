@@ -1,5 +1,6 @@
 #pragma once
 
+#include "PersonalShop/ShopSignsView.h"
 #include "Audio/SoundId.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -176,6 +177,8 @@ public:
     // (NoteTheNoticeTexts, NoteTheSlideTexts), so that a frame's line holds them.
     Hud::HeroNoticesPorts heroNotices{};
     Ui::SlidesPorts slides{};
+    // The signs' document: empty, the ported drawing draws them. The bubbles' is the runtime's (chat.bubblePorts).
+    PersonalShop::ShopSignsPorts shopSigns{};
 
     [[nodiscard]] Ui::GameHudContext Context();
     // What a state's setUp is given for this scene.

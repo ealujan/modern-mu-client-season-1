@@ -54,4 +54,7 @@ target_compile_definitions(test_message_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="
 
 # The HUD's notices as views (chat Task 8) replay data/hud-notices/.
 target_compile_definitions(test_hud_notice_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The heads' views and their presses (chat Task 10) compare with data/heads/.
+target_compile_definitions(test_head_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+target_compile_definitions(test_head_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_hud_notice_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

@@ -1,3 +1,4 @@
+#include "Ui/Widget.h"
 #include "Chat/ChatBubbleDraw.h"
 #include "Chat/ChatBubbles.h"
 #include "Chat/ChatRuntime.h"
@@ -25,12 +26,12 @@
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "Ui/ChatInput.h"
-#include "Ui/GameUiState.h"
 #include "Ui/SlideBanner.h"
 #include "Ui/GameText.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/HeadPresses.h"
 #include "support/HudNoticeScenes.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -712,68 +713,15 @@ constexpr std::string_view PressesHeader =
 const std::array<std::vector<std::size_t>, 8> IconHelpTexts{
     {{1467}, {}, {1466}, {1468}, {1469}, {1470}, {1471}, {1638, 1639, 1472}}};
 
-// One frame of a stretch: what the press does to the scene before the frame, and what the frame must show or not.
-struct PressFrame
-{
-    std::string note;
-    std::function<void(Client::Tests::HudScene&)> press{};
-    // Substrings that must be in the frame's line, and ones that must not (each already in hex where it is a text).
-    std::vector<std::string> reaches{};
-    std::vector<std::string> absent{};
-    // What the press left, appended to the line.
-    std::function<std::string(Client::Tests::HudScene&)> left{};
-};
-
-struct PressStretch
-{
-    std::string name;
-    std::function<void(Client::Tests::HudScene&)> prepare{};
-    std::vector<PressFrame> frames;
-};
+using Client::Tests::PressFrame;
+using Client::Tests::PressStretch;
 
 class HudPressTest : public HudRecordTest
 {
 protected:
-    // The two characters of the bubbles' stretch.
-    static constexpr std::size_t First = 20;
-    static constexpr std::size_t Second = 21;
-
-    // The frames of a stretch on a fresh scene at 1920 x 1080, and the line of each.
-    std::vector<std::string> Played(const PressStretch& stretch)
-    {
-        const Client::Core::PixelSize screen = Client::Tests::HudScreens[1];
-        Client::Tests::HudScene scene(m_data, screen);
-        Client::Tests::StartTheHudScene(scene);
-        std::vector<std::string> lines{std::format("stretch {}", stretch.name)};
-        if (stretch.prepare)
-            stretch.prepare(scene);
-        for (const PressFrame& frame : stretch.frames)
-        {
-            scene.mouse = Client::Tests::HudAway;
-            if (frame.press)
-                frame.press(scene);
-            std::string line = Client::Tests::DrawTheHudFrame(scene);
-            if (frame.left)
-                line += " | " + frame.left(scene);
-            for (const std::string& part : frame.reaches)
-                EXPECT_TRUE(Has(line, part)) << stretch.name << " / " << frame.note << " did not reach " << part;
-            // What the frame drew is its texts; the tooltip's lines stay as the last help wrote them (Q-C597).
-            const std::string drawn = line.substr(std::min(line.size(), line.find("texts[")));
-            for (const std::string& part : frame.absent)
-                EXPECT_FALSE(Has(drawn, part)) << stretch.name << " / " << frame.note << " still draws " << part;
-            lines.push_back(std::format("{} | {}", frame.note, line));
-        }
-        return lines;
-    }
-
     static PressFrame Idle(std::string note = "idle")
     {
         return PressFrame{.note = std::move(note)};
-    }
-
-    static Client::Tests::HudWorld WorldOf(Client::Tests::HudScene& scene)
-    {
-        return scene.AsWorld();
     }
 
     // The mouse over an icon of the status row (0x42a735: its x to its x + 20, from 1 to 25).
@@ -886,94 +834,6 @@ protected:
         stretch.frames.push_back(Idle());
         return stretch;
     }
-
-    // The right click on another's bubble, with the chat open and the hero in the safe zone: the name goes to the
-    // whisper field and its buffer and 0x19 sounds.
-    static std::string WhisperOf(Client::Tests::HudScene& scene)
-    {
-        const Client::Ui::ChatInputState& input = scene.world.ChatInput();
-        const auto sound = scene.world.LastSoundId();
-        return std::format("whisper='{}' right={} sound={} safe={} open={}",
-                           Client::Tests::Escaped(std::string(input.whisper.text.Value())),
-                           static_cast<int>(scene.world.GameUi().rightClick), sound ? sound->Value() : -1,
-                           static_cast<int>(scene.world.Hero().safeZone),
-                           static_cast<int>(scene.world.GameUi().chatOpen));
-    }
-
-    // A right click at (x, y) in the bubbles' reference units, as the game's step (0x557650) takes it.
-    static void RightClickAt(Client::Tests::HudScene& scene, Client::Ui::Point at)
-    {
-        scene.mouse = at;
-        scene.world.GameUi().rightClick = true;
-        const auto stepped = Client::Chat::StepTheChatBubbles(
-            scene.world, scene.world.States().chat,
-            Client::Chat::ChatBubbleStepInput{.mouseX = at.x, .mouseY = at.y, .screen = scene.screen});
-        EXPECT_TRUE(stepped.HasValue()) << (stepped.HasValue() ? "" : stepped.Error());
-    }
-
-    static Client::Ui::Point InsideBubble(Client::Tests::HudScene& scene, std::size_t owner)
-    {
-        for (const Client::Chat::ChatBubble& bubble : scene.world.States().chat.bubbles)
-        {
-            if (bubble.owner == owner && (bubble.nameTime > 0 || bubble.time1 > 0))
-                return Client::Ui::Point{bubble.x + 2, bubble.y + 2};
-        }
-        ADD_FAILURE() << "no bubble of " << owner;
-        return Client::Tests::HudAway;
-    }
-
-    PressStretch Bubbles()
-    {
-        PressStretch stretch{.name = "bubbles", .prepare = {}, .frames = {}};
-        stretch.prepare = [](Client::Tests::HudScene& scene)
-        {
-            Client::Tests::HudWorld world = scene.AsWorld();
-            const auto at = [&scene](double x) { return static_cast<int>(scene.screen.width * x); };
-            const int y = scene.screen.height / 2;
-            Client::Tests::MakeAHudTalker(world, First, "Zorzal", at(0.4), y);
-            Client::Tests::MakeAHudTalker(world, Second, "Hornero", at(0.405), y);
-            for (const auto& [slot, name] : {std::pair<std::size_t, std::string_view>{First, "Zorzal"},
-                                             std::pair<std::size_t, std::string_view>{Second, "Hornero"}})
-            {
-                const auto said = Client::Chat::AddChatBubble(
-                    scene.world, scene.world.States().chat,
-                    Client::Chat::ChatBubbleMeasure{
-                        .measure = scene.tap, .screen = scene.screen, .texts = &*scene.data.text},
-                    name, "Hola a todos, vamos a Lorencia ahora mismo", slot, Client::Chat::ChatBubbleMode::Chat);
-                EXPECT_TRUE(said.HasValue()) << (said.HasValue() ? "" : said.Error());
-            }
-            // Hand-written: the chat field open, the hero in the safe zone and in no guild.
-            scene.world.GameUi().chatOpen = true;
-            scene.world.Hero().safeZone = 1;
-            scene.world.Hero().word1f2 = 0xfffe;
-        };
-        const auto click = [](std::size_t owner)
-        { return [owner](Client::Tests::HudScene& scene) { RightClickAt(scene, InsideBubble(scene, owner)); }; };
-        PressFrame place = Idle("bubbles-placed");
-        place.left = WhisperOf;
-        place.reaches = {"whisper=''"};
-        stretch.frames.push_back(std::move(place));
-        // The pair overlaps, so the first one was moved up: its click is where it was moved to, and the second's is
-        // where the second stands.
-        PressFrame moved{.note = "right-click-the-bubble-the-overlap-moved", .press = click(First), .left = WhisperOf};
-        moved.reaches = {"whisper='Zorzal'", "sound=25"};
-        stretch.frames.push_back(std::move(moved));
-        stretch.frames.push_back(PressFrame{.note = "idle", .left = WhisperOf});
-        PressFrame other{.note = "right-click-the-other-bubble", .press = click(Second), .left = WhisperOf};
-        other.reaches = {"whisper='Hornero'"};
-        stretch.frames.push_back(std::move(other));
-        stretch.frames.push_back(PressFrame{.note = "idle", .left = WhisperOf});
-        // Out of the safe zone a right click does nothing: the whisper field keeps the other's name.
-        stretch.frames.push_back(
-            PressFrame{.note = "leave-the-safe-zone",
-                       .press = [](Client::Tests::HudScene& scene) { scene.world.Hero().safeZone = 0; },
-                       .left = WhisperOf});
-        PressFrame outside{.note = "right-click-outside-the-safe-zone", .press = click(First), .left = WhisperOf};
-        outside.reaches = {"whisper='Hornero'"};
-        stretch.frames.push_back(std::move(outside));
-        stretch.frames.push_back(PressFrame{.note = "idle", .left = WhisperOf});
-        return stretch;
-    }
 };
 
 TEST_F(HudPressTest, TheNoticesPressesDoWhatTheyDid)
@@ -981,7 +841,7 @@ TEST_F(HudPressTest, TheNoticesPressesDoWhatTheyDid)
     std::vector<std::string> played;
     for (const PressStretch& stretch : {Icons(), Banner(), Macro()})
     {
-        for (std::string& line : Played(stretch))
+        for (std::string& line : Client::Tests::PlayThePresses(stretch, m_data))
             played.push_back(std::move(line));
     }
     for (const std::string& differ :
@@ -991,7 +851,7 @@ TEST_F(HudPressTest, TheNoticesPressesDoWhatTheyDid)
 
 TEST_F(HudPressTest, TheBubblesPressesDoWhatTheyDid)
 {
-    std::vector<std::string> played = Played(Bubbles());
+    std::vector<std::string> played = Client::Tests::PlayThePresses(Client::Tests::BubblePresses(), m_data);
     for (const std::string& differ :
          Client::Tests::CompareOrRecord(DataOf("heads", "presses.txt"), played, PressesHeader))
         ADD_FAILURE() << differ;
