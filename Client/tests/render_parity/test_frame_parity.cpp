@@ -57,6 +57,7 @@
 #include "support/GuildDocuments.h"
 #include "support/GuildScenes.h"
 #include "support/MessageDocuments.h"
+#include "support/HeadDocuments.h"
 #include "support/HudNoticeDocuments.h"
 #include "support/HudNoticeScenes.h"
 #include "Render/ScreenLayout.h"
@@ -1424,6 +1425,73 @@ TEST_F(HudNoticeFrameParityTest, TheHudNoticesMatchAcrossBackends)
     constexpr std::size_t NoticePixelsAtLeast = 1000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheNotices.openGl).differingPixels, NoticePixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The chat bubbles and the personal shops' signs on a game frame (chat Task 11): a world that is not black, which their
+// translucent boxes blend over, with a recorded state of each look drawn on it.
+class HeadFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the bubbles and the signs alike, not a pixel apart, and they are drawn.
+TEST_F(HeadFrameParityTest, TheHeadsMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    Client::Tests::HeadDocuments heads(BarScreen);
+    ASSERT_TRUE(heads.Opened());
+    const BarArt art(m_dataRoot, Client::Tests::HeadArtSlots);
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"bubble-two-lines", "bubble-shop-title", "bubble-hover-swap",
+                                        "bubble-pair-overlapping", "sign-two-lines", "sign-pk-6", "sign-with-macro"})
+    {
+        const auto states = Client::Tests::HeadStates();
+        const auto state = std::ranges::find(states, name, &Client::Tests::HudState::name);
+        ASSERT_NE(state, states.end()) << name;
+        heads.Forget();
+        static_cast<void>(Client::Tests::DrawnHudState(
+            *state, BarScreen, m_data, [&heads, &art](Client::Tests::HudScene& scene) { heads.Install(scene, art); }));
+        pieces.push_back(heads.pieces);
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(heads.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    // Each state by itself: they stand at the same places.
+    for (const std::vector<GuiPiece>& piece : pieces)
+    {
+        const auto frame = [&piece](bool withTheHeads)
+        {
+            return [&piece, withTheHeads](SceneCanvas& canvas)
+            {
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{.slot = CheckerSlot,
+                                                         .x = 0.0f,
+                                                         .y = 0.0f,
+                                                         .width = 640.0f,
+                                                         .height = 480.0f,
+                                                         .du = 1.0f,
+                                                         .dv = 1.0f});
+                canvas.flushSprites();
+                if (withTheHeads)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+            };
+        };
+
+        const ParityPictures pictures = m_targets->Draw(frame(true));
+        const ParityPictures world = m_targets->Draw(frame(false));
+
+        ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+        ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+        constexpr std::size_t HeadPixelsAtLeast = 300;
+        EXPECT_GT(ComparePictures(pictures.openGl, world.openGl).differingPixels, HeadPixelsAtLeast);
+        EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+    }
 }
 
 // The guild's documents on a game frame (social Task 6): a state of each of its pieces, shown by the HUD's function
