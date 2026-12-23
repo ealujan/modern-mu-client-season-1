@@ -28,7 +28,7 @@ protected:
     {
         PortedPixelsTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
-        Load("pet", PetArtSlots);
+        Load(MU_CLIENT_TEST_DATA_DIR "/pet", PetArtSlots);
     }
 
     void ExpectTheSamePixelsOn(Core::PixelSize screen)
