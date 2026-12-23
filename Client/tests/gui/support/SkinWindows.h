@@ -433,9 +433,11 @@ inline std::vector<WindowSet> WindowSets()
     return sets;
 }
 
-// A file of templates (`s1-boton`, `s1-caja`, `s1-barra-lista`) is not a window: a document links it.
+// A file of templates (`s1-boton`, `s1-caja`, `s1-barra-lista`) is not a window: a document links it. A mould names its
+// template; a document that uses one gives only its `src`.
 inline bool DefinesTemplates(const std::filesystem::path& rml)
 {
-    return FileText(rml).find("<template ") != std::string::npos;
+    static const std::regex Named(R"(<template\s[^>]*\bname\s*=)");
+    return std::regex_search(FileText(rml), Named);
 }
 } // namespace Client::GameGui
