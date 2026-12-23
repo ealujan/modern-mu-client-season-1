@@ -25,9 +25,9 @@ public:
 
     // Each frame; once a second of `clock`, the open windows' files against the last look. A changed style sheet is
     // read again and the window keeps its state (GuiHost::ReloadStyle); any other changed skin file reopens the window
-    // with its model (GuiHost::Reopen); changed art is read again (GuiHost::ReloadArt). A window on season1's document
-    // in place of its skin's, or whose style sheet RmlUi warns about, reopens instead, so it shows what Open would. The
-    // first look only remembers.
+    // with its model (GuiHost::Reopen); changed art is read again (GuiHost::ReloadArt), and reopens the window that had
+    // failed to load it. A window on season1's document in place of its skin's reopens for any of its files or art, and
+    // one whose style sheet RmlUi warns about reopens, so both show what Open would. The first look only remembers.
     void Poll();
     // Every open window reopened, and its art read again.
     void ReloadAll();
@@ -39,8 +39,9 @@ private:
 
     // The window reopened; if it does not load, it stays as it was and the log says why.
     void Reopen(WindowId window);
-    // What to read again of `window`, of the skin files in `changed`.
-    void Follow(const GuiWindowFiles& window, const std::set<std::string>& changed);
+    // What to read again of `window`, of the skin files in `changedFiles` and the art in `changedArt`.
+    void Follow(const GuiWindowFiles& window, const std::set<std::string>& changedFiles,
+                const std::set<std::string>& changedArt);
     // The window's style read again after `style` changed; reopened if RmlUi warns about it.
     void Restyle(WindowId window, const std::string& style);
 

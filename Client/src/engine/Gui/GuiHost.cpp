@@ -43,6 +43,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -370,7 +371,7 @@ void GuiHost::State::ForgetWhatWasRead()
 {
     Rml::Factory::ClearStyleSheetCache();
     Rml::Factory::ClearTemplateCache();
-    for (const std::string& source : render.TakeFailed())
+    for (const std::string& source : render.Failed())
     {
         Rml::ReleaseTexture(source, &render);
     }
@@ -931,9 +932,13 @@ std::vector<GuiWindowFiles> GuiHost::OpenFiles() const
     {
         std::vector<std::string> art = m_state->render.SourcesOf(window->id);
         std::erase_if(art, [](const std::string& source) { return !IsDataSource(source) && !IsSkinSource(source); });
+        std::vector<std::string> failed;
+        std::ranges::copy_if(art, std::back_inserter(failed),
+                             [this](const std::string& source) { return m_state->render.Failed().contains(source); });
         open.push_back(GuiWindowFiles{.window = window->id,
                                       .skinFiles = window->files,
                                       .art = std::move(art),
+                                      .failedArt = std::move(failed),
                                       .fellBack = m_state->FellBack(*window)});
     }
     return open;
