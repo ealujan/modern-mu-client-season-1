@@ -11,5 +11,5 @@ Lo que el jugador escribe en un campo sale con la letra del juego, porque el cur
 
 Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
-Lo que se ve apagado en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es
-un dibujo: son objetos del juego tal como los dibuja el cliente, pasados a gris, a 4 píxeles por `dp`.
+Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
+es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.
