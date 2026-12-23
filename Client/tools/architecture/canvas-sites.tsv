@@ -29,8 +29,11 @@ game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheRank	hud	0x436dba	the Cry
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheResults	hud	0x4366dc	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheState	hud	0x4370a8	the Crywolf interface, centered on the world
 game/Guild/GuildDrawing.cpp	DrawTheLine	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/Guild/GuildDrawing.cpp	DrawThePanelRows	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheRowText	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheArrows	hud	0x62db60	the dialogs (0x62db60), centered
+game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheMoveText	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheMoveView	left	0x448fa3	the /move window, an overlay of 0x5b0550 at the left edge
 game/Hud/GameCharacterHud.cpp	DrawCentered	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/GameCharacterHud.cpp	DrawFromLeft	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/GameHud.cpp	DrawHudText	caller	0x465950	a helper: it draws on the canvas its caller set
@@ -41,8 +44,6 @@ game/Hud/GameHud.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its c
 game/Hud/GameInventoryHud.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/GameInventoryHud.cpp	DrawTheOthersNameAndArrow	right	0x5f4430	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Hud/GameInventoryHud.cpp	DrawTheShopStatus	right	0x5f310f	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/Hud/GameMoveWindow.cpp	DrawTheDestination	left	0x44955b	a row of the /move window
-game/Hud/GameMoveWindow.cpp	DrawTheMoveWindow	left	0x448fa3	the /move window, an overlay of 0x5b0550 at the left edge
 game/Messenger/LetterPortrait.cpp	DrawTheBlankPortrait	hud	0x497c22	the letters, old windows on the Hud canvas
 game/PersonalShop/ShopSigns.cpp	DrawTheRow	projected	0x452d50	the shop signs over the sellers, placed by the projection
 game/Pets/GamePetWindow.cpp	DrawTheFrameLines	right	0x424759	a window on the right edge, drawn by 0x5f7440 under the right canvas
