@@ -290,4 +290,12 @@ bool MouseInSquare(const Ui::GameHudContext& context, float left, float top, flo
     return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(size) &&
            static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(size);
 }
+
+bool MouseInBox(const Ui::Point mouse, float left, float top, std::int32_t width, std::int32_t height)
+{
+    const auto x = static_cast<double>(mouse.x);
+    const auto y = static_cast<double>(mouse.y);
+    return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(width) &&
+           static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(height);
+}
 } // namespace Client::Ui::WindowDrawing
