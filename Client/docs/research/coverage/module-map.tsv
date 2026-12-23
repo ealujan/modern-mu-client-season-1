@@ -1814,10 +1814,10 @@ game/Hud/BarView.h	165	game/Hud	game/Hud	high	the bottom bar as plain data that 
 game/Gui/InventoryWindows.cpp	305	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/InventoryWindows.h	140	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/ZoneBoxes.h	22	game/Gui	game/Gui	high	a zone's box as a window's layout box from its corner, which the party, commands and inventory bindings share
-game/Gui/CharacterWindows.h	130	game/Gui	game/Gui	high	the character window's skin document over its model "character" (a Hud::CharacterView) and its zones
-game/Gui/CharacterWindows.cpp	220	game/Gui	game/Gui	high	the character window's skin document over its model "character" (a Hud::CharacterView) and its zones
-game/Gui/PetWindows.h	131	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
-game/Gui/PetWindows.cpp	290	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
+game/Gui/CharacterWindows.h	117	game/Gui	game/Gui	high	the character window's skin document over its model "character" (a Hud::CharacterView) and its zones
+game/Gui/CharacterWindows.cpp	193	game/Gui	game/Gui	high	the character window's skin document over its model "character" (a Hud::CharacterView) and its zones
+game/Gui/PetWindows.h	135	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
+game/Gui/PetWindows.cpp	255	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
 game/Gui/PartyWindows.h	154	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
 game/Gui/PartyWindows.cpp	299	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
 game/Gui/GuildWindows.h	342	game/Gui	game/Gui	high	the guild's four skin documents over one model "guild" (a Guild::GuildState view) and their zones
@@ -1837,8 +1837,8 @@ game/Gui/CommandsWindows.cpp	168	game/Gui	game/Gui	high	the commands window's sk
 game/Gui/DuelWindows.h	97	game/Gui	game/Gui	high	the duel's two skin documents over one model "duel" (a Social::DuelView) and the request's zones
 game/Gui/DuelWindows.cpp	145	game/Gui	game/Gui	high	the duel's two skin documents over one model "duel" (a Social::DuelView) and the request's zones
 game/Scenes/GameSceneInventory.cpp	73	game/Scenes	game/Scenes	high	scene 5: the inventory's documents opened at Enter, closed at Leave, with their ports for the HUD (inventory Task 4)
-game/Scenes/GameSceneCharacter.cpp	70	game/Scenes	game/Scenes	high	scene 5: the character window's document opened at Enter, closed at Leave, with its port for the HUD (character Task 7)
-game/Scenes/GameScenePet.cpp	75	game/Scenes	game/Scenes	high	scene 5: the pet window's and the raven label's documents opened at Enter, closed at Leave, with their port for the HUD (character Task 8)
+game/Scenes/GameSceneCharacter.cpp	65	game/Scenes	game/Scenes	high	scene 5: the character window's document opened at Enter, closed at Leave, with its port for the HUD (character Task 7)
+game/Scenes/GameScenePet.cpp	69	game/Scenes	game/Scenes	high	scene 5: the pet window's and the raven label's documents opened at Enter, closed at Leave, with their port for the HUD (character Task 8)
 game/Scenes/GameSceneParty.cpp	139	game/Scenes	game/Scenes	high	scene 5: the party's, the commands' and the duel's documents opened at Enter, closed at Leave, with their ports for the HUD (social Task 3)
 game/Scenes/GameSceneGuild.cpp	73	game/Scenes	game/Scenes	high	scene 5: the guild's documents opened at Enter, closed at Leave, with their ports for the guild views (social Task 6)
 game/Scenes/GameSceneFriends.cpp	30	game/Scenes	game/Scenes	high	scene 5: the old windows' documents opened at Enter, closed at Leave (social Task 8)

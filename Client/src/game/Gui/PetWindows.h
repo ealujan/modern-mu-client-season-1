@@ -27,6 +27,11 @@ inline constexpr std::string_view PetModelName = "pet";
 // In the order of Pets::PetLayer.
 inline constexpr std::array<std::string_view, 2> PetDocuments{"mascota", "mascota-cuervo"};
 
+// The words of the kind field (a paragraph of contracts.md).
+inline constexpr std::string_view PetContractNotes =
+    "- `content`, what the window's tab shows, is `nada` (the window is closed), `caballo`, `sin-caballo`, `cuervo`\n"
+    "  or `sin-cuervo` (the tab's pet, or its missing text).";
+
 // A line of the column, or one of the raven's commands.
 struct PetItem
 {

@@ -1285,8 +1285,8 @@ inline std::vector<FamilyState> FamilyStates(FamilyWindow window)
 // ------------------------------------------------------------------------------------------------------------------
 // Drawing a state
 
-// The character window's texts in the order its document draws them (the order the ported drawing drew them, which
-// after.txt holds).
+// The view's texts, for after.txt's column, listed in the order the ported drawing drew them. Nothing here reads the
+// document: its bytes and its order are held by its replays.
 inline void NoteTheCharacterTexts(const Hud::CharacterView& view, NotingTextDrawer& text)
 {
     for (const std::string* line :

@@ -51,7 +51,8 @@ struct DocumentLayer
 
 // The letters of a GUI text's texture in `store`, drawn in CodedLetters; "?" for a slot it does not hold.
 [[nodiscard]] std::string DecodedGuiText(const FakeTextureStore& store, Render::TextureSlot slot);
-// The texts of `list`'s commands, in order, read from `store` (the host's).
+// The texts of `list`'s commands, in order, read from `store` (the host's). A strip without ink is the text "" (its
+// document drew it), a faint one is left out, and the pieces of a text wider than a texture are one.
 [[nodiscard]] std::vector<std::string> DecodedGuiTexts(const Render::GuiDrawList& list, const FakeTextureStore& store);
 
 class DocumentBar

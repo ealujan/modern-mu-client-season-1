@@ -1,6 +1,7 @@
 #include "support/DocumentBar.h"
 
 #include "Core/PixelSize.h"
+#include "Data/Textures/Texture.h"
 #include "Gui/BarWindows.h"
 #include "Hud/BarView.h"
 #include "Render/CanvasTransform.h"
@@ -21,6 +22,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -58,6 +60,50 @@ std::pair<Render::BlendMode, bool> BatchBlendOf(Render::GuiBlend blend)
     ADD_FAILURE() << "a premultiplied command is not one the batch draws";
     return {Render::BlendMode::Alpha, true};
 }
+
+// The rectangle a command's mesh covers, moved by its translation, and the largest u and v of its texture it shows.
+struct DrawnBox
+{
+    glm::vec2 left{1e30f, 1e30f};
+    glm::vec2 right{-1e30f, -1e30f};
+    glm::vec2 shown{0.0f, 0.0f};
+};
+
+DrawnBox BoxOf(const Render::GuiDrawList& list, const Render::GuiDrawCommand& command)
+{
+    DrawnBox box;
+    const auto vertices = list.Vertices(command.mesh);
+    for (const std::uint32_t index : list.Indices(command.mesh))
+    {
+        const glm::vec2 position = vertices[index].position + command.translation;
+        box.left = glm::min(box.left, position);
+        box.right = glm::max(box.right, position);
+        box.shown = glm::max(box.shown, vertices[index].uv);
+    }
+    return box;
+}
+
+// Whether the part of a text's texture that its quad shows is one color: a strip with no ink at all. A faint text,
+// whose letters the decoder skips for their alpha, is not.
+bool HasNoInk(const Data::Textures::Texture& texture, glm::vec2 shown)
+{
+    constexpr std::size_t RgbaBytes = 4;
+    const long columns = std::min(std::lround(shown.x * static_cast<float>(texture.textureWidth)),
+                                  static_cast<long>(texture.textureWidth));
+    const long rows = std::min(std::lround(shown.y * static_cast<float>(texture.textureHeight)),
+                               static_cast<long>(CodedLetters::Height));
+    const auto first = texture.pixels.begin();
+    for (long row = 0; row < rows; ++row)
+    {
+        for (long column = 0; column < columns; ++column)
+        {
+            const auto pixel = first + (row * texture.textureWidth + column) * static_cast<long>(RgbaBytes);
+            if (!std::equal(pixel, pixel + static_cast<long>(RgbaBytes), first))
+                return false;
+        }
+    }
+    return true;
+}
 } // namespace
 
 std::string DecodedGuiText(const FakeTextureStore& store, Render::TextureSlot slot)
@@ -68,35 +114,35 @@ std::string DecodedGuiText(const FakeTextureStore& store, Render::TextureSlot sl
 
 std::vector<std::string> DecodedGuiTexts(const Render::GuiDrawList& list, const FakeTextureStore& store)
 {
-    // A text wider than a texture goes in pieces (a full box of 256 columns, whose letters are the first 43), side by
-    // side at the same height: a piece that starts where a full one ends goes on the same text. This is a heuristic:
-    // two separate texts of exactly that many letters laid edge to edge at the same height would be joined too.
+    // A text wider than a texture goes in pieces side by side at the same height: a piece that starts where a full one
+    // (of the letters a texture holds) ends goes on the same text, and so does a strip without letters after one that
+    // shows its whole texture, or the letters after such a strip. This is a heuristic: two separate texts laid edge to
+    // edge in one of those ways would be joined too. The pieces of a centered line with letters in both, and fewer than
+    // a full one in the first, stay apart, as the recordings have them.
     constexpr int FullBoxLetters =
         (Render::Text::TextBoxWidth + CodedLetters::LetterWidth - 1) / CodedLetters::LetterWidth;
+    constexpr float WholeTexture = 0.999f;
     constexpr float SameEdge = 0.01f;
     std::vector<std::string> texts;
     bool lastWasFull = false;
+    bool lastWasWhole = false;
     glm::vec2 lastRight{};
     for (const Render::GuiDrawCommand& command : list.Commands())
     {
         if (!command.texture.has_value() || !IsGuiText(*command.texture))
             continue;
         std::string text = DecodedGuiText(store, *command.texture);
-        if (text.empty())
+        const DrawnBox box = BoxOf(list, command);
+        // A faint text is left out; an empty one is a text too, since its strip is drawn.
+        const auto loaded = store.Find(*command.texture);
+        if (text.empty() && loaded.has_value() && !HasNoInk(loaded->texture, box.shown))
             continue;
-        glm::vec2 left{1e30f, 1e30f};
-        glm::vec2 right{-1e30f, -1e30f};
-        const auto vertices = list.Vertices(command.mesh);
-        for (const std::uint32_t index : list.Indices(command.mesh))
-        {
-            const glm::vec2 position = vertices[index].position + command.translation;
-            left = glm::min(left, position);
-            right = glm::max(right, position);
-        }
-        const bool continues = lastWasFull && !texts.empty() && std::abs(left.x - lastRight.x) < SameEdge &&
-                               std::abs(left.y - lastRight.y) < SameEdge;
+        const bool beside = !texts.empty() && std::abs(box.left.x - lastRight.x) < SameEdge &&
+                            std::abs(box.left.y - lastRight.y) < SameEdge;
+        const bool continues = beside && (lastWasFull || (lastWasWhole && (text.empty() || texts.back().empty())));
         lastWasFull = static_cast<int>(text.size()) == FullBoxLetters;
-        lastRight = {right.x, left.y};
+        lastWasWhole = box.shown.x > WholeTexture;
+        lastRight = {box.right.x, box.left.y};
         if (continues)
             texts.back() += text;
         else

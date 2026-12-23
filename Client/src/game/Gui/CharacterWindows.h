@@ -24,6 +24,14 @@ namespace Client::GameGui
 inline constexpr std::string_view CharacterModelName = "character";
 inline constexpr std::array<std::string_view, 1> CharacterDocuments{"personaje"};
 
+// The words of the kind fields (a paragraph of contracts.md).
+inline constexpr std::string_view CharacterContractNotes =
+    "- `pkLevel`, the colour of the name, the class and the server, is the hero's PK level: `nivel-0` to `nivel-5`,\n"
+    "  and `nivel-otro` for any other.\n"
+    "- `stat0Kind` to `stat4Kind` are `base`, or `sumado` when the items add to the stat.\n"
+    "- `damageKind` is `normal` or `resaltado`.\n"
+    "- `pressed0` to `pressed4`, the look of a stat's button, are `normal` or `apretado`.";
+
 // What the document shows: kinds are words.
 struct CharacterFields
 {
