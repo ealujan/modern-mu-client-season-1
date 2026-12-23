@@ -40,3 +40,7 @@ target_compile_definitions(test_friend_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 # the input's, the message area's and the centred notices' drawings at two sizes), after.txt (what they leave), real-
 # handoff.txt (the batch the real scenes' frames hand over) and presses.txt (the behavior scripts).
 target_compile_definitions(test_chat_record PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The character, pet and quest windows' recorded data (tests/data/character/, pet/ and quest/, character Task 2): quads.txt and
+# handoff.txt (the drawings at two sizes), after.txt (what they leave in the DC), items.txt (the quest's asked items in 3D)
+# and presses.txt (the behavior scripts).
+target_compile_definitions(test_character_family_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
