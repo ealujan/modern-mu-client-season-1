@@ -22,8 +22,8 @@ app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, th
 game/FrontEnd/LoadingViews.h	21	game/FrontEnd	game/FrontEnd	high	the loading screens' plain views, bound by their documents (front end Tasks 7 and 8)
 game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/FrontEnd/SelectionViews.h	85	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views (front end Tasks 5 and 6)
-game/Gui/DialogWindows.cpp	170	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu and dialogo-aviso over one model "dialogs" (a Ui::DialogView)
-game/Gui/DialogWindows.h	139	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu and dialogo-aviso over one model "dialogs" (a Ui::DialogView)
+game/Gui/DialogWindows.cpp	302	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja and dialogo-pregunta over one model "dialogs" (a Ui::DialogView)
+game/Gui/DialogWindows.h	183	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja and dialogo-pregunta over one model "dialogs" (a Ui::DialogView)
 game/Hud/Dialogs/DialogViewDrawing.cpp	292	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/DialogViewDrawing.h	24	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/GameDialogBoxFill.cpp	176	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the message boxes' fill

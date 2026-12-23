@@ -139,8 +139,10 @@ protected:
     }
 
     // Both backends draw the ported quads and the documents, and each draws the two alike: not a pixel apart.
-    void ExpectTheSamePixelsOn(Core::PixelSize screen, const std::vector<const DialogState*>& states)
+    void ExpectTheSamePixelsOn(Core::PixelSize screen, const std::vector<const DialogState*>& states,
+                               std::size_t expected)
     {
+        ASSERT_EQ(states.size(), expected);
         ParityTargets targets(screen);
         targets.Open(TinyFonts(m_folder.Path()));
         if (IsSkipped() || HasFatalFailure())
@@ -228,34 +230,38 @@ std::vector<const DialogState*> HalfOf(std::vector<const DialogState*> states, s
     return states;
 }
 
+// Every state of each group: a fill that starts to stop must not drop one without a word.
+constexpr std::size_t NoticeStates = 67;
+constexpr std::size_t HalfOfTheBoxStates = 69;
+
 TEST_F(DialogPixelsTest, TheNoticesArePixelIdenticalAt1024x768)
 {
-    ExpectTheSamePixelsOn(Xga, MenuAndNoticeStates(m_data));
+    ExpectTheSamePixelsOn(Xga, MenuAndNoticeStates(m_data), NoticeStates);
 }
 
 TEST_F(DialogPixelsTest, TheNoticesArePixelIdenticalAt1920x1080)
 {
-    ExpectTheSamePixelsOn(FullHd, MenuAndNoticeStates(m_data));
+    ExpectTheSamePixelsOn(FullHd, MenuAndNoticeStates(m_data), NoticeStates);
 }
 
 TEST_F(DialogPixelsTest, TheFirstHalfOfTheBoxesAndQuestionsIsPixelIdenticalAt1024x768)
 {
-    ExpectTheSamePixelsOn(Xga, HalfOf(BoxAndQuestionDocumentStates(m_data), 0));
+    ExpectTheSamePixelsOn(Xga, HalfOf(BoxAndQuestionDocumentStates(m_data), 0), HalfOfTheBoxStates);
 }
 
 TEST_F(DialogPixelsTest, TheSecondHalfOfTheBoxesAndQuestionsIsPixelIdenticalAt1024x768)
 {
-    ExpectTheSamePixelsOn(Xga, HalfOf(BoxAndQuestionDocumentStates(m_data), 1));
+    ExpectTheSamePixelsOn(Xga, HalfOf(BoxAndQuestionDocumentStates(m_data), 1), HalfOfTheBoxStates);
 }
 
 TEST_F(DialogPixelsTest, TheFirstHalfOfTheBoxesAndQuestionsIsPixelIdenticalAt1920x1080)
 {
-    ExpectTheSamePixelsOn(FullHd, HalfOf(BoxAndQuestionDocumentStates(m_data), 0));
+    ExpectTheSamePixelsOn(FullHd, HalfOf(BoxAndQuestionDocumentStates(m_data), 0), HalfOfTheBoxStates);
 }
 
 TEST_F(DialogPixelsTest, TheSecondHalfOfTheBoxesAndQuestionsIsPixelIdenticalAt1920x1080)
 {
-    ExpectTheSamePixelsOn(FullHd, HalfOf(BoxAndQuestionDocumentStates(m_data), 1));
+    ExpectTheSamePixelsOn(FullHd, HalfOf(BoxAndQuestionDocumentStates(m_data), 1), HalfOfTheBoxStates);
 }
 } // namespace
 } // namespace Client::Tests
