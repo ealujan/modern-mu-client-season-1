@@ -24,14 +24,14 @@ game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windo
 game/FrontEnd/SelectionViews.h	85	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views (front end Tasks 5 and 6)
 game/Gui/ChatWindows.cpp	349	game/Gui	game/Gui	high	the chat log and chat input skin documents over the models "chatLog" and "chatInput" and their zones (chat Task 5)
 game/Gui/ChatWindows.h	186	game/Gui	game/Gui	high	the chat documents: their fields, models and windows (chat Task 5)
-game/Gui/MessageWindows.cpp	124	game/Gui	game/Gui	high	the messages' season1 documents and their model (chat Task 7)
-game/Gui/MessageWindows.h	114	game/Gui	game/Gui	high	the messages' season1 documents and their model (chat Task 7)
+game/Gui/MessageWindows.cpp	135	game/Gui	game/Gui	high	the messages' season1 documents and their model (chat Task 7)
+game/Gui/MessageWindows.h	117	game/Gui	game/Gui	high	the messages' season1 documents and their model (chat Task 7)
 game/Hud/InventoryView.h	104	game/Hud	game/Hud	high	the inventory window and its numbers as plain data that the HUD fills, and the ports to its documents (inventory Task 3)
 game/Hud/CommandsView.h	82	game/Hud	game/Hud	high	the commands window as plain data that the HUD fills, and the port to its document (social Task 2)
 game/Hud/FriendIconsPorts.h	16	game/Hud	game/Hud	high	the port to the bar's friends icons' document (interface step 6, social Task 7)
 game/Party/PartyView.h	129	game/Party	game/Party	high	the party's window, list and life bars as plain data that the HUD fills, and the ports to their documents (social Task 2)
 game/Scenes/GameSceneChat.cpp	75	game/Scenes	game/Scenes	high	scene 5: the chat's documents opened at Enter, closed at Leave, with their ports for the HUD (chat Task 5)
-game/Scenes/GameSceneMessages.cpp	58	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw and the game scene's opening of them (chat Task 7)
+game/Scenes/GameSceneMessages.cpp	57	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw and the game scene's opening of them (chat Task 7)
 game/Social/DuelView.h	56	game/Social	game/Social	high	the duel's score and request as plain data that the HUD fills, and the ports to their documents (social Task 2)
 game/Kernel/WindowLayouts.h	130	game/Kernel	game/Kernel	high	where the windows put their places from their corner, read by the steps, the 3D items and the numbers (inventory Task 3)
 game/Session/ConnectionKeyFiles.cpp	117	game/Session	game/Session	medium	the session with the servers
@@ -1419,11 +1419,11 @@ game/Tables/MacroFile.cpp	61	game/Tables	game/Tables	high	Data\Macro.txt, read w
 game/Tables/MacroFile.h	32	game/Tables	game/Tables	high	Data\Macro.txt, read with the other data files
 game/Ui/MenuBar.cpp	147	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MenuBar.h	86	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/MessageArea.cpp	288	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/MessageArea.h	168	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/MessageArea.cpp	367	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/MessageArea.h	184	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageLog.cpp	33	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageLog.h	35	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/MessageViews.h	80	game/Ui	game/Ui	high	the message area and the centred notices as plain data that their fills make, and the ports to their documents (chat Task 6)
+game/Ui/MessageViews.h	72	game/Ui	game/Ui	high	the message area and the centred notices as plain data that their fills make, and the ports to their documents (chat Task 6)
 game/Ui/NameChecks.cpp	156	game/Ui	game/Ui	high	the text filters (Filter.bmd, FilterName.bmd) the chat, the windows and the names check, below their users
 game/Ui/NameChecks.h	60	game/Ui	game/Ui	high	the text filters (Filter.bmd, FilterName.bmd) the chat, the windows and the names check, below their users
 game/Ui/NewUi.cpp	461	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
@@ -1845,4 +1845,4 @@ game/Gui/SelectionFields.cpp	119	game/Gui	game/Gui	high	the selection's four mod
 game/Gui/SelectionWindows.h	35	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
 game/Gui/SelectionWindows.cpp	47	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
 game/Scenes/CharacterSelectSceneGui.cpp	200	game/Scenes	game/Scenes	high	the selection scene opens, shows and closes its documents (front end Task 6)
-game/Scenes/SceneMessages.h	38	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw (chat Task 7)
+game/Scenes/SceneMessages.h	36	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw (chat Task 7)
