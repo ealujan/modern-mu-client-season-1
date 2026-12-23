@@ -1,3 +1,4 @@
+#include "Gui/BubbleWindows.h"
 #include "Gui/HeroNoticeWindows.h"
 #include "Gui/OptionsPanel.h"
 
@@ -1073,6 +1074,10 @@ struct WindowModel
             return heroNotices->Model();
         if (slides.has_value())
             return slides->Model();
+        if (bubbles.has_value())
+            return bubbles->Model();
+        if (shopSigns.has_value())
+            return shopSigns->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -1094,6 +1099,8 @@ struct WindowModel
     std::optional<MessagesModel> messages;
     std::optional<HeroNoticesModel> heroNotices;
     std::optional<SlidesModel> slides;
+    std::optional<BubblesModel> bubbles;
+    std::optional<ShopSignsModel> shopSigns;
 };
 
 // The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
@@ -1199,6 +1206,18 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(SlidesModelName));
         opened->slides.emplace();
+        return opened;
+    }
+    if (std::ranges::find(BubblesDocuments, window) != BubblesDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(BubblesModelName));
+        opened->bubbles.emplace();
+        return opened;
+    }
+    if (std::ranges::find(ShopSignsDocuments, window) != ShopSignsDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(ShopSignsModelName));
+        opened->shopSigns.emplace();
         return opened;
     }
     if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())
