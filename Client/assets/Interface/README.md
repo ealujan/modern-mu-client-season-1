@@ -75,8 +75,10 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `loading`, `worldLoading` | `cargando`, `cargando-mundo` | las pantallas de carga: una familia cada uno, en ese orden |
 
 **Una familia se trae entera.** Si tu piel trae un archivo de la familia, los que faltan no dibujan nada y no tienen
-clic: no salen de season1. Y si uno no carga, la familia entera sale de season1. Así una ventana nunca queda mitad de
-una piel y mitad de otra. Lo más fácil es copiar todos sus archivos desde `season1` y cambiarlos de a uno.
+clic: no salen de season1. La excepción es `oldWindows`: ahí el lugar de cada botón lo decide el juego, así que una
+ventana sin su archivo no se ve, pero sigue tomando el clic. Y si uno no carga, la familia entera sale de season1. Así
+una ventana nunca queda mitad de una piel y mitad de otra. Lo más fácil es copiar todos sus archivos desde `season1` y
+cambiarlos de a uno.
 
 Un `.rml` con otro nombre no se lee nunca, y el test de pieles lo marca como error. La excepción son los moldes, los
 `.rml` con un `<template>` que otro `.rml` nombra en un `<link>`. Los `.rcss`, los PNG y las letras pueden llamarse

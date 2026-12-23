@@ -1,6 +1,5 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Texture.h"
-#include "Gui/GuiHost.h"
 #include "Gui/InventoryWindows.h"
 #include "Hud/InventoryView.h"
 #include "Kernel/OwnInventory.h"
@@ -12,6 +11,7 @@
 #include "Tables/GameData.h"
 #include "Ui/ItemMarks.h"
 #include "gui/support/ExampleArt.h"
+#include "gui/support/ExampleSkin.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiPieces.h"
@@ -20,7 +20,6 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
-#include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 
@@ -34,7 +33,6 @@
 #include <format>
 #include <memory>
 #include <optional>
-#include <ostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -84,20 +82,6 @@ Kernel::InventoryLayout ExampleLayout()
     return layout;
 }
 
-// A rectangle in reference units from the window's corner.
-struct Box
-{
-    float left = 0.0f;
-    float top = 0.0f;
-    float right = 0.0f;
-    float bottom = 0.0f;
-};
-
-void PrintTo(const Box& box, std::ostream* out)
-{
-    *out << std::format("({:.1f}, {:.1f}) to ({:.1f}, {:.1f})", box.left, box.top, box.right, box.bottom);
-}
-
 constexpr Box TheWindow{0.0f, 0.0f, WindowWidth, WindowHeight};
 
 Box BoxOf(const LayoutBox& zone)
@@ -114,49 +98,13 @@ Box CellOf(const LayoutBox& grid, std::size_t column, std::size_t row)
     return {left, top, left + CellSize, top + CellSize};
 }
 
-bool AreNear(const Box& box, const Box& other)
-{
-    return std::abs(box.left - other.left) <= Near && std::abs(box.top - other.top) <= Near &&
-           std::abs(box.right - other.right) <= Near && std::abs(box.bottom - other.bottom) <= Near;
-}
-
-bool IsInside(const Box& box, const Box& outer)
-{
-    return box.left >= outer.left - Near && box.top >= outer.top - Near && box.right <= outer.right + Near &&
-           box.bottom <= outer.bottom + Near;
-}
-
-bool Overlap(const Box& box, const Box& other)
-{
-    return box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom;
-}
-
-enum class PieceKind : std::uint8_t
-{
-    Flat, // no texture
-    Art,
-    Letters,
-};
-
-// One mesh a document drew.
-struct DrawnPiece
-{
-    PieceKind kind = PieceKind::Flat;
-    std::optional<Render::TextureSlot> texture;
-    Box box;
-    // The first vertex's.
-    glm::vec4 color{0.0f};
-    // Of letters, how many.
-    std::size_t glyphs = 0;
-};
-
 using Pieces = std::vector<DrawnPiece>;
 
 // The first piece of `kind` over `box`, edge to edge.
 Pieces::const_iterator PieceOver(const Pieces& pieces, PieceKind kind, const Box& box)
 {
-    return std::ranges::find_if(pieces,
-                                [&](const DrawnPiece& piece) { return piece.kind == kind && AreNear(piece.box, box); });
+    return std::ranges::find_if(pieces, [&](const DrawnPiece& piece)
+                                { return piece.kind == kind && AreNear(piece.box, box, Near); });
 }
 
 bool HasOver(const Pieces& pieces, PieceKind kind, const Box& box)
@@ -166,8 +114,8 @@ bool HasOver(const Pieces& pieces, PieceKind kind, const Box& box)
 
 bool HasInside(const Pieces& pieces, PieceKind kind, const Box& box)
 {
-    return std::ranges::any_of(pieces,
-                               [&](const DrawnPiece& piece) { return piece.kind == kind && IsInside(piece.box, box); });
+    return std::ranges::any_of(pieces, [&](const DrawnPiece& piece)
+                               { return piece.kind == kind && IsInside(piece.box, box, Near); });
 }
 
 // What is drawn over `box`: each piece's texture and color.
@@ -176,7 +124,7 @@ std::vector<std::pair<std::optional<std::uint16_t>, glm::vec4>> LookOf(const Pie
     std::vector<std::pair<std::optional<std::uint16_t>, glm::vec4>> look;
     for (const DrawnPiece& piece : pieces)
     {
-        if (IsInside(piece.box, box))
+        if (IsInside(piece.box, box, Near))
             look.emplace_back(piece.texture ? std::optional(piece.texture->value) : std::nullopt, piece.color);
     }
     return look;
@@ -188,8 +136,8 @@ class ExampleOnScreen
 public:
     explicit ExampleOnScreen(Core::PixelSize screen)
         : m_documents(screen, Tests::SkinDocuments::FakeLetters, nullptr, std::string(Example)),
-          m_right(Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right)),
-          m_height(static_cast<float>(screen.height)), m_windows(m_documents.OpenWindows<InventoryWindows>())
+          m_right(Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right)), m_screen(screen),
+          m_windows(m_documents.OpenWindows<InventoryWindows>())
     {
     }
 
@@ -220,20 +168,7 @@ public:
 
     void ExpectTheExamplesOwnFiles() const
     {
-        const std::vector<Gui::GuiWindowFiles> windows = m_documents.host->OpenFiles();
-        for (const std::string_view name : InventoryDocuments)
-        {
-            SCOPED_TRACE(name);
-            const std::string path = std::format("skins/{}/{}.rml", Example, name);
-            const auto window =
-                std::ranges::find_if(windows, [&path](const Gui::GuiWindowFiles& files)
-                                     { return std::ranges::find(files.skinFiles, path) != files.skinFiles.end(); });
-            ASSERT_NE(window, windows.end());
-            EXPECT_FALSE(window->fellBack);
-            const auto isTheExamples = [](const std::string& file) { return file.starts_with("skins/ejemplo/"); };
-            EXPECT_TRUE(std::ranges::all_of(window->skinFiles, isTheExamples));
-            EXPECT_TRUE(std::ranges::all_of(window->art, isTheExamples));
-        }
+        GameGui::ExpectTheExamplesOwnFiles(*m_documents.host, InventoryDocuments);
         Tests::ExpectNoWarning(m_documents.sink);
     }
 
@@ -246,8 +181,11 @@ private:
         Pieces pieces;
         for (const Tests::GuiPiece& drawn : Tests::PiecesOf(m_documents.list))
         {
-            if (!drawn.vertices.empty())
-                pieces.push_back(PieceOf(drawn, corner));
+            if (drawn.vertices.empty())
+                continue;
+            DrawnPiece piece = PieceOn(drawn, m_right, m_screen, corner);
+            piece.kind = KindOf(piece.texture);
+            pieces.push_back(std::move(piece));
         }
         return pieces;
     }
@@ -260,31 +198,10 @@ private:
         return texture.has_value() && IsOneOf(m_art, texture->texture) ? PieceKind::Art : PieceKind::Letters;
     }
 
-    [[nodiscard]] DrawnPiece PieceOf(const Tests::GuiPiece& drawn, glm::vec2 corner) const
-    {
-        constexpr std::size_t GlyphVertices = 4;
-        const float down = Render::UsesSpriteSpace(drawn.command.blend) ? m_height : 0.0f;
-        glm::vec2 least{1.0e9f};
-        glm::vec2 most{-1.0e9f};
-        for (const Render::GuiVertex& vertex : drawn.vertices)
-        {
-            const glm::vec2 at = vertex.position + drawn.command.translation + glm::vec2(0.0f, down);
-            least = glm::min(least, at);
-            most = glm::max(most, at);
-        }
-        const glm::vec2 first = m_right.ToReference(least) - corner;
-        const glm::vec2 last = m_right.ToReference(most) - corner;
-        return {.kind = KindOf(drawn.command.texture),
-                .texture = drawn.command.texture,
-                .box = {first.x, first.y, last.x, last.y},
-                .color = drawn.vertices.front().color,
-                .glyphs = drawn.vertices.size() / GlyphVertices};
-    }
-
     std::vector<Data::Textures::Texture> m_art = ExampleArt();
     Tests::SkinDocuments m_documents;
     Render::CanvasTransform m_right;
-    float m_height = 0.0f;
+    Core::PixelSize m_screen;
     std::unique_ptr<InventoryWindows> m_windows;
 };
 
@@ -374,7 +291,7 @@ protected:
                 if (piece.kind != PieceKind::Letters)
                     continue;
                 ++texts;
-                EXPECT_TRUE(IsInside(piece.box, TheWindow)) << ::testing::PrintToString(piece.box);
+                EXPECT_TRUE(IsInside(piece.box, TheWindow, Near)) << ::testing::PrintToString(piece.box);
             }
         }
         // The title, the set's label, the two buttons', the zen and its amount.
@@ -398,7 +315,8 @@ protected:
         for (const Box& cell : cells)
             EXPECT_TRUE(HasInside(pieces, PieceKind::Letters, cell)) << ::testing::PrintToString(cell);
         for (const DrawnPiece& piece : pieces)
-            EXPECT_TRUE(std::ranges::any_of(cells, [&piece](const Box& cell) { return IsInside(piece.box, cell); }))
+            EXPECT_TRUE(
+                std::ranges::any_of(cells, [&piece](const Box& cell) { return IsInside(piece.box, cell, Near); }))
                 << ::testing::PrintToString(piece.box);
     }
 
@@ -423,7 +341,7 @@ TEST_F(ExampleInventoryTest, ThePressedPlacesAreInTheWindowAndApart)
     const std::vector<std::pair<std::string, Box>> places = PressedPlaces(layout);
     for (std::size_t first = 0; first < places.size(); ++first)
     {
-        EXPECT_TRUE(IsInside(places[first].second, TheWindow)) << places[first].first;
+        EXPECT_TRUE(IsInside(places[first].second, TheWindow, Near)) << places[first].first;
         for (std::size_t second = first + 1; second < places.size(); ++second)
             EXPECT_FALSE(Overlap(places[first].second, places[second].second))
                 << places[first].first << " and " << places[second].first;
@@ -456,8 +374,9 @@ TEST_F(ExampleInventoryTest, TheLongestZenIsWhole)
 
     const Pieces pieces = example.DrawTheWindow(view);
 
-    const auto amount = std::ranges::find_if(pieces, [&row](const DrawnPiece& piece)
-                                             { return piece.kind == PieceKind::Letters && IsInside(piece.box, row); });
+    const auto amount =
+        std::ranges::find_if(pieces, [&row](const DrawnPiece& piece)
+                             { return piece.kind == PieceKind::Letters && IsInside(piece.box, row, Near); });
     ASSERT_NE(amount, pieces.end());
     EXPECT_EQ(amount->glyphs, Longest.size());
 }
@@ -490,13 +409,13 @@ TEST_F(ExampleInventoryTest, EachKindHasItsLook)
         const Pieces pieces = example.DrawTheWindow(view);
         const auto isTheIcon = [&armor](const DrawnPiece& piece)
         {
-            return piece.kind == PieceKind::Art && IsInside(piece.box, armor) &&
+            return piece.kind == PieceKind::Art && IsInside(piece.box, armor, Near) &&
                    piece.box.right - piece.box.left < armor.right - armor.left - 2.0f;
         };
         EXPECT_EQ(std::ranges::any_of(pieces, isTheIcon), mark == ItemMark::Normal) << static_cast<int>(mark);
         // The last piece over the box is its edge.
         const auto edge = std::find_if(pieces.rbegin(), pieces.rend(),
-                                       [&armor](const DrawnPiece& piece) { return AreNear(piece.box, armor); });
+                                       [&armor](const DrawnPiece& piece) { return AreNear(piece.box, armor, Near); });
         ASSERT_NE(edge, pieces.rend());
         EXPECT_EQ(std::ranges::find(edges, edge->color), edges.end()) << static_cast<int>(mark);
         edges.push_back(edge->color);

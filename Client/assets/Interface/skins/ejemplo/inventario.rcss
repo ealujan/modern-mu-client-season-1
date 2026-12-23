@@ -87,19 +87,21 @@ div, img {
 .borde { decorator: ninepatch(pozo-borde, pozo-borde-medio); image-color: #4a3f24; }
 .tono { border-radius: 3dp; }
 
-/* What an empty box waits for, in its middle, and without the light of a box with an item. */
+/* What an empty box waits for: one of the game's own items in grey, faint, in its middle, and without the light of a box
+   with an item. */
 [kind="normal"] .luz { visibility: hidden; }
-.espera { image-color: #5a5138; }
-#puesto-8 .espera { left: 7dp; top: 7dp; width: 26dp; height: 26dp; }
-#puesto-9 .espera, #puesto-10 .espera, #puesto-11 .espera { left: 11dp; top: 7dp; width: 18dp; height: 18dp; }
-#puesto-2 .espera { left: 7dp; top: 7dp; width: 26dp; height: 26dp; }
-#puesto-7 .espera { left: 19dp; top: 6dp; width: 46dp; height: 28dp; }
-#puesto-0 .espera { left: 9dp; top: 8dp; width: 22dp; height: 44dp; }
-#puesto-3 .espera { left: 6dp; top: 13dp; width: 28dp; height: 34dp; }
-#puesto-1 .espera { left: 7dp; top: 14dp; width: 26dp; height: 32dp; }
-#puesto-5 .espera { left: 8dp; top: 7dp; width: 24dp; height: 26dp; }
-#puesto-4 .espera { left: 9dp; top: 6dp; width: 22dp; height: 28dp; }
-#puesto-6 .espera { left: 7dp; top: 7dp; width: 26dp; height: 26dp; }
+.espera { image-color: #b9a67c59; }
+#puesto-8 .espera { left: 9dp; top: 6dp; width: 22dp; height: 28dp; }
+#puesto-2 .espera { left: 6dp; top: 10dp; width: 28dp; height: 20dp; }
+#puesto-7 .espera { left: 9dp; top: 10dp; width: 66dp; height: 20dp; }
+#puesto-0 .espera { left: 12dp; top: 7dp; width: 16dp; height: 46dp; }
+#puesto-3 .espera { left: 4.5dp; top: 10.5dp; width: 31dp; height: 39dp; }
+#puesto-1 .espera { left: 8dp; top: 13dp; width: 24dp; height: 34dp; }
+#puesto-5 .espera { left: 5.5dp; top: 6dp; width: 29dp; height: 28dp; }
+#puesto-4 .espera { left: 11dp; top: 5.5dp; width: 18dp; height: 29dp; }
+#puesto-6 .espera { left: 11dp; top: 5dp; width: 18dp; height: 30dp; }
+#puesto-9 .espera { left: 11.5dp; top: 7dp; width: 17dp; height: 18dp; }
+#puesto-10 .espera, #puesto-11 .espera { left: 13.5dp; top: 8.5dp; width: 13dp; height: 15dp; }
 
 /* An item's kind: `normal` is an empty place and `gris` one with an item; gold says that the mouse is over it or that
    the held item fits, red that it does not, green that a jewel can be used on it, and from yellow to red how worn. */
