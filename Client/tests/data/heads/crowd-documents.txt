@@ -1,0 +1,4 @@
+# chat Task 11: what the frames of crowd-ported.txt cost with season1's documents drawing the bubbles and the signs,
+# on the same machine, measured with MU_MEASURE_CROWD=1.
+opengl 1920x1080 frames=600 talkers=40 signs=8 median_ms=20.545 p95_ms=28.665
+sdl-gpu 1920x1080 frames=600 talkers=40 signs=8 median_ms=51.956 p95_ms=69.886
