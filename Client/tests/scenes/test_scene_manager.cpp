@@ -1167,7 +1167,9 @@ TEST(SceneManagerTest, TheMosaicStaysUntilTheCounterIsThirty)
     EXPECT_EQ(world.States().movement.warpCounter, Client::Movement::WorldLoadingWait);
     draw();
     ASSERT_EQ(target.frames.size(), 1u);
-    EXPECT_EQ(target.frames[0].events.size(), 4u) << "el mosaico";
+    // The mosaic is the world loading document's (test_loading_views): this scene has no host, so the frame is empty.
+    EXPECT_TRUE(target.frames[0].presented)
+        << "la carga del mundo presenta su primer cuadro (vacío: la escena no tiene host)";
 
     manager.Step(input);
     ASSERT_EQ(manager.Current(), SceneId::Game);
@@ -1427,7 +1429,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
     EXPECT_EQ(world.States().movement.warpCounter, Client::Movement::WorldLoadingWait);
     draw();
     ASSERT_EQ(target.frames.size(), 3u);
-    EXPECT_EQ(target.frames[2].events.size(), 4u) << "el mosaico, otra vez";
+    EXPECT_TRUE(target.frames[2].presented) << "la carga del mundo presenta su cuadro otra vez, vacío como la primera";
 
     manager.Step(input);
     ASSERT_EQ(manager.Current(), SceneId::Game);

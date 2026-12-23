@@ -1,14 +1,13 @@
 #include "FrontEnd/EscapeWindow.h"
+#include "FrontEnd/LoginViews.h"
 
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
 
-#include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/UiInput.h"
 
@@ -212,30 +211,20 @@ TEST(EscapeWindowTest, LeavingCountsFiveSeconds)
     EXPECT_EQ(window.Countdown(), 0);
 }
 
-// 0x66a050 and 0x647ed0: the black base, the frame's five and the buttons; in the login button 1, disabled and with a
-// disabled frame of −1, is not drawn (0x63c710). The labels, with each one's text (the recorder adds a quad per
-// label).
-TEST(EscapeWindowTest, TheLoginDoesNotDrawTheServerButton)
+// 0x647ed0: in the login button 1, disabled and with a disabled frame of -1, is not drawn (0x63c710): the view marks
+// the second button as not enabled, and holds the labels of the ones the document draws.
+TEST(EscapeWindowTest, TheLoginDoesNotEnableTheServerButton)
 {
     const auto texts = Client::Tests::MakeTextTable({{381, "Uno"}, {382, "Dos"}, {385, "Tres"}, {388, "Cuatro"}});
     EscapeWindow window(LabSizes(), &texts);
     window.Arm(NewUiMode::Login);
     window.Open();
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
 
-    window.Draw(batch, text, Screen640);
+    const Client::FrontEnd::EscapeView view = window.View(Screen640);
 
-    std::size_t quads = 0;
-    for (const auto& command : batch.Commands())
-    {
-        quads += command.vertexCount / 6;
-    }
-    EXPECT_EQ(quads, 1U + 5U + 3U + 3U);
-    ASSERT_EQ(text.texts.size(), 3U);
-    EXPECT_EQ(text.texts[0].text, "Uno");
-    EXPECT_EQ(text.texts[1].text, "Tres");
-    EXPECT_EQ(text.texts[2].text, "Cuatro");
+    EXPECT_FALSE(view.anotherServer);
+    EXPECT_EQ(view.buttons[0].label, "Uno");
+    EXPECT_EQ(view.buttons[2].label, "Tres");
+    EXPECT_EQ(view.buttons[3].label, "Cuatro");
 }
 } // namespace

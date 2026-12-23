@@ -1,0 +1,41 @@
+<rml>
+<head>
+    <link type="text/rcss" href="grupo.rcss"/>
+</head>
+<body data-model="duel">
+<!-- The duel request, 0x5f37f0, in reference units of the Hud canvas. -->
+<div id="request" data-if="requestShown">
+    <!-- The box: Message_box2 at the top and at the bottom, 5 high, and Message_box1 four times 40 between them. -->
+    <mu-img id="box-top" class="box-edge" src="Data/Interface/Message_box2.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="box-0" class="box-middle" src="Data/Interface/Message_box1.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="box-1" class="box-middle" src="Data/Interface/Message_box1.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="box-2" class="box-middle" src="Data/Interface/Message_box1.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="box-3" class="box-middle" src="Data/Interface/Message_box1.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="box-bottom" class="box-edge" src="Data/Interface/Message_box2.jpg" mode="alpha"
+            uv="0 0 0.83203125 0.625"/>
+    <!-- The duel's image, added, and the two buttons, each lit with the mouse over it. -->
+    <mu-img id="image" src="Data/Interface/DuelWindow.jpg" mode="additive" uv="0 0 1 1"/>
+    <mu-img id="yes" data-if="!yesHovered" src="Data/Interface/ok.jpg" mode="opaque" uv="0 0 0.546875 0.65625"/>
+    <mu-img id="yes-lit" data-if="yesHovered" src="Data/Interface/ok2.jpg" mode="opaque" uv="0 0 0.546875 0.65625"/>
+    <mu-img id="no" data-if="!noHovered" src="Data/Interface/cancel.jpg" mode="opaque" uv="0 0 0.546875 0.65625"/>
+    <mu-img id="no-lit" data-if="noHovered" src="Data/Interface/cancel2.jpg" mode="opaque" uv="0 0 0.546875 0.65625"/>
+    <!-- The rival's name and the two lines, each with its shadow one unit down and right. -->
+    <mu-text id="name-shadow" font="bigbold" text-color="ff000000" background="00000000" align="center" mode="alpha"
+             data-attr-text="requestName"/>
+    <mu-text id="name" font="bigbold" text-color="ff18cfff" background="00000000" align="center" mode="alpha"
+             data-attr-text="requestName"/>
+    <mu-text id="line-0-shadow" font="bold" text-color="ff000000" background="00000000" align="center" mode="alpha"
+             data-attr-text="requestLine0"/>
+    <mu-text id="line-1-shadow" font="bold" text-color="ff000000" background="00000000" align="center" mode="alpha"
+             data-attr-text="requestLine1"/>
+    <mu-text id="line-0" font="bold" text-color="ffdcdcdc" background="00000000" align="center" mode="alpha"
+             data-attr-text="requestLine0"/>
+    <mu-text id="line-1" font="bold" text-color="ffdcdcdc" background="00000000" align="center" mode="alpha"
+             data-attr-text="requestLine1"/>
+</div>
+<!-- Where the game clicks, always: the box and the two buttons. -->
+<div id="box-zone" mu-zone="duelo"></div>
+<div id="yes-zone" mu-zone="si"></div>
+<div id="no-zone" mu-zone="no"></div>
+</body>
+</rml>

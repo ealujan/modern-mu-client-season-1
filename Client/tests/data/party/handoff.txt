@@ -1,0 +1,165 @@
+# social Task 2, Step 1: the batch's state after each case of quads.txt, as the ported drawing left it.
+layer 1024x768 empty window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 empty window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 leading window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 leading window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 second window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 second window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 kick-0-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 kick-0-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 kick-1-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 kick-1-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 kick-2-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 kick-2-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 kick-1-pressed window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 kick-1-pressed window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 own-kick-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 own-kick-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 not-my-kick window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 not-my-kick window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 close-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 close-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 unknown-map window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 unknown-map window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 closed-list list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 closed-list list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 closed-list-hover list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 closed-list-hover list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 list-with-inventory list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 list-with-inventory list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 list-with-no-members list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 list-with-no-members list
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 life-bars life
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 life-bars life
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 life-bar-hover life
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 life-bar-hover life
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 life-bars-full life
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 life-bars-full life
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 no-choice commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 no-choice commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 command-3 commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 command-3 commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 command-11-hover commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 command-11-hover commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 command-11-pressed commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 command-11-pressed commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 commands-close-help commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 commands-close-help commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 card-ready commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 card-ready commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 card-not-ready commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 card-not-ready commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 card-no-command commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 card-no-command commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-5-refused commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-5-refused commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-6-refused commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-6-refused commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-10-refused commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-10-refused commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-3-refused commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-3-refused commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-4-refused commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-4-refused commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-not-master commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-not-master commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-not-member commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-not-member commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-with-the-card commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-with-the-card commands
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 request request
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 request request
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 request-yes request
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 request-yes request
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 request-no request
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 request-no request
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 request-closed request
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 request-closed request
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 score-3-1 score
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 score-3-1 score
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 score-with-inventory score
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 score-with-inventory score
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 score-no-duel score
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 score-no-duel score
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

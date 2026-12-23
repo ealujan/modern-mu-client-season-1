@@ -1,0 +1,58 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-viejo.rml"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+    <link type="text/template" href="barra-vieja.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- 0x493fc0, the chat with a friend: the lines, the members' and the invites' lists with the line between them, the black under the input, the invite button, the input and the send button, in the order the original draws them. -->
+<div id="marco">
+    <template src="s1-marco">
+        <div data-alias-bar="chatLinesBar"><template src="s1-barra-vieja"/></div>
+        <div data-for="line : chatLines">
+            <div>
+                <mu-text data-if="line.nameText != ''" mode="alpha" data-attr-kind="line.kind" data-attr-font="line.nameFont" data-attr-text-color="line.nameColor" data-attr-background="line.nameBackground" data-attr-text="line.nameText" data-style-left="line.nameLeft + 'dp'" data-style-top="line.nameTop + 'dp'"/>
+                <mu-text data-if="line.textText != ''" mode="alpha" data-attr-kind="line.kind" data-attr-font="line.textFont" data-attr-text-color="line.textColor" data-attr-background="line.textBackground" data-attr-text="line.textText" data-style-left="line.textLeft + 'dp'" data-style-top="line.textTop + 'dp'"/>
+            </div>
+        </div>
+        <div data-alias-bar="chatMembersBar"><template src="s1-barra-vieja"/></div>
+        <div data-for="row : chatMemberRows">
+            <div>
+                <mu-rect data-if="row.bandKind != ''" class="sobre banda" mode="alpha" data-attr-kind="row.bandKind" data-style-left="row.bandLeft + 'dp'" data-style-top="row.bandTop + 'dp'" data-style-width="row.bandWidth + 'dp'" style="height: 13dp;"/>
+                <mu-text data-if="row.nameText != ''" data-attr-mode="row.bandKind != '' ? 'alpha-notest' : 'alpha'" data-attr-font="row.nameFont" data-attr-text-color="row.nameColor" data-attr-background="row.nameBackground" data-attr-text="row.nameText" data-style-left="row.nameLeft + 'dp'" data-style-top="row.nameTop + 'dp'"/>
+                <mu-text data-if="row.placeText != ''" data-attr-mode="row.bandKind != '' ? 'alpha-notest' : 'alpha'" data-attr-font="row.placeFont" data-attr-text-color="row.placeColor" data-attr-background="row.placeBackground" data-attr-text="row.placeText" data-style-left="row.placeLeft + 'dp'" data-style-top="row.placeTop + 'dp'"/>
+            </div>
+        </div>
+        <div data-alias-bar="chatInvitesBar"><template src="s1-barra-vieja"/></div>
+        <div data-for="row : chatInviteRows">
+            <div>
+                <mu-rect data-if="row.bandKind != ''" class="sobre banda" mode="alpha" data-attr-kind="row.bandKind" data-style-left="row.bandLeft + 'dp'" data-style-top="row.bandTop + 'dp'" data-style-width="row.bandWidth + 'dp'" style="height: 13dp;"/>
+                <mu-text data-if="row.nameText != ''" data-attr-mode="row.bandKind != '' ? 'alpha-notest' : 'alpha'" data-attr-font="row.nameFont" data-attr-text-color="row.nameColor" data-attr-background="row.nameBackground" data-attr-text="row.nameText" data-style-left="row.nameLeft + 'dp'" data-style-top="row.nameTop + 'dp'"/>
+                <mu-text data-if="row.placeText != ''" data-attr-mode="row.bandKind != '' ? 'alpha-notest' : 'alpha'" data-attr-font="row.placeFont" data-attr-text-color="row.placeColor" data-attr-background="row.placeBackground" data-attr-text="row.placeText" data-style-left="row.placeLeft + 'dp'" data-style-top="row.placeTop + 'dp'"/>
+            </div>
+        </div>
+        <div data-if="chatInvitesSeparatorShown">
+            <mu-rect class="sobre t2" data-attr-mode="chatInvitesSeparatorMode" data-style-left="chatInvitesSeparatorLeft + 'dp'" data-style-top="chatInvitesSeparatorTop + 'dp'" style="width: 1dp;" data-style-height="chatInvitesSeparatorHeight + 'dp'"/>
+            <mu-rect class="sobre t2" data-attr-mode="chatInvitesSeparatorMode" data-style-left="chatInvitesSeparatorFarLeft + 'dp'" data-style-top="chatInvitesSeparatorTop + 'dp'" style="width: 1dp;" data-style-height="chatInvitesSeparatorHeight + 'dp'"/>
+            <mu-rect class="sobre t1" data-attr-mode="chatInvitesSeparatorMode" data-style-left="chatInvitesSeparatorMiddleLeft + 'dp'" data-style-top="chatInvitesSeparatorTop + 'dp'" style="width: 3dp;" data-style-height="chatInvitesSeparatorHeight + 'dp'"/>
+        </div>
+        <div data-if="chatMembersSeparatorShown">
+            <mu-rect class="sobre t2" data-attr-mode="chatMembersSeparatorMode" data-style-left="chatMembersSeparatorLeft + 'dp'" data-style-top="chatMembersSeparatorTop + 'dp'" style="width: 1dp;" data-style-height="chatMembersSeparatorHeight + 'dp'"/>
+            <mu-rect class="sobre t2" data-attr-mode="chatMembersSeparatorMode" data-style-left="chatMembersSeparatorFarLeft + 'dp'" data-style-top="chatMembersSeparatorTop + 'dp'" style="width: 1dp;" data-style-height="chatMembersSeparatorHeight + 'dp'"/>
+            <mu-rect class="sobre t1" data-attr-mode="chatMembersSeparatorMode" data-style-left="chatMembersSeparatorMiddleLeft + 'dp'" data-style-top="chatMembersSeparatorTop + 'dp'" style="width: 3dp;" data-style-height="chatMembersSeparatorHeight + 'dp'"/>
+        </div>
+        <mu-rect class="sobre t2" mode="alpha" data-style-left="chatBottomLeft + 'dp'" data-style-top="chatBottomLineTop + 'dp'" data-style-width="chatBottomWidth + 'dp'" style="height: 1dp;"/>
+        <mu-rect class="sobre t7" mode="alpha" data-style-left="chatBottomLeft + 'dp'" data-style-top="chatBottomBarTop + 'dp'" data-style-width="chatBottomWidth + 'dp'" style="height: 15dp;"/>
+        <div data-alias-button="chatInvite" data-style-left="chatInviteLeft + 'dp'" data-style-top="chatInviteTop + 'dp'"><template src="s1-boton"/></div>
+        <mu-edit data-if="chatFieldShown" data-attr-mode="chatFieldMode" text-color="ffffffff" background="00000000"
+                 data-attr-text="chatFieldText" data-attr-masked="chatFieldMasked" data-attr-multiline="chatFieldMultiline" data-attr-first-column="chatFieldFirstColumn"
+                 data-attr-caret-row="chatFieldCaretRow" data-attr-caret-column="chatFieldCaretColumn" data-attr-selection-start="chatFieldSelectionStart"
+                 data-attr-selection-end="chatFieldSelectionEnd" data-attr-black-under="chatFieldBlackUnder" data-attr-row-height="chatFieldRowHeight"
+                 data-attr-visible-lines="chatFieldVisibleLines" data-attr-line-count="chatFieldLineCount"
+                 data-style-left="chatFieldLeft + 'dp'" data-style-top="chatFieldTop + 'dp'" data-style-width="chatFieldWidth + 'dp'" data-style-height="chatFieldHeight + 'dp'"/>
+        <div data-if="chatSendShown" data-alias-button="chatSend" data-style-left="chatSendLeft + 'dp'" data-style-top="chatSendTop + 'dp'"><template src="s1-boton"/></div>
+    </template>
+</div>
+</body>
+</rml>

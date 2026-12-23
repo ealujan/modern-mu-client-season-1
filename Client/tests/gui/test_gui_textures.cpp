@@ -4,11 +4,13 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
+#include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Gui/SkinFiles.h"
 #include "Render/Text/TextBox.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
+#include "support/GameSlotImage.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 #include "support/TemporaryFolder.h"
@@ -25,6 +27,7 @@
 #include <ios>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -123,6 +126,39 @@ TEST_F(GuiTexturesTest, StraightArtKeepsItsColors)
               (std::array{filePixels[at], filePixels[at + 1], filePixels[at + 2], filePixels[at + 3]}));
     EXPECT_EQ(uploaded->sampling.filter, Data::Textures::Filter::Nearest);
     EXPECT_EQ(uploaded->sampling.wrap, Data::Textures::Wrap::Clamp);
+}
+
+// "straight:" art takes the sampling the game gives for its file (the credits' illustrations are LinearClamp, the Esc
+// window's stone NearestRepeat); art the game does not know stays Nearest and clamped.
+TEST_F(GuiTexturesTest, StraightArtTakesTheSamplingTheGameGivesForItsFile)
+{
+    WriteFile(m_data.Path() / "Interface" / "mark.OZT", Tests::PlainOzt(1, 1));
+    WriteFile(m_data.Path() / "Interface" / "other.OZT", Tests::PlainOzt(1, 1));
+    std::vector<std::string> asked;
+    GuiTextures textures{m_store, m_data.Path(), m_skins, m_log,
+                         [&asked](std::string_view path) -> std::optional<Data::Textures::Sampling>
+                         {
+                             asked.emplace_back(path);
+                             if (path == "Interface/mark.tga")
+                                 return Data::Textures::Sampling{Data::Textures::Filter::Linear,
+                                                                 Data::Textures::Wrap::Repeat};
+                             return std::nullopt;
+                         }};
+
+    const std::optional<GuiTexture> known = textures.Load("straight:Data/Interface/mark.tga");
+    const std::optional<GuiTexture> unknown = textures.Load("straight:Data/Interface/other.tga");
+    const std::optional<GuiTexture> premultiplied = textures.Load("Data/Interface/mark.tga");
+
+    ASSERT_TRUE(known.has_value());
+    ASSERT_TRUE(unknown.has_value());
+    ASSERT_TRUE(premultiplied.has_value());
+    EXPECT_EQ(m_store.Find(known->slot)->sampling.filter, Data::Textures::Filter::Linear);
+    EXPECT_EQ(m_store.Find(known->slot)->sampling.wrap, Data::Textures::Wrap::Repeat);
+    EXPECT_EQ(m_store.Find(unknown->slot)->sampling.filter, Data::Textures::Filter::Nearest);
+    EXPECT_EQ(m_store.Find(unknown->slot)->sampling.wrap, Data::Textures::Wrap::Clamp);
+    // Only the straight art asks the game; the premultiplied one is the skins' own (Nearest, repeated).
+    EXPECT_EQ(asked, (std::vector<std::string>{"Interface/mark.tga", "Interface/other.tga"}));
+    EXPECT_EQ(m_store.Find(premultiplied->slot)->sampling.wrap, Data::Textures::Wrap::Repeat);
 }
 
 TEST_F(GuiTexturesTest, ArtOutsideTheDataFolderAndTheSkinsIsRefusedInTheLog)
@@ -246,6 +282,72 @@ TEST_F(GuiTexturesTest, ASlotOutsideTheTextSlotsIsRefusedInTheLog)
 
     ASSERT_EQ(m_sink.lines.size(), 1u);
     EXPECT_NE(m_sink.lines[0].find("slot:21"), std::string_view::npos);
+}
+
+TEST_F(GuiTexturesTest, AGameSlotIsTheGamesTexture)
+{
+    ASSERT_TRUE(Tests::PaintTheGameSlot(m_store, Render::FirstGuildMarkTextureSlot));
+    const int uploads = m_store.loadCalls;
+
+    const std::optional<GuiTexture> texture = m_textures.Load(GameSource(Render::FirstGuildMarkTextureSlot));
+
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_EQ(texture->slot, Render::FirstGuildMarkTextureSlot);
+    EXPECT_EQ(texture->size, (Core::PixelSize{8, 8}));
+    EXPECT_EQ(m_store.loadCalls, uploads);
+    // A mode asks for it straight, which it already is.
+    const std::optional<GuiTexture> straight = m_textures.Load("straight:" + GameSource(texture->slot));
+    ASSERT_TRUE(straight.has_value());
+    EXPECT_EQ(straight->slot, texture->slot);
+    EXPECT_TRUE(m_sink.lines.empty());
+}
+
+// The marks, the mark editor's colors and the alliance rows' marks, to the last one.
+TEST_F(GuiTexturesTest, TheGamesRangeRunsFromTheFirstMarkToTheLastAllianceMark)
+{
+    const std::uint16_t lastMark = Render::FirstGuildMarkTextureSlot.value + Render::GuildMarkTextureSlotCount - 1;
+    const std::uint16_t lastAlliance =
+        Render::FirstGuildUnionMarkTextureSlot.value + Render::GuildUnionMarkTextureSlotCount - 1;
+    for (const std::uint16_t value :
+         {Render::FirstGuildMarkTextureSlot.value, lastMark, Render::FirstGuildSwatchTextureSlot.value,
+          static_cast<std::uint16_t>(Render::FirstGuildSwatchTextureSlot.value + Render::GuildSwatchTextureSlotCount -
+                                     1),
+          Render::FirstGuildUnionMarkTextureSlot.value, lastAlliance})
+    {
+        const std::optional<GuiTexture> texture = m_textures.Load(GameSource(Render::TextureSlot{value}));
+        ASSERT_TRUE(texture.has_value()) << value;
+        EXPECT_EQ(texture->slot.value, value);
+    }
+    EXPECT_TRUE(m_sink.lines.empty());
+}
+
+TEST_F(GuiTexturesTest, AGameSlotOutsideTheRangeIsNone)
+{
+    const std::uint16_t pastTheRange =
+        Render::FirstGuildUnionMarkTextureSlot.value + Render::GuildUnionMarkTextureSlotCount;
+    const std::uint16_t beforeTheRange = Render::FirstGuildMarkTextureSlot.value - 1;
+    for (const std::string& source :
+         std::vector<std::string>{GameSource(Render::TextureSlot{pastTheRange}),
+                                  GameSource(Render::TextureSlot{beforeTheRange}), GameSource(Render::TextureSlot{0}),
+                                  std::string("game:"), std::string("game:12x"), std::string("game:99999999")})
+    {
+        m_sink.lines.clear();
+        EXPECT_FALSE(m_textures.Load(source).has_value()) << source;
+        ASSERT_EQ(m_sink.lines.size(), 1u) << source;
+        EXPECT_NE(m_sink.lines[0].find(source), std::string_view::npos);
+    }
+}
+
+TEST_F(GuiTexturesTest, TheGuiDoesNotReleaseAGameSlot)
+{
+    ASSERT_TRUE(Tests::PaintTheGameSlot(m_store, Render::FirstGuildSwatchTextureSlot));
+    const std::optional<GuiTexture> texture = m_textures.Load(GameSource(Render::FirstGuildSwatchTextureSlot));
+    ASSERT_TRUE(texture.has_value());
+
+    m_textures.Release(texture->slot);
+
+    EXPECT_TRUE(m_store.released.empty());
+    EXPECT_TRUE(m_store.Find(Render::FirstGuildSwatchTextureSlot).has_value());
 }
 
 TEST_F(GuiTexturesTest, AGeneratedTextureSamplesLinearUnlessAskedOtherwise)

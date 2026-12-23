@@ -1,0 +1,27 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 640dp;
+            height: 480dp;
+        }
+        mu-rect, mu-img, mu-text {
+            display: block;
+            position: absolute;
+            left: 100dp;
+            top: 50dp;
+            width: 64dp;
+            height: 48dp;
+        }
+        /* The ported colours that no byte holds: 0.7 is between 178 and 179 over 255. */
+        [mark=gastada] {
+            mu-tint: 0.8 0.7 0 1;
+        }
+    </style>
+</head>
+<body data-model="marcas">
+    <mu-rect mode="alpha" color="0 1 0 1" data-attr-mark="marca"/>
+    <mu-img mode="alpha" src="Data/Interface/op1_stone.jpg" tint="0 1 0 1" data-attr-mark="marca"/>
+    <mu-text mode="alpha" text="Hola" tint="0 1 0 1" data-attr-mark="marca"/>
+</body>
+</rml>

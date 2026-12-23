@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Gui/BarWindows.h"
 #include "Hud/BarView.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
@@ -8,7 +9,7 @@
 #include "Render/TextureSlot.h"
 #include "Ui/Widget.h"
 #include "support/BarArt.h"
-#include "support/BarDocuments.h"
+#include "support/SkinDocuments.h"
 #include "support/FakeTextureStore.h"
 #include "support/OriginalBarZones.h"
 
@@ -16,12 +17,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 // The bar as season1's documents draw it, for the HUD's tests (bar Task 7): ports whose show draws each layer with the
-// repository's documents (BarDocuments, in CodedLetters) on the Hud canvas of the HUD batch's screen, as the game
+// repository's documents (SkinDocuments, in CodedLetters) on the Hud canvas of the HUD batch's screen, as the game
 // scene's do, and keeps what they drew read back as the batch keeps quads: the game's slot of each piece of art
 // (BarArt), the letters of a help's text, the blend, and the vertices in GL's pixels with y up. Its zones are the
 // table's (OriginalBarPorts) at `mouse`.
@@ -76,7 +78,9 @@ private:
 
     const Render::SpriteBatch& m_sprites;
     BarArt m_art;
-    std::optional<BarDocuments> m_documents;
+    std::optional<SkinDocuments> m_documents;
+    // After the documents, which it is released before.
+    std::unique_ptr<GameGui::BarWindows> m_windows;
     Core::PixelSize m_screen;
     OriginalBarPorts m_zones;
     Hud::BarPorts m_ports;

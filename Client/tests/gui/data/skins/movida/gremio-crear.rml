@@ -1,0 +1,105 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/gremio.rcss"/>
+    <link type="text/template" href="../season1/boton-viejo.rml"/>
+    <link type="text/template" href="../season1/caja-vieja.rml"/>
+    <!-- This skin has the mark editor's grid 30 units lower; the rest is season1's. -->
+    <style>
+        #master-grid-zone, #cells { top: 130dp; }
+    </style>
+</head>
+<body data-model="guild">
+<!-- The places the game clicks, from the corner the style sheet gives (the window and its parts always shown). -->
+<div id="master" mu-zone="guildMaster">
+    <div id="master-close-zone" mu-zone="close"></div>
+    <div id="master-create-zone" mu-zone="create"></div>
+    <div id="master-mark-zone" mu-zone="mark"></div>
+    <div id="master-next-zone" mu-zone="next"></div>
+    <div id="master-back-zone" mu-zone="back"></div>
+    <div id="master-name-field-zone" mu-zone="nameField"></div>
+    <div id="master-grid-zone" mu-zone="grid"></div>
+    <div id="master-palette-zone" mu-zone="palette"></div>
+</div>
+<!-- 18. 0x656e70, from the corner the game keeps (the model's, which follows the zone): the back, the title and the
+     page (0x6563e0, 0x655130, 0x655c70 or 0x655ac0). -->
+<div class="corner" data-style-left="createX + 'dp'" data-style-top="createY + 'dp'">
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="opaque" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="opaque" uv="0 0 0.7421875 0.69140625"/>
+    <mu-text id="title" font="bold" text-color="ffdcdcdc" background="ff141414" box="120" mode="alpha"
+             data-attr-text="createTitle"/>
+    <!-- Page 0: the question, or the guild's line, the two buttons and the close button with its help. -->
+    <div data-if="createPage == 0">
+        <mu-text class="page-text" data-if="!createHasGuild" font="bold" text-color="ffe6e6e6" background="00000000"
+                 mode="alpha" data-attr-text="createQuestion"/>
+        <mu-text class="page-text" data-if="createHasGuild" font="bold" text-color="ffe6e6e6" background="00000000"
+                 mode="alpha" data-attr-text="createGuildLine" data-attr-columns="createGuildLineColumns"/>
+        <div id="create-art" class="old-button" data-alias-button="createButton"><template src="s1-boton"/></div>
+        <div id="mark-art" class="old-button" data-alias-button="createMarkButton"><template src="s1-boton"/></div>
+        <mu-img id="close" src="Data/Interface/exit_01.jpg" data-attr-mode="createCloseMode" uv="0 0 0.75 0.75"/>
+        <mu-help id="close-help" data-if="createCloseHelpShown" mode="alpha" data-attr-text="createCloseHelpText"/>
+    </div>
+    <!-- Page 1: the name's box, "name", the field. Page 2: "name" and the guild's line in its place. -->
+    <div data-if="createPage == 1">
+        <mu-img id="name-box" src="Data/Interface/Item_Money.jpg" mode="alpha" uv="0 0 0.859375 0.5625"/>
+        <mu-text class="page-text" font="bold" text-color="ffe6e6e6" background="00000000" mode="alpha"
+                 data-attr-text="createNameLabel"/>
+        <mu-edit id="name-field" data-if="createFieldShown" mode="alpha" text-color="ffe6e6e6" background="00000000"
+                 data-attr-text="createFieldText" data-attr-masked="createFieldMasked"
+                 data-attr-multiline="createFieldMultiline" data-attr-first-column="createFieldFirstColumn"
+                 data-attr-caret-row="createFieldCaretRow" data-attr-caret-column="createFieldCaretColumn"
+                 data-attr-selection-start="createFieldSelectionStart"
+                 data-attr-selection-end="createFieldSelectionEnd" data-attr-black-under="createFieldBlackUnder"
+                 data-attr-row-height="createFieldRowHeight" data-attr-visible-lines="createFieldVisibleLines"
+                 data-attr-line-count="createFieldLineCount"/>
+    </div>
+    <div data-if="createPage == 2">
+        <mu-text class="page-text" font="bold" text-color="ffe6e6e6" background="00000000" mode="alpha"
+                 data-attr-text="createNameLabel"/>
+        <mu-text class="page-text" font="bold" text-color="ffe6e6e6" background="00000000" mode="alpha"
+                 data-attr-text="createGuildLine" data-attr-columns="createGuildLineColumns"/>
+    </div>
+    <!-- 0x653750: the grid with the new mark, the palette and the chosen color, each square in its frame, and the two
+         rows. The batch draws them without the alpha test after the field. -->
+    <div data-if="createPage == 1 || createPage == 2">
+        <div id="cells" class="swatches">
+            <div class="swatch-cell c15" data-for="cell : createCells" data-style-left="cell.left + 'dp'"
+                 data-style-top="cell.top + 'dp'">
+                <mu-img class="swatch-frame" src="Data/Interface/InventoryBox2.jpg" data-attr-mode="createEditorMode"
+                        uv="0 0 0.40625 0.43333337"/>
+                <mu-img class="swatch" uv="0 0 1 1" data-attr-mode="createEditorMode" data-attr-src="cell.mark"/>
+            </div>
+        </div>
+        <div id="palette-cells" class="swatches">
+            <div class="swatch-cell c20" data-for="color : createPalette" data-style-left="color.left + 'dp'"
+                 data-style-top="color.top + 'dp'">
+                <mu-img class="swatch-frame" src="Data/Interface/InventoryBox2.jpg" data-attr-mode="createEditorMode"
+                        uv="0 0 0.5625 0.6"/>
+                <mu-img class="swatch" uv="0 0 1 1" data-attr-mode="createEditorMode" data-attr-src="color.mark"/>
+            </div>
+        </div>
+        <div id="chosen" data-for="color : createChosen">
+            <mu-img class="swatch-frame" src="Data/Interface/InventoryBox2.jpg" data-attr-mode="createEditorMode"
+                    uv="0 0 0.71875 0.7666667"/>
+            <mu-img class="swatch" uv="0 0 1 1" data-attr-mode="createEditorMode" data-attr-src="color.mark"/>
+        </div>
+        <mu-text id="first-row" font="normal" text-color="ffe6e6e6" background="00000000"
+                 data-attr-mode="createEditorMode" data-attr-text="createFirstRow"/>
+        <mu-text id="second-row" font="normal" text-color="ffe6e6e6" background="00000000"
+                 data-attr-mode="createEditorMode" data-attr-text="createSecondRow"/>
+    </div>
+    <!-- Page 3: "name : <name>" in its box and the new mark in its. -->
+    <div data-if="createPage == 3">
+        <div id="name-frame" class="caja c140x20" data-alias-mode="createEditorMode"><template src="s1-caja"/></div>
+        <mu-text id="confirm-name" font="normal" data-attr-text-color="createTextColor"
+                 data-attr-background="createTextBackground" mode="alpha" data-attr-text="createName"
+                 data-attr-columns="createNameColumns"/>
+        <div id="new-mark-frame" class="caja c53x53" data-alias-mode="createEditorMode"><template src="s1-caja"/></div>
+        <mu-img id="new-mark" mode="alpha" uv="0 0 1 1" data-attr-src="createNewMark"/>
+    </div>
+    <div data-if="createPage != 0">
+        <div id="back-art" class="old-button" data-alias-button="createBackButton"><template src="s1-boton"/></div>
+        <div id="next-art" class="old-button" data-alias-button="createNextButton"><template src="s1-boton"/></div>
+    </div>
+</div>
+</body>
+</rml>

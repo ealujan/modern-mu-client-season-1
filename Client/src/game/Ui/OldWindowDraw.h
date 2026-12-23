@@ -82,13 +82,4 @@ struct OldWindowDrawView
 // 0x45b2e0, the button's vtable + 0x14, for those that draw their buttons on their own (the panels' dialog,
 // 0x660830): win_button.tga in the mouse's gray and the text centered; then the opaque blend, unless disabled.
 void DrawTheOldButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view);
-
-// 0x490390: the windows in view, from bottom to top. Then the projection (glMatrixMode, glLoadIdentity and
-// gluOrtho2D(0, W, 0, H)), which in MuRet is the batch's, and +0x40 at 1.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawTheOldWindows(OldWindowManager& manager, const OldWindowDrawContext& context, const OldWindowDrawView& view);
-
-// 0x637680: the window list's frame (0x492500), even when hidden.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawTheWindowList(OldWindowManager& manager, const OldWindowDrawContext& context, const OldWindowDrawView& view);
 } // namespace Client::Ui
