@@ -281,6 +281,35 @@ TEST_F(Season1GuildPlaceTest, TheLayoutFollowsAnInterfaceSize)
 // The union list hangs from the notice list's height (Q-C1293): 100 before tab 0 was ever drawn and 80 after it. The
 // documents keep its place where the data says (the layout's top and the height the fill read), and draw the list at
 // it.
+// The window asks its place before it has its texts and rows, in every frame: the documents keep the last ones
+// meanwhile. Taking them out and writing them again cost most of the frame with the guild window open.
+TEST_F(Season1GuildPlaceTest, AskingAPlaceKeepsTheTextsAndTheRows)
+{
+    Tests::GuildDocuments windows(Xga);
+    ASSERT_TRUE(windows.Opened());
+    const Kept kept = ViewsOf(Xga, {"members-master"});
+    ASSERT_TRUE(kept.window.has_value());
+    const Render::CanvasTransform right = Tests::CanvasFor(Xga, Render::Canvas::Right);
+    const auto drawn = [this, &windows, &right]
+    {
+        windows.documents.list.ClearCommands();
+        windows.guild->Draw(Guild::GuildLayer::Window, right, windows.documents.list);
+        return windows.Vertices(*m_art).size();
+    };
+    windows.guild->Show(Guild::GuildLayer::Window, Guild::GuildViews{.window = &*kept.window}, right);
+    const std::size_t shown = drawn();
+    ASSERT_GT(shown, 0U);
+
+    Guild::GuildWindowView asked;
+    asked.x = kept.window->x;
+    asked.y = kept.window->y;
+    asked.tab = kept.window->tab;
+    asked.inGuild = kept.window->inGuild;
+    static_cast<void>(windows.guild->Place(Guild::GuildLayer::Window, Guild::GuildViews{.window = &asked}, right));
+
+    EXPECT_EQ(drawn(), shown);
+}
+
 TEST_F(Season1GuildPlaceTest, TheUnionListStandsWhereTheDataSays)
 {
     for (const Core::PixelSize screen : {Xga, FullHd})
