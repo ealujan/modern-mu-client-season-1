@@ -61,13 +61,13 @@ game/Scenes/FrameScript.h	55	game/Scenes	game/Scenes	high	scenes: the frame scri
 game/Scenes/GameDrawStages.cpp	266	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameDrawStages.h	20	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.cpp	81	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameFrame.h	149	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameFrame.h	161	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/LoginSceneGui.cpp	159	game/Scenes	game/Scenes	high	the login scene opens, shows and closes its documents (front end Task 4)
 game/Scenes/StageProfile.cpp	30	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/StageProfile.h	25	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
-game/Scenes/GameInterfacePass.cpp	575	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameInterfacePass.cpp	580	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameObjectStep.cpp	349	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameStages.h	219	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameStages.h	230	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.cpp	286	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.h	19	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameWorldPass.cpp	461	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
@@ -697,8 +697,8 @@ game/Actors/CharacterStep.cpp	1301	game/Actors	game/Actors	high	actor record/poo
 game/Actors/CharacterStep.h	189	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; NOTE per-actor step dispa
 game/Actors/CharacterStepHooks.h	160	game/Actors	game/Actors	high	what the characters' step asks of other modules, one slot per call in the original's order (AR4.1)
 game/Actors/Drawing/CharacterDrawHooks.h	40	game/Actors/Drawing	game/Actors/Drawing	high	what the characters' draw asks of other modules, one slot per call (AR4.1)
-game/Chat/ChatBubbleDraw.cpp	488	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
-game/Chat/ChatBubbleDraw.h	96	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
+game/Chat/ChatBubbleDraw.cpp	479	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
+game/Chat/ChatBubbleDraw.h	89	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
 game/Chat/ChatBubbles.cpp	356	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
 game/Chat/ChatBubbles.h	125	game/Chat	game/Chat	high	the chat that was in Social (2026-11-21 review)
 game/Chat/In/ChatReceive.cpp	332	game/Chat/In	game/Chat/In	high	the chat that was in Social (2026-11-21 review)
@@ -833,7 +833,7 @@ game/Movement/GameHeroFacing.cpp	53	game/Movement	game/Movement	high	the still b
 game/Movement/GameHeroFacing.h	33	game/Movement	game/Movement	high	the still branch of MoveHero (addr.): it steps the movement's state and only Movement calls it (AR4.2)
 game/Hud/GameHover.cpp	148	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Hud/GameHover.h	76	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
-game/Hud/GameHud.cpp	2260	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
+game/Hud/GameHud.cpp	2256	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameHud.h	48	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameInventoryHud.cpp	1377	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
 game/Hud/GameInventoryHud.h	105	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
@@ -879,7 +879,7 @@ game/Kernel/GameProjection.cpp	109	game/Kernel	game/Kernel	high	the screen proje
 game/Kernel/GameProjection.h	48	game/Kernel	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
 game/Actors/Drawing/GameRibbonCreation.cpp	91	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
 game/Actors/Drawing/GameRibbonCreation.h	31	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
-game/Scenes/GameScene.cpp	488	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
+game/Scenes/GameScene.cpp	502	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameScene.h	329	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameSceneLogic.cpp	484	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Effects.Models (5 vs 1 o
 game/Scenes/GameSceneMovement.cpp	270	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to WorldObjects (3 vs 1 own
@@ -1223,8 +1223,8 @@ game/FrontEnd/SelectionState.cpp	273	game/FrontEnd	game/FrontEnd	medium	login an
 game/FrontEnd/SelectionState.h	95	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/SelectionWorld.cpp	543	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/SelectionWorld.h	192	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
-game/PersonalShop/ShopSigns.cpp	363	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
-game/PersonalShop/ShopSigns.h	127	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
+game/PersonalShop/ShopSigns.cpp	355	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
+game/PersonalShop/ShopSigns.h	118	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
 game/CastleSiege/SiegeBattleUi.cpp	405	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeBattleUi.h	48	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeControlsDrawing.cpp	334	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
@@ -1720,8 +1720,8 @@ game/Kernel/PartySlot.h	35	game/Kernel	game/Kernel	high	a place of the party, wh
 game/Kernel/DuelState.h	29	game/Kernel	game/Kernel	high	the duel, which the characters' cloth and the attack cursor read below Social (AR4.6)
 game/Kernel/TradeState.h	70	game/Kernel	game/Kernel	high	the trade, whose grid the inventory's moves write below Social (AR4.6)
 game/Kernel/PersonalShopState.h	87	game/Kernel	game/Kernel	high	the personal shops and their titles' map, which the inventory's moves and the chat bubbles read below Social (AR4.6)
-game/Kernel/ShopTitles.h	107	game/Kernel	game/Kernel	high	a shop title's texts, colors and the map queries the chat bubbles and the signs share, below PersonalShop and Social (AR4.6)
-game/Kernel/ShopTitles.cpp	187	game/Kernel	game/Kernel	high	a shop title's texts, colors and the map queries the chat bubbles and the signs share, below PersonalShop and Social (AR4.6)
+game/Kernel/ShopTitles.h	80	game/Kernel	game/Kernel	high	a shop title's texts, colors and the map queries the chat bubbles and the signs share, below PersonalShop and Social (AR4.6)
+game/Kernel/ShopTitles.cpp	139	game/Kernel	game/Kernel	high	a shop title's texts, colors and the map queries the chat bubbles and the signs share, below PersonalShop and Social (AR4.6)
 game/Actors/Drawing/PosePublishing.h	64	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) publishing a model pose into the global pose buffer (AR4.1)
 game/Actors/Drawing/PosePublishing.cpp	175	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) publishing a model pose into the global pose buffer (AR4.1)
 game/Session/ItemCreators.h	15	game/Session	game/Session	high	what the items create in the joints and model effects, outside the actors (AR4.1)
@@ -1857,7 +1857,7 @@ game/Scenes/SceneHudNotices.h	29	game/Scenes	game/Scenes	high	the notices' docum
 game/Scenes/SceneMessages.h	36	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw (chat Task 7)
 game/Chat/BubblesView.h	93	game/Chat	game/Chat	high	the chat bubbles as plain data and the port to their document (chat Task 10)
 game/PersonalShop/ShopSignsView.h	44	game/PersonalShop	game/PersonalShop	high	the shop signs as plain data and the port to their document (chat Task 10)
-game/Gui/BubbleWindows.cpp	249	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
+game/Gui/BubbleWindows.cpp	252	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
 game/Gui/BubbleWindows.h	178	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
 game/Scenes/GameSceneBubbles.cpp	80	game/Scenes	game/Scenes	high	the heads' documents in the game scene's draw and their opening (chat Task 11)
 game/Scenes/SceneBubbles.h	43	game/Scenes	game/Scenes	high	the heads' documents in a scene's draw (chat Task 11)
