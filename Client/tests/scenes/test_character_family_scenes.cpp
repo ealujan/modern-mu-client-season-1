@@ -1332,6 +1332,84 @@ TEST_F(MovedCharacterScenesTest, AMovedButtonMovesItsClick)
     EXPECT_TRUE(DocumentOpen("personaje"));
 }
 
+// The same scene with the example skin, which has the "+" of each stat and the close button in places of its own.
+class ExampleCharacterScenesTest : public CharacterScenesTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "ejemplo";
+    }
+
+    // Where the example's document says `box` of the character's layout is, in the middle of its unit.
+    [[nodiscard]] static ScenePress OnTheMiddleOf(const Client::Kernel::CharacterLayout& layout,
+                                                  const Client::Kernel::LayoutBox& box, const std::string& note)
+    {
+        return OnUnit(Gesture::Left, layout.window.left + box.left + box.width / 2,
+                      layout.window.top + box.top + box.height / 2, note);
+    }
+
+    // The layout that the window's document gives when it is drawn.
+    [[nodiscard]] Client::Kernel::CharacterLayout TheLayout()
+    {
+        StartAfresh(Stretch{.name = "layout", .start = Start::Character});
+        Run("drawn");
+        return m_world->Hud().characterLayout;
+    }
+
+    // The Dark Lord with five points and the window open, and `press`.
+    [[nodiscard]] std::vector<std::string> Pressed(const ScenePress& press, std::uint16_t points = 5)
+    {
+        Stretch stretch{
+            .name = press.note, .start = Start::Character, .heroClass = Client::Tests::DarkLordClass, .points = points};
+        stretch.presses = {At(Gesture::Hover, 200.0f, 200.0f, "world"), press, Idle()};
+        return PlayedStretch(stretch);
+    }
+};
+
+TEST_F(ExampleCharacterScenesTest, EachPlusGivesItsPoint)
+{
+    const Client::Kernel::CharacterLayout layout = TheLayout();
+    ASSERT_TRUE(DocumentOpen("ejemplo/personaje"));
+    for (std::size_t stat = 0; stat < layout.points.size(); ++stat)
+    {
+        const std::string packet = std::format("c105f306{:02x}", stat);
+        const std::string note = std::format("point-{}", stat);
+        SCOPED_TRACE(note);
+        const ScenePress press = OnTheMiddleOf(layout, layout.points[stat], note);
+
+        EXPECT_TRUE(SentInTheFrames(Pressed(press), packet));
+        EXPECT_FALSE(SentInTheFrames(Pressed(press, 0), packet)) << "without points";
+        // Where the original has it there is nothing now.
+        const int top = StatTop + StatStep * static_cast<int>(stat);
+        EXPECT_FALSE(SentInTheFrames(Pressed(OnUnit(Gesture::Left, StatLeft + 10, top + 10, note)), packet));
+    }
+}
+
+TEST_F(ExampleCharacterScenesTest, TheCloseButtonClosesTheWindow)
+{
+    const Client::Kernel::CharacterLayout layout = TheLayout();
+
+    static_cast<void>(Pressed(OnUnit(Gesture::Left, CloseLeft + 10, CloseTop + 10, "the original's place")));
+    EXPECT_EQ(PanelsOpen()[0], 1);
+    static_cast<void>(Pressed(OnTheMiddleOf(layout, layout.close, "close")));
+    EXPECT_EQ(PanelsOpen()[0], 0);
+}
+
+// Their windows draw them over this one, in the sockets it has for them.
+TEST_F(ExampleCharacterScenesTest, TheQuestsAndThePetsButtonsOpenTheirWindows)
+{
+    const auto press = [this](const Client::Kernel::LayoutBox& button, const std::string& note)
+    {
+        static_cast<void>(
+            Pressed(OnUnit(Gesture::Left, button.left + button.width / 2, button.top + button.height / 2, note)));
+        return PanelsOpen();
+    };
+
+    EXPECT_EQ(press(Client::Kernel::QuestLayout{}.button, "quest")[1], Client::Quests::QuestListWindow);
+    EXPECT_EQ(press(Client::Kernel::PetLayout{}.button, "pet")[2], 2);
+}
+
 // The character's document is drawn at the window's turn: after the party's and before the inventory's.
 TEST_F(CharacterScenesTest, TheCharacterIsDrawnAtItsTurn)
 {
