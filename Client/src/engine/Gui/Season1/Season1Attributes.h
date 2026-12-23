@@ -78,6 +78,20 @@ void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std:
 // floats tint cannot be animated or transitioned; a skin changes it by the kind's rule, not over time.
 void RegisterTintProperty();
 
+// The RCSS properties `mu-text-color: <colour>` and `mu-background: <colour>` (not inherited), which a skin gives a
+// kind of text (`[kind=sumado] { mu-text-color: #ff9664ff; }`). The colour is bytes (#rrggbbaa), packed as the game
+// packs them (Render::PackedColor, 0xAABBGGRR). When set, they win over a mu-text's `text-color` and `background`
+// attributes, as `mu-tint` does for the tint. Registers them with RmlUi, which gives them their ids again after each
+// Initialise.
+void RegisterTextColorProperties();
+
+// The element's mu-text-color and mu-background; none when no rule sets them.
+[[nodiscard]] std::optional<Render::PackedColor> TextColorOf(Rml::Element& element);
+[[nodiscard]] std::optional<Render::PackedColor> BackgroundOf(Rml::Element& element);
+
+// Whether `changed` holds either of those properties.
+[[nodiscard]] bool ChangesTextColors(const Rml::PropertyIdSet& changed);
+
 // An RmlUi colour as glColor4f's floats, each byte over 255.
 [[nodiscard]] Render::Color ColorOfBytes(const Rml::Colourb& color);
 
