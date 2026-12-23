@@ -113,6 +113,8 @@ TEST_F(DocumentLayersTest, LayersShareOneModel)
 {
     UseSkin(std::string(Gui::Season1Skin));
     OpenLayers();
+    m_layers->Show(0, Canvas());
+    m_layers->Show(1, Canvas());
     m_colorUno = "1 0 0 1";
     m_colorDos = "0 1 0 1";
     m_model.Changed("colorUno");
@@ -140,6 +142,23 @@ TEST_F(DocumentLayersTest, ZonesAnswerAcrossTheLayers)
     EXPECT_TRUE(m_layers->InZone("uno"));
     EXPECT_FALSE(m_layers->InZone("dos"));
     static_cast<void>(m_host->MouseMove({60.0f, 20.0f}));
+    EXPECT_TRUE(m_layers->InZone("dos"));
+}
+
+// Two documents of a family may stand on two canvases (the guild's window and its war score): showing one does not lay
+// the other out again on a canvas that is not its own, which would cost both layouts in every frame.
+TEST_F(DocumentLayersTest, ShowingADocumentLeavesTheOthersOnTheirCanvas)
+{
+    UseSkin(std::string(Gui::Season1Skin));
+    OpenLayers();
+    Render::CanvasTransform moved = Canvas();
+    moved.offsetX += 200;
+    m_layers->Show(0, Canvas());
+    m_layers->Show(1, moved);
+
+    static_cast<void>(m_host->MouseMove({20.0f, 20.0f}));
+    EXPECT_TRUE(m_layers->InZone("uno"));
+    static_cast<void>(m_host->MouseMove({260.0f, 20.0f}));
     EXPECT_TRUE(m_layers->InZone("dos"));
 }
 
