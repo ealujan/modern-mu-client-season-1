@@ -22,11 +22,13 @@ inline constexpr const char* GreaterMurdererNameKind = "asesino-mayor";
 inline constexpr const char* SaidLineKind = "linea";
 inline constexpr const char* FadingLineKind = "apagada";
 // The background of the name, guild and post lines and the prefix's colour, by the owner's +0x370 (0x513270,
-// 0x5132a0): the hero's own, another of his guild or alliance, a rival one, and any other.
+// 0x5132a0): the hero's own, another of his guild or alliance, a rival one, and any other. Without a guild the hero's
+// index and another's are both 0xffff, which the original takes as the same guild (06 § Texto): the last kind.
 inline constexpr const char* OwnRelationKind = "propio";
 inline constexpr const char* AllyRelationKind = "aliado";
 inline constexpr const char* RivalRelationKind = "rival";
 inline constexpr const char* NoRelationKind = "otro";
+inline constexpr const char* BothGuildlessKind = "sin-gremio-ambos";
 // The background of the said lines, by +0x65 (0x5569ec..0x556a1f).
 inline constexpr const char* NoGuildKind = "sin-gremio";
 inline constexpr const char* GuildKind = "gremio";

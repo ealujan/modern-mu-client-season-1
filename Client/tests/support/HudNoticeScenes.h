@@ -195,6 +195,8 @@ struct HudState
     std::string name;
     HudLayer layer = HudLayer::Icons;
     std::function<void(HudWorld&)> setUp;
+    // For a state of the heads: what the frame with them idle also has, whose batch is the state's "in".
+    std::function<void(HudWorld&)> idle{};
     // Frames drawn before the recorded one, each with the mouse of `warmAims` at its index (away past the end).
     int warm = 0;
     std::vector<HudAim> warmAims{};
@@ -309,8 +311,10 @@ struct HudCuts
     std::optional<BatchHandOff> logHandOff;
 };
 
-// The batch at the duel's cut of a frame with nothing over the heads and no notice: what stage 12 starts from.
-[[nodiscard]] BatchHandOff HandOffOfTheIdleHeads(Core::PixelSize screen, const Tables::GameData& data);
+// The batch at the duel's cut of a frame with nothing over the heads and no notice but what `also` sets up: what
+// stage 12 starts from.
+[[nodiscard]] BatchHandOff HandOffOfTheIdleHeads(Core::PixelSize screen, const Tables::GameData& data,
+                                                 const std::function<void(HudWorld&)>& also = {});
 
 // The size of the slice of a layer, for the asserts of the test.
 [[nodiscard]] std::size_t VerticesOfLayer(const DrawnHud& drawn);

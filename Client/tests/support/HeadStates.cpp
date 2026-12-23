@@ -9,6 +9,7 @@
 #include "Kernel/WorldState.h"
 #include "Social/PersonalShopTitles.h"
 #include "Tables/GameData.h"
+#include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
@@ -494,6 +495,35 @@ std::vector<HudState> ChosenSignStates()
     states.push_back(std::move(dark));
     return states;
 }
+// With the macro time on, the batch reaches stages 12 and 13 opaque and without alpha test (stage 10): a bubble sets
+// the alpha blend back and a sign draws in the one it finds. Hand-written: the macro brake as SayTheMacros leaves it.
+std::vector<HudState> MacroHeadStates()
+{
+    const auto braking = [](HudWorld& world) { world.world.Hud().macroTime = Ui::MacroLockSteps; };
+    HudState bubble = BubbleState(
+        "bubble-with-macro",
+        [braking](HudWorld& world)
+        {
+            StandAndSay(world, "Zorzal", Hello, PixelOf(world, 0.5, 0.5));
+            braking(world);
+        });
+    bubble.idle = braking;
+    // The bubble sets its own blend, so only what the frame leaves tells it from bubble-one.
+    bubble.sameQuadsAs = "bubble-one";
+    HudState sign = SignState(
+        "sign-with-macro",
+        [braking](HudWorld& world)
+        {
+            Sell(world, 0, "Zorzal", PixelOf(world, 0.5, 0.5), ShortTitle);
+            braking(world);
+        },
+        "sign-one");
+    sign.idle = braking;
+    std::vector<HudState> states;
+    states.push_back(std::move(bubble));
+    states.push_back(std::move(sign));
+    return states;
+}
 } // namespace
 
 std::span<const HudState> HeadStates()
@@ -502,7 +532,8 @@ std::span<const HudState> HeadStates()
     {
         std::vector<HudState> all;
         for (auto make : {PlainBubbleStates, GuildBubbleStates, ColorBubbleStates, PlacedBubbleStates,
-                          HoverBubbleStates, HeroBubbleStates, PlainSignStates, PkSignStates, ChosenSignStates})
+                          HoverBubbleStates, HeroBubbleStates, PlainSignStates, PkSignStates, ChosenSignStates,
+                          MacroHeadStates})
         {
             for (HudState& state : make())
                 all.push_back(std::move(state));

@@ -127,11 +127,6 @@ std::uint8_t ShopBubblePkOf(const ActorState& owner)
     return enemy ? PkSix : owner.pk;
 }
 
-ShopSignColors ShopBubbleColorsOf(const ActorState& owner, bool hovered)
-{
-    return ShopSignColorsOf(ShopBubblePkOf(owner), hovered);
-}
-
 const char* ShopSignKindOf(std::uint8_t pk, const char* plain)
 {
     switch (pk)

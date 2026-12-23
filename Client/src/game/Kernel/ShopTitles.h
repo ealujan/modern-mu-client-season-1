@@ -70,9 +70,6 @@ struct ShopSignColors
 // (0xff29396c) and the background in 0x8029396c (0x800096fa).
 [[nodiscard]] GAME_API ShopSignColors ShopSignColorsOf(std::uint8_t pk, bool hovered);
 
-// 0x451af0, 0x451b50 and 0x451bb0: like the sign with +0x370 at 2 or 8 taken as PK 6.
-[[nodiscard]] GAME_API ShopSignColors ShopBubbleColorsOf(const ActorState& owner, bool hovered);
-
 // The kinds of a sign's rows (chat Task 10), named for what decides their colours: with PK 4, 5 or 6, the PK's for text
 // 1104 and the name; with another, the row's own. The title's lines are always `linea`.
 inline constexpr const char* SignHeaderKind = "cabecera";
