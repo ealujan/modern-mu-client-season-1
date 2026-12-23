@@ -494,7 +494,7 @@ DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tabl
         return result;
     }
     if (state.layer == HudLayer::Bubbles || state.layer == HudLayer::Signs)
-        result.in = HandOffOfTheIdleHeads(screen, data);
+        result.in = HandOffOfTheIdleHeads(screen, data, state.idle);
     result.strayAfter = *cuts.barVertices - *cuts.duelVertices;
     result.drawn.handOff = cuts.duelHandOff;
     // A status help is its box alone: the icons are their document's.
@@ -502,12 +502,14 @@ DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tabl
     return result;
 }
 
-BatchHandOff HandOffOfTheIdleHeads(Core::PixelSize screen, const Tables::GameData& data)
+BatchHandOff HandOffOfTheIdleHeads(Core::PixelSize screen, const Tables::GameData& data,
+                                   const std::function<void(HudWorld&)>& also)
 {
     HudScene scene(data, screen);
     HudState idle;
     idle.name = "heads-idle";
     idle.layer = HudLayer::Bubbles;
+    idle.setUp = also;
     const HudCuts cuts = PlayTheState(scene, idle);
     EXPECT_TRUE(cuts.duelVertices.has_value()) << "the idle frame never reached the duel's cut";
     return cuts.duelHandOff;
