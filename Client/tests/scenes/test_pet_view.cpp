@@ -1,6 +1,5 @@
 #include "Chat/GameChat.h"
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Core/Windows1252BestFit.h"
 #include "Crt/CrtRandom.h"
@@ -40,7 +39,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <functional>
 #include <optional>
 #include <string>

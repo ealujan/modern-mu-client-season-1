@@ -1,14 +1,17 @@
 #include "Core/PixelSize.h"
 #include "support/BarArt.h"
+#include "support/ParityPictures.h"
 #include "support/PetDocuments.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/PortedPixels.h"
 #include "support/CharacterScenes.h"
 
+#include <cstddef>
 #include <gtest/gtest.h>
 
 #include <format>
 #include <string>
+#include <vector>
 
 // The pet window and the raven's label drawn by season1's documents are the ported ones, pixel for pixel: each recorded
 // state, at both sizes, on OpenGL and on SDL GPU.

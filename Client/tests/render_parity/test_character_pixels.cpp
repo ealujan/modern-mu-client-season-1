@@ -1,6 +1,7 @@
 #include "Core/PixelSize.h"
 #include "support/BarArt.h"
 #include "support/CharacterDocuments.h"
+#include "support/ParityPictures.h"
 #include "support/PortedPixels.h"
 #include "support/CharacterScenes.h"
 

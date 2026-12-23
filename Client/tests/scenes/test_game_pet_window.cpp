@@ -1,4 +1,5 @@
 #include "Pets/GamePetWindow.h"
+#include "Kernel/WindowLayouts.h"
 #include "Pets/PetView.h"
 #include "Pets/PetWindowState.h"
 

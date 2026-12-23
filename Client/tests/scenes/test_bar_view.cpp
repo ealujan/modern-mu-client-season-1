@@ -425,6 +425,38 @@ std::size_t CharacterWindowAt(const HudDrawing& drawing)
     return drawing.vertices.size();
 }
 
+// The raven's label (its document draws it: test_season1_pet): its gauge's five quads and its order's icon, 16 x 20 on
+// the 640 x 480 design, and its name.
+constexpr std::uint16_t OrderIconSlot = 0x12c;
+constexpr std::size_t RavenGaugeVertices = 5 * 6;
+constexpr std::size_t RavenLabelVertices = RavenGaugeVertices + 6;
+constexpr std::size_t RavenLabelTexts = 1;
+constexpr const char* RavenName = "Corvo Negro";
+// The pet button, one quad (its document draws it too).
+constexpr std::uint16_t PetButtonSlot = 0x65d;
+
+std::size_t PetButtonAt(const HudDrawing& drawing)
+{
+    for (std::size_t at = 0; at + 6 <= drawing.vertices.size(); at += 6)
+    {
+        if (SlotAt(drawing, at) == PetButtonSlot)
+            return at;
+    }
+    return drawing.vertices.size();
+}
+
+std::size_t RavenLabelAt(const HudDrawing& drawing)
+{
+    for (std::size_t at = RavenGaugeVertices; at + 6 <= drawing.vertices.size(); at += 6)
+    {
+        const float width = drawing.vertices.at(at + 2).x - drawing.vertices.at(at).x;
+        const float height = drawing.vertices.at(at).y - drawing.vertices.at(at + 2).y;
+        if (SlotAt(drawing, at) == OrderIconSlot && std::abs(width * 20.0f - height * 16.0f) < 0.01f)
+            return at - RavenGaugeVertices;
+    }
+    return drawing.vertices.size();
+}
+
 // Whether the window at the vertex `at` is the empty party's: the title's and the seven lines' markers between the
 // backgrounds and the close button (the window at 450 that has two markers is another one).
 bool IsThePartyWindow(const HudDrawing& drawing, std::size_t at)
@@ -453,14 +485,18 @@ struct VertexRange
     std::size_t count = 0;
 };
 
-// The recorded frame's windows that the documents draw now: the character's, the inventory's window and numbers, the
-// party's, the commands' and the guild's.
+// The recorded frame's windows that the documents draw now: the character's, the pet button, the raven's label, the
+// inventory's window and numbers, the party's, the commands' and the guild's.
 std::vector<VertexRange> DocumentWindowsOf(const HudDrawing& drawing)
 {
     std::vector<VertexRange> ranges{{InventoryWindowAt(drawing), InventoryWindowVertices},
                                     {InventoryNumbersAt(drawing), InventoryNumbersVertices}};
     if (const std::size_t character = CharacterWindowAt(drawing); character < drawing.vertices.size())
         ranges.push_back({character, CharacterWindowVertices});
+    if (const std::size_t pet = PetButtonAt(drawing); pet < drawing.vertices.size())
+        ranges.push_back({pet, 6});
+    if (const std::size_t raven = RavenLabelAt(drawing); raven < drawing.vertices.size())
+        ranges.push_back({raven, RavenLabelVertices});
     for (const DrawCommand& command : drawing.commands)
     {
         if (!command.texture.has_value() || command.texture->value != InventoryBackSlot)
@@ -564,11 +600,10 @@ TEST_F(BarViewTest, OutsideTheBarTheFrameDrawsAsBeforeTheSplit)
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         const auto titleOf = [this](std::size_t text)
         { return std::string(Client::Ui::TextAt(&*m_data.text, text).value_or("?")); };
-        const std::vector<std::pair<std::string, std::size_t>> windows{{titleOf(223), InventoryWindowTexts},
-                                                                       {titleOf(190), PartyWindowTexts},
-                                                                       {titleOf(938), CommandsWindowTexts},
-                                                                       {titleOf(GuildTitleText), GuildWindowTexts},
-                                                                       {std::string(), CharacterWindowTexts}};
+        const std::vector<std::pair<std::string, std::size_t>> windows{
+            {titleOf(223), InventoryWindowTexts},  {titleOf(190), PartyWindowTexts},
+            {titleOf(938), CommandsWindowTexts},   {titleOf(GuildTitleText), GuildWindowTexts},
+            {std::string(), CharacterWindowTexts}, {RavenName, RavenLabelTexts}};
         ExpectTheSameDrawing(DrawingOf(*scene), found->second, bar->second, windows);
     }
 }

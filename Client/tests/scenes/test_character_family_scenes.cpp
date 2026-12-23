@@ -6,6 +6,8 @@
 #include "Kernel/MouseState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldState.h"
+#include "Pets/GamePetWindow.h"
+#include "Pets/PetView.h"
 #include "Quests/QuestState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
@@ -23,6 +25,7 @@
 #include "Hud/CharacterView.h"
 #include "Hud/InventoryView.h"
 
+#include <functional>
 #include <gtest/gtest.h>
 
 #include <algorithm>
