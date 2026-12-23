@@ -29,9 +29,6 @@ constexpr std::string_view ShortTitleTail = "..";
 // A byte of 0x80 or more starts a two-byte letter (TEST 0x80).
 constexpr unsigned char DoubleByteFlag = 0x80;
 // 0x452a90..0x452afa: the colors' PK values.
-// 0x452c0d: the title's lines, in white on this background.
-constexpr Render::PackedColor LineText{0xffffffffu};
-constexpr Render::PackedColor LineBackground{0xc829396cu};
 constexpr std::uint8_t PkFour = 4;
 constexpr std::uint8_t PkFive = 5;
 constexpr std::uint8_t PkSix = 6;

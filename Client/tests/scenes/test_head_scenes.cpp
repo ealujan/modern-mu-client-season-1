@@ -65,9 +65,9 @@ TEST_F(HeadScenesTest, ThePressesDoWhatTheyDid)
     Client::Tests::HeadDocuments heads(Client::Tests::HudScreens[1]);
     ASSERT_TRUE(heads.Opened());
     const Client::Tests::BarArt art(m_dataRoot, Client::Tests::HeadArtSlots);
-    const std::vector<std::string> played = Client::Tests::PlayThePresses(
-        Client::Tests::BubblePresses(), m_data,
-        [&heads, &art](Client::Tests::HudScene& scene) { heads.Install(scene, art); });
+    const std::vector<std::string> played =
+        Client::Tests::PlayThePresses(Client::Tests::BubblePresses(), m_data,
+                                      [&heads, &art](Client::Tests::HudScene& scene) { heads.Install(scene, art); });
     const std::filesystem::path recorded = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "presses.txt";
     EXPECT_EQ(played, Client::Tests::ReadLines(recorded));
     EXPECT_FALSE(heads.pieces.empty()) << "the documents drew";
@@ -76,8 +76,8 @@ TEST_F(HeadScenesTest, ThePressesDoWhatTheyDid)
 // The duel's score, the next ported piece after the signs, gets the batch the ported drawing left it.
 TEST_F(HeadScenesTest, TheNextPortedPieceGetsTheSameState)
 {
-    const std::vector<Client::Tests::RecordedCase> handOffs = Client::Tests::ReadRecordedCases(
-        std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "handoff.txt");
+    const std::vector<Client::Tests::RecordedCase> handOffs =
+        Client::Tests::ReadRecordedCases(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "handoff.txt");
     const Client::Tests::BarArt art(m_dataRoot, Client::Tests::HeadArtSlots);
     std::size_t compared = 0;
     for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
@@ -89,10 +89,8 @@ TEST_F(HeadScenesTest, TheNextPortedPieceGetsTheSameState)
             SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
             const Client::Tests::DrawnHud drawn = Client::Tests::DrawnHudState(
                 state, screen, m_data, [&heads, &art](Client::Tests::HudScene& scene) { heads.Install(scene, art); });
-            const auto out = std::ranges::find_if(handOffs,
-                                                  [&](const Client::Tests::RecordedCase& one) {
-                                                      return one.name == state.name + " out" && one.screen == screen;
-                                                  });
+            const auto out = std::ranges::find_if(handOffs, [&](const Client::Tests::RecordedCase& one)
+                                                  { return one.name == state.name + " out" && one.screen == screen; });
             ASSERT_NE(out, handOffs.end());
             EXPECT_EQ(drawn.drawn.handOff, out->handOff);
             ++compared;

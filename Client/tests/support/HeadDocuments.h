@@ -4,7 +4,6 @@
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
 #include "Gui/BubbleWindows.h"
-#include "Gui/SkinFiles.h"
 #include "Kernel/WorldState.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/CanvasTransform.h"

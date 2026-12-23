@@ -1,4 +1,6 @@
 #include "Ui/Widget.h"
+#include "PersonalShop/ShopSignsView.h"
+#include "Chat/BubblesView.h"
 #include "Chat/ChatBubbleDraw.h"
 #include "Chat/ChatBubbles.h"
 #include "Chat/ChatRuntime.h"
@@ -23,7 +25,6 @@
 #include "Render/CanvasTransform.h"
 #include "Kernel/WorldState.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "Ui/ChatInput.h"
 #include "Ui/SlideBanner.h"
@@ -84,50 +85,6 @@ bool Has(const std::string& line, std::string_view part)
 {
     return line.find(part) != std::string::npos;
 }
-
-constexpr std::string_view HeadsQuadsHeader =
-    "chat Task 2, Step 2: the quads of each state of support/HeadStates.cpp at 1024 x 768 and 1920 x 1080: the chat "
-    "bubbles\n"
-    "(stage 12) and the personal shop signs (stage 13), cut as the notices are (the flat projection puts a character "
-    "at "
-    "the\n"
-    "center of the screen minus its x and plus its y).";
-constexpr std::string_view HandOffHeader =
-    "The batch each state of quads.txt hands over, twice per state: \"<name> in\" is what the piece got when it "
-    "started\n"
-    "drawing and \"<name> out\" what the next one gets (lesson 17, rulings R5 and R11). Where each is read:\n"
-    "- icons, warnings, macro (stages 6 to 10): in = the batch at the party's life bars (stage 3, after the party's "
-    "show);\n"
-    "  stages 4 and 5 leave it as it is (no switch holders, an empty health bar queue: a test runs both). out = the "
-    "batch\n"
-    "  at the duel's score (stage 14); stage 11 sets the colour white before the event object, so the colour the next\n"
-    "  piece gets is white whatever the macro leaves, and the blend, alpha test and texture survive the idle stages 11 "
-    "to 13.\n"
-    "- bubbles and signs (stages 12 and 13): in = the batch at the duel's score of a frame with the heads idle (the "
-    "batch\n"
-    "  after stages 6 to 11; a test runs the idle stages 12 and 13 and finds the batch as it was), out = the batch at "
-    "the\n"
-    "  duel's score of the state's own frame. For a bubble that out is the in of stage 13 (no sign is idle-drawn), and "
-    "for a\n"
-    "  sign the in of stage 13 is the in of stage 12 (no bubble).\n"
-    "- banner (stage 15): in = the batch at the duel's score; out = the batch of the frame itself where the chat "
-    "log's\n"
-    "  first port is asked (stage 17): stage 16 draws nothing in these states and the log's fill does not touch the "
-    "batch.\n"
-    "  (Recorded with the ported drawing, deleted by chat Task 9, as a replay of its call on copies of the batch.)";
-constexpr std::string_view AfterHeader =
-    "chat Task 2, Step 2: per state and size, what the ported drawing left besides its quads: the rand() state; "
-    "duel[...]\n"
-    "= the DC's font, text colors, the durability flag (0x77f3b66) and the last text's size (0x77f31b8, 0x77f31bc) as\n"
-    "stages 6 to 13 left them at the duel's score; banner[...] = the DC after the banner's stage (15), taken on the\n"
-    "copies of the replay; end[...] = the same as stage 20 and after left them (the bar resets them); the probe\n"
-    "(durability flags, macro, summon, party, the bubbles' boxes (+0x278..+0x284) and clocks, the signs' places "
-    "(+0x48,\n"
-    "+0x4c) and blink, the slide queues), the tooltip's seven lines (color/bold:bytes in hex) and every text the "
-    "frame\n"
-    "drew in draw order (mode D draw, C clipped at the left, K columns, P columns at pixels, B boxed; the font; the "
-    "bytes\n"
-    "in hex).";
 
 class HudRecordTest : public Client::Tests::GoldenDataTest
 {

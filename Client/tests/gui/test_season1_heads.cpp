@@ -1,4 +1,5 @@
 #include "Core/PixelSize.h"
+#include "support/PortedBar.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -21,8 +22,8 @@
 #include <filesystem>
 #include <format>
 #include <optional>
-#include <string>
 #include <utility>
+#include <cstddef>
 #include <vector>
 
 // season1's globos.rml and carteles.rml draw what the ported drawing of the heads drew (chat Task 11): each recorded
@@ -68,9 +69,8 @@ TEST_F(Season1HeadsTest, EachLayerDrawsAsThePortedHeads)
             heads.Forget();
             static_cast<void>(Tests::DrawnHudState(state, screen, m_data, [this, &heads](Tests::HudScene& scene)
                                                    { heads.Install(scene, *m_art); }));
-            const auto recorded =
-                std::ranges::find_if(quads, [&](const Tests::RecordedCase& one)
-                                     { return one.name == state.name && one.screen == screen; });
+            const auto recorded = std::ranges::find_if(quads, [&](const Tests::RecordedCase& one)
+                                                       { return one.name == state.name && one.screen == screen; });
             ASSERT_NE(recorded, quads.end());
             Tests::ExpectTheSameVertices(heads.drawn, recorded->vertices);
             compared += recorded->vertices.size();
@@ -104,10 +104,10 @@ TEST_F(Season1HeadsTest, TheSignsTakeTheBatchsBlendAndColour)
         for (const Tests::DrawnVertex& vertex : drawn)
         {
             EXPECT_EQ(vertex.blend, drawnAs);
-            EXPECT_EQ(vertex.color,
-                      (std::array<std::uint32_t, 4>{
-                          std::bit_cast<std::uint32_t>(ink.red), std::bit_cast<std::uint32_t>(ink.green),
-                          std::bit_cast<std::uint32_t>(ink.blue), std::bit_cast<std::uint32_t>(ink.alpha)}));
+            EXPECT_EQ(vertex.color, (std::array<std::uint32_t, 4>{std::bit_cast<std::uint32_t>(ink.red),
+                                                                  std::bit_cast<std::uint32_t>(ink.green),
+                                                                  std::bit_cast<std::uint32_t>(ink.blue),
+                                                                  std::bit_cast<std::uint32_t>(ink.alpha)}));
         }
     }
 }

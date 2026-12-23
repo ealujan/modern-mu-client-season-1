@@ -1,10 +1,6 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/TextureSet.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/GuiDrawList.h"
-#include "Render/QuadCorner.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
@@ -23,8 +19,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <array>
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -124,8 +118,8 @@ protected:
         ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
         ASSERT_TRUE(targets.Load(textures).HasValue());
 
-        const ParityPictures drawnPorted =
-            targets.Draw([&](Render::Frame::SceneCanvas& canvas) { DrawPortedQuads(canvas.sprites, ported, texts, *m_art); });
+        const ParityPictures drawnPorted = targets.Draw([&](Render::Frame::SceneCanvas& canvas)
+                                                        { DrawPortedQuads(canvas.sprites, ported, texts, *m_art); });
         const ParityPictures documents = targets.Draw([&notices](Render::Frame::SceneCanvas& canvas)
                                                       { DrawAtTheGuisPoint(notices.pieces, canvas); });
         if (!ported.vertices.empty())

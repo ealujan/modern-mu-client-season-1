@@ -1,4 +1,5 @@
 #include "Chat/ChatBubbleDraw.h"
+#include "Render/SpriteVertex.h"
 
 #include "Chat/BubblesView.h"
 #include "Core/Windows1252BestFit.h"
@@ -8,7 +9,6 @@
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextBox.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"

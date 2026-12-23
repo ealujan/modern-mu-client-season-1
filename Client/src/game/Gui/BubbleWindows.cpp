@@ -195,8 +195,7 @@ void ShopSignsModel::Fill(const PersonalShop::ShopSignsView& view, const Render:
 Core::Expected<std::unique_ptr<BubbleWindows>, std::string> BubbleWindows::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<BubbleWindows> windows(new BubbleWindows());
-    auto bubbles =
-        DocumentLayers::Open(host, windows->m_bubbles.Model(), BubblesDocuments, Gui::GuiUnits::AreaPixels);
+    auto bubbles = DocumentLayers::Open(host, windows->m_bubbles.Model(), BubblesDocuments, Gui::GuiUnits::AreaPixels);
     if (!bubbles.HasValue())
         return Core::Unexpected(std::move(bubbles).Error());
     windows->m_bubbleLayer = std::move(bubbles).Value();

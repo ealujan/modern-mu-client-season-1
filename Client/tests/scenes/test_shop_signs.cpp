@@ -115,8 +115,8 @@ struct SignRow
     bool chosen = false;
 };
 
-void ExpectRow(const SignRow& row, std::string_view text, int x, int y, FontKind font, std::string_view kind,
-               int width, int rows)
+void ExpectRow(const SignRow& row, std::string_view text, int x, int y, FontKind font, std::string_view kind, int width,
+               int rows)
 {
     SCOPED_TRACE(text);
     EXPECT_EQ(row.text, text);
@@ -295,8 +295,7 @@ TEST_P(ShopSignsTest, ASignGoesAboveItsOwnerWithItsRows)
     // x: 320 − 100 − 84 / 2; y: 240 + (120 + 10 + 60 − 300) − 36.
     ASSERT_EQ(Texts().size(), 3u);
     ExpectRow(Texts()[0], Header, 178, 94, FontKind::Bold, "cabecera", HeaderWidth, Step640);
-    ExpectRow(Texts()[1], "Brezal", 178 + HeaderWidth, 94, FontKind::Bold, "nombre", 88 - HeaderWidth,
-              Step640);
+    ExpectRow(Texts()[1], "Brezal", 178 + HeaderWidth, 94, FontKind::Bold, "nombre", 88 - HeaderWidth, Step640);
     ExpectRow(Texts()[2], "Arcos", 178, 94 + Step640, FontKind::Normal, "linea", 88, Step640);
     // 0x4527d0: the position stays in +0x48 and +0x4c.
     EXPECT_EQ(Shops().titles[Seller].x, 178);
@@ -325,8 +324,7 @@ TEST_P(ShopSignsTest, OnAWiderScreenTheSignIsInPixels)
     // (512 − 100) · 640 / 1024 = 257 and (384 − 110) · 480 / 768 = 171; 1024 · 257 / 640 − 42 and 768 · 171 / 480 − 57.
     ASSERT_EQ(Texts().size(), 4u);
     ExpectRow(Texts()[0], Header, 369, 216, FontKind::Bold, "cabecera", HeaderWidth, Step1024);
-    ExpectRow(Texts()[1], "Brezal", 369 + HeaderWidth, 216, FontKind::Bold, "nombre", 88 - HeaderWidth,
-              Step1024);
+    ExpectRow(Texts()[1], "Brezal", 369 + HeaderWidth, 216, FontKind::Bold, "nombre", 88 - HeaderWidth, Step1024);
     ExpectRow(Texts()[2], "Arcos y fle", 369, 216 + Step1024, FontKind::Normal, "linea", 88, Step1024);
     ExpectRow(Texts()[3], "chas de caza", 369, 216 + 2 * Step1024, FontKind::Normal, "linea", 88, Step1024);
 }

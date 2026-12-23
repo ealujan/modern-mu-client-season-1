@@ -2,7 +2,6 @@
 #include "Chat/ChatBubbleDraw.h"
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
-#include "Kernel/ShopTitles.h"
 #include "Kernel/WorldState.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/PackedColor.h"

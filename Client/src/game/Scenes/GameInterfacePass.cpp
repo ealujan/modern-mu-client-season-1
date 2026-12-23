@@ -506,6 +506,24 @@ constexpr std::array<FrameStage<GameInterface>, 15> InterfaceStages{{
     {"dialog item", 0x6376dc, &DrawnOn<Canvas::Hud, &DrawTheDialogItem>},
     {"cursor again", 0x6376e1, &DrawnOn<Canvas::Projected, &DrawTheCursor>},
 }};
+// 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud canvas
+// (the batch is the bar's, in alpha); without documents nothing is shown. `frame` and `canvas` outlive the ports.
+Hud::FriendIconsPorts FriendIconsPortsOf(GameFrame& frame, Render::Frame::SceneCanvas& canvas)
+{
+    return Hud::FriendIconsPorts{.show = [&frame, &canvas](const Ui::FriendIconsView& icons)
+                                 {
+                                     if (frame.oldWindows == nullptr)
+                                         return;
+                                     const Render::CanvasTransform barCanvas =
+                                         Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
+                                     frame.oldWindows->ShowTheIcons(icons, barCanvas);
+                                     frame.oldWindows->DrawTheIcons(barCanvas, canvas.gui);
+                                     if (canvas.gui.Commands().empty())
+                                         return;
+                                     canvas.flushSprites();
+                                     canvas.flushGui();
+                                 }};
+}
 } // namespace
 
 std::span<const FrameStage<GameInterface>> GameInterfaceStages()
@@ -549,22 +567,7 @@ StageResult DrawThe2D(GameFrame& frame)
     // 0x621a90 and 0x620fc0 close it: whoever presents the frame draws the batch.
     Hud::ModuleStates states = Session::HudModuleStatesOf(*frame.context.world);
     states.bar = BarPortsOf(frame);
-    // 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud
-    // canvas (the batch is the bar's, in alpha); without documents nothing is shown.
-    const Hud::FriendIconsPorts friendIcons{
-        .show = [&frame, &canvas](const Ui::FriendIconsView& icons)
-        {
-            if (frame.oldWindows == nullptr)
-                return;
-            const Render::CanvasTransform barCanvas =
-                Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
-            frame.oldWindows->ShowTheIcons(icons, barCanvas);
-            frame.oldWindows->DrawTheIcons(barCanvas, canvas.gui);
-            if (canvas.gui.Commands().empty())
-                return;
-            canvas.flushSprites();
-            canvas.flushGui();
-        }};
+    const Hud::FriendIconsPorts friendIcons = FriendIconsPortsOf(frame, canvas);
     states.friendIcons = &friendIcons;
     const HudNoticePorts notices = HudNoticePortsOf(frame.hudNotices.get(), canvas);
     states.heroNotices = &notices.notices;

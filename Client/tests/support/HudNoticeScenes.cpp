@@ -1,4 +1,6 @@
 #include "support/HudNoticeScenes.h"
+#include "PersonalShop/ShopSignsView.h"
+#include "Chat/BubblesView.h"
 #include "Chat/ChatViews.h"
 
 #include "Chat/ChatBubbles.h"

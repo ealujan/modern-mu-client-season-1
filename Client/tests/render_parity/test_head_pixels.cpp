@@ -73,7 +73,7 @@ protected:
             ASSERT_NE(ported, m_ported.end());
             heads.Forget();
             ExpectTheSameAs(targets, heads, state, *ported);
-            drawn += ported->vertices.empty() ? 0 : 1;
+            drawn += ported->vertices.empty() ? 0U : 1U;
         }
         // Not vacuous.
         EXPECT_GT(drawn, 0U);
@@ -92,10 +92,10 @@ protected:
             textures.push_back(std::move(texture));
         ASSERT_TRUE(targets.Load(textures).HasValue());
 
-        const ParityPictures drawnPorted = targets.Draw(
-            [&](Render::Frame::SceneCanvas& canvas) { DrawPortedQuads(canvas.sprites, ported, texts, *m_art); });
-        const ParityPictures documents = targets.Draw([&heads](Render::Frame::SceneCanvas& canvas)
-                                                      { DrawAtTheGuisPoint(heads.pieces, canvas); });
+        const ParityPictures drawnPorted = targets.Draw([&](Render::Frame::SceneCanvas& canvas)
+                                                        { DrawPortedQuads(canvas.sprites, ported, texts, *m_art); });
+        const ParityPictures documents =
+            targets.Draw([&heads](Render::Frame::SceneCanvas& canvas) { DrawAtTheGuisPoint(heads.pieces, canvas); });
         if (!ported.vertices.empty())
         {
             // The piece is on both pictures: a black one would be "identical" too.

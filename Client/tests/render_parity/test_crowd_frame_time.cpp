@@ -7,6 +7,7 @@
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/Frame/SceneText.h"
 #include "Tables/GameData.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -35,8 +36,8 @@
 // Lorencia, all in view, and 8 shop signs, 600 frames of the game's own 2D (Hud::DrawTheHud, with the bubbles and the
 // signs drawn by season1's documents as the game scene draws them, with the backend's letters) at 1920 x 1080 on
 // OpenGL and on SDL GPU (lavapipe on CI). The medians stay within 1.0 ms of the ported drawing's, recorded on the same
-// machine in data/heads/crowd-ported.txt (ruling of chat Task 11); crowd-documents.txt keeps what they cost. It measures
-// only with MU_MEASURE_CROWD=1: a time is not a result a test run may fail on.
+// machine in data/heads/crowd-ported.txt (ruling of chat Task 11); crowd-documents.txt keeps what they cost. It
+// measures only with MU_MEASURE_CROWD=1: a time is not a result a test run may fail on.
 namespace Client::Tests
 {
 namespace
@@ -170,8 +171,8 @@ std::optional<CrowdTimes> MeasureTheCrowd(Backend backend, Core::PixelSize size,
 std::optional<double> PortedMedianOf(std::string_view backend)
 {
     constexpr std::string_view Field = "median_ms=";
-    for (const std::string& line : ReadLines(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" /
-                                             "crowd-ported.txt"))
+    for (const std::string& line :
+         ReadLines(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "crowd-ported.txt"))
     {
         const std::size_t at = line.find(Field);
         if (line.starts_with(backend) && at != std::string::npos)
@@ -203,9 +204,10 @@ TEST_F(CrowdFrameTimeTest, TheCrowdStaysWithinItsFrameTime)
         return std::format("{} {}x{} frames={} talkers={} signs={} median_ms={:.3f} p95_ms={:.3f}", backend,
                            FullHd.width, FullHd.height, Frames, Talkers, Signs, times.medianMs, times.p95Ms);
     };
-    WriteLines(path, {line("opengl", openGl), line("sdl-gpu", sdlGpu)},
-               "chat Task 11: what the frames of crowd-ported.txt cost with season1's documents drawing the bubbles and "
-               "the signs,\non the same machine, measured with MU_MEASURE_CROWD=1.");
+    WriteLines(
+        path, {line("opengl", openGl), line("sdl-gpu", sdlGpu)},
+        "chat Task 11: what the frames of crowd-ported.txt cost with season1's documents drawing the bubbles and "
+        "the signs,\non the same machine, measured with MU_MEASURE_CROWD=1.");
 
     constexpr double GateMs = 1.0;
     const std::optional<double> openGlPorted = PortedMedianOf("opengl");
