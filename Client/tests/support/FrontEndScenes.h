@@ -273,24 +273,9 @@ struct DocumentsDrawn
 // first pair of credits' illustrations) or the selection's (its set and the windows').
 [[nodiscard]] std::vector<Data::Textures::TextureSetEntry> ArtEntriesOf(FrontEndScreen group);
 
-// How the letters a text's box shows stand in the recorded text: from its start (the tiles of a text that is cut on the
-// right, the login's) or anywhere in it (a line centered in a box, which the balloons cut on both sides).
-enum class ShownLetters : std::uint8_t
-{
-    FromTheStart,
-    Anywhere,
-};
-
 // How the letters of the quads of the state `stateName` stand in the recorded texts: `Anywhere` for the balloons'
 // states and the selection's Esc window (a label cut at its left), `FromTheStart` for every other.
 [[nodiscard]] ShownLetters ShownLettersOf(std::string_view stateName);
-
-// ExpectTheSameVertices, but a text the documents drew whose letters are the start of the recorded text's counts as
-// it: the pixels of a text hold only the letters its box shows (front end Task 4). With `Anywhere`, the letters of a
-// text's tiles, joined, need only be a non-empty piece of the recorded text; the places, the colors and the blend are
-// still compared exactly (front end Task 6).
-void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, const std::vector<DrawnVertex>& ported,
-                                             ShownLetters shown = ShownLetters::FromTheStart);
 
 // What the scenes' frames leave on `screen`: the bottom texts, the loading screens and the windows each scene state
 // opens, as the scene's stages draw them with no cursor (the texts stage alone, and the windows stage over it).
