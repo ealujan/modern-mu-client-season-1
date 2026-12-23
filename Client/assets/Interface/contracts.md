@@ -784,8 +784,9 @@ Notes:
 | `dialogOpen` | bool |
 | `dialogKind` | string |
 | `dialogRows` | list of records (text, x, y, centered, font, kind, color, background) |
-| `dialogButtons` | list of records (art, state, x, y, width, height, uv, noItem, label, labelX, labelY, labelCentered, labelFont, labelKind, labelColor, labelBackground) |
+| `dialogButtons` | list of records (art, state, x, y, width, height, uv, noItem, zone, label, labelX, labelY, labelCentered, labelFont, labelKind, labelColor, labelBackground) |
 | `dialogFrame` | list of records (art, top, height) |
+| `dialogAnswers` | list of records (top) |
 | `dialogLeftArrow` | string |
 | `dialogRightArrow` | string |
 | `dialogFieldShown` | bool |
@@ -815,10 +816,15 @@ Zones:
 - `fila-clic`
 - `aceptar`
 - `aceptar-clic`
+- `cancelar`
 - `si`
 - `si-clic`
 - `no`
 - `no-clic`
+- `boton`
+- `flecha`
+- `flecha-clic`
+- `respuesta`
 - `objeto`
 
 Notes:
@@ -840,6 +846,10 @@ Notes:
   question and of a number box. The zone without `-clic` lights the button (its edges are the mouse test's), the
   `-clic` one takes the press. `objeto` (in dialogo-pregunta) is where the dialog's 3D item stands. Their places
   and sizes are in dp. A dialog uses the game's boxes until its first draw.
+- In the boxes and the questions, `boton` (index 0 to 2) is a button of a box or a question, `aceptar` and
+  `cancelar` the two of the personal shop's box, `flecha` and `flecha-clic` (index 0 the left, 1 the right) the
+  arrows of a paged box, and `respuesta` (index 0 to 9) an NPC's answer, whose text is a row of its own. A
+  button stands where the game puts it (`x`, `y`, from the opener) and a skin moves it from there.
 
 ## login
 

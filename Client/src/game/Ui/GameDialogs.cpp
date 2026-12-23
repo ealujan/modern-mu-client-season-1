@@ -62,12 +62,6 @@ constexpr std::size_t JewelQuestionBytes = 300;
 constexpr std::int32_t ButtonOffsetX = 0xd5;
 constexpr std::int32_t ButtonOffsetY = 0x3c;
 // 0x62d80c..0x62d888: the 0x8c's arrows, edges included.
-constexpr std::int32_t PreviousLeft = 0xf9;
-constexpr std::int32_t PreviousRight = 0x108;
-constexpr std::int32_t NextLeft = 0x179;
-constexpr std::int32_t NextRight = 0x188;
-constexpr std::int32_t ArrowsTop = 0xca;
-constexpr std::int32_t ArrowsBottom = 0xde;
 // 0x419713 and 0x632f73: each answer's wsprintf buffer. "10) " and 63 bytes with their '\0' fit.
 constexpr std::size_t AnswerBufferBytes = 0x48;
 
@@ -210,6 +204,11 @@ Core::Expected<void, std::string> WriteTheItemName(DialogBoxState& box, const Ta
 void ResetTheButtons(DialogBoxState& box)
 {
     box.buttons.fill(DialogButton{});
+}
+
+bool InClosedBox(const Rect& box, Point mouse)
+{
+    return box.x <= mouse.x && mouse.x <= box.x + box.width && box.y <= mouse.y && mouse.y <= box.y + box.height;
 }
 } // namespace
 
@@ -465,7 +464,14 @@ Core::Expected<void, std::string> OpenTheChaosCastleDialog(DialogBoxState& box, 
     return {};
 }
 
-std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click, bool& leftHeld)
+Rect BoxButtonBoxOf(const DialogButton& button)
+{
+    return {
+        .x = button.x + ButtonOffsetX, .y = button.y + ButtonOffsetY, .width = button.width, .height = button.height};
+}
+
+std::int32_t StepTheDialogButtons(DialogBoxState& box, std::span<const Rect, 2> boxes, Point mouse, bool& click,
+                                  bool& leftHeld)
 {
     std::int32_t selected = -1;
     for (std::size_t index = 0; index < box.buttons.size(); ++index)
@@ -473,10 +479,7 @@ std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click,
         DialogButton& button = box.buttons[index];
         if (button.state < 1)
             continue;
-        const bool inside = mouse.x >= button.x + ButtonOffsetX && mouse.y >= button.y + ButtonOffsetY &&
-                            mouse.x <= button.x + button.width + ButtonOffsetX &&
-                            mouse.y <= button.y + button.height + ButtonOffsetY;
-        if (!inside)
+        if (!InClosedBox(boxes[index], mouse))
         {
             button.state = 1;
             continue;
@@ -492,17 +495,22 @@ std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click,
     return selected;
 }
 
-Core::Expected<void, std::string> StepTheDialogPages(DialogBoxState& box, const Tables::TextTable* texts, Point mouse,
-                                                     bool click)
+std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click, bool& leftHeld)
 {
-    const bool onTheArrows = mouse.y >= ArrowsTop && mouse.y <= ArrowsBottom;
-    if (click && onTheArrows && mouse.x >= PreviousLeft && mouse.x <= PreviousRight)
+    const std::array<Rect, 2> boxes{BoxButtonBoxOf(box.buttons[0]), BoxButtonBoxOf(box.buttons[1])};
+    return StepTheDialogButtons(box, boxes, mouse, click, leftHeld);
+}
+
+Core::Expected<void, std::string> StepTheDialogPages(DialogBoxState& box, const Tables::TextTable* texts, Point mouse,
+                                                     bool click, const DialogArrowBoxes& arrows)
+{
+    if (click && InClosedBox(arrows.previous, mouse))
     {
         // 0x62d834..0x62d846: DEC of a signed char; 0 or less stays 0.
         const auto previous = static_cast<std::int8_t>(box.page - 1);
         box.page = previous > 0 ? previous : std::int8_t{0};
     }
-    else if (click && onTheArrows && mouse.x >= NextLeft && mouse.x <= NextRight)
+    else if (click && InClosedBox(arrows.next, mouse))
     {
         // 0x62d89d..0x62d8b5: INC of a signed char; from the last, the last.
         const auto next = static_cast<std::int8_t>(box.page + 1);

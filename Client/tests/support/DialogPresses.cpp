@@ -448,7 +448,11 @@ void DialogPressScene::ResetTheWorld()
     panelDialog.owner = Ui::PanelDialogOwner::None;
     panelDialog.closeField = nullptr;
     m_world->Panels().overlayMode = 0;
+    // The count of openings goes on, as in the game: started over, a case's dialog could pass for the last one's and
+    // take the boxes its document was left with.
+    const std::uint32_t openings = m_world->Dialogs().openings;
     m_world->Dialogs() = Ui::DialogState{};
+    m_world->Dialogs().openings = openings + 1;
     m_world->DialogBox() = Ui::DialogBoxState{};
     m_world->ChatInput() = Ui::ChatInputState{};
     m_world->Trade() = Kernel::TradeState{};

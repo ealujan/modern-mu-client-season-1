@@ -173,6 +173,9 @@ the personal shop's box and the confirm box `dialogo-pregunta.rml`, over the sam
 the template `s1-marco-caja` (`marco-caja.rml`), its pieces placed by the model (`dialogFrame`), and their buttons stand
 where the model says (`dialogButtons`). The texts' tints by kind, 0x8c's arrows' by state and 0x9a's yes without the
 item are rules of `dialogo.rcss`, which a skin overrides. The zone `objeto` of `dialogo-pregunta.rml` is where the
-dialog's 3D item stands: the game draws the item, and a skin moves the zone (from the dialog's first draw). These two
-documents have no click zones yet: the game takes the press on its own boxes. The chaos box, the jewel mix and the
-panels' dialog are still drawn by the game.
+dialog's 3D item stands: the game draws the item, and a skin moves the zone (from the dialog's first draw). Their
+clicks come from their zones too, under the same rule: `boton` (a box's or a question's button), `aceptar` and `cancelar`
+(the shop's box), `flecha` and `flecha-clic` (the arrows' light and press) and `respuesta` (an NPC's answers). Each
+button is one place with its art, its zone and 0xa8's text, at the model's `x` and `y`; a skin moves it in the
+document's expression. The answers' texts are rows of their own. The chaos box, the jewel mix and the panels' dialog are
+still drawn by the game.

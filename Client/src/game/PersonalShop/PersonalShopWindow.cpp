@@ -24,7 +24,10 @@
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "Ui/ChatInput.h"
+#include "Ui/DialogView.h"
+#include "Ui/DialogZones.h"
 #include "Ui/Dialogs.h"
+#include "Ui/Widget.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
@@ -470,18 +473,22 @@ Core::Expected<void, std::string> ReadTheShopDialog(const Ui::GameUiContext& con
 }
 } // namespace
 
-Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& context, Chat::ChatRuntime& chat)
+Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& context, Chat::ChatRuntime& chat,
+                                                    const Ui::DialogPorts* ports)
 {
     Ui::ChatInputState& input = context.world.ChatInput();
     Kernel::PersonalShopState& shops = context.world.PersonalShop();
     bool& click = context.world.Mouse().pendingClick;
-    const auto in = [&context](std::int32_t left, std::int32_t right)
+    const auto in = [&context, ports](std::string_view zone, std::int32_t left, std::int32_t right)
     {
-        return context.mouseX >= left && context.mouseY >= ShopButtonTop && context.mouseX <= right &&
-               context.mouseY <= ShopButtonBottom;
+        const Ui::Rect box = Ui::DialogZoneOr(
+            ports, context.world.Dialogs(), zone, -1,
+            {.x = left, .y = ShopButtonTop, .width = right - left, .height = ShopButtonBottom - ShopButtonTop});
+        return context.mouseX >= box.x && context.mouseY >= box.y && context.mouseX <= box.x + box.width &&
+               context.mouseY <= box.y + box.height;
     };
     std::int32_t pressed = -1;
-    if (click && in(ShopOkLeft, ShopOkRight))
+    if (click && in("aceptar", ShopOkLeft, ShopOkRight))
     {
         pressed = 1;
         click = false;
@@ -489,7 +496,7 @@ Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& con
             return read;
     }
     // 0x6261f7..0x626230: the cancel, with the click that remains.
-    if (click && in(ShopCancelLeft, ShopCancelRight))
+    if (click && in("cancelar", ShopCancelLeft, ShopCancelRight))
     {
         click = false;
         pressed = 0;
@@ -548,7 +555,7 @@ bool OpenTheConfirmBox(Social::ConfirmBoxState& box, Ui::DialogState& dialogs, s
 }
 
 Core::Expected<void, std::string> StepTheConfirmBox(const Ui::GameUiContext& context,
-                                                    const Social::ConfirmBoxState& box)
+                                                    const Social::ConfirmBoxState& box, const Ui::DialogPorts* ports)
 {
     bool& click = context.world.Mouse().pendingClick;
     if (context.world.Dialogs().current != ConfirmDialog || !click)
@@ -558,28 +565,36 @@ Core::Expected<void, std::string> StepTheConfirmBox(const Ui::GameUiContext& con
     const std::int32_t height =
         (Render::Text::FontStepFor(Render::ScreenLayout::For(Ui::PixelScreenOf(context))) + ConfirmLineGap) * lines;
     const auto top = static_cast<double>(static_cast<float>(static_cast<double>(height) + ConfirmBoxTop));
-    const auto y = static_cast<double>(context.mouseY);
-    const bool inRow = top + ConfirmButtonTop <= y && y <= top + ConfirmButtonBottom;
-    const auto pressed = [&](std::int32_t left, std::int32_t right)
-    { return context.mouseX >= left && inRow && context.mouseX <= right; };
+    // The height is whole, so the edges are too. `index`: the box's zone `boton`, the yes (or the only one) 0.
+    const auto pressed = [&](int index, std::int32_t left, std::int32_t right)
+    {
+        const Ui::Rect place =
+            Ui::DialogZoneOr(ports, context.world.Dialogs(), "boton", index,
+                             {.x = left,
+                              .y = static_cast<std::int32_t>(top + ConfirmButtonTop),
+                              .width = right - left,
+                              .height = static_cast<std::int32_t>(ConfirmButtonBottom - ConfirmButtonTop)});
+        return context.mouseX >= place.x && context.mouseY >= place.y && context.mouseX <= place.x + place.width &&
+               context.mouseY <= place.y + place.height;
+    };
     const std::int32_t id = box.id;
     if (box.type == TwoButtons)
     {
-        if (pressed(YesLeft, YesRight))
+        if (pressed(0, YesLeft, YesRight))
         {
             click = false;
             if (auto answered = AnswerTheConfirmBox(context, id, Yes); !answered.HasValue())
                 return answered;
         }
         // 0x4719f5: the other button, without looking at the click again.
-        if (pressed(NoLeft, NoRight))
+        if (pressed(1, NoLeft, NoRight))
         {
             click = false;
             return AnswerTheConfirmBox(context, id, No);
         }
         return {};
     }
-    if (box.type == OneButton && pressed(OkLeft, OkRight))
+    if (box.type == OneButton && pressed(0, OkLeft, OkRight))
     {
         click = false;
         return AnswerTheConfirmBox(context, id, Yes);

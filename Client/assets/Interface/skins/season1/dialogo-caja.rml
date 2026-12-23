@@ -6,21 +6,40 @@
 <body data-model="dialogs">
 <!-- The message boxes (0x8a), the paged help (0x8c), an NPC's answers (0x8d) and the event boxes. -->
 <template src="s1-marco-caja">
-<div data-if="dialogOpen">
-    <!-- ok and ok2, cancel and cancel2, at the game's own places. -->
+<div data-if="dialogOpen" data-class-mensaje="dialogKind == 'mensaje'">
+    <!-- ok and ok2, cancel and cancel2, at the game's own places. Each button is a place: move it and its art and the
+         zone `boton`, where the mouse lights it and takes it, go with it. The press's box is one unit taller than the
+         art (the box's button is drawn one short; `- 0` makes a number of the record's text). -->
     <div data-for="button : dialogButtons">
-        <div data-if="button.art == 'aceptar' || button.art == 'cancelar'">
+        <div class="sitio" data-if="button.art == 'aceptar' || button.art == 'cancelar'"
+             data-class-aceptar="button.art == 'aceptar'" data-class-cancelar="button.art == 'cancelar'"
+             data-style-left="button.x + 'dp'" data-style-top="button.y + 'dp'">
             <mu-img class="pieza" mode="opaque" data-class-sin-objeto="button.noItem"
                     data-attr-src="button.art == 'aceptar' ? (button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg') : (button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg')"
-                    data-attr-uv="button.uv" data-style-left="button.x + 'dp'" data-style-top="button.y + 'dp'"
-                    data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"/>
+                    data-attr-uv="button.uv" data-style-width="button.width + 'dp'"
+                    data-style-height="button.height + 'dp'"/>
+            <div class="clic" mu-zone="boton" data-attr-mu-zone-index="button.zone"
+                 data-style-width="button.width + 'dp'" data-style-height="(button.height - 0 + 1) + 'dp'"></div>
         </div>
     </div>
     <!-- 0x631297..0x6313fa: 0x8c's arrows, CursorSitDown turned; their state is their tint. -->
-    <mu-img class="flecha izquierda" data-if="dialogLeftArrow != ''" src="Data/Interface/CursorSitDown.tga"
-            mode="alpha" shape="rotated 270" data-attr-state="dialogLeftArrow"/>
-    <mu-img class="flecha derecha" data-if="dialogRightArrow != ''" src="Data/Interface/CursorSitDown.tga"
-            mode="alpha" shape="rotated 90" data-attr-state="dialogRightArrow"/>
+    <div class="flecha-sitio izquierda" data-if="dialogLeftArrow != ''">
+        <mu-img class="flecha" src="Data/Interface/CursorSitDown.tga" mode="alpha" shape="rotated 270"
+                data-attr-state="dialogLeftArrow"/>
+        <div class="luz" mu-zone="flecha" mu-zone-index="0"></div>
+        <div class="clic" mu-zone="flecha-clic" mu-zone-index="0"></div>
+    </div>
+    <div class="flecha-sitio derecha" data-if="dialogRightArrow != ''">
+        <mu-img class="flecha" src="Data/Interface/CursorSitDown.tga" mode="alpha" shape="rotated 90"
+                data-attr-state="dialogRightArrow"/>
+        <div class="luz" mu-zone="flecha" mu-zone-index="1"></div>
+        <div class="clic" mu-zone="flecha-clic" mu-zone-index="1"></div>
+    </div>
+    <!-- 0x8d's answers' places; their texts are rows below. -->
+    <div data-for="answer, k : dialogAnswers">
+        <div class="respuesta" mu-zone="respuesta" data-attr-mu-zone-index="k"
+             data-style-top="answer.top + 'dp'"></div>
+    </div>
     <!-- 0x63140b: the texts, in their ink (`color` on `background`) and the tint of their kind (dialogo.rcss). -->
     <div data-for="row : dialogRows">
         <mu-text data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.text"

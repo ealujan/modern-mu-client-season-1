@@ -19,6 +19,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The presses on the game's dialogs, the panels' dialog and the /move window (dialogs family, Task 2): each case opens
@@ -142,7 +143,10 @@ struct PressCase
 class DialogPressScene final : public GuiScene
 {
 public:
-    explicit DialogPressScene(Core::PixelSize screen) : GuiScene(screen) {}
+    // `skin`: the scene's skin, season1's by default.
+    explicit DialogPressScene(Core::PixelSize screen, std::string skin = {}) : GuiScene(screen), m_skin(std::move(skin))
+    {
+    }
 
     // The scene is built inside a test body, not run by the framework.
     void TestBody() override {}
@@ -205,6 +209,10 @@ public:
     }
 
 protected:
+    std::string SkinName() const override
+    {
+        return m_skin.empty() ? GuiScene::SkinName() : m_skin;
+    }
     // SceneTest's and GuiScene's SetUp, with a character chosen in the session between the login and the entry (the
     // Esc menu's exits read it, as they do in a game that came through the character list).
     void SetUp() override;
@@ -220,6 +228,7 @@ private:
     void CheckTheReach(const PressCase& pressCase, const std::vector<std::string>& lines, std::int32_t openedWith,
                        std::int32_t waitedWith, const std::string& stateBefore);
 
+    std::string m_skin;
     std::vector<std::string> m_caseLines;
     std::vector<std::uint32_t> m_looks;
     // StateOfTheWorld after each of those frames.

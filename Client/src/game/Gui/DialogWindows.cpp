@@ -16,6 +16,7 @@
 #include "Ui/Widget.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <memory>
 #include <optional>
@@ -58,6 +59,7 @@ struct EachDialogButtonField
         visit("height", shown.height, view.height);
         visit("uv", shown.uv, view.uv);
         visit("noItem", shown.noItem, view.noItem);
+        visit("zone", shown.zone, view.zone);
         visit("label", shown.label, view.label);
         visit("labelX", shown.labelX, view.labelX);
         visit("labelY", shown.labelY, view.labelY);
@@ -81,9 +83,20 @@ struct EachDialogPieceField
     }
 };
 
+// An answer's row as `item.<name>` in data-for.
+struct EachDialogAnswerField
+{
+    template <typename Answer, typename Visit>
+    void operator()(Answer& shown, const DialogAnswerFields& view, Visit& visit) const
+    {
+        visit("top", shown.top, view.top);
+    }
+};
+
 using DialogRowRecords = FieldList<DialogRowFields, EachDialogRowField>;
 using DialogButtonRecords = FieldList<DialogButtonFields, EachDialogButtonField>;
 using DialogPieceRecords = FieldList<DialogPieceFields, EachDialogPieceField>;
+using DialogAnswerRecords = FieldList<DialogAnswerFields, EachDialogAnswerField>;
 
 // The lists of the view, bound and filled as records.
 struct DialogLists
@@ -91,6 +104,7 @@ struct DialogLists
     DialogRowRecords rows;
     DialogButtonRecords buttons;
     DialogPieceRecords frame;
+    DialogAnswerRecords answers;
 };
 
 template <typename Visit>
@@ -102,6 +116,7 @@ void EachDialogField(DialogFields& shown, const DialogFields& view, const Dialog
     visit("dialogRows", lists.rows, view.rows);
     visit("dialogButtons", lists.buttons, view.buttons);
     visit("dialogFrame", lists.frame, view.frame);
+    visit("dialogAnswers", lists.answers, view.answers);
     visit("dialogLeftArrow", shown.leftArrow, view.leftArrow);
     visit("dialogRightArrow", shown.rightArrow, view.rightArrow);
     visit("dialogFieldShown", shown.fieldShown, view.fieldShown);
@@ -150,6 +165,7 @@ DialogButtonFields FieldsOfTheButton(const Ui::DialogView& view, const Ui::Dialo
             .height = button.height,
             .uv = UvOf(view, button),
             .noItem = button.noItem,
+            .zone = button.zone,
             .label = button.label,
             .labelX = label.x,
             .labelY = label.y,
@@ -194,6 +210,8 @@ DialogFields FieldsOfTheDialog(const Ui::DialogView& view)
     for (const Ui::DialogButtonView& button : view.buttons)
         fields.buttons.push_back(FieldsOfTheButton(view, button));
     fields.frame = FrameOf(view);
+    for (const std::int32_t top : view.answerTops)
+        fields.answers.push_back({.top = top});
     fields.leftArrow = view.arrows[0].shown ? view.arrows[0].state : std::string();
     fields.rightArrow = view.arrows[1].shown ? view.arrows[1].state : std::string();
     fields.fieldShown = view.fieldShown;
@@ -213,7 +231,8 @@ DialogModel::DialogModel()
     FieldBinder bind(m_model);
     const DialogLists lists{.rows = {.shown = m_shown.rows, .records = m_rows, .each = {}},
                             .buttons = {.shown = m_shown.buttons, .records = m_buttons, .each = {}},
-                            .frame = {.shown = m_shown.frame, .records = m_frame, .each = {}}};
+                            .frame = {.shown = m_shown.frame, .records = m_frame, .each = {}},
+                            .answers = {.shown = m_shown.answers, .records = m_answers, .each = {}}};
     EachDialogField(m_shown, m_shown, lists, m_fieldNames, bind);
     for (const std::string_view zone : DialogZoneNames)
         m_model.Zone(std::string(zone));
@@ -229,7 +248,8 @@ void DialogModel::Fill(const Ui::DialogView& view)
     FieldFiller fill(m_model);
     const DialogLists lists{.rows = {.shown = m_shown.rows, .records = m_rows, .each = {}},
                             .buttons = {.shown = m_shown.buttons, .records = m_buttons, .each = {}},
-                            .frame = {.shown = m_shown.frame, .records = m_frame, .each = {}}};
+                            .frame = {.shown = m_shown.frame, .records = m_frame, .each = {}},
+                            .answers = {.shown = m_shown.answers, .records = m_answers, .each = {}}};
     EachDialogField(m_shown, FieldsOfTheDialog(view), lists, m_fieldNames, fill);
 }
 

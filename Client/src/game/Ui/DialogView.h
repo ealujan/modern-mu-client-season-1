@@ -68,6 +68,8 @@ struct DialogButtonView
     std::string label{};      // UTF-8, empty without one
     DialogRowView labelRow{}; // its place and kind when drawn
     bool noItem = false;      // 0x9a's yes without the item, in (1; 0.3; 0.3)
+    // The index of its zone `boton`: its place in 0x7d368b8 (0xa8's third, 2), or 0x9c's yes and no.
+    int zone = 0;
 };
 
 // 0x8c's left and right.
@@ -93,6 +95,8 @@ struct DialogView
     std::vector<DialogRowView> rows;
     std::vector<DialogButtonView> buttons;
     std::array<DialogArrow, 2> arrows{};
+    // The tops of 0x8d's answers, those without a text included: their zones `respuesta`.
+    std::vector<std::int32_t> answerTops;
     bool fieldShown = false;
     EditView field;
     float fieldX = 0.0f;

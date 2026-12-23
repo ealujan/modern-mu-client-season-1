@@ -7,6 +7,13 @@
 #include "Input/InputState.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
+#include "Kernel/ItemState.h"
+#include "Kernel/WorldState.h"
+#include "Items/ItemsState.h"
+#include "Render/ScreenLayout.h"
+#include "Render/Text/FontSet.h"
+#include "Social/SocialState.h"
+#include "Ui/GameDialogs.h"
 #include "Ui/DialogView.h"
 #include "Ui/DialogZones.h"
 #include "Ui/GameHudContext.h"
@@ -26,6 +33,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <optional>
@@ -119,6 +127,103 @@ protected:
         m_data = std::move(loaded).Value();
     }
 
+    // The zones of a box's or a question's dialog, with the numbers of the original's mouse tests over the rectangles
+    // its opener wrote.
+    static std::vector<Zone> ZonesOfTheBoxOrQuestion(DialogScene& scene, Core::PixelSize screen)
+    {
+        const std::int32_t id = scene.world.Dialogs().current;
+        const Ui::DialogBoxState& box = scene.world.DialogBox();
+        if (id == 0x91)
+            return {{.name = "aceptar", .box = {.x = 0xff, .y = 0xa0, .width = 0x34, .height = 0x10}},
+                    {.name = "cancelar", .box = {.x = 0x14a, .y = 0xa0, .width = 0x34, .height = 0x10}}};
+        if (id == 0x9c)
+            return ZonesOfTheConfirmBox(scene, screen);
+        std::vector<Zone> zones;
+        const bool isBox = id == 0x8a || id == 0x8b || id == 0x8c || id == 0x8d || id == 0x97 || id == 0x9b;
+        const int top = isBox ? 0x3c : (id == 0xa3 ? 0xd2 : 0x64);
+        for (int index = 0; index < 2; ++index)
+        {
+            const Ui::DialogButton& button = box.buttons[static_cast<std::size_t>(index)];
+            if (isBox ? button.state > 0 : (button.state >= 1 && button.state <= 4))
+                zones.push_back(
+                    {.name = "boton",
+                     .index = index,
+                     .box = {
+                         .x = button.x + 0xd5, .y = button.y + top, .width = button.width, .height = button.height}});
+        }
+        if (id == 0xa8)
+            zones.push_back({.name = "boton",
+                             .index = 2,
+                             .box = {.x = box.thirdButton.x + 0xd5,
+                                     .y = box.thirdButton.y + top,
+                                     .width = box.thirdButton.width,
+                                     .height = box.thirdButton.height}});
+        if (id == 0x8c)
+        {
+            zones.push_back({.name = "flecha", .index = 0, .box = {.x = 0xf8, .y = 0xc9, .width = 17, .height = 22}});
+            zones.push_back({.name = "flecha", .index = 1, .box = {.x = 0x178, .y = 0xc9, .width = 17, .height = 22}});
+            zones.push_back(
+                {.name = "flecha-clic", .index = 0, .box = {.x = 0xf9, .y = 0xca, .width = 15, .height = 20}});
+            zones.push_back(
+                {.name = "flecha-clic", .index = 1, .box = {.x = 0x179, .y = 0xca, .width = 15, .height = 20}});
+        }
+        if (id == 0x8d)
+        {
+            // 0x632472..0x6324a6: the text's top, no higher than 0x46, and the answers below its lines.
+            const int textTop = std::max(((7 - box.answerCount - box.lineCount) * 18) / 2 + 0x4c, 0x46);
+            const int answersTop = textTop + box.lineCount * 18;
+            for (int answer = 0; answer < box.answerCount; ++answer)
+                zones.push_back(
+                    {.name = "respuesta",
+                     .index = answer,
+                     .box = {.x = 0x13f - 0x6a, .y = answersTop + 18 * answer, .width = 0xd4, .height = 18}});
+        }
+        return zones;
+    }
+
+    // 0x9c: the yes and the no, or the only yes, from h + 140 to h + 156, h the lines times the font's step and 2.
+    static std::vector<Zone> ZonesOfTheConfirmBox(DialogScene& scene, Core::PixelSize screen)
+    {
+        const Social::ConfirmBoxState& confirm = scene.world.States().social.confirmBox;
+        const int height =
+            (Render::Text::FontStepFor(Render::ScreenLayout::For(screen)) + 2) * static_cast<int>(confirm.lines.size());
+        const auto button = [height](int index, int left) {
+            return Zone{
+                .name = "boton", .index = index, .box = {.x = left, .y = height + 140, .width = 52, .height = 16}};
+        };
+        if (confirm.type == 2)
+            return {button(0, 0xff), button(1, 0x14a)};
+        if (confirm.type == 1)
+            return {button(0, 0x127)};
+        return {};
+    }
+
+    // Every state of the boxes and the questions, drawn by the documents: each zone is the original's box. The number
+    // of zones checked.
+    std::size_t ExpectTheBoxAndQuestionZonesOn(DialogDocuments& windows)
+    {
+        std::size_t checked = 0;
+        for (const Tests::DialogState* state : Tests::BoxAndQuestionDocumentStates(m_data))
+        {
+            SCOPED_TRACE(std::format("{} on {} x {}", state->name, windows.screen.width, windows.screen.height));
+            DialogScene scene(m_data);
+            scene.sprites.Begin(windows.screen);
+            scene.Open(*state);
+            Draw(windows, scene);
+            for (const Zone& zone : ZonesOfTheBoxOrQuestion(scene, windows.screen))
+            {
+                const Ui::Rect found =
+                    Ui::DialogZoneOr(&windows.ports, scene.world.Dialogs(), zone.name, zone.index, {});
+                EXPECT_EQ(found.x, zone.box.x) << zone.name << ' ' << zone.index;
+                EXPECT_EQ(found.y, zone.box.y) << zone.name << ' ' << zone.index;
+                EXPECT_EQ(found.width, zone.box.width) << zone.name << ' ' << zone.index;
+                EXPECT_EQ(found.height, zone.box.height) << zone.name << ' ' << zone.index;
+                ++checked;
+            }
+        }
+        return checked;
+    }
+
     // The scene with nothing but `id` open, the mouse at (x, y) and a new batch.
     static void Open(DialogScene& scene, std::int32_t id, int x = 0, int y = 0)
     {
@@ -136,10 +241,11 @@ protected:
     }
 
     // A step of the open dialog with a click waiting at (x, y). Whether the step took it.
-    static bool Click(DialogScene& scene, const Ui::DialogPorts& ports, int x, int y)
+    bool Click(DialogScene& scene, const Ui::DialogPorts& ports, int x, int y)
     {
         const Input::InputState input;
         Ui::GameUiContext context{.world = scene.world, .random = scene.random, .input = input};
+        context.texts = &*m_data.text;
         context.mouseX = x;
         context.mouseY = y;
         scene.world.Mouse().pendingClick = true;
@@ -322,6 +428,114 @@ TEST_F(DialogZonesTest, AMovedMenuRowMovesItsClick)
 
     EXPECT_FALSE(Click(scene, windows.ports, 320, 95));
     EXPECT_TRUE(Click(scene, windows.ports, 320, 117));
+}
+
+// 0x96 as its opener leaves it (what the packet of an item runs).
+void OpenTheItemQuestion(DialogScene& scene, const Tables::GameData& data)
+{
+    Kernel::ItemState& item = scene.world.States().items.dialogItem;
+    item.id = 0x1a0f;
+    item.scalar1Low = 0;
+    const auto opened = Ui::OpenTextDialog(scene.world.DialogBox(), scene.world.Dialogs(), &*data.text, 1, 0x76e,
+                                           ItemQuestionId, &item);
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
+}
+
+TEST_F(DialogZonesTest, TheBoxAndQuestionZonesAreTheOriginalsAtEveryPixel)
+{
+    for (const int percent : {100, 150})
+    {
+        const Tests::ScopedInterfaceScale scale(percent);
+        for (const Core::PixelSize screen : {Xga, FullHd})
+        {
+            DialogDocuments windows(screen);
+            ASSERT_TRUE(windows.Opened());
+            EXPECT_GT(ExpectTheBoxAndQuestionZonesOn(windows), 200U);
+        }
+        DialogDocuments resized(Xga);
+        ASSERT_TRUE(resized.Opened());
+        resized.documents.host->Resize(Hd900);
+        resized.screen = Hd900;
+        EXPECT_GT(ExpectTheBoxAndQuestionZonesOn(resized), 200U);
+    }
+}
+
+// The skin's right arrow lies 10 units lower: the fill spends the click there, and not where only the original lay.
+TEST_F(DialogZonesTest, TheArrowSpendsTheClickInItsArtZone)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    std::string arrow;
+    const auto shown = windows.ports.show;
+    windows.ports.show = [&arrow, shown](const Ui::DialogView& view)
+    {
+        arrow = view.arrows[1].state;
+        shown(view);
+    };
+    const auto state = std::ranges::find(Tests::DialogStates(), "paged-middle", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    Draw(windows, scene);
+
+    scene.mouse = {.x = 384, .y = 205};
+    scene.world.Mouse().pendingClick = true;
+    Draw(windows, scene);
+    EXPECT_EQ(arrow, "normal");
+    EXPECT_TRUE(scene.world.Mouse().pendingClick);
+    scene.mouse = {.x = 384, .y = 228};
+    Draw(windows, scene);
+    EXPECT_EQ(arrow, "apretada");
+    EXPECT_FALSE(scene.world.Mouse().pendingClick);
+}
+
+TEST_F(DialogZonesTest, AJustOpenedQuestionClicksTheOriginalBox)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    DialogScene first(m_data);
+    OpenTheItemQuestion(first, m_data);
+    const Ui::DialogButton yes = first.world.DialogBox().buttons[0];
+    // Only the original yes holds the first point, only the moved one (10 lower) the second.
+    const int x = yes.x + 0xd5 + 5;
+    const int original = yes.y + 0x64 + 3;
+    const int moved = yes.y + 0x64 + yes.height + 5;
+    static_cast<void>(Click(first, windows.ports, x, original));
+    EXPECT_EQ(first.world.Dialogs().current, 0xa8);
+
+    DialogScene drawn(m_data);
+    OpenTheItemQuestion(drawn, m_data);
+    Draw(windows, drawn);
+    static_cast<void>(Click(drawn, windows.ports, x, original));
+    EXPECT_EQ(drawn.world.Dialogs().current, ItemQuestionId);
+    static_cast<void>(Click(drawn, windows.ports, x, moved));
+    EXPECT_EQ(drawn.world.Dialogs().current, 0xa8);
+}
+
+TEST_F(DialogZonesTest, TheItemAndTheButtonsShareTheOpeningRule)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    DialogScene scene(m_data);
+    OpenTheItemQuestion(scene, m_data);
+    const Ui::DialogButton yes = scene.world.DialogBox().buttons[0];
+    const Ui::Rect original{.x = yes.x + 0xd5, .y = yes.y + 0x64, .width = yes.width, .height = yes.height};
+    const auto zone = [&] { return Ui::DialogZoneOr(&windows.ports, scene.world.Dialogs(), "boton", 0, original).y; };
+    Draw(windows, scene);
+    ExpectTheBox(windows.windows->ItemBox(scene.world.Dialogs()), MovedItemBox);
+    EXPECT_EQ(zone(), original.y + 10);
+
+    Ui::PushDialog(scene.world.Dialogs(), 0);
+    Ui::PushDialog(scene.world.Dialogs(), ItemQuestionId);
+    ExpectTheBox(windows.windows->ItemBox(scene.world.Dialogs()), OriginalItemBox);
+    EXPECT_EQ(zone(), original.y);
+    Draw(windows, scene);
+    ExpectTheBox(windows.windows->ItemBox(scene.world.Dialogs()), MovedItemBox);
+    EXPECT_EQ(zone(), original.y + 10);
 }
 
 // Ui::DialogDocumentNames is the one list of the documents: the game leaves out what they draw and nothing else.

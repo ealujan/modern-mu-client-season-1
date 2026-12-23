@@ -15,6 +15,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/OldControls.h"
 #include "Ui/GameDialogs.h"
+#include "support/DialogPressScripts.h"
 #include "support/DialogDocuments.h"
 #include "support/DialogPresses.h"
 #include "support/BarArt.h"
@@ -1250,6 +1251,80 @@ TEST_P(DialogPresses, TheDialogPressesReplay)
         DialogData(Client::Tests::PressGroupFile(group)), played, Client::Tests::PressGroupHeader(group));
     for (const std::string& frame : differ)
         ADD_FAILURE() << frame;
+}
+
+// The buttons the skin `movida` moves (tests/gui/data/skins/movida: 0x8a's OK and 0x91's OK 20 units right, the paged
+// box's right arrow and the warnings' yes 10 lower) take their press with them: the same packets and changes as
+// presses-cajas.txt and presses-preguntas.txt, at the new place, and nothing at what only the original covered.
+std::vector<Client::Tests::PressCase> MovedBoxButtonCases(Client::Core::PixelSize screen)
+{
+    using Client::Tests::BoxOfSize;
+    using Client::Tests::ClickAt;
+    using Client::Tests::OpenState;
+    using Client::Tests::PressCase;
+    using Client::Tests::Reach;
+    const auto at = [screen](int x, int y)
+    { return ClickAt(Client::Tests::MiddlePixelOf(BoxOfSize(x, y, 1, 1), screen)); };
+    // A point of the warning's yes, `below` units under its top.
+    const auto yes = [](bool under) -> Client::Tests::BoxOfTheScene
+    {
+        return [under](Client::Tests::DialogPressScene& scene)
+        {
+            const Client::Ui::DialogButton& button = scene.World().DialogBox().buttons[0];
+            return BoxOfSize(button.x + 0xd5 + 5, button.y + 0x64 + (under ? button.height + 5 : 3), 1, 1);
+        };
+    };
+    const Reach nothing{.nothing = true};
+    return {
+        {.name = "moved ok 8a",
+         .open = OpenState("message-2-rows"),
+         .press = at(370, 210),
+         .reach = {.open = 0, .sound = true}},
+        {.name = "old ok 8a", .open = OpenState("message-2-rows"), .press = at(290, 210), .reach = nothing},
+        {.name = "moved arrow 8c",
+         .open = OpenState("paged-middle"),
+         .press = at(384, 228),
+         .reach = {.open = 0x8c, .line = "page=2/3"}},
+        {.name = "old arrow 8c",
+         .open = OpenState("paged-middle"),
+         .press = at(384, 205),
+         .reach = {.open = 0x8c, .line = "page=1/3"}},
+        {.name = "moved yes 94",
+         .open = OpenState("warning-94-kind-1"),
+         .press = {},
+         .reach = {.open = 0, .sent = {"c1043300"}, .sound = true},
+         .aim = yes(true),
+         .side = "middle"},
+        {.name = "old yes 94",
+         .open = OpenState("warning-94-kind-1"),
+         .press = {},
+         .reach = nothing,
+         .aim = yes(false),
+         .side = "middle"},
+        {.name = "moved ok 91", .open = OpenState("shop-title-empty"), .press = at(320, 168), .reach = {.open = 0}},
+        {.name = "old ok 91",
+         .open = OpenState("shop-title-empty"),
+         .press = at(260, 168),
+         .reach = {.open = 0x91, .noPacket = true}},
+    };
+}
+
+TEST(DialogSkinPresses, AMovedBoxButtonMovesItsClick)
+{
+    for (const Client::Core::PixelSize screen :
+         {Client::Core::PixelSize{1024, 768}, Client::Core::PixelSize{1920, 1080}})
+    {
+        SCOPED_TRACE(std::format("{} x {}", screen.width, screen.height));
+        Client::Tests::DialogPressScene scene(screen, "movida");
+        scene.Begin();
+        ASSERT_FALSE(testing::Test::HasFatalFailure());
+        for (const Client::Tests::PressCase& pressCase : MovedBoxButtonCases(screen))
+        {
+            SCOPED_TRACE(pressCase.name);
+            static_cast<void>(scene.PlayTheCase(pressCase));
+        }
+        scene.End();
+    }
 }
 
 INSTANTIATE_TEST_SUITE_P(Groups, DialogPresses,

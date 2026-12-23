@@ -67,6 +67,7 @@ constexpr Render::PackedColor LuckButtonBackground{0xffu};
 constexpr std::array<std::size_t, 2> LuckButtonTexts{1412, 1903};
 constexpr std::size_t LuckThirdButtonText = Tables::Texts::CancelText;
 constexpr std::size_t LuckButtonRoom = 100;
+constexpr int LuckThirdZone = 2;
 // 0x631412..0x631418 and 0x632637..0x632905: the lines start at x = 0x15e and y = top + 0xf + 0xf; with 0x78abb14 at
 // 3, at x = 0x140 and y = top + 0xf, and at 4, at x = 0x140 and y = top + 0xf + 0x1e. 0x96 is not moved; 0x9a goes at
 // x = 0x140 regardless of 0x78abb14 and 0xa3 at x = 0x145, unless 0x78abb14 moves it.
@@ -157,7 +158,7 @@ void AddCenteredRow(Fill& fill, int x, int y, std::string_view bytes, std::strin
 }
 
 // 0x630e1f..0x630f50 and 0x630fdb..0x6310d0: a 0xa8 button and its text; the text color comes back.
-void AddTheLuckButton(Fill& fill, const Ui::DialogButton& button, int top, std::string_view text)
+void AddTheLuckButton(Fill& fill, const Ui::DialogButton& button, int top, std::string_view text, int zone)
 {
     Kernel::HudState& hud = fill.context.hud;
     hud.dcFont = Render::Text::FontKind::Bold;
@@ -175,10 +176,11 @@ void AddTheLuckButton(Fill& fill, const Ui::DialogButton& button, int top, std::
                                  .width = static_cast<float>(button.width),
                                  .height = static_cast<float>(button.height),
                                  .label = label.front().text,
-                                 .labelRow = label.front()});
+                                 .labelRow = label.front(),
+                                 .zone = zone});
 }
 
-void AddAYesNoButton(Fill& fill, const Ui::DialogButton& button, int top, bool noItem)
+void AddAYesNoButton(Fill& fill, const Ui::DialogButton& button, int top, bool noItem, int zone)
 {
     fill.view.buttons.push_back({.art = button.state <= 2 ? "aceptar" : "cancelar",
                                  .state = button.state % 2 == 0 ? "encima" : "normal",
@@ -186,7 +188,8 @@ void AddAYesNoButton(Fill& fill, const Ui::DialogButton& button, int top, bool n
                                  .y = static_cast<float>(button.y + top),
                                  .width = static_cast<float>(button.width),
                                  .height = static_cast<float>(button.height),
-                                 .noItem = noItem});
+                                 .noItem = noItem,
+                                 .zone = zone});
 }
 
 // 0x630df1..0x6310d5: the buttons with state 1 to 4; 0xa8's with their text, and then its third. In 0x9a, the yes
@@ -204,7 +207,7 @@ Core::Expected<void, std::string> FillTheYesNoButtons(Fill& fill, std::int32_t i
         {
             const bool noItem = id == Ui::ChaosCastleDialog && index == 0 &&
                                 fill.states.items.dialogItem.scalar1Low == Items::NoDialogItem;
-            AddAYesNoButton(fill, button, top, noItem);
+            AddAYesNoButton(fill, button, top, noItem, static_cast<int>(index));
             continue;
         }
         auto text = TextOf(fill, LuckButtonTexts[index]);
@@ -213,14 +216,14 @@ Core::Expected<void, std::string> FillTheYesNoButtons(Fill& fill, std::int32_t i
         auto written = Fits(Crt::Sprintf("%s", text.Value()), LuckButtonRoom, "0x630ed3");
         if (!written.HasValue())
             return Core::Unexpected(std::move(written).Error());
-        AddTheLuckButton(fill, button, top, written.Value());
+        AddTheLuckButton(fill, button, top, written.Value(), static_cast<int>(index));
     }
     if (id != Ui::ItemNameWithLuckDialog)
         return {};
     auto third = TextOf(fill, LuckThirdButtonText);
     if (!third.HasValue())
         return Core::Unexpected(std::move(third).Error());
-    AddTheLuckButton(fill, box.thirdButton, top, third.Value());
+    AddTheLuckButton(fill, box.thirdButton, top, third.Value(), LuckThirdZone);
     return {};
 }
 
@@ -421,13 +424,13 @@ Core::Expected<void, std::string> FillTheShopBox(Fill& fill)
     input.focus = Ui::ChatFocus::Dialog;
     fill.context.world.GameUi().focusedList = edit.base.id;
     FillTheField(fill, edit, true);
-    const Ui::Point mouse = fill.context.mouse;
     const auto add = [&](std::string_view art, float x, int left, int right)
     {
-        const bool hovered =
-            left <= mouse.x && mouse.x <= right && ShopButtonTop <= mouse.y && mouse.y <= ShopButtonBottom;
+        const Ui::Rect zone = ArtZoneOf(
+            fill, art, -1,
+            {.x = left, .y = ShopButtonTop, .width = right - left, .height = ShopButtonBottom - ShopButtonTop});
         view.buttons.push_back({.art = std::string(art),
-                                .state = hovered ? "encima" : "normal",
+                                .state = MouseInClosed(fill, zone) ? "encima" : "normal",
                                 .x = x,
                                 .y = ShopButtonY,
                                 .width = SmallButtonWidth,
@@ -460,21 +463,24 @@ void FillTheConfirmBox(Fill& fill)
     view.kind = "confirmar";
     view.frameTop = ConfirmEdgeTop;
     view.frameHeight = height + ConfirmRowsExtra;
-    // 0x471bea..0x471c2b: h + 120 stays in a float (FST) and the bottom edge comes from it; the top one is h + 140.
+    // 0x471bea..0x471c2b: the buttons go from h + 140 to h + 156, compared on the x87.
     const double rowTop = static_cast<double>(height) + ConfirmBoxTop + ConfirmButtonTop;
-    const double rowBottom =
-        static_cast<double>(static_cast<float>(static_cast<double>(height) + ConfirmBoxTop)) + ConfirmButtonBottom;
-    const auto mouseY = static_cast<double>(fill.context.mouse.y);
-    const bool inRow = rowTop <= mouseY && mouseY <= rowBottom;
+    // h is whole, so the edges are too: rowTop + 16 is 0x471c2b's bottom.
     const auto add = [&](std::string_view art, float x, int left, int right)
     {
-        const int mouseX = fill.context.mouse.x;
+        const int zone = static_cast<int>(view.buttons.size());
+        const Ui::Rect place = ArtZoneOf(fill, "boton", zone,
+                                         {.x = left,
+                                          .y = static_cast<int>(rowTop),
+                                          .width = right - left,
+                                          .height = static_cast<int>(ConfirmButtonBottom - ConfirmButtonTop)});
         view.buttons.push_back({.art = std::string(art),
-                                .state = mouseX >= left && inRow && mouseX <= right ? "encima" : "normal",
+                                .state = MouseInClosed(fill, place) ? "encima" : "normal",
                                 .x = x,
                                 .y = static_cast<float>(rowTop),
                                 .width = SmallButtonWidth,
-                                .height = SmallButtonHeight});
+                                .height = SmallButtonHeight,
+                                .zone = zone});
     };
     if (box.type == ConfirmTwoButtons)
     {

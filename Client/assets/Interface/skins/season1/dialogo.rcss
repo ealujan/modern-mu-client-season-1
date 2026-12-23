@@ -53,9 +53,27 @@ mu-img.fila-art { left: 0dp; top: 0dp; width: 120dp; height: 22dp; }
  * `objeto` is where the dialog's 3D item stands.
  */
 #objeto { left: 245dp; top: 115dp; width: 40dp; height: 60dp; }
-.flecha { top: 210dp; width: 25dp; height: 16dp; }
-.flecha.izquierda { left: 253dp; }
-.flecha.derecha { left: 383dp; }
+/*
+ * A box's or a question's button: its place is the model's (x, y), written by the document, and its art, its zone and
+ * 0xa8's text go with it; a skin moves it in the document's expression.
+ */
+.sitio .pieza, .sitio .clic { left: 0dp; top: 0dp; }
+
+/*
+ * 0x8c's arrows. Each is a place with its art, the zone that lights it (`flecha`, without its edges) and the one that
+ * takes the press (`flecha-clic`, with them).
+ */
+.flecha-sitio { top: 210dp; }
+.flecha-sitio.izquierda { left: 253dp; }
+.flecha-sitio.derecha { left: 383dp; }
+.flecha { left: 0dp; top: 0dp; width: 25dp; height: 16dp; }
+.izquierda .luz { left: -5dp; top: -9dp; width: 17dp; height: 22dp; }
+.izquierda .clic { left: -4dp; top: -8dp; width: 15dp; height: 20dp; }
+.derecha .luz { left: -7dp; top: -9dp; width: 17dp; height: 22dp; }
+.derecha .clic { left: -6dp; top: -8dp; width: 15dp; height: 20dp; }
+
+/* 0x8d's answers: a row of 18 for each, from the model's top. */
+.respuesta { left: 213dp; width: 212dp; height: 18dp; }
 .flecha[state="tope"] { mu-tint: 0.2 0.2 0.2 1; }
 .flecha[state="encima"] { mu-tint: 0.7 0.7 0.7 1; }
 .flecha[state="apretada"] { mu-tint: 0.5 0.5 0.5 1; }

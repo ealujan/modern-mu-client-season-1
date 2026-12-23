@@ -17,7 +17,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <format>
 #include <string>
 
@@ -64,8 +63,10 @@ int BoxRowsOf(const Ui::DialogBoxState& box, std::int32_t id)
 // 0x631205..0x63127c: the state picks the art (0xf1 and 0xf2 the OK, 0xf3 and 0xf4 the no).
 void AddTheBoxButtons(Fill& fill)
 {
-    for (const Ui::DialogButton& button : fill.context.world.DialogBox().buttons)
+    const auto& buttons = fill.context.world.DialogBox().buttons;
+    for (std::size_t index = 0; index < buttons.size(); ++index)
     {
+        const Ui::DialogButton& button = buttons[index];
         if (button.state <= 0)
             continue;
         fill.view.buttons.push_back({.art = button.state <= 2 ? "aceptar" : "cancelar",
@@ -73,18 +74,22 @@ void AddTheBoxButtons(Fill& fill)
                                      .x = static_cast<float>(button.x) + ButtonLeft,
                                      .y = static_cast<float>(button.y) + ButtonTop,
                                      .width = static_cast<float>(button.width),
-                                     .height = static_cast<float>(button.height) - 1.0f});
+                                     .height = static_cast<float>(button.height) - 1.0f,
+                                     .zone = static_cast<int>(index)});
     }
 }
 
-// An arrow of 0x8c: gray at its limit; hovered, and pressed with the click, which it spends (Q-C553).
-Ui::DialogArrow ArrowOf(Fill& fill, bool atTheEnd, int left, int right)
+// An arrow of 0x8c (`index` 0 the left, 1 the right): gray at its limit; hovered, and pressed with the click, which it
+// spends (Q-C553). The mouse over it: its zone `flecha`, without its edges.
+Ui::DialogArrow ArrowOf(Fill& fill, int index, bool atTheEnd, int left, int right)
 {
     const Ui::Point mouse = fill.context.mouse;
     bool& click = fill.context.world.Mouse().pendingClick;
     if (atTheEnd)
         return {.shown = true, .state = "tope"};
-    if (!(left < mouse.x && ArrowTop < mouse.y && mouse.x < right && mouse.y < ArrowBottom))
+    const Ui::Rect box = ArtZoneOf(fill, "flecha", index,
+                                   {.x = left, .y = ArrowTop, .width = right - left, .height = ArrowBottom - ArrowTop});
+    if (!(box.x < mouse.x && box.y < mouse.y && mouse.x < box.x + box.width && mouse.y < box.y + box.height))
         return {.shown = true, .state = "normal"};
     if (!click)
         return {.shown = true, .state = "encima"};
@@ -100,18 +105,24 @@ Core::Expected<void, std::string> FillTheAnswers(Fill& fill, std::int32_t y)
     if (box.answerCount > static_cast<std::int32_t>(Ui::DialogAnswerRows))
         return Core::Unexpected(
             std::format("0x632563: {} respuestas pasan los 10 renglones de 0x7d3691c", box.answerCount));
-    // 0x632515..0x632535: the answer under the mouse, with division toward zero, or −1 above the first.
+    // 0x632515..0x632535: the answer under the mouse, on its zone `respuesta`.
     const Ui::Point mouse = fill.context.mouse;
-    const std::int32_t offset = mouse.y - y;
-    const std::int32_t hovered = offset < 0 ? -1 : offset / Ui::DialogLineStep;
-    const bool inside = std::abs(Ui::AnswersCenterX - mouse.x) <= Ui::AnswersHalfWidth;
+    std::int32_t hovered = -1;
+    for (std::int32_t answer = 0; answer < box.answerCount; ++answer)
+    {
+        const Ui::Rect place = Ui::AnswerBoxOf(y, answer);
+        fill.view.answerTops.push_back(place.y);
+        const Ui::Rect zone = ArtZoneOf(fill, "respuesta", answer, place);
+        if (zone.x <= mouse.x && mouse.x <= zone.x + zone.width && zone.y <= mouse.y && mouse.y < zone.y + zone.height)
+            hovered = answer;
+    }
     for (std::int32_t answer = 0; answer < box.answerCount; ++answer)
     {
         const std::size_t first = static_cast<std::size_t>(answer) * Ui::DialogRowBytes;
         if (box.answers[first] == '\0')
             continue;
         Ui::AddDialogRow(fill.context, fill.view.rows,
-                         {.x = CenterX, .y = y, .kind = answer == hovered && inside ? "respuesta-encima" : "amarillo"},
+                         {.x = CenterX, .y = y, .kind = answer == hovered ? "respuesta-encima" : "amarillo"},
                          Ui::DialogAnswer(box, static_cast<std::size_t>(answer)));
         y += Ui::DialogLineStep;
     }
@@ -161,8 +172,8 @@ Core::Expected<void, std::string> FillTheBoxDialog(Fill& fill, std::int32_t id)
     if (id == Ui::PagedDialog)
     {
         view.kind = "paginas";
-        view.arrows = {ArrowOf(fill, box.page == 0, LeftArrowLeft, LeftArrowRight),
-                       ArrowOf(fill, box.page == box.lastPage, RightArrowLeft, RightArrowRight)};
+        view.arrows = {ArrowOf(fill, 0, box.page == 0, LeftArrowLeft, LeftArrowRight),
+                       ArrowOf(fill, 1, box.page == box.lastPage, RightArrowLeft, RightArrowRight)};
         return FillTheBoxText(fill, id);
     }
     if (id == Ui::MessageBoxDialog || id == Ui::AnswersDialog)

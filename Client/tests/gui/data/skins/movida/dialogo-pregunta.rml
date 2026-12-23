@@ -1,5 +1,6 @@
 <rml>
-<!-- The tests' own skin: season1's questions with the dialog's item 10 units to the right and 5 lower. -->
+<!-- The tests' own skin: season1's questions with the dialog's item 10 units to the right and 5 lower, a warning's yes
+     10 units lower and the shop box's OK 20 units to the right. The rest is season1's document. -->
 <head>
     <link type="text/rcss" href="../season1/dialogo.rcss"/>
     <link type="text/template" href="../season1/marco-caja.rml"/>
@@ -10,7 +11,7 @@
 <body data-model="dialogs">
 <!-- The yes and no warnings (0x94 to 0xaa), the personal shop's box (0x91) and the confirm box (0x9c). -->
 <template src="s1-marco-caja">
-<div data-if="dialogOpen">
+<div data-if="dialogOpen" data-class-advertencia="dialogKind == 'advertencia'" data-class-tienda="dialogKind == 'tienda'">
     <!-- 0x633110: where the dialog's 3D item stands. The game draws the item; a skin moves this zone. -->
     <div id="objeto" mu-zone="objeto"></div>
     <!-- The shop box's EDIT ([0x5763504]). -->
@@ -25,24 +26,34 @@
              data-attr-black-under="dialogFieldBlackUnder" data-attr-row-height="dialogFieldRowHeight"
              data-attr-visible-lines="dialogFieldVisibleLines" data-attr-line-count="dialogFieldLineCount"
              data-attr-measure-font="dialogFieldMeasureFont"/>
-    <!-- ok and ok2, cancel and cancel2, at the game's own places. -->
+    <!-- ok and ok2, cancel and cancel2, at the game's own places. Each button is a place: move it and its art, its
+         zone and 0xa8's text go with it. The zone is `boton`, or the shop box's `aceptar` and `cancelar`. -->
     <div data-for="button : dialogButtons">
-        <div data-if="button.art == 'aceptar' || button.art == 'cancelar'">
-            <mu-img class="pieza" mode="opaque" data-class-sin-objeto="button.noItem"
-                    data-attr-src="button.art == 'aceptar' ? (button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg') : (button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg')"
-                    data-attr-uv="button.uv" data-style-left="button.x + 'dp'" data-style-top="button.y + 'dp'"
-                    data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"/>
-        </div>
-        <!-- 0x630e1f..0x630f50: 0xa8's button (win_button) and its text, in the normal blend between the buttons. -->
-        <div data-if="button.art == 'suerte'">
-            <mu-img class="pieza" src="Data/Interface/win_button.tga" mode="alpha" uv="0 0 0.765625 1"
-                    data-style-left="button.x + 'dp'" data-style-top="button.y + 'dp'"
-                    data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"/>
-            <mu-text data-style-left="button.labelX + 'dp'" data-style-top="button.labelY + 'dp'"
-                     data-attr-text="button.label" data-attr-font="button.labelFont"
-                     data-attr-align="button.labelCentered ? 'center' : 'left'"
-                     data-attr-text-color="button.labelColor" data-attr-background="button.labelBackground"
-                     data-attr-kind="button.labelKind" mode="alpha"/>
+        <div class="sitio" data-class-aceptar="button.art == 'aceptar'" data-class-cancelar="button.art == 'cancelar'"
+             data-class-suerte="button.art == 'suerte'" data-style-left="(button.x - 0 + (dialogKind == 'tienda' && button.art == 'aceptar' ? 20 : 0)) + 'dp'"
+             data-style-top="(button.y - 0 + (dialogKind == 'advertencia' && button.art == 'aceptar' ? 10 : 0)) + 'dp'">
+            <div data-if="button.art == 'aceptar' || button.art == 'cancelar'">
+                <mu-img class="pieza" mode="opaque" data-class-sin-objeto="button.noItem"
+                        data-attr-src="button.art == 'aceptar' ? (button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg') : (button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg')"
+                        data-attr-uv="button.uv" data-style-width="button.width + 'dp'"
+                        data-style-height="button.height + 'dp'"/>
+            </div>
+            <!-- 0x630e1f..0x630f50: 0xa8's button (win_button) and its text, in the normal blend between the buttons. -->
+            <div data-if="button.art == 'suerte'">
+                <mu-img class="pieza" src="Data/Interface/win_button.tga" mode="alpha" uv="0 0 0.765625 1"
+                        data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"/>
+                <mu-text data-style-left="(button.labelX - button.x) + 'dp'"
+                         data-style-top="(button.labelY - button.y) + 'dp'" data-attr-text="button.label"
+                         data-attr-font="button.labelFont" data-attr-align="button.labelCentered ? 'center' : 'left'"
+                         data-attr-text-color="button.labelColor" data-attr-background="button.labelBackground"
+                         data-attr-kind="button.labelKind" mode="alpha"/>
+            </div>
+            <div class="clic" data-if="dialogKind != 'tienda'" mu-zone="boton" data-attr-mu-zone-index="button.zone"
+                 data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"></div>
+            <div class="clic" data-if="dialogKind == 'tienda' && button.art == 'aceptar'" mu-zone="aceptar"
+                 data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"></div>
+            <div class="clic" data-if="dialogKind == 'tienda' && button.art == 'cancelar'" mu-zone="cancelar"
+                 data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"></div>
         </div>
     </div>
     <!-- 0x63140b: the texts (0x9c's without blend, 0x471dfa), in their ink (`color` on `background`) and the tint of their kind (dialogo.rcss). -->

@@ -58,7 +58,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <format>
 #include <optional>
 #include <span>
@@ -129,6 +128,8 @@ constexpr unsigned ItemLevelShift = 3;
 constexpr std::uint32_t ItemLevelMask = 0xf;
 // 0x628bb2..0x628bd7: 0xa8's third button (or its Esc) chooses 2, which closes without the sound.
 constexpr std::int32_t ThirdChoice = 2;
+// 0xa8's third button's zone `boton`.
+constexpr int LuckThirdZone = 2;
 // 0x62a7f7..0x62c560: yes and no. Both buttons are 0x46 × 0x15 at y 0x62; with 0x7d and 0x95 (the yes) or 0x71, 0x7d
 // and 0x95 (the no), 0x28 wide at another x.
 constexpr std::int32_t PartyRequestDialog = 0x77;
@@ -404,29 +405,34 @@ Core::Expected<void, std::string> StepTheEscapeMenu(const Ui::GameUiContext& con
     return {};
 }
 
-// 0x62d91d..0x62da57: 0x8d's answers. With the mouse over one (no more than 0x6a from x = 0x13f) and the click, the
-// click goes off, the buttons leave their part and the waiting dialog becomes open; with the answer's +0x130 in
-// Dialog.bmd at 0 or more, 0x632f70 shows it.
-Core::Expected<void, std::string> StepTheAnswers(const Ui::GameUiContext& context, const ModuleStates& states)
+// The answer whose zone `respuesta` holds the mouse, its x edges in and its bottom out (0x62d948..0x62d9a9: a mouse
+// above the first, or below the last, has none).
+std::optional<std::int32_t> AnswerUnderTheMouse(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     const Ui::DialogBoxState& box = context.world.DialogBox();
     const std::int32_t answersTop =
         Ui::DialogTextTop(box, Ui::AnswersDialog) + box.lineCount * Ui::DialogLineStep; // 0x62d943..0x62d94a
-    // 0x62d948: a negative mouse y returns.
-    if (context.mouseY < 0)
-        return {};
-    const std::int32_t offset = context.mouseY - answersTop;
-    if (offset >= box.answerCount * Ui::DialogLineStep)
-        return {};
-    if (std::abs(Ui::AnswersCenterX - context.mouseX) > Ui::AnswersHalfWidth)
-        return {};
+    for (std::int32_t answer = 0; answer < box.answerCount; ++answer)
+    {
+        const Ui::Rect zone = ClickBoxOf(context, states, "respuesta", answer, Ui::AnswerBoxOf(answersTop, answer));
+        if (zone.x <= context.mouseX && context.mouseX <= zone.x + zone.width && zone.y <= context.mouseY &&
+            context.mouseY < zone.y + zone.height)
+            return answer;
+    }
+    return std::nullopt;
+}
+
+// 0x62d91d..0x62da57: 0x8d's answers. With the mouse over one and the click, the click goes off, the buttons leave
+// their part and the waiting dialog becomes open; with the answer's +0x130 in Dialog.bmd at 0 or more, 0x632f70 shows
+// it.
+Core::Expected<void, std::string> StepTheAnswers(const Ui::GameUiContext& context, const ModuleStates& states)
+{
+    const std::optional<std::int32_t> under = AnswerUnderTheMouse(context, states);
     bool& click = context.world.Mouse().pendingClick;
-    if (!click)
+    if (!under || !click)
         return {};
-    // 0x62d98c..0x62d9a9: signed division, toward zero; a negative offset returns.
-    const std::int32_t answer = offset / Ui::DialogLineStep;
-    if (offset < 0 || answer < 0)
-        return {};
+    const std::int32_t answer = *under;
+    const Ui::DialogBoxState& box = context.world.DialogBox();
     // 0x62d9af..0x62d9ca: the count of 0x6d5e28's record in Dialog.bmd (+0x12c), with 1 as the minimum.
     const Tables::DialogTable& table = states.tables.dialogs;
     if (box.dialogIndex < 0 || static_cast<std::size_t>(box.dialogIndex) >= table.size())
@@ -450,12 +456,17 @@ Core::Expected<void, std::string> StepTheButtons(const Ui::GameUiContext& contex
 {
     Ui::DialogBoxState& box = context.world.DialogBox();
     const Ui::Point mouse{context.mouseX, context.mouseY};
+    const std::array<Ui::Rect, 2> boxes{ClickBoxOf(context, states, "boton", 0, Ui::BoxButtonBoxOf(box.buttons[0])),
+                                        ClickBoxOf(context, states, "boton", 1, Ui::BoxButtonBoxOf(box.buttons[1]))};
     const std::int32_t selected =
-        Ui::StepTheDialogButtons(box, mouse, context.world.Mouse().pendingClick, context.world.Mouse().leftHeld);
+        Ui::StepTheDialogButtons(box, boxes, mouse, context.world.Mouse().pendingClick, context.world.Mouse().leftHeld);
     // 0x62d7eb: the arrows read the click after the buttons.
     if (context.world.Dialogs().current == Ui::PagedDialog)
     {
-        if (auto paged = Ui::StepTheDialogPages(box, context.texts, mouse, context.world.Mouse().pendingClick);
+        const Ui::DialogArrowBoxes original;
+        const Ui::DialogArrowBoxes arrows{.previous = ClickBoxOf(context, states, "flecha-clic", 0, original.previous),
+                                          .next = ClickBoxOf(context, states, "flecha-clic", 1, original.next)};
+        if (auto paged = Ui::StepTheDialogPages(box, context.texts, mouse, context.world.Mouse().pendingClick, arrows);
             !paged.HasValue())
             return paged;
     }
@@ -590,19 +601,24 @@ Core::Expected<void, std::string> StepTheGenericOk(const Ui::GameUiContext& cont
     return {};
 }
 
-// [x + 0xd5, x + w + 0xd5] × [y + top, y + h + top], signed and edges included.
-bool OverTheWarningButton(const Ui::GameUiContext& context, const Ui::DialogButton& button, std::int32_t top)
+// The warning's button `index` (0xa8's third, 2) on its zone `boton`: [x + 0xd5, x + w + 0xd5] × [y + top, y + h +
+// top], signed and edges included.
+bool OverTheWarningButton(const Ui::GameUiContext& context, const ModuleStates& states, int index,
+                          const Ui::DialogButton& button, std::int32_t top)
 {
-    return context.mouseX >= button.x + WarningButtonsX && context.mouseY >= button.y + top &&
-           context.mouseX <= button.x + button.width + WarningButtonsX &&
-           context.mouseY <= button.y + button.height + top;
+    const Ui::Rect box = ClickBoxOf(
+        context, states, "boton", index,
+        {.x = button.x + WarningButtonsX, .y = button.y + top, .width = button.width, .height = button.height});
+    return context.mouseX >= box.x && context.mouseY >= box.y && context.mouseX <= box.x + box.width &&
+           context.mouseY <= box.y + box.height;
 }
 
 // 0x6282dc..0x62843f: the two yes/no buttons. Each starts at its state (1 and 3) and, hovered, adds 1 and, with the
 // click, stays chosen. In 0xa8, the third (0x7d36908, stateless) with the mouse and the click sets the first to 2
 // (0x6283a1..0x628409). Then the click and the button down at 0 and, with Esc, the second at 1 (at 2 in 0xa8,
 // 0x62841e). It returns each one's choice: 0 the yes, 1 the no, 2 0xa8's third and −1 nothing.
-std::array<std::int32_t, 2> StepTheWarningButtons(const Ui::GameUiContext& context, bool escape)
+std::array<std::int32_t, 2> StepTheWarningButtons(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                  bool escape)
 {
     Ui::DialogBoxState& box = context.world.DialogBox();
     const std::int32_t id = context.world.Dialogs().current;
@@ -612,13 +628,14 @@ std::array<std::int32_t, 2> StepTheWarningButtons(const Ui::GameUiContext& conte
     {
         Ui::DialogButton& button = box.buttons[index];
         button.state = static_cast<std::int32_t>(1 + 2 * index);
-        if (!OverTheWarningButton(context, button, top))
+        if (!OverTheWarningButton(context, states, static_cast<int>(index), button, top))
             continue;
         if (context.world.Mouse().pendingClick)
             chosen[index] = static_cast<std::int32_t>(index);
         ++button.state;
     }
-    if (id == Ui::ItemNameWithLuckDialog && OverTheWarningButton(context, box.thirdButton, top) &&
+    if (id == Ui::ItemNameWithLuckDialog &&
+        OverTheWarningButton(context, states, LuckThirdZone, box.thirdButton, top) &&
         context.world.Mouse().pendingClick)
         chosen[0] = ThirdChoice;
     context.world.Mouse().pendingClick = false;
@@ -750,7 +767,7 @@ Core::Expected<void, std::string> StepTheWarning(const Ui::GameUiContext& contex
                                                  bool escape)
 {
     const std::int32_t id = context.world.Dialogs().current;
-    const std::array<std::int32_t, 2> chosen = StepTheWarningButtons(context, escape);
+    const std::array<std::int32_t, 2> chosen = StepTheWarningButtons(context, states, escape);
     for (const std::int32_t entry : chosen)
     {
         if (id == Ui::ItemNameWithLuckDialog)
@@ -1012,9 +1029,9 @@ Core::Expected<void, std::string> StepTheOpenDialog(const Ui::GameUiContext& con
     case DialogStep::JewelResult:
         return ChaosMix::StepTheJewelResult(context, states.chaosMix);
     case DialogStep::ConfirmBox:
-        return PersonalShop::StepTheConfirmBox(context, states.social.confirmBox);
+        return PersonalShop::StepTheConfirmBox(context, states.social.confirmBox, states.dialogs);
     case DialogStep::ShopDialog:
-        return PersonalShop::StepTheShopDialog(context, states.chat);
+        return PersonalShop::StepTheShopDialog(context, states.chat, states.dialogs);
     case DialogStep::Warning:
         return StepTheWarning(context, states, escape);
     case DialogStep::WarOutcome:

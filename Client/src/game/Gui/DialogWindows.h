@@ -30,9 +30,11 @@ inline constexpr std::string_view DialogModelName = "dialogs";
 // The dialogs' documents, one for each Ui::DialogLayer they draw, in its order.
 using Ui::DialogDocumentNames;
 // The zones of the documents: each button's art, where the mouse lights it, and its `-clic`, where a press takes it;
-// and `objeto`, where the dialog's 3D item stands.
-inline constexpr std::array<std::string_view, 9> DialogZoneNames{
-    "fila", "fila-clic", "aceptar", "aceptar-clic", "si", "si-clic", "no", "no-clic", "objeto"};
+// one zone where both tests are the same (`boton`, `respuesta`, the shop's `aceptar` and `cancelar`); and `objeto`,
+// where the dialog's 3D item stands.
+inline constexpr std::array<std::string_view, 14> DialogZoneNames{
+    "fila", "fila-clic", "aceptar", "aceptar-clic", "cancelar",    "si",        "si-clic",
+    "no",   "no-clic",   "boton",   "flecha",       "flecha-clic", "respuesta", "objeto"};
 
 // The kinds the model "dialogs" gives, for contracts.md.
 inline constexpr std::string_view DialogContractNotes =
@@ -52,7 +54,11 @@ inline constexpr std::string_view DialogContractNotes =
     "  `fila-clic` (index 0 to 4) are the Esc menu's rows, `aceptar` the OK of a notice, `si` and `no` the two of a\n"
     "  question and of a number box. The zone without `-clic` lights the button (its edges are the mouse test's), the\n"
     "  `-clic` one takes the press. `objeto` (in dialogo-pregunta) is where the dialog's 3D item stands. Their places\n"
-    "  and sizes are in dp. A dialog uses the game's boxes until its first draw.";
+    "  and sizes are in dp. A dialog uses the game's boxes until its first draw.\n"
+    "- In the boxes and the questions, `boton` (index 0 to 2) is a button of a box or a question, `aceptar` and\n"
+    "  `cancelar` the two of the personal shop's box, `flecha` and `flecha-clic` (index 0 the left, 1 the right) the\n"
+    "  arrows of a paged box, and `respuesta` (index 0 to 9) an NPC's answer, whose text is a row of its own. A\n"
+    "  button stands where the game puts it (`x`, `y`, from the opener) and a skin moves it from there.";
 
 // What the documents show of a text and of a button: the fields as they read them.
 struct DialogRowFields
@@ -79,6 +85,7 @@ struct DialogButtonFields
     float height = 0.0f;
     std::string uv; // <mu-img>'s, of a box's OK and no
     bool noItem = false;
+    int zone = 0;
     std::string label;
     int labelX = 0;
     int labelY = 0;
@@ -101,6 +108,14 @@ struct DialogPieceFields
     friend bool operator==(const DialogPieceFields&, const DialogPieceFields&) = default;
 };
 
+// A row of 0x8d's answers: the top of its zone `respuesta`.
+struct DialogAnswerFields
+{
+    int top = 0;
+
+    friend bool operator==(const DialogAnswerFields&, const DialogAnswerFields&) = default;
+};
+
 struct DialogFields
 {
     bool open = false;
@@ -108,6 +123,7 @@ struct DialogFields
     std::vector<DialogRowFields> rows;
     std::vector<DialogButtonFields> buttons;
     std::vector<DialogPieceFields> frame;
+    std::vector<DialogAnswerFields> answers;
     std::string leftArrow;
     std::string rightArrow;
     bool fieldShown = false;
@@ -145,6 +161,7 @@ private:
     std::vector<Gui::GuiRecord> m_rows;
     std::vector<Gui::GuiRecord> m_buttons;
     std::vector<Gui::GuiRecord> m_frame;
+    std::vector<Gui::GuiRecord> m_answers;
     EditNames m_fieldNames{"dialogField"};
 };
 

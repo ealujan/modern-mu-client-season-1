@@ -196,19 +196,11 @@ const GenericText* GenericTextOf(std::int32_t id)
     return found == GenericTexts.end() ? nullptr : &*found;
 }
 
-// Where the open dialog's document put a button's art, or the original's box of its mouse test.
-Ui::Rect ArtZoneOf(const Fill& fill, std::string_view zone, int index, const Ui::Rect& original)
-{
-    return Ui::DialogZoneOr(fill.states.dialogs, fill.context.world.Dialogs(), zone, index, original);
-}
-
-// The buttons' mouse test: [x, x + width] × [y, y + height], the edges included.
+// The notices' buttons: their zone, or [left, right] × [top, bottom].
 bool MouseIn(const Fill& fill, std::string_view zone, int left, int top, int right, int bottom)
 {
-    const Ui::Rect box =
-        ArtZoneOf(fill, zone, -1, {.x = left, .y = top, .width = right - left, .height = bottom - top});
-    const Ui::Point mouse = fill.context.mouse;
-    return box.x <= mouse.x && mouse.x <= box.x + box.width && box.y <= mouse.y && mouse.y <= box.y + box.height;
+    return MouseInClosed(
+        fill, ArtZoneOf(fill, zone, -1, {.x = left, .y = top, .width = right - left, .height = bottom - top}));
 }
 
 // A line that 0x554180 centers: white, or red where the colors of 0x6c8e5c say so.
@@ -457,6 +449,17 @@ void FillTheField(Fill& fill, Ui::OldEdit& edit, bool focused)
     fill.view.fieldHeight = static_cast<float>(edit.base.height);
     fill.view.fieldColor = edit.textColor;
     fill.view.fieldBackground = edit.backgroundColor;
+}
+
+Ui::Rect ArtZoneOf(const Fill& fill, std::string_view zone, int index, const Ui::Rect& original)
+{
+    return Ui::DialogZoneOr(fill.states.dialogs, fill.context.world.Dialogs(), zone, index, original);
+}
+
+bool MouseInClosed(const Fill& fill, const Ui::Rect& box)
+{
+    const Ui::Point mouse = fill.context.mouse;
+    return box.x <= mouse.x && mouse.x <= box.x + box.width && box.y <= mouse.y && mouse.y <= box.y + box.height;
 }
 
 bool FillsTheDialog(std::int32_t id)
