@@ -48,6 +48,8 @@ public:
     // for any of its items).
     [[nodiscard]] bool InZone(std::string_view zone, int index = -1) const;
     [[nodiscard]] std::optional<Gui::GuiBox> ZoneBox(std::string_view zone, int index = -1) const;
+    // The layer's own document's: windows that name the same zone (two windows' `close`) do not answer for each other.
+    [[nodiscard]] std::optional<Gui::GuiBox> ZoneBox(std::size_t layer, std::string_view zone, int index = -1) const;
 
 private:
     explicit DocumentLayers(Gui::GuiHost& host);

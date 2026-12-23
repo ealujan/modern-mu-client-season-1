@@ -13,12 +13,14 @@
 #include "Fauna/FaunaEffects.h"
 #include "FrontEnd/SessionState.h"
 #include "Gui/BarWindows.h"
+#include "Gui/GuiBox.h"
 #include "Hud/BarView.h"
 #include "Hud/MapBanner.h"
 #include "Hud/Slides.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/TradeState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Session/ModuleStates.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
@@ -113,9 +115,17 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
         bar.Place(HudCanvasOf(frame));
         return bar.InZone(zone, index);
     };
+    auto box = [&frame, &bar](std::string_view zone, int index) -> std::optional<Kernel::LayoutBox>
+    {
+        bar.Place(HudCanvasOf(frame));
+        const std::optional<Gui::GuiBox> found = bar.ZoneBox(zone, index);
+        if (!found.has_value())
+            return std::nullopt;
+        return GameGui::WholeUnitsBox(*found);
+    };
     auto show = [&frame, &bar](Hud::BarLayer layer, const Hud::BarView& view)
     { ShowTheBarLayer(frame, bar, layer, view); };
-    frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .show = std::move(show)};
+    frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .box = std::move(box), .show = std::move(show)};
     return {};
 }
 } // namespace
@@ -130,8 +140,11 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 
 GameScene::~GameScene()
 {
-    // The inventory's ports live in the world, which outlives the scene.
+    // The inventory's, the party's, the commands' and the duel's ports live in the world, which outlives the scene.
     CloseTheInventory(*m_frame);
+    CloseTheParty(*m_frame);
+    CloseTheGuild(*m_frame);
+    CloseTheOldWindows(*m_frame);
 }
 
 Core::Expected<void, std::string> GameScene::Enter()
@@ -168,7 +181,13 @@ Core::Expected<void, std::string> GameScene::Enter()
         return loaded;
     if (auto opened = OpenTheBar(*m_frame); !opened.HasValue())
         return opened;
-    return OpenTheInventory(*m_frame);
+    if (auto opened = OpenTheInventory(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheParty(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
+        return opened;
+    return OpenTheOldWindows(*m_frame);
 }
 
 const Hud::BarPorts* BarPortsOf(const GameFrame& frame)
@@ -402,6 +421,9 @@ void GameScene::Leave()
     m_frame->bar.reset();
     m_frame->barPorts = {};
     CloseTheInventory(*m_frame);
+    CloseTheParty(*m_frame);
+    CloseTheGuild(*m_frame);
+    CloseTheOldWindows(*m_frame);
     if (m_frame->context.states != nullptr)
     {
         LoadedFaunaModels(*m_frame).Bind(nullptr);

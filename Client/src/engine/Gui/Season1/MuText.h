@@ -43,6 +43,11 @@
 //   pixels, as the balloons' lines are: CenterInBox of that many columns. `place="design"` reads the left and top as
 //   the design instead, for the texts the original places there, and then `box`, with no `align="label"`, counts
 //   reference columns again, as in any other window. With `align="label"` `box` is area pixels in every window.
+// - `columns="<first> <width>"`: 0x5542f0's text as the game worked it out, from its pixel column `first` over `width`
+//   pixel columns of the area (a negative first shifts it right, as a centered one's). Both are whole numbers, in the
+//   area's pixels and not in reference units, and they are the game font's columns (the original's own measure): with
+//   `mu-letter-size` a skin's letters show only those columns, so larger letters are cut at them. It wins over `box`
+//   and `align`.
 // Both measure through the drawer, which on a grown canvas shrinks the measure to the area's size, as the ported
 // windows lay their texts out.
 //
@@ -88,6 +93,7 @@ private:
     void ReadAlign();
     void ReadBox();
     void ReadPlace();
+    void ReadColumns();
     // Whether the left and top are area pixels: a window of area pixels, and no `place="design"`.
     [[nodiscard]] bool InAreaPixels(const GuiContext& context) const;
     // `align="label"`: the text at (left, top) in the element's units, centered in `box` area pixels.
@@ -110,6 +116,13 @@ private:
     std::uint32_t m_box = 0;
     bool m_boxIsArea = false;
     bool m_design = false;
+    // `columns`: the text from its first column, over `width` pixel columns (0x5542f0's own numbers).
+    struct Columns
+    {
+        int first = 0;
+        int width = 0;
+    };
+    std::optional<Columns> m_columns;
     Render::Color m_tint{};
     // mu-letter-size; 0 or less for the game's letters.
     float m_letterSize = 0.0f;

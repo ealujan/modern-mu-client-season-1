@@ -205,5 +205,15 @@ Camera::GameCameraInput& CameraInputState(GameFrame& frame);
 // (GameSceneInventory.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheInventory(GameFrame& frame);
 void CloseTheInventory(GameFrame& frame);
+// The party's, the commands' and the duel's documents and their ports in RuntimeStates, opened at Enter and closed at
+// Leave (GameSceneParty.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheParty(GameFrame& frame);
+void CloseTheParty(GameFrame& frame);
+// The guild's documents, with their ports in GuildState::ports.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheGuild(GameFrame& frame);
+void CloseTheGuild(GameFrame& frame);
+// The old windows' documents (GameSceneFriends.cpp), opened at Enter and closed at Leave; none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheOldWindows(GameFrame& frame);
+void CloseTheOldWindows(GameFrame& frame);
 
 } // namespace Client::Scenes

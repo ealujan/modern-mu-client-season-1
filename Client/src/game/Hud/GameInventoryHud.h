@@ -39,12 +39,13 @@ namespace Client::Hud
 struct InventoryPorts;
 
 // 0x5f2340: with the inventory open, the window at (0x1c2, 0), or at (0x104, 0) with the character or the party open:
-// the background, the equipment slots in their warning color, the 8 × 8 grid, the title, the zen, the close, repair and
-// personal shop buttons with their help, and the set label. Takes 3848 rand() per close of the own record that leaves
-// it with no accesses (the slots, the zen and the level) and one per trade and shop query.
+// the equipment slots, the 8 × 8 grid, the title, the zen, the close, repair and personal shop buttons with their help,
+// and the set label. Takes 3848 rand() per close of the own record that leaves it with no accesses (the slots, the zen
+// and the level) and one per trade and shop query.
 //
-// The window is first a view (InventoryView, the reads in their order) and then drawn from it (InventoryDrawing.h);
-// `ports`, the inventory's documents if the scene has them, place the window and see the view between the two.
+// This fills the view (InventoryView, the reads in their order), writes the corner and the layout, and hands the view
+// to `ports`, the inventory's documents if the scene has them; they place and draw the window. Without ports it draws
+// nothing.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawTheInventory(Ui::GameHudContext& context, Ui::PanelRegistry& panels, const InventoryPorts* ports = nullptr);
 

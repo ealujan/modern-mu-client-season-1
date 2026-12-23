@@ -4,15 +4,20 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
+#include "Gui/DuelWindows.h"
+#include "Gui/GuildWindows.h"
 #include "Gui/LoadingWindows.h"
 #include "Gui/LoginWindows.h"
+#include "Gui/OldWindowDocuments.h"
 #include "Gui/SelectionWindows.h"
 #include "Gui/GuiModel.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/PartyWindows.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
@@ -943,9 +948,10 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the login's
-// seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's models) and the
-// two loading screens' (front end Task 8).
+// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the party's, the
+// commands', the duel's, the guild's and the old windows' (social), the login's seven (front end Task 4), the
+// selection's four (front end Task 6; its menu and notice are the login's models) and the two loading screens' (front
+// end Task 8).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -958,6 +964,11 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                           m_log};
     BarModel bar;
     InventoryModel inventory;
+    PartyModel party;
+    CommandsModel commands;
+    DuelModel duel;
+    GuildModel guild;
+    OldWindowsModel oldWindows;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -965,10 +976,15 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(selection, nullptr);
     const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
     ASSERT_NE(loading, nullptr);
-    const std::array<ModelContract, 17> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 22> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}},
+                                                {party.Model(), {}},
+                                                {commands.Model(), {}},
+                                                {duel.Model(), {}},
+                                                {guild.Model(), {}, {}, GuildContractNotes},
+                                                {oldWindows.Model(), {}, {}, OldWindowsContractNotes},
                                                 {login->login->Model(), {}},
                                                 {login->servers->Model(), {}},
                                                 {login->bar->Model(), {}},
@@ -1063,6 +1079,27 @@ TEST(ContractsTextTest, LeavesOutTheActionsOfAModelWithNone)
                                "Zones:\n"
                                "\n"
                                "- `skill`\n"))
+        << text;
+}
+
+// What no field says goes after the zones, as a paragraph under "Notes".
+TEST(ContractsTextTest, ListsTheNotesOfAModelAfterItsZones)
+{
+    bool shown = false;
+    Gui::GuiModel model{"guild"};
+    model.Bind("shown", &shown);
+    model.Zone("close");
+    const std::array<ModelContract, 1> models{{{model, {}, {}, "- A chosen row has a band."}}};
+
+    const std::string text = ContractsText(models);
+
+    EXPECT_TRUE(text.ends_with("Zones:\n"
+                               "\n"
+                               "- `close`\n"
+                               "\n"
+                               "Notes:\n"
+                               "\n"
+                               "- A chosen row has a band.\n"))
         << text;
 }
 

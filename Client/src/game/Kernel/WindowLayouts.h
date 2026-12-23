@@ -1,8 +1,10 @@
 #pragma once
 
 #include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/PartySlot.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 // Where the windows put their places, in reference units from the window's corner (interface step 6). The game keeps
@@ -50,5 +52,53 @@ struct InventoryLayout
     LayoutBox setLabel{14, 22, 162, 20};
 
     friend bool operator==(const InventoryLayout&, const InventoryLayout&) = default;
+};
+
+// The commands' buttons: Ui::CommandCount (static_assert in Hud), 0 unused.
+inline constexpr std::size_t CommandButtonCount = 12;
+
+namespace Detail
+{
+constexpr std::array<LayoutBox, PartySlots> DefaultKickBoxes()
+{
+    std::array<LayoutBox, PartySlots> boxes{};
+    for (std::size_t slot = 0; slot < boxes.size(); ++slot)
+        boxes[slot] = LayoutBox{140, 55 + 35 * static_cast<std::int32_t>(slot), 24, 24};
+    return boxes;
+}
+
+constexpr std::array<LayoutBox, CommandButtonCount> DefaultCommandBoxes()
+{
+    std::array<LayoutBox, CommandButtonCount> boxes{};
+    for (std::size_t command = 0; command < boxes.size(); ++command)
+        boxes[command] = LayoutBox{45, 53 + 28 * static_cast<std::int32_t>(command), 108, 20};
+    return boxes;
+}
+} // namespace Detail
+
+// The party window's places from its corner (HudState::partyX, partyY), the original's by default. Stage 18 writes
+// them with the corner; the step reads both a frame later.
+struct PartyLayout
+{
+    // 0x5e3cb5: the mouse over the window.
+    std::int32_t width = 190;
+    std::int32_t height = 433;
+    LayoutBox close{25, 395, 24, 24};
+    // 0x5e3d83: the kick button of each slot.
+    std::array<LayoutBox, PartySlots> kick = Detail::DefaultKickBoxes();
+
+    friend bool operator==(const PartyLayout&, const PartyLayout&) = default;
+};
+
+// The commands window's, from HudState::commandsX, commandsY. The step keeps its strict sides (x > left, x < right).
+struct CommandsLayout
+{
+    std::int32_t width = 190;
+    std::int32_t height = 433;
+    LayoutBox close{25, 395, 24, 24};
+    // Command c (1 to 11; 0 is not a button): {45, 53 + 28 · c, 108, 20}.
+    std::array<LayoutBox, CommandButtonCount> buttons = Detail::DefaultCommandBoxes();
+
+    friend bool operator==(const CommandsLayout&, const CommandsLayout&) = default;
 };
 } // namespace Client::Kernel

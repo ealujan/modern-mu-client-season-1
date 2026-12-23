@@ -1,8 +1,11 @@
 #pragma once
 
+#include "Kernel/WindowLayouts.h"
+
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -113,6 +116,9 @@ struct BarPorts
 {
     // Whether the mouse is in that zone of the bar now (index -1 for a zone without one).
     std::function<bool(std::string_view zone, int index)> inZone;
+    // The zone's box in whole units on the Hud canvas, as the documents last laid it out; none if none shows it. The
+    // quick slots' 3D potions stand on it.
+    std::function<std::optional<Kernel::LayoutBox>(std::string_view zone, int index)> box{};
     // The layer's part of the view, at its point of the frame, where the documents draw it: the batch as the layer's
     // ported drawing left it, which the documents leave as it is.
     std::function<void(BarLayer layer, const BarView& view)> show;
@@ -145,5 +151,15 @@ inline constexpr std::string_view QuickSlot = "quickSlot";
 [[nodiscard]] inline bool InBarZone(const BarPorts* ports, std::string_view zone, int index = -1)
 {
     return ports != nullptr && ports->inZone && ports->inZone(zone, index);
+}
+
+// The box of that zone of the documents behind `ports` (that item of it, when `index` is 0 or more); none without
+// documents, without the port or without the zone.
+[[nodiscard]] inline std::optional<Kernel::LayoutBox> BarZoneBox(const BarPorts* ports, std::string_view zone,
+                                                                 int index = -1)
+{
+    if (ports == nullptr || !ports->box)
+        return std::nullopt;
+    return ports->box(zone, index);
 }
 } // namespace Client::Hud

@@ -3,7 +3,11 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Render/EditRows.h"
+#include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/FontSet.h"
+#include "Ui/EditView.h"
 #include "Ui/OldControls.h"
+#include "Ui/OldControlViews.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"
@@ -67,12 +71,11 @@ double DrawText(const OldWindowDrawContext& context, std::int32_t x, std::int32_
 // 0x45b2e0, the button's vtable + 0x14: win_button.tga in the mouse's gray and the text centered. Disabled, in red and
 // without going back to the opaque blend.
 void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view);
-
-// 0x4a2460(x, y, w, h, count, current): `count` w × h headers, side by side from x. The current one, with the top
-// line and the sides (palette 2) and the fill of the 5, one point inside; the others, one point lower, with the top
-// line, the right side and the bottom one, and the fill of the 6 two lower.
-void DrawTheTabHeaders(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y, std::int32_t width,
-                       std::int32_t height, std::int32_t count, std::int32_t current);
+// What DrawTheButton draws from the button's view (ViewOfTheButton): the quad in the mouse's gray and the label in the
+// button's color, in `font`. It writes nothing to the game, so a window that fills its views first (the guild) draws
+// them later.
+GAME_API void DrawTheShownButton(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                                 Render::Text::FontKind font, const OldButtonView& shown);
 
 // 0x463090(x, y, checked): without blend, the 9 × 9 frame with palette 0; with the normal blend, the 5 × 5 mark
 // (win_check.tga, 0x64a) at (x + 2, y + 2). Leaves the normal blend and white with texture.
@@ -81,7 +84,13 @@ void DrawTheCheckbox(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t 
 // 0x461890 and 0x462620, the vtable + 0x7c of the friend list and of the window list (identical byte for byte):
 // places the bar (+0x70, 0x47b9c0), the win_scrollbar.jpg arrows (0x649) on the right edge, flipped with the click on
 // them, the track's two edges (palette 2) and the thumb in three quads: with fewer than the rows, the whole track.
-void DrawTheListBar(Render::SpriteBatch& sprites, OldList& list, std::size_t size, const OldWindowDrawView& view);
+GAME_API void DrawTheListBar(Render::SpriteBatch& sprites, OldList& list, std::size_t size,
+                             const OldWindowDrawView& view);
+
+// What DrawTheListBar draws once FrameOfTheList has done its writes (Ui/OldControlViews.h): the arrows, the track's
+// edges and the thumb, from `frame`. It writes nothing, so a window that fills the frame first and draws it later
+// (the guild, interface step 6) does not place the bar twice.
+GAME_API void DrawTheListFrame(Render::SpriteBatch& sprites, const OldListFrame& frame);
 
 // A list instance's vtable + 0x7c, + 0x80 and + 0x84, as its draw calls them.
 struct OldListDrawing
@@ -101,12 +110,6 @@ struct OldListDrawing
 void DrawTheOldList(const OldWindowDrawContext& context, const OldList& list, std::size_t size,
                     const OldListDrawing& drawing);
 
-// The start of 0x461cd0 and 0x462a60 (vtable + 0x80): with the normal blend, the chosen row (+0x68 equal to the
-// scroll + row + 1) goes over a white band 13 high, 3 above its y, with alpha 0.7 if the list has the arrow keys
-// (0x5762ec0) and 0.3 otherwise, and the text in black; the others, in 0xffc8dce6. The text background at 0.
-void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, std::size_t size, std::int32_t row,
-                      std::int32_t focusedList);
-
 // 0x468320, the EDIT's vtable + 0x14, with what MuRet has of it (P-C181): the EDIT's bitmap box in +0xa0's color
 // (without +0xc4, the text width plus +0xa8 + 1.5, up to the EDIT's, and its height; with +0xc4, the whole width and,
 // with fewer rows than +0xd0, the rows' height), the text in +0x9c's with the normal font, 3 pixels inside (without
@@ -121,10 +124,14 @@ void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, 
 GAME_API void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused,
                              const OldWindowDrawView& view = {});
 
-// 0x468970: the multiline EDIT's bar. Sets +0xd4..+0xe4 (13 wide, the track from y + 9 to y + h − 9 and the thumb of
-// track · min(+0xd0 / rows, 1) at track · min(GetScrollPos / rows, 1)); the win_scrollbar.jpg arrows at x + w − 15,
-// y − 4 and y + h − 9, flipped with the click on them; with the normal blend, the track's two edges (palette 2); and
-// without blend, the thumb in three quads.
-void DrawTheEditBar(const OldWindowDrawContext& context, OldEdit& edit, std::int32_t lineCount,
-                    const OldWindowDrawView& view);
+// What DrawTheOldEdit draws after ViewOfTheEdit, up to the bar: the black under it, the bitmap box, the text, the
+// selection and the caret, from `shown` (the view of this draw) and the EDIT. The DC's font is the view's (EditView::
+// dcFont), whatever a later view left in the context. For a window that fills its views first and draws them later
+// (front end Task 3).
+GAME_API void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit& edit, const EditView& shown,
+                               bool focused);
+
+// The multiline EDIT's bar as FillTheEditBar (Ui/OldControlViews.h) fills it: the arrows, the track's edges and the
+// thumb. It writes nothing, so a window that fills the bar first and draws it later does not place it twice.
+GAME_API void DrawTheShownEditBar(Render::SpriteBatch& sprites, const EditBarView& bar);
 } // namespace Client::Ui::OldDraw

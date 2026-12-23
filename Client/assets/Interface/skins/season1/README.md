@@ -3,7 +3,9 @@
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for
-the window and `inventario-numeros.rml` for the numbers over its items), and the style sheets, fonts and art its
+the window and `inventario-numeros.rml` for the numbers over its items; the party is three, `grupo.rml` for the open
+window, `grupo-lista.rml` for its list when closed and `grupo-vida.rml` for the life bars over the heads; the commands
+window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score and `duelo.rml` for the request), and the style sheets, fonts and art its
 documents name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the
 original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, and the front end's `mu-button`)
 and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the
@@ -21,6 +23,13 @@ magnifies. In them a `mu-img` without a `shape` is the new UI's image (`shape="u
 `<mu-button src frame state label colors>` is a button: frame `frame` of an art that stacks its frames, and a centred
 label in the colour its `state` has among the eight `colors` (the dwords in hex, one for each of `normal`,
 `presionado`, `encima`, `marcado`, `marcado-presionado`, `marcado-encima`, `desactivado` and `marcado-desactivado`).
+
+`columns="<first> <width>"` on a `mu-text` shows that part of the text: from its pixel column `first` (a negative one
+leaves that many background columns first, as a centered text has) over `width` pixel columns. Both are whole numbers
+(another value is warned about once and ignored), in the pixels of the window's canvas and not in reference units, and
+they are the game font's own columns, the ones the original measured for that text. It wins over `box` and `align`.
+With `mu-letter-size`, a skin's own letters show only those columns, so letters larger than the game's are cut at them:
+a skin that resizes its letters uses `box` or `align` instead, or sizes its text by its own width.
 
 A `mu-edit` draws a text field (the EDIT of the old windows) from the game's state of it: `text`, `masked`,
 `multiline`, `first-column`, `caret-row`, `caret-column`, `selection-start`, `selection-end`, `black-under`, `row-height`, `visible-lines` and `line-count`, which the
@@ -56,14 +65,14 @@ list included). Moving a bar zone in a skin moves its click, which is how a wind
 The inventory takes no input either. Its window draws between ported pieces (`inventario.rml`, at the HUD's stage 18)
 and its numbers after them (`inventario-numeros.rml`, stage 28), on the right canvas. The window's wrapper is the zone
 `inventory`: its left and top are the window's corner, which the game keeps in its own state, and its width and height
-the window's size; the zones `grid` (the 8 x 8 cells), `equipment` (index = slot, 0 to 11), `close`, `repair`, `shop` and
-`setLabel` are the places its steps and helps read, from the corner. A skin that moves the grid moves its clicks, its
-3D items and its numbers. The art of a cell or a slot takes the colour of its warning from the attribute `mark`, in
+the window's size; the zones `grid` (the 8 x 8 cells), `equipment` (index = slot, 0 to 11), `close`, `repair`, `shop`
+and `setLabel` are the places its steps and helps read, from the corner. A skin that moves the grid moves its clicks,
+its 3D items and its numbers. The art of a cell or a slot takes the colour of its warning from the attribute `mark`, in
 words (`normal`, `gris`, `encima`, `rechazada`, `joya`, `gastada`, `muy-gastada`, `casi-rota`, `rota`) that the style
-sheet colours with `[mark=gastada] { mu-tint: ...; }`. The zen's amount is not coloured by the style sheet: its colour is
-baked into the text's pixels, so the document picks it from `zenKind` (`poco`, `cien-mil`, `millon`, `diez-millones`) in
-`data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or four floats (`mu-tint: 0.8 0.7 0 1`) for the
-colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.
+sheet colours with `[mark=gastada] { mu-tint: ...; }`. The zen's amount is not coloured by the style sheet: its colour
+is baked into the text's pixels, so the document picks it from `zenKind` (`poco`, `cien-mil`, `millon`, `diez-millones`)
+in `data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or
+four floats (`mu-tint: 0.8 0.7 0 1`) for the colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.
 
 The login is seven documents, each on a model of its own and in area pixels (the bottom texts in the reference):
 `entrada.rml` (the account window, model `login`), `servidores.rml` (`servers`), `barra-entrada.rml` (`loginBar`),
@@ -100,3 +109,50 @@ four tiles of the mosaic), which share `cargando.rcss`. Every place and size in 
 model gives `scaleX` and `scaleY` (the design's scales on the screen, to the exact float) and, in `loading`, `barWidth`
 (the bar's width in design pixels, 656 · advance / 10), which the document sets as the bar's width with `resized-width`
 and `resized-height`. They have no zones and take no input.
+
+The party, the commands and the duel take no input either. `grupo-vida.rml` draws at the HUD's stage 3, `grupo.rml` or
+`grupo-lista.rml` (the party open or closed) and `comandos.rml` at stage 18, `duelo-marcador.rml` at stage 14 on the
+Hud canvas's top, and `duelo.rml` where the request was drawn; the party's and the commands' on the right canvas. All
+six share `grupo.rcss`. The party's wrapper is the zone `party` (its left and top are the corner the game keeps, its
+width and height the window's size) and the commands' is `commands`; both name the places the steps read, from the
+corner: `close` in both, `kick` (index = the member's slot, 0 to 4) in the party and `command` (index = 1 to 11) in the
+commands. `duelo.rml` names `duelo` (the box), `si` and `no`, on the Hud canvas. A skin that moves a kick or a command
+button moves its click. A member's name takes its `kind` in words (`lider`, `normal`), a command's name its `kind`
+(`normal`, `elegido`, `encima`, `apretado`, the click pending), and the card at the mouse its `kind` (`listo`,
+`no-listo`) in `data-attr-*`, because the colours of a text are baked into its pixels and live in the RML. `contracts.md`
+lists the fields and the lists' records. A bar's life, a member's life and the list's measures are exact floats: the
+game keeps the original's, and a skin that moves a bar must move it with a rule, not with arithmetic on them.
+
+The guild's four windows are `guerra.rml` (the war score, on the Hud canvas), `gremio.rml` (the guild window, on the right
+canvas), `gremio-crear.rml` (the guild master's window, where a guild is created and its mark drawn, on the right canvas)
+and `gremio-cargos.rml` (the positions' dialog), all with `gremio.rcss`. Their zones are `guild` (the guild window's
+wrapper: its left and top are the corner the game keeps, its width and height the window's size), `guildMaster` (the
+same for the guild master's), `positions`, and the places the steps read, from the corner: `close`, `tab` (index 0 to 2),
+`members`, `notice`, `unions`, `memberButton` (0 to 2), `leave`, `unionLeave`, `unionKick`, `create`, `mark`, `next`,
+`back`, `nameField`, `grid`, `palette`, `assistant`, `battleMaster`, `ok` and `cancel`; a zone's size is the control's.
+The two windows' `close` zones do not clash: a zone is looked up in its own document. A row's `kind` is `elegida`,
+`elegida-con-teclas` or empty, and the band of the chosen row of the guild's lists is 0.5 (see `contracts.md`). The
+three templates the guild uses, `s1-boton` (a button), `s1-caja` (a framed box) and `s1-barra-lista` (a list's scroll
+bar), live in `boton-viejo.rml`, `caja-vieja.rml` and `lista-vieja.rml`; **a template's name is global** (RmlUi keeps one
+per name and the last one loaded wins), so a skin that brings its own must give it another name.
+
+The old windows (the friends window, the add-a-friend box, the message boxes, the chats, the letters, the window list and
+the bar's friends icons) are documents too, one for each kind, over one model `oldWindows`: `marco.rml` (a bare frame),
+`caja.rml` (the message boxes), `agregar-amigo.rml`, `lista-ventanas.rml` and `amigos-barra.rml` (the bar's friends
+icons, between the bar's layers), `amigos.rml` (the friends window with its three tabs), `charla.rml` (the chat),
+`carta-leer.rml` and `carta-escribir.rml` (the letters); `barra-vieja.rml` is the template `s1-barra-vieja`, the list bar
+the old windows share. It is not `s1-barra-lista` (the guild's, `lista-vieja.rml`) because the two bars are not the same
+drawing: the guild's has the box under the bar and draws every piece in one blend, and the old windows' has no box and
+each piece in the blend the batch had then (`mode`, `edgeMode`, `thumbMode`, which the game works out), so merging them
+would give the guild's fields a box flag and three modes to carry for nothing. A skin that restyles scroll bars edits
+both. The game places these windows (the player drags and resizes them, and the game puts their children), so the documents draw
+at the places the model gives, in whole reference units from the screen's corner, and have no zones and no input: a skin
+restyles them and does not move a control inside them yet. The frame of every window is the template `s1-marco`
+(`marco-viejo.rml`): the shadow, then the window's content, then the title bar, the border, the title with its buttons and
+the resize grip, in the order the original draws them; its `frameMode` is the blend the content leaves the batch in, which
+the title bar and the border are drawn in. The kinds are words: a title button is `normal`, `encima` or `apretado`, and a
+window that is not the top one is `apagada`; a row's band is `elegida` or `elegida-con-teclas`, a chat line `sistema` or
+`miembro`, a letter `leida` or `nueva`, and a stripe of the window list `elegida` or `en-espera` (contracts.md lists
+them). A skin cannot yet move the pieces inside a window, and the batch's state after a window (its blend, its alpha
+test) is the game's, not the document's. A template's name is global: a skin that brings its own frame names it
+differently.
