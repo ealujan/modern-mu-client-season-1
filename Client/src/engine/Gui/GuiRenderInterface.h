@@ -55,9 +55,9 @@ public:
     [[nodiscard]] std::vector<std::string> TakeSources(WindowId window);
     // The sources of the textures `window` loaded, still its own.
     [[nodiscard]] std::vector<std::string> SourcesOf(WindowId window) const;
-    // The skin's art that did not load since the last call. Each holds an empty texel in its place, so RmlUi gives it
-    // up when its source is released (RmlUi never asks again for one it got no texture for), and is read again.
-    [[nodiscard]] std::vector<std::string> TakeFailed();
+    // The skin's art whose last load failed. Each holds an empty texel in its place, so RmlUi gives it up when its
+    // source is released (RmlUi never asks again for one it got no texture for), and is read again.
+    [[nodiscard]] const std::set<std::string>& Failed() const;
 
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
                                                 Rml::Span<const int> indices) override;

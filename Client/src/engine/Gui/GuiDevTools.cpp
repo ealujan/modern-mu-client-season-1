@@ -6,6 +6,7 @@
 #include "Gui/GuiHost.h"
 #include "Gui/SkinFiles.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <map>
@@ -84,14 +85,15 @@ void GuiDevTools::Poll()
         Look(m_files, SkinFilesOf(windows), [this](const std::string& file) { return m_skins.Stamp(file); });
     const std::set<std::string> changedArt =
         Look(m_art, ArtOf(windows), [this](const std::string& source) { return m_host.ArtStamp(source); });
-    for (const GuiWindowFiles& window : windows)
-    {
-        Follow(window, changedFiles);
-    }
+    // The art first: a window that reopens reads it anew.
     for (const std::string& source : changedArt)
     {
         m_log.Info("{} changed: it is read again", source);
         m_host.ReloadArt(source);
+    }
+    for (const GuiWindowFiles& window : windows)
+    {
+        Follow(window, changedFiles, changedArt);
     }
 }
 
@@ -123,12 +125,23 @@ void GuiDevTools::Reopen(WindowId window)
     }
 }
 
-void GuiDevTools::Follow(const GuiWindowFiles& window, const std::set<std::string>& changed)
+void GuiDevTools::Follow(const GuiWindowFiles& window, const std::set<std::string>& changedFiles,
+                         const std::set<std::string>& changedArt)
 {
+    // Season1's document tries the skin's again when its art changes; a skin's, when art it lacks does.
+    const std::vector<std::string>& reopening = window.fellBack ? window.art : window.failedArt;
+    const auto art = std::ranges::find_if(reopening, [&changedArt](const std::string& source)
+                                          { return changedArt.contains(source); });
+    if (art != reopening.end())
+    {
+        m_log.Info("{} changed: the window reopens", *art);
+        Reopen(window.window);
+        return;
+    }
     std::optional<std::string> style;
     for (const std::string& file : window.skinFiles)
     {
-        if (!changed.contains(file))
+        if (!changedFiles.contains(file))
         {
             continue;
         }

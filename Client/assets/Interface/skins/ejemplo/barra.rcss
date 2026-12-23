@@ -64,7 +64,7 @@ div, img, mu-img {
 .boton { left: 582dp; width: 52dp; height: 18dp; }
 #amigos { top: 435dp; }
 #clan { top: 459dp; }
-.nombre { left: 589dp; width: 40dp; font-size: 7.6dp; }
+.nombre { left: 586dp; width: 40dp; font-size: 7.6dp; }
 #nombre-amigos { top: 439dp; }
 #nombre-clan { top: 463dp; }
 /* The socket where the game draws its envelope (615, 440, 15 x 9), over this art: an envelope there is a letter. */
