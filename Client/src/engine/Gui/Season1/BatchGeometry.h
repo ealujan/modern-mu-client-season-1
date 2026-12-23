@@ -16,10 +16,11 @@
 #include <span>
 #include <vector>
 
-// What a ported Render::SpriteBatch built, as RmlUi geometry: one piece per command, its triangles in the batch's order
-// with y from the screen's top (the batch's is GL's, from the bottom). The vertices stay in screen pixels: each piece
-// is drawn moved back by its window's place, which the host's render interface adds again, so the draw list gets the
-// batch's own floats.
+// What a ported Render::SpriteBatch built, as RmlUi geometry: one piece per command, its triangles in the batch's
+// order. With Premultiplied, y is from the screen's top (the batch's is GL's, from the bottom); with a ported blend it
+// stays the sprites' own, y up, negated in the draw list (Render::UsesSpriteSpace). The vertices stay in screen pixels:
+// each piece is drawn moved back by its window's place, which the host's render interface adds again, so the draw list
+// gets the batch's own floats.
 //
 // An element draws with a Render::GuiBlend (its `mode`, Season1Attributes' BlendOf). With Premultiplied, RmlUi's, the
 // colors are multiplied by their alpha and every piece is drawn premultiplied. With another, the ported 2D's, the

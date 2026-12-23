@@ -1,6 +1,8 @@
 #pragma once
 
+#include "Core/Log.h"
 #include "Data/Textures/Sampling.h"
+#include "Gui/ExactColors.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiTextures.h"
 #include "Render/GuiDrawList.h"
@@ -30,7 +32,7 @@ namespace Client::Gui
 class GuiRenderInterface final : public Rml::RenderInterface
 {
 public:
-    explicit GuiRenderInterface(GuiTextures& textures);
+    GuiRenderInterface(GuiTextures& textures, Core::Log& log);
 
     // The window the next calls into RmlUi are for: the textures it loads are its own (TakeSources). With a list, its
     // geometry is drawn there, `offset` pixels from the screen's top left.
@@ -45,8 +47,8 @@ public:
     void SetBlend(Render::GuiBlend blend);
     // The colors, in floats, of the vertices of the geometry that RmlUi compiles from now until ColorsDone: its
     // vertex type holds bytes, which cannot hold the ported 2D's colors (0.95 is 242.25 of 255), so a geometry made of
-    // a batch's quads keeps its own. A geometry whose vertex count is not `colors`' compiles with its bytes. The
-    // span must outlive the geometry's compile.
+    // a batch's quads keeps its own. A geometry whose vertex count is not `colors`' compiles with its bytes, and the
+    // mismatch is logged as a warning, once. The span must outlive the geometry's compile.
     void ColorsOfNextGeometry(std::span<const Render::Color> colors);
     void ColorsDone();
     // The sources of the textures `window` loaded, forgotten here: the host gives them back to RmlUi on Close.
@@ -86,6 +88,7 @@ private:
     [[nodiscard]] std::optional<Render::GuiScissor> Scissor() const;
 
     GuiTextures& m_textures;
+    ExactColors m_exact;
     Data::Textures::Filter m_generatedFilter = Data::Textures::Filter::Linear;
     Render::GuiBlend m_blend = Render::GuiBlend::Premultiplied;
     std::span<const Render::Color> m_colors;

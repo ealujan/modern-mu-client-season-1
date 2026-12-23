@@ -660,6 +660,42 @@ TEST_F(GuiHostTest, AnUnknownZoneWarns)
     EXPECT_EQ(LinesWith("skins/ajena/zonas.rml", "nada"), 1u);
 }
 
+// zonas-lista.rml names `nada`, which the model lacks, inside a data-for. RmlUi keeps a data-for's contents out of the
+// document until the list has items, so the window opens with an empty list and nothing to check; the zone is warned
+// about once, when a copy of it first reaches the layout (GuiZones::Collect), however many items and updates follow.
+TEST_F(GuiHostTest, AZoneInADataForIsCheckedWhenItsCopyAppears)
+{
+    std::vector<std::string> lista;
+    m_zonas.Zone("skill");
+    m_zonas.Bind("lista", &lista);
+
+    const auto window = m_host->Open("zonas-lista", m_zonas);
+
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    m_host->Update();
+    EXPECT_EQ(LinesWith("mu-zone=\"nada\"", "no such zone"), 0u);
+    lista = {"uno", "dos"};
+    m_zonas.Changed("lista");
+    m_host->Update();
+    m_host->Update();
+    EXPECT_EQ(LinesWith("mu-zone=\"nada\"", "no such zone"), 1u);
+    EXPECT_EQ(LinesWith("mu-zone=\"skill\"", "no such zone"), 0u);
+}
+
+// chicas.rml: `vacia` is 0 dp wide, `porcentaje` and `en-px` are not in dp, `sin-ancho` has no width, `baja` is 0 dp
+// high, `buena` is fine. Each of the first five warns once, however many updates go by.
+TEST_F(GuiHostTest, AZoneThatCountsZeroWarnsOnce)
+{
+    OpenAndDraw("chicas.rml");
+    m_host->Update();
+
+    for (const char* zone : {"vacia", "porcentaje", "en-px", "sin-ancho", "baja"})
+    {
+        EXPECT_EQ(LinesWith(std::format("mu-zone=\"{}\"", zone), "empty"), 1u) << zone;
+    }
+    EXPECT_EQ(LinesWith("mu-zone=\"buena\"", "empty"), 0u);
+}
+
 TEST_F(GuiHostTest, ArtComesFromTheDataFolder)
 {
     OpenAndDraw("art.rml");
