@@ -80,6 +80,7 @@ void GuiDevTools::Poll()
         return;
     }
     m_lastLook = now;
+    m_reopened.clear();
     const std::vector<GuiWindowFiles> windows = m_host.OpenFiles();
     const std::set<std::string> changedFiles =
         Look(m_files, SkinFilesOf(windows), [this](const std::string& file) { return m_skins.Stamp(file); });
@@ -95,12 +96,20 @@ void GuiDevTools::Poll()
     {
         Follow(window, changedFiles, changedArt);
     }
-    RememberNewArt();
+    RememberNew();
 }
 
-void GuiDevTools::RememberNewArt()
+void GuiDevTools::RememberNew()
 {
-    for (const std::string& source : ArtOf(m_host.OpenFiles()))
+    const std::vector<GuiWindowFiles> windows = m_host.OpenFiles();
+    for (const std::string& file : SkinFilesOf(windows))
+    {
+        if (!m_files.contains(file))
+        {
+            m_files.emplace(file, m_skins.Stamp(file));
+        }
+    }
+    for (const std::string& source : ArtOf(windows))
     {
         if (!m_art.contains(source))
         {
@@ -113,9 +122,10 @@ void GuiDevTools::ReloadAll()
 {
     const std::vector<GuiWindowFiles> windows = m_host.OpenFiles();
     m_log.Info("the skin's {} open windows and their art are read again", windows.size());
+    m_reopened.clear();
     for (const GuiWindowFiles& window : windows)
     {
-        Reopen(window.window);
+        Reopen(window);
     }
     for (const std::string& source : ArtOf(windows))
     {
@@ -128,9 +138,19 @@ void GuiDevTools::ToggleDebugger()
     static_cast<void>(m_host.ToggleDebugger());
 }
 
-void GuiDevTools::Reopen(WindowId window)
+bool GuiDevTools::SetWasReopened(const GuiWindowFiles& window) const
 {
-    const Core::Expected<void, std::string> reopened = m_host.Reopen(window);
+    return window.set != 0 && m_reopened.contains(window.set);
+}
+
+void GuiDevTools::Reopen(const GuiWindowFiles& window)
+{
+    if (SetWasReopened(window))
+    {
+        return;
+    }
+    m_reopened.insert(window.set);
+    const Core::Expected<void, std::string> reopened = m_host.Reopen(window.window);
     if (!reopened.HasValue())
     {
         m_log.Warning("the window stays as it was: {}", reopened.Error());
@@ -140,6 +160,10 @@ void GuiDevTools::Reopen(WindowId window)
 void GuiDevTools::Follow(const GuiWindowFiles& window, const std::set<std::string>& changedFiles,
                          const std::set<std::string>& changedArt)
 {
+    if (SetWasReopened(window))
+    {
+        return;
+    }
     // Season1's document tries the skin's again when its art changes; a skin's, when art it lacks does.
     const std::vector<std::string>& reopening = window.fellBack ? window.art : window.failedArt;
     const auto art = std::ranges::find_if(reopening, [&changedArt](const std::string& source)
@@ -147,7 +171,7 @@ void GuiDevTools::Follow(const GuiWindowFiles& window, const std::set<std::strin
     if (art != reopening.end())
     {
         m_log.Info("{} changed: the window reopens", *art);
-        Reopen(window.window);
+        Reopen(window);
         return;
     }
     std::optional<std::string> style;
@@ -161,20 +185,20 @@ void GuiDevTools::Follow(const GuiWindowFiles& window, const std::set<std::strin
         if (!file.ends_with(StyleSheetExtension) || window.fellBack)
         {
             m_log.Info("{} changed: the window reopens", file);
-            Reopen(window.window);
+            Reopen(window);
             return;
         }
         style = file;
     }
     if (style.has_value())
     {
-        Restyle(window.window, *style);
+        Restyle(window, *style);
     }
 }
 
-void GuiDevTools::Restyle(WindowId window, const std::string& style)
+void GuiDevTools::Restyle(const GuiWindowFiles& window, const std::string& style)
 {
-    const Core::Expected<void, std::string> restyled = m_host.ReloadStyle(window);
+    const Core::Expected<void, std::string> restyled = m_host.ReloadStyle(window.window);
     if (restyled.HasValue())
     {
         m_log.Info("{} changed: the window's style is read again", style);

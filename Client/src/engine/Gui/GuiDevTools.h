@@ -37,16 +37,19 @@ public:
 private:
     using Stamps = std::map<std::string, std::optional<std::int64_t>>;
 
-    // The window reopened; if it does not load, it stays as it was and the log says why.
-    void Reopen(WindowId window);
+    // The window reopened, and with it the rest of its set, unless this reload already did; if it does not load, it
+    // stays as it was and the log says why.
+    void Reopen(const GuiWindowFiles& window);
     // What to read again of `window`, of the skin files in `changedFiles` and the art in `changedArt`.
     void Follow(const GuiWindowFiles& window, const std::set<std::string>& changedFiles,
                 const std::set<std::string>& changedArt);
-    // The stamps of the art the windows list now and did not at this look: a reopen asks for art for the first time
-    // (a set stops at its first member that fails), and the next look must see it change.
-    void RememberNewArt();
+    // Whether this reload already reopened the window's set, which read everything of it again.
+    [[nodiscard]] bool SetWasReopened(const GuiWindowFiles& window) const;
+    // The stamps of the files and art the windows list now and did not at this look: a reopen reads them for the first
+    // time (a set stops at its first member that fails), and the next look must see them change.
+    void RememberNew();
     // The window's style read again after `style` changed; reopened if RmlUi warns about it.
-    void Restyle(WindowId window, const std::string& style);
+    void Restyle(const GuiWindowFiles& window, const std::string& style);
 
     GuiHost& m_host;
     const ISkinFiles& m_skins;
@@ -56,5 +59,7 @@ private:
     // The open windows' files and art at the last look, with their stamps.
     Stamps m_files;
     Stamps m_art;
+    // The sets the last reload opened again.
+    std::set<std::uint32_t> m_reopened;
 };
 } // namespace Client::Gui
