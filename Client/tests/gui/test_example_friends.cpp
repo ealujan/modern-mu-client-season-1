@@ -14,7 +14,7 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/UiCanvas.h"
-#include "gui/support/ExampleArt.h"
+#include "gui/support/ExampleSkin.h"
 #include "support/BarArt.h"
 #include "support/FriendDocuments.h"
 #include "support/FriendScenes.h"
@@ -63,73 +63,6 @@ constexpr float Near = 1.5f;
 // A chat's mark in the window list is narrower than any other art.
 constexpr float MarkWidth = 6.0f;
 
-// A rectangle in the Hud canvas's reference units.
-struct Box
-{
-    float left = 0.0f;
-    float top = 0.0f;
-    float right = 0.0f;
-    float bottom = 0.0f;
-
-    [[nodiscard]] float Width() const
-    {
-        return right - left;
-    }
-    [[nodiscard]] float Height() const
-    {
-        return bottom - top;
-    }
-};
-
-void PrintTo(const Box& box, std::ostream* out)
-{
-    *out << std::format("({:.1f}, {:.1f}) {:.1f} x {:.1f}", box.left, box.top, box.Width(), box.Height());
-}
-
-bool AreNear(const Box& box, const Box& other)
-{
-    return std::abs(box.left - other.left) <= Near && std::abs(box.top - other.top) <= Near &&
-           std::abs(box.right - other.right) <= Near && std::abs(box.bottom - other.bottom) <= Near;
-}
-
-bool IsInside(const Box& box, const Box& outer, float margin = Near)
-{
-    return box.left >= outer.left - margin && box.top >= outer.top - margin && box.right <= outer.right + margin &&
-           box.bottom <= outer.bottom + margin;
-}
-
-Box Cut(const Box& box, const Box& to)
-{
-    return {std::max(box.left, to.left), std::max(box.top, to.top), std::min(box.right, to.right),
-            std::min(box.bottom, to.bottom)};
-}
-
-bool IsEmpty(const Box& box)
-{
-    return box.Width() <= 0.0f || box.Height() <= 0.0f;
-}
-
-enum class PieceKind : std::uint8_t
-{
-    Flat, // no texture
-    Art,
-    Letters,
-};
-
-// One mesh a document drew.
-struct DrawnPiece
-{
-    PieceKind kind = PieceKind::Flat;
-    // The file of season1's art.
-    std::string art;
-    std::optional<Render::TextureSlot> texture;
-    Box box;
-    // `box` as its scissor leaves it.
-    Box seen;
-    // The first vertex's.
-    glm::vec4 color{0.0f};
-};
-
 struct DrawnWindow
 {
     std::string state;
@@ -161,25 +94,6 @@ std::vector<Ui::OldWindowView> ViewsOf(Tests::FriendScene& scene)
                                  EXPECT_TRUE(Ui::WalkTheWindowList(scene.Manager(), context, view, keep).HasValue());
                              });
     return views;
-}
-
-// The example's nine documents are open, and they read no file and draw no art but the example's.
-void ExpectTheExamplesOwnFiles(const Gui::GuiHost& host)
-{
-    const std::vector<Gui::GuiWindowFiles> windows = host.OpenFiles();
-    for (const std::string_view name : OldWindowDocumentNames)
-    {
-        SCOPED_TRACE(name);
-        const std::string path = std::format("skins/{}/{}.rml", Example, name);
-        const auto window =
-            std::ranges::find_if(windows, [&path](const Gui::GuiWindowFiles& files)
-                                 { return std::ranges::find(files.skinFiles, path) != files.skinFiles.end(); });
-        ASSERT_NE(window, windows.end());
-        EXPECT_FALSE(window->fellBack);
-        const auto isTheExamples = [](const std::string& file) { return file.starts_with("skins/ejemplo/"); };
-        EXPECT_TRUE(std::ranges::all_of(window->skinFiles, isTheExamples));
-        EXPECT_TRUE(std::ranges::all_of(window->art, isTheExamples));
-    }
 }
 
 // The old windows' documents of one skin on a host of its own.
@@ -238,47 +152,18 @@ private:
         return isArt ? PieceKind::Art : PieceKind::Letters;
     }
 
-    [[nodiscard]] DrawnPiece PieceOf(const Tests::GuiPiece& drawn) const
-    {
-        const Render::CanvasTransform hud = Tests::HudOf(m_screen);
-        const float down = Render::UsesSpriteSpace(drawn.command.blend) ? static_cast<float>(m_screen.height) : 0.0f;
-        glm::vec2 least{1.0e9f};
-        glm::vec2 most{-1.0e9f};
-        for (const Render::GuiVertex& vertex : drawn.vertices)
-        {
-            const glm::vec2 at = vertex.position + drawn.command.translation + glm::vec2(0.0f, down);
-            least = glm::min(least, at);
-            most = glm::max(most, at);
-        }
-        const auto boxOf = [&hud](glm::vec2 from, glm::vec2 to)
-        {
-            const glm::vec2 first = hud.ToReference(from);
-            const glm::vec2 last = hud.ToReference(to);
-            return Box{first.x, first.y, last.x, last.y};
-        };
-        DrawnPiece piece{.kind = KindOf(drawn.command.texture),
-                         .art = m_isSeason1 ? m_art.NameOf(m_documents.store, drawn.command.texture) : std::string(),
-                         .texture = drawn.command.texture,
-                         .box = boxOf(least, most),
-                         .seen = {},
-                         .color = drawn.vertices.empty() ? glm::vec4(0.0f) : drawn.vertices.front().color};
-        piece.seen = piece.box;
-        if (const auto& scissor = drawn.command.scissor)
-        {
-            const glm::vec2 from(static_cast<float>(scissor->x), static_cast<float>(scissor->y));
-            const glm::vec2 size(static_cast<float>(scissor->width), static_cast<float>(scissor->height));
-            piece.seen = Cut(piece.box, boxOf(from, from + size));
-        }
-        return piece;
-    }
-
     [[nodiscard]] std::vector<DrawnPiece> Pieces() const
     {
         std::vector<DrawnPiece> pieces;
         for (const Tests::GuiPiece& drawn : Tests::PiecesOf(m_documents.list))
         {
-            DrawnPiece piece = PieceOf(drawn);
-            if (!drawn.vertices.empty() && !IsEmpty(piece.seen))
+            if (drawn.vertices.empty())
+                continue;
+            DrawnPiece piece = PieceOn(drawn, Tests::HudOf(m_screen), m_screen);
+            piece.kind = KindOf(piece.texture);
+            if (m_isSeason1)
+                piece.art = m_art.NameOf(m_documents.store, piece.texture);
+            if (!IsEmpty(piece.seen))
                 pieces.push_back(std::move(piece));
         }
         return pieces;
@@ -386,7 +271,7 @@ template <typename Matches> bool Has(const std::vector<DrawnPiece>& pieces, Piec
 void ExpectTheControls(const Controls& controls, const std::vector<DrawnPiece>& pieces)
 {
     const auto isAt = [](const Box& box)
-    { return [&box](const DrawnPiece& piece) { return AreNear(piece.box, box); }; };
+    { return [&box](const DrawnPiece& piece) { return AreNear(piece.box, box, Near); }; };
     for (const Box& picture : controls.pictures)
         EXPECT_TRUE(Has(pieces, PieceKind::Art, isAt(picture))) << "a picture at " << ::testing::PrintToString(picture);
     for (const Box& box : controls.boxes)
@@ -462,7 +347,7 @@ protected:
                                  .pieces = documents.Draw(view)});
         }
         if (skin == Example)
-            ExpectTheExamplesOwnFiles(documents.Host());
+            ExpectTheExamplesOwnFiles(documents.Host(), OldWindowDocumentNames);
         Tests::ExpectNoWarning(documents.Sink());
         return drawn;
     }
@@ -489,7 +374,7 @@ TEST_F(ExampleFriendsTest, TheExampleBringsTheWholeSet)
     SkinOnScreen documents(Xga, Example, *m_art);
     ASSERT_TRUE(documents.Opened());
 
-    ExpectTheExamplesOwnFiles(documents.Host());
+    ExpectTheExamplesOwnFiles(documents.Host(), OldWindowDocumentNames);
     Tests::ExpectNoWarning(documents.Sink());
 }
 
@@ -568,7 +453,7 @@ TEST_F(ExampleFriendsTest, ATickedBoxHasOtherArt)
         const auto top = static_cast<float>(friends.stateCheckbox.top);
         for (const DrawnPiece& piece : documents.Draw(view))
         {
-            if (piece.kind == PieceKind::Art && AreNear(piece.box, {left, top, left + 9.0f, top + 9.0f}))
+            if (piece.kind == PieceKind::Art && AreNear(piece.box, {left, top, left + 9.0f, top + 9.0f}, Near))
                 return piece.texture;
         }
         return std::nullopt;
@@ -622,12 +507,13 @@ TEST_F(ExampleFriendsTest, TheBarsButtonSaysWhatWaits)
         const Box socket{615.0f, 440.0f, 630.0f, 449.0f};
         const std::vector<DrawnPiece> pieces = documents.DrawTheIcons(icons);
 
-        const auto lit = std::ranges::find_if(pieces, [&button](const DrawnPiece& piece)
-                                              { return piece.kind == PieceKind::Art && IsInside(button, piece.box); });
+        const auto lit =
+            std::ranges::find_if(pieces, [&button](const DrawnPiece& piece)
+                                 { return piece.kind == PieceKind::Art && IsInside(button, piece.box, Near); });
         ASSERT_EQ(lit != pieces.end(), icons.friendsOpen || icons.manLit);
-        EXPECT_EQ(
-            Has(pieces, PieceKind::Letters, [&button](const DrawnPiece& piece) { return IsInside(piece.box, button); }),
-            icons.friendsOpen || icons.manLit);
+        EXPECT_EQ(Has(pieces, PieceKind::Letters,
+                      [&button](const DrawnPiece& piece) { return IsInside(piece.box, button, Near); }),
+                  icons.friendsOpen || icons.manLit);
         if (lit != pieces.end())
             (icons.manLit ? waitingArt : openArt).insert(lit->texture->value);
         // The last piece drawn is the envelope: over the button's own.
@@ -636,14 +522,14 @@ TEST_F(ExampleFriendsTest, TheBarsButtonSaysWhatWaits)
         EXPECT_EQ(pieces.empty(), !icons.friendsOpen && !icons.manLit && !envelope);
         if (envelope)
         {
-            EXPECT_TRUE(AreNear(pieces.back().box, socket)) << ::testing::PrintToString(pieces.back().box);
+            EXPECT_TRUE(AreNear(pieces.back().box, socket, Near)) << ::testing::PrintToString(pieces.back().box);
         }
     }
     EXPECT_EQ(openArt.size(), 1u);
     EXPECT_EQ(waitingArt.size(), 1u);
     EXPECT_NE(openArt, waitingArt);
     EXPECT_GT(letters, 0u);
-    ExpectTheExamplesOwnFiles(documents.Host());
+    ExpectTheExamplesOwnFiles(documents.Host(), OldWindowDocumentNames);
     Tests::ExpectNoWarning(documents.Sink());
 }
 } // namespace
