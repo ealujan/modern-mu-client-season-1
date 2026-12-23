@@ -45,6 +45,9 @@
 #include "support/GuiPieces.h"
 #include "support/InventoryScenes.h"
 #include "support/InventoryViews.h"
+#include "Chat/ChatViews.h"
+#include "support/ChatDocuments.h"
+#include "support/ChatScenes.h"
 #include "support/PartyDocuments.h"
 #include "support/PartyPieces.h"
 #include "support/PartyScenes.h"
@@ -1232,6 +1235,68 @@ TEST_F(PartyFrameParityTest, ThePartyMatchesAcrossBackends)
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheParty.openGl).differingPixels, PartyPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
+// The chat's documents on a game frame (chat Task 5): the log in its window with a filter, and the input open, each
+// shown by the HUD's frame with the documents' ports and drawn over a world, with a sprite of the ported 2D after each.
+class ChatFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the chat log and the chat input alike, not a pixel apart, and they are drawn.
+TEST_F(ChatFrameParityTest, TheChatMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    ChatDocuments chat(BarScreen);
+    ASSERT_TRUE(chat.Opened());
+    const BarArt art(m_dataRoot, ChatArtSlots);
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const auto& [name, layer] : {std::pair{"log-in-filter", Client::Chat::ChatLayer::Log},
+                                      std::pair{"input-typed-caret-on", Client::Chat::ChatLayer::Input}})
+    {
+        const auto states = ChatStates();
+        const auto state = std::ranges::find(states, std::string_view(name), &ChatState::name);
+        ASSERT_NE(state, states.end()) << name;
+        static_cast<void>(DrawnChatState(*state, BarScreen, m_data, [&chat, &art](ChatScene& scene)
+                                         { scene.world.States().chat.ports = chat.Ports(art); }));
+        pieces.push_back(chat.Pieces(layer));
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(chat.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheChat)
+    {
+        return [&pieces, withTheChat](SceneCanvas& canvas)
+        {
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheChat)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 460.0f, .width = 32.0f, .height = 12.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheChat = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t ChatPixelsAtLeast = 15000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheChat.openGl).differingPixels, ChatPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
 // The guild's documents on a game frame (social Task 6): a state of each of its pieces, shown by the HUD's function
 // with the documents' ports and drawn at its point after the batch before it, over a world and with a sprite of the
 // ported 2D between them.

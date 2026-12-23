@@ -24,6 +24,7 @@
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/ChatWindows.h"
 #include "Gui/PartyWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Input/Key.h"
@@ -1060,6 +1061,10 @@ struct WindowModel
             return guild->Model();
         if (oldWindows.has_value())
             return oldWindows->Model();
+        if (chatLog.has_value())
+            return chatLog->Model();
+        if (chatInput.has_value())
+            return chatInput->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -1076,6 +1081,8 @@ struct WindowModel
     std::optional<DuelModel> duel;
     std::optional<GuildModel> guild;
     std::optional<OldWindowsModel> oldWindows;
+    std::optional<ChatLogModel> chatLog;
+    std::optional<ChatInputModel> chatInput;
 };
 
 // The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
@@ -1151,6 +1158,18 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(InventoryModelName));
         opened->inventory.emplace();
+        return opened;
+    }
+    if (window == "chat")
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(ChatLogModelName));
+        opened->chatLog.emplace();
+        return opened;
+    }
+    if (window == "chat-entrada")
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(ChatInputModelName));
+        opened->chatInput.emplace();
         return opened;
     }
     if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())

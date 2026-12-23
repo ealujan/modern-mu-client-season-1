@@ -1,0 +1,40 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/chat.rcss"/>
+</head>
+<body data-model="chatInput">
+<!-- season1's chat-entrada.rml with the whisper field 100 units to the right. -->
+<!-- 22. 0x5aa9a0, with the chat field open (or another input): the box without blend. -->
+<mu-img id="box-left" data-if="boxShown" src="Data/Interface/dialogue1.jpg" mode="opaque" uv="0 0 0.51953125 0.90625"/>
+<mu-img id="box-right" data-if="boxShown" src="Data/Interface/dialogue2.jpg" mode="opaque" uv="0 0 0.51953125 0.90625"/>
+<!-- 0x469350: the two EDITs, whose rectangles are the zones. -->
+<div id="message-field" mu-zone="messageField">
+        <mu-edit id="message-edit" data-if="fieldsShown" mode="alpha" text-color="ffd2e6ff" background="ff000000"
+                 data-attr-text="messageText" data-attr-masked="messageMasked" data-attr-multiline="messageMultiline"
+                 data-attr-first-column="messageFirstColumn" data-attr-caret-row="messageCaretRow"
+                 data-attr-caret-column="messageCaretColumn" data-attr-selection-start="messageSelectionStart"
+                 data-attr-selection-end="messageSelectionEnd" data-attr-black-under="messageBlackUnder"
+                 data-attr-row-height="messageRowHeight" data-attr-visible-lines="messageVisibleLines"
+                 data-attr-line-count="messageLineCount" data-attr-measure-font="messageMeasureFont"/>
+</div>
+<div id="whisper-field" mu-zone="whisperField" style="left: 476dp;">
+        <mu-edit id="whisper-edit" data-if="fieldsShown" mode="alpha" text-color="ffc8c8c8" background="00191919"
+                 data-attr-text="whisperText" data-attr-masked="whisperMasked" data-attr-multiline="whisperMultiline"
+                 data-attr-first-column="whisperFirstColumn" data-attr-caret-row="whisperCaretRow"
+                 data-attr-caret-column="whisperCaretColumn" data-attr-selection-start="whisperSelectionStart"
+                 data-attr-selection-end="whisperSelectionEnd" data-attr-black-under="whisperBlackUnder"
+                 data-attr-row-height="whisperRowHeight" data-attr-visible-lines="whisperVisibleLines"
+                 data-attr-line-count="whisperLineCount" data-attr-measure-font="whisperMeasureFont"/>
+</div>
+<!-- The other places' names, with the whisper field chosen. -->
+<div data-for="name : names">
+    <div>
+        <mu-text class="whisper-name" font="normal" text-color="ffc8c8c8" background="64000000" data-attr-text="name.name"
+                 data-attr-mode="fieldsShown ? 'alpha-notest' : 'alpha'" data-style-top="name.top + 'dp'"/>
+    </div>
+</div>
+<!-- F3, the whisper mode. -->
+<mu-img id="whisper-mode" data-if="boxShown &amp;&amp; whisperMode" src="Data/Interface/dialogue2_1.jpg"
+        uv="0 0 0.9375 1" data-attr-mode="fieldsShown ? 'alpha-notest' : 'alpha'"/>
+</body>
+</rml>

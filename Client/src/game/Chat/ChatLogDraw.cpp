@@ -1,12 +1,12 @@
 #include "Chat/ChatLogDraw.h"
 
-#include "Chat/ChatDrawing.h"
 #include "Chat/ChatViews.h"
 #include "Core/Windows1252.h"
 #include "Kernel/StepTime.h"
 #include "Protocol/Events/Events.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
@@ -35,7 +35,6 @@ constexpr std::int32_t RowsBottom = 0x10;
 constexpr std::int32_t CrywolfRowsBelow = 0x65;
 constexpr std::int32_t CrywolfListX = 0xba;
 constexpr std::int32_t CrywolfListY = 0x12f;
-constexpr std::int32_t NameX = 10;
 // 0x45c460: 40 high every 3 lines, plus 10.
 constexpr std::int32_t RowsPerSide = 3;
 constexpr std::int32_t SideHeight = 0x28;
@@ -150,6 +149,36 @@ void FillTheFrame(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatLogFram
     const Kernel::StepTime& time = context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
     if (time.DrawnFrame()) // 0x479080
         ++frame.blink;
+}
+
+// What the log's type paints, or none for the types 0x45cbb0 has no case for (7 or more, and the text of the 6, which
+// keeps what it finds). `name` is the name's, whose normal chat is darker than its text.
+std::optional<Render::Text::TextColors> ChatTypeColors(std::int32_t type, bool name)
+{
+    using Render::PackedColor;
+    switch (type)
+    {
+    case 0:
+        return Render::Text::TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0x9632c8ffu}};
+    case 1:
+        return Render::Text::TextColors{.text = PackedColor{0xffff9664u}, .background = PackedColor{0x96000000u}};
+    case 2:
+        return Render::Text::TextColors{.text = PackedColor{0xff001effu}, .background = PackedColor{0x96000000u}};
+    case 3:
+        return Render::Text::TextColors{.text = PackedColor{name ? 0xffefdccdu : 0xffc8dce6u},
+                                        .background = PackedColor{0x96000000u}};
+    case 4:
+        return Render::Text::TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0x96ffc800u}};
+    case 5:
+        return Render::Text::TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0xc896ff00u}};
+    case 6:
+        // The text of the 6 has no case: it keeps what it finds.
+        if (name)
+            return Render::Text::TextColors{.text = PackedColor{0xff000000u}, .background = PackedColor{0xc800c8c8u}};
+        return std::nullopt;
+    default:
+        return std::nullopt;
+    }
 }
 
 // 0x45cbb0: the kind of a type, or the colours it finds.
@@ -307,10 +336,22 @@ ChatLogView FillTheChatLog(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame,
     return out;
 }
 
-void DrawTheChatLog(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::ChatModes modes,
-                    const ChatLogDrawContext& context, const ChatLogDrawView& view)
+void LeaveTheLogBatch(const ChatLogView& view, Render::SpriteBatch& sprites)
 {
-    const ChatLogView filled = FillTheChatLog(log, frame, modes, context, view);
-    DrawTheChatLogView(filled, context.sprites, context.text);
+    sprites.SetColor(Render::Color{});
+    // The frame, the title, each row and the buttons end with the blend off; with none of them, the blend stays.
+    if (view.framed || !view.filterTitle.empty() || !view.rows.empty() || view.buttonsShown)
+        sprites.SetBlend(Render::BlendMode::Opaque);
+}
+
+void LeaveTheInputBatch(const ChatInputView& view, Render::SpriteBatch& sprites)
+{
+    if (!view.boxShown)
+        return;
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    // The EDITs leave the alpha test off.
+    if (view.fieldsShown)
+        sprites.SetBlendWithoutAlphaTest();
+    sprites.SetColor(Render::Color{});
 }
 } // namespace Client::Chat

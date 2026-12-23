@@ -199,12 +199,6 @@ protected:
     Client::Tables::GameData m_data;
 };
 
-// Every state of the log and the input, at both sizes, draws as the ported code did (data/chat/quads.txt).
-TEST_F(ChatRecordTest, TheChatsQuadsAreTodays)
-{
-    RecordOrCompare("chat", Drawn(Client::Tests::ChatStates(), Client::Tests::ChatPiece::Log, true));
-}
-
 // Every state of the message area and the centred notices, in the game, the login and the selection, at both sizes
 // (data/messages/quads.txt).
 TEST_F(ChatRecordTest, TheMessagesQuadsAreTodays)
@@ -213,11 +207,6 @@ TEST_F(ChatRecordTest, TheMessagesQuadsAreTodays)
 }
 
 // A state named hovered, pressed, caret-on or "with X" draws what no other state does (lesson 13).
-TEST_F(ChatRecordTest, NoTwoStatesOfTheChatDrawTheSame)
-{
-    ExpectNoTwins(Drawn(Client::Tests::ChatStates(), Client::Tests::ChatPiece::Log, true));
-}
-
 TEST_F(ChatRecordTest, NoTwoStatesOfTheMessagesDrawTheSameInTheSameScene)
 {
     for (const Client::Tests::ChatWhere where :
@@ -269,9 +258,8 @@ TEST_F(ChatScriptTest, ThePressesDoWhatTheyDid)
 
 // What a real game frame hands over (lessons 3 and 17): the same state set on the real scene, one frame drawn, the
 // batch read at the duel score's port (the log's "in") and at the first end of the 2D (the bar's background), from
-// which stage 21 gives the input's "in". Each must be what data/chat/handoff.txt recorded at 1920 x 1080. The log's
-// "out" is not here: the first window's turn (stage 18) writes the batch before anything can read it, so it is recorded
-// from the log drawn alone (TheLogAlone), which the recording checks against the frame's quads.
+// which stage 21 gives the input's "in". Each must be what data/chat/handoff.txt recorded at 1920 x 1080. The "out"
+// of each is checked at the chat's ports (gui/test_season1_chat.cpp) and after the documents (test_chat_scenes.cpp).
 TEST_F(ChatScriptTest, TheRealFramesHandOverTheRecordedState)
 {
     if (Client::Tests::RecordingGuiData())

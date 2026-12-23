@@ -1,6 +1,8 @@
 #include "Core/Expected.h"
-#include "Ui/PanelRegistry.h"
 #include "support/ChatScenes.h"
+
+#include "Chat/ChatViews.h"
+#include "Core/Windows1252BestFit.h"
 
 #include "Chat/ChatLogDraw.h"
 #include "Chat/ChatRuntime.h"
@@ -894,20 +896,12 @@ HudSeams TheHudFrame(ChatScene& scene)
     {
         if (seam.seen)
             return;
-        seam = HudSeam{.seen = true,
-                       .moment = std::nullopt,
-                       .vertices = scene.sprites.Vertices().size(),
-                       .texts = scene.text.Drawn().size(),
-                       .handOff = HandOffOf(scene.sprites),
-                       .after = AfterOf(scene, 0, 0)};
+        seam = HudSeam{
+            .seen = true, .batch = std::nullopt, .handOff = HandOffOf(scene.sprites), .after = AfterOf(scene, 0, 0)};
         if (keep)
-            seam.moment = Moment{.batch = scene.sprites,
-                                 .colors = scene.world.Hud().textColors,
-                                 .font = scene.world.Hud().dcFont,
-                                 .rand = scene.random.State()};
+            seam.batch = scene.sprites;
     };
-    const DuelSeam duel(scene.world, [&] { note(seams.logIn, true); });
-    const WindowsSeam windows(scene.world, [&](Ui::GameHudContext&) { note(seams.logOut); });
+    const DuelSeam duel(scene.world, [&] { note(seams.logIn); });
     OriginalBarPorts original(scene.mouse);
     Hud::BarPorts ports = *original.Ports();
     const auto zone = ports.inZone;
@@ -948,86 +942,72 @@ void DrawTheMessagesOf(ChatScene& scene, ChatWhere where)
     Chat::DrawTheMessages(scene.world, chat, hud, scene.sprites, scene.text, scene.mouse, false);
 }
 
-std::vector<DrawnVertex> Slice(const std::vector<DrawnVertex>& all, std::size_t from, std::size_t to)
+// The bytes (hex) of the texts a chat view shows, in the order the ported drawing drew them.
+void AddTheText(std::vector<std::string>& texts, const std::string& utf8)
 {
-    return {all.begin() + static_cast<std::ptrdiff_t>(from), all.begin() + static_cast<std::ptrdiff_t>(to)};
+    if (utf8.empty())
+        return;
+    const std::string bytes = Core::EncodeWindows1252Xp(utf8).value_or(std::string());
+    texts.push_back(bytes);
 }
 
-// The texts drawn between two seams, in the seam's after line.
-std::string AfterBetween(ChatScene& scene, const HudSeam& from, const HudSeam& to)
+std::vector<std::string> TextsOf(const Chat::ChatLogView& log)
 {
-    std::string after = to.after;
-    const std::size_t texts = after.rfind(" texts[");
-    after.resize(texts);
+    std::vector<std::string> texts;
+    AddTheText(texts, log.filterTitle);
+    for (const Chat::ChatLogRow& row : log.rows)
+    {
+        AddTheText(texts, row.name);
+        AddTheText(texts, row.text);
+    }
+    if (log.help.has_value())
+        AddTheText(texts, log.helpText);
+    return texts;
+}
+
+// `after` with `texts` in place of the ones the frame's drawer drew.
+std::string WithTheTexts(std::string after, const std::vector<std::string>& texts)
+{
+    after.resize(after.rfind(" texts["));
     std::string drawn;
-    const std::vector<std::string>& all = scene.text.Drawn();
-    for (std::size_t at = from.texts; at < to.texts && at < all.size(); ++at)
-        drawn += (drawn.empty() ? "" : ",") + (all[at].empty() ? std::string("-") : HexOf(all[at]));
+    for (const std::string& text : texts)
+        drawn += (drawn.empty() ? "" : ",") + HexOf(text);
     return after + " texts[" + drawn + "]";
 }
 
-// A scene of `state` as the HUD's frame had it at `moment`: the world as the state sets it, the batch, the rand(), the
-// DC's font and the text colours the frame had there.
-void StandAt(ChatScene& scene, const ChatState& state, const Moment& moment)
+// What the chat's ports were handed: the log's state when its document was shown (the next ported piece's, after it),
+// and the input's view.
+struct ShownChat
 {
-    PrepareTheWorld(scene);
-    AsTheGameEnters(scene.world);
-    state.setUp(scene.world);
-    scene.mouse = state.mouse;
-    scene.leftDown = state.leftDown;
-    scene.sprites = moment.batch;
-    scene.random = Crt::CrtRandom(moment.rand);
-    scene.world.Hud().textColors = moment.colors;
-    scene.world.Hud().dcFont = moment.font;
-}
-
-// What the log leaves (stage 17), drawn alone from the frame's state at the duel score's port.
-struct LogAlone
-{
-    std::vector<DrawnVertex> vertices;
-    BatchHandOff out;
-    std::string after;
+    BatchHandOff logOut{};
+    std::string logAfter;
+    bool input = false;
+    bool log = false;
 };
 
-LogAlone TheLogAlone(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data, const Moment& in)
+// Reads what `shown` needs before the port `prepare` installed, if any, shows each layer.
+void WatchTheShows(ChatScene& scene, ShownChat& shown)
 {
-    ChatScene scene(data, screen);
-    StandAt(scene, state, in);
-    Ui::GameHudContext context = scene.Context();
-    Kernel::WorldState& world = scene.world;
-    Kernel::HudState& hud = world.Hud();
+    Chat::ChatPorts& ports = scene.world.States().chat.ports;
+    auto inner = std::move(ports.show);
+    ports.show = [&scene, &shown, inner = std::move(inner)](Chat::ChatLayer layer, const Chat::ChatViews& views)
     {
-        const Ui::HudCanvasScope canvas(context, world.GameUi().chatModes.placement == 1 ? Render::Canvas::Left
-                                                                                         : Render::Canvas::LeftTop);
-        Chat::DrawTheChatLog(world.States().chat.log, hud.chatFrame, world.GameUi().chatModes,
-                             Chat::ChatLogDrawContext{.sprites = context.sprites,
-                                                      .text = context.text,
-                                                      .dcFont = hud.dcFont,
-                                                      .textColors = hud.textColors,
-                                                      .time = &world.Time()},
-                             Chat::ChatLogDrawView{.mouseX = context.mouse.x,
-                                                   .mouseY = context.mouse.y,
-                                                   .leftDown = context.leftDown,
-                                                   .chatOpen = world.GameUi().chatOpen,
-                                                   .crywolfStage = world.Crywolf().stage,
-                                                   .texts = context.texts});
-    }
-    const auto name = [&scene](std::optional<Render::TextureSlot> slot) { return ChatTextureName(scene.store, slot); };
-    return LogAlone{.vertices = VerticesOf(scene.sprites, name),
-                    .out = HandOffOf(scene.sprites),
-                    .after = AfterOf(scene, 0, scene.text.Drawn().size())};
+        if (layer == Chat::ChatLayer::Log)
+        {
+            shown.log = true;
+            shown.logOut = HandOffOf(scene.sprites);
+            shown.logAfter = WithTheTexts(AfterOf(scene, 0, 0), TextsOf(views.log));
+        }
+        else
+            shown.input = true;
+        if (inner)
+            inner(layer, views);
+    };
 }
 
-// What stage 21 draws and leaves.
-struct CrywolfInterface
-{
-    BatchHandOff leaves;
-    std::size_t vertices = 0;
-    std::size_t texts = 0;
-};
-
-CrywolfInterface TheCrywolfInterfaceOf(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data,
-                                       const Render::SpriteBatch& before)
+// What stage 21 leaves of `before`.
+BatchHandOff TheCrywolfLeaves(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data,
+                              const Render::SpriteBatch& before)
 {
     ChatScene scene(data, screen);
     PrepareTheWorld(scene);
@@ -1037,19 +1017,7 @@ CrywolfInterface TheCrywolfInterfaceOf(const ChatState& state, Core::PixelSize s
     Ui::GameHudContext context = scene.Context();
     const auto drawn = Events::Crywolf::DrawTheCrywolfInterface(context);
     EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
-    return CrywolfInterface{.leaves = HandOffOf(scene.sprites),
-                            .vertices = scene.sprites.Vertices().size() - before.Vertices().size(),
-                            .texts = scene.text.Drawn().size()};
-}
-
-// `after` without the text colour, which stage 18 writes before the frame's seam there.
-std::string WithoutTheTextColor(std::string after)
-{
-    const std::size_t at = after.find(" text=");
-    EXPECT_NE(at, std::string::npos);
-    if (at != std::string::npos)
-        after.replace(at + 6, 8, "--------");
-    return after;
+    return HandOffOf(scene.sprites);
 }
 } // namespace
 
@@ -1065,30 +1033,7 @@ std::string HandOffText(const BatchHandOff& handOff)
 BatchHandOff TheCrywolfInterfaceLeaves(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data,
                                        const Render::SpriteBatch& before)
 {
-    return TheCrywolfInterfaceOf(state, screen, data, before).leaves;
-}
-
-WindowsSeam::WindowsSeam(Kernel::WorldState& world, std::function<void(Ui::GameHudContext&)> seen)
-    : m_world(world), m_inner(world.PanelTable().WindowOf(Ui::PartyPanel)), m_seen(std::move(seen))
-{
-    m_world.PanelTable().RegisterTheWindows(Ui::PartyPanel, *this);
-}
-
-WindowsSeam::~WindowsSeam()
-{
-    Ui::PanelTable& table = m_world.PanelTable();
-    table.Unregister(*this);
-    if (m_inner != nullptr)
-        table.RegisterTheWindows(Ui::PartyPanel, *m_inner);
-}
-
-Core::Expected<void, std::string> WindowsSeam::Draw(Ui::PanelId window, Ui::GameHudContext& context,
-                                                    Ui::PanelRegistry& panels)
-{
-    m_seen(context);
-    if (m_inner == nullptr)
-        return Core::Unexpected(std::string("the first window has no panel to give the turn to"));
-    return m_inner->Draw(window, context, panels);
+    return TheCrywolfLeaves(state, screen, data, before);
 }
 
 DuelSeam::DuelSeam(Kernel::WorldState& world, std::function<void()> seen)
@@ -1130,35 +1075,23 @@ DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const T
         return DrawnChat{
             .drawn = std::move(drawn), .in = std::nullopt, .after = AfterOf(scene, 0, scene.text.Drawn().size())};
     }
+    ShownChat shown;
+    WatchTheShows(scene, shown);
     const HudSeams seams = TheHudFrame(scene);
-    const bool log = state.piece == ChatPiece::Log;
-    if (!seams.logIn.seen || !seams.logOut.seen || !seams.barBackground.seen || !seams.inputOut.seen)
+    if (!seams.logIn.seen || !seams.barBackground.seen || !seams.inputOut.seen || !shown.log || !shown.input)
     {
         ADD_FAILURE() << state.name << ": the HUD frame did not reach every seam";
         return DrawnChat{.drawn = std::move(drawn), .in = std::nullopt, .after = {}};
     }
-    const std::vector<DrawnVertex> all = VerticesOf(scene.sprites, name);
-    if (log)
+    if (state.piece == ChatPiece::Log)
     {
-        // The log as it leaves: drawn alone from the batch, the font, the colours and the rand() of the duel score's
-        // port, and checked against what the frame drew up to the first window's turn.
-        LogAlone alone = TheLogAlone(state, screen, data, *seams.logIn.moment);
-        ExpectTheSameVertices(Slice(all, 0, seams.logOut.vertices), alone.vertices);
-        EXPECT_EQ(WithoutTheTextColor(AfterBetween(scene, HudSeam{}, seams.logOut)), WithoutTheTextColor(alone.after))
-            << state.name;
-        drawn.vertices = std::move(alone.vertices);
-        drawn.handOff = alone.out;
-        return DrawnChat{.drawn = std::move(drawn), .in = seams.logIn.handOff, .after = std::move(alone.after)};
+        drawn.handOff = shown.logOut;
+        return DrawnChat{.drawn = std::move(drawn), .in = seams.logIn.handOff, .after = std::move(shown.logAfter)};
     }
     // The input starts where stage 21 ends: no seam sits between them, so stage 21 runs on the bar background's batch.
-    const CrywolfInterface crywolf = TheCrywolfInterfaceOf(state, screen, data, seams.barBackground.moment->batch);
-    HudSeam start = seams.barBackground;
-    start.vertices += crywolf.vertices;
-    start.texts += crywolf.texts;
-    drawn.vertices = Slice(all, start.vertices, seams.inputOut.vertices);
+    const BatchHandOff in = TheCrywolfLeaves(state, screen, data, seams.barBackground.batch.value());
     drawn.handOff = seams.inputOut.handOff;
-    return DrawnChat{
-        .drawn = std::move(drawn), .in = crywolf.leaves, .after = AfterBetween(scene, start, seams.inputOut)};
+    return DrawnChat{.drawn = std::move(drawn), .in = in, .after = WithTheTexts(seams.inputOut.after, {})};
 }
 
 std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen, const Tables::GameData& data,

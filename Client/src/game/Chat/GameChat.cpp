@@ -556,7 +556,6 @@ void OpenOrCloseTheField(const GameChatContext& context)
         // The input's document may have moved the EDITs: until its first draw after this opening they are in the
         // original's boxes, which this frame's step reads.
         Ui::PutTheChatFieldsInTheirBoxes(input);
-        context.chat.inputZones.Opened();
         ui.chatOpen = true;
     }
 }

@@ -23,3 +23,5 @@ target_compile_definitions(test_friend_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 # test_crowd_frame_time measures the crowd of the heads's recording (chat Task 2) and writes data/heads/crowd-ported.txt, with
 # MU_MEASURE_CROWD=1.
 target_compile_definitions(test_crowd_frame_time PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_chat_pixels does the same with the chat log's and the input's recorded quads (data/chat).
+target_compile_definitions(test_chat_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

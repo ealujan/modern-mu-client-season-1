@@ -1,4 +1,6 @@
+#include "Gui/ChatWindows.h"
 #include "Chat/ChatLogDraw.h"
+#include "Chat/ChatViews.h"
 #include "Core/Environment.h"
 #include "Core/PathText.h"
 #include "Core/PixelSize.h"
@@ -10,8 +12,9 @@
 #include "Render/Text/TextStyle.h"
 #include "Tables/GameData.h"
 #include "Ui/ChatLog.h"
-#include "support/BarArt.h"
+#include "support/SkinDocuments.h"
 #include "support/GoldenDir.h"
+#include "support/GuiPieces.h"
 #include "support/ParityPictures.h"
 
 #include <gtest/gtest.h>
@@ -30,10 +33,10 @@
 #include <vector>
 
 // The pictures of the chat log's word cut (chat Task 4), for the owner to judge before the chat log stops cutting
-// words: the ported log drawn offscreen at 1920 x 1080 over a black world, out of its window and in it, once with the
-// lines WrapByWidth makes today (two lines, a word cut in two, the rest lost) and once with WrapAtWords (the last space
-// that fits, as many lines as the text needs). The game does not use WrapAtWords yet. The test writes only with
-// MU_CHAT_WRAP_PICTURES=<folder> and is skipped otherwise; the folder is outside the repository.
+// words: the log drawn by season1's chat.rml offscreen at 1920 x 1080 over a black world, out of its window and in it,
+// once with the lines WrapByWidth makes today (two lines, a word cut in two, the rest lost) and once with WrapAtWords
+// (the last space that fits, as many lines as the text needs). The game does not use WrapAtWords yet. The test writes
+// only with MU_CHAT_WRAP_PICTURES=<folder> and is skipped otherwise; the folder is outside the repository.
 namespace Client::Tests
 {
 namespace
@@ -288,43 +291,59 @@ protected:
         auto loaded = Tables::LoadGameData(m_dataRoot);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         m_data = std::move(loaded).Value();
-        m_art.emplace(m_dataRoot, ChatArt);
-        ASSERT_FALSE(HasFailure());
         std::filesystem::create_directories(m_output, error);
         ASSERT_FALSE(error) << error.message();
     }
 
-    // The ported log, with the lines `cut` makes, on the scene's canvas, over the black world. The picture comes
-    // from OpenGL's reader.
+    // The log's view, with the lines `cut` makes, filled as the HUD fills it on the game's screen; the lines wrap on
+    // the left canvas's area, as MessageSinkOf measures them.
+    Chat::ChatViews ViewOfTheLog(Render::Frame::SceneCanvas& canvas, const Scene& scene, Cut cut) const
+    {
+        Ui::ChatModes modes;
+        modes.placement = scene.placement;
+        Ui::ChatLogState log;
+        log.rows = scene.rows;
+        Render::Text::FontKind dcFont = Render::Text::FontKind::Normal;
+        Render::Text::TextColors colors;
+        const Ui::ChatMeasure measure{.measure = canvas.text,
+                                      .dcFont = dcFont,
+                                      .screen =
+                                          Render::ScreenLayout::For(canvas.screen).CanvasArea(Render::Canvas::Left)};
+        FillTheLog(log, modes, measure, cut, scene.firstMessage);
+        // The log draws only `rows` entries: more would push the oldest line out of the picture unseen.
+        EXPECT_LE(log.entries.size(), static_cast<std::size_t>(scene.rows)) << scene.name;
+        Ui::ChatLogFrame frame;
+        frame.x = scene.x;
+        frame.y = scene.y;
+        const Render::CanvasScope onTheCanvas(canvas.sprites, scene.canvas);
+        Chat::ChatViews views;
+        views.log = Chat::FillTheChatLog(
+            log, frame, modes,
+            Chat::ChatLogDrawContext{
+                .sprites = canvas.sprites, .text = canvas.text, .dcFont = dcFont, .textColors = colors},
+            Chat::ChatLogDrawView{.mouseX = -100, .mouseY = -100, .texts = &*m_data.text});
+        return views;
+    }
+
+    // The log, with the lines `cut` makes, drawn by its document over the black world. The picture comes from OpenGL's
+    // reader.
     Image DrawTheLog(ParityTargets& targets, const Scene& scene, Cut cut) const
     {
-        const ParityPictures pictures = targets.Draw(
-            [&](Render::Frame::SceneCanvas& canvas)
-            {
-                Ui::ChatModes modes;
-                modes.placement = scene.placement;
-                Ui::ChatLogState log;
-                log.rows = scene.rows;
-                Render::Text::FontKind dcFont = Render::Text::FontKind::Normal;
-                Render::Text::TextColors colors;
-                // The lines wrap on the left canvas's area, as MessageSinkOf measures them.
-                const Ui::ChatMeasure measure{
-                    .measure = canvas.text,
-                    .dcFont = dcFont,
-                    .screen = Render::ScreenLayout::For(canvas.screen).CanvasArea(Render::Canvas::Left)};
-                FillTheLog(log, modes, measure, cut, scene.firstMessage);
-                // The log draws only `rows` entries: more would push the oldest line out of the picture unseen.
-                EXPECT_LE(log.entries.size(), static_cast<std::size_t>(scene.rows)) << scene.name;
-                Ui::ChatLogFrame frame;
-                frame.x = scene.x;
-                frame.y = scene.y;
-                const Render::CanvasScope onTheCanvas(canvas.sprites, scene.canvas);
-                Chat::DrawTheChatLog(
-                    log, frame, modes,
-                    Chat::ChatLogDrawContext{
-                        .sprites = canvas.sprites, .text = canvas.text, .dcFont = dcFont, .textColors = colors},
-                    Chat::ChatLogDrawView{.mouseX = -100, .mouseY = -100, .texts = &*m_data.text});
-            });
+        Chat::ChatViews views;
+        static_cast<void>(
+            targets.Draw([&](Render::Frame::SceneCanvas& canvas) { views = ViewOfTheLog(canvas, scene, cut); }));
+        SkinDocuments documents(FullHd, FontsFromFile(m_font));
+        const auto windows = documents.OpenWindows<GameGui::ChatWindows>();
+        if (windows == nullptr)
+            return Image(FullHd.width, FullHd.height);
+        const Render::CanvasTransform on = Render::ScreenLayout::For(FullHd).Transform(scene.canvas);
+        windows->Show(Chat::ChatLayer::Log, views, on);
+        windows->Draw(Chat::ChatLayer::Log, on, documents.list);
+        const std::vector<GuiPiece> pieces = PiecesOf(documents.list);
+        const auto loaded = targets.Load(UploadedTo(documents.store));
+        EXPECT_TRUE(loaded.HasValue()) << loaded.Error();
+        const ParityPictures pictures =
+            targets.Draw([&pieces](Render::Frame::SceneCanvas& canvas) { DrawAtTheGuisPoint(pieces, canvas); });
         const std::size_t expected =
             static_cast<std::size_t>(FullHd.width) * static_cast<std::size_t>(FullHd.height) * 3;
         if (pictures.openGl.size() != expected)
@@ -366,16 +385,9 @@ protected:
         WritePicturePng(m_output / "hoja.png", ToTheReader(sheet), Core::PixelSize{sheet.width, sheet.height});
     }
 
-    // The sheet's art: the log's frame, grip, sides, thumb, track, arrows and buttons.
-    static constexpr std::array<std::uint16_t, 9> ChatArt{
-        Chat::ChatFrameSlot,      Chat::ChatGripSlot,       Chat::ChatSideSlot,
-        Chat::ChatThumbSlot,      Chat::ChatTrackSlot,      Chat::ChatArrowSlot,
-        Chat::ChatShowButtonSlot, Chat::ChatSizeButtonSlot, Chat::ChatAlphaButtonSlot};
-
     std::filesystem::path m_output;
     std::filesystem::path m_font;
     Tables::GameData m_data;
-    std::optional<BarArt> m_art;
 };
 
 TEST_F(ChatWrapPicturesTest, TheLogTodayAndWithTheFix)
@@ -384,7 +396,6 @@ TEST_F(ChatWrapPicturesTest, TheLogTodayAndWithTheFix)
     targets.Open(FontsFromFile(m_font));
     if (IsSkipped() || HasFatalFailure())
         return;
-    ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
     std::array<Image, 4> shots{Image(1, 1), Image(1, 1), Image(1, 1), Image(1, 1)};
     for (std::size_t scene = 0; scene < Scenes.size(); ++scene)
     {

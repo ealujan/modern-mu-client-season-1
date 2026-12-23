@@ -23,11 +23,6 @@ void OpenWindowZones::Drawn() const
     m_drawn = true;
 }
 
-bool OpenWindowZones::IsDrawn() const
-{
-    return m_drawn;
-}
-
 std::optional<Rect> OpenWindowZones::operator()(std::string_view zone, int index) const
 {
     if (!m_drawn || !m_zones)

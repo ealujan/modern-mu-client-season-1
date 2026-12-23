@@ -140,9 +140,11 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 
 GameScene::~GameScene()
 {
-    // The inventory's, the party's, the commands' and the duel's ports live in the world, which outlives the scene.
+    // The inventory's, the party's, the commands', the duel's and the chat's ports live in the world, which outlives
+    // the scene.
     CloseTheInventory(*m_frame);
     CloseTheParty(*m_frame);
+    CloseTheChat(*m_frame);
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
 }
@@ -184,6 +186,8 @@ Core::Expected<void, std::string> GameScene::Enter()
     if (auto opened = OpenTheInventory(*m_frame); !opened.HasValue())
         return opened;
     if (auto opened = OpenTheParty(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheChat(*m_frame); !opened.HasValue())
         return opened;
     if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
         return opened;
@@ -422,6 +426,7 @@ void GameScene::Leave()
     m_frame->barPorts = {};
     CloseTheInventory(*m_frame);
     CloseTheParty(*m_frame);
+    CloseTheChat(*m_frame);
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
     if (m_frame->context.states != nullptr)

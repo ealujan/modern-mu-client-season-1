@@ -122,7 +122,7 @@ struct ChatPlace
 };
 
 // What the HUD asks of the chat's documents, which it cannot name (game/Gui is above it). Empty, the layout is the
-// original's and the layer is drawn by the ported drawing (ChatDrawing).
+// original's and nothing is drawn.
 struct ChatPorts
 {
     std::function<std::optional<ChatPlace>(const ChatViews& views, ChatLayer layer)> place;

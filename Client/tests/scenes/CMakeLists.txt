@@ -40,8 +40,8 @@ target_compile_definitions(test_friend_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 # the input's, the message area's and the centred notices' drawings at two sizes), after.txt (what they leave), real-
 # handoff.txt (the batch the real scenes' frames hand over) and presses.txt (the behavior scripts).
 target_compile_definitions(test_chat_record PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
-# The chat's views (chat Task 3) are checked against the same data: test_chat_views (the views, and the ported drawing of a
-# view against quads.txt, handoff.txt and after.txt) and test_chat_scenes (presses.txt through the ports).
+# test_chat_views (the views the chat fills, chat Task 3) and test_chat_scenes (presses.txt and handoff.txt through the
+# documents, chat Task 5) read the same data.
 target_compile_definitions(test_chat_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_chat_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 

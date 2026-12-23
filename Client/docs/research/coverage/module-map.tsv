@@ -22,10 +22,13 @@ app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, th
 game/FrontEnd/LoadingViews.h	21	game/FrontEnd	game/FrontEnd	high	the loading screens' plain views, bound by their documents (front end Tasks 7 and 8)
 game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/FrontEnd/SelectionViews.h	85	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views (front end Tasks 5 and 6)
+game/Gui/ChatWindows.cpp	349	game/Gui	game/Gui	high	the chat log and chat input skin documents over the models "chatLog" and "chatInput" and their zones (chat Task 5)
+game/Gui/ChatWindows.h	186	game/Gui	game/Gui	high	the chat documents: their fields, models and windows (chat Task 5)
 game/Hud/InventoryView.h	104	game/Hud	game/Hud	high	the inventory window and its numbers as plain data that the HUD fills, and the ports to its documents (inventory Task 3)
 game/Hud/CommandsView.h	82	game/Hud	game/Hud	high	the commands window as plain data that the HUD fills, and the port to its document (social Task 2)
 game/Hud/FriendIconsPorts.h	16	game/Hud	game/Hud	high	the port to the bar's friends icons' document (interface step 6, social Task 7)
 game/Party/PartyView.h	129	game/Party	game/Party	high	the party's window, list and life bars as plain data that the HUD fills, and the ports to their documents (social Task 2)
+game/Scenes/GameSceneChat.cpp	75	game/Scenes	game/Scenes	high	scene 5: the chat's documents opened at Enter, closed at Leave, with their ports for the HUD (chat Task 5)
 game/Social/DuelView.h	56	game/Social	game/Social	high	the duel's score and request as plain data that the HUD fills, and the ports to their documents (social Task 2)
 game/Kernel/WindowLayouts.h	130	game/Kernel	game/Kernel	high	where the windows put their places from their corner, read by the steps, the 3D items and the numbers (inventory Task 3)
 game/Session/ConnectionKeyFiles.cpp	117	game/Session	game/Session	medium	the session with the servers
@@ -1363,8 +1366,6 @@ game/Ui/ChatLog.h	203	game/Ui	game/Ui	high	the chat log and its filter, which th
 game/Chat/ChatRuntime.h	48	game/Chat	game/Chat	high	the chat's state the runtime holds: the log, the input, the bubbles and the whisper senders
 game/Chat/ChatLogDraw.cpp	315	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/Chat/ChatLogDraw.h	83	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
-game/Chat/ChatDrawing.cpp	454	game/Chat	game/Chat	high	the chat views drawn as the ported chat did, for the tests and the scenes without documents (chat Task 3)
-game/Chat/ChatDrawing.h	42	game/Chat	game/Chat	high	the chat views drawn as the ported chat did, for the tests and the scenes without documents (chat Task 3)
 game/Chat/ChatViews.h	130	game/Chat	game/Chat	high	the chat log and the chat input as plain data that the HUD fills, and the ports to their documents (chat Task 3)
 game/Ui/ChatLogWindow.cpp	411	game/Ui	game/Ui	high	the chat log's window step and the list bar the old windows share, below their users
 game/Ui/ChatLogWindow.h	101	game/Ui	game/Ui	high	the chat log's window step and the list bar the old windows share, below their users

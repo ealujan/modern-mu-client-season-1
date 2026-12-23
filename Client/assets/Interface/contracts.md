@@ -1060,3 +1060,95 @@ Zones:
 | --- | --- |
 | `scaleX` | exact float |
 | `scaleY` | exact float |
+
+## chatLog
+
+| Field | Kind |
+| --- | --- |
+| `x` | int |
+| `frameY` | int |
+| `framed` | bool |
+| `width` | int |
+| `height` | int |
+| `sides` | int |
+| `sideRows` | list of records (index) |
+| `backgroundAlpha` | exact float |
+| `upArrow` | string |
+| `downArrow` | string |
+| `thumb` | string |
+| `barTop` | exact float |
+| `thumbY` | exact float |
+| `thumbWidth` | exact float |
+| `thumbHeight` | exact float |
+| `trackHeight` | exact float |
+| `allFit` | bool |
+| `gripPressed` | bool |
+| `filterTitle` | string |
+| `rows` | list of records (top, name, text, nameWidth, nameKind, textKind, inheritedText, inheritedBackground, blinking) |
+| `buttonsAlpha` | exact float |
+| `buttonsShown` | bool |
+| `button0` | string |
+| `button1` | string |
+| `button2` | string |
+| `helpShown` | bool |
+| `help` | int |
+| `helpText` | string |
+
+Zones:
+
+- `chatLog`
+- `upArrow`
+- `downArrow`
+- `track`
+- `topEdge`
+- `resize`
+- `buttonsArea`
+- `button`
+
+Notes:
+
+A row's `nameKind` and `textKind` are `susurro`, `sistema`, `error`, `charla`, `grupo`, `gremio`, `aviso-gremio` or `heredado` (the row's `inheritedText` and `inheritedBackground` are its colours, 0xAABBGGRR in hex digits). `upArrow` and `downArrow` are `normal`, `encima` or `apretado`; `thumb` is those or `arrastrado`; `button0` to `button2` are `normal`, `encima`, `apretado` or `apagado` (the first, with F2 off). `framed` is the log in its window. The zones are what the game clicks: `chatLog`, `upArrow`, `downArrow`, `track` (its left), `topEdge`, `resize`, `buttonsArea` and `button` (index 0 to 2).
+
+## chatInput
+
+| Field | Kind |
+| --- | --- |
+| `boxShown` | bool |
+| `fieldsShown` | bool |
+| `messageText` | string |
+| `messageMasked` | bool |
+| `messageMultiline` | bool |
+| `messageFirstColumn` | int |
+| `messageCaretRow` | int |
+| `messageCaretColumn` | int |
+| `messageSelectionStart` | int |
+| `messageSelectionEnd` | int |
+| `messageBlackUnder` | bool |
+| `messageRowHeight` | int |
+| `messageVisibleLines` | int |
+| `messageMeasureFont` | string |
+| `messageLineCount` | int |
+| `whisperText` | string |
+| `whisperMasked` | bool |
+| `whisperMultiline` | bool |
+| `whisperFirstColumn` | int |
+| `whisperCaretRow` | int |
+| `whisperCaretColumn` | int |
+| `whisperSelectionStart` | int |
+| `whisperSelectionEnd` | int |
+| `whisperBlackUnder` | bool |
+| `whisperRowHeight` | int |
+| `whisperVisibleLines` | int |
+| `whisperMeasureFont` | string |
+| `whisperLineCount` | int |
+| `names` | list of records (top, name) |
+| `whisperMode` | bool |
+
+Zones:
+
+- `messageField`
+- `whisperField`
+
+Notes:
+
+`messageText`... and `whisperText`... are `mu-edit`'s attributes of the two fields, and `messageField` and `whisperField` the rectangles the game gives them. `names` lists the other places' whisper names that are not empty, each with its `top`.

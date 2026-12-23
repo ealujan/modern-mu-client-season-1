@@ -17,13 +17,6 @@ game/ChaosMix/JewelBundleList.cpp	DrawTheRow	right	0x46f020	a window on the righ
 game/ChaosMix/JewelBundleList.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Chat/ChatBubbleDraw.cpp	DrawTheBubbleRows	projected	0x5567ff	over the heads, placed by the projection
 game/Chat/ChatBubbleDraw.cpp	DrawTheShopHeader	projected	0x5563a4	over the heads, placed by the projection
-game/Chat/ChatDrawing.cpp	Button	caller	0x45d230	a helper: it draws on the canvas its caller set
-game/Chat/ChatDrawing.cpp	DrawTheFilterTitle	left	0x479080	the chat log, from the left edge (on left-top outside its window)
-game/Chat/ChatDrawing.cpp	DrawTheRow	left	0x45cbb0	the chat log, from the left edge (on left-top outside its window)
-game/Chat/ChatDrawing.cpp	DrawTheSides	left	0x479080	the chat log, from the left edge (on left-top outside its window)
-game/Chat/ChatDrawing.cpp	DrawTheThumb	left	0x479080	the chat log, from the left edge (on left-top outside its window)
-game/Chat/ChatDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
-game/Chat/ChatDrawing.cpp	DrawTheChatInputView	hud	0x5aa9a0	the chat input, centered on the world with the bar
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheAltars	hud	0x437113	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheBoss	hud	0x437369	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheCrywolfContract	hud	0x436264	the Crywolf interface, centered on the world

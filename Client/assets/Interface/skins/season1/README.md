@@ -5,7 +5,8 @@ question it asks after a new screen; the bottom bar is four, one for each point 
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for
 the window and `inventario-numeros.rml` for the numbers over its items; the party is three, `grupo.rml` for the open
 window, `grupo-lista.rml` for its list when closed and `grupo-vida.rml` for the life bars over the heads; the commands
-window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score and `duelo.rml` for the request), and the style sheets, fonts and art its
+window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score and `duelo.rml` for the request; the chat is two, `chat.rml`
+for the log and `chat-entrada.rml` for the input), and the style sheets, fonts and art its
 documents name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the
 original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, and the front end's `mu-button`)
 and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the
@@ -122,6 +123,16 @@ button moves its click. A member's name takes its `kind` in words (`lider`, `nor
 `no-listo`) in `data-attr-*`, because the colours of a text are baked into its pixels and live in the RML. `contracts.md`
 lists the fields and the lists' records. A bar's life, a member's life and the list's measures are exact floats: the
 game keeps the original's, and a skin that moves a bar must move it with a rule, not with arithmetic on them.
+
+The chat takes no input. `chat.rml` draws at the HUD's stage 17, on the left canvas with the log in its window and on
+the screen's left top out of it, and `chat-entrada.rml` at stage 22, on the Hud canvas; both use `chat.rcss`. The log's
+corner is the game's, so `chat.rml` places its pieces from the view's `x`, `frameY`, `width` and `height`, and names the
+boxes the clicks read: `chatLog`, `upArrow`, `downArrow`, `track` (the bar's column, its left), `topEdge`, `resize`,
+`buttonsArea` and `button` (index 0 to 2). A skin that moves one moves its click, from the edge it hangs from, but not
+the highlight under the mouse, which the game still finds in the original's place. `chat-entrada.rml` names
+`messageField` and `whisperField`, the two fields' rectangles: a chat opened with Enter reads the original's until its
+first draw. The colours of a row's kind are baked into its pixels, so they live in `chat.rml`'s `data-attr-text-color`
+and `data-attr-background` (`contracts.md` lists the kinds).
 
 The guild's four windows are `guerra.rml` (the war score, on the Hud canvas), `gremio.rml` (the guild window, on the right
 canvas), `gremio-crear.rml` (the guild master's window, where a guild is created and its mark drawn, on the right canvas)

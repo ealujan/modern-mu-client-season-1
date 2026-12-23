@@ -2,7 +2,6 @@
 
 #include "Audio/SoundId.h"
 #include "Core/ILogSink.h"
-#include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -43,20 +42,18 @@
 // centred notices in the states of data/chat/ and data/messages/, drawn by the ported code at their points of the
 // frame, with the game's own texts and fake letters, so that a text is a textured quad named by its pixels.
 //
-// The log and the input are drawn by the HUD's own frame (Hud::DrawTheHud), read at the seams the frame has:
+// The log and the input are read from the HUD's own frame (Hud::DrawTheHud), at the chat's ports and at the seams the
+// frame has:
 // - the log's "in" is the batch at the duel score's port (stage 14, the last port before the log, with the slides and
 //   the battle clock, which draw nothing in these worlds, between). It holds while the Slide.bmd banner is idle: with a
 //   banner showing (stage 15 draws), the log starts from the banner's out (opaque, no alpha test);
-// - the log's "out" and its "after" are what Chat::DrawTheChatLog leaves when it is drawn alone from that "in" (the
-//   batch, the DC's font and colours and the rand() as the frame had them at the port). The first window's turn (stage
-//   18) comes right after the log, but it writes white, opaque and the text colour 0xffff8080 before any seam can see,
-//   so the frame's seam there is only used to check that the log alone draws the same quads and writes the same;
+// - the log's "out" and its "after" are the batch and the frame's writes when the HUD shows its document;
 // - the input's "in" is what stage 21 (the Crywolf interface, which starts with the normal blend) leaves of the batch
 //   the bar's background leaves (stage 20): no seam sits between stage 21 and the input, so it is derived by running
 //   stage 21 on that batch (TheCrywolfInterfaceLeaves);
 // - its "out" is the batch when the experience's fill asks the bar for its zone (stage 23, the next ported piece).
-// What the frame drew up to the log is the log and what it drew from the end of stage 21 to stage 23 is the input. The
-// messages are drawn by Chat::DrawTheMessages in the game, the login and the selection.
+// The log's and the input's quads are their documents': the ports `prepare` installs draw them. The messages are drawn
+// by Chat::DrawTheMessages in the game, the login and the selection, and their quads are the batch's.
 namespace Client::Tests
 {
 // Windows-1252 bytes of the accented names and texts, as the packets bring them.
@@ -188,8 +185,8 @@ struct ChatState
 [[nodiscard]] std::span<const ChatState> ChatStates();
 [[nodiscard]] std::span<const ChatState> MessageStates();
 
-// What a state's drawing gave and left: its vertices as the documents must give them, the batch's state it left, and
-// what the frame writes besides.
+// What a state's drawing gave and left: the messages' vertices (empty for the log and the input, whose documents draw
+// them), the batch's state it left, and what the frame writes besides.
 struct DrawnChat
 {
     // The vertices, and in `handOff` what the batch holds when the next ported piece starts ("out").
@@ -202,7 +199,7 @@ struct DrawnChat
     std::string after;
 };
 
-// `state` drawn by the ported code on `screen`. `prepare`, if any, runs on the scene once the state is set up and
+// `state` drawn by the HUD on `screen`. `prepare`, if any, runs on the scene once the state is set up and
 // before its frame (the views' tests install the chat's ports there).
 [[nodiscard]] DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data,
                                        const std::function<void(ChatScene&)>& prepare = {});
@@ -240,23 +237,11 @@ public:
 // texture switch.
 [[nodiscard]] std::string HandOffText(const BatchHandOff& handOff);
 
-// What a state's frame holds at a seam of the HUD's frame: the batch, how many vertices and texts were drawn, and the
-// line of what the frame had written.
-struct Moment
-{
-    Render::SpriteBatch batch;
-    Render::Text::TextColors colors{};
-    Render::Text::FontKind font = Render::Text::FontKind::Normal;
-    std::uint32_t rand = 0;
-};
-
 struct HudSeam
 {
     bool seen = false;
-    // The frame's batch, text colours, font and rand() at the seam, for the seams a piece is drawn again from.
-    std::optional<Moment> moment;
-    std::size_t vertices = 0;
-    std::size_t texts = 0;
+    // The frame's batch, for the seam stage 21 runs from.
+    std::optional<Render::SpriteBatch> batch;
     BatchHandOff handOff{};
     std::string after;
 };
@@ -265,7 +250,6 @@ struct HudSeam
 struct HudSeams
 {
     HudSeam logIn;
-    HudSeam logOut;
     HudSeam barBackground;
     HudSeam inputOut;
 };
@@ -273,27 +257,6 @@ struct HudSeams
 // What stage 21 (Events::Crywolf::DrawTheCrywolfInterface) leaves of `before` in `state`'s world: the input's "in".
 [[nodiscard]] BatchHandOff TheCrywolfInterfaceLeaves(const ChatState& state, Core::PixelSize screen,
                                                      const Tables::GameData& data, const Render::SpriteBatch& before);
-
-// Stands in the first window's turn of the HUD's frame (stage 18) in `world`'s panel table: it calls `seen` with the
-// batch and gives the turn to the panel that was there, and puts it back when it goes.
-class WindowsSeam final : public Ui::IPanel
-{
-public:
-    WindowsSeam(Kernel::WorldState& world, std::function<void(Ui::GameHudContext&)> seen);
-    WindowsSeam(const WindowsSeam&) = delete;
-    WindowsSeam& operator=(const WindowsSeam&) = delete;
-    WindowsSeam(WindowsSeam&&) = delete;
-    WindowsSeam& operator=(WindowsSeam&&) = delete;
-    ~WindowsSeam() override;
-
-    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
-                                                         Ui::PanelRegistry& panels) override;
-
-private:
-    Kernel::WorldState& m_world;
-    Ui::IPanel* m_inner;
-    std::function<void(Ui::GameHudContext&)> m_seen;
-};
 
 // Wraps the duel score's port (stage 14 of the HUD's frame, called even with no duel on) in `world`: it calls `seen`
 // with the batch and then the port that was there, and puts it back when it goes.

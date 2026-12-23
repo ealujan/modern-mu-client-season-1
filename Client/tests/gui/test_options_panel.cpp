@@ -1,3 +1,4 @@
+#include "Gui/ChatWindows.h"
 #include "Gui/OptionsPanel.h"
 
 #include "Core/ILogSink.h"
@@ -950,8 +951,8 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
 
 // The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the party's, the
 // commands', the duel's, the guild's and the old windows' (social), the login's seven (front end Task 4), the
-// selection's four (front end Task 6; its menu and notice are the login's models) and the two loading screens' (front
-// end Task 8).
+// selection's four (front end Task 6; its menu and notice are the login's models), the two loading screens' (front
+// end Task 8) and the chat's two (chat Task 5).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -969,6 +970,8 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     DuelModel duel;
     GuildModel guild;
     OldWindowsModel oldWindows;
+    ChatLogModel chatLog;
+    ChatInputModel chatInput;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -976,7 +979,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(selection, nullptr);
     const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
     ASSERT_NE(loading, nullptr);
-    const std::array<ModelContract, 22> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 24> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}},
@@ -1000,7 +1003,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {selection->create->Model(), {}},
                                                 {selection->balloons->Model(), {}},
                                                 {loading->loading->Model(), {}},
-                                                {loading->worldLoading->Model(), {}}}};
+                                                {loading->worldLoading->Model(), {}},
+                                                {chatLog.Model(), {}, {}, ChatLogContractNotes},
+                                                {chatInput.Model(), {}, {}, ChatInputContractNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

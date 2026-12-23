@@ -79,7 +79,6 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/ChatLog.h"
-#include "Chat/ChatDrawing.h"
 #include "Chat/ChatLogDraw.h"
 #include "Chat/ChatViews.h"
 #include "Ui/GameText.h"
@@ -575,13 +574,17 @@ void FillTheChatEdit(Frame& frame, Ui::OldEdit& edit, bool focused, Ui::EditView
                                                       .arrowHeld = context.arrowHeld});
 }
 
+// 0x5aaa77 and 0x5aaa7f: the colours the input leaves for the whisper names.
+constexpr Render::Text::TextColors WhisperNamesColors{.text = Render::PackedColor{0xffc8c8c8u},
+                                                      .background = Render::PackedColor{0x64000000u}};
+
 // The other places' whisper names, each leaving its size in 0x77f31b8 and 0x77f31bc, the empty ones too.
 void FillTheWhisperNames(Frame& frame, Chat::ChatInputView& view)
 {
     Ui::GameHudContext& context = frame.context;
     Kernel::HudState& hud = context.hud;
     const Ui::ChatInputState& input = context.world.ChatInput();
-    hud.textColors = Chat::WhisperNamesColors;
+    hud.textColors = WhisperNamesColors;
     if (input.field % 2 != Ui::WhisperField)
         return;
     for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(Ui::WhisperNameSlots); ++slot)
@@ -600,7 +603,7 @@ void FillTheWhisperNames(Frame& frame, Chat::ChatInputView& view)
 // 22. 0x5aa9a0: with the chat field open (or 0x77f3b69), the box without blend, the two EDITs (0x469350), with the
 // whisper field chosen the names of the other places (each leaves its size in 0x77f31b8 and 0x77f31bc, the empty ones
 // too), and with the whisper mode (F3) its indicator. The fill reads and writes what the original did, in its order;
-// the drawing is the ported one (Chat/ChatDrawing) or the input's document.
+// the input's document draws it.
 Chat::ChatInputView FillTheChatInput(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
@@ -623,7 +626,7 @@ Chat::ChatInputView FillTheChatInput(Frame& frame)
 }
 
 // The input at its point of the frame: the EDITs where its document puts them (from this draw on: the opening's own
-// step read the original's boxes), then the document draws it, or the ported drawing if the scene has none.
+// step read the original's boxes), then the document draws it.
 void ShowTheChatInput(Frame& frame, const Chat::ChatViews& views)
 {
     Ui::GameHudContext& context = frame.context;
@@ -634,12 +637,9 @@ void ShowTheChatInput(Frame& frame, const Chat::ChatViews& views)
         if (place)
             Ui::PlaceTheChatFields(context.world.ChatInput(), place->message, place->whisper);
     }
+    Chat::LeaveTheInputBatch(views.input, context.sprites);
     if (chat.ports.show)
         chat.ports.show(Chat::ChatLayer::Input, views);
-    else
-        Chat::DrawTheChatInputView(views.input, context.world.ChatInput(), context.sprites, context.text);
-    if (views.input.boxShown)
-        chat.inputZones.Drawn();
 }
 
 void DrawTheChatInput(Frame& frame)
@@ -1837,7 +1837,7 @@ Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
 }
 
 // The log at its point of the frame: its boxes where its document put them (the original's without one), written for
-// the step of the next frame, and then the document draws it, or the ported drawing if the scene has none.
+// the step of the next frame, and then the document draws it.
 void ShowTheChatLog(Frame& frame, const Chat::ChatViews& views)
 {
     Ui::GameHudContext& context = frame.context;
@@ -1846,10 +1846,9 @@ void ShowTheChatLog(Frame& frame, const Chat::ChatViews& views)
     if (ports.place)
         place = ports.place(views, Chat::ChatLayer::Log);
     context.hud.chatLogLayout = place ? place->log : Kernel::ChatLogLayout{};
+    Chat::LeaveTheLogBatch(views.log, context.sprites);
     if (ports.show)
         ports.show(Chat::ChatLayer::Log, views);
-    else
-        Chat::DrawTheChatLogView(views.log, context.sprites, context.text);
 }
 
 Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)

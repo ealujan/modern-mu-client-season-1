@@ -274,7 +274,10 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
         VerticesOf(list, [](std::optional<Render::TextureSlot>) { return std::string(); });
     m_guiPoints.back().vertices = drawn.size();
     if (!drawn.empty())
+    {
         m_guiPoints.back().firstX = std::bit_cast<float>(drawn.front().bits[0]);
+        m_guiPoints.back().firstY = std::bit_cast<float>(drawn.front().bits[1]);
+    }
 }
 
 // The texts drawn since the last call, the text drawer's and the GUI's (a help's, in a family's documents), in the

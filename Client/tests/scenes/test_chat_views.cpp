@@ -1,4 +1,3 @@
-#include "Chat/ChatDrawing.h"
 #include "Chat/ChatRuntime.h"
 #include "Chat/ChatViews.h"
 #include "Core/PixelSize.h"
@@ -17,7 +16,6 @@
 #include "support/ChatScenes.h"
 #include "support/ChatScript.h"
 #include "support/GoldenDir.h"
-#include "support/GuiParity.h"
 
 #include <gtest/gtest.h>
 #include <algorithm>
@@ -26,9 +24,6 @@
 #include <functional>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
-#include <format>
-#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -36,8 +31,8 @@
 #include <vector>
 
 // The chat log and the chat input as views (interface step 6, family 5, chat Task 3): what the HUD's stages 17 and 22
-// fill, and that the ported drawing of a view draws what chat Task 1 recorded (data/chat/), so that the documents that
-// draw the views later are checked against the same data.
+// fill. What their documents draw from them is checked against the ported drawing's recording by
+// gui/test_season1_chat.cpp.
 namespace
 {
 using Client::Chat::ChatLogRow;
@@ -46,9 +41,25 @@ using Client::Chat::ChatViews;
 using Client::Tests::ChatState;
 using Client::Tests::DrawnChat;
 
-std::filesystem::path DataOf(std::string_view folder, std::string_view name)
+// What a type's kind paints with the log out of its window (0x45cbb0); the document holds the same colours.
+Client::Render::Text::TextColors ColoursOf(std::string_view kind, bool name)
 {
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / folder / name;
+    using Client::Render::PackedColor;
+    const PackedColor black{0x96000000u};
+    if (kind == "susurro")
+        return {.text = PackedColor{0xff000000u}, .background = PackedColor{0x9632c8ffu}};
+    if (kind == "sistema")
+        return {.text = PackedColor{0xffff9664u}, .background = black};
+    if (kind == "error")
+        return {.text = PackedColor{0xff001effu}, .background = black};
+    if (kind == "charla")
+        return {.text = PackedColor{name ? 0xffefdccdu : 0xffc8dce6u}, .background = black};
+    if (kind == "grupo")
+        return {.text = PackedColor{0xff000000u}, .background = PackedColor{0x96ffc800u}};
+    if (kind == "gremio")
+        return {.text = PackedColor{0xff000000u}, .background = PackedColor{0xc896ff00u}};
+    EXPECT_EQ(kind, "aviso-gremio");
+    return {.text = PackedColor{0xff000000u}, .background = PackedColor{0xc800c8c8u}};
 }
 
 // What the HUD hands the chat's ports in a state: the log's view and the input's, as they were when `show` was called.
@@ -60,8 +71,8 @@ struct Shown
     Client::Ui::ChatLogFrame frame;
 };
 
-// The ports as a document with the original's places would be: the views are drawn by the ported drawing, the places
-// are the original's, and `shown` keeps what was handed over.
+// The ports as a document with the original's places would be, drawing nothing: the places are the original's and
+// `shown` keeps what was handed over.
 void InstallThePorts(Client::Tests::ChatScene& scene, Shown& shown)
 {
     Client::Chat::ChatPorts& ports = scene.world.States().chat.ports;
@@ -76,11 +87,9 @@ void InstallThePorts(Client::Tests::ChatScene& scene, Shown& shown)
         {
             shown.log = views;
             shown.frame = scene.world.Hud().chatFrame;
-            Client::Chat::DrawTheChatLogView(views.log, scene.sprites, scene.text);
             return;
         }
         shown.input = views;
-        Client::Chat::DrawTheChatInputView(views.input, scene.world.ChatInput(), scene.sprites, scene.text);
     };
 }
 
@@ -200,11 +209,7 @@ TEST_F(ChatViewsTest, TheTypeSixTextInheritsItsColours)
     {
         if (!row.name.empty())
         {
-            const auto type = std::ranges::find(Client::Chat::ChatTypeKinds, row.nameKind);
-            ASSERT_NE(type, Client::Chat::ChatTypeKinds.end()) << row.nameKind;
-            leaves = Client::Chat::ChatTypeColors(static_cast<std::int32_t>(type - Client::Chat::ChatTypeKinds.begin()),
-                                                  true)
-                         .value();
+            leaves = ColoursOf(row.nameKind, true);
             known = true;
         }
         if (row.textKind == Client::Chat::InheritedKind)
@@ -221,11 +226,7 @@ TEST_F(ChatViewsTest, TheTypeSixTextInheritsItsColours)
         }
         else
         {
-            const auto type = std::ranges::find(Client::Chat::ChatTypeKinds, row.textKind);
-            ASSERT_NE(type, Client::Chat::ChatTypeKinds.end()) << row.textKind;
-            leaves = Client::Chat::ChatTypeColors(static_cast<std::int32_t>(type - Client::Chat::ChatTypeKinds.begin()),
-                                                  false)
-                         .value();
+            leaves = ColoursOf(row.textKind, false);
             known = true;
             EXPECT_EQ(row.inheritedText, 0u);
         }
@@ -349,41 +350,6 @@ TEST(ChatLogLayoutTest, TheDefaultLayoutIsTheOriginals)
     EXPECT_EQ(Client::Ui::ChatWhisperBox, (Client::Ui::Rect{376, 422, 50, 14}));
 }
 
-// The split: every state of the log and the input, at both sizes, drawn from its view by the ported drawing (the ports'
-// way, which a document takes later) is what chat Task 1 recorded: the vertices, the hand-offs and what the draw wrote.
-TEST_F(ChatViewsTest, TheSplitDrawsTheSameChat)
-{
-    const std::vector<Client::Tests::RecordedCase> recorded =
-        Client::Tests::ReadRecordedCases(DataOf("chat", "quads.txt"));
-    std::vector<std::string> handOffs;
-    for (const std::string& line : Client::Tests::ReadLines(DataOf("chat", "handoff.txt")))
-        handOffs.push_back(line);
-    std::map<std::string, std::string> afters;
-    for (const std::string& line : Client::Tests::ReadLines(DataOf("chat", "after.txt")))
-        afters.emplace(line.substr(0, line.find(' ', line.find(' ') + 1)), line);
-    std::size_t at = 0;
-    for (const ChatState& state : Client::Tests::ChatStates())
-    {
-        for (const Client::Core::PixelSize screen : Client::Tests::ChatScreens)
-        {
-            ASSERT_LT(at, recorded.size());
-            const std::string name = std::format("{} {}x{}", state.name, screen.width, screen.height);
-            SCOPED_TRACE(name);
-            Shown shown;
-            const DrawnChat drawn = Client::Tests::DrawnChatState(
-                state, screen, m_data, [&shown](Client::Tests::ChatScene& scene) { InstallThePorts(scene, shown); });
-            EXPECT_EQ(recorded[at].name, state.name);
-            Client::Tests::ExpectTheSameVertices(drawn.drawn.vertices, recorded[at].vertices);
-            EXPECT_EQ(drawn.drawn.handOff, recorded[at].handOff);
-            const auto after = afters.find(name);
-            ASSERT_NE(after, afters.end());
-            EXPECT_EQ(std::format("{} {}", name, drawn.after), after->second);
-            ++at;
-        }
-    }
-    EXPECT_EQ(at, recorded.size());
-}
-
 // The scene: a chat opened with Enter reads the original's boxes until its input is drawn, and the document's after.
 class ChatViewsSceneTest : public Client::Tests::ChatScriptScene
 {
@@ -452,25 +418,33 @@ TEST_F(ChatViewsSceneTest, AChatJustOpenedUsesTheOriginalBoxes)
     EXPECT_EQ(MessageBox(), MovedMessage);
 }
 
-// The click in Enter's own step lands on the original's whisper box, where the opening put it, though the document's is
-// elsewhere: the click in the next step lands on the document's.
+// The click in Enter's own step lands on the original's whisper box, where the opening put it: the chat was opened
+// before, so its EDITs were left in the document's boxes, which a click must not read yet.
 TEST_F(ChatViewsSceneTest, AClickInEntersOwnStepReadsTheOriginalBox)
 {
     StartAfresh();
     InstallDocuments();
+    EnterDown();
+    ASSERT_TRUE(m_world->GameUi().chatOpen);
+    EnterUp();
+    ASSERT_EQ(WhisperBox(), MovedWhisper);
+    EnterDown();
+    ASSERT_FALSE(m_world->GameUi().chatOpen);
+    EnterUp();
+
     MoveTo(Client::Ui::ChatWhisperBox.x + 25.0f, Client::Ui::ChatWhisperBox.y + 7.0f, Client::Render::Canvas::Hud);
     Send({.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::Enter});
     Button(Client::Input::MouseButton::Left, true);
     Run("enter-and-click");
+
     ASSERT_TRUE(m_world->GameUi().chatOpen);
     EXPECT_EQ(m_world->ChatInput().field, Client::Ui::WhisperField);
     EXPECT_EQ(m_world->ChatInput().focus, Client::Ui::ChatFocus::Whisper);
     EXPECT_EQ(WhisperBox(), MovedWhisper);
 }
 
-// The colour is the fill's, whether the document or the ported drawing draws (the brief's order at 22): white when the
-// input is shown. Stage 21 (the Crywolf interface) also starts with white in this frame, so this guards the fill's
-// write against the day the ported drawing, which used to hold it, is deleted; it cannot see a missing write today.
+// The input's document is shown with the batch white, as the ported drawing left it: the fill writes it at stage 22 and
+// LeaveTheInputBatch before the document.
 TEST_F(ChatViewsTest, TheInputIsShownInWhite)
 {
     const auto states = Client::Tests::ChatStates();

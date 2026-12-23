@@ -29,3 +29,6 @@ target_compile_definitions(test_season1_guild PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 # test_season1_friends: the old windows' ported quads (data/friends/quads.txt and handoff.txt), recorded before their drawing
 # was deleted (social Task 7), which it reads.
 target_compile_definitions(test_season1_friends PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_chat: the chat's recorded quads, hand-offs and afters (data/chat), recorded before its drawing was deleted
+# (chat Task 5).
+target_compile_definitions(test_season1_chat PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

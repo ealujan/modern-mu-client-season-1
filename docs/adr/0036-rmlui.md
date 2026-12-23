@@ -167,3 +167,9 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   20,000 frames after 100 of warm-up, on the Center canvas at 640 × 480 and at 1920 × 1080 (the same at both), with a
   fake texture store and the draw list's commands cleared between frames, so it is the host and RmlUi without the
   backend's draw.
+- **Step 6, the chat log and the chat input (chat Task 5, 2026-12-23).** `chat.rml` (model `chatLog`) and
+  `chat-entrada.rml` (`chatInput`) are season1 documents drawn at the HUD's stages 17 and 22 from `Chat::ChatViews`;
+  the ported drawing (`ChatDrawing`) is deleted. The pixel claim: every recorded state, art pixel for pixel offscreen,
+  0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex
+  (`ExpectTheSameVerticesAsTheRecordedTexts`). The log's boxes and the two EDITs' rectangles come from the documents'
+  zones.

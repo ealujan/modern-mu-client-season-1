@@ -29,6 +29,11 @@ inline constexpr std::array<std::uint16_t, 22> InventoryArtSlots{0x104, 0x105, 0
 inline constexpr std::array<std::uint16_t, 14> PartyArtSlots{0x104, 0x105, 0x118, 0x119, 0xf0, 0x64a, 0x65b,
                                                              0xfb,  0xfc,  0x650, 0xf1,  0xf2, 0xf3,  0xf4};
 
+// The slots the chat's documents draw: the input's box and the F3 indicator, the log's frame, grip, sides, thumb,
+// track, arrows and buttons.
+inline constexpr std::array<std::uint16_t, 12> ChatArtSlots{0xef,  0xf8,  0xf9,  0xfc,  0x63d, 0x63e,
+                                                            0x63f, 0x640, 0x641, 0x642, 0x643, 0x644};
+
 class BarArt
 {
 public:

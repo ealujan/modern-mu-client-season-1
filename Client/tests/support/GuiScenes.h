@@ -179,9 +179,10 @@ protected:
         bool drew = false;
         std::size_t textsBefore = 0;
         std::vector<std::string> texts;
-        // How many vertices it drew, and the x (in screen pixels) of the first.
+        // How many vertices it drew, and where (in screen pixels) the first is.
         std::size_t vertices = 0;
         float firstX = 0.0f;
+        float firstY = 0.0f;
     };
     std::vector<GuiPoint> m_guiPoints;
     std::size_t m_guiTexts = 0;
