@@ -985,7 +985,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::array<ModelContract, 25> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
-                                                {inventory.Model(), {}},
+                                                {inventory.Model(), {}, {}, InventoryContractNotes},
                                                 {character.Model(), {}, {}, CharacterContractNotes},
                                                 {pet.Model(), {}, {}, PetContractNotes},
                                                 {quest.Model(), {}, {}, QuestContractNotes},

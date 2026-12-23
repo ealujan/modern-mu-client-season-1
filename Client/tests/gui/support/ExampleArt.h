@@ -21,23 +21,35 @@ namespace Client::GameGui
 {
 inline constexpr std::string_view Example = "ejemplo";
 
-// The example's PNGs.
+inline std::filesystem::path ExampleRoot()
+{
+    return InterfaceRoot() / "skins" / Example;
+}
+
+// One of the example's PNGs.
+inline std::optional<Data::Textures::Texture> ExampleArtOf(const std::filesystem::path& file)
+{
+    const std::optional<std::vector<char>> bytes = Tests::ReadFileBytes(file);
+    EXPECT_TRUE(bytes.has_value()) << file;
+    if (!bytes.has_value())
+        return std::nullopt;
+    auto decoded = Data::Textures::DecodePng(std::as_bytes(std::span(*bytes)));
+    EXPECT_TRUE(decoded.HasValue()) << file;
+    if (!decoded.HasValue())
+        return std::nullopt;
+    return std::move(decoded).Value();
+}
+
+// All the example's PNGs.
 inline std::vector<Data::Textures::Texture> ExampleArt()
 {
     std::vector<Data::Textures::Texture> art;
-    for (const std::filesystem::directory_entry& file :
-         std::filesystem::directory_iterator(InterfaceRoot() / "skins" / Example))
+    for (const std::filesystem::directory_entry& file : std::filesystem::directory_iterator(ExampleRoot()))
     {
         if (file.path().extension() != ".png")
             continue;
-        const std::optional<std::vector<char>> bytes = Tests::ReadFileBytes(file.path());
-        EXPECT_TRUE(bytes.has_value()) << file.path();
-        if (!bytes.has_value())
-            continue;
-        auto decoded = Data::Textures::DecodePng(std::as_bytes(std::span(*bytes)));
-        EXPECT_TRUE(decoded.HasValue()) << file.path();
-        if (decoded.HasValue())
-            art.push_back(std::move(decoded).Value());
+        if (auto png = ExampleArtOf(file.path()))
+            art.push_back(*std::move(png));
     }
     return art;
 }

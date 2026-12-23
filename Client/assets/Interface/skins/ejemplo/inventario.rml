@@ -6,7 +6,6 @@
 <!-- The inventory: what is worn around the body, what is carried, the repair and the shop, and the zen. Each thing that
      takes the mouse is its own zone, so the game clicks, and stands its 3D items, where the thing is. -->
 <div id="ventana" mu-zone="inventory">
-    <div id="sombra"></div>
     <div id="panel"></div>
     <div class="letra" id="titulo">{{title}}</div>
     <!-- The set's options: gold with a dot when there is one, and the game's list with the mouse over it. -->
@@ -57,17 +56,18 @@
     <div id="grilla" mu-zone="grid">
         <div class="lugar" data-for="item : cells"><div class="celda" data-attr-kind="item.mark"></div></div>
     </div>
+    <div id="grilla-fin"></div>
     <!-- The repair, lit while a click repairs, and the shop, with a gold edge while it is open. The game does not offer
          them at a low level or beside another window: then they are off. -->
     <div class="boton" id="reparar" mu-zone="repair">
         <div class="boton-fondo" data-class-apagado="!repairShown" data-class-encima="repairShown && repairHelpShown"></div>
         <div class="boton-luz avisa" data-if="repairShown && repairOn"></div>
-        <div class="boton-nombre" data-class-apagado="!repairShown" data-class-encima="repairShown && (repairHelpShown || repairOn)"><img src="inventario-martillo.png"/><div>Reparar</div></div>
+        <div class="boton-nombre" data-class-apagado="!repairShown" data-class-encima="repairShown && repairHelpShown" data-class-prendido="repairShown && repairOn"><img src="inventario-martillo.png"/><div>Reparar</div></div>
     </div>
     <div class="boton" id="tienda" mu-zone="shop">
         <div class="boton-fondo" data-class-apagado="!shopShown" data-class-encima="shopShown && shopHelpShown"></div>
         <div class="boton-luz abierto" data-if="shopShown && shopOpen"></div>
-        <div class="boton-nombre" data-class-apagado="!shopShown" data-class-encima="shopShown && (shopHelpShown || shopOpen)"><img src="inventario-tienda.png"/><div>Tienda</div></div>
+        <div class="boton-nombre" data-class-apagado="!shopShown" data-class-encima="shopShown && shopHelpShown" data-class-prendido="shopShown && shopOpen"><img src="inventario-tienda.png"/><div>Tienda</div></div>
     </div>
     <div id="zen-raya"></div>
     <img id="moneda" src="inventario-moneda.png"/>
