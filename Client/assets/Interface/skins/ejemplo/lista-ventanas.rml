@@ -4,8 +4,8 @@
     <link type="text/template" href="marco-ventana.rml"/>
 </head>
 <body data-model="oldWindows">
-<!-- The open chats, over the bar: the chosen one, the ones that wait for an answer (which blink) and a mark on the chats
-     of more than two. The letters take their height from the mark's place, which is in every row and is not rounded. -->
+<!-- The open chats, over the bar: the chosen one, the ones that wait for an answer (their row fades in when the list
+     shows) and a mark on the chats of more than two. The letters take their height from the mark's place, which is in every row and is not rounded. -->
 <div>
     <template src="marco-ventana">
         <div data-if="listShown">
