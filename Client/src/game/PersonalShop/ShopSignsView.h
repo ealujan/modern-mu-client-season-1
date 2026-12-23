@@ -6,7 +6,7 @@
 
 // The personal shops' signs as plain data (interface step 6, family 5): what the HUD's stage 13 (0x451c20) leaves of
 // each sign it draws, after the place, the spread and each row's clamp. Texts in UTF-8; a colour is a kind
-// (Kernel::ShopSignColorsOfKind), not a value. Places are area pixels.
+// (Kernel/ShopTitles), not a value. Places are area pixels.
 namespace Client::PersonalShop
 {
 // One row's quad (0x452d50 and 0x452e50).
@@ -36,7 +36,7 @@ struct ShopSignsView
 };
 
 // What the HUD asks of the signs' document, which it cannot name (game/Gui is above it). ModuleStates carries a
-// pointer to it; without one, the ported drawing draws the view.
+// pointer to it; without one, nothing is drawn.
 struct ShopSignsPorts
 {
     std::function<void(const ShopSignsView&)> show;

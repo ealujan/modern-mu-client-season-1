@@ -35,5 +35,7 @@ target_compile_definitions(test_season1_chat PRIVATE MU_CLIENT_TEST_DATA_DIR="${
 # test_season1_messages reads the messages' recorded quads, hand-offs and afters (data/messages),
 # recorded before their drawing was deleted (chat Task 7).
 target_compile_definitions(test_season1_messages PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_heads reads the heads' recorded quads (data/heads, chat Task 11).
+target_compile_definitions(test_season1_heads PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_hud_notices reads the notices' recorded quads, hand-offs and afters (data/hud-notices).
 target_compile_definitions(test_season1_hud_notices PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

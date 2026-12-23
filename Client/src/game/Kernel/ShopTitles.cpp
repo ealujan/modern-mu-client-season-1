@@ -150,22 +150,6 @@ const char* ShopSignKindOf(std::uint8_t pk, const char* plain)
     }
 }
 
-ShopSignRowColors ShopSignColorsOfKind(std::string_view kind, bool chosen)
-{
-    // 0x452c0d: the title's lines.
-    if (kind == SignLineKind)
-        return ShopSignRowColors{.text = LineText, .background = LineBackground};
-    std::uint8_t pk = 0;
-    for (const std::uint8_t candidate : {PkFour, PkFive, PkSix})
-    {
-        if (kind == ShopSignKindOf(candidate, SignHeaderKind))
-            pk = candidate;
-    }
-    const ShopSignColors colors = ShopSignColorsOf(pk, chosen);
-    return ShopSignRowColors{.text = kind == SignHeaderKind ? colors.header : colors.name,
-                             .background = colors.background};
-}
-
 bool ShopSignHovered(const PersonalShopState& shops, std::size_t index)
 {
     // 0x4517cd..0x451806: lower_bound of the character; with its own, +0x60.

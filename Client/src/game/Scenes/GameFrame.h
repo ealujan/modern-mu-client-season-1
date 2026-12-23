@@ -9,6 +9,7 @@
 #include "Hud/BarView.h"
 #include "Gui/BarWindows.h"
 #include "Gui/CommandsWindows.h"
+#include "Gui/BubbleWindows.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/HeroNoticeWindows.h"
@@ -144,6 +145,8 @@ struct GameFrame
     std::unique_ptr<GameGui::MessageWindows> messages;
     // The status icons', the hero's warnings', the macro's and the banner's documents (GameSceneHudNotices.cpp).
     std::unique_ptr<GameGui::HeroNoticeWindows> hudNotices;
+    // The bubbles' and the shop signs' documents (GameSceneBubbles.cpp).
+    std::unique_ptr<GameGui::BubbleWindows> heads;
     std::unique_ptr<GameGui::CommandsWindows> commands;
     std::unique_ptr<GameGui::DuelWindows> duel;
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.

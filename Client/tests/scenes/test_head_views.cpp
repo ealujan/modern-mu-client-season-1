@@ -1,11 +1,9 @@
-#include "Chat/BubblesDrawing.h"
 #include "Chat/BubblesView.h"
 #include "Chat/ChatBubbleDraw.h"
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
 #include "Kernel/ShopTitles.h"
 #include "Kernel/WorldState.h"
-#include "PersonalShop/ShopSignsDrawing.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/PackedColor.h"
 #include "Social/PersonalShopTitles.h"
@@ -28,8 +26,8 @@
 #include <utility>
 #include <vector>
 
-// The chat bubbles and the personal shops' signs filling plain views (chat Task 10): the ported drawing of the views is
-// the HUD's own frame (test_hud_notices_record holds that one to data/heads/), and the fill keeps every write.
+// The chat bubbles and the personal shops' signs filling plain views (chat Task 10), which season1's documents draw
+// (test_season1_heads holds them to data/heads/), and the fill keeps every write.
 namespace
 {
 using Client::Chat::BubblesView;
@@ -63,15 +61,6 @@ void Keep(HudScene& scene, Shown& shown)
         shown.signs = view;
         ++shown.signShows;
     };
-}
-
-// Ports that draw the views with the ported drawing.
-void Draw(HudScene& scene)
-{
-    scene.world.States().chat.bubblePorts.show = [&scene](const BubblesView& view)
-    { Client::Chat::DrawBubblesView(view, scene.sprites, scene.tap); };
-    scene.shopSigns.show = [&scene](const ShopSignsView& view)
-    { Client::PersonalShop::DrawShopSignsView(view, scene.tap); };
 }
 
 class HeadViewsTest : public Client::Tests::GoldenDataTest
@@ -171,25 +160,6 @@ TEST_F(HeadViewsTest, TheViewsHoldWhatTheHeadsDraw)
     EXPECT_TRUE(ShownBy("sign-chosen-blinking-on").signs.signs[0].chosen);
 }
 
-// Ports that draw the views give the frame the HUD gives without them: the same quads, the same batch for the next
-// piece, the same rand() and writes.
-TEST_F(HeadViewsTest, TheSplitDrawsTheSameHeads)
-{
-    for (const HudState& state : Client::Tests::HeadStates())
-    {
-        for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
-        {
-            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
-            const DrawnHud ported = Client::Tests::DrawnHudState(state, screen, m_data);
-            const DrawnHud split = Client::Tests::DrawnHudState(state, screen, m_data, Draw);
-            EXPECT_EQ(split.after, ported.after);
-            EXPECT_EQ(split.in, ported.in);
-            EXPECT_EQ(split.drawn.handOff, ported.drawn.handOff);
-            Client::Tests::ExpectTheSameVertices(split.drawn.vertices, ported.drawn.vertices);
-        }
-    }
-}
-
 // The right clicks read +0x278..+0x284 and +0x48..+0x54, which the fills write: with ports that draw nothing, the
 // frame's line (without its texts) is the recording's, the pair that the overlap moved included.
 TEST_F(HeadViewsTest, TheBoxesTheClicksReadAreWritten)
@@ -270,21 +240,6 @@ TEST_F(HeadViewsTest, TheKindsNameEveryColour)
     ASSERT_EQ(plain.signs.signs.size(), 1u);
     EXPECT_EQ(plain.signs.signs[0].rows[0].kind, "cabecera");
     EXPECT_EQ(plain.signs.signs[0].rows[1].kind, "nombre");
-    for (const bool chosen : {false, true})
-    {
-        for (const std::uint8_t pk : std::array<std::uint8_t, 4>{0, 4, 5, 6})
-        {
-            const Client::Kernel::ShopSignColors colors = Client::Kernel::ShopSignColorsOf(pk, chosen);
-            const auto header = Client::Kernel::ShopSignColorsOfKind(
-                Client::Kernel::ShopSignKindOf(pk, Client::Kernel::SignHeaderKind), chosen);
-            const auto name = Client::Kernel::ShopSignColorsOfKind(
-                Client::Kernel::ShopSignKindOf(pk, Client::Kernel::SignNameKind), chosen);
-            EXPECT_EQ(header.text, colors.header) << int{pk} << chosen;
-            EXPECT_EQ(header.background, colors.background) << int{pk} << chosen;
-            EXPECT_EQ(name.text, colors.name) << int{pk} << chosen;
-            EXPECT_EQ(name.background, colors.background) << int{pk} << chosen;
-        }
-    }
 }
 
 // The bytes are Windows-1252: the views hold them in UTF-8.

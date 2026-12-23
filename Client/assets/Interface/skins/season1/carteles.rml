@@ -1,0 +1,16 @@
+<rml>
+<head>
+    <link type="text/rcss" href="globos.rcss"/>
+</head>
+<!-- 13. 0x452d50 and 0x452e50: the personal shops' signs over the sellers, on the projected canvas, in the colour and the
+     blend the frame reaches them with: each row a line in a box at the pixel the game placed it. -->
+<body data-model="shopSigns">
+<div data-for="row : rows">
+    <mu-text data-attr-font="row.font" data-attr-mode="mode" data-attr-tint="ink" data-attr-text="row.text"
+             data-attr-boxed="row.width + ' ' + row.rows"
+             data-attr-text-color="(row.kind == 'linea' ? 'ffffffff' : (row.kind == 'aviso-pk' ? 'ff00b4e6' : (row.kind == 'asesino' ? 'ff006ee6' : (row.kind == 'asesino-mayor' ? 'ff0014f0' : (row.kind == 'cabecera' ? (row.chosen ? 'ff29396c' : 'ff0096fa') : (row.chosen ? 'ffffe6e6' : 'ff00e6e6'))))))"
+             data-attr-background="(row.kind == 'linea' ? 'c829396c' : (row.chosen ? ((row.kind == 'cabecera' || row.kind == 'nombre') ? '800096fa' : '80527ab6') : '8029396c'))"
+             data-style-left="row.left + 'dp'" data-style-top="row.top + 'dp'"/>
+</div>
+</body>
+</rml>

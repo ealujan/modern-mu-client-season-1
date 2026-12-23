@@ -79,18 +79,11 @@ struct ChatBubbleDrawContext
 // The colours of the kinds of a bubble's lines.
 [[nodiscard]] GAME_API Render::PackedColor BubbleTextColor(std::string_view kind);
 [[nodiscard]] GAME_API Render::PackedColor BubbleBackgroundColor(std::string_view kind);
-[[nodiscard]] GAME_API Render::PackedColor BubblePrefixColor(std::string_view relationKind);
 
-// 0x5a9050 up to its drawing: what DrawTheChatBubbles reads and writes, leaving in `view` what it draws.
+// 0x5a9050 up to its drawing: what the bubbles read and write, leaving in `view` what it draws.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheChatBubbles(ChatBubbleDrawContext& context,
                                                                             BubblesView& view);
 
-// 0x5a9050: SelectObject of the normal font; each entry with the name or the lower line with time goes 60 above its
-// owner's top (+0x138, 0x6b86cc), projected to 640 × 480, is measured, and ends up centered on the x and 0x24 higher;
-// then each overlapping pair moves the first one's y above or below the other, depending on which side of its middle
-// it is, and each one goes against the edges (the x with W − width and the y with H − height, in pixels, Q-C522) and
-// is drawn with 0x555b00: if the owner has a sign (0x451810), the text 1104 and the short title in bold with the colors
-// of 0x451af0, 0x451b50 and 0x451bb0 two lines up, and the other lines one higher (Q-C978). A bubble without an owner
-// (+0x288, which nobody writes: 0x557430 has no caller, *static*) stops.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheChatBubbles(ChatBubbleDrawContext& context);
+// What the ported drawing left in the batch after the bubbles: with one drawn, the alpha blend and white.
+GAME_API void LeaveTheBubblesBatch(const BubblesView& view, Render::SpriteBatch& sprites);
 } // namespace Client::Chat

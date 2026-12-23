@@ -30,7 +30,6 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
-#include "Chat/BubblesDrawing.h"
 #include "Chat/BubblesView.h"
 #include "Chat/ChatBubbleDraw.h"
 #include "Ui/GameCursor.h"
@@ -66,7 +65,6 @@
 #include "Guild/SecondGuildWindow.h"
 #include "Quests/QuestWindow.h"
 #include "PersonalShop/ShopSigns.h"
-#include "PersonalShop/ShopSignsDrawing.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Tooltips/TooltipLines.h"
 #include "Items/UiItemDrawing.h"
@@ -1892,10 +1890,10 @@ Core::Expected<void, std::string> DrawTheBubbles(Frame& frame)
     Chat::BubblesView view;
     auto filled = Chat::FillTheChatBubbles(bubbles, view);
     const Chat::BubblePorts& ports = frame.states.chat.bubblePorts;
-    if (!ports.show)
-        Chat::DrawBubblesView(view, context.sprites, context.text);
-    else if (filled.HasValue())
+    // On an error nothing is shown: the frame fails.
+    if (filled.HasValue() && ports.show)
         ports.show(view);
+    Chat::LeaveTheBubblesBatch(view, context.sprites);
     return filled;
 }
 
@@ -1915,9 +1913,7 @@ Core::Expected<void, std::string> DrawTheSigns(Frame& frame)
     PersonalShop::ShopSignsView view;
     auto filled = PersonalShop::FillTheShopSigns(signs, view);
     const PersonalShop::ShopSignsPorts* ports = frame.states.shopSigns;
-    if (ports == nullptr || !ports->show)
-        PersonalShop::DrawShopSignsView(view, context.text);
-    else if (filled.HasValue())
+    if (filled.HasValue() && ports != nullptr && ports->show)
         ports->show(view);
     return filled;
 }

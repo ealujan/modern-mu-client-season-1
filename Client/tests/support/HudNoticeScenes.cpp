@@ -191,12 +191,42 @@ void NoteTheSlideTexts(TextTap& tap, const Ui::SlidesView& view)
     }
 }
 
+void NoteTheBubbleTexts(TextTap& tap, const Chat::BubblesView& view)
+{
+    const auto note = [&tap](Render::Text::FontKind font, const std::string& text)
+    { tap.Note('B', font, Core::EncodeWindows1252Xp(text).value_or(std::string())); };
+    for (const Chat::BubbleView& bubble : view.bubbles)
+    {
+        if (bubble.shop)
+        {
+            note(Render::Text::FontKind::Bold, bubble.shop->header);
+            note(Render::Text::FontKind::Bold, bubble.shop->title);
+        }
+        for (const Chat::BubbleLineView& line : bubble.lines)
+            note(Render::Text::FontKind::Normal, line.text);
+    }
+}
+
+void NoteTheSignTexts(TextTap& tap, const PersonalShop::ShopSignsView& view)
+{
+    for (const PersonalShop::ShopSignView& sign : view.signs)
+    {
+        for (const PersonalShop::ShopSignRowView& row : sign.rows)
+        {
+            tap.Note('B', row.bold ? Render::Text::FontKind::Bold : Render::Text::FontKind::Normal,
+                     Core::EncodeWindows1252Xp(row.text).value_or(std::string()));
+        }
+    }
+}
+
 HudScene::HudScene(const Tables::GameData& tables, Core::PixelSize size) : screen(size), data(tables)
 {
     sprites.Begin(size);
     heroNotices.show = [this](Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view)
     { NoteTheNoticeTexts(tap, layer, view); };
     slides.show = [this](const Ui::SlidesView& view) { NoteTheSlideTexts(tap, view); };
+    world.States().chat.bubblePorts.show = [this](const Chat::BubblesView& view) { NoteTheBubbleTexts(tap, view); };
+    shopSigns.show = [this](const PersonalShop::ShopSignsView& view) { NoteTheSignTexts(tap, view); };
 }
 
 Ui::GameHudContext HudScene::Context()
@@ -594,6 +624,7 @@ void DrawTheCrowdInto(HudScene& scene, Render::SpriteBatch& into, Render::Frame:
     drawn.projection = &scene.projection;
     drawn.chosenServer = std::uint16_t{0};
     Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
+    states.shopSigns = &scene.shopSigns;
     const auto done = Hud::DrawTheHud(drawn, states);
     EXPECT_TRUE(done.HasValue()) << (done.HasValue() ? "" : done.Error());
 }

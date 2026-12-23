@@ -4,6 +4,7 @@
 #include "Audio/SoundId.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Chat/BubblesView.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Hud/HeroNoticesView.h"
@@ -173,7 +174,8 @@ public:
     // The game's mouse in the drawn canvas's units.
     Ui::Point mouse{-100, -100};
     // The notices' and the banner's documents: by default they only note in `tap` the texts their documents draw
-    // (NoteTheNoticeTexts, NoteTheSlideTexts), so that a frame's line holds them.
+    // (NoteTheNoticeTexts, NoteTheSlideTexts), so that a frame's line holds them. The bubbles' and the signs' ports, in
+    // `world` and here in shopSigns, note theirs the same way (NoteTheBubbleTexts, NoteTheSignTexts).
     Hud::HeroNoticesPorts heroNotices{};
     Ui::SlidesPorts slides{};
     // The signs' document: empty, the ported drawing draws them. The bubbles' is the runtime's (chat.bubblePorts).
@@ -288,6 +290,9 @@ void MakeAHudTalker(HudWorld& world, std::size_t slot, std::string_view name, in
 // drawing drew them: Windows-1252 bytes.
 void NoteTheNoticeTexts(TextTap& tap, Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view);
 void NoteTheSlideTexts(TextTap& tap, const Ui::SlidesView& view);
+// The same for the bubbles' and the signs' boxes (mode B).
+void NoteTheBubbleTexts(TextTap& tap, const Chat::BubblesView& view);
+void NoteTheSignTexts(TextTap& tap, const PersonalShop::ShopSignsView& view);
 
 // What the HUD's cuts saw: the batch at the party's life bars and at the duel's score, once per frame, what the frame
 // had left in its DC and flags at the duel's cut, what the banner leaves in the DC, and the batch where the chat log

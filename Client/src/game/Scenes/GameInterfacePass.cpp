@@ -41,6 +41,7 @@
 #include "Scenes/SceneContext.h"
 #include "Scenes/SceneHudNotices.h"
 #include "Scenes/SceneMessages.h"
+#include "Scenes/SceneBubbles.h"
 #include "Scenes/SceneUiRequests.h"
 #include "Session/SessionContexts.h"
 #include "Social/GameSocialDrawing.h"
@@ -568,6 +569,8 @@ StageResult DrawThe2D(GameFrame& frame)
     const HudNoticePorts notices = HudNoticePortsOf(frame.hudNotices.get(), canvas);
     states.heroNotices = &notices.notices;
     states.slides = &notices.slides;
+    const ScopedHeadPorts heads(frame.context.world->States().chat, frame.heads.get(), canvas);
+    states.shopSigns = &heads.Signs();
     GameInterface ui{.frame = frame, .hud = hud, .states = states, .itemContext = itemContext, .projection = projected};
     return Then(RunTheStages(GameInterfaceStages(), ui));
 }

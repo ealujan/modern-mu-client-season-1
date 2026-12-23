@@ -85,16 +85,6 @@ inline constexpr const char* SignGreaterMurdererKind = "asesino-mayor";
 // `plain` (the header's or the name's) with a PK other than 4, 5 and 6.
 [[nodiscard]] GAME_API const char* ShopSignKindOf(std::uint8_t pk, const char* plain);
 
-// The text and the background of a row of `kind`, lit or not (+0x60).
-struct ShopSignRowColors
-{
-    Render::PackedColor text{};
-    Render::PackedColor background{};
-
-    friend bool operator==(const ShopSignRowColors&, const ShopSignRowColors&) = default;
-};
-[[nodiscard]] GAME_API ShopSignRowColors ShopSignColorsOfKind(std::string_view kind, bool chosen);
-
 // The PK a bubble's title takes its colours with: the owner's, or 6 with +0x370 at 2 or 8.
 [[nodiscard]] GAME_API std::uint8_t ShopBubblePkOf(const ActorState& owner);
 

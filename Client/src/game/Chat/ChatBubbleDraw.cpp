@@ -2,7 +2,6 @@
 #include "Chat/BubblesView.h"
 
 #include "Actors/ActorName.h"
-#include "Chat/BubblesDrawing.h"
 #include "Core/Windows1252.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -10,6 +9,7 @@
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
@@ -64,12 +64,9 @@ constexpr std::array<Render::PackedColor, 6> NameColors{
     Render::PackedColor{0xfff0ff96u}, Render::PackedColor{0xffff7864u}, Render::PackedColor{0xffffb48cu},
     Render::PackedColor{0xffffdcc8u}, Render::PackedColor{0xff3c96ffu}, Render::PackedColor{0xff1e50ffu}};
 constexpr Render::PackedColor OtherNameColor = Ui::KitColors::Red;
-// 0x55666a and 0x556674
+// 0x55666a
 constexpr Render::PackedColor OwnBackground{0x9600643cu};
-constexpr Render::PackedColor OwnPrefix{0xff00ffc8u};
-// 0x513270 and 0x5132a0: the prefix and the background by the relation; an ally's prefix is the hero's own.
-constexpr Render::PackedColor NoRelationPrefix{0xffffe6e6u};
-constexpr Render::PackedColor RivalPrefix{0xff001effu};
+// 0x5132a0: the background by the relation.
 constexpr Render::PackedColor RivalBackground{0x96000000u};
 constexpr Render::PackedColor AllyBackground{0x96503214u};
 // 0x556690: the same guild passes the 1 to 0x513270 and to 0x5132a0.
@@ -403,13 +400,6 @@ Render::PackedColor BubbleBackgroundColor(std::string_view kind)
     return kind == GuildKind ? GuildBackground : OtherGuildBackground;
 }
 
-Render::PackedColor BubblePrefixColor(std::string_view relationKind)
-{
-    if (relationKind == NoRelationKind)
-        return NoRelationPrefix;
-    return relationKind == RivalRelationKind ? RivalPrefix : OwnPrefix;
-}
-
 Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const Render::Text::ITextMeasure& measure,
                                                        int fontStep, const Tables::TextTable* texts)
 {
@@ -474,11 +464,12 @@ Core::Expected<void, std::string> FillTheChatBubbles(ChatBubbleDrawContext& cont
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheChatBubbles(ChatBubbleDrawContext& context)
+void LeaveTheBubblesBatch(const BubblesView& view, Render::SpriteBatch& sprites)
 {
-    BubblesView view;
-    auto filled = FillTheChatBubbles(context, view);
-    DrawBubblesView(view, context.sprites, context.text);
-    return filled;
+    if (view.bubbles.empty())
+        return;
+    // 0x55627a..0x556291: 0x620a00(1) and glColor3f(1, 1, 1) before each bubble, whose boxes change neither.
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    sprites.SetColor(Render::Color{});
 }
 } // namespace Client::Chat

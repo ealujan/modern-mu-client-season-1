@@ -49,7 +49,7 @@ struct BubbleLineView
 };
 
 // 0x5563a4..0x5565ef: a shop owner's header, text 1104 and the short title in bold, in the sign's colours
-// (Kernel::ShopSignColorsOfKind).
+// (the `ShopSign` kinds of Kernel/ShopTitles).
 struct BubbleShopView
 {
     int top = 0;
@@ -82,8 +82,8 @@ struct BubblesView
     std::vector<BubbleView> bubbles;
 };
 
-// What the HUD asks of the bubbles' document, which it cannot name (game/Gui is above it). Empty, the ported drawing
-// draws the view.
+// What the HUD asks of the bubbles' document, which it cannot name (game/Gui is above it). Empty, nothing
+// is drawn.
 struct BubblePorts
 {
     std::function<void(const BubblesView&)> show;

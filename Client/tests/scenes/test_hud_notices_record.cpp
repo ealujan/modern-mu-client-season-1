@@ -32,6 +32,8 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/HeadPresses.h"
+#include "support/BarArt.h"
+#include "support/HeadDocuments.h"
 #include "support/HudNoticeScenes.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -177,48 +179,6 @@ protected:
     }
 
     // Records the states' quads, hand-offs and afters, or compares them with the recording.
-    void RecordOrCompare(std::string_view folder, std::string_view quadsHeader, const std::vector<DrawnHud>& drawn)
-    {
-        std::vector<RecordedCase> cases;
-        std::vector<std::string> afters;
-        for (const DrawnHud& one : drawn)
-        {
-            cases.push_back(one.drawn);
-            afters.push_back(
-                std::format("{} {}x{} {}", one.drawn.name, one.drawn.screen.width, one.drawn.screen.height, one.after));
-        }
-        const std::vector<RecordedCase> handOffs = HandOffsOf(drawn);
-        if (Client::Tests::RecordingGuiData())
-        {
-            Client::Tests::WriteRecordedCases(DataOf(folder, "quads.txt"), cases, quadsHeader);
-            Client::Tests::WriteRecordedCases(DataOf(folder, "handoff.txt"), handOffs, HandOffHeader);
-            static_cast<void>(Client::Tests::CompareOrRecord(DataOf(folder, "after.txt"), afters, AfterHeader));
-            Client::Tests::FailBecauseRecorded(DataOf(folder, "quads.txt"));
-            return;
-        }
-        const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf(folder, "quads.txt"));
-        const std::vector<RecordedCase> recordedHandOffs =
-            Client::Tests::ReadRecordedCases(DataOf(folder, "handoff.txt"));
-        ASSERT_EQ(quads.size(), cases.size());
-        ASSERT_EQ(recordedHandOffs.size(), handOffs.size());
-        for (std::size_t at = 0; at < cases.size(); ++at)
-        {
-            SCOPED_TRACE(std::format("{} on {} x {}", cases[at].name, cases[at].screen.width, cases[at].screen.height));
-            EXPECT_EQ(quads[at].name, cases[at].name);
-            EXPECT_EQ(quads[at].screen, cases[at].screen);
-            Client::Tests::ExpectTheSameVertices(cases[at].vertices, quads[at].vertices);
-            EXPECT_EQ(cases[at].handOff, quads[at].handOff);
-        }
-        for (std::size_t at = 0; at < handOffs.size(); ++at)
-        {
-            EXPECT_EQ(recordedHandOffs[at].name, handOffs[at].name);
-            EXPECT_EQ(recordedHandOffs[at].handOff, handOffs[at].handOff) << handOffs[at].name;
-        }
-        for (const std::string& differ :
-             Client::Tests::CompareOrRecord(DataOf(folder, "after.txt"), afters, AfterHeader))
-            ADD_FAILURE() << differ;
-    }
-
     const DrawnHud* Find(const std::vector<DrawnHud>& drawn, std::string_view name,
                          Client::Core::PixelSize screen) const
     {
@@ -351,12 +311,13 @@ std::string Warnings(std::size_t slot, int value)
 
 // ---- the quads --------------------------------------------------------------------------------------------------
 
-// The notices' states as the ported drawing made them (data/hud-notices/): the quads, and the after line of each.
-std::vector<DrawnHud> RecordedNotices()
+// The states of `folder` (data/hud-notices/ or data/heads/) as the ported drawing made them: the quads, and the after
+// line of each.
+std::vector<DrawnHud> Recorded(std::string_view folder)
 {
     std::vector<DrawnHud> drawn;
-    const std::vector<std::string> afters = Client::Tests::ReadLines(DataOf("hud-notices", "after.txt"));
-    for (RecordedCase& recorded : Client::Tests::ReadRecordedCases(DataOf("hud-notices", "quads.txt")))
+    const std::vector<std::string> afters = Client::Tests::ReadLines(DataOf(folder, "after.txt"));
+    for (RecordedCase& recorded : Client::Tests::ReadRecordedCases(DataOf(folder, "quads.txt")))
     {
         DrawnHud one;
         const std::string start =
@@ -369,6 +330,16 @@ std::vector<DrawnHud> RecordedNotices()
         drawn.push_back(std::move(one));
     }
     return drawn;
+}
+
+std::vector<DrawnHud> RecordedNotices()
+{
+    return Recorded("hud-notices");
+}
+
+std::vector<DrawnHud> RecordedHeads()
+{
+    return Recorded("heads");
 }
 
 // The documents draw the notices and the banner (test_season1_hud_notices holds them to the recorded quads). What the
@@ -409,12 +380,31 @@ TEST_F(HudRecordTest, TheRecordedNoticeStatesShowWhatTheyName)
     ExpectTheStatesShowWhatTheyName(Client::Tests::HudNoticeStates(), RecordedNotices());
 }
 
-TEST_F(HudRecordTest, TheHeadsQuadsAreTodays)
+// The documents draw the heads (test_season1_heads holds them to data/heads/quads.txt): the frame itself draws none,
+// and hands the next piece the recorded batch with the recorded writes and texts.
+TEST_F(HudRecordTest, TheHeadsFramesLeaveWhatTheyLeft)
 {
     const std::vector<DrawnHud> drawn = Drawn(Client::Tests::HeadStates());
-    if (!Client::Tests::RecordingGuiData())
-        ExpectTheStatesShowWhatTheyName(Client::Tests::HeadStates(), drawn);
-    RecordOrCompare("heads", HeadsQuadsHeader, drawn);
+    const std::vector<std::string> afters = Client::Tests::ReadLines(DataOf("heads", "after.txt"));
+    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(DataOf("heads", "handoff.txt"));
+    ASSERT_EQ(handOffs.size(), drawn.size() * 2);
+    for (std::size_t at = 0; at < drawn.size(); ++at)
+    {
+        const DrawnHud& one = drawn[at];
+        const std::string start =
+            std::format("{} {}x{} ", one.drawn.name, one.drawn.screen.width, one.drawn.screen.height);
+        SCOPED_TRACE(start);
+        EXPECT_TRUE(one.drawn.vertices.empty());
+        EXPECT_EQ(one.in, handOffs[at * 2].handOff) << "in";
+        EXPECT_EQ(one.drawn.handOff, handOffs[at * 2 + 1].handOff) << "out";
+        EXPECT_NE(std::ranges::find(afters, start + one.after), afters.end()) << one.after;
+    }
+}
+
+// The recorded states of the heads, which the documents are held to, are each a case of their own (lesson 13).
+TEST_F(HudRecordTest, TheRecordedHeadStatesShowWhatTheyName)
+{
+    ExpectTheStatesShowWhatTheyName(Client::Tests::HeadStates(), RecordedHeads());
 }
 
 // What each warning state names, in what the frame left (the durability flags of each slot, the macro, the summon) and
@@ -549,7 +539,7 @@ TEST_F(HudRecordTest, TheDuelCutHoldsWhatTheNoticesLeaveInTheDcAndTheFlags)
 // swaps its colours under the same conditions (the control).
 TEST_F(HudRecordTest, TheHeroSBubbleKeepsItsColoursUnderTheMouse)
 {
-    const std::vector<DrawnHud> heads = Drawn(Client::Tests::HeadStates());
+    const std::vector<DrawnHud> heads = RecordedHeads();
     const Client::Core::PixelSize screen = Client::Tests::HudScreens[1];
     const auto quads = [&](std::string_view name) -> std::vector<Client::Tests::DrawnVertex>
     {
@@ -623,7 +613,10 @@ TEST_F(HudRecordTest, TheIdleStagesBetweenTheCutsLeaveTheBatchAsTheyFindIt)
                                                     .mouse = scene.mouse,
                                                     .blink = hud.messageFrame.areaBlink,
                                                     .texts = &*m_data.text};
-        EXPECT_TRUE(Client::Chat::DrawTheChatBubbles(bubbles).HasValue());
+        Client::Chat::BubblesView bubbleView;
+        EXPECT_TRUE(Client::Chat::FillTheChatBubbles(bubbles, bubbleView).HasValue());
+        Client::Chat::LeaveTheBubblesBatch(bubbleView, scene.sprites);
+        EXPECT_TRUE(bubbleView.bubbles.empty());
         Client::PersonalShop::ShopSignDrawContext signs{.world = scene.world,
                                                         .panels = panels,
                                                         .projection = &scene.projection,
@@ -631,7 +624,9 @@ TEST_F(HudRecordTest, TheIdleStagesBetweenTheCutsLeaveTheBatchAsTheyFindIt)
                                                         .text = scene.tap,
                                                         .dcFont = hud.dcFont,
                                                         .texts = &*m_data.text};
-        EXPECT_TRUE(Client::PersonalShop::DrawTheShopSigns(signs).HasValue());
+        Client::PersonalShop::ShopSignsView signView;
+        EXPECT_TRUE(Client::PersonalShop::FillTheShopSigns(signs, signView).HasValue());
+        EXPECT_TRUE(signView.signs.empty());
         EXPECT_TRUE(scene.sprites.Vertices().empty());
         EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), before);
         // Stage 4 reads the castle siege info (none) and stage 5 the health bar queue (empty).
@@ -657,6 +652,10 @@ TEST_F(CrowdTest, TheCrowdIsAllInView)
     {
         SCOPED_TRACE(std::format("{} x {}", screen.width, screen.height));
         const std::unique_ptr<Client::Tests::HudScene> crowd = Client::Tests::CrowdScene(40, 8, m_data, screen);
+        Client::Tests::HeadDocuments heads(screen);
+        ASSERT_TRUE(heads.Opened());
+        const Client::Tests::BarArt art(m_dataRoot, Client::Tests::HeadArtSlots);
+        heads.Install(*crowd, art);
         Client::Tests::DrawTheCrowd(*crowd);
         std::size_t bubbles = 0;
         for (const Client::Chat::ChatBubble& bubble : crowd->world.States().chat.bubbles)
@@ -681,15 +680,12 @@ TEST_F(CrowdTest, TheCrowdIsAllInView)
             EXPECT_GE(sign.y, 0);
             EXPECT_LT(sign.y, screen.height);
         }
-        EXPECT_GT(crowd->sprites.Vertices().size(), 40u * 6u * 2u);
+        // Two lines and a name for each talker, at least.
+        EXPECT_GT(heads.drawn.size(), 40u * 6u * 2u);
         // The same frame again draws the same quads: nothing in the crowd moves by itself.
-        const auto name = [&crowd](std::optional<Client::Render::TextureSlot> slot)
-        { return Client::Tests::HudTextureName(crowd->store, slot); };
-        const std::vector<Client::Tests::DrawnVertex> first = Client::Tests::VerticesOf(crowd->sprites, name);
+        const std::vector<Client::Tests::DrawnVertex> first = heads.drawn;
         Client::Tests::DrawTheCrowd(*crowd);
-        const std::vector<Client::Tests::DrawnVertex> second = Client::Tests::VerticesOf(crowd->sprites, name);
-        EXPECT_FALSE(first.empty());
-        Client::Tests::ExpectTheSameVertices(second, first);
+        Client::Tests::ExpectTheSameVertices(heads.drawn, first);
     }
 }
 // ---- the behavior script -------------------------------------------------------------------------------------------

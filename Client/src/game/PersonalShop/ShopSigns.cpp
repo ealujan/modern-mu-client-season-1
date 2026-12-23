@@ -3,7 +3,6 @@
 
 #include "Core/Expected.h"
 #include "Core/Windows1252.h"
-#include "PersonalShop/ShopSignsDrawing.h"
 #include "Core/PixelSize.h"
 #include "Render/ScreenLayout.h"
 #include "Render/ReferenceScreen.h"
@@ -353,11 +352,4 @@ Core::Expected<void, std::string> FillTheShopSigns(ShopSignDrawContext& context,
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
-{
-    ShopSignsView view;
-    auto filled = FillTheShopSigns(context, view);
-    DrawShopSignsView(view, context.text);
-    return filled;
-}
 } // namespace Client::PersonalShop
