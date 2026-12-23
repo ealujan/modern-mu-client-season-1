@@ -20,7 +20,7 @@ struct GameHudContext;
 // (0x5513d0, classes 0 and 3).
 //
 // The window's turn reads the game into a CharacterView (Hud/CharacterView.h), with its corner from
-// hud.characterLayout, and shows it to its document or draws it as CharacterDrawing does.
+// hud.characterLayout, and shows it to its document.
 //
 // The texts go through ITextDrawer::DrawColumns, with the box of the width 0x554180 gives them (W · k / 640): the
 // background fills it whole, and a text that does not fit is clipped as in 0x467060 (mode 1 shows the end and mode 2

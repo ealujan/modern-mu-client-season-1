@@ -1,7 +1,6 @@
 #include "Hud/GameCharacterHud.h"
 
 #include "Core/Windows1252.h"
-#include "Hud/CharacterDrawing.h"
 #include "Hud/CharacterView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Tables/ItemCode.h"
@@ -28,6 +27,8 @@
 #include "Kernel/CharacterClass.h"
 #include "Kernel/ItemState.h"
 #include "Tables/TextIndex.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 
 #include <algorithm>
 #include <array>
@@ -733,14 +734,14 @@ Core::Expected<void, std::string> FillTheCharacterWindow(Window& window)
     return FillTheCloseHelp(window);
 }
 
-// The document draws the view and says where its zones stand; without it, the ported drawing.
+// The document draws the view and says where its zones stand. The batch is left as the ported window left it for the
+// next ported piece: the normal blend and white.
 void ShowTheCharacterWindow(Ui::GameHudContext& context, const CharacterView& view, const CharacterPorts* ports)
 {
+    context.sprites.SetBlend(Render::BlendMode::Alpha);
+    context.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
     if (ports == nullptr || !ports->show)
-    {
-        DrawTheCharacterWindowFrom(view, context.hud.characterX, context.hud.characterY, context.sprites, context.text);
         return;
-    }
     if (const std::optional<Kernel::CharacterLayout> layout = ports->show(view))
         context.hud.characterLayout = *layout;
 }

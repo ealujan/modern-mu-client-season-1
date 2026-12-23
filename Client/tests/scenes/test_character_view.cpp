@@ -1,10 +1,8 @@
 #include "Chat/GameChat.h"
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Crt/SprintfFormat.h"
-#include "Hud/CharacterDrawing.h"
 #include "Hud/CharacterView.h"
 #include "Hud/GameCharacterHud.h"
 #include "Hud/GameUi.h"
@@ -21,12 +19,9 @@
 #include "Tables/ItemTable.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
-#include "Render/CanvasTransform.h"
 #include "Ui/GameUiContext.h"
-#include "Ui/UiCanvas.h"
 #include "support/CharacterScenes.h"
 #include "support/GoldenDir.h"
-#include "support/GuiParity.h"
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/UiInput.h"
@@ -38,7 +33,6 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <format>
 #include <optional>
 #include <string>
@@ -46,8 +40,8 @@
 #include <utility>
 #include <vector>
 
-// The character window's view (character family Task 4): what its turn reads of the game as plain data, drawn by the
-// ported CharacterDrawing as recorded before the split, and its step on the layout.
+// The character window's view (character family Task 4): what its turn reads of the game as plain data, and its step
+// on the layout.
 namespace
 {
 using Client::Crt::Sprintf;
@@ -58,12 +52,6 @@ using Client::Kernel::CharacterLayout;
 using Client::Tests::CharacterScene;
 using Client::Tests::FamilyState;
 using Client::Tests::FamilyWindow;
-using Client::Tests::RecordedCase;
-
-std::filesystem::path DataOf(std::string_view name)
-{
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "character" / name;
-}
 
 FamilyState StateOf(std::string_view name)
 {
@@ -184,56 +172,6 @@ TEST_F(CharacterViewTest, TheViewTellsTheClassesApart)
     const CharacterView help = ViewOf("cierre-ayuda");
     EXPECT_TRUE(help.closeHelp.shown);
     EXPECT_EQ(help.closeHelp.text, Client::Core::DecodeWindows1252(Text(222)));
-}
-
-// The view alone draws the window: every state at both sizes gives the quads, the hand-off and what is left behind
-// that were recorded before the split.
-TEST_F(CharacterViewTest, TheSplitDrawsTheSameCharacter)
-{
-    ASSERT_FALSE(Client::Tests::RecordingGuiData()) << "test_character_family_scenes records";
-    std::vector<RecordedCase> drawn;
-    std::vector<std::string> after;
-    for (const FamilyState& state : Client::Tests::CharacterStates())
-    {
-        for (const Client::Core::PixelSize screen : Client::Tests::FamilyScreens)
-        {
-            const Client::Tests::FamilyDraw throughThePort =
-                [](CharacterScene& scene) -> Client::Core::Expected<void, std::string>
-            {
-                const CharacterPorts ports{.show = [&scene](const CharacterView& view) -> std::optional<CharacterLayout>
-                                           {
-                                               const auto& hud = scene.world.Hud();
-                                               Client::Hud::DrawTheCharacterWindowFrom(
-                                                   view, hud.characterX, hud.characterY, scene.sprites, scene.text);
-                                               return std::nullopt;
-                                           }};
-                Client::Ui::GameHudContext context = Client::Tests::CharacterContextOf(scene);
-                const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
-                return Client::Hud::DrawTheCharacterWindow(context, &ports);
-            };
-            Client::Tests::FamilyDrawn result = Client::Tests::DrawnFamilyState(m_data, state, screen, throughThePort);
-            ASSERT_TRUE(result.drawn) << state.name << ": " << result.error;
-            drawn.push_back(std::move(result.quads));
-            after.push_back(std::move(result.after));
-        }
-    }
-    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
-    std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
-    std::erase_if(handOffs, [](const RecordedCase& recorded)
-                  { return recorded.name.starts_with("in ") || recorded.name.starts_with("out "); });
-    ASSERT_EQ(quads.size(), drawn.size());
-    ASSERT_EQ(handOffs.size(), drawn.size());
-    for (std::size_t index = 0; index < drawn.size(); ++index)
-    {
-        SCOPED_TRACE(
-            std::format("{} on {} x {}", drawn[index].name, drawn[index].screen.width, drawn[index].screen.height));
-        EXPECT_EQ(quads[index].name, drawn[index].name);
-        Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
-        EXPECT_EQ(drawn[index].handOff, quads[index].handOff);
-        EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
-    }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), after))
-        ADD_FAILURE() << differ;
 }
 
 TEST_F(CharacterViewTest, TextsComeComposedInUtf8)

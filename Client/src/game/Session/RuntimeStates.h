@@ -113,7 +113,7 @@ struct RuntimeStates
     // The party's documents (its window, list and life bars) and the commands' window's: the same, for their stages.
     Party::PartyWindowState partyWindow{};
     Hud::CommandsPorts commandsPorts{};
-    // The character window's document: empty, CharacterDrawing draws the window.
+    // The character window's document: empty, nothing draws the window.
     Hud::CharacterPorts characterPorts{};
     Kernel::MouseState mouse{};
     std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};

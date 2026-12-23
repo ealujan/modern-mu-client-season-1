@@ -185,6 +185,56 @@ Zones:
 - `shop`
 - `setLabel`
 
+## character
+
+| Field | Kind |
+| --- | --- |
+| `pkLevel` | string |
+| `name` | string |
+| `className` | string |
+| `server` | string |
+| `classAlpha` | exact float |
+| `serverAlpha` | exact float |
+| `darkLord` | bool |
+| `level` | string |
+| `experience` | string |
+| `pointsLine` | string |
+| `letters` | string |
+| `stat0` | string |
+| `stat1` | string |
+| `stat2` | string |
+| `stat3` | string |
+| `stat4` | string |
+| `stat0Kind` | string |
+| `stat1Kind` | string |
+| `stat2Kind` | string |
+| `stat3Kind` | string |
+| `stat4Kind` | string |
+| `damage` | string |
+| `damageKind` | string |
+| `defense` | string |
+| `speed` | string |
+| `life` | string |
+| `mana` | string |
+| `magic` | string |
+| `skillDamage` | string |
+| `skillDamageLower` | bool |
+| `pointsShown` | bool |
+| `points` | string |
+| `pressed0` | string |
+| `pressed1` | string |
+| `pressed2` | string |
+| `pressed3` | string |
+| `pressed4` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+
+Zones:
+
+- `personaje`
+- `punto`
+- `cerrar`
+
 ## party
 
 | Field | Kind |

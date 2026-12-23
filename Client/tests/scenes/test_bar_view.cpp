@@ -390,6 +390,41 @@ std::optional<std::uint16_t> SlotAt(const HudDrawing& drawing, std::size_t at)
     return std::nullopt;
 }
 
+// The character window (its document draws it: test_season1_character): its 25 quads, the markers of its 17 texts
+// among them, from its first background at the corner 450.
+constexpr std::size_t CharacterWindowVertices = 25 * 6;
+constexpr std::size_t CharacterWindowTexts = 17;
+constexpr float CharacterCorner = 450.0f;
+constexpr std::uint16_t StatBoxSlot = 0xf5;
+
+// Whether the window at the vertex `at` has the stats' boxes (the party's and the commands' stand at 450 too).
+bool HasTheStatBoxes(const HudDrawing& drawing, std::size_t at)
+{
+    for (std::size_t quad = at; quad < at + CharacterWindowVertices && quad < drawing.vertices.size(); quad += 6)
+    {
+        if (SlotAt(drawing, quad) == StatBoxSlot)
+            return true;
+    }
+    return false;
+}
+
+std::size_t CharacterWindowAt(const HudDrawing& drawing)
+{
+    for (const DrawCommand& command : drawing.commands)
+    {
+        if (!command.texture.has_value() || command.texture->value != InventoryBackSlot)
+            continue;
+        for (std::size_t at = command.firstVertex; at < command.firstVertex + command.vertexCount; at += 6)
+        {
+            const bool atTheCorner =
+                drawing.vertices.at(at).x == CharacterCorner || drawing.vertices.at(at + 2).x == CharacterCorner;
+            if (atTheCorner && HasTheStatBoxes(drawing, at))
+                return at;
+        }
+    }
+    return drawing.vertices.size();
+}
+
 // Whether the window at the vertex `at` is the empty party's: the title's and the seven lines' markers between the
 // backgrounds and the close button (the window at 450 that has two markers is another one).
 bool IsThePartyWindow(const HudDrawing& drawing, std::size_t at)
@@ -418,12 +453,14 @@ struct VertexRange
     std::size_t count = 0;
 };
 
-// The recorded frame's windows that the documents draw now: the inventory's window and numbers, the party's, the
-// commands' and the guild's.
+// The recorded frame's windows that the documents draw now: the character's, the inventory's window and numbers, the
+// party's, the commands' and the guild's.
 std::vector<VertexRange> DocumentWindowsOf(const HudDrawing& drawing)
 {
     std::vector<VertexRange> ranges{{InventoryWindowAt(drawing), InventoryWindowVertices},
                                     {InventoryNumbersAt(drawing), InventoryNumbersVertices}};
+    if (const std::size_t character = CharacterWindowAt(drawing); character < drawing.vertices.size())
+        ranges.push_back({character, CharacterWindowVertices});
     for (const DrawCommand& command : drawing.commands)
     {
         if (!command.texture.has_value() || command.texture->value != InventoryBackSlot)
@@ -530,7 +567,8 @@ TEST_F(BarViewTest, OutsideTheBarTheFrameDrawsAsBeforeTheSplit)
         const std::vector<std::pair<std::string, std::size_t>> windows{{titleOf(223), InventoryWindowTexts},
                                                                        {titleOf(190), PartyWindowTexts},
                                                                        {titleOf(938), CommandsWindowTexts},
-                                                                       {titleOf(GuildTitleText), GuildWindowTexts}};
+                                                                       {titleOf(GuildTitleText), GuildWindowTexts},
+                                                                       {std::string(), CharacterWindowTexts}};
         ExpectTheSameDrawing(DrawingOf(*scene), found->second, bar->second, windows);
     }
 }

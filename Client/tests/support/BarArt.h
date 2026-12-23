@@ -29,6 +29,10 @@ inline constexpr std::array<std::uint16_t, 22> InventoryArtSlots{0x104, 0x105, 0
 inline constexpr std::array<std::uint16_t, 14> PartyArtSlots{0x104, 0x105, 0x118, 0x119, 0xf0, 0x64a, 0x65b,
                                                              0xfb,  0xfc,  0x650, 0xf1,  0xf2, 0xf3,  0xf4};
 
+// The slots the character window's document draws besides the bar's: the two backgrounds, the stats' boxes, the point
+// buttons and the close button.
+inline constexpr std::array<std::uint16_t, 6> CharacterArtSlots{0x104, 0x105, 0xf5, 0x120, 0x121, 0x118};
+
 class BarArt
 {
 public:

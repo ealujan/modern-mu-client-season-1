@@ -3,7 +3,7 @@
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for
-the window and `inventario-numeros.rml` for the numbers over its items; the party is three, `grupo.rml` for the open
+the window and `inventario-numeros.rml` for the numbers over its items; the character window is `personaje.rml`; the party is three, `grupo.rml` for the open
 window, `grupo-lista.rml` for its list when closed and `grupo-vida.rml` for the life bars over the heads; the commands
 window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score and `duelo.rml` for the request), and the style sheets, fonts and art its
 documents name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the
@@ -128,6 +128,14 @@ four tiles of the mosaic), which share `cargando.rcss`. Every place and size in 
 model gives `scaleX` and `scaleY` (the design's scales on the screen, to the exact float) and, in `loading`, `barWidth`
 (the bar's width in design pixels, 656 · advance / 10), which the document sets as the bar's width with `resized-width`
 and `resized-height`. They have no zones and take no input.
+
+The character window takes no input either. `personaje.rml` draws at the HUD's stage 18, on the right canvas, at its
+turn after the party's and before the inventory's, with `personaje.rcss`. Its zones are `personaje` (the wrapper: its
+left and top are the corner the game keeps, its width and height the window's), `punto` (index = 0 to 4, the stat
+buttons; the fifth, the Dark Lord's) and `cerrar`, the places the step clicks. Its kinds are words: the name, the class
+and the server take `pkLevel` (`nivel-0` to `nivel-5`, `nivel-otro`), a stat is `base` or `sumado` (the items add to it),
+the damage line `normal` or `resaltado` and a stat button `normal` or `apretado`; `personaje.rcss` colours them with
+`mu-text-color`. The class and the server cross-fade with alphas the game gives whole, which may pass 1.
 
 The party, the commands and the duel take no input either. `grupo-vida.rml` draws at the HUD's stage 3, `grupo.rml` or
 `grupo-lista.rml` (the party open or closed) and `comandos.rml` at stage 18, `duelo-marcador.rml` at stage 14 on the
