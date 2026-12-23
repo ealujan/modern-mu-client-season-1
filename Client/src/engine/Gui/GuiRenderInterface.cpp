@@ -1,5 +1,6 @@
 #include "Gui/GuiRenderInterface.h"
 
+#include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
 #include "Gui/GuiHost.h"
@@ -58,7 +59,7 @@ std::optional<Render::TextureSlot> SlotOf(Rml::TextureHandle texture)
 }
 } // namespace
 
-GuiRenderInterface::GuiRenderInterface(GuiTextures& textures) : m_textures(textures) {}
+GuiRenderInterface::GuiRenderInterface(GuiTextures& textures, Core::Log& log) : m_textures(textures), m_exact(log) {}
 
 void GuiRenderInterface::Enter(WindowId window, Render::GuiDrawList* list, glm::ivec2 offset)
 {
@@ -134,11 +135,7 @@ Rml::CompiledGeometryHandle GuiRenderInterface::CompileGeometry(Rml::Span<const 
                                                                 Rml::Span<const int> indices)
 {
     const Rml::CompiledGeometryHandle handle = m_nextGeometry++;
-    Geometry geometry{.vertices = vertices, .indices = indices, .colors = {}};
-    if (m_colors.size() == vertices.size())
-    {
-        geometry.colors.assign(m_colors.begin(), m_colors.end());
-    }
+    Geometry geometry{.vertices = vertices, .indices = indices, .colors = m_exact.For(m_colors, vertices.size())};
     m_geometry.emplace(handle, std::move(geometry));
     return handle;
 }

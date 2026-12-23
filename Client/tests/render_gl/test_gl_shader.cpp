@@ -2,11 +2,13 @@
 
 #include "Core/Expected.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/AlphaTest.h"
 #include "Render/Gl/Shaders.h"
 #include "support/GlTestContext.h"
 
 #include <gtest/gtest.h>
 
+#include <format>
 #include <string>
 #include <string_view>
 
@@ -52,6 +54,15 @@ void ExpectLogAfter(const std::string& error, std::string_view prefix)
 {
     EXPECT_TRUE(error.starts_with(prefix)) << error;
     EXPECT_GT(error.size(), prefix.size()) << error;
+}
+
+// The GLSL writes the alpha test's reference as a literal: it is the one Render::AlphaTestReference names.
+TEST(GlShaderAlphaTest, TheShadersWriteTheReferenceTheCppNames)
+{
+    const std::string declaration = std::format("const float alphaReference = {};", Client::Render::AlphaTestReference);
+
+    EXPECT_NE(Client::Render::Gl::SpriteFragmentShader.find(declaration), std::string_view::npos);
+    EXPECT_NE(Client::Render::Gl::ModelFragmentShader.find(declaration), std::string_view::npos);
 }
 
 TEST_F(GlShaderTest, CompilesTheSpriteShader)

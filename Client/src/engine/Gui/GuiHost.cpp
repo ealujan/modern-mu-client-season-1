@@ -179,13 +179,15 @@ std::string JoinNames(std::span<const std::string_view> names)
 
 // The document at `path` (`source` is its text, if it is not a file) in `context`; its zones the model lacks warned.
 Rml::ElementDocument* ReadDocument(Rml::Context& context, const std::string& path,
-                                   std::optional<std::string_view> source, const GuiModel* model)
+                                   std::optional<std::string_view> source, const GuiModel* model, GuiZones& zones)
 {
     Rml::ElementDocument* document =
         source.has_value() ? context.LoadDocumentFromMemory(std::string(*source), path) : context.LoadDocument(path);
     if (document != nullptr && model != nullptr)
     {
-        WarnAboutUnknownZones(*document, model->Zones(), model->Name());
+        // A zone named outright is checked now, so the window does not open; one in a data-for, when its copy appears.
+        zones.Know(model->Name(), model->Zones());
+        zones.CheckNames(*document);
     }
     return document;
 }
@@ -216,7 +218,8 @@ struct GuiHost::State
     State(GuiServices services, Core::PixelSize screenSize)
         : log(services.log), skins(services.skins), skin(std::move(services.skin)),
           system(services.clock, services.log), files(services.skins),
-          textures(services.textures, std::move(services.dataRoot), services.skins, services.log), render(textures),
+          textures(services.textures, std::move(services.dataRoot), services.skins, services.log),
+          render(textures, services.log),
           season1(services.textures, render, std::move(services.fonts), std::move(services.letters), services.log),
           contexts(season1), screen(screenSize)
     {
@@ -421,7 +424,8 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
     system.KeepProblems();
     render.Enter(id);
     files.SetDocumentFolder(FolderOf(path));
-    Rml::ElementDocument* document = ReadDocument(*context, path, source, model);
+    GuiZones zones;
+    Rml::ElementDocument* document = ReadDocument(*context, path, source, model, zones);
     files.SetDocumentFolder({});
     render.Leave();
     const std::vector<std::string> problems = system.TakeProblems();
@@ -442,7 +446,7 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
                   .handle = handle,
                   .binding = std::move(binding),
                   .files = {},
-                  .zones = {},
+                  .zones = std::move(zones),
                   .input = input};
     // Show lays the document out, and a texture loaded then is the window's too; the context's update readies it for
     // the mouse, as its first frame's would.
