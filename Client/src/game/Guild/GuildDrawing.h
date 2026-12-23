@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Ui/DialogView.h"
 
 #include <string>
 
@@ -50,6 +51,16 @@ struct GuildState;
 // at 0x104 and 0x14a. The text field (0x10) and the clock (8) stop: no MuRet dialog opens them (P-C285). No rand().
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog, GuildState& guild);
+
+// 0x660830's reads and writes in its order, as a view of kind "paneles": the buttons' texts the first time, their
+// places, the DC's font and colors, the field, the timer's elapsed seconds and each button's look. It draws nothing.
+// Closed, or with the positions window hooked (DrawTheGuildPositions draws that one), the view is not open. The box is
+// `frameRows` rows of 40 from `frameTop` and a last one of `frameHeight` (below the 40ths), between two edges of 5.
+[[nodiscard]] GAME_API Core::Expected<Ui::DialogView, std::string>
+FillThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog, GuildState& guild);
+
+// The drawing of an open panels' dialog from its view (until its document replaces it).
+GAME_API void DrawThePanelView(Ui::GameHudContext& context, const Ui::DialogView& view);
 
 // 0x64f1c0, the drawing of the positions window (+0xc of the panels' dialog, instead of everything): 0x6576a0's box,
 // 0x96 high, with its corner (0xd6, 0x37) in 0x7d536d0 and 0x7d536d4 for the step; 0x620a00(1); 0x471520's two

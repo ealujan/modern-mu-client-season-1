@@ -17,6 +17,9 @@
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
 #include "Core/Windows1252.h"
+#include "Core/Windows1252BestFit.h"
+#include "Ui/DialogRows.h"
+#include "Ui/DialogView.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
@@ -495,51 +498,226 @@ Core::Expected<void, std::string> LabelTheButtons(const Ui::GameHudContext& cont
     return {};
 }
 
-float DrawTheTextField(Ui::GameHudContext& context, const Ui::PanelDialogState& dialog, float y)
+// The box as the view holds it (0x6576a0): whole rows of 40 and a last one of what is left of its height.
+void FillThePanelBox(Ui::DialogView& view, std::int32_t height, std::int32_t top)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    const auto width = dialog.inputWidth;
-    Quad(sprites, 0x10f, static_cast<float>(320 - width / 2), y, static_cast<float>(width), 18, 0.8828125f, 0.5625f);
+    const std::int32_t rest = height - BoxMargin;
+    view.frameTop = top;
+    view.frameRows = rest / BoxRowStep;
+    view.frameHeight = rest - view.frameRows * BoxRowStep;
+}
+
+// 0x6608c6..0x660968: the normal font, the colors and the rows, each centred on its own measure.
+void FillTheLines(Ui::GameHudContext& context, const Ui::PanelDialogState& dialog, std::int32_t top,
+                  Ui::DialogView& view)
+{
+    auto y = static_cast<float>(top);
+    const std::int32_t count = std::min(dialog.lineCount, static_cast<std::int32_t>(dialog.lines.size()));
+    for (std::int32_t line = 0; line < count; ++line)
+    {
+        const std::string& text = dialog.lines[static_cast<std::size_t>(line)];
+        // 0x6608f2..0x66093f: GetTextExtentPoint32A with the DC, cx / rx with _ftol and the signed half.
+        const std::int32_t width =
+            Render::Text::DesignX(context.text.Measure(context.hud.dcFont, text).width, context.sprites.Screen());
+        // 0x5542f0 neither draws an empty one nor measures it (0x77f31b8 is 0x554180's).
+        if (!text.empty())
+            view.rows.push_back({.text = Core::DecodeWindows1252(text),
+                                 .x = DialogCenterX - width / 2,
+                                 .y = static_cast<std::int32_t>(y),
+                                 .font = std::string(Ui::FontNameOf(context.hud.dcFont)),
+                                 .kind = "normal",
+                                 .color = context.hud.textColors.text,
+                                 .background = context.hud.textColors.background});
+        y = F32(static_cast<double>(y) + static_cast<double>(LineStep));
+    }
+}
+
+Ui::OldWindowDrawContext PanelDrawContextOf(Ui::GameHudContext& context)
+{
+    return {.sprites = context.sprites,
+            .text = context.text,
+            .dcFont = context.hud.dcFont,
+            .textColors = context.hud.textColors};
+}
+
+// 0x66096c..: the EDIT set up with the dialog's settings and given the focus, and what it draws; `y` is the top of its
+// background. Returns where the next section starts.
+float FillTheTextField(Ui::GameHudContext& context, const Ui::PanelDialogState& dialog, float y, Ui::DialogView& view)
+{
     y = F32(static_cast<double>(y) + 7.0);
-    auto& edit = context.world.ChatInput().dialogEdit;
+    Ui::OldEdit& edit = context.world.ChatInput().dialogEdit;
     edit.base.state = Ui::ShownWindow;
     edit.filter = dialog.inputFilter;
     edit.backgroundColor = Render::PackedColor{};
     edit.text.SetLimit(dialog.inputMaxChars);
-    edit.base.width = width;
+    edit.base.width = dialog.inputWidth;
     edit.base.height = 14;
-    edit.base.x = 325 - width / 2;
+    edit.base.x = 325 - dialog.inputWidth / 2;
     edit.base.y = static_cast<std::int32_t>(y);
     Ui::FocusTheDialogField(context.world.ChatInput());
     context.world.GameUi().focusedList = edit.base.id;
-    Ui::OldDraw::DrawTheOldEdit(
-        {.sprites = sprites, .text = context.text, .dcFont = context.hud.dcFont, .textColors = context.hud.textColors},
-        edit, true);
-    y = F32(static_cast<double>(y) + 10.0);
-    return y;
+    view.fieldShown = true;
+    view.field = Ui::ViewOfTheEdit(edit, true, PanelDrawContextOf(context));
+    view.fieldX = static_cast<float>(edit.base.x);
+    view.fieldY = static_cast<float>(edit.base.y);
+    view.fieldWidth = static_cast<float>(edit.base.width);
+    view.fieldHeight = static_cast<float>(edit.base.height);
+    view.fieldColor = edit.textColor;
+    view.fieldBackground = edit.backgroundColor;
+    return F32(static_cast<double>(y) + 10.0);
 }
 
-void DrawTheDialogButtons(Ui::GameHudContext& context, const Ui::PanelDialogState& dialog)
+void FillTheTimer(const Ui::GameHudContext& context, Ui::PanelDialogState& dialog, float y, Ui::DialogView& view)
 {
-    const Ui::OldWindowDrawContext buttons{.sprites = context.sprites,
-                                           .text = context.text,
-                                           .dcFont = context.hud.dcFont,
-                                           .textColors = context.hud.textColors};
-    const Ui::OldWindowDrawView view{.mouseX = context.mouse.x, .mouseY = context.mouse.y};
+    const auto frame = Ui::PanelTimerFrameAt(context.tickCount, dialog.timerStart, dialog.timerEnd);
+    dialog.elapsedSeconds = frame.elapsedSeconds;
+    view.timerShown = true;
+    view.timerY = F32(static_cast<double>(y) + 7.0);
+    view.timerWidth = frame.width;
+    view.timerDu = frame.du;
+}
+
+// 0x45b2e0's look of each button of the dialog's flags, with what it leaves of 0x6c8e5c.
+void FillTheDialogButtons(Ui::GameHudContext& context, const Ui::PanelDialogState& dialog, Ui::DialogView& view)
+{
+    const Ui::OldWindowDrawContext drawing = PanelDrawContextOf(context);
+    const Ui::OldWindowDrawView mouse{.mouseX = context.mouse.x, .mouseY = context.mouse.y};
+    const auto add = [&](std::size_t index)
+    {
+        const Ui::OldButtonView shown = Ui::FillTheButton(dialog.buttons[index], drawing, mouse);
+        view.buttons.push_back({.art = "ventana",
+                                .state = shown.kind,
+                                .x = static_cast<float>(shown.left),
+                                .y = static_cast<float>(shown.top),
+                                .width = static_cast<float>(shown.width),
+                                .height = static_cast<float>(shown.height),
+                                .label = shown.label,
+                                .labelRow = {.text = shown.label,
+                                             .x = shown.labelLeft,
+                                             .y = shown.labelTop,
+                                             .font = std::string(Ui::FontNameOf(context.hud.dcFont)),
+                                             .kind = "normal"},
+                                .zone = static_cast<int>(index),
+                                .mouseOver = shown.mouseOver});
+    };
     if ((dialog.flags & Ui::PanelDialogOk) != 0)
-        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelOkButton], view);
+        add(Ui::PanelOkButton);
     else if ((dialog.flags & Ui::PanelDialogYesNo) != 0)
     {
-        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelOkButton], view);
-        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelNoButton], view);
+        add(Ui::PanelOkButton);
+        add(Ui::PanelNoButton);
     }
     else if ((dialog.flags & Ui::PanelDialogConfirm) != 0)
     {
-        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelConfirmButton], view);
-        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelCancelButton], view);
+        add(Ui::PanelConfirmButton);
+        add(Ui::PanelCancelButton);
     }
 }
+
+void DrawThePanelRows(Ui::GameHudContext& context, const Ui::DialogView& view)
+{
+    for (const Ui::DialogRowView& row : view.rows)
+    {
+        context.text.Draw(row.x, row.y, Core::EncodeWindows1252Xp(row.text).value_or(std::string()),
+                          Render::Text::TextStyle{.font = Ui::FontKindOf(row.font),
+                                                  .colors = {.text = row.color, .background = row.background}});
+    }
+}
+
+void DrawThePanelField(Ui::GameHudContext& context, const Ui::DialogView& view)
+{
+    Quad(context.sprites, 0x10f, view.fieldX - 5.0f, view.fieldY - 7.0f, view.fieldWidth, 18, 0.8828125f, 0.5625f);
+    // The drawing paints the text in the EDIT's own ink and writes nothing of the DC's.
+    Render::Text::FontKind font = view.field.dcFont;
+    Render::Text::TextColors colors{};
+    const Ui::OldWindowDrawContext drawing{
+        .sprites = context.sprites, .text = context.text, .dcFont = font, .textColors = colors};
+    Ui::OldDraw::DrawTheShownEdit(drawing, context.world.ChatInput().dialogEdit, view.field, true);
+}
+
+void DrawThePanelTimer(Render::SpriteBatch& sprites, const Ui::DialogView& view)
+{
+    Quad(sprites, 0x667, 245, view.timerY, 150, 12, 0.78125f, 1);
+    sprites.SetBlend(BlendMode::Additive);
+    Quad(sprites, 0x668, 241, view.timerY, view.timerWidth, 12, view.timerDu, 1);
+    sprites.SetBlend(BlendMode::Opaque);
+}
+
+Ui::OldButtonView ButtonViewOf(const Ui::DialogButtonView& button)
+{
+    return {.shown = true,
+            .left = static_cast<std::int32_t>(button.x),
+            .top = static_cast<std::int32_t>(button.y),
+            .width = static_cast<std::int32_t>(button.width),
+            .height = static_cast<std::int32_t>(button.height),
+            .label = button.label,
+            .labelLeft = button.labelRow.x,
+            .labelTop = button.labelRow.y,
+            .kind = button.state,
+            .mouseOver = button.mouseOver};
+}
+
+// The blend and the color that DrawThePanelView leaves for the next piece, when a document shows the view instead: the
+// last button's, or else the timer's or the rows'.
+void LeaveTheBatchAsThePanelView(Render::SpriteBatch& sprites, const Ui::DialogView& view)
+{
+    if (!view.buttons.empty())
+    {
+        LeaveTheBatchAfterAButton(sprites, ButtonViewOf(view.buttons.back()));
+        return;
+    }
+    sprites.SetColor(White);
+    sprites.SetBlend(view.timerShown ? BlendMode::Opaque : BlendMode::Alpha);
+}
 } // namespace
+
+Core::Expected<Ui::DialogView, std::string> FillThePanelDialog(Ui::GameHudContext& context,
+                                                               Ui::PanelDialogState& dialog, GuildState& /*guild*/)
+{
+    Ui::DialogView view;
+    if (Ui::PanelDialogHandle(dialog) == 0 || dialog.hooks == Ui::PanelDialogHooks::GuildPositions)
+        return view;
+    if (auto labeled = LabelTheButtons(context, dialog); !labeled.HasValue())
+        return Core::Unexpected(std::move(labeled).Error());
+    // 0x660856..0x6608a1 and the buttons' 0x45a9d0: the box's corner and the buttons' y.
+    const Ui::Point corner = Ui::PlaceThePanelDialog(dialog);
+    view.open = true;
+    view.layer = Ui::DialogLayer::Panels;
+    view.kind = "paneles";
+    FillThePanelBox(view, dialog.height, corner.y);
+    SelectFont(context, FontKind::Normal);
+    context.hud.textColors = DialogColors;
+    const std::int32_t first = corner.y + FirstLineOffset;
+    FillTheLines(context, dialog, first, view);
+    float y =
+        static_cast<float>(first) +
+        LineStep * static_cast<float>(std::clamp(dialog.lineCount, 0, static_cast<std::int32_t>(dialog.lines.size())));
+    if ((dialog.flags & Ui::PanelDialogTextField) != 0)
+        y = FillTheTextField(context, dialog, y, view);
+    if ((dialog.flags & Ui::PanelDialogTimed) != 0)
+        FillTheTimer(context, dialog, y, view);
+    FillTheDialogButtons(context, dialog, view);
+    return view;
+}
+
+void DrawThePanelView(Ui::GameHudContext& context, const Ui::DialogView& view)
+{
+    if (!view.open)
+        return;
+    Render::SpriteBatch& sprites = context.sprites;
+    DrawTheDialogBox(sprites, view.frameRows * BoxRowStep + view.frameHeight + BoxMargin, view.frameTop);
+    sprites.SetBlend(BlendMode::Alpha);
+    DrawThePanelRows(context, view);
+    if (view.fieldShown)
+        DrawThePanelField(context, view);
+    if (view.timerShown)
+        DrawThePanelTimer(sprites, view);
+    for (const Ui::DialogButtonView& button : view.buttons)
+    {
+        Ui::OldDraw::DrawTheShownButton(sprites, context.text, Ui::FontKindOf(button.labelRow.font),
+                                        ButtonViewOf(button));
+    }
+}
 
 Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog,
                                                      GuildState& guild)
@@ -549,39 +727,16 @@ Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context
     // 0x660846: +0xc, the own drawing that 0x6602b0 sets, instead of everything.
     if (dialog.hooks == Ui::PanelDialogHooks::GuildPositions)
         return DrawTheGuildPositions(context, guild);
-    if (auto labeled = LabelTheButtons(context, dialog); !labeled.HasValue())
-        return labeled;
-    // 0x660856..0x6608a1 and the buttons' 0x45a9d0: the box's corner and the buttons' y.
-    const Ui::Point corner = Ui::PlaceThePanelDialog(dialog);
-    Render::SpriteBatch& sprites = context.sprites;
-    DrawTheDialogBox(sprites, dialog.height, corner.y);
-    SelectFont(context, FontKind::Normal);
-    sprites.SetBlend(BlendMode::Alpha);
-    context.hud.textColors = DialogColors;
-    auto y = static_cast<float>(corner.y + FirstLineOffset);
-    const std::int32_t count = std::min(dialog.lineCount, static_cast<std::int32_t>(dialog.lines.size()));
-    for (std::int32_t line = 0; line < count; ++line)
+    auto view = FillThePanelDialog(context, dialog, guild);
+    if (!view.HasValue())
+        return Core::Unexpected(std::move(view).Error());
+    if (guild.dialogPorts.show)
     {
-        const std::string& text = dialog.lines[static_cast<std::size_t>(line)];
-        // 0x6608f2..0x66093f: GetTextExtentPoint32A with the DC, cx / rx with _ftol and the signed half.
-        const std::int32_t width =
-            Render::Text::DesignX(context.text.Measure(context.hud.dcFont, text).width, sprites.Screen());
-        DrawTheLine(context, DialogCenterX - width / 2, static_cast<std::int32_t>(y), text);
-        y = F32(static_cast<double>(y) + static_cast<double>(LineStep));
+        guild.dialogPorts.show(view.Value());
+        LeaveTheBatchAsThePanelView(context.sprites, view.Value());
+        return {};
     }
-    if ((dialog.flags & Ui::PanelDialogTextField) != 0)
-        y = DrawTheTextField(context, dialog, y);
-    if ((dialog.flags & Ui::PanelDialogTimed) != 0)
-    {
-        y = F32(static_cast<double>(y) + 7.0);
-        const auto frame = Ui::PanelTimerFrameAt(context.tickCount, dialog.timerStart, dialog.timerEnd);
-        dialog.elapsedSeconds = frame.elapsedSeconds;
-        Quad(sprites, 0x667, 245, y, 150, 12, 0.78125f, 1);
-        sprites.SetBlend(BlendMode::Additive);
-        Quad(sprites, 0x668, 241, y, frame.width, 12, frame.du, 1);
-        sprites.SetBlend(BlendMode::Opaque);
-    }
-    DrawTheDialogButtons(context, dialog);
+    DrawThePanelView(context, view.Value());
     return {};
 }
 } // namespace Client::Guild

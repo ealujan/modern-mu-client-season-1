@@ -18,15 +18,19 @@
 
 namespace Client::Ui
 {
-namespace
-{
-std::string FontNameOf(Render::Text::FontKind font)
+std::string_view FontNameOf(Render::Text::FontKind font)
 {
     if (font == Render::Text::FontKind::Bold)
         return "bold";
     return font == Render::Text::FontKind::BigBold ? "bigbold" : "normal";
 }
-} // namespace
+
+Render::Text::FontKind FontKindOf(std::string_view name)
+{
+    if (name == "bold")
+        return Render::Text::FontKind::Bold;
+    return name == "bigbold" ? Render::Text::FontKind::BigBold : Render::Text::FontKind::Normal;
+}
 
 void AddDialogRow(GameHudContext& context, std::vector<DialogRowView>& rows, const DialogRowPlace& place,
                   std::string_view bytes)
@@ -40,7 +44,7 @@ void AddDialogRow(GameHudContext& context, std::vector<DialogRowView>& rows, con
                     .x = place.x,
                     .y = place.y,
                     .centered = place.centered,
-                    .font = FontNameOf(hud.dcFont),
+                    .font = std::string(FontNameOf(hud.dcFont)),
                     .kind = std::string(place.kind),
                     .color = hud.textColors.text,
                     .background = hud.textColors.background});

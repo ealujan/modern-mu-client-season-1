@@ -76,6 +76,7 @@ struct BarPorts;
 struct CommandsPorts;
 struct FriendIconsPorts;
 struct InventoryPorts;
+struct MovePorts;
 
 // The other modules' states that the HUD steps and draws.
 struct ModuleStates
@@ -105,5 +106,7 @@ struct ModuleStates
     const FriendIconsPorts* friendIcons = nullptr;
     // The dialogs' documents, if the scene has them: they see the dialog's view at stage "dialogs".
     const Ui::DialogPorts* dialogs = nullptr;
+    // The /move window's document, if the scene has it: it sees the window's view at the overlays.
+    const MovePorts* move = nullptr;
 };
 } // namespace Client::Hud

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Render/Text/FontSet.h"
 #include "Ui/DialogView.h"
 
 #include <string_view>
@@ -9,6 +10,10 @@
 namespace Client::Ui
 {
 struct GameHudContext;
+
+// A view's word for a font ("normal", "bold" or "bigbold"), and the font of the word.
+[[nodiscard]] GAME_API std::string_view FontNameOf(Render::Text::FontKind font);
+[[nodiscard]] GAME_API Render::Text::FontKind FontKindOf(std::string_view name);
 
 // Where a text of 0x62db60 goes.
 struct DialogRowPlace

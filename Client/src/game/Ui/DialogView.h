@@ -84,6 +84,9 @@ struct DialogButtonView
     bool noItem = false;      // 0x9a's yes without the item, in (1; 0.3; 0.3)
     // The index of its zone `boton`: its place in 0x7d368b8 (0xa8's third, 2), or 0x9c's yes and no.
     int zone = 0;
+    // The panels' dialog's (art "ventana", state ViewOfTheButton's kind): the gray it is painted in follows the mouse,
+    // and a pressed button with the mouse outside is painted as idle.
+    bool mouseOver = false;
     // The mix's: how many of the view's rows are drawn before this button.
     std::size_t rowsBefore = 0;
     // The mix's: where the mouse lights it, and where a press takes it when that is another box (`-clic`).
@@ -206,6 +209,7 @@ struct DialogView
     Render::PackedColor fieldColor{};
     Render::PackedColor fieldBackground{};
     bool timerShown = false;
+    float timerY = 0.0f;
     float timerWidth = 0.0f;
     float timerDu = 0.0f;
     bool listShown = false;

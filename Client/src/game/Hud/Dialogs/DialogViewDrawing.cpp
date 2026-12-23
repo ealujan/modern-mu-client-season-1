@@ -1,5 +1,8 @@
 #include "Hud/Dialogs/DialogViewDrawing.h"
 
+#include "Hud/GameMoveWindow.h"
+#include "Hud/MoveWindowView.h"
+#include "Ui/DialogRows.h"
 #include "ChaosMix/JewelBundleList.h"
 #include "Core/Windows1252BestFit.h"
 #include "Kernel/WorldState.h"
@@ -94,6 +97,25 @@ constexpr float ArrowY = 210.0f;
 constexpr float ArrowWidth = 25.0f;
 constexpr float ArrowHeight = 16.0f;
 
+// 0x448fa0's black background, red bottom row and highlight, and the tops of its title and columns.
+constexpr Color MoveShade{0.0f, 0.0f, 0.0f, 0.8f};
+constexpr Color MoveCloseBar{0.6f, 0.0f, 0.0f, 1.0f};
+constexpr Color MoveHighlight{0.8f, 0.8f, 0.1f, 0.6f};
+constexpr std::int32_t MoveTitleY = 5;
+constexpr std::int32_t MoveColumnY = 0x19;
+
+// A text of /move centred on `x`; an empty one is not drawn.
+void DrawTheMoveText(Ui::GameHudContext& context, Render::Text::FontKind font, std::string_view kind, int x, int y,
+                     const std::string& text)
+{
+    const std::string bytes = Core::EncodeWindows1252Xp(text).value_or(std::string());
+    if (bytes.empty())
+        return;
+    const int left = Render::Text::CenteredAt(x, context.text.Measure(font, bytes), context.sprites.Screen());
+    context.text.Draw(left, y, bytes,
+                      Render::Text::TextStyle{.font = font, .colors = {.text = Hud::MoveColorOf(kind)}});
+}
+
 Color TintOf(std::string_view kind)
 {
     const auto found = std::ranges::find(Tints, kind, &Tint::kind);
@@ -166,20 +188,13 @@ void DrawTheField(Ui::GameHudContext& context, const Ui::DialogView& view)
         context.sprites.SetBlend(BlendMode::Opaque);
 }
 
-Render::Text::FontKind FontOf(const std::string& font)
-{
-    if (font == "bold")
-        return Render::Text::FontKind::Bold;
-    return font == "bigbold" ? Render::Text::FontKind::BigBold : Render::Text::FontKind::Normal;
-}
-
 // 0x554180: an empty text is not drawn. The view holds UTF-8; the game's bytes are what is drawn.
 void DrawTheRowText(Ui::GameHudContext& context, const Ui::DialogRowView& row, const Render::Text::TextColors& colors)
 {
     const std::string bytes = Core::EncodeWindows1252Xp(row.text).value_or(std::string());
     if (bytes.empty())
         return;
-    const Render::Text::FontKind font = FontOf(row.font);
+    const Render::Text::FontKind font = Ui::FontKindOf(row.font);
     const int x = row.centered
                       ? Render::Text::CenteredAt(row.x, context.text.Measure(font, bytes), context.sprites.Screen())
                       : row.x;
@@ -343,6 +358,51 @@ void DrawTheDialogView(Ui::GameHudContext& context, const Ui::DialogView& view)
     sprites.SetBlend(BlendMode::Alpha);
     if (tinted)
         sprites.SetColor(TintOf(view.leftKind));
+}
+
+void DrawTheMoveView(Ui::GameHudContext& context, const Hud::MoveWindowView& view)
+{
+    if (!view.open)
+        return;
+    Render::SpriteBatch& sprites = context.sprites;
+    const auto barWidth = static_cast<float>(view.width - 5);
+    const auto rowSize = static_cast<float>(view.rowHeight);
+    // 0x448fa3 and 0x44906e..0x449121: the background, the red bottom row and the blend again (with the texture).
+    sprites.SetBlend(BlendMode::Alpha);
+    sprites.SetColor(MoveShade);
+    sprites.ColorQuad(1.0f, 1.0f, static_cast<float>(view.width), static_cast<float>(view.height));
+    sprites.SetColor(MoveCloseBar);
+    sprites.ColorQuad(3.0f, static_cast<float>(view.closeTop - 6), barWidth, rowSize);
+    sprites.SetColor(White);
+    sprites.SetBlend(BlendMode::Alpha);
+    using Render::Text::FontKind;
+    DrawTheMoveText(context, FontKind::Bold, "titulo-mover", view.middle, MoveTitleY, view.title);
+    DrawTheMoveText(context, FontKind::Normal, "columna", view.nameX, MoveColumnY, view.nameColumn);
+    DrawTheMoveText(context, FontKind::Normal, "columna", view.levelX, MoveColumnY, view.levelColumn);
+    DrawTheMoveText(context, FontKind::Normal, "columna", view.zenX, MoveColumnY, view.zenColumn);
+    std::int32_t y = view.firstRowY;
+    for (const Hud::MoveRow& row : view.rows)
+    {
+        if (row.highlighted)
+        {
+            sprites.SetColor(MoveHighlight);
+            sprites.ColorQuad(3.0f, static_cast<float>(y - 1), barWidth, rowSize);
+            sprites.SetColor(White);
+            sprites.SetBlend(BlendMode::Alpha);
+        }
+        DrawTheMoveText(context, FontKind::Normal, row.nameKind, view.nameX, y, row.name);
+        DrawTheMoveText(context, FontKind::Normal, row.levelKind, view.levelX, y, row.level);
+        DrawTheMoveText(context, FontKind::Normal, row.zenKind, view.zenX, y, row.zen);
+        y += view.rowHeight;
+    }
+    DrawTheMoveText(context, FontKind::Normal, "permitido", view.middle, view.closeTop - 5, view.close);
+    sprites.SetBlend(BlendMode::Opaque);
+}
+
+void LeaveTheBatchAsTheMoveView(Render::SpriteBatch& sprites)
+{
+    sprites.SetColor(White);
+    sprites.SetBlend(BlendMode::Opaque);
 }
 
 void LeaveTheBatchAsTheDrawing(Render::SpriteBatch& sprites, const Ui::DialogView& view)

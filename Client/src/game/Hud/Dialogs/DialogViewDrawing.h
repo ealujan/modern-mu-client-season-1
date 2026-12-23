@@ -8,6 +8,11 @@ namespace Client::Ui
 struct GameHudContext;
 } // namespace Client::Ui
 
+namespace Client::Hud
+{
+struct MoveWindowView;
+} // namespace Client::Hud
+
 // The ported drawing of a dialog from its view, for a dialog whose document the scene does not have (HasADocument).
 namespace Client::Render
 {
@@ -22,4 +27,11 @@ GAME_API void DrawTheDialogView(Ui::GameHudContext& context, const Ui::DialogVie
 
 // The blend and the color that DrawTheDialogView leaves for the next piece, when a document shows the view instead.
 void LeaveTheBatchAsTheDrawing(Render::SpriteBatch& sprites, const Ui::DialogView& view);
+
+// 0x448fa0's drawing from the /move window's view: the background, the close row, the texts and the highlight under the
+// mouse. It writes nothing of the game's.
+GAME_API void DrawTheMoveView(Ui::GameHudContext& context, const Hud::MoveWindowView& view);
+
+// The blend and the color that DrawTheMoveView leaves for the next piece, when a document shows the view instead.
+void LeaveTheBatchAsTheMoveView(Render::SpriteBatch& sprites);
 } // namespace Client::Hud::Dialogs
