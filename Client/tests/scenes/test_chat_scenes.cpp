@@ -1,4 +1,5 @@
 #include "Chat/ChatRuntime.h"
+#include "Render/PackedColor.h"
 #include "Chat/ChatViews.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
@@ -144,7 +145,10 @@ TEST_F(ChatScenesTest, TheChatIsDrawnAtItsPoints)
     StartAfresh();
     PutEntry("Zorzal", "registro", 3);
     Client::Ui::SlideQueue& slide = m_world->Hud().slides.normal;
-    slide.alpha = 100.0f;
+    // Opaque: the letters are read back from half alpha up.
+    slide.alpha = 205.0f;
+    slide.x = 20;
+    slide.color = Client::Render::PackedColor{0xffffffffU};
     slide.text = "SlideSlide";
     m_world->Panels().character = 1;
     PressEnter();
@@ -176,10 +180,11 @@ TEST_F(ChatScenesTest, TheChatIsDrawnAtItsPoints)
     };
     const auto log = pointWith("registro");
     const auto input = pointWith("entrada");
-    const auto slides = spriteTextAt("SlideSlide");
+    // The slide banner's document (stage 15).
+    const auto slides = pointWith("SlideSlide");
     const auto window = spriteTextAt("(Dark Wizard)");
     ASSERT_TRUE(log && input && slides && window);
-    EXPECT_GT(m_guiPoints[*log].events, *slides);
+    EXPECT_GT(m_guiPoints[*log].events, m_guiPoints[*slides].events);
     EXPECT_LE(m_guiPoints[*log].events, *window);
     // The bar's documents around the input are test_game_hud's TheBarIsDrawnAtItsFourPoints.
     EXPECT_GT(*input, *log);

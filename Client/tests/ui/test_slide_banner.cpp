@@ -7,7 +7,6 @@
 #include "Kernel/StepTime.h"
 #include "Tables/SlideTable.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/CanvasTransform.h"
 #include "Render/CanvasScope.h"
 #include "Render/Text/FontSet.h"
@@ -17,7 +16,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>

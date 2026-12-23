@@ -10,16 +10,16 @@
 #include "support/GuiParity.h"
 #include "support/HudNoticeDocuments.h"
 #include "support/HudNoticeScenes.h"
+#include "support/PortedBar.h"
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <bit>
-#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>

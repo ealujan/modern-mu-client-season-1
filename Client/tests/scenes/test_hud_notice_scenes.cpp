@@ -10,6 +10,7 @@
 #include "support/HudNoticeDocuments.h"
 #include "support/GuiScenes.h"
 #include "Ui/SlidesView.h"
+#include "support/BarArt.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/HudNoticeScenes.h"

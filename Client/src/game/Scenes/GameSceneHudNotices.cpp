@@ -11,7 +11,6 @@
 #include "Ui/SlidesView.h"
 
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
 

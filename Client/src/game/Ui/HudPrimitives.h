@@ -4,6 +4,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Render/Frame/ITextDrawer.h"
+#include "Render/SpriteVertex.h"
 
 #include <string_view>
 

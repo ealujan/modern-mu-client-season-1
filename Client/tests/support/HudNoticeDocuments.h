@@ -1,6 +1,8 @@
 #pragma once
 
+#include "Core/PixelSize.h"
 #include "Gui/HeroNoticeWindows.h"
+#include "Gui/SkinFiles.h"
 #include "Hud/HeroNoticesView.h"
 #include "Render/CanvasTransform.h"
 #include "Ui/SlidesView.h"

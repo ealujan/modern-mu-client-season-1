@@ -965,18 +965,6 @@ TEST_F(GameHudTest, OnAWideScreenTheArrowsCountIsPlacedAsAt1024)
     EXPECT_EQ(Warnings().ammo[0].left, 640 - 0x41);
 }
 
-// The batch's quads of `slots`, in order.
-std::vector<DrawnQuad> QuadsOfSlots(const SpriteBatch& sprites, std::initializer_list<std::uint16_t> slots)
-{
-    std::vector<DrawnQuad> quads;
-    for (const DrawnQuad& quad : QuadsOf(sprites))
-    {
-        if (quad.slot && std::ranges::find(slots, *quad.slot) != slots.end())
-            quads.push_back(quad);
-    }
-    return quads;
-}
-
 constexpr std::uint16_t DragonSlot = 0xe9;
 
 // ADR 0031 (the bar whole and centered, his choice of 2026-12-04): on a wide screen the bottom bar is drawn on the
