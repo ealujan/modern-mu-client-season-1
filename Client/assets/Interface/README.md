@@ -61,6 +61,9 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `keepScreen` | `mantener` | la pregunta después de cambiar la pantalla |
 | `bar` | `barra-fondo`, `barra-medidores`, `barra`, `barra-frente` | la barra de abajo |
 | `inventory` | `inventario`, `inventario-numeros` | el inventario |
+| `character` | `personaje` | el personaje, con sus puntos |
+| `pet` | `mascota`, `mascota-cuervo` | la mascota y el cartel del cuervo |
+| `quest` | `misiones` | las misiones |
 | `party` | `grupo`, `grupo-lista`, `grupo-vida` | el grupo (party) |
 | `commands` | `comandos` | los comandos |
 | `duel` | `duelo-marcador`, `duelo` | el duelo |
