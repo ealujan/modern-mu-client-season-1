@@ -1869,7 +1869,7 @@ Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
 
 // 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
 // writes in each entry where it ended up (+0x278..+0x284), which the right click of 0x557650 reads. The view and then
-// its document, if the scene has one; the ported drawing otherwise.
+// its document, if the scene has one; nothing is drawn otherwise.
 Core::Expected<void, std::string> DrawTheBubbles(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;

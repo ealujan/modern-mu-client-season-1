@@ -37,6 +37,8 @@ struct EachBoxField
 {
     template <typename Box, typename Visit> void operator()(Box& shown, const BubbleBoxFields& view, Visit& visit) const
     {
+        visit("left", shown.left, view.left);
+        visit("top", shown.top, view.top);
         visit("width", shown.width, view.width);
         visit("rows", shown.rows, view.rows);
         visit("text", shown.text, view.text);
@@ -56,6 +58,8 @@ struct EachSignRowField
     template <typename Row, typename Visit>
     void operator()(Row& shown, const ShopSignRowFields& view, Visit& visit) const
     {
+        visit("left", shown.left, view.left);
+        visit("top", shown.top, view.top);
         visit("width", shown.width, view.width);
         visit("rows", shown.rows, view.rows);
         visit("text", shown.text, view.text);
@@ -65,14 +69,14 @@ struct EachSignRowField
     }
 };
 
-using BoxRecords = FieldList<BubbleBoxFields, EachBoxField>;
-using SignRowRecords = FieldList<ShopSignRowFields, EachSignRowField>;
 using PlaceRecords = FieldList<HeadPlaceFields, EachPlaceField>;
 
 // 0x5563a4..0x5565ef: text 1104 as the prefix of its own width, and the title to its right.
-void AddTheShopHeader(const Chat::BubbleView& bubble, const Chat::BubbleShopView& shop, BubblesFields& fields)
+void AddTheShopHeader(const Chat::BubbleView& bubble, const Chat::BubbleShopView& shop, BubbleFields& fields)
 {
-    const BubbleBoxFields header{.width = shop.headerWidth,
+    const BubbleBoxFields header{.left = 0,
+                                 .top = shop.top - bubble.top,
+                                 .width = shop.headerWidth,
                                  .rows = shop.rows,
                                  .text = shop.header,
                                  .shop = true,
@@ -84,16 +88,39 @@ void AddTheShopHeader(const Chat::BubbleView& bubble, const Chat::BubbleShopView
                                  .prefixKind = shop.headerKind,
                                  .clampY = shop.clampY ? 1 : 0};
     BubbleBoxFields title = header;
+    title.left = shop.headerWidth;
     title.width = bubble.width - shop.headerWidth;
     title.text = shop.title;
     title.prefixColumns = 0;
     fields.boxes.push_back(header);
-    fields.places.push_back({.left = bubble.left, .top = shop.top});
     // A bubble narrower than text 1104 (its owner spoke and then opened the shop) leaves the title no column (Q-C978).
     if (title.width <= 0)
         return;
     fields.boxes.push_back(std::move(title));
-    fields.places.push_back({.left = bubble.left + shop.headerWidth, .top = shop.top});
+}
+
+BubbleFields BoxesOf(const Chat::BubbleView& bubble)
+{
+    BubbleFields fields;
+    if (bubble.shop)
+        AddTheShopHeader(bubble, *bubble.shop, fields);
+    for (const Chat::BubbleLineView& line : bubble.lines)
+    {
+        fields.boxes.push_back({.left = 0,
+                                .top = line.top - bubble.top,
+                                .width = bubble.width,
+                                .rows = line.rows,
+                                .text = line.text,
+                                .shop = false,
+                                .chosen = false,
+                                .swapped = line.swapped,
+                                .textKind = line.textKind,
+                                .backgroundKind = line.backgroundKind,
+                                .prefixColumns = line.prefixColumns,
+                                .prefixKind = line.prefixKind,
+                                .clampY = line.clampY ? 1 : 0});
+    }
+    return fields;
 }
 
 BubblesFields FieldsOf(const Chat::BubblesView& view)
@@ -101,45 +128,49 @@ BubblesFields FieldsOf(const Chat::BubblesView& view)
     BubblesFields fields;
     for (const Chat::BubbleView& bubble : view.bubbles)
     {
-        if (bubble.shop)
-            AddTheShopHeader(bubble, *bubble.shop, fields);
-        for (const Chat::BubbleLineView& line : bubble.lines)
-        {
-            fields.boxes.push_back({.width = bubble.width,
-                                    .rows = line.rows,
-                                    .text = line.text,
-                                    .shop = false,
-                                    .chosen = false,
-                                    .swapped = line.swapped,
-                                    .textKind = line.textKind,
-                                    .backgroundKind = line.backgroundKind,
-                                    .prefixColumns = line.prefixColumns,
-                                    .prefixKind = line.prefixKind,
-                                    .clampY = line.clampY ? 1 : 0});
-            fields.places.push_back({.left = bubble.left, .top = line.top});
-        }
+        fields.bubbles.push_back(BoxesOf(bubble));
+        fields.places.push_back({.left = bubble.left, .top = bubble.top});
     }
     return fields;
 }
 
-// The signs' rows and places; `ink` and `mode` are the fill's.
+// The signs, each at its first row, and their places; `ink` and `mode` are the fill's.
 ShopSignsFields FieldsOf(const PersonalShop::ShopSignsView& view)
 {
     ShopSignsFields fields;
     for (const PersonalShop::ShopSignView& sign : view.signs)
     {
+        if (sign.rows.empty())
+            continue;
+        const HeadPlaceFields place{.left = sign.rows.front().left, .top = sign.rows.front().top};
+        ShopSignFields shown;
         for (const PersonalShop::ShopSignRowView& row : sign.rows)
         {
-            fields.rows.push_back({.width = row.width,
-                                   .rows = row.rows,
-                                   .text = row.text,
-                                   .font = row.bold ? "bold" : "normal",
-                                   .kind = row.kind,
-                                   .chosen = sign.chosen});
-            fields.places.push_back({.left = row.left, .top = row.top});
+            shown.rows.push_back({.left = row.left - place.left,
+                                  .top = row.top - place.top,
+                                  .width = row.width,
+                                  .rows = row.rows,
+                                  .text = row.text,
+                                  .font = row.bold ? "bold" : "normal",
+                                  .kind = row.kind,
+                                  .chosen = sign.chosen});
         }
+        fields.signs.push_back(std::move(shown));
+        fields.places.push_back(place);
     }
     return fields;
+}
+
+// The heads as records: each with no field of its own and its boxes as its list `name`.
+template <typename Head, typename Box, typename EachField>
+std::vector<Gui::GuiRecord> RecordsOfHeads(const std::vector<Head>& heads, std::vector<Box> Head::*boxes,
+                                           const char* name, EachField each)
+{
+    std::vector<Gui::GuiRecord> records;
+    records.reserve(heads.size());
+    for (const Head& head : heads)
+        records.push_back({.fields = {}, .lists = {{.name = name, .records = RecordsOf(head.*boxes, each)}}});
+    return records;
 }
 
 std::string ModeOf(Render::BlendMode blend)
@@ -159,9 +190,9 @@ std::string ModeOf(Render::BlendMode blend)
 
 BubblesModel::BubblesModel()
 {
+    m_model.Bind("bubbles", &m_bubbles, {},
+                 {{.name = "boxes", .itemFields = ItemFieldNames<BubbleBoxFields>(EachBoxField{})}});
     FieldBinder bind(m_model);
-    const BoxRecords boxes{.shown = m_shown.boxes, .records = m_boxes, .each = {}};
-    bind("boxes", boxes, m_shown.boxes);
     const PlaceRecords places{.shown = m_shown.places, .records = m_places, .each = {}};
     bind("places", places, m_shown.places);
 }
@@ -174,18 +205,21 @@ Gui::GuiModel& BubblesModel::Model()
 void BubblesModel::Fill(const Chat::BubblesView& view)
 {
     FieldFiller fill(m_model);
-    const BubblesFields fields = FieldsOf(view);
-    const BoxRecords boxes{.shown = m_shown.boxes, .records = m_boxes, .each = {}};
-    fill("boxes", boxes, fields.boxes);
+    BubblesFields fields = FieldsOf(view);
     const PlaceRecords places{.shown = m_shown.places, .records = m_places, .each = {}};
     fill("places", places, fields.places);
+    if (m_shown.bubbles == fields.bubbles)
+        return;
+    m_shown.bubbles = std::move(fields.bubbles);
+    m_bubbles = RecordsOfHeads(m_shown.bubbles, &BubbleFields::boxes, "boxes", EachBoxField{});
+    m_model.Changed("bubbles");
 }
 
 ShopSignsModel::ShopSignsModel()
 {
+    m_model.Bind("signs", &m_signs, {},
+                 {{.name = "rows", .itemFields = ItemFieldNames<ShopSignRowFields>(EachSignRowField{})}});
     FieldBinder bind(m_model);
-    const SignRowRecords rows{.shown = m_shown.rows, .records = m_rows, .each = {}};
-    bind("rows", rows, m_shown.rows);
     const PlaceRecords places{.shown = m_shown.places, .records = m_places, .each = {}};
     bind("places", places, m_shown.places);
     bind("ink", m_shown.ink, m_shown.ink);
@@ -200,11 +234,15 @@ Gui::GuiModel& ShopSignsModel::Model()
 void ShopSignsModel::Fill(const PersonalShop::ShopSignsView& view, const Render::Color& ink, Render::BlendMode blend)
 {
     FieldFiller fill(m_model);
-    const SignRowRecords rows{.shown = m_shown.rows, .records = m_rows, .each = {}};
-    const ShopSignsFields fields = FieldsOf(view);
-    fill("rows", rows, fields.rows);
+    ShopSignsFields fields = FieldsOf(view);
     const PlaceRecords places{.shown = m_shown.places, .records = m_places, .each = {}};
     fill("places", places, fields.places);
+    if (m_shown.signs != fields.signs)
+    {
+        m_shown.signs = std::move(fields.signs);
+        m_signs = RecordsOfHeads(m_shown.signs, &ShopSignFields::rows, "rows", EachSignRowField{});
+        m_model.Changed("signs");
+    }
     fill("ink", m_shown.ink, std::format("{} {} {} {}", ink.red, ink.green, ink.blue, ink.alpha));
     fill("mode", m_shown.mode, ModeOf(blend));
 }

@@ -1228,22 +1228,22 @@ Notes:
 
 | Field | Kind |
 | --- | --- |
-| `boxes` | list of records (width, rows, text, shop, chosen, swapped, textKind, backgroundKind, prefixColumns, prefixKind, clampY) |
+| `bubbles` | list of records (boxes: list of records (left, top, width, rows, text, shop, chosen, swapped, textKind, backgroundKind, prefixColumns, prefixKind, clampY)) |
 | `places` | list of records (left, top) |
 
 Notes:
 
-`boxes` are the bubbles' one-line boxes in draw order, a bubble after another, and `places` where each goes, in the same order: `left` and `top` are pixels of the projected canvas, `width` box columns and `rows` rows. With `shop` it is a shop owner's header or title, in bold, lit with `chosen`: `textKind` and `backgroundKind` name the colours of its name, `prefixKind` of text 1104, with the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, `heroe`, `heroe-menor`, `comun`, `aviso-pk`, `asesino`, `asesino-mayor`, `linea` or `apagada`; `backgroundKind` is `propio`, `aliado`, `sin-gremio-ambos` (neither has a guild), `rival`, `otro`, `sin-gremio`, `gremio` or `otro-gremio`; `prefixKind` is `propio`, `aliado`, `sin-gremio-ambos`, `rival` or `otro`, and `swapped` exchanges text and background under the mouse. The first `prefixColumns` columns are in the prefix's colour.
+`bubbles` are the bubbles in draw order, each with its one-line `boxes`, and `places` where each bubble goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a box's are pixels from its bubble's place: moving the element at the place moves the whole bubble. A box has `width` box columns and `rows` rows. With `shop` it is a shop owner's header or title, in bold, lit with `chosen`: `textKind` and `backgroundKind` name the colours of its name, `prefixKind` of text 1104, with the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, `heroe`, `heroe-menor`, `comun`, `aviso-pk`, `asesino`, `asesino-mayor`, `linea` or `apagada`; `backgroundKind` is `propio`, `aliado`, `sin-gremio-ambos` (neither has a guild), `rival`, `otro`, `sin-gremio`, `gremio` or `otro-gremio`; `prefixKind` is `propio`, `aliado`, `sin-gremio-ambos`, `rival` or `otro`, and `swapped` exchanges text and background under the mouse. The first `prefixColumns` columns are in the prefix's colour.
 
 ## shopSigns
 
 | Field | Kind |
 | --- | --- |
-| `rows` | list of records (width, rows, text, font, kind, chosen) |
+| `signs` | list of records (rows: list of records (left, top, width, rows, text, font, kind, chosen)) |
 | `places` | list of records (left, top) |
 | `ink` | string |
 | `mode` | string |
 
 Notes:
 
-`rows` are the signs' one-line boxes in draw order, a sign after another, and `places` where each goes, in the same order, in pixels of the projected canvas; the boxes are in the `font` `normal` or `bold`. A row's `kind` is `cabecera`, `nombre`, `linea`, `aviso-pk`, `asesino` or `asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour ("r g b a") and `mode` the blend (`alpha`, `opaque` or `additive`) left by what was drawn before the signs.
+`signs` are the signs in draw order, each with its one-line `rows`, and `places` where each sign goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a row's are pixels from its sign's place: moving the element at the place moves the whole sign. The rows are in the `font` `normal` or `bold`. A row's `kind` is `cabecera`, `nombre`, `linea`, `aviso-pk`, `asesino` or `asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour ("r g b a") and `mode` the blend (`alpha`, `opaque` or `additive`) left by what was drawn before the signs.

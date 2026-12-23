@@ -178,9 +178,11 @@ icons and texts. A skin restyles these documents; where each warning goes is the
 fields).
 
 The bubbles and the signs take no input: the game places every box, after its overlap pass, and reads the right click
-on a bubble from the same places. `globos.rml` binds the model `bubbles` (one record per box: a line, or a shop's
-header and title; `places`, in the same order, is where each goes) and `carteles.rml` binds `shopSigns`, likewise; both
-use `globos.rcss`. The colours of a box's kind live in
+on a bubble from the same places. `globos.rml` binds the model `bubbles` and `carteles.rml` binds `shopSigns`; both use
+`globos.rcss`. Each bubble or sign has one element at its place (`places`, one for each, apart from the boxes so that a
+moving head runs two expressions) and its boxes inside (a line, or a shop's header and title) at places from it. A skin
+moves a whole bubble or sign with a rule for `.globo` or `.cartel` (`left` and `top` in dp); the right click stays where
+the game placed the bubble. The colours of a box's kind live in
 their `data-attr-text-color` and `data-attr-background` (`contracts.md` lists the kinds). `ink` and `mode` of
 `shopSigns` are the colour and the blend the batch held before the signs.
 

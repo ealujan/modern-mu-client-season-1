@@ -1794,7 +1794,7 @@ app/CrashReports/ReportsSlot.h	40	app/CrashReports	app	high	the slot folder of o
 game/Gui/BarWindows.cpp	282	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
 game/Gui/BarWindows.h	100	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
 game/Gui/ClientSettings.h	31	game/Gui	game/Gui	high	the port the options panel reads and saves the client settings through; app/ implements it
-game/Gui/Contracts.cpp	107	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
+game/Gui/Contracts.cpp	113	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
 game/Gui/Contracts.h	39	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
 game/Gui/DocumentLayers.cpp	86	game/Gui	game/Gui	high	a family's skin documents opened on one model, each shown, placed and drawn at its own point of the frame, and their zones
 game/Gui/DocumentLayers.h	60	game/Gui	game/Gui	high	a family's skin documents opened on one model, each shown, placed and drawn at its own point of the frame, and their zones
@@ -1857,7 +1857,7 @@ game/Scenes/SceneHudNotices.h	29	game/Scenes	game/Scenes	high	the notices' docum
 game/Scenes/SceneMessages.h	36	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw (chat Task 7)
 game/Chat/BubblesView.h	93	game/Chat	game/Chat	high	the chat bubbles as plain data and the port to their document (chat Task 10)
 game/PersonalShop/ShopSignsView.h	44	game/PersonalShop	game/PersonalShop	high	the shop signs as plain data and the port to their document (chat Task 10)
-game/Gui/BubbleWindows.cpp	252	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
-game/Gui/BubbleWindows.h	178	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
+game/Gui/BubbleWindows.cpp	290	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
+game/Gui/BubbleWindows.h	197	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
 game/Scenes/GameSceneBubbles.cpp	80	game/Scenes	game/Scenes	high	the heads' documents in the game scene's draw and their opening (chat Task 11)
 game/Scenes/SceneBubbles.h	43	game/Scenes	game/Scenes	high	the heads' documents in a scene's draw (chat Task 11)

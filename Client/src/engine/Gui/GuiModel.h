@@ -34,10 +34,20 @@ struct GuiAction
     friend bool operator==(const GuiAction&, const GuiAction&) = default;
 };
 
-// An item of a record list: its fields by name, which a document reads as `item.<name>` in data-for.
+struct GuiRecord;
+
+// A list of records inside a record, by name: a document reads it with a data-for of its own, `item.<name>`.
+struct GuiSublist
+{
+    std::string name;
+    std::vector<GuiRecord> records;
+};
+
+// An item of a record list: its fields by name, which a document reads as `item.<name>` in data-for, and its lists.
 struct GuiRecord
 {
     std::vector<std::pair<std::string, GuiValue>> fields;
+    std::vector<GuiSublist> lists{};
 };
 
 // A float the documents read as the shortest text that reads back as the same float.
@@ -46,11 +56,19 @@ struct GuiExactFloat
     float* value = nullptr;
 };
 
-// A list of records and the fields a document may read of each item.
+// A list inside each record of a list, and the fields a document may read of its items.
+struct GuiItemList
+{
+    std::string name;
+    std::vector<std::string> itemFields;
+};
+
+// A list of records and what a document may read of each item: its fields and its lists.
 struct GuiRecordList
 {
     std::vector<GuiRecord>* records = nullptr;
     std::vector<std::string> itemFields;
+    std::vector<GuiItemList> itemLists{};
 };
 
 using GuiFieldPointer =
@@ -85,9 +103,10 @@ public:
     void Bind(std::string field, std::vector<std::string>* value);
     // Read as std::format's "{}" writes it, the shortest text that reads back as the same float ("0.1", "nan", "-0").
     void BindExact(std::string field, float* value);
-    // A document reads an item's `itemFields`, the contract's, and no other; a float in a record reads as BindExact's.
-    // A record that lacks one of them shows nothing there, with a warning.
-    void Bind(std::string field, std::vector<GuiRecord>* value, std::vector<std::string> itemFields);
+    // A document reads an item's `itemFields` and `itemLists`, the contract's, and no other; a float in a record reads
+    // as BindExact's. A record that lacks one of them shows nothing there, with a warning.
+    void Bind(std::string field, std::vector<GuiRecord>* value, std::vector<std::string> itemFields,
+              std::vector<GuiItemList> itemLists = {});
     // A data-event the document may call.
     void Action(std::string name);
     // A zone the documents may name (mu-zone="<name>"), for GuiHost::InZone. A document naming another is a contract
