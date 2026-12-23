@@ -137,7 +137,7 @@ public:
     // others (the original's box for a zone it lacks or hides). None without the zone `party`.
     [[nodiscard]] std::optional<Party::PartyPlace> Place(const Party::PartyView& view,
                                                          const Render::CanvasTransform& canvas);
-    // The layer's fields from `view` (Changed for what differs), the documents laid out on `canvas` and the layer's
+    // The layer's fields from `view` (Changed for what differs), the layer's document laid out on `canvas` and
     // updated: its zones answer from now on.
     void Show(Party::PartyLayer layer, const Party::PartyView& view, const Render::CanvasTransform& canvas);
     // The layer's document, as last shown, into `list`.
