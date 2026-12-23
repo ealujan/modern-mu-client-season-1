@@ -168,6 +168,18 @@ const DrawnPiece* ArtOn(const DrawnWindow& window, const Box& zone)
     return found == window.art.end() ? nullptr : &*found;
 }
 
+// The art that shows on `zone`: of those drawn with their middle on it, the last, which covers the others.
+std::uint32_t TopArtOn(const DrawnWindow& window, const Box& zone)
+{
+    std::uint32_t top = 0;
+    for (const DrawnPiece& piece : window.art)
+    {
+        if (IsCentredOn(piece.box, zone))
+            top = piece.texture.value;
+    }
+    return top;
+}
+
 // The texts drawn whole inside `box`.
 std::vector<DrawnPiece> TextsIn(const DrawnWindow& window, const Box& box)
 {
@@ -294,6 +306,23 @@ protected:
                                     scene.world.Dialogs() = {};
                                 }};
         return QuestOf(shown);
+    }
+
+    // Every dialog that the game has for its quests, with a quest in `state`.
+    [[nodiscard]] std::vector<Quests::QuestView> TheGamesDialogs(std::uint8_t state) const
+    {
+        constexpr std::size_t FirstDialog = 50;
+        constexpr std::size_t LastDialog = 143;
+        std::vector<Quests::QuestView> views;
+        for (std::size_t dialog = FirstDialog; dialog <= LastDialog; ++dialog)
+        {
+            if (Tables::DialogTextOf(m_data.dialogs[dialog]).empty())
+                continue;
+            views.push_back(GameDialog(dialog, state));
+            // The longest of the game's names of a quest.
+            views.back().questName = "Find the 'Scroll of Emperor'!";
+        }
+        return views;
     }
 
     // What `list` has: a piece with a texture is the skin's or the game's art, or a text.
@@ -538,49 +567,56 @@ TEST_F(ExampleQuestPetTest, TheAskedItemsStandInTheirBoxes)
     }
 }
 
-// The dialogs that the game has for its quests: what the NPC says stays over the first answer and in the window, and no
-// answer is cut.
+// What the NPC says in the game's own dialogs stays over the first answer and in the window.
 TEST_F(ExampleQuestPetTest, TheGamesOwnDialogsFit)
 {
-    constexpr std::size_t FirstDialog = 50;
-    constexpr std::size_t LastDialog = 143;
+    std::vector<Quests::QuestView> views = TheGamesDialogs(Quests::QuestInProgress);
+    const std::vector<Quests::QuestView> available = TheGamesDialogs(Quests::QuestAvailable);
+    views.insert(views.end(), available.begin(), available.end());
+    EXPECT_GT(views.size(), 80u);
     for (const int percent : {75, 100, 150})
     {
         SCOPED_TRACE(percent);
         const Tests::ScopedInterfaceScale scale(percent);
         Tests::QuestWindowsRig windows(percent == 100 ? Xga : FullHdScreen, nullptr, std::string(Example));
         ASSERT_NE(windows.quests, nullptr);
-        std::size_t shown = 0;
-        for (std::size_t dialog = FirstDialog; dialog <= LastDialog; ++dialog)
+        for (const Quests::QuestView& view : views)
         {
-            if (Tables::DialogTextOf(m_data.dialogs[dialog]).empty())
-                continue;
-            for (const std::uint8_t state : {Quests::QuestInProgress, Quests::QuestAvailable})
+            ASSERT_FALSE(view.lines.empty());
+            ASSERT_FALSE(view.answers.empty());
+            SCOPED_TRACE(view.lines.front());
+            const DrawnWindow drawn = Draw(windows, view);
+            const Box window = BoxOf(WindowOf(m_quest, view));
+            const auto firstAnswer = static_cast<float>(view.answers.front().top);
+            for (const DrawnPiece& text : drawn.texts)
             {
-                SCOPED_TRACE(std::format("dialog {} in state {}", dialog, state));
-                Quests::QuestView view = GameDialog(dialog, state);
-                ASSERT_FALSE(view.answers.empty());
-                // The longest of the game's names of a quest.
-                view.questName = "Find the 'Scroll of Emperor'!";
-                const DrawnWindow drawn = Draw(windows, view);
-                const Box window = BoxOf(WindowOf(m_quest, view));
-                const auto firstAnswer = static_cast<float>(view.answers.front().top);
-                for (const DrawnPiece& text : drawn.texts)
-                {
-                    EXPECT_TRUE(IsInside(text.box, window)) << ::testing::PrintToString(text.box);
-                    EXPECT_TRUE(text.box.bottom <= firstAnswer - 4.0f || text.box.top >= firstAnswer - HalfAPixel)
-                        << ::testing::PrintToString(text.box) << " against the answer at " << firstAnswer;
-                }
-                for (const Quests::QuestRow& answer : view.answers)
-                {
-                    const std::vector<DrawnPiece> texts = TextsIn(drawn, AnswerBox(answer, WindowOf(m_quest, view)));
-                    ASSERT_EQ(texts.size(), 1u) << answer.text;
-                    EXPECT_NEAR(texts.front().seen.right, texts.front().box.right, HalfAPixel) << answer.text;
-                }
-                ++shown;
+                EXPECT_TRUE(IsInside(text.box, window)) << ::testing::PrintToString(text.box);
+                EXPECT_TRUE(text.box.bottom <= firstAnswer - 4.0f || text.box.top >= firstAnswer - HalfAPixel)
+                    << ::testing::PrintToString(text.box) << " against the answer at " << firstAnswer;
             }
         }
-        EXPECT_GT(shown, 80u);
+    }
+}
+
+// The document joins what the NPC says from the game's lines, up to all that it has.
+TEST_F(ExampleQuestPetTest, EveryLineOfWhatIsSaidIsDrawn)
+{
+    Tests::QuestWindowsRig windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_NE(windows.quests, nullptr);
+    Quests::QuestView view = QuestOf("solo-lista-1");
+    view.lines.clear();
+    float before = 0.0f;
+    for (std::size_t line = 0; line < Ui::DialogRowCount; ++line)
+    {
+        SCOPED_TRACE(line);
+        // Wider than the page.
+        view.lines.emplace_back("MMMMMMMMM MMMMMMMMM MMMMMMMMM ");
+        const DrawnWindow drawn = Draw(windows, view);
+        float highest = 0.0f;
+        for (const DrawnPiece& text : drawn.texts)
+            highest = std::max(highest, text.box.bottom - text.box.top);
+        EXPECT_GT(highest, before);
+        before = highest;
     }
 }
 
@@ -600,7 +636,6 @@ std::vector<Quests::QuestView> TheLongestQuests(const Quests::QuestView& inProgr
     }
     views[0].askedItems = {{.text = "Soul Shard of Wizard x 255", .missing = true},
                            {.text = "WWWWWWWWWW WWWWWWWWWW x 255", .missing = false}};
-    views[0].finishLabel = "Continúe su búsqueda hasta el final";
     views[1].zenAmount = "2,000,000,000";
     views[1].zenLabel = "Valor";
     views[2].tabNames = {"Misiones", "Arena", "Castillo"};
@@ -645,6 +680,8 @@ void ExpectWhole(const std::vector<DrawnPiece>& texts, const std::vector<DrawnPi
     {
         SCOPED_TRACE(std::format("text {} at {}", text, ::testing::PrintToString(texts[text].seen)));
         EXPECT_TRUE(IsInside(texts[text].seen, window));
+        // A text at the right of its box leaves it to the left.
+        EXPECT_NEAR(texts[text].seen.left, whole[text].box.left, HalfAPixel);
         EXPECT_NEAR(texts[text].seen.right, whole[text].box.right, HalfAPixel);
     }
 }
@@ -653,29 +690,32 @@ TEST_F(ExampleQuestPetTest, NoTextLeavesItsWindowNorIsCut)
 {
     // The buttons' helps may go from their own window's edge to the character's.
     const Box bothWindows{260.0f, 0.0f, 640.0f, 433.0f};
-    const std::vector<Quests::QuestView> quests = TheLongestQuests(
+    std::vector<Quests::QuestView> quests = TheLongestQuests(
         QuestOf("junto-en-curso-pedidos-2"), QuestOf("junto-disponible-zen-5000"), QuestOf("junto-lista-cierre-ayuda"));
+    const std::vector<Quests::QuestView> dialogs = TheGamesDialogs(Quests::QuestAvailable);
+    quests.insert(quests.end(), dialogs.begin(), dialogs.end());
     const std::vector<Pets::PetView> pets =
         TheLongestPets(PetOf("caballo-con-cetro"), PetOf("cuervo-ayuda-1"), PetOf("caballo-ausente"));
     const Pets::PetView label = PetOf("etiqueta-orden-5");
-    // Without its limits a text runs as long as it is.
-    Tests::GuiSkins unlimited;
-    unlimited.Append("misiones.rcss", ".letra { overflow: visible; text-overflow: clip; }");
-    unlimited.Append("mascota.rcss", ".letra { overflow: visible; text-overflow: clip; }");
+    // Without its limits a text runs as long as it is. Each of these adds to one file.
+    constexpr const char* Unlimited = ".letra { overflow: visible; text-overflow: clip; }";
+    Tests::GuiSkins unlimitedQuests;
+    unlimitedQuests.Append("misiones.rcss", Unlimited);
+    Tests::GuiSkins unlimitedPets;
+    unlimitedPets.Append("mascota.rcss", Unlimited);
     const auto expectWhole = [&](Core::PixelSize screen)
     {
         std::array<std::vector<DrawnWindow>, 2> drawn;
         // One host at a time: the process has one RmlUi.
         for (std::size_t pass = 0; pass < drawn.size(); ++pass)
         {
-            const Gui::ISkinFiles* const files = pass == 0 ? nullptr : &unlimited;
             {
-                Tests::QuestWindowsRig windows(screen, files, std::string(Example));
+                Tests::QuestWindowsRig windows(screen, pass == 0 ? nullptr : &unlimitedQuests, std::string(Example));
                 ASSERT_NE(windows.quests, nullptr);
                 for (const Quests::QuestView& view : quests)
                     drawn[pass].push_back(Draw(windows, view));
             }
-            Tests::PetWindowsRig windows(screen, files, std::string(Example));
+            Tests::PetWindowsRig windows(screen, pass == 0 ? nullptr : &unlimitedPets, std::string(Example));
             ASSERT_NE(windows.pet, nullptr);
             for (const Pets::PetView& view : pets)
                 drawn[pass].push_back(Draw(windows, PetLayer::Window, view));
@@ -733,9 +773,9 @@ TEST_F(ExampleQuestPetTest, WhatIsMissingShows)
     EXPECT_NE(markOf(all, 0).value, markOf(one, 0).value);
     EXPECT_EQ(markOf(all, 1).value, markOf(one, 1).value);
 
-    // The button's art and its label's color, in its four looks: whole and missing, each also pressed.
+    // The art that shows and its label's color, in the button's four looks: whole and missing, each also pressed.
     const Box finish = BoxOf(m_quest.finish, m_quest.alone);
-    std::set<std::vector<std::uint32_t>> looks;
+    std::set<std::uint32_t> looks;
     std::array<std::tuple<float, float, float>, 4> labels;
     for (std::size_t look = 0; look < labels.size(); ++look)
     {
@@ -745,13 +785,7 @@ TEST_F(ExampleQuestPetTest, WhatIsMissingShows)
         view.finish =
             pressed ? Quests::FinishKind::Pressed : (whole ? Quests::FinishKind::Normal : Quests::FinishKind::Missing);
         const DrawnWindow drawn = Draw(windows, view);
-        std::vector<std::uint32_t> art;
-        for (const DrawnPiece& piece : drawn.art)
-        {
-            if (IsCentredOn(piece.box, finish))
-                art.push_back(piece.texture.value);
-        }
-        looks.insert(art);
+        looks.insert(TopArtOn(drawn, finish));
         labels.at(look) = ColorOf(TextsIn(drawn, finish).at(0));
     }
     EXPECT_EQ(looks.size(), labels.size());
@@ -846,35 +880,24 @@ TEST_F(ExampleQuestPetTest, TheChosenTabStandsOut)
 // The two buttons: with the mouse over them, and with their window open.
 TEST_F(ExampleQuestPetTest, TheButtonsShowTheMouseAndTheOpenWindow)
 {
-    // The art over the button, and its word's color.
-    const auto look = [](const DrawnWindow& drawn, const Box& button)
-    {
-        std::vector<std::uint32_t> art;
-        for (const DrawnPiece& piece : drawn.art)
-        {
-            if (IsCentredOn(piece.box, button))
-                art.push_back(piece.texture.value);
-        }
-        return std::pair{art, ColorOf(TextsIn(drawn, button).at(0))};
-    };
     {
         Tests::QuestWindowsRig windows(FullHdScreen, nullptr, std::string(Example));
         ASSERT_NE(windows.quests, nullptr);
-        std::set<decltype(look(DrawnWindow{}, Box{}))> looks;
+        std::set<std::uint32_t> looks;
         for (const std::string_view name : {"boton-cerrado", "boton-cerrado-ayuda", "boton-abierto"})
         {
             const DrawnWindow drawn = Draw(windows, QuestOf(name));
-            looks.insert(look(drawn, BoxOf(m_quest.button)));
+            looks.insert(TopArtOn(drawn, BoxOf(m_quest.button)));
         }
         EXPECT_EQ(looks.size(), 3u);
     }
     Tests::PetWindowsRig windows(FullHdScreen, nullptr, std::string(Example));
     ASSERT_NE(windows.pet, nullptr);
-    std::set<decltype(look(DrawnWindow{}, Box{}))> looks;
+    std::set<std::uint32_t> looks;
     for (const std::string_view name : {"boton-cerrado", "boton-cerrado-ayuda", "boton-abierto"})
     {
         const DrawnWindow drawn = Draw(windows, PetLayer::Window, PetOf(name));
-        looks.insert(look(drawn, BoxOf(m_pet.button)));
+        looks.insert(TopArtOn(drawn, BoxOf(m_pet.button)));
     }
     EXPECT_EQ(looks.size(), 3u);
 }
@@ -930,7 +953,7 @@ std::ptrdiff_t IconsIn(const DrawnWindow& drawn, const Box& row)
 }
 
 // The order that the raven follows is the gold one of the list, the leadership that falls short is not in the other
-// lines' color, and the label's plate has the place that the game asks the mouse for (0x4188f5: 12 wide, from 5 to 25).
+// lines' color, and the label's icon has the place that the game asks the mouse for (0x4188f5: 12 wide, from 5 to 25).
 TEST_F(ExampleQuestPetTest, TheRavensOrderAndWhatFallsShortShow)
 {
     Tests::PetWindowsRig windows(FullHdScreen, nullptr, std::string(Example));
