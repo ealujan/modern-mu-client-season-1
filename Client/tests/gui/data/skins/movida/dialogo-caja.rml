@@ -2,10 +2,13 @@
 <head>
     <link type="text/rcss" href="../season1/dialogo.rcss"/>
     <link type="text/template" href="../season1/marco-caja.rml"/>
-    <!-- This skin's message box has its OK 20 units to the right of the game's, and the paged box its right arrow 10
-         units lower. The rest is season1's document. -->
+    <!-- This skin's own lines are the rules of its `style`: the message box's OK 20 units to the right of the game's,
+         the paged box's right arrow 10 units lower and an NPC's answers 20 units to the right. The rest is season1's
+         document. -->
     <style>
         .flecha-sitio.derecha { top: 220dp; }
+        .mensaje .sitio.aceptar .dentro { left: 20dp; }
+        .respuesta { left: 233dp; }
     </style>
 </head>
 <body data-model="dialogs">
@@ -18,14 +21,16 @@
     <div data-for="button : dialogButtons">
         <div class="sitio" data-if="button.art == 'aceptar' || button.art == 'cancelar'"
              data-class-aceptar="button.art == 'aceptar'" data-class-cancelar="button.art == 'cancelar'"
-             data-style-left="(button.x - 0 + (dialogKind == 'mensaje' && button.art == 'aceptar' ? 20 : 0)) + 'dp'"
+             data-style-left="button.x + 'dp'"
              data-style-top="button.y + 'dp'">
-            <mu-img class="pieza" mode="opaque" data-class-sin-objeto="button.noItem"
-                    data-attr-src="button.art == 'aceptar' ? (button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg') : (button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg')"
-                    data-attr-uv="button.uv" data-style-width="button.width + 'dp'"
-                    data-style-height="button.height + 'dp'"/>
-            <div class="clic" mu-zone="boton" data-attr-mu-zone-index="button.zone"
-                 data-style-width="button.width + 'dp'" data-style-height="(button.height - 0 + 1) + 'dp'"></div>
+            <div class="dentro">
+                <mu-img class="pieza" mode="opaque" data-class-sin-objeto="button.noItem"
+                        data-attr-src="button.art == 'aceptar' ? (button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg') : (button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg')"
+                        data-attr-uv="button.uv" data-style-width="button.width + 'dp'"
+                        data-style-height="button.height + 'dp'"/>
+                <div class="clic" mu-zone="boton" data-attr-mu-zone-index="button.zone"
+                     data-style-width="button.width + 'dp'" data-style-height="(button.height - 0 + 1) + 'dp'"></div>
+            </div>
         </div>
     </div>
     <!-- 0x631297..0x6313fa: 0x8c's arrows, CursorSitDown turned; their state is their tint. -->

@@ -67,7 +67,6 @@ constexpr Render::PackedColor LuckButtonBackground{0xffu};
 constexpr std::array<std::size_t, 2> LuckButtonTexts{1412, 1903};
 constexpr std::size_t LuckThirdButtonText = Tables::Texts::CancelText;
 constexpr std::size_t LuckButtonRoom = 100;
-constexpr int LuckThirdZone = 2;
 // 0x631412..0x631418 and 0x632637..0x632905: the lines start at x = 0x15e and y = top + 0xf + 0xf; with 0x78abb14 at
 // 3, at x = 0x140 and y = top + 0xf, and at 4, at x = 0x140 and y = top + 0xf + 0x1e. 0x96 is not moved; 0x9a goes at
 // x = 0x140 regardless of 0x78abb14 and 0xa3 at x = 0x145, unless 0x78abb14 moves it.
@@ -223,7 +222,7 @@ Core::Expected<void, std::string> FillTheYesNoButtons(Fill& fill, std::int32_t i
     auto third = TextOf(fill, LuckThirdButtonText);
     if (!third.HasValue())
         return Core::Unexpected(std::move(third).Error());
-    AddTheLuckButton(fill, box.thirdButton, top, third.Value(), LuckThirdZone);
+    AddTheLuckButton(fill, box.thirdButton, top, third.Value(), Ui::LuckThirdZone);
     return {};
 }
 

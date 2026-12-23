@@ -128,8 +128,6 @@ constexpr unsigned ItemLevelShift = 3;
 constexpr std::uint32_t ItemLevelMask = 0xf;
 // 0x628bb2..0x628bd7: 0xa8's third button (or its Esc) chooses 2, which closes without the sound.
 constexpr std::int32_t ThirdChoice = 2;
-// 0xa8's third button's zone `boton`.
-constexpr int LuckThirdZone = 2;
 // 0x62a7f7..0x62c560: yes and no. Both buttons are 0x46 × 0x15 at y 0x62; with 0x7d and 0x95 (the yes) or 0x71, 0x7d
 // and 0x95 (the no), 0x28 wide at another x.
 constexpr std::int32_t PartyRequestDialog = 0x77;
@@ -609,8 +607,7 @@ bool OverTheWarningButton(const Ui::GameUiContext& context, const ModuleStates& 
     const Ui::Rect box = ClickBoxOf(
         context, states, "boton", index,
         {.x = button.x + WarningButtonsX, .y = button.y + top, .width = button.width, .height = button.height});
-    return context.mouseX >= box.x && context.mouseY >= box.y && context.mouseX <= box.x + box.width &&
-           context.mouseY <= box.y + box.height;
+    return box.ContainsClosed({context.mouseX, context.mouseY});
 }
 
 // 0x6282dc..0x62843f: the two yes/no buttons. Each starts at its state (1 and 3) and, hovered, adds 1 and, with the
@@ -635,7 +632,7 @@ std::array<std::int32_t, 2> StepTheWarningButtons(const Ui::GameUiContext& conte
         ++button.state;
     }
     if (id == Ui::ItemNameWithLuckDialog &&
-        OverTheWarningButton(context, states, LuckThirdZone, box.thirdButton, top) &&
+        OverTheWarningButton(context, states, Ui::LuckThirdZone, box.thirdButton, top) &&
         context.world.Mouse().pendingClick)
         chosen[0] = ThirdChoice;
     context.world.Mouse().pendingClick = false;

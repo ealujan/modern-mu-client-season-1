@@ -37,6 +37,8 @@ inline constexpr std::int32_t MoneyTextDialog = 0x99;
 inline constexpr std::int32_t ServerTimeDialog = 0xa3;
 inline constexpr std::int32_t ItemNameDialog = 0x96;
 inline constexpr std::int32_t ItemNameWithLuckDialog = 0xa8;
+// 0xa8's third button's zone `boton`, after the yes and the no.
+inline constexpr int LuckThirdZone = 2;
 // 0x4da1b9: the question the F3 40 opens (0x4da070, milestone 11) with text 2020 and +5 at 0, with its yes and no.
 inline constexpr std::int32_t NoticeQuestionDialog = 0xaa;
 // 0x632f70: the Dialog.bmd dialog with answers (the NPCs' one, CL9 milestone 2).
