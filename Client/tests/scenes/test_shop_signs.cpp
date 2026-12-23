@@ -491,22 +491,23 @@ TEST_P(ShopSignsTest, ThePkColorsTheSign)
 // colors with +0x370 at 2 or 8 as PK 6.
 TEST_P(ShopSignsTest, TheBubbleColorsFollowTheSign)
 {
-    using Client::Kernel::ShopBubbleColorsOf;
+    const auto bubbleColors = [](const Client::Kernel::ActorState& talker, bool hovered)
+    { return Client::Kernel::ShopSignColorsOf(Client::Kernel::ShopBubblePkOf(talker), hovered); };
     Sign(Seller, "Brezal", "Arcos").hovered = 1;
     EXPECT_TRUE(Client::Kernel::ShopSignHovered(Shops(), Seller));
     EXPECT_FALSE(Client::Kernel::ShopSignHovered(Shops(), Buyer));
 
     Client::Kernel::ActorState& owner = m_world->Actors()[Seller];
-    EXPECT_EQ(ShopBubbleColorsOf(owner, false), Plain);
+    EXPECT_EQ(bubbleColors(owner, false), Plain);
     owner.byte370 = 2;
-    EXPECT_EQ(ShopBubbleColorsOf(owner, true), (ShopSignColors{.name = PackedColor{0xff0014f0u},
-                                                               .header = PackedColor{0xff0014f0u},
-                                                               .background = PackedColor{0x80527ab6u}}));
+    EXPECT_EQ(bubbleColors(owner, true), (ShopSignColors{.name = PackedColor{0xff0014f0u},
+                                                         .header = PackedColor{0xff0014f0u},
+                                                         .background = PackedColor{0x80527ab6u}}));
     owner.byte370 = 8;
     owner.pk = 4;
-    EXPECT_EQ(ShopBubbleColorsOf(owner, false).name, PackedColor{0xff0014f0u});
+    EXPECT_EQ(bubbleColors(owner, false).name, PackedColor{0xff0014f0u});
     owner.byte370 = 1;
-    EXPECT_EQ(ShopBubbleColorsOf(owner, false).name, PackedColor{0xff00b4e6u});
+    EXPECT_EQ(bubbleColors(owner, false).name, PackedColor{0xff00b4e6u});
 }
 
 // Without the world pass's projection or without Text.bmd, a sign stops with its address.

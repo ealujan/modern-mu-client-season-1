@@ -297,7 +297,6 @@ std::string ReplayTheBannerDc(HudScene& scene)
                                                                    .time = &scene.world.Time()},
                                               view);
         EXPECT_TRUE(filled.HasValue()) << (filled.HasValue() ? "" : filled.Error());
-        Ui::LeaveTheSlidesBatch(view, batch);
     }
     return std::format("font={} text={:08x} background={:08x}", static_cast<int>(font), Render::BitsOf(colors.text),
                        Render::BitsOf(colors.background));
@@ -352,6 +351,7 @@ HudCuts DrawOneFrame(HudScene& scene)
     EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
     runtime.partyWindow.ports = {};
     runtime.social.duelPorts = {};
+    runtime.chat.ports = {};
     return cuts;
 }
 

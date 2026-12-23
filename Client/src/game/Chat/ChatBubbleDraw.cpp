@@ -14,6 +14,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/GuildDirectory.h"
 #include "Chat/ChatBubbles.h"
 #include "Kernel/GameProjection.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -209,7 +210,10 @@ const char* RelationOf(const ChatBubbleDrawContext& context, std::size_t ownerSl
     if (ownerSlot == context.world.HeroIndex())
         return OwnRelationKind;
     const Kernel::ActorState& owner = context.world.Actors()[ownerSlot];
-    return RelationKindOf(owner.word1f2 == context.world.Hero().word1f2 ? SameGuildRelation : owner.byte370);
+    if (owner.word1f2 != context.world.Hero().word1f2)
+        return RelationKindOf(owner.byte370);
+    return owner.word1f2 == static_cast<std::uint16_t>(Kernel::NoGuildIndex) ? BothGuildlessKind
+                                                                             : RelationKindOf(SameGuildRelation);
 }
 
 // 0x5567ff..0x556cd2: the lines of the bubble, and in the DC the colors of the last one.
@@ -398,7 +402,7 @@ Render::PackedColor BubbleBackgroundColor(std::string_view kind)
         return NoGuildBackground;
     if (kind == RivalRelationKind)
         return RivalBackground;
-    if (kind == AllyRelationKind)
+    if (kind == AllyRelationKind || kind == BothGuildlessKind)
         return AllyBackground;
     return kind == GuildKind ? GuildBackground : OtherGuildBackground;
 }

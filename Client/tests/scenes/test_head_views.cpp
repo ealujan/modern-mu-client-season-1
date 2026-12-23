@@ -113,10 +113,15 @@ protected:
 
     BubbleView BubbleOf(std::string_view name)
     {
-        const Shown shown = ShownBy(name);
+        return BubbleOf(StateNamed(name));
+    }
+
+    BubbleView BubbleOf(const HudState& state)
+    {
+        const Shown shown = ShownBy(state);
         if (shown.bubbles.bubbles.size() != 1)
         {
-            ADD_FAILURE() << name << " shows " << shown.bubbles.bubbles.size() << " bubbles";
+            ADD_FAILURE() << state.name << " shows " << shown.bubbles.bubbles.size() << " bubbles";
             return {};
         }
         return shown.bubbles.bubbles.front();
@@ -190,8 +195,9 @@ TEST_F(HeadViewsTest, TheSplitDrawsTheSameHeads)
     }
 }
 
-// The right clicks read +0x278..+0x284 and +0x48..+0x54, which the fills write: with ports that draw nothing, the
-// frame's line (without its texts) is the recording's, the pair that the overlap moved included.
+// The bubble's right click reads +0x278..+0x284, which the fill writes, as it does a sign's place (+0x48 and +0x4c; no
+// click reads it, the sign's goes by the chosen target): with ports that draw nothing, the frame's line (without its
+// texts) is the recording's, the pair that the overlap moved included.
 TEST_F(HeadViewsTest, TheBoxesTheClicksReadAreWritten)
 {
     const auto recorded =
@@ -284,6 +290,63 @@ TEST_F(HeadViewsTest, TheKindsNameEveryColour)
             EXPECT_EQ(name.text, colors.name) << int{pk} << chosen;
             EXPECT_EQ(name.background, colors.background) << int{pk} << chosen;
         }
+    }
+}
+
+// The same guild index gives the ally's colours, and without a guild both indices are 0xffff (06 § Texto): a kind of
+// its own, since a skin that paints allies would paint strangers and NPCs.
+TEST_F(HeadViewsTest, BothWithoutAGuildIsAKindOfItsOwn)
+{
+    HudState alone = StateNamed("bubble-one");
+    alone.setUp = [made = alone.setUp](HudWorld& world)
+    {
+        made(world);
+        world.world.Hero().word1f2 = 0xffff;
+    };
+    const BubbleView bubble = BubbleOf(alone);
+    ASSERT_FALSE(bubble.lines.empty());
+    EXPECT_EQ(bubble.lines.front().backgroundKind, "sin-gremio-ambos");
+    EXPECT_EQ(bubble.lines.front().prefixKind, "sin-gremio-ambos");
+    EXPECT_EQ(Client::Render::BitsOf(Client::Chat::BubbleBackgroundColor("sin-gremio-ambos")),
+              Client::Render::BitsOf(Client::Chat::BubbleBackgroundColor("aliado")));
+    EXPECT_EQ(Client::Render::BitsOf(Client::Chat::BubblePrefixColor("sin-gremio-ambos")),
+              Client::Render::BitsOf(Client::Chat::BubblePrefixColor("aliado")));
+}
+
+// Where the box is and what the mouse does to it, and the said lines' background by +0x65.
+TEST_F(HeadViewsTest, TheViewHoldsThePlaceTheHoverAndTheGuildByte)
+{
+    // As data/heads/quads.txt draws bubble-one on 1024 x 768.
+    const BubbleView one = BubbleOf("bubble-one");
+    EXPECT_EQ(one.left, 492);
+    EXPECT_EQ(one.top, 326);
+    EXPECT_EQ(one.width, 39);
+
+    const BubbleView away = BubbleOf("bubble-hover-away");
+    const BubbleView swap = BubbleOf("bubble-hover-swap");
+    ASSERT_FALSE(away.lines.empty());
+    ASSERT_FALSE(swap.lines.empty());
+    EXPECT_FALSE(away.hovered);
+    EXPECT_FALSE(away.lines.front().swapped);
+    EXPECT_TRUE(swap.hovered);
+    EXPECT_TRUE(swap.lines.front().swapped);
+    EXPECT_FALSE(swap.lines.back().swapped) << "the said lines do not swap";
+
+    const std::array<std::pair<std::uint8_t, std::string_view>, 3> bytes{
+        {{std::uint8_t{0}, "sin-gremio"}, {std::uint8_t{1}, "gremio"}, {std::uint8_t{2}, "otro-gremio"}}};
+    for (const auto& [byte, kind] : bytes)
+    {
+        HudState said = StateNamed("bubble-one");
+        said.setUp = [made = said.setUp, byte](HudWorld& world)
+        {
+            made(world);
+            // Hand-written: the guild byte (+0x65), which the bubble took from the owner's +0x374.
+            for (auto& bubble : world.world.States().chat.bubbles)
+                bubble.guildByte = byte;
+        };
+        const BubbleView bubble = BubbleOf(said);
+        ASSERT_FALSE(bubble.lines.empty()) << kind;
+        EXPECT_EQ(bubble.lines.back().backgroundKind, kind);
     }
 }
 

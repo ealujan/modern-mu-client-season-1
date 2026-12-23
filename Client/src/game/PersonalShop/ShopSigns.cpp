@@ -89,10 +89,6 @@ struct SignState
     std::int32_t& blink;
 };
 
-// 0x452d50 and 0x452e50 for one row: the box with the text at (0, 0), without leading columns, in the quad shifted by
-// ShopSignRowAt. 0x452d50 paints the box of the sign's width plus 4 (0x452b12) and the quad shows its first `width`
-// columns; MuRet paints only those, which are the visible ones (the others, of the same color in each column, stay
-// outside).
 struct Row
 {
     Ui::Point at;
@@ -102,6 +98,10 @@ struct Row
     const char* kind = Kernel::SignLineKind;
 };
 
+// 0x452d50 and 0x452e50 for one row: the box with the text at (0, 0), without leading columns, in the quad shifted by
+// ShopSignRowAt. 0x452d50 paints the box of the sign's width plus 4 (0x452b12) and the quad shows its first `width`
+// columns; MuRet paints only those, which are the visible ones (the others, of the same color in each column, stay
+// outside).
 void FillTheRow(ShopSignDrawContext& context, const Row& row, int rows, Core::PixelSize screen, ShopSignView& view)
 {
     const Ui::Point at = ShopSignRowAt(row.at, row.width, rows, screen);
