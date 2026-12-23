@@ -63,9 +63,12 @@ inline constexpr std::string_view DialogContractNotes =
     "  `aceptar` and `cancelar` take both the light and the press. Only `left` and `top` in dp place an element or a\n"
     "  zone (its own and its parents'), never margin, padding, `transform`, `right`, `bottom` or %.\n"
     "- The chaos box and the jewel mix add the `dialogKind` words `modo-mezcla`, `joyas-menu`, `joyas-eleccion`,\n"
-    "  `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja`, `caja-clara` (0xa1's cancel and 0xa6's\n"
-    "  OK, lighter at rest) and `caja-blanca` (0xa4's OK, never tinted), the `state` `elegido`, `no-elegido` and `gris`,\n"
-    "  and the `kind` `rotulo` (a button's ink), `titulo-mezcla` (the title's ink) and `heredado` (an ink the game did\n"
+    "  `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja`, `caja-clara` (0xa1's cancel and "
+    "0xa6's\n"
+    "  OK, lighter at rest) and `caja-blanca` (0xa4's OK, never tinted), the `state` `elegido`, `no-elegido` and "
+    "`gris`,\n"
+    "  and the `kind` `rotulo` (a button's ink), `titulo-mezcla` (the title's ink) and `heredado` (an ink the game "
+    "did\n"
     "  not choose): in the mix a text's `kind` is its ink.";
 
 // What the documents show of a text and of a button: the fields as they read them.
