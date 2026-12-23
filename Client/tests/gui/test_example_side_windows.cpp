@@ -135,13 +135,14 @@ void ExpectTheSameHeadOn(Core::PixelSize screen)
     const Head inventory = windows.TheInventorys();
     const Head character = windows.TheCharacters();
 
-    const float near = 2.0f * HalfAPixelOn(Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right));
-    const auto expectTheSame = [near](std::string_view what, const std::vector<Box>& one, const std::vector<Box>& other)
+    const float margin = 2.0f * HalfAPixelOn(Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right));
+    const auto expectTheSame =
+        [margin](std::string_view what, const std::vector<Box>& one, const std::vector<Box>& other)
     {
         SCOPED_TRACE(what);
         ASSERT_EQ(one.size(), 1u);
         ASSERT_EQ(other.size(), 1u);
-        EXPECT_TRUE(AreNear(one.front(), other.front(), near))
+        EXPECT_TRUE(AreNear(one.front(), other.front(), margin))
             << ::testing::PrintToString(one.front()) << " and " << ::testing::PrintToString(other.front());
     };
     for (std::size_t file = 0; file < SharedArt.size(); ++file)
