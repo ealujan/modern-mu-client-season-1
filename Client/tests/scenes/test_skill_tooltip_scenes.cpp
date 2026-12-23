@@ -1,19 +1,23 @@
-#include "Input/Key.h"
-#include "Items/HudItems.h"
-#include "Kernel/WindowLayouts.h"
 #include "Core/PixelSize.h"
 #include "Hud/GameHud.h"
+#include "Input/Key.h"
+#include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/WindowLayouts.h"
+#include "Player/ItemSetState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
-#include "Session/RuntimeStates.h"
+#include "Render/TextureSlot.h"
+#include "Scenes/GameScene.h"
+#include "Session/SessionContexts.h"
 #include "Tooltips/GameTooltips.h"
+#include "Tooltips/SkillTooltip.h"
 #include "Tooltips/TooltipBox.h"
 #include "Tooltips/TooltipLines.h"
-#include "Tooltips/SkillTooltip.h"
 #include "Ui/GameUiState.h"
 #include "Ui/UiCanvas.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/InventoryScenes.h"
 #include "support/SkillTooltipScenes.h"
 #include "support/TooltipScenes.h"
 
@@ -26,6 +30,7 @@
 #include <filesystem>
 #include <functional>
 #include <utility>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -90,7 +95,7 @@ TEST(SkillTooltipStatesTest, NoTwoStatesAreTwins)
     const auto states = Client::Tests::SkillTooltipStates();
     const std::vector<TooltipDrawn> drawn = Everywhere();
     const std::size_t sizes = Client::Tests::TooltipScreens.size();
-    const auto looksAlike = [&drawn, sizes](std::size_t one, std::size_t other)
+    const auto looksAlike = [&drawn](std::size_t one, std::size_t other)
     {
         for (std::size_t size = 0; size < sizes; ++size)
         {
