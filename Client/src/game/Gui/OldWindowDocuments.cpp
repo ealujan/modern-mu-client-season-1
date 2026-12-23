@@ -73,8 +73,6 @@ struct OldChatRowFields
     bool marked = false;
     float markLeft = 0.0f;
     float markTop = 0.0f;
-
-    friend bool operator==(const OldChatRowFields&, const OldChatRowFields&) = default;
 };
 
 struct OldFields
@@ -275,17 +273,13 @@ template <typename Visit> void EachIconsField(OldFields& shown, const OldFields&
     visit("iconsPushUv", shown.iconsPushUv, view.iconsPushUv);
 }
 
-// Every field of the frame and of the kind's document.
+// The fields of one kind's document but the frame's.
 template <typename Visit>
-void EachField(Document document, OldFields& shown, const OldFields& view, OldLists& lists, Visit& visit)
+void EachContentField(Document document, OldFields& shown, const OldFields& view, OldLists& lists, Visit& visit)
 {
     if (document == Document::Icons)
-    {
         EachIconsField(shown, view, visit);
-        return;
-    }
-    EachFrameField(shown, view, visit);
-    if (document == Document::Box)
+    else if (document == Document::Box)
         EachBoxField(shown, view, lists, visit);
     else if (document == Document::AddFriend)
         EachAddField(shown, view, lists, visit);
@@ -300,6 +294,16 @@ void EachField(Document document, OldFields& shown, const OldFields& view, OldLi
     else if (document == Document::Write)
         EachWriteField(shown.write, view.write, lists.write, visit);
 }
+
+// Every field a document reads: the window's frame, which the bar's icons lack, and its kind's own.
+template <typename Visit>
+void EachField(Document document, OldFields& shown, const OldFields& view, OldLists& lists, Visit& visit)
+{
+    if (document != Document::Icons)
+        EachFrameField(shown, view, visit);
+    EachContentField(document, shown, view, lists, visit);
+}
+
 // The blend the content leaves the batch in: the opaque one of a button, otherwise the alpha one, without the alpha
 // test once the shadow's untextured rectangle has been drawn.
 std::string ModeAfter(const Ui::OldWindowContent& content, bool shadow)
@@ -472,8 +476,10 @@ struct OldWindowsModel::State
 OldWindowsModel::OldWindowsModel() : m_state(std::make_unique<State>())
 {
     FieldBinder bind(m_model);
+    // The documents share one model, so the frame they all read is bound once.
+    EachFrameField(m_state->shown, m_state->shown, bind);
     for (const Document document : AllDocuments)
-        EachField(document, m_state->shown, m_state->shown, m_state->lists, bind);
+        EachContentField(document, m_state->shown, m_state->shown, m_state->lists, bind);
 }
 
 OldWindowsModel::~OldWindowsModel() = default;
