@@ -352,16 +352,21 @@ TEST(InventoryZenKind, TheZenKindFollowsTheAmount)
 TEST(InventoryItemMarks, EachWarningHasItsMark)
 {
     using Client::Ui::ItemMark;
-    const std::array<std::pair<std::uint8_t, ItemMark>, 10> kinds{{{0, ItemMark::Normal},
-                                                                   {1, ItemMark::Grey},
-                                                                   {2, ItemMark::Over},
-                                                                   {3, ItemMark::Refused},
-                                                                   {4, ItemMark::Jewel},
-                                                                   {5, ItemMark::Worn},
-                                                                   {6, ItemMark::VeryWorn},
-                                                                   {7, ItemMark::NearlyBroken},
-                                                                   {8, ItemMark::Broken},
-                                                                   {99, ItemMark::Refused}}};
+    struct MarkOfWarning
+    {
+        std::uint8_t warning;
+        ItemMark mark;
+    };
+    const std::array<MarkOfWarning, 10> kinds{{{0, ItemMark::Normal},
+                                               {1, ItemMark::Grey},
+                                               {2, ItemMark::Over},
+                                               {3, ItemMark::Refused},
+                                               {4, ItemMark::Jewel},
+                                               {5, ItemMark::Worn},
+                                               {6, ItemMark::VeryWorn},
+                                               {7, ItemMark::NearlyBroken},
+                                               {8, ItemMark::Broken},
+                                               {99, ItemMark::Refused}}};
     for (const auto& [warning, mark] : kinds)
     {
         ASSERT_TRUE(Client::Ui::ItemMarkOfWarning(warning).has_value()) << int{warning};
