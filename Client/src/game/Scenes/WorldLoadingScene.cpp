@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "FrontEnd/LoadingViews.h"
 #include "Input/InputState.h"
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
@@ -9,18 +10,16 @@
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
-#include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
 #include "Assets/SceneTextures.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Scenes/LoadingDrawing.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Assets/TextureSets.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 
-#include <array>
-#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -28,22 +27,6 @@ namespace Client::Scenes
 {
 namespace
 {
-// 0x640c10's mosaic in 800 × 600: LSBg01 top left (400 × 512), 02 top right, 03 bottom left (400 × 88, at y = 512)
-// and 04 bottom right.
-struct Tile
-{
-    std::uint16_t slot = 0;
-    int x = 0;
-    int y = 0;
-    int width = 0;
-    int height = 0;
-};
-constexpr std::array<Tile, 4> Tiles = {{
-    {0x71e, 0, 0, 400, 512},
-    {0x71f, 400, 0, 400, 512},
-    {0x720, 0, 512, 400, 88},
-    {0x721, 400, 512, 400, 88},
-}};
 constexpr int MosaicWidth = 800;
 constexpr int MosaicHeight = 600;
 } // namespace
@@ -88,25 +71,17 @@ void WorldLoadingScene::Step(const Input::InputState& /*input*/)
     m_done = m_drawn;
 }
 
+FrontEnd::WorldLoadingView WorldLoadingScene::View(Core::PixelSize screen) const
+{
+    return FrontEnd::WorldLoadingView{.scaleX = Render::DesignScale(screen.width, MosaicWidth),
+                                      .scaleY = Render::DesignScale(screen.height, MosaicHeight)};
+}
+
 // The 800 × 600 design on the center canvas, with black beside it (ADR 0031).
 void WorldLoadingScene::Render(Render::Frame::SceneCanvas& canvas)
 {
     const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
-    const Core::PixelSize screen = canvas.sprites.Screen();
-    canvas.sprites.SetBlend(Render::BlendMode::Alpha);
-    for (const Tile& tile : Tiles)
-    {
-        const Assets::TextureBufferSize buffer = m_textures.BufferSize(Render::TextureSlot{tile.slot});
-        canvas.sprites.Image(Render::UiImage{.slot = Render::TextureSlot{tile.slot},
-                                             .x = tile.x,
-                                             .y = tile.y,
-                                             .width = tile.width,
-                                             .height = tile.height,
-                                             .textureWidth = static_cast<float>(buffer.width),
-                                             .textureHeight = static_cast<float>(buffer.height),
-                                             .scaleX = Render::DesignScale(screen.width, MosaicWidth),
-                                             .scaleY = Render::DesignScale(screen.height, MosaicHeight)});
-    }
+    DrawWorldLoading(View(canvas.sprites.Screen()), m_textures, canvas.sprites);
     m_drawn = true;
 }
 

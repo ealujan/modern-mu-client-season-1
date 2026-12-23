@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
+#include "FrontEnd/LoadingViews.h"
 #include "GameApi.h"
 #include "Input/InputState.h"
 #include "Scenes/IScene.h"
@@ -39,6 +41,9 @@ public:
     [[nodiscard]] bool WantsToQuit() const override;
     [[nodiscard]] bool WantsTextInput() const override;
     [[nodiscard]] bool HoldsTheLastFrame() const override;
+
+    // What the frame draws: the mosaic's scales on `screen`.
+    [[nodiscard]] FrontEnd::WorldLoadingView View(Core::PixelSize screen) const;
 
 private:
     SceneContext m_context;
