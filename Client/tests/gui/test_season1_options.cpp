@@ -15,14 +15,17 @@
 #include "FrontEnd/LoadingViews.h"
 #include "FrontEnd/LoginViews.h"
 #include "FrontEnd/SelectionViews.h"
+#include "Ui/DialogView.h"
 #include "Ui/MenuBar.h"
 #include "Ui/NoticeWindow.h"
 #include "Gui/GuiHost.h"
+#include "Gui/DialogPanelFields.h"
 #include "Gui/DialogWindows.h"
 #include "Gui/GuildWindows.h"
 #include "Gui/OldWindowDocuments.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
+#include "Gui/MoveFields.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/PartyWindows.h"
@@ -1063,6 +1066,10 @@ struct WindowModel
             return oldWindows->Model();
         if (dialogs.has_value())
             return dialogs->Model();
+        if (panels.has_value())
+            return panels->Model();
+        if (move.has_value())
+            return move->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -1080,6 +1087,8 @@ struct WindowModel
     std::optional<GuildModel> guild;
     std::optional<OldWindowsModel> oldWindows;
     std::optional<DialogModel> dialogs;
+    std::optional<PanelDialogModel> panels;
+    std::optional<MoveModel> move;
 };
 
 // The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
@@ -1185,6 +1194,18 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
         opened->oldWindows.emplace();
+        return opened;
+    }
+    if (window == DialogDocumentNames[static_cast<std::size_t>(Ui::DialogLayer::Panels)])
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(PanelDialogModelName));
+        opened->panels.emplace();
+        return opened;
+    }
+    if (window == MoveDocumentName)
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(MoveModelName));
+        opened->move.emplace();
         return opened;
     }
     if (std::ranges::find(DialogDocumentNames, window) != DialogDocumentNames.end())
