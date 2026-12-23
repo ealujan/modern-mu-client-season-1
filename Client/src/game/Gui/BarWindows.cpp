@@ -240,6 +240,8 @@ BarWindows::~BarWindows() = default;
 void BarWindows::Show(BarLayer layer, const BarView& view, const Render::CanvasTransform& canvas)
 {
     m_model.Fill(layer, view);
+    // The helps ask for zones of layers not shown yet in the frame.
+    m_layers->Place(canvas);
     m_layers->Show(IndexOf(layer), canvas);
 }
 
