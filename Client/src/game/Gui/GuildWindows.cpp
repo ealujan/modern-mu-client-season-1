@@ -862,7 +862,8 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceThePositions(const GuildView
         Guild::GuildPositionsView moved = *views.positions;
         moved.x = place.x;
         moved.y = place.y;
-        Show(layer, GuildViews{.positions = &moved}, canvas);
+        m_model.Move(layer, GuildViews{.positions = &moved});
+        m_layers->Show(IndexOf(layer), canvas);
     }
     Guild::GuildPositionsLayout& layout = place.positions;
     layout.width = corner.width;
@@ -892,7 +893,8 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceTheCreate(const GuildViews& 
         Guild::SecondGuildView moved = *views.create;
         moved.x = place.x;
         moved.y = place.y;
-        Show(layer, GuildViews{.create = &moved}, canvas);
+        m_model.Move(layer, GuildViews{.create = &moved});
+        m_layers->Show(IndexOf(layer), canvas);
     }
     Guild::SecondGuildLayout& layout = place.create;
     layout.width = corner.width;
@@ -930,7 +932,8 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceTheWindow(const GuildViews& 
         Guild::GuildWindowView moved = *views.window;
         moved.x = place.x;
         moved.y = place.y;
-        Show(layer, GuildViews{.window = &moved}, canvas);
+        m_model.Move(layer, GuildViews{.window = &moved});
+        m_layers->Show(IndexOf(layer), canvas);
     }
     Guild::GuildLayout& layout = place.window;
     layout.width = corner.width;

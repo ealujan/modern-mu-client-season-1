@@ -124,7 +124,7 @@ public:
     // layout from the others (the original's box for a zone it lacks or hides). None without the zone `inventory`.
     [[nodiscard]] std::optional<Hud::InventoryPlace> Place(const Hud::InventoryView& view,
                                                            const Render::CanvasTransform& canvas);
-    // The layer's fields from `view` (Changed for what differs), the documents laid out on `canvas` and the layer's
+    // The layer's fields from `view` (Changed for what differs), the layer's document laid out on `canvas` and
     // updated: its zones answer from now on.
     void Show(Hud::InventoryLayer layer, const Hud::InventoryView& view, const Render::CanvasTransform& canvas);
     // The layer's window, as last shown, into `list`.
