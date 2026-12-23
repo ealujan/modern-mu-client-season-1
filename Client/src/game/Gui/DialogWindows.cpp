@@ -6,8 +6,8 @@
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/GuiBox.h"
-#include "Math/X87.h"
 #include "Gui/ViewFields.h"
+#include "Gui/ZoneBoxes.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Ui/DialogView.h"
@@ -135,10 +135,7 @@ std::optional<Ui::Rect> DialogWindows::ZoneOf(std::string_view zone, int index) 
     const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(static_cast<std::size_t>(*m_openLayer), zone, index);
     if (!box.has_value())
         return std::nullopt;
-    const int left = Math::Truncate(box->left);
-    const int top = Math::Truncate(box->top);
-    return Ui::Rect{
-        .x = left, .y = top, .width = Math::Truncate(box->right) - left, .height = Math::Truncate(box->bottom) - top};
+    return RectOf(*box);
 }
 
 const Ui::DialogZones& DialogWindows::Zones() const

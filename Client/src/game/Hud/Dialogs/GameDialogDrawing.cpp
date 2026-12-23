@@ -1285,6 +1285,7 @@ Core::Expected<void, std::string> DrawTheShopText(Frame& frame)
 // them at 24). All without blend: 0x63140b sets the normal one later, and its switch has no 0x9c.
 void DrawTheConfirmBox(Frame& frame)
 {
+    // Not SetTheOpenDialog: written every frame, it is not an opening (counted, 0x9c would never follow a skin).
     frame.context.world.Dialogs().current = ConfirmDialog;
     const Social::ConfirmBoxState& box = frame.states.social.confirmBox;
     const std::int32_t step =

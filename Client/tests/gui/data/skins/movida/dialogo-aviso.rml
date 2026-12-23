@@ -4,6 +4,8 @@
     <link type="text/rcss" href="../season1/dialogo.rcss"/>
     <style>
         .generico .boton.aceptar { left: 304dp; }
+        .si-no .boton.aceptar { left: 254dp; }
+        .si-no .boton.cancelar { left: 354dp; }
     </style>
 </head>
 <body data-model="dialogs">

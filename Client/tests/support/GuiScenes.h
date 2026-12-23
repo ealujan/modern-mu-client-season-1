@@ -188,9 +188,12 @@ protected:
         // without keeping them.
         std::uint32_t vertexHash = 0x811c9dc5u;
         // The vertices it drew from the art, their texture empty: what a piece's ported quads of art are compared with.
+        // Kept only with `m_keepTheArt`.
         std::vector<DrawnVertex> art;
     };
     std::vector<GuiPoint> m_guiPoints;
+    // A test that reads GuiPoint::art sets it: a long replay would otherwise keep every frame's vertices.
+    bool m_keepTheArt = false;
     std::size_t m_guiTexts = 0;
 
 private:

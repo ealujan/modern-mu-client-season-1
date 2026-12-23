@@ -331,6 +331,26 @@ TEST_F(DialogViewsTest, TheMoneyBoxsViewHoldsTheEditAsItsLastOwnerLeftIt)
     }
 }
 
+// 0x471ae0 sets 0x7d3a10c back to 0x9c every frame it draws: that write is not an opening, or its buttons would never
+// follow a skin.
+TEST_F(DialogViewsTest, TheConfirmBoxesDrawIsNotAnOpening)
+{
+    const DialogState* state = StateNamed("confirm-two-buttons-2-rows");
+    ASSERT_NE(state, nullptr);
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    scene.Open(*state);
+    const std::uint32_t openings = scene.world.Dialogs().openings;
+    for (int frame = 0; frame < 3; ++frame)
+    {
+        const auto drawn = Client::Tests::DrawTheDialogPiece(scene, *state);
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    }
+    EXPECT_EQ(scene.world.Dialogs().current, 0x9c);
+    EXPECT_EQ(scene.world.Dialogs().openings, openings);
+    EXPECT_FALSE(scene.sprites.Vertices().empty());
+}
+
 // With a port, `show` gets the view and the ported drawing stays out; with no dialog open it is still called, so a
 // document can hide.
 TEST_F(DialogViewsTest, ThePortShowsTheViewInPlaceOfTheDrawing)

@@ -27,8 +27,8 @@
 #include <vector>
 
 // The menu's and the notices' clicks come from their documents (dialogs family): season1's zones are the original's
-// boxes, and a skin that moves a button (tests/gui/data/skins/movida: a notice's OK 20 units to the right, the Esc
-// menu's second row 10 lower) takes its light and its press with it.
+// boxes, and a skin that moves a button (tests/gui/data/skins/movida: a notice's OK and a question's yes and no 20
+// units to the right, the Esc menu's second row 10 lower) takes its light and its press with it.
 namespace Client::GameGui
 {
 namespace
@@ -41,6 +41,8 @@ constexpr Core::PixelSize FullHd{1920, 1080};
 constexpr Core::PixelSize Hd900{1600, 900};
 // A one-line generic OK, which closes without quitting the game.
 constexpr std::int32_t NoticeId = 0x87;
+// The trade's question, with a yes and a no.
+constexpr std::int32_t TradeQuestionId = 0x78;
 
 struct Zone
 {
@@ -149,6 +151,19 @@ protected:
         }
     }
 
+    // Keeps in `states` the buttons' states of each view shown from now on.
+    static void ListenForTheStates(DialogDocuments& windows, std::vector<std::string>& states)
+    {
+        const auto shown = windows.ports.show;
+        windows.ports.show = [&states, shown](const Ui::DialogView& view)
+        {
+            states.clear();
+            for (const Ui::DialogButtonView& button : view.buttons)
+                states.push_back(button.state);
+            shown(view);
+        };
+    }
+
     Tables::GameData m_data;
 };
 
@@ -228,6 +243,47 @@ TEST_F(DialogZonesTest, AMovedButtonMovesItsLight)
     scene.mouse = {.x = 290, .y = 105};
     Draw(windows, scene);
     EXPECT_EQ(state, "normal");
+}
+
+TEST_F(DialogZonesTest, AMovedYesAndNoMoveTheirLight)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    std::vector<std::string> states;
+    ListenForTheStates(windows, states);
+    DialogScene scene(m_data);
+    Open(scene, TradeQuestionId, 320, 105);
+    Draw(windows, scene);
+    Draw(windows, scene);
+    EXPECT_EQ(states, (std::vector<std::string>{"encima", "normal"})) << "where only the moved yes lies";
+    scene.mouse = {.x = 240, .y = 105};
+    Draw(windows, scene);
+    EXPECT_EQ(states, (std::vector<std::string>{"normal", "normal"})) << "where only the original yes lay";
+    scene.mouse = {.x = 420, .y = 105};
+    Draw(windows, scene);
+    EXPECT_EQ(states, (std::vector<std::string>{"normal", "encima"})) << "where only the moved no lies";
+    scene.mouse = {.x = 340, .y = 105};
+    Draw(windows, scene);
+    EXPECT_EQ(states, (std::vector<std::string>{"normal", "normal"})) << "where only the original no lay";
+}
+
+TEST_F(DialogZonesTest, AMovedMenuRowMovesItsLight)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    std::vector<std::string> states;
+    ListenForTheStates(windows, states);
+    DialogScene scene(m_data);
+    Open(scene, Ui::EscapeMenuDialog, 320, 117);
+    Draw(windows, scene);
+    Draw(windows, scene);
+    ASSERT_EQ(states.size(), 5u);
+    EXPECT_EQ(states[1], "encima") << "where only the moved row lies";
+    scene.mouse = {.x = 320, .y = 95};
+    Draw(windows, scene);
+    EXPECT_EQ(states, std::vector<std::string>(5, "normal")) << "where only the original row lay";
 }
 
 // The second row lies 10 units lower: a press in what only the original row covered is not taken, and one in what only

@@ -6,9 +6,9 @@
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
+#include "Gui/ZoneBoxes.h"
 #include "Hud/BarView.h"
 #include "Kernel/WindowLayouts.h"
-#include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 
@@ -267,12 +267,7 @@ bool BarWindows::InZone(std::string_view zone, int index) const
 
 Kernel::LayoutBox WholeUnitsBox(const Gui::GuiBox& box, std::int32_t cornerX, std::int32_t cornerY)
 {
-    const std::int32_t left = Math::Truncate(box.left);
-    const std::int32_t top = Math::Truncate(box.top);
-    return Kernel::LayoutBox{.left = left - cornerX,
-                             .top = top - cornerY,
-                             .width = Math::Truncate(box.right) - left,
-                             .height = Math::Truncate(box.bottom) - top};
+    return LayoutBoxOf(box, cornerX, cornerY);
 }
 
 std::optional<Gui::GuiBox> BarWindows::ZoneBox(std::string_view zone, int index) const

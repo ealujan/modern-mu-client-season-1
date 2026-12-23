@@ -716,6 +716,8 @@ public:
     explicit DialogFrames(Client::Core::PixelSize screen, bool optionsOpen = false)
         : GuiScene(screen), m_optionsOpen(optionsOpen)
     {
+        // ExpectTheSameArtInTheDocuments reads them.
+        m_keepTheArt = true;
     }
 
 protected:

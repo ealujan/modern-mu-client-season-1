@@ -69,12 +69,12 @@ protected:
         return found == m_quads.end() ? nullptr : &*found;
     }
 
-    static const DialogState& StateNamed(std::string_view name)
+    // Null without a state of that name.
+    static const DialogState* StateNamed(std::string_view name)
     {
         const auto found = std::ranges::find_if(Tests::DialogStates(),
                                                 [name](const DialogState& state) { return state.name == name; });
-        EXPECT_NE(found, Tests::DialogStates().end()) << name;
-        return *found;
+        return found == Tests::DialogStates().end() ? nullptr : &*found;
     }
 
     // The state on a new scene, drawn with the documents into their list.
@@ -132,10 +132,14 @@ TEST_F(Season1DialogsTest, OnlyTheOpenDialogsDocumentIsShown)
     DialogDocuments windows(Xga);
     ASSERT_TRUE(windows.Opened());
     DialogScene menu(m_data);
-    Draw(windows, StateNamed("menu-open"), menu);
+    const DialogState* menuState = StateNamed("menu-open");
+    ASSERT_NE(menuState, nullptr);
+    Draw(windows, *menuState, menu);
     ASSERT_FALSE(windows.documents.list.Commands().empty());
     DialogScene invited(m_data);
-    Draw(windows, StateNamed("party-invitation"), invited);
+    const DialogState* invitation = StateNamed("party-invitation");
+    ASSERT_NE(invitation, nullptr);
+    Draw(windows, *invitation, invited);
     ASSERT_FALSE(windows.documents.list.Commands().empty());
 
     windows.documents.list.ClearCommands();
@@ -182,7 +186,9 @@ TEST_F(Season1DialogsTest, AMissingDocumentFallsBackToSeason1)
     DialogDocuments windows(Xga, &skins, "ajena");
     ASSERT_TRUE(windows.Opened());
     DialogScene scene(m_data);
-    Draw(windows, StateNamed("party-invitation"), scene);
+    const DialogState* invitation = StateNamed("party-invitation");
+    ASSERT_NE(invitation, nullptr);
+    Draw(windows, *invitation, scene);
     const RecordedCase* recorded = Recorded("party-invitation", Xga);
     ASSERT_NE(recorded, nullptr);
 

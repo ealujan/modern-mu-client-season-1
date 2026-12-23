@@ -297,7 +297,7 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
         add(static_cast<std::uint32_t>(vertex.blend));
         for (const char letter : vertex.texture)
             add(static_cast<std::uint32_t>(static_cast<unsigned char>(letter)));
-        if (vertex.texture.starts_with("art "))
+        if (m_keepTheArt && vertex.texture.starts_with("art "))
         {
             DrawnVertex art = vertex;
             art.texture.clear();
