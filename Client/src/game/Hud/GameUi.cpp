@@ -143,9 +143,6 @@ using Ui::UpKey;
 constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
 // 0x5a10f0: the zen dialog, with the field in the EDIT of [0x5763504].
 constexpr std::int32_t MoneyDialog = 0x73;
-// 0x5e455a and 0x5e4573: the character window, from 0x78aba14 and 0x78aba18.
-constexpr std::int32_t CharacterWindowWidth = 0xbe;
-constexpr std::int32_t CharacterWindowHeight = 0x1b1;
 // Class 4, the Dark Lord: five point buttons (0x5e4598) and the pet orders with Shift (0x420e30).
 // 0x4246ea..0x424709: the pet button, fixed on the screen.
 constexpr std::int32_t PetButtonLeft = 0x217;
@@ -339,6 +336,12 @@ bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t to
             std::int32_t bottom)
 {
     return context.mouseX >= left && context.mouseX < right && context.mouseY >= top && context.mouseY < bottom;
+}
+
+// InRect with a layout's box at the corner (x, y).
+bool InBox(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
+{
+    return InRect(context, x + box.left, y + box.top, x + box.left + box.width, y + box.top + box.height);
 }
 
 Core::Expected<void, std::string> Toggle(Ui::PanelRegistry& panels, Ui::PanelId id)
@@ -1142,7 +1145,8 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
     Kernel::MouseState& mouse = context.world.Mouse();
     const std::int32_t x = context.world.Hud().characterX;
     const std::int32_t y = context.world.Hud().characterY;
-    if (InRect(context, x, y, x + CharacterWindowWidth, y + CharacterWindowHeight))
+    const Kernel::CharacterLayout& layout = context.world.Hud().characterLayout;
+    if (InRect(context, x, y, x + layout.window.width, y + layout.window.height))
         context.world.GameUi().mouseOnUi = 1;
     const Kernel::ActorState& hero = context.world.Hero();
     const std::int32_t buttons = Kernel::BaseClassOf(hero.characterClass) == Kernel::CharacterClass::DarkLord ? 5 : 4;
@@ -1152,8 +1156,7 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
         {
             for (std::int32_t button = 0; button < buttons; ++button)
             {
-                const std::int32_t top = y + 0x73 + button * 0x3c;
-                if (!InRect(context, x + 0x7d, top, x + 0x95, top + 0x18) || !mouse.pendingClick)
+                if (!InBox(context, x, y, layout.points[static_cast<std::size_t>(button)]) || !mouse.pendingClick)
                     continue;
                 mouse.pendingClick = false;
                 if (auto sent = Chat::SendRaw(context.chat,
@@ -1165,7 +1168,7 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
             }
         }
     }
-    if (!InRect(context, x + 0x19, y + 0x18b, x + 0x31, y + 0x1a3) || !mouse.pendingClick)
+    if (!InBox(context, x, y, layout.close) || !mouse.pendingClick)
         return {};
     mouse.pendingClick = false;
     mouse.updateTime = 0;
