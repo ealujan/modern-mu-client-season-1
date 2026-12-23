@@ -20,6 +20,8 @@
 #include "Core/Windows1252BestFit.h"
 #include "Ui/DialogRows.h"
 #include "Ui/DialogView.h"
+#include "Ui/EditView.h"
+#include "Ui/OldControlViews.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
@@ -171,16 +173,6 @@ void DrawTheDialogBox(Render::SpriteBatch& sprites, std::int32_t height, std::in
     Quad(sprites, BoxEdgeSlot, BoxX, y, BoxWidth, BoxEdge, BoxDu, BoxDv);
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Opaque);
-}
-
-// 0x5542f0(x, y, text, 0, 1, 0): 0x465950 with the DC's font and 0x6c8e5c's colors; an empty one is not drawn. It does
-// not measure (0x77f31b8 is 0x554180's).
-void DrawTheLine(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
-{
-    if (text.empty())
-        return;
-    context.text.Draw(x, y, text,
-                      Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors});
 }
 } // namespace
 
@@ -614,6 +606,7 @@ void FillTheDialogButtons(Ui::GameHudContext& context, const Ui::PanelDialogStat
     }
 }
 
+// 0x5542f0: 0x465950, which measures nothing (0x77f31b8 is 0x554180's).
 void DrawThePanelRows(Ui::GameHudContext& context, const Ui::DialogView& view)
 {
     for (const Ui::DialogRowView& row : view.rows)
