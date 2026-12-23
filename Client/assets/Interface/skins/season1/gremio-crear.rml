@@ -39,7 +39,8 @@
         <mu-img id="name-box" src="Data/Interface/Item_Money.jpg" mode="alpha" uv="0 0 0.859375 0.5625"/>
         <mu-text class="page-text" font="bold" text-color="ffe6e6e6" background="00000000" mode="alpha"
                  data-attr-text="createNameLabel"/>
-        <mu-edit id="name-field" data-if="createFieldShown" mode="alpha" text-color="ffe6e6e6" background="00000000"
+        <!-- The EDIT of 0x655130 draws its own text color (white), not the labels' 0xffe6e6e6. -->
+        <mu-edit id="name-field" data-if="createFieldShown" mode="alpha" text-color="ffffffff" background="00000000"
                  data-attr-text="createFieldText" data-attr-masked="createFieldMasked"
                  data-attr-multiline="createFieldMultiline" data-attr-first-column="createFieldFirstColumn"
                  data-attr-caret-row="createFieldCaretRow" data-attr-caret-column="createFieldCaretColumn"

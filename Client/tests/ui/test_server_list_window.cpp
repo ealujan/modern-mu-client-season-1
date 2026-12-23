@@ -105,12 +105,6 @@ Rect Area(const UiImage& image)
     return Rect{.x = image.x, .y = image.y, .width = image.width, .height = image.height};
 }
 
-// 380 is number 1 of group 19, at slot 10: non-PvP, in light yellow. 400 and 401 are in group 20, at slot 4, where
-// all have PvP.
-constexpr PackedColor Gray{0xffe2e2e2};
-constexpr PackedColor White{0xffffffff};
-constexpr PackedColor Yellow{0xff79ffff};
-
 // 0x6451d0: the box height is 10 times the buffer height of slot 0x19 plus 12.
 TEST(ServerListWindowTest, TheDescriptionIsTenLinesOfItsTexture)
 {
