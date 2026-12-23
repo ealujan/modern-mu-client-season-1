@@ -3,7 +3,7 @@
  * charla.rml, carta-leer.rml, carta-escribir.rml, lista-ventanas.rml; amigos-barra.rml, the bar's friends icons). The
  * game places these windows (the player drags and resizes them, and the game puts their children), so a document draws
  * at the places its model gives, in whole reference units from the screen's corner, and has no zones: a skin restyles
- * the windows (the frame in marco-viejo.rml, the buttons in boton-viejo.rml, the lists' bars in lista-vieja.rml) and
+ * the windows (the frame in marco-viejo.rml, the buttons in boton-viejo.rml, the lists' bars in barra-vieja.rml) and
  * does not move a control inside them yet. The documents take no input.
  *
  * The kinds are words the model gives: a button's `kind` is `normal`, `encima`, `apretado` or `deshabilitado` and its
@@ -39,4 +39,10 @@ mu-img, mu-text, mu-rect, mu-edit, div {
 /* 0x461cd0's band over the chosen row, in white with 0.3 of alpha or, with the list holding the arrow keys, 0.7. */
 .banda[kind="elegida"] { mu-tint: 1 1 1 0.3; }
 .banda[kind="elegida-con-teclas"] { mu-tint: 1 1 1 0.7; }
+/* 0x491960's colors of the window list (0x637680): the background (palette 3) and its edges (15), and the stripe of the
+   chosen chat (16) or of one that waits (17). The blink is the model's alpha, over these. */
+.lista[kind="fondo"] { mu-tint: #000000ff; }
+.lista[kind="borde"] { mu-tint: #c2c2c2ff; }
+.lista[kind="elegida"] { mu-tint: #c2c2c2ff; }
+.lista[kind="en-espera"] { mu-tint: #d1bc86ff; }
 .sobre { position: absolute; display: block; }

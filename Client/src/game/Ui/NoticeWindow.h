@@ -4,8 +4,6 @@
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Notices.h"

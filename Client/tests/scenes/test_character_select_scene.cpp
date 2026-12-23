@@ -107,6 +107,7 @@
 #include "support/TestGameServer.h"
 #include "support/TemporaryFolder.h"
 #include "support/UiInput.h"
+#include "support/BarArt.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"

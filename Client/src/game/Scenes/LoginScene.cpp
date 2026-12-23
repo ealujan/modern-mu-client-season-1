@@ -209,10 +209,8 @@ Core::Expected<std::vector<Kernel::WorldObject>, std::string> CreateTheAddedObje
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 // glColor4f(1, 1, 1, 0.5) with the normal blend, before switching to the additive one: nothing is drawn with it.
 constexpr Render::Color HalfWhite{1.0f, 1.0f, 1.0f, 0.5f};
-// glColor3f(0.25, 0.1, 0.1), the sand's (0x3e800000 and 0x3dcccccd), and glColor3f(0.8, 0.7, 0.6), the texts'
-// (0x3f4ccccd, 0x3f333333 and 0x3f19999a). glColor3f leaves alpha at 1.
+// glColor3f(0.25, 0.1, 0.1), the sand's (0x3e800000 and 0x3dcccccd). glColor3f leaves alpha at 1.
 constexpr Render::Color SandColor{0.25f, 0.1f, 0.1f, 1.0f};
-constexpr Render::Color TextColor{0.8f, 0.7f, 0.6f, 1.0f};
 
 // A background: 0x621b60(slot, x, 25, 320, 320, 0, 0, 1, 1, 1, 1, 0).
 Render::OriginalQuad Background(std::uint16_t slot, float x)

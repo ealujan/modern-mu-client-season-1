@@ -349,22 +349,15 @@ PortraitDrawer PortraitDrawerOf(const GameFrame& frame,
 
 // Each old window at its turn: its document where it has one, between the batch's flushes (the ported 2D before it,
 // and what follows after it). Without documents (a scene without a skin) nothing is shown.
-std::function<void(const Ui::OldWindowView&)> ShowTheOldWindow(GameFrame& frame,
-                                                               const Ui::OldWindowDrawContext& context)
+std::function<void(const Ui::OldWindowView&)> ShowTheOldWindow(GameFrame& frame)
 {
-    return [&frame, &context](const Ui::OldWindowView& view)
+    return [&frame](const Ui::OldWindowView& view)
     {
         if (frame.oldWindows == nullptr)
             return;
         Render::Frame::SceneCanvas& canvas = *frame.canvas;
         const Render::CanvasTransform hud = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
-        frame.oldWindows->Show(view, hud);
-        frame.oldWindows->Draw(view.kind, hud, canvas.gui);
-        if (canvas.gui.Commands().empty())
-            return;
-        canvas.flushSprites();
-        canvas.flushGui();
-        Ui::LeaveTheBatchAfterTheWindow(canvas.sprites, view);
+        frame.oldWindows->Present(view, hud, canvas.gui, canvas.sprites, canvas.flushSprites, canvas.flushGui);
     };
 }
 
@@ -410,7 +403,7 @@ StageResult DrawTheOldWindows(GameInterface& ui)
                                            .portrait = drawThePortrait,
                                            .globals = &drawGlobals,
                                            .stepView = &drawStep};
-    const std::function<void(const Ui::OldWindowView&)> show = ShowTheOldWindow(frame, windowContext);
+    const std::function<void(const Ui::OldWindowView&)> show = ShowTheOldWindow(frame);
     if (auto windows = Ui::WalkTheOldWindows(oldWindows, windowContext, windowView, show); !windows.HasValue())
         return Core::Unexpected(windows.Error());
     return Then(Ui::WalkTheWindowList(oldWindows, windowContext, windowView, show));
