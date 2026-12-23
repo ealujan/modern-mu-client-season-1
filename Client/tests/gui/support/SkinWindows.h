@@ -23,6 +23,7 @@
 #include "Gui/OptionsTarget.h"
 #include "Gui/PartyWindows.h"
 #include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
+#include "Gui/ViewFields.h"
 #include "Platform/Resolution.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ScreenLayout.h"
