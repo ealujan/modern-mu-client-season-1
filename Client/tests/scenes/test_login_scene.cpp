@@ -144,17 +144,10 @@ constexpr std::string_view LeftText = "texto de la izquierda";
 constexpr std::string_view RightText = "texto de la derecha";
 constexpr std::string_view VersionFormat = "prueba %s fin";
 constexpr std::string_view Version = "9.8.7";
-constexpr std::string_view VersionPlaced = "prueba 9.8.7 fin";
 
-// The style of the three texts: font DAT_05763554, the text in white (DAT_006c8e5c) and the background at 0x80000000
-// (DAT_006c8e64).
-constexpr TextStyle LoginTextStyle{FontKind::Normal, TextColors{PackedColor{0xffffffff}, PackedColor{0x80000000}}};
-
-// The colors of 0x6350b0: the backgrounds' white, glColor3f(0.25, 0.1, 0.1) of the sand and glColor3f(0.8, 0.7, 0.6)
-// of the texts.
+// The colors of 0x6350b0: the backgrounds' white and glColor3f(0.25, 0.1, 0.1) of the sand.
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr Color SandColor{0.25f, 0.1f, 0.1f, 1.0f};
-constexpr Color TextColor{0.8f, 0.7f, 0.6f, 1.0f};
 
 // The frame clock of the tests that do not look at the sand.
 constexpr std::chrono::milliseconds AnyClock{40};

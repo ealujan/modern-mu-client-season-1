@@ -786,6 +786,21 @@ TEST_F(Season1ElementsTest, MuRectInAlphaModeDrawsWithoutTheAlphaTestAsThePorted
     EXPECT_EQ(m_list.Commands()[1].blend, Render::GuiBlend::Alpha);
 }
 
+// The window list's blink: the kind gives the colour (RCSS) and the model a number, which multiplies the colour's
+// alpha. A float that no byte over 255 gives back is read exactly.
+TEST_F(Season1ElementsTest, MuRectAlphaMultipliesTheColorsAlphaExactly)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-rect mode="alpha" color="1 0.5 0 0.5" alpha="0.1" style="{0}"/>)"
+                                         R"(<mu-rect mode="alpha" color="1 0.5 0 1" style="{0}"/>)",
+                                         Place)));
+
+    const std::vector<glm::vec4> colors = ColorsOf(m_list);
+    ASSERT_EQ(colors.size(), 12u);
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(colors.front().a), std::bit_cast<std::uint32_t>(0.5f * 0.1f));
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(colors.back().a), std::bit_cast<std::uint32_t>(1.0f));
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(colors.front().g), std::bit_cast<std::uint32_t>(0.5f));
+}
+
 // "straight:" is the name GuiTextures gives the art a mode asks for, not one for a document to write: the element says
 // so and draws nothing, as art that did not load does, in any case of the letters.
 TEST_F(Season1ElementsTest, ASrcWithTheStraightPrefixIsRefused)
@@ -1044,7 +1059,7 @@ TEST_F(Season1ElementsTest, AGameSourceDrawsTheSlotTheGamePainted)
 
 // The game's 8 x 8 image at its first mark slot, drawn by a document: the quad is on that slot and nothing but the
 // game's own upload reached the store. The skin tools' list (OpenFiles) names the Data folder's art only, so the
-// game's is not in it; that the window's art is named "game:<n>" is the render interface's test.
+// game's is not in it.
 TEST_F(Season1ElementsTest, AGameSlotIsTheGamesTexture)
 {
     const Render::TextureSlot mark = Render::FirstGuildMarkTextureSlot;
@@ -1116,11 +1131,8 @@ constexpr float LoginBackBufferHeight = 256.0f;
 constexpr std::string_view LoadBar = "Data/Interface/server_ex01.tga";
 constexpr float LoadBarBufferWidth = 512.0f;
 constexpr float LoadBarBufferHeight = 16.0f;
-constexpr std::string_view ButtonArt = "Data/Interface/b_connect.tga";
 constexpr int ButtonWidth = 54;
 constexpr int ButtonHeight = 30;
-constexpr float ButtonBufferWidth = 64.0f;
-constexpr float ButtonBufferHeight = 128.0f;
 constexpr int BalloonBox = 118;
 constexpr std::string_view WindowPlace = "left: 347dp; top: 348dp; width: 329dp; height: 245dp;";
 
