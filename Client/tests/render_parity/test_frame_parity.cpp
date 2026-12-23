@@ -725,7 +725,7 @@ TEST_F(BarFrameParityTest, TheBarMatchesAcrossBackends)
     {
         return;
     }
-    const auto* state = std::ranges::find(BarStates, std::string_view{"experience-help"}, &BarState::name);
+    const auto state = std::ranges::find(BarStates, std::string_view{"experience-help"}, &BarState::name);
     ASSERT_NE(state, BarStates.end());
     const std::vector<ShownLayer> layers = LayersOf(*state);
     ASSERT_EQ(layers.size(), 4U);
@@ -827,7 +827,7 @@ TEST_F(InventoryFrameParityTest, TheInventoryMatchesAcrossBackends)
     {
         return;
     }
-    const auto* state = std::ranges::find(InventoryStates, std::string_view{"busy"}, &InventoryState::name);
+    const auto state = std::ranges::find(InventoryStates, std::string_view{"busy"}, &InventoryState::name);
     ASSERT_NE(state, InventoryStates.end());
     SkinDocuments documents(BarScreen);
     const auto windows = documents.OpenWindows<GameGui::InventoryWindows>();
