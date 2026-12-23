@@ -68,7 +68,6 @@
 #include "support/SceneDataFiles.h"
 #include "support/SlotNamedText.h"
 #include "support/TestGameServer.h"
-#include "FrontEnd/LoginViews.h"
 #include "FrontEnd/SelectionViews.h"
 
 #include <gtest/gtest.h>
