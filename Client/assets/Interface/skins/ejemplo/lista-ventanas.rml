@@ -5,7 +5,10 @@
 </head>
 <body data-model="oldWindows">
 <!-- The open chats, over the bar: the chosen one, the ones that wait for an answer (their row fades in when the list
-     shows) and a mark on the chats of more than two. The letters take their height from the mark's place, which is in every row and is not rounded. -->
+     shows) and a mark on the chats of more than two. A row is as high as the list over its rows, and each name is
+     centered in its row's band, from the mark's place: every row has it, 5 under the row's top. The border starts 2
+     over the game's list, whose height is cut short of its rows'. A record's float comes as text: only - and / count with
+     it. -->
 <div>
     <template src="marco-ventana">
         <div data-if="listShown">
@@ -17,14 +20,14 @@
                          data-style-left="row.bandLeft + 'dp'" data-style-top="row.bandTop + 'dp'"
                          data-style-width="row.bandWidth + 'dp'" data-style-height="row.bandHeight + 'dp'"></div>
                     <div class="letra aviso-nombre" data-class-espera="row.stripe && row.stripeKind == 'en-espera'"
-                         data-style-left="(row.textLeft + 3) + 'dp'" data-style-top="(row.markTop - 4.4) + 'dp'"
+                         data-style-left="(row.textLeft + 3) + 'dp'" data-style-top="(row.markTop - (11 - listHeight / listRows.size / 2)) + 'dp'"
                          data-style-width="(row.markLeft - row.textLeft - 5) + 'dp'">{{row.text}}</div>
                     <img data-if="row.marked" class="aviso-varios" data-class-espera="row.stripe && row.stripeKind == 'en-espera'" src="punto.png"
-                         data-style-left="(row.markLeft - 2) + 'dp'" data-style-top="(row.markTop - 0.2) + 'dp'"/>
+                         data-style-left="(row.markLeft - 2) + 'dp'" data-style-top="(row.markTop - (6.5 - listHeight / listRows.size / 2)) + 'dp'"/>
                 </div>
             </div>
-            <div class="ventana-borde" data-style-left="listLeft + 'dp'" data-style-top="listTop + 'dp'"
-                 data-style-width="listWidth + 'dp'" data-style-height="listHeight + 'dp'"></div>
+            <div class="ventana-borde" data-style-left="listLeft + 'dp'" data-style-top="(listTop - 2) + 'dp'"
+                 data-style-width="listWidth + 'dp'" data-style-height="(listHeight - 0 + 2) + 'dp'"></div>
         </div>
     </template>
 </div>

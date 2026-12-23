@@ -365,9 +365,79 @@ protected:
         return icons;
     }
 
+    // The list of open chats of every state that shows one, drawn on `screen`: each name in its row's band, under the
+    // top of the list's border.
+    void ExpectTheChatNamesInTheirBandsOn(Core::PixelSize screen)
+    {
+        SkinOnScreen documents(screen, Example, *m_art);
+        ASSERT_TRUE(documents.Opened());
+        std::size_t names = 0;
+        for (const FriendCase& state : Tests::FriendStates())
+        {
+            if (state.piece != Tests::FriendPiece::Windows)
+                continue;
+            Tests::FriendScene scene(m_data, screen);
+            state.setUp(scene);
+            for (const Ui::OldWindowView& view : ViewsOf(scene))
+            {
+                const auto* list = std::get_if<Ui::WindowListView>(&view.content);
+                if (list == nullptr || list->rows.empty())
+                    continue;
+                SCOPED_TRACE(std::format("{}x{} {}", screen.width, screen.height, state.name));
+                names += list->rows.size();
+                ExpectEachNameInItsBand(*list, documents.Draw(view));
+            }
+        }
+        EXPECT_GT(names, 3u);
+    }
+
+    // The rows go from the bottom up. A name's last line of ink is its baseline (none of the recording's names goes
+    // under it), and half a capital over it is the middle of its letters.
+    static void ExpectEachNameInItsBand(const Ui::WindowListView& list, const std::vector<DrawnPiece>& pieces)
+    {
+        // Half the height of the capitals of 7dp Lato, and the room left over the first name.
+        constexpr float HalfACapital = 2.5f;
+        constexpr float TopRoom = 2.5f;
+        // The mark's place under the row's top, and the band's under it and over the row's end.
+        constexpr float MarkDrop = 5.0f;
+        constexpr float BandDrop = 1.0f;
+        constexpr float RowMargin = 4.0f;
+        constexpr float Off = 0.75f;
+        const float step = list.rowHeight + RowMargin;
+        std::vector<Box> names;
+        float borderTop = list.top;
+        for (const DrawnPiece& piece : pieces)
+        {
+            if (piece.kind == PieceKind::Letters)
+                names.push_back(piece.box);
+            else if (piece.kind == PieceKind::Art && std::abs(piece.box.left - list.left) < Near &&
+                     piece.box.Width() > list.width - Near &&
+                     std::abs(piece.box.bottom - list.top - list.height) < Near)
+                borderTop = piece.box.top;
+        }
+        ASSERT_EQ(names.size(), list.rows.size());
+        for (std::size_t row = 0; row < names.size(); ++row)
+        {
+            const float rowTop = list.rows[row].markTop - MarkDrop;
+            EXPECT_NEAR(names[row].bottom - HalfACapital, rowTop + (BandDrop + step) / 2.0f, Off) << "row " << row;
+            EXPECT_GE(names[row].top - borderTop, TopRoom) << "row " << row;
+        }
+    }
+
     Tables::GameData m_data;
     std::optional<Tests::BarArt> m_art;
 };
+
+TEST_F(ExampleFriendsTest, EachOpenChatsNameIsInTheMiddleOfItsBand)
+{
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+        ExpectTheChatNamesInTheirBandsOn(screen);
+    for (const int percent : {75, 150})
+    {
+        const Tests::ScopedInterfaceScale scale(percent);
+        ExpectTheChatNamesInTheirBandsOn(FullHdScreen);
+    }
+}
 
 TEST_F(ExampleFriendsTest, TheExampleBringsTheWholeSet)
 {
@@ -411,11 +481,11 @@ TEST_F(ExampleFriendsTest, EveryControlIsWhereSeason1HasIt)
 
 TEST_F(ExampleFriendsTest, NoTextLeavesItsWindow)
 {
-    // Of the narrowest screen: a letter starts at a whole pixel.
-    constexpr float HalfAPixel = 0.3f;
     const auto expectInside = [this](Core::PixelSize screen)
     {
         std::size_t texts = 0;
+        // A letter starts at a whole pixel.
+        const float halfAPixel = HalfAPixelOn(Tests::HudOf(screen));
         for (const DrawnWindow& window : DrawEveryState(screen, Example))
         {
             SCOPED_TRACE(window.state);
@@ -424,7 +494,7 @@ TEST_F(ExampleFriendsTest, NoTextLeavesItsWindow)
                 if (piece.kind != PieceKind::Letters)
                     continue;
                 ++texts;
-                EXPECT_TRUE(IsInside(piece.seen, window.frame, HalfAPixel))
+                EXPECT_TRUE(IsInside(piece.seen, window.frame, halfAPixel))
                     << ::testing::PrintToString(piece.seen) << " of " << ::testing::PrintToString(window.frame);
             }
         }
