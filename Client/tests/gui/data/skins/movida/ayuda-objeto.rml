@@ -1,0 +1,12 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/ayudas.rcss"/>
+    <link type="text/template" href="../season1/caja-ayuda.rml"/>
+</head>
+<body data-model="itemTooltip">
+<!-- season1's, but the line that differs: the box inside a div 30 units to the right. -->
+<div style="position: absolute; left: 30dp; top: 0dp;">
+    <template src="s1-ayuda"/>
+</div>
+</body>
+</rml>

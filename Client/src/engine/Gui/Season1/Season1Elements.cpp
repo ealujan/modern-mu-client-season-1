@@ -2,6 +2,7 @@
 
 #include "Gui/Season1/MuButton.h"
 #include "Gui/Season1/MuEdit.h"
+#include "Gui/Season1/MuFrame.h"
 #include "Gui/Season1/MuHelp.h"
 #include "Gui/Season1/MuImage.h"
 #include "Gui/Season1/MuNumber.h"
@@ -23,6 +24,7 @@ void RegisterSeason1Elements()
     static Rml::ElementInstancerGeneric<MuHelp> helps;
     static Rml::ElementInstancerGeneric<MuButton> buttons;
     static Rml::ElementInstancerGeneric<MuEdit> edits;
+    static Rml::ElementInstancerGeneric<MuFrame> frames;
     Rml::Factory::RegisterElementInstancer("mu-img", &images);
     Rml::Factory::RegisterElementInstancer("mu-text", &texts);
     Rml::Factory::RegisterElementInstancer("mu-rect", &rects);
@@ -30,6 +32,7 @@ void RegisterSeason1Elements()
     Rml::Factory::RegisterElementInstancer("mu-help", &helps);
     Rml::Factory::RegisterElementInstancer("mu-button", &buttons);
     Rml::Factory::RegisterElementInstancer("mu-edit", &edits);
+    Rml::Factory::RegisterElementInstancer("mu-frame", &frames);
     RegisterLetterSizeProperty();
     RegisterTintProperty();
     RegisterTextColorProperties();

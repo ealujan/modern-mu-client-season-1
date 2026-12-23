@@ -54,13 +54,13 @@ game/Scenes/FrameScript.h	55	game/Scenes	game/Scenes	high	scenes: the frame scri
 game/Scenes/GameDrawStages.cpp	266	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameDrawStages.h	20	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.cpp	81	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameFrame.h	149	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameFrame.h	154	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/LoginSceneGui.cpp	159	game/Scenes	game/Scenes	high	the login scene opens, shows and closes its documents (front end Task 4)
 game/Scenes/StageProfile.cpp	30	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/StageProfile.h	25	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
-game/Scenes/GameInterfacePass.cpp	575	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameInterfacePass.cpp	569	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameObjectStep.cpp	349	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameStages.h	219	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameStages.h	223	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.cpp	286	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.h	19	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameWorldPass.cpp	461	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
@@ -874,8 +874,8 @@ game/Kernel/GameProjection.cpp	109	game/Kernel	game/Kernel	high	the screen proje
 game/Kernel/GameProjection.h	48	game/Kernel	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
 game/Actors/Drawing/GameRibbonCreation.cpp	91	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
 game/Actors/Drawing/GameRibbonCreation.h	31	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
-game/Scenes/GameScene.cpp	488	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
-game/Scenes/GameScene.h	329	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
+game/Scenes/GameScene.cpp	497	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
+game/Scenes/GameScene.h	120	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameSceneLogic.cpp	484	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Effects.Models (5 vs 1 o
 game/Scenes/GameSceneMovement.cpp	270	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to WorldObjects (3 vs 1 own
 game/Scenes/GameSceneTail.cpp	290	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
@@ -1842,4 +1842,7 @@ game/Gui/SelectionFields.h	214	game/Gui	game/Gui	high	the selection's four model
 game/Gui/SelectionFields.cpp	119	game/Gui	game/Gui	high	the selection's four models' fields for the documents (front end Task 6)
 game/Gui/SelectionWindows.h	35	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
 game/Gui/SelectionWindows.cpp	47	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
+game/Gui/TooltipWindows.cpp	210	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
+game/Gui/TooltipWindows.h	143	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
 game/Scenes/CharacterSelectSceneGui.cpp	200	game/Scenes	game/Scenes	high	the selection scene opens, shows and closes its documents (front end Task 6)
+game/Scenes/GameSceneTooltips.cpp	58	game/Scenes	game/Scenes	high	scene 5: the tooltips' documents opened at Enter, closed at Leave, with their port for the HUD

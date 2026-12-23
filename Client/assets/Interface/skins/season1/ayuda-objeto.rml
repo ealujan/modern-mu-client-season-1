@@ -1,0 +1,10 @@
+<rml>
+<head>
+    <link type="text/rcss" href="ayudas.rcss"/>
+    <link type="text/template" href="caja-ayuda.rml"/>
+</head>
+<body data-model="itemTooltip">
+<!-- The item's, the repair's, the pets' and the sale's tooltip. -->
+<template src="s1-ayuda"/>
+</body>
+</rml>

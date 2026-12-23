@@ -29,3 +29,7 @@ target_compile_definitions(test_season1_guild PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 # test_season1_friends: the old windows' ported quads (data/friends/quads.txt and handoff.txt), recorded before their drawing
 # was deleted (social Task 7), which it reads.
 target_compile_definitions(test_season1_friends PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_tooltips: the tooltips' recorded box (data/tooltips/box-quads.txt, tooltips Task 1).
+target_compile_definitions(test_season1_tooltips PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# support/TooltipDocuments.h also holds the pixel fixture of render_parity, whose header names GL 1.x functions.
+target_compile_definitions(test_season1_tooltips PRIVATE SDL_OPENGL_1_FUNCTION_TYPEDEFS)

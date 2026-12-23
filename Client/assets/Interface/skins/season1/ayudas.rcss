@@ -1,0 +1,28 @@
+/* The boxes of the tooltips and the helps (ayuda-objeto, ayuda-habilidad, ayuda-conjunto and ayudas.rml, all over
+   caja-ayuda.rml): one edit here changes them all. They take no click. */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+.ayuda-marco,
+.ayuda-renglon {
+    position: absolute;
+    display: block;
+}
+
+/* Each kind's colour, as 0x5af368 draws it. */
+.ayuda-renglon[kind="opcion"] { mu-tint: 0.5 0.7 1; }
+.ayuda-renglon[kind="falta"] { mu-tint: 1 0.2 0.1; }
+.ayuda-renglon[kind="dorado"] { mu-tint: 1 0.8 0.1; }
+.ayuda-renglon[kind="excelente"] { mu-tint: 0.1 1 0.5; }
+.ayuda-renglon[kind="arcangel"] { mu-tint: 1 0.1 1; }
+.ayuda-renglon[kind="apagado"] { mu-tint: 0.4 0.4 0.4; }
+
+/* White letters on a background. */
+.ayuda-renglon[kind="aviso"] { mu-background: #a00000ff; }
+.ayuda-renglon[kind="nota"] { mu-background: #0000a0ff; }
+.ayuda-renglon[kind="tu-fila"] { mu-background: #a06600ff; }
+.ayuda-renglon[kind="conjunto"] { mu-background: #3c3cc8ff; mu-text-color: #00ff00ff; }

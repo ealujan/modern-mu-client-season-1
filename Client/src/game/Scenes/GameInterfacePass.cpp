@@ -142,7 +142,8 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
         .arrowHeld = Ui::AnArrowIsDown(input),
         .controlDown = input.IsDown(Input::Key::Ctrl),
         .chosenServer = frame.session != nullptr ? frame.session->ChosenServer() : std::nullopt,
-        .guildMarks = &frame.guildMarks};
+        .guildMarks = &frame.guildMarks,
+        .tooltips = &frame.tooltipPorts};
     if (frame.session != nullptr)
     {
         if (const auto* chosen = frame.session->ChosenCharacter(); chosen != nullptr)
