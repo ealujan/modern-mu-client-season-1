@@ -19,7 +19,8 @@
                     <div class="letra aviso-nombre" data-class-espera="row.stripe && row.stripeKind == 'en-espera'"
                          data-style-left="(row.textLeft + 3) + 'dp'" data-style-top="(row.markTop - 4.4) + 'dp'"
                          data-style-width="(row.markLeft - row.textLeft - 5) + 'dp'">{{row.text}}</div>
-                    <img data-if="row.marked" class="aviso-varios" src="punto.png" data-style-left="(row.markLeft - 2) + 'dp'" data-style-top="(row.markTop - 0.2) + 'dp'"/>
+                    <img data-if="row.marked" class="aviso-varios" data-class-espera="row.stripe && row.stripeKind == 'en-espera'" src="punto.png"
+                         data-style-left="(row.markLeft - 2) + 'dp'" data-style-top="(row.markTop - 0.2) + 'dp'"/>
                 </div>
             </div>
             <div class="ventana-borde" data-style-left="listLeft + 'dp'" data-style-top="listTop + 'dp'"

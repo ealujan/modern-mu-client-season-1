@@ -119,6 +119,7 @@ div, img, mu-edit {
 .aviso[kind="en-espera"] { background-color: #d9b06299; }
 .aviso-nombre.espera { color: #fff6dd; }
 .aviso-varios { width: 4dp; height: 4dp; image-color: #d9b062; }
+.aviso-varios.espera { image-color: #fff6dd; }
 
 /* The bar's button "Amigos": 5 wider on each side, for its glow, and its name and its socket where the bar has them. */
 .barra-boton { left: -5dp; top: -5dp; width: 62dp; height: 28dp; }
