@@ -128,13 +128,13 @@ TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
     }
 
     std::ranges::sort(paths);
-    EXPECT_EQ(paths,
-              (std::vector<std::string>{
-                  "skins/ajena/prueba.rml", "skins/ajena/zonas.rml", "skins/rota/capa-1.rml", "skins/rota/capa-2.rml",
-                  "skins/rota/capas.rcss", "skins/rota/prueba.rml", "skins/season1/capa-1.rml",
-                  "skins/season1/capa-2.rml", "skins/season1/capa-3.rml", "skins/season1/capas.rcss",
-                  "skins/season1/escribe.rml", "skins/season1/exacto.rml", "skins/season1/lista.rml",
-                  "skins/season1/prueba.rml", "skins/season1/registros.rml", "skins/season1/zonas.rml"}));
+    EXPECT_EQ(paths, (std::vector<std::string>{
+                         "skins/ajena/prueba.rml", "skins/ajena/zonas.rml", "skins/rota/capa-1.rml",
+                         "skins/rota/capa-2.rml", "skins/rota/capas.rcss", "skins/rota/prueba.rml",
+                         "skins/season1/capa-1.rml", "skins/season1/capa-2.rml", "skins/season1/capa-3.rml",
+                         "skins/season1/capas.rcss", "skins/season1/escribe.rml", "skins/season1/exacto.rml",
+                         "skins/season1/lista.rml", "skins/season1/prueba.rml", "skins/season1/registros.rml",
+                         "skins/season1/zonas-lista.rml", "skins/season1/zonas.rml"}));
 }
 
 TEST(EmbeddedSkinFilesTest, ASkinIsAFolderOfTheTablesFiles)

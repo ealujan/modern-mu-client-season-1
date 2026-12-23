@@ -49,12 +49,7 @@ struct KindName
     }
     std::string operator()(const Gui::GuiRecordList& list) const
     {
-        std::string fields;
-        for (const std::string& field : list.itemFields)
-        {
-            fields += fields.empty() ? field : ", " + field;
-        }
-        return std::format("list of records ({})", fields);
+        return std::format("list of records ({})", Gui::JoinedNames(list.itemFields));
     }
 };
 

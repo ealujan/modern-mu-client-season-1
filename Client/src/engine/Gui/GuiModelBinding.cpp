@@ -64,16 +64,6 @@ GuiValue ValueOf(const Rml::Variant& argument)
     }
 }
 
-std::string NamesOf(const std::vector<std::string>& names)
-{
-    std::string joined;
-    for (const std::string& name : names)
-    {
-        joined += joined.empty() ? name : ", " + name;
-    }
-    return joined;
-}
-
 // A record field's value, for reading only: a float as its exact text.
 class ValueDefinition final : public Rml::VariableDefinition
 {
@@ -110,7 +100,7 @@ class RecordDefinition final : public Rml::VariableDefinition
 public:
     RecordDefinition(std::vector<std::string> itemFields, Rml::VariableDefinition& value)
         : Rml::VariableDefinition(Rml::DataVariableType::Struct), m_itemFields(std::move(itemFields)),
-          m_fieldNames(NamesOf(m_itemFields)), m_value(value)
+          m_fieldNames(JoinedNames(m_itemFields)), m_value(value)
     {
     }
 

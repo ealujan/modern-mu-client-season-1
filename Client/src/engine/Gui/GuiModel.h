@@ -62,6 +62,9 @@ struct GuiBinding
     GuiFieldPointer pointer;
 };
 
+// "a, b, c": the names in a message, in the order given.
+[[nodiscard]] ENGINE_API std::string JoinedNames(const std::vector<std::string>& names);
+
 class ENGINE_API GuiModel
 {
 public:
