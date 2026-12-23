@@ -1,0 +1,147 @@
+/*
+ * The example skin's character window (personaje.rml), in the look of the bar and of the friends' windows. Its box is
+ * the game's (190 x 433 at 450, 0) and everything in it has the skin's own place, from the box's corner. The document
+ * takes no input: the game reads where the "+" and the close button are from their zones, so an art and its zone move
+ * together. The quest's and the pet's buttons are drawn by those windows at (55, 395) and (85, 395): their sockets stay
+ * there. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.4dp;
+    color: #ece6d6;
+}
+
+div, img {
+    position: absolute;
+    display: block;
+}
+
+/* A line of text: it never leaves its box. */
+.letra {
+    height: 12dp;
+    line-height: 12dp;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.apagada { color: #a9a291; }
+
+/* The panel leaves 3 around it; its shadow is 10 wider on each side. */
+#ventana { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#panel { left: -7dp; top: -7dp; width: 204dp; height: 447dp; decorator: ninepatch(ventana, ventana-medio); }
+#borde { left: 3dp; top: 3dp; width: 184dp; height: 427dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+
+/* Who the character is. */
+#nombre { left: 13dp; top: 7dp; width: 144dp; height: 16dp; line-height: 16dp; font-size: 10dp; font-weight: bold; }
+#cerrar { left: 168dp; top: 10dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cerrar.encima { image-color: #f0d38a; }
+#titulo-raya { left: 8dp; top: 25dp; width: 174dp; height: 1dp; image-color: #d9b062; }
+#clase { left: 13dp; top: 29dp; width: 100dp; }
+#nivel { left: 113dp; top: 29dp; width: 64dp; font-weight: bold; text-align: right; color: #f0d38a; }
+#experiencia { left: 13dp; top: 41dp; width: 164dp; font-size: 6.6dp; }
+#servidor { left: 13dp; top: 55dp; width: 92dp; font-size: 6.6dp; }
+
+/* The points left: the pill over the column of the "+", 4 wider on each side for its glow. */
+#puntos { left: 103dp; top: 49dp; width: 78dp; height: 24dp; }
+#puntos-texto { left: 111dp; top: 53dp; width: 62dp; height: 16dp; line-height: 16dp; font-size: 9dp; font-weight: bold; text-align: center; color: #1a1408; }
+.mas { left: 154dp; width: 26dp; height: 26dp; decorator: image(personaje-mas.png); }
+.mas[kind="apretado"] { decorator: image(personaje-mas-apretado.png); }
+#mas-0 { top: 77dp; }
+#mas-1 { top: 127dp; }
+#mas-2 { top: 189dp; }
+#mas-3 { top: 239dp; }
+#mas-4 { top: 311dp; }
+
+/* The stats. A row is a line of 18 and the ones it gives, of 12; the energy has three places for them and the
+   command none. */
+.corte { left: 8dp; width: 174dp; height: 0.9dp; background-color: #2d2e33; }
+#corte-0 { top: 75dp; }
+#corte-1 { top: 125dp; }
+#corte-2 { top: 187dp; }
+#corte-3 { top: 237dp; }
+#corte-4 { top: 309dp; }
+.dato { left: 13dp; width: 138dp; height: 18dp; line-height: 18dp; font-size: 10dp; font-weight: bold; }
+.linea { left: 21dp; width: 156dp; font-size: 7.6dp; color: #b9b2a0; }
+.linea.medidor { color: #ece6d6; }
+.rama { left: 14.5dp; width: 1.5dp; height: 12dp; background-color: #4a3f24; }
+.rama.vida { background-color: #d4463a; }
+.rama.mana { background-color: #3f82e6; }
+#fuerza { top: 81dp; }
+#dano, #rama-dano { top: 101dp; }
+#agilidad { top: 131dp; }
+#defensa, #rama-defensa { top: 151dp; }
+#rama-defensa { height: 24dp; }
+#velocidad { top: 163dp; }
+#vitalidad { top: 193dp; }
+#vida, #rama-vida { top: 213dp; }
+#energia { top: 243dp; }
+#mana, #rama-mana { top: 263dp; }
+#magia, #rama-magia, .linea-habilidad, .rama-habilidad { top: 275dp; }
+.linea-habilidad.abajo, .rama-habilidad.abajo { top: 287dp; }
+#comando { top: 315dp; }
+
+/* The fruits and the foot. */
+#corte-frutas { top: 343dp; }
+.rotulo { font-size: 6.4dp; color: #a9a291; }
+.fruta { left: 40dp; width: 139dp; font-size: 6.4dp; color: #a9a291; }
+#frutas { left: 13dp; top: 349dp; width: 26dp; }
+#frutas-puntos { top: 349dp; }
+#frutas-suerte { top: 361dp; }
+#corte-pie { top: 381dp; }
+#misiones { left: 13dp; top: 401dp; width: 37dp; text-align: right; }
+.zocalo { top: 393dp; width: 28dp; height: 28dp; }
+#zocalo-misiones { left: 53dp; }
+#zocalo-mascota { left: 83dp; }
+#mascota { left: 114dp; top: 401dp; width: 60dp; }
+
+/* The close button's help, under it. */
+#ayuda { left: 8dp; top: 25dp; width: 174dp; height: 17dp; text-align: right; }
+.ayuda-caja {
+    position: static;
+    display: inline-block;
+    height: auto;
+    padding: 3dp 6dp 3dp 6dp;
+    line-height: 9dp;
+    font-size: 7.4dp;
+    background-color: #0b0c0e;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+
+/* What the game clicks. */
+.zona-mas { left: 155dp; width: 24dp; height: 24dp; }
+#zona-mas-0 { top: 78dp; }
+#zona-mas-1 { top: 128dp; }
+#zona-mas-2 { top: 190dp; }
+#zona-mas-3 { top: 240dp; }
+#zona-mas-4 { top: 312dp; }
+#zona-cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+
+/* The name's color, by the PK level: 1 and 2 are a hero's, 3 a common one's, 4 and more a killer's. */
+[kind="nivel-0"] { color: #96fff0; }
+[kind="nivel-1"] { color: #8796ff; }
+[kind="nivel-2"] { color: #8cb4ff; }
+[kind="nivel-3"] { color: #ece6d6; }
+[kind="nivel-4"] { color: #ff963c; }
+[kind="nivel-5"] { color: #ff6a3c; }
+[kind="nivel-otro"] { color: #ff4a42; }
+/* A stat by whether the items add to it, and the damage line. */
+[kind="sumado"], .linea[kind="resaltado"] { color: #8db3ff; }

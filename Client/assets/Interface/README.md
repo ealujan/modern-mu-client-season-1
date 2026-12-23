@@ -10,8 +10,9 @@ dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de in
 ## Tu piel
 
 Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
-rediseña dos familias: la barra de abajo y las ventanas de amigos. La que no quieras cambiar, borrala entera de tu
-copia (la tabla de [más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1.
+rediseña tres familias: la barra de abajo, las ventanas de amigos y la del personaje. La que no quieras cambiar,
+borrala entera de tu copia (la tabla de [más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de
+season1.
 
 ```bat
 xcopy /E /I Client\assets\Interface\skins\ejemplo Client\assets\Interface\skins\mia
@@ -116,9 +117,11 @@ Un campo se muestra o se usa así:
 ```
 
 El clic llega de tres formas, y cada ventana usa una sola. En `opciones` y `mantener` los botones usan **acciones**.
-En casi todas las demás, la barra incluida, usan **zonas**. En los amigos, el chat y las cartas no hay ni acciones ni
-zonas: el lugar de cada botón lo decide el juego y te lo da en campos (`frameLeft`, `tabButtonTop0`), así que ahí
-cambiás cómo se ve cada cosa, no dónde está. El ejemplo trae esa familia rediseñada (`amigos.rcss` y sus `.rml`).
+En casi todas las demás, la barra incluida, usan **zonas**: ahí un botón cambia de lugar si movés su dibujo y su zona,
+como los `+` y la cruz de la ventana del personaje del ejemplo (`personaje.rcss`). En los amigos, el chat y las
+cartas no hay ni acciones ni zonas: el lugar de cada botón lo decide el juego y te lo da en campos (`frameLeft`,
+`tabButtonTop0`), así que ahí cambiás cómo se ve cada cosa, no dónde está. El ejemplo trae esa familia rediseñada
+(`amigos.rcss` y sus `.rml`).
 
 Una acción se llama al hacer clic:
 

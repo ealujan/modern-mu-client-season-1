@@ -91,6 +91,8 @@ const pieces = {
   punta: [8, 5, `<svg width="8" height="5" viewBox="0 0 8 5" style="display:block"><path d="M0 0H8L4 4.2z" fill="rgb(11,12,14)"/><path d="M.3 0L4 4L7.7 0" fill="none" stroke="${GOLD}" stroke-width=".75"/></svg>`],
 };
 
+Object.assign(pieces, require('./export-personaje.js')({ GOLD, GOLD_HI, GOLD_LO, box, abs, glow }));
+
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ deviceScaleFactor: 4, viewport: { width: 700, height: 100 } });

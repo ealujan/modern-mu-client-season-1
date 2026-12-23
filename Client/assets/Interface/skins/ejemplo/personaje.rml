@@ -1,0 +1,85 @@
+<rml>
+<head>
+    <link type="text/rcss" href="personaje.rcss"/>
+</head>
+<body data-model="character">
+<!-- The character window. The order of the elements is the draw's, and what the game clicks are the zones at the end:
+     the close button is at the title's right and each "+" at its stat's, so those zones are there too. -->
+<div id="ventana" mu-zone="personaje">
+    <div id="panel"></div>
+    <!-- Who: the name in the color of its PK level, the class with the level and the server. The model's two alphas,
+         which fade the class and the server into each other in one place, are not needed: here each has its own. -->
+    <div class="letra" id="nombre" data-attr-kind="pkLevel">{{name}}</div>
+    <img id="cerrar" data-class-encima="closeHelpShown" src="cerrar.png"/>
+    <img id="titulo-raya" src="raya.png"/>
+    <div class="letra" id="clase">{{className}}</div>
+    <div class="letra" id="nivel">{{level}}</div>
+    <div class="letra apagada" id="experiencia">{{experience}}</div>
+    <div class="letra apagada" id="servidor">{{server}}</div>
+    <!-- The points left: with none, neither the gold pill nor any "+" is drawn. -->
+    <div data-if="pointsShown">
+        <img id="puntos" src="personaje-puntos.png"/>
+        <div class="letra" id="puntos-texto">{{points}}</div>
+    </div>
+    <!-- Each stat with what it gives under it, tied to it by a line at the left: the life's and the mana's have the
+         colors of the bar's gauges. A line that a class does not have leaves its place empty, so nothing moves. -->
+    <div class="corte" id="corte-0"></div>
+    <div class="letra dato" id="fuerza" data-attr-kind="stat0Kind">{{stat0}}</div>
+    <div class="rama" id="rama-dano"></div>
+    <div class="letra linea" id="dano" data-attr-kind="damageKind">{{damage}}</div>
+    <div class="corte" id="corte-1"></div>
+    <div class="letra dato" id="agilidad" data-attr-kind="stat1Kind">{{stat1}}</div>
+    <div class="rama" id="rama-defensa"></div>
+    <div class="letra linea" id="defensa">{{defense}}</div>
+    <div class="letra linea" id="velocidad">{{speed}}</div>
+    <div class="corte" id="corte-2"></div>
+    <div class="letra dato" id="vitalidad" data-attr-kind="stat2Kind">{{stat2}}</div>
+    <div class="rama vida" id="rama-vida"></div>
+    <div class="letra linea medidor" id="vida">{{life}}</div>
+    <div class="corte" id="corte-3"></div>
+    <div class="letra dato" id="energia" data-attr-kind="stat3Kind">{{stat3}}</div>
+    <div class="rama mana" id="rama-mana"></div>
+    <div class="letra linea medidor" id="mana">{{mana}}</div>
+    <div data-if="magic != ''">
+        <div class="rama" id="rama-magia"></div>
+        <div class="letra linea" id="magia">{{magic}}</div>
+    </div>
+    <div data-if="skillDamage != ''">
+        <div class="rama rama-habilidad" data-class-abajo="skillDamageLower"></div>
+        <div class="letra linea linea-habilidad" data-class-abajo="skillDamageLower">{{skillDamage}}</div>
+    </div>
+    <div data-if="darkLord">
+        <div class="corte" id="corte-4"></div>
+        <div class="letra dato" id="comando" data-attr-kind="stat4Kind">{{stat4}}</div>
+    </div>
+    <!-- A gold "+" for each stat, dark while it is pressed; the fifth is the Dark Lord's. -->
+    <div data-if="pointsShown">
+        <div class="mas" id="mas-0" data-attr-kind="pressed0"></div>
+        <div class="mas" id="mas-1" data-attr-kind="pressed1"></div>
+        <div class="mas" id="mas-2" data-attr-kind="pressed2"></div>
+        <div class="mas" id="mas-3" data-attr-kind="pressed3"></div>
+        <div class="mas" id="mas-4" data-if="darkLord" data-attr-kind="pressed4"></div>
+    </div>
+    <!-- What the fruits have given and taken, and their chance to work. -->
+    <div class="corte" id="corte-frutas"></div>
+    <div class="letra rotulo" id="frutas">Frutas</div>
+    <div class="letra fruta" id="frutas-puntos">{{pointsLine}}</div>
+    <div class="letra fruta" id="frutas-suerte">{{letters}}</div>
+    <!-- The quest's and the pet's buttons are of their own windows: the game draws them here, over their sockets. -->
+    <div class="corte" id="corte-pie"></div>
+    <div class="letra rotulo" id="misiones">Misiones</div>
+    <img class="zocalo" id="zocalo-misiones" src="personaje-zocalo.png"/>
+    <img class="zocalo" id="zocalo-mascota" src="personaje-zocalo.png"/>
+    <div class="letra rotulo" id="mascota">Mascota</div>
+    <div id="borde"></div>
+    <div id="ayuda" data-if="closeHelpShown"><div class="letra ayuda-caja">{{closeHelpText}}</div></div>
+    <!-- Where the game takes the clicks. -->
+    <div class="zona-mas" id="zona-mas-0" mu-zone="punto" mu-zone-index="0"></div>
+    <div class="zona-mas" id="zona-mas-1" mu-zone="punto" mu-zone-index="1"></div>
+    <div class="zona-mas" id="zona-mas-2" mu-zone="punto" mu-zone-index="2"></div>
+    <div class="zona-mas" id="zona-mas-3" mu-zone="punto" mu-zone-index="3"></div>
+    <div class="zona-mas" id="zona-mas-4" mu-zone="punto" mu-zone-index="4"></div>
+    <div id="zona-cerrar" mu-zone="cerrar"></div>
+</div>
+</body>
+</rml>

@@ -9,5 +9,9 @@ Las ventanas de amigos comparten tres moldes: `marco-ventana.rml` (el marco con 
 `lista-barra.rml` (la barra de una lista). El lugar de cada cosa lo da el juego; la piel cambia cómo se ve.
 Lo que el jugador escribe en un campo sale con la letra del juego, porque el cursor se mide con ella.
 
+La ventana del personaje (`personaje.rml` y `personaje.rcss`) también es de esta piel. Sus `+` y su cruz están en
+otros lugares que en season1: el clic va con la zona, así que cada dibujo se mueve junto con la suya. Los botones de
+misiones y de mascota los dibujan esas ventanas encima, y por eso no cambian de lugar.
+
 Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`.
