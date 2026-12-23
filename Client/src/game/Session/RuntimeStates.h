@@ -10,6 +10,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Events/EventsState.h"
 #include "Guild/GuildState.h"
+#include "Hud/CharacterView.h"
 #include "Hud/CommandsView.h"
 #include "Hud/InventoryView.h"
 #include "Items/ItemsState.h"
@@ -117,6 +118,8 @@ struct RuntimeStates
     // The dialogs' documents: the same, for the dialogs' stage.
     Ui::DialogPorts dialogPorts{};
     Hud::MovePorts movePorts{};
+    // The character window's document: empty, nothing draws the window.
+    Hud::CharacterPorts characterPorts{};
     Kernel::MouseState mouse{};
     std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};
     Kernel::ChosenNpc chosenNpc{};

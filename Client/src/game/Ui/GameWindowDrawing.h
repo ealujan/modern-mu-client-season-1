@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Render/Frame/ITextDrawer.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
+#include "Ui/Widget.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -93,13 +93,6 @@ void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
 // du = dv = 0.75. Returns whether the mouse is inside (x87: left ≤ mouse < left + 24).
 [[nodiscard]] bool DrawTheCloseButton(Ui::GameHudContext& context, std::int32_t x, std::int32_t y);
 
-// DrawTheCloseButton's quad, without the hover.
-void DrawTheCloseQuad(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y);
-
-// The close button's help box (0x554340) at the corner (x, y), with whatever the DC holds: DrawHelp's own colors.
-void DrawTheCloseHelpBox(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, std::int32_t x, std::int32_t y,
-                         std::string_view help);
-
 // What DrawTheCloseHelp leaves in the DC: the normal font and the text white on a transparent background.
 void LeaveTheCloseHelp(Ui::GameHudContext& context);
 
@@ -117,4 +110,8 @@ void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<
 
 // The mouse's FILD against the float box: left ≤ x < left + size and top ≤ y < top + size, with the sums on the x87.
 [[nodiscard]] bool MouseInSquare(const Ui::GameHudContext& context, float left, float top, float size);
+
+// The same against a box with a whole width and height (a layout's): left ≤ x < left + width and top ≤ y < top +
+// height.
+[[nodiscard]] bool MouseInBox(Ui::Point mouse, float left, float top, std::int32_t width, std::int32_t height);
 } // namespace Client::Ui::WindowDrawing

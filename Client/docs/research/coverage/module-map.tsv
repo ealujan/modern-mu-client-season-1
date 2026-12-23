@@ -33,6 +33,7 @@ game/Hud/Dialogs/DialogViewDrawing.h	37	game/Hud/Dialogs	game/Hud/Dialogs	high	t
 game/Hud/Dialogs/GameDialogBoxFill.cpp	176	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the message boxes' fill
 game/Hud/Dialogs/GameDialogFill.cpp	497	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
 game/Hud/Dialogs/GameDialogFill.h	29	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
+game/Hud/CharacterView.h	71	game/Hud	game/Hud	high	the character window as plain data that the HUD fills, and the port to its document (character Task 4)
 game/Hud/Dialogs/GameDialogMixFill.cpp	596	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the chaos box mode and the jewel mix fill
 game/Hud/Dialogs/GameDialogFillParts.h	58	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: what the fill's files share
 game/Hud/Dialogs/GameDialogQuestionFill.cpp	511	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the questions' fill
@@ -1181,6 +1182,7 @@ game/Pets/PetStats.cpp	116	game/Pets	game/Pets	medium	Dark Lord raven/horse, hel
 game/Pets/In/PetInfoReply.h	29	game/Pets/In	game/Pets/In	high	the handler of the A9, the pets' information, split from the pet stats (AR4.6)
 game/Pets/In/PetInfoReply.cpp	214	game/Pets/In	game/Pets/In	high	the handler of the A9, the pets' information, split from the pet stats (AR4.6)
 game/Pets/PetStats.h	58	game/Pets	game/Pets	medium	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window; include graph pulls to SessionApply (2 vs 1 own)
+game/Pets/PetView.h	88	game/Pets	game/Pets	high	the pet window and the raven's label as a view, and their ports (character Task 5)
 game/Pets/PetWindowState.h	13	game/Pets	game/Pets	high	the pet window's tab, held by the session (AR4.6)
 game/Pets/TransitionRaven.cpp	58	game/Pets	game/Pets	high	the raven a transition or the F3 10 creates again, out of the session (AR4.2)
 game/Pets/TransitionRaven.h	44	game/Pets	game/Pets	high	the raven a transition or the F3 10 creates again, out of the session (AR4.2)
@@ -1197,6 +1199,7 @@ game/Actors/PlayerActionSpeeds.cpp	41	game/Actors	game/Actors	high	actor record/
 game/Actors/PlayerActionSpeeds.h	21	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Quests/In/QuestReplies.cpp	232	game/Quests/In	game/Quests/In	high	quests (2026-11-21 review)
 game/Quests/In/QuestReplies.h	55	game/Quests/In	game/Quests/In	high	quests (2026-11-21 review)
+game/Quests/QuestView.h	92	game/Quests	game/Quests	high	the quest window and its button as a view, and its ports (character Task 6)
 game/Quests/QuestState.h	66	game/Quests	game/Quests	high	quests (2026-11-21 review)
 game/Quests/QuestWindow.h	68	game/Quests	game/Quests	high	quests (2026-11-21 review)
 game/Quests/QuestWindowDrawing.cpp	639	game/Quests	game/Quests	high	quests (2026-11-21 review)
@@ -1832,6 +1835,12 @@ game/Hud/BarView.h	165	game/Hud	game/Hud	high	the bottom bar as plain data that 
 game/Gui/InventoryWindows.cpp	305	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/InventoryWindows.h	140	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/ZoneBoxes.h	22	game/Gui	game/Gui	high	a zone's box as a window's layout box from its corner, which the party, commands and inventory bindings share
+game/Gui/CharacterWindows.h	117	game/Gui	game/Gui	high	the character window's skin document over its model "character" (a Hud::CharacterView) and its zones
+game/Gui/CharacterWindows.cpp	193	game/Gui	game/Gui	high	the character window's skin document over its model "character" (a Hud::CharacterView) and its zones
+game/Gui/PetWindows.h	137	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
+game/Gui/QuestWindows.cpp	308	game/Gui	game/Gui	high	binds the quest window's view to its skin document and reads its zones back as the window's layout
+game/Gui/QuestWindows.h	167	game/Gui	game/Gui	high	the quest window's skin document over its model "quest" (a Quests::QuestView) and the window's zones
+game/Gui/PetWindows.cpp	255	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
 game/Gui/PartyWindows.h	154	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
 game/Gui/PartyWindows.cpp	299	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
 game/Gui/ListBarFields.cpp	38	game/Gui	game/Gui	high	a list's scroll bar as the template s1-barra-lista draws it (the guild's lists and the mix's bundle list)
@@ -1853,6 +1862,9 @@ game/Gui/CommandsWindows.cpp	168	game/Gui	game/Gui	high	the commands window's sk
 game/Gui/DuelWindows.h	97	game/Gui	game/Gui	high	the duel's two skin documents over one model "duel" (a Social::DuelView) and the request's zones
 game/Gui/DuelWindows.cpp	145	game/Gui	game/Gui	high	the duel's two skin documents over one model "duel" (a Social::DuelView) and the request's zones
 game/Scenes/GameSceneInventory.cpp	73	game/Scenes	game/Scenes	high	scene 5: the inventory's documents opened at Enter, closed at Leave, with their ports for the HUD (inventory Task 4)
+game/Scenes/GameSceneCharacter.cpp	65	game/Scenes	game/Scenes	high	scene 5: the character window's document opened at Enter, closed at Leave, with its port for the HUD (character Task 7)
+game/Scenes/GameScenePet.cpp	69	game/Scenes	game/Scenes	high	scene 5: the pet window's and the raven label's documents opened at Enter, closed at Leave, with their port for the HUD (character Task 8)
+game/Scenes/GameSceneQuest.cpp	68	game/Scenes	game/Scenes	high	opens the quest window's document at Enter with its port for the HUD
 game/Scenes/GameSceneParty.cpp	139	game/Scenes	game/Scenes	high	scene 5: the party's, the commands' and the duel's documents opened at Enter, closed at Leave, with their ports for the HUD (social Task 3)
 game/Scenes/GameSceneGuild.cpp	73	game/Scenes	game/Scenes	high	scene 5: the guild's documents opened at Enter, closed at Leave, with their ports for the guild views (social Task 6)
 game/Scenes/GameSceneFriends.cpp	30	game/Scenes	game/Scenes	high	scene 5: the old windows' documents opened at Enter, closed at Leave (social Task 8)
