@@ -45,8 +45,10 @@ DocumentLayers::~DocumentLayers()
 
 void DocumentLayers::Show(std::size_t layer, const Render::CanvasTransform& canvas)
 {
-    Place(canvas);
-    m_host.Update(m_windows.at(layer));
+    const Gui::WindowId window = m_windows.at(layer);
+    if (m_host.CanvasOf(window) != canvas)
+        m_host.Place(window, canvas);
+    m_host.Update(window);
 }
 
 void DocumentLayers::Place(const Render::CanvasTransform& canvas)
