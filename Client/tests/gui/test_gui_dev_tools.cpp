@@ -650,6 +650,34 @@ TEST_F(GuiDevToolsPictureTest, APictureAddedLaterBringsTheSkinBack)
     EXPECT_TRUE(DrawsThePicture(window));
 }
 
+// Two windows that lack the same picture: the engine keeps one owner of each source, the last that asked.
+TEST_F(GuiDevToolsPictureTest, APictureSeveralFallenWindowsLackBringsThemAllBack)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId first = OpenEstado();
+    const WindowId second = OpenEstado();
+    m_tools->Poll();
+
+    std::filesystem::copy_file(GoodPicture(), Mia() / "cuadro.png");
+    PollASecondLater();
+
+    EXPECT_TRUE(DrawsThePicture(first));
+    EXPECT_TRUE(DrawsThePicture(second));
+}
+
+TEST_F(GuiDevToolsPictureTest, APictureAClosedWindowAskedForLastStillBringsTheOtherBack)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId first = OpenEstado();
+    m_host->Close(OpenEstado());
+    m_tools->Poll();
+
+    std::filesystem::copy_file(GoodPicture(), Mia() / "cuadro.png");
+    PollASecondLater();
+
+    EXPECT_TRUE(DrawsThePicture(first));
+}
+
 // A window that stays open (a document opened by its path) with a picture that takes its height from the PNG.
 TEST_F(GuiDevToolsPictureTest, APictureAddedLaterTakesItsSizeFromThePng)
 {
@@ -681,6 +709,16 @@ TEST_F(GuiDevToolsPictureTest, AMendedPictureIsNotReadAgainByTheNextWindow)
 
     ASSERT_TRUE(DrawsThePicture(window));
     EXPECT_EQ(m_store.loadCalls, loads);
+}
+
+// A capa document of the skin, its zone `top` dp down, that draws `picture` of its own folder.
+std::string CapaWithPicture(std::string_view picture, int top)
+{
+    return std::format(R"rml(<rml>
+<head><link type="text/rcss" href="capas.rcss"/></head>
+<body data-model="capas"><img src="{}"/><div style="left: 30dp; top: {}dp;" mu-zone="capa"></div></body>
+</rml>)rml",
+                       picture, top);
 }
 
 // The test skins' capa windows (data/skins), a set of three that passes every press. rota's capa-1 is a syntax error,
@@ -735,6 +773,33 @@ TEST_F(GuiDevToolsSetTest, MendingAMemberBringsTheSetBack)
 
     EXPECT_TRUE(InCapa(set[1], SkinsCapa2));
     EXPECT_FALSE(InCapa(set[1], Season1sCapa2));
+}
+
+// The set stops at its first member that fails, so the next member's picture is first asked for in a reopen: a look
+// between the two pictures still has to see the second one arrive.
+TEST_F(GuiDevToolsSetTest, APictureAddedAfterTheOthersBringsTheSetBack)
+{
+    const std::filesystem::path mia = m_skinsRoot.Path() / "skins/mia";
+    std::filesystem::copy(m_skinsRoot.Path() / "skins/parcial", mia, std::filesystem::copy_options::recursive);
+    WriteFile(mia / "capa-1.rml", CapaWithPicture("a.png", 10));
+    WriteFile(mia / "capa-2.rml", CapaWithPicture("b.png", 40));
+    const std::filesystem::path picture = std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins/propia/cuadro.png";
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const std::vector<WindowId> set = OpenCapas();
+    ASSERT_EQ(set.size(), 3u);
+    ASSERT_TRUE(InCapa(set[1], Season1sCapa2));
+    m_tools->Poll();
+
+    std::filesystem::copy_file(picture, mia / "a.png");
+    PollASecondLater();
+    ASSERT_TRUE(InCapa(set[1], Season1sCapa2));
+    std::filesystem::copy_file(picture, mia / "b.png");
+    PollASecondLater();
+
+    EXPECT_TRUE(InCapa(set[1], SkinsCapa2));
+    const std::size_t reopens = LinesWith("changed", "reopens");
+    PollASecondLater();
+    EXPECT_EQ(LinesWith("changed", "reopens"), reopens) << "a set that is back does not reopen again";
 }
 
 TEST_F(GuiDevToolsSetTest, AStyleThatLetsTheMouseInTakesTheSetToSeason1)
