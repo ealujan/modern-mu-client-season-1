@@ -579,18 +579,14 @@ Core::Expected<void, std::string> StepTheConfirmBox(const Ui::GameUiContext& con
     const std::int32_t id = box.id;
     if (box.type == TwoButtons)
     {
-        // Both boxes before the first answer: it can open the waiting dialog, a new opening whose boxes are the
-        // original's again.
-        const bool overYes = over(0, YesLeft, YesRight);
-        const bool overNo = over(1, NoLeft, NoRight);
-        if (overYes)
+        // A press belongs to one place: with the yes under it, the no is not tested (season1's are apart).
+        if (over(0, YesLeft, YesRight))
         {
             click = false;
-            if (auto answered = AnswerTheConfirmBox(context, id, Yes); !answered.HasValue())
-                return answered;
+            return AnswerTheConfirmBox(context, id, Yes);
         }
-        // 0x4719f5: the other button, without looking at the click again.
-        if (overNo)
+        // 0x4719f5: the other button.
+        if (over(1, NoLeft, NoRight))
         {
             click = false;
             return AnswerTheConfirmBox(context, id, No);

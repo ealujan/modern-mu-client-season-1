@@ -1,6 +1,7 @@
 <rml>
 <!-- The tests' own skin: season1's chaos box mode and jewel mix with these lines of its own, the rules of its `style`: the
-     choice's second jewel (soul) 20 units to the right and the bundle list 10 units lower. The rest is season1's
+     choice's second jewel (soul) 20 units to the right, the bundle list 10 units lower and the jewel menu's cancel (not
+     the others') 30 units to the right. The rest is season1's
      document. -->
 <head>
     <link type="text/rcss" href="../season1/dialogo.rcss"/>
@@ -10,12 +11,17 @@
     <style>
         .sitio[zona="joya"][indice="1"] .dentro { left: 20dp; }
         .lista .dentro { top: 10dp; }
+        .joyas-menu .sitio[zona="cancelar"] .dentro { left: 30dp; }
     </style>
 </head>
 <body data-model="dialogs">
 <!-- The chaos box mode (0x8e) and the jewel mix (0xa1 to 0xa6). The game keeps every press. -->
 <template src="s1-marco-caja">
-<div data-if="dialogOpen">
+<!-- The parent has the open dialog's word: a skin's rule moves one dialog's piece alone. -->
+<div data-if="dialogOpen" data-class-modo-mezcla="dialogKind == 'modo-mezcla'"
+     data-class-joyas-menu="dialogKind == 'joyas-menu'" data-class-joyas-eleccion="dialogKind == 'joyas-eleccion'"
+     data-class-joyas-separar="dialogKind == 'joyas-separar'" data-class-joyas-espera="dialogKind == 'joyas-espera'"
+     data-class-joyas-resultado="dialogKind == 'joyas-resultado'">
     <!-- What the game draws, in its order: the pieces before the bundle list, the list and the pieces after it. A piece
          is a button (0xf0, Message_box, tinted by `tint`) with its text, or a text alone (`art` empty); `tint` and
          `textTint` are the game's glColor3f and `ink` the word of the text's own color. A button is a place (`sitio`,

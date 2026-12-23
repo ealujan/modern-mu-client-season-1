@@ -327,7 +327,7 @@ Core::Expected<void, std::string> AddTheJewelKind(Mix& mix, int kind, const Ui::
     return {};
 }
 
-// The bundles' buttons, from y down.
+// The three bundles' buttons, each at its place.
 Core::Expected<void, std::string> FillTheJewelBundles(Mix& mix)
 {
     Kernel::HudState& hud = mix.fill.context.hud;

@@ -231,4 +231,12 @@ Their clicks come from their zones, under the same rule as the other dialogs'. `
 .lista .dentro { top: 10dp; }
 ```
 
+One document draws the six dialogs, so a rule like these moves that zone in each one that has it. The parent has the
+open dialog's word (`modo-mezcla`, `joyas-menu`, `joyas-eleccion`, `joyas-separar`, `joyas-espera` or
+`joyas-resultado`) as its class, to move one dialog's piece alone:
+
+```css
+.joyas-menu .sitio[zona="cancelar"] .dentro { left: 30dp; }
+```
+
 The panels' dialog is still drawn by the game.

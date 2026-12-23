@@ -10,6 +10,7 @@
 #include "Input/InputState.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
+#include "Tables/ItemCode.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/WorldState.h"
 #include "PersonalShop/PersonalShopWindow.h"
@@ -1051,6 +1052,116 @@ TEST_F(DialogZonesTest, OnePressOnAMovedMenuButtonDoesNotCloseTheMix)
     EXPECT_EQ(scene.world.Dialogs().current, 0xa2);
 }
 
+// R34: a press belongs to one place, the first that the step tests.
+std::optional<Ui::Rect> PlaceAt(std::string_view zone, std::string_view wanted, Ui::Rect box)
+{
+    if (zone == wanted)
+        return box;
+    return std::nullopt;
+}
+
+// The dialog of `name`, open, with zones set by hand (nullopt: the original's box).
+struct HandZones
+{
+    Ui::DialogZones zones;
+    Ui::DialogPorts ports;
+
+    void Set(const DialogScene& scene, Ui::WindowZones found)
+    {
+        zones.Set(std::move(found));
+        zones.Seen(scene.world.Dialogs().openings);
+        zones.Drawn();
+        ports.zones = &zones;
+    }
+};
+
+TEST_F(DialogZonesTest, ACancelOverAMixOptionDoesNotCloseWhatTheOptionOpened)
+{
+    const auto state = std::ranges::find(Tests::DialogStates(), "jewel-menu", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    HandZones hand;
+    hand.Set(scene, [](std::string_view zone, int) { return PlaceAt(zone, "cancelar", {245, 190, 150, 35}); });
+
+    static_cast<void>(Click(scene, hand.ports, 290, 200));
+
+    EXPECT_EQ(scene.world.Dialogs().current, 0xa2);
+}
+
+TEST_F(DialogZonesTest, AJewelOverABundleIsOnlyChosen)
+{
+    const auto state = std::ranges::find(Tests::DialogStates(), "jewel-choice-none", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    HandZones hand;
+    hand.Set(scene,
+             [](std::string_view zone, int index) -> std::optional<Ui::Rect>
+             {
+                 if (index == 0 && (zone == "joya-clic" || zone == "paquete-clic"))
+                     return Ui::Rect{245, 185, 80, 25};
+                 return std::nullopt;
+             });
+
+    static_cast<void>(Click(scene, hand.ports, 250, 195));
+
+    const ChaosMix::JewelMixState& jewels = scene.world.States().chaosMix.jewels;
+    EXPECT_EQ(jewels.kind, 0);
+    EXPECT_EQ(jewels.count, 0xff) << "the bundle under the jewel is not asked for";
+}
+
+TEST_F(DialogZonesTest, ACancelOverABundleDoesNotCloseItsQuestion)
+{
+    const auto state = std::ranges::find(Tests::DialogStates(), "jewel-choice-none", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    scene.world.States().chaosMix.jewels.kind = 0;
+    for (std::size_t cell = 0; cell < 10; ++cell)
+        scene.world.Inventory().cells[cell].id =
+            static_cast<std::uint16_t>(Tables::Number(Tables::ItemCodes::JewelOfBless));
+    HandZones hand;
+    hand.Set(scene, [](std::string_view zone, int) { return PlaceAt(zone, "cancelar", {245, 225, 150, 35}); });
+
+    static_cast<void>(Click(scene, hand.ports, 250, 240));
+
+    EXPECT_EQ(scene.world.Dialogs().current, 0xa3);
+    EXPECT_EQ(scene.world.States().chaosMix.jewels.kind, 0);
+}
+
+// 0xa4's list over the OK or the cancel: its up arrow does not spend the click.
+TEST_F(DialogZonesTest, ABundleListArrowOverTheCancelOrTheOkOnlyScrolls)
+{
+    const auto state =
+        std::ranges::find(Tests::DialogStates(), "jewel-unmix-soul-12-bundles-scrolled", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    for (const std::string_view under : {std::string_view{"cancelar"}, std::string_view{"aceptar"}})
+    {
+        SCOPED_TRACE(under);
+        DialogDocuments windows(Xga);
+        ASSERT_TRUE(windows.Opened());
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Xga);
+        scene.Open(*state);
+        Draw(windows, scene);
+        ChaosMix::JewelBundleList& list = scene.world.States().chaosMix.jewels.bundles;
+        const int first = list.scroll;
+        list.selection = 1;
+        list.arrowRepeat = 0;
+        HandZones hand;
+        hand.Set(scene, [under](std::string_view zone, int) { return PlaceAt(zone, under, {395, 238, 20, 20}); });
+
+        static_cast<void>(Click(scene, hand.ports, 400, 244));
+
+        EXPECT_EQ(list.scroll, first + 1);
+        EXPECT_EQ(scene.world.Dialogs().current, 0xa4);
+    }
+}
+
 // The unmix's cancel alone stands elsewhere than the one beside the OK: after a jewel is chosen and before the next
 // draw, the document's layout without it must not move the other.
 TEST_F(DialogZonesTest, AJewelChosenWithoutADrawKeepsTheUnmixCancelsPlace)
@@ -1069,6 +1180,140 @@ TEST_F(DialogZonesTest, AJewelChosenWithoutADrawKeepsTheUnmixCancelsPlace)
     EXPECT_EQ(scene.world.Dialogs().current, 0xa4);
     static_cast<void>(Click(scene, windows.ports, 330, 370));
     EXPECT_EQ(scene.world.Dialogs().current, 0) << "the original cancel beside the OK";
+}
+
+// The six dialogs share a document, whose parent says which is open: the skin's rule for 0xa1's cancel (30 units to the
+// right) leaves 0xa2's where it was.
+TEST_F(DialogZonesTest, ARuleForOneMixDialogLeavesTheOthersCancelInItsPlace)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    for (const auto& [name, x, y] : {std::tuple{"jewel-menu", 309, 320}, std::tuple{"jewel-choice-none", 279, 365}})
+    {
+        SCOPED_TRACE(name);
+        const auto state = std::ranges::find(Tests::DialogStates(), name, &Tests::DialogState::name);
+        ASSERT_NE(state, Tests::DialogStates().end());
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Xga);
+        scene.Open(*state);
+        Draw(windows, scene);
+        const Ui::Rect cancel = Ui::DialogZoneOr(&windows.ports, scene.world.Dialogs(), "cancelar", -1, {});
+        EXPECT_EQ(cancel.x, x);
+        EXPECT_EQ(cancel.y, y);
+    }
+}
+
+// A clickable place of the mix: the state that shows it, the zones that take its press and light it (none for 0xa4's
+// OK, which never lights) and the original's box, by its middle.
+struct MixPlace
+{
+    std::string_view state;
+    std::string_view press;
+    std::string_view light;
+    int index = -1;
+    Ui::Point original{};
+};
+
+constexpr std::array<MixPlace, 16> MixPlaces{{
+    {"chaos-mode", "modo-clic", "modo", 0, {320, 197}},
+    {"chaos-mode", "modo-clic", "modo", 1, {320, 282}},
+    {"jewel-menu", "opcion", "opcion", 0, {320, 207}},
+    {"jewel-menu", "opcion", "opcion", 1, {320, 272}},
+    {"jewel-menu", "cancelar", "cancelar", -1, {320, 332}},
+    {"jewel-choice-none", "joya-clic", "joya", 0, {285, 197}},
+    {"jewel-choice-none", "joya-clic", "joya", 1, {365, 197}},
+    {"jewel-choice-bless", "paquete-clic", "paquete", 0, {320, 242}},
+    {"jewel-choice-bless", "paquete-clic", "paquete", 1, {320, 287}},
+    {"jewel-choice-bless", "paquete-clic", "paquete", 2, {320, 332}},
+    {"jewel-choice-bless", "cancelar", "cancelar", -1, {320, 377}},
+    {"jewel-unmix-none", "joya-separar", "joya-separar", 0, {275, 172}},
+    {"jewel-unmix-none", "cerrar", "cerrar", -1, {320, 212}},
+    {"jewel-unmix-soul-3-bundles-chosen", "aceptar", "", -1, {275, 371}},
+    {"jewel-unmix-soul-3-bundles-chosen", "cancelar", "cancelar", -1, {365, 371}},
+    {"jewel-result-mode-0", "aceptar", "aceptar", -1, {320, 182}},
+}};
+
+// Where the test moves a place: over nothing of the mix.
+constexpr Ui::Rect MovedPlace{20, 420, 40, 20};
+
+Ui::WindowZones Moved(std::string_view wanted, int wantedIndex)
+{
+    return [wanted, wantedIndex](std::string_view zone, int index) -> std::optional<Ui::Rect>
+    {
+        if (zone == wanted && index == wantedIndex)
+            return MovedPlace;
+        return std::nullopt;
+    };
+}
+
+// What a press of the mix writes.
+auto WrittenByTheMix(DialogScene& scene)
+{
+    const ChaosMix::ChaosMixState& mix = scene.world.States().chaosMix;
+    return std::tuple{scene.world.Dialogs().current,
+                      mix.chaosMixMode,
+                      mix.jewels.mode,
+                      mix.jewels.kind,
+                      mix.jewels.count,
+                      mix.jewels.cell,
+                      mix.jewels.price,
+                      scene.world.Mouse().updateTimeMax};
+}
+
+TEST_F(DialogZonesTest, EveryPlaceOfTheMixIsPressedWhereItsZoneIs)
+{
+    for (const MixPlace& place : MixPlaces)
+    {
+        SCOPED_TRACE(std::format("{} {} {}", place.state, place.press, place.index));
+        const auto state = std::ranges::find(Tests::DialogStates(), place.state, &Tests::DialogState::name);
+        ASSERT_NE(state, Tests::DialogStates().end());
+        for (const bool moved : {false, true})
+        {
+            DialogScene scene(m_data);
+            scene.sprites.Begin(Xga);
+            scene.Open(*state);
+            HandZones hand;
+            hand.Set(scene, Moved(place.press, place.index));
+            const auto before = WrittenByTheMix(scene);
+            if (moved)
+                static_cast<void>(Click(scene, hand.ports, 30, 430));
+            else
+                static_cast<void>(Click(scene, hand.ports, place.original.x, place.original.y));
+            EXPECT_EQ(WrittenByTheMix(scene) != before, moved) << (moved ? "at the zone" : "at the original's box");
+        }
+    }
+}
+
+TEST_F(DialogZonesTest, EveryPlaceOfTheMixIsLitWhereItsZoneIs)
+{
+    DialogDocuments windows(Xga);
+    ASSERT_TRUE(windows.Opened());
+    std::vector<std::string> states;
+    ListenForTheStates(windows, states);
+    for (const MixPlace& place : MixPlaces)
+    {
+        if (place.light.empty())
+            continue;
+        SCOPED_TRACE(std::format("{} {} {}", place.state, place.light, place.index));
+        const auto state = std::ranges::find(Tests::DialogStates(), place.state, &Tests::DialogState::name);
+        ASSERT_NE(state, Tests::DialogStates().end());
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Xga);
+        scene.Open(*state);
+        HandZones hand;
+        hand.Set(scene, Moved(place.light, place.index));
+        windows.ports.zones = &hand.zones;
+        const auto litAt = [&](int x, int y)
+        {
+            scene.mouse = {.x = x, .y = y};
+            Draw(windows, scene);
+            return states;
+        };
+        const std::vector<std::string> unlit = litAt(0, 0);
+        EXPECT_NE(litAt(30, 430), unlit) << "at the zone";
+        EXPECT_EQ(litAt(place.original.x, place.original.y), unlit) << "at the original's box";
+    }
 }
 
 // The skin's list lies 10 units lower: its rows and its bar's arrows are pressed there.
