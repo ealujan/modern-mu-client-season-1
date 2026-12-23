@@ -51,10 +51,12 @@ void GuiModel::BindExact(std::string field, float* value)
     Add(std::move(field), GuiExactFloat{.value = value});
 }
 
-void GuiModel::Bind(std::string field, std::vector<GuiRecord>* value, std::vector<std::string> itemFields)
+void GuiModel::Bind(std::string field, std::vector<GuiRecord>* value, std::vector<std::string> itemFields,
+                    std::vector<GuiItemList> itemLists)
 {
     assert(value != nullptr && "a record list is bound to a list that exists");
-    Add(std::move(field), GuiRecordList{.records = value, .itemFields = std::move(itemFields)});
+    Add(std::move(field),
+        GuiRecordList{.records = value, .itemFields = std::move(itemFields), .itemLists = std::move(itemLists)});
 }
 
 void GuiModel::Action(std::string name)

@@ -1,6 +1,8 @@
 #include "Chat/BubblesView.h"
 #include "Core/PixelSize.h"
 #include "Gui/BubbleWindows.h"
+#include "Gui/GuiModel.h"
+#include "Gui/SkinFiles.h"
 #include "support/PortedBar.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/CanvasTransform.h"
@@ -14,6 +16,7 @@
 #include "support/GuiParity.h"
 #include "support/HeadDocuments.h"
 #include "support/HudNoticeScenes.h"
+#include "support/ScopedInterfaceScale.h"
 
 #include <gtest/gtest.h>
 
@@ -25,7 +28,9 @@
 #include <format>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <variant>
 #include <cstddef>
 #include <vector>
 
@@ -38,6 +43,82 @@ namespace
 std::filesystem::path DataOf(const char* name)
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / name;
+}
+
+// The repository's skins with a rule after season1's own in globos.rcss: a skin that moves what stands in each head.
+class MovedHeads final : public Gui::ISkinFiles
+{
+public:
+    [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
+    {
+        std::optional<std::string> read = m_files.Read(path);
+        if (read && path.ends_with("globos.rcss"))
+            *read += "\n.globo { left: 5dp; top: 3dp; }\n.cartel { left: -4dp; top: 2dp; }\n";
+        return read;
+    }
+
+    [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override
+    {
+        return m_files.Stamp(path);
+    }
+
+    [[nodiscard]] bool HasFolder(std::string_view path) const override
+    {
+        return m_files.HasFolder(path);
+    }
+
+private:
+    Gui::FolderSkinFiles m_files{Tests::RepoDataDir().parent_path() / "Interface"};
+};
+
+Chat::BubbleLineView LineAt(int top, const char* text)
+{
+    return {.top = top,
+            .text = text,
+            .rows = 14,
+            .textKind = "comun",
+            .backgroundKind = "otro",
+            .prefixColumns = 0,
+            .prefixKind = "otro",
+            .clampY = false,
+            .swapped = false};
+}
+
+// A shop owner's bubble of two lines: its header two rows above its corner, as the game places it.
+Chat::BubbleView ShopBubbleAt(int left, int top)
+{
+    Chat::BubbleView bubble{.left = left, .top = top, .width = 96, .shop = {}, .lines = {}, .hovered = false};
+    bubble.shop = Chat::BubbleShopView{.top = top - 28,
+                                       .header = "Tienda",
+                                       .headerWidth = 36,
+                                       .title = "Arcos",
+                                       .rows = 14,
+                                       .headerKind = "cabecera",
+                                       .nameKind = "nombre",
+                                       .chosen = false,
+                                       .clampY = false};
+    bubble.lines = {LineAt(top - 14, "Zorzal"), LineAt(top, "Hornero")};
+    return bubble;
+}
+
+PersonalShop::ShopSignView SignAt(int left, int top)
+{
+    return {.rows = {{.left = left, .top = top, .width = 60, .rows = 14, .text = "Tienda", .kind = "cabecera"},
+                     {.left = left + 6, .top = top + 14, .width = 48, .rows = 14, .text = "Zorzal", .kind = "nombre"}},
+            .chosen = false};
+}
+
+std::size_t RecordsOf(Gui::GuiModel& model, std::string_view field)
+{
+    for (const Gui::GuiBinding& binding : model.Bindings())
+    {
+        if (binding.field != field)
+            continue;
+        if (const auto* list = std::get_if<Gui::GuiRecordList>(&binding.pointer))
+            return list->records->size();
+    }
+    ADD_FAILURE() << "no record list " << field;
+    return 0;
 }
 
 class Season1HeadsTest : public Tests::GoldenDataTest
@@ -126,38 +207,108 @@ TEST_F(Season1HeadsTest, BothWithoutAGuildArePaintedAsAllies)
 TEST_F(Season1HeadsTest, MovingTheHeadsMarksOnlyTheirPlaces)
 {
     Chat::BubblesView bubbles;
-    bubbles.bubbles.push_back({.left = 10, .top = 20, .width = 60, .shop = {}, .lines = {}, .hovered = false});
-    bubbles.bubbles.back().lines.push_back({.top = 20,
-                                            .text = "Zorzal",
-                                            .rows = 14,
-                                            .textKind = "comun",
-                                            .backgroundKind = "otro",
-                                            .prefixColumns = 0,
-                                            .prefixKind = "otro",
-                                            .clampY = false,
-                                            .swapped = false});
+    bubbles.bubbles = {ShopBubbleAt(10, 40)};
     BubblesModel model;
     model.Fill(bubbles);
     static_cast<void>(model.Model().TakeChanged());
-    bubbles.bubbles.back().left += 3;
-    bubbles.bubbles.back().lines.back().top += 2;
+    bubbles.bubbles = {ShopBubbleAt(13, 42)};
     model.Fill(bubbles);
     EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"places"});
-    bubbles.bubbles.back().lines.back().text = "Hornero";
+    bubbles.bubbles.back().lines.back().text = "Calandria";
     model.Fill(bubbles);
-    EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"boxes"});
+    EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"bubbles"});
 
     PersonalShop::ShopSignsView signs;
-    signs.signs.push_back(
-        {.rows = {{.left = 10, .top = 20, .width = 60, .rows = 14, .text = "Arcos", .bold = false, .kind = "linea"}},
-         .chosen = false});
+    signs.signs = {SignAt(10, 20)};
     ShopSignsModel signModel;
     const Render::Color ink{};
     signModel.Fill(signs, ink, Render::BlendMode::Alpha);
     static_cast<void>(signModel.Model().TakeChanged());
-    signs.signs.back().rows.back().left += 3;
+    signs.signs = {SignAt(13, 22)};
     signModel.Fill(signs, ink, Render::BlendMode::Alpha);
     EXPECT_EQ(signModel.Model().TakeChanged(), std::vector<std::string>{"places"});
+}
+
+// A moving head changes two numbers, however many boxes it has.
+TEST_F(Season1HeadsTest, ThereIsOnePlaceForEachHead)
+{
+    Chat::BubblesView bubbles;
+    bubbles.bubbles = {ShopBubbleAt(10, 40), ShopBubbleAt(200, 40)};
+    BubblesModel model;
+    model.Fill(bubbles);
+    EXPECT_EQ(RecordsOf(model.Model(), "places"), 2u);
+
+    PersonalShop::ShopSignsView signs;
+    signs.signs = {SignAt(10, 20), SignAt(200, 20), SignAt(400, 20)};
+    ShopSignsModel signModel;
+    signModel.Fill(signs, Render::Color{}, Render::BlendMode::Alpha);
+    EXPECT_EQ(RecordsOf(signModel.Model(), "places"), 3u);
+}
+
+// A skin moves a whole bubble or a whole sign with one rule: every box of it goes along.
+TEST_F(Season1HeadsTest, ASkinMovesAWholeHead)
+{
+    constexpr Core::PixelSize Screen{1024, 768};
+    const Render::CanvasTransform on = Render::ScreenLayout::For(Screen).Transform(Render::Canvas::Projected);
+    const auto drawnBy = [&](Tests::HeadDocuments& heads, int left, int top, int signLeft, int signTop)
+    {
+        heads.windows->ShowTheBubbles({.bubbles = {ShopBubbleAt(left, top)}}, on);
+        heads.windows->ShowTheSigns({.signs = {SignAt(signLeft, signTop)}}, Render::Color{}, Render::BlendMode::Alpha,
+                                    on);
+        heads.documents.list.ClearCommands();
+        heads.windows->DrawTheBubbles(on, heads.documents.list);
+        heads.windows->DrawTheSigns(on, heads.documents.list);
+        return Tests::GuiVertices(heads.documents.list, heads.documents.store, *m_art);
+    };
+    std::vector<Tests::DrawnVertex> expected;
+    {
+        Tests::HeadDocuments season1(Screen);
+        ASSERT_TRUE(season1.Opened());
+        expected = drawnBy(season1, 105, 103, 296, 302);
+        ASSERT_FALSE(expected.empty());
+    }
+    const MovedHeads skin;
+    Tests::HeadDocuments moved(Screen, &skin);
+    ASSERT_TRUE(moved.Opened());
+    Tests::ExpectTheSameVertices(drawnBy(moved, 100, 100, 300, 300), expected);
+}
+
+// A box stands at its head's place plus its own, both whole: the same pixel as a box that is its own head's corner, at
+// any size of the interface.
+TEST_F(Season1HeadsTest, ABoxStandsAtTheSumOfItsPlaces)
+{
+    for (const int percent : {75, 100, 150})
+    {
+        for (const Core::PixelSize screen : Tests::HudScreens)
+        {
+            SCOPED_TRACE(std::format("{} % on {} x {}", percent, screen.width, screen.height));
+            const Tests::ScopedInterfaceScale scale(percent);
+            const Render::CanvasTransform on = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Projected);
+            Tests::HeadDocuments heads(screen);
+            ASSERT_TRUE(heads.Opened());
+            const auto drawnWith = [&](const Chat::BubblesView& view)
+            {
+                heads.windows->ShowTheBubbles(view, on);
+                heads.documents.list.ClearCommands();
+                heads.windows->DrawTheBubbles(on, heads.documents.list);
+                return Tests::GuiVertices(heads.documents.list, heads.documents.store, *m_art);
+            };
+            // Each box its own bubble, with the box at the corner.
+            Chat::BubblesView apart;
+            for (const auto& [top, text] : {std::pair{287, "Zorzal"}, std::pair{301, "Hornero"}})
+                apart.bubbles.push_back(
+                    {.left = 333, .top = top, .width = 61, .shop = {}, .lines = {LineAt(top, text)}});
+            Chat::BubblesView together;
+            together.bubbles.push_back({.left = 333,
+                                        .top = 301,
+                                        .width = 61,
+                                        .shop = {},
+                                        .lines = {LineAt(287, "Zorzal"), LineAt(301, "Hornero")}});
+            const auto expected = drawnWith(apart);
+            ASSERT_FALSE(expected.empty());
+            Tests::ExpectTheSameVertices(drawnWith(together), expected);
+        }
+    }
 }
 
 // A box moves, and one bubble goes and comes back: the document draws what a new one draws.
@@ -169,20 +320,10 @@ TEST_F(Season1HeadsTest, AMovedHeadIsDrawnAtItsNewPlace)
     {
         Chat::BubblesView view;
         for (int at = 0; at < count; ++at)
-        {
-            Chat::BubbleView bubble{
-                .left = left, .top = 20 + 40 * at, .width = 60, .shop = {}, .lines = {}, .hovered = false};
-            bubble.lines.push_back({.top = bubble.top,
-                                    .text = at == 0 ? "Zorzal" : "Hornero",
-                                    .rows = 14,
-                                    .textKind = "comun",
-                                    .backgroundKind = "otro",
-                                    .prefixColumns = 0,
-                                    .prefixKind = "otro",
-                                    .clampY = false,
-                                    .swapped = false});
-            view.bubbles.push_back(std::move(bubble));
-        }
+            view.bubbles.push_back(ShopBubbleAt(left, 60 + 80 * at));
+        // The first one says nothing: fewer boxes in the same head.
+        if (count == 1)
+            view.bubbles.front().lines.pop_back();
         return view;
     };
     const auto drawnBy = [&](Tests::HeadDocuments& heads, const Chat::BubblesView& view)
@@ -204,11 +345,14 @@ TEST_F(Season1HeadsTest, AMovedHeadIsDrawnAtItsNewPlace)
     }
     Tests::HeadDocuments kept(Screen);
     ASSERT_TRUE(kept.Opened());
+    const std::size_t logged = kept.documents.sink.lines.size();
     for (std::size_t at = 0; at < played.size(); ++at)
     {
         SCOPED_TRACE(std::format("{} at {}", played[at].first, played[at].second));
         Tests::ExpectTheSameVertices(drawnBy(kept, viewOf(played[at].first, played[at].second)), expected[at]);
     }
+    for (std::size_t line = logged; line < kept.documents.sink.lines.size(); ++line)
+        ADD_FAILURE() << "logged: " << kept.documents.sink.lines[line];
 }
 
 // The signs draw in the colour and the blend the frame reaches them with: after the macro's gauge, with no bubble, the

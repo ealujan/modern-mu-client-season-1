@@ -49,7 +49,13 @@ struct KindName
     }
     std::string operator()(const Gui::GuiRecordList& list) const
     {
-        return std::format("list of records ({})", Gui::JoinedNames(list.itemFields));
+        std::vector<std::string> names = list.itemFields;
+        for (const Gui::GuiItemList& sublist : list.itemLists)
+        {
+            names.push_back(
+                std::format("{}: list of records ({})", sublist.name, Gui::JoinedNames(sublist.itemFields)));
+        }
+        return std::format("list of records ({})", Gui::JoinedNames(names));
     }
 };
 

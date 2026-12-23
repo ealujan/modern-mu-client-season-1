@@ -4,6 +4,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
 #include "Gui/BubbleWindows.h"
+#include "Gui/SkinFiles.h"
 #include "Kernel/WorldState.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/CanvasTransform.h"
@@ -29,7 +30,9 @@ inline constexpr std::array<std::uint16_t, 0> HeadArtSlots{};
 
 struct HeadDocuments
 {
-    explicit HeadDocuments(Core::PixelSize size) : documents(size)
+    // `files`, other skin files than the repository's.
+    explicit HeadDocuments(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr)
+        : documents(size, &SkinDocuments::FakeLetters, files)
     {
         windows = documents.OpenWindows<GameGui::BubbleWindows>();
     }
