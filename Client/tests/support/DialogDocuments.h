@@ -3,9 +3,12 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Gui/DialogWindows.h"
+#include "Gui/SkinFiles.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/ModuleStates.h"
 #include "Session/SessionContexts.h"
+#include "Render/CanvasTransform.h"
+#include "Tables/GameData.h"
 #include "Ui/DialogView.h"
 #include "Ui/UiCanvas.h"
 #include "support/DialogScenes.h"
@@ -30,6 +33,8 @@ struct DialogDocuments
         : screen(size), documents(size, SkinDocuments::FakeLetters, files, std::move(skin))
     {
         windows = documents.OpenWindows<GameGui::DialogWindows>();
+        if (windows != nullptr)
+            ports.zones = &windows->Zones();
         ports.show = [this](const Ui::DialogView& view)
         {
             windows->ShowTheDialog(view);

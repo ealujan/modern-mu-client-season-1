@@ -20,15 +20,29 @@ mu-img, mu-text, mu-edit, div {
     display: block;
 }
 
-/* dialogo-menu.rml: the five rows, one every 30 from y 60. */
+/*
+ * dialogo-menu.rml: the five rows, one every 30 from y 60. The zones have the numbers of the game's two mouse tests: the
+ * light's x is open on both sides (259, 380), the press's is [260, 380).
+ */
 div.fila { left: 260dp; width: 120dp; height: 22dp; }
 mu-img.fila-art { left: 0dp; top: 0dp; width: 120dp; height: 22dp; }
+.fila .luz { left: -1dp; top: 0dp; width: 121dp; height: 22dp; }
+.fila .clic { left: 0dp; top: 0dp; width: 120dp; height: 22dp; }
 
-/* dialogo-aviso.rml: the frame and its buttons. The yes and the no of a question, and the number box's narrow ones. */
+/*
+ * dialogo-aviso.rml: the frame and its buttons. The yes and the no of a question, and the number box's narrow ones. The
+ * light's edges are included (69 x 20 is a button of 70 x 21 to the pixel), the press's stop before them.
+ */
 #marco { left: 213dp; top: 60dp; width: 213dp; height: 64dp; }
-.aceptar, .cancelar { top: 98dp; height: 21dp; }
-.aceptar { left: 284dp; width: 70dp; }
-.cancelar { left: 334dp; width: 70dp; }
-.si-no .aceptar { left: 234dp; }
-.numero .aceptar { left: 323dp; width: 40dp; }
-.numero .cancelar { left: 373dp; width: 40dp; }
+.boton { top: 98dp; width: 70dp; height: 21dp; }
+.boton.aceptar { left: 284dp; }
+.boton.cancelar { left: 334dp; }
+.boton .art { left: 0dp; top: 0dp; width: 70dp; height: 21dp; }
+.boton .luz { left: 0dp; top: 0dp; width: 69dp; height: 20dp; }
+.boton .clic { left: 0dp; top: 0dp; width: 70dp; height: 21dp; }
+.si-no .boton.aceptar { left: 234dp; }
+.numero .boton { width: 40dp; }
+.numero .boton.aceptar { left: 323dp; }
+.numero .boton.cancelar { left: 373dp; }
+.numero .boton .art, .numero .boton .clic { width: 40dp; }
+.numero .boton .luz { width: 39dp; }

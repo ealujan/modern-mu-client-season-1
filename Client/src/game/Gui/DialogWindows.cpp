@@ -5,14 +5,20 @@
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiBox.h"
+#include "Math/X87.h"
 #include "Gui/ViewFields.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Ui/DialogView.h"
+#include "Ui/DialogZones.h"
+#include "Ui/Widget.h"
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Client::GameGui
@@ -93,6 +99,8 @@ DialogModel::DialogModel()
     const DialogRowRecords rows{.shown = m_shown.rows, .records = m_rows, .each = {}};
     const DialogButtonRecords buttons{.shown = m_shown.buttons, .records = m_buttons, .each = {}};
     EachDialogField(m_shown, m_shown, rows, buttons, m_fieldNames, bind);
+    for (const std::string_view zone : DialogZoneNames)
+        m_model.Zone(std::string(zone));
 }
 
 Gui::GuiModel& DialogModel::Model()
@@ -115,7 +123,27 @@ Core::Expected<std::unique_ptr<DialogWindows>, std::string> DialogWindows::Open(
     if (!layers.HasValue())
         return Core::Unexpected(std::move(layers).Error());
     windows->m_layers = std::move(layers).Value();
+    windows->m_zones.Set([raw = windows.get()](std::string_view zone, int index) { return raw->ZoneOf(zone, index); });
     return windows;
+}
+
+// The open document's zone as its last layout left it, in whole units.
+std::optional<Ui::Rect> DialogWindows::ZoneOf(std::string_view zone, int index) const
+{
+    if (!m_openLayer)
+        return std::nullopt;
+    const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(static_cast<std::size_t>(*m_openLayer), zone, index);
+    if (!box.has_value())
+        return std::nullopt;
+    const int left = Math::Truncate(box->left);
+    const int top = Math::Truncate(box->top);
+    return Ui::Rect{
+        .x = left, .y = top, .width = Math::Truncate(box->right) - left, .height = Math::Truncate(box->bottom) - top};
+}
+
+const Ui::DialogZones& DialogWindows::Zones() const
+{
+    return m_zones;
 }
 
 DialogWindows::DialogWindows() = default;
@@ -137,5 +165,6 @@ void DialogWindows::Draw(Ui::DialogLayer layer, const Render::CanvasTransform& c
     const auto index = static_cast<std::size_t>(layer);
     m_layers->Show(index, canvas);
     m_layers->Draw(index, canvas, list);
+    m_zones.Drawn();
 }
 } // namespace Client::GameGui

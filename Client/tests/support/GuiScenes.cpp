@@ -270,7 +270,8 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .events = m_target.frames.back().events.size(),
                                    .drew = !list.Commands().empty(),
                                    .textsBefore = m_target.Texts().size(),
-                                   .texts = DecodedGuiTexts(list, m_guiTextures)});
+                                   .texts = DecodedGuiTexts(list, m_guiTextures),
+                                   .art = {}});
     const auto nameOf = [this](std::optional<Render::TextureSlot> slot)
     {
         if (!slot.has_value())

@@ -104,10 +104,13 @@ struct DialogItemBox
     float height = 60.0f;
 };
 
+class DialogZones;
+
 // What shows the view in place of the ported drawing.
 struct DialogPorts
 {
     std::function<void(const DialogView& view)> show;      // at the dialog's point
     std::function<std::optional<DialogItemBox>()> itemBox; // the zone `objeto`, as last laid out
+    const DialogZones* zones = nullptr;                    // where the documents put the buttons; null: the original's
 };
 } // namespace Client::Ui

@@ -806,12 +806,28 @@ Notes:
 | `dialogFieldMeasureFont` | string |
 | `dialogFieldLineCount` | int |
 
+Zones:
+
+- `fila`
+- `fila-clic`
+- `aceptar`
+- `aceptar-clic`
+- `si`
+- `si-clic`
+- `no`
+- `no-clic`
+
 Notes:
 
 - The dialogs name a look by a word, in Spanish. `dialogKind` is `menu` (the Esc menu), `aceptar`, `si-no`,
   `numero` or `dinero`; a button's `art` is `menu`, `aceptar` or `cancelar` and its `state` `normal` or `encima`
   (the mouse over it); a text's `kind` is `normal` (white) or `rojo`, and its `font` `normal`, `bold` or
   `bigbold`. A text is centred at its `x` when `centered`.
+- A skin moves a button by moving its zones with it: the game tests the mouse and the press on them. `fila` and
+  `fila-clic` (index 0 to 4) are the Esc menu's rows, `aceptar` the OK of a notice, `si` and `no` the two of a
+  question and of a number box. The zone without `-clic` lights the button (its edges are the mouse test's), the
+  `-clic` one takes the press. Their places and sizes are in dp. A dialog uses the game's boxes until its
+  first draw.
 
 ## login
 

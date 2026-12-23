@@ -5,7 +5,6 @@
 #include "Render/GuiDrawList.h"
 #include "Tables/GameData.h"
 #include "Ui/DialogView.h"
-#include "Ui/Dialogs.h"
 #include "support/BarArt.h"
 #include "support/DialogDocuments.h"
 #include "support/DialogScenes.h"
@@ -176,11 +175,11 @@ TEST_F(Season1DialogsTest, TheKindsColourAsTheGameDid)
     EXPECT_NE(normal.front(), red.front());
 }
 
-// A skin without the dialogs' documents (movida, the tests' own) draws season1's.
+// A skin without the dialogs' documents (ajena, the tests' own) draws season1's.
 TEST_F(Season1DialogsTest, AMissingDocumentFallsBackToSeason1)
 {
     const Tests::GuiSkins skins;
-    DialogDocuments windows(Xga, &skins, "movida");
+    DialogDocuments windows(Xga, &skins, "ajena");
     ASSERT_TRUE(windows.Opened());
     DialogScene scene(m_data);
     Draw(windows, StateNamed("party-invitation"), scene);

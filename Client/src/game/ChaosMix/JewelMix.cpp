@@ -145,8 +145,7 @@ void LeaveTheMouseTime(Kernel::WorldState& world)
 // The waiting dialog becomes the open one (0x6236f0(0) and the MOVs of 0x625a49, 0x625cbc and 0x6284ce).
 void CloseTheDialog(Ui::DialogState& dialogs)
 {
-    dialogs.current = dialogs.pending;
-    dialogs.pending = 0;
+    Ui::OpenTheWaitingDialog(dialogs);
 }
 
 // Opens `id` as 0x625a5f..0x625a97 and 0x6284e3 do: waiting if one is open.
@@ -155,7 +154,7 @@ void OpenAfter(Ui::DialogState& dialogs, std::int32_t id)
     if (dialogs.current != 0)
         dialogs.pending = id;
     else
-        dialogs.current = id;
+        Ui::SetTheOpenDialog(dialogs, id);
 }
 
 // 0x402eb0: 0x402e10, the dialog closed and the C1 03 31 in the clear.

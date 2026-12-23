@@ -22,8 +22,8 @@ app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, th
 game/FrontEnd/LoadingViews.h	21	game/FrontEnd	game/FrontEnd	high	the loading screens' plain views, bound by their documents (front end Tasks 7 and 8)
 game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/FrontEnd/SelectionViews.h	85	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views (front end Tasks 5 and 6)
-game/Gui/DialogWindows.cpp	145	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu and dialogo-aviso over one model "dialogs" (a Ui::DialogView)
-game/Gui/DialogWindows.h	125	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu and dialogo-aviso over one model "dialogs" (a Ui::DialogView)
+game/Gui/DialogWindows.cpp	170	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu and dialogo-aviso over one model "dialogs" (a Ui::DialogView)
+game/Gui/DialogWindows.h	139	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu and dialogo-aviso over one model "dialogs" (a Ui::DialogView)
 game/Hud/Dialogs/DialogViewDrawing.cpp	142	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/DialogViewDrawing.h	16	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/GameDialogFill.cpp	491	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
@@ -755,7 +755,9 @@ game/Events/EventDrawing.cpp	557	game/Events	game/Events	high	Devil Square/Blood
 game/Events/EventDrawing.h	32	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventsState.h	35	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle event state held by the session
 game/Events/EventMapObject.h	36	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
-game/Ui/DialogView.h	109	game/Ui	game/Ui	high	the dialog model that the game fills and season1 documents show
+game/Ui/DialogView.h	116	game/Ui	game/Ui	high	the dialog model that the game fills and season1 documents show
+game/Ui/DialogZones.cpp	44	game/Ui	game/Ui	high	where the dialogs' documents put the buttons the game tests the mouse on
+game/Ui/DialogZones.h	39	game/Ui	game/Ui	high	where the dialogs' documents put the buttons the game tests the mouse on
 game/Ui/ItemMarks.cpp	69	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/ItemMarks.h	38	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/WindowZones.cpp	48	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)

@@ -24,7 +24,24 @@ struct DialogState
     std::int32_t current = 0;
     // 0x7d3a110, .bss 0.
     std::int32_t pending = 0;
+    // MuRet's, outside the original's state: counts the writes of `current`, so that DialogZones tells an opening
+    // apart.
+    std::uint32_t openings = 0;
 };
+
+// A write of 0x7d3a10c.
+inline void SetTheOpenDialog(DialogState& dialogs, std::int32_t id)
+{
+    dialogs.current = id;
+    ++dialogs.openings;
+}
+
+// The waiting dialog becomes the open one.
+inline void OpenTheWaitingDialog(DialogState& dialogs)
+{
+    SetTheOpenDialog(dialogs, dialogs.pending);
+    dialogs.pending = 0;
+}
 
 // 0x6236f0(id): 0 moves to the waiting one; 0x78 forces it; with one open, it waits; otherwise it opens. With the
 // 0x9a open, the 0x7f does not get in.
@@ -34,13 +51,12 @@ inline void PushDialog(DialogState& dialogs, std::int32_t id)
         return;
     if (id == 0)
     {
-        dialogs.current = dialogs.pending;
-        dialogs.pending = 0;
+        OpenTheWaitingDialog(dialogs);
         return;
     }
     if (id == ForcedDialog)
     {
-        dialogs.current = id;
+        SetTheOpenDialog(dialogs, id);
         return;
     }
     if (dialogs.current != 0)
@@ -48,6 +64,6 @@ inline void PushDialog(DialogState& dialogs, std::int32_t id)
         dialogs.pending = id;
         return;
     }
-    dialogs.current = id;
+    SetTheOpenDialog(dialogs, id);
 }
 } // namespace Client::Ui

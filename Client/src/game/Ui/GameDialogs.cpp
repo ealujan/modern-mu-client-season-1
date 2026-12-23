@@ -295,7 +295,10 @@ Core::Expected<void, std::string> OpenTheAnswersDialog(DialogBoxState& box, Dial
     ResetTheButtons(box);
     if (auto written = WriteTheDialog(box, table, texts, index, "0x632f70"); !written.HasValue())
         return written;
-    (dialogs.current != 0 ? dialogs.pending : dialogs.current) = AnswersDialog;
+    if (dialogs.current != 0)
+        dialogs.pending = AnswersDialog;
+    else
+        SetTheOpenDialog(dialogs, AnswersDialog);
     return {};
 }
 
@@ -305,7 +308,10 @@ void OpenMessageBox(DialogBoxState& box, DialogState& dialogs, std::string_view 
     box.lineCount = SplitIntoRows(box, 0, text, "0x632e3e").Value();
     ResetTheButtons(box);
     box.buttons[0] = MessageBoxButton;
-    (dialogs.current != 0 ? dialogs.pending : dialogs.current) = MessageBoxDialog;
+    if (dialogs.current != 0)
+        dialogs.pending = MessageBoxDialog;
+    else
+        SetTheOpenDialog(dialogs, MessageBoxDialog);
 }
 
 namespace

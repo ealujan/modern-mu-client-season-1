@@ -23,6 +23,7 @@
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/DialogView.h"
+#include "Ui/DialogZones.h"
 #include "Ui/EditView.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
@@ -205,10 +206,19 @@ const GenericText* GenericTextOf(std::int32_t id)
     return found == GenericTexts.end() ? nullptr : &*found;
 }
 
-bool MouseIn(const Fill& fill, int left, int top, int right, int bottom)
+// Where the open dialog's document put a button's art, or the original's box of its mouse test.
+Ui::Rect ArtZoneOf(const Fill& fill, std::string_view zone, int index, const Ui::Rect& original)
 {
+    return Ui::DialogZoneOr(fill.states.dialogs, fill.context.world.Dialogs(), zone, index, original);
+}
+
+// The buttons' mouse test: [x, x + width] × [y, y + height], the edges included.
+bool MouseIn(const Fill& fill, std::string_view zone, int left, int top, int right, int bottom)
+{
+    const Ui::Rect box =
+        ArtZoneOf(fill, zone, -1, {.x = left, .y = top, .width = right - left, .height = bottom - top});
     const Ui::Point mouse = fill.context.mouse;
-    return left <= mouse.x && mouse.x <= right && top <= mouse.y && mouse.y <= bottom;
+    return box.x <= mouse.x && mouse.x <= box.x + box.width && box.y <= mouse.y && mouse.y <= box.y + box.height;
 }
 
 Core::Expected<std::string_view, std::string> TextOf(const Fill& fill, std::size_t index)
@@ -269,8 +279,12 @@ Core::Expected<void, std::string> FillTheEscapeMenu(Fill& fill)
     for (int button = 0; button < MenuButtons; ++button)
     {
         const int y = MenuFirstY + button * MenuButtonStep;
+        // Open on both sides in x.
+        const Ui::Rect box = ArtZoneOf(
+            fill, "fila", button,
+            {.x = MenuHoverLeft, .y = y, .width = MenuHoverRight - MenuHoverLeft, .height = MenuButtonHeight});
         const bool hovered =
-            MenuHoverLeft < mouse.x && mouse.x < MenuHoverRight && y <= mouse.y && mouse.y < y + MenuButtonHeight;
+            box.x < mouse.x && mouse.x < box.x + box.width && box.y <= mouse.y && mouse.y < box.y + box.height;
         AddButton(fill, "menu", hovered, MenuButtonLeft, static_cast<float>(y), MenuButtonWidth,
                   static_cast<float>(MenuButtonHeight));
     }
@@ -284,7 +298,7 @@ Core::Expected<void, std::string> FillTheEscapeMenu(Fill& fill)
 
 Core::Expected<void, std::string> FillTheGenericOk(Fill& fill, const GenericText& generic)
 {
-    AddButton(fill, "aceptar", MouseIn(fill, OkLeft, OkTop, OkRight, OkBottom), OkX, OkY, OkWidth, OkHeight);
+    AddButton(fill, "aceptar", MouseIn(fill, "aceptar", OkLeft, OkTop, OkRight, OkBottom), OkX, OkY, OkWidth, OkHeight);
     if (!generic.fixed.empty())
     {
         AddRow(fill, GenericTextY, generic.fixed);
@@ -300,8 +314,8 @@ Core::Expected<void, std::string> FillTheGenericOk(Fill& fill, const GenericText
 // 0x6309d4..0x630aeb: the yes and the no.
 void AddTheYesAndTheNo(Fill& fill)
 {
-    AddButton(fill, "aceptar", MouseIn(fill, YesLeft, OkTop, YesRight, OkBottom), YesX, OkY, OkWidth, OkHeight);
-    AddButton(fill, "cancelar", MouseIn(fill, NoLeft, OkTop, NoRight, OkBottom), NoX, OkY, OkWidth, OkHeight);
+    AddButton(fill, "aceptar", MouseIn(fill, "si", YesLeft, OkTop, YesRight, OkBottom), YesX, OkY, OkWidth, OkHeight);
+    AddButton(fill, "cancelar", MouseIn(fill, "no", NoLeft, OkTop, NoRight, OkBottom), NoX, OkY, OkWidth, OkHeight);
 }
 
 // The trade partner's name (0x78aba1c, with its terminator), up to the first 0.
@@ -400,9 +414,9 @@ Core::Expected<void, std::string> FillTheNumberBox(Fill& fill, std::int32_t id)
     if (input.focus == Ui::ChatFocus::NumberField)
         fill.context.world.GameUi().focusedList = field.base.id;
     FillTheField(fill, field, input.focus == Ui::ChatFocus::NumberField);
-    AddButton(fill, "aceptar", MouseIn(fill, NarrowYesLeft, OkTop, NarrowYesRight, OkBottom), NarrowYesX, OkY,
+    AddButton(fill, "aceptar", MouseIn(fill, "si", NarrowYesLeft, OkTop, NarrowYesRight, OkBottom), NarrowYesX, OkY,
               NarrowWidth, OkHeight);
-    AddButton(fill, "cancelar", MouseIn(fill, NarrowNoLeft, OkTop, NarrowNoRight, OkBottom), NarrowNoX, OkY,
+    AddButton(fill, "cancelar", MouseIn(fill, "no", NarrowNoLeft, OkTop, NarrowNoRight, OkBottom), NarrowNoX, OkY,
               NarrowWidth, OkHeight);
     fill.context.hud.textColors.text = NumberTextColor;
     const bool warehouse = id == WarehouseNumberDialog;

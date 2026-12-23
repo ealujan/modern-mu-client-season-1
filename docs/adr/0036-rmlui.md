@@ -144,6 +144,10 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   every recorded state; the texts vertex by vertex (`test_season1_dialogs`). It was shown failing on purpose (the OK
   moved by one dp: both sizes fail, thousands of pixels a state), then restored. The ported drawing from the view stays
   until the family's last task, for the scenes without a GUI host and the recorded quads' tests.
+  The clicks come from the documents too (Emanuel, 2026-12-15: a skin may move a dialog's button and the click follows
+  it): each button's `mu-zone`s, the game's own box until the document's first draw after each opening, and season1's
+  zones are the original's numbers at every size (`test_dialog_zones`). A skin that moves a button moves its light and
+  its press; the texts stay where the game puts them.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

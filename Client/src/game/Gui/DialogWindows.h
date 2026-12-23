@@ -8,7 +8,9 @@
 #include "Gui/GuiModel.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Ui/Widget.h"
 #include "Ui/DialogView.h"
+#include "Ui/DialogZones.h"
 
 #include <array>
 #include <memory>
@@ -19,19 +21,27 @@
 
 // The game's dialogs in season1 (interface step 6, family 7): dialogo-menu.rml (the Esc menu) and dialogo-aviso.rml
 // (the notices' frame with its buttons, texts and EDIT), bound to one model "dialogs" that holds a Ui::DialogView.
-// The documents take no input: the game keeps every press.
+// The documents take no input: the game keeps every press, on the boxes of the documents' zones.
 namespace Client::GameGui
 {
 inline constexpr std::string_view DialogModelName = "dialogs";
 // The dialogs' documents, one for each Ui::DialogLayer they draw, in its order.
 inline constexpr std::array<std::string_view, 2> DialogDocumentNames{"dialogo-menu", "dialogo-aviso"};
+// The zones of the documents: each button's art, where the mouse lights it, and its `-clic`, where a press takes it.
+inline constexpr std::array<std::string_view, 8> DialogZoneNames{"fila", "fila-clic", "aceptar", "aceptar-clic",
+                                                                 "si",   "si-clic",   "no",      "no-clic"};
 
 // The kinds the model "dialogs" gives, for contracts.md.
 inline constexpr std::string_view DialogContractNotes =
     "- The dialogs name a look by a word, in Spanish. `dialogKind` is `menu` (the Esc menu), `aceptar`, `si-no`,\n"
     "  `numero` or `dinero`; a button's `art` is `menu`, `aceptar` or `cancelar` and its `state` `normal` or `encima`\n"
     "  (the mouse over it); a text's `kind` is `normal` (white) or `rojo`, and its `font` `normal`, `bold` or\n"
-    "  `bigbold`. A text is centred at its `x` when `centered`.";
+    "  `bigbold`. A text is centred at its `x` when `centered`.\n"
+    "- A skin moves a button by moving its zones with it: the game tests the mouse and the press on them. `fila` and\n"
+    "  `fila-clic` (index 0 to 4) are the Esc menu's rows, `aceptar` the OK of a notice, `si` and `no` the two of a\n"
+    "  question and of a number box. The zone without `-clic` lights the button (its edges are the mouse test's), the\n"
+    "  `-clic` one takes the press. Their places and sizes are in dp. A dialog uses the game's boxes until its\n"
+    "  first draw.";
 
 // What the documents show of a text and of a button: the fields as they read them.
 struct DialogRowFields
@@ -113,13 +123,17 @@ public:
     void ShowTheDialog(const Ui::DialogView& view);
     // `layer`'s document laid out on `canvas` and drawn into `list`, if it is the open dialog's.
     void Draw(Ui::DialogLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
+    // Where the open dialog's document put its buttons, for Ui::DialogPorts::zones.
+    [[nodiscard]] const Ui::DialogZones& Zones() const;
 
 private:
     DialogWindows();
+    [[nodiscard]] std::optional<Ui::Rect> ZoneOf(std::string_view zone, int index) const;
 
     // Before the layers, which read it.
     DialogModel m_model;
     std::unique_ptr<DocumentLayers> m_layers;
     std::optional<Ui::DialogLayer> m_openLayer;
+    Ui::DialogZones m_zones;
 };
 } // namespace Client::GameGui

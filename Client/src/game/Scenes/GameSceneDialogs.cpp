@@ -47,6 +47,7 @@ Core::Expected<void, std::string> OpenTheDialogs(GameFrame& frame)
     frame.dialogs = std::move(dialogs).Value();
     frame.context.world->States().dialogPorts.show = [&frame, &windows = *frame.dialogs](const Ui::DialogView& view)
     { ShowTheDialog(frame, windows, view); };
+    frame.context.world->States().dialogPorts.zones = &frame.dialogs->Zones();
     return {};
 }
 

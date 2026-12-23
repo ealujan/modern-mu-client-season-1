@@ -516,8 +516,7 @@ Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& con
     Ui::ResetTheTextBuffers(input, false);
     context.world.GameUi().chatOpen = false;
     input.focus = Ui::ChatFocus::Game;
-    context.world.Dialogs().current = context.world.Dialogs().pending;
-    context.world.Dialogs().pending = 0;
+    Ui::OpenTheWaitingDialog(context.world.Dialogs());
     return {};
 }
 
@@ -604,8 +603,7 @@ Core::Expected<void, std::string> AnswerTheConfirmBox(const Ui::GameUiContext& c
             return closed;
     }
     // 0x623daf..0x623dc7 and 0x623ddd..0x623ded.
-    context.world.Dialogs().current = context.world.Dialogs().pending;
-    context.world.Dialogs().pending = 0;
+    Ui::OpenTheWaitingDialog(context.world.Dialogs());
     return {};
 }
 

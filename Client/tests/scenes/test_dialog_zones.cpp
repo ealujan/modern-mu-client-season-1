@@ -1,0 +1,276 @@
+#include "Core/Expected.h"
+#include "Core/PixelSize.h"
+#include "Hud/ModuleStates.h"
+#include "Hud/GameUi.h"
+#include "Input/InputState.h"
+#include "Session/SessionContexts.h"
+#include "Tables/GameData.h"
+#include "Ui/DialogView.h"
+#include "Ui/DialogZones.h"
+#include "Ui/Dialogs.h"
+#include "Ui/GameUiContext.h"
+#include "Ui/Widget.h"
+#include "support/DialogDocuments.h"
+#include "support/DialogScenes.h"
+#include "support/GoldenDir.h"
+#include "support/GuiScenes.h"
+#include "support/ScopedInterfaceScale.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <format>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+// The menu's and the notices' clicks come from their documents (dialogs family): season1's zones are the original's
+// boxes, and a skin that moves a button (tests/gui/data/skins/movida: a notice's OK 20 units to the right, the Esc
+// menu's second row 10 lower) takes its light and its press with it.
+namespace Client::GameGui
+{
+namespace
+{
+using Tests::DialogDocuments;
+using Tests::DialogScene;
+
+constexpr Core::PixelSize Xga{1024, 768};
+constexpr Core::PixelSize FullHd{1920, 1080};
+constexpr Core::PixelSize Hd900{1600, 900};
+// A one-line generic OK, which closes without quitting the game.
+constexpr std::int32_t NoticeId = 0x87;
+
+struct Zone
+{
+    std::string_view name;
+    int index = -1;
+    // The original's numbers as its mouse test writes them.
+    Ui::Rect box{};
+};
+
+// One dialog and the zones its document holds, each with the original's numbers.
+struct ZonesOfADialog
+{
+    std::string_view state;
+    std::vector<Zone> zones;
+};
+
+std::vector<ZonesOfADialog> ZonesOfTheGroup()
+{
+    std::vector<Zone> menu;
+    for (int row = 0; row < 5; ++row)
+    {
+        const int y = 60 + 30 * row;
+        // The light's x is open on both sides of (0x103, 0x17c); the press's is [0x104, 0x17c).
+        menu.push_back({.name = "fila", .index = row, .box = {.x = 0x103, .y = y, .width = 121, .height = 22}});
+        menu.push_back({.name = "fila-clic", .index = row, .box = {.x = 0x104, .y = y, .width = 120, .height = 22}});
+    }
+    const std::vector<Zone> ok{{.name = "aceptar", .box = {.x = 0x11c, .y = 0x62, .width = 69, .height = 20}},
+                               {.name = "aceptar-clic", .box = {.x = 0x11c, .y = 0x62, .width = 70, .height = 21}}};
+    const std::vector<Zone> yesNo{{.name = "si", .box = {.x = 0xea, .y = 0x62, .width = 69, .height = 20}},
+                                  {.name = "si-clic", .box = {.x = 0xea, .y = 0x62, .width = 70, .height = 21}},
+                                  {.name = "no", .box = {.x = 0x14e, .y = 0x62, .width = 69, .height = 20}},
+                                  {.name = "no-clic", .box = {.x = 0x14e, .y = 0x62, .width = 70, .height = 21}}};
+    const std::vector<Zone> number{{.name = "si", .box = {.x = 0x143, .y = 0x62, .width = 39, .height = 20}},
+                                   {.name = "si-clic", .box = {.x = 0x143, .y = 0x62, .width = 40, .height = 21}},
+                                   {.name = "no", .box = {.x = 0x175, .y = 0x62, .width = 39, .height = 20}},
+                                   {.name = "no-clic", .box = {.x = 0x175, .y = 0x62, .width = 40, .height = 21}}};
+    return {{"menu-open", std::move(menu)},       {"ok-87", ok},
+            {"party-invitation", yesNo},          {"trade-request", yesNo},
+            {"number-7d-typed-caret-on", number}, {"number-95-typed-caret-on", number}};
+}
+
+class DialogZonesTest : public Tests::GoldenDataTest
+{
+protected:
+    void SetUp() override
+    {
+        GoldenDataTest::SetUp();
+        ASSERT_FALSE(HasFatalFailure());
+        auto loaded = Tables::LoadGameData(m_dataRoot);
+        ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+        m_data = std::move(loaded).Value();
+    }
+
+    // The scene with nothing but `id` open, the mouse at (x, y) and a new batch.
+    static void Open(DialogScene& scene, std::int32_t id, int x = 0, int y = 0)
+    {
+        scene.sprites.Begin(Xga);
+        scene.mouse = {.x = x, .y = y};
+        Ui::PushDialog(scene.world.Dialogs(), id);
+    }
+
+    static void Draw(DialogDocuments& windows, DialogScene& scene)
+    {
+        scene.sprites.Begin(windows.screen);
+        windows.documents.list.ClearCommands();
+        const auto drawn = windows.Draw(scene);
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+    }
+
+    // A step of the open dialog with a click waiting at (x, y). Whether the step took it.
+    static bool Click(DialogScene& scene, const Ui::DialogPorts& ports, int x, int y)
+    {
+        const Input::InputState input;
+        Ui::GameUiContext context{.world = scene.world, .random = scene.random, .input = input};
+        context.mouseX = x;
+        context.mouseY = y;
+        scene.world.Mouse().pendingClick = true;
+        Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
+        states.dialogs = &ports;
+        static_cast<void>(Hud::StepTheGameDialogs(context, states));
+        const bool taken = !scene.world.Mouse().pendingClick;
+        scene.world.Mouse().pendingClick = false;
+        return taken;
+    }
+
+    void ExpectTheZonesOn(DialogDocuments& windows)
+    {
+        for (const ZonesOfADialog& dialog : ZonesOfTheGroup())
+        {
+            SCOPED_TRACE(std::format("{} on {} x {}", dialog.state, windows.screen.width, windows.screen.height));
+            const auto state = std::ranges::find(Tests::DialogStates(), dialog.state, &Tests::DialogState::name);
+            ASSERT_NE(state, Tests::DialogStates().end());
+            DialogScene scene(m_data);
+            scene.sprites.Begin(windows.screen);
+            scene.Open(*state);
+            Draw(windows, scene);
+            for (const Zone& zone : dialog.zones)
+            {
+                const Ui::Rect found =
+                    Ui::DialogZoneOr(&windows.ports, scene.world.Dialogs(), zone.name, zone.index, {});
+                EXPECT_EQ(found.x, zone.box.x) << zone.name << ' ' << zone.index;
+                EXPECT_EQ(found.y, zone.box.y) << zone.name << ' ' << zone.index;
+                EXPECT_EQ(found.width, zone.box.width) << zone.name << ' ' << zone.index;
+                EXPECT_EQ(found.height, zone.box.height) << zone.name << ' ' << zone.index;
+            }
+        }
+    }
+
+    Tables::GameData m_data;
+};
+
+TEST_F(DialogZonesTest, TheNoticeZonesAreTheOriginalsAtEverySize)
+{
+    for (const int percent : {100, 150})
+    {
+        const Tests::ScopedInterfaceScale scale(percent);
+        for (const Core::PixelSize screen : {Xga, FullHd})
+        {
+            DialogDocuments windows(screen);
+            ASSERT_TRUE(windows.Opened());
+            ExpectTheZonesOn(windows);
+        }
+        DialogDocuments resized(Xga);
+        ASSERT_TRUE(resized.Opened());
+        resized.documents.host->Resize(Hd900);
+        resized.screen = Hd900;
+        ExpectTheZonesOn(resized);
+    }
+}
+
+TEST_F(DialogZonesTest, AJustOpenedDialogClicksTheOriginalBox)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    DialogScene first(m_data);
+    Open(first, NoticeId);
+    // Before the first draw: the original OK, x 284..353.
+    EXPECT_TRUE(Click(first, windows.ports, 290, 105));
+    EXPECT_EQ(first.world.Dialogs().current, 0);
+
+    DialogScene drawn(m_data);
+    Open(drawn, NoticeId);
+    Draw(windows, drawn);
+    EXPECT_FALSE(Click(drawn, windows.ports, 290, 105));
+    EXPECT_EQ(drawn.world.Dialogs().current, NoticeId);
+    EXPECT_TRUE(Click(drawn, windows.ports, 360, 105));
+    EXPECT_EQ(drawn.world.Dialogs().current, 0);
+}
+
+TEST_F(DialogZonesTest, ADialogReopenedWithTheSameIdStartsFromTheOriginalBoxes)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    DialogScene scene(m_data);
+    Open(scene, NoticeId);
+    Draw(windows, scene);
+    ASSERT_FALSE(Click(scene, windows.ports, 290, 105));
+    Ui::PushDialog(scene.world.Dialogs(), 0);
+    Ui::PushDialog(scene.world.Dialogs(), NoticeId);
+
+    EXPECT_TRUE(Click(scene, windows.ports, 290, 105));
+    EXPECT_EQ(scene.world.Dialogs().current, 0);
+}
+
+TEST_F(DialogZonesTest, AMovedButtonMovesItsLight)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    std::string state;
+    const auto shown = windows.ports.show;
+    windows.ports.show = [&state, shown](const Ui::DialogView& view)
+    {
+        state = view.buttons.empty() ? std::string() : view.buttons.front().state;
+        shown(view);
+    };
+    DialogScene scene(m_data);
+    Open(scene, NoticeId, 360, 105);
+    Draw(windows, scene);
+    EXPECT_EQ(state, "normal") << "the first draw lights the original box";
+    Draw(windows, scene);
+    EXPECT_EQ(state, "encima");
+    scene.mouse = {.x = 290, .y = 105};
+    Draw(windows, scene);
+    EXPECT_EQ(state, "normal");
+}
+
+// The second row lies 10 units lower: a press in what only the original row covered is not taken, and one in what only
+// the moved one covers is (the row asks the server for another, which this step has no way to send).
+TEST_F(DialogZonesTest, AMovedMenuRowMovesItsClick)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    DialogScene scene(m_data);
+    Open(scene, Ui::EscapeMenuDialog);
+    Draw(windows, scene);
+
+    EXPECT_FALSE(Click(scene, windows.ports, 320, 95));
+    EXPECT_TRUE(Click(scene, windows.ports, 320, 117));
+}
+
+// The game scene with the moved skin: its draws are what give the steps the documents' boxes.
+class MovedDialogSceneTest : public Tests::GuiScene
+{
+protected:
+    MovedDialogSceneTest() : Tests::GuiScene(Xga) {}
+
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+
+    void Press(float x, float y)
+    {
+        static_cast<void>(Play({.gesture = Tests::Gesture::Left, .reference = {x, y}, .note = "press on the dialog"}));
+    }
+};
+
+TEST_F(MovedDialogSceneTest, TheSceneTakesThePressWhereTheSkinPutTheButton)
+{
+    Ui::PushDialog(m_world->Dialogs(), NoticeId);
+    Run("the notice drawn");
+
+    Press(290.0f, 105.0f);
+    EXPECT_EQ(m_world->Dialogs().current, NoticeId);
+    Press(360.0f, 105.0f);
+    EXPECT_EQ(m_world->Dialogs().current, 0);
+}
+} // namespace
+} // namespace Client::GameGui

@@ -18,12 +18,24 @@
              data-attr-black-under="dialogFieldBlackUnder" data-attr-row-height="dialogFieldRowHeight"
              data-attr-visible-lines="dialogFieldVisibleLines" data-attr-line-count="dialogFieldLineCount"
              data-attr-measure-font="dialogFieldMeasureFont"/>
-    <!-- The OK and the no: ok and ok2, cancel and cancel2. -->
+    <!-- The OK and the no: ok and ok2, cancel and cancel2. Each button is a place: move it and its art, the zone that
+         lights it and the `-clic` zone that takes the press go with it. A notice's OK is `aceptar`; a question's and a
+         number box's buttons are `si` and `no`. -->
     <div data-for="button : dialogButtons">
-        <mu-img class="aceptar" data-if="button.art == 'aceptar'" mode="opaque" uv="0 0 0.546875 0.65625"
-                data-attr-src="button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg'"/>
-        <mu-img class="cancelar" data-if="button.art == 'cancelar'" mode="opaque" uv="0 0 0.546875 0.65625"
-                data-attr-src="button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg'"/>
+        <div class="boton aceptar" data-if="button.art == 'aceptar'">
+            <mu-img class="art" mode="opaque" uv="0 0 0.546875 0.65625"
+                    data-attr-src="button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg'"/>
+            <div class="luz" data-if="dialogKind == 'aceptar'" mu-zone="aceptar"></div>
+            <div class="clic" data-if="dialogKind == 'aceptar'" mu-zone="aceptar-clic"></div>
+            <div class="luz" data-if="dialogKind != 'aceptar'" mu-zone="si"></div>
+            <div class="clic" data-if="dialogKind != 'aceptar'" mu-zone="si-clic"></div>
+        </div>
+        <div class="boton cancelar" data-if="button.art == 'cancelar'">
+            <mu-img class="art" mode="opaque" uv="0 0 0.546875 0.65625"
+                    data-attr-src="button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg'"/>
+            <div class="luz" mu-zone="no"></div>
+            <div class="clic" mu-zone="no-clic"></div>
+        </div>
     </div>
     <!-- 0x63140b: the texts, in the normal blend, those that start at the middle centred (0x623690). -->
     <div data-for="row : dialogRows">

@@ -161,5 +161,6 @@ The Esc menu and the notices (the dialogs' OKs, the yes/no questions, the number
 `dialogo-menu.rml` and `dialogo-aviso.rml`, over one model `dialogs`, with `dialogo.rcss`; they are drawn at the point of
 the HUD's frame where the dialogs were, on the Hud canvas, and take no input: the game keeps every press. The places are
 the documents' (the frame at (213, 60), the OK at (284, 98), the menu's rows every 30), and the state of each button, the
-texts and the EDIT come from the model. A skin that moves a button only moves its picture: the click stays where the
-game tests it. The other dialogs are still drawn by the game.
+texts and the EDIT come from the model. A skin that moves a button moves its zones with it (`mu-zone`, contracts.md),
+and the game lights it and takes the press there, from the dialog's first draw; the texts stay where the game puts them
+and the money box has no button. The other dialogs are still drawn by the game.
