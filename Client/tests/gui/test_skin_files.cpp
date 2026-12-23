@@ -204,7 +204,9 @@ TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
                                                "skins/season1/pixeles.rml",
                                                "skins/season1/prueba.rml",
                                                "skins/season1/registros.rml",
+                                               "skins/season1/textos-modos.rml",
                                                "skins/season1/textos-pixeles.rml",
+                                               "skins/season1/textos.rml",
                                                "skins/season1/zonas-indices.rml",
                                                "skins/season1/zonas-lista.rml",
                                                "skins/season1/zonas.rml"}));
