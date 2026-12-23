@@ -111,6 +111,12 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   take the mouse. A skin brings its PNGs ([ADR 0037](0037-skin-art-png.md)) and its letters (`@font-face` beside its
   style sheet). `skins/ejemplo` redesigns the bar with them, and `Client/assets/Interface/README.md` is the guide to
   changing a window.
+- **season1 does not change: what was compared.** The real client's captures, against a `Main` of the base, cover the
+  bar's band at rest, the skill, the letter and the friends button with its window open: 100 % at 1024 x 768, and 75,
+  100 and 150 % at 1920 x 1080 (54 states, 52 at 0 pixels; the other 2 are the hover on a potion, where two runs of the
+  base differ as much in the animated 3D potion). They do not reach the helps or the skill list: for those the proof is
+  `test_bar_pixels`, which compares the documents with the recorded ported bar (14 states, each help and the open list
+  among them, at both resolutions, on OpenGL and SDL GPU).
 
 ## The measured costs
 
