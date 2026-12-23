@@ -4,6 +4,9 @@
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Core/Windows1252BestFit.h"
+#include "Hud/CharacterView.h"
+#include "Kernel/WindowLayouts.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Hud/GameCharacterHud.h"
@@ -156,6 +159,12 @@ public:
     {
         Note(text, style);
         m_inner.DrawBoxed(x, y, text, style, box, clampY);
+    }
+
+    // A text a document draws, noted as a draw of it: the view's UTF-8 as the game's bytes.
+    void NoteTheDocumentsText(std::string_view utf8)
+    {
+        Note(Core::EncodeWindows1252Xp(utf8).value_or(std::string()), Render::Text::TextStyle{});
     }
 
     // The colour the last draw of `text` had; none if it was not drawn.
@@ -1275,7 +1284,30 @@ inline std::vector<FamilyState> FamilyStates(FamilyWindow window)
 // ------------------------------------------------------------------------------------------------------------------
 // Drawing a state
 
-// The window's turn of the HUD's frame: its function on the Right canvas, as the panels call it.
+// The view's texts, for after.txt's column, listed in the order the ported drawing drew them. Nothing here reads the
+// document: its bytes and its order are held by its replays.
+inline void NoteTheCharacterTexts(const Hud::CharacterView& view, NotingTextDrawer& text)
+{
+    for (const std::string* line :
+         {&view.name, &view.className, &view.server, &view.level, &view.experience, &view.pointsLine,
+          &view.stats[0].text, &view.damage, &view.stats[1].text, &view.defense, &view.speed, &view.stats[2].text,
+          &view.life, &view.stats[3].text, &view.mana})
+        text.NoteTheDocumentsText(*line);
+    if (!view.magic.empty())
+        text.NoteTheDocumentsText(view.magic);
+    if (!view.skillDamage.empty())
+        text.NoteTheDocumentsText(view.skillDamage);
+    if (view.pointsShown)
+        text.NoteTheDocumentsText(view.points);
+    text.NoteTheDocumentsText(view.letters);
+    if (view.darkLord)
+        text.NoteTheDocumentsText(view.stats[4].text);
+    if (view.closeHelp.shown)
+        text.NoteTheDocumentsText(view.closeHelp.text);
+}
+
+// The window's turn of the HUD's frame: its function on the Right canvas, as the panels call it. The character's
+// document is drawn elsewhere (support/CharacterDocuments.h): here its turn only notes its texts.
 inline Core::Expected<void, std::string> DrawTheFamilyWindow(CharacterScene& scene, FamilyWindow window)
 {
     Ui::PanelRegistry panels(scene.world, scene.random);
@@ -1284,7 +1316,14 @@ inline Core::Expected<void, std::string> DrawTheFamilyWindow(CharacterScene& sce
     switch (window)
     {
     case FamilyWindow::Character:
-        return Hud::DrawTheCharacterWindow(context);
+    {
+        const Hud::CharacterPorts ports{.show = [&scene](const Hud::CharacterView& view)
+                                        {
+                                            NoteTheCharacterTexts(view, scene.text);
+                                            return std::optional<Kernel::CharacterLayout>();
+                                        }};
+        return Hud::DrawTheCharacterWindow(context, &ports);
+    }
     case FamilyWindow::Pet:
         return Pets::DrawThePetWindow(context, panels, scene.world.States().petWindow);
     case FamilyWindow::Quest:

@@ -20,16 +20,13 @@ struct GameHudContext;
 // (0x5513d0, classes 0 and 3).
 //
 // The window's turn reads the game into a CharacterView (Hud/CharacterView.h), with its corner from
-// hud.characterLayout, and shows it to its document or draws it as CharacterDrawing does.
-//
-// The texts go through ITextDrawer::DrawColumns, with the box of the width 0x554180 gives them (W · k / 640): the
-// background fills it whole, and a text that does not fit is clipped as in 0x467060 (mode 1 shows the end and mode 2
-// the center).
+// hud.characterLayout, and shows it to its document.
 namespace Client::Hud
 {
 struct CharacterPorts;
 
-// The colors of 0x6c8e5c (the text) and 0x6c8e64 (the background), which the window writes in the DC and draws with.
+// The colors of 0x6c8e5c (the text) and 0x6c8e64 (the background), which the window writes in the DC (its document
+// draws the texts).
 namespace CharacterColors
 {
 // (−(word != 0) & 0x97d685) − 0x984021: orange with something added, light blue with nothing.

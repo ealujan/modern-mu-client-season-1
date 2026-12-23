@@ -4,6 +4,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CharacterWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/DuelWindows.h"
@@ -948,10 +949,10 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the party's, the
-// commands', the duel's, the guild's and the old windows' (social), the login's seven (front end Task 4), the
-// selection's four (front end Task 6; its menu and notice are the login's models) and the two loading screens' (front
-// end Task 8).
+// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the character's,
+// the party's, the commands', the duel's, the guild's and the old windows' (social), the login's seven (front end Task
+// 4), the selection's four (front end Task 6; its menu and notice are the login's models) and the two loading screens'
+// (front end Task 8).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -964,6 +965,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                           m_log};
     BarModel bar;
     InventoryModel inventory;
+    CharacterModel character;
     PartyModel party;
     CommandsModel commands;
     DuelModel duel;
@@ -976,10 +978,11 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(selection, nullptr);
     const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
     ASSERT_NE(loading, nullptr);
-    const std::array<ModelContract, 22> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 23> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}},
+                                                {character.Model(), {}, {}, CharacterContractNotes},
                                                 {party.Model(), {}},
                                                 {commands.Model(), {}},
                                                 {duel.Model(), {}},

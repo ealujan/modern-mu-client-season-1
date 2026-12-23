@@ -1,5 +1,6 @@
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CharacterWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Hud/GameInventoryHud.h"
@@ -836,8 +837,11 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
                  std::back_inserter(drawn),
                  [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
-    ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size());
-    const std::size_t window = drawn.front().events;
+    ASSERT_EQ(drawn.size(), Client::GameGui::CharacterDocuments.size() + Client::GameGui::BarDocuments.size() +
+                                Client::GameGui::InventoryDocuments.size());
+    const GuiPoint& character = drawn.front();
+    EXPECT_NE(std::ranges::find(character.texts, "Level: 50"), character.texts.end());
+    const std::size_t window = drawn[1].events;
     const std::size_t numbers = drawn.back().events;
 
     const auto tradeTitle = Client::Ui::TextOrError(&*m_data->text, 226, "the trade title");
@@ -849,11 +853,10 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
         const auto at = std::ranges::find_if(recorded.events, predicate);
         return static_cast<std::size_t>(at - recorded.events.begin());
     };
-    const std::size_t characterText = firstOf(isText);
     const std::size_t tradeText = firstOf([&](const Client::Tests::FrameEvent& event)
                                           { return isText(event) && event.text.text == tradeTitle.Value(); });
     ASSERT_LT(tradeText, recorded.events.size());
-    EXPECT_LT(characterText, window);
+    EXPECT_LE(character.events, window);
     EXPECT_LT(window, tradeText);
 
     const Client::Render::CanvasTransform right = Client::Render::ScreenLayout::For(Screen()).Transform(Canvas::Right);

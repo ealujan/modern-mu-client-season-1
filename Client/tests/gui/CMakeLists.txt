@@ -20,6 +20,9 @@ target_compile_definitions(test_season1_inventory PRIVATE MU_CLIENT_TEST_DATA_DI
 target_compile_definitions(test_season1_login PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_selection: the same recorded quads, for the selection's windows (front end Task 6).
 target_compile_definitions(test_season1_selection PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_character: the character window's recorded quads (data/character/), recorded before its drawing was
+# deleted (character Task 7).
+target_compile_definitions(test_season1_character PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_party: the party's, the commands' and the duel's ported quads (data/party/quads.txt and handoff.txt),
 # recorded before their drawings were deleted (social Task 3).
 target_compile_definitions(test_season1_party PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
