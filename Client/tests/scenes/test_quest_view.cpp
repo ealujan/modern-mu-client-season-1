@@ -8,6 +8,7 @@
 #include "Quests/QuestState.h"
 #include "Quests/QuestView.h"
 #include "Quests/QuestWindow.h"
+#include "Render/Text/FontSet.h"
 #include "Render/CanvasTransform.h"
 #include "Tables/GameData.h"
 #include "Ui/GameHudContext.h"
@@ -148,6 +149,11 @@ TEST_F(QuestViewTest, TheViewHoldsWhatTheWindowDraws)
     EXPECT_EQ(zen.zenKind, Client::Ui::ZenKindOf(123456));
     ASSERT_FALSE(zen.answers.empty());
     EXPECT_EQ(zen.answers[0].top, 250);
+    // The zen's texts take the font the DC holds: nothing selects one before them.
+    EXPECT_EQ(SeenIn("solo-disponible-zen-123456",
+                     [](CharacterScene& scene) { scene.world.Hud().dcFont = Client::Render::Text::FontKind::BigBold; })
+                  .zenFont,
+              Client::Render::Text::FontKind::BigBold);
 
     const QuestView special = SeenIn("solo-npc-especial");
     EXPECT_EQ(special.title, "Elisa");

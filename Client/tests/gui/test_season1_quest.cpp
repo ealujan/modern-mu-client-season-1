@@ -1,12 +1,17 @@
 #include "Core/PixelSize.h"
 #include "Gui/QuestWindows.h"
 #include "Kernel/WindowLayouts.h"
+#include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
+#include "Render/ScreenLayout.h"
+#include "Render/Text/FontSet.h"
+#include "Quests/QuestState.h"
 #include "Quests/QuestView.h"
 #include "Quests/QuestWindow.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
 #include "support/CharacterScenes.h"
+#include "support/FontRecord.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -24,7 +29,9 @@
 #include <format>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -244,6 +251,74 @@ TEST_F(Season1QuestTest, ASkinWithoutAZoneKeepsTheOriginalBox)
 
     EXPECT_EQ(beside.beside.left, 250);
     EXPECT_EQ(beside.alone.left, 440);
+}
+
+// The fonts the ported drawing used (0x41ba20, 0x41c600 and 0x41ca7e): views that show every text between them, each
+// its own, so that each is told apart. The lines and the zen take the view's: both of the lines', and for the zen one
+// that is not the document's default.
+std::vector<Quests::QuestView> ViewsOfEveryText()
+{
+    Quests::QuestView asking;
+    asking.window = Quests::QuestDialogWindow;
+    asking.closeHelp = {.shown = true, .text = "close help"};
+    asking.titleShown = true;
+    asking.title = "npc";
+    asking.questName = "quest";
+    asking.lines = {"bold line"};
+    asking.linesBold = true;
+    asking.answers = {{.text = "answer", .top = 150}};
+    asking.finishShown = true;
+    asking.finishLabel = "finish";
+    asking.askedItems = {{.text = "asked item"}};
+    asking.buttonShown = true;
+    asking.buttonHelp = {.shown = true, .text = "button help"};
+
+    Quests::QuestView paying = asking;
+    paying.lines = {"plain line"};
+    paying.linesBold = false;
+    paying.finishShown = false;
+    paying.zenShown = true;
+    paying.zenLabel = "zen";
+    paying.zenAmount = "5,000";
+    paying.zenFont = Render::Text::FontKind::BigBold;
+
+    Quests::QuestView list;
+    list.window = Quests::QuestListWindow;
+    list.titleShown = true;
+    list.title = "list";
+    list.questName = "highest";
+    list.tabNames = {"first tab", "second tab", "third tab"};
+    list.state = "state";
+
+    Quests::QuestView third = list;
+    third.tab = 2;
+    third.state.clear();
+    third.thirdTabLines = {"header", "first line", "second line"};
+    third.thirdTabCount = "count";
+    return {asking, paying, list, third};
+}
+
+TEST_F(Season1QuestTest, EachTextHasThePortedWindowsFont)
+{
+    Tests::FontRecord fonts;
+    Tests::SkinDocuments documents(Xga, fonts.Letters());
+    const std::unique_ptr<QuestWindows> window = documents.OpenWindows<QuestWindows>();
+    ASSERT_NE(window, nullptr);
+    const Render::CanvasTransform right = Render::ScreenLayout::For(Xga).Transform(Render::Canvas::Right);
+
+    for (const Quests::QuestView& view : ViewsOfEveryText())
+    {
+        ASSERT_TRUE(window->Show(view, right).has_value());
+        window->Draw(right, documents.list);
+    }
+
+    EXPECT_EQ(fonts.Drawn(), (std::set<std::string>{"normal: close help", "normal: npc",        "normal: quest",
+                                                    "bold: bold line",    "normal: plain line", "bold: answer",
+                                                    "normal: finish",     "bold: asked item",   "normal: button help",
+                                                    "bigbold: zen",       "bigbold: 5,000",     "bold: list",
+                                                    "bold: highest",      "normal: first tab",  "normal: second tab",
+                                                    "normal: third tab",  "bigbold: state",     "bold: header",
+                                                    "bold: first line",   "bold: second line",  "bigbold: count"}));
 }
 
 // Quest 11 asks for one item 14-23 and two 14-24; only the two are there: one missing, and the last one there. No
