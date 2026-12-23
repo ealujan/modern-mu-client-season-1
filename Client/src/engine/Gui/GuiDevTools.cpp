@@ -95,6 +95,18 @@ void GuiDevTools::Poll()
     {
         Follow(window, changedFiles, changedArt);
     }
+    RememberNewArt();
+}
+
+void GuiDevTools::RememberNewArt()
+{
+    for (const std::string& source : ArtOf(m_host.OpenFiles()))
+    {
+        if (!m_art.contains(source))
+        {
+            m_art.emplace(source, m_host.ArtStamp(source));
+        }
+    }
 }
 
 void GuiDevTools::ReloadAll()
