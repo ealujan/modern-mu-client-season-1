@@ -1,10 +1,8 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
 #include "Ui/KitColors.h"
 #include "Ui/PanelRegistry.h"
 #include "Protocol/Outgoing.h"
@@ -48,12 +46,6 @@ inline constexpr std::uint32_t Title = 120;
 inline constexpr std::uint32_t Level = 70;
 inline constexpr std::uint32_t Line = 145;
 } // namespace PetBoxes
-
-// The width of a box in pixels: W · k / 640.
-[[nodiscard]] inline std::int32_t PetBoxWidth(std::uint32_t designWidth, const Core::PixelSize& screen)
-{
-    return static_cast<std::int32_t>(Render::PixelsFromReferenceX(designWidth, screen));
-}
 
 // 0x424160(hero), which 0x5f7440 always calls (0x5f75e7), between the quests window and the 0x2000: the button and the
 // frame (0x4249a0; with the character panel closed, only 0x723911 to 0; the back is 0x5ee220), with the window open tab

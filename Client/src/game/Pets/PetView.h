@@ -54,7 +54,7 @@ struct PetView
     std::string name;
     std::string missing;
     std::string level;
-    // The column as 0x4149b0 steps it.
+    // The column as 0x4149b0 steps it. Its tops, and durabilityTop, are from the window's corner.
     std::vector<PetLine> lines;
     // Exact.
     float durabilityTop = 0.0f;
