@@ -1,0 +1,22 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+            pointer-events: none;
+        }
+        mu-rect {
+            display: block;
+            position: absolute;
+            left: 50dp;
+            top: 10dp;
+            width: 30dp;
+            height: 20dp;
+        }
+    </style>
+</head>
+<body data-model="capas">
+    <mu-rect data-attr-color="colorDos" mu-zone="dos"/>
+</body>
+</rml>

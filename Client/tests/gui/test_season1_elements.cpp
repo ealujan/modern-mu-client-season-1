@@ -1,11 +1,16 @@
 #include "Gui/GuiHost.h"
+#include "Gui/GuiTextures.h"
 
+#include "Assets/SceneTextures.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
+#include "Gui/GuiModel.h"
+#include "Gui/GuiUnits.h"
 #include "Gui/SkinFiles.h"
+#include "Input/InputState.h"
 #include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/DigitQuads.h"
@@ -14,6 +19,7 @@
 #include "Render/GuiDrawList.h"
 #include "Render/HelpBox.h"
 #include "Render/OriginalQuad.h"
+#include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
@@ -27,13 +33,20 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
+#include "support/CodedLetters.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
+#include "support/Fnv1a.h"
+#include "support/GameSlotImage.h"
 #include "support/GoldenDir.h"
 #include "support/GuiColors.h"
+#include "support/GuiParity.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
+#include "support/UiInput.h"
+#include "Ui/Button.h"
+#include "Ui/Widget.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
@@ -47,12 +60,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
 #include <ostream>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -100,8 +115,9 @@ constexpr std::string_view OrbArt = "Data/Interface/Menu_Red.jpg";
 class LayoutFont final : public Render::Text::IGlyphRasterizer
 {
 public:
-    explicit LayoutFont(const Render::ScreenLayout& layout, std::vector<int>* inkColumns = nullptr)
-        : m_layout(layout), m_inkColumns(inkColumns)
+    // With `fill`, every column of a text is ink: the box's pixels then show the text's color.
+    explicit LayoutFont(const Render::ScreenLayout& layout, std::vector<int>* inkColumns = nullptr, bool fill = false)
+        : m_layout(layout), m_inkColumns(inkColumns), m_fill(fill)
     {
     }
 
@@ -111,25 +127,38 @@ public:
         return {static_cast<int>(text.size()) * letter, Render::Text::FontHeightFor(font, m_layout)};
     }
 
-    void DrawInk(FontKind /*font*/, std::string_view /*text*/, int firstColumn,
-                 Render::Text::InkMask /*ink*/) const override
+    void DrawInk(FontKind font, std::string_view text, int firstColumn, Render::Text::InkMask ink) const override
     {
         if (m_inkColumns != nullptr)
         {
             m_inkColumns->push_back(-firstColumn);
+        }
+        if (!m_fill)
+        {
+            return;
+        }
+        const std::size_t rows = ink.size() / Render::Text::TextBoxWidth;
+        // The text starts at column -firstColumn of the box.
+        const int first = std::max(-firstColumn, 0);
+        const int end = std::min(-firstColumn + Measure(font, text).width, Render::Text::TextBoxWidth);
+        for (std::size_t row = 0; row < rows; ++row)
+        {
+            for (int column = first; column < end; ++column)
+                ink[row * Render::Text::TextBoxWidth + static_cast<std::size_t>(column)] = 0xff;
         }
     }
 
 private:
     Render::ScreenLayout m_layout;
     std::vector<int>* m_inkColumns;
+    bool m_fill;
 };
 
-Render::Frame::RasterizerFactory LayoutFonts(std::vector<int>* inkColumns)
+Render::Frame::RasterizerFactory LayoutFonts(std::vector<int>* inkColumns, bool fill = false)
 {
-    return [inkColumns](const Render::ScreenLayout& layout)
+    return [inkColumns, fill](const Render::ScreenLayout& layout)
                -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-    { return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<LayoutFont>(layout, inkColumns)); };
+    { return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<LayoutFont>(layout, inkColumns, fill)); };
 }
 
 // The fonts at an em a skin asks for: letters half the em wide, a cell 5/4 of it, and the ink of each letter its first
@@ -370,12 +399,67 @@ protected:
     {
         m_canvas = canvas;
         WriteDocument(body);
+        if (!CreateHost(screen, m_skins))
+        {
+            return false;
+        }
+        return Shown(screen, m_host->OpenDocument(DocumentName));
+    }
+
+    // `body` alone in a season1 document in area pixels (GuiUnits::AreaPixels), on the grown Scene canvas, drawn once.
+    [[nodiscard]] bool DrawInPixels(Core::PixelSize screen, std::string_view body)
+    {
+        m_canvas = Render::Canvas::Scene;
+        m_grown = true;
+        const std::filesystem::path folder = m_folder.Path() / "skins" / "season1";
+        std::filesystem::create_directories(folder);
+        std::ofstream(folder / "prueba.rml") << "<rml><head><style>body { width: 1024dp; height: 768dp; } "
+                                                "mu-img, mu-text, mu-button { position: absolute; display: block; }"
+                                                "</style></head><body data-model=\"prueba\">"
+                                             << body << "</body></rml>";
+        if (!CreateHost(screen, m_skins))
+        {
+            return false;
+        }
+        return Shown(screen, m_host->Open("prueba", m_model, GuiUnits::AreaPixels));
+    }
+
+    // A document of the tests' data (gui/data/skins/season1) in area pixels on the grown Scene canvas, on `model`,
+    // drawn once.
+    [[nodiscard]] bool DrawFixed(Core::PixelSize screen, std::string_view name, GuiModel& model)
+    {
+        m_canvas = Render::Canvas::Scene;
+        m_grown = true;
+        if (!CreateHost(screen, m_dataSkins))
+        {
+            return false;
+        }
+        return Shown(screen, m_host->Open(name, model, GuiUnits::AreaPixels));
+    }
+
+    void DrawAgain(Core::PixelSize screen)
+    {
+        m_list.ClearCommands();
+        m_host->Update();
+        m_host->Render(m_window, CanvasOn(screen), m_list);
+    }
+
+    [[nodiscard]] Render::CanvasTransform CanvasOn(Core::PixelSize screen) const
+    {
+        const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+        return m_grown ? layout.Grown(m_canvas) : layout.Transform(m_canvas);
+    }
+
+    [[nodiscard]] bool CreateHost(Core::PixelSize screen, const ISkinFiles& skins)
+    {
+        // RmlUi has one state per process: the host of an earlier draw goes first.
+        m_host.reset();
         auto host = GuiHost::Create(GuiServices{.textures = m_store,
                                                 .clock = m_clock,
                                                 .log = m_log,
                                                 .dataRoot = Tests::RepoDataDir(),
-                                                .skins = m_skins,
-                                                .fonts = LayoutFonts(&m_inkColumns),
+                                                .skins = skins,
+                                                .fonts = LayoutFonts(&m_inkColumns, m_fillInk),
                                                 .letters = m_withLetters ? EmFonts(m_ems, m_rasterized)
                                                                          : Render::Text::SizedRasterizerFactory{}},
                                     screen);
@@ -385,7 +469,12 @@ protected:
             return false;
         }
         m_host = std::move(host).Value();
-        auto window = m_host->OpenDocument(DocumentName);
+        return true;
+    }
+
+    // The opened window drawn once.
+    [[nodiscard]] bool Shown(Core::PixelSize screen, const Core::Expected<WindowId, std::string>& window)
+    {
         if (!window.HasValue())
         {
             ADD_FAILURE() << window.Error();
@@ -394,13 +483,6 @@ protected:
         m_window = window.Value();
         DrawAgain(screen);
         return true;
-    }
-
-    void DrawAgain(Core::PixelSize screen)
-    {
-        m_list.ClearCommands();
-        m_host->Update();
-        m_host->Render(m_window, Render::ScreenLayout::For(screen).Transform(m_canvas), m_list);
     }
 
     void WriteDocument(std::string_view body) const
@@ -420,6 +502,7 @@ protected:
 
     Tests::TemporaryFolder m_folder{"season1-elements"};
     FolderSkinFiles m_skins{m_folder.Path()};
+    FolderSkinFiles m_dataSkins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
     Tests::RecordingSink m_sink;
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     Tests::FakeClock m_clock;
@@ -428,13 +511,18 @@ protected:
     std::vector<int> m_inkColumns;
     // Whether the host has fonts at a skin's size, each em they were opened at, and the texts they rasterized.
     bool m_withLetters = true;
+    // Whether the fonts ink every column of a text (LayoutFont's `fill`).
+    bool m_fillInk = false;
     std::vector<int> m_ems;
     int m_rasterized = 0;
     // Before the host, so it outlives it: the host releases its meshes from it.
     Render::GuiDrawList m_list;
+    // The model of DrawInPixels' document, and the documents' own before the host, which they outlive.
+    GuiModel m_model{"prueba"};
     std::unique_ptr<GuiHost> m_host;
     WindowId m_window{};
     Render::Canvas m_canvas = Render::Canvas::Center;
+    bool m_grown = false;
 };
 
 // A mu-img's attributes besides its place, and the same quad through the ported batch.
@@ -578,6 +666,24 @@ TEST_F(Season1ElementsTest, MuTextPlacesTheTextLikeTextPieces)
     }
 }
 
+// The boxes a text cache keeps are what the windows drew: when the last window closes they go, so that a window opened
+// later (the game's, after the login's) is given the slots a new host gives, and what it draws does not depend on what
+// the login drew (the behavior golden's `draw` of the world's frames).
+TEST_F(Season1ElementsTest, TheTextsOfTheLastWindowToCloseAreForgotten)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp;"/>)"));
+    ASSERT_FALSE(m_list.Commands().empty());
+    const std::optional<Render::TextureSlot> first = m_list.Commands().front().texture;
+    ASSERT_TRUE(IsGuiTextSlot(first));
+
+    m_host->Close(m_window);
+    WriteDocument(R"(<mu-text text="World" style="left: 100dp; top: 50dp;"/>)");
+    ASSERT_TRUE(Shown(Xga, m_host->OpenDocument(DocumentName)));
+
+    ASSERT_FALSE(m_list.Commands().empty());
+    EXPECT_EQ(m_list.Commands().front().texture, first);
+}
+
 TEST_F(Season1ElementsTest, MuTextDrawsWithTheNewScreensFonts)
 {
     ASSERT_TRUE(Draw(Xga, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp;"/>)"));
@@ -683,6 +789,21 @@ TEST_F(Season1ElementsTest, MuRectInAlphaModeDrawsWithoutTheAlphaTestAsThePorted
     EXPECT_EQ(m_list.Commands()[1].blend, Render::GuiBlend::Alpha);
 }
 
+// The window list's blink: the kind gives the colour (RCSS) and the model a number, which multiplies the colour's
+// alpha. A float that no byte over 255 gives back is read exactly.
+TEST_F(Season1ElementsTest, MuRectAlphaMultipliesTheColorsAlphaExactly)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-rect mode="alpha" color="1 0.5 0 0.5" alpha="0.1" style="{0}"/>)"
+                                         R"(<mu-rect mode="alpha" color="1 0.5 0 1" style="{0}"/>)",
+                                         Place)));
+
+    const std::vector<glm::vec4> colors = ColorsOf(m_list);
+    ASSERT_EQ(colors.size(), 12u);
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(colors.front().a), std::bit_cast<std::uint32_t>(0.5f * 0.1f));
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(colors.back().a), std::bit_cast<std::uint32_t>(1.0f));
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(colors.front().g), std::bit_cast<std::uint32_t>(0.5f));
+}
+
 // "straight:" is the name GuiTextures gives the art a mode asks for, not one for a document to write: the element says
 // so and draws nothing, as art that did not load does, in any case of the letters.
 TEST_F(Season1ElementsTest, ASrcWithTheStraightPrefixIsRefused)
@@ -753,6 +874,43 @@ TEST_F(Season1ElementsTest, ATextWithAModeIsInTheStraightTextSlots)
     EXPECT_LT(straight->value, Render::FirstGuiStraightTextTextureSlot.value + Render::GuiStraightTextTextureSlotCount);
     EXPECT_EQ(m_list.Commands()[0].blend, Render::GuiBlend::Alpha);
     EXPECT_TRUE(IsGuiTextSlot(m_list.Commands()[1].texture));
+}
+
+// `columns="<first> <width>"`: the text from its pixel column `first` over `width` columns, and it wins over `box` and
+// `align`.
+TEST_F(Season1ElementsTest, AMuTextWithColumnsDrawsThoseColumnsAndWinsOverBoxAndAlign)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-text text="{}" columns="-5 40" box="{}" align="center")"
+                                         R"( style="left: 100dp; top: 50dp;"/>)",
+                                         Label, LabelBox)));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    const Render::Text::TextExtent extent =
+        LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, Label);
+    QuadOf(batch, {.width = 40, .height = extent.height}, 100, 50);
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+    EXPECT_EQ(m_inkColumns, std::vector<int>{5});
+    EXPECT_EQ(LinesWith("columns="), 0u);
+}
+
+TEST_F(Season1ElementsTest, AMuTextWithBadColumnsIsWarnedAboutOnceAndDrawsPlain)
+{
+    ASSERT_TRUE(
+        Draw(FullHd, std::format(R"(<mu-text text="{}" columns="7" style="left: 100dp; top: 50dp;"/>)", Label)));
+    DrawAgain(FullHd);
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    QuadOf(batch, LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, Label), 100, 50);
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+    EXPECT_EQ(LinesWith(R"(mu-text columns="7")"), 1u);
+}
+
+TEST_F(Season1ElementsTest, AMuTextWithColumnsThatAreNotWholeIsWarnedAbout)
+{
+    ASSERT_TRUE(
+        Draw(FullHd, std::format(R"(<mu-text text="{}" columns="2.5 40" style="left: 100dp; top: 50dp;"/>)", Label)));
+
+    EXPECT_EQ(LinesWith(R"(mu-text columns="2.5 40")"), 1u);
 }
 
 TEST_F(Season1ElementsTest, MuTextIsDrawnInWindows1252)
@@ -878,6 +1036,77 @@ TEST_F(Season1ElementsTest, AMuImageWhoseArtDoesNotLoadDrawsNothing)
     EXPECT_TRUE(m_list.Commands().empty());
 }
 
+// A texture the game paints: the document names its slot, and the quad is on it with nothing loaded.
+TEST_F(Season1ElementsTest, AGameSourceDrawsTheSlotTheGamePainted)
+{
+    const Render::TextureSlot mark = Render::FirstGuildMarkTextureSlot;
+    const Render::TextureSlot swatch{static_cast<std::uint16_t>(Render::FirstGuildSwatchTextureSlot.value +
+                                                                Render::GuildSwatchTextureSlotCount - 1)};
+    const Render::TextureSlot alliance{static_cast<std::uint16_t>(Render::FirstGuildUnionMarkTextureSlot.value +
+                                                                  Render::GuildUnionMarkTextureSlotCount - 1)};
+
+    ASSERT_TRUE(
+        Draw(FullHd, std::format(R"(<mu-img src="{}" style="{}"/>)"
+                                 R"(<mu-img src="{}" mode="alpha" style="{}"/>)"
+                                 R"(<mu-img src="{}" style="{}"/>)",
+                                 GameSource(mark), Place, GameSource(swatch), Place, GameSource(alliance), Place)));
+
+    ASSERT_EQ(m_list.Commands().size(), 3u);
+    EXPECT_EQ(m_list.Commands()[0].texture, mark);
+    EXPECT_EQ(m_list.Commands()[1].texture, swatch);
+    EXPECT_EQ(m_list.Commands()[1].blend, Render::GuiBlend::Alpha);
+    EXPECT_EQ(m_list.Commands()[2].texture, alliance);
+    EXPECT_EQ(m_store.loadCalls, 0);
+    EXPECT_EQ(LinesWith("game:"), 0u);
+}
+
+// The game's 8 x 8 image at its first mark slot, drawn by a document: the quad is on that slot and nothing but the
+// game's own upload reached the store. The skin tools' list (OpenFiles) names the Data folder's art only, so the
+// game's is not in it.
+TEST_F(Season1ElementsTest, AGameSlotIsTheGamesTexture)
+{
+    const Render::TextureSlot mark = Render::FirstGuildMarkTextureSlot;
+    ASSERT_TRUE(Tests::PaintTheGameSlot(m_store, mark));
+    const int uploads = m_store.loadCalls;
+
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="{}" style="{}"/>)", GameSource(mark), Place)));
+
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    EXPECT_EQ(m_list.Commands()[0].texture, mark);
+    EXPECT_EQ(m_store.loadCalls, uploads);
+    const std::vector<GuiWindowFiles> files = m_host->OpenFiles();
+    ASSERT_EQ(files.size(), 1u);
+    EXPECT_TRUE(files[0].art.empty());
+}
+
+// The texture RmlUi is told is the 8 x 8 the game painted: a rect of 4 x 8 texels is the left half of it.
+TEST_F(Season1ElementsTest, AGameImageIsEightByEightTexels)
+{
+    const Render::TextureSlot mark = Render::FirstGuildMarkTextureSlot;
+    ASSERT_TRUE(Tests::PaintTheGameSlot(m_store, mark));
+
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="{}" rect="0 0 4 8" style="{}"/>)", GameSource(mark), Place)));
+
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    float farthestU = 0.0f;
+    float farthestV = 0.0f;
+    for (const Render::GuiVertex& vertex : m_list.Vertices(m_list.Commands()[0].mesh))
+    {
+        farthestU = std::max(farthestU, vertex.uv.x);
+        farthestV = std::max(farthestV, vertex.uv.y);
+    }
+    EXPECT_FLOAT_EQ(farthestU, 0.5f);
+    EXPECT_FLOAT_EQ(farthestV, 1.0f);
+}
+
+TEST_F(Season1ElementsTest, AGameSourceOutsideTheRangeDrawsNothing)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="game:21" style="{}"/>)", Place)));
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_GE(LinesWith("game:21"), 1u);
+}
+
 TEST_F(Season1ElementsTest, AUiImageWithoutArtIsItsColor)
 {
     ASSERT_TRUE(Draw(
@@ -894,6 +1123,427 @@ TEST_F(Season1ElementsTest, AUiImageWithoutArtIsItsColor)
     EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
     ASSERT_EQ(m_list.Commands().size(), 1u);
     EXPECT_FALSE(m_list.Commands().front().texture.has_value());
+}
+
+// The new UI's windows (GuiUnits::AreaPixels): their documents are in the pixels of their canvas's area.
+// The art Data/Interface/login_back.tga is 329 × 245 in a 512 × 256 buffer, b_connect.tga 54 × 120 (four frames of 30)
+// in a 64 × 128 one, server_ex01.tga 512 × 12 in a 512 × 16 one.
+constexpr std::string_view LoginBack = "Data/Interface/login_back.tga";
+constexpr float LoginBackBufferWidth = 512.0f;
+constexpr float LoginBackBufferHeight = 256.0f;
+constexpr std::string_view LoadBar = "Data/Interface/server_ex01.tga";
+constexpr float LoadBarBufferWidth = 512.0f;
+constexpr float LoadBarBufferHeight = 16.0f;
+constexpr int ButtonWidth = 54;
+constexpr int ButtonHeight = 30;
+constexpr int BalloonBox = 118;
+constexpr std::string_view WindowPlace = "left: 347dp; top: 348dp; width: 329dp; height: 245dp;";
+
+// What the ported batch holds a texture as: art in slot 0 and text boxes in the text slots; and what the GUI's list
+// holds: art in the GUI's image slots.
+std::string ListTextureName(std::optional<Render::TextureSlot> slot)
+{
+    if (!slot.has_value())
+        return {};
+    const bool art = slot->value >= Render::FirstGuiImageTextureSlot.value &&
+                     slot->value < Render::FirstGuiImageTextureSlot.value + Render::GuiImageTextureSlotCount;
+    return art ? "art" : "text";
+}
+
+std::string BatchTextureName(std::optional<Render::TextureSlot> slot)
+{
+    if (!slot.has_value())
+        return {};
+    return slot->value == 0 ? "art" : "text";
+}
+
+// The ported batch on `canvas`, in the front end's state: Alpha with its test, white.
+Render::SpriteBatch NewUiBatch(const Render::CanvasTransform& canvas)
+{
+    return BatchOn(canvas);
+}
+
+// The pixels of every text box a store was given, in the order it got them (the art is the GUI's image slots).
+std::vector<std::vector<std::uint8_t>> TextBoxesOf(const Tests::FakeTextureStore& store)
+{
+    std::vector<std::vector<std::uint8_t>> boxes;
+    for (const std::uint16_t slot : store.loaded)
+    {
+        const bool art = slot >= Render::FirstGuiImageTextureSlot.value &&
+                         slot < Render::FirstGuiImageTextureSlot.value + Render::GuiImageTextureSlotCount;
+        if (art)
+            continue;
+        if (const auto texture = store.Find(Render::TextureSlot{slot}); texture.has_value())
+            boxes.push_back(texture->texture.pixels);
+    }
+    return boxes;
+}
+
+class Season1PixelsTest : public Season1ElementsTest, public ::testing::WithParamInterface<Core::PixelSize>
+{
+protected:
+    [[nodiscard]] Render::CanvasTransform Scene() const
+    {
+        return Render::ScreenLayout::For(GetParam()).Grown(Render::Canvas::Scene);
+    }
+
+    // The ported drawer on a batch of the scene canvas, and the texts it drew.
+    struct Ported
+    {
+        explicit Ported(const Render::CanvasTransform& scene, Core::Log& log)
+            : batch(BatchOn(scene)), font(Render::ScreenLayout::For(scene.screen), nullptr, true), cache(font, store),
+              drawer(cache, batch, log)
+        {
+        }
+
+        Render::SpriteBatch batch;
+        LayoutFont font;
+        Tests::FakeTextureStore store;
+        Render::Text::TextCache cache;
+        Render::Frame::TextCacheDrawer drawer;
+    };
+
+    void ExpectDrawnAs(const Render::SpriteBatch& batch)
+    {
+        Tests::ExpectTheSameVertices(Tests::VerticesOf(m_list, ListTextureName),
+                                     Tests::VerticesOf(batch, BatchTextureName));
+    }
+};
+
+INSTANTIATE_TEST_SUITE_P(Screens, Season1PixelsTest, ::testing::Values(Xga, FullHd),
+                         [](const ::testing::TestParamInfo<Core::PixelSize>& screen)
+                         { return std::to_string(screen.param.width); });
+
+TEST_P(Season1PixelsTest, TheNewUiImageDrawsAsSpriteBatchImage)
+{
+    ASSERT_TRUE(
+        DrawInPixels(GetParam(), std::format(R"(<mu-img src="{}" mode="alpha" style="{}"/>)", LoginBack, WindowPlace)));
+
+    Render::SpriteBatch batch = NewUiBatch(Scene());
+    batch.Image(Render::UiImage{.slot = Render::TextureSlot{},
+                                .x = 347,
+                                .y = 348,
+                                .width = 329,
+                                .height = 245,
+                                .textureWidth = LoginBackBufferWidth,
+                                .textureHeight = LoginBackBufferHeight});
+    ExpectDrawnAs(batch);
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    EXPECT_TRUE(m_list.Commands().front().texture.has_value());
+}
+
+// 0x6402d0's bar: its width changed after it was built, so its right u is the width over the buffer's.
+TEST_P(Season1PixelsTest, AResizedWidthKeepsItsRightU)
+{
+    ASSERT_TRUE(DrawInPixels(GetParam(), std::format(R"(<mu-img src="{}" mode="alpha" shape="ui-image resized-width"
+                                                      style="left: 100dp; top: 50dp; width: 96dp; height: 12dp;"/>)",
+                                                     LoadBar)));
+
+    Render::SpriteBatch batch = NewUiBatch(Scene());
+    batch.Image(Render::UiImage{.slot = Render::TextureSlot{},
+                                .x = 100,
+                                .y = 50,
+                                .width = 96,
+                                .height = 12,
+                                .textureWidth = LoadBarBufferWidth,
+                                .textureHeight = LoadBarBufferHeight,
+                                .resizedWidth = true});
+    ExpectDrawnAs(batch);
+}
+
+TEST_P(Season1PixelsTest, TheKeywordsGiveTheScaleTheResizedHeightAndTheUvHeight)
+{
+    ASSERT_TRUE(DrawInPixels(
+        GetParam(),
+        std::format(R"(<mu-img src="{}" mode="alpha" shape="ui-image scale 1.25 0.75 resized-height uv-height 200"
+                                style="left: 100dp; top: 50dp; width: 160dp; height: 100dp;"/>)",
+                    LoginBack)));
+
+    Render::SpriteBatch batch = NewUiBatch(Scene());
+    batch.Image(Render::UiImage{.slot = Render::TextureSlot{},
+                                .x = 100,
+                                .y = 50,
+                                .width = 160,
+                                .height = 100,
+                                .textureWidth = LoginBackBufferWidth,
+                                .textureHeight = LoginBackBufferHeight,
+                                .scaleX = 1.25f,
+                                .scaleY = 0.75f,
+                                .resizedHeight = true,
+                                .uvHeight = 200});
+    ExpectDrawnAs(batch);
+}
+
+// The keyword `frame <left> <top>` is the original's frame of a piece: UiImage's frameLeft and frameTop (0x647260).
+TEST_P(Season1PixelsTest, TheFrameKeywordGivesTheFrameOfAPiece)
+{
+    ASSERT_TRUE(DrawInPixels(GetParam(), std::format(R"(<mu-img src="{}" mode="alpha" shape="ui-image frame 3 6"
+                                                      style="left: 100dp; top: 50dp; width: 16dp; height: 12dp;"/>)",
+                                                     LoginBack)));
+
+    Render::SpriteBatch batch = NewUiBatch(Scene());
+    batch.Image(Render::UiImage{.slot = Render::TextureSlot{},
+                                .x = 100,
+                                .y = 50,
+                                .width = 16,
+                                .height = 12,
+                                .textureWidth = LoginBackBufferWidth,
+                                .textureHeight = LoginBackBufferHeight,
+                                .frameTop = 6,
+                                .frameLeft = 3});
+    ExpectDrawnAs(batch);
+}
+
+// The horizontal extent of what the list drew, in window pixels.
+std::pair<float, float> DrawnSpan(const Render::GuiDrawList& list)
+{
+    float low = 1.0e9f;
+    float high = -1.0e9f;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        for (const Render::GuiVertex& vertex : list.Vertices(command.mesh))
+        {
+            low = std::min(low, vertex.position.x + command.translation.x);
+            high = std::max(high, vertex.position.x + command.translation.x);
+        }
+    }
+    return {low, high};
+}
+
+// align="label" centers a text on its box as a label does: with box="area" on the area's width, a text of any width
+// ends up centered on it, and without the box it keeps its left.
+TEST_P(Season1PixelsTest, ALabelAlignedTextCentersOnTheAreaOrKeepsItsLeft)
+{
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-text text="Hello" align="label" box="area" place="design"
+                                           style="left: 0dp; top: 50dp;"/>)"));
+    const auto [low, high] = DrawnSpan(m_list);
+    ASSERT_LT(low, high);
+    const Render::CanvasTransform scene = Scene();
+    // Window pixels: the area's middle is the middle of the text, to the pixel the design rounds to.
+    const float middle =
+        static_cast<float>(scene.offsetX) + static_cast<float>(scene.area.width) * scene.magnification / 2.0f;
+    EXPECT_NEAR((low + high) / 2.0f, middle, 2.0f * scene.magnification) << low << " " << high << " " << middle;
+
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-text text="Hello" align="label" place="design"
+                                           style="left: 100dp; top: 50dp;"/>)"));
+    const auto [keptLow, keptHigh] = DrawnSpan(m_list);
+    // Without the box the text keeps its left: it is not on the area's middle, and 100 design pixels more of left move
+    // it exactly 100 design pixels.
+    EXPECT_GT(keptHigh, keptLow);
+    EXPECT_NE((keptLow + keptHigh) / 2.0f, middle);
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-text text="Hello" align="label" place="design"
+                                           style="left: 200dp; top: 50dp;"/>)"));
+    const auto [movedLow, movedHigh] = DrawnSpan(m_list);
+    // A design pixel of a text placed in the design is the screen's width over the reference's 640.
+    const float designPixel = static_cast<float>(GetParam().width) / 640.0f;
+    EXPECT_NEAR(movedLow - keptLow, 100.0f * designPixel, 1.0f) << movedLow << " " << keptLow;
+    EXPECT_NEAR(movedHigh - keptHigh, 100.0f * designPixel, 1.0f);
+}
+
+TEST_P(Season1PixelsTest, TheScreenShapeDarkensTheWholeScreen)
+{
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-img shape="ui-image screen" canvas="stretch" mode="alpha"
+                                           tint="0 0 0 0.5" style="left: 10dp; top: 10dp; width: 5dp; height: 5dp;"/>)"));
+
+    Render::SpriteBatch batch = NewUiBatch(Scene());
+    Ui::DarkenTheWholeScreen(batch, 0.5f);
+    ExpectDrawnAs(batch);
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    EXPECT_FALSE(m_list.Commands().front().texture.has_value());
+}
+
+// A black box: no art, its tint's colour, at its place and size in pixels.
+TEST_P(Season1PixelsTest, AnImageWithoutArtIsItsTintedBox)
+{
+    ASSERT_TRUE(DrawInPixels(GetParam(), R"(<mu-img mode="alpha" tint="0 0 0 1"
+                                           style="left: 20dp; top: 30dp; width: 40dp; height: 50dp;"/>)"));
+
+    Render::SpriteBatch batch = NewUiBatch(Scene());
+    batch.Image(Render::UiImage{.x = 20,
+                                .y = 30,
+                                .width = 40,
+                                .height = 50,
+                                .color = {.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f}});
+    ExpectDrawnAs(batch);
+}
+
+// A text at a pixel of the area goes to the design as the windows' code does, and comes back where the text's pieces
+// put it: at 1024 × 768 pixel 240 is design 149, drawn at 238.
+class Season1PixelTextTest : public Season1PixelsTest
+{
+protected:
+    void SetUp() override
+    {
+        m_text.Bind("enPixeles", &m_inPixels);
+        m_text.Bind("enDiseno", &m_inDesign);
+        m_text.Bind("enCaja", &m_inBox);
+    }
+
+    [[nodiscard]] bool Show()
+    {
+        return DrawFixed(GetParam(), "textos-pixeles", m_text);
+    }
+
+    GuiModel m_text{"textos"};
+    std::string m_inPixels;
+    std::string m_inDesign;
+    std::string m_inBox;
+};
+
+INSTANTIATE_TEST_SUITE_P(Screens, Season1PixelTextTest, ::testing::Values(Xga, FullHd),
+                         [](const ::testing::TestParamInfo<Core::PixelSize>& screen)
+                         { return std::to_string(screen.param.width); });
+
+TEST_P(Season1PixelTextTest, AnAreaPixelTextGoesThroughTheDesign)
+{
+    m_inPixels = "Hello";
+    ASSERT_TRUE(Show());
+
+    Ported ported(Scene(), m_log);
+    const Core::PixelSize area = ported.batch.Screen();
+    ported.drawer.Draw(Render::Text::DesignX(240, area), Render::Text::DesignY(100, area), m_inPixels, {});
+    ExpectDrawnAs(ported.batch);
+    if (GetParam().width == Xga.width)
+    {
+        EXPECT_EQ(Render::Text::DesignX(240, area), 149);
+    }
+}
+
+TEST_P(Season1PixelTextTest, ADesignPlacedTextKeepsItsPlace)
+{
+    m_inDesign = "Hello";
+    ASSERT_TRUE(Show());
+
+    Ported ported(Scene(), m_log);
+    ported.drawer.Draw(100, 50, m_inDesign, {});
+    ExpectDrawnAs(ported.batch);
+}
+
+// The balloons' lines: 118 pixels, the text centred in them and cut on both sides when it is wider.
+TEST_P(Season1PixelTextTest, APixelBoxCentresAndCuts)
+{
+    for (const std::string& text : {std::string("Ana"), std::string("A name much too long for a balloon")})
+    {
+        SCOPED_TRACE(text);
+        m_inBox = text;
+        ASSERT_TRUE(Show());
+
+        Ported ported(Scene(), m_log);
+        const Core::PixelSize area = ported.batch.Screen();
+        const Render::Text::TextStyle style{.font = FontKind::OtherFace12, .colors = {}};
+        const Render::Text::CenteredInBox placed =
+            Render::Text::CenterInBox(ported.drawer, FontKind::OtherFace12, text, BalloonBox);
+        ported.drawer.DrawColumns(Render::Text::DesignX(300, area), Render::Text::DesignY(200, area), text, style,
+                                  -placed.textColumn, placed.width);
+        ExpectDrawnAs(ported.batch);
+    }
+}
+
+// A button of the new UI: its image and its label as Ui::Button draws them.
+struct ButtonCase
+{
+    std::string name;
+    std::string state;
+    std::string label;
+    std::function<void(Ui::Button&, Input::InputState&)> setup;
+};
+
+constexpr std::string_view LongLabel = "A label much wider than its button";
+
+// boton.rml's colours, in Ui::ButtonColors' order.
+Ui::ButtonColors ButtonDocumentColors()
+{
+    using Render::PackedColor;
+    return Ui::ButtonColors{.normal = PackedColor{0xff010203},
+                            .pressed = PackedColor{0xff020304},
+                            .hover = PackedColor{0xff030405},
+                            .checkedNormal = PackedColor{0xff040506},
+                            .checkedPressed = PackedColor{0xff050607},
+                            .checkedHover = PackedColor{0xff060708},
+                            .disabled = PackedColor{0xff070809},
+                            .checkedDisabled = PackedColor{0xff08090a}};
+}
+
+// The button stepped with the mouse over it, and the left button pressed too if `press`.
+void StepOver(Ui::Button& button, Input::InputState& input, bool press)
+{
+    Tests::MoveMouse(input, 120, 60);
+    if (press)
+        Tests::PressLeft(input);
+    static_cast<void>(button.Step(input, Ui::MouseInPixels(input, Core::PixelSize{640, 480})));
+}
+
+std::vector<ButtonCase> ButtonCases()
+{
+    const auto nothing = [](Ui::Button&, Input::InputState&) {};
+    return {
+        {"Normal", "normal", "Connect", nothing},
+        {"Hover", "encima", "Connect",
+         [](Ui::Button& button, Input::InputState& input) { StepOver(button, input, false); }},
+        {"Pressed", "presionado", "Connect",
+         [](Ui::Button& button, Input::InputState& input) { StepOver(button, input, true); }},
+        {"Checked", "marcado", "Connect", [](Ui::Button& button, Input::InputState&) { button.SetChecked(true); }},
+        {"Disabled", "desactivado", "Connect",
+         [](Ui::Button& button, Input::InputState&) { button.SetEnabled(false); }},
+        {"CheckedDisabled", "marcado-desactivado", "Connect",
+         [](Ui::Button& button, Input::InputState&)
+         {
+             button.SetChecked(true);
+             button.SetEnabled(false);
+         }},
+        {"WiderThanItsButton", "normal", std::string(LongLabel), nothing},
+        {"NoLabel", "normal", "", nothing},
+    };
+}
+
+class Season1ButtonTest : public Season1PixelsTest
+{
+protected:
+    void SetUp() override
+    {
+        m_button.Bind("frame", &m_frame);
+        m_button.Bind("state", &m_state);
+        m_button.Bind("label", &m_label);
+        m_fillInk = true;
+    }
+
+    GuiModel m_button{"boton"};
+    int m_frame = 0;
+    std::string m_state;
+    std::string m_label;
+};
+
+INSTANTIATE_TEST_SUITE_P(Screens, Season1ButtonTest, ::testing::Values(Xga, FullHd),
+                         [](const ::testing::TestParamInfo<Core::PixelSize>& screen)
+                         { return std::to_string(screen.param.width); });
+
+TEST_P(Season1ButtonTest, AButtonDrawsAsUiButton)
+{
+    for (const ButtonCase& each : ButtonCases())
+    {
+        SCOPED_TRACE(each.name);
+        Ui::Button button(Render::TextureSlot{}, ButtonWidth, ButtonHeight, 3, 2);
+        button.MoveTo(Ui::Point{.x = 100, .y = 50});
+        button.SetLabel(each.label, ButtonDocumentColors());
+        Input::InputState input;
+        each.setup(button, input);
+        m_frame = button.Frame();
+        m_state = each.state;
+        m_label = each.label;
+        m_store.loaded.clear();
+        ASSERT_TRUE(DrawFixed(GetParam(), "boton", m_button));
+
+        // The same on the ported batch: the image, then the label through the drawer.
+        Ported ported(Scene(), m_log);
+        const Ui::TextureSizes sizes = [](Render::TextureSlot)
+        { return Assets::TextureBufferSize{.width = 64, .height = 128}; };
+        ported.batch.Image(button.Image(sizes));
+        static_cast<void>(button.DrawLabel(ported.drawer, ported.batch.Screen()));
+        ExpectDrawnAs(ported.batch);
+        // The label's colour is in its box's pixels.
+        EXPECT_EQ(TextBoxesOf(m_store), TextBoxesOf(ported.store));
+        EXPECT_EQ(m_list.Commands().size(), ported.batch.Commands().size());
+    }
 }
 
 // A skin's letters (mu-letter-size): an em of 12 reference units of the letters' scale, which is 2.25 at 1920 × 1080.
@@ -1067,6 +1717,28 @@ TEST_F(Season1ElementsTest, AlignCenterCentersASizedTextOnItsLeft)
 
     Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
     batch.Quad(SizedQuad(193.0f, SizedY, 5 * FullHdLetter, FullHdCell));
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
+// align="end": the text ends at its left, 225 less its 65 columns.
+TEST_F(Season1ElementsTest, AlignEndEndsASizedTextAtItsLeft)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize, R"(align="end")")));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.Quad(SizedQuad(SizedX - 5 * FullHdLetter, SizedY, 5 * FullHdLetter, FullHdCell));
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
+// left-box: the box's pixels from the left (20 units are 45 pixels of the area), and the text wider than it from its
+// end.
+TEST_F(Season1ElementsTest, ALeftBoxShowsTheEndOfASizedText)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize, R"(left-box="20")")));
+
+    constexpr int BoxColumns = 45;
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.Quad(SizedQuad(SizedX, SizedY, BoxColumns, FullHdCell));
     EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
 }
 
@@ -1300,5 +1972,286 @@ TEST_F(Season1ElementsTest, FromBottomDrawsAsTheDelay)
                     static_cast<float>(Width), Fill);
     EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
 }
+// marcas.rml: a mu-rect, a mu-img and two mu-texts (the second in the skin's letters), each green by its attribute,
+// with `data-attr-mark="marca"`; RCSS gives the kind `rechazada` mu-tint #ff3319ff and `joya` #3399ff80.
+class Season1TintTest : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        auto host = GuiHost::Create(GuiServices{.textures = m_store,
+                                                .clock = m_clock,
+                                                .log = m_log,
+                                                .dataRoot = Tests::RepoDataDir(),
+                                                .skins = m_skins,
+                                                .fonts = LayoutFonts(nullptr),
+                                                .letters = EmFonts(m_ems, m_rasterized)},
+                                    Xga);
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+        m_model.Bind("marca", &m_marca);
+        const auto window = m_host->Open("marcas", m_model);
+        ASSERT_TRUE(window.HasValue()) << window.Error();
+        m_window = window.Value();
+    }
+
+    // The colors of every vertex the document draws, each once.
+    [[nodiscard]] std::vector<std::uint32_t> Colors()
+    {
+        m_list.ClearCommands();
+        m_host->Update();
+        m_host->Render(m_window, CenterOf(Xga), m_list);
+        std::vector<std::uint32_t> colors;
+        for (const glm::vec4& color : ColorsOf(m_list))
+            colors.push_back(Tests::PackedBytesOf(color));
+        m_commands = m_list.Commands().size();
+        std::ranges::sort(colors);
+        colors.erase(std::ranges::unique(colors).begin(), colors.end());
+        return colors;
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    // How many commands the last Colors() drew: it counts each element, which the colors, kept once, do not.
+    std::size_t m_commands = 0;
+    // The skin's letters: the ems they were opened at, and how many texts they rasterized.
+    std::vector<int> m_ems;
+    int m_rasterized = 0;
+    // Before the host, so they outlive it.
+    Render::GuiDrawList m_list;
+    GuiModel m_model{"marcas"};
+    std::string m_marca = "rechazada";
+    std::unique_ptr<GuiHost> m_host;
+    WindowId m_window{};
+};
+
+TEST_F(Season1TintTest, ATintPropertyColoursTheElement)
+{
+    // #ff3319ff, over the green of each element's own attribute.
+    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(255, 51, 25, 255)});
+    // The rect, the image, the text and the text in letters, each coloured.
+    EXPECT_EQ(m_commands, 4u);
+    EXPECT_EQ(m_rasterized, 1);
+}
+
+TEST_F(Season1TintTest, AKindWithAnAlphaColoursThePremultipliedVertices)
+{
+    m_marca = "joya";
+    m_model.Changed("marca");
+
+    // #3399ff80, premultiplied by its alpha.
+    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(26, 77, 128, 128)});
+    EXPECT_EQ(m_commands, 4u);
+}
+
+// The property is not inherited: a marked parent leaves its child's own colour. A marked sibling of the parent does
+// take the tint, so that the mark did bind (a parent that never bound would pass the child's check alone).
+TEST_F(Season1TintTest, TheTintIsNotInherited)
+{
+    const auto parent = m_host->Open("marcas-padre", m_model);
+    ASSERT_TRUE(parent.HasValue()) << parent.Error();
+    m_host->Close(m_window);
+    m_window = parent.Value();
+
+    std::vector<std::uint32_t> expected{PackedRgba(0, 255, 0, 255), PackedRgba(255, 51, 25, 255)};
+    std::ranges::sort(expected);
+    EXPECT_EQ(Colors(), expected);
+    EXPECT_EQ(m_commands, 2u);
+}
+
+TEST_F(Season1TintTest, TheTintFollowsTheKind)
+{
+    ASSERT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(255, 51, 25, 255)});
+
+    m_marca = "normal";
+    m_model.Changed("marca");
+    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(0, 255, 0, 255)});
+
+    m_marca = "rechazada";
+    m_model.Changed("marca");
+    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(255, 51, 25, 255)});
+}
+
+// Four floats are glColor4f's: the ported colours (0.8, 0.7, 0, 1) that no byte over 255 gives back exactly.
+TEST_F(Season1TintTest, ATintOfFloatsColoursTheElementExactly)
+{
+    // marcas-exactas.rml: a rect, an image and a text in the ported blend, whose vertices keep their floats.
+    const auto exact = m_host->Open("marcas-exactas", m_model);
+    ASSERT_TRUE(exact.HasValue()) << exact.Error();
+    m_host->Close(m_window);
+    m_window = exact.Value();
+    m_marca = "gastada";
+    m_model.Changed("marca");
+    m_list.ClearCommands();
+    m_host->Update();
+    m_host->Render(m_window, CenterOf(Xga), m_list);
+
+    const std::vector<glm::vec4> colors = ColorsOf(m_list);
+
+    ASSERT_FALSE(colors.empty());
+    for (const glm::vec4& color : colors)
+    {
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(color.r), std::bit_cast<std::uint32_t>(0.8f));
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(color.g), std::bit_cast<std::uint32_t>(0.7f));
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(color.b), std::bit_cast<std::uint32_t>(0.0f));
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(color.a), std::bit_cast<std::uint32_t>(1.0f));
+    }
+}
+
+TEST_F(Season1TintTest, AKindWithoutARuleKeepsTheAttributesColor)
+{
+    m_marca = "gris";
+    m_model.Changed("marca");
+
+    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(0, 255, 0, 255)});
+    EXPECT_EQ(m_commands, 4u);
+}
+// textos.rml: a text whose colour a kind's rule gives (`mu-text-color`), one whose background it gives
+// (`mu-background`), and one with a tint above 1. Each is compared with the ported call's vertices from the fake
+// letters (whose pixels hold the colours).
+class Season1TextKindTest : public ::testing::Test
+{
+protected:
+    static constexpr std::string_view Sumado = "sumado";
+    static constexpr std::string_view Resaltado = "resaltado";
+
+    void SetUp() override
+    {
+        m_model.Bind("tipo", &m_kind);
+        m_model.Bind("tinte", &m_tint);
+        auto host = GuiHost::Create(GuiServices{.textures = m_store,
+                                                .clock = m_clock,
+                                                .log = m_log,
+                                                .dataRoot = Tests::RepoDataDir(),
+                                                .skins = m_skins,
+                                                .fonts = Render::Frame::RasterizerFactory(Tests::CodedLettersFor)},
+                                    Xga);
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+        const auto window = m_host->Open("textos", m_model);
+        ASSERT_TRUE(window.HasValue()) << window.Error();
+        m_window = window.Value();
+    }
+
+    void TearDown() override
+    {
+        m_host.reset();
+    }
+
+    // What a text slot holds, by its letters and its pixels.
+    static Tests::TextureNamer NamerOf(const Tests::FakeTextureStore& store)
+    {
+        return [&store](std::optional<Render::TextureSlot> slot) -> std::string
+        {
+            if (!slot.has_value())
+                return {};
+            const auto loaded = store.Find(*slot);
+            if (!loaded.has_value())
+                return std::format("slot {}", slot->value);
+            const std::vector<std::uint8_t>& pixels = loaded->texture.pixels;
+            return std::format("text '{}' #{:016x}", Tests::DecodedText(loaded->texture),
+                               Tests::Fnv1a64(std::as_bytes(std::span(pixels))));
+        };
+    }
+
+    [[nodiscard]] std::vector<Tests::DrawnVertex> Drawn()
+    {
+        m_model.Changed("tipo");
+        m_model.Changed("tinte");
+        m_list.ClearCommands();
+        m_host->Update();
+        m_host->Render(m_window, CenterOf(Xga), m_list);
+        return Tests::VerticesOf(m_list, NamerOf(m_store));
+    }
+
+    // The three texts as the ported windows draw them: `ported` gives each one's colours and tint.
+    [[nodiscard]] static std::vector<Tests::DrawnVertex>
+    Ported(Render::Text::TextColors first, Render::Text::TextColors second, const Render::Color& tint)
+    {
+        Tests::RecordingSink sink;
+        Core::Log log{sink, Core::LogLevel::Debug};
+        Tests::CodedLetters letters;
+        Tests::FakeTextureStore store;
+        Render::SpriteBatch batch;
+        Render::Text::TextCache cache(letters, store);
+        Render::Frame::TextCacheDrawer drawer(cache, batch, log);
+        const Render::CanvasTransform canvas = CenterOf(Xga);
+        batch.Begin(canvas.screen);
+        batch.SetCanvas(canvas);
+        batch.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+        drawer.Draw(100, 50, "Fuerza", {.font = FontKind::Normal, .colors = first});
+        drawer.Draw(100, 80, "Vida", {.font = FontKind::Normal, .colors = second});
+        batch.SetColor(tint);
+        drawer.Draw(100, 110, "Clase", {.font = FontKind::Normal, .colors = {}});
+        return Tests::VerticesOf(batch, NamerOf(store));
+    }
+
+    // The attributes' colours: green text, and the red background of the second.
+    static constexpr Render::Text::TextColors AttributeText{.text = Render::PackedColor{0xff00ff00}, .background = {}};
+    static constexpr Render::Text::TextColors AttributeBackground{.text = Render::PackedColor{0xffffffff},
+                                                                  .background = Render::PackedColor{0xff0000ff}};
+    static constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    Gui::FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    Render::GuiDrawList m_list;
+    GuiModel m_model{"textos"};
+    std::string m_kind = "normal";
+    std::string m_tint = "1 1 1 1";
+    std::unique_ptr<GuiHost> m_host;
+    WindowId m_window{};
+};
+
+TEST_F(Season1TextKindTest, WithoutARuleTheAttributesColoursStay)
+{
+    Tests::ExpectTheSameVertices(Drawn(), Ported(AttributeText, AttributeBackground, White));
+    Tests::ExpectNoWarning(m_sink);
+}
+
+TEST_F(Season1TextKindTest, TheTextColourPropertyWinsOverTheAttribute)
+{
+    m_kind = std::string(Sumado);
+
+    const Render::Text::TextColors rule{.text = Render::PackedColor{0xff6496ff}, .background = {}};
+    Tests::ExpectTheSameVertices(Drawn(), Ported(rule, AttributeBackground, White));
+}
+
+TEST_F(Season1TextKindTest, TheBackgroundPropertyWinsOverTheAttribute)
+{
+    m_kind = std::string(Resaltado);
+
+    const Render::Text::TextColors rule{.text = Render::PackedColor{0xffffffff},
+                                        .background = Render::PackedColor{0x40302010}};
+    Tests::ExpectTheSameVertices(Drawn(), Ported(AttributeText, rule, White));
+}
+
+TEST_F(Season1TextKindTest, ATextKindThatChangesRecoloursIt)
+{
+    const std::vector<Tests::DrawnVertex> before = Drawn();
+    m_kind = std::string(Sumado);
+    const std::vector<Tests::DrawnVertex> during = Drawn();
+    m_kind = "normal";
+    const std::vector<Tests::DrawnVertex> after = Drawn();
+
+    EXPECT_NE(before, during);
+    Tests::ExpectTheSameVertices(after, before);
+}
+
+// Q-C677's cross-fade passes 1: the alpha 1.5 is the batch's colour for SetColor(1, 1, 1, 1.5f), whatever the batch
+// does with it.
+TEST_F(Season1TextKindTest, ATintAboveOneDrawsAsTheBatch)
+{
+    m_tint = "1 1 1 1.5";
+
+    Tests::ExpectTheSameVertices(Drawn(),
+                                 Ported(AttributeText, AttributeBackground, Render::Color{1.0f, 1.0f, 1.0f, 1.5f}));
+}
+
 } // namespace
 } // namespace Client::Gui

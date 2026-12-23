@@ -1,0 +1,20 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+        }
+        div {
+            display: block;
+            position: absolute;
+            left: 10dp;
+            width: 20dp;
+            height: 10dp;
+        }
+    </style>
+</head>
+<body data-model="zonas">
+    <div data-for="item : lista" mu-zone="skill" data-attr-mu-zone-index="it_index" data-style-top="it_index * 20 + 5 + 'dp'"></div>
+</body>
+</rml>

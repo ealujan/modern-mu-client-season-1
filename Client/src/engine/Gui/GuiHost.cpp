@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiContext.h"
 #include "Gui/GuiFileInterface.h"
 #include "Gui/GuiInput.h"
@@ -11,6 +12,7 @@
 #include "Gui/GuiRenderInterface.h"
 #include "Gui/GuiSystemInterface.h"
 #include "Gui/GuiTextures.h"
+#include "Gui/GuiUnits.h"
 #include "Gui/GuiZones.h"
 #include "Gui/Season1/Season1Elements.h"
 #include "Gui/Season1/Season1Services.h"
@@ -71,6 +73,7 @@ struct Window
     // and its model, if it has one, with the handle of the data model bound to it.
     std::string name;
     std::string path;
+    GuiUnits units = GuiUnits::Reference;
     GuiModel* model = nullptr;
     Rml::DataModelHandle handle;
     // What its data model reads of the model: the copies of its lists and records, among others.
@@ -105,10 +108,26 @@ Rml::Vector2i DimensionsOf(const Render::CanvasTransform& canvas)
     return {area.width, area.height};
 }
 
-// Pixels a reference unit, which is a dp: the 640 × 480 reference at the canvas's drawn size.
-float UnitOf(const Render::CanvasTransform& canvas)
+// Screen pixels a dp: a reference unit (the 640 × 480 reference at the canvas's drawn size), or an area pixel (the
+// canvas's magnification).
+float UnitOf(const Render::CanvasTransform& canvas, GuiUnits units)
 {
+    if (units == GuiUnits::AreaPixels)
+    {
+        return canvas.magnification;
+    }
     return static_cast<float>(canvas.AtDrawnSize().area.height) / static_cast<float>(Render::ReferenceHeight);
+}
+
+// A screen pixel in the units of a window's document: its canvas's reference units, or its area's pixels.
+glm::vec2 InUnits(const Render::CanvasTransform& canvas, GuiUnits units, glm::vec2 pixel)
+{
+    if (units == GuiUnits::Reference)
+    {
+        return canvas.ToReference(pixel);
+    }
+    return {(pixel.x - static_cast<float>(canvas.offsetX)) / canvas.magnification,
+            (pixel.y - static_cast<float>(canvas.offsetY)) / canvas.magnification};
 }
 
 // The same canvas on a screen of another size: ScreenLayout's grown one if it was that, else its plain one.
@@ -211,7 +230,8 @@ struct GuiHost::State
     State(GuiServices services, Core::PixelSize screenSize)
         : log(services.log), skins(services.skins), skin(std::move(services.skin)),
           system(services.clock, services.log), files(services.skins),
-          textures(services.textures, std::move(services.dataRoot), services.log), render(textures, services.log),
+          textures(services.textures, std::move(services.dataRoot), services.log, std::move(services.artSampling)),
+          render(textures, services.log),
           season1(services.textures, render, std::move(services.fonts), std::move(services.letters), services.log),
           contexts(season1), screen(screenSize)
     {
@@ -222,23 +242,24 @@ struct GuiHost::State
     // With `input` Passes, a document with an element that takes the mouse does not load; `source`, if given, is the
     // document's text, read in place of the file at `path`.
     [[nodiscard]] Core::Expected<Window, std::string> Load(WindowId id, std::string name, std::string path,
-                                                           GuiModel* model, WarningsAre warnings,
+                                                           GuiModel* model, GuiUnits units, WarningsAre warnings,
                                                            GuiInput input = GuiInput::Takes,
                                                            std::optional<std::string_view> source = std::nullopt);
     // Window `id` with the document of `name` in the skin, or season1's if that one does not load (logged).
-    [[nodiscard]] Core::Expected<Window, std::string> LoadSkinned(WindowId id, std::string_view name, GuiModel& model);
+    [[nodiscard]] Core::Expected<Window, std::string> LoadSkinned(WindowId id, std::string_view name, GuiModel& model,
+                                                                  GuiUnits units);
     // The windows of an OpenSet (`ids`, one for each of `names`, in order) from the skin or, by the rule of OpenSet,
     // from season1: all or none, each with the files its documents read. `set` is their set's number.
     [[nodiscard]] Core::Expected<std::vector<Window>, std::string> LoadSet(std::span<const WindowId> ids,
                                                                            std::span<const std::string_view> names,
                                                                            GuiModel& model, GuiInput input,
-                                                                           std::uint32_t set);
+                                                                           GuiUnits units, std::uint32_t set);
     // One attempt of LoadSet from `from`'s folder, where each document the folder lacks is an empty one (a folder of
     // season1 lacks none). The files each member read are added to `files`; the members loaded are given back if one
     // does not load.
     [[nodiscard]] Core::Expected<std::vector<Window>, std::string>
     LoadSetFrom(std::string_view from, std::span<const WindowId> ids, std::span<const std::string_view> names,
-                GuiModel& model, GuiInput input, std::vector<std::vector<std::string>>& memberFiles);
+                GuiModel& model, GuiInput input, GuiUnits units, std::vector<std::vector<std::string>>& memberFiles);
     // The set `open` belongs to, loaded again and put where its windows were.
     [[nodiscard]] Core::Expected<void, std::string> ReopenSet(const Window& open);
     // The window loaded, with the files read since KeepOpened, among the open ones; if it did not load, its textures
@@ -332,7 +353,7 @@ void GuiHost::State::Place(Window& window, const Render::CanvasTransform& canvas
     window.canvas = canvas;
     window.context->SetCanvas(canvas);
     window.context->SetDimensions(DimensionsOf(canvas));
-    window.context->SetDensityIndependentPixelRatio(UnitOf(canvas));
+    window.context->SetDensityIndependentPixelRatio(UnitOf(canvas, window.units));
     UpdateContext(window);
     PointAt(*window.context, canvas);
 }
@@ -383,8 +404,8 @@ void GuiHost::State::DirtyChangedFieldsOf(GuiModel* model)
 }
 
 Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::string name, std::string path,
-                                                         GuiModel* model, WarningsAre warnings, GuiInput input,
-                                                         std::optional<std::string_view> source)
+                                                         GuiModel* model, GuiUnits units, WarningsAre warnings,
+                                                         GuiInput input, std::optional<std::string_view> source)
 {
     const std::string contextName = std::format("window-{}", nextContext++);
     const Render::CanvasTransform canvas = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Stretch);
@@ -395,7 +416,8 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
         return Core::Unexpected(std::format("{}: RmlUi did not create its context", path));
     }
     context->SetCanvas(canvas);
-    context->SetDensityIndependentPixelRatio(UnitOf(canvas));
+    context->SetUnits(units);
+    context->SetDensityIndependentPixelRatio(UnitOf(canvas, units));
     auto binding = std::make_unique<GuiModelBinding>();
     const Rml::DataModelHandle handle = model == nullptr ? Rml::DataModelHandle() : binding->Bind(*context, *model);
     // The document reads its style sheets and templates again, so its files are all it reads, also those another
@@ -421,6 +443,7 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
                   .order = nextOrder++,
                   .name = std::move(name),
                   .path = std::move(path),
+                  .units = units,
                   .model = model,
                   .handle = handle,
                   .binding = std::move(binding),
@@ -444,7 +467,7 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
 
 Core::Expected<std::vector<Window>, std::string>
 GuiHost::State::LoadSetFrom(std::string_view from, std::span<const WindowId> ids,
-                            std::span<const std::string_view> names, GuiModel& model, GuiInput input,
+                            std::span<const std::string_view> names, GuiModel& model, GuiInput input, GuiUnits units,
                             std::vector<std::vector<std::string>>& memberFiles)
 {
     std::vector<Window> loaded;
@@ -454,7 +477,7 @@ GuiHost::State::LoadSetFrom(std::string_view from, std::span<const WindowId> ids
         const bool brought = skins.Stamp(path).has_value();
         files.KeepOpened();
         auto window =
-            Load(ids[member], std::string(names[member]), path, &model, WarningsAre::Errors, input,
+            Load(ids[member], std::string(names[member]), path, &model, units, WarningsAre::Errors, input,
                  brought || from == Season1Skin ? std::nullopt : std::optional<std::string_view>(EmptyDocument));
         std::vector<std::string> read = files.TakeOpened();
         memberFiles[member].insert(memberFiles[member].end(), read.begin(), read.end());
@@ -476,7 +499,7 @@ GuiHost::State::LoadSetFrom(std::string_view from, std::span<const WindowId> ids
 Core::Expected<std::vector<Window>, std::string> GuiHost::State::LoadSet(std::span<const WindowId> ids,
                                                                          std::span<const std::string_view> names,
                                                                          GuiModel& model, GuiInput input,
-                                                                         std::uint32_t set)
+                                                                         GuiUnits units, std::uint32_t set)
 {
     std::vector<std::vector<std::string>> memberFiles(names.size());
     const bool brings =
@@ -484,13 +507,13 @@ Core::Expected<std::vector<Window>, std::string> GuiHost::State::LoadSet(std::sp
         std::ranges::any_of(names, [this](std::string_view name)
                             { return skins.Stamp(std::format("skins/{}/{}.rml", skin, name)).has_value(); });
     bool fellBack = false;
-    auto loaded = brings ? LoadSetFrom(skin, ids, names, model, input, memberFiles)
-                         : LoadSetFrom(Season1Skin, ids, names, model, input, memberFiles);
+    auto loaded = brings ? LoadSetFrom(skin, ids, names, model, input, units, memberFiles)
+                         : LoadSetFrom(Season1Skin, ids, names, model, input, units, memberFiles);
     if (brings && !loaded.HasValue())
     {
         log.Warning("season1's {} open instead of skin {}'s: {}", JoinNames(names), skin, loaded.Error());
         fellBack = true;
-        loaded = LoadSetFrom(Season1Skin, ids, names, model, input, memberFiles);
+        loaded = LoadSetFrom(Season1Skin, ids, names, model, input, units, memberFiles);
     }
     if (!loaded.HasValue())
     {
@@ -521,7 +544,7 @@ Core::Expected<void, std::string> GuiHost::State::ReopenSet(const Window& open)
         }
     }
     const std::vector<std::string_view> names(kept.begin(), kept.end());
-    auto loaded = LoadSet(ids, names, *open.model, open.input, open.set);
+    auto loaded = LoadSet(ids, names, *open.model, open.input, open.units, open.set);
     if (!loaded.HasValue())
     {
         return Core::Unexpected(std::move(loaded).Error());
@@ -533,17 +556,18 @@ Core::Expected<void, std::string> GuiHost::State::ReopenSet(const Window& open)
     return {};
 }
 
-Core::Expected<Window, std::string> GuiHost::State::LoadSkinned(WindowId id, std::string_view name, GuiModel& model)
+Core::Expected<Window, std::string> GuiHost::State::LoadSkinned(WindowId id, std::string_view name, GuiModel& model,
+                                                                GuiUnits units)
 {
     const std::string path = DocumentPath(skins, skin, name);
-    auto loaded = Load(id, std::string(name), path, &model, WarningsAre::Errors);
+    auto loaded = Load(id, std::string(name), path, &model, units, WarningsAre::Errors);
     const std::string fallback = DocumentPath(skins, Season1Skin, name);
     if (loaded.HasValue() || path == fallback)
     {
         return loaded;
     }
     log.Warning("{} opens instead of {}", fallback, loaded.Error());
-    return Load(id, std::string(name), fallback, &model, WarningsAre::Errors);
+    return Load(id, std::string(name), fallback, &model, units, WarningsAre::Errors);
 }
 
 Core::Expected<WindowId, std::string> GuiHost::State::Add(WindowId id, Core::Expected<Window, std::string> loaded)
@@ -638,22 +662,22 @@ GuiHost::~GuiHost()
     s_hostAlive = false;
 }
 
-Core::Expected<WindowId, std::string> GuiHost::Open(std::string_view window, GuiModel& model)
+Core::Expected<WindowId, std::string> GuiHost::Open(std::string_view window, GuiModel& model, GuiUnits units)
 {
     const WindowId id{m_state->nextId++};
     m_state->files.KeepOpened();
-    return m_state->Add(id, m_state->LoadSkinned(id, window, model));
+    return m_state->Add(id, m_state->LoadSkinned(id, window, model, units));
 }
 
 Core::Expected<std::vector<WindowId>, std::string> GuiHost::OpenSet(std::span<const std::string_view> windows,
-                                                                    GuiModel& model, GuiInput input)
+                                                                    GuiModel& model, GuiInput input, GuiUnits units)
 {
     std::vector<WindowId> ids;
     for (std::size_t member = 0; member < windows.size(); ++member)
     {
         ids.push_back(WindowId{m_state->nextId++});
     }
-    auto loaded = m_state->LoadSet(ids, windows, model, input, m_state->nextSet++);
+    auto loaded = m_state->LoadSet(ids, windows, model, input, units, m_state->nextSet++);
     if (!loaded.HasValue())
     {
         for (const WindowId id : ids)
@@ -673,7 +697,8 @@ Core::Expected<WindowId, std::string> GuiHost::OpenDocument(std::string_view pat
 {
     const WindowId id{m_state->nextId++};
     m_state->files.KeepOpened();
-    return m_state->Add(id, m_state->Load(id, std::string(), std::string(path), nullptr, WarningsAre::Logged));
+    return m_state->Add(
+        id, m_state->Load(id, std::string(), std::string(path), nullptr, GuiUnits::Reference, WarningsAre::Logged));
 }
 
 void GuiHost::Close(WindowId window)
@@ -692,6 +717,11 @@ void GuiHost::Close(WindowId window)
     Rml::RemoveContext(name);
     m_state->ForgetTextures(window);
     std::erase_if(m_state->windows, [window](const Window& each) { return each.id == window; });
+    if (m_state->windows.empty())
+    {
+        // What the windows drew goes with them: the next window to open is given the first slots, as in a new host.
+        m_state->season1.ForgetTheTexts();
+    }
 }
 
 void GuiHost::Resize(Core::PixelSize screen)
@@ -900,7 +930,17 @@ bool GuiHost::InZone(WindowId window, std::string_view zone, int index) const
     }
     // The game's mouse is a whole pixel.
     const glm::vec2 pixel{std::floor(m_state->pointer->x), std::floor(m_state->pointer->y)};
-    return open->zones.Contains(zone, index, open->canvas.ToReference(pixel));
+    return open->zones.Contains(zone, index, InUnits(open->canvas, open->units, pixel));
+}
+
+std::optional<GuiBox> GuiHost::ZoneBox(WindowId window, std::string_view zone, int index) const
+{
+    const auto open = std::ranges::find(m_state->windows, window, &Window::id);
+    if (open == m_state->windows.end())
+    {
+        return std::nullopt;
+    }
+    return open->zones.BoxOf(zone, index);
 }
 
 std::vector<GuiWindowFiles> GuiHost::OpenFiles() const
@@ -958,8 +998,8 @@ Core::Expected<void, std::string> GuiHost::Reopen(WindowId window)
     }
     m_state->files.KeepOpened();
     auto loaded = open->model == nullptr
-                      ? m_state->Load(window, std::string(), open->path, nullptr, WarningsAre::Logged)
-                      : m_state->LoadSkinned(window, open->name, *open->model);
+                      ? m_state->Load(window, std::string(), open->path, nullptr, open->units, WarningsAre::Logged)
+                      : m_state->LoadSkinned(window, open->name, *open->model, open->units);
     std::vector<std::string> opened = m_state->files.TakeOpened();
     if (!loaded.HasValue())
     {

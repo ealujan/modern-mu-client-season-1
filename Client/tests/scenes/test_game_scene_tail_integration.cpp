@@ -316,7 +316,8 @@ TEST_F(GameSceneTailIntegrationTest, TheOrchestratorPublishesDuringTheRealWorldL
     manager->Render();
     ASSERT_EQ(frame.target.frames.size(), 1u);
     EXPECT_TRUE(frame.target.frames[0].presented);
-    EXPECT_EQ(frame.target.frames[0].events.size(), 4u);
+    // The mosaic is the world loading document's (test_loading_views); this scene has no host.
+    EXPECT_TRUE(frame.target.frames[0].events.empty());
     EXPECT_EQ(std::bit_cast<std::uint32_t>(frame.world.States().itemRender.glowPulse), 0x3ef913dcu);
 }
 

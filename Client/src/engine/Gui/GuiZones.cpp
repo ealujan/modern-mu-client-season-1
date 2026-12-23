@@ -1,5 +1,6 @@
 #include "Gui/GuiZones.h"
 
+#include "Gui/GuiBox.h"
 #include "Gui/Season1/Season1Attributes.h"
 
 #include <RmlUi/Config/Config.h>
@@ -14,6 +15,7 @@
 
 #include <algorithm>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -62,6 +64,17 @@ bool GuiZones::Contains(std::string_view name, int index, glm::vec2 reference) c
                                           reference.x >= box.left && reference.x < box.right &&
                                           reference.y >= box.top && reference.y < box.bottom;
                                });
+}
+
+std::optional<GuiBox> GuiZones::BoxOf(std::string_view name, int index) const
+{
+    const auto found = std::ranges::find_if(m_boxes, [name, index](const Box& box)
+                                            { return box.name == name && (index < 0 || box.index == index); });
+    if (found == m_boxes.end())
+    {
+        return std::nullopt;
+    }
+    return GuiBox{.left = found->left, .top = found->top, .right = found->right, .bottom = found->bottom};
 }
 
 void GuiZones::CollectFrom(Rml::Element& element)

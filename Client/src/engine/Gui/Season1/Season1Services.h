@@ -43,6 +43,9 @@ public:
     // caches. If they do not open, the old ones stay and the log says why. The sized fonts go: the sizes are another
     // layout's.
     void Follow(Core::PixelSize screen);
+    // New, empty caches that give their slots from the first, the old ones' slots released: between frames, when no
+    // window is left that drew a box. The fonts stay.
+    void ForgetTheTexts();
     // The cache whose boxes `blend` draws: premultiplied for Premultiplied, straight for the ported 2D's blends. None
     // until fonts open.
     [[nodiscard]] Render::Text::TextCache* Text(Render::GuiBlend blend);
@@ -55,6 +58,8 @@ public:
     void WarnOnce(const std::string& warning);
 
 private:
+    void MakeTheCaches(const Render::Text::IGlyphRasterizer& rasterizer);
+
     // The game's store with each box's colors multiplied by its alpha, as the GUI blends.
     class PremultipliedStore final : public Render::ITextureStore
     {

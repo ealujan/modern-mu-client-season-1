@@ -5,7 +5,10 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "EngineApi.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiTextures.h"
+#include "Gui/GuiUnits.h"
 #include "Gui/SkinFiles.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
@@ -29,6 +32,7 @@
 
 // RmlUi's host (ADR 0036): one RmlUi context per open window, each drawn into a Render::GuiDrawList at its window's
 // point of the frame, on the canvas it is given. Documents are written in dp, one dp a reference unit of that canvas.
+// A window's dp is a reference unit of its canvas, or, opened with GuiUnits::AreaPixels, a pixel of its canvas's area.
 // Input goes to the windows from the last drawn down; one that takes it stops it, and what none takes (a document's
 // empty body, a document whose body has `pointer-events: none`, which its elements inherit, or no document) is the
 // game's. Where the game compares the mouse with a rectangle, it asks a window's zones (InZone).
@@ -50,6 +54,10 @@ struct GuiServices
     // The same fonts at the size a skin asks for (mu-text's mu-letter-size). Without them those texts are drawn in
     // `fonts`' letters, with a warning.
     Render::Text::SizedRasterizerFactory letters{};
+    // How the game samples a file of the Data folder (its texture sets), for the "straight:" art a document draws as
+    // the ported 2D did: the credits' illustrations Linear, the Esc window's stone repeated. Without it, or for art it
+    // does not know, Nearest and clamped.
+    ArtSamplingOf artSampling{};
 };
 
 enum class WindowId : std::uint32_t
@@ -93,15 +101,18 @@ public:
     // load, or that RmlUi warns about while it loads (a syntax error, a field the model lacks), is logged with its file
     // and the reason, and season1's opens instead; if season1's fails too, that is the error. It opens on top, on the
     // screen's Stretch canvas until its first Render. The model and its variables outlive the window: Close it first.
-    [[nodiscard]] Core::Expected<WindowId, std::string> Open(std::string_view window, GuiModel& model);
+    // `units` is what a dp of its document is, at Place, Render and Resize alike.
+    [[nodiscard]] Core::Expected<WindowId, std::string> Open(std::string_view window, GuiModel& model,
+                                                             GuiUnits units = GuiUnits::Reference);
     // Windows that draw one window of the game at several points of the frame (the bar's four layers), from one skin:
     // the skin's when it brings any of them, each one it lacks open and empty (it draws nothing and names no zone);
     // season1's when it brings none, or when one of the skin's does not load (logged, never half one skin and half the
     // other). In `windows`' order, each on top as Open's. With Passes, a document with an element whose computed
     // pointer-events is not none does not load. Reopen of one of them opens them all again by the same rule, under the
-    // same ids and on their canvases.
+    // same ids and on their canvases. `units` is Open's.
     [[nodiscard]] Core::Expected<std::vector<WindowId>, std::string> OpenSet(std::span<const std::string_view> windows,
-                                                                             GuiModel& model, GuiInput input);
+                                                                             GuiModel& model, GuiInput input,
+                                                                             GuiUnits units = GuiUnits::Reference);
     // A document by its path in the skin files, with no model and no fallback (tests and the debugger's own): an error
     // only when RmlUi does not load it. It opens as Open's do.
     [[nodiscard]] Core::Expected<WindowId, std::string> OpenDocument(std::string_view path);
@@ -140,9 +151,14 @@ public:
     [[nodiscard]] bool Offer(const Input::InputEvent& event, const Input::InputState& input);
     // Whether the mouse, at its last MouseMove or Offer's motion, is in the box of an element of the window with
     // mu-zone="<zone>" (and mu-zone-index="<index>" when `index` is 0 or more), as the window's last layout left it
-    // (GuiZones). The mouse is the game's: its whole pixel, in the reference units of the window's canvas, is in a box
-    // from its left and top to before its right and bottom. False before the mouse moves, or for an unknown window.
+    // (GuiZones). The mouse is the game's: its whole pixel, in the units of the window (the reference units of its
+    // canvas, or the pixels of its area), is in a box from its left and top to before its right and bottom. False
+    // before the mouse moves, or for an unknown window.
     [[nodiscard]] bool InZone(WindowId window, std::string_view zone, int index = -1) const;
+    // The box InZone tests for that zone, in the units of the window (GuiUnits), as its last layout left it:
+    // the first zone with that name when `index` is -1, else the one of that index. None for a zone the document
+    // lacks or does not show, and for an unknown window.
+    [[nodiscard]] std::optional<GuiBox> ZoneBox(WindowId window, std::string_view zone, int index = -1) const;
 
     // For the skin tools. Each open window's files, the last drawn first.
     [[nodiscard]] std::vector<GuiWindowFiles> OpenFiles() const;

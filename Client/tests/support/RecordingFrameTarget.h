@@ -178,10 +178,20 @@ public:
         return !frames.empty() && !frames.back().presented && !frames.back().discarded;
     }
 
+    // The frame's batch, as the scene left it now (for a test that reads what a piece hands to the next).
+    [[nodiscard]] const Render::SpriteBatch& Sprites() const
+    {
+        return m_sprites;
+    }
+
     // The drawing area of the following frames, as when the window changes.
     void SetScreen(Core::PixelSize screen)
     {
         m_screen = screen;
+    }
+    [[nodiscard]] Core::PixelSize Screen() const
+    {
+        return m_screen;
     }
 
     // The texts the scenes asked for, in order, from all frames.

@@ -17,7 +17,6 @@
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Events/EventChipWindow.h"
@@ -50,6 +49,9 @@
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
+#include "Hud/InventoryView.h"
+#include "Ui/ItemMarks.h"
+#include "Ui/ZenText.h"
 
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_int4.hpp>
@@ -177,11 +179,21 @@ protected:
         return context;
     }
 
+    // The ports that keep the view each layer shows (the documents draw it): no place, so the original's.
+    Client::Hud::InventoryPorts Ports()
+    {
+        return Client::Hud::InventoryPorts{
+            .place = {}, .show = [this](Client::Hud::InventoryLayer layer, const Client::Hud::InventoryView& view) {
+                (layer == Client::Hud::InventoryLayer::Window ? window : numbers) = view;
+            }};
+    }
+
     Client::Core::Expected<void, std::string> Window()
     {
         Client::Ui::PanelRegistry panels(world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheInventory(context, panels);
+        const Client::Hud::InventoryPorts ports = Ports();
+        return Client::Hud::DrawTheInventory(context, panels, &ports);
     }
 
     Client::Core::Expected<void, std::string> GridItems()
@@ -195,7 +207,8 @@ protected:
     {
         Client::Ui::PanelRegistry panels(world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheGridNumbers(context, panels);
+        const Client::Hud::InventoryPorts ports = Ports();
+        return Client::Hud::DrawTheGridNumbers(context, panels, &ports);
     }
 
     Client::Core::Expected<void, std::string> UiItem(std::int32_t type, std::uint32_t level, std::uint8_t excellent,
@@ -305,119 +318,72 @@ protected:
     Client::Actors::Drawing::ItemSpecialDrawContext special;
     Client::Actors::Drawing::ItemDrawContext itemContext;
     std::vector<std::string> events;
+    // What the last window and the last numbers showed.
+    Client::Hud::InventoryView window;
+    Client::Hud::InventoryView numbers;
 };
 
 // 0x5f2340 with no character or party: the window at (0x1c2, 0), the twelve equipment backgrounds (the helm with class
-// 0), the 64 empty cells, the zen background, close and the set banner; not repair or the personal shop, with the
-// level at 0. The same in Lorencia and in Devias: the window does not look at the map.
-TEST_F(GameInventoryHudTest, TheWindowDrawsItsQuadsAndSpendsItsRandomsInLorenciaAndDevias)
+// 0), the 64 empty cells, the zen, close and the set banner; not repair or the personal shop, with the level at 0. The
+// same in Lorencia and in Devias: the window does not look at the map. What it shows is its view, which the documents
+// draw (test_season1_inventory); its rand() are the ported ones.
+TEST_F(GameInventoryHudTest, TheWindowFillsItsViewAndSpendsItsRandomsInLorenciaAndDevias)
 {
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
         world.CurrentMap() = Client::Maps::MapId{map};
         sprites.Begin(Screen640);
-        text.texts.clear();
         random = CrtRandom{Seed};
         const CrtRandom expected = Advanced(random, WindowDraws);
+        window = {};
 
         const auto drawn = Window();
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_EQ(world.OwnRecordDepth(), 0);
-        std::vector<std::uint16_t> slots{0x104, 0x105, 0x113, 0x112, 0x107, 0x108, 0x109,
-                                         0x10a, 0x114, 0x10b, 0x10c, 0x10d, 0x10e, 0x10e};
-        slots.insert(slots.end(), 64, std::uint16_t{0x115});
-        slots.insert(slots.end(), {0x10f, 0x118, 0x652});
-        EXPECT_EQ(SlotsOf(sprites), slots);
+        // The ported drawing is gone: the batch holds none of the window's quads.
+        EXPECT_TRUE(SlotsOf(sprites).empty());
         EXPECT_EQ(world.Hud().inventoryX, 0x1c2);
         EXPECT_EQ(world.Hud().inventoryY, 0);
+        EXPECT_FALSE(window.neighborOpen);
+        EXPECT_TRUE(window.helmetShown);
+        EXPECT_TRUE(std::ranges::none_of(window.cells, &Client::Hud::InventoryCell::filled));
+        EXPECT_EQ(window.title, TextAt(223));
+        EXPECT_EQ(window.zenLabel, TextAt(224));
+        EXPECT_EQ(window.zenAmount, "0");
+        EXPECT_EQ(window.zenKind, Client::Ui::ZenKind::Little);
+        EXPECT_EQ(window.setLabel, "[" + TextAt(989) + "]");
+        EXPECT_TRUE(window.closeShown);
+        EXPECT_FALSE(window.repairShown);
+        EXPECT_FALSE(window.shopShown);
+        EXPECT_FALSE(window.closeHelp.shown);
     }
-    // The top background: 190 × 256 from (450, 0); the first cell at (465, 200); the zen at (500, 367.7).
-    const auto back = NthQuadOf(sprites, 0x104);
-    ASSERT_TRUE(back.has_value());
-    EXPECT_FLOAT_EQ(back->first.x, 450.0f);
-    EXPECT_FLOAT_EQ(back->first.y, 480.0f);
-    EXPECT_FLOAT_EQ(back->third.x, 640.0f);
-    EXPECT_FLOAT_EQ(back->third.y, 224.0f);
-    const auto box = NthQuadOf(sprites, 0x115);
-    ASSERT_TRUE(box.has_value());
-    EXPECT_FLOAT_EQ(box->first.x, 465.0f);
-    EXPECT_FLOAT_EQ(box->first.y, 280.0f);
-    const auto zen = NthQuadOf(sprites, 0x10f);
-    ASSERT_TRUE(zen.has_value());
-    EXPECT_FLOAT_EQ(zen->first.x, 500.0f);
-    EXPECT_NEAR(zen->first.y, 480.0f - 367.7f, 1e-4f);
-    // The title (Text 223) in a box of 120 from 485, bold and white on gray; "Zen" (224) at (470, 370) and the number
-    // at (510, 370), with its color; the set banner (989) twice, centered at 546 and 545.
-    ASSERT_EQ(text.texts.size(), 5u);
-    const std::string title = TextAt(223);
-    EXPECT_EQ(text.texts[0].text, title);
-    const int titleWidth = static_cast<int>(title.size()) * 6;
-    EXPECT_EQ(text.texts[0].x, 485);
-    EXPECT_EQ(text.texts[0].y, 12);
-    EXPECT_TRUE(text.texts[0].windowed);
-    EXPECT_EQ(text.texts[0].firstColumn, -((120 - titleWidth) / 2));
-    EXPECT_EQ(text.texts[0].columns, titleWidth + 2 * ((120 - titleWidth) / 2));
-    EXPECT_EQ(text.texts[0].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0xff141414u});
-    EXPECT_EQ(text.texts[1].text, TextAt(224));
-    EXPECT_EQ(text.texts[1].x, 470);
-    EXPECT_EQ(text.texts[1].y, 370);
-    EXPECT_EQ(text.texts[1].style.colors.text, PackedColor{0xff96dcffu});
-    EXPECT_EQ(text.texts[1].style.colors.background, PackedColor{0xff282828u});
-    EXPECT_EQ(text.texts[2].text, "0");
-    EXPECT_EQ(text.texts[2].x, 510);
-    const std::string set = "[" + TextAt(989) + "]";
-    EXPECT_EQ(text.texts[3].text, set);
-    EXPECT_EQ(text.texts[3].x, 0x1c2 + 0x60 - static_cast<int>(set.size()) * 6 / 2);
-    EXPECT_EQ(text.texts[3].y, 25);
-    EXPECT_EQ(text.texts[3].style.colors.text, PackedColor{0xff000000u});
-    EXPECT_EQ(text.texts[4].x, 0x1c2 + 0x5f - static_cast<int>(set.size()) * 6 / 2);
-    EXPECT_EQ(text.texts[4].y, 24);
-    EXPECT_EQ(text.texts[4].style.colors.text, PackedColor{0xffffffffu});
 }
 
-// 0x5f240b..0x5f2459: the title goes in mode 2 in a box of W · 120 / 640 pixels from x + 0x23, with the text in column
-// (box − cx) / 2 and the background over the whole box (P-C70 b): 120 in 640 × 480, 192 in 1024 × 768 and 300 in
-// 1600 × 1200, which TextCache splits into two boxes (TextCacheTest.AModeTwoBoxPast256ColumnsGoesInBoxesOf256). With
-// the party open, from 0x104 + 0x23. The same in Lorencia and in Devias.
-TEST_F(GameInventoryHudTest, TheTitleFillsItsWholeBoxInThreeResolutions)
+// The window's corner goes by the party, whatever the resolution and the map: 0x1c2, or 0x104 with the party open.
+TEST_F(GameInventoryHudTest, TheCornerFollowsThePartyInEveryResolutionAndMap)
 {
-    struct Case
-    {
-        Client::Core::PixelSize screen;
-        int box = 0;
-        std::uint8_t party = 0;
-    };
-    constexpr std::array<Case, 4> Cases{{
-        {.screen = Screen640, .box = 120, .party = 0},
-        {.screen = {1024, 768}, .box = 192, .party = 0},
-        {.screen = {1600, 1200}, .box = 300, .party = 0},
-        {.screen = {1600, 1200}, .box = 300, .party = 1},
-    }};
-    const int titleWidth = static_cast<int>(TextAt(223).size()) * Client::Tests::RecordingTextDrawer::LetterWidth;
     for (const std::int32_t map : {0, 2})
     {
-        for (const Case& probe : Cases)
+        for (const Client::Core::PixelSize screen :
+             {Screen640, Client::Core::PixelSize{1024, 768}, Client::Core::PixelSize{1600, 1200}})
         {
-            SCOPED_TRACE(testing::Message()
-                         << "mapa " << map << ", " << probe.screen.width << " de ancho, party " << int{probe.party});
-            world.CurrentMap() = Client::Maps::MapId{map};
-            world.Panels().party = probe.party;
-            sprites.Begin(probe.screen);
-            text.texts.clear();
+            for (const std::uint8_t party : {std::uint8_t{0}, std::uint8_t{1}})
+            {
+                SCOPED_TRACE(testing::Message()
+                             << "map " << map << ", " << screen.width << " wide, party " << int{party});
+                world.CurrentMap() = Client::Maps::MapId{map};
+                world.Panels().party = party;
+                sprites.Begin(screen);
 
-            ASSERT_TRUE(Window().HasValue());
+                ASSERT_TRUE(Window().HasValue());
 
-            ASSERT_FALSE(text.texts.empty());
-            const int column = (probe.box - titleWidth) / 2;
-            EXPECT_EQ(text.texts[0].x, probe.party != 0 ? 0x104 + 0x23 : 0x1c2 + 0x23);
-            EXPECT_EQ(text.texts[0].y, 12);
-            EXPECT_TRUE(text.texts[0].windowed);
-            EXPECT_EQ(text.texts[0].firstColumn, -column);
-            EXPECT_EQ(text.texts[0].columns, titleWidth + 2 * column);
+                EXPECT_EQ(world.Hud().inventoryX, party != 0 ? 0x104 : 0x1c2);
+                EXPECT_EQ(window.neighborOpen, party != 0);
+                EXPECT_EQ(window.title, TextAt(223));
+            }
         }
     }
 }
@@ -430,37 +396,34 @@ TEST_F(GameInventoryHudTest, TheWindowMovesLeftWithThePartyOpen)
     ASSERT_TRUE(Window().HasValue());
 
     EXPECT_EQ(world.Hud().inventoryX, 0x104);
-    const auto back = NthQuadOf(sprites, 0x104);
-    ASSERT_TRUE(back.has_value());
-    EXPECT_FLOAT_EQ(back->first.x, 260.0f);
+    EXPECT_TRUE(window.neighborOpen);
 }
 
 // 0x5f26a7..0x5f27ef: the zen's color goes by how much it is.
 TEST_F(GameInventoryHudTest, TheZenGetsItsCommasAndItsColor)
 {
+    using Client::Ui::ZenKind;
     struct Case
     {
         std::uint32_t zen;
         std::string_view shown;
-        PackedColor color;
+        ZenKind kind;
     };
     const std::array<Case, 6> cases{{
-        {999, "999", PackedColor{0xff96dcffu}},
-        {1000, "1,000", PackedColor{0xff96dcffu}},
-        {123456, "123,456", PackedColor{0xff18c900u}},
-        {1234567, "1,234,567", PackedColor{0xff0096ffu}},
-        {12345678, "12,345,678", PackedColor{0xff0000ffu}},
-        {1234567890, "1,234,567,890", PackedColor{0xff0000ffu}},
+        {999, "999", ZenKind::Little},
+        {1000, "1,000", ZenKind::Little},
+        {123456, "123,456", ZenKind::HundredThousand},
+        {1234567, "1,234,567", ZenKind::Million},
+        {12345678, "12,345,678", ZenKind::TenMillion},
+        {1234567890, "1,234,567,890", ZenKind::TenMillion},
     }};
     for (const Case& probe : cases)
     {
         SCOPED_TRACE(probe.zen);
         world.OwnCharacter().zen = probe.zen;
-        text.texts.clear();
         ASSERT_TRUE(Window().HasValue());
-        ASSERT_GE(text.texts.size(), 3u);
-        EXPECT_EQ(text.texts[2].text, probe.shown);
-        EXPECT_EQ(text.texts[2].style.colors.text, probe.color);
+        EXPECT_EQ(window.zenAmount, probe.shown);
+        EXPECT_EQ(window.zenKind, probe.kind);
     }
 }
 
@@ -472,29 +435,30 @@ TEST_F(GameInventoryHudTest, TheFootButtonsFollowTheLevel)
     {
         std::uint16_t level;
         std::int32_t repairMode;
-        std::vector<std::uint16_t> buttons;
+        bool repair;
+        bool repairOn;
+        bool shop;
     };
     const std::array<Case, 4> cases{{
-        {5, 0, {0x118, 0x652}},
-        {6, 0, {0x118, 0x657, 0x652}},
-        {50, 0, {0x118, 0x11e, 0x657, 0x652}},
-        {50, 1, {0x118, 0x11f, 0x657, 0x652}},
+        {5, 0, false, false, false},
+        {6, 0, false, false, true},
+        {50, 0, true, false, true},
+        {50, 1, true, true, true},
     }};
     for (const Case& probe : cases)
     {
         SCOPED_TRACE(probe.level);
         world.OwnCharacter().level = probe.level;
         world.Panels().repairMode = probe.repairMode;
-        sprites.Begin(Screen640);
         ASSERT_TRUE(Window().HasValue());
-        const std::vector<std::uint16_t> slots = SlotsOf(sprites);
-        const std::vector<std::uint16_t> tail(slots.begin() + 14 + 64 + 1, slots.end());
-        EXPECT_EQ(tail, probe.buttons);
+        EXPECT_TRUE(window.closeShown);
+        EXPECT_EQ(window.repairShown, probe.repair);
+        EXPECT_EQ(window.repairOn, probe.repairOn);
+        EXPECT_EQ(window.shopShown, probe.shop);
     }
     world.OwnCharacter().characterClass = 3;
-    sprites.Begin(Screen640);
     ASSERT_TRUE(Window().HasValue());
-    EXPECT_FALSE(NthQuadOf(sprites, 0x107).has_value());
+    EXPECT_FALSE(window.helmetShown);
 }
 
 // With the mouse over close, its help (Text 225) at (_ftol(x + 20), _ftol(395) − 13).
@@ -504,11 +468,10 @@ TEST_F(GameInventoryHudTest, TheCloseButtonShowsItsHelp)
 
     ASSERT_TRUE(Window().HasValue());
 
-    ASSERT_EQ(text.texts.size(), 6u);
-    EXPECT_EQ(text.texts[3].text, TextAt(225));
-    EXPECT_EQ(text.texts[3].x, 0x1c2 + 20);
-    EXPECT_EQ(text.texts[3].y, 395 - 13);
-    EXPECT_EQ(text.texts[3].style.font, Client::Render::Text::FontKind::Normal);
+    EXPECT_TRUE(window.closeHelp.shown);
+    EXPECT_EQ(window.closeHelp.text, TextAt(225));
+    EXPECT_FALSE(window.repairHelp.shown);
+    EXPECT_FALSE(window.shopHelp.shown);
 }
 
 // Each equipment slot and each cell takes the color of its item's warning (0x5e22d0): the 8, broken, in red.
@@ -519,12 +482,9 @@ TEST_F(GameInventoryHudTest, TheSlotsTakeTheColorOfTheirWarning)
 
     ASSERT_TRUE(Window().HasValue());
 
-    const auto helper = NthQuadOf(sprites, 0x113);
-    ASSERT_TRUE(helper.has_value());
-    EXPECT_EQ(helper->color, (Color{1.0f, 0.0f, 0.0f, 1.0f}));
-    const auto cell = NthQuadOf(sprites, 0x115);
-    ASSERT_TRUE(cell.has_value());
-    EXPECT_EQ(cell->color, (Color{0.6f, 0.7f, 1.0f, 1.0f}));
+    EXPECT_EQ(window.equipment[8], Client::Ui::ItemMark::Broken);
+    EXPECT_EQ(window.cells[0].mark, Client::Ui::ItemMarkOfWarning(2));
+    EXPECT_EQ(window.cells[0].mark, Client::Ui::ItemMark::Over);
 }
 
 // 0x5f7610 with the inventory: the record opened around the equipment, the rand() of 0x607b60 per model (the 0xe is
@@ -677,7 +637,7 @@ TEST_F(GameInventoryHudTest, TheShopAndWarehouseNumbersStartAtTheNpcCorner)
 }
 
 // 0x5f7840: the potions with 2 or more (9 × 10, 13 to the right) and the jewel bundles with ((level + 1) · 5) · 2
-// (7 × 8, 14 to the right), in (1, 0.9, 0.7) and with alpha blending.
+// (7 × 8, 14 to the right), in (1, 0.9, 0.7) and with alpha blending: the view says which and where.
 TEST_F(GameInventoryHudTest, TheNumbersShowThePotionsAndTheJewelBundles)
 {
     world.Hud().inventoryX = 0x1c2;
@@ -688,16 +648,20 @@ TEST_F(GameInventoryHudTest, TheNumbersShowThePotionsAndTheJewelBundles)
 
     ASSERT_TRUE(GridNumbers().HasValue());
 
-    EXPECT_EQ(SlotsOf(sprites), (std::vector<std::uint16_t>{DigitSlot, DigitSlot, DigitSlot}));
-    const auto three = NthQuadOf(sprites, DigitSlot, 0);
-    ASSERT_TRUE(three.has_value());
-    EXPECT_FLOAT_EQ(three->first.x, 465.0f + 13.0f - 4.5f);
-    EXPECT_FLOAT_EQ(three->third.y, 480.0f - 210.0f);
-    EXPECT_EQ(three->color, (Color{1.0f, 0.9f, 0.7f, 1.0f}));
-    const auto thirty = NthQuadOf(sprites, DigitSlot, 1);
-    ASSERT_TRUE(thirty.has_value());
-    EXPECT_FLOAT_EQ(thirty->first.x, 485.0f + 14.0f - 7.0f);
-    EXPECT_FLOAT_EQ(thirty->third.y, 480.0f - 208.0f);
+    // The view holds the numbers the document draws, from the grid's top left.
+    EXPECT_EQ(numbers.gridLeft, 465.0f);
+    EXPECT_EQ(numbers.gridTop, 200.0f);
+    ASSERT_EQ(numbers.counts.size(), 2u);
+    EXPECT_EQ(numbers.counts[0].column, 0);
+    EXPECT_EQ(numbers.counts[0].row, 0);
+    EXPECT_EQ(numbers.counts[0].value, 3);
+    EXPECT_FALSE(numbers.counts[0].bundle);
+    EXPECT_EQ(numbers.counts[1].column, 1);
+    EXPECT_EQ(numbers.counts[1].row, 0);
+    EXPECT_EQ(numbers.counts[1].value, 30);
+    EXPECT_TRUE(numbers.counts[1].bundle);
+    // The ported digits are gone; what the batch is left with for the next ported piece is the hand-off's test.
+    EXPECT_TRUE(SlotsOf(sprites).empty());
 }
 
 // 0x5f77c6 and 0x5f7a9e: with the chaos box open (and the inventory closed), its 8 × 4 grid from the NPC window's

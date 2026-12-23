@@ -51,6 +51,8 @@ constexpr std::uint32_t Unchecked = 0xFF00FF00;
 constexpr std::uint32_t Checked = 0xFF0000FF;
 constexpr std::uint32_t CheckedAfterTheSave = 0xFFFF0000;
 constexpr std::uint32_t Added = 0xFF00FFFF;
+constexpr std::uint32_t Cyan = 0xFFFFFF00;
+constexpr std::uint32_t Magenta = 0xFFFF00FF;
 
 // On the 640 × 480 Center canvas a dp is a pixel: the middles of the checkboxes and of the button.
 constexpr glm::vec2 Marca{20.0f, 20.0f};
@@ -110,6 +112,23 @@ body { width: 100dp; height: 100dp; }
 </style></head>
 <body><div id="stone"></div></body>
 </rml>)";
+
+// A window that links a template (a season1 template, as the guild's `s1-boton`) and draws a cyan square from it.
+constexpr std::string_view TemplateDocument = R"(<rml>
+<head><style>body { width: 100dp; height: 100dp; }</style>
+<link type="text/template" href="plantilla.rml"/></head>
+<body><div id="uno"><template src="s1-prueba"/></div></body>
+</rml>)";
+
+std::string TemplateWith(std::string_view color)
+{
+    return std::format(R"(<template name="s1-prueba" content="content">
+<head><style>.cuadro {{ display: block; position: absolute; left: 10dp; top: 10dp; width: 20dp; height: 20dp;
+background-color: {}; }}</style></head>
+<body><div class="cuadro"></div><div id="content"></div></body>
+</template>)",
+                       color);
+}
 
 constexpr std::string_view BrokenDocument = "<rml><head></head><body data-model=\"estado\"><div></span></body></rml>";
 
@@ -312,6 +331,25 @@ TEST_F(GuiDevToolsTest, AStyleTwoWindowsShareReloadsInBoth)
 
     EXPECT_TRUE(ColorsOf(estado).contains(CheckedAfterTheSave));
     EXPECT_TRUE(ColorsOf(otra).contains(CheckedAfterTheSave));
+}
+
+// A template a window links is a file the tools watch: saved, its window shows the new one (the guild's templates are
+// the file the skin's author edits once for every window that uses it).
+TEST_F(GuiDevToolsTest, ASavedTemplateReloadsItsWindows)
+{
+    WriteFile(m_skinsRoot.Path() / "skins/season1/plantilla.rml", TemplateWith("#00ffff"));
+    WriteFile(m_skinsRoot.Path() / "skins/season1/con-plantilla.rml", TemplateDocument);
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenDocument("skins/season1/con-plantilla.rml");
+    ASSERT_TRUE(ColorsOf(window).contains(Cyan));
+    m_tools->Poll();
+
+    Save("skins/season1/plantilla.rml", TemplateWith("#ff00ff"));
+    PollASecondLater();
+
+    const std::set<std::uint32_t> colors = ColorsOf(window);
+    EXPECT_TRUE(colors.contains(Magenta));
+    EXPECT_FALSE(colors.contains(Cyan));
 }
 
 TEST_F(GuiDevToolsTest, SavingTheArtReloadsIt)
