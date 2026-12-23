@@ -293,6 +293,9 @@ public:
     [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from `views`, each that differs from what the documents show marked Changed.
     void Fill(Guild::GuildLayer layer, const Guild::GuildViews& views);
+    // Only what a window is asked its place with (its corner, its tab or page): its texts and its rows stay the last
+    // shown, so that the documents do not take them out and write them again in every frame.
+    void Move(Guild::GuildLayer layer, const Guild::GuildViews& views);
 
     // The lists of records the documents read.
     struct Lists;
