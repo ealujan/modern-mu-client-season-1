@@ -299,7 +299,7 @@ Core::Expected<std::string, std::string> TheMixTitle(const Fill& fill)
 // 0x632922..0x6329bf: each line in the bold font and (1; 0.7; 0); with 0x78abb14 at 6, the first in red and the rest
 // in the normal font and white; otherwise, the first in red with 1, the fourth in (1; 0.1; 0.1) with 3, and all in
 // (0.9; 0.9; 1) with 2. The kind, with the row's font left in the DC.
-std::string_view PaintTheWarningRow(Fill& fill, std::int32_t choice, std::int32_t row)
+std::string_view KindOfTheWarningRow(Fill& fill, std::int32_t choice, std::int32_t row)
 {
     Kernel::HudState& hud = fill.context.hud;
     hud.dcFont = Render::Text::FontKind::Bold;
@@ -369,7 +369,7 @@ Core::Expected<void, std::string> FillTheWarningRows(Fill& fill, std::int32_t id
     int y = start.Value().y;
     for (std::int32_t row = 0; row < box.lineCount; ++row, y += Ui::DialogLineStep)
     {
-        const std::string_view kind = PaintTheWarningRow(fill, choice, row);
+        const std::string_view kind = KindOfTheWarningRow(fill, choice, row);
         fill.view.leftKind = kind;
         AddCenteredRow(fill, start.Value().x, y, Ui::DialogRow(box, static_cast<std::size_t>(row)), kind);
     }

@@ -286,7 +286,7 @@ void DialogWindows::ShowTheDialog(const Ui::DialogView& view)
     // here, before its document is drawn.
     m_zones.Seen(view.openings);
     m_openLayer.reset();
-    if (view.open && static_cast<std::size_t>(view.layer) < DialogDocumentNames.size())
+    if (view.open && Ui::HasADocument(view.layer))
         m_openLayer = view.layer;
 }
 

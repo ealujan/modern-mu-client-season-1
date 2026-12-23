@@ -28,8 +28,7 @@ namespace Client::GameGui
 {
 inline constexpr std::string_view DialogModelName = "dialogs";
 // The dialogs' documents, one for each Ui::DialogLayer they draw, in its order.
-inline constexpr std::array<std::string_view, 4> DialogDocumentNames{"dialogo-menu", "dialogo-aviso", "dialogo-caja",
-                                                                     "dialogo-pregunta"};
+using Ui::DialogDocumentNames;
 // The zones of the documents: each button's art, where the mouse lights it, and its `-clic`, where a press takes it;
 // and `objeto`, where the dialog's 3D item stands.
 inline constexpr std::array<std::string_view, 9> DialogZoneNames{

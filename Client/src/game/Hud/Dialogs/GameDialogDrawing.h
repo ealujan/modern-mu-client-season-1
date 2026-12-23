@@ -17,8 +17,9 @@ struct GameHudContext;
 namespace Client::Hud::Dialogs
 {
 
-// The dialogs FillsTheDialog names (the Esc menu and the notices) are filled into a view (GameDialogFill) and shown by
-// the scene's documents (ModuleStates::dialogs) or drawn from it (DialogViewDrawing); the rest are drawn here.
+// The dialogs FillsTheDialog names (the Esc menu, the notices, the message boxes and the questions) are filled into a
+// view (GameDialogFill) and shown by the scene's documents (ModuleStates::dialogs) or drawn from it
+// (DialogViewDrawing); the chaos box mode and the jewel mix are drawn here.
 //
 // 0x62db60 always leaves the blend off (0x620980), the color white, the text colors at (−1, 0) and the normal font in
 // the DC, and ends with the normal blend (0x620a00(1), 0x63140b). With the dialog open:

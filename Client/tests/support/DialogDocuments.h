@@ -118,7 +118,8 @@ struct DialogDocuments
                       Ui::GameHudContext context = DialogContextOf(scene);
                       const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
                       const Hud::ModuleStates modules = Session::HudModuleStatesOf(scene.world);
-                      return !Hud::Dialogs::FillTheGameDialogs(context, modules).HasValue();
+                      Ui::DialogView view;
+                      return !Hud::Dialogs::FillTheOpenDialog(context, modules, view).HasValue();
                   });
     return states;
 }

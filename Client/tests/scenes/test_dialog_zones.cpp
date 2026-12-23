@@ -324,6 +324,35 @@ TEST_F(DialogZonesTest, AMovedMenuRowMovesItsClick)
     EXPECT_TRUE(Click(scene, windows.ports, 320, 117));
 }
 
+// Ui::DialogDocumentNames is the one list of the documents: the game leaves out what they draw and nothing else.
+TEST_F(DialogZonesTest, TheGameLeavesOutExactlyWhatADocumentDraws)
+{
+    DialogDocuments windows(Xga);
+    ASSERT_TRUE(windows.Opened());
+    Ui::DialogLayer layer{};
+    const auto shown = windows.ports.show;
+    windows.ports.show = [&layer, shown](const Ui::DialogView& view)
+    {
+        layer = view.layer;
+        shown(view);
+    };
+    for (const std::string_view name :
+         {"menu-open", "ok-87", "message-2-rows", "question-a9-kind-0", "jewel-menu-unmix-hovered"})
+    {
+        SCOPED_TRACE(name);
+        const auto state = std::ranges::find(Tests::DialogStates(), name, &Tests::DialogState::name);
+        ASSERT_NE(state, Tests::DialogStates().end());
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Xga);
+        scene.Open(*state);
+        // The jewel mix fills no view yet: the port is not called for it.
+        layer = Ui::DialogLayer::Mix;
+        Draw(windows, scene);
+        EXPECT_EQ(!windows.documents.list.Commands().empty(), Ui::HasADocument(layer));
+        EXPECT_EQ(scene.sprites.Vertices().empty(), Ui::HasADocument(layer));
+    }
+}
+
 // The game scene with the moved skin: its draws are what give the steps the documents' boxes.
 class MovedDialogSceneTest : public Tests::GuiScene
 {

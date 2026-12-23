@@ -5,10 +5,12 @@
 #include "Ui/OldControlViews.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // The game's dialogs and the panels' dialog as one view (interface step 6, family 7): what the frame's fill works out
@@ -28,6 +30,16 @@ enum class DialogLayer : std::uint8_t
     Panels,
 };
 
+// The documents season1 has, one for each DialogLayer, in its order. The game, the scene and the documents read this
+// table: a group without its document is drawn by the game.
+inline constexpr std::array<std::string_view, 4> DialogDocumentNames{"dialogo-menu", "dialogo-aviso", "dialogo-caja",
+                                                                     "dialogo-pregunta"};
+
+[[nodiscard]] constexpr bool HasADocument(DialogLayer layer)
+{
+    return static_cast<std::size_t>(layer) < DialogDocumentNames.size();
+}
+
 // One text the game draws, in its order.
 struct DialogRowView
 {
@@ -46,8 +58,7 @@ struct DialogRowView
 
 struct DialogButtonView
 {
-    // "caja" (0xf0 + state), "aceptar" (ok/ok2), "cancelar", "menu", "mezcla", "suerte" (0x646) or "viejo" (an
-    // OldButton).
+    // "aceptar" (ok/ok2), "cancelar" (cancel/cancel2), "menu" or "suerte" (0x646).
     std::string art{};
     std::string state{}; // "normal" or "encima"
     float x = 0.0f;      // exact, as drawn

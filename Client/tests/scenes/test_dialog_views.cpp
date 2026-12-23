@@ -122,7 +122,10 @@ protected:
                                                                             Client::Ui::GameHudContext& context)
     {
         const Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(scene.world);
-        return Dialogs::FillTheGameDialogs(context, states);
+        Client::Ui::DialogView view;
+        if (auto filled = Dialogs::FillTheOpenDialog(context, states, view); !filled.HasValue())
+            return Client::Core::Unexpected(std::move(filled).Error());
+        return view;
     }
 
     Client::Ui::DialogView ViewOf(DialogScene& scene) const
@@ -178,7 +181,10 @@ TEST_F(DialogViewsTest, TheFillLeavesWhatTheDrawLeft)
 {
     const std::vector<std::string> after = RecordedAfterLines();
     std::size_t played = 0;
-    for (const DialogState* state : NoticeStates())
+    std::vector<const DialogState*> states = NoticeStates();
+    const std::vector<const DialogState*> boxes = Client::Tests::BoxAndQuestionStates(m_data);
+    states.insert(states.end(), boxes.begin(), boxes.end());
+    for (const DialogState* state : states)
     {
         for (const Client::Core::PixelSize screen : Client::Tests::DialogScreensOf(*state))
         {
@@ -186,7 +192,10 @@ TEST_F(DialogViewsTest, TheFillLeavesWhatTheDrawLeft)
             DialogScene scene(m_data);
             scene.sprites.Begin(screen);
             scene.Open(*state);
-            static_cast<void>(ViewOf(scene));
+            // The two mix titles stop half way, with what the original had written by then.
+            Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+            const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+            static_cast<void>(Fill(scene, context));
             const std::string recorded =
                 RecordedAfterLine(after, std::format("{} dialogs {}x{} ", state->name, screen.width, screen.height));
             ASSERT_FALSE(recorded.empty());
@@ -196,7 +205,7 @@ TEST_F(DialogViewsTest, TheFillLeavesWhatTheDrawLeft)
             ++played;
         }
     }
-    EXPECT_EQ(played, RecordedPlays);
+    EXPECT_EQ(played, RecordedPlays + BoxAndQuestionPlays);
 }
 
 // 0x62dc2c: the mouse lights a row of the Esc menu with x in (0x103, 0x17c).
@@ -547,7 +556,7 @@ TEST_F(DialogViewsTest, TheItemBoxIsTheOriginalsWithoutPorts)
     EXPECT_NE(originsWith(&moved), original);
 }
 
-// The boxes and the questions have no document yet: a port is told of them, and they are drawn from the view.
+// A box has its document: with a port, the game draws nothing of it.
 TEST_F(DialogViewsTest, ABoxIsShownByItsDocumentAndNotDrawnByTheGame)
 {
     const DialogState* state = StateNamed("message-2-rows");

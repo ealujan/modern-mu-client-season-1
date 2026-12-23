@@ -17,7 +17,6 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Chat/ChatBubbles.h"
-#include "Events/EventDrawing.h"
 #include "Hud/Dialogs/GameDialogSteps.h"
 #include "Ui/GameHudContext.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -39,7 +38,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <format>
 #include <optional>
 #include <span>
@@ -765,12 +763,6 @@ Core::Expected<void, std::string> DrawTheDialogTail(Frame& frame, std::int32_t i
         return DrawTheHeadTitle(frame, UnmixText);
     return {};
 }
-// Whether a season1 document draws the view's group; the rest are drawn from the view, as they were.
-bool HasADocument(const Ui::DialogView& view)
-{
-    return view.layer != Ui::DialogLayer::Mix && view.layer != Ui::DialogLayer::Panels;
-}
-
 // The view shown by the documents, or drawn as the ported drawing did. The port always gets it, so that a document
 // hides.
 Core::Expected<void, std::string> DrawTheFilledDialog(Ui::GameHudContext& context, const ModuleStates& states)
@@ -781,7 +773,7 @@ Core::Expected<void, std::string> DrawTheFilledDialog(Ui::GameHudContext& contex
     if (filled.HasValue() && ports != nullptr && ports->show)
     {
         ports->show(view);
-        if (HasADocument(view))
+        if (Ui::HasADocument(view.layer))
         {
             LeaveTheBatchAsTheDrawing(context.sprites, view);
             return {};

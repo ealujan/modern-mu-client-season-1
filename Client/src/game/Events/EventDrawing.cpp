@@ -273,7 +273,7 @@ void AddCentered(BoxText& box, int y, std::string_view text)
     Ui::AddDialogRow(box.context, box.rows, {.x = BoxCenter, .y = y, .kind = box.tint}, text);
 }
 
-Result DrawTheRankingHeaders(BoxText& box)
+Result AddTheRankingHeaders(BoxText& box)
 {
     for (std::size_t column = 0; column < RankingColumns.size(); ++column)
     {
@@ -289,7 +289,7 @@ Result DrawTheRankingHeaders(BoxText& box)
     return {};
 }
 
-Result DrawTheRankingCells(BoxText& box, const EventMapObject& event, std::size_t record, int y)
+Result AddTheRankingCells(BoxText& box, const EventMapObject& event, std::size_t record, int y)
 {
     struct Cell
     {
@@ -316,7 +316,7 @@ Result DrawTheRankingCells(BoxText& box, const EventMapObject& event, std::size_
 }
 
 // 0x40bdd0: Devil Square.
-Result DrawTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
+Result FillTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
 {
     constexpr auto Wsprintf = Crt::FormatFunction::Wsprintf;
     box.tint = "titulo";
@@ -333,7 +333,7 @@ Result DrawTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
         return Core::Unexpected(std::move(honor).Error());
     AddLine(box, RankingTitleLeft, 0x56, honor.Value());
     box.tint = "cabecera";
-    if (auto headers = DrawTheRankingHeaders(box); !headers.HasValue())
+    if (auto headers = AddTheRankingHeaders(box); !headers.HasValue())
         return headers;
     box.tint = "normal";
     int y = RankingFirstRow;
@@ -364,14 +364,14 @@ Result DrawTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
         box.context.hud.textColors.text = WhiteText;
         AddLine(box, RankingColumns[0], y, rankText.Value());
         AddLine(box, RankingColumns[1], y, ResultName(event, record));
-        if (auto cells = DrawTheRankingCells(box, event, record, y); !cells.HasValue())
+        if (auto cells = AddTheRankingCells(box, event, record, y); !cells.HasValue())
             return cells;
         y += RankingRowStep;
     }
     return {};
 }
 
-Result DrawTheResultText(BoxText& box, int y, std::size_t index, std::string_view where)
+Result AddTheResultText(BoxText& box, int y, std::size_t index, std::string_view where)
 {
     auto text = TextOf(box.context, index, where);
     if (!text.HasValue())
@@ -380,7 +380,7 @@ Result DrawTheResultText(BoxText& box, int y, std::size_t index, std::string_vie
     return {};
 }
 
-Result DrawTheChaosCastleTitles(BoxText& box, bool won)
+Result AddTheChaosCastleTitles(BoxText& box, bool won)
 {
     auto quest = TextOf(box.context, ChaosCastleQuestText, "0x40527c");
     auto second = TextOf(box.context, won ? BloodCastleQuestText : BloodCastleFailedText, "0x40527c");
@@ -398,16 +398,16 @@ Result DrawTheChaosCastleTitles(BoxText& box, bool won)
     if (!won)
     {
         AddCentered(box, 0x50, joined.Value());
-        return DrawTheResultText(box, 0x60, ChaosCastleRetryText, "0x4052d3");
+        return AddTheResultText(box, 0x60, ChaosCastleRetryText, "0x4052d3");
     }
-    if (auto drawn = DrawTheResultText(box, 0x50, ChaosCastleWonText, "0x405258"); !drawn.HasValue())
+    if (auto drawn = AddTheResultText(box, 0x50, ChaosCastleWonText, "0x405258"); !drawn.HasValue())
         return drawn;
     AddCentered(box, 0x60, joined.Value());
     return {};
 }
 
 // 0x40c440 and 0x405220: the two titles (with 0x623690 at x 0x140) and the rows in font 0x5763558.
-Result DrawTheCastleResult(BoxText& box, const EventMapObject& event)
+Result FillTheCastleResult(BoxText& box, const EventMapObject& event)
 {
     constexpr auto Wsprintf = Crt::FormatFunction::Wsprintf;
     const bool bloodCastle = event.kind == EventMapKind::BloodCastle;
@@ -415,7 +415,7 @@ Result DrawTheCastleResult(BoxText& box, const EventMapObject& event)
     box.tint = "titulo";
     const auto line = [&](int y, std::string_view text) { AddCentered(box, y, text); };
     const auto textLine = [&](int y, std::size_t index, std::string_view where)
-    { return DrawTheResultText(box, y, index, where); };
+    { return AddTheResultText(box, y, index, where); };
     if (bloodCastle)
     {
         if (auto drawn = textLine(0x46, won ? BloodCastleWonText : BloodCastleLostText, "0x40c478"); !drawn.HasValue())
@@ -424,7 +424,7 @@ Result DrawTheCastleResult(BoxText& box, const EventMapObject& event)
             !drawn.HasValue())
             return drawn;
     }
-    else if (auto titles = DrawTheChaosCastleTitles(box, won); !titles.HasValue())
+    else if (auto titles = AddTheChaosCastleTitles(box, won); !titles.HasValue())
         return titles;
     // 0x40c4a9..0x40c4dd and 0x4052db..0x40530a: glColor3f(1, 1, 1), font 0x5763558 and the experience.
     box.tint = "normal";
@@ -471,10 +471,10 @@ Result FillTheEventBoxRows(Ui::GameHudContext& context, const EventMapObject& ev
     switch (event.kind)
     {
     case EventMapKind::DevilSquare:
-        return DrawTheDevilSquareRanking(box, event);
+        return FillTheDevilSquareRanking(box, event);
     case EventMapKind::BloodCastle:
     case EventMapKind::ChaosCastle:
-        return DrawTheCastleResult(box, event);
+        return FillTheCastleResult(box, event);
     }
     return {};
 }

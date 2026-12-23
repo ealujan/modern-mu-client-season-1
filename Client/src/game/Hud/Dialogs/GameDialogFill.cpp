@@ -3,8 +3,6 @@
 #include "Hud/Dialogs/GameDialogFillParts.h"
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildState.h"
 #include "Hud/GameInventoryHud.h"
@@ -15,15 +13,12 @@
 #include "Kernel/TradeState.h"
 #include "Kernel/WorldState.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
-#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Tables/TextIndex.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
+#include "Ui/DialogRows.h"
 #include "Ui/DialogView.h"
 #include "Ui/DialogZones.h"
 #include "Ui/EditView.h"
@@ -216,28 +211,11 @@ bool MouseIn(const Fill& fill, std::string_view zone, int left, int top, int rig
     return box.x <= mouse.x && mouse.x <= box.x + box.width && box.y <= mouse.y && mouse.y <= box.y + box.height;
 }
 
-std::string FontNameOf(Render::Text::FontKind font)
-{
-    if (font == Render::Text::FontKind::Bold)
-        return "bold";
-    return font == Render::Text::FontKind::BigBold ? "bigbold" : "normal";
-}
-
-// A line that 0x554180 centers, in the DC's font and the colors of 0x6c8e5c: the game measures it (empty or not) and
-// its size in 640 × 480 stays in 0x77f31b8 and 0x77f31bc.
+// A line that 0x554180 centers: white, or red where the colors of 0x6c8e5c say so.
 void AddRow(Fill& fill, int y, std::string_view bytes)
 {
-    Kernel::HudState& hud = fill.context.hud;
-    const Render::Text::TextExtent extent = fill.context.text.Measure(hud.dcFont, bytes);
-    const Core::PixelSize screen = fill.context.sprites.Screen();
-    hud.arrowsTextWidth = Render::Text::DesignX(extent.width, screen);
-    hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
-    fill.view.rows.push_back({.text = Core::DecodeWindows1252(bytes),
-                              .x = CenterX,
-                              .y = y,
-                              .centered = true,
-                              .font = FontNameOf(hud.dcFont),
-                              .kind = hud.textColors.text == NumberTextColor ? "rojo" : "normal"});
+    const std::string_view kind = fill.context.hud.textColors.text == NumberTextColor ? "rojo" : "normal";
+    Ui::AddDialogRow(fill.context, fill.view.rows, {.x = CenterX, .y = y, .kind = kind}, bytes);
 }
 
 Core::Expected<void, std::string> AddTextRow(Fill& fill, int y, std::size_t index)
@@ -503,13 +481,5 @@ Core::Expected<void, std::string> FillTheOpenDialog(Ui::GameHudContext& context,
     view.itemShown = DialogItemOf(id, context.world.Trade().warningKind) != DialogItemSource::None;
     Fill fill{.context = context, .states = states, .view = view};
     return FillTheDialog(fill, id);
-}
-
-Core::Expected<Ui::DialogView, std::string> FillTheGameDialogs(Ui::GameHudContext& context, const ModuleStates& states)
-{
-    Ui::DialogView view;
-    if (auto filled = FillTheOpenDialog(context, states, view); !filled.HasValue())
-        return Core::Unexpected(std::move(filled).Error());
-    return view;
 }
 } // namespace Client::Hud::Dialogs

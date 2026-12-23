@@ -10,7 +10,6 @@
 #include "Session/RuntimeStates.h"
 #include "Ui/DialogView.h"
 
-#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
@@ -27,8 +26,7 @@ namespace
 void ShowTheDialog(const GameFrame& frame, GameGui::DialogWindows& windows, const Ui::DialogView& view)
 {
     windows.ShowTheDialog(view);
-    if (frame.canvas == nullptr || !view.open ||
-        static_cast<std::size_t>(view.layer) >= GameGui::DialogDocumentNames.size())
+    if (frame.canvas == nullptr || !view.open || !Ui::HasADocument(view.layer))
         return;
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
     canvas.flushSprites();
