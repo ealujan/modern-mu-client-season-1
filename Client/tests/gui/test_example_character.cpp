@@ -2,6 +2,7 @@
 #include "Data/Textures/Texture.h"
 #include "Gui/CharacterWindows.h"
 #include "Gui/GuiHost.h"
+#include "Gui/SkinFiles.h"
 #include "Hud/CharacterView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
