@@ -3,6 +3,7 @@
 #include "Gui/GuiHost.h"
 #include "Gui/InventoryWindows.h"
 #include "Hud/InventoryView.h"
+#include "Kernel/OwnInventory.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -16,7 +17,6 @@
 #include "support/GuiPieces.h"
 #include "support/InventoryScenes.h"
 #include "support/InventoryViews.h"
-#include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
