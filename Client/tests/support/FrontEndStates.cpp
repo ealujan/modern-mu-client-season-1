@@ -52,7 +52,6 @@
 #include "support/UiInput.h"
 #include "Core/Expected.h"
 #include "FrontEnd/LoginViews.h"
-#include "FrontEnd/SelectionViews.h"
 #include "Render/Text/IGlyphRasterizer.h"
 
 #include <gtest/gtest.h>
@@ -667,8 +666,8 @@ template <std::uint8_t Class, CreateLayer Layer> void TheCreateWindow(FrontEndSt
     if constexpr (Layer == CreateLayer::Base)
     {
         ShowAndDraw(stage, *stage.docs->selection->createBase, FrontEnd::CreateBaseView{}, stage.Windows());
-        return;
     }
+    else
     {
         // The name is measured on the windows' canvas, as the scene's fill does.
         const Render::CanvasScope windows(Batch(stage), stage.Windows());
