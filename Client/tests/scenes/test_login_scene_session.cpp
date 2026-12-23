@@ -54,6 +54,7 @@
 
 #include "support/AppPrinters.h"
 #include "support/FakeClock.h"
+#include "support/FrontEndScenes.h"
 #include "support/FakeSocket.h"
 #include "support/FakeTextureStore.h"
 #include "support/GateFiles.h"
@@ -285,15 +286,13 @@ int MiddleY(const Rect& rect)
 
 using Client::Tests::LetterMeasure;
 
-struct Harness
+struct Harness : Client::Tests::FrontEndServers
 {
     // With `withTheCloth`, the cloth's globals in the context (the wind, the step counter and the rand()). With
     // `world`, the world chat and a six-pixels-per-byte measurer. With `credits`, that credit.bmd; without it, the
     // credits table stays empty. With `savedAccount`, the one the build writes in the account's EDIT.
     explicit Harness(bool withTheCloth = false, Client::Kernel::WorldState* world = nullptr,
                      std::span<const std::byte> credits = {}, std::string_view savedAccount = {})
-        : log(sink, LogLevel::Debug), connection(socket, IdentityObfuscation::Shared(), clock, log, 1),
-          session(connection, clock, log, GameClientKeys(), SessionSettings{ServerAddress{"10.0.0.1", 44405}}, nullptr)
     {
         WriteTextureSet(folder.Path(), LoginTextureSet);
         WriteTextureSet(folder.Path(), WindowTextureSet);
@@ -492,12 +491,6 @@ struct Harness
     TemporaryFolder folder{"login-scene-session"};
     LetterMeasure letters;
     FakeTextureStore store;
-    FakeSocket socket;
-    FakeClock clock;
-    RecordingSink sink;
-    Log log;
-    Connection connection;
-    ServerSession session;
     GameData data;
     Client::FrontEnd::SingleModelLibrary models;
     RecordingFrameTarget target;

@@ -2586,4 +2586,9 @@ std::optional<std::string> LoginScene::Failure() const
 {
     return m_failure;
 }
+
+LoginScene::Windows LoginScene::WindowsNow() const
+{
+    return Windows{m_ui, m_serverList, m_menuBar, m_login, m_notice, m_escape, m_credits};
+}
 } // namespace Client::Scenes

@@ -2235,6 +2235,12 @@ std::optional<std::string> CharacterSelectScene::Failure() const
     return m_failure;
 }
 
+CharacterSelectScene::Windows CharacterSelectScene::WindowsNow() const
+{
+    return Windows{
+        m_ui, m_bar, m_create, m_notice, m_escape, m_hovered, m_waitingForTheDeletion, m_waitingForTheCreation};
+}
+
 const Kernel::ActorState& CharacterSelectScene::PreviewActor() const
 {
     return Preview();
