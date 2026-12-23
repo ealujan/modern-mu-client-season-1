@@ -18,6 +18,7 @@
 #include "support/RecordingSink.h"
 #include "support/TemporaryFolder.h"
 
+#include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
 
 #include <gtest/gtest.h>
@@ -116,6 +117,15 @@ constexpr std::string_view PngDocument = R"(<rml>
 <head><style>
 body { width: 100dp; height: 100dp; }
 #cuadro { display: block; width: 40dp; height: 10dp; }
+</style></head>
+<body><img id="cuadro" src="cuadro.png"/></body>
+</rml>)";
+
+// The picture with its width only.
+constexpr std::string_view WidthOnlyDocument = R"(<rml>
+<head><style>
+body { width: 100dp; height: 100dp; }
+#cuadro { display: block; width: 40dp; }
 </style></head>
 <body><img id="cuadro" src="cuadro.png"/></body>
 </rml>)";
@@ -516,18 +526,30 @@ protected:
     // Whether the window draws with the 4 x 1 picture.
     bool DrawsThePicture(WindowId window)
     {
+        return PictureSize(window).has_value();
+    }
+
+    // The width and height the window draws the 4 x 1 picture at; none if it does not draw it.
+    std::optional<glm::vec2> PictureSize(WindowId window)
+    {
         Draw(window);
-        return std::ranges::any_of(m_list.Commands(),
-                                   [this](const Render::GuiDrawCommand& command)
-                                   {
-                                       if (!command.texture.has_value())
-                                       {
-                                           return false;
-                                       }
-                                       const auto texture = m_store.Find(*command.texture);
-                                       return texture.has_value() && texture->texture.textureWidth == 4 &&
-                                              texture->texture.textureHeight == 1;
-                                   });
+        for (const Render::GuiDrawCommand& command : m_list.Commands())
+        {
+            const auto texture = command.texture.has_value() ? m_store.Find(*command.texture) : std::nullopt;
+            if (!texture.has_value() || texture->texture.textureWidth != 4 || texture->texture.textureHeight != 1)
+            {
+                continue;
+            }
+            glm::vec2 lowest(m_list.Vertices(command.mesh).front().position);
+            glm::vec2 highest = lowest;
+            for (const Render::GuiVertex& vertex : m_list.Vertices(command.mesh))
+            {
+                lowest = glm::min(lowest, glm::vec2(vertex.position));
+                highest = glm::max(highest, glm::vec2(vertex.position));
+            }
+            return highest - lowest;
+        }
+        return std::nullopt;
     }
 };
 
@@ -574,6 +596,53 @@ TEST_F(GuiDevToolsPictureTest, APictureStillMissingOpensSeason1AgainAndSaysSo)
 
     EXPECT_FALSE(ColorsOf(window).contains(Added));
     EXPECT_EQ(LinesWith("skins/mia/estado.rml", Season1Estado), 2u);
+}
+
+TEST_F(GuiDevToolsPictureTest, APictureAddedLaterBringsTheSkinBack)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_FALSE(ColorsOf(window).contains(Added));
+    m_tools->Poll();
+
+    std::filesystem::copy_file(GoodPicture(), Mia() / "cuadro.png");
+    PollASecondLater();
+
+    EXPECT_TRUE(ColorsOf(window).contains(Added));
+    EXPECT_TRUE(DrawsThePicture(window));
+}
+
+// A window that stays open (a document opened by its path) with a picture that takes its height from the PNG.
+TEST_F(GuiDevToolsPictureTest, APictureAddedLaterTakesItsSizeFromThePng)
+{
+    WriteFile(m_skinsRoot.Path() / "skins/season1/png.rml", WidthOnlyDocument);
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenDocument("skins/season1/png.rml");
+    Draw(window);
+    m_tools->Poll();
+
+    std::filesystem::copy_file(GoodPicture(), m_skinsRoot.Path() / "skins/season1/cuadro.png");
+    PollASecondLater();
+
+    EXPECT_EQ(PictureSize(window), (glm::vec2{40.0f, 10.0f}));
+}
+
+TEST_F(GuiDevToolsPictureTest, AMendedPictureIsNotReadAgainByTheNextWindow)
+{
+    WriteFile(m_skinsRoot.Path() / "skins/season1/png.rml", PngDocument);
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenDocument("skins/season1/png.rml");
+    Draw(window);
+    m_tools->Poll();
+    std::filesystem::copy_file(GoodPicture(), m_skinsRoot.Path() / "skins/season1/cuadro.png");
+    PollASecondLater();
+    ASSERT_TRUE(DrawsThePicture(window));
+    const int loads = m_store.loadCalls;
+
+    static_cast<void>(OpenDocument(Season1Otra));
+
+    ASSERT_TRUE(DrawsThePicture(window));
+    EXPECT_EQ(m_store.loadCalls, loads);
 }
 
 // The test skins' capa windows (data/skins), a set of three that passes every press. rota's capa-1 is a syntax error,
