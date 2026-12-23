@@ -15,6 +15,8 @@
 #include "support/HudNoticeScenes.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
+#include "support/PortedSlides.h"
+#include "Ui/SlidesView.h"
 #include "support/TemporaryFolder.h"
 
 #include <gtest/gtest.h>
@@ -171,6 +173,13 @@ protected:
             name = state.percent == 100 ? "icons-all" : "icons-all-75";
         const auto ported = m_ported.find(std::format("{}x{} {}", screen.width, screen.height, name));
         ASSERT_NE(ported, m_ported.end());
+        ExpectTheSameAs(targets, notices, state, ported->second, drawn);
+    }
+
+    void ExpectTheSameAs(ParityTargets& targets, HudNoticeDocuments& notices, const HudState& state,
+                         const RecordedCase& ported, std::size_t& drawn)
+    {
+        const Core::PixelSize screen = notices.documents.screenOf;
         static_cast<void>(DrawnHudState(state, screen, m_data,
                                         [this, &notices](HudScene& scene) { notices.Install(scene, *m_art); }));
         std::map<std::string, Render::TextureSlot> texts;
@@ -181,11 +190,11 @@ protected:
         ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
         ASSERT_TRUE(targets.Load(textures).HasValue());
 
-        const ParityPictures drawnPorted = targets.Draw([&](Render::Frame::SceneCanvas& canvas)
-                                                        { DrawPorted(canvas.sprites, ported->second, texts); });
+        const ParityPictures drawnPorted =
+            targets.Draw([&](Render::Frame::SceneCanvas& canvas) { DrawPorted(canvas.sprites, ported, texts); });
         const ParityPictures documents = targets.Draw([&notices](Render::Frame::SceneCanvas& canvas)
                                                       { DrawAtTheGuisPoint(notices.pieces, canvas); });
-        if (!ported->second.vertices.empty())
+        if (!ported.vertices.empty())
         {
             ++drawn;
             // The piece is on both pictures: a black one would be "identical" too.
@@ -194,6 +203,29 @@ protected:
         }
         EXPECT_EQ(ComparePictures(documents.openGl, drawnPorted.openGl), PictureDifference{}) << "OpenGL";
         EXPECT_EQ(ComparePictures(documents.sdlGpu, drawnPorted.sdlGpu), PictureDifference{}) << "SDL GPU";
+    }
+
+    // The long banners have no recorded quads: the ported drawing (support/PortedSlides) makes them, and its texts
+    // are named by their pixels like the documents'.
+    void ExpectTheSameLongBannersOn(Core::PixelSize screen)
+    {
+        ParityTargets targets(screen);
+        targets.Open(TinyFonts(m_folder.Path()));
+        if (IsSkipped() || HasFatalFailure())
+            return;
+        HudNoticeDocuments notices(screen);
+        ASSERT_TRUE(notices.Opened());
+        std::size_t drawn = 0;
+        for (const HudState& state : LongBannerStates())
+        {
+            SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
+            const DrawnHud ported = DrawnHudState(
+                state, screen, m_data, [](HudScene& scene)
+                { scene.slides.show = [&scene](const Ui::SlidesView& view) { DrawThePortedSlides(view, scene); }; });
+            ExpectTheSameAs(targets, notices, state, ported.drawn, drawn);
+        }
+        EXPECT_EQ(drawn, LongBannerStates().size());
+        targets.Close();
     }
 
     // The texts the layer drew, each as a texture of the ported side under its name, in the game's text slots.
@@ -252,6 +284,16 @@ TEST_F(HudNoticePixelsTest, EveryBannerStateIsTheArtPixelForPixelAt1024x768)
 TEST_F(HudNoticePixelsTest, EveryBannerStateIsTheArtPixelForPixelAt1920x1080)
 {
     ExpectTheSamePixelsOn(FullHd, {HudLayer::Banner});
+}
+
+TEST_F(HudNoticePixelsTest, ALongBannerIsTheArtPixelForPixelAt1024x768)
+{
+    ExpectTheSameLongBannersOn(Xga);
+}
+
+TEST_F(HudNoticePixelsTest, ALongBannerIsTheArtPixelForPixelAt1920x1080)
+{
+    ExpectTheSameLongBannersOn(FullHd);
 }
 } // namespace
 } // namespace Client::Tests
