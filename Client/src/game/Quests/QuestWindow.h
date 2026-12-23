@@ -98,7 +98,8 @@ inline constexpr Render::Text::TextColors TabTitle{.text = Render::PackedColor{0
 // reached (only tab 0 is chosen) and go as in the original.
 //
 // The turn reads the game into a QuestView (Quests/QuestView.h), its mouse tests on quest.layout (the finish button's
-// click spent on release among them), and shows it to its document (quest.ports) or draws it as QuestDrawing does.
+// click spent on release among them), and shows it to its document (quest.ports), leaving the batch as the ported
+// window did.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheQuestWindow(Ui::GameHudContext& context,
                                                                             Ui::PanelRegistry& panels,
                                                                             QuestState& quest,

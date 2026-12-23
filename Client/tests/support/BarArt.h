@@ -37,6 +37,11 @@ inline constexpr std::array<std::uint16_t, 6> CharacterArtSlots{0x104, 0x105, 0x
 // button, the pet button, the tabs, the lines and the raven's commands.
 inline constexpr std::array<std::uint16_t, 9> PetArtSlots{0x104, 0x105, 0xf5, 0x118, 0x646, 0x117, 0x12c, 0x65d, 0x65e};
 
+// The slots the quest window's document draws: the window's two backgrounds, the lines, the finish button, the zen's
+// background, the tabs, the close button and the two quest buttons.
+inline constexpr std::array<std::uint16_t, 9> QuestArtSlots{0x104, 0x105, 0x117, 0xf0, 0x10f,
+                                                            0x646, 0x118, 0x102, 0x103};
+
 class BarArt
 {
 public:

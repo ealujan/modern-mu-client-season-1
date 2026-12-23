@@ -1,0 +1,148 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/misiones.rcss"/>
+    <!-- A skin that moves the asked items' column and the finish button ten units down: their art, the names and the
+         zones the game reads. Besides this, only the asked names' top differs from season1's (250, not 240). -->
+    <style>
+        body #finish { top: 365dp; }
+        body #finish-zone { top: 365dp; }
+        body #finish-label { top: 370dp; }
+        body #items-zone { top: 245dp; }
+    </style>
+</head>
+<body data-model="quest" data-class-beside="beside">
+<!-- 19. 0x41ca40: the quest window, the NPC's dialog (0x41ba20) or the list (0x41c600), then the character window's
+     quest button, in the order they draw: the order of the elements is the draw's. `corner` is the window's top left;
+     the asked names and the button are places of the screen. -->
+<div data-if="window != 0">
+    <div class="corner">
+        <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+        <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+        <mu-img id="line-title" class="line-art" src="Data/Interface/Trading_line.jpg" mode="alpha"
+                uv="0 0 0.7421875 0.625"/>
+    </div>
+    <!-- The dialog: with the quest in progress, the line, the asked names and the finish button, all three tinted
+         by its kind; with it available, the zen it requires. -->
+    <div data-if="window == 1">
+        <div data-if="finishShown">
+            <div class="corner">
+                <mu-img id="line-finish" class="line-art" src="Data/Interface/Trading_line.jpg" mode="alpha"
+                        uv="0 0 0.7421875 0.625"/>
+            </div>
+            <div data-for="item : askedItems">
+                <!-- The items read `item` one element below their data-for. -->
+                <div>
+                    <mu-text class="asked" font="bold" background="00000000" mode="alpha" data-if="item.text != ''"
+                             data-attr-kind="item.kind" data-attr-text="item.text"
+                             data-style-top="(250 + 25 * it_index) + 'dp'"/>
+                </div>
+            </div>
+            <div class="corner">
+                <mu-img id="finish" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"
+                        data-attr-kind="finish"/>
+                <mu-text id="finish-label" font="normal" background="00000000" align="center" mode="alpha"
+                         data-if="finishLabel != ''" data-attr-kind="finish" data-attr-label="finishLabelKind"
+                         data-attr-text="finishLabel"/>
+            </div>
+        </div>
+        <div class="corner" data-if="zenShown">
+            <mu-img id="zen-back" src="Data/Interface/Item_Money.jpg" mode="alpha" uv="0 0 0.8828125 0.5625"/>
+            <mu-text id="zen-label" text-color="ff96dcff" background="ff282828" mode="alpha" data-if="zenLabel != ''"
+                     data-attr-font="zenFont" data-attr-text="zenLabel"/>
+            <mu-text id="zen-amount" background="ff282828" mode="alpha" data-if="zenAmount != ''"
+                     data-attr-font="zenFont" data-attr-text="zenAmount"
+                     data-attr-text-color="zenKind == 'poco' ? 'ff96dcff' : (zenKind == 'cien-mil' ? 'ff18c900' : (zenKind == 'millon' ? 'ff0096ff' : 'ff0000ff'))"/>
+        </div>
+    </div>
+    <!-- The list: the line, its frame and the three tabs, each with its name. -->
+    <div class="corner" data-if="window == 2">
+        <mu-img id="line-list" class="line-art" src="Data/Interface/Trading_line.jpg" mode="alpha"
+                uv="0 0 0.7421875 0.625"/>
+        <mu-img id="frame-top" src="Data/Interface/Trading_line.jpg" mode="alpha"
+                uv="0.0390625 0.3125 0.6640625 0.3125"/>
+        <mu-img id="frame-bottom" src="Data/Interface/Trading_line.jpg" mode="alpha"
+                uv="0.0390625 0 0.6640625 0.375"/>
+        <mu-img id="frame-left" class="frame-side" src="Data/Interface/Item_Back01.jpg" mode="alpha"
+                uv="0.00390625 0 0.00390625 0.48828125"/>
+        <mu-img id="frame-right" class="frame-side" src="Data/Interface/Item_Back01.jpg" mode="alpha"
+                uv="0.00390625 0 0.00390625 0.48828125"/>
+        <mu-img id="tab-0" class="tab" src="Data/Interface/win_button.tga" mode="alpha" uv="0 0 0.765625 1"
+                data-attr-kind="tab == 0 ? 'elegida' : 'otra'"/>
+        <mu-text id="tab-name-0" class="tab-name" font="normal" background="00000000" align="center" mode="alpha"
+                 data-if="tabName0 != ''" data-attr-kind="tab == 0 ? 'elegida' : 'otra'" data-attr-text="tabName0"/>
+        <mu-img id="tab-1" class="tab" src="Data/Interface/win_button.tga" mode="alpha" uv="0 0 0.765625 1"
+                data-attr-kind="tab == 1 ? 'elegida' : 'otra'"/>
+        <mu-text id="tab-name-1" class="tab-name" font="normal" background="00000000" align="center" mode="alpha"
+                 data-if="tabName1 != ''" data-attr-kind="tab == 1 ? 'elegida' : 'otra'" data-attr-text="tabName1"/>
+        <mu-img id="tab-2" class="tab" src="Data/Interface/win_button.tga" mode="alpha" uv="0 0 0.765625 1"
+                data-attr-kind="tab == 2 ? 'elegida' : 'otra'"/>
+        <mu-text id="tab-name-2" class="tab-name" font="normal" background="00000000" align="center" mode="alpha"
+                 data-if="tabName2 != ''" data-attr-kind="tab == 2 ? 'elegida' : 'otra'" data-attr-text="tabName2"/>
+    </div>
+    <div class="corner">
+        <mu-img id="close" src="Data/Interface/exit_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+        <!-- The window's title and the quest's name: the dialog's in the normal letters, the list's in bold on their
+             own background. -->
+        <div data-if="window == 1">
+            <mu-text id="title" font="normal" text-color="fff0ff96" background="00000000" box="120" mode="alpha"
+                     data-if="titleShown" data-attr-text="title"/>
+            <mu-text id="quest-name" font="normal" text-color="ffffdcc8" background="00000000" box="150" mode="alpha"
+                     data-if="questNameShown" data-attr-text="questName"/>
+        </div>
+        <div data-if="window == 2">
+            <mu-text id="list-title" font="bold" text-color="ffe6e6e6" background="ff141414" box="120" mode="alpha"
+                     data-if="titleShown" data-attr-text="title"/>
+            <mu-text id="list-quest-name" font="bold" text-color="ffffdcc8" background="ff141414" box="150"
+                     mode="alpha" data-if="questNameShown" data-attr-text="questName"/>
+        </div>
+        <div data-for="line : lines">
+            <div>
+                <mu-text class="line" text-color="ffd2e6ff" background="00000000" align="center" mode="alpha"
+                         data-if="line.text != ''" data-attr-font="linesBold ? 'bold' : 'normal'"
+                         data-attr-text="line.text" data-style-top="line.top + 'dp'"/>
+            </div>
+        </div>
+        <div data-for="answer : answers">
+            <div>
+                <mu-text class="answer" font="bold" background="00000000" align="center" mode="alpha"
+                         data-if="answer.text != ''" data-attr-kind="answer.kind" data-attr-text="answer.text"
+                         data-style-top="answer.top + 'dp'"/>
+            </div>
+        </div>
+        <!-- The list's first tab ends with the quest's state; the third has a header, two lines and the count. -->
+        <mu-text id="state" font="bigbold" text-color="ff67bfdf" background="00000000" align="center" mode="alpha"
+                 data-if="state != ''" data-attr-text="state"/>
+        <div data-for="row : thirdTabLines">
+            <div>
+                <mu-text class="third" font="bold" background="00000000" align="center" mode="alpha"
+                         data-if="row.text != ''" data-attr-row="it_index" data-attr-text="row.text"/>
+            </div>
+        </div>
+        <mu-text id="third-count" font="bigbold" text-color="ffd2e6ff" background="00000000" align="center"
+                 mode="alpha" data-if="thirdTabCount != ''" data-attr-text="thirdTabCount"/>
+    </div>
+</div>
+<!-- 0x41ca7e: the quest button of the character window, with its help. -->
+<div data-if="buttonShown">
+    <mu-img id="button" mode="alpha" uv="0 0 0.75 0.75"
+            data-attr-src="buttonOpen ? 'Data/Interface/Quest2.jpg' : 'Data/Interface/Quest1.jpg'"/>
+    <mu-help id="button-help" data-if="buttonHelpShown" mode="alpha" data-attr-text="buttonHelpText"/>
+</div>
+<!-- Where the game clicks, from the window's corner: the close and the finish buttons and the list's tabs (not chosen
+     and chosen). -->
+<div id="window" class="corner" mu-zone="ventana">
+    <div id="close-zone" mu-zone="cerrar"></div>
+    <div id="finish-zone" mu-zone="terminar"></div>
+    <div id="tab-zone-0" class="tab-zone" mu-zone="pestana" mu-zone-index="0"></div>
+    <div id="tab-zone-1" class="tab-zone" mu-zone="pestana" mu-zone-index="1"></div>
+    <div id="tab-zone-2" class="tab-zone" mu-zone="pestana" mu-zone-index="2"></div>
+    <div id="chosen-zone-0" class="chosen-zone" mu-zone="pestana-elegida" mu-zone-index="0"></div>
+    <div id="chosen-zone-1" class="chosen-zone" mu-zone="pestana-elegida" mu-zone-index="1"></div>
+    <div id="chosen-zone-2" class="chosen-zone" mu-zone="pestana-elegida" mu-zone-index="2"></div>
+</div>
+<!-- And the screen's: the quest button and the first asked item's 3D box. -->
+<div id="button-zone" mu-zone="boton"></div>
+<div id="items-zone" mu-zone="objetos"></div>
+</body>
+</rml>

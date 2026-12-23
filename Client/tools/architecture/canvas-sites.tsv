@@ -45,9 +45,6 @@ game/Hud/GameMoveWindow.cpp	DrawTheDestination	left	0x44955b	a row of the /move 
 game/Hud/GameMoveWindow.cpp	DrawTheMoveWindow	left	0x448fa3	the /move window, an overlay of 0x5b0550 at the left edge
 game/Messenger/LetterPortrait.cpp	DrawTheBlankPortrait	hud	0x497c22	the letters, old windows on the Hud canvas
 game/PersonalShop/ShopSigns.cpp	DrawTheRow	projected	0x452d50	the shop signs over the sellers, placed by the projection
-game/Quests/QuestDrawing.cpp	DrawInBox	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Quests/QuestDrawing.cpp	DrawPlain	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Quests/QuestDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	scene	0x6219b0	the backgrounds behind the selection pass, across its width
 game/Scenes/LoginScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
