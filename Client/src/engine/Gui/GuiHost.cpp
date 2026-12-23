@@ -269,6 +269,10 @@ struct GuiHost::State
     // reopened, moved) gets the mouse where it is, so the next press or wheel is its own.
     void PointAt(Rml::Context& context, const Render::CanvasTransform& canvas) const;
     void ForgetTextures(WindowId id);
+    // Before a load: the style sheets, the templates and the skin art that did not load, so the document reads them
+    // again. It reads all its files then, also those another window read first (OpenFiles), and art still missing is
+    // warned again.
+    void ForgetWhatWasRead();
     // The fields the windows' models changed, dirty in their data models; a model open in two windows, in both.
     void DirtyChangedFields();
     // The fields `model` changed, dirty in every window it is open in.
@@ -359,6 +363,16 @@ void GuiHost::State::ForgetTextures(WindowId id)
     }
 }
 
+void GuiHost::State::ForgetWhatWasRead()
+{
+    Rml::Factory::ClearStyleSheetCache();
+    Rml::Factory::ClearTemplateCache();
+    for (const std::string& source : render.TakeFailed())
+    {
+        Rml::ReleaseTexture(source, &render);
+    }
+}
+
 void GuiHost::State::DirtyChangedFields()
 {
     // A model open in several windows gives its changes at its first: the others find none left.
@@ -403,10 +417,7 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
     context->SetDensityIndependentPixelRatio(UnitOf(canvas));
     auto binding = std::make_unique<GuiModelBinding>();
     const Rml::DataModelHandle handle = model == nullptr ? Rml::DataModelHandle() : binding->Bind(*context, *model);
-    // The document reads its style sheets and templates again, so its files are all it reads, also those another
-    // window read first (OpenFiles).
-    Rml::Factory::ClearStyleSheetCache();
-    Rml::Factory::ClearTemplateCache();
+    ForgetWhatWasRead();
     system.KeepProblems();
     render.Enter(id);
     files.SetDocumentFolder(FolderOf(path));

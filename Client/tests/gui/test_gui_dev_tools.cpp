@@ -30,6 +30,7 @@
 #include <format>
 #include <fstream>
 #include <ios>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <set>
@@ -118,6 +119,10 @@ body { width: 100dp; height: 100dp; }
 </style></head>
 <body><img id="cuadro" src="cuadro.png"/></body>
 </rml>)";
+
+// estado's document with the test skin propia's picture, which the folder may not have.
+constexpr std::string_view Picture =
+    R"(<img src="cuadro.png" style="position: absolute; left: 130dp; top: 10dp; width: 40dp; height: 10dp;"/>)";
 
 constexpr std::string_view BrokenDocument = "<rml><head></head><body data-model=\"estado\"><div></span></body></rml>";
 
@@ -485,6 +490,90 @@ TEST_F(GuiDevToolsTest, AReopenedWindowKeepsTheDebuggerItShows)
     Draw(window);
 
     EXPECT_GT(shown, m_list.Commands().size());
+}
+
+// A skin "mia" whose estado shows its own cuadro.png.
+class GuiDevToolsPictureTest : public GuiDevToolsTest
+{
+protected:
+    void SetUp() override
+    {
+        GuiDevToolsTest::SetUp();
+        WriteFile(Mia() / "estado.rml", Estado(std::format("{}{}", NewBox, Picture)));
+        WriteFile(Mia() / "comun.rcss", Style("#ff0000"));
+    }
+
+    [[nodiscard]] std::filesystem::path Mia() const
+    {
+        return m_skinsRoot.Path() / "skins/mia";
+    }
+
+    static std::filesystem::path GoodPicture()
+    {
+        return std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins/propia/cuadro.png";
+    }
+
+    // Whether the window draws with the 4 x 1 picture.
+    bool DrawsThePicture(WindowId window)
+    {
+        Draw(window);
+        return std::ranges::any_of(m_list.Commands(),
+                                   [this](const Render::GuiDrawCommand& command)
+                                   {
+                                       if (!command.texture.has_value())
+                                       {
+                                           return false;
+                                       }
+                                       const auto texture = m_store.Find(*command.texture);
+                                       return texture.has_value() && texture->texture.textureWidth == 4 &&
+                                              texture->texture.textureHeight == 1;
+                                   });
+    }
+};
+
+TEST_F(GuiDevToolsPictureTest, APictureAddedLaterIsReadOnCtrlR)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_FALSE(ColorsOf(window).contains(Added));
+    std::filesystem::copy_file(GoodPicture(), Mia() / "cuadro.png");
+
+    m_tools->ReloadAll();
+
+    EXPECT_TRUE(ColorsOf(window).contains(Added));
+    EXPECT_TRUE(DrawsThePicture(window));
+}
+
+TEST_F(GuiDevToolsPictureTest, APictureSavedBrokenAndThenWellComesBack)
+{
+    std::filesystem::copy_file(GoodPicture(), Mia() / "cuadro.png");
+    std::ifstream file(GoodPicture(), std::ios::binary);
+    const std::string good{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_TRUE(DrawsThePicture(window));
+    m_tools->Poll();
+
+    Save("skins/mia/cuadro.png", "half a picture");
+    PollASecondLater();
+    const bool broken = !DrawsThePicture(window);
+    Save("skins/mia/cuadro.png", good);
+    PollASecondLater();
+
+    EXPECT_TRUE(broken);
+    EXPECT_TRUE(DrawsThePicture(window));
+}
+
+TEST_F(GuiDevToolsPictureTest, APictureStillMissingOpensSeason1AgainAndSaysSo)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_EQ(LinesWith("skins/mia/estado.rml", Season1Estado), 1u);
+
+    m_tools->ReloadAll();
+
+    EXPECT_FALSE(ColorsOf(window).contains(Added));
+    EXPECT_EQ(LinesWith("skins/mia/estado.rml", Season1Estado), 2u);
 }
 
 // The test skins' capa windows (data/skins), a set of three that passes every press. rota's capa-1 is a syntax error,
