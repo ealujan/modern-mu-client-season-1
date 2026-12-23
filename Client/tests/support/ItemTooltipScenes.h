@@ -6,6 +6,8 @@
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/PetStats.h"
 #include "Kernel/TradeState.h"
+#include "Kernel/WindowLayouts.h"
+#include "Render/Text/FontSet.h"
 #include "Monsters/NpcNames.h"
 #include "Player/OwnDerivedStats.h"
 #include "Player/OwnStatHelpers.h"
@@ -162,8 +164,10 @@ inline Kernel::ItemState& Worn(TooltipScene& scene, std::size_t slot, const Item
     Ui::GameUiState& ui = scene.world.GameUi();
     ui.hoveredItem = Ui::HoveredItem{.place = Ui::HoveredItem::Place::Equipment, .index = slot};
     ui.tooltipCanvas = Render::Canvas::Right;
-    ui.skillTooltipX = 525 + 20;
-    ui.skillTooltipY = 89;
+    // HoverTheEquipment's: the middle of the top of the slot's box, from the inventory's corner (450, 0).
+    const Kernel::LayoutBox box = Kernel::InventoryLayout{}.equipment.at(slot);
+    ui.skillTooltipX = scene.world.Hud().inventoryX + box.left + box.width / 2;
+    ui.skillTooltipY = scene.world.Hud().inventoryY + box.top;
     return item;
 }
 
@@ -429,7 +433,6 @@ inline void TheSale(TooltipScene& scene)
     scene.world.Cursor().count = 1;
     scene.world.Trade().warningKind = 1;
     scene.context.mouse = Ui::Point{265, 145};
-    scene.canvas = Render::Canvas::Hud;
 }
 
 inline void APlace(TooltipScene& scene, std::int32_t column, std::int32_t row)
@@ -459,7 +462,13 @@ inline std::vector<TooltipState> PlaceStates()
                       scene.world.Hud().tradeY = 0;
                       Hover(scene, Ui::HoveredItem::Place::OtherTradeCell, 2, 1, 275, 0x46, item);
                   }),
-        ItemState("aviso-de-venta", TheSale),
+        // Every real frame of the sale reaches the stage with the bold font in the DC.
+        ItemState("aviso-de-venta",
+                  [](TooltipScene& scene)
+                  {
+                      TheSale(scene);
+                      scene.world.Hud().dcFont = Render::Text::FontKind::Bold;
+                  }),
         ItemState("aviso-de-venta-fuera",
                   [](TooltipScene& scene)
                   {
@@ -510,12 +519,71 @@ inline std::vector<TooltipState> PlaceStates()
     };
 }
 
+// The stage as most real frames reach it: the last piece's bold font in the DC, which measures the box's top, or the
+// last tooltip's bolds in the lines, which the "\n" rows keep.
+inline void EnterInBold(TooltipScene& scene)
+{
+    scene.world.Hud().dcFont = Render::Text::FontKind::Bold;
+}
+
+inline void LeaveOldBolds(TooltipScene& scene)
+{
+    scene.world.Hud().tooltip.bold.fill(1);
+}
+
+inline std::vector<TooltipState> EntryStates()
+{
+    return {
+        ItemState("arma-entrando-en-negrita",
+                  [](TooltipScene& scene)
+                  {
+                      EnterInBold(scene);
+                      InInventory(scene, {.type = ShortSword});
+                  }),
+        ItemState("reparar-entrando-en-negrita",
+                  [](TooltipScene& scene)
+                  {
+                      EnterInBold(scene);
+                      Repairing(scene);
+                      InInventory(scene, {.type = ShortSword, .level = 3});
+                  }),
+        ItemState("caballo-entrando-en-negrita",
+                  [](TooltipScene& scene)
+                  {
+                      PutThePetUnderTheMouse(scene, DarkHorse, PetPlace::Inventory);
+                      AFrameBefore(scene);
+                      EnterInBold(scene);
+                  }),
+        ItemState("arma-con-negritas-viejas",
+                  [](TooltipScene& scene)
+                  {
+                      LeaveOldBolds(scene);
+                      InInventory(scene, {.type = ShortSword});
+                  }),
+        ItemState("reparar-con-negritas-viejas",
+                  [](TooltipScene& scene)
+                  {
+                      LeaveOldBolds(scene);
+                      Repairing(scene);
+                      InInventory(scene, {.type = ShortSword, .level = 3});
+                  }),
+        // No room above the worn armor: the repair box flips under it.
+        ItemState("reparar-puesta-sin-lugar-arriba",
+                  [](TooltipScene& scene)
+                  {
+                      Repairing(scene);
+                      Worn(scene, 3, {.type = LeatherArmor}).durability = 2;
+                      scene.world.GameUi().skillTooltipY = 30;
+                  }),
+    };
+}
+
 inline std::span<const TooltipState> ItemTooltipStates()
 {
     static const std::vector<TooltipState> States = []
     {
         std::vector<TooltipState> states;
-        for (auto family : {KindStates, PriceStates, RepairStates, PetTooltipStates, PlaceStates})
+        for (auto family : {KindStates, PriceStates, RepairStates, PetTooltipStates, PlaceStates, EntryStates})
         {
             for (TooltipState& state : family())
                 states.push_back(std::move(state));

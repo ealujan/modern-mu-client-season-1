@@ -65,9 +65,12 @@ constexpr std::string_view PressesHeader =
 constexpr std::string_view HandOffHeader =
     "tooltips Task 2, Step 2: the batch's hand-off around the stage \"tooltips\" at 1920 x 1080. \"in\" is read from "
     "a\n"
-    "real frame when the options panel, the stage right before, draws. \"out\" is derived: the stage run alone over\n"
-    "that frame's world from a batch with the \"in\" state, because no later stage of the frame has a seam that shows\n"
-    "the batch's colour.";
+    "real frame when the options panel, the stage right before, draws. \"out\" is derived, because no later stage of\n"
+    "the frame has a seam that shows the batch's colour: the stage run alone, from a batch with the \"in\" state, on "
+    "a\n"
+    "new TooltipScene with a sword like the frame's (not over that frame's world). It is the \"leaves\" line that "
+    "every\n"
+    "case of items-quads.txt holds, so it adds no check of its own.";
 
 std::vector<TooltipDrawn> Everywhere()
 {
@@ -119,10 +122,10 @@ TEST(ItemTooltipStatesTest, NoTwoStatesAreTwins)
         {
             // The three that draw no box draw the same nothing.
             const bool nothing = drawn[one * sizes].quads.vertices.empty();
-            if (states[other].sameAs != states[one].name && !nothing)
-            {
-                EXPECT_FALSE(looksAlike(one, other)) << states[one].name << " and " << states[other].name;
-            }
+            if (nothing)
+                continue;
+            EXPECT_EQ(looksAlike(one, other), states[other].sameAs == states[one].name)
+                << states[one].name << " and " << states[other].name;
         }
     }
 }
