@@ -1,10 +1,12 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Render/CanvasTransform.h"
+#include "Render/TextureSlot.h"
 #include "Tooltips/TooltipBox.h"
 #include "Ui/TooltipView.h"
 #include "Ui/UiCanvas.h"
 #include "support/GuiParity.h"
+#include "support/InventoryScenes.h"
 #include "support/TooltipScenes.h"
 
 #include <gtest/gtest.h>
@@ -14,6 +16,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -36,12 +39,14 @@ std::filesystem::path DataOf(std::string_view name)
 
 constexpr std::string_view QuadsHeader =
     "tooltips Task 1, Step 1: the quads of each box state of support/TooltipScenes.h at 1024 x 768 and 1920 x 1080,\n"
-    "as 0x5af090 drew them before it had a view (Tooltips/GameTooltips.cpp), with the batch's hand-off after each.";
+    "as 0x5af090 drew them before it had a view (Tooltips/GameTooltips.cpp), with the batch's hand-off after each.\n"
+    "At 1024 x 768 \"al-150\" is byte for byte \"centro\" (150 % does not fit there), and each edge's three canvases\n"
+    "are one picture; they differ at 1920 x 1080.";
 
 constexpr std::string_view AfterHeader =
     "tooltips Task 1, Step 1: per box state and size, what 0x5af090 left besides its quads: the DC's font and colors,\n"
-    "0x77f31b8's pair, the flags, the lines' next and halves, the access counts, the rand(), the packets and each\n"
-    "drawn text's bytes (hex) in draw order.";
+    "0x77f31b8's pair, the flags, the lines' next and halves, the access counts, the rand(), the packets, each\n"
+    "drawn text's bytes (hex) in draw order, and the text cache's entries and used slots.";
 
 // Every state at both sizes, drawn by `draw` (the state's own without one).
 std::vector<TooltipDrawn> Everywhere(const std::function<void(Client::Tests::TooltipScene&)>& draw = {})
@@ -62,7 +67,7 @@ void ExpectTheRecording(const std::vector<TooltipDrawn>& drawn)
     for (const TooltipDrawn& one : drawn)
     {
         quads.push_back(one.quads);
-        after.push_back(one.after);
+        after.push_back(one.after + " " + one.cache);
     }
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("box-quads.txt"), quads, QuadsHeader))
         ADD_FAILURE() << differ;
@@ -97,10 +102,8 @@ TEST(TooltipBoxTest, NoTwoStatesAreTwins)
     {
         for (std::size_t other = one + 1; other < states.size(); ++other)
         {
-            if (states[other].sameAs != states[one].name)
-            {
-                EXPECT_FALSE(looksAlike(one, other)) << states[one].name << " and " << states[other].name;
-            }
+            EXPECT_EQ(looksAlike(one, other), states[other].sameAs == states[one].name)
+                << states[one].name << " and " << states[other].name;
         }
     }
 }
@@ -191,6 +194,8 @@ TEST(TooltipBoxTest, EachColourIsItsKind)
     for (std::int32_t color = 0; color <= Tooltips::TooltipGray; ++color)
         lines.push_back({"a line", color});
     lines.push_back({"gold", Tooltips::TooltipGold});
+    // A gap lends nothing: the unknown colour keeps the kind of the drawn line above.
+    lines.push_back({"\n", Tooltips::TooltipRed});
     lines.push_back({"unknown", Tooltips::TooltipGray + 1});
     Client::Tests::PutLines(scene, lines);
     const Ui::TooltipView view = ViewOf(scene, BoxOf(scene));
@@ -234,6 +239,12 @@ TEST(TooltipBoxTest, EveryByteComesBackInTheDrawing)
     EXPECT_EQ(scene.text.Drawn(), today.text.Drawn());
 }
 
+std::vector<Client::Tests::DrawnVertex> DrawnOf(TooltipScene& scene)
+{
+    return Client::Tests::VerticesOf(scene.sprites, [&scene](std::optional<Client::Render::TextureSlot> slot)
+                                     { return Client::Tests::InventoryTextureName(scene.store, slot); });
+}
+
 TEST(TooltipBoxTest, ThePortTakesTheBox)
 {
     for (const bool takes : {true, false})
@@ -263,8 +274,29 @@ TEST(TooltipBoxTest, ThePortTakesTheBox)
         EXPECT_EQ(canvases[0], scene.sprites.ActiveCanvas());
         EXPECT_EQ(shown[0].lines.size(), 4u);
         EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), Client::Tests::HandOffOf(today.sprites));
-        EXPECT_EQ(scene.sprites.Vertices().size(), takes ? 0u : today.sprites.Vertices().size());
+        // One that does not take it leaves the ported drawing.
+        if (takes)
+            EXPECT_TRUE(scene.sprites.Vertices().empty());
+        else
+            Client::Tests::ExpectTheSameVertices(DrawnOf(scene), DrawnOf(today));
     }
+}
+
+// The cells are drawn after the lines, as the lines are.
+TEST(TooltipBoxTest, TheCellsAreDrawnAfterTheLines)
+{
+    TooltipScene filled(Screen640);
+    Client::Tests::PutLines(filled, Client::Tests::PlainLines());
+    const Ui::TooltipView lines = ViewOf(filled, BoxOf(filled));
+    ASSERT_EQ(lines.lines.size(), 4u);
+    Ui::TooltipView cells = lines;
+    cells.cells.assign(cells.lines.begin() + 2, cells.lines.end());
+    cells.lines.resize(2);
+    TooltipScene whole(Screen640);
+    Tooltips::ShowTheTooltip(whole.context, lines);
+    TooltipScene split(Screen640);
+    Tooltips::ShowTheTooltip(split.context, cells);
+    Client::Tests::ExpectTheSameVertices(DrawnOf(split), DrawnOf(whole));
 }
 
 std::string ErrorOf(const Tooltips::TooltipBox& box)

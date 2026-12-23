@@ -52,7 +52,9 @@ struct TooltipLineView
     bool bold = false;
     std::int32_t left = 0, top = 0;            // 640 × 480 units, whole, as 0x5af090 truncates them
     std::int32_t firstColumn = 0, columns = 0; // the area's pixels, ITextDrawer::DrawColumns' own numbers
-    std::int32_t gap = 0;                      // half rows above it: 1 for each "\n", 2 for each " "
+    // Half rows above it: 1 for each "\n", 2 for each " ". Those after the last drawn line are in no line's gap, only
+    // in the view's `height`.
+    std::int32_t gap = 0;
 
     friend bool operator==(const TooltipLineView&, const TooltipLineView&) = default;
 };
