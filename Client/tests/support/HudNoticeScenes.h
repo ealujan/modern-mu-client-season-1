@@ -280,6 +280,10 @@ void StartTheHudScene(HudScene& scene);
 // One frame of the crowd's HUD into `scene`'s own batch (it begins it first).
 void DrawTheCrowd(HudScene& scene);
 
+// Moves every head of CrowdScene by a reference unit of 1920 x 1080 (3 pixels), one way on even `frame`s and back on
+// odd ones: what a frame finds while the hero walks, with every bubble and sign at another pixel.
+void StepTheCrowd(HudScene& scene, int frame);
+
 // A scene of the crowd drawn into another batch and text drawer: the frames the backends measure. `into` has Begin
 // called; the texts go to `text`.
 void DrawTheCrowdInto(HudScene& scene, Render::SpriteBatch& into, Render::Frame::ITextDrawer& text);

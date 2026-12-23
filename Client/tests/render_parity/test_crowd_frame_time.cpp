@@ -17,6 +17,7 @@
 #include "support/ParityPictures.h"
 #include "support/TemporaryFolder.h"
 
+#include "Kernel/WorldState.h"
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -108,7 +109,7 @@ PersonalShop::ShopSignsPorts SetHeadPorts(HudScene& crowd, GameGui::BubbleWindow
 // frame is without the world; the screen is not read back. The first frame, not measured, makes the letters' textures,
 // which then go to the backend's store.
 std::optional<CrowdTimes> MeasureOn(ParityTargets& targets, Backend backend, HudScene& crowd,
-                                    const Render::Frame::RasterizerFactory& letters, int frames)
+                                    const Render::Frame::RasterizerFactory& letters, bool moving, int frames)
 {
     Render::Frame::IFrameTarget& target = backend == Backend::OpenGl ? targets.OpenGlFrame() : targets.SdlGpuFrame();
     SkinDocuments documents(crowd.screen, letters);
@@ -121,6 +122,8 @@ std::optional<CrowdTimes> MeasureOn(ParityTargets& targets, Backend backend, Hud
     std::size_t drawn = 0;
     for (int frame = 0; frame <= frames; ++frame)
     {
+        if (moving)
+            StepTheCrowd(crowd, frame);
         const auto began = std::chrono::steady_clock::now();
         Render::Frame::SceneCanvas& canvas = target.BeginFrame(FrameClock);
         crowd.shopSigns = SetHeadPorts(crowd, *windows, canvas);
@@ -147,7 +150,7 @@ std::optional<CrowdTimes> MeasureOn(ParityTargets& targets, Backend backend, Hud
 
 // `frames` frames of CrowdScene(40, 8) at `size` on `backend`, on a window of its own. Without that backend (a test run
 // without GL or lavapipe), the calling test is skipped and there are no times.
-std::optional<CrowdTimes> MeasureTheCrowd(Backend backend, Core::PixelSize size, int frames)
+std::optional<CrowdTimes> MeasureTheCrowd(Backend backend, Core::PixelSize size, bool moving, int frames)
 {
     auto loaded = Tables::LoadGameData(GoldenDir());
     EXPECT_TRUE(loaded.HasValue()) << (loaded.HasValue() ? "" : loaded.Error());
@@ -162,7 +165,7 @@ std::optional<CrowdTimes> MeasureTheCrowd(Backend backend, Core::PixelSize size,
         return std::nullopt;
     EXPECT_TRUE(targets.Load({}).HasValue());
     const std::unique_ptr<HudScene> crowd = CrowdScene(Talkers, Signs, data, size);
-    const std::optional<CrowdTimes> times = MeasureOn(targets, backend, *crowd, letters, frames);
+    const std::optional<CrowdTimes> times = MeasureOn(targets, backend, *crowd, letters, moving, frames);
     targets.Close();
     return times;
 }
@@ -175,7 +178,7 @@ std::optional<double> PortedMedianOf(std::string_view backend)
          ReadLines(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "crowd-ported.txt"))
     {
         const std::size_t at = line.find(Field);
-        if (line.starts_with(backend) && at != std::string::npos)
+        if (line.starts_with(std::string(backend) + " ") && at != std::string::npos)
             return std::stod(line.substr(at + Field.size()));
     }
     return std::nullopt;
@@ -185,36 +188,73 @@ class CrowdFrameTimeTest : public testing::Test
 {
 };
 
+// Where each bubble and each sign's first row is in a frame of the crowd.
+std::vector<int> HeadLeftsOf(HudScene& crowd)
+{
+    std::vector<int> lefts;
+    crowd.world.States().chat.bubblePorts.show = [&lefts](const Chat::BubblesView& view)
+    {
+        for (const Chat::BubbleView& bubble : view.bubbles)
+            lefts.push_back(bubble.left);
+    };
+    PersonalShop::ShopSignsPorts signs;
+    signs.show = [&lefts](const PersonalShop::ShopSignsView& view)
+    {
+        for (const PersonalShop::ShopSignView& sign : view.signs)
+            lefts.push_back(sign.rows.front().left);
+    };
+    crowd.shopSigns = signs;
+    DrawTheCrowd(crowd);
+    return lefts;
+}
+
+// The moving crowd is one: from a frame to the next every bubble and every sign is at another pixel.
+TEST_F(CrowdFrameTimeTest, TheMovingCrowdMovesEveryHead)
+{
+    auto loaded = Tables::LoadGameData(GoldenDir());
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const Tables::GameData data = std::move(loaded).Value();
+    const std::unique_ptr<HudScene> crowd = CrowdScene(Talkers, Signs, data, FullHd);
+    StepTheCrowd(*crowd, 0);
+    const std::vector<int> before = HeadLeftsOf(*crowd);
+    StepTheCrowd(*crowd, 1);
+    const std::vector<int> after = HeadLeftsOf(*crowd);
+
+    ASSERT_EQ(before.size(), static_cast<std::size_t>(Talkers) + static_cast<std::size_t>(Signs));
+    ASSERT_EQ(after.size(), before.size());
+    for (std::size_t at = 0; at < before.size(); ++at)
+        EXPECT_NE(after[at], before[at]) << at;
+}
+
 TEST_F(CrowdFrameTimeTest, TheCrowdStaysWithinItsFrameTime)
 {
     const std::optional<std::string> asked = Core::ReadEnvironmentVariable(MeasureVariable);
     if (!asked.has_value() || *asked != "1")
         GTEST_SKIP() << "set " << MeasureVariable << "=1 to measure the crowd and write data/heads/crowd-documents.txt";
-    const std::optional<CrowdTimes> openGlTimes = MeasureTheCrowd(Backend::OpenGl, FullHd, Frames);
-    if (!openGlTimes)
-        return;
-    const std::optional<CrowdTimes> sdlGpuTimes = MeasureTheCrowd(Backend::SdlGpu, FullHd, Frames);
-    if (!sdlGpuTimes)
-        return;
-    const CrowdTimes openGl = *openGlTimes;
-    const CrowdTimes sdlGpu = *sdlGpuTimes;
-    const std::filesystem::path path = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "crowd-documents.txt";
-    const auto line = [](std::string_view backend, const CrowdTimes& times)
+    constexpr double GateMs = 1.0;
+    std::vector<std::string> lines;
+    for (const bool moving : {false, true})
     {
-        return std::format("{} {}x{} frames={} talkers={} signs={} median_ms={:.3f} p95_ms={:.3f}", backend,
-                           FullHd.width, FullHd.height, Frames, Talkers, Signs, times.medianMs, times.p95Ms);
-    };
+        for (const Backend backend : {Backend::OpenGl, Backend::SdlGpu})
+        {
+            const std::optional<CrowdTimes> times = MeasureTheCrowd(backend, FullHd, moving, Frames);
+            if (!times)
+                return;
+            const std::string name =
+                std::string(backend == Backend::OpenGl ? "opengl" : "sdl-gpu") + (moving ? "-moving" : "");
+            lines.push_back(std::format("{} {}x{} frames={} talkers={} signs={} median_ms={:.3f} p95_ms={:.3f}", name,
+                                        FullHd.width, FullHd.height, Frames, Talkers, Signs, times->medianMs,
+                                        times->p95Ms));
+            const std::optional<double> ported = PortedMedianOf(name);
+            ASSERT_TRUE(ported.has_value()) << name;
+            EXPECT_LE(times->medianMs, *ported + GateMs) << name;
+        }
+    }
+    const std::filesystem::path path = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "crowd-documents.txt";
     WriteLines(
-        path, {line("opengl", openGl), line("sdl-gpu", sdlGpu)},
+        path, lines,
         "chat Task 11: what the frames of crowd-ported.txt cost with season1's documents drawing the bubbles and "
         "the signs,\non the same machine, measured with MU_MEASURE_CROWD=1.");
-
-    constexpr double GateMs = 1.0;
-    const std::optional<double> openGlPorted = PortedMedianOf("opengl");
-    const std::optional<double> sdlGpuPorted = PortedMedianOf("sdl-gpu");
-    ASSERT_TRUE(openGlPorted.has_value() && sdlGpuPorted.has_value());
-    EXPECT_LE(openGl.medianMs, *openGlPorted + GateMs);
-    EXPECT_LE(sdlGpu.medianMs, *sdlGpuPorted + GateMs);
 }
 } // namespace
 } // namespace Client::Tests
