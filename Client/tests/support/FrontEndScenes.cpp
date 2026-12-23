@@ -46,7 +46,6 @@
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/IWorldView.h"
-#include "FrontEnd/SelectionViews.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/GuiDrawList.h"
