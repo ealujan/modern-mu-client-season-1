@@ -1,5 +1,8 @@
 #include "PersonalShop/ShopSigns.h"
 
+#include "Core/Windows1252BestFit.h"
+#include "PersonalShop/ShopSignsView.h"
+
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -7,8 +10,6 @@
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextBox.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/PanelRegistry.h"
@@ -54,10 +55,7 @@ using Client::Kernel::ShopTitleLines;
 using Client::Kernel::WorldState;
 using Client::PersonalShop::ShopSignBox;
 using Client::Render::SpriteBatch;
-using Client::Render::Text::BoxShape;
 using Client::Render::Text::FontKind;
-using Client::Render::Text::TextColors;
-using Client::Tests::RecordedText;
 using Client::Tests::RecordingTextDrawer;
 
 constexpr std::int32_t Lorencia = 0;
@@ -73,12 +71,11 @@ constexpr std::size_t Buyer = 9;
 // Text 1104: 8 letters, 48 columns.
 constexpr std::string_view Header = "[Puesto]";
 constexpr int HeaderWidth = 48;
-// 0x452a10: the colors without PK 4, 5 or 6, still and chosen, and the lines'.
+// 0x452a10: the colors without PK 4, 5 or 6, still and chosen.
 constexpr ShopSignColors Plain{
     .name = PackedColor{0xff00e6e6u}, .header = PackedColor{0xff0096fau}, .background = PackedColor{0x8029396cu}};
 constexpr ShopSignColors Hovered{
     .name = PackedColor{0xffffe6e6u}, .header = PackedColor{0xff29396cu}, .background = PackedColor{0x800096fau}};
-constexpr TextColors LineColors{.text = PackedColor{0xffffffffu}, .background = PackedColor{0xc829396cu}};
 
 GameProjection FlatProjection(PixelSize screen)
 {
@@ -105,28 +102,31 @@ int Draws(const CrtRandom& random)
     return -1;
 }
 
-void ExpectRow(const RecordedText& row, std::string_view text, int x, int y, FontKind font, TextColors colors,
+// One row of the view, in draw order, with its sign's blink.
+struct SignRow
+{
+    std::string text;
+    int x = 0;
+    int y = 0;
+    FontKind font = FontKind::Normal;
+    int width = 0;
+    int rows = 0;
+    std::string kind;
+    bool chosen = false;
+};
+
+void ExpectRow(const SignRow& row, std::string_view text, int x, int y, FontKind font, std::string_view kind,
                int width, int rows)
 {
     SCOPED_TRACE(text);
     EXPECT_EQ(row.text, text);
     EXPECT_EQ(row.x, x);
     EXPECT_EQ(row.y, y);
-    EXPECT_EQ(row.style.font, font);
-    EXPECT_EQ(row.style.colors, colors);
-    ASSERT_TRUE(row.box.has_value());
-    EXPECT_EQ(*row.box, (BoxShape{.width = width, .rows = rows, .prefixColumns = 0, .prefixColor = PackedColor{}}));
-    EXPECT_FALSE(row.clampY);
-}
-
-TextColors NameColors(const ShopSignColors& colors)
-{
-    return TextColors{.text = colors.name, .background = colors.background};
-}
-
-TextColors HeaderColors(const ShopSignColors& colors)
-{
-    return TextColors{.text = colors.header, .background = colors.background};
+    EXPECT_EQ(row.font, font);
+    EXPECT_EQ(row.kind, kind);
+    EXPECT_FALSE(row.chosen);
+    EXPECT_EQ(row.width, width);
+    EXPECT_EQ(row.rows, rows);
 }
 
 class ShopSignsTest : public ::testing::TestWithParam<std::int32_t>
@@ -185,12 +185,29 @@ protected:
                                                           .text = m_text,
                                                           .dcFont = m_dcFont,
                                                           .texts = withTexts ? &m_texts : nullptr};
-        return Client::PersonalShop::DrawTheShopSigns(context);
+        Client::PersonalShop::ShopSignsView view;
+        auto filled = Client::PersonalShop::FillTheShopSigns(context, view);
+        for (const Client::PersonalShop::ShopSignView& sign : view.signs)
+        {
+            for (const Client::PersonalShop::ShopSignRowView& row : sign.rows)
+            {
+                m_rows.push_back({.text = Client::Core::EncodeWindows1252Xp(row.text).value_or(std::string{}),
+                                  .x = row.left,
+                                  .y = row.top,
+                                  .font = row.bold ? FontKind::Bold : FontKind::Normal,
+                                  .width = row.width,
+                                  .rows = row.rows,
+                                  .kind = row.kind,
+                                  .chosen = sign.chosen});
+            }
+        }
+        return filled;
     }
 
-    [[nodiscard]] const std::vector<RecordedText>& Texts() const
+    // The rows of the signs filled since a test last cleared them.
+    [[nodiscard]] const std::vector<SignRow>& Texts() const
     {
-        return m_text.texts;
+        return m_rows;
     }
 
     std::unique_ptr<WorldState> m_world = std::make_unique<WorldState>();
@@ -198,6 +215,7 @@ protected:
     Client::Ui::PanelRegistry m_panels{*m_world, m_random};
     SpriteBatch m_sprites;
     RecordingTextDrawer m_text;
+    std::vector<SignRow> m_rows;
     GameProjection m_projection{};
     FontKind m_dcFont = FontKind::BigBold;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable({{1104, std::string(Header)}});
@@ -276,10 +294,10 @@ TEST_P(ShopSignsTest, ASignGoesAboveItsOwnerWithItsRows)
 
     // x: 320 − 100 − 84 / 2; y: 240 + (120 + 10 + 60 − 300) − 36.
     ASSERT_EQ(Texts().size(), 3u);
-    ExpectRow(Texts()[0], Header, 178, 94, FontKind::Bold, HeaderColors(Plain), HeaderWidth, Step640);
-    ExpectRow(Texts()[1], "Brezal", 178 + HeaderWidth, 94, FontKind::Bold, NameColors(Plain), 88 - HeaderWidth,
+    ExpectRow(Texts()[0], Header, 178, 94, FontKind::Bold, "cabecera", HeaderWidth, Step640);
+    ExpectRow(Texts()[1], "Brezal", 178 + HeaderWidth, 94, FontKind::Bold, "nombre", 88 - HeaderWidth,
               Step640);
-    ExpectRow(Texts()[2], "Arcos", 178, 94 + Step640, FontKind::Normal, LineColors, 88, Step640);
+    ExpectRow(Texts()[2], "Arcos", 178, 94 + Step640, FontKind::Normal, "linea", 88, Step640);
     // 0x4527d0: the position stays in +0x48 and +0x4c.
     EXPECT_EQ(Shops().titles[Seller].x, 178);
     EXPECT_EQ(Shops().titles[Seller].y, 94);
@@ -289,7 +307,7 @@ TEST_P(ShopSignsTest, ASignGoesAboveItsOwnerWithItsRows)
 
     // Without a title, the DC stays in the name's bold font.
     Shops().titles[Seller].title.clear();
-    m_text.texts.clear();
+    m_rows.clear();
     ASSERT_TRUE(Draw().HasValue());
     ASSERT_EQ(Texts().size(), 2u);
     EXPECT_EQ(m_dcFont, FontKind::Bold);
@@ -306,11 +324,11 @@ TEST_P(ShopSignsTest, OnAWiderScreenTheSignIsInPixels)
 
     // (512 − 100) · 640 / 1024 = 257 and (384 − 110) · 480 / 768 = 171; 1024 · 257 / 640 − 42 and 768 · 171 / 480 − 57.
     ASSERT_EQ(Texts().size(), 4u);
-    ExpectRow(Texts()[0], Header, 369, 216, FontKind::Bold, HeaderColors(Plain), HeaderWidth, Step1024);
-    ExpectRow(Texts()[1], "Brezal", 369 + HeaderWidth, 216, FontKind::Bold, NameColors(Plain), 88 - HeaderWidth,
+    ExpectRow(Texts()[0], Header, 369, 216, FontKind::Bold, "cabecera", HeaderWidth, Step1024);
+    ExpectRow(Texts()[1], "Brezal", 369 + HeaderWidth, 216, FontKind::Bold, "nombre", 88 - HeaderWidth,
               Step1024);
-    ExpectRow(Texts()[2], "Arcos y fle", 369, 216 + Step1024, FontKind::Normal, LineColors, 88, Step1024);
-    ExpectRow(Texts()[3], "chas de caza", 369, 216 + 2 * Step1024, FontKind::Normal, LineColors, 88, Step1024);
+    ExpectRow(Texts()[2], "Arcos y fle", 369, 216 + Step1024, FontKind::Normal, "linea", 88, Step1024);
+    ExpectRow(Texts()[3], "chas de caza", 369, 216 + 2 * Step1024, FontKind::Normal, "linea", 88, Step1024);
 }
 
 // 0x451d6a: 0x5bb8d0 with the inventory open queries the NPC shop (0x10000) and the trade (0x20): 2 rand() per draw,
@@ -343,7 +361,7 @@ TEST_P(ShopSignsTest, OverlappingSignsMoveDownOrUp)
 
     // The seller's, 15 higher (79..103), ends before the other's middle (106): it goes up to 70.
     m_world->Actors()[Seller].position.z = -5.0f;
-    m_text.texts.clear();
+    m_rows.clear();
     ASSERT_TRUE(Draw().HasValue());
     ASSERT_EQ(Texts().size(), 6u);
     EXPECT_EQ(Texts()[0].y, 70);
@@ -364,7 +382,7 @@ TEST_P(ShopSignsTest, AHiddenSignStillPushes)
 
     // 0x4516c0: with +0x14 off ("/ver puestos") none is drawn, but +0x10 counts.
     Shops().signsShown = 0;
-    m_text.texts.clear();
+    m_rows.clear();
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_TRUE(Texts().empty());
     EXPECT_EQ(Shops().signBlink, 2);
@@ -425,16 +443,18 @@ TEST_P(ShopSignsTest, TheChosenSignBlinksWithTheShopCommand)
     std::vector<int> hovered;
     for (int frame = 0; frame < 9; ++frame)
     {
-        m_text.texts.clear();
+        m_rows.clear();
         ASSERT_TRUE(Draw().HasValue());
         hovered.push_back(Shops().titles[Seller].hovered * 10 + Shops().titles[Buyer].hovered);
         if (frame == 0)
         {
             ASSERT_EQ(Texts().size(), 5u);
-            EXPECT_EQ(Texts()[0].style.colors, HeaderColors(Hovered));
-            EXPECT_EQ(Texts()[1].style.colors, NameColors(Hovered));
-            EXPECT_EQ(Texts()[2].style.colors, LineColors);
-            EXPECT_EQ(Texts()[3].style.colors, HeaderColors(Hovered));
+            const std::array<std::string_view, 4> kinds{"cabecera", "nombre", "linea", "cabecera"};
+            for (std::size_t row = 0; row < kinds.size(); ++row)
+            {
+                EXPECT_EQ(Texts()[row].kind, kinds[row]) << row;
+                EXPECT_TRUE(Texts()[row].chosen) << row;
+            }
         }
     }
     // +0x10: 1, 2, 3, 4, 5, 6, 7, 0, 1.
@@ -480,11 +500,9 @@ TEST_P(ShopSignsTest, ThePkColorsTheSign)
     m_world->Actors()[Seller].pk = 6;
     ASSERT_TRUE(Draw().HasValue());
     ASSERT_EQ(Texts().size(), 3u);
-    EXPECT_EQ(Texts()[0].style.colors,
-              (TextColors{.text = PackedColor{0xff0014f0u}, .background = PackedColor{0x8029396cu}}));
-    EXPECT_EQ(Texts()[1].style.colors,
-              (TextColors{.text = PackedColor{0xff0014f0u}, .background = PackedColor{0x8029396cu}}));
-    EXPECT_EQ(Texts()[2].style.colors, LineColors);
+    EXPECT_EQ(Texts()[0].kind, "asesino-mayor");
+    EXPECT_EQ(Texts()[1].kind, "asesino-mayor");
+    EXPECT_EQ(Texts()[2].kind, "linea");
 }
 
 // 0x4517c0, 0x451af0, 0x451b50 and 0x451bb0: the character's sign's +0x60 (false without a sign), and the sign's

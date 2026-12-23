@@ -6,6 +6,8 @@
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
 #include "Hud/ModuleStates.h"
+#include "PersonalShop/ShopSignsView.h"
+#include "Chat/BubblesView.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -527,6 +529,9 @@ class GameHudTest : public Client::Tests::GoldenDataTest
 {
 protected:
     Client::Hud::HeroNoticesPorts notices;
+    Client::PersonalShop::ShopSignsPorts shopSigns;
+    Client::Chat::BubblesView shownBubbles;
+    Client::PersonalShop::ShopSignsView shownSigns;
     bool keepNoticesPort = false;
     std::map<Client::Hud::HeroNoticeLayer, Client::Hud::HeroNoticesView> shownNotices;
 
@@ -601,6 +606,11 @@ protected:
             { shownNotices.insert_or_assign(layer, view); };
         }
         states.heroNotices = &notices;
+        // The bubbles' and the signs' views as their documents are handed them.
+        context.world.States().chat.bubblePorts.show = [this](const Client::Chat::BubblesView& view)
+        { shownBubbles = view; };
+        shopSigns.show = [this](const Client::PersonalShop::ShopSignsView& view) { shownSigns = view; };
+        states.shopSigns = &shopSigns;
         return Client::Hud::DrawTheHud(context, states);
     }
 
@@ -1374,9 +1384,9 @@ TEST_F(GameHudTest, TheTwelfthChildDrawsTheChatBubbles)
     const auto drawn = Hud();
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].text, "Tero");
-    EXPECT_TRUE(text.texts[0].box.has_value());
+    ASSERT_EQ(shownBubbles.bubbles.size(), 1u);
+    ASSERT_EQ(shownBubbles.bubbles[0].lines.size(), 1u);
+    EXPECT_EQ(shownBubbles.bubbles[0].lines[0].text, "Tero");
     EXPECT_EQ(bubble.x, 320 - 27 / 2);
     EXPECT_EQ(bubble.y, 240 - 0x24);
     EXPECT_EQ(world.Hud().durabilityWarning, 0);
@@ -1420,16 +1430,18 @@ TEST_F(GameHudTest, TheThirteenthChildDrawsTheShopSigns)
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), Advanced(before, HudBaseDraws).State());
-        ASSERT_EQ(text.texts.size(), 3u);
+        ASSERT_EQ(shownSigns.signs.size(), 1u);
+        const auto& rows = shownSigns.signs[0].rows;
+        ASSERT_EQ(rows.size(), 3u);
         // The width is that of text 1104 plus the name; 36 rows above the projected point.
         const int x = 320 - (headerWidth + 36) / 2;
-        EXPECT_EQ(text.texts[0].text, *header);
-        EXPECT_EQ(text.texts[0].x, x);
-        EXPECT_EQ(text.texts[0].y, 240 - 36);
-        EXPECT_EQ(text.texts[1].text, "Brezal");
-        EXPECT_EQ(text.texts[1].x, x + headerWidth);
-        EXPECT_EQ(text.texts[2].text, "Arcos");
-        EXPECT_EQ(text.texts[2].y, 240 - 36 + 12);
+        EXPECT_EQ(rows[0].text, Client::Core::DecodeWindows1252(*header));
+        EXPECT_EQ(rows[0].left, x);
+        EXPECT_EQ(rows[0].top, 240 - 36);
+        EXPECT_EQ(rows[1].text, "Brezal");
+        EXPECT_EQ(rows[1].left, x + headerWidth);
+        EXPECT_EQ(rows[2].text, "Arcos");
+        EXPECT_EQ(rows[2].top, 240 - 36 + 12);
         EXPECT_EQ(world.PersonalShop().signBlink, 1);
     }
 }
