@@ -14,6 +14,7 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/UiCanvas.h"
+#include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "support/BarArt.h"
 #include "support/FriendDocuments.h"
@@ -26,8 +27,6 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
-#include <glm/common.hpp>
-#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
@@ -40,7 +39,6 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <ostream>
 #include <set>
 #include <string>
 #include <string_view>
