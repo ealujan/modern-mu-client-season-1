@@ -10,7 +10,7 @@ dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de in
 ## Tu piel
 
 Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
-rediseña solo la barra de abajo.
+rediseña solo la barra de abajo. Si no querés cambiar la barra, borrá de tu copia los `barra*.rml`.
 
 ```bat
 xcopy /E /I Client\assets\Interface\skins\ejemplo Client\assets\Interface\skins\mia
@@ -31,8 +31,9 @@ build\windows-x64-ninja-release\bin\main.exe --config build\windows-x64-ninja-re
     --host <servidor> --port <puerto> --skin mia
 ```
 
-En Linux (antes, lo de [Compilar y correr](../../README.md#compilar-y-correr)). En `mu.ini` poné la letra del juego:
-una sección `[Video]` con `FontFile = "/ruta/a/una/letra.ttf"`.
+En Linux (antes, lo de [Compilar y correr](../../README.md#compilar-y-correr)). Creá un archivo `mu.ini` en la raíz
+del repo, que es desde donde corrés los comandos. Poné ahí la letra del juego: una sección `[Video]` con
+`FontFile = "/ruta/a/una/letra.ttf"`.
 
 ```bash
 cmake --preset linux-x64-fastdebug
@@ -63,8 +64,9 @@ Si abajo dice `the skins have no folder skins/mia`, el nombre está mal escrito.
 Un `.rml` con otro nombre no se lee nunca, y el test de pieles lo marca como error. Los `.rcss`, los PNG y las
 letras pueden llamarse como quieras: cada `.rml` dice cuáles usa.
 
-Para cambiar el panel de opciones o la pregunta, copiá a tu carpeta el `.rml` **y** su `.rcss` desde `season1`, y
-editá las copias.
+Para cambiar el panel de opciones o la pregunta, copiá a tu carpeta desde `season1` el `.rml` y todos los `.rcss`
+que nombran sus líneas `<link>`, y editá las copias. `opciones.rml` usa `opciones.rcss`. `mantener.rml` usa dos:
+`mantener.rcss` y `opciones.rcss`.
 
 ## Lo que la ventana te da
 
@@ -97,25 +99,30 @@ Un campo se muestra o se usa así:
 </div>
 ```
 
+El clic llega de dos formas, y cada ventana usa una sola. En `opciones` y `mantener` los botones usan **acciones**.
+En la barra usan **zonas**, y no hay acciones.
+
 Una acción se llama al hacer clic:
 
 ```xml
 <div data-event-click="tab(1)">Gráficos</div>
 ```
 
-Una zona marca dónde pregunta el juego por el mouse. Es el lugar donde se puede hacer clic o donde sale la ayuda:
+Una zona marca dónde pregunta el juego por el mouse. En la barra, es el lugar donde se puede hacer clic o donde sale
+la ayuda:
 
 ```xml
 <div id="zona-vida" mu-zone="life"></div>
 <div mu-zone="quickSlot" mu-zone-index="0"></div>
 ```
 
-El `.rcss` le da su `left`, `top`, `width` y `height`. El dibujo, la zona y el cartel de ayuda son elementos
-separados: si movés un botón, mové los tres. El clic sigue a la zona. Un botón sin zona no se puede clickear.
+El `.rcss` le da su `left`, `top`, `width` y `height`, **en `dp`**. El juego no lee `right` ni `bottom`, y una medida
+en otra unidad (`px`, `%`) vale 0, sin aviso. Lo mismo pasa con los elementos `mu-*` de más abajo.
 
 Si pedís un campo o una zona que el contrato no tiene, la ventana vuelve a season1 y el log dice qué archivo y por
-qué. Una acción mal escrita no se nota al abrir: el botón no hace nada y el log avisa al hacer clic. El test de
-pieles la encuentra antes.
+qué. Hay dos errores que no se notan al abrir. Una acción mal escrita: el botón no hace nada y el log avisa al hacer
+clic. Un `item.<campo>` mal escrito: la ventana queda abierta y el log avisa cuando la lista se llena. El test de
+pieles encuentra los dos antes.
 
 ## La barra
 
@@ -131,6 +138,9 @@ La barra son cuatro `.rml` porque el juego dibuja otras cosas en el medio. De at
 
 Las cuatro salen de la misma piel. Si tu piel trae alguna, trae la barra: las que faltan no dibujan nada. Si **una**
 falla, las cuatro salen de season1.
+
+En la barra, el dibujo, la zona y el cartel de ayuda son elementos separados: si movés un botón, mové los tres. El
+clic sigue a la zona. Un botón sin zona no se puede clickear.
 
 Poné **lo que cambia** en `barra-frente.rml`. En las capas de atrás, algunos campos se ven con un cuadro de atraso.
 
@@ -181,7 +191,8 @@ body { font-family: MiLetra; font-size: 8dp; }
 [RCSS](https://mikke89.github.io/RmlUiDoc/pages/rcss.html) y
 [los `data-*`](https://mikke89.github.io/RmlUiDoc/pages/data_bindings.html). El cliente no dibuja `box-shadow`,
 degradados (`linear-gradient` y parecidos), `filter` ni `transform`: las sombras y los degradados van pintados
-dentro del PNG.
+dentro del PNG. El test de pieles falla con un degradado o un `filter`, porque RmlUi avisa al dibujarlos.
+`box-shadow` y `transform` se ignoran sin aviso.
 
 **Los elementos de season1** repiten las cuentas del original. En una piel nueva usalos solo para los atlas del
 juego (un atlas es una imagen con muchos íconos en grilla), como los íconos de habilidades.
@@ -203,10 +214,10 @@ Con el juego abierto, **guardá el archivo**. En un segundo se ve:
 
 - un `.rcss`: cambia el aspecto y la ventana queda como estaba (la pestaña abierta, por ejemplo);
 - un `.rml`: la ventana se abre de nuevo;
-- un PNG: se vuelve a leer.
+- un PNG, nuevo o arreglado: se vuelve a leer. Si la ventana había vuelto a season1, apretá además **Ctrl+R**.
 
-El juego mira solo los archivos que las ventanas abiertas ya leyeron. Con un archivo **nuevo** en tu piel, apretá
-**Ctrl+R**: lee todo de nuevo.
+El juego mira solo los archivos que las ventanas abiertas leyeron o pidieron. Si agregás un archivo que ninguna pidió
+(un `.rml` nuevo, por ejemplo), apretá **Ctrl+R**: lee todo de nuevo.
 
 **F12** muestra y esconde el depurador de RmlUi sobre la ventana de más adelante: ahí ves cada elemento, su estilo y
 su caja. Mientras está abierto, esa ventana recibe el mouse.
@@ -216,17 +227,21 @@ Una letra es la excepción: si cambiás el `.ttf`, cerrá el juego y abrilo de n
 ## Si algo se rompe
 
 El juego sigue andando: la ventana sale de season1. La barra sale entera de season1. El log dice qué falló. Por
-ejemplo, con un `>` de menos:
+ejemplo, si en `barra-frente.rml` a `<img id="marcas-xp" src="marcas-xp.png"/>` le falta el `>` del final:
 
 ```text
 [warning] season1's barra-fondo, barra-medidores, barra and barra-frente open instead of skin mia's:
 skins/mia/barra-frente.rml: XML parse error on line 9 of skins/mia/barra-frente.rml.
 ```
 
-Arreglá el archivo y guardá: vuelve tu piel.
+Arreglá el archivo y guardá: vuelve tu piel. No todos los `>` que faltan rompen el archivo: algunos RmlUi los deja
+pasar, y la ventana se abre igual.
 
 Un PNG que falta o con el nombre mal escrito también es una falla si la ventana lo necesita al abrirse. Si es de algo
 que aparece después (una ayuda, por ejemplo), solo ese dibujo no se ve. En los dos casos el log lo nombra.
+
+Agregá el PNG o corregilo. Si la ventana había vuelto a season1, apretá **Ctrl+R**. Si solo faltaba ese dibujo,
+aparece en un segundo. Si lo que estaba mal era el nombre en el `.rml`, corregilo y guardá.
 
 ## Llevarla al juego
 
@@ -253,8 +268,11 @@ Client\tools\windows\build.cmd -Package -Define MU_SKIN=mia
 ```
 
 El `main.exe` queda en `build\package\<nombre del paquete>\`, con su zip al lado. Lleva season1 y tu piel adentro:
-no lee ninguna carpeta, rechaza `--skin` y no tiene recarga ni depurador. Un aspecto nuevo es una versión nueva del
-cliente.
+no lee ninguna carpeta de pieles (la carpeta `Data` sí la lee), rechaza `--skin` y no tiene recarga ni depurador. Un
+aspecto nuevo es una versión nueva del cliente.
+
+Para seguir editando tu piel, corré `build.cmd` de nuevo, sin `-Package`: el paquete y el build de desarrollo usan el
+mismo `main.exe`.
 
 CMake se acuerda de `MU_SKIN`: los builds siguientes en esa carpeta siguen con `mia`, también el de desarrollo cuando
 no le pasás `--skin`. Para volver, pasá `-Define MU_SKIN=season1` una vez.
