@@ -1,6 +1,6 @@
-# inventory Task 3, Step 1: per state, layer and size, what the ported drawing of 4ee2eec7 left besides its quads: the
-# rand() state after it (the reads that take one: the own record's accesses, the trade and shop queries), the DC's
-# text colors and font (hud.textColors, hud.dcFont) and the corner (hud.inventoryX, inventoryY).
+# inventory Task 3, Step 1: per state, layer and size, what the ported drawing of 4ee2eec7 left besides its quads:
+# the rand() state after it (the reads that take one: the own record's accesses, the trade and shop queries), the
+# DC's text colors and font (hud.textColors, hud.dcFont) and the corner (hud.inventoryX, inventoryY).
 empty window 1024x768 rand=ba798ce2 text=ffffffff background=00000064 font=1 corner=450,0
 empty numbers 1024x768 rand=0a12a151 text=ffffffff background=80000000 font=0 corner=450,0
 empty window 1920x1080 rand=ba798ce2 text=ffffffff background=00000064 font=1 corner=450,0
