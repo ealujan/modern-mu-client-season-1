@@ -748,6 +748,7 @@ game/Events/EventDrawing.cpp	557	game/Events	game/Events	high	Devil Square/Blood
 game/Events/EventDrawing.h	32	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventsState.h	35	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle event state held by the session
 game/Events/EventMapObject.h	36	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
+game/Ui/HelpView.h	17	game/Ui	game/Ui	high	a help as a view that the character, pet and quest windows fill and their documents show (character Task 3)
 game/Ui/ItemMarks.cpp	69	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/ItemMarks.h	38	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/WindowZones.cpp	48	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)

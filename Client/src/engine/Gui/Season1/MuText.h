@@ -7,7 +7,9 @@
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
+#include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/TextBox.h"
 #include "Render/Text/TextStyle.h"
 
 #include <RmlUi/Config/Config.h>
@@ -21,7 +23,7 @@
 
 // season1's <mu-text text="..." font="normal|bold|bigbold|other12|credits" text-color="ffffffff"
 // background="00000000" mode="premultiplied|alpha|alpha-notest|opaque|additive" tint="r g b a" canvas="..."
-// align="left|center|label" box="<columns>" place="design">: a text as 0x554180 draws it. The game's one-bit fonts
+// align="left|center|label|end" box="<columns>" place="design">: a text as 0x554180 draws it. The game's one-bit fonts
 // rasterize it whole into 256 × 32 boxes (Render::Text::TextCache, in the GUI text slots), and TextPieces places them
 // at the element's left and top in reference units, rounded to whole units, as Render::Frame::TextCacheDrawer draws on
 // the element's canvas (at its drawn size on a grown one). The colors are 0xAABBGGRR dwords in hex
@@ -50,6 +52,26 @@
 //   and `align`.
 // Both measure through the drawer, which on a grown canvas shrinks the measure to the area's size, as the ported
 // windows lay their texts out.
+//
+// Four modes more, shared by the character, chat and dialogs families, which combine with `font`, `text-color`,
+// `background`, `mode`, `canvas` and the window's units as the older ones do:
+// - `align="end"`: 0x554180's mode 4 (0x5542f0 passes it on): the text ends at the element's left,
+//   Render::Text::EndingAt with the drawer's measure on the canvas's area. An empty text draws nothing.
+// - `left-box="<columns>"`: 0x467060's mode 1, as WindowDrawing::DrawClipped draws it: a box of that many reference
+//   columns from the element's left (area pixels in a window of them), its background whole, and a text wider than the
+//   box shows its end, from column cx − box. An empty text measures as "0" (0x4670ba).
+// - `clip-left="<x>"`: 0x467060's mode 6. With a negative x the text shifts −x DIB columns (pixels, whatever the unit:
+//   Q-C519) and draws from the element's left, read in the window's units like every other mode's, with cx + x
+//   columns. With x of 0 or more the mode is not set: the element draws exactly as without it, in whatever other
+//   mode it has. x is the game's number.
+// - `boxed="<width> <rows>"`, with `prefix-columns="<n>"`, `prefix-color="aabbggrr"` and `clamp-y="0|1"`: one bubble
+//   or sign line (0x553e50 and 0x554000), as DrawBoxed(left, top, text, style, BoxShape{width, rows, n, prefix-color},
+//   clamp-y) draws it. Left and top are the window's units: area pixels in an area-pixel window as they are (the
+//   balloons'), reference units in a reference window, scaled to pixels with ScaleX and ScaleY as DrawLabelled does. An
+//   empty text draws only the background.
+// An attribute of these four, or `columns`, `box` or `align`, with an empty value is not set. Where an element sets
+// more than one mode, one wins, in this order: `boxed`, `clip-left`, `columns`, `box`, `left-box`, `align`. `boxed` and
+// `clip-left` draw in the game's letters even with `mu-letter-size`: their pieces are the game's boxes.
 //
 // Without `mode`, or premultiplied, the boxes and the tint are multiplied by their alpha and drawn as RmlUi draws.
 // Another mode is the ported batch's blend and alpha test (BatchGeometry), on boxes in straight colors (the straight
@@ -94,24 +116,38 @@ private:
     void ReadBox();
     void ReadPlace();
     void ReadColumns();
+    void ReadLeftBox();
+    void ReadClipLeft();
+    void ReadBoxed();
+    void ReadPrefix();
+    // Whether the text draws in the game's boxes alone: `boxed` and a negative `clip-left`.
+    [[nodiscard]] bool InGameBoxesOnly() const;
+    // `columns` reference columns as pixels of the area: themselves in a window of area pixels.
+    [[nodiscard]] int BoxPixels(std::uint32_t columns, bool inPixels) const;
+    // The text at (x, y) as `boxed` asks: in the window's units, as they are.
+    void DrawBoxedLine(Render::Frame::TextCacheDrawer& drawer, int x, int y, bool inPixels);
+    // `left-box`: the box's columns from (x, y), and a wider text showing from its end.
+    void DrawFromTheLeft(Render::Frame::TextCacheDrawer& drawer, int x, int y, int boxPixels);
     // Whether the left and top are area pixels: a window of area pixels, and no `place="design"`.
     [[nodiscard]] bool InAreaPixels(const GuiContext& context) const;
     // `align="label"`: the text at (left, top) in the element's units, centered in `box` area pixels.
     void DrawLabelled(Render::Frame::TextCacheDrawer& drawer, const GuiContext& context, int left, int top);
-    // The text at (x, y) of the design, as `align` and `box` place it: `box` is `boxPixels` columns of the area.
-    void DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y, int boxPixels);
+    // The text at (x, y) of the design, as the modes place it, with `box` and `left-box` in pixels of the area (or the
+    // reference columns, `inPixels` false).
+    void DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y, bool inPixels);
     // In the skin's letters, if the host has fonts at their size; false to draw the game's. True too, with nothing
     // drawn, for an element RmlUi has no render manager for.
     [[nodiscard]] bool DrawInLetters(const GuiContext& context, Render::GuiBlend blend);
-    // As `align` and `box` place the text from area pixel `x`.
-    [[nodiscard]] LetteredColumns ColumnsAt(const Render::Text::IGlyphRasterizer& letters, double x,
-                                            int boxPixels) const;
+    // As the modes place the text from area pixel `x`.
+    [[nodiscard]] LetteredColumns ColumnsAt(const Render::Text::IGlyphRasterizer& letters, double x, int boxPixels,
+                                            int leftBoxPixels) const;
 
     // In Windows-1252; none if the attribute is not UTF-8.
     std::optional<std::string> m_text{std::string()};
     Render::Text::TextStyle m_style;
     bool m_centered = false;
     bool m_labelled = false;
+    bool m_ended = false;
     // Reference columns, or area pixels in a window of them; 0 for no box.
     std::uint32_t m_box = 0;
     bool m_boxIsArea = false;
@@ -123,6 +159,15 @@ private:
         int width = 0;
     };
     std::optional<Columns> m_columns;
+    // `left-box`: reference columns, or area pixels in a window of them; 0 for none.
+    std::uint32_t m_leftBox = 0;
+    // `clip-left`: the game's x.
+    std::optional<int> m_clipLeft;
+    // `boxed`: the line's shape; its prefix from `prefix-columns` and `prefix-color`.
+    std::optional<Render::Text::BoxShape> m_boxed;
+    int m_prefixColumns = 0;
+    Render::PackedColor m_prefixColor{};
+    bool m_clampY = false;
     Render::Color m_tint{};
     // mu-letter-size; 0 or less for the game's letters.
     float m_letterSize = 0.0f;
