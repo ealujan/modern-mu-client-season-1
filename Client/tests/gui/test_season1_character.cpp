@@ -5,6 +5,7 @@
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
 #include "support/CharacterDocuments.h"
+#include "support/FontRecord.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -17,7 +18,9 @@
 #include <filesystem>
 #include <format>
 #include <map>
+#include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -154,6 +157,53 @@ TEST_F(Season1CharacterTest, TheDocumentsLayoutIsTheOriginals)
         ASSERT_NE(windows.character, nullptr);
         ExpectTheOriginalsPlace(windows);
     }
+}
+
+// The fonts the ported drawing used (0x5ee2e0): a view with every text shown, each its own, so that each is told apart.
+Hud::CharacterView ViewOfEveryText()
+{
+    Hud::CharacterView view;
+    view.name = "name";
+    view.className = "class";
+    view.server = "server";
+    view.darkLord = true;
+    view.level = "level";
+    view.experience = "experience";
+    view.pointsLine = "points line";
+    view.letters = "letters";
+    view.stats = {
+        {{.text = "strength"}, {.text = "agility"}, {.text = "vitality"}, {.text = "energy"}, {.text = "command"}}};
+    view.damage = "damage";
+    view.defense = "defense";
+    view.speed = "speed";
+    view.life = "life";
+    view.mana = "mana";
+    view.magic = "magic";
+    view.skillDamage = "skill damage";
+    view.pointsShown = true;
+    view.points = "points";
+    view.closeHelp = {.shown = true, .text = "close help"};
+    return view;
+}
+
+TEST_F(Season1CharacterTest, EachTextHasThePortedWindowsFont)
+{
+    Tests::FontRecord fonts;
+    Tests::SkinDocuments documents(Xga, fonts.Letters());
+    const std::unique_ptr<CharacterWindows> window = documents.OpenWindows<CharacterWindows>();
+    ASSERT_NE(window, nullptr);
+    const Render::CanvasTransform right = Render::ScreenLayout::For(Xga).Transform(Render::Canvas::Right);
+
+    ASSERT_TRUE(window->Show(ViewOfEveryText(), right).has_value());
+    window->Draw(right, documents.list);
+
+    EXPECT_EQ(fonts.Drawn(),
+              (std::set<std::string>{"bold: name",           "bold: class",       "bold: server",    "bold: level",
+                                     "normal: experience",   "bold: points line", "bold: strength",  "normal: damage",
+                                     "bold: agility",        "normal: defense",   "normal: speed",   "bold: vitality",
+                                     "normal: life",         "bold: energy",      "normal: mana",    "normal: magic",
+                                     "normal: skill damage", "bold: points",      "normal: letters", "bold: command",
+                                     "normal: close help"}));
 }
 
 TEST_F(Season1CharacterTest, TheLayoutFollowsAResize)

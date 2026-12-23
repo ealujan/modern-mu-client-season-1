@@ -87,6 +87,22 @@ TEST_F(DocumentTextsTest, AnEmptyTextFirstInTheListIsAText)
     EXPECT_EQ(Texts(), (std::vector<std::string>{"", "c"}));
 }
 
+TEST_F(DocumentTextsTest, AnEmptyTextThatTouchesANarrowerOneIsATextOfItsOwn)
+{
+    Add(0.0f, "ab", 120);
+    Add(120.0f, "", 120);
+
+    EXPECT_EQ(Texts(), (std::vector<std::string>{"ab", ""}));
+}
+
+TEST_F(DocumentTextsTest, ATextThatTouchesANarrowerEmptyOneIsATextOfItsOwn)
+{
+    Add(0.0f, "", 120);
+    Add(120.0f, "ab", 120);
+
+    EXPECT_EQ(Texts(), (std::vector<std::string>{"", "ab"}));
+}
+
 TEST_F(DocumentTextsTest, TheSecondTileOfAWideBoxGoesOnItsText)
 {
     Add(0.0f, "ab", Render::Text::TextBoxWidth);
@@ -110,7 +126,7 @@ TEST_F(DocumentTextsTest, AFullTileGoesOnWithTheNext)
     Add(0.0f, line, Render::Text::TextBoxWidth);
     Add(256.0f, line, 44, Render::Text::TextBoxWidth);
 
-    EXPECT_EQ(Texts().size(), 1U);
+    EXPECT_EQ(Texts(), (std::vector<std::string>{line}));
 }
 
 TEST_F(DocumentTextsTest, AFaintTextIsLeftOut)
@@ -119,6 +135,16 @@ TEST_F(DocumentTextsTest, AFaintTextIsLeftOut)
     Add(400.0f, "c", 30);
 
     EXPECT_EQ(Texts(), (std::vector<std::string>{"c"}));
+}
+
+TEST_F(DocumentTextsTest, AFaintTextInAWideBoxIsLeftOutWithItsBlankTiles)
+{
+    Add(0.0f, "c", Render::Text::TextBoxWidth, 0, FaintInk);
+    Add(256.0f, "c", Render::Text::TextBoxWidth, Render::Text::TextBoxWidth, FaintInk);
+    Add(512.0f, "c", 100, 2 * Render::Text::TextBoxWidth, FaintInk);
+    Add(800.0f, "d", 30);
+
+    EXPECT_EQ(Texts(), (std::vector<std::string>{"d"}));
 }
 } // namespace
 } // namespace Client::Tests
