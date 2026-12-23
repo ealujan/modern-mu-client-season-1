@@ -4,6 +4,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/Texture.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiModel.h"
 #include "Gui/GuiUnits.h"
@@ -122,6 +123,24 @@ bool IsGuiImageSlot(std::uint16_t slot)
            slot < Render::FirstGuiImageTextureSlot.value + Render::GuiImageTextureSlotCount;
 }
 
+// The texture's rows of texels inside `uv`.
+std::vector<std::uint8_t> Texels(const Data::Textures::Texture& texture, const Bounds& uv)
+{
+    constexpr std::size_t Channels = 4;
+    const auto width = static_cast<float>(texture.textureWidth);
+    const auto height = static_cast<float>(texture.textureHeight);
+    const auto left = static_cast<std::size_t>(std::lround(uv.min.x * width));
+    const auto right = static_cast<std::size_t>(std::lround(uv.max.x * width));
+    const auto bottom = static_cast<std::size_t>(std::lround(uv.max.y * height));
+    std::vector<std::uint8_t> texels;
+    for (auto row = static_cast<std::size_t>(std::lround(uv.min.y * height)); row < bottom; ++row)
+    {
+        const auto* at = texture.pixels.data() + (row * static_cast<std::size_t>(width) + left) * Channels;
+        texels.insert(texels.end(), at, at + (right - left) * Channels);
+    }
+    return texels;
+}
+
 class GuiHostTest : public ::testing::Test
 {
 protected:
@@ -222,6 +241,30 @@ protected:
             }
         }
         return letters;
+    }
+
+    // The texels under each glyph of the letter commands, as their slots hold them now: what drawing the list shows.
+    [[nodiscard]] std::vector<std::vector<std::uint8_t>> LetterTexels() const
+    {
+        constexpr std::size_t QuadIndices = 6;
+        std::vector<std::vector<std::uint8_t>> glyphs;
+        for (const Render::GuiDrawCommand& command : LetterCommands())
+        {
+            const auto page = m_store.Find(*command.texture);
+            const auto vertices = m_list.Vertices(command.mesh);
+            const auto indices = m_list.Indices(command.mesh);
+            for (std::size_t first = 0; first + QuadIndices <= indices.size(); first += QuadIndices)
+            {
+                Bounds uv;
+                for (std::size_t at = first; at < first + QuadIndices; ++at)
+                {
+                    uv.min = glm::min(uv.min, vertices[indices[at]].uv);
+                    uv.max = glm::max(uv.max, vertices[indices[at]].uv);
+                }
+                glyphs.push_back(page.has_value() ? Texels(page->texture, uv) : std::vector<std::uint8_t>{});
+            }
+        }
+        return glyphs;
     }
 
     // How tall the letters of the last draw are, in pixels.
@@ -854,6 +897,76 @@ TEST_F(GuiHostTest, ASkinsLettersLoadFromBesideItsStyleSheet)
     ASSERT_EQ(files.size(), 1u);
     EXPECT_NE(std::ranges::find(files[0].skinFiles, "skins/propia/letra.ttf"), files[0].skinFiles.end());
     EXPECT_FALSE(LetterCommands().empty());
+}
+
+// propia's letters with characters propia.rml does not use: RmlUi makes the font's page again to add them.
+constexpr std::string_view NewLettersDocument = "skins/propia/nuevas.rml";
+
+// The list is drawn after every window has written into it: the letters of the first window must still be in the slot
+// its commands name when the second one has made the page again (RmlUi releases the old page there and then).
+TEST_F(GuiHostTest, LettersDrawnBeforeAPageIsMadeAgainStayInTheirSlot)
+{
+    const WindowId first = OpenAndDraw(PropiaDocument);
+    m_list.ClearCommands();
+    m_host->Update();
+    m_host->Render(first, CenterOf(Render::ReferenceScreen), m_list);
+    const std::vector<std::vector<std::uint8_t>> alone = LetterTexels();
+    ASSERT_FALSE(alone.empty());
+    m_list.ClearCommands();
+
+    const auto second = m_host->OpenDocument(NewLettersDocument);
+    ASSERT_TRUE(second.HasValue()) << second.Error();
+    m_host->Update();
+    m_host->Render(first, CenterOf(Render::ReferenceScreen), m_list);
+    const std::size_t firstLetters = LetterCommands().size();
+    m_host->Render(second.Value(), CenterOf(Render::ReferenceScreen), m_list);
+
+    ASSERT_GT(LetterCommands().size(), firstLetters) << "the second window drew no letters";
+    std::vector<std::vector<std::uint8_t>> together = LetterTexels();
+    together.resize(alone.size());
+    EXPECT_TRUE(together == alone) << "the first window's letters changed under its commands";
+}
+
+// The page that was replaced is given back once the list that used it has been drawn: nothing stays behind.
+TEST_F(GuiHostTest, AReplacedLetterPageIsReleasedAfterItsListIsDrawn)
+{
+    const WindowId first = OpenAndDraw(PropiaDocument);
+    const auto second = m_host->OpenDocument(NewLettersDocument);
+    ASSERT_TRUE(second.HasValue()) << second.Error();
+    m_host->Update();
+    m_host->Render(second.Value(), CenterOf(Render::ReferenceScreen), m_list);
+    const std::size_t drawing = m_store.Size();
+    m_list.ClearCommands();
+
+    m_host->Update();
+    m_host->Render(first, CenterOf(Render::ReferenceScreen), m_list);
+    m_host->Render(second.Value(), CenterOf(Render::ReferenceScreen), m_list);
+
+    // The picture and one page of letters.
+    EXPECT_EQ(m_store.Size(), 2u) << "while drawing there were " << drawing;
+}
+
+// Closing a window or resizing the screen before its list is drawn leaves no page behind either.
+TEST_F(GuiHostTest, ClosingAndResizingBeforeTheListIsDrawnLeaveNoPage)
+{
+    const WindowId first = OpenAndDraw(PropiaDocument);
+    const auto second = m_host->OpenDocument(NewLettersDocument);
+    ASSERT_TRUE(second.HasValue()) << second.Error();
+    m_host->Update();
+    m_host->Render(second.Value(), CenterOf(Render::ReferenceScreen), m_list);
+
+    m_host->Close(second.Value());
+    m_host->Resize(FullHd);
+    m_list.ClearCommands();
+    m_host->Update();
+    m_host->Render(first, CenterOf(FullHd), m_list);
+    m_list.ClearCommands();
+    m_host->Update();
+
+    // The picture, and the pages of the two sizes of the letters that the font keeps.
+    EXPECT_LE(m_store.Size(), 3u);
+    m_host.reset();
+    EXPECT_EQ(m_store.Size(), 0u);
 }
 
 // Saving the style sheet while playing: it reads "letra.ttf" again, from the folder of the document.
