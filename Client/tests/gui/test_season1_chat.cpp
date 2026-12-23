@@ -374,5 +374,10 @@ TEST_F(Season1ChatPlaceTest, TheFieldsZonesAreTheOriginalBoxes)
         ExpectTheBox(*chat.windows, ChatLayer::Input, {"whisperField", -1, 376, 422, 50, 14});
     }
 }
+// The recorded states that the documents are held to are each a case of their own.
+TEST(Season1ChatStatesTest, NoTwoStatesDrawTheSame)
+{
+    Tests::ExpectNoTwinStates(Tests::ChatStates(), ChatData("").parent_path());
+}
 } // namespace
 } // namespace Client::GameGui

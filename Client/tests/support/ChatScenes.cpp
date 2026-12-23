@@ -45,8 +45,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <filesystem>
 #include <format>
 #include <functional>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -842,6 +844,71 @@ std::span<const ChatState> MessageStates()
     static std::deque<std::string> names;
     static const std::vector<ChatState> states = BuildMessageStates(names);
     return states;
+}
+
+namespace
+{
+// A recorded case's quads and hand-off, as text.
+std::string DrawingText(const RecordedCase& recorded)
+{
+    std::string text;
+    for (const DrawnVertex& vertex : recorded.vertices)
+    {
+        for (const std::uint32_t bits : vertex.bits)
+            text += std::format("{:08x}", bits);
+        for (const std::uint32_t channel : vertex.color)
+            text += std::format("{:08x}", channel);
+        text += std::format("{}{};", vertex.texture, static_cast<int>(vertex.blend));
+    }
+    return text + HandOffText(recorded.handOff);
+}
+
+// "<name> <width>x<height>", which starts each recorded case's line.
+std::string CaseKey(std::string_view name, Core::PixelSize screen)
+{
+    return std::format("{} {}x{}", name, screen.width, screen.height);
+}
+} // namespace
+
+void ExpectNoTwinStates(std::span<const ChatState> states, const std::filesystem::path& data)
+{
+    std::map<std::string, std::string, std::less<>> afters;
+    for (const std::string& line : ReadLines(data / "after.txt"))
+    {
+        const std::size_t end = line.find(' ', line.find(' ') + 1);
+        afters.emplace(line.substr(0, end), line.substr(end));
+    }
+    const std::vector<RecordedCase> cases = ReadRecordedCases(data / "quads.txt");
+    std::map<std::string, std::string, std::less<>> drawings;
+    for (const RecordedCase& recorded : cases)
+        drawings.emplace(CaseKey(recorded.name, recorded.screen), DrawingText(recorded));
+    std::map<std::string, std::string_view> seen;
+    std::size_t checked = 0;
+    for (const RecordedCase& recorded : cases)
+    {
+        const auto state = std::ranges::find(states, recorded.name, &ChatState::name);
+        if (state == states.end())
+        {
+            ADD_FAILURE() << recorded.name << " is recorded and is not a state";
+            continue;
+        }
+        ++checked;
+        const std::string key = CaseKey(recorded.name, recorded.screen);
+        if (!state->sameAs.empty())
+        {
+            EXPECT_EQ(drawings[CaseKey(state->sameAs, recorded.screen)], drawings[key])
+                << key << " must draw as " << state->sameAs;
+            continue;
+        }
+        if (recorded.vertices.empty())
+            continue;
+        const std::string given = std::format("{} {}x{} {}{}", static_cast<int>(state->where), recorded.screen.width,
+                                              recorded.screen.height, drawings[key], afters[key]);
+        const auto [was, fresh] = seen.emplace(given, state->name);
+        EXPECT_TRUE(fresh) << key << " draws exactly what " << was->second << " draws";
+    }
+    // Every state, at its two sizes.
+    EXPECT_EQ(checked, 2 * states.size());
 }
 
 namespace

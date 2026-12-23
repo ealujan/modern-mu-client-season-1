@@ -275,5 +275,11 @@ TEST_F(Season1MessagesTest, EachLayerDrawsAsThePortedMessages)
     // Not vacuous: only the empty states draw nothing.
     EXPECT_GT(drawn, Tests::MessageStates().size());
 }
+
+// The recorded states that the documents are held to are each a case of their own.
+TEST(Season1MessagesStatesTest, NoTwoStatesDrawTheSame)
+{
+    Tests::ExpectNoTwinStates(Tests::MessageStates(), MessagesData("").parent_path());
+}
 } // namespace
 } // namespace Client::GameGui

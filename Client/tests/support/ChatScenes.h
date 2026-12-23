@@ -28,6 +28,7 @@
 #include "support/RecordingSink.h"
 #include "support/WindowPanels.h"
 
+#include <filesystem>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -184,6 +185,10 @@ struct ChatState
 
 [[nodiscard]] std::span<const ChatState> ChatStates();
 [[nodiscard]] std::span<const ChatState> MessageStates();
+
+// Lesson 13 over the recording in `data` (quads.txt and after.txt): no state that draws something gave what another of
+// its scene and size did, with what the draw wrote besides; one with `sameAs` drew and handed over what that one did.
+void ExpectNoTwinStates(std::span<const ChatState> states, const std::filesystem::path& data);
 
 // What a state's drawing gave and left: the batch's vertices (empty: the documents draw), the batch's state it left,
 // and what the frame writes besides.
