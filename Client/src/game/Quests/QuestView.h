@@ -40,6 +40,15 @@ struct AskedItem
     bool missing = false;
 };
 
+// The finish button's label's colour: the body's with every item asked, the answers' with one missing and the last one
+// there, the missing item's with the last one missing.
+enum class FinishLabelKind : std::uint8_t
+{
+    Complete,
+    LastPresent,
+    LastMissing,
+};
+
 struct QuestView
 {
     // 0 none, 1 the dialog, 2 the list.
@@ -63,8 +72,7 @@ struct QuestView
     FinishKind finish{};
     std::string finishLabel;
     std::vector<AskedItem> askedItems;
-    // The label's colour: the last item's when one is missing.
-    bool finishLabelMissing = false;
+    FinishLabelKind finishLabelKind{};
     bool zenShown = false;
     std::string zenLabel;
     std::string zenAmount;

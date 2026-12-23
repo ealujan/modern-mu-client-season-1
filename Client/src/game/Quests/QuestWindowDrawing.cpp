@@ -29,7 +29,9 @@
 #include "Tables/ItemCode.h"
 
 #include <array>
+#include <algorithm>
 #include <cstddef>
+#include <vector>
 #include <cstdint>
 #include <format>
 #include <limits>
@@ -201,18 +203,24 @@ Core::Expected<bool, std::string> FillTheAskedNames(Turn& turn)
     return all;
 }
 
+// The label takes the body's colour with every item, else the last asked item's: the answers' with it there.
+FinishLabelKind FinishLabelKindOf(const std::vector<AskedItem>& items)
+{
+    if (std::ranges::none_of(items, [](const AskedItem& item) { return item.missing; }))
+        return FinishLabelKind::Complete;
+    return items.back().missing ? FinishLabelKind::LastMissing : FinishLabelKind::LastPresent;
+}
+
 // 0x41bb03..0x41bb84: the finish button's click, over it, is spent on release. The mouse against the floats on the
-// x87, the top in absolute y (Q-C872).
+// x87; its top counts from the corner's, which in the original is always 0 (Q-C872).
 bool PressTheFinish(Turn& turn)
 {
     Ui::GameHudContext& context = turn.context;
     const Kernel::LayoutBox& finish = turn.layout.finish;
-    const float button = F32(static_cast<double>(static_cast<float>(turn.quest.x)) + finish.left);
-    const auto mouseX = static_cast<double>(context.mouse.x);
-    const auto mouseY = static_cast<double>(context.mouse.y);
+    const float left = F32(static_cast<double>(static_cast<float>(turn.quest.x)) + finish.left);
+    const auto top = static_cast<float>(turn.quest.y + finish.top);
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (mouseX < static_cast<double>(button) || mouseX >= static_cast<double>(button) + finish.width ||
-        mouseY < finish.top || mouseY >= finish.top + finish.height || !mouse.pendingClick)
+    if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, finish.width, finish.height) || !mouse.pendingClick)
         return false;
     if (mouse.releasedClick)
     {
@@ -237,7 +245,7 @@ Core::Expected<void, std::string> FillTheFinish(Turn& turn)
     turn.view.finishShown = true;
     turn.view.finish = all ? FinishKind::Normal : FinishKind::Missing;
     // With one missing, the label keeps the colour of the last name.
-    turn.view.finishLabelMissing = !all && !turn.view.askedItems.empty() && turn.view.askedItems.back().missing;
+    turn.view.finishLabelKind = FinishLabelKindOf(turn.view.askedItems);
     if (all)
         context.hud.textColors.text = QuestColors::Body;
     if (PressTheFinish(turn))
@@ -278,7 +286,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Turn& turn, std::size_t index
     const Kernel::LayoutBox& close = turn.layout.close;
     const float left = F32(static_cast<double>(turn.quest.x) + close.left);
     const float top = F32(static_cast<double>(turn.quest.y) + close.top);
-    if (!Ui::WindowDrawing::MouseInSquare(context, left, top, static_cast<float>(close.width)))
+    if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, close.width, close.height))
         return {};
     auto format = TextOf(context, index, where);
     if (!format.HasValue())
@@ -559,10 +567,8 @@ Core::Expected<void, std::string> FillTheButton(Turn& turn)
     turn.view.buttonShown = true;
     turn.view.buttonOpen = turn.view.window != 0;
     const Kernel::LayoutBox& button = turn.layout.button;
-    const std::int32_t top = turn.quest.y + button.top;
-    const Ui::Point mouse = context.mouse;
-    if (mouse.x < button.left || mouse.x >= button.left + button.width || mouse.y < top ||
-        mouse.y >= top + button.height)
+    if (!Ui::WindowDrawing::MouseInBox(context.mouse, static_cast<float>(button.left), static_cast<float>(button.top),
+                                       button.width, button.height))
         return {};
     auto name = TextOf(context, FirstTabText, "0x41cb10");
     if (!name.HasValue())

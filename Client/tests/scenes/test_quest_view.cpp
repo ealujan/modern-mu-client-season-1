@@ -11,12 +11,14 @@
 #include "Quests/QuestView.h"
 #include "Quests/QuestWindow.h"
 #include "Render/CanvasTransform.h"
+#include "Render/PackedColor.h"
 #include "Tables/GameData.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
+#include "Ui/Widget.h"
 #include "Ui/ZenText.h"
 #include "support/CharacterScenes.h"
 #include "support/GoldenDir.h"
@@ -33,6 +35,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <ios>
 #include <optional>
 #include <sstream>
@@ -48,6 +51,7 @@ namespace
 using Client::Crt::Sprintf;
 using Client::Kernel::QuestLayout;
 using Client::Quests::FinishKind;
+using Client::Quests::FinishLabelKind;
 using Client::Quests::QuestPorts;
 using Client::Quests::QuestView;
 using Client::Tests::CharacterScene;
@@ -238,29 +242,51 @@ TEST_F(QuestViewTest, TheSplitDrawsTheSameQuest)
         ADD_FAILURE() << differ;
 }
 
-// With one item missing the label keeps the colour of the last name, missing or not.
+// Quest 11 asks for one item 14-23 and two 14-24; only the two are there, so the last name asked for is not missing.
+void GiveOnlyTheSecondItem(CharacterScene& scene)
+{
+    Client::Tests::TheQuestDialog(scene, 11, Client::Quests::QuestInProgress, 2, 2, false);
+    scene.world.Inventory() = {};
+    Client::Tests::PutInventoryItem(scene.world, 8, 14 * 512 + 24);
+    Client::Tests::PutInventoryItem(scene.world, 9, 14 * 512 + 24);
+}
+
+// The colour the ported drawing gives the finish button's label (Text.bmd 699) in `state` with `setUp` over it.
+std::optional<Client::Render::PackedColor> LabelColorIn(const Client::Tables::GameData& data, std::string_view state,
+                                                        const Client::Tests::SceneSetUp& setUp = {})
+{
+    CharacterScene scene(data);
+    scene.sprites.Begin({640, 480});
+    StateOf(state).setUp(scene);
+    if (setUp)
+        setUp(scene);
+    const auto drawn = DrawTheTurn(scene);
+    EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+    return scene.text.ColorOf(Client::Ui::TextAt(&*data.text, 699).value_or("?"));
+}
+
+// With one item missing the label takes the colour of the last name, missing or not.
 TEST_F(QuestViewTest, TheFinishLabelTakesTheLastItemsColour)
 {
-    // Quest 11 asks for one item 14-23 and two 14-24; only the two are there.
-    const QuestView first =
-        SeenIn("solo-en-curso-falta-uno",
-               [](CharacterScene& scene)
-               {
-                   Client::Tests::TheQuestDialog(scene, 11, Client::Quests::QuestInProgress, 2, 2, false);
-                   scene.world.Inventory() = {};
-                   Client::Tests::PutInventoryItem(scene.world, 8, 14 * 512 + 24);
-                   Client::Tests::PutInventoryItem(scene.world, 9, 14 * 512 + 24);
-               });
+    const QuestView first = SeenIn("solo-en-curso-falta-uno", GiveOnlyTheSecondItem);
     ASSERT_EQ(first.askedItems.size(), 2u);
     EXPECT_TRUE(first.askedItems[0].missing);
     EXPECT_FALSE(first.askedItems[1].missing);
     EXPECT_EQ(first.finish, FinishKind::Missing);
-    EXPECT_FALSE(first.finishLabelMissing);
+    EXPECT_EQ(first.finishLabelKind, FinishLabelKind::LastPresent);
 
     const QuestView last = SeenIn("solo-en-curso-falta-uno");
     ASSERT_EQ(last.askedItems.size(), 2u);
     EXPECT_TRUE(last.askedItems[1].missing);
-    EXPECT_TRUE(last.finishLabelMissing);
+    EXPECT_EQ(last.finishLabelKind, FinishLabelKind::LastMissing);
+    EXPECT_EQ(SeenIn("solo-en-curso-completa").finishLabelKind, FinishLabelKind::Complete);
+
+    using Client::Quests::QuestColors::Answer;
+    using Client::Quests::QuestColors::Body;
+    using Client::Quests::QuestColors::MissingItem;
+    EXPECT_EQ(LabelColorIn(m_data, "solo-en-curso-falta-uno", GiveOnlyTheSecondItem), Answer);
+    EXPECT_EQ(LabelColorIn(m_data, "solo-en-curso-falta-uno"), MissingItem);
+    EXPECT_EQ(LabelColorIn(m_data, "solo-en-curso-completa"), Body);
 }
 
 TEST_F(QuestViewTest, TextsComeComposedInUtf8)
@@ -301,43 +327,137 @@ std::vector<std::array<float, 3>> OriginsWithTheColumnAt(const Client::Tables::G
 
 TEST_F(QuestViewTest, AMovedItemsColumnMovesThe3DItems)
 {
+    // One row down, 25 units: the first item goes where the second was.
     const std::int32_t top = QuestLayout{}.items.top;
     const auto before = OriginsWithTheColumnAt(m_data, top);
-    const auto moved = OriginsWithTheColumnAt(m_data, top + 40);
-    ASSERT_FALSE(before.empty());
+    const auto moved = OriginsWithTheColumnAt(m_data, top + 25);
+    ASSERT_GE(before.size(), 2u);
     ASSERT_EQ(moved.size(), before.size());
-    for (std::size_t item = 0; item < before.size(); ++item)
-    {
-        EXPECT_NE(moved[item], before[item]) << item;
-        for (std::size_t axis = 0; axis < 3; ++axis)
-            EXPECT_NEAR(moved[item][axis] - before[item][axis], moved[0][axis] - before[0][axis], 0.01f) << item;
-    }
+    for (std::size_t axis = 0; axis < 3; ++axis)
+        EXPECT_NEAR(moved[0][axis], before[1][axis], 0.01f) << axis;
+    EXPECT_NE(moved[0], before[0]);
 }
 
-// One step of the window, alone, with the quest complete, the finish button moved up to row 300 (below the answers,
-// which spend a click above them, Q-C870) and a click at row
-// `y`: its error, empty for none. Without the wire, sending the finish is one.
-std::string FinishStepAfterAClickAt(const Client::Tables::GameData& data, std::int32_t y)
+// One step of the window, alone, with a left click at (x, y) over `scene`: its error, empty for none. Without the
+// wire, sending the finish or the close is one.
+std::string StepAfterAClickAt(CharacterScene& scene, std::int32_t x, std::int32_t y)
 {
-    CharacterScene scene(data);
-    StateOf("solo-en-curso-completa").setUp(scene);
-    scene.world.States().quest.layout.finish.top = 300;
-    constexpr std::int32_t OverTheFinish = Client::Tests::QuestAlone + 60;
     Client::Input::InputState input;
-    Client::Tests::MoveMouse(input, OverTheFinish, y);
+    Client::Tests::MoveMouse(input, x, y);
     Client::Kernel::LatchTheLeftButton(scene.world.Mouse(), true, true);
     Client::Ui::PanelRegistry panels(scene.world, scene.random);
     const auto stepped = Client::Quests::StepTheQuestWindow(
         Client::Ui::GameUiContext{
-            .world = scene.world, .random = scene.random, .input = input, .mouseX = OverTheFinish, .mouseY = y},
+            .world = scene.world, .random = scene.random, .input = input, .mouseX = x, .mouseY = y},
         panels, scene.world.States().quest, scene.world.States().tables);
     return stepped.HasValue() ? std::string() : stepped.Error();
 }
 
+bool SentWithoutTheWire(const std::string& error)
+{
+    return error.find("sin el cable") != std::string::npos;
+}
+
+// The quest complete, alone, after a click at (x, y) with its layout as `move` leaves it.
+std::string CompleteStepAfterAClickAt(const Client::Tables::GameData& data, std::int32_t x, std::int32_t y,
+                                      const std::function<void(CharacterScene&)>& move)
+{
+    CharacterScene scene(data);
+    StateOf("solo-en-curso-completa").setUp(scene);
+    move(scene);
+    return StepAfterAClickAt(scene, x, y);
+}
+
+constexpr std::int32_t OverTheFinish = Client::Tests::QuestAlone + 60;
+
 TEST_F(QuestViewTest, AMovedFinishMovesItsClick)
 {
-    EXPECT_NE(FinishStepAfterAClickAt(m_data, 310).find("sin el cable"), std::string::npos);
+    // Up to row 300: below the answers, which spend a click above them (Q-C870).
+    const auto move = [](CharacterScene& scene) { scene.world.States().quest.layout.finish.top = 300; };
+    EXPECT_TRUE(SentWithoutTheWire(CompleteStepAfterAClickAt(m_data, OverTheFinish, 310, move)));
     // The original's row.
-    EXPECT_EQ(FinishStepAfterAClickAt(m_data, 365), "");
+    EXPECT_EQ(CompleteStepAfterAClickAt(m_data, OverTheFinish, 365, move), "");
+}
+
+TEST_F(QuestViewTest, AMovedCloseAndCornerMoveTheCloseClick)
+{
+    // The original closes from (475, 395): the box 100 units right, from 575.
+    const auto close = [](CharacterScene& scene) { scene.world.States().quest.layout.close.left = 125; };
+    EXPECT_TRUE(SentWithoutTheWire(CompleteStepAfterAClickAt(m_data, 580, 400, close)));
+    EXPECT_EQ(CompleteStepAfterAClickAt(m_data, 480, 400, close), "");
+    // Beside the character, with that corner 60 units left of its place: the close from 225 in place of 285.
+    const auto beside = [](CharacterScene& scene)
+    {
+        scene.world.Panels().character = 1;
+        scene.world.States().quest.layout.beside.left = 200;
+    };
+    EXPECT_TRUE(SentWithoutTheWire(CompleteStepAfterAClickAt(m_data, 230, 400, beside)));
+    EXPECT_EQ(CompleteStepAfterAClickAt(m_data, 290, 400, beside), "");
+}
+
+// The finish button and the tabs are placed from the corner: a corner 30 units down takes their clicks with it.
+TEST_F(QuestViewTest, ALoweredCornerLowersTheFinishAndTheTabs)
+{
+    const auto lower = [](CharacterScene& scene) { scene.world.States().quest.layout.alone.top = 30; };
+    EXPECT_TRUE(SentWithoutTheWire(CompleteStepAfterAClickAt(m_data, OverTheFinish, 390, lower)));
+    EXPECT_EQ(CompleteStepAfterAClickAt(m_data, OverTheFinish, 360, lower), "");
+
+    // Tab 0 of the list, from 267 in place of 237.
+    for (const std::int32_t y : {245, 275})
+    {
+        CharacterScene scene(m_data);
+        StateOf("solo-lista-pestania-2").setUp(scene);
+        scene.world.States().quest.layout.alone.top = 30;
+        EXPECT_EQ(StepAfterAClickAt(scene, Client::Tests::QuestAlone + 30, y), "");
+        EXPECT_EQ(scene.world.States().quest.tab == 0, y == 275) << y;
+    }
+}
+
+// The finish button pressed as the window draws, and the helps of the close (its width and height, as its click) and
+// of the character window's button (a screen place, which the corner does not move).
+TEST_F(QuestViewTest, MovedBoxesMoveThePressAndTheHelps)
+{
+    const auto seenAt = [this](std::string_view state, Client::Ui::Point at)
+    {
+        return SeenIn(state,
+                      [at](CharacterScene& scene)
+                      {
+                          QuestLayout& layout = scene.world.States().quest.layout;
+                          layout.close.left = 100;
+                          layout.close.top = 100;
+                          layout.close.height = 10;
+                          layout.button.left = 300;
+                          layout.button.top = 200;
+                          scene.world.States().quest.y = 30;
+                          scene.mouse = at;
+                          Client::Kernel::LatchTheLeftButton(scene.world.Mouse(), true, true);
+                      });
+    };
+    constexpr std::int32_t CloseColumn = Client::Tests::QuestAlone + 105;
+    EXPECT_EQ(seenAt("solo-en-curso-completa", {OverTheFinish, 390}).finish, FinishKind::Pressed);
+    EXPECT_EQ(seenAt("solo-en-curso-completa", {OverTheFinish, 360}).finish, FinishKind::Normal);
+    EXPECT_TRUE(seenAt("solo-en-curso-completa", {CloseColumn, 135}).closeHelp.shown);
+    EXPECT_FALSE(seenAt("solo-en-curso-completa", {CloseColumn, 145}).closeHelp.shown);
+    EXPECT_TRUE(seenAt("boton-cerrado-ayuda", {310, 210}).buttonHelp.shown);
+    EXPECT_FALSE(seenAt("boton-cerrado-ayuda", {310, 240}).buttonHelp.shown);
+}
+
+// The layout the document's zones give is the one the next turn and the step read; without zones it stays.
+TEST_F(QuestViewTest, TheDocumentsLayoutIsKept)
+{
+    CharacterScene scene(m_data);
+    scene.sprites.Begin({640, 480});
+    StateOf("solo-en-curso-completa").setUp(scene);
+    QuestLayout moved;
+    moved.close.left = 30;
+    bool answers = true;
+    scene.world.States().quest.ports = QuestPorts{.show = [&](const QuestView&) -> std::optional<QuestLayout>
+                                                  { return answers ? std::optional(moved) : std::nullopt; }};
+
+    ASSERT_TRUE(DrawTheTurn(scene).HasValue());
+    EXPECT_EQ(scene.world.States().quest.layout, moved);
+    answers = false;
+    ASSERT_TRUE(DrawTheTurn(scene).HasValue());
+    EXPECT_EQ(scene.world.States().quest.layout, moved);
 }
 } // namespace

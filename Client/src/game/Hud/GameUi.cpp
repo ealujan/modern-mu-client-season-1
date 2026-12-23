@@ -78,6 +78,8 @@
 #include "Ui/GameDialogs.h"
 #include "Ui/GameKeys.h"
 #include "Ui/GameUiState.h"
+#include "Ui/Widget.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/KitMetrics.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/MessageArea.h"
@@ -319,10 +321,11 @@ bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t to
     return context.mouseX >= left && context.mouseX < right && context.mouseY >= top && context.mouseY < bottom;
 }
 
-// InRect with a layout's box at the corner (x, y).
+// The mouse in a layout's box at the corner (x, y).
 bool InBox(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
 {
-    return InRect(context, x + box.left, y + box.top, x + box.left + box.width, y + box.top + box.height);
+    return Ui::WindowDrawing::MouseInBox(Ui::Point{context.mouseX, context.mouseY}, static_cast<float>(x + box.left),
+                                         static_cast<float>(y + box.top), box.width, box.height);
 }
 
 Core::Expected<void, std::string> Toggle(Ui::PanelRegistry& panels, Ui::PanelId id)

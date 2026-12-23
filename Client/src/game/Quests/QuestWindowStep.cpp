@@ -12,6 +12,8 @@
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
+#include "Ui/GameWindowDrawing.h"
+#include "Ui/Widget.h"
 #include "Ui/PanelRegistry.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
@@ -72,10 +74,11 @@ Core::Expected<void, std::string> SendTheQuestState(const Ui::GameUiContext& con
     return {};
 }
 
-// InRect with a layout's box from the corner x, at its own y (Q-C872) with y at 0.
+// The mouse in a layout's box from (x, y): the corner, or (0, 0) for a box at a screen place.
 bool MouseInBox(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
 {
-    return MouseIn(context, x + box.left, y + box.top, x + box.left + box.width, y + box.top + box.height);
+    return Ui::WindowDrawing::MouseInBox(Ui::Point{context.mouseX, context.mouseY}, static_cast<float>(x + box.left),
+                                         static_cast<float>(y + box.top), box.width, box.height);
 }
 
 // The window's box: that of the corner the step chose.
@@ -221,7 +224,7 @@ Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& co
     const auto complete = CanCompleteTheQuest(context.world, quest);
     if (!complete.HasValue())
         return Core::Unexpected(complete.Error());
-    if (complete.Value() && MouseInBox(context, quest.x, 0, quest.layout.finish) && mouse.pendingClick)
+    if (complete.Value() && MouseInBox(context, quest.x, quest.y, quest.layout.finish) && mouse.pendingClick)
     {
         // 0x41aaa1..0x41b0cc: the A2, the click and the button down at 0 (0x77f3b10 and 0x6c8dcc stay) and the sound.
         if (auto sent = SendTheQuestState(context, quest, "0x41aaa1"); !sent.HasValue())
@@ -254,7 +257,7 @@ Core::Expected<void, std::string> StepTheQuestList(const Ui::GameUiContext& cont
         const bool chosen = tab == static_cast<std::int32_t>(quest.tab);
         const auto index = static_cast<std::size_t>(tab);
         const Kernel::LayoutBox& box = chosen ? quest.layout.chosenTabs[index] : quest.layout.tabs[index];
-        if (!MouseInBox(context, quest.x, 0, box) || !mouse.pendingClick)
+        if (!MouseInBox(context, quest.x, quest.y, box) || !mouse.pendingClick)
             continue;
         // 0x41b23e..0x41b24d: tabs 1 and 2 do not spend the click. 0x41b253..0x41b281: tab 0 spends it and stays
         // chosen; the C1 9F of 0x41b287 asks for a tab other than the chosen one and 0, which does not exist (Q-C845).

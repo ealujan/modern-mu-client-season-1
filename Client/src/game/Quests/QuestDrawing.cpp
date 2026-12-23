@@ -20,7 +20,6 @@
 #include "Ui/HudPrimitives.h"
 #include "Ui/ZenText.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -182,13 +181,18 @@ void DrawTheAskedNames(Drawing& drawing)
     }
 }
 
-// The label's colour: the body's with every item, the last item's with one missing.
-Render::PackedColor FinishLabelColor(const QuestView& view)
+Render::PackedColor FinishLabelColor(FinishLabelKind kind)
 {
-    const bool missing = std::ranges::any_of(view.askedItems, [](const AskedItem& item) { return item.missing; });
-    if (!missing)
-        return QuestColors::Body;
-    return view.finishLabelMissing ? QuestColors::MissingItem : QuestColors::Answer;
+    switch (kind)
+    {
+    case FinishLabelKind::LastPresent:
+        return QuestColors::Answer;
+    case FinishLabelKind::LastMissing:
+        return QuestColors::MissingItem;
+    case FinishLabelKind::Complete:
+        break;
+    }
+    return QuestColors::Body;
 }
 
 // 0x41baa5..0x41bbf8: the line, the asked names and the finish button.
@@ -204,9 +208,10 @@ void DrawTheFinish(Drawing& drawing, std::string_view label)
     else if (drawing.view.finish == FinishKind::Pressed)
         sprites.SetColor(PressedGrey);
     const float button = F32(static_cast<double>(left) + 35.0);
-    Quad(sprites, FinishSlot, button, 355.0f, 120.0f, 24.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
-    DrawCentered(drawing, Truncate(static_cast<double>(button) + 60.0), 0x168, label, FontKind::Normal,
-                 TextColors{.text = FinishLabelColor(drawing.view)});
+    const float buttonTop = F32(static_cast<double>(drawing.y) + 355.0);
+    Quad(sprites, FinishSlot, button, buttonTop, 120.0f, 24.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
+    DrawCentered(drawing, Truncate(static_cast<double>(button) + 60.0), drawing.y + 0x168, label, FontKind::Normal,
+                 TextColors{.text = FinishLabelColor(drawing.view.finishLabelKind)});
     sprites.SetColor(White);
 }
 
@@ -265,7 +270,7 @@ void DrawTheTabs(Drawing& drawing)
     {
         const bool chosen = tab == static_cast<std::int32_t>(drawing.view.tab);
         const float height = chosen ? 16.0f : 14.0f;
-        const float top = chosen ? 235.0f : 237.0f;
+        const float top = F32(static_cast<double>(drawing.y) + (chosen ? 235.0 : 237.0));
         drawing.sprites.SetColor(tab == 0 ? White : DisabledTabRed);
         Quad(drawing.sprites, TabSlot, F32(static_cast<double>(tab) * 51.0 + static_cast<double>(tabsLeft)), top, 49.0f,
              height, 0.0f, 0.0f, 0.765625f, 1.0f);

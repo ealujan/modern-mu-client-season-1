@@ -131,31 +131,43 @@ public:
     }
     void Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override
     {
-        m_drawn.push_back(HexOf(text));
+        Note(text, style);
         m_inner.Draw(x, y, text, style);
     }
     void DrawClippedAtLeft(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override
     {
-        m_drawn.push_back(HexOf(text));
+        Note(text, style);
         m_inner.DrawClippedAtLeft(x, y, text, style);
     }
     void DrawColumns(int x, int y, std::string_view text, const Render::Text::TextStyle& style, int firstColumn,
                      int columns) override
     {
-        m_drawn.push_back(HexOf(text));
+        Note(text, style);
         m_inner.DrawColumns(x, y, text, style, firstColumn, columns);
     }
     void DrawColumnsAtPixels(int pixelX, int pixelY, std::string_view text, const Render::Text::TextStyle& style,
                              int firstColumn, int columns) override
     {
-        m_drawn.push_back(HexOf(text));
+        Note(text, style);
         m_inner.DrawColumnsAtPixels(pixelX, pixelY, text, style, firstColumn, columns);
     }
     void DrawBoxed(int x, int y, std::string_view text, const Render::Text::TextStyle& style,
                    const Render::Text::BoxShape& box, bool clampY) override
     {
-        m_drawn.push_back(HexOf(text));
+        Note(text, style);
         m_inner.DrawBoxed(x, y, text, style, box, clampY);
+    }
+
+    // The colour the last draw of `text` had; none if it was not drawn.
+    [[nodiscard]] std::optional<Render::PackedColor> ColorOf(std::string_view text) const
+    {
+        const std::string hex = HexOf(text);
+        for (std::size_t at = m_drawn.size(); at > 0; --at)
+        {
+            if (m_drawn[at - 1] == hex)
+                return m_colors[at - 1];
+        }
+        return std::nullopt;
     }
 
     // The drawn texts, as hex joined by "|" in draw order ("-" with none).
@@ -168,8 +180,15 @@ public:
     }
 
 private:
+    void Note(std::string_view text, const Render::Text::TextStyle& style)
+    {
+        m_drawn.push_back(HexOf(text));
+        m_colors.push_back(style.colors.text);
+    }
+
     Render::Frame::ITextDrawer& m_inner;
     std::vector<std::string> m_drawn;
+    std::vector<Render::PackedColor> m_colors;
 };
 
 // A HUD frame's world, its rand() and its 2D, fresh for each state, with the texts drawn into the batch by the fake
