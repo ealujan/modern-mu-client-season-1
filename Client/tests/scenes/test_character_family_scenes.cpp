@@ -784,6 +784,35 @@ bool SentInTheFrames(const std::vector<std::string>& lines, std::string_view pac
                                [&sent](const std::string& line) { return line.find(sent) != std::string::npos; });
 }
 
+// R19: no path opens the window before the panels' step, so its first step reads the corner its first draw wrote. On a
+// window never drawn, opened with C or with the bar's button, the press on a stat's button spends the point and a press
+// in the top left corner walks.
+TEST_F(CharacterScenesTest, TheFirstStepReadsTheCornerTheDrawWrote)
+{
+    std::vector<Stretch> stretches;
+    for (const Stretch& stretch : TheCharacterStretches())
+    {
+        if (stretch.name.starts_with("first-c-opening"))
+            stretches.push_back(stretch);
+    }
+    ASSERT_EQ(stretches.size(), 2u);
+    stretches.push_back({.name = "first-bar-opening-press-on-a-stat",
+                         .points = 5,
+                         .neverDrawn = true,
+                         .presses = {{Gesture::Left, Canvas::Hud, {391.0f, 464.0f}, Key{}, "open-with-the-bar"},
+                                     At(Gesture::Left, Unit(StatLeft + 10), Unit(StatTop + 10), "press"),
+                                     Idle()}});
+    const std::array<std::string_view, 3> Sent{"| sent c105f30600", "| sent c109d3", "| sent c105f30600"};
+    for (std::size_t index = 0; index < stretches.size(); ++index)
+    {
+        SCOPED_TRACE(stretches[index].name);
+        const std::vector<std::string> played = PlayedStretch(stretches[index]);
+        EXPECT_TRUE(std::ranges::any_of(played, [&](const std::string& line)
+                                        { return line.find(Sent[index]) != std::string::npos; }));
+        EXPECT_EQ(m_world->Hud().characterX, 0x1c2);
+    }
+}
+
 TEST_F(CharacterScenesTest, TheCharacterPressesReplay)
 {
     ExpectTheRecording(DataOf(FamilyWindow::Character, "presses.txt"), TheCharacterStretches(), "character window",
@@ -808,7 +837,6 @@ constexpr int TabStepUnits = 45;
 constexpr int TabWidth = 49;
 constexpr int PetCloseLeft = PetLeft + 20;
 constexpr int PetButtonLeft = 535;
-constexpr int OrderIconTop = 12;
 
 std::vector<Stretch> ThePetStretches()
 {

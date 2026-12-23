@@ -1310,15 +1310,19 @@ inline std::string AfterLineOf(const FamilyState& state, Core::PixelSize screen,
                        scene.text.Drawn());
 }
 
-// `state` on `screen` as the window draws it, with the scene started as the state sets it.
-inline FamilyDrawn DrawnFamilyState(const Tables::GameData& data, const FamilyState& state, Core::PixelSize screen)
+// What draws a window's turn: DrawTheFamilyWindow by default.
+using FamilyDraw = std::function<Core::Expected<void, std::string>(CharacterScene&)>;
+
+// `state` on `screen` as the window draws it (or `draw`), with the scene started as the state sets it.
+inline FamilyDrawn DrawnFamilyState(const Tables::GameData& data, const FamilyState& state, Core::PixelSize screen,
+                                    const FamilyDraw& draw = {})
 {
     const ScopedInterfaceScale scale(state.interfacePercent);
     CharacterScene scene(data);
     scene.sprites.Begin(screen);
     state.setUp(scene);
     EnterAsInTheFrame(scene.sprites, scene.world.Panels(), state.window);
-    const Core::Expected<void, std::string> drawn = DrawTheFamilyWindow(scene, state.window);
+    const Core::Expected<void, std::string> drawn = draw ? draw(scene) : DrawTheFamilyWindow(scene, state.window);
     FamilyDrawn result;
     result.drawn = drawn.HasValue();
     if (!drawn.HasValue())
