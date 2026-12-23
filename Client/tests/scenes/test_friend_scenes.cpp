@@ -407,9 +407,9 @@ protected:
                     return window;
             return Friends();
         };
-        stretch.steps.push_back(Press([this, box] { return OnBase(box().add.edit.base, Gesture::Left, "field"); }));
+        stretch.steps.push_back(Press([box] { return OnBase(box().add.edit.base, Gesture::Left, "field"); }));
         stretch.steps.push_back(Press(
-            [this, box]
+            []
             {
                 return Typed(300.0f, 170.0f,
                              "\xC3\x91"
@@ -417,8 +417,8 @@ protected:
                              "typed");
             },
             "add edit='\\xd1"));
-        stretch.steps.push_back(Press([this, box] { return OnBase(box().add.buttons[0].base, Gesture::Hover, "ok"); }));
-        stretch.steps.push_back(Press([this, box] { return OnBase(box().add.buttons[0].base, Gesture::Left, "ok"); }));
+        stretch.steps.push_back(Press([box] { return OnBase(box().add.buttons[0].base, Gesture::Hover, "ok"); }));
+        stretch.steps.push_back(Press([box] { return OnBase(box().add.buttons[0].base, Gesture::Left, "ok"); }));
         return stretch;
     }
 
@@ -552,10 +552,10 @@ protected:
         stretch.steps.push_back(Do([this] { Receive(TheRoomAnswer()); },
                                    [] { return At(Gesture::Hover, 320.0f, 100.0f, "answer"); }, "chat mode"));
         stretch.steps.push_back(Press([] { return At(Gesture::Hover, 330.0f, 100.0f, "connected"); }));
-        stretch.steps.push_back(Press([this, chat] { return OnBase(chat().chat.edit.base, Gesture::Left, "field"); }));
+        stretch.steps.push_back(Press([chat] { return OnBase(chat().chat.edit.base, Gesture::Left, "field"); }));
         stretch.steps.push_back(Press([] { return Typed(100.0f, 100.0f, "hola", "typed"); }, "edit='hola',4"));
         stretch.steps.push_back(Press([] { return At(Gesture::Key, 100.0f, 100.0f, "enter", Key::Enter); }));
-        stretch.steps.push_back(Press([this, chat] { return CrossOf(chat().base, "close-chat"); }));
+        stretch.steps.push_back(Press([chat] { return CrossOf(chat().base, "close-chat"); }));
         return stretch;
     }
 
@@ -572,24 +572,23 @@ protected:
             m_chat = Client::Tests::OpenAChatIn(*m_world, 40, 30, 1, 20);
         };
         const auto chat = [this]() -> Client::Ui::OldWindow& { return Windows().windows.at(m_chat); };
-        stretch.steps.push_back(Press([this, chat] { return OnBase(chat().chat.edit.base, Gesture::Left, "field"); }));
+        stretch.steps.push_back(Press([chat] { return OnBase(chat().chat.edit.base, Gesture::Left, "field"); }));
         stretch.steps.push_back(Press([] { return Typed(100.0f, 100.0f, "hola", "typed"); }, "edit='hola',4"));
         stretch.steps.push_back(Press([] { return At(Gesture::Key, 100.0f, 100.0f, "enter", Key::Enter); }));
         stretch.steps.push_back(
-            Press([this, chat] { return OnBase(chat().chat.inviteButton.base, Gesture::Hover, "invite"); }));
+            Press([chat] { return OnBase(chat().chat.inviteButton.base, Gesture::Hover, "invite"); }));
         stretch.steps.push_back(
-            Press([this, chat] { return OnBase(chat().chat.inviteButton.base, Gesture::Left, "invite"); }));
+            Press([chat] { return OnBase(chat().chat.inviteButton.base, Gesture::Left, "invite"); }));
         // The button's message is handled one step later.
         stretch.steps.push_back(Press([] { return At(Gesture::Hover, 320.0f, 20.0f, "after-invite"); }, "mode=2"));
         stretch.steps.push_back(
-            Press([this, chat]
+            Press([chat]
                   { return OnRow(chat().chat.invite, chat().chat.invitable.size(), 0, Gesture::Left, "invite-row"); }));
         stretch.steps.push_back(
-            Press([this, chat] { return OnBase(chat().chat.sendButton.base, Gesture::Left, "send-invite"); }));
-        stretch.steps.push_back(
-            Press([this, chat]
-                  { return OnRow(chat().chat.lines, chat().chat.wrappedRows.size(), 3, Gesture::Left, "line"); }));
-        stretch.steps.push_back(Press([this, chat] { return CrossOf(chat().base, "close-chat"); }));
+            Press([chat] { return OnBase(chat().chat.sendButton.base, Gesture::Left, "send-invite"); }));
+        stretch.steps.push_back(Press(
+            [chat] { return OnRow(chat().chat.lines, chat().chat.wrappedRows.size(), 3, Gesture::Left, "line"); }));
+        stretch.steps.push_back(Press([chat] { return CrossOf(chat().base, "close-chat"); }));
         return stretch;
     }
 
