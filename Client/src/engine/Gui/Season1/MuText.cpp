@@ -147,6 +147,10 @@ void MuText::OnPropertyChange(const Rml::PropertyIdSet& changed)
         const Rml::Property* property = GetProperty(LetterSizeId);
         m_letterSize = property != nullptr ? property->Get<float>() : 0.0f;
     }
+    if (ChangesTextColors(changed))
+    {
+        ReadStyle();
+    }
 }
 
 void MuText::OnRender()
@@ -386,8 +390,9 @@ void MuText::ReadStyle()
     {
         WarnAboutAttribute(*this, "background", background, "a dword in hex, 0xAABBGGRR");
     }
-    m_style.colors = {.text = textColor.value_or(defaults.text),
-                      .background = backgroundColor.value_or(defaults.background)};
+    // A kind's rule wins over the attributes, as mu-tint does.
+    m_style.colors = {.text = TextColorOf(*this).value_or(textColor.value_or(defaults.text)),
+                      .background = BackgroundOf(*this).value_or(backgroundColor.value_or(defaults.background))};
 }
 
 void MuText::ReadAlign()
