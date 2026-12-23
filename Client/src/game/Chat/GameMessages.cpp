@@ -120,6 +120,8 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                          .textHeight = hud.arrowsTextHeight,
                                          .time = &world.Time()};
     Ui::MessagesView filled;
+    // Set before the first show: both shows hand the same view.
+    filled.areaShown = !inTheGame || world.GameUi().chatModes.placement == 1;
     const auto show = [&chat, &filled, &sprites, &text, inTheGame](Ui::MessageLayer layer)
     {
         if (chat.messagePorts.show)
@@ -134,7 +136,7 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
         Ui::FillTheNotices(chat.area, hud.messageFrame, context, world.GameUi().chatModes.placement, filled.notices);
         show(Ui::MessageLayer::Notices);
     }
-    if (world.GameUi().chatModes.placement != 1 && inTheGame)
+    if (!filled.areaShown)
         return;
     const Kernel::ActorState& hero = world.Hero();
     const Ui::MessageAreaView view{.mouseX = mouse.x,
@@ -144,7 +146,6 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                    .heroName = Actors::HeroNameOf(hero),
                                    .showChat = world.GameUi().chatModes.showChat,
                                    .crywolfStage = world.Crywolf().stage};
-    filled.areaShown = true;
     Ui::FillTheMessageArea(chat.area, hud.messageFrame, context, view, filled.area);
     show(Ui::MessageLayer::Area);
 }

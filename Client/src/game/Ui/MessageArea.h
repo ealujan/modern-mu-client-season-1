@@ -181,9 +181,7 @@ GAME_API void FillTheMessageArea(const MessageAreaState& area, MessageFrameState
 GAME_API void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
                              std::int32_t chatPlacement, std::vector<NoticeLine>& notices);
 
-// The fills drawn as 0x5554e0 and 0x554810 drew them (Ui/MessageDrawing).
+// FillTheMessageArea drawn as 0x5554e0 drew it (Ui/MessageDrawing).
 GAME_API void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame,
                                  const MessageDrawContext& context, const MessageAreaView& view);
-void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                    std::int32_t chatPlacement);
 } // namespace Client::Ui

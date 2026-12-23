@@ -374,11 +374,4 @@ void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, 
     DrawTheMessagesView(MessageLayer::Area, filled, context.sprites, context.text);
 }
 
-void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                    std::int32_t chatPlacement)
-{
-    MessagesView filled;
-    FillTheNotices(area, frame, context, chatPlacement, filled.notices);
-    DrawTheMessagesView(MessageLayer::Notices, filled, context.sprites, context.text);
-}
 } // namespace Client::Ui

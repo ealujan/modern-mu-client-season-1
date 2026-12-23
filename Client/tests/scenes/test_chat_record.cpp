@@ -319,15 +319,16 @@ constexpr std::string_view GamePressesHeader = "chat Task 1, Step 3: each frame 
                                                "draws then): a system text and an error text arriving, a notice, the "
                                                "clocks running out (StepTheMessageClocks), the\n"
                                                "hover swap with the chat open in the safe zone, and the idle step "
-                                               "after each. The ported drawing of claude/lanes-meet\n"
-                                               "ca8a9f39.";
+                                               "after each, from the 120 empty messages a scene enters with; then "
+                                               "another's row on the area,\n"
+                                               "hovered and right-clicked. The ported drawing of 741e60a2.";
 
 constexpr std::string_view FrontPressesHeader =
     "chat Task 1, Step 3: each frame of the messages at the {} at 1920 x 1080 (Chat::DrawTheMessages on that scene's\n"
     "canvas; the front end's own frames cannot draw them in the harness, which has no loaded world and models): a\n"
     "message and a notice added as 0x555190 and 0x554610 do, the clocks running out (StepTheMessageClocks), the hover\n"
-    "swap, and the batch each frame leaves for what draws next ({}). The ported drawing of claude/lanes-meet\n"
-    "ca8a9f39.";
+    "swap, and the batch each frame leaves for what draws next ({}), from the 120 empty messages a scene enters with.\n"
+    "The ported drawing of 741e60a2.";
 
 std::string FrontHeader(std::string scene, std::string document)
 {

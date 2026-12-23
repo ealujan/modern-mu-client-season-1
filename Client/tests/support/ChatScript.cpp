@@ -2,6 +2,9 @@
 #include "support/ChatScript.h"
 
 #include "Chat/ChatRuntime.h"
+#include "Chat/GameMessages.h"
+#include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
@@ -30,7 +33,9 @@
 #include <cstdint>
 #include <format>
 #include <functional>
+#include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -1051,12 +1056,56 @@ std::vector<Stretch> ChatScriptScene::ChatScript()
 // The messages in the game with the log in its window (the old area draws then): a system text and an error text
 // arriving, a notice, the hover swap with the chat open in the safe zone, the clocks running out, and the idle step
 // after each.
+// On the area's last row, another's: the hover swap with the chat open in the safe zone over a few frames, and the
+// right click that takes the name (0x59ff98, which reads the width the draw wrote). The row is put by the game's own
+// opener: no packet leaves a named row in the old area. The click is on the Hud canvas, where the step reads the mouse
+// (StepTheKeysAndButtons), and not on the LeftTop one, where the row is drawn: a finding of this script.
+void ChatScriptScene::AddTheAreaPresses(Stretch& stretch)
+{
+    constexpr float LastRowY = 71.0f;
+    stretch.steps.push_back(Do(
+        [this]
+        {
+            m_world->Hero().safeZone = 1;
+            const SixColumnMeasure measure;
+            const auto added = Chat::AddGameMessage(*m_world, m_world->States().chat, measure, Render::ReferenceScreen,
+                                                    "Zorzal", "Texto de otro en el area", Ui::SystemMessage);
+            EXPECT_TRUE(added.HasValue()) << (added.HasValue() ? "" : added.Error());
+        },
+        [] { return KeyPress(Key::Enter, "enter-open"); }, "open=1"));
+    // The DC's text colour each hover leaves: the last row's, swapped or not.
+    const auto colours = std::make_shared<std::set<std::uint32_t>>();
+    for (int at = 0; at < 8; ++at)
+    {
+        PressStep hover = Press(
+            [at] { return At(Gesture::Hover, Canvas::LeftTop, 8.0f + static_cast<float>(at), LastRowY, "hover-row"); });
+        // The area's row is among what the frame draws.
+        hover.reaches = "Zorzal: Texto de otro en el area";
+        hover.effect = PressEffect{.named = "leave the hovered row's colours swapped in some frame and not in others",
+                                   .happened = [this, colours, at](const ChatSnap&, const ChatSnap&, const auto&)
+                                   {
+                                       colours->insert(Render::BitsOf(m_world->Hud().textColors.text));
+                                       return at < 7 || colours->size() > 1;
+                                   }};
+        stretch.steps.push_back(std::move(hover));
+    }
+    stretch.steps.push_back(With(
+        Press([] { return At(Gesture::Right, Canvas::Hud, 8.0f, LastRowY, "right-click-area-row"); }),
+        "take the name of the area's row to the whisper", [this](const ChatSnap&, const ChatSnap& after, const auto&)
+        { return Ui::CStringOf(Input().whisperBuffer) == "Zorzal" && after.sound == ButtonSoundValue; }));
+    stretch.steps.push_back(Then());
+}
+
 Stretch ChatScriptScene::MessagesInTheGame()
 {
     Stretch stretch{.name = "area", .prepare = {}, .steps = {}};
     stretch.prepare = [this]
     {
         ThePacketOfTheOptions();
+        // As every real scene enters: the area shows the last of its 120 rows.
+        const SixColumnMeasure measure;
+        const auto emptied = Chat::AddTheEmptyMessages(*m_world, m_world->States().chat, &measure);
+        EXPECT_TRUE(emptied.HasValue()) << (emptied.HasValue() ? "" : emptied.Error());
         Run("window");
         Run("window");
     };
@@ -1071,12 +1120,7 @@ Stretch ChatScriptScene::MessagesInTheGame()
     arrive("notice-1", NoticePacket(0, "Aviso del centro"));
     arrive("notice-2", NoticePacket(0, "Otro aviso del centro, mas largo, que tambien se parte en dos renglones"));
     arrive("whisper-failed", ChatPacket(0x0c, {}, {}));
-    // The hover swap: the chat open in the safe zone with the mouse over another's row, over a few frames.
-    stretch.steps.push_back(
-        Do([this] { m_world->Hero().safeZone = 1; }, [] { return KeyPress(Key::Enter, "enter-open"); }, "open=1"));
-    for (int at = 0; at < 8; ++at)
-        stretch.steps.push_back(Press(
-            [at] { return At(Gesture::Hover, Canvas::LeftTop, 8.0f + static_cast<float>(at), 8.0f, "hover-row"); }));
+    AddTheAreaPresses(stretch);
     stretch.steps.push_back(Press([] { return KeyPress(Key::Enter, "enter-close"); }));
     stretch.steps.push_back(Then());
     // The clocks run out: the old area's (150 steps) and the notices' (300).
