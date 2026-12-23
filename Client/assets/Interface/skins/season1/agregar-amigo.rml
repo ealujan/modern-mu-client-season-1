@@ -1,0 +1,27 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-viejo.rml"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- 0x4a3750, the add-a-friend box: the frame, its two buttons and the name's EDIT. -->
+<div id="marco">
+    <template src="s1-marco">
+        <div data-alias-button="addButton0" data-style-left="addButton0Left + 'dp'"
+             data-style-top="addButton0Top + 'dp'"><template src="s1-boton"/></div>
+        <div data-alias-button="addButton1" data-style-left="addButton1Left + 'dp'"
+             data-style-top="addButton1Top + 'dp'"><template src="s1-boton"/></div>
+        <mu-edit data-if="addFieldShown" mode="alpha" text-color="ffffffff" background="00000000"
+                 data-attr-text="addFieldText" data-attr-masked="addFieldMasked"
+                 data-attr-multiline="addFieldMultiline" data-attr-first-column="addFieldFirstColumn"
+                 data-attr-caret-row="addFieldCaretRow" data-attr-caret-column="addFieldCaretColumn"
+                 data-attr-selection-start="addFieldSelectionStart" data-attr-selection-end="addFieldSelectionEnd"
+                 data-attr-black-under="addFieldBlackUnder" data-attr-row-height="addFieldRowHeight"
+                 data-attr-visible-lines="addFieldVisibleLines" data-attr-line-count="addFieldLineCount"
+                 data-style-left="addFieldLeft + 'dp'" data-style-top="addFieldTop + 'dp'"
+                 data-style-width="addFieldWidth + 'dp'" data-style-height="addFieldHeight + 'dp'"/>
+    </template>
+</div>
+</body>
+</rml>

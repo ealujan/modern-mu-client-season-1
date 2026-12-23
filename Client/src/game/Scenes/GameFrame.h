@@ -8,8 +8,15 @@
 #include "Guild/GuildMarks.h"
 #include "Hud/BarView.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CommandsWindows.h"
+#include "Gui/DuelWindows.h"
+#include "Gui/InventoryWindows.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/GuildWindows.h"
+#include "Gui/OldWindowDocuments.h"
+#include "Guild/GuildView.h"
+#include "Gui/PartyWindows.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/JointPace.h"
 #include "Maps/MapId.h"
@@ -123,6 +130,19 @@ struct GameFrame
     // The bar's documents from Enter to Leave, with a GUI host, and the HUD's ports on them (BarPortsOf).
     std::unique_ptr<GameGui::BarWindows> bar;
     Hud::BarPorts barPorts;
+    // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
+    std::unique_ptr<GameGui::InventoryWindows> inventory;
+    // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are
+    // PartyWindowState::ports, RuntimeStates::commandsPorts and SocialState::duelPorts.
+    std::unique_ptr<GameGui::PartyWindows> party;
+    std::unique_ptr<GameGui::CommandsWindows> commands;
+    std::unique_ptr<GameGui::DuelWindows> duel;
+    // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.
+    std::unique_ptr<GameGui::GuildWindows> guild;
+    Guild::GuildPorts guildPorts;
+    // The old windows' documents from Enter to Leave, with a GUI host: the stage "old windows" shows each window in
+    // its turn.
+    std::unique_ptr<GameGui::OldWindowDocuments> oldWindows;
     // The step's Enter kept a new screen in the options' question: the chat does not read it.
     bool enterTaken = false;
 };

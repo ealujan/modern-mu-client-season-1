@@ -11,7 +11,6 @@
 #include "Hud/BarView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "support/BarDocuments.h"
 #include "support/BarScenes.h"
 #include "support/BarZoneWalk.h"
 #include "support/ExampleBarZones.h"
@@ -22,6 +21,7 @@
 #include "support/OriginalBarZones.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
+#include "support/SkinDocuments.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -60,9 +60,9 @@ constexpr std::array<std::string_view, 7> Season1BarArt{
 // Reference y from which the band of the bar starts.
 constexpr float BandY = 432.0f;
 
-Tests::BarDocuments ExampleDocuments(Core::PixelSize screen)
+Tests::SkinDocuments ExampleDocuments(Core::PixelSize screen)
 {
-    return Tests::BarDocuments(screen, Tests::BarDocuments::FakeLetters, Example);
+    return Tests::SkinDocuments(screen, Tests::SkinDocuments::FakeLetters, nullptr, std::string(Example));
 }
 
 // The files read by the window that read `document` of the example, none if no window did.
@@ -111,32 +111,34 @@ protected:
         m_zones = Tests::ExampleBarZones(m_view);
     }
 
-    void ShowTheBar(Tests::BarDocuments& documents, Core::PixelSize screen) const
+    void ShowTheBar(BarWindows& windows, Core::PixelSize screen) const
     {
         for (const Tests::ShownLayer& shown : m_layers)
-            documents.windows->Show(shown.layer, shown.view, Tests::HudOf(screen));
+            windows.Show(shown.layer, shown.view, Tests::HudOf(screen));
     }
 
     // Each layer shown `view`, then drawn into documents.list, one layer's commands after the other.
-    static void DrawTheBar(Tests::BarDocuments& documents, const Hud::BarView& view, Core::PixelSize screen)
+    static void DrawTheBar(Tests::SkinDocuments& documents, BarWindows& windows, const Hud::BarView& view,
+                           Core::PixelSize screen)
     {
         const Render::CanvasTransform hud = Tests::HudOf(screen);
         documents.list.ClearCommands();
         for (const Hud::BarLayer layer :
              {Hud::BarLayer::Fondo, Hud::BarLayer::Medidores, Hud::BarLayer::Barra, Hud::BarLayer::Frente})
         {
-            documents.windows->Show(layer, view, hud);
-            documents.windows->Draw(layer, hud, documents.list);
+            windows.Show(layer, view, hud);
+            windows.Draw(layer, hud, documents.list);
         }
     }
 
     // How many commands the layer draws.
-    static std::size_t CommandsOf(Tests::BarDocuments& documents, Hud::BarLayer layer, const Hud::BarView& view)
+    static std::size_t CommandsOf(Tests::SkinDocuments& documents, BarWindows& windows, Hud::BarLayer layer,
+                                  const Hud::BarView& view)
     {
         const Render::CanvasTransform hud = Tests::HudOf(Xga);
-        documents.windows->Show(layer, view, hud);
+        windows.Show(layer, view, hud);
         documents.list.ClearCommands();
-        documents.windows->Draw(layer, hud, documents.list);
+        windows.Draw(layer, hud, documents.list);
         return documents.list.Commands().size();
     }
 
@@ -147,13 +149,14 @@ protected:
 
 TEST_F(ExampleBarTest, TheExampleBringsOnlyTheBar)
 {
-    Tests::BarDocuments documents = ExampleDocuments(Xga);
-    ASSERT_NE(documents.windows, nullptr);
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
 
-    EXPECT_GT(CommandsOf(documents, Hud::BarLayer::Fondo, m_view), 0u);
-    EXPECT_EQ(CommandsOf(documents, Hud::BarLayer::Medidores, m_view), 0u);
-    EXPECT_EQ(CommandsOf(documents, Hud::BarLayer::Barra, m_view), 0u);
-    EXPECT_GT(CommandsOf(documents, Hud::BarLayer::Frente, m_view), 0u);
+    EXPECT_GT(CommandsOf(documents, *windows, Hud::BarLayer::Fondo, m_view), 0u);
+    EXPECT_EQ(CommandsOf(documents, *windows, Hud::BarLayer::Medidores, m_view), 0u);
+    EXPECT_EQ(CommandsOf(documents, *windows, Hud::BarLayer::Barra, m_view), 0u);
+    EXPECT_GT(CommandsOf(documents, *windows, Hud::BarLayer::Frente, m_view), 0u);
     EXPECT_FALSE(FilesOf(*documents.host, "barra-fondo").empty());
     EXPECT_FALSE(FilesOf(*documents.host, "barra-frente").empty());
     ExpectNoProblem(documents.sink);
@@ -198,29 +201,32 @@ TEST_F(ExampleBarTest, TheOtherWindowsAreSeason1s)
 TEST_F(ExampleBarTest, ExampleZonesAreTheTablesRectangles)
 {
     {
-        Tests::BarDocuments documents = ExampleDocuments(Xga);
-        ASSERT_NE(documents.windows, nullptr);
-        ShowTheBar(documents, Xga);
-        Tests::ExpectTheZones(documents, m_zones, Xga, [](int /*x*/, int /*y*/) { return true; });
+        Tests::SkinDocuments documents = ExampleDocuments(Xga);
+        const auto windows = documents.OpenWindows<BarWindows>();
+        ASSERT_NE(windows, nullptr);
+        ShowTheBar(*windows, Xga);
+        Tests::ExpectTheZones(documents, *windows, m_zones, Xga, [](int /*x*/, int /*y*/) { return true; });
     }
-    Tests::BarDocuments documents = ExampleDocuments(FullHd);
-    ASSERT_NE(documents.windows, nullptr);
-    ShowTheBar(documents, FullHd);
-    Tests::ExpectTheZones(documents, m_zones, FullHd, Tests::EdgesAndSomeOf(FullHd, m_zones));
+    Tests::SkinDocuments documents = ExampleDocuments(FullHd);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    ShowTheBar(*windows, FullHd);
+    Tests::ExpectTheZones(documents, *windows, m_zones, FullHd, Tests::EdgesAndSomeOf(FullHd, m_zones));
 }
 
 TEST_F(ExampleBarTest, ExampleZonesFollowAResize)
 {
-    Tests::BarDocuments documents = ExampleDocuments(Xga);
-    ASSERT_NE(documents.windows, nullptr);
-    ShowTheBar(documents, Xga);
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    ShowTheBar(*windows, Xga);
 
     documents.host->Resize(Hd);
-    Tests::ExpectTheZones(documents, m_zones, Hd, Tests::EdgesAndSomeOf(Hd, m_zones));
+    Tests::ExpectTheZones(documents, *windows, m_zones, Hd, Tests::EdgesAndSomeOf(Hd, m_zones));
 
     const Tests::ScopedInterfaceScale larger(150);
     documents.host->Resize(FullHd);
-    Tests::ExpectTheZones(documents, m_zones, FullHd, Tests::EdgesAndSomeOf(FullHd, m_zones));
+    Tests::ExpectTheZones(documents, *windows, m_zones, FullHd, Tests::EdgesAndSomeOf(FullHd, m_zones));
 }
 
 TEST_F(ExampleBarTest, TheExampleKeepsThePortedPiecesPlaces)
@@ -295,12 +301,13 @@ DrawnTextures TexturesOf(const Render::GuiDrawList& list, const Tests::FakeTextu
 TEST_F(ExampleBarTest, TheExampleDrawsWithItsOwnArtAndLetters)
 {
     const std::set<std::pair<int, int>> sizes = ArtSizes();
-    Tests::BarDocuments documents = ExampleDocuments(Xga);
-    ASSERT_NE(documents.windows, nullptr);
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
 
     for (const Hud::BarLayer layer : {Hud::BarLayer::Fondo, Hud::BarLayer::Frente})
     {
-        static_cast<void>(CommandsOf(documents, layer, m_view));
+        static_cast<void>(CommandsOf(documents, *windows, layer, m_view));
         const DrawnTextures drawn = TexturesOf(documents.list, documents.store, sizes);
         EXPECT_GT(drawn.skinArt, 0u);
         EXPECT_GT(drawn.pages, 0u);
@@ -338,9 +345,10 @@ Hud::BarView AtTheEdges(Hud::BarView view)
 
 TEST_F(ExampleBarTest, TheExampleTakesEdgeValuesWithoutWarnings)
 {
-    Tests::BarDocuments documents = ExampleDocuments(Xga);
-    ASSERT_NE(documents.windows, nullptr);
-    DrawTheBar(documents, AtTheEdges(m_view), Xga);
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    DrawTheBar(documents, *windows, AtTheEdges(m_view), Xga);
     using Member = Hud::BarHelp Hud::BarView::*;
     for (const Member help :
          {&Hud::BarView::experienceHelp, &Hud::BarView::agHelp, &Hud::BarView::partyHelp, &Hud::BarView::characterHelp,
@@ -348,13 +356,13 @@ TEST_F(ExampleBarTest, TheExampleTakesEdgeValuesWithoutWarnings)
     {
         Hud::BarView view = AtTheEdges(m_view);
         view.*help = {.shown = true, .text = "Exp : 4294967295/4294967295"};
-        DrawTheBar(documents, view, Xga);
+        DrawTheBar(documents, *windows, view, Xga);
     }
     for (Hud::BarOrb Hud::BarView::*orb : {&Hud::BarView::life, &Hud::BarView::mana})
     {
         Hud::BarView view = AtTheEdges(m_view);
         (view.*orb).help = {.shown = true, .text = "Vida: 0/0"};
-        DrawTheBar(documents, view, Xga);
+        DrawTheBar(documents, *windows, view, Xga);
     }
     ExpectNoProblem(documents.sink);
 }
@@ -362,8 +370,9 @@ TEST_F(ExampleBarTest, TheExampleTakesEdgeValuesWithoutWarnings)
 // With the list closed, no raven and no help, nothing is drawn above the band.
 TEST_F(ExampleBarTest, TheClosedBarLiesInItsBand)
 {
-    Tests::BarDocuments documents = ExampleDocuments(Xga);
-    ASSERT_NE(documents.windows, nullptr);
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
     Hud::BarView view = AtTheEdges(m_view);
     view.skillListOpen = false;
     view.skillList.clear();
@@ -374,7 +383,7 @@ TEST_F(ExampleBarTest, TheClosedBarLiesInItsBand)
     view.commandsOpen = true;
     view.guildOpen = true;
 
-    DrawTheBar(documents, view, Xga);
+    DrawTheBar(documents, *windows, view, Xga);
 
     ASSERT_FALSE(documents.list.Commands().empty());
     const float top = Tests::HudOf(Xga).Y(BandY);

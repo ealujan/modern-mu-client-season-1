@@ -39,10 +39,10 @@ inline constexpr std::uint8_t FirstOfflineFriendState = 0xfd;
 void AddAPendingChat(Ui::OldWindowManager& manager, std::string_view name);
 void ForgetAPendingChat(Ui::OldWindowManager& manager, std::string_view name);
 // 0x4a4990: the chat at the end of +0xb4.
-void AddTheChatToTheList(Ui::OldWindowManager& manager, std::int32_t id);
+GAME_API void AddTheChatToTheList(Ui::OldWindowManager& manager, std::int32_t id);
 // 0x4a5e50: sound 0x28 and, if it was not there, the chat at the end of +0x118.
-void MarkTheChatWaiting(Ui::OldWindowManager& manager, std::int32_t id, std::optional<Audio::SoundId>& sound,
-                        std::function<void(Audio::SoundId)> soundRequest = {});
+GAME_API void MarkTheChatWaiting(Ui::OldWindowManager& manager, std::int32_t id, std::optional<Audio::SoundId>& sound,
+                                 std::function<void(Audio::SoundId)> soundRequest = {});
 // 0x495530: the chat's friend (the first member who is not the hero, with under 3; type 1), none (type 0) or the room
 // of 3 or more (type 2). It leaves the members list's +0x144 at 1 (0x49553c).
 [[nodiscard]] GAME_API std::string ChatFriend(Ui::OldWindow& chat, std::string_view hero, std::int32_t& kind);

@@ -1,5 +1,6 @@
 #include "Gui/GuiContext.h"
 
+#include "Gui/GuiUnits.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
 
@@ -31,6 +32,16 @@ void GuiContext::SetCanvas(const Render::CanvasTransform& canvas)
 Season1Services& GuiContext::Season1() const
 {
     return m_season1;
+}
+
+GuiUnits GuiContext::Units() const
+{
+    return m_units;
+}
+
+void GuiContext::SetUnits(GuiUnits units)
+{
+    m_units = units;
 }
 
 GuiContext* GuiContextOf(const Rml::Element& element)

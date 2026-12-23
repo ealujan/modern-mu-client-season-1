@@ -1,0 +1,30 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 1024dp;
+            height: 768dp;
+            pointer-events: none;
+        }
+        mu-text {
+            display: block;
+            position: absolute;
+        }
+        #color[kind=sumado] {
+            mu-text-color: #ff9664ff;
+        }
+        #fondo[kind=resaltado] {
+            mu-background: #10203040;
+        }
+    </style>
+</head>
+<!-- One mu-text for each way a text is coloured (character Task 3): a text colour that a kind's rule can change over the
+     attribute's, a background that a kind's rule can change, and a tint above 1 (Q-C677's cross-fade). -->
+<body data-model="textos">
+    <mu-text id="color" mode="alpha" text="Fuerza" text-color="ff00ff00" data-attr-kind="tipo"
+             style="left: 100dp; top: 50dp;"></mu-text>
+    <mu-text id="fondo" mode="alpha" text="Vida" background="ff0000ff" data-attr-kind="tipo"
+             style="left: 100dp; top: 80dp;"></mu-text>
+    <mu-text id="alfa" mode="alpha" text="Clase" data-attr-tint="tinte" style="left: 100dp; top: 110dp;"></mu-text>
+</body>
+</rml>

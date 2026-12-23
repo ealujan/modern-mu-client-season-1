@@ -4,13 +4,12 @@
 #include "Tables/Credits.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Render/SpriteBatch.h"
 #include "Render/PackedColor.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
 
-#include "support/RecordingTextDrawer.h"
 #include "support/UiInput.h"
+#include "FrontEnd/LoginViews.h"
 
 #include <gtest/gtest.h>
 
@@ -303,38 +302,21 @@ TEST(CreditsWindowTest, WithoutTheFocusNothingMoves)
     EXPECT_TRUE(input.TakePress(Key::Escape));
 }
 
-// 0x63f6b0: the title at 20 and the role at 46, centered across the whole width; two names at 72, in the second and
-// third quarters (160 and 320 of 640, W / 4 wide), with their color.
+// 0x63f6b0: the title and the role, and two names in the second and third quarters (160 and 320 of 640, W / 4 wide),
+// with their color; the drawing is the document's.
 TEST(CreditsWindowTest, TheTextsGoInColumns)
 {
     const std::vector<CreditEntry> table = ShortTable();
     CreditsWindow window = OpenWindow(table);
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
 
-    window.Draw(batch, text, Screen640);
+    const Client::FrontEnd::CreditsView view = window.View(Screen640);
 
-    ASSERT_EQ(text.texts.size(), 4U);
-    EXPECT_EQ(text.texts[0].text, "Parte");
-    EXPECT_EQ(text.texts[0].x, 305);
-    EXPECT_EQ(text.texts[0].y, 20);
-    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xffe2e2e2U});
-    EXPECT_EQ(text.texts[1].text, "Rol");
-    EXPECT_EQ(text.texts[1].y, 46);
-    EXPECT_EQ(text.texts[2].text, "Uno");
-    EXPECT_EQ(text.texts[2].x, 231);
-    EXPECT_EQ(text.texts[2].y, 72);
-    EXPECT_EQ(text.texts[2].style.colors.text, PackedColor{0xffc1eeffU});
-    EXPECT_EQ(text.texts[3].text, "Dos");
-    EXPECT_EQ(text.texts[3].x, 391);
-
-    // The base, the two halves, the ornament, the logo, the four texts, the three bars and the button.
-    std::size_t quads = 0;
-    for (const auto& command : batch.Commands())
-    {
-        quads += command.vertexCount / 6;
-    }
-    EXPECT_EQ(quads, 1U + 2U + 1U + 1U + 4U + 3U + 1U);
+    EXPECT_EQ(view.title, "Parte");
+    EXPECT_EQ(view.role, "Rol");
+    ASSERT_EQ(view.names.size(), 2U);
+    EXPECT_EQ(view.names[0].text, "Uno");
+    EXPECT_EQ(view.names[0].left, 160);
+    EXPECT_EQ(view.names[1].text, "Dos");
+    EXPECT_EQ(view.names[1].left, 320);
 }
 } // namespace

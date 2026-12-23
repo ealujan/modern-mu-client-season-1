@@ -4,6 +4,7 @@
 // IWYU pragma: always_keep
 
 #include "FrontEnd/LoginWindow.h"
+#include "FrontEnd/LoginViews.h"
 #include "Ui/TextField.h"
 
 #include <ostream>
