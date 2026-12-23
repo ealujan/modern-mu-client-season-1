@@ -1,0 +1,227 @@
+# character Task 2, lesson 17: the batch's hand-offs of the windows, of two kinds.
+# A case named like a state of quads.txt is the batch's state after that state, as the ported drawing left it.
+# "in <window> <start>" is the batch when that window starts drawing in a real GuiScene frame, and "out <window>
+# <start>" the batch when the next ported piece of the frame starts (the inventory after the character, the pet
+# after the quest and panel 0x2000 after the pet). <start> is which windows the frame has open. Every in and out
+# is read by a spy at the seam of PanelRegistry::DrawTheWindows, so none is derived from the stage before. The
+# documents tasks' TheNextPortedPieceGetsTheSameState checks against these lines.
+layer 1024x768 clase-mago character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 clase-mago character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 clase-caballero character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 clase-caballero character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 clase-elfa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 clase-elfa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 clase-gladiador character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 clase-gladiador character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 clase-senor character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 clase-senor character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sumado-mago character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sumado-mago character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sumado-caballero character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sumado-caballero character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sumado-elfa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sumado-elfa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sumado-gladiador character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sumado-gladiador character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sumado-senor character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sumado-senor character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 danio-resaltado character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 danio-resaltado character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 danio-agilidad-sin-grupo character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 danio-agilidad-sin-grupo character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 danio-agilidad-grupo-2 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 danio-agilidad-grupo-2 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 danio-agilidad-con-grupo character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 danio-agilidad-con-grupo character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 danio-agilidad-grupo-5 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 danio-agilidad-grupo-5 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 danio-nivel character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 danio-nivel character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 conjunto-con-tasa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 conjunto-con-tasa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 conjunto-sin-tasa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 conjunto-sin-tasa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sin-conjunto-con-tasa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sin-conjunto-con-tasa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 sin-conjunto-sin-tasa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 sin-conjunto-sin-tasa character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 conjunto-nivel character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 conjunto-nivel character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 baston character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 baston character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 nivel-9 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 nivel-9 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 letras-70 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 letras-70 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 letras-60 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 letras-60 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 letras-50 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 letras-50 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 letras-40 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 letras-40 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 letras-40-segunda character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 letras-40-segunda character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 puntos character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 puntos character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 puntos-senor character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 puntos-senor character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-0 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-0 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-1 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-1 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-2 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-2 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-3 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-3 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-4-senor character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-4-senor character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 boton-0-sin-apretar character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 boton-0-sin-apretar character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 pk-0 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 pk-0 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 pk-1 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 pk-1 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 pk-2 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 pk-2 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 pk-3 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 pk-3 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 pk-4 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 pk-4 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 pk-5 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 pk-5 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 pk-6 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 pk-6 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 fundido-0 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 fundido-0 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 fundido-1 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 fundido-1 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 fundido-2 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 fundido-2 character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 textos-anchos character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 textos-anchos character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 cierre-ayuda character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 cierre-ayuda character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 cierre-ayuda-borde character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 cierre-ayuda-borde character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 acentos character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 acentos character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in character closed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out character closed
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in character character
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out character character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in character quest-alone
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out character quest-alone
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in character quest-and-character
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out character quest-and-character
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in character character-and-pet
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out character character-and-pet
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
