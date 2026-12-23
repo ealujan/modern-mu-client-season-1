@@ -61,8 +61,8 @@ protected:
     }
 };
 
-// Every press of the script, the long message's stretch and the edges of the log's boxes included, does what it did
-// with the ported chat.
+// Every press of the script, the edges of the log's boxes included, does what it did with the ported chat; the long
+// messages' stretch, what it does with the log cut at the spaces (chat Task 12).
 TEST_F(ChatScenesTest, ThePressesDoWhatTheyDid)
 {
     std::vector<std::string> played;
@@ -76,6 +76,36 @@ TEST_F(ChatScenesTest, ThePressesDoWhatTheyDid)
     ASSERT_EQ(played.size(), recorded.size());
     for (std::size_t at = 0; at < played.size(); ++at)
         EXPECT_EQ(played[at], recorded[at]) << "line " << at;
+}
+
+// The word cut (chat Task 12) changes what the log holds of a long message: every line of the script outside the long
+// messages' stretch is as chat Task 1 recorded it with the ported chat.
+TEST_F(ChatScenesTest, OnlyTheLongMessagesStretchChanges)
+{
+    const auto outside = [](const std::vector<std::string>& lines)
+    {
+        std::vector<std::string> kept;
+        bool inTheStretch = false;
+        for (const std::string& line : lines)
+        {
+            if (line.starts_with("stretch "))
+                inTheStretch = line == "stretch mensaje-largo";
+            if (!inTheStretch)
+                kept.push_back(line);
+        }
+        return kept;
+    };
+    std::vector<std::string> played;
+    for (const Client::Tests::Stretch& stretch : ChatScript())
+    {
+        for (std::string& line : PlayedStretch(stretch))
+            played.push_back(std::move(line));
+    }
+    const std::vector<std::string> recorded = outside(Client::Tests::ReadLines(ChatData("presses.txt")));
+    const std::vector<std::string> now = outside(played);
+    ASSERT_EQ(now.size(), recorded.size());
+    for (std::size_t at = 0; at < now.size(); ++at)
+        EXPECT_EQ(now[at], recorded[at]) << "line " << at;
 }
 
 // The scene opens the chat's documents when it enters and gives their ports to the world; leaving closes them and

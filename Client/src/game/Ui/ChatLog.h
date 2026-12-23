@@ -159,7 +159,7 @@ struct WrappedText
 WrapByWidth(std::string_view text, const Render::Text::ITextMeasure& measure, Render::Text::FontKind font,
             Core::PixelSize screen, int width, int lines, int indent);
 
-// The chat log's lines with the word-cut fix (chat Task 4; the game does not call it yet): each line's count as
+// The chat log's lines (chat Task 12; the other callers of WrapByWidth keep the original's cut): each line's count as
 // WrapByWidth finds it (TheCountThatFits, `width` reference columns, +-4), moved back to the last space in [1, count]
 // of what is left; that space goes in neither line, and with no space the cut stays where it is. A text that fits is
 // one line and the rest take as many lines as they need, all `width` wide. The error is WrapByWidth's (0x459d21).
@@ -179,8 +179,8 @@ struct ChatMeasure
 //   - both empty: with the log outside its window and not scrolled, all the entries raise their age;
 //   - the normal chat without F2 does not go in; with F2, if the filter (0x45ddc0) lets neither the name nor the text
 //     through, neither, and with the filter set and the notices' sound (0x77f3b78) it asks for the 0x26;
-//   - with fewer than 20 bytes between the two, one entry; if not, the text split into 2 of 180 (WrapByWidth), with the
-//     name in the first;
+//   - with fewer than 20 bytes between the two, one entry; if not, as many lines of 180 as the text needs, cut at the
+//     spaces (WrapAtWords; the original cuts two at any byte, Q-C1846), with the name in the first;
 //   - then TrimTheLog, the selection at 0, the scroll one more (if it was scrolled and the type is shown), bounded.
 // It returns the sound it asks for.
 [[nodiscard]] GAME_API Core::Expected<std::optional<Audio::SoundId>, std::string>

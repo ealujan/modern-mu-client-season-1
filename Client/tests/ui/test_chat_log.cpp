@@ -93,16 +93,136 @@ TEST_F(ChatLogTest, AShortMessageGoesInFrontWithItsTypeAndNoAge)
     EXPECT_EQ(m_log.scroll, 0);
 }
 
-// 0x459c70: 40 letters measure 240 > 180; 180 / 6 = 30 letters, which measure 180 (within ±4). The second half,
-// without the name, goes before the first.
-TEST_F(ChatLogTest, ALongMessageIsCutInTwoAt180AndTheSecondHalfLosesTheName)
+// The log cuts a long message at the last space that fits (chat Task 12, Ui::WrapAtWords) and keeps all of it: spaces
+// at 4, 9, 14, 19, 24, 29 and 34, and a line of 180 (30 letters of 6) ends before the one at 29.
+TEST_F(ChatLogTest, ALongMessageIsCutAtTheLastSpaceThatFits)
 {
-    const std::string text(40, 'a');
-    Add("Ana", text, 0);
+    Add("Ana", "aaaa bbbb cccc dddd eeee ffff gggg hhhh", 0);
 
     ASSERT_EQ(m_log.entries.size(), 2u);
-    EXPECT_EQ(m_log.entries[0], Entry("", std::string(10, 'a'), 0));
-    EXPECT_EQ(m_log.entries[1], Entry("Ana", std::string(30, 'a'), 0));
+    EXPECT_EQ(m_log.entries[1], Entry("Ana", "aaaa bbbb cccc dddd eeee ffff", 0));
+    EXPECT_EQ(m_log.entries[0], Entry("", "gggg hhhh", 0));
+}
+
+// 0x459c70: a word wider than a line is cut where it stops fitting, as before; the third line is no longer lost.
+TEST_F(ChatLogTest, ALongWordIsCutAsBefore)
+{
+    Add("Ana", std::string(40, 'a'), 0);
+    Add("Beto", std::string(70, 'w'), 0);
+
+    ASSERT_EQ(m_log.entries.size(), 5u);
+    EXPECT_EQ(m_log.entries[4], Entry("Ana", std::string(30, 'a'), 0));
+    EXPECT_EQ(m_log.entries[3], Entry("", std::string(10, 'a'), 0));
+    EXPECT_EQ(m_log.entries[2], Entry("Beto", std::string(30, 'w'), 0));
+    EXPECT_EQ(m_log.entries[1], Entry("", std::string(30, 'w'), 0));
+    EXPECT_EQ(m_log.entries[0], Entry("", std::string(10, 'w'), 0));
+}
+
+// 256 bytes of words of 1 to 9 letters: every cut falls on a space, and only those spaces go.
+std::string LongText()
+{
+    std::string text;
+    for (std::size_t word = 0; text.size() < 256; ++word)
+        text += std::string(word % 9 + 1, static_cast<char>('a' + word % 26)) + ' ';
+    text.resize(255);
+    text += 'z';
+    return text;
+}
+
+TEST_F(ChatLogTest, NothingOfAMessageIsLost)
+{
+    const std::string text = LongText();
+    Add("Ana", text, 0);
+
+    ASSERT_GT(m_log.entries.size(), 2u);
+    std::string joined;
+    for (auto entry = m_log.entries.rbegin(); entry != m_log.entries.rend(); ++entry)
+        joined += (joined.empty() ? "" : " ") + entry->text;
+    EXPECT_EQ(joined, text);
+}
+
+TEST_F(ChatLogTest, TheNameGoesOnTheFirstLineOnly)
+{
+    Add("Ana", LongText(), 3);
+
+    ASSERT_GT(m_log.entries.size(), 2u);
+    EXPECT_EQ(m_log.entries.back().name, "Ana");
+    for (std::size_t at = 0; at + 1 < m_log.entries.size(); ++at)
+    {
+        EXPECT_EQ(m_log.entries[at].name, "") << at;
+        EXPECT_EQ(m_log.entries[at].type, 3) << at;
+    }
+}
+
+TEST_F(ChatLogTest, ATextUnderTwentyBytesIsStillOneEntry)
+{
+    const SettableLetterMeasure wide(20);
+    const ChatMeasure measure{.measure = wide, .dcFont = FontKind::Normal, .screen = Screen640};
+    const auto added = Client::Ui::AddToTheLog(m_log, m_modes, measure, "Ana", "uno dos tres cua", 0, 0, false);
+
+    ASSERT_TRUE(added.HasValue()) << added.Error();
+    ASSERT_EQ(m_log.entries.size(), 1u);
+    EXPECT_EQ(m_log.entries[0], Entry("Ana", "uno dos tres cua", 0));
+}
+
+// The entries are newest first, and the newest is drawn at the bottom: the message reads downwards.
+TEST_F(ChatLogTest, TheLastLineIsTheNewestRow)
+{
+    Add("Ana", "primera", 0);
+    Add("Beto", std::string(30, 'a') + " " + std::string(30, 'b') + " fin", 0);
+
+    ASSERT_EQ(m_log.entries.size(), 4u);
+    EXPECT_EQ(m_log.entries[0].text, "fin");
+    EXPECT_EQ(m_log.entries[1].text, std::string(30, 'b'));
+    EXPECT_EQ(m_log.entries[2].text, std::string(30, 'a'));
+    EXPECT_EQ(m_log.entries[3].text, "primera");
+}
+
+// Ruling R4: a scrolled log moves one step for each message, not for each of its lines.
+TEST_F(ChatLogTest, TheScrollMovesOnceAMessage)
+{
+    for (int at = 0; at < 20; ++at)
+        Add("Ana", "hola", 0);
+    m_log.scroll = 3;
+
+    Add("Ana", LongText(), 0);
+
+    ASSERT_GT(m_log.entries.size(), 22u);
+    EXPECT_EQ(m_log.scroll, 4);
+}
+
+// Ruling R4: the lines after the first do not take the name's room: they are 180 wide, as the second one was.
+TEST_F(ChatLogTest, TheLinesAfterTheFirstStay180Wide)
+{
+    Add("Abcdefghij", LongText(), 0);
+
+    ASSERT_GT(m_log.entries.size(), 2u);
+    for (std::size_t at = 0; at + 1 < m_log.entries.size(); ++at)
+    {
+        const std::string& line = m_log.entries[at].text;
+        EXPECT_LE(m_letters.Measure(FontKind::Normal, line).width, Client::Ui::ChatWrapWidth) << line;
+    }
+}
+
+// 0x45db70 compares with the newest entries: a long message's last line.
+TEST_F(ChatLogTest, SaidRecentlyStillLooksAtTheNewestLine)
+{
+    Add("Ana", std::string(30, 'a') + " " + std::string(20, 'b'), 0);
+
+    EXPECT_TRUE(Client::Ui::SaidRecently(m_log, std::string(16, 'b'), 1));
+    EXPECT_FALSE(Client::Ui::SaidRecently(m_log, std::string(16, 'a'), 1));
+}
+
+// The bytes are Windows-1252: "mañana" is six, and the 30 bytes up to its end stay on the first line.
+TEST_F(ChatLogTest, AnAccentedLetterIsOneByteOfTheCut)
+{
+    const std::string first = std::string(23, 'a') + " ma\xF1"
+                                                     "ana";
+    Add("Ana", first + " x", 0);
+
+    ASSERT_EQ(m_log.entries.size(), 2u);
+    EXPECT_EQ(m_log.entries[1].text, first);
+    EXPECT_EQ(m_log.entries[0].text, "x");
 }
 
 // ~len(name) + ~len(text) − 2 < 0x14: 19 bytes go in whole even if they measure more than 180.

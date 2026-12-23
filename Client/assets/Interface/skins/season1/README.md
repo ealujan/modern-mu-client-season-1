@@ -161,6 +161,9 @@ names the frame's box, and the help of a button is drawn where the document puts
 first draw. The colours of a row's kind are baked into its pixels, so they live in `chat.rml`'s `data-attr-text-color`
 and `data-attr-background` (`contracts.md` lists the kinds).
 
+The log wraps at words: a long message takes as many rows as it needs, cut at its spaces (a word wider than a row is
+cut where it stops fitting), and nothing of it is lost. The game makes the rows; a skin only draws them.
+
 The messages take no input and have no zones: the game places every row (the right click on one reads the width the
 game measured). `avisos-centro.rml` draws the centred notices, on the Hud canvas in the game and the center one at the
 front end, and `mensajes.rml` the old message area, from the screen's left top in the game (with the chat log in its
@@ -176,7 +179,8 @@ fields).
 
 The bubbles and the signs take no input: the game places every box, after its overlap pass, and reads the right click
 on a bubble from the same places. `globos.rml` binds the model `bubbles` (one record per box: a line, or a shop's
-header and title) and `carteles.rml` binds `shopSigns`; both use `globos.rcss`. The colours of a box's kind live in
+header and title; `places`, in the same order, is where each goes) and `carteles.rml` binds `shopSigns`, likewise; both
+use `globos.rcss`. The colours of a box's kind live in
 their `data-attr-text-color` and `data-attr-background` (`contracts.md` lists the kinds). `ink` and `mode` of
 `shopSigns` are the colour and the blend the batch held before the signs.
 

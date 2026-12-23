@@ -34,8 +34,8 @@
 
 // The pictures of the chat log's word cut (chat Task 4), for the owner to judge before the chat log stops cutting
 // words: the log drawn by season1's chat.rml offscreen at 1920 x 1080 over a black world, out of its window and in it,
-// once with the lines WrapByWidth makes today (two lines, a word cut in two, the rest lost) and once with WrapAtWords
-// (the last space that fits, as many lines as the text needs). The game does not use WrapAtWords yet. The test writes
+// once with the lines the original made (WrapByWidth's two, a word cut in two, the rest lost) and once with the game's
+// (Task 12, WrapAtWords: the last space that fits, as many lines as the text needs). The test writes
 // only with MU_CHAT_WRAP_PICTURES=<folder> and is skipped otherwise; the folder is outside the repository.
 namespace Client::Tests
 {
@@ -62,7 +62,7 @@ constexpr std::int32_t FreeY = 0x65;
 
 enum class Cut : std::uint8_t
 {
-    Today,
+    Original,
     AtWords,
 };
 
@@ -100,9 +100,9 @@ std::vector<Message> TheMessages()
                     .type = ChatType}};
 }
 
-// What 0x45bb20 does with a long text, with WrapAtWords in place of WrapByWidth's two lines (Task 12 wires this in the
-// game): the first line with the name, the others without it, each pushed in front of the last.
-void AddWithWordCut(Ui::ChatLogState& log, const Ui::ChatMeasure& measure, const Message& message)
+// What 0x45bb20 did with a long text before chat Task 12: two lines of WrapByWidth, the first with the name, the second
+// pushed in front of it without one, and the rest lost.
+void AddWithTheOriginalsCut(Ui::ChatLogState& log, const Ui::ChatMeasure& measure, const Message& message)
 {
     Ui::ChatEntry entry{.name = message.name, .text = message.text, .type = message.type};
     if (message.name.size() + message.text.size() < ShortMessageBytes)
@@ -110,10 +110,13 @@ void AddWithWordCut(Ui::ChatLogState& log, const Ui::ChatMeasure& measure, const
         log.entries.push_front(entry);
         return;
     }
-    auto lines = Ui::WrapAtWords(message.text, measure.measure, measure.dcFont, measure.screen, Ui::ChatWrapWidth);
-    ASSERT_TRUE(lines.HasValue()) << lines.Error();
-    for (const std::string& line : lines.Value())
+    auto wrapped =
+        Ui::WrapByWidth(message.text, measure.measure, measure.dcFont, measure.screen, Ui::ChatWrapWidth, 2, 0);
+    ASSERT_TRUE(wrapped.HasValue()) << wrapped.Error();
+    for (const std::string& line : wrapped.Value().lines)
     {
+        if (line.empty())
+            continue;
         entry.text = line;
         log.entries.push_front(entry);
         entry.name.clear();
@@ -125,9 +128,9 @@ void FillTheLog(Ui::ChatLogState& log, Ui::ChatModes modes, const Ui::ChatMeasur
     const std::vector<Message> messages = TheMessages();
     for (const Message& message : std::span(messages).subspan(first))
     {
-        if (cut == Cut::AtWords)
+        if (cut == Cut::Original)
         {
-            AddWithWordCut(log, measure, message);
+            AddWithTheOriginalsCut(log, measure, message);
             continue;
         }
         const auto added = Ui::AddToTheLog(log, modes, measure, message.name, message.text, message.type, 0, false);
@@ -399,7 +402,7 @@ TEST_F(ChatWrapPicturesTest, TheLogTodayAndWithTheFix)
     std::array<Image, 4> shots{Image(1, 1), Image(1, 1), Image(1, 1), Image(1, 1)};
     for (std::size_t scene = 0; scene < Scenes.size(); ++scene)
     {
-        shots[scene * 2] = DrawTheLog(targets, Scenes[scene], Cut::Today);
+        shots[scene * 2] = DrawTheLog(targets, Scenes[scene], Cut::Original);
         shots[scene * 2 + 1] = DrawTheLog(targets, Scenes[scene], Cut::AtWords);
         const auto write = [&](std::string_view prefix, const Image& shot)
         {

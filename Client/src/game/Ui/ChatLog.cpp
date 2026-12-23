@@ -141,6 +141,20 @@ Core::Expected<int, std::string> TheCountForTheLine(const DesignMeasure& design,
     return TheCountThatFits(design, rest, limit / perLetter, limit);
 }
 
+// Each line in front of the last one, the name on the first only (0x45bd3f): the newest entry is the last line.
+void PushTheLines(ChatLogState& log, ChatEntry entry, const std::vector<std::string>& lines)
+{
+    for (const std::string& line : lines)
+    {
+        if (!line.empty())
+        {
+            entry.text = Bounded(line, ChatTextBytes);
+            log.entries.push_front(entry);
+        }
+        entry.name.clear();
+    }
+}
+
 // The last space at an index in [1, count] of `rest`: where the line ends. None, if there is no such space.
 std::optional<std::size_t> LastSpaceThatFits(std::string_view rest, std::size_t count)
 {
@@ -388,22 +402,11 @@ AddToTheLog(ChatLogState& log, ChatModes modes, const ChatMeasure& measure, std:
         log.entries.push_front(entry);
     else
     {
-        auto wrapped = WrapByWidth(text, measure.measure, measure.dcFont, measure.screen, ChatWrapWidth, 2, 0);
-        if (!wrapped.HasValue())
-            return Core::Unexpected(wrapped.Error());
-        const std::vector<std::string>& lines = wrapped.Value().lines;
-        if (!lines[0].empty())
-        {
-            entry.text = Bounded(lines[0], ChatTextBytes);
-            log.entries.push_front(entry);
-        }
-        if (!lines[1].empty())
-        {
-            // 0x45bd3f: the second one without a name, in front of the first.
-            entry.name.clear();
-            entry.text = Bounded(lines[1], ChatTextBytes);
-            log.entries.push_front(entry);
-        }
+        // The original cuts two lines at any byte and loses the rest (Q-C1846); MuRet cuts at the spaces.
+        auto lines = WrapAtWords(text, measure.measure, measure.dcFont, measure.screen, ChatWrapWidth);
+        if (!lines.HasValue())
+            return Core::Unexpected(lines.Error());
+        PushTheLines(log, entry, lines.Value());
     }
     TrimTheLog(log, modes);
     SelectInTheLog(log, modes, 0);
