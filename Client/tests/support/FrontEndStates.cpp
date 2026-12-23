@@ -299,7 +299,7 @@ template <bool Pressed> void ListWithAServerButton(FrontEndStage& stage)
     const FrontEnd::ServerListLayout layout = FrontEnd::LayoutServerList(
         stage.Area(), FrontEnd::DescriptionHeight(stage.art.BufferSize(DescriptionLineSlot)), 3);
     stage.MouseAtMiddleOf(layout.serverButtons[0]);
-    if (Pressed)
+    if constexpr (Pressed)
         PressLeft(stage.input);
     StepOf(stage, list);
     DrawTheList(stage, list);
@@ -321,11 +321,11 @@ template <int Button> void TheBar(FrontEndStage& stage)
     Ui::MenuBar bar(stage.Sizes());
     bar.Open();
     StepOf(stage, bar);
-    if (Button >= 0)
+    if constexpr (Button >= 0)
     {
         const Ui::MenuBarLayout layout = Ui::LayoutMenuBar(stage.Area());
         stage.MouseAtMiddleOf(Button == 0 ? layout.menu : layout.credit);
-        if (Button == 1)
+        if constexpr (Button == 1)
             PressLeft(stage.input);
         StepOf(stage, bar);
     }
@@ -381,12 +381,12 @@ template <bool Password, int Draws, bool CursorBack = false> void LoginTyped(Fro
     TapKey(stage.input, Input::Key::Tab);
     StepOf(stage, login);
     Type(stage, login, "pass0002");
-    if (!Password)
+    if constexpr (!Password)
     {
         TapKey(stage.input, Input::Key::Tab);
         StepOf(stage, login);
     }
-    if (CursorBack)
+    if constexpr (CursorBack)
     {
         TapKey(stage.input, Input::Key::Left);
         StepOf(stage, login);
@@ -473,7 +473,7 @@ template <Ui::NewUiMode Mode, bool Hover> void TheEscapeWindow(FrontEndStage& st
     escape.Arm(Mode);
     escape.Open();
     StepOf(stage, escape, 40.0);
-    if (Hover)
+    if constexpr (Hover)
     {
         const FrontEnd::EscapeWindowLayout layout = FrontEnd::LayoutEscapeWindow(
             stage.Area(), Mode == Ui::NewUiMode::Login ? 6 : 10, stage.art.BufferSize(EscapeLineSlot).height);
@@ -522,12 +522,12 @@ template <bool Free, bool Chosen, bool Blocked, bool Notice, int Button> void Th
     bar.Enable(Free, Chosen);
     bar.Open();
     StepOf(stage, bar);
-    if (Button >= 0)
+    if constexpr (Button >= 0)
     {
         const FrontEnd::SelectionBarLayout layout = FrontEnd::LayoutSelectionBar(stage.Area());
         const std::array<Ui::Rect, 4> buttons{layout.create, layout.menu, layout.connect, layout.remove};
         stage.MouseAtMiddleOf(buttons[static_cast<std::size_t>(Button)]);
-        if (Button % 2 == 1)
+        if constexpr (Button % 2 == 1)
             PressLeft(stage.input);
         StepOf(stage, bar);
     }
@@ -554,19 +554,19 @@ template <std::uint8_t Class, CreateLayer Layer> void TheCreateWindow(FrontEndSt
     const FrontEnd::CreateWindowLayout layout = FrontEnd::LayoutCreateWindow(stage.Area(), create.ChosenClass());
     ClickAt(stage, layout.classes[Class]);
     StepOf(stage, create);
-    if (Layer == CreateLayer::NamedWindow || Layer == CreateLayer::WithNotice)
+    if constexpr (Layer == CreateLayer::NamedWindow || Layer == CreateLayer::WithNotice)
     {
         TypeText(stage.input, "NewName");
         StepOf(stage, create);
     }
     const Render::CanvasScope windows(Batch(stage), stage.Windows());
-    if (Layer == CreateLayer::Base)
+    if constexpr (Layer == CreateLayer::Base)
     {
         create.DrawBase(stage.sprites);
         return;
     }
     create.Draw(stage.sprites, stage.text, stage.Area());
-    if (Layer == CreateLayer::WithNotice)
+    if constexpr (Layer == CreateLayer::WithNotice)
     {
         Ui::NoticeWindow notice(stage.Sizes(), stage.Texts());
         notice.Open(Ui::ShortNameNotice);
@@ -620,14 +620,14 @@ template <BalloonsCase Case> void TheBalloons(FrontEndStage& stage)
 {
     std::optional<Tables::TextTable> spilling;
     const Tables::TextTable* texts = stage.Texts();
-    if (Case == BalloonsCase::ASpillingRank)
+    if constexpr (Case == BalloonsCase::ASpillingRank)
     {
         spilling.emplace(TextsWith(stage.data, {{0x514, "Guild Master of all"}}));
         texts = &*spilling;
     }
     FrontEnd::CharacterBalloons balloons(stage.Sizes(), texts);
     balloons.Build();
-    if (Case != BalloonsCase::FirstFrame)
+    if constexpr (Case != BalloonsCase::FirstFrame)
     {
         const bool all = Case != BalloonsCase::Four;
         const std::uint8_t guild = Case == BalloonsCase::ASpillingRank ? 0x80 : 0x20;
@@ -638,7 +638,7 @@ template <BalloonsCase Case> void TheBalloons(FrontEndStage& stage)
     const Render::CanvasScope projected(Batch(stage),
                                         Render::ScreenLayout::For(stage.screen).Grown(Render::Canvas::Projected));
     auto heads = TheHeads(stage.sprites.Screen());
-    if (Case == BalloonsCase::TheExtraLines)
+    if constexpr (Case == BalloonsCase::TheExtraLines)
     {
         for (std::optional<FrontEnd::BalloonHead>& head : heads)
             head->controlCode = 0x80;
