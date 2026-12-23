@@ -180,10 +180,8 @@ TEST_F(ChatScenesTest, TheChatIsDrawnAtItsPoints)
     ASSERT_TRUE(log && input && slides && window);
     EXPECT_GT(m_guiPoints[*log].events, *slides);
     EXPECT_LE(m_guiPoints[*log].events, *window);
+    // The bar's documents around the input are test_game_hud's TheBarIsDrawnAtItsFourPoints.
     EXPECT_GT(*input, *log);
-    // The bar's back comes before the input, the meters after it.
-    EXPECT_GT(*input, points);
-    EXPECT_LT(*input + 1, m_guiPoints.size());
 }
 
 // The chat log outside its window (placement 0, its corner at row 0x65) lies on the screen's top edge at 75 % too:
@@ -207,7 +205,9 @@ TEST_F(ChatScenesTest, At75PercentTheChatLogOutsideItsWindowStaysOnTheScreensTop
     EXPECT_GT(log->firstY, 1080.0f - 1.6875f * 0x65);
 }
 
-// The same scene with the skin `movida`: the log's up arrow is 10 units lower and the message field 20 to the right.
+// The same scene with the skin `movida`: the log's arrows and bar column are 40 units left of the original's column
+// (the up arrow 10 units lower too), its top edge 60 units left, its transparency button inside the frame, the message
+// field 20 units to the right and the whisper field 100.
 class MovedChatScenesTest : public ChatScenesTest
 {
 protected:
@@ -215,9 +215,38 @@ protected:
     {
         return "movida";
     }
+
+    // The log in its window with the mouse resting at that point of the left canvas, as its document was shown.
+    Client::Chat::ChatLogView ShownWithTheMouseAt(float x, float y)
+    {
+        MoveTo(x, y, Client::Render::Canvas::Left);
+        Run("there");
+        Client::Chat::ChatPorts& ports = m_world->States().chat.ports;
+        const auto show = ports.show;
+        Client::Chat::ChatLogView shown;
+        ports.show = [&shown, show](Client::Chat::ChatLayer layer, const Client::Chat::ChatViews& views)
+        {
+            if (layer == Client::Chat::ChatLayer::Log)
+                shown = views.log;
+            show(layer, views);
+        };
+        Run("shown");
+        ports.show = show;
+        return shown;
+    }
+
+    // The mouse in the buttons' area, until they have faded in.
+    void ShowTheButtons()
+    {
+        constexpr int Frames = 6;
+        MoveTo(200.0f, 460.0f, Client::Render::Canvas::Left);
+        for (int frame = 0; frame < Frames; ++frame)
+            Run("area");
+    }
 };
 
-// A press on the arrow's old place does not scroll the log; one where the skin draws it does.
+// A press on the arrow's old place does not scroll the log; one where the skin draws it, out of the column the
+// original's arrows lie in, does.
 TEST_F(MovedChatScenesTest, AMovedArrowMovesItsClick)
 {
     Client::Tests::ExpectNoWarning(m_guiSink);
@@ -225,15 +254,102 @@ TEST_F(MovedChatScenesTest, AMovedArrowMovesItsClick)
     TheLogInItsWindow();
     const Client::Ui::ChatLogFrame frame = Frame();
     EXPECT_EQ(m_world->Hud().chatLogLayout.upArrow.top, 18);
-    const float x = static_cast<float>(frame.x + frame.width - 15);
-    const float oldTop = static_cast<float>(frame.y - frame.height + 8);
+    const auto right = static_cast<float>(frame.x + frame.width);
+    const auto oldTop = static_cast<float>(frame.y - frame.height + 8);
     const int before = Log().scroll;
 
-    ClickAt(x, oldTop + 3.0f, Client::Render::Canvas::Left);
+    ClickAt(right - 15.0f, oldTop + 3.0f, Client::Render::Canvas::Left);
     EXPECT_EQ(Log().scroll, before);
 
-    ClickAt(x, oldTop + 20.0f, Client::Render::Canvas::Left);
-    EXPECT_NE(Log().scroll, before);
+    ClickAt(right - 55.0f, oldTop + 11.0f, Client::Render::Canvas::Left);
+    EXPECT_EQ(Log().scroll, before + 1);
+}
+
+TEST_F(MovedChatScenesTest, AMovedDownArrowMovesItsClick)
+{
+    StartAfresh();
+    TheLogInItsWindow();
+    const Client::Ui::ChatLogFrame frame = Frame();
+    Log().scroll = 5;
+
+    ClickAt(static_cast<float>(frame.x + frame.width - 55), static_cast<float>(frame.y - 15),
+            Client::Render::Canvas::Left);
+
+    EXPECT_EQ(Log().scroll, 4);
+}
+
+// A press on the track above the thumb, where the skin draws it, pages the log back.
+TEST_F(MovedChatScenesTest, AMovedTrackMovesItsClick)
+{
+    StartAfresh();
+    TheLogInItsWindow();
+    const Client::Ui::ChatLogFrame frame = Frame();
+
+    ClickAt(static_cast<float>(frame.x + frame.width - 52), frame.barTop + 24.0f, Client::Render::Canvas::Left);
+
+    EXPECT_EQ(Log().scroll, Log().rows);
+}
+
+// The top edge, moved past the frame's left side, is grabbed there and dragged.
+TEST_F(MovedChatScenesTest, AMovedTopEdgeMovesItsGrab)
+{
+    StartAfresh();
+    TheLogInItsWindow();
+    const Client::Ui::ChatLogFrame frame = Frame();
+
+    MoveTo(static_cast<float>(frame.x - 30), static_cast<float>(frame.y - frame.height + 3),
+           Client::Render::Canvas::Left);
+    Run("there");
+    Button(Client::Input::MouseButton::Left, true);
+    Run("down");
+    MoveTo(static_cast<float>(frame.x - 30), 240.0f, Client::Render::Canvas::Left);
+    Run("dragged");
+    Button(Client::Input::MouseButton::Left, false);
+    Run("up");
+
+    EXPECT_EQ(Log().rows, 12);
+}
+
+// A button that the skin puts inside the frame, above the height where the buttons leave, takes its click there and
+// no longer in its old place.
+TEST_F(MovedChatScenesTest, AMovedButtonMovesItsClick)
+{
+    StartAfresh();
+    TheLogInItsWindow();
+    ShowTheButtons();
+    const float before = Log().alpha;
+
+    ClickAt(339.0f, 425.0f, Client::Render::Canvas::Left);
+    EXPECT_EQ(Log().alpha, before);
+
+    ClickAt(412.0f, 388.0f, Client::Render::Canvas::Left);
+    EXPECT_NE(Log().alpha, before);
+}
+
+// The highlight under the mouse is where the skin draws the piece, not where the original had it.
+TEST_F(MovedChatScenesTest, TheHighlightFollowsAMovedPiece)
+{
+    StartAfresh();
+    TheLogInItsWindow();
+    const Client::Ui::ChatLogFrame frame = Frame();
+    const auto right = static_cast<float>(frame.x + frame.width);
+    const auto top = static_cast<float>(frame.y - frame.height);
+    const float thumb = frame.thumbY + 1.0f;
+
+    EXPECT_EQ(ShownWithTheMouseAt(right - 55.0f, top + 19.0f).upArrow, "encima");
+    EXPECT_EQ(ShownWithTheMouseAt(right - 15.0f, top + 11.0f).upArrow, "normal");
+    EXPECT_EQ(ShownWithTheMouseAt(right - 55.0f, static_cast<float>(frame.y - 15)).downArrow, "encima");
+    EXPECT_EQ(ShownWithTheMouseAt(right - 15.0f, static_cast<float>(frame.y - 15)).downArrow, "normal");
+    EXPECT_EQ(ShownWithTheMouseAt(right - 52.0f, thumb).thumb, "encima");
+    EXPECT_EQ(ShownWithTheMouseAt(right - 12.0f, thumb).thumb, "normal");
+
+    ShowTheButtons();
+    const Client::Chat::ChatLogView moved = ShownWithTheMouseAt(412.0f, 388.0f);
+    EXPECT_EQ(moved.buttons[2], "encima");
+    EXPECT_EQ(moved.help, std::optional<std::size_t>(2));
+    const Client::Chat::ChatLogView old = ShownWithTheMouseAt(339.0f, 425.0f);
+    EXPECT_EQ(old.buttons[2], "normal");
+    EXPECT_FALSE(old.help.has_value());
 }
 
 // A press where only the original's whisper box was leaves the focus where it was; one where only the skin's is takes
@@ -250,6 +366,11 @@ TEST_F(MovedChatScenesTest, AMovedFieldMovesItsClick)
 
     ClickAt(500.0f, 429.0f, Client::Render::Canvas::Hud);
     EXPECT_EQ(Input().focus, Client::Ui::ChatFocus::Whisper);
+
+    // Only the skin's message box reaches 385.
+    EXPECT_EQ(Input().message.base.x, 213);
+    ClickAt(385.0f, 429.0f, Client::Render::Canvas::Hud);
+    EXPECT_EQ(Input().focus, Client::Ui::ChatFocus::Message);
 }
 
 // The step that opens the input reads the original's boxes, though an earlier opening left the EDITs in the document's:

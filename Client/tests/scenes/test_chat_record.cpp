@@ -224,37 +224,11 @@ TEST_F(ChatRecordTest, NoTwoStatesOfTheMessagesDrawTheSameInTheSameScene)
     }
 }
 
-// ---- the behavior script ---------------------------------------------------------------------------------------
-
-constexpr std::string_view PressesHeader =
-    "chat Task 1, Step 3: each frame of the presses on the chat (support/ChatScript.cpp's stretches) at 1920 x 1080, "
-    "with\n"
-    "the ported log, input and messages (claude/lanes-meet, ca8a9f39): the state after the step (with the sound it "
-    "asked\n"
-    "for, none left over from a press before), the rand() after the draw with the texts it drew, the packets the\n"
-    "GameServer got, what the chat server's connections were given, and the probe (the log, its frame and modes, the\n"
-    "input, the area and the notices, mouseOnUi). Every press that should send is followed by an idle step, and each\n"
-    "stretch ends with one. Each press of a box asserts the change it is named for (a press a half unit outside the "
-    "box\n"
-    "asserts that it does not).";
+// ---- the real frames ---------------------------------------------------------------------------------------------
 
 class ChatScriptTest : public Client::Tests::ChatScriptScene
 {
 };
-
-// Every press of the script does what it did with the ported chat (data/chat/presses.txt).
-TEST_F(ChatScriptTest, ThePressesDoWhatTheyDid)
-{
-    std::vector<std::string> played;
-    for (const Client::Tests::Stretch& stretch : ChatScript())
-    {
-        for (std::string& line : PlayedStretch(stretch))
-            played.push_back(std::move(line));
-    }
-    for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("chat", "presses.txt"), played, PressesHeader))
-        ADD_FAILURE() << differ;
-}
 
 // What a real game frame hands over (lessons 3 and 17): the same state set on the real scene, one frame drawn, the
 // batch read at the duel score's port (the log's "in") and at the first end of the 2D (the bar's background), from

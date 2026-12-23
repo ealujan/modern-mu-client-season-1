@@ -3,7 +3,9 @@
     <link type="text/rcss" href="../season1/chat.rcss"/>
 </head>
 <body data-model="chatLog">
-<!-- season1's chat.rml with the up arrow 10 units lower, for the tests that a skin moves its click. -->
+<!-- season1's chat.rml with pieces moved, for the tests that a skin moves them: the arrows and the bar's column 40
+     units left of the log's right edge column (the up arrow 10 units lower too), the top edge 60 units left and the
+     transparency button inside the log's frame. -->
 <!-- 17. 0x479080: the frame and the bar with the log in its window (0x45c460), from the corner the view gives. -->
 <div mu-zone="chatLog" style="width: 1dp; height: 1dp;" data-style-left="x + 'dp'" data-style-top="(frameY - height) + 'dp'" data-style-width="(width > 0 ? width : 1) + 'dp'"
      data-style-height="(height > 0 ? height : 1) + 'dp'">
@@ -29,7 +31,7 @@
     </div>
 </div>
 <!-- The arrows (0x45d230), 21 from the right edge: the lower one is flipped, its height negative. -->
-<div mu-zone="upArrow" data-style-left="(x + width - 21) + 'dp'" data-style-top="(frameY - height + 18) + 'dp'"
+<div mu-zone="upArrow" data-style-left="(x + width - 61) + 'dp'" data-style-top="(frameY - height + 18) + 'dp'"
      style="width: 13dp; height: 13dp;">
     <mu-img data-if="framed" src="Data/Interface/nis_btnarrow.jpg" mode="alpha" style="width: 13dp; height: 13dp;"
             data-style-left="upArrow == 'apretado' ? '1dp' : '0dp'" data-style-top="upArrow == 'apretado' ? '1dp' : '0dp'"
@@ -38,7 +40,7 @@
     <mu-rect data-if="framed &amp;&amp; upArrow == 'encima'" color="1 1 1 0.1" mode="alpha-notest"
              style="left: 0dp; top: 0dp; width: 13dp; height: 13dp;"/>
 </div>
-<div mu-zone="downArrow" data-style-left="(x + width - 21) + 'dp'" data-style-top="(frameY - 21) + 'dp'"
+<div mu-zone="downArrow" data-style-left="(x + width - 61) + 'dp'" data-style-top="(frameY - 21) + 'dp'"
      style="width: 13dp; height: 13dp;">
     <mu-img data-if="framed" src="Data/Interface/nis_btnarrow.jpg" style="width: 13dp; height: -13dp;"
             data-attr-mode="upArrow == 'encima' ? 'alpha-notest' : 'alpha'"
@@ -50,7 +52,7 @@
 </div>
 <!-- The bar's column, 19 from the right edge: the track (0x640) and the thumb, or the thumb over the whole track when
      everything fits. At the screen's top, so that the bar's float places are not summed with a corner's. -->
-<div mu-zone="track" data-style-left="(x + width - 19) + 'dp'" style="top: 0dp; width: 13dp; height: 480dp;">
+<div mu-zone="track" data-style-left="(x + width - 59) + 'dp'" style="top: 0dp; width: 13dp; height: 480dp;">
     <div data-if="framed">
         <mu-img src="Data/Skill/SwordEff.jpg" uv="0 0 0.8125 0.8125" tint="1 1 1 0.6"
                 data-attr-mode="(upArrow == 'encima' || downArrow == 'encima') ? 'alpha-notest' : 'alpha'" data-style-left="(11 - thumbWidth) + 'dp'"
@@ -66,7 +68,7 @@
     </div>
 </div>
 <!-- The top edge, which drags the log's size, with the grip over it. -->
-<div mu-zone="topEdge" data-style-left="x + 'dp'" data-style-top="(frameY - height) + 'dp'"
+<div mu-zone="topEdge" data-style-left="(x - 60) + 'dp'" data-style-top="(frameY - height) + 'dp'"
      data-style-width="(width > 0 ? width : 1) + 'dp'" style="width: 1dp; height: 8dp;">
     <mu-img data-if="framed" src="Data/Interface/nis_rsframe.tga" uv="0 0 0.6875 0.75"
             data-attr-mode="(upArrow == 'encima' || downArrow == 'encima') || thumb != 'normal' ? 'alpha-notest' : 'alpha'"
@@ -81,12 +83,12 @@
          data-attr-background="framed ? '00000000' : '96000000'" data-style-left="(x + 10) + 'dp'"
          data-style-top="frameY + 'dp'"/>
 <!-- 0x45cbb0: each row, its name at x + 10 and its text after it. With the log in its window, a black background is
-     not drawn; the selected name blinks by swapping its two colours. The items read `row` one element below. -->
+     not drawn; the selected name blinks by swapping its two colours (those that come as data, `heredado`, come swapped). The items read `row` one element below. -->
 <div data-for="row : rows">
     <div>
         <mu-text data-if="row.name != ''" font="normal" mode="alpha" data-attr-text="row.name"
-                 data-attr-text-color="row.blinking ? (row.nameKind == 'susurro' ? '9632c8ff' : row.nameKind == 'grupo' ? '96ffc800' : row.nameKind == 'gremio' ? 'c896ff00' : row.nameKind == 'aviso-gremio' ? 'c800c8c8' : row.nameKind == 'heredado' ? row.inheritedBackground : (framed ? '00000000' : '96000000')) : (row.nameKind == 'sistema' ? 'ffff9664' : row.nameKind == 'error' ? 'ff001eff' : row.nameKind == 'charla' ? 'ffefdccd' : row.nameKind == 'heredado' ? row.inheritedText : 'ff000000')"
-                 data-attr-background="row.blinking ? (row.nameKind == 'sistema' ? 'ffff9664' : row.nameKind == 'error' ? 'ff001eff' : row.nameKind == 'charla' ? 'ffefdccd' : row.nameKind == 'heredado' ? row.inheritedText : 'ff000000') : (row.nameKind == 'susurro' ? '9632c8ff' : row.nameKind == 'grupo' ? '96ffc800' : row.nameKind == 'gremio' ? 'c896ff00' : row.nameKind == 'aviso-gremio' ? 'c800c8c8' : row.nameKind == 'heredado' ? row.inheritedBackground : (framed ? '00000000' : '96000000'))"
+                 data-attr-text-color="row.blinking ? (row.nameKind == 'susurro' ? '9632c8ff' : row.nameKind == 'grupo' ? '96ffc800' : row.nameKind == 'gremio' ? 'c896ff00' : row.nameKind == 'aviso-gremio' ? 'c800c8c8' : row.nameKind == 'heredado' ? row.inheritedText : (framed ? '00000000' : '96000000')) : (row.nameKind == 'sistema' ? 'ffff9664' : row.nameKind == 'error' ? 'ff001eff' : row.nameKind == 'charla' ? 'ffefdccd' : row.nameKind == 'heredado' ? row.inheritedText : 'ff000000')"
+                 data-attr-background="row.blinking ? (row.nameKind == 'sistema' ? 'ffff9664' : row.nameKind == 'error' ? 'ff001eff' : row.nameKind == 'charla' ? 'ffefdccd' : row.nameKind == 'heredado' ? row.inheritedBackground : 'ff000000') : (row.nameKind == 'susurro' ? '9632c8ff' : row.nameKind == 'grupo' ? '96ffc800' : row.nameKind == 'gremio' ? 'c896ff00' : row.nameKind == 'aviso-gremio' ? 'c800c8c8' : row.nameKind == 'heredado' ? row.inheritedBackground : (framed ? '00000000' : '96000000'))"
                  data-style-left="(x + 10) + 'dp'" data-style-top="row.top + 'dp'"/>
         <mu-text data-if="row.text != ''" font="normal" mode="alpha" data-attr-text="row.text"
                  data-attr-text-color="row.textKind == 'sistema' ? 'ffff9664' : row.textKind == 'error' ? 'ff001eff' : row.textKind == 'charla' ? 'ffc8dce6' : row.textKind == 'heredado' ? row.inheritedText : 'ff000000'"
@@ -112,7 +114,7 @@
                 data-attr-tint="(button1 == 'apagado' ? '0.7 0.7 0.7 ' : button1 == 'apretado' ? '0.8 0.8 0.8 ' : '1 1 1 ') + buttonsAlpha"/>
         <mu-rect class="button-veil" data-if="buttonsShown &amp;&amp; button1 == 'encima'" color="1 1 1 0.1" mode="alpha-notest"/>
     </div>
-    <div id="button-2" mu-zone="button" mu-zone-index="2">
+    <div id="button-2" mu-zone="button" mu-zone-index="2" style="left: 400dp; top: 380dp;">
         <mu-img class="button-art" data-if="buttonsShown" src="Data/Interface/nis_btnalpha.jpg"
                 data-attr-mode="button0 == 'encima' || button1 == 'encima' ? 'alpha-notest' : 'alpha'"
                 data-style-left="(button2 == 'apretado' || button2 == 'apagado') ? '1dp' : '0dp'" data-style-top="(button2 == 'apretado' || button2 == 'apagado') ? '1dp' : '0dp'"

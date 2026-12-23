@@ -37,7 +37,7 @@ struct ChatLogRow
     // DesignX of the name's measure: the text starts at x + 10 + nameWidth.
     std::int32_t nameWidth = 0;
     std::string nameKind, textKind;
-    // With the `heredado` kind, the colours that the text takes, as ARGB.
+    // With the `heredado` kind, the colours that the text takes, as 0xAABBGGRR (after the blink's swap).
     std::uint32_t inheritedText = 0;
     std::uint32_t inheritedBackground = 0;
     // The selected name's swap of text and background.
@@ -113,8 +113,8 @@ enum class ChatLayer : std::uint8_t
     Input,
 };
 
-// Where the documents put what the game tests: the log's boxes and the input's two EDITs, in the pixels of their
-// canvas.
+// Where the documents put what the game tests: the log's boxes and the input's two EDITs, in the reference units of
+// their canvas.
 struct ChatPlace
 {
     Kernel::ChatLogLayout log;

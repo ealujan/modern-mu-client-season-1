@@ -37,8 +37,11 @@ inline constexpr std::string_view ChatLogContractNotes =
     "or `heredado` (the row's `inheritedText` and `inheritedBackground` are its colours, 0xAABBGGRR in hex digits). "
     "`upArrow` and `downArrow` are `normal`, `encima` or `apretado`; `thumb` is those or `arrastrado`; `button0` to "
     "`button2` are `normal`, `encima`, `apretado` or `apagado` (the first, with F2 off). `framed` is the log in its "
-    "window. The zones are what the game clicks: `chatLog`, `upArrow`, `downArrow`, `track` (its left), `topEdge`, "
-    "`resize`, `buttonsArea` and `button` (index 0 to 2).";
+    "window. The zones are what the game clicks and highlights: `upArrow`, `downArrow`, `track` (its left), `topEdge`, "
+    "`resize` (the rectangle that counts as over the log), `buttonsArea` (where the buttons appear) and `button` "
+    "(index "
+    "0 to 2); a piece moved from season1's place is clicked over its whole box. `chatLog` only names the frame's box: "
+    "the game clicks nothing by it.";
 inline constexpr std::string_view ChatInputContractNotes =
     "`messageText`... and `whisperText`... are `mu-edit`'s attributes of the two fields, and `messageField` and "
     "`whisperField` the rectangles the game gives them. `names` lists the other places' whisper names that are not "
