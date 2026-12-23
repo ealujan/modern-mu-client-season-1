@@ -763,6 +763,31 @@ void GuildModel::Fill(GuildLayer layer, const GuildViews& views)
     EachField(layer, m_shown, FieldsOf(layer, views), *m_lists, fill);
 }
 
+void GuildModel::Move(GuildLayer layer, const GuildViews& views)
+{
+    GuildFields moved = m_shown;
+    if (layer == GuildLayer::Window && views.window != nullptr)
+    {
+        moved.windowX = views.window->x;
+        moved.windowY = views.window->y;
+        moved.inGuild = views.window->inGuild;
+        moved.tab = views.window->tab;
+    }
+    else if (layer == GuildLayer::Create && views.create != nullptr)
+    {
+        moved.createX = views.create->x;
+        moved.createY = views.create->y;
+        moved.createPage = views.create->page;
+    }
+    else if (layer == GuildLayer::Positions && views.positions != nullptr)
+    {
+        moved.positionsX = views.positions->x;
+        moved.positionsY = views.positions->y;
+    }
+    FieldFiller fill(m_model);
+    EachField(layer, m_shown, moved, *m_lists, fill);
+}
+
 Core::Expected<std::unique_ptr<GuildWindows>, std::string> GuildWindows::Open(Gui::GuiHost& host, Core::Log& log)
 {
     std::unique_ptr<GuildWindows> windows(new GuildWindows());
@@ -821,7 +846,7 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceThePositions(const GuildView
                                                                  const Render::CanvasTransform& canvas)
 {
     constexpr GuildLayer layer = GuildLayer::Positions;
-    m_model.Fill(layer, views);
+    m_model.Move(layer, views);
     m_layers->Show(IndexOf(layer), canvas);
     const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(IndexOf(layer), PositionsZone);
     if (!window.has_value())
@@ -853,7 +878,7 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceTheCreate(const GuildViews& 
                                                               const Render::CanvasTransform& canvas)
 {
     constexpr GuildLayer layer = GuildLayer::Create;
-    m_model.Fill(layer, views);
+    m_model.Move(layer, views);
     m_layers->Show(IndexOf(layer), canvas);
     const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(IndexOf(layer), GuildMasterZone);
     if (!window.has_value())
@@ -891,7 +916,7 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceTheWindow(const GuildViews& 
                                                               const Render::CanvasTransform& canvas)
 {
     constexpr GuildLayer layer = GuildLayer::Window;
-    m_model.Fill(layer, views);
+    m_model.Move(layer, views);
     m_layers->Show(IndexOf(layer), canvas);
     const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(IndexOf(layer), GuildZone);
     if (!window.has_value())
