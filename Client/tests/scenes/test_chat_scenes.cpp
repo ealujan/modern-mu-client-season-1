@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <filesystem>
 #include <map>
@@ -235,6 +236,19 @@ protected:
         return shown;
     }
 
+    // The mouse from one point of the left canvas to another, a few units a frame, as a hand moves it.
+    void WalkTo(float fromX, float fromY, float toX, float toY)
+    {
+        constexpr float Step = 4.0f;
+        const auto steps = static_cast<int>(std::ceil(std::hypot(toX - fromX, toY - fromY) / Step));
+        for (int step = 0; step <= steps; ++step)
+        {
+            const float part = static_cast<float>(step) / static_cast<float>(steps);
+            MoveTo(std::lerp(fromX, toX, part), std::lerp(fromY, toY, part), Client::Render::Canvas::Left);
+            Run("walking");
+        }
+    }
+
     // The mouse in the buttons' area, until they have faded in.
     void ShowTheButtons()
     {
@@ -311,7 +325,7 @@ TEST_F(MovedChatScenesTest, AMovedTopEdgeMovesItsGrab)
 }
 
 // A button that the skin puts inside the frame, above the height where the buttons leave, takes its click there and
-// no longer in its old place.
+// no longer in its old place. The mouse walks to it, so the skin's buttons area has to reach it.
 TEST_F(MovedChatScenesTest, AMovedButtonMovesItsClick)
 {
     StartAfresh();
@@ -322,6 +336,8 @@ TEST_F(MovedChatScenesTest, AMovedButtonMovesItsClick)
     ClickAt(339.0f, 425.0f, Client::Render::Canvas::Left);
     EXPECT_EQ(Log().alpha, before);
 
+    ShowTheButtons();
+    WalkTo(412.0f, 460.0f, 412.0f, 388.0f);
     ClickAt(412.0f, 388.0f, Client::Render::Canvas::Left);
     EXPECT_NE(Log().alpha, before);
 }
