@@ -6,8 +6,6 @@
 #include "Ui/OldControlViews.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldControlViews.h"
-#include "Ui/OldWindowBase.h"
 
 #include <cstdint>
 #include <string_view>
