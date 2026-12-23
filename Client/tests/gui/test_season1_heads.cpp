@@ -1,5 +1,6 @@
 #include "Chat/BubblesView.h"
 #include "Core/PixelSize.h"
+#include "Gui/BubbleWindows.h"
 #include "support/PortedBar.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/CanvasTransform.h"
