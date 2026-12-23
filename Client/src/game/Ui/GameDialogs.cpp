@@ -201,9 +201,11 @@ Core::Expected<void, std::string> WriteTheItemName(DialogBoxState& box, const Ta
     return {};
 }
 
-void ResetTheButtons(DialogBoxState& box)
+// Every opener zeroes 0x7d368b8 before it writes its own, over the open dialog's if it has to wait.
+void ResetTheButtons(DialogBoxState& box, DialogState& dialogs)
 {
     box.buttons.fill(DialogButton{});
+    RewriteTheDialog(dialogs);
 }
 
 bool InClosedBox(const Rect& box, Point mouse)
@@ -291,7 +293,7 @@ Core::Expected<void, std::string> OpenTheAnswersDialog(DialogBoxState& box, Dial
                                                        std::int32_t index)
 {
     // 0x632f90..0x632fa3: buttons zeroed between the text and the answers (nothing after reads them).
-    ResetTheButtons(box);
+    ResetTheButtons(box, dialogs);
     if (auto written = WriteTheDialog(box, table, texts, index, "0x632f70"); !written.HasValue())
         return written;
     if (dialogs.current != 0)
@@ -305,7 +307,7 @@ void OpenMessageBox(DialogBoxState& box, DialogState& dialogs, std::string_view 
 {
     // 0x632c90 from the first row never passes the 7.
     box.lineCount = SplitIntoRows(box, 0, text, "0x632e3e").Value();
-    ResetTheButtons(box);
+    ResetTheButtons(box, dialogs);
     box.buttons[0] = MessageBoxButton;
     if (dialogs.current != 0)
         dialogs.pending = MessageBoxDialog;
@@ -341,7 +343,7 @@ Core::Expected<void, std::string> CopyTheTexts(DialogBoxState& box, const Tables
 // through 0x6236f0, inline.
 void ShowTheTextDialog(DialogBoxState& box, DialogState& dialogs, std::int32_t id)
 {
-    ResetTheButtons(box);
+    ResetTheButtons(box, dialogs);
     box.buttons[0] = FirstTextButton;
     box.buttons[1] = SecondTextButton;
     if (id == ItemNameWithLuckDialog)
@@ -455,7 +457,7 @@ Core::Expected<void, std::string> OpenTheChaosCastleDialog(DialogBoxState& box, 
             return Core::Unexpected(std::move(written).Error());
         box.lineCount += written.Value();
     }
-    ResetTheButtons(box);
+    ResetTheButtons(box, dialogs);
     box.buttons[0] = FirstTextButton;
     box.buttons[1] = SecondTextButton;
     box.buttons[0].y = ChaosCastleButtonsY;

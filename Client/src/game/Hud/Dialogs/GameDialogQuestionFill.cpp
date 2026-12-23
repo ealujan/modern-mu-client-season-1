@@ -460,6 +460,8 @@ void FillTheConfirmBox(Fill& fill)
     const std::int32_t step =
         Render::Text::FontStepFor(Render::ScreenLayout::For(fill.context.sprites.PixelScreen())) + ConfirmLineGap;
     const std::int32_t height = step * static_cast<std::int32_t>(box.lines.size());
+    Ui::TakeTheConfirmRows(fill.context.world.Dialogs(), height);
+    view.openings = fill.context.world.Dialogs().openings;
     view.kind = "confirmar";
     view.frameTop = ConfirmEdgeTop;
     view.frameHeight = height + ConfirmRowsExtra;

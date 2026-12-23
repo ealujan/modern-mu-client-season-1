@@ -564,6 +564,7 @@ Core::Expected<void, std::string> StepTheConfirmBox(const Ui::GameUiContext& con
     const auto lines = static_cast<std::int32_t>(box.lines.size());
     const std::int32_t height =
         (Render::Text::FontStepFor(Render::ScreenLayout::For(Ui::PixelScreenOf(context))) + ConfirmLineGap) * lines;
+    Ui::TakeTheConfirmRows(context.world.Dialogs(), height);
     const auto top = static_cast<double>(static_cast<float>(static_cast<double>(height) + ConfirmBoxTop));
     // The height is whole, so the edges are too. `index`: the box's zone `boton`, the yes (or the only one) 0.
     const auto pressed = [&](int index, std::int32_t left, std::int32_t right)

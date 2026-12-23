@@ -19,6 +19,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/UiCanvas.h"
 #include "Render/Pass3D.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
@@ -36,6 +37,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -244,13 +246,15 @@ protected:
     }
 
     // A step of the open dialog with a click waiting at (x, y). Whether the step took it.
-    bool Click(DialogScene& scene, const Ui::DialogPorts& ports, int x, int y)
+    bool Click(DialogScene& scene, const Ui::DialogPorts& ports, int x, int y,
+               Core::PixelSize screen = Render::ReferenceScreen)
     {
         const Input::InputState input;
         Ui::GameUiContext context{.world = scene.world, .random = scene.random, .input = input};
         context.texts = &*m_data.text;
         context.mouseX = x;
         context.mouseY = y;
+        context.screen = screen;
         scene.world.Mouse().pendingClick = true;
         Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
         states.dialogs = &ports;
@@ -516,6 +520,58 @@ TEST_F(DialogZonesTest, AJustOpenedQuestionClicksTheOriginalBox)
     EXPECT_EQ(drawn.world.Dialogs().current, ItemQuestionId);
     static_cast<void>(Click(drawn, windows.ports, x, moved));
     EXPECT_EQ(drawn.world.Dialogs().current, 0xa8);
+}
+
+// A queued dialog's opener rewrites the open one's buttons: until the next draw the original's box answers, at the new
+// place.
+TEST_F(DialogZonesTest, ARewrittenButtonIsClickedWhereItNowIsBeforeTheNextDraw)
+{
+    DialogDocuments windows(Xga);
+    ASSERT_TRUE(windows.Opened());
+    DialogScene scene(m_data);
+    Ui::OpenMessageBox(scene.world.DialogBox(), scene.world.Dialogs(), "aviso");
+    Draw(windows, scene);
+    const Ui::DialogButton drawn = scene.world.DialogBox().buttons[0];
+    const std::array<std::string_view, 1> texts{"en espera"};
+    const auto queued = Ui::OpenTheChaosCastleDialog(scene.world.DialogBox(), scene.world.Dialogs(), texts);
+    ASSERT_TRUE(queued.HasValue()) << queued.Error();
+    ASSERT_EQ(scene.world.Dialogs().current, Ui::MessageBoxDialog);
+    const Ui::DialogButton written = scene.world.DialogBox().buttons[0];
+    ASSERT_NE(written.y, drawn.y);
+
+    // Only the box drawn holds the first point, only the one written the second.
+    static_cast<void>(Click(scene, windows.ports, drawn.x + 0xd5 + 30, drawn.y + 0x3c + drawn.height));
+    EXPECT_EQ(scene.world.Dialogs().current, Ui::MessageBoxDialog);
+    static_cast<void>(Click(scene, windows.ports, written.x + 0xd5 + 3, written.y + 0x3c + 3));
+    EXPECT_EQ(scene.world.Dialogs().current, Ui::ChaosCastleDialog);
+}
+
+// A resize moves 0x9c's row (its height goes by the font's step): the same rule.
+TEST_F(DialogZonesTest, AResizedConfirmBoxIsClickedWhereItNowIsBeforeTheNextDraw)
+{
+    DialogDocuments windows(Xga);
+    ASSERT_TRUE(windows.Opened());
+    const auto state =
+        std::ranges::find(Tests::DialogStates(), "confirm-two-buttons-2-rows", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    Draw(windows, scene);
+
+    const auto rows = static_cast<int>(scene.world.States().social.confirmBox.lines.size());
+    const auto heightOn = [rows](Core::PixelSize screen)
+    { return (Render::Text::FontStepFor(Render::ScreenLayout::For(screen)) + 2) * rows; };
+    const int drawn = heightOn(Xga);
+    const int resized = heightOn(FullHd);
+    ASSERT_NE(drawn, resized);
+    // The last row of the lower button's box that the other does not reach, and the first of the higher one's.
+    const int onlyNew = resized > drawn ? resized + 156 : resized + 140;
+    const int onlyOld = resized > drawn ? drawn + 140 : drawn + 156;
+
+    // This box's answer leaves it open (its id is not the shop's): what tells is whether its button took the click.
+    EXPECT_FALSE(Click(scene, windows.ports, 0xff + 3, onlyOld, FullHd));
+    EXPECT_TRUE(Click(scene, windows.ports, 0xff + 3, onlyNew, FullHd));
 }
 
 TEST_F(DialogZonesTest, TheItemAndTheButtonsShareTheOpeningRule)

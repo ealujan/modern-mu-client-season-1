@@ -27,7 +27,24 @@ struct DialogState
     // MuRet's, outside the original's state: counts the writes of `current`, so that DialogZones tells an opening
     // apart. One write does not count: the confirm box's draw puts 0x9c back every frame, and that is not an opening.
     std::uint32_t openings = 0;
+    // MuRet's too: the height of 0x9c's lines as its last fill or step took it, to tell a resize.
+    std::int32_t confirmRows = 0;
 };
+
+// A write of the open dialog's places that opens nothing (a queued dialog's opener over 0x7d368b8, a resize that moves
+// 0x9c's row): the documents' zones start over, so the original's boxes answer until the next draw.
+inline void RewriteTheDialog(DialogState& dialogs)
+{
+    ++dialogs.openings;
+}
+
+// 0x9c's lines take `height` now.
+inline void TakeTheConfirmRows(DialogState& dialogs, std::int32_t height)
+{
+    if (dialogs.confirmRows != 0 && dialogs.confirmRows != height)
+        RewriteTheDialog(dialogs);
+    dialogs.confirmRows = height;
+}
 
 // A write of 0x7d3a10c.
 inline void SetTheOpenDialog(DialogState& dialogs, std::int32_t id)
