@@ -80,8 +80,7 @@ constexpr double ListBackLeft = 3.0;
 constexpr std::int32_t ListSideStep = 19;
 constexpr std::uint32_t ListFlag = 8;
 
-// 0x5f0df0..0x5f11ad: each member in the open window, every 0x23, and its life bar (90 wide).
-constexpr std::int32_t MemberStep = 0x23;
+// 0x5f0df0..0x5f11ad: each member in the open window has its life bar (90 wide).
 constexpr double MemberLifeWidth = 90.0;
 // 0x5f108f..0x5f11a1: the kick button's help (text 189, 0x76caf58).
 constexpr std::size_t KickHelpText = Tables::Texts::WithdrawText;
