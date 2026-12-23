@@ -1,5 +1,4 @@
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Hud/HeroNoticesDrawing.h"
 #include "Hud/HeroNoticesView.h"
 #include "Kernel/HudState.h"
@@ -23,6 +22,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <utility>
 
 // The status icons, the hero's warnings, the macro time and the slide banner as views (interface step 6, family 5, chat
 // Task 8): what the HUD's frame fills. The ported drawing from those views is held to data/hud-notices/ by

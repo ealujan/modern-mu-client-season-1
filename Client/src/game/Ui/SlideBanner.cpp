@@ -1,3 +1,4 @@
+#include "Ui/SlidesView.h"
 #include "Ui/SlideBanner.h"
 
 #include "Core/Expected.h"
@@ -11,7 +12,6 @@
 #include "Render/CanvasTransform.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"

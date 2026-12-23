@@ -1,4 +1,3 @@
-#include "Chat/ChatRuntime.h"
 #include "Chat/GameMessages.h"
 #include "Core/PixelSize.h"
 #include "Hud/HeroNoticesDrawing.h"
@@ -23,6 +22,9 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <cstdint>
+#include <memory>
+#include <utility>
 
 // The presses on the HUD's notices (chat Task 2) with each notice drawn from its view through the ports the documents
 // take (chat Task 8): whatever each frame left without them it must leave now (data/hud-notices/presses.txt).

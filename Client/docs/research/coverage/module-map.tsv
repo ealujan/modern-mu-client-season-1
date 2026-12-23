@@ -26,7 +26,7 @@ game/Gui/ChatWindows.cpp	349	game/Gui	game/Gui	high	the chat log and chat input 
 game/Gui/ChatWindows.h	186	game/Gui	game/Gui	high	the chat documents: their fields, models and windows (chat Task 5)
 game/Gui/MessageWindows.cpp	136	game/Gui	game/Gui	high	the messages' season1 documents and their model (chat Task 7)
 game/Gui/MessageWindows.h	117	game/Gui	game/Gui	high	the messages' season1 documents and their model (chat Task 7)
-game/Hud/HeroNoticesDrawing.cpp	180	game/Hud	game/Hud	high	the HUD's notices drawn from their view (chat Task 8)
+game/Hud/HeroNoticesDrawing.cpp	179	game/Hud	game/Hud	high	the HUD's notices drawn from their view (chat Task 8)
 game/Hud/HeroNoticesDrawing.h	29	game/Hud	game/Hud	high	the HUD's notices drawn from their view (chat Task 8)
 game/Hud/HeroNoticesView.h	128	game/Hud	game/Hud	high	the status icons, the hero's warnings and the macro time as plain data, and the ports to their documents (chat Task 8)
 game/Hud/InventoryView.h	104	game/Hud	game/Hud	high	the inventory window and its numbers as plain data that the HUD fills, and the ports to its documents (inventory Task 3)

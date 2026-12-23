@@ -1,8 +1,8 @@
+#include "Hud/HeroNoticesView.h"
 #include "Hud/HeroNoticesDrawing.h"
 
 #include "Core/Expected.h"
 #include "Core/Windows1252BestFit.h"
-#include "Math/RoundedMath.h"
 #include "Math/X87.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/OriginalQuad.h"
@@ -10,7 +10,6 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
