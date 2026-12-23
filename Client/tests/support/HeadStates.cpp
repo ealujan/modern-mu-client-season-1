@@ -500,13 +500,12 @@ std::vector<HudState> ChosenSignStates()
 std::vector<HudState> MacroHeadStates()
 {
     const auto braking = [](HudWorld& world) { world.world.Hud().macroTime = Ui::MacroLockSteps; };
-    HudState bubble = BubbleState(
-        "bubble-with-macro",
-        [braking](HudWorld& world)
-        {
-            StandAndSay(world, "Zorzal", Hello, PixelOf(world, 0.5, 0.5));
-            braking(world);
-        });
+    HudState bubble = BubbleState("bubble-with-macro",
+                                  [braking](HudWorld& world)
+                                  {
+                                      StandAndSay(world, "Zorzal", Hello, PixelOf(world, 0.5, 0.5));
+                                      braking(world);
+                                  });
     bubble.idle = braking;
     // The bubble sets its own blend, so only what the frame leaves tells it from bubble-one.
     bubble.sameQuadsAs = "bubble-one";
@@ -531,9 +530,9 @@ std::span<const HudState> HeadStates()
     static const std::vector<HudState> states = []
     {
         std::vector<HudState> all;
-        for (auto make : {PlainBubbleStates, GuildBubbleStates, ColorBubbleStates, PlacedBubbleStates,
-                          HoverBubbleStates, HeroBubbleStates, PlainSignStates, PkSignStates, ChosenSignStates,
-                          MacroHeadStates})
+        for (auto make :
+             {PlainBubbleStates, GuildBubbleStates, ColorBubbleStates, PlacedBubbleStates, HoverBubbleStates,
+              HeroBubbleStates, PlainSignStates, PkSignStates, ChosenSignStates, MacroHeadStates})
         {
             for (HudState& state : make())
                 all.push_back(std::move(state));
