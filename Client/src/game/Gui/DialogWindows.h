@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Gui/DialogMixFields.h"
 #include "Gui/DocumentLayers.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiHost.h"
@@ -21,8 +22,9 @@
 #include <vector>
 
 // The game's dialogs in season1 (interface step 6, family 7): dialogo-menu.rml (the Esc menu), dialogo-aviso.rml (the
-// notices' frame with its buttons, texts and EDIT), dialogo-caja.rml (the message boxes) and dialogo-pregunta.rml (the
-// questions, with the zone `objeto` of the dialog's 3D item), bound to one model "dialogs" that holds a Ui::DialogView.
+// notices' frame with its buttons, texts and EDIT), dialogo-caja.rml (the message boxes), dialogo-pregunta.rml (the
+// questions, with the zone `objeto` of the dialog's 3D item) and dialogo-mezcla.rml (the chaos box mode and the jewel
+// mix, with its bundle list), bound to one model "dialogs" that holds a Ui::DialogView.
 // The documents take no input: the game keeps every press, on the boxes of the documents' zones.
 namespace Client::GameGui
 {
@@ -65,7 +67,9 @@ inline constexpr std::string_view DialogContractNotes =
     "- The chaos box and the jewel mix add the `dialogKind` words `modo-mezcla`, `joyas-menu`, `joyas-eleccion`,\n"
     "  `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja` and `caja-clara`, the `state`\n"
     "  `elegido`, `no-elegido`, `gris` and `blanco`, and the `kind` `rotulo` (a button's ink) and `heredado` (an ink\n"
-    "  the game did not choose).";
+    "  the game did not choose). The mix's texts and buttons are pieces (`dialogMixBefore`, `dialogMixAfter`), in the\n"
+    "  order the game draws them: `tint` and `textTint` are the colour laid over the art and the text (`normal`,\n"
+    "  `apagado`, `claro`, `gris` or `elegido`) and `ink` the `kind` of the text's own colour.";
 
 // What the documents show of a text and of a button: the fields as they read them.
 struct DialogRowFields
@@ -131,6 +135,7 @@ struct DialogFields
     std::vector<DialogButtonFields> buttons;
     std::vector<DialogPieceFields> frame;
     std::vector<DialogAnswerFields> answers;
+    DialogMixFields mix;
     std::string leftArrow;
     std::string rightArrow;
     bool fieldShown = false;
@@ -169,6 +174,10 @@ private:
     std::vector<Gui::GuiRecord> m_buttons;
     std::vector<Gui::GuiRecord> m_frame;
     std::vector<Gui::GuiRecord> m_answers;
+    std::vector<Gui::GuiRecord> m_mixBefore;
+    std::vector<Gui::GuiRecord> m_listBar;
+    std::vector<Gui::GuiRecord> m_listRows;
+    std::vector<Gui::GuiRecord> m_mixAfter;
     EditNames m_fieldNames{"dialogField"};
 };
 

@@ -13,6 +13,7 @@ namespace Client::Ui
 struct DialogView;
 struct GameHudContext;
 struct GameUiContext;
+struct OldListFrame;
 } // namespace Client::Ui
 
 // The list of the bundles that can be unmixed, 0x6e5660 (CL9 milestone 6, phase 5; 06 § Los diálogos del juego, "El
@@ -59,6 +60,16 @@ struct BundleListStep
                                                                            ChaosMix::JewelMixState& jewels,
                                                                            std::int32_t x, std::int32_t y,
                                                                            Ui::DialogView& view);
+
+// The white veil under the chosen bundle's row (0x46f020), for the row at `rowY`.
+struct BundleVeil
+{
+    float left = 0.0f;
+    float top = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+};
+[[nodiscard]] GAME_API BundleVeil BundleVeilOf(const Ui::OldListFrame& frame, std::int32_t rowY);
 
 // The list of `view` as the original draws it (0x46ebe0 and 0x46f020). Leaves the blend off after a row.
 GAME_API void DrawTheBundleView(Ui::GameHudContext& context, const Ui::DialogView& view);

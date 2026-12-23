@@ -91,3 +91,13 @@ mu-text[kind="celeste"] { mu-tint: 0.9 0.9 1 1; }
 mu-text[kind="titulo"] { mu-tint: 0.5 1 0.5 1; }
 mu-text[kind="cabecera"] { mu-tint: 0.5 0.5 1 1; }
 mu-text[kind="propio"] { mu-tint: 0.9 0.9 0 1; }
+
+/*
+ * dialogo-mezcla.rml: the chaos box mode and the jewel mix. `tint` is the game's glColor3f, which the button sets and
+ * the texts after it keep; the bundle list's veil is white at half.
+ */
+mu-img[tint="apagado"], mu-text[tint="apagado"] { mu-tint: 0.7 0.7 0.7 1; }
+mu-img[tint="claro"], mu-text[tint="claro"] { mu-tint: 0.8 0.8 0.8 1; }
+mu-img[tint="gris"], mu-text[tint="gris"] { mu-tint: 0.5 0.5 0.5 1; }
+mu-img[tint="elegido"], mu-text[tint="elegido"] { mu-tint: 1 1 0.2 1; }
+.velo-fondo { left: 0dp; top: 0dp; height: 13dp; mu-tint: 1 1 1 0.5; }

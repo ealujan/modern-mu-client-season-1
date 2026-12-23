@@ -23,6 +23,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <fstream>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -43,10 +45,12 @@ using Tests::RecordedCase;
 
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
+// Every state of the chaos box mode and the jewel mix.
+constexpr std::size_t MixStates = 37;
 
 // 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2; the boxes' frame (Message_box1 and 2), the
-// paged arrows (CursorSitDown) and 0xa8's button (win_button).
-constexpr std::array<std::uint16_t, 9> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xfb, 0xfc, 0x09, 0x646};
+// paged arrows (CursorSitDown), 0xa8's button (win_button) and the bundle list's bar (win_scrollbar).
+constexpr std::array<std::uint16_t, 10> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xfb, 0xfc, 0x09, 0x646, 0x649};
 
 class Season1DialogsTest : public Tests::GoldenDataTest
 {
@@ -142,6 +146,35 @@ TEST_F(Season1DialogsTest, TheBoxesAndQuestionsDrawTheRecordedTexts)
         ASSERT_EQ(states.size(), 138U);
         ExpectTheStatesOn(windows, states, 138);
     }
+}
+
+TEST_F(Season1DialogsTest, TheMixDrawsTheRecordedTexts)
+{
+    for (const Core::PixelSize screen : {Xga, FullHd})
+    {
+        DialogDocuments windows(screen);
+        ASSERT_TRUE(windows.Opened());
+        const std::vector<const DialogState*> states = Tests::MixDocumentStates(m_data);
+        ASSERT_EQ(states.size(), MixStates);
+        ExpectTheStatesOn(windows, states, MixStates);
+    }
+}
+
+// The bundle list's bar is the guild's template, with none of its rules written again.
+TEST_F(Season1DialogsTest, TheBundleListUsesTheOldListTemplate)
+{
+    const std::filesystem::path skin = Tests::RepoDataDir().parent_path() / "Interface" / "skins" / "season1";
+    const auto textOf = [&skin](std::string_view file)
+    {
+        std::ifstream in(skin / file, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    };
+    const std::string document = textOf("dialogo-mezcla.rml");
+
+    EXPECT_NE(document.find("href=\"lista-vieja.rml\""), std::string::npos);
+    EXPECT_NE(document.find("<template src=\"s1-barra-lista\"/>"), std::string::npos);
+    EXPECT_EQ(document.find(".barra-"), std::string::npos);
+    EXPECT_EQ(textOf("dialogo.rcss").find(".barra-"), std::string::npos);
 }
 
 // CursorSitDown.tga is the game's one linear set of the dialogs; the frame is nearest.

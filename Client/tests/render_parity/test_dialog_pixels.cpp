@@ -36,10 +36,10 @@
 #include <utility>
 #include <vector>
 
-// The Esc menu, the notices, the boxes and the questions drawn by season1's documents are the ported dialogs, pixel for
-// pixel (the spec's "0 pixels of difference"): each recorded state's quads (data/dialogs/quads.txt, as the batch held
-// them) go through SpriteBatch on one frame, the documents (shown by the HUD's function, as the game does) through the
-// GUI on another, over a black world, on OpenGL and on SDL GPU, at both sizes.
+// The Esc menu, the notices, the boxes, the questions and the mix drawn by season1's documents are the ported dialogs,
+// pixel for pixel (the spec's "0 pixels of difference"): each recorded state's quads (data/dialogs/quads.txt, as the
+// batch held them) go through SpriteBatch on one frame, the documents (shown by the HUD's function, as the game does)
+// through the GUI on another, over a black world, on OpenGL and on SDL GPU, at both sizes.
 namespace Client::Tests
 {
 namespace
@@ -47,8 +47,8 @@ namespace
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
 // 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2; the boxes' frame (Message_box1 and 2), the
-// paged arrows (CursorSitDown) and 0xa8's button (win_button).
-constexpr std::array<std::uint16_t, 9> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xfb, 0xfc, 0x09, 0x646};
+// paged arrows (CursorSitDown), 0xa8's button (win_button) and the bundle list's bar (win_scrollbar).
+constexpr std::array<std::uint16_t, 10> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xfb, 0xfc, 0x09, 0x646, 0x649};
 
 Render::Color ColorOf(const std::array<std::uint32_t, 4>& bits)
 {
@@ -233,6 +233,17 @@ std::vector<const DialogState*> HalfOf(std::vector<const DialogState*> states, s
 // Every state of each group: a fill that starts to stop must not drop one without a word.
 constexpr std::size_t NoticeStates = 67;
 constexpr std::size_t HalfOfTheBoxStates = 69;
+constexpr std::size_t MixStates = 37;
+
+TEST_F(DialogPixelsTest, TheMixIsPixelIdenticalAt1024x768)
+{
+    ExpectTheSamePixelsOn(Xga, MixDocumentStates(m_data), MixStates);
+}
+
+TEST_F(DialogPixelsTest, TheMixIsPixelIdenticalAt1920x1080)
+{
+    ExpectTheSamePixelsOn(FullHd, MixDocumentStates(m_data), MixStates);
+}
 
 TEST_F(DialogPixelsTest, TheNoticesArePixelIdenticalAt1024x768)
 {

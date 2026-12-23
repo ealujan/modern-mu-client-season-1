@@ -308,13 +308,13 @@ Zones:
 | `info3Columns` | string |
 | `noticeTitle` | string |
 | `noticeTitleColumns` | string |
-| `noticeBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `noticeBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
 | `noticeHeaders` | list of records (text, left, top, font, color, background) |
 | `notice` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
 | `noticeFrameMode` | string |
 | `leaveButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
 | `membersShown` | bool |
-| `membersBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `membersBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
 | `membersHeaders` | list of records (text, left, top, font, color, background) |
 | `members` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
 | `masterButtonsShown` | bool |
@@ -323,7 +323,7 @@ Zones:
 | `kickButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
 | `noUnion` | bool |
 | `noUnionLines` | list of records (top, text, kind) |
-| `unionsBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `unionsBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
 | `unionsHeaders` | list of records (text, left, top, font, color, background) |
 | `unions` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
 | `unionButtonsShown` | bool |
@@ -787,6 +787,10 @@ Notes:
 | `dialogButtons` | list of records (art, state, x, y, width, height, uv, noItem, zone, label, labelX, labelY, labelCentered, labelFont, labelKind, labelColor, labelBackground) |
 | `dialogFrame` | list of records (art, top, height) |
 | `dialogAnswers` | list of records (top) |
+| `dialogMixBefore` | list of records (art, state, tint, x, y, width, height, mode, text, textX, textY, centered, font, ink, textTint, color, background) |
+| `dialogListBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
+| `dialogListRows` | list of records (text, x, y, color, background, mode, chosen, veilX, veilY, veilWidth) |
+| `dialogMixAfter` | list of records (art, state, tint, x, y, width, height, mode, text, textX, textY, centered, font, ink, textTint, color, background) |
 | `dialogLeftArrow` | string |
 | `dialogRightArrow` | string |
 | `dialogFieldShown` | bool |
@@ -856,7 +860,9 @@ Notes:
 - The chaos box and the jewel mix add the `dialogKind` words `modo-mezcla`, `joyas-menu`, `joyas-eleccion`,
   `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja` and `caja-clara`, the `state`
   `elegido`, `no-elegido`, `gris` and `blanco`, and the `kind` `rotulo` (a button's ink) and `heredado` (an ink
-  the game did not choose).
+  the game did not choose). The mix's texts and buttons are pieces (`dialogMixBefore`, `dialogMixAfter`), in the
+  order the game draws them: `tint` and `textTint` are the colour laid over the art and the text (`normal`,
+  `apagado`, `claro`, `gris` or `elegido`) and `ink` the `kind` of the text's own colour.
 
 ## login
 

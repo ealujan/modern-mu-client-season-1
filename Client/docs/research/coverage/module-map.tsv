@@ -22,8 +22,10 @@ app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, th
 game/FrontEnd/LoadingViews.h	21	game/FrontEnd	game/FrontEnd	high	the loading screens' plain views, bound by their documents (front end Tasks 7 and 8)
 game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/FrontEnd/SelectionViews.h	85	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views (front end Tasks 5 and 6)
-game/Gui/DialogWindows.cpp	302	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja and dialogo-pregunta over one model "dialogs" (a Ui::DialogView)
-game/Gui/DialogWindows.h	183	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja and dialogo-pregunta over one model "dialogs" (a Ui::DialogView)
+game/Gui/DialogWindows.cpp	391	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja, dialogo-pregunta and dialogo-mezcla over one model "dialogs" (a Ui::DialogView)
+game/Gui/DialogMixFields.cpp	103	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
+game/Gui/DialogMixFields.h	65	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
+game/Gui/DialogWindows.h	216	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja, dialogo-pregunta and dialogo-mezcla over one model "dialogs" (a Ui::DialogView)
 game/Hud/Dialogs/DialogViewDrawing.cpp	353	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/DialogViewDrawing.h	24	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/GameDialogBoxFill.cpp	176	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the message boxes' fill
@@ -1018,8 +1020,8 @@ game/Tooltips/ItemTooltips.cpp	380	game/Tooltips	game/Tooltips	high	item, skill 
 game/Tooltips/ItemTooltips.h	35	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Effects/JavelinEffect.cpp	145	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/JavelinEffect.h	37	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
-game/ChaosMix/JewelBundleList.cpp	513	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
-game/ChaosMix/JewelBundleList.h	69	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
+game/ChaosMix/JewelBundleList.cpp	521	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
+game/ChaosMix/JewelBundleList.h	80	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/JewelMix.cpp	556	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/JewelMix.h	60	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/Joints/JointFamilies.h	194	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
@@ -1828,8 +1830,10 @@ game/Gui/InventoryWindows.h	140	game/Gui	game/Gui	high	the inventory's two skin 
 game/Gui/ZoneBoxes.h	22	game/Gui	game/Gui	high	a zone's box as a window's layout box from its corner, which the party, commands and inventory bindings share
 game/Gui/PartyWindows.h	154	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
 game/Gui/PartyWindows.cpp	299	game/Gui	game/Gui	high	the party's three skin documents over one model "party" (a Party::PartyView) and their zones
-game/Gui/GuildWindows.h	342	game/Gui	game/Gui	high	the guild's four skin documents over one model "guild" (a Guild::GuildState view) and their zones
-game/Gui/GuildWindows.cpp	939	game/Gui	game/Gui	high	the guild's four skin documents over one model "guild" (a Guild::GuildState view) and their zones
+game/Gui/ListBarFields.cpp	38	game/Gui	game/Gui	high	a list's scroll bar as the template s1-barra-lista draws it (the guild's lists and the mix's bundle list)
+game/Gui/ListBarFields.h	66	game/Gui	game/Gui	high	a list's scroll bar as the template s1-barra-lista draws it (the guild's lists and the mix's bundle list)
+game/Gui/GuildWindows.h	326	game/Gui	game/Gui	high	the guild's four skin documents over one model "guild" (a Guild::GuildState view) and their zones
+game/Gui/GuildWindows.cpp	914	game/Gui	game/Gui	high	the guild's four skin documents over one model "guild" (a Guild::GuildState view) and their zones
 game/Gui/OldWindowDocuments.h	93	game/Gui	game/Gui	high	the old windows' season1 documents over one model "oldWindows" (social Task 8)
 game/Gui/OldWindowDocuments.cpp	579	game/Gui	game/Gui	high	the old windows' season1 documents over one model "oldWindows" (social Task 8)
 game/Gui/OldLetterFields.h	160	game/Gui	game/Gui	high	the old windows' season1 documents over one model "oldWindows" (social Task 8)

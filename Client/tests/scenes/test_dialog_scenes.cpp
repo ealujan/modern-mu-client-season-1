@@ -879,7 +879,8 @@ protected:
         }
     }
 
-    // Whether the dialog of `world` is drawn by a document: the Esc menu, the notices, the boxes and the questions.
+    // Whether the dialog of `world` is drawn by a document: the Esc menu, the notices, the boxes, the questions and the
+    // mix.
     static bool DrawnByADocument(const DialogScene& scene, const DialogState& state)
     {
         static const auto Documented = [&scene]
@@ -887,6 +888,8 @@ protected:
             auto states = Client::Tests::MenuAndNoticeStates(scene.data);
             const auto more = Client::Tests::BoxAndQuestionDocumentStates(scene.data);
             states.insert(states.end(), more.begin(), more.end());
+            const auto mix = Client::Tests::MixDocumentStates(scene.data);
+            states.insert(states.end(), mix.begin(), mix.end());
             return states;
         }();
         return state.piece == DialogPiece::Dialogs && std::ranges::find(Documented, &state) != Documented.end();

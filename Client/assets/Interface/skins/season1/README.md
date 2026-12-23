@@ -209,5 +209,10 @@ its zone and 0xa8's text. A skin moves the button with a rule on that one, and t
 The parent has the class `mensaje`, `advertencia`, `suerte` (0xa8), `tienda` or `confirmar`, and the button `aceptar`, `cancelar` or
 `suerte`. Only `left` and `top` in dp place an element or a zone (its own and its parents'): never margin, padding,
 `transform`, `right`, `bottom` or %. A record's number reaches a document as text, so an expression that adds to it
-starts with `- 0` (`(button.x - 0 + 20) + 'dp'`). The answers' texts are rows of their own. The chaos box, the jewel mix
-and the panels' dialog are still drawn by the game.
+starts with `- 0` (`(button.x - 0 + 20) + 'dp'`). The answers' texts are rows of their own.
+
+The chaos box mode and the jewel mix are `dialogo-mezcla.rml`, over the same model, with the frame `s1-marco-caja`. The
+game draws texts and buttons in one order, so the model gives them as pieces (`s1-pieza-mezcla`, `pieza-mezcla.rml`),
+before and after the bundle list, whose bar is the guild's `s1-barra-lista` (`lista-vieja.rml`). A button's colour and
+that of the texts after it are the rules on `tint` in `dialogo.rcss`, and the chosen bundle's veil is `.velo-fondo`.
+The document has no click zones yet: the game keeps the original's boxes. The panels' dialog is still drawn by the game.

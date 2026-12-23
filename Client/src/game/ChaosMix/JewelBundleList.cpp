@@ -469,6 +469,14 @@ Core::Expected<void, std::string> FillTheBundleList(Ui::GameHudContext& context,
     return {};
 }
 
+BundleVeil BundleVeilOf(const Ui::OldListFrame& frame, std::int32_t rowY)
+{
+    return {.left = F32(frame.left),
+            .top = F32(rowY - RowRise),
+            .width = F32(static_cast<double>(frame.width) - static_cast<double>(frame.thumbWidth) + 1.0),
+            .height = F32(RowHeight)};
+}
+
 void DrawTheBundleView(Ui::GameHudContext& context, const Ui::DialogView& view)
 {
     Render::SpriteBatch& sprites = context.sprites;
@@ -483,14 +491,14 @@ void DrawTheBundleView(Ui::GameHudContext& context, const Ui::DialogView& view)
     sprites.EnableTexture();
     Ui::OldDraw::DrawTheListFrame(sprites, frame);
     sprites.SetColor(White);
-    const float width = F32(static_cast<double>(frame.width) - static_cast<double>(frame.thumbWidth) + 1.0);
     for (const Ui::DialogRowView& row : view.listRows)
     {
         sprites.SetBlend(Render::BlendMode::Alpha);
         if (!row.kind.empty())
         {
             sprites.SetColor(ChosenVeil);
-            sprites.ColorQuad(F32(frame.left), F32(row.y - RowRise), width, F32(RowHeight));
+            const BundleVeil veil = BundleVeilOf(frame, row.y);
+            sprites.ColorQuad(veil.left, veil.top, veil.width, veil.height);
             sprites.SetColor(White);
         }
         sprites.EnableTexture();

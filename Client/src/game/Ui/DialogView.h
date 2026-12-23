@@ -32,8 +32,8 @@ enum class DialogLayer : std::uint8_t
 
 // The documents season1 has, one for each DialogLayer, in its order. The game, the scene and the documents read this
 // table: a group without its document is drawn by the game.
-inline constexpr std::array<std::string_view, 4> DialogDocumentNames{"dialogo-menu", "dialogo-aviso", "dialogo-caja",
-                                                                     "dialogo-pregunta"};
+inline constexpr std::array<std::string_view, 5> DialogDocumentNames{"dialogo-menu", "dialogo-aviso", "dialogo-caja",
+                                                                     "dialogo-pregunta", "dialogo-mezcla"};
 
 [[nodiscard]] constexpr bool HasADocument(DialogLayer layer)
 {

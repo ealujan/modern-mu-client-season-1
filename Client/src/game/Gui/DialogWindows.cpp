@@ -93,6 +93,54 @@ struct EachDialogAnswerField
     }
 };
 
+// A piece of the mix as `item.<name>` in data-for.
+struct EachDialogMixField
+{
+    template <typename Piece, typename Visit>
+    void operator()(Piece& shown, const DialogMixPieceFields& view, Visit& visit) const
+    {
+        visit("art", shown.art, view.art);
+        visit("state", shown.state, view.state);
+        visit("tint", shown.tint, view.tint);
+        visit("x", shown.x, view.x);
+        visit("y", shown.y, view.y);
+        visit("width", shown.width, view.width);
+        visit("height", shown.height, view.height);
+        visit("mode", shown.mode, view.mode);
+        visit("text", shown.text, view.text);
+        visit("textX", shown.textX, view.textX);
+        visit("textY", shown.textY, view.textY);
+        visit("centered", shown.centered, view.centered);
+        visit("font", shown.font, view.font);
+        visit("ink", shown.ink, view.ink);
+        visit("textTint", shown.textTint, view.textTint);
+        visit("color", shown.color, view.color);
+        visit("background", shown.background, view.background);
+    }
+};
+
+// A row of the bundle list as `item.<name>` in data-for.
+struct EachDialogListRowField
+{
+    template <typename Row, typename Visit>
+    void operator()(Row& shown, const DialogListRowFields& view, Visit& visit) const
+    {
+        visit("text", shown.text, view.text);
+        visit("x", shown.x, view.x);
+        visit("y", shown.y, view.y);
+        visit("color", shown.color, view.color);
+        visit("background", shown.background, view.background);
+        visit("mode", shown.mode, view.mode);
+        visit("chosen", shown.chosen, view.chosen);
+        visit("veilX", shown.veilX, view.veilX);
+        visit("veilY", shown.veilY, view.veilY);
+        visit("veilWidth", shown.veilWidth, view.veilWidth);
+    }
+};
+
+using DialogMixRecords = FieldList<DialogMixPieceFields, EachDialogMixField>;
+using DialogBarRecords = FieldList<ListBarFields, EachListBarField>;
+using DialogListRowRecords = FieldList<DialogListRowFields, EachDialogListRowField>;
 using DialogRowRecords = FieldList<DialogRowFields, EachDialogRowField>;
 using DialogButtonRecords = FieldList<DialogButtonFields, EachDialogButtonField>;
 using DialogPieceRecords = FieldList<DialogPieceFields, EachDialogPieceField>;
@@ -105,6 +153,10 @@ struct DialogLists
     DialogButtonRecords buttons;
     DialogPieceRecords frame;
     DialogAnswerRecords answers;
+    DialogMixRecords mixBefore;
+    DialogBarRecords listBar;
+    DialogListRowRecords listRows;
+    DialogMixRecords mixAfter;
 };
 
 template <typename Visit>
@@ -117,6 +169,10 @@ void EachDialogField(DialogFields& shown, const DialogFields& view, const Dialog
     visit("dialogButtons", lists.buttons, view.buttons);
     visit("dialogFrame", lists.frame, view.frame);
     visit("dialogAnswers", lists.answers, view.answers);
+    visit("dialogMixBefore", lists.mixBefore, view.mix.before);
+    visit("dialogListBar", lists.listBar, view.mix.bar);
+    visit("dialogListRows", lists.listRows, view.mix.listRows);
+    visit("dialogMixAfter", lists.mixAfter, view.mix.after);
     visit("dialogLeftArrow", shown.leftArrow, view.leftArrow);
     visit("dialogRightArrow", shown.rightArrow, view.rightArrow);
     visit("dialogFieldShown", shown.fieldShown, view.fieldShown);
@@ -205,10 +261,15 @@ DialogFields FieldsOfTheDialog(const Ui::DialogView& view)
     DialogFields fields;
     fields.open = view.open;
     fields.kind = view.kind;
-    for (const Ui::DialogRowView& row : view.rows)
-        fields.rows.push_back(FieldsOfTheRow(row));
-    for (const Ui::DialogButtonView& button : view.buttons)
-        fields.buttons.push_back(FieldsOfTheButton(view, button));
+    // The mix's texts and buttons go in its pieces, in the order they are drawn.
+    fields.mix = MixFieldsOf(view);
+    if (view.layer != Ui::DialogLayer::Mix)
+    {
+        for (const Ui::DialogRowView& row : view.rows)
+            fields.rows.push_back(FieldsOfTheRow(row));
+        for (const Ui::DialogButtonView& button : view.buttons)
+            fields.buttons.push_back(FieldsOfTheButton(view, button));
+    }
     fields.frame = FrameOf(view);
     for (const std::int32_t top : view.answerTops)
         fields.answers.push_back({.top = top});
@@ -232,7 +293,11 @@ DialogModel::DialogModel()
     const DialogLists lists{.rows = {.shown = m_shown.rows, .records = m_rows, .each = {}},
                             .buttons = {.shown = m_shown.buttons, .records = m_buttons, .each = {}},
                             .frame = {.shown = m_shown.frame, .records = m_frame, .each = {}},
-                            .answers = {.shown = m_shown.answers, .records = m_answers, .each = {}}};
+                            .answers = {.shown = m_shown.answers, .records = m_answers, .each = {}},
+                            .mixBefore = {.shown = m_shown.mix.before, .records = m_mixBefore, .each = {}},
+                            .listBar = {.shown = m_shown.mix.bar, .records = m_listBar, .each = {}},
+                            .listRows = {.shown = m_shown.mix.listRows, .records = m_listRows, .each = {}},
+                            .mixAfter = {.shown = m_shown.mix.after, .records = m_mixAfter, .each = {}}};
     EachDialogField(m_shown, m_shown, lists, m_fieldNames, bind);
     for (const std::string_view zone : DialogZoneNames)
         m_model.Zone(std::string(zone));
@@ -249,7 +314,11 @@ void DialogModel::Fill(const Ui::DialogView& view)
     const DialogLists lists{.rows = {.shown = m_shown.rows, .records = m_rows, .each = {}},
                             .buttons = {.shown = m_shown.buttons, .records = m_buttons, .each = {}},
                             .frame = {.shown = m_shown.frame, .records = m_frame, .each = {}},
-                            .answers = {.shown = m_shown.answers, .records = m_answers, .each = {}}};
+                            .answers = {.shown = m_shown.answers, .records = m_answers, .each = {}},
+                            .mixBefore = {.shown = m_shown.mix.before, .records = m_mixBefore, .each = {}},
+                            .listBar = {.shown = m_shown.mix.bar, .records = m_listBar, .each = {}},
+                            .listRows = {.shown = m_shown.mix.listRows, .records = m_listRows, .each = {}},
+                            .mixAfter = {.shown = m_shown.mix.after, .records = m_mixAfter, .each = {}}};
     EachDialogField(m_shown, FieldsOfTheDialog(view), lists, m_fieldNames, fill);
 }
 
