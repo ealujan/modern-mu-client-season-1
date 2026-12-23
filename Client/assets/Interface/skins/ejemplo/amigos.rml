@@ -20,13 +20,13 @@
                     <div data-if="row.bandKind != ''" class="banda-marca" data-style-left="row.bandLeft + 'dp'"
                          data-style-top="row.bandTop + 'dp'"></div>
                     <!-- A friend in a server has its number first (" 3 Servidor"), which reads as 0 in the other places. -->
-                    <img data-if="row.placeText > 0" class="punto" src="punto.png" data-style-left="row.nameLeft + 'dp'"
+                    <img data-if="row.placeText > 0" class="punto" src="punto.png" data-style-left="(row.nameLeft - 2) + 'dp'"
                          data-style-top="(row.nameTop + 2) + 'dp'"/>
-                    <div class="letra" data-style-left="(row.nameLeft + 5) + 'dp'" data-style-top="(row.nameTop - 3) + 'dp'"
-                         data-style-width="(tabTitle1Left - row.nameLeft - 9) + 'dp'">{{row.nameText}}</div>
-                    <div class="letra" data-class-apagada="!(row.placeText > 0)" data-style-left="tabTitle1Left + 'dp'"
+                    <div class="letra" data-style-left="(row.nameLeft - 0 + 2.5) + 'dp'" data-style-top="(row.nameTop - 3) + 'dp'"
+                         data-style-width="(tabTitle1Left - row.nameLeft) + 'dp'">{{row.nameText}}</div>
+                    <div class="letra" data-class-apagada="!(row.placeText > 0)" data-style-left="(tabTitle1Left - 0 + 3) + 'dp'"
                          data-style-top="(row.nameTop - 3) + 'dp'"
-                         data-style-width="(barWidth - (tabTitle1Left - barLeft) - 15) + 'dp'">{{row.placeText}}</div>
+                         data-style-width="(barWidth - (tabTitle1Left - barLeft) - 18) + 'dp'">{{row.placeText}}</div>
                 </div>
             </div>
         </div>
@@ -54,7 +54,7 @@
                     <img data-if="row.mailKind == 'nueva'" class="sobre" kind="nueva" src="sobre.png" data-style-left="row.mailLeft + 'dp'" data-style-top="row.mailTop + 'dp'"/>
                     <img data-if="row.mailKind == 'leida'" class="sobre" kind="leida" src="sobre-abierto.png" data-style-left="row.mailLeft + 'dp'" data-style-top="row.mailTop + 'dp'"/>
                     <div class="letra" data-style-left="row.senderLeft + 'dp'" data-style-top="(row.senderTop - 3) + 'dp'"
-                         data-style-width="(tabTitle1Left - row.senderLeft - 5) + 'dp'">{{row.senderText}}</div>
+                         data-style-width="(tabTitle1Left - row.senderLeft - 1) + 'dp'">{{row.senderText}}</div>
                     <div class="letra fecha apagada" data-style-left="tabTitle1Left + 'dp'" data-style-top="(row.dateTop - 3) + 'dp'"
                          data-style-width="(row.subjectLeft - tabTitle1Left - 4) + 'dp'">{{row.dateText}}</div>
                     <div class="letra" data-style-left="row.subjectLeft + 'dp'" data-style-top="(row.subjectTop - 3) + 'dp'"
@@ -85,7 +85,7 @@
         </div>
         <div class="letra columna" data-class-encima="tabTitle0Color == 'ffffffff'" data-style-left="(tabTitle0Left - 0 + (tab == 1 ? 4 : 0)) + 'dp'"
              data-style-top="barTop + 'dp'"
-             data-style-width="(tab == 2 ? barWidth - 12 : tabTitle1Left - tabTitle0Left - 9) + 'dp'">{{tabTitle0Text}}</div>
+             data-style-width="(tab == 2 ? barWidth - 12 : tabTitle1Left - tabTitle0Left - (tab == 1 ? 5 : 1)) + 'dp'">{{tabTitle0Text}}</div>
         <div data-if="tab != 2" class="letra columna" data-class-encima="tabTitle1Color == 'ffffffff'" data-style-left="tabTitle1Left + 'dp'"
              data-style-top="barTop + 'dp'"
              data-style-width="(tab == 1 ? barWidth - (tabTitle1Left - barLeft) - 2 : tabTitle2Left - tabTitle1Left - 5) + 'dp'">{{tabTitle1Text}}</div>

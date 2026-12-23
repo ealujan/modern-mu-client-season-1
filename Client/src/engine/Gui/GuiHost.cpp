@@ -995,7 +995,8 @@ std::vector<GuiWindowFiles> GuiHost::OpenFiles() const
                                       .skinFiles = window->files,
                                       .art = std::move(art),
                                       .failedArt = std::move(failed),
-                                      .fellBack = fellBack});
+                                      .fellBack = fellBack,
+                                      .set = window->set});
     }
     return open;
 }
