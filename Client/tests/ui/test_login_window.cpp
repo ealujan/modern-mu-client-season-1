@@ -1,5 +1,6 @@
 #include "FrontEnd/LoginWindow.h"
 
+#include "FrontEnd/LoginViews.h"
 #include "Core/PixelSize.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
@@ -49,13 +50,6 @@ using Client::Ui::Rect;
 
 constexpr PixelSize Screen640{640, 480};
 constexpr PixelSize Screen1024{1024, 768};
-// Two cycles of the EDIT's 24 draws (0x4684bc).
-constexpr int RepeatedDrawCount = 48;
-// 0x469e50.
-constexpr PackedColor EditText{0xffd2e6ffu};
-constexpr PackedColor EditBackground{0x002d2d2du};
-// 0x468320: the caret's column, with the text's ink in the EDIT's background over 0xffc8c8c8.
-constexpr TextColors CaretColors{.text = EditBackground, .background = PackedColor{0xffc8c8c8u}};
 
 Client::Ui::TextureSizes LabSizes()
 {

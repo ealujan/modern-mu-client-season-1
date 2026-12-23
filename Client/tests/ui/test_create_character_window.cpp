@@ -5,7 +5,6 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/SpriteBatch.h"
-#include "Render/TextureSlot.h"
 #include "Render/PackedColor.h"
 #include "Ui/NewUi.h"
 #include "Ui/NameChecks.h"
