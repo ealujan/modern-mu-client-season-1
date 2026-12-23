@@ -35,8 +35,8 @@ public:
     DocumentLayers(DocumentLayers&&) = delete;
     DocumentLayers& operator=(DocumentLayers&&) = delete;
 
-    // Every document laid out on `canvas` (GuiHost::Place) and `layer`'s updated (GuiHost::Update(window)): its zones
-    // answer from now on.
+    // `layer`'s document laid out on `canvas` (GuiHost::Place) and updated (GuiHost::Update(window)): its zones answer
+    // from now on. The others stay on the canvas they were last shown on: a family's documents may stand on several.
     void Show(std::size_t layer, const Render::CanvasTransform& canvas);
     // Each of them not on `canvas` laid out there, with what it last showed: their zones answer there from now on.
     void Place(const Render::CanvasTransform& canvas);
