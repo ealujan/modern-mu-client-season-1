@@ -4,8 +4,11 @@
 #include "Core/Windows1252.h"
 #include "Core/Windows1252BestFit.h"
 #include "Hud/Dialogs/DialogViewDrawing.h"
+#include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/Dialogs/GameDialogFill.h"
 #include "Hud/ModuleStates.h"
+#include "PersonalShop/PersonalShopWindow.h"
+#include "Render/PackedColor.h"
 #include "Render/CanvasTransform.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
@@ -44,6 +47,9 @@ using Client::Tests::DialogScene;
 using Client::Tests::DialogState;
 using Client::Tests::RecordedCase;
 namespace Dialogs = Client::Hud::Dialogs;
+
+// The recorded plays of the menu's and the notices' states: each one on each of its screens.
+constexpr std::size_t RecordedPlays = 134;
 
 std::filesystem::path DialogData(std::string_view name)
 {
@@ -104,12 +110,15 @@ protected:
         return states;
     }
 
-    const DialogState& StateNamed(std::string_view name) const
+    // Null without a state of that name.
+    static const DialogState* StateNamed(std::string_view name)
     {
-        const auto found = std::ranges::find_if(Client::Tests::DialogStates(),
-                                                [name](const DialogState& state) { return state.name == name; });
-        EXPECT_NE(found, Client::Tests::DialogStates().end()) << name;
-        return *found;
+        for (const DialogState& state : Client::Tests::DialogStates())
+        {
+            if (state.name == name)
+                return &state;
+        }
+        return nullptr;
     }
 
     // Fills the open dialog's view on the canvas of its stage.
@@ -164,7 +173,7 @@ TEST_F(DialogViewsTest, TheSplitDrawsTheSameNotices)
             ++played;
         }
     }
-    EXPECT_GE(played, 120u);
+    EXPECT_EQ(played, RecordedPlays);
 }
 
 // The fill alone leaves the DC's font and colors, the measure, the EDITs' counters and the focus as the drawing did:
@@ -172,6 +181,7 @@ TEST_F(DialogViewsTest, TheSplitDrawsTheSameNotices)
 TEST_F(DialogViewsTest, TheFillLeavesWhatTheDrawLeft)
 {
     const std::vector<std::string> after = RecordedAfterLines();
+    std::size_t played = 0;
     for (const DialogState* state : NoticeStates())
     {
         for (const Client::Core::PixelSize screen : Client::Tests::DialogScreensOf(*state))
@@ -187,8 +197,10 @@ TEST_F(DialogViewsTest, TheFillLeavesWhatTheDrawLeft)
             EXPECT_NE(recorded.find(" | " + Client::Tests::DialogProbeOf(scene.world) + " | "), std::string::npos)
                 << Client::Tests::DialogProbeOf(scene.world) << "\n"
                 << recorded;
+            ++played;
         }
     }
+    EXPECT_EQ(played, RecordedPlays);
 }
 
 // 0x62dc2c: the mouse lights a row of the Esc menu with x in (0x103, 0x17c).
@@ -215,7 +227,9 @@ TEST_F(DialogViewsTest, TextsComeComposedInUtf8)
 {
     DialogScene invited(m_data);
     invited.sprites.Begin(Client::Core::PixelSize{1024, 768});
-    invited.Open(StateNamed("party-invitation"));
+    const DialogState* invitedState = StateNamed("party-invitation");
+    ASSERT_NE(invitedState, nullptr);
+    invited.Open(*invitedState);
     const Client::Ui::DialogView invitation = ViewOf(invited);
     ASSERT_EQ(invitation.rows.size(), 2u);
     EXPECT_NE(invitation.rows[0].text.find("\xc3\x91"
@@ -226,7 +240,9 @@ TEST_F(DialogViewsTest, TextsComeComposedInUtf8)
 
     DialogScene moved(m_data);
     moved.sprites.Begin(Client::Core::PixelSize{1024, 768});
-    moved.Open(StateNamed("ok-90"));
+    const DialogState* movedState = StateNamed("ok-90");
+    ASSERT_NE(movedState, nullptr);
+    moved.Open(*movedState);
     const Client::Ui::DialogView error = ViewOf(moved);
     constexpr std::string_view Korean = "\xbc\xad\xb9\xf6 \xc0\xcc\xc0\xfc\xbd\xc3 \xbf\xc0\xb7\xf9 \xb9\xdf\xbb\xfd : "
                                         "\xb9\xae\xc0\xc7 \xb9\xd9\xb6\xf7";
@@ -245,7 +261,9 @@ TEST_F(DialogViewsTest, TheInvitationsSprintfHasNoStopOfItsOwnAsToday)
 {
     DialogScene scene(m_data);
     scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
-    scene.Open(StateNamed("party-invitation"));
+    const DialogState* invitation = StateNamed("party-invitation");
+    ASSERT_NE(invitation, nullptr);
+    scene.Open(*invitation);
     const std::string format = std::string(250, 'x') + "%s";
     const Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{418, format}, {425, "?"}});
     Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
@@ -261,7 +279,9 @@ TEST_F(DialogViewsTest, NoViewHoldsAPasswordOrAKey)
 {
     DialogScene scene(m_data);
     scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
-    scene.Open(StateNamed("number-7d-typed-caret-on"));
+    const DialogState* typed = StateNamed("number-7d-typed-caret-on");
+    ASSERT_NE(typed, nullptr);
+    scene.Open(*typed);
     const Client::Ui::DialogView view = ViewOf(scene);
     EXPECT_EQ(view.kind, "numero");
     ASSERT_TRUE(view.fieldShown);
@@ -271,5 +291,85 @@ TEST_F(DialogViewsTest, NoViewHoldsAPasswordOrAKey)
         EXPECT_EQ(row.text.find("1234567"), std::string::npos);
     for (const Client::Ui::DialogButtonView& button : view.buttons)
         EXPECT_TRUE(button.label.empty());
+}
+
+// 0x630af0..0x630cb8: the number EDIT, 0x46 x 0xe at (0xf3, 0x62), with the background at 0.
+TEST_F(DialogViewsTest, TheNumberBoxesViewHoldsTheEditsBoxAndColors)
+{
+    for (const std::string_view name : {"number-7d-typed-caret-on", "number-95-typed-caret-on"})
+    {
+        SCOPED_TRACE(name);
+        const DialogState* state = StateNamed(name);
+        ASSERT_NE(state, nullptr);
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        scene.Open(*state);
+        const Client::Ui::DialogView view = ViewOf(scene);
+        ASSERT_TRUE(view.fieldShown);
+        EXPECT_EQ(view.fieldX, 243.0f);
+        EXPECT_EQ(view.fieldY, 98.0f);
+        EXPECT_EQ(view.fieldWidth, 70.0f);
+        EXPECT_EQ(view.fieldHeight, 14.0f);
+        EXPECT_EQ(view.fieldColor, Client::Render::PackedColor{0xffffffffu});
+        EXPECT_EQ(view.fieldBackground, Client::Render::PackedColor{0x00000000u});
+    }
+}
+
+// 0x63086c..0x6308c3: the money EDIT, 0x46 x 0xe at (0x11b, 0x5f). Its colors are the ones its last owner left: black
+// from the constructor, and 0 after the personal shop's box (0x5eba70).
+TEST_F(DialogViewsTest, TheMoneyBoxsViewHoldsTheEditAsItsLastOwnerLeftIt)
+{
+    const DialogState* state = StateNamed("money-typed-caret-on");
+    ASSERT_NE(state, nullptr);
+    for (const bool afterTheShop : {false, true})
+    {
+        SCOPED_TRACE(afterTheShop);
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        if (afterTheShop)
+        {
+            Client::PersonalShop::OpenTheShopDialog(scene.world, Client::PersonalShop::ShopPriceMode);
+            scene.world.Dialogs().current = 0;
+        }
+        scene.Open(*state);
+        const Client::Ui::DialogView view = ViewOf(scene);
+        ASSERT_EQ(view.kind, "dinero");
+        ASSERT_TRUE(view.fieldShown);
+        EXPECT_EQ(view.field.text, "500000");
+        EXPECT_EQ(view.fieldX, 283.0f);
+        EXPECT_EQ(view.fieldY, 95.0f);
+        EXPECT_EQ(view.fieldWidth, 70.0f);
+        EXPECT_EQ(view.fieldHeight, 14.0f);
+        EXPECT_EQ(view.fieldColor, Client::Render::PackedColor{0xffffffffu});
+        EXPECT_EQ(view.fieldBackground, Client::Render::PackedColor{afterTheShop ? 0x00000000u : 0xff000000u});
+    }
+}
+
+// With a port, `show` gets the view and the ported drawing stays out; with no dialog open it is still called, so a
+// document can hide.
+TEST_F(DialogViewsTest, ThePortShowsTheViewInPlaceOfTheDrawing)
+{
+    for (const std::int32_t id : {Client::Ui::EscapeMenuDialog, 0})
+    {
+        SCOPED_TRACE(id);
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        if (id != 0)
+            Client::Ui::PushDialog(scene.world.Dialogs(), id);
+        std::vector<Client::Ui::DialogView> shown;
+        Client::Ui::DialogPorts ports;
+        ports.show = [&shown](const Client::Ui::DialogView& view) { shown.push_back(view); };
+        Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+        const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+        Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(scene.world);
+        states.dialogs = &ports;
+        const auto drawn = Dialogs::DrawTheGameDialogs(context, states);
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        ASSERT_EQ(shown.size(), 1u);
+        EXPECT_EQ(shown.front().open, id != 0);
+        EXPECT_EQ(shown.front().id, id);
+        EXPECT_TRUE(scene.sprites.Vertices().empty());
+        EXPECT_TRUE(scene.tap.drawn.empty());
+    }
 }
 } // namespace
