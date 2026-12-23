@@ -43,6 +43,10 @@ struct GuiTexture
 // "straight:<source>", the source that asks for `source`'s art without premultiplying it.
 [[nodiscard]] std::string StraightSource(std::string_view source);
 
+// Whether `source` starts with "straight:" in any case of its letters: the name GuiTextures gives, case-sensitively, to
+// the art a mode asks for, which a document does not write (the elements refuse it).
+[[nodiscard]] bool IsStraightSource(std::string_view source);
+
 // "slot:<n>", the source that names GUI text slot `slot` (GuiTextures::Load).
 [[nodiscard]] std::string SlotSource(Render::TextureSlot slot);
 
@@ -65,8 +69,9 @@ public:
     // sampled Nearest and repeated, so a decorator's `repeat` tiles it. None, with the reason in the log, if the source
     // is not under Data/, cannot be read, or no slot is free.
     //
-    // "straight:Data/..." is the same art with the file's colors, sampled Nearest and clamped as every Interface entry
-    // of the game's texture sets: what the GUI's ported 2D blends draw (Render::GuiBlend).
+    // "straight:Data/..." is the same art with the file's colors, sampled Nearest and clamped as the game's texture
+    // sets sample the art of the bar (NearestClamp; some other Interface entries, such as the cursors, are LinearClamp,
+    // which this does not give): what the GUI's ported 2D blends draw (Render::GuiBlend).
     //
     // "skins/<skin>/<file>.png" (any case of ".png") is a skin's own art, read through the skin files and decoded as
     // Data::Textures::DecodePng does: its own size, its colors multiplied by its alpha, sampled Linear and clamped, so
@@ -75,8 +80,10 @@ public:
     // "slot:<n>" is GUI text slot n as mu-text's cache filled it: nothing is loaded, Release leaves it, and its size is
     // the text box's (256 × 32). None, with the reason in the log, for a slot outside the GUI text slots.
     [[nodiscard]] std::optional<GuiTexture> Load(std::string_view source);
-    // `size.width` × `size.height` premultiplied RGBA pixels, row by row from the top, sampled with `filter`: RmlUi's
-    // font pages are Linear; letters rasterized at whole pixels (mu-text's) ask for Nearest, as the game's text does.
+    // `size.width` × `size.height` RGBA pixels, row by row from the top, uploaded as given: premultiplied for RmlUi's
+    // font pages and for mu-text without a mode, straight for a text with one (the caller's blend says which). Sampled
+    // with `filter`: RmlUi's font pages are Linear; letters rasterized at whole pixels (mu-text's) ask for Nearest, as
+    // the game's text does.
     [[nodiscard]] std::optional<GuiTexture> Generate(std::span<const std::uint8_t> rgba, Core::PixelSize size,
                                                      Data::Textures::Filter filter = Data::Textures::Filter::Linear);
     // A slot this did not hand out does nothing.

@@ -43,7 +43,8 @@ constexpr std::uint32_t MaxChannel = 255;
 // The original's interface art, texel for texel (its table loads it with GL_NEAREST); repeating, so a decorator's
 // `repeat` tiles it.
 constexpr Sampling ArtSampling{Filter::Nearest, Wrap::Repeat};
-// As game/Assets/TextureSets.h loads every Interface entry.
+// As game/Assets/TextureSets.h loads the Interface entries the ported 2D draws the bar with (NearestClamp; other
+// entries, such as the cursors, are LinearClamp, and "straight:" does not read them).
 constexpr Sampling StraightArtSampling{Filter::Nearest, Wrap::Clamp};
 // A skin's art scales smoothly, as a document with the common elements expects, and does not repeat.
 constexpr Sampling SkinArtSampling{Filter::Linear, Wrap::Clamp};
@@ -97,6 +98,12 @@ bool IsDataSource(std::string_view source)
 bool IsSkinSource(std::string_view source)
 {
     return source.size() > SkinsPrefix.size() && source.starts_with(SkinsPrefix);
+}
+
+bool IsStraightSource(std::string_view source)
+{
+    return source.size() >= StraightPrefix.size() &&
+           Core::EqualsIgnoringAsciiCase(source.substr(0, StraightPrefix.size()), StraightPrefix);
 }
 
 std::string StraightSource(std::string_view source)
