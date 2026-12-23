@@ -43,6 +43,7 @@
 #include "support/DialogDocuments.h"
 #include "support/DialogScenes.h"
 #include "Hud/GameInventoryHud.h"
+#include "Ui/UiCanvas.h"
 #include "Items/UiItemDrawing.h"
 #include "support/SkinDocuments.h"
 #include "support/BarScenes.h"
