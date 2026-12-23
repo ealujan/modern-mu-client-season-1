@@ -82,6 +82,7 @@
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/MessageArea.h"
 #include "Ui/NameChecks.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
@@ -195,18 +196,18 @@ constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 // 0x59ff45..0x5a009b: the old area's six rows, 13 tall from y = 0 (up to 0x4e).
 constexpr std::int32_t OldAreaRowHeight = 0xd;
 constexpr std::int32_t OldAreaBottom = 0x4e;
-// 0x4691e0: the two chat EDITs, at (0xc1, 0x1a6), 0xb4 × 0xe, and at (0x178, 0x1a6), 0x32 × 0xe. Their ids (0x45a210)
+// 0x4691e0: the two chat EDITs; their rectangles are each OldEdit::base's (Ui::ChatMessageBox and ChatWhisperBox, or
+// the boxes chat-entrada.rml draws them in). Their ids (0x45a210)
 // are *inferred*: the first two WinMain builds (0x4bb01b and 0x4bb02c), before the other three EDIT objects and the
 // chat log (the 9).
 struct ChatEditPlace
 {
     std::int32_t field;
     std::int32_t id;
-    std::int32_t x, y, width, height;
 };
 constexpr std::array<ChatEditPlace, 2> ChatEdits{{
-    {Ui::MessageField, Ui::ChatMessageEditId, 0xc1, 0x1a6, 0xb4, 0xe},
-    {Ui::WhisperField, Ui::ChatWhisperEditId, 0x178, 0x1a6, 0x32, 0xe},
+    {Ui::MessageField, Ui::ChatMessageEditId},
+    {Ui::WhisperField, Ui::ChatWhisperEditId},
 }};
 // 0x468d50: the 13 × 13 arrows at x + w − 0xf, from y − 4 and from y + h − 9; after 0xf steps the counter repeats.
 constexpr std::int32_t ChatEditArrowInset = 0xf;
@@ -2059,7 +2060,8 @@ bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit
     Ui::GameUiState& ui = context.world.GameUi();
     Ui::OldEdit& control =
         edit.field == Ui::WhisperField ? context.world.ChatInput().whisper : context.world.ChatInput().message;
-    if (InRect(context, edit.x, edit.y, edit.x + edit.width, edit.y + edit.height))
+    const Ui::OldWindowBase& box = control.base;
+    if (InRect(context, box.x, box.y, box.x + box.width, box.y + box.height))
     {
         if (ui.hovered == 0)
         {
@@ -2072,14 +2074,13 @@ bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit
         if (ui.hovered != edit.id && ui.capture != edit.id)
             return false;
     }
-    if (!InRect(context, edit.x, edit.y - ChatEditArrowRise, edit.x + edit.width,
-                edit.y + edit.height + ChatEditArrowRise))
+    if (!InRect(context, box.x, box.y - ChatEditArrowRise, box.x + box.width, box.y + box.height + ChatEditArrowRise))
         return false;
     if (context.world.Mouse().pendingClick)
     {
-        const std::int32_t arrowLeft = edit.x + edit.width - ChatEditArrowInset;
-        const std::int32_t upTop = edit.y - ChatEditArrowRise;
-        const std::int32_t downTop = edit.y + edit.height - ChatEditArrowDrop;
+        const std::int32_t arrowLeft = box.x + box.width - ChatEditArrowInset;
+        const std::int32_t upTop = box.y - ChatEditArrowRise;
+        const std::int32_t downTop = box.y + box.height - ChatEditArrowDrop;
         if (InRect(context, arrowLeft, upTop, arrowLeft + ChatEditArrowSize, upTop + ChatEditArrowSize))
             StepTheChatEditArrow(context.world, control.arrowRepeat);
         if (InRect(context, arrowLeft, downTop, arrowLeft + ChatEditArrowSize, downTop + ChatEditArrowSize))
