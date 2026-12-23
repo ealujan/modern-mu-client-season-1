@@ -65,12 +65,9 @@
     <div class="letra rotulo" id="frutas">Frutas</div>
     <div class="letra fruta" id="frutas-puntos">{{pointsLine}}</div>
     <div class="letra fruta" id="frutas-suerte">{{letters}}</div>
-    <!-- The quest's and the pet's buttons are of their own windows: the game draws them here, over their sockets. -->
+    <!-- The foot, under this line, is for the quest's and the pet's buttons, which are of their own windows (misiones.rml
+         and mascota.rml): the game draws them after this one. -->
     <div class="corte" id="corte-pie"></div>
-    <div class="letra rotulo" id="misiones">Misiones</div>
-    <img class="zocalo" id="zocalo-misiones" src="personaje-zocalo.png"/>
-    <img class="zocalo" id="zocalo-mascota" src="personaje-zocalo.png"/>
-    <div class="letra rotulo" id="mascota">Mascota</div>
     <div id="borde"></div>
     <div id="ayuda" data-if="closeHelpShown"><div class="letra ayuda-caja">{{closeHelpText}}</div></div>
     <!-- Where the game takes the clicks. -->

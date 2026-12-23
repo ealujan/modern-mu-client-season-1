@@ -10,9 +10,9 @@ dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de in
 ## Tu piel
 
 Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
-rediseña cuatro familias: la barra de abajo, las ventanas de amigos, la del personaje y el inventario. La que no quieras
-cambiar, borrala entera de tu copia (la tabla de [más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale
-de season1.
+rediseña seis familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de mascota y el
+inventario. La que no quieras cambiar, borrala entera de tu copia (la tabla de
+[más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1.
 
 ```bat
 xcopy /E /I Client\assets\Interface\skins\ejemplo Client\assets\Interface\skins\mia

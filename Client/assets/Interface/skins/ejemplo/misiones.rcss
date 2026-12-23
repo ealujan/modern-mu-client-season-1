@@ -1,0 +1,167 @@
+/*
+ * The example skin's quest window (misiones.rml), in the look of the bar, the friends' and the character's windows. One
+ * dp is a reference unit of the Right canvas. The window is the game's 190 x 433 with its corner at 450, 0, or at 260, 0
+ * beside the character (`al-lado`); what is in it has the skin's own place, from that corner, and the game follows the
+ * zones. Three things are the game's: the row of each answer (its `top`, 18 apart), the 25 between the asked items and
+ * the 20 x 20 of their 3D. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet pozo { src: inventario-pozo.png; resolution: 4x; pozo: 0px 0px 80px 80px; pozo-medio: 20px 20px 40px 40px; }
+@spritesheet pozo-borde { src: inventario-borde.png; resolution: 4x; pozo-borde: 0px 0px 80px 80px; pozo-borde-medio: 20px 20px 40px 40px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apagado { src: boton-apagado.png; resolution: 4x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-abierto { src: boton-abierto.png; resolution: 4x; abierto: 0px 0px 248px 112px; abierto-medio: 36px 36px 176px 40px; }
+@spritesheet cumplir { src: mision-cumplir.png; resolution: 4x; cumplir: 0px 0px 248px 112px; cumplir-medio: 36px 36px 176px 40px; }
+@spritesheet cumplir-apretado { src: mision-cumplir-apretado.png; resolution: 4x; cumplir-apretado: 0px 0px 248px 112px; cumplir-apretado-medio: 36px 36px 176px 40px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.6dp;
+    color: #ece6d6;
+}
+
+div, img {
+    position: absolute;
+    display: block;
+}
+
+/* A line of text: it never leaves its box. */
+.letra {
+    height: 12dp;
+    line-height: 12dp;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The panel leaves 3 around it; its shadow is 10 wider on each side. */
+#ventana { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+.al-lado #ventana { left: 260dp; }
+#panel { left: -7dp; top: -7dp; width: 204dp; height: 447dp; decorator: ninepatch(ventana, ventana-medio); }
+#borde { left: 3dp; top: 3dp; width: 184dp; height: 427dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+.corte { left: 8dp; width: 174dp; height: 0.9dp; background-color: #2d2e33; }
+
+/* The title's row, as the character window's. */
+#titulo { left: 13dp; top: 7dp; width: 144dp; height: 16dp; line-height: 16dp; font-size: 10dp; font-weight: bold; }
+#titulo-raya { left: 8dp; top: 25dp; width: 174dp; height: 1dp; image-color: #d9b062; }
+#cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+#cerrar.al-pie { left: 155dp; top: 393dp; width: 22dp; height: 22dp; }
+#cerrar-fondo { left: 0dp; top: 0dp; width: 22dp; height: 22dp; decorator: ninepatch(boton, boton-medio); }
+#cerrar-fondo.encima { decorator: ninepatch(encima, encima-medio); }
+#cerrar img { left: 5dp; top: 5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cerrar.al-pie img { left: 6.5dp; top: 6.5dp; }
+#cerrar img.encima { image-color: #f0d38a; }
+
+/* The page: a well with the quest's name and what is said. In the dialog, its foot is 5 over the first answer. */
+.pagina { left: 11dp; width: 168dp; decorator: ninepatch(pozo, pozo-medio); }
+#pagina-dialogo { top: 31dp; }
+#pagina-lista { top: 51dp; height: 370dp; }
+#escrito { left: 20dp; top: 38dp; width: 150dp; }
+#escrito.en-lista { top: 62dp; }
+#emblema { position: static; width: 40dp; height: 40dp; margin: 2dp 55dp 7dp 55dp; image-color: #7d6636; }
+#escrito p { display: block; word-break: break-word; }
+#escrito .nombre { font-size: 8.6dp; line-height: 11dp; font-weight: bold; text-align: center; color: #f0d38a; }
+#escrito .estado { font-size: 7.6dp; line-height: 12dp; text-align: center; color: #d9b062; }
+#nombre-raya { position: static; width: 150dp; height: 1dp; margin: 4dp 0dp 5dp 0dp; image-color: #7d6636; }
+#escrito .dicho { line-height: 11.4dp; }
+#escrito .anuncio { line-height: 13dp; text-align: center; }
+
+/* The answers, each in its row of 18. */
+.respuesta { left: 13dp; width: 164dp; height: 17dp; decorator: ninepatch(boton, boton-medio); }
+.respuesta[kind="encima"] { decorator: ninepatch(encima, encima-medio); }
+.respuesta-texto { left: 20dp; width: 150dp; height: 17dp; line-height: 17dp; font-weight: bold; }
+.respuesta-texto[kind="encima"] { color: #f0d38a; }
+
+/* What the quest asks for: the box where the game stands the item, its name and whether it is there. */
+#corte-pedido { top: 250dp; }
+#pedido { left: 13dp; top: 255dp; width: 164dp; font-size: 6.6dp; color: #a9a291; }
+#objetos { left: 14dp; top: 271dp; width: 20dp; height: 20dp; }
+.objeto { position: relative; width: 164dp; height: 25dp; }
+.objeto div { left: 0dp; top: 0dp; }
+.objeto .lugar, .objeto .lugar-borde { left: -1dp; top: -1dp; width: 22dp; height: 22dp; }
+.objeto .lugar { decorator: ninepatch(pozo, pozo-medio); }
+.objeto .lugar-borde { decorator: ninepatch(pozo-borde, pozo-borde-medio); image-color: #7d6636; }
+.objeto .lugar-borde[kind="falta"] { image-color: #e2503f; }
+.objeto .objeto-nombre { left: 27dp; width: 120dp; height: 20dp; display: flex; align-items: center; line-height: 9dp; font-weight: bold; }
+.objeto-nombre p { display: block; word-break: break-word; }
+.objeto .marca { left: 151dp; top: 4.5dp; width: 11dp; height: 11dp; image-color: #d9b062; }
+.objeto .marca.falta { image-color: #e2503f; }
+.objeto-nombre[kind="falta"] { color: #f07a62; }
+
+/* The button that ends the quest. The model gives its label the color of the last item: here only whether all are there
+   counts, for `completa` is the one where the button can be used. */
+#cumplir { left: 13dp; top: 393dp; width: 137dp; height: 22dp; }
+.cumplir-fondo { left: 0dp; top: 0dp; width: 137dp; height: 22dp; decorator: ninepatch(apagado, apagado-medio); }
+.cumplir-fondo[kind="apretado"] { decorator: ninepatch(apretado, apretado-medio); }
+.cumplir-luz { left: -5dp; top: -5dp; width: 147dp; height: 32dp; }
+[label="completa"] .cumplir-luz { decorator: ninepatch(cumplir, cumplir-medio); }
+[label="completa"] .cumplir-luz[kind="apretado"] { decorator: ninepatch(cumplir-apretado, cumplir-apretado-medio); }
+.cumplir-nombre { left: 6dp; top: 0dp; width: 125dp; height: 22dp; line-height: 21.5dp; font-size: 8.4dp; font-weight: bold; text-align: center; color: #66614f; }
+[label="completa"] .cumplir-nombre { color: #1a1408; }
+
+/* The zen, at the foot, as the inventory's. */
+#corte-pie { top: 381dp; }
+#moneda { left: 14dp; top: 399dp; width: 11dp; height: 11dp; image-color: #d9b062; }
+#zen { left: 29dp; top: 397dp; width: 46dp; height: 15dp; line-height: 15dp; color: #a9a291; }
+#monto { left: 76dp; top: 397dp; width: 72dp; height: 15dp; line-height: 15dp; font-size: 8.5dp; font-weight: bold; text-align: right; }
+#monto[kind="cien-mil"] { color: #8fd08a; }
+#monto[kind="millon"] { color: #f2ab4e; }
+#monto[kind="diez-millones"] { color: #f07a62; }
+
+/* The list's tabs, as the friends'. */
+.pestana { top: 29dp; width: 54dp; height: 17dp; line-height: 17dp; font-size: 7dp; font-weight: bold; text-align: center; color: #a9a291; }
+.pestana.apagada { color: #66614f; }
+.pestana.elegida { color: #f0d38a; background-color: #d9b06214; }
+.pestana-raya { top: 45dp; width: 54dp; height: 1.5dp; }
+.zona-pestana { top: 29dp; width: 54dp; height: 18dp; }
+#pestana-0, #raya-0, #zona-0, #elegida-0 { left: 13dp; }
+#pestana-1, #raya-1, #zona-1, #elegida-1 { left: 68dp; }
+#pestana-2, #raya-2, #zona-2, #elegida-2 { left: 123dp; }
+
+/* The character window's button: the left one of the two in its foot, from 13 of its corner (450, 0). */
+#boton { left: 463dp; top: 395dp; width: 80dp; height: 20dp; }
+.boton-fondo { left: 0dp; top: 0dp; width: 80dp; height: 20dp; decorator: ninepatch(boton, boton-medio); }
+.boton-fondo.encima { decorator: ninepatch(encima, encima-medio); }
+.boton-luz { left: -5dp; top: -5dp; width: 90dp; height: 30dp; decorator: ninepatch(abierto, abierto-medio); }
+.boton-nombre { left: 0dp; top: 0dp; width: 80dp; height: 20dp; display: flex; align-items: center; justify-content: center; font-size: 7dp; font-weight: bold; }
+.boton-nombre img { position: static; width: 11dp; height: 11dp; margin-right: 4dp; image-color: #d9b062; }
+.boton-nombre div { position: static; line-height: 11dp; }
+.boton-nombre.encima { color: #f0d38a; }
+.boton-nombre.encima img { image-color: #f0d38a; }
+
+/* The helps: the cross's under it and the button's over it. */
+#ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; height: 17dp; text-align: right; }
+#ayuda-cerrar.al-pie { left: 3dp; top: 375dp; }
+#ayuda-boton { left: 0dp; top: -18dp; width: 164dp; height: 17dp; }
+#punta-boton { left: 36dp; top: -5dp; width: 8dp; height: 5dp; }
+.ayuda {
+    position: static;
+    display: inline-block;
+    height: auto;
+    padding: 2dp 5dp 2dp 5dp;
+    line-height: 9dp;
+    font-size: 7dp;
+    font-weight: bold;
+    white-space: nowrap;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}

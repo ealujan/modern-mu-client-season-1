@@ -2,8 +2,8 @@
  * The example skin's character window (personaje.rml), in the look of the bar and of the friends' windows. Its box is
  * the game's (190 x 433 at 450, 0) and everything in it has the skin's own place, from the box's corner. The document
  * takes no input: the game reads where the "+" and the close button are from their zones, so an art and its zone move
- * together. The quest's and the pet's buttons are drawn by those windows at (55, 395) and (85, 395): their sockets stay
- * there. The PNGs hold 4 pixels a dp.
+ * together. The foot, from 382 down, is left for the quest's and the pet's buttons (misiones.rcss and mascota.rcss). The
+ * PNGs hold 4 pixels a dp.
  */
 @font-face {
     font-family: "BarraEjemplo";
@@ -106,11 +106,6 @@ div, img {
 #frutas-puntos { top: 349dp; }
 #frutas-suerte { top: 361dp; }
 #corte-pie { top: 381dp; }
-#misiones { left: 13dp; top: 401dp; width: 37dp; text-align: right; }
-.zocalo { top: 393dp; width: 28dp; height: 28dp; }
-#zocalo-misiones { left: 53dp; }
-#zocalo-mascota { left: 83dp; }
-#mascota { left: 114dp; top: 401dp; width: 60dp; }
 
 /* The close button's help, under it. */
 #ayuda { left: 8dp; top: 25dp; width: 174dp; height: 17dp; text-align: right; }

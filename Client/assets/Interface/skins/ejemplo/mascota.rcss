@@ -1,0 +1,155 @@
+/*
+ * The example skin's pet window (mascota.rml) and the raven's label (mascota-cuervo.rml), in the look of the bar and of
+ * the other windows. One dp is a reference unit: of the Right canvas for the window, whose corner is the game's 260, 0
+ * and whose places are the skin's own, and of the RightTop one for the label, which the game places. A thing and its zone
+ * are the same element, or have the same place. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet pozo { src: inventario-pozo.png; resolution: 4x; pozo: 0px 0px 80px 80px; pozo-medio: 20px 20px 40px 40px; }
+@spritesheet hueco { src: hueco-ag.png; resolution: 4x; hueco: 0px 0px 480px 48px; hueco-medio: 16px 16px 448px 16px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-abierto { src: boton-abierto.png; resolution: 4x; abierto: 0px 0px 248px 112px; abierto-medio: 36px 36px 176px 40px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.6dp;
+    color: #ece6d6;
+}
+
+div, img, mu-img {
+    position: absolute;
+    display: block;
+}
+
+/* A line of text: it never leaves its box. */
+.letra {
+    height: 12dp;
+    line-height: 12dp;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The panel leaves 3 around it; its shadow is 10 wider on each side. */
+#ventana { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+#panel { left: -7dp; top: -7dp; width: 204dp; height: 447dp; decorator: ninepatch(ventana, ventana-medio); }
+#borde { left: 3dp; top: 3dp; width: 184dp; height: 427dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+.corte { left: 8dp; width: 174dp; height: 0.9dp; background-color: #2d2e33; }
+
+/* The title's row, as the character window's. The game shows the cross's help 5 to the right of its click. */
+#titulo { left: 13dp; top: 7dp; width: 144dp; height: 16dp; line-height: 16dp; font-size: 10dp; font-weight: bold; }
+#titulo-raya { left: 8dp; top: 25dp; width: 174dp; height: 1dp; image-color: #d9b062; }
+#cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+#cerrar img { left: 5dp; top: 5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cerrar img.encima { image-color: #f0d38a; }
+
+/* The tabs, as the friends'. */
+.pestana { top: 29dp; width: 81dp; height: 17dp; line-height: 17dp; font-size: 7dp; font-weight: bold; text-align: center; color: #a9a291; }
+.pestana.elegida { color: #f0d38a; background-color: #d9b06214; }
+.pestana-raya { top: 45dp; width: 81dp; height: 1.5dp; }
+.zona-pestana { top: 29dp; width: 81dp; height: 18dp; }
+#pestana-0, #raya-0, #zona-0, #elegida-0 { left: 13dp; }
+#pestana-1, #raya-1, #zona-1, #elegida-1 { left: 96dp; }
+
+/* The pet: its portrait in a well, its numbers under it. */
+#retrato { left: 11dp; top: 51dp; width: 168dp; height: 72dp; decorator: ninepatch(pozo, pozo-medio); }
+#retrato.alto { height: 172dp; }
+#retrato-luz { left: 34dp; top: 2dp; width: 100dp; height: 68dp; decorator: image(inventario-luz.png fill); image-color: #d9b0622e; }
+.alto #retrato-luz { left: 4dp; width: 160dp; height: 168dp; }
+#cuervo { left: 54dp; top: 6dp; width: 60dp; height: 60dp; image-color: #d9b062; }
+#caballo { left: 24dp; top: 26dp; width: 120dp; height: 120dp; image-color: #d9b062; }
+#datos { left: 13dp; top: 127dp; width: 164dp; height: 110dp; }
+#datos.abajo { top: 230dp; }
+#nombre { left: 0dp; top: 0dp; width: 104dp; height: 14dp; line-height: 14dp; font-size: 9dp; font-weight: bold; }
+#nivel { left: 104dp; top: 0dp; width: 60dp; height: 14dp; line-height: 14dp; font-weight: bold; text-align: right; color: #f0d38a; }
+#vida { left: 0dp; top: 17dp; width: 164dp; height: 12dp; decorator: ninepatch(hueco, hueco-medio); }
+#vida-relleno { left: 1dp; top: 18dp; height: 10dp; }
+#lineas { left: 0dp; top: 17dp; width: 164dp; }
+.fila { position: relative; width: 164dp; height: 14dp; }
+.abajo .fila { height: 17dp; }
+.linea { left: 0dp; top: 2dp; width: 164dp; color: #b9b2a0; }
+.linea.vida { left: 5dp; top: 0dp; width: 154dp; font-weight: bold; color: #ece6d6; font-effect: glow(1dp 1dp 0dp 0.5dp #000000e0); }
+.linea[kind="falta"] { color: #f07a62; font-weight: bold; }
+
+/* The raven's orders: the bar's plate, the icon in it and the name; under the mouse, what it does. */
+#corte-ordenes { top: 233dp; }
+.rotulo { font-size: 6.6dp; color: #a9a291; }
+#ordenes { left: 13dp; top: 237dp; width: 164dp; }
+#lista-ordenes { left: 13dp; top: 253dp; width: 164dp; height: 164dp; }
+#lista-ordenes .orden { position: static; }
+.orden-fila { left: 0dp; width: 164dp; height: 38dp; border-radius: 3dp; }
+.orden-fila.encima { background-color: #d9b06214; }
+.placa { box-sizing: border-box; left: 4dp; top: 2dp; width: 26dp; height: 34dp; background-color: #0c0d0fe0; border: 0.75dp #4a3f24; border-radius: 3dp; }
+.orden-fila.actual .placa { border-color: #f0d38a; }
+.dibujo { left: 7dp; top: 5dp; width: 20dp; height: 28dp; }
+.orden-nombre { left: 37dp; top: 13dp; width: 124dp; font-weight: bold; }
+.orden-fila.encima .orden-nombre { top: 7dp; }
+.orden-fila.actual .orden-nombre { color: #f0d38a; }
+.orden-ayuda { left: 37dp; top: 19dp; width: 126dp; font-size: 6.4dp; color: #a9a291; }
+.zona-orden { left: 13dp; width: 164dp; height: 38dp; }
+#orden-0 { top: 253dp; }
+#orden-1 { top: 294dp; }
+#orden-2 { top: 335dp; }
+#orden-3 { top: 376dp; }
+
+/* No pet. */
+#hueco { left: 11dp; top: 51dp; width: 168dp; height: 370dp; decorator: ninepatch(pozo, pozo-medio); }
+#falta-caballo { left: 34dp; top: 90dp; width: 100dp; height: 100dp; image-color: #4a3f24; }
+#falta-cuervo { left: 39dp; top: 95dp; width: 90dp; height: 90dp; image-color: #4a3f24; }
+#falta { display: block; position: absolute; left: 10dp; top: 206dp; width: 148dp; line-height: 12dp; font-size: 8.6dp; font-weight: bold; text-align: center; color: #a9a291; }
+
+/* The character window's button: the right one of the two in its foot, from 97 of its corner (450, 0). */
+#boton { left: 547dp; top: 395dp; width: 80dp; height: 20dp; }
+.boton-fondo { left: 0dp; top: 0dp; width: 80dp; height: 20dp; decorator: ninepatch(boton, boton-medio); }
+.boton-fondo.encima { decorator: ninepatch(encima, encima-medio); }
+.boton-luz { left: -5dp; top: -5dp; width: 90dp; height: 30dp; decorator: ninepatch(abierto, abierto-medio); }
+.boton-nombre { left: 0dp; top: 0dp; width: 80dp; height: 20dp; display: flex; align-items: center; justify-content: center; font-size: 7dp; font-weight: bold; }
+.boton-nombre img { position: static; width: 11dp; height: 11dp; margin-right: 4dp; image-color: #d9b062; }
+.boton-nombre div { position: static; line-height: 11dp; }
+.boton-nombre.encima { color: #f0d38a; }
+.boton-nombre.encima img { image-color: #f0d38a; }
+
+/* The helps: the cross's under it and the button's over it. */
+#ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; height: 17dp; text-align: right; }
+#ayuda-boton { left: -84dp; top: -18dp; width: 164dp; height: 17dp; text-align: right; }
+#punta-boton { left: 36dp; top: -5dp; width: 8dp; height: 5dp; }
+.ayuda {
+    position: static;
+    display: inline-block;
+    height: auto;
+    padding: 2dp 5dp 2dp 5dp;
+    line-height: 9dp;
+    font-size: 7dp;
+    font-weight: bold;
+    white-space: nowrap;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+
+/* The raven's label: from the order's icon, 20 left of the name, to the gauge's end, 54 after it. */
+#cartel { box-sizing: border-box; top: 2dp; width: 83dp; height: 26dp; background-color: #0c0d0fdb; border: 0.75dp #4a3f24; border-radius: 3dp; }
+#cartel-placa { box-sizing: border-box; top: 4dp; width: 20dp; height: 22dp; background-color: #060708; border: 0.75dp #7d6636; border-radius: 2dp; }
+#cartel-placa.encima { border-color: #f0d38a; }
+#cartel-orden { top: 5dp; width: 16dp; height: 20dp; }
+#cartel-nombre { top: 4.5dp; width: 54dp; height: 11dp; line-height: 11dp; font-size: 6.8dp; font-weight: bold; }
+#cartel-vida { box-sizing: border-box; top: 17dp; width: 54dp; height: 7dp; background-color: #060708; border: 0.75dp #2d2e33; border-radius: 2dp; }
+#cartel-relleno { top: 17.75dp; height: 5.5dp; margin-left: 0.75dp; }
+#cartel-ayuda { top: 31dp; width: 160dp; height: 17dp; text-align: right; }

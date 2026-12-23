@@ -10,8 +10,12 @@ Las ventanas de amigos comparten tres moldes: `marco-ventana.rml` (el marco con 
 Lo que el jugador escribe en un campo sale con la letra del juego, porque el cursor se mide con ella.
 
 La ventana del personaje (`personaje.rml` y `personaje.rcss`) también es de esta piel. Sus `+` y su cruz están en
-otros lugares que en season1: el clic va con la zona, así que cada dibujo se mueve junto con la suya. Los botones de
-misiones y de mascota los dibujan esas ventanas encima, y por eso no cambian de lugar.
+otros lugares que en season1: el clic va con la zona, así que cada dibujo se mueve junto con la suya.
+
+Las ventanas de misiones (`misiones.rml` y `misiones.rcss`) y de mascota (`mascota.rml`, `mascota-cuervo.rml` y
+`mascota.rcss`) dibujan también sus dos botones, al pie de la del personaje: la zona `boton` de cada una dice dónde. En
+el diálogo de una misión la cruz está abajo, porque ahí el juego toma para las respuestas cualquier clic que caiga más
+arriba de la última. Sus PNG salen de `export-mision.js` y `export-mascota.js`.
 
 Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
