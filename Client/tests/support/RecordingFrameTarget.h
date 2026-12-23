@@ -194,12 +194,6 @@ public:
         return m_screen;
     }
 
-    // The batch the frame is drawing into: the state a seam of the frame finds it in.
-    [[nodiscard]] const Render::SpriteBatch& Sprites() const
-    {
-        return m_sprites;
-    }
-
     // The texts the scenes asked for, in order, from all frames.
     [[nodiscard]] const std::vector<RecordedText>& Texts() const
     {
