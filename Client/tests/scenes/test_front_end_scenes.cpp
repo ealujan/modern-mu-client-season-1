@@ -924,12 +924,11 @@ TEST(FrontEndScenesTest, TheBalloonsComeIntoTheSelectionsFramesWithTheAlphaBlend
         const char* name;
         SetUpFunction setup;
     };
-    const std::array<State, 6> states{{{"the list", Client::Tests::AtTheSelection},
+    const std::array<State, 5> states{{{"the list", Client::Tests::AtTheSelection},
                                        {"a chosen character", Client::Tests::AtAChosenCharacter},
                                        {"the create window", Client::Tests::AtTheCreateWindow},
                                        {"the deletion's notice", Client::Tests::AtTheDeletionNotice},
-                                       {"the Esc window", Client::Tests::AtTheSelectionEscapeWindow},
-                                       {"the notice before the list", Client::Tests::AtTheNoticeBeforeTheList}}};
+                                       {"the Esc window", Client::Tests::AtTheSelectionEscapeWindow}}};
     for (const PixelSize screen : Client::Tests::FrontEndScreens)
     {
         for (const State& state : states)

@@ -93,16 +93,11 @@ constexpr float ButtonDu = 0.765625f;
 constexpr float ButtonDv = 1.0f;
 constexpr float PressedButtonDu = 0.75f;
 constexpr float PressedButtonDv = 0.9375f;
-// 0x45b2e0: the button's text, centered with ((side − text) + 0.5) · 0.5 (0x6b882c).
+// 0x45b2e0: the button's text.
 constexpr Render::PackedColor ButtonTextColor = Ui::KitColors::Pearl;
-// 0x6b87d4, 0x6b8818 and 0x6b86b8: the draws' float 1, 2 and 3.
+// 0x6b87d4 and 0x6b8818: the draws' float 1 and 2.
 constexpr double One = 1.0;
 constexpr double Two = 2.0;
-constexpr double Three = 3.0;
-// 0x4a2460: the view's header with the edges of the 2 and the fill of the 5; the others, with the fill of the 6.
-constexpr std::int32_t HeaderEdgeIndex = 2;
-constexpr std::int32_t CurrentHeaderIndex = 5;
-constexpr std::int32_t OtherHeaderIndex = 6;
 // 0x463090: the 9 × 9 frame with palette 0, its opposite side at +8, and the win_check.tga mark (0x64a), 5 × 5 at
 // (x + 2, y + 2), with 0.625 of the texture.
 constexpr std::uint16_t CheckSlot = 0x64a;
@@ -131,11 +126,6 @@ constexpr float ThumbDu = 0.6875f;
 constexpr float ThumbDv = 0.03125f;
 constexpr float ThumbMiddleV = 0.03125f;
 constexpr float ThumbBottomV = 0.0625f;
-// 0x461cd0: the chosen one's band, 13 high and 3 above the row, with alpha 0x3f333333 with the arrow keys and
-// 0x3e99999a without; its text in black and the others' in 0xffc8dce6.
-constexpr float ChosenBandHeight = 13.0f;
-constexpr float FocusedBandAlpha = 0.7f;
-constexpr float BandAlpha = 0.3f;
 
 using Math::F32;
 
@@ -426,8 +416,12 @@ void DrawTheLines(const OldWindowDrawContext& context, const OldEdit& edit, cons
                             .ink = InkOf(context, edit)});
     }
 }
+
 } // namespace
 
+// What DrawTheOldEdit draws after ViewOfTheEdit, up to the bar: the black under it, the bitmap box, the text, the
+// selection and the caret, from `shown` (the view of this draw) and the EDIT. The DC's font is the view's (EditView::
+// dcFont), whatever a later view left in the context.
 void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit& edit, const EditView& shown, bool focused)
 {
     Render::SpriteBatch& sprites = context.sprites;

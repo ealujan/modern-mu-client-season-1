@@ -6,7 +6,6 @@
 #include <format>
 #include <functional>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 // What the scenes' frames leave on a screen (front end Task 2): the bottom texts and the loading screens, and the

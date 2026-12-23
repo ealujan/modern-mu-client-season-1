@@ -522,6 +522,8 @@ TEST(SelectionViewsTest, TheBarReadsItsZones)
     {
         SelectionBar plain(LabSizes(), nullptr);
         plain.SetZones(without);
+        plain.Open();
+        static_cast<void>(plain.View({}, Screen1024));
         EXPECT_EQ(plain.Bounds(Screen1024), original.bar);
     }
 }

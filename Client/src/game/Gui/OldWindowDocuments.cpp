@@ -19,16 +19,15 @@
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"
-#include "Render/SpriteBatch.h"
 
 #include <array>
-#include <cstdint>
-#include <optional>
 #include <cstddef>
+#include <cstdint>
 #include <format>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -37,7 +36,7 @@ namespace Client::GameGui
 {
 namespace
 {
-// The palette entries of the window list's background and edges (0x491960).
+// The palette entries whose alpha rule the window list's background (the shadow's) and edges follow (0x491960).
 constexpr std::int32_t ListBackIndex = 3;
 constexpr std::int32_t ListEdgeIndex = 15;
 
@@ -66,7 +65,6 @@ struct OldChatRowFields
 {
     bool stripe = false;
     std::string stripeKind;
-    std::string stripeTint;
     float bandLeft = 0.0f;
     float bandTop = 0.0f;
     float bandWidth = 0.0f;
@@ -75,8 +73,6 @@ struct OldChatRowFields
     bool marked = false;
     float markLeft = 0.0f;
     float markTop = 0.0f;
-
-    friend bool operator==(const OldChatRowFields&, const OldChatRowFields&) = default;
 };
 
 struct OldFields
@@ -128,8 +124,10 @@ struct OldFields
     float listHeight = 0.0f;
     float listRightEdgeLeft = 0.0f;
     float listBottomEdgeTop = 0.0f;
-    std::string listBackTint;
-    std::string listEdgeTint;
+    // The blink as the original's glColor4ub takes it (ftol of the blink over 255; the background's over 179): the
+    // alpha of the kinds `fondo`, `borde` and the stripes, whose colours are the skin's (amigos.rcss).
+    float listBackBlink = 0.0f;
+    float listBlink = 0.0f;
     std::vector<OldChatRowFields> listRows;
 
     // 0x4a5120, the bar's friends icons.
@@ -161,7 +159,6 @@ struct EachChatRowField
     {
         visit("stripe", shown.stripe, view.stripe);
         visit("stripeKind", shown.stripeKind, view.stripeKind);
-        visit("stripeTint", shown.stripeTint, view.stripeTint);
         visit("bandLeft", shown.bandLeft, view.bandLeft);
         visit("bandTop", shown.bandTop, view.bandTop);
         visit("bandWidth", shown.bandWidth, view.bandWidth);
@@ -259,8 +256,8 @@ template <typename Visit> void EachListField(OldFields& shown, const OldFields& 
     visit("listHeight", shown.listHeight, view.listHeight);
     visit("listRightEdgeLeft", shown.listRightEdgeLeft, view.listRightEdgeLeft);
     visit("listBottomEdgeTop", shown.listBottomEdgeTop, view.listBottomEdgeTop);
-    visit("listBackTint", shown.listBackTint, view.listBackTint);
-    visit("listEdgeTint", shown.listEdgeTint, view.listEdgeTint);
+    visit("listBackBlink", shown.listBackBlink, view.listBackBlink);
+    visit("listBlink", shown.listBlink, view.listBlink);
     visit("listRows", ListOf<OldChatRowFields, EachChatRowField>(shown.listRows, lists.listRows), view.listRows);
 }
 
@@ -276,17 +273,13 @@ template <typename Visit> void EachIconsField(OldFields& shown, const OldFields&
     visit("iconsPushUv", shown.iconsPushUv, view.iconsPushUv);
 }
 
-// Every field of the frame and of the kind's document.
+// The fields of one kind's document but the frame's.
 template <typename Visit>
-void EachField(Document document, OldFields& shown, const OldFields& view, OldLists& lists, Visit& visit)
+void EachContentField(Document document, OldFields& shown, const OldFields& view, OldLists& lists, Visit& visit)
 {
     if (document == Document::Icons)
-    {
         EachIconsField(shown, view, visit);
-        return;
-    }
-    EachFrameField(shown, view, visit);
-    if (document == Document::Box)
+    else if (document == Document::Box)
         EachBoxField(shown, view, lists, visit);
     else if (document == Document::AddFriend)
         EachAddField(shown, view, lists, visit);
@@ -301,6 +294,16 @@ void EachField(Document document, OldFields& shown, const OldFields& view, OldLi
     else if (document == Document::Write)
         EachWriteField(shown.write, view.write, lists.write, visit);
 }
+
+// Every field a document reads: the window's frame, which the bar's icons lack, and its kind's own.
+template <typename Visit>
+void EachField(Document document, OldFields& shown, const OldFields& view, OldLists& lists, Visit& visit)
+{
+    if (document != Document::Icons)
+        EachFrameField(shown, view, visit);
+    EachContentField(document, shown, view, lists, visit);
+}
+
 // The blend the content leaves the batch in: the opaque one of a button, otherwise the alpha one, without the alpha
 // test once the shadow's untextured rectangle has been drawn.
 std::string ModeAfter(const Ui::OldWindowContent& content, bool shadow)
@@ -365,14 +368,12 @@ void FillTheAddBox(OldFields& fields, const Ui::AddFriendBoxView& box)
     fields.addField = EditFieldsOf(box.field);
 }
 
-// A palette color as the four floats of a tint: the game's glColor4ub bytes over 255, written so that they read back
-// exactly.
-std::string TintOf(std::int32_t index, float alpha)
+// The alpha the original's palette gives a color at `blink` (0x491960: glColor4ub of ftol(blink · 255), the shadow's of
+// ftol(blink · 179)). Only the alpha is the game's: the colors are the skin's, by kind.
+float BlinkAlpha(std::int32_t index, float blink)
 {
-    const std::optional<Render::Color> color = Ui::OldWindowPalette(index, alpha);
-    if (!color)
-        return "0 0 0 0";
-    return std::format("{} {} {} {}", color->red, color->green, color->blue, color->alpha);
+    const std::optional<Render::Color> color = Ui::OldWindowPalette(index, blink);
+    return color ? color->alpha : 0.0f;
 }
 
 void FillTheWindowList(OldFields& fields, const Ui::WindowListView& list)
@@ -386,16 +387,14 @@ void FillTheWindowList(OldFields& fields, const Ui::WindowListView& list)
     fields.listHeight = list.height;
     fields.listRightEdgeLeft = list.rightEdgeLeft;
     fields.listBottomEdgeTop = list.bottomEdgeTop;
-    fields.listBackTint = TintOf(ListBackIndex, list.blink);
-    fields.listEdgeTint = TintOf(ListEdgeIndex, list.blink);
+    fields.listBackBlink = BlinkAlpha(ListBackIndex, list.blink);
+    fields.listBlink = BlinkAlpha(ListEdgeIndex, list.blink);
     for (const Ui::ChatRowInListView& row : list.rows)
     {
         OldChatRowFields shown;
         shown.stripe = !row.kind.empty();
         if (shown.stripe)
             shown.stripeKind = row.kind;
-        if (shown.stripe)
-            shown.stripeTint = TintOf(row.paletteIndex, list.blink);
         shown.bandLeft = row.bandLeft;
         shown.bandTop = row.bandTop;
         shown.bandWidth = row.bandWidth;
@@ -468,55 +467,19 @@ OldFields FieldsOf(const Ui::OldWindowView& view)
 }
 } // namespace
 
-namespace
-{
-// Marks every field it visits Changed, whatever it shows.
-class FieldToucher
-{
-public:
-    explicit FieldToucher(Gui::GuiModel& model) : m_model(model) {}
-
-    template <typename T> void operator()(std::string_view name, T& /*shown*/, const T& /*view*/)
-    {
-        m_model.Changed(name);
-    }
-
-    template <typename Item, typename EachItemField>
-    void operator()(std::string_view name, const FieldList<Item, EachItemField>& /*list*/,
-                    const std::vector<Item>& /*view*/)
-    {
-        m_model.Changed(name);
-    }
-
-private:
-    Gui::GuiModel& m_model;
-};
-} // namespace
-
 struct OldWindowsModel::State
 {
     OldFields shown;
     OldLists lists;
-    // The document the fields were last filled for.
-    std::optional<Document> last;
-
-    // The documents share one model and each reads its own context's copy of a field: what a field was marked Changed
-    // for while another document updated is not marked again, so a document shown after another takes every field.
-    void Take(Gui::GuiModel& model, Document document)
-    {
-        if (last == document)
-            return;
-        last = document;
-        FieldToucher touch(model);
-        EachField(document, shown, shown, lists, touch);
-    }
 };
 
 OldWindowsModel::OldWindowsModel() : m_state(std::make_unique<State>())
 {
     FieldBinder bind(m_model);
+    // The documents share one model, so the frame they all read is bound once.
+    EachFrameField(m_state->shown, m_state->shown, bind);
     for (const Document document : AllDocuments)
-        EachField(document, m_state->shown, m_state->shown, m_state->lists, bind);
+        EachContentField(document, m_state->shown, m_state->shown, m_state->lists, bind);
 }
 
 OldWindowsModel::~OldWindowsModel() = default;
@@ -529,14 +492,12 @@ Gui::GuiModel& OldWindowsModel::Model()
 void OldWindowsModel::Fill(const Ui::OldWindowView& view)
 {
     const Document document = DocumentOf(view.kind);
-    m_state->Take(m_model, document);
     FieldFiller fill(m_model);
     EachField(document, m_state->shown, FieldsOf(view), m_state->lists, fill);
 }
 
 void OldWindowsModel::FillTheIcons(const Ui::FriendIconsView& view)
 {
-    m_state->Take(m_model, Document::Icons);
     FieldFiller fill(m_model);
     EachField(Document::Icons, m_state->shown, FieldsOfTheIcons(view), m_state->lists, fill);
 }
@@ -564,6 +525,22 @@ void OldWindowDocuments::Show(const Ui::OldWindowView& view, const Render::Canva
 void OldWindowDocuments::Draw(Ui::OldWindowKind kind, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
 {
     m_layers->Draw(static_cast<std::size_t>(DocumentOf(kind)), canvas, list);
+}
+
+void OldWindowDocuments::Present(const Ui::OldWindowView& view, const Render::CanvasTransform& canvas,
+                                 Render::GuiDrawList& list, Render::SpriteBatch& sprites,
+                                 const std::function<void()>& flushSprites, const std::function<void()>& flushGui)
+{
+    Show(view, canvas);
+    Draw(view.kind, canvas, list);
+    // c9fa427c: nothing is flushed for a document that drew nothing (the flush changes the draw sequence); the hand-off
+    // is the window's whether it drew or not.
+    if (!list.Commands().empty())
+    {
+        flushSprites();
+        flushGui();
+    }
+    Ui::LeaveTheBatchAfterTheWindow(sprites, view);
 }
 
 void OldWindowDocuments::ShowTheIcons(const Ui::FriendIconsView& view, const Render::CanvasTransform& canvas)
