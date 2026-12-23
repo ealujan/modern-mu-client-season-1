@@ -40,3 +40,4 @@ target_compile_definitions(test_friend_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 # dialog's and the /move window's drawings at their sizes), after.txt (what they leave: the rand(), the globals, the DC)
 # and items.txt (where the dialog's 3D item stands).
 target_compile_definitions(test_dialog_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+target_compile_definitions(test_dialog_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

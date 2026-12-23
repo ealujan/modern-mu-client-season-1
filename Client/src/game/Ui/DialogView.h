@@ -1,0 +1,109 @@
+#pragma once
+
+#include "Render/PackedColor.h"
+#include "Ui/EditView.h"
+#include "Ui/OldControlViews.h"
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+// The game's dialogs and the panels' dialog as one view (interface step 6, family 7): what the frame's fill works out
+// of the dialog's globals, as plain data that a season1 document shows. The writes the drawing did (the measures, the
+// DC's font and colors, the EDITs' counters) happen in the fill, so showing the view writes nothing.
+namespace Client::Ui
+{
+// The document that shows a dialog: dialogo-menu, dialogo-aviso, dialogo-caja, dialogo-pregunta, dialogo-mezcla and
+// dialogo-paneles.
+enum class DialogLayer : std::uint8_t
+{
+    Menu,
+    Notice,
+    Box,
+    Question,
+    Mix,
+    Panels,
+};
+
+// One text the game draws, in its order.
+struct DialogRowView
+{
+    std::string text{}; // UTF-8
+    std::int32_t x = 0; // its left, or its centre with `centered` (0x623690)
+    std::int32_t y = 0; // its top, as the game computes it
+    bool centered = false;
+    std::string font{}; // "normal", "bold" or "bigbold"
+    std::string kind{}; // the color's: "normal" or "rojo"; "heredado" takes the two below
+    Render::PackedColor color{};
+    Render::PackedColor background{};
+};
+
+struct DialogButtonView
+{
+    // "caja" (0xf0 + state), "aceptar" (ok/ok2), "cancelar", "menu", "mezcla", "suerte" (0x646) or "viejo" (an
+    // OldButton).
+    std::string art{};
+    std::string state{}; // "normal" or "encima"
+    float x = 0.0f;      // exact, as drawn
+    float y = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    std::string label{};      // UTF-8, empty without one
+    DialogRowView labelRow{}; // its place and kind when drawn
+};
+
+// 0x8c's left and right.
+struct DialogArrow
+{
+    bool shown = false;
+    std::string state;
+};
+
+struct DialogView
+{
+    bool open = false;
+    std::int32_t id = 0;
+    DialogLayer layer = DialogLayer::Notice;
+    // "menu", "aceptar", "si-no", "numero", "dinero", "mensaje", "paginas", "respuestas", "evento", "advertencia",
+    // "suerte", "tienda", "confirmar", "modo-mezcla", "joyas-menu", "joyas-eleccion", "joyas-separar",
+    // "joyas-espera", "joyas-resultado" or "paneles".
+    std::string kind;
+    std::int32_t frameTop = 0; // the computed frames: 0x8d's rows, 0x9c's height, the panels' box
+    std::int32_t frameRows = 0;
+    std::int32_t frameHeight = 0;
+    std::vector<DialogRowView> rows;
+    std::vector<DialogButtonView> buttons;
+    std::array<DialogArrow, 2> arrows{};
+    bool fieldShown = false;
+    EditView field;
+    float fieldX = 0.0f;
+    float fieldY = 0.0f;
+    float fieldWidth = 0.0f;
+    bool timerShown = false;
+    float timerWidth = 0.0f;
+    float timerDu = 0.0f;
+    bool listShown = false;
+    OldListFrame list;
+    std::vector<DialogRowView> listRows;
+    bool itemShown = false; // 0x633110 draws the dialog item this frame
+};
+
+// Where the dialog's 3D item stands, the original's box by default.
+struct DialogItemBox
+{
+    float x = 245.0f;
+    float y = 115.0f;
+    float width = 40.0f;
+    float height = 60.0f;
+};
+
+// What shows the view in place of the ported drawing.
+struct DialogPorts
+{
+    std::function<void(const DialogView& view)> show;      // at the dialog's point
+    std::function<std::optional<DialogItemBox>()> itemBox; // the zone `objeto`, as last laid out
+};
+} // namespace Client::Ui

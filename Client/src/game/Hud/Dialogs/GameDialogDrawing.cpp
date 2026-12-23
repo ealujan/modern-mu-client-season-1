@@ -1,8 +1,11 @@
 #include "Hud/Dialogs/GameDialogDrawing.h"
 
+#include "Hud/Dialogs/DialogViewDrawing.h"
+#include "Hud/Dialogs/GameDialogFill.h"
+#include "Ui/DialogView.h"
+
 #include "Ui/GameWindowDrawing.h"
 #include "Kernel/ActorSearch.h"
-#include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Items/ItemsState.h"
@@ -15,12 +18,10 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
-#include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Events/EventDrawing.h"
 #include "Hud/Dialogs/GameDialogSteps.h"
 #include "Ui/GameHudContext.h"
-#include "Guild/GuildState.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "ChaosMix/JewelBundleList.h"
 #include "ChaosMix/ChaosMixState.h"
@@ -67,10 +68,9 @@ namespace
 using Render::BlendMode;
 using Render::Color;
 
-// 0x62db60's glColor3f: white; the hovered button (0.8; 0.6; 0.4); the gray of the arrow that does not go (0.2); and
+// 0x62db60's glColor3f: white; the gray of the arrow that does not go (0.2); and
 // the arrow hovered (0.7) or pressed (0.5).
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr Color HoverColor{0.8f, 0.6f, 0.4f, 1.0f};
 constexpr Color FrameGrey{0.2f, 0.2f, 0.2f, 1.0f};
 constexpr Color ArrowHover{0.7f, 0.7f, 0.7f, 1.0f};
 constexpr Color ArrowPressed{0.5f, 0.5f, 0.5f, 1.0f};
@@ -90,25 +90,15 @@ constexpr Render::TextureSlot ArrowSlot{9};
 // Half of 640: 0x554180's centered texts (0x140 − (cx · 640 / W) / 2).
 constexpr int CenterX = 0x140;
 
-// 0x62dbf0..0x62dcdc: the menu buttons, 0xf0 at (260, y, 120, height)
-// with the UVs (0, 0, 0.83203125, 1), and the mouse over them with x in (0x103, 0x17c) and y in [y, y + height).
-constexpr float MenuButtonLeft = 260.0f;
-constexpr float MenuButtonWidth = 120.0f;
-constexpr float MessageBoxDu = 0.83203125f;
-constexpr int MenuHoverLeft = 0x103;
-constexpr int MenuHoverRight = 0x17c;
-// 0x62dbd6..0x62dbe9: 5 buttons in scene 5, from y = 60 every 30, 22 high.
-constexpr int MenuButtons = 5;
-constexpr int MenuFirstY = 60;
-constexpr int MenuButtonStep = 30;
-constexpr int MenuButtonHeight = 22;
-// 0x62de0c..0x62df1a: the menu texts (Text.bmd) and their y, in the order they come out.
-constexpr std::array<std::size_t, 5> MenuTexts{381, 382, 383, 385, 384};
-constexpr std::array<int, 5> MenuTextYs{0x41, 0x5f, 0x7d, 0x9b, 0xb9};
-
 // 0x6310da..0x631202: the boxes' frame, 0xfc of 213 × 5 at (213, 60), rows of 0xfb of 213 × 40 from y = 65 (by the
 // table 0x632b00: 4 in 0x8a, 0x8c and 0x9b; those of the text and the answers in 0x8d; 7 in the rest) and 0xfc again,
 // with the UVs (0, 0, 0.83203125, 0.625).
+constexpr float MessageBoxDu = 0.83203125f;
+// The no, 0xf3 (0xf4 hovered), and the OK's and the no's UVs (0, 0, 0.546875, 0.65625).
+constexpr std::uint16_t NoSlot = 0xf3;
+constexpr std::uint16_t NoHoverSlot = 0xf4;
+constexpr float OkDu = 0.546875f;
+constexpr float OkDv = 0.65625f;
 constexpr float BoxLeft = 213.0f;
 constexpr float BoxTop = 60.0f;
 constexpr float BoxWidth = 213.0f;
@@ -144,25 +134,6 @@ constexpr int ArrowBottom = 0xdf;
 // 0x632548..0x632596: 0x8d's answers in yellow, and the hovered one in red.
 constexpr Color AnswerColor{1.0f, 1.0f, 0.0f, 1.0f};
 constexpr Color HoveredAnswerColor{1.0f, 0.0f, 0.0f, 1.0f};
-
-// 0x630818..0x63084c and 0x63093e..0x6309cf: the generic OK's frame, 0xf0 of 213 × 64 at (213, 60), and the OK, 0xf1
-// (0xf2 with the mouse in [0x11c, 0x161] × [0x62, 0x76]) of 70 × 21 at (284, 98) with the UVs (0, 0, 0.546875,
-// 0.65625). Its texts go from y = 60 + 0xf, or at 60 + 9 and 60 + 0x15 the two-line ones.
-constexpr float GenericBoxHeight = 64.0f;
-constexpr float OkX = 284.0f;
-constexpr float OkY = 98.0f;
-constexpr float OkWidth = 70.0f;
-constexpr float OkHeight = 21.0f;
-constexpr float OkDu = 0.546875f;
-constexpr float OkDv = 0.65625f;
-constexpr int OkLeft = 0x11c;
-constexpr int OkRight = 0x161;
-constexpr int OkTop = 0x62;
-constexpr int OkBottom = 0x76;
-constexpr int GenericTextTop = 60;
-constexpr int GenericTextY = GenericTextTop + 0xf;
-constexpr int GenericFirstRowY = GenericTextTop + 9;
-constexpr int GenericSecondRowY = GenericTextTop + 0x15;
 
 // 0x630cc4..0x630da7: the yes/no dialogs' frame (CL9 milestone 6), 0xfc of 213 × 5 at (213, 100), 3 rows of 0xfb of
 // 213 × 40 from y = 105 and 0xfc again, with the boxes' UVs. 0xa3 puts it at y = 210 (0x630cc9..0x630cd3) and 0x9a has
@@ -411,73 +382,6 @@ constexpr std::int32_t ConfirmTwoButtons = 2;
 constexpr std::int32_t ConfirmOneButton = 1;
 constexpr int ConfirmTextTop = 0x87;
 
-// 0x63140b..0x631d66: the Text.bmd texts of the generic OK dialogs that reach CL8, one or two lines, and the guild
-// creation notices (CL9 milestone 8, from 0x654f80 and 0x655c10): the filtered name (0x72, 0x6314a3: 392 and 393),
-// short (0x79, 0x63143f: 390), with a bad byte (0x7a, 0x631471: 391) and the empty mark (0x7e, 0x631f05: 426). Their
-// frame and OK are the generic's (0x630818 and 0x63093e). 0x87 and 0x88 are opened by the warehouse password box
-// (0x5e7d53, 0x5e7e83; CL9 milestone 6): the table 0x632bf0 takes them to 0x632290 and 0x6322c1, one line each. The
-// zen notices (0x74, no zen, 0x631dc5; 0x75, the trade cap, 0x631df7) and the warehouse state ones of 83 (0x85, 0x86
-// and 0x89: 0x63222e, 0x63225f and 0x6322f2) too, with one line: 0x631d66 and 0x631520 are the same x. 0x90 (99 with
-// 1, 0x632441) draws like 0x8f, but its line is `fixed`, the .data string 0x6d6320.
-struct GenericText
-{
-    std::int32_t id = 0;
-    std::size_t first = 0;
-    std::optional<std::size_t> second{};
-    // Without Text.bmd: the line's bytes, from the .data of main.exe c32bbd5f.
-    std::string_view fixed{};
-};
-// 0x6d6320: "서버 이전시 오류 발생 : 문의 바람" (a server migration error), in Korean (EUC-KR), as its bytes.
-constexpr std::string_view ServerMoveErrorText =
-    "\xbc\xad\xb9\xf6 \xc0\xcc\xc0\xfc\xbd\xc3 \xbf\xc0\xb7\xf9 \xb9\xdf\xbb\xfd : "
-    "\xb9\xae\xc0\xc7 \xb9\xd9\xb6\xf7";
-constexpr auto GenericTexts = std::to_array<GenericText>({
-    {Ui::DisconnectDialog, 402, std::nullopt},
-    {0x6f, 405, 406},
-    {0x1a, 405, 406},
-    {0x1c, 409, std::nullopt},
-    {0x87, 442, std::nullopt},
-    {0x88, 445, std::nullopt},
-    {0x8f, 401, std::nullopt},
-    {0x72, 392, 393},
-    {0x79, 390, std::nullopt},
-    {0x7a, 391, std::nullopt},
-    {0x7e, 426, std::nullopt},
-    {0x74, 423, std::nullopt},
-    {0x75, 424, std::nullopt},
-    {0x85, 440, std::nullopt},
-    {0x86, 441, std::nullopt},
-    {0x89, 401, std::nullopt},
-    {0x90, 0, std::nullopt, ServerMoveErrorText},
-});
-
-// 0x6309d4..0x630aeb: the yes and the no of 0x7f, 0x76, 0x77 and 0x78, 70 × 21 at y 98 with the OK's UVs: the yes,
-// 0xf1 (0xf2 with the mouse in [0xea, 0x130) × [0x62, 0x77)) at x 234, and the no, 0xf3 (0xf4 with the mouse in
-// [0x14e, 0x194)) at x 334.
-constexpr std::uint16_t NoSlot = 0xf3;
-constexpr std::uint16_t NoHoverSlot = 0xf4;
-constexpr float YesX = 234.0f;
-constexpr float NoX = 334.0f;
-constexpr int YesLeft = 0xea;
-constexpr int YesRight = 0x12f;
-constexpr int NoLeft = 0x14e;
-constexpr int NoRight = 0x193;
-constexpr std::int32_t PartyInviteDialog = 0x77;
-constexpr std::int32_t TradeInviteDialog = 0x78;
-// The trade's (0x5ece58) and the warehouse's (0x5ea15f) zen: the generic OK's frame and the EDIT of [0x5763504].
-constexpr std::int32_t MoneyDialog = 0x73;
-// 0x63086c..0x6308c3: 0x73's EDIT, +0x4c at 9 (digits only, 1, and the draw's black background, 8), the cap of 8 (the
-// vtable + 0x3c), 0x46 × 0xe (+ 8) at (0x11b, 0x5f) (0x45a9d0).
-constexpr std::int32_t MoneyEditFilter = 9;
-constexpr std::size_t MoneyEditLimit = 8;
-constexpr std::int32_t MoneyEditWidth = 0x46;
-constexpr std::int32_t MoneyEditHeight = 0xe;
-constexpr std::int32_t MoneyEditX = 0x11b;
-constexpr std::int32_t MoneyEditY = 0x5f;
-// 0x631c91..0x631d27: 0x73's text by 0x78abacc: 420 with 0, 421 with 1 and 422 with another, at y = 60 + 0xf.
-constexpr std::size_t MoneyZeroText = 420;
-constexpr std::size_t MoneyOneText = 421;
-constexpr std::size_t MoneyOtherText = 422;
 // 0x6304f2..0x630813 (CL9 milestone 7): the personal shop's title or price. The frame, 0xfc of 213 × 5 at (213, 100),
 // two rows of 0xfb of 213 × 40 at y = 105 and 145 and 0xfc again at (213, 185), with the boxes' UVs; the OK, 0xf1
 // (0xf2 with the mouse in [0xff, 0x133] × [0xa0, 0xb0], signed) of 52 × 16 at (255, 160), and the cancel, 0xf3 (0xf4
@@ -503,53 +407,6 @@ constexpr std::int32_t ShopTitleMode = 1;
 constexpr std::int32_t ShopPriceMode = 2;
 constexpr std::size_t ShopTitleText = 1128;
 constexpr std::size_t ShopPriceText = 1129;
-// 0x631e54 and 0x631bbb: the name's format (0x76dbbb4); 0x631ec0 and 0x631c49, 0x77's question (0x76dc3e8) and 0x78's
-// (0x76dbce0). Each line comes from sprintf.
-constexpr std::size_t InviterText = Tables::Texts::OnlyTheArgumentText;
-constexpr std::size_t TradeQuestionText = 419;
-constexpr std::size_t PartyQuestionText = 425;
-// 0x631418: the lines go from [EBP − 0x20] + 0xf (75): 0x77 at 75 − 6 and 75 + 6; 0x78 at 75 − 11 and 75 + 11.
-constexpr int InvitationRowY = GenericTextTop + 0xf;
-constexpr int PartyRowStep = 6;
-constexpr int TradeRowStep = 0xb;
-// 0x63212a..0x6321f8: the war request (0x7f, CL9 milestone 8): 430 (0x76dc9c4) with the rival at 75 − 6 and 431
-// (0x76dcaf0) without the war type (0x576796d at 0) or 432 (0x76dcc1c) with it, at 75 + 6.
-constexpr std::int32_t WarRequestDialog = Ui::IgnoredOverChaosCastle;
-constexpr std::size_t WarRequestText = 430;
-constexpr std::size_t WarQuestionText = 431;
-constexpr std::size_t TypedWarQuestionText = 432;
-constexpr int WarRowStep = 6;
-
-// 0x630af0..0x630cb8 (0x7d, CL9 milestone 8; also 0x71 and 0x95, from other waves): the number EDIT ([0x5763508])
-// shown (+4(0)) with +0x4c at 9 (0x468477's black and digits only), the background at 0 (+0x44(0, 0, 0, 0)), cap 7
-// (+0x3c), 0x46 × 0xe (+8) at (0xf3, 0x62) (0x45a9d0) and with the focus (+0x30(0)); the yes, 0xf1 (0xf2 with the
-// mouse in [0x143, 0x16b) × [0x62, 0x77)) at x 323, and the no, 0xf3 (0xf4 in [0x175, 0x19d)) at x 373, 40 × 21 with
-// the OK's UVs.
-constexpr std::int32_t NumberDialog = 0x7d;
-constexpr std::int32_t WarehouseNumberDialog = 0x95;
-constexpr std::size_t WarehouseNumberFirstText = 443;
-constexpr std::size_t WarehouseNumberSecondText = 444;
-constexpr std::int32_t ShownField = 0;
-constexpr std::int32_t NumberFieldFilter = 9;
-constexpr std::size_t NumberFieldLimit = 7;
-constexpr std::int32_t NumberFieldWidth = 0x46;
-constexpr std::int32_t NumberFieldHeight = 0xe;
-constexpr std::int32_t NumberFieldX = 0xf3;
-constexpr std::int32_t NumberFieldY = 0x62;
-constexpr float NarrowYesX = 323.0f;
-constexpr float NarrowNoX = 373.0f;
-constexpr float NarrowWidth = 40.0f;
-constexpr int NarrowYesLeft = 0x143;
-constexpr int NarrowYesRight = 0x16a;
-constexpr int NarrowNoLeft = 0x175;
-constexpr int NarrowNoRight = 0x19c;
-// 0x631f36..0x631fbd: the text in red (0x6c8e5c = 0xff0000ff, which stays so) and 427 and 428 centered at 0x4b − 6
-// and 0x4b + 6.
-constexpr Render::PackedColor NumberTextColor = Ui::KitColors::Red;
-constexpr std::size_t NumberFirstText = 427;
-constexpr std::size_t NumberSecondText = 428;
-constexpr int NumberRowStep = 6;
-
 struct Frame
 {
     Ui::GameHudContext& context;
@@ -617,41 +474,6 @@ Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room
         return Core::Unexpected(std::format("{}: el sprintf escribe {} bytes en un buffer de {} y pisa la pila", where,
                                             text.size() + 1, room));
     return text;
-}
-
-// A menu button, and with the mouse over it, again in additive and with color.
-void DrawMenuButton(Frame& frame, int y, int height)
-{
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    const auto draw = [&]
-    {
-        Quad(frame, MessageBoxSlot, MenuButtonLeft, static_cast<float>(y), MenuButtonWidth, static_cast<float>(height),
-             MessageBoxDu, 1.0f);
-    };
-    draw();
-    const Ui::Point mouse = frame.context.mouse;
-    if (MenuHoverLeft < mouse.x && mouse.x < MenuHoverRight && y <= mouse.y && mouse.y < y + height)
-    {
-        sprites.SetColor(HoverColor);
-        sprites.SetBlend(BlendMode::Additive);
-        draw();
-        sprites.SetColor(White);
-        sprites.SetBlend(BlendMode::Opaque);
-    }
-}
-
-// 0x62dbcf..0x62df1f
-Core::Expected<void, std::string> DrawTheEscapeMenu(Frame& frame)
-{
-    for (int button = 0; button < MenuButtons; ++button)
-        DrawMenuButton(frame, MenuFirstY + button * MenuButtonStep, MenuButtonHeight);
-    frame.context.sprites.SetBlend(BlendMode::Alpha);
-    for (std::size_t at = 0; at < MenuTexts.size(); ++at)
-    {
-        if (auto drawn = DrawCenteredText(frame, MenuTextYs[at], MenuTexts[at]); !drawn.HasValue())
-            return drawn;
-    }
-    return {};
 }
 
 // An arrow of 0x8c: gray at its limit; hovered, 0.7, or 0.5 with the click, which it spends (Q-C553).
@@ -1160,14 +982,6 @@ Core::Expected<void, std::string> DrawTheJewelResult(Frame& frame)
     return {};
 }
 
-// 0x630818..0x63084c and 0x63093e..0x6309cf: the generic OK's frame and its button.
-void DrawTheGenericBox(Frame& frame)
-{
-    Quad(frame, MessageBoxSlot, BoxLeft, BoxTop, BoxWidth, GenericBoxHeight, MessageBoxDu, 1.0f);
-    const std::uint16_t slot = MouseIn(frame, OkLeft, OkTop, OkRight, OkBottom) ? OkHoverSlot : OkSlot;
-    Quad(frame, slot, OkX, OkY, OkWidth, OkHeight, OkDu, OkDv);
-}
-
 // The yes/no frame's y ([EBP − 0x20], 0x630cc4..0x630cd8).
 int YesNoTopOf(std::int32_t id)
 {
@@ -1440,26 +1254,6 @@ template <typename Setup> void DrawTheDialogEdit(Frame& frame, Setup setup)
     Ui::OldDraw::DrawTheOldEdit(drawing, edit, true);
 }
 
-// 0x630818..0x6308c6 (0x73): the generic OK's frame, without the button, and with 0x6c7b8c at 1 (its .data value;
-// with 0, 0x553ae0 at 0x6308cb, which is not reached) the EDIT of [0x5763504] rebuilt every frame, like the serial
-// number's (0x5f696d) but without touching its colors: the vtable + 4 with 0 (shown), +0x4c at 9, + 0x3c with 8, + 8
-// with (0x46, 0xe), 0x45a9d0(0x11b, 0x5f), + 0x30 with 0 and + 0x14.
-void DrawTheMoneyBox(Frame& frame)
-{
-    Quad(frame, MessageBoxSlot, BoxLeft, BoxTop, BoxWidth, GenericBoxHeight, MessageBoxDu, 1.0f);
-    DrawTheDialogEdit(frame,
-                      [&frame](Ui::OldEdit& edit)
-                      {
-                          edit.base.state = Ui::ShownWindow;
-                          edit.filter = MoneyEditFilter;
-                          Ui::LimitTheEdit(edit, MoneyEditLimit, frame.context.arrowHeld);
-                          edit.base.width = MoneyEditWidth;
-                          edit.base.height = MoneyEditHeight;
-                          edit.base.x = MoneyEditX;
-                          edit.base.y = MoneyEditY;
-                      });
-}
-
 // 0x6304f2..0x630813: 0x91. 0x5eba70 builds the EDIT when opening it; here it only takes the focus and is drawn, and
 // then 0x620980 leaves the blend off.
 void DrawTheShopBox(Frame& frame)
@@ -1477,14 +1271,6 @@ void DrawTheShopBox(Frame& frame)
     Quad(frame, cancel ? NoHoverSlot : NoSlot, ShopCancelX, ShopButtonY, ShopButtonWidth, ShopButtonHeight, OkDu, OkDv);
 }
 
-// 0x631c91 (0x73) and 0x631d2f (0x91): their centered texts.
-Core::Expected<void, std::string> DrawTheMoneyText(Frame& frame)
-{
-    const std::int32_t mark = frame.context.world.Trade().field78abacc;
-    const std::size_t index = mark == 0 ? MoneyZeroText : mark == 1 ? MoneyOneText : MoneyOtherText;
-    return DrawCenteredText(frame, GenericTextY, index);
-}
-
 Core::Expected<void, std::string> DrawTheShopText(Frame& frame)
 {
     const std::int32_t mode = frame.context.world.PersonalShop().dialogMode;
@@ -1493,51 +1279,6 @@ Core::Expected<void, std::string> DrawTheShopText(Frame& frame)
     if (mode == ShopPriceMode)
         return DrawCenteredText(frame, ShopTextY, ShopPriceText);
     return {};
-}
-
-// 0x630818..0x63084c and 0x6309d4..0x630aeb: the generic OK's frame (0xf0 of 213 × 64 at (213, 60)) and the yes and
-// the no.
-void DrawTheYesNoBox(Frame& frame)
-{
-    Quad(frame, MessageBoxSlot, BoxLeft, BoxTop, BoxWidth, GenericBoxHeight, MessageBoxDu, 1.0f);
-    const std::uint16_t yes = MouseIn(frame, YesLeft, OkTop, YesRight, OkBottom) ? OkHoverSlot : OkSlot;
-    Quad(frame, yes, YesX, OkY, OkWidth, OkHeight, OkDu, OkDv);
-    const std::uint16_t no = MouseIn(frame, NoLeft, OkTop, NoRight, OkBottom) ? NoHoverSlot : NoSlot;
-    Quad(frame, no, NoX, OkY, OkWidth, OkHeight, OkDu, OkDv);
-}
-
-// 0x630818..0x63084c and 0x630af0..0x630cb8: the generic OK's frame, the number EDIT with the normal blend
-// (0x620a00(1) and 0x620980 around its drawing, 0x468320) and the narrow yes and no. Each frame sets the EDIT again
-// and counts its drawings (+0x80, the cursor blink); with the focus, 0x5762ec0 keeps its id (0x4682a0).
-void DrawTheNumberBox(Frame& frame)
-{
-    Quad(frame, MessageBoxSlot, BoxLeft, BoxTop, BoxWidth, GenericBoxHeight, MessageBoxDu, 1.0f);
-    Ui::ChatInputState& input = frame.context.world.ChatInput();
-    Ui::OldEdit& field = input.numberField;
-    Ui::ShowTheNumberField(input, ShownField);
-    field.filter = NumberFieldFilter;
-    field.backgroundColor = Render::PackedColor{};
-    Ui::LimitTheEdit(field, NumberFieldLimit, frame.context.arrowHeld);
-    field.base.width = NumberFieldWidth;
-    field.base.height = NumberFieldHeight;
-    field.base.x = NumberFieldX;
-    field.base.y = NumberFieldY;
-    Ui::FocusTheNumberField(input);
-    if (input.focus == Ui::ChatFocus::NumberField)
-        frame.context.world.GameUi().focusedList = field.base.id;
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    sprites.SetBlend(BlendMode::Alpha);
-    Ui::OldDraw::DrawTheOldEdit(Ui::OldWindowDrawContext{.sprites = sprites,
-                                                         .text = frame.context.text,
-                                                         .dcFont = frame.context.hud.dcFont,
-                                                         .textColors = frame.context.hud.textColors,
-                                                         .arrowHeld = frame.context.arrowHeld},
-                                field, input.focus == Ui::ChatFocus::NumberField);
-    sprites.SetBlend(BlendMode::Opaque);
-    const std::uint16_t yes = MouseIn(frame, NarrowYesLeft, OkTop, NarrowYesRight, OkBottom) ? OkHoverSlot : OkSlot;
-    Quad(frame, yes, NarrowYesX, OkY, NarrowWidth, OkHeight, OkDu, OkDv);
-    const std::uint16_t no = MouseIn(frame, NarrowNoLeft, OkTop, NarrowNoRight, OkBottom) ? NoHoverSlot : NoSlot;
-    Quad(frame, no, NarrowNoX, OkY, NarrowWidth, OkHeight, OkDu, OkDv);
 }
 
 // 0x471ae0 over 0x575d9d0 (0x471e80): sets 0x7d3a10c back to 0x9c, the frame, the buttons by kind (+4; with other
@@ -1583,62 +1324,6 @@ void DrawTheConfirmBox(Frame& frame)
     }
 }
 
-// The trade partner's name (0x78aba1c, with its terminator), up to the first 0.
-std::string_view TradeNameOf(const Kernel::TradeState& trade)
-{
-    const auto end = std::ranges::find(trade.otherName, std::byte{0});
-    return {reinterpret_cast<const char*>(trade.otherName.data()),
-            static_cast<std::size_t>(end - trade.otherName.begin())};
-}
-
-// 0x631e29..0x631f00 (0x77): sprintf(418, the inviter's +0x1d9 name) in whatever font is set and sprintf(425).
-// 0x631bb0..0x631c8c (0x78): sprintf(418, 0x78aba1c) in the big bold font and sprintf(419) in the normal one. Centered.
-Core::Expected<void, std::string> DrawTheInvitation(Frame& frame, std::int32_t id)
-{
-    auto format = TextOf(frame, InviterText);
-    if (!format.HasValue())
-        return Core::Unexpected(std::move(format).Error());
-    if (id == PartyInviteDialog)
-    {
-        const Kernel::WorldState& world = frame.context.world;
-        const Kernel::ActorState& inviter =
-            world.Actors()[Kernel::ActorWithKey(world, frame.context.world.Party().requestKey)];
-        DrawCentered(frame, InvitationRowY - PartyRowStep, Crt::Sprintf(format.Value(), Actors::ChatNameOf(inviter)));
-        auto question = TextOf(frame, PartyQuestionText);
-        if (!question.HasValue())
-            return Core::Unexpected(std::move(question).Error());
-        DrawCentered(frame, InvitationRowY + PartyRowStep, Crt::Sprintf(question.Value()));
-        return {};
-    }
-    frame.context.hud.dcFont = Render::Text::FontKind::BigBold;
-    DrawCentered(frame, InvitationRowY - TradeRowStep,
-                 Crt::Sprintf(format.Value(), TradeNameOf(frame.context.world.Trade())));
-    frame.context.hud.dcFont = Render::Text::FontKind::Normal;
-    auto question = TextOf(frame, TradeQuestionText);
-    if (!question.HasValue())
-        return Core::Unexpected(std::move(question).Error());
-    DrawCentered(frame, InvitationRowY + TradeRowStep, Crt::Sprintf(question.Value()));
-    return {};
-}
-
-// 0x63212a..0x6321f8 (0x7f): sprintf(430, the rival of 0x5767804, up to its zero) and sprintf(431 or 432), in
-// whatever font is set and centered.
-Core::Expected<void, std::string> DrawTheWarRequest(Frame& frame)
-{
-    auto format = TextOf(frame, WarRequestText);
-    if (!format.HasValue())
-        return Core::Unexpected(std::move(format).Error());
-    const Guild::GuildState& guild = frame.states.guild;
-    const auto end = std::ranges::find(guild.rival, '\0');
-    const std::string_view rival(guild.rival.data(), static_cast<std::size_t>(end - guild.rival.begin()));
-    DrawCentered(frame, InvitationRowY - WarRowStep, Crt::Sprintf(format.Value(), rival));
-    auto question = TextOf(frame, guild.warType == 0 ? WarQuestionText : TypedWarQuestionText);
-    if (!question.HasValue())
-        return Core::Unexpected(std::move(question).Error());
-    DrawCentered(frame, InvitationRowY + WarRowStep, Crt::Sprintf(question.Value()));
-    return {};
-}
-
 // The stop of a dialog that is not from CL8, with the wave of its step.
 Core::Unexpected<std::string> CutTheDialog(std::int32_t id)
 {
@@ -1655,17 +1340,11 @@ struct DialogShape
     std::int32_t id = 0;
     bool box = false;
     bool yesNo = false;
-    std::optional<GenericText> generic{};
 };
 
 DialogShape ShapeOf(std::int32_t id)
 {
     DialogShape shape{.id = id};
-    for (const GenericText& entry : GenericTexts)
-    {
-        if (entry.id == id)
-            shape.generic = entry;
-    }
     shape.box = id == Ui::MessageBoxDialog || id == Ui::PagedDialog || id == Ui::AnswersDialog || id == 0x8b ||
                 id == 0x97 || id == 0x9b;
     // 0x630477..0x6304d4: the yes/no dialogs go to 0x630cc4.
@@ -1676,12 +1355,7 @@ DialogShape ShapeOf(std::int32_t id)
 Core::Expected<void, std::string> DrawTheDialogBody(Frame& frame, const DialogShape& shape)
 {
     const std::int32_t id = shape.id;
-    if (id == Ui::EscapeMenuDialog)
-    {
-        if (auto drawn = DrawTheEscapeMenu(frame); !drawn.HasValue())
-            return drawn;
-    }
-    else if (id == ChaosMixModeDialog)
+    if (id == ChaosMixModeDialog)
     {
         if (auto drawn = DrawTheMixModes(frame); !drawn.HasValue())
             return drawn;
@@ -1698,46 +1372,13 @@ Core::Expected<void, std::string> DrawTheDialogBody(Frame& frame, const DialogSh
         if (auto drawn = DrawTheWarningBox(frame, id); !drawn.HasValue())
             return drawn;
     }
-    else if (shape.generic)
-        DrawTheGenericBox(frame);
-    else if (id == PartyInviteDialog || id == TradeInviteDialog || id == WarRequestDialog)
-        DrawTheYesNoBox(frame);
-    else if (id == NumberDialog || id == WarehouseNumberDialog)
-        DrawTheNumberBox(frame);
     else if (id == ConfirmDialog)
         DrawTheConfirmBox(frame);
-    else if (id == MoneyDialog)
-        DrawTheMoneyBox(frame);
     else if (id == ShopDialog)
         DrawTheShopBox(frame);
-    else if (id != 0)
+    else
         return CutTheDialog(id);
     return {};
-}
-
-Core::Expected<void, std::string> DrawTheNumberText(Frame& frame, std::int32_t id)
-{
-    frame.context.hud.textColors.text = NumberTextColor;
-    if (auto drawn = DrawCenteredText(frame, InvitationRowY - NumberRowStep,
-                                      id == WarehouseNumberDialog ? WarehouseNumberFirstText : NumberFirstText);
-        !drawn.HasValue())
-        return drawn;
-    return DrawCenteredText(frame, InvitationRowY + NumberRowStep,
-                            id == WarehouseNumberDialog ? WarehouseNumberSecondText : NumberSecondText);
-}
-
-Core::Expected<void, std::string> DrawTheGenericText(Frame& frame, const GenericText& generic)
-{
-    if (!generic.fixed.empty())
-    {
-        DrawCentered(frame, GenericTextY, generic.fixed);
-        return {};
-    }
-    if (!generic.second)
-        return DrawCenteredText(frame, GenericTextY, generic.first);
-    if (auto drawn = DrawCenteredText(frame, GenericFirstRowY, generic.first); !drawn.HasValue())
-        return drawn;
-    return DrawCenteredText(frame, GenericSecondRowY, *generic.second);
 }
 
 Core::Expected<void, std::string> DrawTheDialogTail(Frame& frame, const DialogShape& shape)
@@ -1770,24 +1411,25 @@ Core::Expected<void, std::string> DrawTheDialogTail(Frame& frame, const DialogSh
         if (frame.states.events.eventObject)
             return Events::DrawTheEventBoxText(frame.context, *frame.states.events.eventObject);
     }
-    else if (id == PartyInviteDialog || id == TradeInviteDialog)
-        return DrawTheInvitation(frame, id);
-    else if (id == WarRequestDialog)
-        return DrawTheWarRequest(frame);
-    else if (id == NumberDialog || id == WarehouseNumberDialog)
-        return DrawTheNumberText(frame, id);
-    else if (id == MoneyDialog)
-        return DrawTheMoneyText(frame);
     else if (id == ShopDialog)
         return DrawTheShopText(frame);
-    else if (shape.generic)
-        return DrawTheGenericText(frame, *shape.generic);
     return {};
 }
 } // namespace
 
 Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context, const ModuleStates& states)
 {
+    if (FillsTheDialog(context.world.Dialogs().current))
+    {
+        auto view = FillTheGameDialogs(context, states);
+        if (!view.HasValue())
+            return Core::Unexpected(std::move(view).Error());
+        if (states.dialogs != nullptr && states.dialogs->show)
+            states.dialogs->show(view.Value());
+        else
+            DrawTheDialogView(context, view.Value());
+        return {};
+    }
     Frame frame{.context = context, .states = states};
     Render::SpriteBatch& sprites = context.sprites;
     // 0x62db60..0x62dba1: 0x6c8e70 at 0x100 (read by 0x553ae0, which does not run here), no blend, white, the normal

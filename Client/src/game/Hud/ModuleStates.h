@@ -65,6 +65,11 @@ namespace Client::Tables
 struct TablesState;
 } // namespace Client::Tables
 
+namespace Client::Ui
+{
+struct DialogPorts;
+} // namespace Client::Ui
+
 namespace Client::Hud
 {
 struct BarPorts;
@@ -98,5 +103,7 @@ struct ModuleStates
     const CommandsPorts* commands = nullptr;
     // The bar's friends icons' document, if the scene has it: it sees their view at stage 29.
     const FriendIconsPorts* friendIcons = nullptr;
+    // The dialogs' documents, if the scene has them: they see the dialog's view at stage "dialogs".
+    const Ui::DialogPorts* dialogs = nullptr;
 };
 } // namespace Client::Hud
