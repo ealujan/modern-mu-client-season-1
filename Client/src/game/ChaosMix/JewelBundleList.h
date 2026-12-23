@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "ChaosMix/ChaosMixState.h"
+#include "Ui/Widget.h"
 
 #include <cstdint>
 #include <optional>
@@ -10,6 +11,8 @@
 
 namespace Client::Ui
 {
+struct DialogPorts;
+struct DialogState;
 struct DialogView;
 struct GameHudContext;
 struct GameUiContext;
@@ -56,10 +59,14 @@ struct BundleListStep
 // the frame's bar (0x46ebe0, which saves it for the step) into `view.list` and, from the first visible one, up to 8
 // rows (0x46f020) with the jewel's name (1806 or 1807, by 0x6c62e0) and the bundle's jewels, in the normal font, into
 // `view.listRows`. Fails without the jewel's text, with the rows before it.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheBundleList(Ui::GameHudContext& context,
-                                                                           ChaosMix::JewelMixState& jewels,
-                                                                           std::int32_t x, std::int32_t y,
-                                                                           Ui::DialogView& view);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+FillTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels, std::int32_t x, std::int32_t y,
+                  const Ui::DialogPorts* ports, Ui::DialogView& view);
+
+// How far the dialog's document put the list (its zone `lista`, the frame's box) from where the game has it, or (0, 0).
+// The list's arithmetic stays the game's, on the mouse moved back by it.
+[[nodiscard]] GAME_API Ui::Point BundleListShift(const Ui::DialogPorts* ports, const Ui::DialogState& dialogs,
+                                                 const ChaosMix::JewelBundleList& list);
 
 // The white veil under the chosen bundle's row (0x46f020), for the row at `rowY`.
 struct BundleVeil

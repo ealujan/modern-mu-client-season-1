@@ -117,6 +117,14 @@ struct EachDialogMixField
         visit("width", shown.width, view.width);
         visit("height", shown.height, view.height);
         visit("mode", shown.mode, view.mode);
+        visit("zone", shown.zone, view.zone);
+        visit("press", shown.press, view.press);
+        visit("zoneIndex", shown.zoneIndex, view.zoneIndex);
+        visit("zoneX", shown.zoneX, view.zoneX);
+        visit("zoneWidth", shown.zoneWidth, view.zoneWidth);
+        visit("pressX", shown.pressX, view.pressX);
+        visit("pressY", shown.pressY, view.pressY);
+        visit("pressWidth", shown.pressWidth, view.pressWidth);
         visit("text", shown.text, view.text);
         visit("textX", shown.textX, view.textX);
         visit("textY", shown.textY, view.textY);

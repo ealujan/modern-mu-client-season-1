@@ -161,7 +161,9 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
 - **Step 6, the chaos box and the jewel mix (dialogs Task 10).** They are `dialogo-mezcla.rml`, over the same model, the
   bundle list with the guild's template `s1-barra-lista`. `test_dialog_pixels` proves them: the art pixel for pixel
   offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080, for every recorded state; the texts
-  vertex by vertex (`test_season1_dialogs`).
+  vertex by vertex (`test_season1_dialogs`). Its clicks come from its zones (Task 11), the original's boxes until the
+  first draw after each opening, and the bundle list's arithmetic runs from where its zone `lista` stands
+  (`test_dialog_zones`).
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

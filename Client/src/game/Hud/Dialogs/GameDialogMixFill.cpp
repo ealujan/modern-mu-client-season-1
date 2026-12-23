@@ -46,12 +46,6 @@ constexpr Render::PackedColor WhiteText{0xffffffffu};
 constexpr int MixModeTop = 120;
 constexpr int MixModeRows = 5;
 constexpr int MixModeButtons = 2;
-constexpr int MixModeButtonLeft = 245;
-constexpr int MixModeButtonRight = 395;
-constexpr int MixModeButtonTop = 190;
-constexpr int MixModeButtonStep = 85;
-constexpr float MixModeButtonWidth = 150.0f;
-constexpr int MixModeButtonHeight = 35;
 constexpr int MixModeTitleDrop = 12;
 constexpr Render::PackedColor MixModeTitleColor{0xfffff0c8u};
 constexpr std::size_t FirstMixModeTitle = 735;
@@ -88,60 +82,39 @@ constexpr Render::PackedColor JewelButtonTextColor = MixModeTitleColor;
 constexpr int JewelCancelCenterX = 0x13f;
 constexpr std::size_t JewelCancelText = Tables::Texts::CloseText;
 constexpr float JewelButtonHeight = 25.0f;
-// 0x62ea12..0x62ebd1: 0xa1's two buttons, 150 × 35 at x = 245, from y = 190 every 65; 1801 (mix) and 1800 (unmix) at
-// y + 12; and before the first, 1802 and 1803 at x = 0xf8.
+// 0x62ea12..0x62ebd1: 0xa1's two buttons, 1801 (mix) and 1800 (unmix) at y + 12; and before the first, 1802 and 1803
+// at x = 0xf8. The boxes are Ui::JewelMenuButton's.
 constexpr std::size_t MixText = Tables::Texts::MixJewelText;
 constexpr std::size_t UnmixText = Tables::Texts::UnmixJewelText;
-constexpr float JewelMenuButtonTop = 190.0f;
-constexpr float JewelMenuButtonStep = 65.0f;
 constexpr float JewelMenuTextDrop = 12.0f;
 constexpr int JewelMenuNotesX = 0xf8;
 constexpr std::array<MixModeNote, 2> JewelMenuNotes{{{0x96, 1802}, {0xa0, 1803}}};
-// 0x62ebd7..0x62ecf2: 0xa1's cancel, 81 × 25 at (279, 320), its text at y = 0x148.
-constexpr int JewelCancelLeft = 279;
-constexpr int JewelCancelRight = 360;
-constexpr float JewelCancelWidth = 81.0f;
-constexpr int JewelMenuCancelTop = 320;
+// 0x62ebd7..0x62ecf2: 0xa1's cancel, its text at y = 0x148.
 constexpr int JewelMenuCancelTextY = 0x148;
-// 0x62edee..0x62f08f: 0xa2's two jewels (1806 and 1807), 80 × 25 at x = 235 + ftol(90 · k), y = 185, with the text
-// centered at ftol(x + 275) and at y + 8; before them, 1804 and 1805 at x = 0xee. The step chooses from 245 + 80 · k
-// (07 Q-C951).
-constexpr float JewelChoiceTop = 185.0f;
+// 0x62edee..0x62f08f: 0xa2's two jewels (1806 and 1807), at x = 235 + ftol(90 · k), y = 185, with the text centered at
+// ftol(x + 275) and at y + 8; before them, 1804 and 1805 at x = 0xee.
 constexpr float JewelKindStep = 90.0f;
-constexpr int JewelKindLeft = 235;
+// The width of the unmix's buttons.
 constexpr float JewelKindWidth = 80.0f;
 constexpr int JewelKindCenter = 275;
 constexpr float JewelKindTextDrop = 8.0f;
 constexpr std::size_t FirstJewelKindText = Tables::Texts::JewelOfBlessText;
 constexpr int JewelChoiceNotesX = 0xee;
 constexpr std::array<MixModeNote, 2> JewelChoiceNotes{{{0x9b, 1804}, {0xa5, 1805}}};
-constexpr float JewelKindRowStep = 40.0f;
-// 0x62f0bd..0x62f271: the three bundles, 170 × 35 at x = 235 every 45, with 1808 written with 10 · i jewels and
-// 500000 · i zen into a 0x800-byte buffer, centered at y + 12.
+// 0x62f0bd..0x62f271: the three bundles, with 1808 written with 10 · i jewels and 500000 · i zen into a 0x800-byte
+// buffer, centered at y + 12.
 constexpr int JewelBundles = 3;
-constexpr int JewelBundleLeft = 235;
-constexpr int JewelBundleRight = 405;
-constexpr float JewelBundleWidth = 170.0f;
-constexpr float JewelBundleHeight = 35.0f;
-constexpr float JewelBundleStep = 45.0f;
 constexpr std::size_t JewelBundleText = 1808;
 constexpr std::int32_t JewelsPerBundle = 10;
 constexpr std::int32_t ZenPerBundle = 500000;
 constexpr std::size_t JewelBundleRoom = 0x800;
-// 0x62f27e..0x62f36c: 0xa2's cancel at (279, 365), its text at y = 0x175.
-constexpr int JewelChoiceCancelTop = 365;
+// 0x62f27e..0x62f36c: 0xa2's cancel, its text at y = 0x175.
 constexpr int JewelChoiceCancelTextY = 0x175;
-// 0x62f4ae..0x62f689: 0xa4's two jewels, 80 × 25 from x = 235 every 80, at y = 160, with the text at ftol(x + 40) and
-// y = 0xa8.
-constexpr float JewelUnmixKindLeft = 235.0f;
-constexpr int JewelUnmixKindTop = 160;
-constexpr float JewelUnmixKindStep = 80.0f;
+// 0x62f4ae..0x62f689: 0xa4's two jewels, every 80, with the text at ftol(x + 40) and y = 0xa8.
 constexpr float JewelUnmixKindCenter = 40.0f;
 constexpr int JewelUnmixKindTextY = 0xa8;
-// 0x62f9c6..0x62fae6: without a jewel, the 80 × 25 cancel at (279.5, 200), its text at y = 0xd0.
+// 0x62f9c6..0x62fae6: without a jewel, the cancel at (279.5, 200), its text at y = 0xd0.
 constexpr float JewelUnmixCancelLeft = 279.5f;
-constexpr float JewelUnmixCancelRight = 359.5f;
-constexpr int JewelUnmixCancelTop = 200;
 constexpr int JewelUnmixCancelTextY = 0xd0;
 // 0x62f69c..0x62f715: with the jewel, 1821 with the free cells (0x402de0) in a 300-byte buffer and 1822, at x = 0xe4
 // with 0xc8c8c8c8, in the font the last jewel left (07 Q-C950).
@@ -159,7 +132,6 @@ constexpr std::int32_t UnmixListBottom = 0xf0;
 constexpr float UnmixButtonsDrop = 10.0f;
 constexpr float UnmixOkLeft = 234.5f;
 constexpr float UnmixCancelLeft = 324.5f;
-constexpr float UnmixCancelRight = 404.5f;
 constexpr float UnmixButtonTextDrop = 8.0f;
 constexpr std::size_t UnmixOkText = Tables::Texts::RemoveText;
 constexpr int UnmixOkCenterX = 0x112;
@@ -174,10 +146,6 @@ constexpr std::size_t JewelResultText = Tables::Texts::ToText;
 constexpr std::size_t JewelResultTail = 858;
 constexpr std::size_t JewelResultRoom = 256;
 constexpr int JewelResultTextY = 0x91;
-constexpr int JewelResultLeft = 287;
-constexpr int JewelResultRight = 352;
-constexpr int JewelResultTop = 170;
-constexpr int JewelResultBottom = 195;
 constexpr float JewelResultWidth = 65.0f;
 constexpr std::size_t JewelResultOkText = Tables::Texts::ConfirmText;
 constexpr int JewelResultOkTextY = 0xb2;
@@ -217,8 +185,16 @@ Core::Expected<void, std::string> AddNotes(Mix& mix, int x, std::span<const MixM
     return {};
 }
 
-// 0xf0 in `state`'s color (Ui::MixTintOf), which stays for what is drawn after it.
-void AddButton(Mix& mix, std::string_view art, std::string_view state, float x, float y, float width, float height)
+// The mouse on the place's zone, or on its original box.
+bool Lit(const Mix& mix, const Ui::DialogPlace& place)
+{
+    return MouseInClosed(mix.fill, ArtZoneOf(mix.fill, place.zone, place.index, place.box));
+}
+
+// 0xf0 in `state`'s color (Ui::MixTintOf), which stays for what is drawn after it; lit on `light` and, when it is
+// another box, pressed on `press`.
+void AddButton(Mix& mix, std::string_view art, std::string_view state, float x, float y, float width, float height,
+               const Ui::DialogPlace& light, const Ui::DialogPlace& press = {})
 {
     mix.tint = Ui::MixTintOf(art, state);
     mix.fill.view.buttons.push_back({.art = std::string(art),
@@ -227,7 +203,9 @@ void AddButton(Mix& mix, std::string_view art, std::string_view state, float x, 
                                      .y = y,
                                      .width = width,
                                      .height = height,
-                                     .rowsBefore = mix.fill.view.rows.size()});
+                                     .rowsBefore = mix.fill.view.rows.size(),
+                                     .light = light,
+                                     .press = press});
 }
 
 // The last button's text.
@@ -236,14 +214,6 @@ void AddLabel(Mix& mix, int centerX, int y, std::string_view kind, std::string_v
     Ui::DialogButtonView& button = mix.fill.view.buttons.back();
     button.labelRow = RowOf(mix, {.x = centerX, .y = y, .kind = kind}, bytes);
     button.label = button.labelRow.text;
-}
-
-// x in [left, right] and y in [top, bottom], edges included: the FCOMs of the floats with the integer mouse.
-bool MouseWithin(const Mix& mix, float left, float top, float right, float bottom)
-{
-    const auto x = static_cast<float>(mix.fill.context.mouse.x);
-    const auto y = static_cast<float>(mix.fill.context.mouse.y);
-    return left <= x && x <= right && top <= y && y <= bottom;
 }
 
 std::string_view LitState(bool hovered)
@@ -269,15 +239,13 @@ Core::Expected<void, std::string> AddJewelButtonText(Mix& mix, int centerX, int 
 Core::Expected<void, std::string> FillTheMixModes(Mix& mix)
 {
     Kernel::HudState& hud = mix.fill.context.hud;
-    int top = MixModeButtonTop;
-    for (int button = 0; button < MixModeButtons; ++button, top += MixModeButtonStep)
+    for (int button = 0; button < MixModeButtons; ++button)
     {
-        const bool hovered = MouseInClosed(mix.fill, {.x = MixModeButtonLeft,
-                                                      .y = top,
-                                                      .width = MixModeButtonRight - MixModeButtonLeft,
-                                                      .height = MixModeButtonHeight});
-        AddButton(mix, "caja", LitState(hovered), static_cast<float>(MixModeButtonLeft), static_cast<float>(top),
-                  MixModeButtonWidth, static_cast<float>(MixModeButtonHeight));
+        const Ui::DialogPlace place = Ui::ChaosModeLight(button);
+        const int top = place.box.y;
+        AddButton(mix, "caja", LitState(Lit(mix, place)), static_cast<float>(place.box.x), static_cast<float>(top),
+                  static_cast<float>(place.box.width), static_cast<float>(place.box.height), place,
+                  Ui::ChaosModePress(button));
         hud.dcFont = Render::Text::FontKind::Bold;
         hud.textColors.text = MixModeTitleColor;
         auto title = TextOf(mix.fill, FirstMixModeTitle + static_cast<std::size_t>(button));
@@ -298,7 +266,6 @@ Core::Expected<void, std::string> FillTheMixModes(Mix& mix)
 Core::Expected<void, std::string> FillTheJewelMenu(Mix& mix)
 {
     Kernel::HudState& hud = mix.fill.context.hud;
-    float y = JewelMenuButtonTop;
     for (int button = 0; button < MixModeButtons; ++button)
     {
         if (button == 0)
@@ -306,26 +273,23 @@ Core::Expected<void, std::string> FillTheJewelMenu(Mix& mix)
             if (auto added = AddNotes(mix, JewelMenuNotesX, JewelMenuNotes); !added.HasValue())
                 return added;
         }
-        const bool hovered = MouseWithin(mix, static_cast<float>(MixModeButtonLeft), y,
-                                         static_cast<float>(MixModeButtonRight), y + MixModeButtonHeight);
-        AddButton(mix, "caja", LitState(hovered), static_cast<float>(MixModeButtonLeft), y, MixModeButtonWidth,
-                  static_cast<float>(MixModeButtonHeight));
+        const Ui::DialogPlace place = Ui::JewelMenuButton(button);
+        const auto y = static_cast<float>(place.box.y);
+        AddButton(mix, "caja", LitState(Lit(mix, place)), static_cast<float>(place.box.x), y,
+                  static_cast<float>(place.box.width), static_cast<float>(place.box.height), place);
         auto text = TextOf(mix.fill, button == 0 ? MixText : UnmixText);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         hud.dcFont = Render::Text::FontKind::Bold;
         hud.textColors.text = JewelButtonTextColor;
         AddLabel(mix, CenterX, static_cast<int>(y + JewelMenuTextDrop), "rotulo", text.Value());
-        y += JewelMenuButtonStep;
         hud.dcFont = Render::Text::FontKind::Normal;
         hud.textColors.text = WhiteText;
     }
-    const bool hovered = MouseInClosed(mix.fill, {.x = JewelCancelLeft,
-                                                  .y = JewelMenuCancelTop,
-                                                  .width = JewelCancelRight - JewelCancelLeft,
-                                                  .height = static_cast<int>(JewelButtonHeight)});
-    AddButton(mix, "caja-clara", LitState(hovered), static_cast<float>(JewelCancelLeft),
-              static_cast<float>(JewelMenuCancelTop), JewelCancelWidth, JewelButtonHeight);
+    const Ui::DialogPlace close = Ui::JewelMenuClose();
+    AddButton(mix, "caja-clara", LitState(Lit(mix, close)), static_cast<float>(close.box.x),
+              static_cast<float>(close.box.y), static_cast<float>(close.box.width),
+              static_cast<float>(close.box.height), close);
     return AddJewelButtonText(mix, JewelCancelCenterX, JewelMenuCancelTextY, JewelCancelText);
 }
 
@@ -350,11 +314,12 @@ std::string_view PaintTheJewelKind(Mix& mix, int kind, bool hovered)
 }
 
 // One jewel's button, its name under it: the chosen one's is the only one whose font and color the game chose.
-Core::Expected<void, std::string> AddTheJewelKind(Mix& mix, int kind, const Ui::Rect& label, float x, float y)
+Core::Expected<void, std::string> AddTheJewelKind(Mix& mix, int kind, const Ui::Rect& label,
+                                                  const Ui::DialogPlace& light, const Ui::DialogPlace& press)
 {
-    const std::string_view state =
-        PaintTheJewelKind(mix, kind, MouseWithin(mix, x, y, x + JewelKindWidth, y + JewelButtonHeight));
-    AddButton(mix, "caja", state, x, y, JewelKindWidth, JewelButtonHeight);
+    const std::string_view state = PaintTheJewelKind(mix, kind, Lit(mix, light));
+    AddButton(mix, "caja", state, static_cast<float>(light.box.x), static_cast<float>(light.box.y),
+              static_cast<float>(light.box.width), static_cast<float>(light.box.height), light, press);
     auto text = TextOf(mix.fill, FirstJewelKindText + static_cast<std::size_t>(kind));
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
@@ -363,7 +328,7 @@ Core::Expected<void, std::string> AddTheJewelKind(Mix& mix, int kind, const Ui::
 }
 
 // The bundles' buttons, from y down.
-Core::Expected<void, std::string> FillTheJewelBundles(Mix& mix, float y)
+Core::Expected<void, std::string> FillTheJewelBundles(Mix& mix)
 {
     Kernel::HudState& hud = mix.fill.context.hud;
     const std::uint8_t chosen = mix.fill.states.chaosMix.jewels.kind;
@@ -373,15 +338,17 @@ Core::Expected<void, std::string> FillTheJewelBundles(Mix& mix, float y)
     for (int bundle = 1; bundle <= JewelBundles; ++bundle)
     {
         // 0x62f0bd..0x62f15c: without a jewel, only the gray; with one, the mouse and the bold with 0xfffff0c8.
+        const Ui::DialogPlace place = Ui::JewelBundleLight(bundle - 1);
+        const auto y = static_cast<float>(place.box.y);
         std::string_view state = "gris";
         if (chosen != NoDialogItem)
         {
-            state = LitState(MouseWithin(mix, static_cast<float>(JewelBundleLeft), y,
-                                         static_cast<float>(JewelBundleRight), y + JewelBundleHeight));
+            state = LitState(Lit(mix, place));
             hud.dcFont = Render::Text::FontKind::Bold;
             hud.textColors.text = JewelButtonTextColor;
         }
-        AddButton(mix, "caja", state, static_cast<float>(JewelBundleLeft), y, JewelBundleWidth, JewelBundleHeight);
+        AddButton(mix, "caja", state, static_cast<float>(place.box.x), y, static_cast<float>(place.box.width),
+                  static_cast<float>(place.box.height), place, Ui::JewelBundlePress(bundle - 1));
         auto written = Fits(Crt::Sprintf(format.Value(), bundle * JewelsPerBundle, bundle * ZenPerBundle),
                             JewelBundleRoom, "0x62f1dc");
         if (!written.HasValue())
@@ -389,7 +356,6 @@ Core::Expected<void, std::string> FillTheJewelBundles(Mix& mix, float y)
         AddLabel(mix, CenterX, static_cast<int>(y + JewelMenuTextDrop), chosen == NoDialogItem ? "normal" : "rotulo",
                  written.Value());
         hud.dcFont = Render::Text::FontKind::Normal;
-        y += JewelBundleStep;
         hud.textColors.text = WhiteText;
     }
     return {};
@@ -399,30 +365,25 @@ Core::Expected<void, std::string> FillTheJewelBundles(Mix& mix, float y)
 Core::Expected<void, std::string> FillTheJewelChoice(Mix& mix)
 {
     Kernel::HudState& hud = mix.fill.context.hud;
-    float y = JewelChoiceTop;
     if (auto added = AddNotes(mix, JewelChoiceNotesX, JewelChoiceNotes); !added.HasValue())
         return added;
     for (int kind = 0; kind < 2; ++kind)
     {
         // 0x62ee33..0x62ee41: ftol(k · 90), integer, and back to float for the x.
         const int offset = static_cast<int>(static_cast<float>(kind) * JewelKindStep);
-        const float x = static_cast<float>(offset) + static_cast<float>(JewelKindLeft);
+        const Ui::DialogPlace place = Ui::JewelKindLight(kind);
         const Ui::Rect label{.x = static_cast<int>(static_cast<float>(offset) + static_cast<float>(JewelKindCenter)),
-                             .y = static_cast<int>(y + JewelKindTextDrop)};
-        if (auto added = AddTheJewelKind(mix, kind, label, x, y); !added.HasValue())
+                             .y = static_cast<int>(static_cast<float>(place.box.y) + JewelKindTextDrop)};
+        if (auto added = AddTheJewelKind(mix, kind, label, place, Ui::JewelKindPress(kind)); !added.HasValue())
             return added;
     }
     hud.dcFont = Render::Text::FontKind::Normal;
-    y += JewelKindRowStep;
     hud.textColors.text = WhiteText;
-    if (auto added = FillTheJewelBundles(mix, y); !added.HasValue())
+    if (auto added = FillTheJewelBundles(mix); !added.HasValue())
         return added;
-    const bool hovered = MouseInClosed(mix.fill, {.x = JewelCancelLeft,
-                                                  .y = JewelChoiceCancelTop,
-                                                  .width = JewelCancelRight - JewelCancelLeft,
-                                                  .height = static_cast<int>(JewelButtonHeight)});
-    AddButton(mix, "caja", LitState(hovered), static_cast<float>(JewelCancelLeft),
-              static_cast<float>(JewelChoiceCancelTop), JewelCancelWidth, JewelButtonHeight);
+    const Ui::DialogPlace close = Ui::JewelChoiceClose();
+    AddButton(mix, "caja", LitState(Lit(mix, close)), static_cast<float>(close.box.x), static_cast<float>(close.box.y),
+              static_cast<float>(close.box.width), static_cast<float>(close.box.height), close);
     return AddJewelButtonText(mix, JewelCancelCenterX, JewelChoiceCancelTextY, JewelCancelText);
 }
 
@@ -436,11 +397,9 @@ std::int32_t FreeCellsOf(const Kernel::WorldState& world)
 // Without a jewel, only the cancel.
 Core::Expected<void, std::string> FillTheUnmixCancelAlone(Mix& mix)
 {
-    const bool hovered =
-        MouseWithin(mix, JewelUnmixCancelLeft, static_cast<float>(JewelUnmixCancelTop), JewelUnmixCancelRight,
-                    static_cast<float>(JewelUnmixCancelTop) + JewelButtonHeight);
-    AddButton(mix, "caja", LitState(hovered), JewelUnmixCancelLeft, static_cast<float>(JewelUnmixCancelTop),
-              JewelKindWidth, JewelButtonHeight);
+    const Ui::DialogPlace close = Ui::UnmixCloseAlone();
+    AddButton(mix, "caja", LitState(Lit(mix, close)), JewelUnmixCancelLeft, static_cast<float>(close.box.y),
+              JewelKindWidth, JewelButtonHeight, close);
     if (auto added = AddJewelButtonText(mix, JewelCancelCenterX, JewelUnmixCancelTextY, JewelCancelText);
         !added.HasValue())
         return added;
@@ -476,7 +435,8 @@ Core::Expected<void, std::string> FillTheUnmixButtons(Mix& mix, ChaosMix::JewelB
     // 0x62f78a..0x62f807: with a chosen one (the vtable + 0x64), the text at 0xfffff0c8 and (1; 1; 0.2); without it,
     // 0.5 and the text color there was.
     const bool chosen = ChaosMix::ChosenBundle(bundles).has_value();
-    AddButton(mix, "caja-blanca", chosen ? "elegido" : "gris", UnmixOkLeft, top, JewelKindWidth, JewelButtonHeight);
+    AddButton(mix, "caja-blanca", chosen ? "elegido" : "gris", UnmixOkLeft, top, JewelKindWidth, JewelButtonHeight,
+              Ui::UnmixOk(bundles.height));
     if (chosen)
         hud.textColors.text = JewelButtonTextColor;
     mix.tint = chosen ? "elegido" : "gris";
@@ -488,8 +448,8 @@ Core::Expected<void, std::string> FillTheUnmixButtons(Mix& mix, ChaosMix::JewelB
     AddLabel(mix, UnmixOkCenterX, textY, chosen ? "rotulo" : "heredado", ok.Value());
     // 0x62f875..0x62f9b7: the cancel, white with the mouse in [324.5, 404.5] × [y, y + 25] and 0.7 otherwise, with the
     // text in bold and 0xfffff0c8; then the normal font and the text in white.
-    const bool hovered = MouseWithin(mix, UnmixCancelLeft, top, UnmixCancelRight, top + JewelButtonHeight);
-    AddButton(mix, "caja", LitState(hovered), UnmixCancelLeft, top, JewelKindWidth, JewelButtonHeight);
+    const Ui::DialogPlace close = Ui::UnmixCancel(bundles.height);
+    AddButton(mix, "caja", LitState(Lit(mix, close)), UnmixCancelLeft, top, JewelKindWidth, JewelButtonHeight, close);
     auto cancel = TextOf(mix.fill, JewelCancelText);
     if (!cancel.HasValue())
         return Core::Unexpected(std::move(cancel).Error());
@@ -504,13 +464,13 @@ Core::Expected<void, std::string> FillTheUnmixButtons(Mix& mix, ChaosMix::JewelB
 // The two jewels' buttons of the unmixing.
 Core::Expected<void, std::string> FillTheUnmixKinds(Mix& mix)
 {
-    float x = JewelUnmixKindLeft;
     for (int kind = 0; kind < 2; ++kind)
     {
-        const Ui::Rect label{.x = static_cast<int>(x + JewelUnmixKindCenter), .y = JewelUnmixKindTextY};
-        if (auto added = AddTheJewelKind(mix, kind, label, x, static_cast<float>(JewelUnmixKindTop)); !added.HasValue())
+        const Ui::DialogPlace place = Ui::UnmixKind(kind);
+        const Ui::Rect label{.x = static_cast<int>(static_cast<float>(place.box.x) + JewelUnmixKindCenter),
+                             .y = JewelUnmixKindTextY};
+        if (auto added = AddTheJewelKind(mix, kind, label, place, {}); !added.HasValue())
             return added;
-        x += JewelUnmixKindStep;
     }
     return {};
 }
@@ -530,8 +490,9 @@ Core::Expected<void, std::string> FillTheJewelUnmix(Mix& mix)
     // 0x62f71a..0x62f739: the list's corner (0x45a9d0) and its drawing (0x402b20 → 0x4832e0).
     ChaosMix::JewelBundleList& bundles = mix.fill.states.chaosMix.jewels.bundles;
     mix.fill.view.buttonsBeforeList = mix.fill.view.buttons.size();
-    if (auto listed = ChaosMix::FillTheBundleList(mix.fill.context, mix.fill.states.chaosMix.jewels, UnmixListX,
-                                                  bundles.height + UnmixListBottom, mix.fill.view);
+    if (auto listed =
+            ChaosMix::FillTheBundleList(mix.fill.context, mix.fill.states.chaosMix.jewels, UnmixListX,
+                                        bundles.height + UnmixListBottom, mix.fill.states.dialogs, mix.fill.view);
         !listed.HasValue())
         return listed;
     return FillTheUnmixButtons(mix, bundles);
@@ -566,12 +527,9 @@ Core::Expected<void, std::string> FillTheJewelResult(Mix& mix)
         return Core::Unexpected(std::move(written).Error());
     hud.dcFont = Render::Text::FontKind::Bold;
     AddRow(mix, {.x = JewelCancelCenterX, .y = JewelResultTextY}, written.Value());
-    const bool hovered = MouseInClosed(mix.fill, {.x = JewelResultLeft,
-                                                  .y = JewelResultTop,
-                                                  .width = JewelResultRight - JewelResultLeft,
-                                                  .height = JewelResultBottom - JewelResultTop});
-    AddButton(mix, "caja-clara", LitState(hovered), static_cast<float>(JewelResultLeft),
-              static_cast<float>(JewelResultTop), JewelResultWidth, JewelButtonHeight);
+    const Ui::DialogPlace place = Ui::JewelResultOk();
+    AddButton(mix, "caja-clara", LitState(Lit(mix, place)), static_cast<float>(place.box.x),
+              static_cast<float>(place.box.y), JewelResultWidth, JewelButtonHeight, place);
     auto ok = TextOf(mix.fill, JewelResultOkText);
     if (!ok.HasValue())
         return Core::Unexpected(std::move(ok).Error());

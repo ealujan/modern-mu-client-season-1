@@ -11,6 +11,7 @@
 // click follows it.
 namespace Client::Ui
 {
+struct DialogPlace;
 struct DialogPorts;
 struct DialogState;
 
@@ -36,4 +37,7 @@ private:
 // The open dialog's zone, or `original` without ports or zones.
 [[nodiscard]] GAME_API Rect DialogZoneOr(const DialogPorts* ports, const DialogState& dialogs, std::string_view zone,
                                          int index, Rect original);
+// The same for a place of the mix, whose box is the original's.
+[[nodiscard]] GAME_API Rect DialogZoneOr(const DialogPorts* ports, const DialogState& dialogs,
+                                         const DialogPlace& place);
 } // namespace Client::Ui

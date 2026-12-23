@@ -787,10 +787,10 @@ Notes:
 | `dialogButtons` | list of records (art, state, x, y, width, height, uv, noItem, zone, label, labelX, labelY, labelCentered, labelFont, labelKind, labelColor, labelBackground) |
 | `dialogFrame` | list of records (art, top, height) |
 | `dialogAnswers` | list of records (top, text, textX, centered, font, kind, color, background) |
-| `dialogMixBefore` | list of records (art, state, tint, x, y, width, height, mode, text, textX, textY, centered, font, ink, textTint, color, background) |
+| `dialogMixBefore` | list of records (art, state, tint, x, y, width, height, mode, zone, press, zoneIndex, zoneX, zoneWidth, pressX, pressY, pressWidth, text, textX, textY, centered, font, ink, textTint, color, background) |
 | `dialogListBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
 | `dialogListRows` | list of records (text, x, y, color, background, mode, chosen, veilX, veilY, veilWidth) |
-| `dialogMixAfter` | list of records (art, state, tint, x, y, width, height, mode, text, textX, textY, centered, font, ink, textTint, color, background) |
+| `dialogMixAfter` | list of records (art, state, tint, x, y, width, height, mode, zone, press, zoneIndex, zoneX, zoneWidth, pressX, pressY, pressWidth, text, textX, textY, centered, font, ink, textTint, color, background) |
 | `dialogLeftArrow` | string |
 | `dialogRightArrow` | string |
 | `dialogFieldShown` | bool |
@@ -830,6 +830,16 @@ Zones:
 - `flecha-clic`
 - `respuesta`
 - `objeto`
+- `modo`
+- `modo-clic`
+- `opcion`
+- `joya`
+- `joya-clic`
+- `paquete`
+- `paquete-clic`
+- `joya-separar`
+- `cerrar`
+- `lista`
 
 Notes:
 
@@ -864,6 +874,13 @@ Notes:
   not choose): in the mix a text's `kind` is its ink. The mix's texts and buttons are pieces (`dialogMixBefore`,
   `dialogMixAfter`), in the order the game draws them: `tint` and `textTint` are the colour laid over the art and
   the text (`normal`, `apagado`, `claro`, `gris` or `elegido`) and `ink` the `kind` of the text's own colour.
+- The mix's zones: `modo` and `modo-clic` (index 0 and 1) are the chaos box's two modes; `opcion` (0 and 1) the
+  jewel menu's two buttons; `joya` and `joya-clic` (0 and 1) the two jewels of the choice and `joya-separar` (0
+  and 1) those of the unmix; `paquete` and `paquete-clic` (0 to 2) the three bundles; `aceptar`, `cancelar` and
+  `cerrar` (the unmix's cancel while no jewel is chosen) the OK and the cancels; and `lista` the bundle list's
+  frame, whose rows, bar and arrows the game counts from it. As elsewhere, a zone with `-clic` takes the press
+  and the one without it lights the button; the rest do both. A skin moves a button by its `.dentro` (the
+  `.sitio` has its zone as `zona` and its index as `indice`), and the list by `.lista .dentro`.
 
 ## login
 

@@ -57,7 +57,7 @@ mu-img.fila-art { left: 0dp; top: 0dp; width: 120dp; height: 22dp; }
  * A box's or a question's button: `.sitio` stands at the model's (x, y), written by the document, and holds one
  * `.dentro`, which holds its art, its zone and 0xa8's text. A skin moves `.dentro`; only `left` and `top` in dp place it.
  */
-.sitio .dentro, .sitio .pieza, .sitio .clic { left: 0dp; top: 0dp; }
+.sitio .dentro, .sitio .pieza, .sitio .clic, .sitio .zona, .lista, .lista .dentro { left: 0dp; top: 0dp; }
 
 /*
  * 0x8c's arrows. Each is a place with its art, the zone that lights it (`flecha`, without its edges) and the one that

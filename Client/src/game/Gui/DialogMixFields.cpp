@@ -18,8 +18,8 @@ DialogMixPieceFields TextPiece(const Ui::DialogRowView& row, std::string_view mo
 {
     return {.mode = std::string(mode),
             .text = row.text,
-            .textX = row.x,
-            .textY = row.y,
+            .textX = static_cast<float>(row.x),
+            .textY = static_cast<float>(row.y),
             .centered = row.centered,
             .font = row.font.empty() ? std::string("normal") : row.font,
             .ink = row.kind,
@@ -38,6 +38,19 @@ DialogMixPieceFields ButtonPiece(const Ui::DialogButtonView& button, std::string
     piece.y = button.y;
     piece.width = button.width;
     piece.height = button.height;
+    piece.textX -= button.x;
+    piece.textY -= button.y;
+    piece.zone = std::string(button.light.zone);
+    piece.zoneIndex = button.light.index;
+    piece.zoneX = static_cast<float>(button.light.box.x) - button.x;
+    piece.zoneWidth = static_cast<float>(button.light.box.width);
+    piece.press = std::string(button.press.zone);
+    if (!piece.press.empty())
+    {
+        piece.pressX = static_cast<float>(button.press.box.x) - button.x;
+        piece.pressY = static_cast<float>(button.press.box.y) - button.y;
+        piece.pressWidth = static_cast<float>(button.press.box.width);
+    }
     return piece;
 }
 

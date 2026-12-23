@@ -37,6 +37,7 @@
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
 #include "Ui/Dialogs.h"
+#include "Ui/DialogView.h"
 #include "Ui/DialogZones.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
@@ -111,12 +112,7 @@ constexpr std::int32_t JewelMenuDialog = 0xa1;
 constexpr std::int32_t JewelChoiceDialog = 0xa2;
 constexpr std::int32_t JewelUnmixDialog = 0xa4;
 constexpr std::int32_t JewelResultDialog = 0xa6;
-// 0x625929..0x625986: 0x8e's two buttons, x in [245, 395] and y from 180 every 85, 35 high, edges included.
-constexpr std::int32_t MixModeLeft = 245;
-constexpr std::int32_t MixModeRight = 395;
-constexpr std::int32_t MixModeFirstTop = 180;
-constexpr std::int32_t MixModeStep = 85;
-constexpr std::int32_t MixModeHeight = 35;
+// 0x625929..0x625986: 0x8e's two buttons (Ui::ChaosModePress).
 constexpr std::int32_t MixModes = 2;
 // 0x628b32..0x628b49: 0x96's yes opens 0xa8 with 0x633300(1, 0x76e, 0xa8).
 constexpr std::int32_t LuckDialogLines = 1;
@@ -489,9 +485,9 @@ Core::Expected<void, std::string> StepTheChaosMixMode(const Ui::GameUiContext& c
         return {};
     for (std::int32_t mode = 0; mode < MixModes; ++mode)
     {
-        const std::int32_t top = MixModeFirstTop + mode * MixModeStep;
-        if (context.mouseY < top || context.mouseY > top + MixModeHeight || context.mouseX < MixModeLeft ||
-            context.mouseX > MixModeRight)
+        const Ui::DialogPlace place = Ui::ChaosModePress(mode);
+        const Ui::Rect box = ClickBoxOf(context, states, place.zone, place.index, place.box);
+        if (!box.ContainsClosed({context.mouseX, context.mouseY}))
             continue;
         states.chaosMix.chaosMixMode = mode;
         Ui::OpenTheWaitingDialog(context.world.Dialogs());
@@ -1018,13 +1014,13 @@ Core::Expected<void, std::string> StepTheOpenDialog(const Ui::GameUiContext& con
     case DialogStep::ChaosMixMode:
         return StepTheChaosMixMode(context, states);
     case DialogStep::JewelMenu:
-        return ChaosMix::StepTheJewelMenu(context, states.chaosMix);
+        return ChaosMix::StepTheJewelMenu(context, states.chaosMix, states.dialogs);
     case DialogStep::JewelChoice:
-        return ChaosMix::StepTheJewelChoice(context, states.chaosMix, states.chat);
+        return ChaosMix::StepTheJewelChoice(context, states.chaosMix, states.chat, states.dialogs);
     case DialogStep::JewelUnmix:
-        return ChaosMix::StepTheJewelUnmix(context, states.chaosMix, states.chat);
+        return ChaosMix::StepTheJewelUnmix(context, states.chaosMix, states.chat, states.dialogs);
     case DialogStep::JewelResult:
-        return ChaosMix::StepTheJewelResult(context, states.chaosMix);
+        return ChaosMix::StepTheJewelResult(context, states.chaosMix, states.dialogs);
     case DialogStep::ConfirmBox:
         return PersonalShop::StepTheConfirmBox(context, states.social.confirmBox, states.dialogs);
     case DialogStep::ShopDialog:

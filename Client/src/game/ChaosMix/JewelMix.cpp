@@ -11,6 +11,9 @@
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
+#include "Ui/DialogView.h"
+#include "Ui/DialogZones.h"
+#include "Ui/Widget.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
 #include "Ui/MessageArea.h"
@@ -78,62 +81,30 @@ constexpr std::int32_t InventorySlotBase = 12;
 // 0x402500: the BC 00's bundle, in tens.
 constexpr std::int32_t JewelsPerBundle = 10;
 
-// The buttons, from 0x6259df..0x625b07 (0xa1), 0x625b3c..0x625c7e (0xa2) and 0x625fad..0x626002 (0xa6), edges
-// included.
-constexpr std::int32_t ButtonLeft = 245;
-constexpr std::int32_t ButtonRight = 395;
-constexpr std::int32_t MenuFirstTop = 190;
-constexpr std::int32_t MenuStep = 65;
-constexpr std::int32_t ButtonHeight = 35;
-constexpr std::int32_t KindTop = 185;
-constexpr std::int32_t KindHeight = 25;
-constexpr std::int32_t KindWidth = 80;
-constexpr std::int32_t KindRowStep = 40;
-constexpr std::int32_t CountStep = 45;
+// The bundles' jewels (0xa2): 10, 20 or 30.
 constexpr std::array<std::uint8_t, 3> Counts{10, 20, 30};
-constexpr std::int32_t CloseLeft = 279;
-constexpr std::int32_t CloseRight = 360;
-constexpr std::int32_t MenuCloseTop = 320;
-constexpr std::int32_t MenuCloseBottom = 345;
-constexpr std::int32_t ChoiceCloseTop = 365;
-constexpr std::int32_t ChoiceCloseBottom = 390;
-constexpr std::int32_t ResultLeft = 287;
-constexpr std::int32_t ResultRight = 352;
-// 0x625d00..0x625d6f: the 0xa4's two jewels, 80 wide from x = 235, with y from 160 to 185.
-constexpr float UnmixKindLeft = 235.0f;
-constexpr float UnmixKindWidth = 80.0f;
-constexpr float UnmixKindTop = 160.0f;
-constexpr float UnmixKindBottom = 185.0f;
-// 0x625f4d..0x625f96: without a jewel, the 0xa4's cancel.
-constexpr float UnmixCloseLeft = 279.5f;
-constexpr float UnmixCloseRight = 359.5f;
-constexpr float UnmixCloseTop = 200.0f;
-constexpr float UnmixCloseBottom = 225.0f;
-// 0x625dc3..0x625f37: with the jewel, the OK and the cancel of 80 × 25, from 10 below the list (its bottom edge at
-// height + 0xf0).
-constexpr std::int32_t UnmixListBottom = 0xf0;
-constexpr float UnmixButtonsDrop = 10.0f;
-constexpr float UnmixButtonHeight = 25.0f;
-constexpr float UnmixOkLeft = 234.5f;
-constexpr float UnmixOkRight = 314.5f;
-constexpr float UnmixCancelLeft = 324.5f;
-constexpr float UnmixCancelRight = 404.5f;
-constexpr std::int32_t ResultTop = 170;
-constexpr std::int32_t ResultBottom = 195;
 
-// x in [left, right] and y in [top, bottom], edges included: the FCOMs of the floats with the integer mouse.
-bool Within(const Ui::GameUiContext& context, std::int32_t left, std::int32_t right, std::int32_t top,
-            std::int32_t bottom)
+// Where the dialog's document put a place of the mix, or the original's box of its step.
+Ui::Rect BoxOf(const Ui::GameUiContext& context, const Ui::DialogPorts* ports, const Ui::DialogPlace& place)
 {
-    return context.mouseX >= left && context.mouseX <= right && context.mouseY >= top && context.mouseY <= bottom;
+    return Ui::DialogZoneOr(ports, context.world.Dialogs(), place);
 }
 
-// The same with the edges in float (0x625d17..0x625d59 and 0x625f4d..0x625f96).
-bool WithinFloat(const Ui::GameUiContext& context, float left, float right, float top, float bottom)
+// The mouse in the box, edges included.
+bool Within(const Ui::GameUiContext& context, const Ui::Rect& box)
 {
-    const auto x = static_cast<float>(context.mouseX);
-    const auto y = static_cast<float>(context.mouseY);
-    return x >= left && x <= right && y >= top && y <= bottom;
+    return box.ContainsClosed({context.mouseX, context.mouseY});
+}
+
+// The boxes of a row of places, read before the first answer: an answer can open a dialog, whose boxes start over.
+template <std::size_t Count>
+std::array<Ui::Rect, Count> BoxesOf(const Ui::GameUiContext& context, const Ui::DialogPorts* ports,
+                                    Ui::DialogPlace (*place)(int))
+{
+    std::array<Ui::Rect, Count> boxes{};
+    for (std::size_t index = 0; index < Count; ++index)
+        boxes[index] = BoxOf(context, ports, place(static_cast<int>(index)));
+    return boxes;
 }
 
 void LeaveTheMouseTime(Kernel::WorldState& world)
@@ -339,16 +310,15 @@ Core::Expected<void, std::string> AskForTheBundle(const Ui::GameUiContext& conte
 }
 
 Core::Expected<void, std::string> ChooseTheUnmixKind(const Ui::GameUiContext& context, ChaosMixState& mix,
-                                                     Chat::ChatRuntime& chat)
+                                                     Chat::ChatRuntime& chat, const std::array<Ui::Rect, 2>& boxes)
 {
     ChaosMix::JewelMixState& jewels = mix.jewels;
     bool& click = context.world.Mouse().pendingClick;
     // 0x625d0c: the click, read before the jewels (DL).
     const bool clicked = click;
-    float left = UnmixKindLeft;
-    for (std::uint8_t kind = 0; kind < 2; ++kind, left += UnmixKindWidth)
+    for (std::uint8_t kind = 0; kind < 2; ++kind)
     {
-        if (!WithinFloat(context, left, left + UnmixKindWidth, UnmixKindTop, UnmixKindBottom) || !clicked)
+        if (!Within(context, boxes[kind]) || !clicked)
             continue;
         // 0x625d73..0x625dac.
         click = false;
@@ -408,16 +378,18 @@ Core::Expected<void, std::string> ReturnToTheJewelChoice(Kernel::WorldState& wor
     return {};
 }
 
-Core::Expected<void, std::string> StepTheJewelMenu(const Ui::GameUiContext& context, ChaosMixState& mix)
+Core::Expected<void, std::string> StepTheJewelMenu(const Ui::GameUiContext& context, ChaosMixState& mix,
+                                                   const Ui::DialogPorts* ports)
 {
     bool& click = context.world.Mouse().pendingClick;
     if (!click)
         return {};
     click = false;
-    for (std::int32_t button = 0; button < 2; ++button)
+    const std::array<Ui::Rect, 2> buttons = BoxesOf<2>(context, ports, &Ui::JewelMenuButton);
+    const Ui::Rect close = BoxOf(context, ports, Ui::JewelMenuClose());
+    for (std::size_t button = 0; button < buttons.size(); ++button)
     {
-        const std::int32_t top = MenuFirstTop + button * MenuStep;
-        if (!Within(context, ButtonLeft, ButtonRight, top, top + ButtonHeight))
+        if (!Within(context, buttons[button]))
             continue;
         // 0x625a49..0x625ab1.
         CloseTheDialog(context.world.Dialogs());
@@ -427,40 +399,38 @@ Core::Expected<void, std::string> StepTheJewelMenu(const Ui::GameUiContext& cont
         break;
     }
     // 0x625abb..0x625b0d.
-    if (Within(context, CloseLeft, CloseRight, MenuCloseTop, MenuCloseBottom))
+    if (Within(context, close))
         return CloseTheJewelMix(context, mix);
     return {};
 }
 
 Core::Expected<void, std::string> StepTheJewelChoice(const Ui::GameUiContext& context, ChaosMixState& mix,
-                                                     Chat::ChatRuntime& chat)
+                                                     Chat::ChatRuntime& chat, const Ui::DialogPorts* ports)
 {
     ChaosMix::JewelMixState& jewels = mix.jewels;
     bool& click = context.world.Mouse().pendingClick;
     if (!click)
         return {};
     click = false;
+    const std::array<Ui::Rect, 2> kinds = BoxesOf<2>(context, ports, &Ui::JewelKindPress);
+    const std::array<Ui::Rect, 3> bundles = BoxesOf<3>(context, ports, &Ui::JewelBundlePress);
+    const Ui::Rect close = BoxOf(context, ports, Ui::JewelChoiceClose());
     // 0x625b42: BL, the jewel, which is stored at the end.
     std::uint8_t kind = jewels.kind;
-    for (std::int32_t button = 0; button < 2; ++button)
+    for (std::size_t button = 0; button < kinds.size(); ++button)
     {
         // 0x625b59..0x625bbf: x from 245 + 80 · k, while the drawing places them from 235 + 90 · k (07 Q-C951).
-        const std::int32_t left = ButtonLeft + button * KindWidth;
-        if (!Within(context, left, left + KindWidth, KindTop, KindTop + KindHeight))
+        if (!Within(context, kinds[button]))
             continue;
         kind = button != 0 ? SoulKind : BlessKind;
         LeaveTheMouseTime(context.world);
         break;
     }
     // 0x625bf9: with BL negative (no jewel), the bundles are not checked.
-    std::int32_t top = KindTop + KindRowStep;
     for (std::size_t count = 0; count < Counts.size() && static_cast<std::int8_t>(kind) >= 0; ++count)
     {
-        if (!Within(context, ButtonLeft, ButtonRight, top, top + ButtonHeight))
-        {
-            top += CountStep;
+        if (!Within(context, bundles[count]))
             continue;
-        }
         // 0x625c83..0x625cef.
         jewels.kind = kind;
         jewels.count = Counts[count];
@@ -473,43 +443,74 @@ Core::Expected<void, std::string> StepTheJewelChoice(const Ui::GameUiContext& co
                 return asked;
         }
         // 0x625c5f: the close, with the jewel already stored.
-        if (Within(context, CloseLeft, CloseRight, ChoiceCloseTop, ChoiceCloseBottom))
+        if (Within(context, close))
             return CloseTheJewelMix(context, mix);
         return {};
     }
     // 0x625c57.
     jewels.kind = kind;
-    if (Within(context, CloseLeft, CloseRight, ChoiceCloseTop, ChoiceCloseBottom))
+    if (Within(context, close))
         return CloseTheJewelMix(context, mix);
     return {};
 }
 
+namespace
+{
+// Where the unmix's buttons and its list are, read before the first answer.
+struct UnmixBoxes
+{
+    std::array<Ui::Rect, 2> kinds{};
+    Ui::Rect alone{};
+    Ui::Rect ok{};
+    Ui::Rect cancel{};
+    Ui::Point list{};
+};
+
+UnmixBoxes UnmixBoxesOf(const Ui::GameUiContext& context, const ChaosMix::JewelBundleList& list,
+                        const Ui::DialogPorts* ports)
+{
+    return {.kinds = BoxesOf<2>(context, ports, &Ui::UnmixKind),
+            .alone = BoxOf(context, ports, Ui::UnmixCloseAlone()),
+            .ok = BoxOf(context, ports, Ui::UnmixOk(list.height)),
+            .cancel = BoxOf(context, ports, Ui::UnmixCancel(list.height)),
+            .list = BundleListShift(ports, context.world.Dialogs(), list)};
+}
+
+// 0x625dbe: the list's step, on the mouse moved back by where the document put the list. The left double click on a
+// row asks for its bundle from inside (0x46f297).
+Core::Expected<void, std::string> StepTheBundles(const Ui::GameUiContext& context, ChaosMixState& mix,
+                                                 Chat::ChatRuntime& chat, Ui::Point shift)
+{
+    Ui::GameUiContext moved = context;
+    moved.mouseX -= shift.x;
+    moved.mouseY -= shift.y;
+    const BundleListStep listed = StepTheBundleList(moved, mix.jewels.bundles);
+    if (!listed.asked)
+        return {};
+    return AskForTheBundle(context, mix, chat, listed.asked->cell, static_cast<std::int8_t>(listed.asked->level));
+}
+} // namespace
+
 Core::Expected<void, std::string> StepTheJewelUnmix(const Ui::GameUiContext& context, ChaosMixState& mix,
-                                                    Chat::ChatRuntime& chat)
+                                                    Chat::ChatRuntime& chat, const Ui::DialogPorts* ports)
 {
     ChaosMix::JewelMixState& jewels = mix.jewels;
     bool& click = context.world.Mouse().pendingClick;
-    if (auto chosen = ChooseTheUnmixKind(context, mix, chat); !chosen.HasValue())
+    const UnmixBoxes boxes = UnmixBoxesOf(context, jewels.bundles, ports);
+    if (auto chosen = ChooseTheUnmixKind(context, mix, chat, boxes.kinds); !chosen.HasValue())
         return chosen;
     if (jewels.kind == Unchosen)
     {
         // 0x625f4d..0x625f96 and 0x625f1f..0x625f37: the cancel, without clearing the click (07 Q-C952).
-        if (WithinFloat(context, UnmixCloseLeft, UnmixCloseRight, UnmixCloseTop, UnmixCloseBottom) && click)
+        if (Within(context, boxes.alone) && click)
             return CloseTheJewelMix(context, mix);
         return {};
     }
-    // 0x625dbe: the list's step. The left double click on a row asks for its bundle from inside (0x46f297).
-    if (const BundleListStep listed = StepTheBundleList(context, jewels.bundles); listed.asked)
-    {
-        if (auto asked =
-                AskForTheBundle(context, mix, chat, listed.asked->cell, static_cast<std::int8_t>(listed.asked->level));
-            !asked.HasValue())
-            return asked;
-    }
+    if (auto listed = StepTheBundles(context, mix, chat, boxes.list); !listed.HasValue())
+        return listed;
     // 0x625dc3..0x625eb8: the OK, x in [234.5, 314.5] and y in [height + 0xf0 + 10, + 25]; the click (which it clears)
     // asks for the chosen one (vtable + 0x64) with its signed level (0x625ea7); without a chosen one, nothing.
-    const float top = static_cast<float>(jewels.bundles.height + UnmixListBottom) + UnmixButtonsDrop;
-    if (WithinFloat(context, UnmixOkLeft, UnmixOkRight, top, top + UnmixButtonHeight) && click)
+    if (Within(context, boxes.ok) && click)
     {
         click = false;
         if (const std::optional<ChaosMix::JewelBundleList::Row> chosen = ChosenBundle(jewels.bundles))
@@ -520,18 +521,19 @@ Core::Expected<void, std::string> StepTheJewelUnmix(const Ui::GameUiContext& con
         }
     }
     // 0x625ebe..0x625f37: the cancel, x in [324.5, 404.5]; the click (which it does not clear) closes everything.
-    if (WithinFloat(context, UnmixCancelLeft, UnmixCancelRight, top, top + UnmixButtonHeight) && click)
+    if (Within(context, boxes.cancel) && click)
         return CloseTheJewelMix(context, mix);
     return {};
 }
 
-Core::Expected<void, std::string> StepTheJewelResult(const Ui::GameUiContext& context, ChaosMixState& mix)
+Core::Expected<void, std::string> StepTheJewelResult(const Ui::GameUiContext& context, ChaosMixState& mix,
+                                                     const Ui::DialogPorts* ports)
 {
     bool& click = context.world.Mouse().pendingClick;
     if (!click)
         return {};
     click = false;
-    if (!Within(context, ResultLeft, ResultRight, ResultTop, ResultBottom))
+    if (!Within(context, BoxOf(context, ports, Ui::JewelResultOk())))
         return {};
     return ReturnToTheChoice(context, mix);
 }

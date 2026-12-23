@@ -10,39 +10,77 @@
 <div data-if="dialogOpen">
     <!-- What the game draws, in its order: the pieces before the bundle list, the list and the pieces after it. A piece
          is a button (0xf0, Message_box, tinted by `tint`) with its text, or a text alone (`art` empty); `tint` and
-         `textTint` are the game's glColor3f and `ink` the word of the text's own color. The two lists of pieces are
-         written alike, without a template: one inside data-for shows its pieces a frame late. -->
+         `textTint` are the game's glColor3f and `ink` the word of the text's own color. A button is a place (`sitio`,
+         the model's, with its zone as `zona` and its index as `indice`) with one `dentro`, which holds its art, its
+         zones and its text: a skin moves that one. Its zone lights it (and takes the press without `press`, the zone
+         that does when the game's two boxes differ). The two lists of pieces are written alike, without a template:
+         one inside data-for shows its pieces a frame late. -->
     <div data-for="piece : dialogMixBefore">
-        <mu-img class="caja" data-if="piece.art != ''" src="Data/Interface/Message_box.jpg" uv="0 0 0.83203125 1"
-                data-attr-mode="piece.mode" data-attr-art="piece.art" data-attr-state="piece.state"
-                data-attr-tint="piece.tint" data-style-left="piece.x + 'dp'" data-style-top="piece.y + 'dp'"
-                data-style-width="piece.width + 'dp'" data-style-height="piece.height + 'dp'"/>
-        <mu-text data-if="piece.text != ''" data-style-left="piece.textX + 'dp'" data-style-top="piece.textY + 'dp'"
-                 data-attr-text="piece.text" data-attr-font="piece.font"
-                 data-attr-align="piece.centered ? 'center' : 'left'" data-attr-text-color="piece.color"
-                 data-attr-background="piece.background" data-attr-ink="piece.ink" data-attr-tint="piece.textTint"
-                 data-attr-mode="piece.mode"/>
-    </div>
-    <!-- 0x4832e0: 0xa4's bundle list, with the guild's bar; the chosen bundle has a white veil. -->
-    <div data-alias-bar="dialogListBar"><template src="s1-barra-lista"/></div>
-    <div data-for="row : dialogListRows">
-        <div class="velo" data-if="row.chosen" data-style-left="row.veilX + 'dp'" data-style-top="row.veilY + 'dp'">
-            <mu-rect class="velo-fondo" mode="alpha-notest" data-style-width="row.veilWidth + 'dp'"/>
+        <div class="sitio" data-attr-zona="piece.zone" data-attr-indice="piece.zoneIndex"
+             data-style-left="piece.x + 'dp'" data-style-top="piece.y + 'dp'">
+            <div class="dentro">
+                <mu-img class="caja pieza" data-if="piece.art != ''" src="Data/Interface/Message_box.jpg"
+                        uv="0 0 0.83203125 1" data-attr-mode="piece.mode" data-attr-art="piece.art"
+                        data-attr-state="piece.state" data-attr-tint="piece.tint"
+                        data-style-width="piece.width + 'dp'" data-style-height="piece.height + 'dp'"/>
+                <div class="zona" data-if="piece.zone != ''" data-attr-mu-zone="piece.zone"
+                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.zoneX + 'dp'"
+                     data-style-width="piece.zoneWidth + 'dp'" data-style-height="piece.height + 'dp'"></div>
+                <div class="zona" data-if="piece.press != ''" data-attr-mu-zone="piece.press"
+                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.pressX + 'dp'"
+                     data-style-top="piece.pressY + 'dp'" data-style-width="piece.pressWidth + 'dp'"
+                     data-style-height="piece.height + 'dp'"></div>
+                <mu-text data-if="piece.text != ''" data-style-left="piece.textX + 'dp'"
+                         data-style-top="piece.textY + 'dp'" data-attr-text="piece.text" data-attr-font="piece.font"
+                         data-attr-align="piece.centered ? 'center' : 'left'" data-attr-text-color="piece.color"
+                         data-attr-background="piece.background" data-attr-ink="piece.ink"
+                         data-attr-tint="piece.textTint" data-attr-mode="piece.mode"/>
+            </div>
         </div>
-        <mu-text data-if="row.text != ''" data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'"
-                 data-attr-text="row.text" font="normal" data-attr-text-color="row.color"
-                 data-attr-background="row.background" data-attr-mode="row.mode"/>
+    </div>
+    <!-- 0x4832e0: 0xa4's bundle list, with the guild's bar; the chosen bundle has a white veil. It stands where the game
+         puts it: a skin moves `.lista .dentro`, and its zone `lista` (the frame) goes with it. -->
+    <div class="lista">
+        <div class="dentro">
+            <div data-alias-bar="dialogListBar"><template src="s1-barra-lista"/></div>
+            <div data-for="row : dialogListRows">
+                <div class="velo" data-if="row.chosen" data-style-left="row.veilX + 'dp'"
+                     data-style-top="row.veilY + 'dp'">
+                    <mu-rect class="velo-fondo" mode="alpha-notest" data-style-width="row.veilWidth + 'dp'"/>
+                </div>
+                <mu-text data-if="row.text != ''" data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'"
+                         data-attr-text="row.text" font="normal" data-attr-text-color="row.color"
+                         data-attr-background="row.background" data-attr-mode="row.mode"/>
+            </div>
+            <div data-for="bar : dialogListBar">
+                <div class="zona" mu-zone="lista" data-style-left="(bar.boxLeft - 0 + 1) + 'dp'"
+                     data-style-top="(bar.boxTop - 0 + 1) + 'dp'" data-style-width="(bar.boxWidth - 1) + 'dp'"
+                     data-style-height="(bar.boxHeight - 2) + 'dp'"></div>
+            </div>
+        </div>
     </div>
     <div data-for="piece : dialogMixAfter">
-        <mu-img class="caja" data-if="piece.art != ''" src="Data/Interface/Message_box.jpg" uv="0 0 0.83203125 1"
-                data-attr-mode="piece.mode" data-attr-art="piece.art" data-attr-state="piece.state"
-                data-attr-tint="piece.tint" data-style-left="piece.x + 'dp'" data-style-top="piece.y + 'dp'"
-                data-style-width="piece.width + 'dp'" data-style-height="piece.height + 'dp'"/>
-        <mu-text data-if="piece.text != ''" data-style-left="piece.textX + 'dp'" data-style-top="piece.textY + 'dp'"
-                 data-attr-text="piece.text" data-attr-font="piece.font"
-                 data-attr-align="piece.centered ? 'center' : 'left'" data-attr-text-color="piece.color"
-                 data-attr-background="piece.background" data-attr-ink="piece.ink" data-attr-tint="piece.textTint"
-                 data-attr-mode="piece.mode"/>
+        <div class="sitio" data-attr-zona="piece.zone" data-attr-indice="piece.zoneIndex"
+             data-style-left="piece.x + 'dp'" data-style-top="piece.y + 'dp'">
+            <div class="dentro">
+                <mu-img class="caja pieza" data-if="piece.art != ''" src="Data/Interface/Message_box.jpg"
+                        uv="0 0 0.83203125 1" data-attr-mode="piece.mode" data-attr-art="piece.art"
+                        data-attr-state="piece.state" data-attr-tint="piece.tint"
+                        data-style-width="piece.width + 'dp'" data-style-height="piece.height + 'dp'"/>
+                <div class="zona" data-if="piece.zone != ''" data-attr-mu-zone="piece.zone"
+                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.zoneX + 'dp'"
+                     data-style-width="piece.zoneWidth + 'dp'" data-style-height="piece.height + 'dp'"></div>
+                <div class="zona" data-if="piece.press != ''" data-attr-mu-zone="piece.press"
+                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.pressX + 'dp'"
+                     data-style-top="piece.pressY + 'dp'" data-style-width="piece.pressWidth + 'dp'"
+                     data-style-height="piece.height + 'dp'"></div>
+                <mu-text data-if="piece.text != ''" data-style-left="piece.textX + 'dp'"
+                         data-style-top="piece.textY + 'dp'" data-attr-text="piece.text" data-attr-font="piece.font"
+                         data-attr-align="piece.centered ? 'center' : 'left'" data-attr-text-color="piece.color"
+                         data-attr-background="piece.background" data-attr-ink="piece.ink"
+                         data-attr-tint="piece.textTint" data-attr-mode="piece.mode"/>
+            </div>
+        </div>
     </div>
 </div>
 </template>

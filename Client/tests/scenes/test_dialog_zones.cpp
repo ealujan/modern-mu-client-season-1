@@ -1,3 +1,4 @@
+#include "ChaosMix/ChaosMixState.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Hud/ModuleStates.h"
@@ -867,6 +868,256 @@ TEST_F(MovedDialogSceneTest, OnePressOnASwappedConfirmBoxAnswersOnce)
     Press(350.0f, static_cast<float>(height + 148));
 
     EXPECT_EQ(m_world->Dialogs().current, PartyInviteId);
+}
+
+// The zones of the chaos box mode and the jewel mix, with the numbers of the original's mouse tests (edges included).
+std::vector<Zone> ZonesOfTheMix(DialogScene& scene)
+{
+    const std::int32_t id = scene.world.Dialogs().current;
+    std::vector<Zone> zones;
+    const auto add = [&zones](std::string_view name, int index, int x, int y, int width, int height)
+    { zones.push_back({.name = name, .index = index, .box = {.x = x, .y = y, .width = width, .height = height}}); };
+    if (id == 0x8e)
+    {
+        for (int mode = 0; mode < 2; ++mode)
+        {
+            add("modo", mode, 245, 190 + 85 * mode, 150, 35);
+            add("modo-clic", mode, 245, 180 + 85 * mode, 150, 35);
+        }
+    }
+    if (id == 0xa1)
+    {
+        add("opcion", 0, 245, 190, 150, 35);
+        add("opcion", 1, 245, 255, 150, 35);
+        add("cancelar", -1, 279, 320, 81, 25);
+    }
+    if (id == 0xa2)
+    {
+        for (int kind = 0; kind < 2; ++kind)
+        {
+            add("joya", kind, 235 + 90 * kind, 185, 80, 25);
+            add("joya-clic", kind, 245 + 80 * kind, 185, 80, 25);
+        }
+        for (int bundle = 0; bundle < 3; ++bundle)
+        {
+            add("paquete", bundle, 235, 225 + 45 * bundle, 170, 35);
+            add("paquete-clic", bundle, 245, 225 + 45 * bundle, 150, 35);
+        }
+        add("cancelar", -1, 279, 365, 81, 25);
+    }
+    if (id == 0xa4)
+    {
+        add("joya-separar", 0, 235, 160, 80, 25);
+        add("joya-separar", 1, 315, 160, 80, 25);
+        // 279.5 to 359.5, 234.5 to 314.5 and 324.5 to 404.5 over a mouse in whole units.
+        if (scene.world.States().chaosMix.jewels.kind == 0xff)
+        {
+            add("cerrar", -1, 280, 200, 79, 25);
+        }
+        else
+        {
+            add("aceptar", -1, 235, 359, 79, 25);
+            add("cancelar", -1, 325, 359, 79, 25);
+            add("lista", -1, 228, 240, 180, 109);
+        }
+    }
+    if (id == 0xa6)
+        add("aceptar", -1, 287, 170, 65, 25);
+    return zones;
+}
+
+// The zones of every recorded state of the mix.
+constexpr std::size_t MixZones = 190;
+
+TEST_F(DialogZonesTest, TheMixZonesAreTheOriginalsAtEveryPixel)
+{
+    const auto expectOn = [this](DialogDocuments& windows)
+    {
+        std::size_t checked = 0;
+        for (const Tests::DialogState* state : Tests::MixDocumentStates(m_data))
+        {
+            SCOPED_TRACE(std::format("{} on {} x {}", state->name, windows.screen.width, windows.screen.height));
+            DialogScene scene(m_data);
+            scene.sprites.Begin(windows.screen);
+            scene.Open(*state);
+            Draw(windows, scene);
+            for (const Zone& zone : ZonesOfTheMix(scene))
+            {
+                const Ui::Rect found =
+                    Ui::DialogZoneOr(&windows.ports, scene.world.Dialogs(), zone.name, zone.index, {});
+                EXPECT_EQ(found.x, zone.box.x) << zone.name << ' ' << zone.index;
+                EXPECT_EQ(found.y, zone.box.y) << zone.name << ' ' << zone.index;
+                EXPECT_EQ(found.width, zone.box.width) << zone.name << ' ' << zone.index;
+                EXPECT_EQ(found.height, zone.box.height) << zone.name << ' ' << zone.index;
+                ++checked;
+            }
+        }
+        return checked;
+    };
+    for (const int percent : {100, 150})
+    {
+        const Tests::ScopedInterfaceScale scale(percent);
+        for (const Core::PixelSize screen : {Xga, FullHd})
+        {
+            DialogDocuments windows(screen);
+            ASSERT_TRUE(windows.Opened());
+            EXPECT_EQ(expectOn(windows), MixZones);
+        }
+        DialogDocuments resized(Xga);
+        ASSERT_TRUE(resized.Opened());
+        resized.documents.host->Resize(Hd900);
+        resized.screen = Hd900;
+        EXPECT_EQ(expectOn(resized), MixZones);
+    }
+}
+
+// Q-C951: season1 lights each jewel where it is drawn and takes its press from 245 + 80 * kind.
+TEST_F(DialogZonesTest, TheJewelsKeepTheirTwoEdges)
+{
+    DialogDocuments windows(Xga);
+    ASSERT_TRUE(windows.Opened());
+    const auto state = std::ranges::find(Tests::DialogStates(), "jewel-choice-none", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    // At 240 only the first jewel's art; at 320 only its click box; at 405 the second's two.
+    for (const auto& [x, kind] : {std::pair{240, 0xff}, std::pair{320, 0}, std::pair{405, 1}})
+    {
+        SCOPED_TRACE(x);
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Xga);
+        scene.Open(*state);
+        Draw(windows, scene);
+        static_cast<void>(Click(scene, windows.ports, x, 195));
+        EXPECT_EQ(scene.world.States().chaosMix.jewels.kind, kind);
+    }
+}
+
+// The skin's second jewel: before the first draw the original's box takes the press; after it, the moved one lights.
+TEST_F(DialogZonesTest, AMovedJewelLightsAfterTheFirstDraw)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    std::vector<std::string> states;
+    ListenForTheStates(windows, states);
+    const auto state = std::ranges::find(Tests::DialogStates(), "jewel-choice-none", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene first(m_data);
+    first.sprites.Begin(Xga);
+    first.Open(*state);
+    static_cast<void>(Click(first, windows.ports, 335, 195));
+    EXPECT_EQ(first.world.States().chaosMix.jewels.kind, 1) << "the original box before the first draw";
+
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    scene.mouse = {.x = 420, .y = 195};
+    Draw(windows, scene);
+    Draw(windows, scene);
+    ASSERT_GE(states.size(), 2u);
+    EXPECT_EQ(states[1], "encima") << "where only the moved jewel lies";
+    scene.mouse = {.x = 335, .y = 195};
+    Draw(windows, scene);
+    EXPECT_EQ(states[1], "no-elegido") << "where only the original one lay";
+}
+
+// A document that puts 0xa1's first button over the original's cancel and the cancel elsewhere: the button opens a
+// dialog, whose boxes start over, and the same press must not test the original's cancel under it.
+TEST_F(DialogZonesTest, OnePressOnAMovedMenuButtonDoesNotCloseTheMix)
+{
+    const auto state = std::ranges::find(Tests::DialogStates(), "jewel-menu", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    Ui::DialogZones zones;
+    zones.Set(
+        [](std::string_view zone, int index) -> std::optional<Ui::Rect>
+        {
+            if (zone == "opcion" && index == 0)
+                return Ui::Rect{.x = 279, .y = 320, .width = 81, .height = 25};
+            if (zone == "cancelar")
+                return Ui::Rect{.x = 0, .y = 0, .width = 1, .height = 1};
+            return std::nullopt;
+        });
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    zones.Seen(scene.world.Dialogs().openings);
+    zones.Drawn();
+    Ui::DialogPorts ports;
+    ports.zones = &zones;
+
+    static_cast<void>(Click(scene, ports, 290, 330));
+
+    EXPECT_EQ(scene.world.Dialogs().current, 0xa2);
+}
+
+// The unmix's cancel alone stands elsewhere than the one beside the OK: after a jewel is chosen and before the next
+// draw, the document's layout without it must not move the other.
+TEST_F(DialogZonesTest, AJewelChosenWithoutADrawKeepsTheUnmixCancelsPlace)
+{
+    DialogDocuments windows(Xga);
+    ASSERT_TRUE(windows.Opened());
+    const auto state = std::ranges::find(Tests::DialogStates(), "jewel-unmix-none", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    Draw(windows, scene);
+    scene.world.States().chaosMix.jewels.kind = 1;
+
+    EXPECT_FALSE(Click(scene, windows.ports, 290, 210)) << "where the cancel alone was";
+    EXPECT_EQ(scene.world.Dialogs().current, 0xa4);
+    static_cast<void>(Click(scene, windows.ports, 330, 370));
+    EXPECT_EQ(scene.world.Dialogs().current, 0) << "the original cancel beside the OK";
+}
+
+// The skin's list lies 10 units lower: its rows and its bar's arrows are pressed there.
+TEST_F(DialogZonesTest, TheBundleListFollowsItsZone)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    const auto state =
+        std::ranges::find(Tests::DialogStates(), "jewel-unmix-soul-12-bundles-scrolled", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    Draw(windows, scene);
+    Draw(windows, scene);
+    ChaosMix::JewelBundleList& list = scene.world.States().chaosMix.jewels.bundles;
+    // Rows of 13 from the bottom up; the eighth, at the top, spans 240 to 253 in the original and 250 to 263 in the
+    // skin.
+    const int first = list.scroll;
+    ASSERT_LT(first, 4);
+    list.selection = 0;
+    static_cast<void>(Click(scene, windows.ports, 240, 246));
+    EXPECT_EQ(list.selection, 0) << "where only the original top row lay";
+    static_cast<void>(Click(scene, windows.ports, 240, 256));
+    EXPECT_EQ(list.selection, first + 8) << "where the moved top row lies";
+
+    // The fill lights the arrow where it stands too.
+    bool pressed = false;
+    const auto shown = windows.ports.show;
+    windows.ports.show = [&pressed, shown](const Ui::DialogView& view)
+    {
+        pressed = view.list.upPressed;
+        shown(view);
+    };
+    scene.world.Mouse().pendingClick = true;
+    scene.mouse = {.x = 400, .y = 244};
+    Draw(windows, scene);
+    EXPECT_FALSE(pressed) << "where only the original arrow lay";
+    scene.mouse = {.x = 400, .y = 258};
+    Draw(windows, scene);
+    EXPECT_TRUE(pressed) << "where only the moved arrow lies";
+    scene.world.Mouse().pendingClick = false;
+
+    // The bar's up arrow, 13 x 13 from 13 left of the right edge (mode 1): y 240 in the original, 250 in the skin.
+    list.arrowRepeat = 0;
+    static_cast<void>(Click(scene, windows.ports, 400, 244));
+    EXPECT_EQ(list.scroll, first) << "where only the original arrow lay";
+    list.arrowRepeat = 0;
+    static_cast<void>(Click(scene, windows.ports, 400, 258));
+    EXPECT_EQ(list.scroll, first + 1) << "where only the moved arrow lies";
 }
 
 TEST_F(DialogZonesTest, TheItemZoneIsTheOriginalsAtEveryPixel)

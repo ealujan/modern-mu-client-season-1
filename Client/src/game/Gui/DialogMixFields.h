@@ -12,6 +12,8 @@ namespace Client::GameGui
 {
 // A text, or a button with its text: `art` is empty for a text alone. `tint` is the button's glColor3f as a word
 // (Ui::MixTintOf) and `textTint` the text's; `ink` is the word of the text's own color. `mode` is the blend of both.
+// `textX` and `textY` are from (x, y). `zone` is where the mouse lights the button (at `zoneX`, the button's height)
+// and `press`, when it is another box, where a press takes it, also from (x, y); `zoneIndex` is both's.
 struct DialogMixPieceFields
 {
     std::string art{};
@@ -22,9 +24,17 @@ struct DialogMixPieceFields
     float width = 0.0f;
     float height = 0.0f;
     std::string mode{};
+    std::string zone{};
+    std::string press{};
+    int zoneIndex = -1;
+    float zoneX = 0.0f;
+    float zoneWidth = 0.0f;
+    float pressX = 0.0f;
+    float pressY = 0.0f;
+    float pressWidth = 0.0f;
     std::string text{};
-    int textX = 0;
-    int textY = 0;
+    float textX = 0.0f;
+    float textY = 0.0f;
     bool centered = false;
     std::string font{};
     std::string ink{};

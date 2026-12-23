@@ -41,4 +41,9 @@ Rect DialogZoneOr(const DialogPorts* ports, const DialogState& dialogs, std::str
     ports->zones->Seen(dialogs.openings);
     return ports->zones->ZoneOr(zone, index, original);
 }
+
+Rect DialogZoneOr(const DialogPorts* ports, const DialogState& dialogs, const DialogPlace& place)
+{
+    return DialogZoneOr(ports, dialogs, place.zone, place.index, place.box);
+}
 } // namespace Client::Ui

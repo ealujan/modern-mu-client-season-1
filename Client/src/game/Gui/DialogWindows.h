@@ -34,9 +34,10 @@ using Ui::DialogDocumentNames;
 // The zones of the documents: each button's art, where the mouse lights it, and its `-clic`, where a press takes it;
 // one zone where both tests are the same (`boton`, `respuesta`, the shop's `aceptar` and `cancelar`); and `objeto`,
 // where the dialog's 3D item stands.
-inline constexpr std::array<std::string_view, 14> DialogZoneNames{
-    "fila", "fila-clic", "aceptar", "aceptar-clic", "cancelar",    "si",        "si-clic",
-    "no",   "no-clic",   "boton",   "flecha",       "flecha-clic", "respuesta", "objeto"};
+inline constexpr std::array<std::string_view, 24> DialogZoneNames{
+    "fila",    "fila-clic", "aceptar",   "aceptar-clic", "cancelar",     "si",           "si-clic", "no",
+    "no-clic", "boton",     "flecha",    "flecha-clic",  "respuesta",    "objeto",       "modo",    "modo-clic",
+    "opcion",  "joya",      "joya-clic", "paquete",      "paquete-clic", "joya-separar", "cerrar",  "lista"};
 
 // The kinds the model "dialogs" gives, for contracts.md.
 inline constexpr std::string_view DialogContractNotes =
@@ -74,7 +75,14 @@ inline constexpr std::string_view DialogContractNotes =
     "  not choose): in the mix a text's `kind` is its ink. The mix's texts and buttons are pieces (`dialogMixBefore`,\n"
     "  `dialogMixAfter`), in the order the game draws them: `tint` and `textTint` are the colour laid over the art "
     "and\n"
-    "  the text (`normal`, `apagado`, `claro`, `gris` or `elegido`) and `ink` the `kind` of the text's own colour.";
+    "  the text (`normal`, `apagado`, `claro`, `gris` or `elegido`) and `ink` the `kind` of the text's own colour.\n"
+    "- The mix's zones: `modo` and `modo-clic` (index 0 and 1) are the chaos box's two modes; `opcion` (0 and 1) the\n"
+    "  jewel menu's two buttons; `joya` and `joya-clic` (0 and 1) the two jewels of the choice and `joya-separar` (0\n"
+    "  and 1) those of the unmix; `paquete` and `paquete-clic` (0 to 2) the three bundles; `aceptar`, `cancelar` and\n"
+    "  `cerrar` (the unmix's cancel while no jewel is chosen) the OK and the cancels; and `lista` the bundle list's\n"
+    "  frame, whose rows, bar and arrows the game counts from it. As elsewhere, a zone with `-clic` takes the press\n"
+    "  and the one without it lights the button; the rest do both. A skin moves a button by its `.dentro` (the\n"
+    "  `.sitio` has its zone as `zona` and its index as `indice`), and the list by `.lista .dentro`.";
 
 // What the documents show of a text and of a button: the fields as they read them.
 struct DialogRowFields

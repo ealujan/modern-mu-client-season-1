@@ -1391,4 +1391,32 @@ TEST(DialogSkinPresses, AMovedBoxButtonMovesItsClick)
     }
 }
 
+// The skin `movida`'s second jewel stands 20 units to the right: it lights and is chosen there, and not where only the
+// original lay.
+TEST(DialogSkinPresses, AMovedJewelMovesItsClick)
+{
+    using Client::Tests::BoxOfSize;
+    using Client::Tests::ClickAt;
+    using Client::Tests::OpenState;
+    for (const Client::Core::PixelSize screen :
+         {Client::Core::PixelSize{1024, 768}, Client::Core::PixelSize{1920, 1080}})
+    {
+        SCOPED_TRACE(std::format("{} x {}", screen.width, screen.height));
+        const auto at = [screen](int x)
+        { return ClickAt(Client::Tests::MiddlePixelOf(BoxOfSize(x, 195, 1, 1), screen)); };
+        Client::Tests::DialogPressScene scene(screen, "movida");
+        scene.Begin();
+        ASSERT_FALSE(testing::Test::HasFatalFailure());
+        static_cast<void>(scene.PlayTheCase({.name = "old soul",
+                                             .open = OpenState("jewel-choice-none"),
+                                             .press = at(335),
+                                             .reach = {.open = 0xa2, .line = "jewel=0/255/255/"}}));
+        static_cast<void>(scene.PlayTheCase({.name = "moved soul",
+                                             .open = OpenState("jewel-choice-none"),
+                                             .press = at(420),
+                                             .reach = {.open = 0xa2, .line = "jewel=0/1/255/"}}));
+        scene.End();
+    }
+}
+
 INSTANTIATE_TEST_SUITE_P(Groups, DialogPresses, testing::ValuesIn(PressRuns()));

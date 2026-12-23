@@ -4,6 +4,8 @@
 #include "Core/Windows1252.h"
 #include "Core/Windows1252BestFit.h"
 #include "Ui/DialogView.h"
+#include "Ui/DialogZones.h"
+#include "Ui/Dialogs.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDrawParts.h"
@@ -443,16 +445,19 @@ BundleListStep StepTheBundleList(const Ui::GameUiContext& context, ChaosMix::Jew
 }
 
 Core::Expected<void, std::string> FillTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels,
-                                                    std::int32_t x, std::int32_t y, Ui::DialogView& view)
+                                                    std::int32_t x, std::int32_t y, const Ui::DialogPorts* ports,
+                                                    Ui::DialogView& view)
 {
     ChaosMix::JewelBundleList& list = jewels.bundles;
     // 0x45a9d0(x, y).
     list.x = x;
     list.y = y;
     Ui::OldList old = AsOldList(list);
-    view.list = Ui::FrameOfTheList(
-        old, list.rows.size(),
-        {.mouseX = context.mouse.x, .mouseY = context.mouse.y, .leftClick = context.world.Mouse().pendingClick});
+    const Ui::Point shift = BundleListShift(ports, context.world.Dialogs(), list);
+    view.list = Ui::FrameOfTheList(old, list.rows.size(),
+                                   {.mouseX = context.mouse.x - shift.x,
+                                    .mouseY = context.mouse.y - shift.y,
+                                    .leftClick = context.world.Mouse().pendingClick});
     view.listShown = true;
     list.barTop = old.barTop;
     list.barBottom = old.barBottom;
@@ -467,6 +472,14 @@ Core::Expected<void, std::string> FillTheBundleList(Ui::GameHudContext& context,
             return added;
     }
     return {};
+}
+
+Ui::Point BundleListShift(const Ui::DialogPorts* ports, const Ui::DialogState& dialogs,
+                          const ChaosMix::JewelBundleList& list)
+{
+    const Ui::Rect frame{.x = list.x, .y = list.y - list.height, .width = list.width, .height = list.height};
+    const Ui::Rect put = Ui::DialogZoneOr(ports, dialogs, "lista", -1, frame);
+    return {.x = put.x - frame.x, .y = put.y - frame.y};
 }
 
 BundleVeil BundleVeilOf(const Ui::OldListFrame& frame, std::int32_t rowY)
@@ -514,7 +527,7 @@ Core::Expected<void, std::string> DrawTheBundleList(Ui::GameHudContext& context,
                                                     std::int32_t x, std::int32_t y)
 {
     Ui::DialogView view;
-    const auto filled = FillTheBundleList(context, jewels, x, y, view);
+    const auto filled = FillTheBundleList(context, jewels, x, y, nullptr, view);
     DrawTheBundleView(context, view);
     return filled;
 }

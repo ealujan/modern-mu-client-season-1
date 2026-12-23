@@ -3,6 +3,7 @@
 #include "Render/PackedColor.h"
 #include "Ui/EditView.h"
 #include "Ui/OldControlViews.h"
+#include "Ui/Widget.h"
 
 #include <array>
 #include <cstddef>
@@ -59,6 +60,15 @@ struct DialogRowView
     std::string tint{};
 };
 
+// A clickable place of the chaos box mode and the jewel mix: its zone of dialogo-mezcla.rml (empty for none) and the
+// original's box of the mouse test over it, edges included.
+struct DialogPlace
+{
+    std::string_view zone{};
+    int index = -1;
+    Rect box{};
+};
+
 struct DialogButtonView
 {
     // "aceptar" (ok/ok2), "cancelar" (cancel/cancel2), "menu", "suerte" (0x646), and the mix's "caja", "caja-clara" and
@@ -76,7 +86,76 @@ struct DialogButtonView
     int zone = 0;
     // The mix's: how many of the view's rows are drawn before this button.
     std::size_t rowsBefore = 0;
+    // The mix's: where the mouse lights it, and where a press takes it when that is another box (`-clic`).
+    DialogPlace light{};
+    DialogPlace press{};
 };
+
+// The mix's places. 0x8e's two modes are drawn 10 lower than their step takes them (Q-C945).
+[[nodiscard]] constexpr DialogPlace ChaosModeLight(int mode)
+{
+    return {.zone = "modo", .index = mode, .box = {.x = 245, .y = 190 + 85 * mode, .width = 150, .height = 35}};
+}
+[[nodiscard]] constexpr DialogPlace ChaosModePress(int mode)
+{
+    return {.zone = "modo-clic", .index = mode, .box = {.x = 245, .y = 180 + 85 * mode, .width = 150, .height = 35}};
+}
+// 0xa1's two buttons and its cancel.
+[[nodiscard]] constexpr DialogPlace JewelMenuButton(int button)
+{
+    return {.zone = "opcion", .index = button, .box = {.x = 245, .y = 190 + 65 * button, .width = 150, .height = 35}};
+}
+[[nodiscard]] constexpr DialogPlace JewelMenuClose()
+{
+    return {.zone = "cancelar", .box = {.x = 279, .y = 320, .width = 81, .height = 25}};
+}
+// 0xa2's jewels, drawn every 90 from 235 and taken every 80 from 245 (Q-C951); its bundles, drawn 170 wide and taken
+// 150 wide; and its cancel.
+[[nodiscard]] constexpr DialogPlace JewelKindLight(int kind)
+{
+    return {.zone = "joya", .index = kind, .box = {.x = 235 + 90 * kind, .y = 185, .width = 80, .height = 25}};
+}
+[[nodiscard]] constexpr DialogPlace JewelKindPress(int kind)
+{
+    return {.zone = "joya-clic", .index = kind, .box = {.x = 245 + 80 * kind, .y = 185, .width = 80, .height = 25}};
+}
+[[nodiscard]] constexpr DialogPlace JewelBundleLight(int bundle)
+{
+    return {.zone = "paquete", .index = bundle, .box = {.x = 235, .y = 225 + 45 * bundle, .width = 170, .height = 35}};
+}
+[[nodiscard]] constexpr DialogPlace JewelBundlePress(int bundle)
+{
+    return {
+        .zone = "paquete-clic", .index = bundle, .box = {.x = 245, .y = 225 + 45 * bundle, .width = 150, .height = 35}};
+}
+[[nodiscard]] constexpr DialogPlace JewelChoiceClose()
+{
+    return {.zone = "cancelar", .box = {.x = 279, .y = 365, .width = 81, .height = 25}};
+}
+// 0xa4. Its float edges (279.5, 234.5, 324.5, 80 wide) over a mouse in whole units are these boxes. The cancel alone
+// has a zone of its own: until the next draw after a jewel is chosen the document still holds it, far from the other.
+[[nodiscard]] constexpr DialogPlace UnmixKind(int kind)
+{
+    return {.zone = "joya-separar", .index = kind, .box = {.x = 235 + 80 * kind, .y = 160, .width = 80, .height = 25}};
+}
+[[nodiscard]] constexpr DialogPlace UnmixCloseAlone()
+{
+    return {.zone = "cerrar", .box = {.x = 280, .y = 200, .width = 79, .height = 25}};
+}
+// 10 under the list, whose bottom is its height and 0xf0.
+[[nodiscard]] constexpr DialogPlace UnmixOk(int listHeight)
+{
+    return {.zone = "aceptar", .box = {.x = 235, .y = listHeight + 250, .width = 79, .height = 25}};
+}
+[[nodiscard]] constexpr DialogPlace UnmixCancel(int listHeight)
+{
+    return {.zone = "cancelar", .box = {.x = 325, .y = listHeight + 250, .width = 79, .height = 25}};
+}
+// 0xa6's OK.
+[[nodiscard]] constexpr DialogPlace JewelResultOk()
+{
+    return {.zone = "aceptar", .box = {.x = 287, .y = 170, .width = 65, .height = 25}};
+}
 
 // The mix's glColor3f by a button's art and state, as a word: "normal" (white: hovered, or left so), "apagado" (0.7),
 // "claro" (0.8, 0xa1's cancel and 0xa6's OK), "gris" (0.5) or "elegido" (1; 1; 0.2). 0xa4's OK ("caja-blanca") stays
