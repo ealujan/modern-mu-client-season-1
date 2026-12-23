@@ -49,6 +49,17 @@ namespace
 {
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
+
+// The states in batches, each a test of its own: all of them together at 1920x1080 take two minutes on a runner's
+// lavapipe, the most a test of this folder may take.
+constexpr std::size_t Batches = 4;
+
+struct PixelsCase
+{
+    Core::PixelSize screen;
+    std::size_t batch = 0;
+};
+
 std::filesystem::path PortedData()
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "friends" / "quads.txt";
@@ -92,7 +103,7 @@ void SetBlend(Render::SpriteBatch& sprites, Render::GuiBlend blend)
     }
 }
 
-class FriendPixelsTest : public GoldenDataTest
+class FriendPixelsTest : public GoldenDataTest, public ::testing::WithParamInterface<PixelsCase>
 {
 protected:
     void SetUp() override
@@ -143,17 +154,20 @@ protected:
         return Render::TextureSlot{art.value_or(0)};
     }
 
-    // Both backends draw the ported quads and the documents, and each draws the two alike: not a pixel apart.
-    void ExpectTheSamePixelsOn(Core::PixelSize screen)
+    // Both backends draw the ported quads and the documents of the batch's states, and each draws the two alike: not a
+    // pixel apart.
+    void ExpectTheSamePixelsOn(Core::PixelSize screen, std::size_t batch)
     {
         ParityTargets targets(screen);
         targets.Open(TinyFonts(m_folder.Path()));
         if (IsSkipped() || HasFatalFailure())
             return;
         ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
-        std::size_t compared = 0;
-        for (const FriendCase& state : FriendStates())
+        const std::vector<FriendCase> states = FriendStates();
+        ASSERT_GT(states.size(), batch);
+        for (std::size_t index = batch; index < states.size(); index += Batches)
         {
+            const FriendCase& state = states[index];
             SCOPED_TRACE(std::format("{} {} at {}", state.name, PieceName(state.piece), screen.width));
             FriendScene scene(m_data, screen);
             state.setUp(scene);
@@ -176,9 +190,7 @@ protected:
             if (HasFatalFailure())
                 return;
             ExpectTheSameFrames(targets, documents.documents, screen, pieces, ported);
-            ++compared;
         }
-        EXPECT_GT(compared, 0U);
         targets.Close();
     }
 
@@ -251,14 +263,27 @@ protected:
     std::map<std::string, RecordedCase, std::less<>> m_ported;
 };
 
-TEST_F(FriendPixelsTest, TheDocumentsDrawTheOldWindowsOfThePortedGameAt1024x768)
+TEST_P(FriendPixelsTest, TheDocumentsDrawTheOldWindowsOfThePortedGame)
 {
-    ExpectTheSamePixelsOn(Xga);
+    ExpectTheSamePixelsOn(GetParam().screen, GetParam().batch);
 }
 
-TEST_F(FriendPixelsTest, TheDocumentsDrawTheOldWindowsOfThePortedGameAt1920x1080)
+std::vector<PixelsCase> EachBatchOnEachScreen()
 {
-    ExpectTheSamePixelsOn(FullHd);
+    std::vector<PixelsCase> cases;
+    for (const Core::PixelSize screen : {Xga, FullHd})
+    {
+        for (std::size_t batch = 0; batch < Batches; ++batch)
+            cases.push_back({.screen = screen, .batch = batch});
+    }
+    return cases;
 }
+
+INSTANTIATE_TEST_SUITE_P(OldWindows, FriendPixelsTest, ::testing::ValuesIn(EachBatchOnEachScreen()),
+                         [](const ::testing::TestParamInfo<PixelsCase>& tested)
+                         {
+                             return std::format("At{}x{}Batch{}Of{}", tested.param.screen.width,
+                                                tested.param.screen.height, tested.param.batch + 1, Batches);
+                         });
 } // namespace
 } // namespace Client::Tests

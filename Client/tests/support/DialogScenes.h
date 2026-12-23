@@ -50,9 +50,6 @@
 // pixels, and read from the game's own Text.bmd.
 namespace Client::Tests
 {
-// The color a real frame's batch holds when it reaches the dialogs' stage, read at a seam of the frame.
-extern const Render::Color FrameColor;
-
 // What a state sets: on the world of a DialogScene or on the one of a scene that plays presses (the openers are the
 // game's own), plus what the state asks of the mouse and the frame.
 struct DialogSetup
