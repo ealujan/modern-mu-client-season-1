@@ -254,12 +254,13 @@ bool GuiRenderInterface::StillToDraw(Render::TextureSlot slot) const
     return std::ranges::any_of(lists,
                                [slot](const Render::GuiDrawList* list)
                                {
-                                   return std::ranges::any_of(
-                                       list->Commands(),
-                                       [slot, list](const Render::GuiDrawCommand& command) {
-                                           return command.texture.has_value() && command.texture->value == slot.value &&
-                                                  !list->Vertices(command.mesh).empty();
-                                       });
+                                   return std::ranges::any_of(list->Commands(),
+                                                              [slot, list](const Render::GuiDrawCommand& command)
+                                                              {
+                                                                  return command.texture.has_value() &&
+                                                                         command.texture->value == slot.value &&
+                                                                         !list->Vertices(command.mesh).empty();
+                                                              });
                                });
 }
 
