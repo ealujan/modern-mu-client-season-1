@@ -10,7 +10,6 @@
 #include "Pets/PetView.h"
 #include "Pets/PetWindowState.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
@@ -64,7 +63,7 @@ constexpr std::int32_t CloseArtInset = 5;
 
 // 0x4149b0: the lines from y + 100 (0x6b86b4), every 15 (0x6b87bc) except the first, at 20 (0x6b86d0). The durability
 // bar fill is durability · 1/255 · 143 wide (0x6b88f8 and 0x6b88f4).
-constexpr double StatsTop = 100.0;
+constexpr float StatsTop = 100.0f;
 constexpr double FirstStep = 20.0;
 constexpr double StatsStep = 15.0;
 constexpr std::uint16_t MaxDurability = 0xff;
@@ -166,12 +165,7 @@ void KeepCentered(Ui::GameHudContext& context, std::string_view text)
 
 void KeepBoxed(Ui::GameHudContext& context, std::string_view text, std::uint32_t designWidth)
 {
-    KeepTheMeasure(context, text, PetBoxWidth(designWidth, context.sprites.Screen()));
-}
-
-bool Inside(const Ui::Point mouse, std::int32_t left, std::int32_t top, const Kernel::LayoutBox& box)
-{
-    return mouse.x >= left && mouse.x < left + box.width && mouse.y >= top && mouse.y < top + box.height;
+    KeepTheMeasure(context, text, Ui::WindowDrawing::BoxWidth(context, designWidth));
 }
 
 // 0x424f4d..0x424fb7 and 0x4241c3..0x424215: the big bold font (0x576355c), centered with 0x623690, twice.
@@ -194,7 +188,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Turn& turn)
     const Kernel::LayoutBox& close = turn.layout.close;
     const float left = F32(static_cast<double>(turn.layout.window.left) + close.left + CloseArtInset);
     const float top = F32(static_cast<double>(turn.layout.window.top) + close.top);
-    if (!Ui::WindowDrawing::MouseInSquare(context, left, top, static_cast<float>(close.width)))
+    if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, close.width, close.height))
         return {};
     auto help = TextOf(context, CloseHelpText, "0x424d66");
     if (!help.HasValue())
@@ -240,7 +234,8 @@ Core::Expected<std::uint8_t, std::string> FillTheButtonAndFrame(Turn& turn, cons
     }
     turn.view.characterOpen = true;
     const Kernel::LayoutBox& button = turn.layout.button;
-    if (Inside(context.mouse, button.left, button.top, button))
+    if (Ui::WindowDrawing::MouseInBox(context.mouse, static_cast<float>(button.left), static_cast<float>(button.top),
+                                      button.width, button.height))
     {
         auto help = TextOf(context, PetText, "0x424a3f");
         if (!help.HasValue())
@@ -434,7 +429,7 @@ Core::Expected<void, std::string> FillTheCommands(Turn& turn)
 Core::Expected<void, std::string> FillTheStats(Turn& turn, std::int32_t type, const Kernel::PetStats& stats,
                                                bool commands)
 {
-    StatColumn column{.turn = turn, .top = F32(static_cast<double>(turn.layout.window.top) + StatsTop)};
+    StatColumn column{.turn = turn, .top = StatsTop};
     if (auto filled = FillTheLevelAndLife(column, stats); !filled.HasValue())
         return filled;
     float scepter = 0.0f;
@@ -525,7 +520,7 @@ Core::Expected<void, std::string> FillTheTab(Turn& turn, const PetWindowState& w
     return {};
 }
 
-// The label's left and the order icon's, with the party and the pet.
+// The label's left, and the shift for the party and the pet that it and the order icon's left take.
 struct RavenPlaces
 {
     float offset = 0.0f;

@@ -28,6 +28,7 @@
 #include "Ui/GameUiContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
+#include "Ui/Widget.h"
 #include "support/CharacterScenes.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
@@ -43,6 +44,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -343,15 +345,23 @@ TEST_F(PetViewTest, TheDocumentsLayoutIsKept)
     EXPECT_EQ(scene.world.States().petWindow.layout, moved);
 }
 
-// One UI step with a left click at (x, 110), with the pet window open beside the character and its close box moved 10
-// units right and up to row 100 (clear of the chat log, which holds the mouse near the bar); what 0x723911 holds after.
-std::uint8_t PetWindowAfterAClickAt(const Client::Tables::GameData& data, std::int32_t x)
+// What 0x723911 and the tab hold after one UI step with a left click.
+struct AfterTheClick
+{
+    std::uint8_t window = 0;
+    std::uint8_t tab = 0;
+};
+
+// One UI step with a left click at `at`, with the pet window beside the character (0x723911 at `pet`) and its layout as
+// `move` leaves it. The moved boxes go up to row 100: clear of the chat log, which holds the mouse near the bar.
+AfterTheClick ClickTheLayout(const Client::Tables::GameData& data, Client::Ui::Point at, std::uint8_t pet,
+                             const std::function<void(PetLayout&)>& move)
 {
     Client::Kernel::WorldState world;
     Client::Crt::CrtRandom random{CharacterScene::Seed};
     Client::Tests::ThePetWindow(world);
-    world.States().petWindow.layout.close.left += 10;
-    world.States().petWindow.layout.close.top = 100;
+    world.Panels().delegated.pet = pet;
+    move(world.States().petWindow.layout);
     const Client::Chat::GameChatContext chat{.world = world,
                                              .chat = world.States().chat,
                                              .random = random,
@@ -360,25 +370,86 @@ std::uint8_t PetWindowAfterAClickAt(const Client::Tables::GameData& data, std::i
     const Client::Tests::RegisteredPanel<Client::Hud::HudPanels> panels(
         world, Client::Session::HudModuleStatesOf(world), random, &data.items->table, nullptr);
     Client::Input::InputState input;
-    constexpr std::int32_t CloseRow = 110;
-    Client::Tests::MoveMouse(input, x, CloseRow);
+    Client::Tests::MoveMouse(input, at.x, at.y);
     Client::Kernel::LatchTheLeftButton(world.Mouse(), true, true);
     const auto stepped = Client::Hud::StepTheGameUi(Client::Ui::GameUiContext{.world = world,
                                                                               .random = random,
                                                                               .input = input,
-                                                                              .mouseX = x,
-                                                                              .mouseY = CloseRow,
+                                                                              .mouseX = at.x,
+                                                                              .mouseY = at.y,
                                                                               .chat = &chat,
                                                                               .inventory = &inventory},
                                                     Client::Session::HudModuleStatesOf(world));
     EXPECT_TRUE(stepped.HasValue()) << stepped.Error();
-    return world.Panels().delegated.pet;
+    return {.window = world.Panels().delegated.pet, .tab = world.States().petWindow.tab};
 }
 
 TEST_F(PetViewTest, AMovedCloseMovesItsClick)
 {
     // The original closes from x + 20 = 280; the moved box starts at 290.
-    EXPECT_EQ(PetWindowAfterAClickAt(m_data, 280), 2);
-    EXPECT_NE(PetWindowAfterAClickAt(m_data, 290), 2);
+    const auto move = [](PetLayout& layout)
+    {
+        layout.close.left += 10;
+        layout.close.top = 100;
+    };
+    EXPECT_EQ(ClickTheLayout(m_data, {280, 110}, 2, move).window, 2);
+    EXPECT_NE(ClickTheLayout(m_data, {290, 110}, 2, move).window, 2);
+}
+
+TEST_F(PetViewTest, AMovedTabAndButtonMoveTheirClicks)
+{
+    // The raven's tab 115 units right and at row 100, from the window's corner at 260: 390 to 438.
+    const auto tab = [](PetLayout& layout) { layout.tabs[1] = {.left = 130, .top = 100, .width = 49, .height = 16}; };
+    EXPECT_EQ(ClickTheLayout(m_data, {390, 105}, 2, tab).tab, 1);
+    EXPECT_EQ(ClickTheLayout(m_data, {330, 70}, 2, tab).tab, 0);
+    // The button, a screen place, at (300, 100): it closes the open window there, and no longer at its old place.
+    const auto button = [](PetLayout& layout)
+    {
+        layout.button.left = 300;
+        layout.button.top = 100;
+    };
+    EXPECT_NE(ClickTheLayout(m_data, {310, 110}, 2, button).window, 2);
+    EXPECT_EQ(ClickTheLayout(m_data, {545, 405}, 2, button).window, 2);
+}
+
+// The fill's own mouse tests read the layout: the button's help, the close button's (width and height, as its click)
+// and the command's.
+TEST_F(PetViewTest, MovedBoxesMoveTheirHelps)
+{
+    const auto helpsAt = [this](Client::Ui::Point at)
+    {
+        return SeenIn("cuervo",
+                      [at](CharacterScene& scene)
+                      {
+                          PetLayout& layout = scene.world.States().petWindow.layout;
+                          layout.button.left = 300;
+                          layout.button.top = 200;
+                          layout.close.left = 30;
+                          layout.close.top = 100;
+                          layout.close.height = 10;
+                          layout.commands[2].left = 100;
+                          layout.commands[2].top = 150;
+                          scene.mouse = at;
+                      })
+            .window;
+    };
+    EXPECT_TRUE(helpsAt({310, 210}).buttonHelp.shown);
+    EXPECT_FALSE(helpsAt({545, 405}).buttonHelp.shown);
+    // The close art is 5 right of its box: from 295, rows 100 to 109.
+    EXPECT_TRUE(helpsAt({297, 105}).closeHelp.shown);
+    EXPECT_FALSE(helpsAt({297, 115}).closeHelp.shown);
+    EXPECT_EQ(helpsAt({365, 155}).commandHelp, 2);
+    EXPECT_EQ(helpsAt({290, 325}).commandHelp, -1);
+}
+
+// The column's tops are from the window's corner: a lower corner does not move them.
+TEST_F(PetViewTest, TheColumnsTopsAreFromTheWindowsCorner)
+{
+    const PetView lowered = SeenIn("caballo-sin-cetro",
+                                   [](CharacterScene& scene) { scene.world.States().petWindow.layout.window.top = 30; })
+                                .window;
+
+    ExpectTheLineTops(lowered, {120, 150, 165, 180, 195});
+    EXPECT_EQ(lowered.durabilityTop, 135.0f);
 }
 } // namespace

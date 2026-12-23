@@ -14,8 +14,6 @@
 #include "Kernel/MouseState.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
-#include "Math/RoundedMath.h"
-#include "Math/X87.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/Player/LevelUpPoint.h"
 #include "Session/SessionContexts.h"
@@ -271,18 +269,25 @@ TEST_F(CharacterViewTest, EachPkLevelHasItsKind)
 
 TEST_F(CharacterViewTest, TheFadeAlphasAreTheOriginals)
 {
-    constexpr std::array<float, 3> Clocks{4000.0f, 0.0f, 1000.0f};
-    for (std::size_t fade = 0; fade < Clocks.size(); ++fade)
+    // The two alphas' bits at the clocks 4000, 0 and 1000 (fundido-0 to 2). At 4000 the class's passes 1 and at 1000
+    // the server's does (Q-C677): the batch clamps them, so the recorded quads do not hold them.
+    struct Fade
+    {
+        std::uint32_t server;
+        std::uint32_t heroClass;
+    };
+    constexpr std::array<Fade, 3> Fades{Fade{0x3e7908bcu, 0x3fe0dee8u}, Fade{0x3f800000u, 0x3f800000u},
+                                        Fade{0x3febb552u, 0x3e225570u}};
+    for (std::size_t fade = 0; fade < Fades.size(); ++fade)
     {
         SCOPED_TRACE(fade);
         const CharacterView view = ViewOf(std::format("fundido-{}", fade));
-        const float alpha = Client::Math::F32(
-            Client::Math::RoundedSin(static_cast<double>(Clocks[fade]) * static_cast<double>(0.001f)) + 1.0);
 
-        EXPECT_EQ(std::bit_cast<std::uint32_t>(view.serverAlpha), std::bit_cast<std::uint32_t>(alpha));
-        EXPECT_EQ(std::bit_cast<std::uint32_t>(view.classAlpha),
-                  std::bit_cast<std::uint32_t>(Client::Math::F32(2.0 - static_cast<double>(alpha))));
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(view.serverAlpha), Fades[fade].server);
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(view.classAlpha), Fades[fade].heroClass);
     }
+    EXPECT_GT(ViewOf("fundido-0").classAlpha, 1.0f);
+    EXPECT_GT(ViewOf("fundido-2").serverAlpha, 1.0f);
 }
 
 // A UI step with the character open, its corner at (450, 0), points to spend and the set tables empty.
@@ -364,6 +369,44 @@ TEST_F(CharacterViewTest, AMovedLayoutMovesTheClicksAndThePressedLook)
         ASSERT_TRUE(Client::Hud::DrawTheCharacterWindow(context, &ports).HasValue());
 
         EXPECT_EQ(seen.pressed[0], y == 145) << y;
+    }
+}
+
+TEST_F(CharacterViewTest, AMovedCloseAndANarrowedWindowMoveTheClicksAndTheHelp)
+{
+    // The close button 75 right of its place: 550 to 573 in place of 475 to 498.
+    constexpr std::int32_t MovedLeft = 100;
+    for (const std::int32_t x : {485, 560})
+    {
+        SCOPED_TRACE(x);
+        SteppingTheLayout step(m_data);
+        step.world.Hud().characterLayout.close.left = MovedLeft;
+        static_cast<void>(step.ClickAt(x, 405));
+        EXPECT_EQ(step.world.Panels().character == 0, x == 560);
+
+        CharacterScene scene(m_data);
+        scene.sprites.Begin({640, 480});
+        Client::Tests::TheCharacter(scene.world);
+        scene.mouse = Client::Ui::Point{x, 405};
+        scene.world.Hud().characterLayout.close.left = MovedLeft;
+        CharacterView seen;
+        const CharacterPorts ports{.show = [&seen](const CharacterView& view) -> std::optional<CharacterLayout>
+                                   {
+                                       seen = view;
+                                       return std::nullopt;
+                                   }};
+        Client::Ui::GameHudContext context = Client::Tests::CharacterContextOf(scene);
+        ASSERT_TRUE(Client::Hud::DrawTheCharacterWindow(context, &ports).HasValue());
+        EXPECT_EQ(seen.closeHelp.shown, x == 560);
+    }
+    // At (600, 300) the mouse is over the window of 190, not over one of 100.
+    for (const std::int32_t width : {190, 100})
+    {
+        SCOPED_TRACE(width);
+        SteppingTheLayout step(m_data);
+        step.world.Hud().characterLayout.window.width = width;
+        static_cast<void>(step.ClickAt(600, 300));
+        EXPECT_EQ(step.world.GameUi().mouseOnUi != 0, width == 190);
     }
 }
 

@@ -7,6 +7,7 @@
 #include "Pets/PetView.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/OriginalQuad.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -168,6 +169,12 @@ struct Drawing
     std::int32_t left = Kernel::PetLayout{}.window.left;
 };
 
+// The width of a box of the window in pixels: W · k / 640.
+int BoxWidth(const Drawing& drawing, std::uint32_t designWidth)
+{
+    return static_cast<int>(Render::PixelsFromReferenceX(designWidth, drawing.sprites.Screen()));
+}
+
 // The view's UTF-8 as the game's Windows-1252 bytes; a text that is not UTF-8, which no fill makes, is empty.
 std::string BytesOf(std::string_view utf8)
 {
@@ -201,7 +208,7 @@ void DrawInBox(Drawing& drawing, int x, int y, std::string_view utf8, const Text
 {
     const std::string bytes = BytesOf(utf8);
     const Render::Text::CenteredInBox placed =
-        Render::Text::CenterInBox(drawing.text, FontKind::Bold, bytes, PetBoxWidth(width, drawing.sprites.Screen()));
+        Render::Text::CenterInBox(drawing.text, FontKind::Bold, bytes, BoxWidth(drawing, width));
     drawing.text.DrawColumns(x, y, bytes, Render::Text::TextStyle{.font = FontKind::Bold, .colors = colors},
                              -placed.textColumn, placed.width);
 }
@@ -211,7 +218,7 @@ void DrawLine(Drawing& drawing, const PetLine& line)
 {
     const std::string bytes = BytesOf(line.text);
     const Render::Text::TextStyle style{.font = FontKind::Bold, .colors = line.lacking ? LackingColors : LineColors};
-    const int width = PetBoxWidth(PetBoxes::Line, drawing.sprites.Screen());
+    const int width = BoxWidth(drawing, PetBoxes::Line);
     const int x = drawing.left + LineLeft;
     if (width <= 0)
     {

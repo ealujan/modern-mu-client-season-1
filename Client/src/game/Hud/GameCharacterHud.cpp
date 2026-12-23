@@ -115,15 +115,6 @@ void SetColors(Ui::GameHudContext& context, Render::PackedColor text, Render::Pa
     context.hud.textColors = Render::Text::TextColors{.text = text, .background = background};
 }
 
-// The mouse's FILD against a layout's box as floats, left ≤ x < left + width, the sums on the x87.
-bool MouseInBox(const Ui::GameHudContext& context, float left, float top, const Kernel::LayoutBox& box)
-{
-    const auto x = static_cast<double>(static_cast<float>(context.mouse.x));
-    const auto y = static_cast<double>(static_cast<float>(context.mouse.y));
-    return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(box.width) &&
-           static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(box.height);
-}
-
 CharacterStat StatOf(std::string_view text, std::uint16_t added)
 {
     return CharacterStat{.text = Core::DecodeWindows1252(text), .kind = added != 0 ? StatKind::Added : StatKind::Base};
@@ -595,7 +586,8 @@ Core::Expected<void, std::string> FillThePointsToDistribute(Window& window)
         const Kernel::LayoutBox& box = context.hud.characterLayout.points[i];
         const float left = F32(static_cast<double>(static_cast<float>(window.x)) + static_cast<double>(box.left));
         const float top = F32(static_cast<double>(static_cast<float>(window.y)) + static_cast<double>(box.top));
-        window.view.pressed[i] = context.leftDown && MouseInBox(context, left, top, box);
+        window.view.pressed[i] =
+            context.leftDown && Ui::WindowDrawing::MouseInBox(context.mouse, left, top, box.width, box.height);
     }
     return {};
 }
@@ -706,7 +698,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Window& window)
     const Kernel::LayoutBox& close = context.hud.characterLayout.close;
     const float left = F32(static_cast<double>(context.hud.characterX) + static_cast<double>(close.left));
     const float top = F32(static_cast<double>(context.hud.characterY) + static_cast<double>(close.top));
-    if (!MouseInBox(context, left, top, close))
+    if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, close.width, close.height))
         return {};
     SelectFont(context, FontKind::Normal);
     SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{0xff000000u});
