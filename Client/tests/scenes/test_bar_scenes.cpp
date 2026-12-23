@@ -828,9 +828,16 @@ TEST_F(ExampleBarScenesTest, TheExamplesButtonsOpenTheirWindows)
     }
 }
 
-// The character's button of season1 at 360, 464 is the example's AG gauge: nothing opens and the hero does not walk.
+// The party button of season1 at 360, 464 is the example's AG gauge: nothing opens and the hero does not walk, as he
+// does for a press on the world above the band.
 TEST_F(ExampleBarScenesTest, APressWhereSeason1HadAButtonOpensNothing)
 {
+    const std::vector<std::string> world = Play({"world", Gesture::Left, 200.0f, 300.0f});
+    ASSERT_TRUE(
+        std::ranges::any_of(world, [](const std::string& line) { return line.find("| sent -") == std::string::npos; }))
+        << world[1];
+    for (int frame = 0; frame < 30; ++frame)
+        Run("walking");
     const std::uint32_t open = OpenPanels();
 
     for (const std::string& line : Play({"season1-party", Gesture::Left, 360.0f, 464.0f}))

@@ -67,8 +67,8 @@ div, img, mu-img {
 .nombre { left: 589dp; width: 40dp; font-size: 7.6dp; }
 #nombre-amigos { top: 439dp; }
 #nombre-clan { top: 463dp; }
-/* The game draws its friends' and letters' icons over this one. */
-#carta { left: 619dp; top: 438dp; width: 12dp; height: 11dp; }
+/* The socket where the game draws its envelope (615, 440, 15 x 9), over this art: an envelope there is a letter. */
+#carta { left: 615dp; top: 440dp; width: 15dp; height: 9dp; }
 
 /* barra-frente: what changes. */
 /* The experience, 554 dp of fill inside its trough, and the number of whole bars at its end. */
@@ -86,6 +86,8 @@ div, img, mu-img {
 #marcas-ag { left: 345dp; top: 460dp; width: 118dp; height: 10dp; }
 .etiqueta { left: 13dp; width: 40dp; color: #f0d38a; }
 .valores { left: 105dp; width: 90dp; text-align: right; }
+/* The dark halo that keeps the gauges' letters read over the fill's pale top. */
+.etiqueta, .valores, #valores-ag { font-effect: glow(1dp 1dp 0dp 0.5dp #000000e0); }
 .fila-vida { top: 444dp; }
 .fila-mana { top: 460dp; }
 #etiqueta-ag { left: 349dp; top: 460dp; }
@@ -101,11 +103,11 @@ div, img, mu-img {
 #coordenadas { left: 353.5dp; top: 446dp; width: 60dp; height: 9dp; line-height: 9dp; font-size: 7.2dp; color: #a9a291; }
 
 /* The quick slots' counts, above and to the right of each slot. */
-.cuenta { top: 446dp; width: 12dp; height: 9dp; }
+.cuenta { top: 446dp; width: 14dp; height: 9dp; }
 .cantidad { top: 446dp; width: 16dp; height: 9dp; line-height: 9dp; font-size: 6.5dp; text-align: center; color: #f0d38a; }
-#cuenta-0 { left: 220dp; }
-#cuenta-1 { left: 251dp; }
-#cuenta-2 { left: 282dp; }
+#cuenta-0 { left: 219dp; }
+#cuenta-1 { left: 250dp; }
+#cuenta-2 { left: 281dp; }
 #cantidad-0 { left: 218dp; }
 #cantidad-1 { left: 249dp; }
 #cantidad-2 { left: 280dp; }
@@ -128,6 +130,8 @@ div, img, mu-img {
 .placa-elegida { left: 0dp; top: -2dp; width: 32dp; height: 40dp; }
 .dibujo { left: 6dp; top: 4dp; width: 20dp; height: 28dp; }
 .demora { left: 6dp; width: 20dp; background-color: #d6463a73; }
+/* A skill that can't be used: its icon, tinted red, lit up by an orange red over it. */
+.roja { left: 6dp; top: 4dp; width: 20dp; height: 28dp; background-color: #f0502060; }
 .tecla-habilidad { left: 7dp; top: 26dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; }
 .cuervo { top: 330dp; }
 
