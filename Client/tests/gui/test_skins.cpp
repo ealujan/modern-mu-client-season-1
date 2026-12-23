@@ -15,6 +15,7 @@
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
+#include "support/TemporaryFolder.h"
 
 #include <gtest/gtest.h>
 
@@ -23,6 +24,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <fstream>
+#include <ios>
 #include <map>
 #include <memory>
 #include <ostream>
@@ -54,16 +57,38 @@ std::vector<std::string> SkinNames()
     return names;
 }
 
-std::vector<std::filesystem::path> DocumentsOf(const std::string& skin)
+// The windows' documents of a skin's folder.
+std::vector<std::filesystem::path> DocumentsIn(const std::filesystem::path& folder)
 {
     std::vector<std::filesystem::path> documents;
-    for (const std::filesystem::directory_entry& file :
-         std::filesystem::directory_iterator(InterfaceRoot() / "skins" / skin))
+    for (const std::filesystem::directory_entry& file : std::filesystem::directory_iterator(folder))
     {
         if (file.path().extension() == ".rml" && !DefinesTemplates(file.path()))
             documents.push_back(file.path());
     }
     return documents;
+}
+
+std::vector<std::filesystem::path> DocumentsOf(const std::string& skin)
+{
+    return DocumentsIn(InterfaceRoot() / "skins" / skin);
+}
+
+// The documents of `folder` that no window opens.
+std::vector<std::string> DocumentsNoWindowOpens(const std::filesystem::path& folder)
+{
+    const std::vector<WindowSet> sets = WindowSets();
+    std::vector<std::string> unknown;
+    for (const std::filesystem::path& rml : DocumentsIn(folder))
+    {
+        const std::string window = rml.stem().string();
+        const bool known =
+            std::ranges::any_of(sets, [&window](const WindowSet& set)
+                                { return std::ranges::find(set.documents, window) != set.documents.end(); });
+        if (!known)
+            unknown.push_back(rml.filename().string());
+    }
+    return unknown;
 }
 
 // A bar with everything its documents can show: the skill, a list and a raven's order, the counts and every help.
@@ -243,18 +268,22 @@ INSTANTIATE_TEST_SUITE_P(Skins, EverySkin,
 
 TEST(Skins, EveryDocumentIsAWindowsDocument)
 {
-    const std::vector<WindowSet> sets = WindowSets();
     for (const std::string& skin : SkinNames())
     {
-        for (const std::filesystem::path& rml : DocumentsOf(skin))
-        {
-            const std::string window = rml.stem().string();
-            const bool known =
-                std::ranges::any_of(sets, [&window](const WindowSet& set)
-                                    { return std::ranges::find(set.documents, window) != set.documents.end(); });
-            EXPECT_TRUE(known) << rml << " is no window's document: the game would never open it";
-        }
+        for (const std::string& document : DocumentsNoWindowOpens(InterfaceRoot() / "skins" / skin))
+            ADD_FAILURE() << skin << "/" << document << " is no window's document: the game would never open it";
     }
+}
+
+TEST(Skins, AMisnamedDocumentThatUsesATemplateIsNotTakenForAMould)
+{
+    const Tests::TemporaryFolder skin("skins-misnamed");
+    const auto write = [&skin](const char* name, std::string_view rml)
+    { std::ofstream(skin.Path() / name, std::ios::binary) << rml; };
+    write("marco.rml", "<rml><head>\n<template name=\"marco\" content=\"dentro\"></head></rml>");
+    write("charlas.rml", "<rml><body><template src=\"marco\"></template></body></rml>");
+
+    EXPECT_EQ(DocumentsNoWindowOpens(skin.Path()), std::vector<std::string>{"charlas.rml"});
 }
 
 // A player's copy of a skin ("mia"), built into the executable, reads nothing that is not inside it.

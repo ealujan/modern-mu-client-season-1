@@ -14,13 +14,14 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/UiCanvas.h"
-#include "gui/support/ExampleArt.h"
+#include "gui/support/ExampleSkin.h"
 #include "support/BarArt.h"
 #include "support/FriendDocuments.h"
 #include "support/FriendScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiPieces.h"
+#include "support/GuiScenes.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
@@ -36,6 +37,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -62,73 +64,6 @@ constexpr Core::PixelSize FullHdScreen{1920, 1080};
 constexpr float Near = 1.5f;
 // A chat's mark in the window list is narrower than any other art.
 constexpr float MarkWidth = 6.0f;
-
-// A rectangle in the Hud canvas's reference units.
-struct Box
-{
-    float left = 0.0f;
-    float top = 0.0f;
-    float right = 0.0f;
-    float bottom = 0.0f;
-
-    [[nodiscard]] float Width() const
-    {
-        return right - left;
-    }
-    [[nodiscard]] float Height() const
-    {
-        return bottom - top;
-    }
-};
-
-void PrintTo(const Box& box, std::ostream* out)
-{
-    *out << std::format("({:.1f}, {:.1f}) {:.1f} x {:.1f}", box.left, box.top, box.Width(), box.Height());
-}
-
-bool AreNear(const Box& box, const Box& other)
-{
-    return std::abs(box.left - other.left) <= Near && std::abs(box.top - other.top) <= Near &&
-           std::abs(box.right - other.right) <= Near && std::abs(box.bottom - other.bottom) <= Near;
-}
-
-bool IsInside(const Box& box, const Box& outer, float margin = Near)
-{
-    return box.left >= outer.left - margin && box.top >= outer.top - margin && box.right <= outer.right + margin &&
-           box.bottom <= outer.bottom + margin;
-}
-
-Box Cut(const Box& box, const Box& to)
-{
-    return {std::max(box.left, to.left), std::max(box.top, to.top), std::min(box.right, to.right),
-            std::min(box.bottom, to.bottom)};
-}
-
-bool IsEmpty(const Box& box)
-{
-    return box.Width() <= 0.0f || box.Height() <= 0.0f;
-}
-
-enum class PieceKind : std::uint8_t
-{
-    Flat, // no texture
-    Art,
-    Letters,
-};
-
-// One mesh a document drew.
-struct DrawnPiece
-{
-    PieceKind kind = PieceKind::Flat;
-    // The file of season1's art.
-    std::string art;
-    std::optional<Render::TextureSlot> texture;
-    Box box;
-    // `box` as its scissor leaves it.
-    Box seen;
-    // The first vertex's.
-    glm::vec4 color{0.0f};
-};
 
 struct DrawnWindow
 {
@@ -163,32 +98,14 @@ std::vector<Ui::OldWindowView> ViewsOf(Tests::FriendScene& scene)
     return views;
 }
 
-// The example's nine documents are open, and they read no file and draw no art but the example's.
-void ExpectTheExamplesOwnFiles(const Gui::GuiHost& host)
-{
-    const std::vector<Gui::GuiWindowFiles> windows = host.OpenFiles();
-    for (const std::string_view name : OldWindowDocumentNames)
-    {
-        SCOPED_TRACE(name);
-        const std::string path = std::format("skins/{}/{}.rml", Example, name);
-        const auto window =
-            std::ranges::find_if(windows, [&path](const Gui::GuiWindowFiles& files)
-                                 { return std::ranges::find(files.skinFiles, path) != files.skinFiles.end(); });
-        ASSERT_NE(window, windows.end());
-        EXPECT_FALSE(window->fellBack);
-        const auto isTheExamples = [](const std::string& file) { return file.starts_with("skins/ejemplo/"); };
-        EXPECT_TRUE(std::ranges::all_of(window->skinFiles, isTheExamples));
-        EXPECT_TRUE(std::ranges::all_of(window->art, isTheExamples));
-    }
-}
-
 // The old windows' documents of one skin on a host of its own.
 class SkinOnScreen
 {
 public:
-    SkinOnScreen(Core::PixelSize screen, std::string_view skin, const Tests::BarArt& art)
+    SkinOnScreen(Core::PixelSize screen, std::string_view skin, const Tests::BarArt& art,
+                 const Gui::ISkinFiles* files = nullptr)
         : m_art(art), m_isSeason1(skin == Gui::Season1Skin),
-          m_documents(screen, Tests::SkinDocuments::FakeLetters, nullptr, std::string(skin)), m_screen(screen),
+          m_documents(screen, Tests::SkinDocuments::FakeLetters, files, std::string(skin)), m_screen(screen),
           m_windows(m_documents.OpenWindows<OldWindowDocuments>())
     {
     }
@@ -238,47 +155,18 @@ private:
         return isArt ? PieceKind::Art : PieceKind::Letters;
     }
 
-    [[nodiscard]] DrawnPiece PieceOf(const Tests::GuiPiece& drawn) const
-    {
-        const Render::CanvasTransform hud = Tests::HudOf(m_screen);
-        const float down = Render::UsesSpriteSpace(drawn.command.blend) ? static_cast<float>(m_screen.height) : 0.0f;
-        glm::vec2 least{1.0e9f};
-        glm::vec2 most{-1.0e9f};
-        for (const Render::GuiVertex& vertex : drawn.vertices)
-        {
-            const glm::vec2 at = vertex.position + drawn.command.translation + glm::vec2(0.0f, down);
-            least = glm::min(least, at);
-            most = glm::max(most, at);
-        }
-        const auto boxOf = [&hud](glm::vec2 from, glm::vec2 to)
-        {
-            const glm::vec2 first = hud.ToReference(from);
-            const glm::vec2 last = hud.ToReference(to);
-            return Box{first.x, first.y, last.x, last.y};
-        };
-        DrawnPiece piece{.kind = KindOf(drawn.command.texture),
-                         .art = m_isSeason1 ? m_art.NameOf(m_documents.store, drawn.command.texture) : std::string(),
-                         .texture = drawn.command.texture,
-                         .box = boxOf(least, most),
-                         .seen = {},
-                         .color = drawn.vertices.empty() ? glm::vec4(0.0f) : drawn.vertices.front().color};
-        piece.seen = piece.box;
-        if (const auto& scissor = drawn.command.scissor)
-        {
-            const glm::vec2 from(static_cast<float>(scissor->x), static_cast<float>(scissor->y));
-            const glm::vec2 size(static_cast<float>(scissor->width), static_cast<float>(scissor->height));
-            piece.seen = Cut(piece.box, boxOf(from, from + size));
-        }
-        return piece;
-    }
-
     [[nodiscard]] std::vector<DrawnPiece> Pieces() const
     {
         std::vector<DrawnPiece> pieces;
         for (const Tests::GuiPiece& drawn : Tests::PiecesOf(m_documents.list))
         {
-            DrawnPiece piece = PieceOf(drawn);
-            if (!drawn.vertices.empty() && !IsEmpty(piece.seen))
+            if (drawn.vertices.empty())
+                continue;
+            DrawnPiece piece = PieceOn(drawn, Tests::HudOf(m_screen), m_screen);
+            piece.kind = KindOf(piece.texture);
+            if (m_isSeason1)
+                piece.art = m_art.NameOf(m_documents.store, piece.texture);
+            if (!IsEmpty(piece.seen))
                 pieces.push_back(std::move(piece));
         }
         return pieces;
@@ -302,6 +190,7 @@ struct Controls
     std::vector<Box> bands; // chosen rows
     std::vector<Box> tabs;  // the one on view
     std::vector<Box> texts;
+    std::vector<Box> lines; // upright ones: a list's columns and a check box's side
     std::size_t ticks = 0;
 };
 
@@ -329,6 +218,8 @@ void AddTheFlatControl(Controls& controls, const std::vector<DrawnPiece>& pieces
     constexpr float TabWidth = 52.0f;
     constexpr float TabHeight = 18.0f;
     const Box& box = piece.box;
+    if (box.Width() < 1.5f && box.Height() > 8.0f)
+        controls.lines.push_back(box);
     if (IsWideAndHigh(box, 9.0f, 1.0f) && HasALeftLine(pieces, box))
         controls.boxes.push_back({box.left, box.top, box.left + 9.0f, box.top + 9.0f});
     else if (std::abs(box.Height() - RowHeight) < 0.5f && box.Width() > 2.0f * RowHeight)
@@ -386,7 +277,7 @@ template <typename Matches> bool Has(const std::vector<DrawnPiece>& pieces, Piec
 void ExpectTheControls(const Controls& controls, const std::vector<DrawnPiece>& pieces)
 {
     const auto isAt = [](const Box& box)
-    { return [&box](const DrawnPiece& piece) { return AreNear(piece.box, box); }; };
+    { return [&box](const DrawnPiece& piece) { return AreNear(piece.box, box, Near); }; };
     for (const Box& picture : controls.pictures)
         EXPECT_TRUE(Has(pieces, PieceKind::Art, isAt(picture))) << "a picture at " << ::testing::PrintToString(picture);
     for (const Box& box : controls.boxes)
@@ -428,6 +319,74 @@ void ExpectTheControls(const Controls& controls, const std::vector<DrawnPiece>& 
             << "a text at " << ::testing::PrintToString(text);
 }
 
+// How far apart, in units, two skins may put the same text's left edge and its middle line.
+constexpr float SameTextAcross = 10.0f;
+constexpr float SameTextDown = 3.0f;
+
+bool IsOnTheLineOf(const Box& text, const Box& other)
+{
+    return std::abs(text.top + text.bottom - other.top - other.bottom) < 2.0f * SameTextDown;
+}
+
+// The room season1 has for its text `at`: up to the next text of its line, the next column's line or the bar of its
+// list, or else to its window's right edge. The game makes a column as wide as its title.
+float RoomOf(const Box& at, const Controls& controls, const Box& frame)
+{
+    constexpr float ArrowSide = 13.0f;
+    float end = frame.right;
+    for (const Box& other : controls.texts)
+    {
+        if (IsOnTheLineOf(at, other) && other.left > at.left + SameTextAcross)
+            end = std::min(end, other.left);
+    }
+    for (const Box& picture : controls.pictures)
+    {
+        if (IsWideAndHigh(picture, ArrowSide, ArrowSide) && picture.left > at.left)
+            end = std::min(end, picture.left);
+    }
+    const float middle = (at.top + at.bottom) / 2.0f;
+    for (const Box& line : controls.lines)
+    {
+        if (line.top <= middle && line.bottom >= middle && line.left > at.left + SameTextAcross)
+            end = std::min(end, line.left);
+    }
+    return end - at.left;
+}
+
+std::vector<DrawnPiece> LettersOf(const std::vector<DrawnPiece>& pieces)
+{
+    std::vector<DrawnPiece> letters;
+    std::ranges::copy_if(pieces, std::back_inserter(letters),
+                         [](const DrawnPiece& piece) { return piece.kind == PieceKind::Letters; });
+    return letters;
+}
+
+// A text that the example cuts short does not fit where season1 has it either: `whole` is the same window of the
+// example with no limit on its texts.
+void ExpectNoTextCutThatSeason1ShowsWhole(const DrawnWindow& season1, const DrawnWindow& example,
+                                          const DrawnWindow& whole, float halfAPixel)
+{
+    const Controls controls = ControlsOf(season1.pieces);
+    const std::vector<Box>& theirs = controls.texts;
+    const std::vector<DrawnPiece> texts = LettersOf(example.pieces);
+    const std::vector<DrawnPiece> wholeTexts = LettersOf(whole.pieces);
+    ASSERT_EQ(texts.size(), wholeTexts.size());
+    for (std::size_t at = 0; at < texts.size(); ++at)
+    {
+        const Box& uncut = wholeTexts[at].box;
+        if (texts[at].seen.Width() >= uncut.Width() - halfAPixel)
+            continue;
+        const auto same = std::ranges::find_if(
+            theirs, [&uncut](const Box& box)
+            { return IsOnTheLineOf(box, uncut) && std::abs(box.left - uncut.left) < SameTextAcross; });
+        if (same != theirs.end())
+        {
+            EXPECT_GT(uncut.Width(), RoomOf(*same, controls, season1.frame))
+                << "a text cut at " << ::testing::PrintToString(texts[at].seen);
+        }
+    }
+}
+
 class ExampleFriendsTest : public Tests::GoldenDataTest
 {
 protected:
@@ -443,10 +402,11 @@ protected:
     }
 
     // The windows of every state of the recording on `screen`, bottom to top, each drawn by `skin`'s document.
-    std::vector<DrawnWindow> DrawEveryState(Core::PixelSize screen, std::string_view skin)
+    std::vector<DrawnWindow> DrawEveryState(Core::PixelSize screen, std::string_view skin,
+                                            const Gui::ISkinFiles* files = nullptr)
     {
         std::vector<DrawnWindow> drawn;
-        SkinOnScreen documents(screen, skin, *m_art);
+        SkinOnScreen documents(screen, skin, *m_art, files);
         EXPECT_TRUE(documents.Opened());
         if (!documents.Opened())
             return drawn;
@@ -462,7 +422,7 @@ protected:
                                  .pieces = documents.Draw(view)});
         }
         if (skin == Example)
-            ExpectTheExamplesOwnFiles(documents.Host());
+            ExpectTheExamplesOwnFiles(documents.Host(), OldWindowDocumentNames);
         Tests::ExpectNoWarning(documents.Sink());
         return drawn;
     }
@@ -480,33 +440,109 @@ protected:
         return icons;
     }
 
+    // The list of open chats of every state that shows one, drawn on `screen`: each name in its row's band, under the
+    // top of the list's border.
+    void ExpectTheChatNamesInTheirBandsOn(Core::PixelSize screen)
+    {
+        SkinOnScreen documents(screen, Example, *m_art);
+        ASSERT_TRUE(documents.Opened());
+        std::size_t names = 0;
+        for (const FriendCase& state : Tests::FriendStates())
+        {
+            if (state.piece != Tests::FriendPiece::Windows)
+                continue;
+            Tests::FriendScene scene(m_data, screen);
+            state.setUp(scene);
+            for (const Ui::OldWindowView& view : ViewsOf(scene))
+            {
+                const auto* list = std::get_if<Ui::WindowListView>(&view.content);
+                if (list == nullptr || list->rows.empty())
+                    continue;
+                SCOPED_TRACE(std::format("{}x{} {}", screen.width, screen.height, state.name));
+                names += list->rows.size();
+                ExpectEachNameInItsBand(*list, documents.Draw(view));
+            }
+        }
+        EXPECT_GT(names, 3u);
+    }
+
+    // The rows go from the bottom up. A name's last line of ink is its baseline (none of the recording's names goes
+    // under it), and half a capital over it is the middle of its letters.
+    static void ExpectEachNameInItsBand(const Ui::WindowListView& list, const std::vector<DrawnPiece>& pieces)
+    {
+        // Half the height of the capitals of 7dp Lato, and the room left over the first name.
+        constexpr float HalfACapital = 2.5f;
+        constexpr float TopRoom = 2.5f;
+        // The mark's place under the row's top, and the band's under it and over the row's end.
+        constexpr float MarkDrop = 5.0f;
+        constexpr float BandDrop = 1.0f;
+        constexpr float RowMargin = 4.0f;
+        constexpr float Off = 0.75f;
+        const float step = list.rowHeight + RowMargin;
+        std::vector<Box> names;
+        float borderTop = list.top;
+        for (const DrawnPiece& piece : pieces)
+        {
+            if (piece.kind == PieceKind::Letters)
+                names.push_back(piece.box);
+            else if (piece.kind == PieceKind::Art && std::abs(piece.box.left - list.left) < Near &&
+                     piece.box.Width() > list.width - Near &&
+                     std::abs(piece.box.bottom - list.top - list.height) < Near)
+                borderTop = piece.box.top;
+        }
+        ASSERT_EQ(names.size(), list.rows.size());
+        for (std::size_t row = 0; row < names.size(); ++row)
+        {
+            const float rowTop = list.rows[row].markTop - MarkDrop;
+            EXPECT_NEAR(names[row].bottom - HalfACapital, rowTop + (BandDrop + step) / 2.0f, Off) << "row " << row;
+            EXPECT_GE(names[row].top - borderTop, TopRoom) << "row " << row;
+        }
+    }
+
     Tables::GameData m_data;
     std::optional<Tests::BarArt> m_art;
 };
+
+TEST_F(ExampleFriendsTest, EachOpenChatsNameIsInTheMiddleOfItsBand)
+{
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+        ExpectTheChatNamesInTheirBandsOn(screen);
+    for (const int percent : {75, 150})
+    {
+        const Tests::ScopedInterfaceScale scale(percent);
+        ExpectTheChatNamesInTheirBandsOn(FullHdScreen);
+    }
+}
 
 TEST_F(ExampleFriendsTest, TheExampleBringsTheWholeSet)
 {
     SkinOnScreen documents(Xga, Example, *m_art);
     ASSERT_TRUE(documents.Opened());
 
-    ExpectTheExamplesOwnFiles(documents.Host());
+    ExpectTheExamplesOwnFiles(documents.Host(), OldWindowDocumentNames);
     Tests::ExpectNoWarning(documents.Sink());
 }
 
 TEST_F(ExampleFriendsTest, EveryControlIsWhereSeason1HasIt)
 {
+    Tests::GuiSkins unlimited;
+    unlimited.Append("amigos.rcss", ".letra { overflow: visible; text-overflow: clip; }");
     for (const Core::PixelSize screen : Tests::FriendScreens)
     {
         // One host at a time: the process has one RmlUi.
         const std::vector<DrawnWindow> season1 = DrawEveryState(screen, Gui::Season1Skin);
         const std::vector<DrawnWindow> example = DrawEveryState(screen, Example);
+        const std::vector<DrawnWindow> whole = DrawEveryState(screen, Example, &unlimited);
         ASSERT_EQ(season1.size(), example.size());
+        ASSERT_EQ(season1.size(), whole.size());
         Controls all;
         for (std::size_t at = 0; at < season1.size(); ++at)
         {
             SCOPED_TRACE(std::format("{}, window {}", season1[at].state, at));
             const Controls controls = ControlsOf(season1[at].pieces);
             ExpectTheControls(controls, example[at].pieces);
+            ExpectNoTextCutThatSeason1ShowsWhole(season1[at], example[at], whole[at],
+                                                 HalfAPixelOn(Tests::HudOf(screen)));
             all.ticks += controls.ticks;
             all.pictures.insert(all.pictures.end(), controls.pictures.begin(), controls.pictures.end());
             all.thumbs.insert(all.thumbs.end(), controls.thumbs.begin(), controls.thumbs.end());
@@ -526,11 +562,11 @@ TEST_F(ExampleFriendsTest, EveryControlIsWhereSeason1HasIt)
 
 TEST_F(ExampleFriendsTest, NoTextLeavesItsWindow)
 {
-    // Of the narrowest screen: a letter starts at a whole pixel.
-    constexpr float HalfAPixel = 0.3f;
     const auto expectInside = [this](Core::PixelSize screen)
     {
         std::size_t texts = 0;
+        // A letter starts at a whole pixel.
+        const float halfAPixel = HalfAPixelOn(Tests::HudOf(screen));
         for (const DrawnWindow& window : DrawEveryState(screen, Example))
         {
             SCOPED_TRACE(window.state);
@@ -539,7 +575,7 @@ TEST_F(ExampleFriendsTest, NoTextLeavesItsWindow)
                 if (piece.kind != PieceKind::Letters)
                     continue;
                 ++texts;
-                EXPECT_TRUE(IsInside(piece.seen, window.frame, HalfAPixel))
+                EXPECT_TRUE(IsInside(piece.seen, window.frame, halfAPixel))
                     << ::testing::PrintToString(piece.seen) << " of " << ::testing::PrintToString(window.frame);
             }
         }
@@ -568,7 +604,7 @@ TEST_F(ExampleFriendsTest, ATickedBoxHasOtherArt)
         const auto top = static_cast<float>(friends.stateCheckbox.top);
         for (const DrawnPiece& piece : documents.Draw(view))
         {
-            if (piece.kind == PieceKind::Art && AreNear(piece.box, {left, top, left + 9.0f, top + 9.0f}))
+            if (piece.kind == PieceKind::Art && AreNear(piece.box, {left, top, left + 9.0f, top + 9.0f}, Near))
                 return piece.texture;
         }
         return std::nullopt;
@@ -622,12 +658,13 @@ TEST_F(ExampleFriendsTest, TheBarsButtonSaysWhatWaits)
         const Box socket{615.0f, 440.0f, 630.0f, 449.0f};
         const std::vector<DrawnPiece> pieces = documents.DrawTheIcons(icons);
 
-        const auto lit = std::ranges::find_if(pieces, [&button](const DrawnPiece& piece)
-                                              { return piece.kind == PieceKind::Art && IsInside(button, piece.box); });
+        const auto lit =
+            std::ranges::find_if(pieces, [&button](const DrawnPiece& piece)
+                                 { return piece.kind == PieceKind::Art && IsInside(button, piece.box, Near); });
         ASSERT_EQ(lit != pieces.end(), icons.friendsOpen || icons.manLit);
-        EXPECT_EQ(
-            Has(pieces, PieceKind::Letters, [&button](const DrawnPiece& piece) { return IsInside(piece.box, button); }),
-            icons.friendsOpen || icons.manLit);
+        EXPECT_EQ(Has(pieces, PieceKind::Letters,
+                      [&button](const DrawnPiece& piece) { return IsInside(piece.box, button, Near); }),
+                  icons.friendsOpen || icons.manLit);
         if (lit != pieces.end())
             (icons.manLit ? waitingArt : openArt).insert(lit->texture->value);
         // The last piece drawn is the envelope: over the button's own.
@@ -636,14 +673,14 @@ TEST_F(ExampleFriendsTest, TheBarsButtonSaysWhatWaits)
         EXPECT_EQ(pieces.empty(), !icons.friendsOpen && !icons.manLit && !envelope);
         if (envelope)
         {
-            EXPECT_TRUE(AreNear(pieces.back().box, socket)) << ::testing::PrintToString(pieces.back().box);
+            EXPECT_TRUE(AreNear(pieces.back().box, socket, Near)) << ::testing::PrintToString(pieces.back().box);
         }
     }
     EXPECT_EQ(openArt.size(), 1u);
     EXPECT_EQ(waitingArt.size(), 1u);
     EXPECT_NE(openArt, waitingArt);
     EXPECT_GT(letters, 0u);
-    ExpectTheExamplesOwnFiles(documents.Host());
+    ExpectTheExamplesOwnFiles(documents.Host(), OldWindowDocumentNames);
     Tests::ExpectNoWarning(documents.Sink());
 }
 } // namespace
