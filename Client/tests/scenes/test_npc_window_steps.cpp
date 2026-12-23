@@ -56,6 +56,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <optional>
 #include <span>
@@ -331,6 +332,37 @@ protected:
         Place(Grids().chaosBox, ItemState{.id = Jewel}, 2, 0, 1, 1);
         Place(Grids().chaosBox, ItemState{.id = Soul}, 3, 0, 1, 1);
         Place(Grids().chaosBox, ItemState{.id = ChaosJewel}, 4, 0, 1, 1);
+    }
+
+    struct Press
+    {
+        std::int32_t x = 0;
+        std::int32_t y = 0;
+        bool closes = false;
+    };
+
+    // Each press from the inventory's corner with the shop, the warehouse and the chaos box open: the ones on the
+    // inventory's cross close the NPC's window with the inventory, and the others nothing.
+    void ExpectTheCross(std::span<const Press> presses)
+    {
+        for (std::uint8_t Client::Ui::PanelState::*const window :
+             {&Client::Ui::PanelState::npcShop, &Client::Ui::PanelState::warehouse, &Client::Ui::PanelState::chaosBox})
+        {
+            for (const Press& press : presses)
+            {
+                SCOPED_TRACE(std::format("npcShop={} warehouse={} chaosBox={} at {},{}", world.Panels().npcShop,
+                                         world.Panels().warehouse, world.Panels().chaosBox, press.x, press.y));
+                world.Panels().inventory = 1;
+                world.Panels().*window = 1;
+                Click();
+                const auto stepped = Step(InventoryX + press.x, press.y);
+                ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+                EXPECT_EQ(world.Panels().*window, press.closes ? 0 : 1);
+                EXPECT_EQ(world.Panels().inventory, press.closes ? 0 : 1);
+                EXPECT_EQ(world.Mouse().pendingClick, !press.closes);
+            }
+            world.Panels().*window = 0;
+        }
     }
 
     WorldState world;
@@ -1257,6 +1289,36 @@ TEST_F(NpcWindowStepsTest, TheYesNoDialogsLeaveTheirAnswer)
     ASSERT_TRUE(Dialogs(0x15 + 0xd5, 0x5a + 0x64).HasValue());
     EXPECT_EQ(messages, std::vector<std::size_t>{474});
     EXPECT_EQ(world.Dialogs().current, 0);
+}
+
+// 0x5ee0cd, 0x5ea24d and 0x5feb15: the cross of the original is [x + 0x19, + 0x18) × [y + 0x18b, + 0x18) in the three,
+// not the one it has with the inventory alone (x + 0x14).
+TEST_F(NpcWindowStepsTest, TheCrossClosesEachNpcWindowWhereTheOriginalsIs)
+{
+    constexpr std::array<Press, 8> Presses{{{0x18, 0x18b + 12, false},
+                                            {0x19, 0x18b + 12, true},
+                                            {0x30, 0x18b + 12, true},
+                                            {0x31, 0x18b + 12, false},
+                                            {0x25, 0x18a, false},
+                                            {0x25, 0x18b, true},
+                                            {0x25, 0x1a2, true},
+                                            {0x25, 0x1a3, false}}};
+    ExpectTheCross(Presses);
+}
+
+TEST_F(NpcWindowStepsTest, AMovedCrossClosesEachNpcWindowWhereTheLayoutPutsIt)
+{
+    world.Hud().inventoryLayout.npcClose = {169, 3, 18, 16};
+    constexpr std::array<Press, 9> Presses{{{0x25, 0x18b + 12, false},
+                                            {168, 10, false},
+                                            {169, 10, true},
+                                            {186, 10, true},
+                                            {187, 10, false},
+                                            {175, 2, false},
+                                            {175, 3, true},
+                                            {175, 18, true},
+                                            {175, 19, false}}};
+    ExpectTheCross(Presses);
 }
 } // namespace
 

@@ -22,6 +22,7 @@
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -79,7 +80,8 @@ struct WarehouseButton
     std::int32_t x;
     std::int32_t y;
 };
-constexpr std::array<WarehouseButton, 4> WarehouseButtons{{{0x1a, 0x186}, {0x4c, 0x186}, {0x7e, 0x186}, {0xd7, 0x18b}}};
+// Without the fourth, the inventory's cross.
+constexpr std::array<WarehouseButton, 3> WarehouseButtons{{{0x1a, 0x186}, {0x4c, 0x186}, {0x7e, 0x186}}};
 constexpr std::int32_t DepositButton = 0;
 constexpr std::int32_t WithdrawButton = 1;
 constexpr std::int32_t KeypadButton = 2;
@@ -166,6 +168,16 @@ bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t to
 bool OnButton(const Ui::GameUiContext& context, std::int32_t left, std::int32_t top)
 {
     return InRect(context, left, top, left + ButtonSize, top + ButtonSize);
+}
+
+// The inventory's close button where the layout takes its click with an NPC's window open.
+bool OnTheInventorysCross(const Ui::GameUiContext& context)
+{
+    const Kernel::HudState& hud = context.world.Hud();
+    const Kernel::LayoutBox& cross = hud.inventoryLayout.npcClose;
+    const std::int32_t left = hud.inventoryX + cross.left;
+    const std::int32_t top = hud.inventoryY + cross.top;
+    return InRect(context, left, top, left + cross.width, top + cross.height);
 }
 
 std::int32_t Signed(std::uint16_t id)
@@ -411,9 +423,7 @@ Core::Expected<void, std::string> StepTheNpcShop(const Ui::GameUiContext& contex
             return priced;
     }
     // 0x5ee0c1..0x5ee128.
-    const std::int32_t x = context.world.Hud().inventoryX;
-    const std::int32_t y = context.world.Hud().inventoryY;
-    if (!OnButton(context, x + CloseButtonX, y + CloseButtonY) || !mouse.pendingClick)
+    if (!OnTheInventorysCross(context) || !mouse.pendingClick)
         return {};
     mouse.pendingClick = false;
     mouse.updateTime = 0;
@@ -475,6 +485,8 @@ Core::Expected<void, std::string> StepTheWarehouse(const Ui::GameUiContext& cont
             break;
         }
     }
+    if (!pressed && OnTheInventorysCross(context))
+        pressed = CloseWarehouseButton;
     if (!pressed || !mouse.pendingClick)
         return {};
     mouse.pendingClick = false;
@@ -526,9 +538,7 @@ Core::Expected<void, std::string> StepTheChaosBox(const Ui::GameUiContext& conte
             return mixed;
     }
     // 0x5feb15..0x5feb69: closing the box, without MouseUpdateTime.
-    const std::int32_t x = context.world.Hud().inventoryX;
-    const std::int32_t y = context.world.Hud().inventoryY;
-    if (!OnButton(context, x + CloseButtonX, y + CloseButtonY) || !mouse.pendingClick)
+    if (!OnTheInventorysCross(context) || !mouse.pendingClick)
         return {};
     mouse.pendingClick = false;
     if (auto closed = panels.Close(Ui::ChaosBoxPanel); !closed.HasValue())

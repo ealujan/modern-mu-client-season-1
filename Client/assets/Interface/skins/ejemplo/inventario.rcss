@@ -16,8 +16,7 @@
     font-weight: bold;
 }
 
-/* The panel of the friends' windows without its shadow, which here falls only to the left. */
-@spritesheet ventana { src: ventana.png; resolution: 4x; panel: 40px 40px 112px 240px; panel-medio: 56px 56px 80px 208px; sombra: 0px 72px 40px 176px; }
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
 @spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
 @spritesheet pozo { src: inventario-pozo.png; resolution: 4x; pozo: 0px 0px 80px 80px; pozo-medio: 20px 20px 40px 40px; }
 @spritesheet pozo-borde { src: inventario-borde.png; resolution: 4x; pozo-borde: 0px 0px 80px 80px; pozo-borde-medio: 20px 20px 40px 40px; }
@@ -49,39 +48,40 @@ div, img {
     text-overflow: ellipsis;
 }
 
-/* The window: its panel, the shadow at its left and the gold line around. */
+/* The window: its panel, which leaves 3 around it and whose shadow is 10 wider on each side, and the gold line. */
 #ventana { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
 .al-lado #ventana { left: 260dp; }
-#sombra { left: -10dp; top: 0dp; width: 10dp; height: 433dp; decorator: image(sombra); }
-#panel, #borde { left: 0dp; top: 0dp; width: 190dp; height: 433dp; }
-#panel { decorator: ninepatch(panel, panel-medio); }
-#borde { decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+#panel { left: -7dp; top: -7dp; width: 204dp; height: 447dp; decorator: ninepatch(ventana, ventana-medio); }
+#borde { left: 3dp; top: 3dp; width: 184dp; height: 427dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
 
 /* The title's row: the name, the set's options and the cross, over the line that fades. */
-#titulo { left: 9dp; top: 4dp; width: 72dp; height: 15dp; line-height: 15dp; font-size: 8dp; font-weight: bold; }
-#raya { left: 5dp; top: 20dp; width: 180dp; height: 1dp; image-color: #d9b062; }
-#set { left: 84dp; top: 4dp; width: 76dp; height: 15dp; line-height: 15dp; font-size: 6.4dp; text-align: right; color: #7f7869; }
+#titulo { left: 13dp; top: 7dp; width: 66dp; height: 16dp; line-height: 16dp; font-size: 10dp; font-weight: bold; }
+#raya { left: 8dp; top: 25dp; width: 174dp; height: 1dp; image-color: #d9b062; }
+#set { left: 80dp; top: 8dp; width: 76dp; height: 15dp; line-height: 15dp; font-size: 6.4dp; text-align: right; color: #7f7869; }
 #set.activo { color: #f0d38a; }
-#set-punto { left: 162dp; top: 10dp; width: 3.5dp; height: 3.5dp; image-color: #f0d38a; }
-#cerrar { left: 169dp; top: 3dp; width: 18dp; height: 16dp; }
-#cerrar img { left: 5dp; top: 4.5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#set-punto { left: 158dp; top: 14dp; width: 3.5dp; height: 3.5dp; image-color: #f0d38a; }
+#cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+#cerrar img { left: 5dp; top: 5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
 #cerrar img.encima { image-color: #f0d38a; }
 
 /* The twelve boxes, in four columns of 40: what is worn in three, by the body's rows, with the wings over the last two,
    as wide as the widest, and the pendant and the rings in the fourth. */
-#puesto-8 { left: 9dp; top: 29dp; width: 40dp; height: 40dp; }
-#puesto-2 { left: 53dp; top: 29dp; width: 40dp; height: 40dp; }
-#puesto-7 { left: 97dp; top: 29dp; width: 84dp; height: 40dp; }
-#puesto-0 { left: 9dp; top: 73dp; width: 40dp; height: 60dp; }
-#puesto-3 { left: 53dp; top: 73dp; width: 40dp; height: 60dp; }
-#puesto-1 { left: 97dp; top: 73dp; width: 40dp; height: 60dp; }
-#puesto-5 { left: 9dp; top: 137dp; width: 40dp; height: 40dp; }
-#puesto-4 { left: 53dp; top: 137dp; width: 40dp; height: 40dp; }
-#puesto-6 { left: 97dp; top: 137dp; width: 40dp; height: 40dp; }
-#puesto-9 { left: 141dp; top: 73dp; width: 40dp; height: 32dp; }
-#puesto-10 { left: 141dp; top: 109dp; width: 40dp; height: 32dp; }
-#puesto-11 { left: 141dp; top: 145dp; width: 40dp; height: 32dp; }
+#puesto-8 { left: 9dp; top: 33dp; width: 40dp; height: 40dp; }
+#puesto-2 { left: 53dp; top: 33dp; width: 40dp; height: 40dp; }
+#puesto-7 { left: 97dp; top: 33dp; width: 84dp; height: 40dp; }
+#puesto-0 { left: 9dp; top: 77dp; width: 40dp; height: 60dp; }
+#puesto-3 { left: 53dp; top: 77dp; width: 40dp; height: 60dp; }
+#puesto-1 { left: 97dp; top: 77dp; width: 40dp; height: 60dp; }
+#puesto-5 { left: 9dp; top: 141dp; width: 40dp; height: 40dp; }
+#puesto-4 { left: 53dp; top: 141dp; width: 40dp; height: 40dp; }
+#puesto-6 { left: 97dp; top: 141dp; width: 40dp; height: 40dp; }
+/* The game stands a jewel under its zone's middle: these three zones start 4 over their boxes and end 2 before them, for
+   the jewel to be nearer the box's middle. */
+#puesto-9 { left: 141dp; top: 73dp; width: 40dp; height: 34dp; }
+#puesto-10 { left: 141dp; top: 109dp; width: 40dp; height: 34dp; }
+#puesto-11 { left: 141dp; top: 145dp; width: 40dp; height: 34dp; }
 .caja, .puesto .pozo, .luz, .tono, .borde { left: 0dp; top: 0dp; width: 100%; height: 100%; }
+#puesto-9 .caja, #puesto-10 .caja, #puesto-11 .caja { top: 4dp; height: 32dp; }
 .pozo { decorator: ninepatch(pozo, pozo-medio); }
 .luz { decorator: image(inventario-luz.png fill); image-color: #8f8a8052; }
 .borde { decorator: ninepatch(pozo-borde, pozo-borde-medio); image-color: #4a3f24; }
@@ -124,9 +124,10 @@ div, img {
 [kind="rota"] .tono { background-color: #d8261a66; }
 
 /* The grid in its well: a cell's left and top edges are the lines, which are never thinner than a pixel, and the cells
-   under the mouse, or under what it holds, join. */
-#bolsa { left: 9dp; top: 184dp; width: 172dp; height: 172dp; }
-#grilla { left: 15dp; top: 190dp; width: 160dp; height: 160dp; }
+   under the mouse, or under what it holds, join. The last lines, at the right and the bottom, are `grilla-fin`'s. */
+#bolsa { left: 9dp; top: 187dp; width: 172dp; height: 172dp; }
+#grilla { left: 15dp; top: 193dp; width: 160dp; height: 160dp; }
+#grilla-fin { left: 15dp; top: 193dp; width: 160dp; height: 160dp; border-right: 0.5dp #2f3036; border-bottom: 0.5dp #2f3036; }
 .lugar { position: static; float: left; width: 20dp; height: 20dp; }
 .celda {
     position: static;
@@ -134,16 +135,16 @@ div, img {
     width: 20dp;
     height: 20dp;
     background-color: #16171a;
-    border-left: 0.5dp #0b0c0e;
-    border-top: 0.5dp #0b0c0e;
+    border-left: 0.5dp #2f3036;
+    border-top: 0.5dp #2f3036;
 }
 .celda[kind="gris"] { background-color: #242019; }
 .celda[kind="encima"] { background-color: #6b5a34; border-color: #6b5a34; }
 .celda[kind="rechazada"] { background-color: #6d231b; border-color: #6d231b; }
 .celda[kind="joya"] { background-color: #275c2d; border-color: #275c2d; }
 
-/* The repair and the shop. */
-.boton { top: 364dp; width: 84dp; height: 20dp; }
+/* The repair and the shop: cream letters, gold with the mouse over, and white over the light of the one that is on. */
+.boton { top: 365dp; width: 84dp; height: 20dp; }
 #reparar { left: 9dp; }
 #tienda { left: 97dp; }
 .boton-fondo { left: 0dp; top: 0dp; width: 84dp; height: 20dp; decorator: ninepatch(boton, boton-medio); }
@@ -157,36 +158,38 @@ div, img {
 .boton-nombre div { position: static; line-height: 11dp; }
 .boton-nombre.encima { color: #f0d38a; }
 .boton-nombre.encima img { image-color: #f0d38a; }
+.boton-nombre.prendido { color: #fffaf0; }
+.boton-nombre.prendido img { image-color: #fffaf0; }
 .boton-nombre.apagado { color: #66614f; }
 .boton-nombre.apagado img { image-color: #4b4738; }
 
 /* The zen, at the foot: its color says how much, as the game's. */
-#zen-raya { left: 9dp; top: 393dp; width: 172dp; height: 0.7dp; background-color: #2d2e33; }
-#moneda { left: 10dp; top: 405dp; width: 11dp; height: 11dp; image-color: #d9b062; }
-#zen { left: 25dp; top: 403dp; width: 50dp; height: 15dp; line-height: 15dp; color: #a9a291; }
-#monto { left: 78dp; top: 403dp; width: 102dp; height: 15dp; line-height: 15dp; font-size: 8.5dp; font-weight: bold; text-align: right; }
+#zen-raya { left: 8dp; top: 393dp; width: 174dp; height: 0.9dp; background-color: #2d2e33; }
+#moneda { left: 13dp; top: 405dp; width: 11dp; height: 11dp; image-color: #d9b062; }
+#zen { left: 28dp; top: 403dp; width: 50dp; height: 15dp; line-height: 15dp; color: #a9a291; }
+#monto { left: 75dp; top: 403dp; width: 102dp; height: 15dp; line-height: 15dp; font-size: 8.5dp; font-weight: bold; text-align: right; }
 #monto[kind="cien-mil"] { color: #8fd08a; }
 #monto[kind="millon"] { color: #f2ab4e; }
 #monto[kind="diez-millones"] { color: #f07a62; }
 
-/* The helps: over their button, and the cross's under it. */
-.ayuda { width: 160dp; height: 13dp; }
+/* The helps: over their button, and the cross's under it, as the character window's. */
+.ayuda { width: 160dp; height: 17dp; }
 .ayuda div {
     position: static;
     display: inline-block;
     height: auto;
-    padding: 2dp 5dp 2dp 5dp;
+    padding: 3dp 6dp 3dp 6dp;
     line-height: 9dp;
-    font-weight: bold;
+    font-size: 7.4dp;
     white-space: nowrap;
-    background-color: #0b0c0ef5;
+    background-color: #0b0c0e;
     border: 1dp #d9b062;
     border-radius: 2dp;
 }
-#ayuda-cerrar { left: 25dp; top: 22dp; text-align: right; }
-#ayuda-reparar { left: 9dp; top: 346dp; }
-#ayuda-tienda { left: 21dp; top: 346dp; text-align: right; }
-.punta { top: 359dp; width: 8dp; height: 5dp; }
+#ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; text-align: right; }
+#ayuda-reparar { left: 9dp; top: 344dp; }
+#ayuda-tienda { left: 21dp; top: 344dp; text-align: right; }
+.punta { top: 360dp; width: 8dp; height: 5dp; }
 #punta-reparar { left: 47dp; }
 #punta-tienda { left: 135dp; }
 

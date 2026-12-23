@@ -21,6 +21,7 @@
 #include "support/SkinDocuments.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
@@ -57,28 +58,31 @@ constexpr float WindowHeight = 433.0f;
 constexpr float Near = 0.7f;
 constexpr std::size_t HelmSlot = 2;
 constexpr std::size_t ArmorSlot = 3;
+// The pendant and the two rings.
+constexpr std::size_t FirstJewelSlot = 9;
 
 // The places the skin gives the game, from the window's corner.
 Kernel::InventoryLayout ExampleLayout()
 {
     Kernel::InventoryLayout layout;
-    layout.grid = {15, 190, 160, 160};
-    layout.equipment = {{{9, 73, 40, 60},
-                         {97, 73, 40, 60},
-                         {53, 29, 40, 40},
-                         {53, 73, 40, 60},
-                         {53, 137, 40, 40},
-                         {9, 137, 40, 40},
-                         {97, 137, 40, 40},
-                         {97, 29, 84, 40},
-                         {9, 29, 40, 40},
-                         {141, 73, 40, 32},
-                         {141, 109, 40, 32},
-                         {141, 145, 40, 32}}};
-    layout.close = {169, 3, 18, 16};
-    layout.repair = {9, 364, 84, 20};
-    layout.shop = {97, 364, 84, 20};
-    layout.setLabel = {84, 4, 76, 15};
+    layout.grid = {15, 193, 160, 160};
+    layout.equipment = {{{9, 77, 40, 60},
+                         {97, 77, 40, 60},
+                         {53, 33, 40, 40},
+                         {53, 77, 40, 60},
+                         {53, 141, 40, 40},
+                         {9, 141, 40, 40},
+                         {97, 141, 40, 40},
+                         {97, 33, 84, 40},
+                         {9, 33, 40, 40},
+                         {141, 73, 40, 34},
+                         {141, 109, 40, 34},
+                         {141, 145, 40, 34}}};
+    layout.close = {163, 5, 19, 19};
+    layout.npcClose = layout.close;
+    layout.repair = {9, 365, 84, 20};
+    layout.shop = {97, 365, 84, 20};
+    layout.setLabel = {80, 8, 76, 15};
     return layout;
 }
 
@@ -88,6 +92,19 @@ Box BoxOf(const LayoutBox& zone)
 {
     return {static_cast<float>(zone.left), static_cast<float>(zone.top), static_cast<float>(zone.left + zone.width),
             static_cast<float>(zone.top + zone.height)};
+}
+
+// Where a slot's box is drawn: where its zone is, but for the jewels'. The game stands those under their zone's middle,
+// so the zone starts 4 over the box and ends 2 before it, for the jewel to be nearer the box's middle.
+Box DrawnBoxOf(const Kernel::InventoryLayout& layout, std::size_t slot)
+{
+    LayoutBox box = layout.equipment[slot];
+    if (slot >= FirstJewelSlot)
+    {
+        box.top += 4;
+        box.height = 32;
+    }
+    return BoxOf(box);
 }
 
 Box CellOf(const LayoutBox& grid, std::size_t column, std::size_t row)
@@ -166,6 +183,18 @@ public:
         return Draw(InventoryLayer::Numbers, view, {view.gridLeft, view.gridTop});
     }
 
+    // The color of a texture's middle.
+    [[nodiscard]] glm::vec3 MiddleOf(Render::TextureSlot slot) const
+    {
+        constexpr float Whole = 255.0f;
+        const auto found = m_documents.store.Find(slot);
+        if (!found.has_value())
+            return glm::vec3(0.0f);
+        const Data::Textures::Texture& texture = found->texture;
+        const auto at = static_cast<std::size_t>(4 * (texture.height / 2 * texture.width + texture.width / 2));
+        return glm::vec3(texture.pixels[at], texture.pixels[at + 1], texture.pixels[at + 2]) / Whole;
+    }
+
     void ExpectTheExamplesOwnFiles() const
     {
         GameGui::ExpectTheExamplesOwnFiles(*m_documents.host, InventoryDocuments);
@@ -222,7 +251,7 @@ std::vector<std::pair<std::string, Box>> PressedPlaces(const Kernel::InventoryLa
 void ExpectTheControls(const Hud::InventoryView& view, const Kernel::InventoryLayout& layout, const Pieces& pieces)
 {
     for (std::size_t slot = 0; slot < layout.equipment.size(); ++slot)
-        EXPECT_EQ(HasOver(pieces, PieceKind::Art, BoxOf(layout.equipment[slot])), slot != HelmSlot || view.helmetShown)
+        EXPECT_EQ(HasOver(pieces, PieceKind::Art, DrawnBoxOf(layout, slot)), slot != HelmSlot || view.helmetShown)
             << "equipment " << slot;
     for (std::size_t cell = 0; cell < view.cells.size(); ++cell)
         EXPECT_TRUE(HasOver(pieces, PieceKind::Flat,
@@ -441,6 +470,19 @@ TEST_F(ExampleInventoryTest, EachCellHasItsKindsColor)
     }
 }
 
+// The light a color gives, by WCAG but with a gamma of 2.
+float LuminanceOf(glm::vec3 color)
+{
+    return 0.2126f * color.r * color.r + 0.7152f * color.g * color.g + 0.0722f * color.b * color.b;
+}
+
+// WCAG's contrast of two colors, from 1 to 21.
+float ContrastOf(glm::vec3 one, glm::vec3 other)
+{
+    const auto [least, most] = std::minmax({LuminanceOf(one), LuminanceOf(other)});
+    return (most + 0.05f) / (least + 0.05f);
+}
+
 // One of the two buttons at the foot: its place and the view's fields that say its state.
 struct ButtonFields
 {
@@ -449,6 +491,21 @@ struct ButtonFields
     Hud::InventoryHelp Hud::InventoryView::*help = nullptr;
     bool Hud::InventoryView::*on = nullptr;
 };
+
+// The word over the light of a button that is on: WCAG's enhanced contrast, 7 to 1, against the light's middle.
+void ExpectTheWordToRead(const ExampleOnScreen& example, const Pieces& pieces, const Box& button, const Box& light)
+{
+    constexpr float Enhanced = 7.0f;
+    const auto lit = PieceOver(pieces, PieceKind::Art, light);
+    ASSERT_NE(lit, pieces.end());
+    ASSERT_TRUE(lit->texture.has_value());
+    const glm::vec3 under = example.MiddleOf(*lit->texture);
+    const auto word =
+        std::ranges::find_if(pieces, [&button](const DrawnPiece& piece)
+                             { return piece.kind == PieceKind::Letters && IsInside(piece.box, button, Near); });
+    ASSERT_NE(word, pieces.end());
+    EXPECT_GE(ContrastOf(glm::vec3(word->color), under), Enhanced);
+}
 
 // Not at hand, at hand, with the mouse over it (and its help) and with its mode or its window on.
 TEST_F(ExampleInventoryTest, EachButtonSaysItsState)
@@ -475,6 +532,8 @@ TEST_F(ExampleInventoryTest, EachButtonSaysItsState)
             const Pieces pieces = example.DrawTheWindow(view);
             EXPECT_EQ(HasInside(pieces, PieceKind::Letters, helpBox), isShown && isUnderTheMouse);
             EXPECT_EQ(HasOver(pieces, PieceKind::Art, light), isShown && isOn);
+            if (isShown && isOn)
+                ExpectTheWordToRead(example, pieces, box, light);
             return LookOf(pieces, light);
         };
         const auto notAtHand = lookWith(false, false, false);

@@ -1062,9 +1062,19 @@ Core::Expected<void, std::string> ToggleThePersonalShop(Ui::PanelRegistry& panel
     return {};
 }
 
+// Closes the inventory with the click on its cross (0x5e56b0..0x5e5717, and the same without an NPC).
+Core::Expected<void, std::string> CloseTheInventory(Kernel::MouseState& mouse, Ui::PanelRegistry& panels)
+{
+    mouse.pendingClick = false;
+    mouse.updateTime = 0;
+    mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
+    if (auto closed = panels.Close(Ui::InventoryPanel); !closed.HasValue())
+        return Core::Unexpected(std::move(closed).Error());
+    return {};
+}
+
 // 0x5e545f..0x5e5717: the foot buttons (repair, close and the personal shop) and the S, without the trainer's box
-// (0x449c00). With an event NPC's window (0x1000 or 0x4000), only close at x + 0x19; MuRet already stopped with it
-// open.
+// (0x449c00). With an event NPC's window (0x1000 or 0x4000), only close, in the layout's npcClose.
 Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& context, const ModuleStates& states,
                                                      Ui::PanelRegistry& panels, std::uint16_t level)
 {
@@ -1078,7 +1088,11 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
     if (state.delegated.trainer == TrainerWithBox)
         return {};
     if (panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel))
-        return {};
+    {
+        if (!inFoot(layout.npcClose) || !mouse.pendingClick)
+            return {};
+        return CloseTheInventory(mouse, panels);
+    }
     if (panels.IsOpen(Ui::TradePanel) || panels.IsOpen(Ui::NpcShopPanel) || panels.IsOpen(Ui::WarehousePanel) ||
         panels.IsOpen(Ui::ChaosBoxPanel) || state.field78abb00 != 0)
         return {};
@@ -1093,11 +1107,8 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
     }
     if (inFoot(layout.close) && mouse.pendingClick)
     {
-        mouse.pendingClick = false;
-        mouse.updateTime = 0;
-        mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
-        if (auto closed = panels.Close(Ui::InventoryPanel); !closed.HasValue())
-            return Core::Unexpected(std::move(closed).Error());
+        if (auto closed = CloseTheInventory(mouse, panels); !closed.HasValue())
+            return closed;
     }
     if (inFoot(layout.shop))
     {

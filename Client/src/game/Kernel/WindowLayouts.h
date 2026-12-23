@@ -47,6 +47,9 @@ struct InventoryLayout
                                                             {55, 152, 20, 20},
                                                             {115, 152, 20, 20}}};
     LayoutBox close{20, 395, 24, 24};
+    // The close button's click with an NPC's window open (the shop, the warehouse, the chaos box or an event's), which
+    // the original takes 5 to the right of `close`.
+    LayoutBox npcClose{25, 395, 24, 24};
     LayoutBox repair{48, 395, 24, 24};
     LayoutBox shop{76, 395, 24, 24};
     LayoutBox setLabel{14, 22, 162, 20};

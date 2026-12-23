@@ -81,6 +81,8 @@ mu-img, mu-text, mu-help, mu-number, div {
 
 /* The close, repair and personal shop buttons, 24 × 24, each with its help above (0x5f27ff). */
 #close, #close-zone { left: 20dp; top: 395dp; width: 24dp; height: 24dp; }
+/* The close button's click with an NPC's window open, 5 to the right of the button (0x5ee0c1). */
+#npc-close-zone { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
 #repair, #repair-on, #repair-zone { left: 48dp; top: 395dp; width: 24dp; height: 24dp; }
 #shop, #shop-open, #shop-zone { left: 76dp; top: 395dp; width: 24dp; height: 24dp; }
 #close-help { left: 20dp; top: 382dp; }

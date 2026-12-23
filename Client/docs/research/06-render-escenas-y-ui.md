@@ -3019,12 +3019,13 @@ la caja del entrenador, la ventana de un NPC de evento ni las otras (`0x20`, `0x
 `0x78abb00`), los botones del pie en y + `0x18b` a y + `0x1a3`: reparar (x + `0x30` a x + `0x48`, nivel 50 o más,
 que además deja `0x78abb10` en 1) invierte `0x78abb0c`; cerrar (x + `0x14` a x + `0x2c`) pone `0x77f3b10` en 0 y
 `0x6c8dcc` en 6 y cierra el inventario; la tienda personal (x + `0x4c` a x + 100, nivel 6 o más) y la S
-(`0x553520(0x53)`, sin el campo del chat) abren o cierran `0x800`. Por último, las grillas de las otras ventanas, la
-caja del entrenador (`0x44ad10`) y el cartel del set (`0x40e6c0`, Q-C472). Las hermanas empiezan con su `IsOpen`:
-`0x5e5920` (`0x1000` y `0x4000`), `0x5fe610` (`0x100`), `0x5ea060` (`0x40`), `0x5ecde0` (`0x20`), `0x5ea290`
-(`0x800` y `0x20000`) y `0x5ed960` (`0x10000`). **Los `rand()` del paso** sin nada bajo el mouse: 13 cierres del
-registro (los doce lugares y el nivel) y 8 consultas (2 de las marcas, 2 de los botones, 2 de las otras grillas y 2
-de las hermanas): **50.032**; con el mouse arriba de la grilla, 12 cierres más (46.176).
+(`0x553520(0x53)`, sin el campo del chat) abren o cierran `0x800`. Con la ventana de un NPC de evento (`0x1000` o
+`0x4000`) queda solo cerrar, 5 a la derecha (x + `0x19` a x + `0x31`, `0x5e56b0..0x5e5717`), con lo mismo. Por último,
+las grillas de las otras ventanas, la caja del entrenador (`0x44ad10`) y el cartel del set (`0x40e6c0`, Q-C472). Las
+hermanas empiezan con su `IsOpen`: `0x5e5920` (`0x1000` y `0x4000`), `0x5fe610` (`0x100`), `0x5ea060` (`0x40`),
+`0x5ecde0` (`0x20`), `0x5ea290` (`0x800` y `0x20000`) y `0x5ed960` (`0x10000`). **Los `rand()` del paso** sin nada bajo
+el mouse: 13 cierres del registro (los doce lugares y el nivel) y 8 consultas (2 de las marcas, 2 de los botones, 2 de
+las otras grillas y 2 de las hermanas): **50.032**; con el mouse arriba de la grilla, 12 cierres más (46.176).
 
 **El ítem del cursor** (CL8 hito 4, 2026-11-12, *estático*). `0x7879f80` es un ítem entero (0x48 bytes) y
 `0x7879fbc` su cuenta; lo acompañan la grilla de origen (`0x78ab9b8`: el inventario u otra), el lugar de origen
