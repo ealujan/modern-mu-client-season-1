@@ -240,7 +240,7 @@ protected:
     void WalkTo(float fromX, float fromY, float toX, float toY)
     {
         constexpr float Step = 4.0f;
-        const auto steps = static_cast<int>(std::ceil(std::hypot(toX - fromX, toY - fromY) / Step));
+        const auto steps = static_cast<int>(std::ceil(std::max(std::abs(toX - fromX), std::abs(toY - fromY)) / Step));
         for (int step = 0; step <= steps; ++step)
         {
             const float part = static_cast<float>(step) / static_cast<float>(steps);
