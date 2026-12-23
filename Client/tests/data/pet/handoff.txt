@@ -317,3 +317,7 @@ layer 1920x1080 in pet character-and-pet
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out pet character-and-pet
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in pet character-and-pet-without-raven
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out pet character-and-pet-without-raven
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
