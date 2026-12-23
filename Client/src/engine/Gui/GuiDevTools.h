@@ -42,6 +42,9 @@ private:
     // What to read again of `window`, of the skin files in `changedFiles` and the art in `changedArt`.
     void Follow(const GuiWindowFiles& window, const std::set<std::string>& changedFiles,
                 const std::set<std::string>& changedArt);
+    // The stamps of the art the windows list now and did not at this look: a reopen asks for art for the first time
+    // (a set stops at its first member that fails), and the next look must see it change.
+    void RememberNewArt();
     // The window's style read again after `style` changed; reopened if RmlUi warns about it.
     void Restyle(WindowId window, const std::string& style);
 

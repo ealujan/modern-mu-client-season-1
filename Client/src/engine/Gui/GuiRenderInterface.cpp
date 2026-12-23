@@ -19,6 +19,7 @@
 #include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int2.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -64,6 +65,7 @@ GuiRenderInterface::GuiRenderInterface(GuiTextures& textures, Core::Log& log) : 
 
 void GuiRenderInterface::Enter(WindowId window, Render::GuiDrawList* list, glm::ivec2 offset)
 {
+    ReleaseDrawn();
     m_window = window;
     m_list = list;
     m_offset = offset;
@@ -220,8 +222,46 @@ void GuiRenderInterface::ReleaseTexture(Rml::TextureHandle texture)
     const std::optional<Render::TextureSlot> slot = SlotOf(texture);
     if (slot.has_value())
     {
-        m_textures.Release(*slot);
+        m_released.push_back(*slot);
+        ReleaseDrawn();
     }
+}
+
+void GuiRenderInterface::ReleaseDrawn()
+{
+    std::erase_if(m_released,
+                  [this](Render::TextureSlot slot)
+                  {
+                      if (StillToDraw(slot))
+                      {
+                          return false;
+                      }
+                      m_textures.Release(slot);
+                      return true;
+                  });
+}
+
+bool GuiRenderInterface::StillToDraw(Render::TextureSlot slot) const
+{
+    std::set<const Render::GuiDrawList*> lists;
+    for (const auto& [handle, geometry] : m_geometry)
+    {
+        if (geometry.list != nullptr)
+        {
+            lists.insert(geometry.list);
+        }
+    }
+    return std::ranges::any_of(lists,
+                               [slot](const Render::GuiDrawList* list)
+                               {
+                                   return std::ranges::any_of(list->Commands(),
+                                                              [slot, list](const Render::GuiDrawCommand& command)
+                                                              {
+                                                                  return command.texture.has_value() &&
+                                                                         command.texture->value == slot.value &&
+                                                                         !list->Vertices(command.mesh).empty();
+                                                              });
+                               });
 }
 
 void GuiRenderInterface::EnableScissorRegion(bool enable)
