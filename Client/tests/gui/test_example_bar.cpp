@@ -1,11 +1,12 @@
 #include "Gui/BarWindows.h"
+#include "gui/support/ExampleArt.h"
 #include "gui/support/SkinWindows.h"
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "Data/Textures/PngImage.h"
 #include "Data/Textures/Sampling.h"
+#include "Data/Textures/Texture.h"
 #include "Gui/GuiHost.h"
 #include "Gui/SkinFiles.h"
 #include "Hud/BarView.h"
@@ -16,7 +17,6 @@
 #include "support/ExampleBarZones.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
-#include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/OriginalBarZones.h"
 #include "support/RecordingSink.h"
@@ -30,7 +30,6 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <filesystem>
 #include <format>
 #include <limits>
 #include <map>
@@ -40,7 +39,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 // The example skin's bottom bar (skins Task 4): two documents, its own art and letters, and the bar's model and zones
@@ -51,7 +49,6 @@ namespace
 {
 using Tests::OriginalBarZone;
 
-constexpr std::string_view Example = "ejemplo";
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize Hd{1600, 900};
 // The art of season1's bar, which the example draws none of.
@@ -147,7 +144,8 @@ protected:
     std::vector<OriginalBarZone> m_zones;
 };
 
-TEST_F(ExampleBarTest, TheExampleBringsOnlyTheBar)
+// The gauges and the bar's own layer have nothing of theirs: the example draws them in its other two.
+TEST_F(ExampleBarTest, TheBarIsInTwoDocuments)
 {
     Tests::SkinDocuments documents = ExampleDocuments(Xga);
     const auto windows = documents.OpenWindows<BarWindows>();
@@ -249,27 +247,6 @@ TEST_F(ExampleBarTest, TheExampleKeepsThePortedPiecesPlaces)
     }
 }
 
-// The size of each of the example's PNGs.
-std::set<std::pair<int, int>> ArtSizes()
-{
-    std::set<std::pair<int, int>> sizes;
-    for (const std::filesystem::directory_entry& file :
-         std::filesystem::directory_iterator(InterfaceRoot() / "skins" / Example))
-    {
-        if (file.path().extension() != ".png")
-            continue;
-        const std::optional<std::vector<char>> bytes = Tests::ReadFileBytes(file.path());
-        EXPECT_TRUE(bytes.has_value()) << file.path();
-        if (!bytes.has_value())
-            continue;
-        const auto decoded = Data::Textures::DecodePng(std::as_bytes(std::span(*bytes)));
-        EXPECT_TRUE(decoded.HasValue()) << file.path();
-        if (decoded.HasValue())
-            sizes.emplace(decoded.Value().width, decoded.Value().height);
-    }
-    return sizes;
-}
-
 // The textures of the commands in `list`, told apart: the skin's PNGs, pages RmlUi generated (its letters) and the
 // game's art, which samples Nearest.
 struct DrawnTextures
@@ -280,7 +257,7 @@ struct DrawnTextures
 };
 
 DrawnTextures TexturesOf(const Render::GuiDrawList& list, const Tests::FakeTextureStore& store,
-                         const std::set<std::pair<int, int>>& artSizes)
+                         std::span<const Data::Textures::Texture> art)
 {
     DrawnTextures drawn;
     for (const Render::GuiDrawCommand& command : list.Commands())
@@ -290,7 +267,7 @@ DrawnTextures TexturesOf(const Render::GuiDrawList& list, const Tests::FakeTextu
             continue;
         if (texture->sampling.filter == Data::Textures::Filter::Nearest)
             ++drawn.gameArt;
-        else if (artSizes.contains({texture->texture.width, texture->texture.height}))
+        else if (IsOneOf(art, texture->texture))
             ++drawn.skinArt;
         else
             ++drawn.pages;
@@ -300,7 +277,7 @@ DrawnTextures TexturesOf(const Render::GuiDrawList& list, const Tests::FakeTextu
 
 TEST_F(ExampleBarTest, TheExampleDrawsWithItsOwnArtAndLetters)
 {
-    const std::set<std::pair<int, int>> sizes = ArtSizes();
+    const std::vector<Data::Textures::Texture> own = ExampleArt();
     Tests::SkinDocuments documents = ExampleDocuments(Xga);
     const auto windows = documents.OpenWindows<BarWindows>();
     ASSERT_NE(windows, nullptr);
@@ -308,7 +285,7 @@ TEST_F(ExampleBarTest, TheExampleDrawsWithItsOwnArtAndLetters)
     for (const Hud::BarLayer layer : {Hud::BarLayer::Fondo, Hud::BarLayer::Frente})
     {
         static_cast<void>(CommandsOf(documents, *windows, layer, m_view));
-        const DrawnTextures drawn = TexturesOf(documents.list, documents.store, sizes);
+        const DrawnTextures drawn = TexturesOf(documents.list, documents.store, own);
         EXPECT_GT(drawn.skinArt, 0u);
         EXPECT_GT(drawn.pages, 0u);
         EXPECT_EQ(drawn.gameArt > 0, layer == Hud::BarLayer::Frente) << "only the skill icons are the game's";
