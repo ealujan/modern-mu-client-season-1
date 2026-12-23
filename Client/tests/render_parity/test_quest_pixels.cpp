@@ -31,7 +31,7 @@ protected:
     {
         PortedPixelsTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
-        Load("quest", QuestArtSlots);
+        Load(MU_CLIENT_TEST_DATA_DIR "/quest", QuestArtSlots);
     }
 
     // The states from `first`, every `step`.

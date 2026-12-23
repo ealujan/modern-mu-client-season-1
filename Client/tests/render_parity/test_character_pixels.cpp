@@ -27,7 +27,7 @@ protected:
     {
         PortedPixelsTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
-        Load("character", CharacterArtSlots);
+        Load(MU_CLIENT_TEST_DATA_DIR "/character", CharacterArtSlots);
     }
 
     void ExpectTheSamePixelsOn(Core::PixelSize screen)
