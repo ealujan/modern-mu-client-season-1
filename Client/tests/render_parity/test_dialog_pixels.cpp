@@ -139,8 +139,10 @@ protected:
     }
 
     // Both backends draw the ported quads and the documents, and each draws the two alike: not a pixel apart.
-    void ExpectTheSamePixelsOn(Core::PixelSize screen, const std::vector<const DialogState*>& states)
+    void ExpectTheSamePixelsOn(Core::PixelSize screen, const std::vector<const DialogState*>& states,
+                               std::size_t expected)
     {
+        ASSERT_EQ(states.size(), expected);
         ParityTargets targets(screen);
         targets.Open(TinyFonts(m_folder.Path()));
         if (IsSkipped() || HasFatalFailure())
@@ -217,24 +219,28 @@ protected:
     std::map<std::string, RecordedCase, std::less<>> m_ported;
 };
 
+// Every state of each group: a fill that starts to stop must not drop one without a word.
+constexpr std::size_t NoticeStates = 67;
+constexpr std::size_t BoxStates = 138;
+
 TEST_F(DialogPixelsTest, TheNoticesArePixelIdenticalAt1024x768)
 {
-    ExpectTheSamePixelsOn(Xga, MenuAndNoticeStates(m_data));
+    ExpectTheSamePixelsOn(Xga, MenuAndNoticeStates(m_data), NoticeStates);
 }
 
 TEST_F(DialogPixelsTest, TheNoticesArePixelIdenticalAt1920x1080)
 {
-    ExpectTheSamePixelsOn(FullHd, MenuAndNoticeStates(m_data));
+    ExpectTheSamePixelsOn(FullHd, MenuAndNoticeStates(m_data), NoticeStates);
 }
 
 TEST_F(DialogPixelsTest, TheBoxesAndQuestionsArePixelIdenticalAt1024x768)
 {
-    ExpectTheSamePixelsOn(Xga, BoxAndQuestionDocumentStates(m_data));
+    ExpectTheSamePixelsOn(Xga, BoxAndQuestionDocumentStates(m_data), BoxStates);
 }
 
 TEST_F(DialogPixelsTest, TheBoxesAndQuestionsArePixelIdenticalAt1920x1080)
 {
-    ExpectTheSamePixelsOn(FullHd, BoxAndQuestionDocumentStates(m_data));
+    ExpectTheSamePixelsOn(FullHd, BoxAndQuestionDocumentStates(m_data), BoxStates);
 }
 } // namespace
 } // namespace Client::Tests

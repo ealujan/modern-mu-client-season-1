@@ -158,15 +158,6 @@ LoadedTexture TexelsIn(TextureSlot slot, Sampling sampling)
                                  .pixels = std::vector<std::uint8_t>(Texels.begin(), Texels.end())}};
 }
 
-LoadedTexture SolidIn(TextureSlot slot)
-{
-    LoadedTexture solid = TexelsIn(slot, Sampling{});
-    std::vector<std::uint8_t>& pixels = solid.texture.pixels;
-    for (std::size_t at = 4; at < pixels.size(); ++at)
-        pixels[at] = pixels[at % 4];
-    return solid;
-}
-
 // A pixel quad without flags: [left, right) × [bottom, top) with y up, the whole texture repeated `repeats` times.
 Render::OriginalQuad PixelQuad(TextureSlot slot, float left, float bottom, float right, float top, float repeats = 1.0f)
 {
@@ -1322,16 +1313,20 @@ protected:
         ASSERT_FALSE(pieces.empty());
         std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
         textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
-        // One color each: the item's passes take their UVs from its normals, and a UV on the edge between two texels
-        // picks one or the other in each backend.
-        textures.push_back(SolidIn(DialogItemsRig{}.uiModels.textures.front()));
-        textures.push_back(SolidIn(ChromeSlot));
+        // The fruit's two passes both force the chrome's slot.
+        textures.push_back(TexelsIn(ChromeSlot, Sampling{}));
         const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         const auto frame = [&](bool withTheDialog, bool withTheItem)
         {
             return [&, withTheDialog, withTheItem](SceneCanvas& canvas)
             {
+                // The game's world pass comes first and initializes the material: it leaves the depth test in
+                // LESS_OR_EQUAL, without which OpenGL rejects the item's second pass.
+                Render::Pass3D world = TestPass(canvas.screen);
+                world.clearDepth = true;
+                canvas.models.Begin(world);
+                canvas.flushModels();
                 canvas.sprites.SetBlend(Render::BlendMode::Opaque);
                 canvas.sprites.Quad(Render::OriginalQuad{.slot = CheckerSlot,
                                                          .x = 0.0f,
@@ -1359,8 +1354,28 @@ protected:
         if (withItem)
         {
             const ParityPictures noItem = m_targets->Draw(frame(true, false));
-            EXPECT_GT(ComparePictures(pictures.openGl, noItem.openGl).differingPixels, 0u) << "the item is drawn";
+            constexpr std::size_t ItemPixelsAtLeast = 3000;
+            EXPECT_GT(ComparePictures(pictures.openGl, noItem.openGl).differingPixels, ItemPixelsAtLeast)
+                << "the item is drawn";
+            EXPECT_GT(LitPixelsOfTheItem(pictures.openGl, noItem.openGl), ItemPixelsAtLeast) << "and not all black";
         }
+    }
+
+    // The pixels the item changed that are not black.
+    static std::size_t LitPixelsOfTheItem(const std::vector<std::uint8_t>& with,
+                                          const std::vector<std::uint8_t>& without)
+    {
+        std::size_t lit = 0;
+        for (std::size_t at = 0; at + RgbBytes <= with.size(); at += RgbBytes)
+        {
+            const auto pixel = with.begin() + static_cast<std::ptrdiff_t>(at);
+            const bool changed =
+                !std::equal(pixel, pixel + RgbBytes, without.begin() + static_cast<std::ptrdiff_t>(at));
+            lit += changed && std::any_of(pixel, pixel + RgbBytes, [](std::uint8_t channel) { return channel != 0; })
+                       ? 1U
+                       : 0U;
+        }
+        return lit;
     }
 
     static constexpr float ItemModelSize = 200.0f;

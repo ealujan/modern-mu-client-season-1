@@ -14,6 +14,7 @@
 #include "Render/Pass3D.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ModelBatch.h"
+#include "Render/ModelVertex.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/Widget.h"
@@ -21,8 +22,10 @@
 #include "support/DialogScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiScenes.h"
+#include "support/RecordingFrameTarget.h"
 #include "support/ScopedInterfaceScale.h"
 
+#include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -370,22 +373,44 @@ protected:
     }
 };
 
+// The 3D item's vertices in the last frame drawn: its pass is the frame's last one.
+std::vector<glm::vec3> ItemVerticesOf(const std::vector<Tests::FrameEvent>& events)
+{
+    const auto last =
+        std::ranges::find(events.rbegin(), events.rend(), Tests::FrameEvent::Kind::Models, &Tests::FrameEvent::kind);
+    std::vector<glm::vec3> vertices;
+    if (last != events.rend())
+    {
+        for (const Render::ModelVertex& vertex : last->modelVertices)
+            vertices.push_back(vertex.position);
+    }
+    return vertices;
+}
+
 // The item of 0x96 as a real frame draws it: the port answers the original's box until the document's first draw after
-// the opening, then the moved zone.
+// the opening, then the moved zone, and the frame's item stands where the port says.
 TEST_F(MovedDialogSceneTest, TheItemStandsInTheOriginalBoxUntilTheFirstDraw)
 {
     Ui::PushDialog(m_world->Dialogs(), ItemQuestionId);
-    const Ui::DialogPorts& ports = m_world->States().dialogPorts;
+    Ui::DialogPorts& ports = m_world->States().dialogPorts;
     ASSERT_TRUE(ports.itemBox != nullptr);
     ExpectTheBox(ports.itemBox(), OriginalItemBox);
     Run("the question drawn");
     ExpectTheBox(ports.itemBox(), MovedItemBox);
+
+    const std::vector<glm::vec3> inTheMovedZone = ItemVerticesOf(m_target.frames.back().events);
+    ASSERT_FALSE(inTheMovedZone.empty());
+    const auto moved = std::exchange(ports.itemBox, [] { return std::optional<Ui::DialogItemBox>(); });
+    Run("the question with its item in the original box");
+    ports.itemBox = moved;
+    EXPECT_NE(ItemVerticesOf(m_target.frames.back().events), inTheMovedZone) << "the frame's item stage asks the port";
 
     Ui::PushDialog(m_world->Dialogs(), 0);
     Ui::PushDialog(m_world->Dialogs(), ItemQuestionId);
     ExpectTheBox(ports.itemBox(), OriginalItemBox);
     Run("the question drawn again");
     ExpectTheBox(ports.itemBox(), MovedItemBox);
+    EXPECT_EQ(ItemVerticesOf(m_target.frames.back().events), inTheMovedZone);
 }
 
 TEST_F(DialogZonesTest, TheItemZoneIsTheOriginalsAtEveryPixel)

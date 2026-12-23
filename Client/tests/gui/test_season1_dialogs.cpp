@@ -94,7 +94,8 @@ protected:
         return Tests::GuiVertices(windows.documents.list, windows.documents.store, *m_art);
     }
 
-    void ExpectTheStatesOn(DialogDocuments& windows, const std::vector<const DialogState*>& states, std::size_t least)
+    void ExpectTheStatesOn(DialogDocuments& windows, const std::vector<const DialogState*>& states,
+                           std::size_t expected)
     {
         std::size_t drawn = 0;
         for (const DialogState* state : states)
@@ -109,7 +110,7 @@ protected:
             EXPECT_TRUE(scene.sprites.Vertices().empty());
             drawn += recorded->vertices.empty() ? 0U : 1U;
         }
-        EXPECT_GE(drawn, least);
+        EXPECT_EQ(drawn, expected);
         Tests::ExpectNoWarning(windows.documents.sink);
     }
 
@@ -125,7 +126,9 @@ TEST_F(Season1DialogsTest, TheNoticeDocumentsDrawTheRecordedTexts)
     {
         DialogDocuments windows(screen);
         ASSERT_TRUE(windows.Opened());
-        ExpectTheStatesOn(windows, Tests::MenuAndNoticeStates(m_data), 60);
+        const std::vector<const DialogState*> states = Tests::MenuAndNoticeStates(m_data);
+        ASSERT_EQ(states.size(), 67U);
+        ExpectTheStatesOn(windows, states, 66);
     }
 }
 
@@ -135,7 +138,9 @@ TEST_F(Season1DialogsTest, TheBoxesAndQuestionsDrawTheRecordedTexts)
     {
         DialogDocuments windows(screen);
         ASSERT_TRUE(windows.Opened());
-        ExpectTheStatesOn(windows, Tests::BoxAndQuestionDocumentStates(m_data), 100);
+        const std::vector<const DialogState*> states = Tests::BoxAndQuestionDocumentStates(m_data);
+        ASSERT_EQ(states.size(), 138U);
+        ExpectTheStatesOn(windows, states, 138);
     }
 }
 
