@@ -99,6 +99,8 @@ struct TooltipScene
     explicit TooltipScene(Core::PixelSize screen)
     {
         sprites.Begin(screen);
+        // Every caller of the box hands it over Opaque, and each box leaves it so.
+        sprites.SetBlend(Render::BlendMode::Opaque);
         context.send = [this](const Protocol::Outgoing& outgoing)
         {
             std::string hex;
@@ -175,6 +177,7 @@ struct TooltipDrawn
 {
     RecordedCase quads;
     std::string after; // the state, the screen and AfterLine
+    std::string cache; // the text cache's entries and used slots
 };
 
 // `state` on `screen`: prepared, then drawn by `draw` on the scene's canvas and interface size.
@@ -195,6 +198,7 @@ inline TooltipDrawn DrawnTooltip(const TooltipState& state, Core::PixelSize scre
                                                        { return InventoryTextureName(scene.store, slot); }),
                                 .handOff = HandOffOf(scene.sprites)};
     result.after = std::format("{} {}x{} {}", state.name, screen.width, screen.height, AfterLine(scene));
+    result.cache = std::format("cache={} slots={}", scene.cache.Size(), scene.cache.UsedSlots());
     return result;
 }
 
@@ -293,6 +297,33 @@ inline void TheHalfRows(TooltipScene& scene)
                      {"the last", Tooltips::TooltipWhiteOnRed, 1}});
 }
 
+// Lines past the count, longer than the drawn ones, bold and on a background: the leftovers of the last tooltip.
+inline void TheLinesPastTheCount(TooltipScene& scene)
+{
+    std::vector<BoxLine> lines = PlainLines();
+    lines.push_back({"a leftover line, longer than any drawn one", Tooltips::TooltipWhiteOnRed, 1});
+    lines.push_back({"and another leftover, as long as the first", Tooltips::TooltipGreenOnRed, 1});
+    PutLines(scene, lines);
+    scene.box.count = static_cast<std::int32_t>(PlainLines().size());
+}
+
+// Gap rows with the bold and the colour an older tooltip left, the last one of the other font than the text above.
+inline void TheGapsWithLeftovers(TooltipScene& scene)
+{
+    PutLines(scene, {{"the first", Tooltips::TooltipBlue, 0},
+                     {"\n", Tooltips::TooltipWhiteOnRed, 1},
+                     {" ", Tooltips::TooltipWhiteOnBlue, 1},
+                     {"on a background", Tooltips::TooltipWhiteOnTeal, 0},
+                     {"\n", Tooltips::TooltipRed, 1}});
+}
+
+// No line at all, over an old bold, from a font the box never sets: it stays in the DC.
+inline void TheEmptyFirstLine(TooltipScene& scene)
+{
+    scene.world.Hud().dcFont = Render::Text::FontKind::BigBold;
+    PutLines(scene, {{"", Tooltips::TooltipRed, 1}, {"not reached"}});
+}
+
 inline std::vector<TooltipState> BoxStates()
 {
     using Render::Canvas;
@@ -358,6 +389,11 @@ inline std::vector<TooltipState> BoxStates()
                      PutLines(scene, PlainLines());
                      scene.interfacePercent = 150;
                  }),
+        // Drawn right, the leftovers leave no trace.
+        TooltipState{
+            .name = "renglones-de-mas", .sameAs = "centro", .prepare = TheLinesPastTheCount, .draw = TheBoxAsToday},
+        BoxState("huecos-con-restos", TheGapsWithLeftovers),
+        BoxState("vacio-con-restos", TheEmptyFirstLine),
     };
     return states;
 }
