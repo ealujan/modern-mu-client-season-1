@@ -10,6 +10,8 @@
 #include "support/GuiParity.h"
 #include "support/HudNoticeDocuments.h"
 #include "support/HudNoticeScenes.h"
+#include "support/PortedSlides.h"
+#include "Ui/SlidesView.h"
 #include "support/PortedBar.h"
 
 #include <gtest/gtest.h>
@@ -17,6 +19,8 @@
 #include <array>
 #include <bit>
 #include <cstdint>
+#include <algorithm>
+#include <bit>
 #include <filesystem>
 #include <format>
 #include <functional>
@@ -48,6 +52,20 @@ std::filesystem::path NoticesData(std::string_view name)
 std::string Key(Core::PixelSize screen, std::string_view name)
 {
     return std::format("{} {}x{}", name, screen.width, screen.height);
+}
+
+// The leftmost and rightmost x of the text's quads (textured) or of the strips' (not).
+std::pair<float, float> EndsOf(const std::vector<DrawnVertex>& vertices, bool text)
+{
+    std::pair<float, float> ends{1.0e9f, -1.0e9f};
+    for (const DrawnVertex& vertex : vertices)
+    {
+        if (vertex.texture.empty() == text)
+            continue;
+        const float x = std::bit_cast<float>(vertex.bits[0]);
+        ends = {std::min(ends.first, x), std::max(ends.second, x)};
+    }
+    return ends;
 }
 
 class Season1HudNoticesTest : public Tests::GoldenDataTest
@@ -120,6 +138,48 @@ TEST_F(Season1HudNoticesTest, EachLayerDrawsAsThePortedNotices)
         ASSERT_TRUE(notices.Opened());
         for (const HudState& state : Tests::HudNoticeStates())
             ExpectTheState(state, screen, notices);
+        Tests::ExpectNoWarning(notices.documents.sink);
+    }
+}
+
+// A banner wider than the screen, scrolled so that the screen clips both its ends: the document's quads against the
+// ported drawing's (support/PortedSlides), which no recorded state holds.
+TEST_F(Season1HudNoticesTest, ALongBannerClippedAtBothEndsDrawsAsThePortedOne)
+{
+    for (const Core::PixelSize screen : Tests::HudScreens)
+    {
+        Tests::HudNoticeDocuments notices(screen);
+        ASSERT_TRUE(notices.Opened());
+        for (const HudState& state : Tests::LongBannerStates())
+        {
+            SCOPED_TRACE(Key(screen, state.name));
+            Ui::SlidesView shown;
+            const DrawnHud ported =
+                Tests::DrawnHudState(state, screen, m_data,
+                                     [&shown](Tests::HudScene& scene)
+                                     {
+                                         scene.slides.show = [&shown, &scene](const Ui::SlidesView& view)
+                                         {
+                                             shown = view;
+                                             Tests::DrawThePortedSlides(view, scene);
+                                         };
+                                     });
+            // The text starts off the banner's left edge and fills it up to its right one or the screen's: both ends
+            // are cut.
+            ASSERT_EQ(shown.queues.size(), 1U);
+            EXPECT_LT(shown.queues[0].clipLeft, 0);
+            const std::pair<float, float> letters = EndsOf(ported.drawn.vertices, true);
+            const std::pair<float, float> band = EndsOf(ported.drawn.vertices, false);
+            EXPECT_EQ(letters.first, band.first);
+            EXPECT_EQ(letters.second, std::min(band.second, static_cast<float>(screen.width)));
+
+            const DrawnHud one = Tests::DrawnHudState(state, screen, m_data, [this, &notices](Tests::HudScene& scene)
+                                                      { notices.Install(scene, *m_art); });
+            EXPECT_TRUE(one.drawn.vertices.empty());
+            Tests::ExpectTheSameVerticesAsTheRecordedTexts(notices.drawn, ported.drawn.vertices);
+            EXPECT_EQ(one.drawn.handOff, ported.drawn.handOff);
+            EXPECT_EQ(one.after, ported.after);
+        }
         Tests::ExpectNoWarning(notices.documents.sink);
     }
 }
