@@ -203,3 +203,9 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex (`ExpectTheSameVerticesAsTheRecordedTexts`). The
   status help's box is still ported code, so its states compare the icons alone. The hover asks the box of the zone
   `icon` with the game's mouse, with the original's strict sides; before the first layout, the original's rectangle.
+- **Step 6, the chat bubbles and the personal shops' signs (chat Task 11, 2026-12-23).** `globos.rml` (model
+  `bubbles`) and `carteles.rml` (`shopSigns`) are season1 documents drawn at the HUD's stages 12 and 13; the ported
+  drawing (`BubblesDrawing`, `ShopSignsDrawing`) is deleted. The pixel claim: every recorded state, art pixel for pixel
+  offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex. The
+  crowd (40 bubbles and 8 signs, 1920 × 1080, software renderers) costs more than the ported drawing did, over the
+  1.0 ms gate of the task: the recordings are `tests/data/heads/crowd-ported.txt` and `crowd-documents.txt`.

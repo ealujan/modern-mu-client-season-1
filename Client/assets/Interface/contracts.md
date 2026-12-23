@@ -1223,3 +1223,25 @@ Notes:
 Notes:
 
 `queues` are the banner's drawn queues, in order: three black strips (`above`, `below`, `band`, their colour "0 0 0 a") and, with `textShown`, the text at `left`, `top`, clipped at the screen's left by `clipLeft` when it is negative. Its `font` is `normal` or `bold` and its `color` comes with the notice (0xAABBGGRR in hex digits).
+
+## bubbles
+
+| Field | Kind |
+| --- | --- |
+| `boxes` | list of records (left, top, width, rows, text, shop, chosen, swapped, textKind, backgroundKind, prefixColumns, prefixKind, clampY) |
+
+Notes:
+
+`boxes` are the bubbles' one-line boxes in draw order, a bubble after another: `left` and `top` are pixels of the projected canvas, `width` box columns and `rows` rows. With `shop` it is a shop owner's header or title, in bold, lit with `chosen`: `textKind` and `backgroundKind` name the colours of its name, `prefixKind` of text 1104, with the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, `heroe`, `heroe-menor`, `comun`, `aviso-pk`, `asesino`, `asesino-mayor`, `linea` or `apagada`; `backgroundKind` is `propio`, `aliado`, `rival`, `otro`, `sin-gremio`, `gremio` or `otro-gremio`; `prefixKind` is `propio`, `aliado`, `rival` or `otro`, and `swapped` exchanges text and background under the mouse. The first `prefixColumns` columns are in the prefix's colour.
+
+## shopSigns
+
+| Field | Kind |
+| --- | --- |
+| `rows` | list of records (left, top, width, rows, text, font, kind, chosen) |
+| `ink` | string |
+| `mode` | string |
+
+Notes:
+
+`rows` are the signs' one-line boxes in draw order, a sign after another, at pixels of the projected canvas, in the `font` `normal` or `bold`. A row's `kind` is `cabecera`, `nombre`, `linea`, `aviso-pk`, `asesino` or `asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour ("r g b a") and `mode` the blend (`alpha`, `opaque` or `additive`) left by what was drawn before the signs.

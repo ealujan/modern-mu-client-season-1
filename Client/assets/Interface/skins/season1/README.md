@@ -9,7 +9,8 @@ window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score an
 for the log and `chat-entrada.rml` for the input; the messages are two, `avisos-centro.rml` for the centred notices and
 `mensajes.rml` for the old message area; the HUD's notices are three, `estados.rml` for the status icons,
 `avisos-heroe.rml` for the arrows' count, the helper, the summon and the worn items and `macro.rml` for the macro time;
-the slide banner is `marquesina.rml`), and the style sheets, fonts and art its
+the slide banner is `marquesina.rml`; the
+chat bubbles over the heads are `globos.rml` and the personal shops' signs `carteles.rml`), and the style sheets, fonts and art its
 documents name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the
 original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, and the front end's `mu-button`)
 and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the
@@ -172,6 +173,12 @@ shown, 0 to 7): the hover over a status icon is asked there, so a skin that move
 itself is drawn by the game). `ink`, `summonInk` and `macroInk` are the colours the batch held before, which tint the
 icons and texts. A skin restyles these documents; where each warning goes is the game's (`contracts.md` lists the
 fields).
+
+The bubbles and the signs take no input: the game places every box, after its overlap pass, and reads the right click
+on a bubble from the same places. `globos.rml` binds the model `bubbles` (one record per box: a line, or a shop's
+header and title) and `carteles.rml` binds `shopSigns`; both use `globos.rcss`. The colours of a box's kind live in
+their `data-attr-text-color` and `data-attr-background` (`contracts.md` lists the kinds). `ink` and `mode` of
+`shopSigns` are the colour and the blend the batch held before the signs.
 
 The guild's four windows are `guerra.rml` (the war score, on the Hud canvas), `gremio.rml` (the guild window, on the right
 canvas), `gremio-crear.rml` (the guild master's window, where a guild is created and its mark drawn, on the right canvas)
