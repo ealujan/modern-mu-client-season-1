@@ -87,6 +87,8 @@ struct GuiWindowFiles
     // Season1's document shows where Open would try its skin's: only a reopen reads the skin's again. For the windows
     // of a set, season1's set stands where the skin brings one of them.
     bool fellBack = false;
+    // The same in the windows of one set (OpenSet), which Reopen opens together; 0 for a window on its own.
+    std::uint32_t set = 0;
 };
 
 class ENGINE_API GuiHost
