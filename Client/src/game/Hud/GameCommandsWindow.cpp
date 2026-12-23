@@ -44,7 +44,6 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
-#include "Ui/KitColors.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/DuelState.h"
@@ -70,74 +69,17 @@ using Render::BlendMode;
 using Render::Color;
 using Render::Text::FontKind;
 
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr Color Black{0.0f, 0.0f, 0.0f, 1.0f};
-// The chosen one's button (0x40a726) and the name with the click (0x40a967).
-constexpr Color Gray{0.5f, 0.5f, 0.5f, 1.0f};
-// 0x40ab9a: the name next to the mouse without the command ready for it.
-constexpr Color NotReady{1.0f, 0.2f, 0.2f, 1.0f};
-// 0x40aad6..0x40ab19: Interface\CursorID_Wnd.jpg (0x65b), 128 × 32 at the mouse + 5 (0x6b87f8).
-constexpr std::uint16_t NameCardSlot = 0x65b;
+// 0x40aad6..0x40ab19: the card with the name, at the mouse + 5 (0x6b87f8).
 constexpr double NameCardOffset = 5.0;
-constexpr float NameCardWidth = 128.0f;
-constexpr float NameCardHeight = 32.0f;
-// 0x40ab2e..0x40ab6b and 0x40abab..0x40abd3: the colors and the places of the two names.
-constexpr Render::PackedColor ChosenNameColor = Ui::KitColors::PaleGold;
-constexpr Render::PackedColor NameCardBack{0x00141414u};
-constexpr std::int32_t ChosenNameTop = 0x2d;
-constexpr std::int32_t NameNextToMouseX = 0x45;
-constexpr std::int32_t NameNextToMouseY = 0xc;
-// The chosen or hovered name, without the click (0x40a978).
-constexpr Color Highlight{1.0f, 0.8f, 0.2f, 1.0f};
-// 0x491960(0, 1): the checkbox frame (0x4630a5).
-constexpr Color CheckboxFrame{static_cast<float>(0x92) / 255.0f, static_cast<float>(0x86) / 255.0f,
-                              static_cast<float>(0x79) / 255.0f, 1.0f};
 
 // 0x40a668..0x40a676: the corner the drawing sets.
 constexpr std::int32_t WindowLeft = 0x1c2;
 constexpr std::int32_t WindowTop = 0;
-// 0x40a463..0x40a48f: the mouse over the window, 0xbe × 0x1b1 from the corner.
-constexpr std::int32_t WindowWidth = 0xbe;
-constexpr std::int32_t WindowHeight = 0x1b1;
-// 0x40a51f..0x40a548: the close button, 0x18 × 0x18 at (0x19, 0x18b) from the corner.
-constexpr std::int32_t CloseLeft = 0x19;
-constexpr std::int32_t CloseTop = 0x18b;
-constexpr std::int32_t CloseSize = 0x18;
 // 0x40a573..0x40a57d.
 constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 // 0x40a553..0x40a56b
 constexpr Audio::SoundId FirstCloseSound = Sound::ButtonClickSound;
 constexpr Audio::SoundId SecondCloseSound = Sound::CreateWindowSound;
-
-// The buttons: x + 95 (0x6b87e4) − 50 (0x6b86b0) and y + 53 (0x6b87e0), every 28 (0x6b880c). The step hits them
-// between the edges, with 108 (0x6c) × 20 (0x14); the drawing paints them 100 × 25 and checks their mouse with 108
-// (0x6b87fc) × 20 (0x6b86d0).
-constexpr double ButtonsRight = 95.0;
-constexpr double ButtonsBack = 50.0;
-constexpr double ButtonsTop = 53.0;
-constexpr std::int32_t ButtonStep = 0x1c;
-constexpr float ButtonStepF = 28.0f;
-constexpr std::int32_t ButtonHitWidth = 0x6c;
-constexpr std::int32_t ButtonHitHeight = 0x14;
-constexpr float ButtonHoverWidth = 108.0f;
-constexpr float ButtonHoverHeight = 20.0f;
-// 0x40a74f..0x40a774: Interface\Message_box.jpg (0xf0), 100 × 25 with du = 0.83203125.
-constexpr std::uint16_t ButtonSlot = 0xf0;
-constexpr float ButtonWidth = 100.0f;
-constexpr float ButtonHeight = 25.0f;
-constexpr float ButtonDu = 0.83203125f;
-// 0x40aa0f and 0x40aa06: the name, centered at _ftol(x) + 0x32 and at _ftol(y) + 8; 0x40aa3a: the checkbox at
-// _ftol(x) − 0x14.
-constexpr std::int32_t NameCenter = 0x32;
-constexpr std::int32_t NameTop = 8;
-constexpr std::int32_t CheckboxBack = 0x14;
-// 0x463090: the 9 × 9 checkbox and the mark, Interface\win_check.tga (0x64a), 5 × 5 at (x + 2, y + 2).
-constexpr float CheckboxSize = 9.0f;
-constexpr std::int32_t CheckboxFar = 8;
-constexpr std::uint16_t CheckSlot = 0x64a;
-constexpr std::int32_t CheckInset = 2;
-constexpr float CheckSize = 5.0f;
-constexpr float CheckUv = 0.625f;
 
 // The layout holds a button for each command (the steps and the hover index it).
 static_assert(Kernel::CommandButtonCount == Ui::CommandCount);
@@ -151,19 +93,6 @@ constexpr std::array<std::size_t, Ui::CommandCount - 1> CommandTexts{943,  1124,
 // 0x40a853: the "D" (0x6c6358) that sprintf puts in text 927, in a 100-byte stack buffer (EBP − 0x6c).
 constexpr std::string_view CloseKey = "D";
 constexpr std::size_t HelpBufferSize = 100;
-// 0x40a6c9..0x40a6f2: the title at (x + 0x23, y + 0xc).
-constexpr std::int32_t TitleLeft = 0x23;
-constexpr std::int32_t TitleTop = 0xc;
-// 0x40ac60..0x40ac7b: the notice centered at (x + 0x5f, y + 0x44).
-constexpr std::int32_t NoticeCenter = 0x5f;
-constexpr std::int32_t NoticeTop = 0x44;
-
-// 0x6c8e5c and 0x6c8e64 of the title (0x40a6b5) and of the names (0x40a89f).
-constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffffffffu},
-                                               .background = Render::PackedColor{0xff141414u}};
-constexpr Render::Text::TextColors NameColors{.text = Render::PackedColor{0xffffffffu},
-                                              .background = Render::PackedColor{0x00141414u}};
-
 // 0x40abdb..0x40ac2e's notice: with the chosen one's state at 0, the text of command 5, 6, 10 or 3; with 0xff or
 // 0xfe, those of these states.
 constexpr std::uint8_t RefusedState = 0;

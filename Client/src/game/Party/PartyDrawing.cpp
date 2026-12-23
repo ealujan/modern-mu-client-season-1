@@ -50,7 +50,6 @@ constexpr Render::Color LifeShadow{0.0f, 0.0f, 0.0f, 0.5f};
 constexpr Render::Color LifeEdge{0.2f, 0.0f, 0.0f, 1.0f};
 
 // 0x5f130a..0x5f168a: the right-hand list.
-constexpr double ListRow = 19.0;
 constexpr double ListBackLeft = 3.0;
 constexpr float ListBackWidth = 50.0f;
 constexpr float ListBackHeight = 19.0f;
