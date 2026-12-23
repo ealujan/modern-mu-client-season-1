@@ -993,7 +993,7 @@ std::vector<Stretch> TheQuestStretches()
                                      At(Gesture::Key, 200.0f, 200.0f, "open-with-c", Key::C),
                                      OnUnit(Gesture::Hover, QuestButtonLeft + 5, 405, "quest-button-help"),
                                      OnUnit(Gesture::Left, QuestButtonLeft + 5, 405, "quest-button"),
-                                     OnUnit(Gesture::Hover, 300.0f, 250.0f, "window"),
+                                     OnUnit(Gesture::Hover, 300, 250, "window"),
                                      OnUnit(Gesture::Left, QuestBeside + 20 + 10, 240, "tab-0"),
                                      OnUnit(Gesture::Left, QuestBeside + 20 + 51 + 10, 244, "tab-1"),
                                      OnUnit(Gesture::Left, QuestBeside + 20 + 102 + 10, 244, "tab-2"),
