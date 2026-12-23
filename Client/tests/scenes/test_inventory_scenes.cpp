@@ -36,8 +36,6 @@
 #include "support/InventoryViews.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/SkinDocuments.h"
-#include "Kernel/WindowLayouts.h"
-#include "Hud/InventoryView.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
