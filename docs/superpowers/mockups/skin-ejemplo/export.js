@@ -89,6 +89,7 @@ const pieces = {
   'carta-nueva': [15, 9, box(15, 9, `border-radius:2px;background:#1a150a;border:.75px solid ${GOLD}`,
     `<div style="position:absolute;left:2.75px;top:1.25px">${wide(8, 5, '<rect x=".5" y=".5" width="7" height="4" rx=".6"/><path d="M.8 .9L4 3L7.2 .9"/>', .75).replace('stroke="#fff"', `stroke="${GOLD_HI}"`)}</div>`)],
   punta: [8, 5, `<svg width="8" height="5" viewBox="0 0 8 5" style="display:block"><path d="M0 0H8L4 4.2z" fill="rgb(11,12,14)"/><path d="M.3 0L4 4L7.7 0" fill="none" stroke="${GOLD}" stroke-width=".75"/></svg>`],
+  ...require('./export-inventario')({ svg, wide, box }),
 };
 
 Object.assign(pieces, require('./export-personaje.js')({ GOLD, GOLD_HI, GOLD_LO, box, abs, glow }));

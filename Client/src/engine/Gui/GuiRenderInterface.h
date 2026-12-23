@@ -7,6 +7,7 @@
 #include "Gui/GuiTextures.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteVertex.h"
+#include "Render/TextureSlot.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/RenderInterface.h>
@@ -26,7 +27,9 @@
 // RmlUi's drawing as a Render::GuiDrawList (RmlUi 6: premultiplied vertex colors and textures, indexed triangles).
 // Geometry becomes a mesh of the list it is first drawn into, kept until RmlUi releases it; each draw is a command in
 // screen pixels: the window's canvas offset is added to its translation and its scissor, and the blend set last is its
-// blend. Textures are GuiTextures' slots, the slot number being the handle.
+// blend. Textures are GuiTextures' slots, the slot number being the handle. A list is drawn after the windows have
+// written into it, and RmlUi releases a font's page as soon as it has made it again: a released slot is given back once
+// no command still in a list draws with it.
 namespace Client::Gui
 {
 class GuiRenderInterface final : public Rml::RenderInterface
@@ -84,6 +87,10 @@ private:
 
     // The texel that stands for `source`, which did not load, after telling RmlUi's log what RmlUi would have.
     [[nodiscard]] std::optional<GuiTexture> EmptyTexel(const Rml::String& source);
+    // Gives back the released slots that no list has still to draw.
+    void ReleaseDrawn();
+    // Whether a command in a list of the live geometry, one whose mesh is alive, draws with `slot`.
+    [[nodiscard]] bool StillToDraw(Render::TextureSlot slot) const;
     void MoveTo(Render::GuiDrawList& list, Geometry& geometry);
     [[nodiscard]] std::optional<Render::GuiScissor> Scissor() const;
 
@@ -103,5 +110,7 @@ private:
     // Which window loaded each file texture, by RmlUi's source.
     std::map<std::string, WindowId> m_sources;
     std::set<std::string> m_failed;
+    // Released by RmlUi, and not given back yet.
+    std::vector<Render::TextureSlot> m_released;
 };
 } // namespace Client::Gui

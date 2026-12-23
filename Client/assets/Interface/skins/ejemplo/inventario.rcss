@@ -1,0 +1,203 @@
+/*
+ * The example skin's inventory: inventario.rml, the window, and inventario-numeros.rml, the numbers over its items. One
+ * dp is a reference unit of the Right canvas, and the window is the game's 190 x 433 with its corner at 450, 0, or at
+ * 260, 0 beside the character or the party (`al-lado`). Everything inside it is this file's: the game reads the zones
+ * (mu-zone) and follows. Three rules of the game stay: the grid goes under the twelve boxes, its cells are 20 x 20, and
+ * a zone takes its place from `left` and `top` in dp. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+/* The panel of the friends' windows without its shadow, which here falls only to the left. */
+@spritesheet ventana { src: ventana.png; resolution: 4x; panel: 40px 40px 112px 240px; panel-medio: 56px 56px 80px 208px; sombra: 0px 72px 40px 176px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet pozo { src: inventario-pozo.png; resolution: 4x; pozo: 0px 0px 80px 80px; pozo-medio: 20px 20px 40px 40px; }
+@spritesheet pozo-borde { src: inventario-borde.png; resolution: 4x; pozo-borde: 0px 0px 80px 80px; pozo-borde-medio: 20px 20px 40px 40px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apagado { src: boton-apagado.png; resolution: 4x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-avisa { src: boton-avisa.png; resolution: 4x; avisa: 0px 0px 248px 112px; avisa-medio: 36px 36px 176px 40px; }
+@spritesheet boton-abierto { src: boton-abierto.png; resolution: 4x; abierto: 0px 0px 248px 112px; abierto-medio: 36px 36px 176px 40px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7dp;
+    color: #ece6d6;
+}
+
+div, img {
+    position: absolute;
+    display: block;
+}
+
+/* A line of text: it never leaves its box. */
+.letra {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The window: its panel, the shadow at its left and the gold line around. */
+#ventana { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+.al-lado #ventana { left: 260dp; }
+#sombra { left: -10dp; top: 0dp; width: 10dp; height: 433dp; decorator: image(sombra); }
+#panel, #borde { left: 0dp; top: 0dp; width: 190dp; height: 433dp; }
+#panel { decorator: ninepatch(panel, panel-medio); }
+#borde { decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+
+/* The title's row: the name, the set's options and the cross, over the line that fades. */
+#titulo { left: 9dp; top: 4dp; width: 72dp; height: 15dp; line-height: 15dp; font-size: 8dp; font-weight: bold; }
+#raya { left: 5dp; top: 20dp; width: 180dp; height: 1dp; image-color: #d9b062; }
+#set { left: 84dp; top: 4dp; width: 76dp; height: 15dp; line-height: 15dp; font-size: 6.4dp; text-align: right; color: #7f7869; }
+#set.activo { color: #f0d38a; }
+#set-punto { left: 162dp; top: 10dp; width: 3.5dp; height: 3.5dp; image-color: #f0d38a; }
+#cerrar { left: 169dp; top: 3dp; width: 18dp; height: 16dp; }
+#cerrar img { left: 5dp; top: 4.5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cerrar img.encima { image-color: #f0d38a; }
+
+/* The twelve boxes, in four columns of 40: what is worn in three, by the body's rows, with the wings over the last two,
+   as wide as the widest, and the pendant and the rings in the fourth. */
+#puesto-8 { left: 9dp; top: 29dp; width: 40dp; height: 40dp; }
+#puesto-2 { left: 53dp; top: 29dp; width: 40dp; height: 40dp; }
+#puesto-7 { left: 97dp; top: 29dp; width: 84dp; height: 40dp; }
+#puesto-0 { left: 9dp; top: 73dp; width: 40dp; height: 60dp; }
+#puesto-3 { left: 53dp; top: 73dp; width: 40dp; height: 60dp; }
+#puesto-1 { left: 97dp; top: 73dp; width: 40dp; height: 60dp; }
+#puesto-5 { left: 9dp; top: 137dp; width: 40dp; height: 40dp; }
+#puesto-4 { left: 53dp; top: 137dp; width: 40dp; height: 40dp; }
+#puesto-6 { left: 97dp; top: 137dp; width: 40dp; height: 40dp; }
+#puesto-9 { left: 141dp; top: 73dp; width: 40dp; height: 32dp; }
+#puesto-10 { left: 141dp; top: 109dp; width: 40dp; height: 32dp; }
+#puesto-11 { left: 141dp; top: 145dp; width: 40dp; height: 32dp; }
+.caja, .puesto .pozo, .luz, .tono, .borde { left: 0dp; top: 0dp; width: 100%; height: 100%; }
+.pozo { decorator: ninepatch(pozo, pozo-medio); }
+.luz { decorator: image(inventario-luz.png fill); image-color: #8f8a8052; }
+.borde { decorator: ninepatch(pozo-borde, pozo-borde-medio); image-color: #4a3f24; }
+.tono { border-radius: 3dp; }
+
+/* What an empty box waits for, in its middle, and without the light of a box with an item. */
+[kind="normal"] .luz { visibility: hidden; }
+.espera { image-color: #5a5138; }
+#puesto-8 .espera { left: 7dp; top: 7dp; width: 26dp; height: 26dp; }
+#puesto-9 .espera, #puesto-10 .espera, #puesto-11 .espera { left: 11dp; top: 7dp; width: 18dp; height: 18dp; }
+#puesto-2 .espera { left: 7dp; top: 7dp; width: 26dp; height: 26dp; }
+#puesto-7 .espera { left: 19dp; top: 6dp; width: 46dp; height: 28dp; }
+#puesto-0 .espera { left: 9dp; top: 8dp; width: 22dp; height: 44dp; }
+#puesto-3 .espera { left: 6dp; top: 13dp; width: 28dp; height: 34dp; }
+#puesto-1 .espera { left: 7dp; top: 14dp; width: 26dp; height: 32dp; }
+#puesto-5 .espera { left: 8dp; top: 7dp; width: 24dp; height: 26dp; }
+#puesto-4 .espera { left: 9dp; top: 6dp; width: 22dp; height: 28dp; }
+#puesto-6 .espera { left: 7dp; top: 7dp; width: 26dp; height: 26dp; }
+
+/* An item's kind: `normal` is an empty place and `gris` one with an item; gold says that the mouse is over it or that
+   the held item fits, red that it does not, green that a jewel can be used on it, and from yellow to red how worn. */
+[kind="gris"] .espera, [kind="encima"] .espera, [kind="rechazada"] .espera, [kind="joya"] .espera, [kind="gastada"] .espera,
+[kind="muy-gastada"] .espera, [kind="casi-rota"] .espera, [kind="rota"] .espera { visibility: hidden; }
+[kind="gris"] .borde { image-color: #7d6636; }
+[kind="encima"] .borde { image-color: #f0d38a; }
+[kind="encima"] .tono { background-color: #d9b06238; }
+[kind="rechazada"] .borde { image-color: #e2503f; }
+[kind="rechazada"] .tono { background-color: #c8322545; }
+[kind="joya"] .borde { image-color: #63b86c; }
+[kind="joya"] .tono { background-color: #3f9e4845; }
+[kind="gastada"] .borde { image-color: #d8c24a; }
+[kind="gastada"] .tono { background-color: #b8a02a26; }
+[kind="muy-gastada"] .borde { image-color: #e09335; }
+[kind="muy-gastada"] .tono { background-color: #c8781f33; }
+[kind="casi-rota"] .borde { image-color: #e0662f; }
+[kind="casi-rota"] .tono { background-color: #cf521f45; }
+[kind="rota"] .borde { image-color: #ff4a38; }
+[kind="rota"] .tono { background-color: #d8261a66; }
+
+/* The grid in its well: a cell's left and top edges are the lines, which are never thinner than a pixel, and the cells
+   under the mouse, or under what it holds, join. */
+#bolsa { left: 9dp; top: 184dp; width: 172dp; height: 172dp; }
+#grilla { left: 15dp; top: 190dp; width: 160dp; height: 160dp; }
+.lugar { position: static; float: left; width: 20dp; height: 20dp; }
+.celda {
+    position: static;
+    box-sizing: border-box;
+    width: 20dp;
+    height: 20dp;
+    background-color: #16171a;
+    border-left: 0.5dp #0b0c0e;
+    border-top: 0.5dp #0b0c0e;
+}
+.celda[kind="gris"] { background-color: #242019; }
+.celda[kind="encima"] { background-color: #6b5a34; border-color: #6b5a34; }
+.celda[kind="rechazada"] { background-color: #6d231b; border-color: #6d231b; }
+.celda[kind="joya"] { background-color: #275c2d; border-color: #275c2d; }
+
+/* The repair and the shop. */
+.boton { top: 364dp; width: 84dp; height: 20dp; }
+#reparar { left: 9dp; }
+#tienda { left: 97dp; }
+.boton-fondo { left: 0dp; top: 0dp; width: 84dp; height: 20dp; decorator: ninepatch(boton, boton-medio); }
+.boton-fondo.encima { decorator: ninepatch(encima, encima-medio); }
+.boton-fondo.apagado { decorator: ninepatch(apagado, apagado-medio); }
+.boton-luz { left: -5dp; top: -5dp; width: 94dp; height: 30dp; }
+.boton-luz.avisa { decorator: ninepatch(avisa, avisa-medio); }
+.boton-luz.abierto { decorator: ninepatch(abierto, abierto-medio); }
+.boton-nombre { left: 0dp; top: 0dp; width: 84dp; height: 20dp; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+.boton-nombre img { position: static; width: 11dp; height: 11dp; margin-right: 4dp; image-color: #d9b062; }
+.boton-nombre div { position: static; line-height: 11dp; }
+.boton-nombre.encima { color: #f0d38a; }
+.boton-nombre.encima img { image-color: #f0d38a; }
+.boton-nombre.apagado { color: #66614f; }
+.boton-nombre.apagado img { image-color: #4b4738; }
+
+/* The zen, at the foot: its color says how much, as the game's. */
+#zen-raya { left: 9dp; top: 393dp; width: 172dp; height: 0.7dp; background-color: #2d2e33; }
+#moneda { left: 10dp; top: 405dp; width: 11dp; height: 11dp; image-color: #d9b062; }
+#zen { left: 25dp; top: 403dp; width: 50dp; height: 15dp; line-height: 15dp; color: #a9a291; }
+#monto { left: 78dp; top: 403dp; width: 102dp; height: 15dp; line-height: 15dp; font-size: 8.5dp; font-weight: bold; text-align: right; }
+#monto[kind="cien-mil"] { color: #8fd08a; }
+#monto[kind="millon"] { color: #f2ab4e; }
+#monto[kind="diez-millones"] { color: #f07a62; }
+
+/* The helps: over their button, and the cross's under it. */
+.ayuda { width: 160dp; height: 13dp; }
+.ayuda div {
+    position: static;
+    display: inline-block;
+    height: auto;
+    padding: 2dp 5dp 2dp 5dp;
+    line-height: 9dp;
+    font-weight: bold;
+    white-space: nowrap;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+#ayuda-cerrar { left: 25dp; top: 22dp; text-align: right; }
+#ayuda-reparar { left: 9dp; top: 346dp; }
+#ayuda-tienda { left: 21dp; top: 346dp; text-align: right; }
+.punta { top: 359dp; width: 8dp; height: 5dp; }
+#punta-reparar { left: 47dp; }
+#punta-tienda { left: 135dp; }
+
+/* inventario-numeros: with a dark edge, to read over any item. */
+#numeros { width: 160dp; height: 160dp; }
+.cuantos {
+    width: 18dp;
+    height: 20dp;
+    line-height: 33dp;
+    font-size: 6.6dp;
+    font-weight: bold;
+    text-align: right;
+    white-space: nowrap;
+    color: #f6e8c4;
+    font-effect: glow(1dp 1dp 0dp 0.5dp #000000e0);
+}

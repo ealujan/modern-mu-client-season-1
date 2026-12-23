@@ -170,9 +170,9 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
 - **Sets, input that passes, a skin's own art and letters, and the example.** A window the game draws in several layers
   (the bar) opens as one set from one skin, and a set that passes every press to the game refuses a document that would
   take the mouse. A skin brings its PNGs ([ADR 0037](0037-skin-art-png.md)) and its letters (`@font-face` beside its
-  style sheet). `skins/ejemplo` redesigns the bar and the friends' windows with them, and `Client/assets/Interface/README.md` is the guide to
-  changing a window. Its character window has the stats' "+" and the close button in places of its own: their zones
-  take the clicks there.
+  style sheet). `skins/ejemplo` redesigns the bar, the friends' windows and the inventory with them, and
+  `Client/assets/Interface/README.md` is the guide to changing a window. Its character window has the stats' "+" and
+  the close button in places of its own: their zones take the clicks there.
 - **season1 does not change: what was compared.** The real client's captures, against a `Main` of the base, cover the
   bar's band at rest, the skill, the letter and the friends button with its window open: 100 % at 1024 x 768, and 75,
   100 and 150 % at 1920 x 1080 (54 states, 52 at 0 pixels; the other 2 are the hover on a potion, where two runs of the

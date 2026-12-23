@@ -10,9 +10,9 @@ dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de in
 ## Tu piel
 
 Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
-rediseña tres familias: la barra de abajo, las ventanas de amigos y la del personaje. La que no quieras cambiar,
-borrala entera de tu copia (la tabla de [más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de
-season1.
+rediseña cuatro familias: la barra de abajo, las ventanas de amigos, la del personaje y el inventario. La que no quieras
+cambiar, borrala entera de tu copia (la tabla de [más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale
+de season1.
 
 ```bat
 xcopy /E /I Client\assets\Interface\skins\ejemplo Client\assets\Interface\skins\mia
@@ -185,6 +185,17 @@ Por eso **no hay `:hover`** en la barra. Para marcar el botón que tiene el mous
 ```xml
 <img data-if="partyOpen || partyHelpShown" src="grupo.png"/>
 ```
+
+## El inventario
+
+Cada zona de `inventario.rml` es una caja, un botón o la grilla. Si movés una, su clic y sus objetos en 3D van con ella:
+el ejemplo tiene los anillos y las alas en otro lugar que season1. Tres cosas no cambian:
+
+- la ventana mide 190 × 433 `dp`, y sus zonas van adentro;
+- las doce cajas van arriba de la grilla, y las opciones del set, en los primeros 40 `dp`;
+- la grilla mide 160 × 160 `dp`: 8 × 8 celdas de 20.
+
+El tamaño de un objeto en 3D lo pone el juego. Con una caja más chica, el objeto se sale: unas alas miden casi 90 `dp`.
 
 ## Medidas, letras y dibujos
 
