@@ -1,0 +1,94 @@
+/*
+ * season1's quest window (misiones.rml, stage 19, on the Right canvas): one dp is a reference unit, and every place and
+ * size is the ported drawing's own number, from the window's corner (450, 0 alone and 260, 0 beside the character) or
+ * the screen's. The document takes no input: the game keeps every press, and reads the places it clicks from the zones
+ * (mu-zone): `ventana` (the corner, width and height), `cerrar`, `terminar`, `pestana` and `pestana-elegida` (index 0
+ * to 2), and, as places of the screen, `boton` (the character window's quest button) and `objetos` (the first asked
+ * item's 3D box, each next one 25 lower: the game's). The answers are clicked at the game's rows, not at a zone.
+ *
+ * The kinds are words the model gives, each with its colour or tint here: an asked item is `tiene` or `falta`; the
+ * finish button is `normal`, `faltan` or `apretado`, and its label's colour is `completa`, `ultimo-tiene` or
+ * `ultimo-falta`; an answer is `normal` or `encima`; a tab is `elegida` or `otra`.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, div {
+    position: absolute;
+    display: block;
+}
+
+.corner { left: 450dp; top: 0dp; }
+.beside .corner { left: 260dp; }
+#window { width: 190dp; height: 433dp; }
+
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+.line-art { left: 0dp; width: 190dp; height: 10dp; }
+#line-title { top: 225dp; }
+#line-finish { top: 325dp; }
+#line-list { top: 250dp; }
+#frame-top { left: 10dp; top: 260dp; width: 170dp; height: 5dp; }
+#frame-bottom { left: 10dp; top: 380dp; width: 170dp; height: 6dp; }
+.frame-side { top: 260dp; width: 1dp; height: 125dp; }
+#frame-left { left: 10dp; }
+#frame-right { left: 180dp; }
+
+/* The asked names, on the screen; the finish button and its label; the zen. */
+.asked { left: 510dp; }
+#finish, #finish-zone { left: 35dp; top: 355dp; width: 120dp; height: 24dp; }
+#finish-label { left: 95dp; top: 360dp; }
+#zen-back { left: 50dp; top: 367.7dp; width: 113dp; height: 18dp; }
+#zen-label { left: 20dp; top: 370dp; }
+#zen-amount { left: 60dp; top: 370dp; }
+
+.tab { width: 49dp; }
+.tab-name { top: 242dp; }
+.tab[kind="otra"] { top: 237dp; height: 14dp; }
+.tab[kind="elegida"] { top: 235dp; height: 16dp; }
+.tab-name[kind="elegida"] { top: 240dp; }
+#tab-0 { left: 20dp; }
+#tab-1 { left: 71dp; }
+#tab-2 { left: 122dp; }
+#tab-name-0 { left: 44dp; }
+#tab-name-1 { left: 95dp; }
+#tab-name-2 { left: 146dp; }
+/* The second and third tabs, in red. */
+#tab-1, #tab-2, #tab-name-1, #tab-name-2 { mu-tint: 1 0.3 0.2 1; }
+.tab-zone { top: 237dp; width: 49dp; height: 14dp; }
+.chosen-zone { top: 235dp; width: 49dp; height: 16dp; }
+#tab-zone-0, #chosen-zone-0 { left: 20dp; }
+#tab-zone-1, #chosen-zone-1 { left: 71dp; }
+#tab-zone-2, #chosen-zone-2 { left: 122dp; }
+
+#close, #close-zone { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+#close-help { left: 25dp; top: 382dp; }
+#title, #list-title { left: 35dp; top: 12dp; }
+#quest-name, #list-quest-name { left: 22dp; top: 22dp; }
+.line, .answer { left: 100dp; }
+#state { left: 95dp; top: 305dp; }
+.third[row="0"] { left: 95dp; top: 80dp; mu-text-color: #dfbf67ff; }
+.third[row="1"] { left: 85dp; top: 100dp; mu-text-color: #ffe6d2ff; }
+.third[row="2"] { left: 105dp; top: 120dp; mu-text-color: #ffe6d2ff; }
+#third-count { left: 95dp; top: 305dp; }
+
+/* The quest button and its help, and the screen's zones. */
+#button, #button-zone { left: 505dp; top: 395dp; width: 24dp; height: 24dp; }
+#button-help { left: 505dp; top: 382dp; }
+#items-zone { left: 480dp; top: 235dp; width: 20dp; height: 20dp; }
+
+[kind="tiene"] { mu-text-color: #dfbf67ff; }
+[kind="falta"] { mu-text-color: #ff1e1eff; }
+[kind="faltan"] { mu-tint: 0.3 0.3 0.3 1; }
+[kind="apretado"] { mu-tint: 0.4 0.4 0.4 1; }
+[label="completa"] { mu-text-color: #ffe6d2ff; }
+[label="ultimo-tiene"] { mu-text-color: #dfbf67ff; }
+[label="ultimo-falta"] { mu-text-color: #ff1e1eff; }
+.answer[kind="normal"] { mu-text-color: #dfbf67ff; }
+.answer[kind="encima"] { mu-text-color: #ff0000ff; }
+.tab-name[kind="elegida"] { mu-text-color: #dfbf67ff; }
+.tab-name[kind="otra"] { mu-text-color: #ffffffff; }

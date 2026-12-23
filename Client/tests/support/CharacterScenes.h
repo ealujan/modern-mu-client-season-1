@@ -4,6 +4,9 @@
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Core/Windows1252BestFit.h"
+#include "Hud/CharacterView.h"
+#include "Kernel/WindowLayouts.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Hud/GameCharacterHud.h"
@@ -18,11 +21,13 @@
 #include "Kernel/ActorSpirit.h"
 #include "Pets/GamePetWindow.h"
 #include "Pets/In/PetOrders.h"
+#include "Pets/PetView.h"
 #include "Pets/PetWindowState.h"
 #include "Protocol/FrontEnd/CharacterSelectResult.h"
 #include "Protocol/Party/Party.h"
 #include "Protocol/Pets/PetOrders.h"
 #include "Quests/QuestState.h"
+#include "Quests/QuestView.h"
 #include "Quests/QuestWindow.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -131,31 +136,49 @@ public:
     }
     void Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override
     {
-        m_drawn.push_back(HexOf(text));
+        Note(text, style);
         m_inner.Draw(x, y, text, style);
     }
     void DrawClippedAtLeft(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override
     {
-        m_drawn.push_back(HexOf(text));
+        Note(text, style);
         m_inner.DrawClippedAtLeft(x, y, text, style);
     }
     void DrawColumns(int x, int y, std::string_view text, const Render::Text::TextStyle& style, int firstColumn,
                      int columns) override
     {
-        m_drawn.push_back(HexOf(text));
+        Note(text, style);
         m_inner.DrawColumns(x, y, text, style, firstColumn, columns);
     }
     void DrawColumnsAtPixels(int pixelX, int pixelY, std::string_view text, const Render::Text::TextStyle& style,
                              int firstColumn, int columns) override
     {
-        m_drawn.push_back(HexOf(text));
+        Note(text, style);
         m_inner.DrawColumnsAtPixels(pixelX, pixelY, text, style, firstColumn, columns);
     }
     void DrawBoxed(int x, int y, std::string_view text, const Render::Text::TextStyle& style,
                    const Render::Text::BoxShape& box, bool clampY) override
     {
-        m_drawn.push_back(HexOf(text));
+        Note(text, style);
         m_inner.DrawBoxed(x, y, text, style, box, clampY);
+    }
+
+    // A text a document draws, noted as a draw of it: the view's UTF-8 as the game's bytes.
+    void NoteTheDocumentsText(std::string_view utf8)
+    {
+        Note(Core::EncodeWindows1252Xp(utf8).value_or(std::string()), Render::Text::TextStyle{});
+    }
+
+    // The colour the last draw of `text` had; none if it was not drawn.
+    [[nodiscard]] std::optional<Render::PackedColor> ColorOf(std::string_view text) const
+    {
+        const std::string hex = HexOf(text);
+        for (std::size_t at = m_drawn.size(); at > 0; --at)
+        {
+            if (m_drawn[at - 1] == hex)
+                return m_colors[at - 1];
+        }
+        return std::nullopt;
     }
 
     // The drawn texts, as hex joined by "|" in draw order ("-" with none).
@@ -168,8 +191,15 @@ public:
     }
 
 private:
+    void Note(std::string_view text, const Render::Text::TextStyle& style)
+    {
+        m_drawn.push_back(HexOf(text));
+        m_colors.push_back(style.colors.text);
+    }
+
     Render::Frame::ITextDrawer& m_inner;
     std::vector<std::string> m_drawn;
+    std::vector<Render::PackedColor> m_colors;
 };
 
 // A HUD frame's world, its rand() and its 2D, fresh for each state, with the texts drawn into the batch by the fake
@@ -1256,7 +1286,130 @@ inline std::vector<FamilyState> FamilyStates(FamilyWindow window)
 // ------------------------------------------------------------------------------------------------------------------
 // Drawing a state
 
-// The window's turn of the HUD's frame: its function on the Right canvas, as the panels call it.
+// The view's texts, for after.txt's column, listed in the order the ported drawing drew them. Nothing here reads the
+// document: its bytes and its order are held by its replays.
+inline void NoteTheCharacterTexts(const Hud::CharacterView& view, NotingTextDrawer& text)
+{
+    for (const std::string* line :
+         {&view.name, &view.className, &view.server, &view.level, &view.experience, &view.pointsLine,
+          &view.stats[0].text, &view.damage, &view.stats[1].text, &view.defense, &view.speed, &view.stats[2].text,
+          &view.life, &view.stats[3].text, &view.mana})
+        text.NoteTheDocumentsText(*line);
+    if (!view.magic.empty())
+        text.NoteTheDocumentsText(view.magic);
+    if (!view.skillDamage.empty())
+        text.NoteTheDocumentsText(view.skillDamage);
+    if (view.pointsShown)
+        text.NoteTheDocumentsText(view.points);
+    text.NoteTheDocumentsText(view.letters);
+    if (view.darkLord)
+        text.NoteTheDocumentsText(view.stats[4].text);
+    if (view.closeHelp.shown)
+        text.NoteTheDocumentsText(view.closeHelp.text);
+}
+
+// The pet window's texts, and then the raven label's, in the order the ported drawing drew them, which after.txt
+// holds. The list is this function's own: it does not read the documents.
+inline void NoteThePetWindowTexts(const Pets::PetView& view, NotingTextDrawer& text)
+{
+    const auto note = [&text](const std::string& line)
+    {
+        if (!line.empty())
+            text.NoteTheDocumentsText(line);
+    };
+    if (view.buttonHelp.shown)
+        note(view.buttonHelp.text);
+    if (!view.windowOpen)
+        return;
+    if (view.closeHelp.shown)
+        note(view.closeHelp.text);
+    text.NoteTheDocumentsText(view.title);
+    note(view.horseName);
+    note(view.title);
+    if (view.content == Pets::PetContent::NoHorse || view.content == Pets::PetContent::NoRaven)
+    {
+        note(view.missing);
+        note(view.missing);
+        return;
+    }
+    if (view.content == Pets::PetContent::None)
+        return;
+    if (view.content == Pets::PetContent::Raven)
+        text.NoteTheDocumentsText(view.name);
+    else
+        note(view.name);
+    text.NoteTheDocumentsText(view.level);
+    for (const Pets::PetLine& line : view.lines)
+        text.NoteTheDocumentsText(line.text);
+    if (!view.commandsShown)
+        return;
+    text.NoteTheDocumentsText(view.commandsTitle);
+    for (const std::string& command : view.commands)
+        note(command);
+    if (view.commandHelp >= 0)
+        note(view.commandHelpText);
+}
+
+inline void NoteThePetLabelTexts(const Pets::PetView& view, NotingTextDrawer& text)
+{
+    if (!view.ravenShown)
+        return;
+    if (!view.ravenName.empty())
+        text.NoteTheDocumentsText(view.ravenName);
+    if (view.orderHelp.shown)
+        text.NoteTheDocumentsText(view.orderHelp.text);
+}
+
+// The quest window's texts, and then its button's, in the order its document draws them (the order the ported drawing
+// drew them, which after.txt holds).
+inline void NoteTheQuestTexts(const Quests::QuestView& view, NotingTextDrawer& text)
+{
+    const auto note = [&text](const std::string& line)
+    {
+        if (!line.empty())
+            text.NoteTheDocumentsText(line);
+    };
+    const bool dialog = view.window == Quests::QuestDialogWindow;
+    if (dialog && view.finishShown)
+    {
+        for (const Quests::AskedItem& item : view.askedItems)
+            note(item.text);
+        note(view.finishLabel);
+    }
+    else if (dialog && view.zenShown)
+    {
+        note(view.zenLabel);
+        note(view.zenAmount);
+    }
+    if (view.window == Quests::QuestListWindow)
+    {
+        for (const std::string& name : view.tabNames)
+            note(name);
+    }
+    if (view.window != 0)
+    {
+        if (view.closeHelp.shown)
+            note(view.closeHelp.text);
+        if (view.titleShown)
+            text.NoteTheDocumentsText(view.title);
+        if (view.questNameShown)
+            text.NoteTheDocumentsText(view.questName);
+        for (const std::string& line : view.lines)
+            note(line);
+        for (const Quests::QuestRow& answer : view.answers)
+            note(answer.text);
+        note(view.state);
+        for (const std::string& line : view.thirdTabLines)
+            note(line);
+        note(view.thirdTabCount);
+    }
+    if (view.buttonShown && view.buttonHelp.shown)
+        note(view.buttonHelp.text);
+}
+
+// The window's turn of the HUD's frame: its function on the Right canvas, as the panels call it. The three windows'
+// documents are drawn elsewhere (support/CharacterDocuments.h, PetDocuments.h and QuestDocuments.h): here their turns
+// only note their texts.
 inline Core::Expected<void, std::string> DrawTheFamilyWindow(CharacterScene& scene, FamilyWindow window)
 {
     Ui::PanelRegistry panels(scene.world, scene.random);
@@ -1265,10 +1418,32 @@ inline Core::Expected<void, std::string> DrawTheFamilyWindow(CharacterScene& sce
     switch (window)
     {
     case FamilyWindow::Character:
-        return Hud::DrawTheCharacterWindow(context);
+    {
+        const Hud::CharacterPorts ports{.show = [&scene](const Hud::CharacterView& view)
+                                        {
+                                            NoteTheCharacterTexts(view, scene.text);
+                                            return std::optional<Kernel::CharacterLayout>();
+                                        }};
+        return Hud::DrawTheCharacterWindow(context, &ports);
+    }
     case FamilyWindow::Pet:
+        scene.world.States().petWindow.ports = Pets::PetPorts{
+            .show = [&scene](Pets::PetLayer layer, const Pets::PetView& view) -> std::optional<Kernel::PetLayout>
+            {
+                if (layer == Pets::PetLayer::Window)
+                    NoteThePetWindowTexts(view, scene.text);
+                else
+                    NoteThePetLabelTexts(view, scene.text);
+                return std::nullopt;
+            }};
         return Pets::DrawThePetWindow(context, panels, scene.world.States().petWindow);
     case FamilyWindow::Quest:
+        scene.world.States().quest.ports =
+            Quests::QuestPorts{.show = [&scene](const Quests::QuestView& view) -> std::optional<Kernel::QuestLayout>
+                               {
+                                   NoteTheQuestTexts(view, scene.text);
+                                   return std::nullopt;
+                               }};
         return Quests::DrawTheQuestWindow(context, panels, scene.world.States().quest, scene.world.States().tables);
     }
     return {};
@@ -1310,15 +1485,19 @@ inline std::string AfterLineOf(const FamilyState& state, Core::PixelSize screen,
                        scene.text.Drawn());
 }
 
-// `state` on `screen` as the window draws it, with the scene started as the state sets it.
-inline FamilyDrawn DrawnFamilyState(const Tables::GameData& data, const FamilyState& state, Core::PixelSize screen)
+// What draws a window's turn: DrawTheFamilyWindow by default.
+using FamilyDraw = std::function<Core::Expected<void, std::string>(CharacterScene&)>;
+
+// `state` on `screen` as the window draws it (or `draw`), with the scene started as the state sets it.
+inline FamilyDrawn DrawnFamilyState(const Tables::GameData& data, const FamilyState& state, Core::PixelSize screen,
+                                    const FamilyDraw& draw = {})
 {
     const ScopedInterfaceScale scale(state.interfacePercent);
     CharacterScene scene(data);
     scene.sprites.Begin(screen);
     state.setUp(scene);
     EnterAsInTheFrame(scene.sprites, scene.world.Panels(), state.window);
-    const Core::Expected<void, std::string> drawn = DrawTheFamilyWindow(scene, state.window);
+    const Core::Expected<void, std::string> drawn = draw ? draw(scene) : DrawTheFamilyWindow(scene, state.window);
     FamilyDrawn result;
     result.drawn = drawn.HasValue();
     if (!drawn.HasValue())
