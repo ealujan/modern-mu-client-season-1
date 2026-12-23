@@ -206,7 +206,8 @@ TEST_F(GuildViewTest, TheViewsHoldWhatTheWindowsDraw)
     EXPECT_EQ(war.war->sides[1].kind, "otro");
     EXPECT_FALSE(ShownByName("war-red").war->sides[0].kind == "equipo");
     EXPECT_TRUE(ShownByName("second-score").war->secondScore);
-    EXPECT_FALSE(ShownByName("no-war").war->shown);
+    // Without a score the turn shows nothing.
+    EXPECT_FALSE(ShownByName("no-war").war.has_value());
 }
 
 // The texts come in UTF-8: a notice row with "\xe9" and a member called "\xd1" and "\xfa" in the game's bytes.
