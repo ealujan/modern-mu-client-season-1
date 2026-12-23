@@ -1,4 +1,5 @@
 #include "FrontEnd/CharacterBalloons.h"
+#include "FrontEnd/SelectionViews.h"
 
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"

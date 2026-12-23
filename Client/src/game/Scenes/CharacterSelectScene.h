@@ -51,6 +51,7 @@
 #include "Terrain/TerrainCulling.h"
 #include "Render/ReferenceScreen.h"
 #include "Ui/BarDragons.h"
+#include "FrontEnd/SelectionViews.h"
 
 #include <array>
 #include <cstddef>
@@ -295,6 +296,7 @@ private:
     void DrawTheCursor(Render::Frame::SceneCanvas& canvas) const;
     // The notice and the Esc window, from their views, with the windows' art.
     void DrawTheNotice(Render::Frame::SceneCanvas& canvas);
+    void DrawTheBar(Render::Frame::SceneCanvas& canvas, std::string_view serverNotice);
     void DrawTheEscapeWindow(Render::Frame::SceneCanvas& canvas) const;
     // 0x634949..0x63495f: the notices and the old area, before the UI.
     void DrawTheMessages(Render::Frame::SceneCanvas& canvas);
