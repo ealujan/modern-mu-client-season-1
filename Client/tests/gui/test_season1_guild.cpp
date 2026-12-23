@@ -172,6 +172,54 @@ protected:
         return kept;
     }
 
+    // Each of the three windows shown with `shown`, then asked its place with only its corner, tab and page, as `asked`
+    // has them: the documents draw the same.
+    void ExpectAskingToKeepTheDrawing(Tests::GuildDocuments& windows, const Kept& shown, const Kept& asked)
+    {
+        ASSERT_TRUE(shown.window.has_value() && asked.window.has_value());
+        ASSERT_TRUE(shown.create.has_value() && asked.create.has_value());
+        ASSERT_TRUE(shown.positions.has_value() && asked.positions.has_value());
+        Guild::GuildWindowView window;
+        window.x = asked.window->x;
+        window.y = asked.window->y;
+        window.tab = asked.window->tab;
+        window.inGuild = asked.window->inGuild;
+        Guild::SecondGuildView create;
+        create.x = asked.create->x;
+        create.y = asked.create->y;
+        create.page = asked.create->page;
+        Guild::GuildPositionsView positions;
+        positions.x = asked.positions->x;
+        positions.y = asked.positions->y;
+        ExpectTheSameDrawing(windows, Guild::GuildLayer::Window, {.window = &*shown.window}, {.window = &window});
+        ExpectTheSameDrawing(windows, Guild::GuildLayer::Create, {.create = &*shown.create}, {.create = &create});
+        ExpectTheSameDrawing(windows, Guild::GuildLayer::Positions, {.positions = &*shown.positions},
+                             {.positions = &positions});
+    }
+
+    void ExpectAskingToKeepTheDrawing(Tests::GuildDocuments& windows, const Kept& kept)
+    {
+        ExpectAskingToKeepTheDrawing(windows, kept, kept);
+    }
+
+    void ExpectTheSameDrawing(Tests::GuildDocuments& windows, Guild::GuildLayer layer, const Guild::GuildViews& shown,
+                              const Guild::GuildViews& asked)
+    {
+        SCOPED_TRACE(static_cast<int>(layer));
+        const Render::CanvasTransform on = Tests::CanvasFor(windows.screen, Tests::CanvasOfLayer(layer));
+        const auto drawn = [this, &windows, layer, &on]
+        {
+            windows.documents.list.ClearCommands();
+            windows.guild->Draw(layer, on, windows.documents.list);
+            return windows.Vertices(*m_art);
+        };
+        windows.guild->Show(layer, shown, on);
+        const std::vector<Tests::DrawnVertex> before = drawn();
+        ASSERT_FALSE(before.empty());
+        ASSERT_TRUE(windows.guild->Place(layer, asked, on).has_value());
+        Tests::ExpectTheSameVertices(drawn(), before);
+    }
+
     // The corner (0x1c2, 0) and the layouts the steps had, on the screen of `windows`.
     void ExpectTheOriginalsPlace(Tests::GuildDocuments& windows, const Kept& kept)
     {
@@ -278,38 +326,37 @@ TEST_F(Season1GuildPlaceTest, TheLayoutFollowsAnInterfaceSize)
     ExpectTheOriginalsPlace(windows, kept);
 }
 
-// The union list hangs from the notice list's height (Q-C1293): 100 before tab 0 was ever drawn and 80 after it. The
-// documents keep its place where the data says (the layout's top and the height the fill read), and draw the list at
-// it.
-// The window asks its place before it has its texts and rows, in every frame: the documents keep the last ones
+// A window asks its place before it has its texts and rows, in every frame: the documents keep the last ones
 // meanwhile. Taking them out and writing them again cost most of the frame with the guild window open.
 TEST_F(Season1GuildPlaceTest, AskingAPlaceKeepsTheTextsAndTheRows)
 {
     Tests::GuildDocuments windows(Xga);
     ASSERT_TRUE(windows.Opened());
-    const Kept kept = ViewsOf(Xga, {"members-master"});
-    ASSERT_TRUE(kept.window.has_value());
-    const Render::CanvasTransform right = Tests::CanvasFor(Xga, Render::Canvas::Right);
-    const auto drawn = [this, &windows, &right]
-    {
-        windows.documents.list.ClearCommands();
-        windows.guild->Draw(Guild::GuildLayer::Window, right, windows.documents.list);
-        return windows.Vertices(*m_art).size();
-    };
-    windows.guild->Show(Guild::GuildLayer::Window, Guild::GuildViews{.window = &*kept.window}, right);
-    const std::size_t shown = drawn();
-    ASSERT_GT(shown, 0U);
-
-    Guild::GuildWindowView asked;
-    asked.x = kept.window->x;
-    asked.y = kept.window->y;
-    asked.tab = kept.window->tab;
-    asked.inGuild = kept.window->inGuild;
-    static_cast<void>(windows.guild->Place(Guild::GuildLayer::Window, Guild::GuildViews{.window = &asked}, right));
-
-    EXPECT_EQ(drawn(), shown);
+    ExpectAskingToKeepTheDrawing(windows, ViewsOf(Xga, TheNames()));
 }
 
+// The same when a skin moves the wrappers, so that the place is asked from a corner that is not the game's.
+TEST_F(Season1GuildPlaceTest, AskingAMovedWindowsPlaceKeepsTheTextsAndTheRows)
+{
+    Tests::GuiSkins skins;
+    skins.Append("gremio.rcss", "#guild { left: 300dp; } #master { left: 300dp; } #positions { left: 100dp; }");
+    Tests::GuildDocuments windows(Xga, &skins);
+    ASSERT_TRUE(windows.Opened());
+    Kept kept = ViewsOf(Xga, TheNames());
+    ASSERT_TRUE(kept.window.has_value());
+    ASSERT_TRUE(kept.create.has_value());
+    ASSERT_TRUE(kept.positions.has_value());
+    const Kept games = kept;
+    // Shown at the skin's corners, as the game shows them once it has their places.
+    kept.window->x = 300;
+    kept.create->x = 300;
+    kept.positions->x = 100;
+    ExpectAskingToKeepTheDrawing(windows, kept, games);
+}
+
+// The union list hangs from the notice list's height (Q-C1293): 100 before tab 0 was ever drawn and 80 after it. The
+// documents keep its place where the data says (the layout's top and the height the fill read), and draw the list at
+// it.
 TEST_F(Season1GuildPlaceTest, TheUnionListStandsWhereTheDataSays)
 {
     for (const Core::PixelSize screen : {Xga, FullHd})
