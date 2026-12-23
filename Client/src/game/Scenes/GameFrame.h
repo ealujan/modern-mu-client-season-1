@@ -18,6 +18,7 @@
 #include "Gui/OldWindowDocuments.h"
 #include "Guild/GuildView.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/PetWindows.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/JointPace.h"
 #include "Maps/MapId.h"
@@ -133,6 +134,9 @@ struct GameFrame
     Hud::BarPorts barPorts;
     // The character window's document from Enter to Leave, with a GUI host; its port is RuntimeStates::characterPorts.
     std::unique_ptr<GameGui::CharacterWindows> character;
+    // The pet window's and the raven label's documents from Enter to Leave, with a GUI host; their port is
+    // PetWindowState::ports.
+    std::unique_ptr<GameGui::PetWindows> pet;
     // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
     std::unique_ptr<GameGui::InventoryWindows> inventory;
     // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are

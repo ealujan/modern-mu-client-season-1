@@ -13,7 +13,6 @@
 #include "Kernel/WorldState.h"
 #include "Math/X87.h"
 #include "Pets/GamePetWindow.h"
-#include "Pets/PetDrawing.h"
 #include "Pets/PetView.h"
 #include "Pets/PetWindowState.h"
 #include "Protocol/Outgoing.h"
@@ -32,7 +31,6 @@
 #include "support/CharacterScenes.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
-#include "support/GuiParity.h"
 #include "support/RegisteredPanel.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/UiInput.h"
@@ -42,7 +40,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <format>
 #include <functional>
 #include <optional>
@@ -52,7 +49,7 @@
 #include <vector>
 
 // The pet window's and the raven's label's view (character family Task 5): what their turn reads of the game as plain
-// data, drawn by the ported PetDrawing as recorded before the split, and the window's step on the layout.
+// data, and the window's step on the layout.
 namespace
 {
 using Client::Crt::Sprintf;
@@ -64,13 +61,7 @@ using Client::Pets::PetView;
 using Client::Tests::CharacterScene;
 using Client::Tests::FamilyState;
 using Client::Tests::FamilyWindow;
-using Client::Tests::RecordedCase;
 namespace Texts = Client::Tables::Texts;
-
-std::filesystem::path DataOf(std::string_view name)
-{
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "pet" / name;
-}
 
 FamilyState StateOf(std::string_view name)
 {
@@ -234,56 +225,6 @@ TEST_F(PetViewTest, TheViewHoldsTheRavensCommandsAndLabel)
     EXPECT_TRUE(button.buttonHelp.shown);
     EXPECT_EQ(button.buttonHelp.text, Text(1217));
     EXPECT_TRUE(SeenIn("caballo-cierre-ayuda").window.closeHelp.shown);
-}
-
-// The view alone draws the window: every state at both sizes gives the quads, the hand-off and what is left behind
-// that were recorded before the split.
-TEST_F(PetViewTest, TheSplitDrawsTheSamePet)
-{
-    ASSERT_FALSE(Client::Tests::RecordingGuiData()) << "test_character_family_scenes records";
-    std::vector<RecordedCase> drawn;
-    std::vector<std::string> after;
-    for (const FamilyState& state : Client::Tests::PetStates())
-    {
-        for (const Client::Core::PixelSize screen : Client::Tests::FamilyScreens)
-        {
-            const Client::Tests::FamilyDraw throughThePort =
-                [](CharacterScene& scene) -> Client::Core::Expected<void, std::string>
-            {
-                scene.world.States().petWindow.ports =
-                    PetPorts{.show = [&scene](PetLayer layer, const PetView& view) -> std::optional<PetLayout>
-                             {
-                                 if (layer == PetLayer::Window)
-                                     Client::Pets::DrawThePetWindowFrom(view, scene.sprites, scene.text);
-                                 else
-                                     Client::Pets::DrawTheRavenLabelFrom(view, scene.sprites, scene.text);
-                                 return std::nullopt;
-                             }};
-                return DrawTheTurn(scene);
-            };
-            Client::Tests::FamilyDrawn result = Client::Tests::DrawnFamilyState(m_data, state, screen, throughThePort);
-            ASSERT_TRUE(result.drawn) << state.name << ": " << result.error;
-            drawn.push_back(std::move(result.quads));
-            after.push_back(std::move(result.after));
-        }
-    }
-    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
-    std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
-    std::erase_if(handOffs, [](const RecordedCase& recorded)
-                  { return recorded.name.starts_with("in ") || recorded.name.starts_with("out "); });
-    ASSERT_EQ(quads.size(), drawn.size());
-    ASSERT_EQ(handOffs.size(), drawn.size());
-    for (std::size_t index = 0; index < drawn.size(); ++index)
-    {
-        SCOPED_TRACE(
-            std::format("{} on {} x {}", drawn[index].name, drawn[index].screen.width, drawn[index].screen.height));
-        EXPECT_EQ(quads[index].name, drawn[index].name);
-        Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
-        EXPECT_EQ(drawn[index].handOff, quads[index].handOff);
-        EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
-    }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), after))
-        ADD_FAILURE() << differ;
 }
 
 TEST_F(PetViewTest, TextsComeComposedInUtf8)

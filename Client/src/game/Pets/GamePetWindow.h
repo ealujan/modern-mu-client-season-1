@@ -54,7 +54,7 @@ inline constexpr std::uint32_t Line = 145;
 // Skill.bmd (60). The type-0 branch of 0x4149b0 without the orders (0x415869), which neither calls, cuts.
 //
 // The turn reads the game into a PetView (Pets/PetView.h), its mouse tests on window.layout, and shows it to the
-// window's and the label's documents (window.ports) or draws it as PetDrawing does.
+// window's and the label's documents (window.ports), which draw it; without them nothing is drawn.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawThePetWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels, PetWindowState& window);
 // 0x400 in the session's registry: opening it, or the inventory with a Dark Lord (0x65c039), sends the raven and horse

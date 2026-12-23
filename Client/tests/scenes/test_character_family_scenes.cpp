@@ -137,11 +137,12 @@ protected:
     Client::Tables::GameData m_data;
 };
 
-// Every state of the pet's and the quest's windows at both sizes draws the quads and leaves the batch as recorded
-// before the windows moved. The character's are drawn by its document (tests/gui/test_season1_character.cpp).
+// Every state of the quest's window at both sizes draws the quads and leaves the batch as recorded before the windows
+// moved. The character's and the pet's are drawn by their documents (tests/gui/test_season1_character.cpp and
+// test_season1_pet.cpp).
 TEST_F(CharacterFamilyTest, TheRecordedQuadsAreTodays)
 {
-    for (const FamilyWindow window : {FamilyWindow::Pet, FamilyWindow::Quest})
+    for (const FamilyWindow window : {FamilyWindow::Quest})
     {
         SCOPED_TRACE(Client::Tests::WindowName(window));
         const std::vector<Client::Tests::FamilyDrawn> everywhere = DrawnEverywhere(window);
@@ -279,10 +280,10 @@ TEST_F(CharacterFamilyTest, NoStateIsASilentTwinOfAnother)
         SCOPED_TRACE(Client::Tests::WindowName(window));
         const std::vector<FamilyState> states = Client::Tests::FamilyStates(window);
         std::vector<StateLook> looks;
-        // The character's vertices are the recorded ones: its document draws them (test_season1_character).
+        // The character's and the pet's vertices are the recorded ones: their documents draw them.
         const std::vector<RecordedCase> recordedQuads =
-            window == FamilyWindow::Character ? Client::Tests::ReadRecordedCases(DataOf(window, "quads.txt"))
-                                              : std::vector<RecordedCase>{};
+            window != FamilyWindow::Quest ? Client::Tests::ReadRecordedCases(DataOf(window, "quads.txt"))
+                                          : std::vector<RecordedCase>{};
         std::size_t recordedCase = 0;
         for (const FamilyState& state : states)
         {
@@ -290,7 +291,7 @@ TEST_F(CharacterFamilyTest, NoStateIsASilentTwinOfAnother)
             for (const Client::Core::PixelSize screen : Client::Tests::FamilyScreens)
             {
                 Client::Tests::FamilyDrawn drawn = Client::Tests::DrawnFamilyState(m_data, state, screen);
-                if (window == FamilyWindow::Character)
+                if (window != FamilyWindow::Quest)
                 {
                     ASSERT_LT(recordedCase, recordedQuads.size());
                     ASSERT_EQ(recordedQuads[recordedCase].name, drawn.quads.name);
@@ -494,7 +495,10 @@ protected:
         m_world->Mouse().pendingClick = false;
         m_world->Mouse().releasedClick = false;
         m_world->Mouse().leftHeld = false;
+        // As a new session, but the scene keeps its documents.
+        const Client::Pets::PetPorts petPorts = m_world->States().petWindow.ports;
         m_world->States().petWindow = Client::Pets::PetWindowState{};
+        m_world->States().petWindow.ports = petPorts;
         m_world->Hero().darkSpirit.reset();
         m_world->Hero().pet.model = 0xffff;
         Client::Tests::TheCharacter(*m_world, stretch.heroClass);
@@ -1360,5 +1364,82 @@ TEST_F(CharacterScenesTest, TheCharacterIsDrawnAtItsTurn)
     ASSERT_LT(shown[1].point, m_guiPoints.size());
     EXPECT_TRUE(m_guiPoints[shown[1].point].drew);
     EXPECT_EQ(shown[1].point + 1, shown[2].point);
+}
+
+// The skin `movida` moves the close button's click ten units right: 290 to 313 in place of 280 to 303.
+TEST_F(MovedCharacterScenesTest, AMovedCloseMovesItsClick)
+{
+    const auto press = [this](int column)
+    {
+        Stretch stretch{.name = "moved-close", .start = Start::CharacterAndPet, .horse = true};
+        stretch.presses = {At(Gesture::Hover, 200.0f, 200.0f, "world"), OnUnit(Gesture::Left, column, 405, "press"),
+                           Idle()};
+        static_cast<void>(PlayedStretch(stretch));
+        return m_world->Panels().delegated.pet;
+    };
+
+    EXPECT_EQ(press(282), 2);
+    EXPECT_NE(press(310), 2);
+    EXPECT_TRUE(DocumentOpen("mascota"));
+}
+
+// A window's panel that notes how many points of the GUI the frame has as its turn begins, and then draws as it does.
+class TurnSpy final : public Client::Ui::IPanel
+{
+public:
+    TurnSpy(Client::Ui::IPanel& inner, std::function<void()> note) : m_inner(inner), m_note(std::move(note)) {}
+
+    [[nodiscard]] Client::Core::Expected<void, std::string>
+    Draw(Client::Ui::PanelId window, Client::Ui::GameHudContext& context, Client::Ui::PanelRegistry& panels) override
+    {
+        m_note();
+        return m_inner.Draw(window, context, panels);
+    }
+
+private:
+    Client::Ui::IPanel& m_inner;
+    std::function<void()> m_note;
+};
+
+// The pet's documents are drawn at the pet's turn: after the quest's and before the panel 0x2000's, the window's and
+// then the label's, each at a point of the GUI that drew.
+TEST_F(CharacterScenesTest, ThePetIsDrawnAtItsTurn)
+{
+    StartAfresh(Stretch{.name = "turn", .start = Start::CharacterAndPet, .horse = true, .raven = true});
+    Run("open");
+    Client::Ui::PanelTable& table = m_world->PanelTable();
+    std::vector<std::pair<std::string_view, std::size_t>> shown;
+    Client::Ui::IPanel* quest = table.WindowOf(Client::Ui::QuestPanel);
+    Client::Ui::IPanel* last = table.WindowOf(Client::Ui::Panel2000);
+    ASSERT_NE(quest, nullptr);
+    ASSERT_NE(last, nullptr);
+    TurnSpy questSpy(*quest, [this, &shown] { shown.emplace_back("quest", m_guiPoints.size()); });
+    TurnSpy lastSpy(*last, [this, &shown] { shown.emplace_back("2000", m_guiPoints.size()); });
+    table.RegisterTheWindows(Client::Ui::QuestPanel, questSpy);
+    table.RegisterTheWindows(Client::Ui::Panel2000, lastSpy);
+    Client::Session::RuntimeStates& states = m_world->States();
+    states.petWindow.ports.show = [this, &shown, show = states.petWindow.ports.show](Client::Pets::PetLayer layer,
+                                                                                     const Client::Pets::PetView& view)
+    {
+        shown.emplace_back(layer == Client::Pets::PetLayer::Window ? "window" : "label", m_guiPoints.size());
+        return show(layer, view);
+    };
+
+    Run("turn");
+    table.RegisterTheWindows(Client::Ui::QuestPanel, *quest);
+    table.RegisterTheWindows(Client::Ui::Panel2000, *last);
+
+    ASSERT_EQ(shown.size(), 4u);
+    EXPECT_EQ(shown[0].first, "quest");
+    EXPECT_EQ(shown[1].first, "window");
+    EXPECT_EQ(shown[2].first, "label");
+    EXPECT_EQ(shown[3].first, "2000");
+    // Each layer's own point of the GUI is the one right after its port ran, and it drew.
+    for (std::size_t layer = 1; layer <= 2; ++layer)
+    {
+        ASSERT_LT(shown[layer].second, m_guiPoints.size());
+        EXPECT_TRUE(m_guiPoints[shown[layer].second].drew);
+        EXPECT_EQ(shown[layer].second + 1, shown[layer + 1].second);
+    }
 }
 } // namespace

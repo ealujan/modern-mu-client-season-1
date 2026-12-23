@@ -23,6 +23,8 @@ target_compile_definitions(test_season1_selection PRIVATE MU_CLIENT_TEST_DATA_DI
 # test_season1_party: the party's, the commands' and the duel's ported quads (data/party/quads.txt and handoff.txt),
 # recorded before their drawings were deleted (social Task 3).
 target_compile_definitions(test_season1_character PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_pet does the same with the pet window's and the raven label's (data/pet).
+target_compile_definitions(test_season1_pet PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_season1_party PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_guild: the guild's ported quads (data/guild/quads.txt and handoff.txt), recorded before its drawing was
 # deleted (social Task 5), which test_season1_guild reads.

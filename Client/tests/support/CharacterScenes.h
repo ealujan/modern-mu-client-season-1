@@ -21,6 +21,7 @@
 #include "Kernel/ActorSpirit.h"
 #include "Pets/GamePetWindow.h"
 #include "Pets/In/PetOrders.h"
+#include "Pets/PetView.h"
 #include "Pets/PetWindowState.h"
 #include "Protocol/FrontEnd/CharacterSelectResult.h"
 #include "Protocol/Party/Party.h"
@@ -1306,8 +1307,61 @@ inline void NoteTheCharacterTexts(const Hud::CharacterView& view, NotingTextDraw
         text.NoteTheDocumentsText(view.closeHelp.text);
 }
 
-// The window's turn of the HUD's frame: its function on the Right canvas, as the panels call it. The character's
-// document is drawn elsewhere (support/CharacterDocuments.h): here its turn only notes its texts.
+// The pet window's texts, and then the raven label's, in the order their documents draw them (the order the ported
+// drawing drew them, which after.txt holds).
+inline void NoteThePetWindowTexts(const Pets::PetView& view, NotingTextDrawer& text)
+{
+    const auto note = [&text](const std::string& line)
+    {
+        if (!line.empty())
+            text.NoteTheDocumentsText(line);
+    };
+    if (view.buttonHelp.shown)
+        note(view.buttonHelp.text);
+    if (!view.windowOpen)
+        return;
+    if (view.closeHelp.shown)
+        note(view.closeHelp.text);
+    text.NoteTheDocumentsText(view.title);
+    note(view.horseName);
+    note(view.title);
+    if (view.content == Pets::PetContent::NoHorse || view.content == Pets::PetContent::NoRaven)
+    {
+        note(view.missing);
+        note(view.missing);
+        return;
+    }
+    if (view.content == Pets::PetContent::None)
+        return;
+    if (view.content == Pets::PetContent::Raven)
+        text.NoteTheDocumentsText(view.name);
+    else
+        note(view.name);
+    text.NoteTheDocumentsText(view.level);
+    for (const Pets::PetLine& line : view.lines)
+        text.NoteTheDocumentsText(line.text);
+    if (!view.commandsShown)
+        return;
+    text.NoteTheDocumentsText(view.commandsTitle);
+    for (const std::string& command : view.commands)
+        note(command);
+    if (view.commandHelp >= 0)
+        note(view.commandHelpText);
+}
+
+inline void NoteThePetLabelTexts(const Pets::PetView& view, NotingTextDrawer& text)
+{
+    if (!view.ravenShown)
+        return;
+    if (!view.ravenName.empty())
+        text.NoteTheDocumentsText(view.ravenName);
+    if (view.orderHelp.shown)
+        text.NoteTheDocumentsText(view.orderHelp.text);
+}
+
+// The window's turn of the HUD's frame: its function on the Right canvas, as the panels call it. The character's and
+// the pet's documents are drawn elsewhere (support/CharacterDocuments.h and PetDocuments.h): here their turns only note
+// their texts.
 inline Core::Expected<void, std::string> DrawTheFamilyWindow(CharacterScene& scene, FamilyWindow window)
 {
     Ui::PanelRegistry panels(scene.world, scene.random);
@@ -1325,6 +1379,15 @@ inline Core::Expected<void, std::string> DrawTheFamilyWindow(CharacterScene& sce
         return Hud::DrawTheCharacterWindow(context, &ports);
     }
     case FamilyWindow::Pet:
+        scene.world.States().petWindow.ports = Pets::PetPorts{
+            .show = [&scene](Pets::PetLayer layer, const Pets::PetView& view) -> std::optional<Kernel::PetLayout>
+            {
+                if (layer == Pets::PetLayer::Window)
+                    NoteThePetWindowTexts(view, scene.text);
+                else
+                    NoteThePetLabelTexts(view, scene.text);
+                return std::nullopt;
+            }};
         return Pets::DrawThePetWindow(context, panels, scene.world.States().petWindow);
     case FamilyWindow::Quest:
         return Quests::DrawTheQuestWindow(context, panels, scene.world.States().quest, scene.world.States().tables);
