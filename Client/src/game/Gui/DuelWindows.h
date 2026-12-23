@@ -76,7 +76,7 @@ public:
     DuelWindows(DuelWindows&&) = delete;
     DuelWindows& operator=(DuelWindows&&) = delete;
 
-    // The layer's fields from `view` (Changed for what differs), the documents laid out on `canvas` and the layer's
+    // The layer's fields from `view` (Changed for what differs), the layer's document laid out on `canvas` and
     // updated: its zones answer from now on.
     void Show(Social::DuelLayer layer, const Social::DuelView& view, const Render::CanvasTransform& canvas);
     // Both documents laid out on `canvas`, with what they last showed.
