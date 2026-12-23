@@ -72,6 +72,8 @@ constexpr std::size_t TintWithAlpha = 4;
 constexpr float MaxByte = 255.0f;
 // The property's id, from the registration: RmlUi hands out ids again at each Initialise.
 Rml::PropertyId TintId = Rml::PropertyId::Invalid;
+Rml::PropertyId TextColorId = Rml::PropertyId::Invalid;
+Rml::PropertyId BackgroundId = Rml::PropertyId::Invalid;
 constexpr std::array<std::pair<std::string_view, Render::Canvas>, 10> CanvasNames{{
     {"stretch", Render::Canvas::Stretch},
     {"left", Render::Canvas::Left},
@@ -313,6 +315,50 @@ void RegisterTintProperty()
                  .AddParser("color")
                  .AddParser(std::string(FloatsParserName))
                  .GetId();
+}
+
+void RegisterTextColorProperties()
+{
+    // Unset they have no colour: their default is a keyword, which no rule's colour is.
+    TextColorId = Rml::StyleSheetSpecification::RegisterProperty("mu-text-color", "none", false)
+                      .AddParser("keyword", "none")
+                      .AddParser("color")
+                      .GetId();
+    BackgroundId = Rml::StyleSheetSpecification::RegisterProperty("mu-background", "none", false)
+                       .AddParser("keyword", "none")
+                       .AddParser("color")
+                       .GetId();
+}
+
+namespace
+{
+std::optional<Render::PackedColor> PackedColorProperty(Rml::Element& element, Rml::PropertyId id)
+{
+    const Rml::Property* property = element.GetProperty(id);
+    if (property == nullptr || property->unit != Rml::Unit::COLOUR)
+    {
+        return std::nullopt;
+    }
+    const auto color = property->Get<Rml::Colourb>();
+    return Render::PackedColor{static_cast<std::uint32_t>(color.red) | static_cast<std::uint32_t>(color.green) << 8U |
+                               static_cast<std::uint32_t>(color.blue) << 16U |
+                               static_cast<std::uint32_t>(color.alpha) << 24U};
+}
+} // namespace
+
+std::optional<Render::PackedColor> TextColorOf(Rml::Element& element)
+{
+    return PackedColorProperty(element, TextColorId);
+}
+
+std::optional<Render::PackedColor> BackgroundOf(Rml::Element& element)
+{
+    return PackedColorProperty(element, BackgroundId);
+}
+
+bool ChangesTextColors(const Rml::PropertyIdSet& changed)
+{
+    return changed.Contains(TextColorId) || changed.Contains(BackgroundId);
 }
 
 Render::Color ColorOfBytes(const Rml::Colourb& color)

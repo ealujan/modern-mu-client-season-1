@@ -34,6 +34,25 @@ they are the game font's own columns, the ones the original measured for that te
 With `mu-letter-size`, a skin's own letters show only those columns, so letters larger than the game's are cut at them:
 a skin that resizes its letters uses `box` or `align` instead, or sizes its text by its own width.
 
+Four more `mu-text` modes are shared by the character, chat and dialogs families (one empty value is "not set"; a
+value that does not read is warned about once and ignored). Where an element sets more than one, one wins, in this
+order: `boxed`, `clip-left`, `columns`, `box`, `left-box`, `align`.
+
+- `align="end"` (0x554180's mode 4): the text ends at the element's `left`, as the drawer measures it. An empty text
+  draws nothing. The pet raven's name (character family), the helper's and the summons' names (chat).
+- `left-box="<columns>"` (0x467060's mode 1): a box of that many reference columns from the `left` (area pixels in a
+  window of them), with its background whole; a text wider than the box shows its end. An empty text measures as "0".
+  The character's lines and the pet's columns (character family).
+- `clip-left="<x>"` (0x467060's mode 6): the game's x. With a negative x the text shifts that many columns and draws from
+  the element's `left`, read in the window's units like every other mode's, with cx + x columns. With 0 or more the
+  mode is not set: the element draws exactly as without it, in whatever other mode it has. The slide banner (chat
+  family).
+- `boxed="<width> <rows>"`, with `prefix-columns="<n>"`, `prefix-color="aabbggrr"` and `clamp-y="0|1"` (0x553e50 and
+  0x554000): one line of a bubble or a shop sign, in a box of that many columns and rows at `left` and `top` in the
+  window's units: area pixels as they are in a window of them, reference units scaled to pixels as a label's `left` is. An empty text draws the
+  background alone. It draws in the game's letters, with or without `mu-letter-size`. The bubbles and shop signs (chat
+  and dialogs families).
+
 A `mu-edit` draws a text field (the EDIT of the old windows) from the game's state of it: `text`, `masked`,
 `multiline`, `first-column`, `caret-row`, `caret-column`, `selection-start`, `selection-end`, `black-under`, `row-height`, `visible-lines` and `line-count`, which the
 window's model gives (the last three are what the game measured once and keeps, so the rows keep their height after a

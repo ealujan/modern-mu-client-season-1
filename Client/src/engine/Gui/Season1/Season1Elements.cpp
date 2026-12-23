@@ -32,5 +32,6 @@ void RegisterSeason1Elements()
     Rml::Factory::RegisterElementInstancer("mu-edit", &edits);
     RegisterLetterSizeProperty();
     RegisterTintProperty();
+    RegisterTextColorProperties();
 }
 } // namespace Client::Gui
