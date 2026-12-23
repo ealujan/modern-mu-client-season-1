@@ -90,7 +90,6 @@ constexpr std::size_t ClassBytes = 0x20;
 // (DAT_05763554).
 constexpr std::uint8_t ExtraLinesFlag = 0x80;
 constexpr std::size_t FirstExtraText = 1241;
-constexpr int ExtraLines = 3;
 
 std::string TextOf(const Tables::TextTable* texts, std::size_t index)
 {
