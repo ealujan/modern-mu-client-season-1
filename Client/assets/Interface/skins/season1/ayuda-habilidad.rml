@@ -1,0 +1,10 @@
+<rml>
+<head>
+    <link type="text/rcss" href="ayudas.rcss"/>
+    <link type="text/template" href="caja-ayuda.rml"/>
+</head>
+<body data-model="skillTooltip">
+<!-- A skill's, a raven order's and the siege's skill's tooltip, and a status icon's help. -->
+<template src="s1-ayuda"/>
+</body>
+</rml>

@@ -37,6 +37,11 @@ namespace Client::Session
 struct RuntimeStates;
 } // namespace Client::Session
 
+namespace Client::Ui
+{
+struct TooltipPorts;
+} // namespace Client::Ui
+
 namespace Client::Scenes
 {
 struct GameFrame;
@@ -106,6 +111,8 @@ public:
     // The mouse segment the last draw left (0x620480 into 0x7d366c0), for MoveHero's picking (CL7.4); empty before the
     // first.
     [[nodiscard]] const std::optional<Terrain::TerrainPickingSegment>& MouseRay() const;
+    // The tooltips' port the HUD gets: with a GUI host, from Enter to Leave.
+    [[nodiscard]] const Ui::TooltipPorts& TooltipPort() const;
 
 private:
     std::unique_ptr<GameFrame> m_frame;

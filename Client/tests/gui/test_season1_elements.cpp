@@ -32,6 +32,7 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
+#include "Render/TooltipFrame.h"
 #include "Render/UiImage.h"
 #include "support/CodedLetters.h"
 #include "support/FakeClock.h"
@@ -489,7 +490,7 @@ protected:
     {
         std::ofstream file(m_folder.Path() / DocumentName);
         file << "<rml><head><style>body { width: 640dp; height: 480dp; } "
-                "mu-img, mu-text, mu-rect, mu-number, mu-help { position: absolute; display: block; }"
+                "mu-img, mu-text, mu-rect, mu-number, mu-help, mu-frame { position: absolute; display: block; }"
                 "</style></head><body>"
              << body << "</body></rml>";
     }
@@ -1885,6 +1886,41 @@ TEST_F(Season1ElementsTest, HelpDrawsAsDrawHelp)
     drawer.Draw(X, Y, HelpWindows1252, Render::Text::TextStyle{.font = FontKind::Normal, .colors = {}});
     EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
     EXPECT_EQ(BlendsOf(m_list), BlendsOf(batch));
+    EXPECT_EQ(ColorsOf(m_list), StraightColorsOf(batch));
+}
+
+// 0x5af1f5's edges and background: a width with a fraction and no height, on three canvases at three sizes.
+TEST_F(Season1ElementsTest, MuFrameDrawsThePortedFrame)
+{
+    constexpr float Width = 151.25f;
+    for (const Core::PixelSize screen : {Xga, Core::PixelSize{1600, 900}, FullHd})
+    {
+        for (const Render::Canvas canvas : {Render::Canvas::Right, Render::Canvas::Hud, Render::Canvas::LeftTop})
+        {
+            SCOPED_TRACE(std::format("{} on {}", screen.width, static_cast<int>(canvas)));
+            ASSERT_TRUE(Draw(screen,
+                             R"(<mu-frame mode="alpha" style="left: 103.4dp; top: 49.6dp; width: 151.25dp; )"
+                             R"(height: 0dp;"/>)",
+                             canvas));
+            Render::SpriteBatch batch = BatchOn(CanvasOn(screen));
+            Render::DrawTooltipFrame(batch, 103, 50, Width, 0.0f);
+            EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
+            EXPECT_EQ(BlendsOf(m_list), BlendsOf(batch));
+            EXPECT_EQ(ColorsOf(m_list), StraightColorsOf(batch));
+        }
+    }
+}
+
+TEST_F(Season1ElementsTest, MuFrameTakesItsColours)
+{
+    ASSERT_TRUE(Draw(Xga,
+                     R"(<mu-frame edge="1 0 0 1" fill="0 0.5 1 0.25" mode="alpha" style="left: 10dp; top: 20dp; )"
+                     R"(width: 30dp; height: 40dp;"/>)",
+                     Render::Canvas::Hud));
+    Render::SpriteBatch batch = BatchOn(HudOf(Xga));
+    Render::DrawTooltipFrame(batch, 10, 20, 30.0f, 40.0f, {.red = 1.0f, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f},
+                             {.red = 0.0f, .green = 0.5f, .blue = 1.0f, .alpha = 0.25f});
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
     EXPECT_EQ(ColorsOf(m_list), StraightColorsOf(batch));
 }
 

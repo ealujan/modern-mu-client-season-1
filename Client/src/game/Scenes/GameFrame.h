@@ -17,6 +17,7 @@
 #include "Gui/OldWindowDocuments.h"
 #include "Guild/GuildView.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/TooltipWindows.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/JointPace.h"
 #include "Maps/MapId.h"
@@ -37,6 +38,7 @@
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainPickingSegment.h"
 #include "Terrain/TerrainPickingState.h"
+#include "Ui/TooltipView.h"
 #include "Render/ReferenceScreen.h"
 
 #include <cstdint>
@@ -135,6 +137,9 @@ struct GameFrame
     // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are
     // PartyWindowState::ports, RuntimeStates::commandsPorts and SocialState::duelPorts.
     std::unique_ptr<GameGui::PartyWindows> party;
+    // The tooltips' documents and their port from Enter to Leave, with a GUI host.
+    std::unique_ptr<GameGui::TooltipWindows> tooltips;
+    Ui::TooltipPorts tooltipPorts;
     std::unique_ptr<GameGui::CommandsWindows> commands;
     std::unique_ptr<GameGui::DuelWindows> duel;
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.

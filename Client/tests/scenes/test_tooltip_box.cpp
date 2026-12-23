@@ -1,11 +1,14 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
+#include "Render/ScreenLayout.h"
+#include "Scenes/GameScene.h"
 #include "Render/CanvasTransform.h"
 #include "Render/TextureSlot.h"
 #include "Tooltips/TooltipBox.h"
 #include "Ui/TooltipView.h"
 #include "Ui/UiCanvas.h"
 #include "support/GuiParity.h"
+#include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/TooltipScenes.h"
 
@@ -306,6 +309,25 @@ std::string ErrorOf(const Tooltips::TooltipBox& box)
     EXPECT_FALSE(put.HasValue());
     EXPECT_TRUE(scene.sprites.Vertices().empty());
     return put.HasValue() ? std::string() : put.Error();
+}
+
+// The game scene with an item of the inventory under the mouse.
+class TooltipSceneTest : public Client::Tests::GuiScene
+{
+};
+
+// The port is there from Enter to Leave. With no document listed yet it takes no box, so frames draw as before.
+TEST_F(TooltipSceneTest, TheSceneOpensAndClosesTheTooltips)
+{
+    const Ui::TooltipPorts& port = m_scene->TooltipPort();
+    ASSERT_TRUE(static_cast<bool>(port.show));
+    Ui::TooltipView view;
+    view.source = Ui::TooltipSource::Item;
+    EXPECT_FALSE(port.show(view, Client::Render::ScreenLayout::For(Screen()).Transform(Client::Render::Canvas::Hud)));
+    m_scene->Leave();
+    EXPECT_FALSE(static_cast<bool>(m_scene->TooltipPort().show));
+    // Left already: TearDown leaves only a scene it is given.
+    m_scene = nullptr;
 }
 
 TEST(TooltipBoxTest, AModeTheOriginalLacksStops)

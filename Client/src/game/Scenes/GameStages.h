@@ -209,6 +209,10 @@ void CloseTheInventory(GameFrame& frame);
 // Leave (GameSceneParty.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheParty(GameFrame& frame);
 void CloseTheParty(GameFrame& frame);
+// The tooltips' documents and their port, opened at Enter and closed at Leave (GameSceneTooltips.cpp); none without a
+// GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheTooltips(GameFrame& frame);
+void CloseTheTooltips(GameFrame& frame);
 // The guild's documents, with their ports in GuildState::ports.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheGuild(GameFrame& frame);
 void CloseTheGuild(GameFrame& frame);
