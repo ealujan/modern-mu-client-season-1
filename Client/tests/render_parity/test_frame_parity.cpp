@@ -731,7 +731,7 @@ TEST_F(BarFrameParityTest, TheBarMatchesAcrossBackends)
     {
         return;
     }
-    const auto* state = std::ranges::find(BarStates, std::string_view{"experience-help"}, &BarState::name);
+    const auto state = std::ranges::find(BarStates, std::string_view{"experience-help"}, &BarState::name);
     ASSERT_NE(state, BarStates.end());
     const std::vector<ShownLayer> layers = LayersOf(*state);
     ASSERT_EQ(layers.size(), 4U);
