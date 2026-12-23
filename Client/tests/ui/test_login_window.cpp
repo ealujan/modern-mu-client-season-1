@@ -15,7 +15,6 @@
 #include "support/RecordingTextDrawer.h"
 #include "support/UiInput.h"
 #include "support/UiPrinters.h"
-#include "FrontEnd/LoginViews.h"
 
 #include <gtest/gtest.h>
 

@@ -61,12 +61,6 @@ namespace
 {
 // The far plane of a world frame (0x6d5d44): the dialog's item pass only reads it for its projection.
 constexpr float DialogItemFarPlane = 1100.0f;
-} // namespace
-
-const Render::Color FrameColor{1.0f, 0.95f, 0.75f, 1.0f};
-
-namespace
-{
 
 std::string_view PieceNameOf(DialogPiece piece)
 {
@@ -172,28 +166,25 @@ void RunTheCursorStage(DialogScene& scene)
 
 void DialogScene::Open(const DialogState& state)
 {
-    // The batch a real frame hands each piece (lesson 17): the dialogs get the old windows' tint at the duel request's
-    // port, which every frame calls right before them, and the panels' dialog gets white and opaque at its turn in
-    // the HUD's stage: both are read in a real frame. /move and the dialog's item have no seam at their entry, so each
-    // starts from what the stage right before leaves (lesson 17, R15): the messages (0x6376a0) write Alpha and white
-    // (MessageArea.cpp:312-314) and draw nothing in a quiet frame, which a real frame shows at the set label's first
-    // measure with /move shut; the cursor (0x6376d7) is run here, as the frame runs it.
+    // The batch a real frame hands each piece (lesson 17): the dialogs get what the window list leaves (white, opaque)
+    // at the duel request's port, which every frame calls right before them, and the panels' dialog gets the same at
+    // its turn in the HUD's stage: both are read in a real frame. /move and the dialog's item have no seam at their
+    // entry, so each starts from what the stage right before leaves (lesson 17, R15): the messages (0x6376a0) write
+    // Alpha and white (MessageArea.cpp:312-314) and draw nothing in a quiet frame, which a real frame shows at the set
+    // label's first measure with /move shut; the cursor (0x6376d7) is run here, as the frame runs it.
     switch (state.piece)
     {
     case DialogPiece::PanelDialog:
-        sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
-        sprites.SetBlend(Render::BlendMode::Opaque);
-        break;
     case DialogPiece::Dialogs:
-        sprites.SetColor(FrameColor);
-        sprites.SetBlend(Render::BlendMode::Alpha);
+        sprites.SetColor(Render::Color{});
+        sprites.SetBlend(Render::BlendMode::Opaque);
         break;
     case DialogPiece::Move:
         sprites.SetBlend(Render::BlendMode::Alpha);
         sprites.SetColor(Render::Color{});
         break;
     case DialogPiece::Item:
-        sprites.SetColor(FrameColor);
+        sprites.SetColor(Render::Color{});
         sprites.SetBlend(Render::BlendMode::Opaque);
         RunTheCursorStage(*this);
         break;
