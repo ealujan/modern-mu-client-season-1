@@ -90,15 +90,15 @@ constexpr Render::TextureSlot ArrowSlot{9};
 // Half of 640: 0x554180's centered texts (0x140 − (cx · 640 / W) / 2).
 constexpr int CenterX = 0x140;
 
-// 0x6310da..0x631202: the boxes' frame, 0xfc of 213 × 5 at (213, 60), rows of 0xfb of 213 × 40 from y = 65 (by the
-// table 0x632b00: 4 in 0x8a, 0x8c and 0x9b; those of the text and the answers in 0x8d; 7 in the rest) and 0xfc again,
-// with the UVs (0, 0, 0.83203125, 0.625).
-constexpr float MessageBoxDu = 0.83203125f;
 // The no, 0xf3 (0xf4 hovered), and the OK's and the no's UVs (0, 0, 0.546875, 0.65625).
 constexpr std::uint16_t NoSlot = 0xf3;
 constexpr std::uint16_t NoHoverSlot = 0xf4;
 constexpr float OkDu = 0.546875f;
 constexpr float OkDv = 0.65625f;
+// 0x6310da..0x631202: the boxes' frame, 0xfc of 213 × 5 at (213, 60), rows of 0xfb of 213 × 40 from y = 65 (by the
+// table 0x632b00: 4 in 0x8a, 0x8c and 0x9b; those of the text and the answers in 0x8d; 7 in the rest) and 0xfc again,
+// with the UVs (0, 0, 0.83203125, 0.625).
+constexpr float MessageBoxDu = 0.83203125f;
 constexpr float BoxLeft = 213.0f;
 constexpr float BoxTop = 60.0f;
 constexpr float BoxWidth = 213.0f;
@@ -1236,13 +1236,12 @@ std::optional<JewelDrawing> JewelDrawingOf(std::int32_t id)
 }
 
 // The vtable + 0x30 with 0 (0x4682a0, the Windows focus) and + 0x14 (0x468320, which draws it with the focus) of the
-// EDIT of [0x5763504] (ChatInputState::dialogEdit), after what `setup` changes in it this frame, with its id in
-// 0x5762ec0. An intermediate pass works on a copy and does not move the focus.
-template <typename Setup> void DrawTheDialogEdit(Frame& frame, Setup setup)
+// EDIT of [0x5763504] (ChatInputState::dialogEdit), with its id in 0x5762ec0. An intermediate pass works on a copy
+// and does not move the focus.
+void DrawTheDialogEdit(Frame& frame)
 {
     Ui::ChatInputState& input = frame.context.world.ChatInput();
     Ui::OldEdit& edit = input.dialogEdit;
-    setup(edit);
     // 0x4682f1..0x4682f7: the focus also leaves the EDIT's id (7) in 0x5762ec0, the list that takes the arrows.
     input.focus = Ui::ChatFocus::Dialog;
     frame.context.world.GameUi().focusedList = edit.base.id;
@@ -1263,7 +1262,7 @@ void DrawTheShopBox(Frame& frame)
     for (int row = 0; row < ShopRows; ++row, y += BoxRowStep)
         Quad(frame, BoxRowSlot, BoxLeft, static_cast<float>(y), BoxWidth, BoxRowHeight, MessageBoxDu, BoxDv);
     Quad(frame, BoxEdgeSlot, BoxLeft, static_cast<float>(y), BoxWidth, BoxEdgeHeight, MessageBoxDu, BoxDv);
-    DrawTheDialogEdit(frame, [](Ui::OldEdit&) {});
+    DrawTheDialogEdit(frame);
     frame.context.sprites.SetBlend(BlendMode::Opaque);
     const bool ok = MouseIn(frame, ShopOkLeft, ShopButtonTop, ShopOkRight, ShopButtonBottom);
     Quad(frame, ok ? OkHoverSlot : OkSlot, ShopOkX, ShopButtonY, ShopButtonWidth, ShopButtonHeight, OkDu, OkDv);
