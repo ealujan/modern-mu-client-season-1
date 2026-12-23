@@ -195,7 +195,8 @@ Stretch Lists()
         reaches.emplace_back(presses.size() - 1, reached);
     };
     const float x = MemberRowsLeft + 54.0f;
-    // Row r chooses scroll + r + 1 (the list opens at the end: 25 members, scroll 7).
+    // Row r chooses scroll + r + 1 (the list opens at the end, scroll 7, with row 25 chosen): `members=25,7@` is the
+    // chosen row and the scroll, not a count.
     add(At(Gesture::Left, x, RowMiddle(17), "row"), "members=25,7@");
     add(At(Gesture::Left, x, RowMiddle(16), "row"), "members=24,7@");
     add(At(Gesture::Left, x, RowMiddle(15), "row"), "members=23,7@");
@@ -489,7 +490,7 @@ Stretch TheWheelAndTheThumb()
     wheel(-1.0f, "wheel-down");
     drag(228.0f, 160.0f, "thumb-up");
     drag(160.0f, 300.0f, "thumb-down");
-    drag(300.0f, 120.0f, "thumb-past-the-top");
+    drag(300.0f, 120.0f, "drag-that-misses-the-thumb");
     // The list opens at its end (scroll 7): a notch up stays there, each notch down goes three rows; the thumb takes
     // the scroll from where it is dragged to.
     std::vector<std::pair<std::size_t, std::string>> reaches{
@@ -558,7 +559,9 @@ Stretch TheOpening()
                                     At(Gesture::Hover, 520.0f, 250.0f, "notice-rows"),
                                     Over(TabLefts[1], TabTop, TabWidth, TabHeight, Gesture::Left, "members"),
                                     At(Gesture::Left, 520.0f, 135.0f, "row-1")};
-    // The 52 fills the members and the 0D (type 2) the notice's list, before any tab is looked at.
+    // The 52 fills the members and the 0D (type 2) the notice's list, before any tab is looked at. A list reads
+    // `<chosen row>,<scroll>@<x>,<y>` in the probe (`members=3,0@` is the chosen row 3 and the scroll 0, not a count),
+    // and the press on the first row of the members chooses row 2.
     std::vector<std::pair<std::size_t, std::string>> reaches{
         {0, "members=3,0@"}, {0, "notice=1,0@"}, {1, "tab=0"}, {3, "tab=1"}, {4, "members=2,0@"}};
     return {"opening", Start::Joined,      std::move(presses),

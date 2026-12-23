@@ -7,7 +7,6 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
-#include "Tables/TextTable.h"
 #include "Tables/PlayerModels.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
@@ -16,7 +15,6 @@
 #include "Render/ModelBatch.h"
 #include "Models/Animation.h"
 #include "Models/Cloth.h"
-#include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
@@ -37,7 +35,6 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
-#include "Ui/GameText.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
 #include "Terrain/TerrainHeight.h"
@@ -56,7 +53,6 @@
 #include "support/PlayerActors.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
-#include "support/RecordingTextDrawer.h"
 #include "support/SessionHarness.h"
 #include "support/SessionPackets.h"
 #include "support/UiInput.h"
@@ -68,7 +64,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>

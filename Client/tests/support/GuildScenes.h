@@ -390,8 +390,9 @@ inline void TheNameTyped(GuildScene& scene, std::int32_t draws)
 {
     TheNamePage(scene);
     Ui::OldEdit& edit = scene.world.ChatInput().dialogEdit;
-    Ui::TypeInTheEdit(edit, "\xD1"
-                            "and\xFA");
+    // UTF-8, as the keys give it (the field encodes it to Windows-1252): raw 0xD1 and 0xFA bytes are not text to it.
+    Ui::TypeInTheEdit(edit, "\xC3\x91"
+                            "and\xC3\xBA");
     edit.draws = draws;
 }
 
