@@ -73,8 +73,6 @@ struct OldChatRowFields
     bool marked = false;
     float markLeft = 0.0f;
     float markTop = 0.0f;
-
-    friend bool operator==(const OldChatRowFields&, const OldChatRowFields&) = default;
 };
 
 struct OldFields
