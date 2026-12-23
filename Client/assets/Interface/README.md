@@ -52,27 +52,39 @@ Si abajo dice `the skins have no folder skins/mia`, el nombre está mal escrito.
 
 ## Qué archivo es cada ventana
 
-| Archivo | Ventana |
-| --- | --- |
-| `opciones.rml` | el panel de opciones |
-| `mantener.rml` | la pregunta después de cambiar la pantalla |
-| `barra-fondo.rml` | la barra de abajo, la capa de más atrás |
-| `barra-medidores.rml` | la barra, segunda capa |
-| `barra.rml` | la barra, tercera capa |
-| `barra-frente.rml` | la barra, la capa de adelante |
+Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 
-Un `.rml` con otro nombre no se lee nunca, y el test de pieles lo marca como error. Los `.rcss`, los PNG y las
-letras pueden llamarse como quieras: cada `.rml` dice cuáles usa.
+| Familia (en `contracts.md`) | Archivos | Ventana |
+| --- | --- | --- |
+| `options` | `opciones` | el panel de opciones |
+| `keepScreen` | `mantener` | la pregunta después de cambiar la pantalla |
+| `bar` | `barra-fondo`, `barra-medidores`, `barra`, `barra-frente` | la barra de abajo |
+| `inventory` | `inventario`, `inventario-numeros` | el inventario |
+| `party` | `grupo`, `grupo-lista`, `grupo-vida` | el grupo (party) |
+| `commands` | `comandos` | los comandos |
+| `duel` | `duelo-marcador`, `duelo` | el duelo |
+| `guild` | `guerra`, `gremio`, `gremio-crear`, `gremio-cargos` | el clan (guild) |
+| `oldWindows` | `marco`, `amigos`, `charla`, `carta-leer`, `carta-escribir`, `agregar-amigo`, `caja`, `lista-ventanas`, `amigos-barra` | los amigos, el chat y las cartas |
+| `login`, `servers`, `loginBar`, `credits`, `menu`, `notice`, `loginTexts` | `entrada`, `servidores`, `barra-entrada`, `creditos`, `menu`, `aviso`, `entrada-textos` | la pantalla de entrada: una familia cada uno, en ese orden |
+| `selection`, `createBase`, `create`, `balloons` | `seleccion`, `crear-fondo`, `crear`, `globos-seleccion` | la elección de personaje: una familia cada uno, en ese orden |
+| `loading`, `worldLoading` | `cargando`, `cargando-mundo` | las pantallas de carga: una familia cada uno, en ese orden |
 
-Para cambiar el panel de opciones o la pregunta, copiá a tu carpeta desde `season1` el `.rml` y todos los `.rcss`
-que nombran sus líneas `<link>`, y editá las copias. `opciones.rml` usa `opciones.rcss`. `mantener.rml` usa dos:
-`mantener.rcss` y `opciones.rcss`.
+**Una familia se trae entera.** Si tu piel trae un archivo de la familia, los que faltan no dibujan nada y no tienen
+clic: no salen de season1. Y si uno no carga, la familia entera sale de season1. Así una ventana nunca queda mitad de
+una piel y mitad de otra. Lo más fácil es copiar todos sus archivos desde `season1` y cambiarlos de a uno.
+
+Un `.rml` con otro nombre no se lee nunca, y el test de pieles lo marca como error. La excepción son los moldes, los
+`.rml` con un `<template>` que otro `.rml` nombra en un `<link>`. Los `.rcss`, los PNG y las letras pueden llamarse
+como quieras: cada `.rml` dice cuáles usa.
+
+Para cambiar una ventana, copiá a tu carpeta desde `season1` los `.rml` de la familia y todo lo que nombran sus líneas
+`<link>` (los `.rcss` y los moldes), y editá las copias. Por ejemplo, `opciones.rml` usa `opciones.rcss`, y
+`mantener.rml` usa dos: `mantener.rcss` y `opciones.rcss`.
 
 ## Lo que la ventana te da
 
 Cada ventana recibe datos del juego (**campos**), puede pedirle cosas (**acciones**) y le puede decir dónde están sus
-botones (**zonas**). [`contracts.md`](contracts.md) lista todas las ventanas que hay y los campos, acciones y zonas
-de cada una: `options` es `opciones.rml`, `keepScreen` es `mantener.rml` y `bar` son las cuatro de la barra.
+botones (**zonas**). [`contracts.md`](contracts.md) lista los campos, acciones y zonas de cada familia.
 
 El `<body>` dice qué datos quiere, con `data-model`:
 
@@ -99,8 +111,10 @@ Un campo se muestra o se usa así:
 </div>
 ```
 
-El clic llega de dos formas, y cada ventana usa una sola. En `opciones` y `mantener` los botones usan **acciones**.
-En la barra usan **zonas**, y no hay acciones.
+El clic llega de tres formas, y cada ventana usa una sola. En `opciones` y `mantener` los botones usan **acciones**.
+En casi todas las demás, la barra incluida, usan **zonas**. En los amigos, el chat y las cartas no hay ni acciones ni
+zonas: el lugar de cada botón lo decide el juego y te lo da en campos (`frameLeft`, `tabButtonTop0`), así que ahí
+cambiás cómo se ve cada cosa, no dónde está.
 
 Una acción se llama al hacer clic:
 
@@ -136,8 +150,7 @@ La barra son cuatro `.rml` porque el juego dibuja otras cosas en el medio. De at
 6. (los íconos de amigos y de cartas)
 7. `barra-frente.rml`
 
-Las cuatro salen de la misma piel. Si tu piel trae alguna, trae la barra: las que faltan no dibujan nada. Si **una**
-falla, las cuatro salen de season1.
+Las cuatro son una familia: salen de la misma piel.
 
 En la barra, el dibujo, la zona y el cartel de ayuda son elementos separados: si movés un botón, mové los tres. El
 clic sigue a la zona. Un botón sin zona no se puede clickear.
@@ -204,6 +217,7 @@ juego (un atlas es una imagen con muchos íconos en grilla), como los íconos de
 | `mu-text` | un texto con la letra del juego | `text`, `font`, `text-color`, `background`, `align`, `box`, `tint`, `mode`, `canvas` |
 | `mu-number` | un número con los dígitos del juego | `value`, `size`, `src`, `tint`, `mode`, `canvas` |
 | `mu-help` | el cartel de ayuda del original | `text`, `mode`, `canvas` |
+| `mu-edit` | un renglón donde el jugador escribe, con el cursor y la selección, con la letra del juego | los que te da el modelo (los `…Text`, `…CaretRow` y demás de `contracts.md`), `text-color`, `background` |
 
 La propiedad `mu-letter-size` del `.rcss` cambia el tamaño de la letra de un `mu-text`. Qué valores toma cada
 atributo está en los `.h` de [`engine/Gui/Season1/`](../../src/engine/Gui/Season1/).
@@ -227,7 +241,7 @@ Una letra es la excepción: si cambiás el `.ttf`, cerrá el juego y abrilo de n
 
 ## Si algo se rompe
 
-El juego sigue andando: la ventana sale de season1. La barra sale entera de season1. El log dice qué falló. Por
+El juego sigue andando: la familia de esa ventana sale entera de season1. El log dice qué falló. Por
 ejemplo, si en `barra-frente.rml` a `<img id="marcas-xp" src="marcas-xp.png"/>` le falta el `>` del final:
 
 ```text
