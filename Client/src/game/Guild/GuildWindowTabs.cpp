@@ -9,7 +9,6 @@
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
@@ -112,8 +111,6 @@ constexpr Render::PackedColor ServerColor{0xff00c4ffu};
 // (0x78a5986), the name 0xc further right and the number with mode 4 (right of x + 4 + 0x8a).
 constexpr std::int32_t RowLeft = 4;
 constexpr std::int32_t UnionNumberRight = 0x8a;
-
-constexpr Render::Color White{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f};
 
 using Math::F32;
 using Math::Truncate;

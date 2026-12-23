@@ -2,6 +2,8 @@
 
 #include "Guild/GuildView.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/OldControlViews.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
 
 #include <cstdint>
