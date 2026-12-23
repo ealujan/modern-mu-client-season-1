@@ -19,6 +19,7 @@
 
 #include <glm/ext/vector_float2.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -183,6 +184,8 @@ protected:
         std::size_t vertices = 0;
         float firstX = 0.0f;
         float firstY = 0.0f;
+        // The colour of each vertex it drew with a texture (its texts, where it draws no art).
+        std::vector<std::array<std::uint32_t, 4>> textColors{};
     };
     std::vector<GuiPoint> m_guiPoints;
     std::size_t m_guiTexts = 0;

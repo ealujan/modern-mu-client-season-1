@@ -107,13 +107,11 @@ constexpr std::string_view HandOffHeader =
     "  duel's score of the state's own frame. For a bubble that out is the in of stage 13 (no sign is idle-drawn), and "
     "for a\n"
     "  sign the in of stage 13 is the in of stage 12 (no bubble).\n"
-    "- banner (stage 15): in = the batch at the duel's score; out = the batch after a call of DrawTheSlides on copies "
-    "of the\n"
-    "  batch, the queues and the DC taken at that cut, which is the call the frame makes next (no seam of the frame "
-    "sits\n"
-    "  between stage 15 and the log's); a test checks that the quads of that call are the ones the frame drew. Since "
-    "chat\n"
-    "  Task 9 the test reads out from the frame itself, where the chat log's first port is asked (stage 17).";
+    "- banner (stage 15): in = the batch at the duel's score; out = the batch of the frame itself where the chat "
+    "log's\n"
+    "  first port is asked (stage 17): stage 16 draws nothing in these states and the log's fill does not touch the "
+    "batch.\n"
+    "  (Recorded with the ported drawing, deleted by chat Task 9, as a replay of its call on copies of the batch.)";
 constexpr std::string_view AfterHeader =
     "chat Task 2, Step 2: per state and size, what the ported drawing left besides its quads: the rand() state; "
     "duel[...]\n"

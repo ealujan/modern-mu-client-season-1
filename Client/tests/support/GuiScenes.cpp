@@ -271,8 +271,13 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .textsBefore = m_target.Texts().size(),
                                    .texts = DecodedGuiTexts(list, m_guiTextures)});
     const std::vector<DrawnVertex> drawn =
-        VerticesOf(list, [](std::optional<Render::TextureSlot>) { return std::string(); });
+        VerticesOf(list, [](std::optional<Render::TextureSlot> slot) { return std::string(slot ? "textured" : ""); });
     m_guiPoints.back().vertices = drawn.size();
+    for (const DrawnVertex& vertex : drawn)
+    {
+        if (!vertex.texture.empty())
+            m_guiPoints.back().textColors.push_back(vertex.color);
+    }
     if (!drawn.empty())
     {
         m_guiPoints.back().firstX = std::bit_cast<float>(drawn.front().bits[0]);
