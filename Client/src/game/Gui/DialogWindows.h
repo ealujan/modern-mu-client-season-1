@@ -61,7 +61,11 @@ inline constexpr std::string_view DialogContractNotes =
     "  button stands where the game puts it (`x`, `y`, from the opener) and a skin moves it from there, with the\n"
     "  `.dentro` inside it. `boton`, `respuesta` and the shop's `aceptar` and `cancelar` take both the light and the\n"
     "  press. Only `left` and `top` in dp place an element or a zone (its own and its parents'), never margin,\n"
-    "  padding, `transform`, `right`, `bottom` or %.";
+    "  padding, `transform`, `right`, `bottom` or %.\n"
+    "- The chaos box and the jewel mix add the `dialogKind` words `modo-mezcla`, `joyas-menu`, `joyas-eleccion`,\n"
+    "  `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja` and `caja-clara`, the `state`\n"
+    "  `elegido`, `no-elegido`, `gris` and `blanco`, and the `kind` `rotulo` (a button's ink) and `heredado` (an ink\n"
+    "  the game did not choose).";
 
 // What the documents show of a text and of a button: the fields as they read them.
 struct DialogRowFields

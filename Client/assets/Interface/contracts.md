@@ -853,6 +853,10 @@ Notes:
   `.dentro` inside it. `boton`, `respuesta` and the shop's `aceptar` and `cancelar` take both the light and the
   press. Only `left` and `top` in dp place an element or a zone (its own and its parents'), never margin,
   padding, `transform`, `right`, `bottom` or %.
+- The chaos box and the jewel mix add the `dialogKind` words `modo-mezcla`, `joyas-menu`, `joyas-eleccion`,
+  `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja` and `caja-clara`, the `state`
+  `elegido`, `no-elegido`, `gris` and `blanco`, and the `kind` `rotulo` (a button's ink) and `heredado` (an ink
+  the game did not choose).
 
 ## login
 
