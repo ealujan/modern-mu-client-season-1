@@ -196,7 +196,7 @@ struct CharacterScene
     bool leftDown = false;
     float worldClock = 0.0f;
     // The server the hero chose: group 0 and number 2, with PvP.
-    std::optional<std::uint16_t> chosenServer = 1;
+    std::optional<std::uint16_t> chosenServer = std::uint16_t{1};
     const Tables::GameData& data;
     // Another Text.bmd than the golden one.
     std::optional<Tables::TextTable> ownTexts;
