@@ -35,9 +35,6 @@ namespace
 {
 // 0x6451d0: the group buttons, 108 × 26 with cha_bt (slot 0xc) and four frames, the 3 checked; the server ones,
 // 193 × 26 with server_b2_all (0xd) and three; the load bar, 160 × 4 with server_b2_loding (0xe).
-// 0x6451d0: the frame, from server_deco_all; the box, from server_ex03, server_ex01 and server_ex02.
-constexpr Render::TextureSlot BoxFillSlot{0x17};
-constexpr Render::TextureSlot BoxEdgeSlot{0x18};
 constexpr int GroupButtonWidth = 108;
 constexpr int ButtonHeight = 26;
 constexpr int CheckedFrame = 3;
@@ -83,15 +80,6 @@ constexpr FramePiece RightMarker{.u = 136, .v = 30, .width = 23, .height = 29, .
 // with the 20.
 constexpr std::size_t GroupsPerColumn = 10;
 constexpr std::size_t MarkedGroups = 2 * GroupsPerColumn;
-
-// 0x66a1c0 and 0x66a3d0: the top and bottom edges are 6, the sides 3, and the fill starts at (3, 3), 6 narrower and
-// shorter than the box.
-constexpr int BoxEdgeHeight = 6;
-constexpr int BoxSideWidth = 3;
-constexpr int BoxFillInset = 3;
-// 0x6451d0: the right side is the 3 × 4 frame that starts at column 3 of server_ex02.
-constexpr int RightSideColumn = 3;
-constexpr int RightSideRows = 4;
 
 // 0x6463b0: the description's text is white (DAT_05763560), and stays the color of the texts up to the first label
 // (Q-C83).
