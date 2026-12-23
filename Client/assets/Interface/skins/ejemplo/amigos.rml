@@ -1,0 +1,118 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-ventana.rml"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+    <link type="text/template" href="lista-barra.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- The friends' window: the tab on view (1 the friends, 2 the windows, 3 the letters), then what the three share: the
+     list's bar, the buttons under it, the columns' titles and the three tabs with the state's box. -->
+<div>
+    <template src="marco-ventana">
+        <div class="pozo" data-style-left="barLeft + 'dp'" data-style-top="barLineTop + 'dp'"
+             data-style-width="barWidth + 'dp'" data-style-height="(barLowerLineTop - barLineTop) + 'dp'"></div>
+        <div data-if="tab == 1">
+            <div data-for="row : friendRows">
+                <div>
+                    <div data-if="row.bandKind != ''" class="banda" data-attr-kind="row.bandKind" data-style-left="row.bandLeft + 'dp'"
+                         data-style-top="row.bandTop + 'dp'" data-style-width="row.bandWidth + 'dp'"></div>
+                    <div data-if="row.bandKind != ''" class="banda-marca" data-style-left="row.bandLeft + 'dp'"
+                         data-style-top="row.bandTop + 'dp'"></div>
+                    <!-- A friend in a server has its number first (" 3 Servidor"), which reads as 0 in the other places. -->
+                    <img data-if="row.placeText > 0" class="punto" src="punto.png" data-style-left="row.nameLeft + 'dp'"
+                         data-style-top="(row.nameTop + 2) + 'dp'"/>
+                    <div class="letra" data-style-left="(row.nameLeft + 5) + 'dp'" data-style-top="(row.nameTop - 3) + 'dp'"
+                         data-style-width="(tabTitle1Left - row.nameLeft - 9) + 'dp'">{{row.nameText}}</div>
+                    <div class="letra" data-class-apagada="!(row.placeText > 0)" data-style-left="tabTitle1Left + 'dp'"
+                         data-style-top="(row.nameTop - 3) + 'dp'"
+                         data-style-width="(barWidth - (tabTitle1Left - barLeft) - 15) + 'dp'">{{row.placeText}}</div>
+                </div>
+            </div>
+        </div>
+        <div data-if="tab == 2">
+            <div data-for="row : windowRows">
+                <div>
+                    <div data-if="row.bandKind != ''" class="banda" data-attr-kind="row.bandKind" data-style-left="row.bandLeft + 'dp'"
+                         data-style-top="row.bandTop + 'dp'" data-style-width="row.bandWidth + 'dp'"></div>
+                    <div data-if="row.bandKind != ''" class="banda-marca" data-style-left="row.bandLeft + 'dp'"
+                         data-style-top="row.bandTop + 'dp'"></div>
+                    <div class="letra" data-style-left="row.titleLeft + 'dp'" data-style-top="(row.titleTop - 3) + 'dp'"
+                         data-style-width="(barWidth - (row.titleLeft - barLeft) - 15) + 'dp'">{{row.titleText}}</div>
+                </div>
+            </div>
+        </div>
+        <div data-if="tab == 3">
+            <div data-for="row : letterRows">
+                <div>
+                    <div data-if="row.bandKind != ''" class="banda" data-attr-kind="row.bandKind" data-style-left="row.bandLeft + 'dp'"
+                         data-style-top="row.bandTop + 'dp'" data-style-width="row.bandWidth + 'dp'"></div>
+                    <div data-if="row.bandKind != ''" class="banda-marca" data-style-left="row.bandLeft + 'dp'"
+                         data-style-top="row.bandTop + 'dp'"></div>
+                    <img data-if="!row.checkChecked" class="casilla" src="casilla.png" data-style-left="row.checkLeft + 'dp'" data-style-top="row.checkTop + 'dp'"/>
+                    <img data-if="row.checkChecked" class="casilla" src="casilla-marcada.png" data-style-left="row.checkLeft + 'dp'" data-style-top="row.checkTop + 'dp'"/>
+                    <img data-if="row.mailKind == 'nueva'" class="sobre" kind="nueva" src="sobre.png" data-style-left="row.mailLeft + 'dp'" data-style-top="row.mailTop + 'dp'"/>
+                    <img data-if="row.mailKind == 'leida'" class="sobre" kind="leida" src="sobre-abierto.png" data-style-left="row.mailLeft + 'dp'" data-style-top="row.mailTop + 'dp'"/>
+                    <div class="letra" data-style-left="row.senderLeft + 'dp'" data-style-top="(row.senderTop - 3) + 'dp'"
+                         data-style-width="(tabTitle1Left - row.senderLeft - 5) + 'dp'">{{row.senderText}}</div>
+                    <div class="letra fecha apagada" data-style-left="tabTitle1Left + 'dp'" data-style-top="(row.dateTop - 3) + 'dp'"
+                         data-style-width="(row.subjectLeft - tabTitle1Left - 4) + 'dp'">{{row.dateText}}</div>
+                    <div class="letra" data-style-left="row.subjectLeft + 'dp'" data-style-top="(row.subjectTop - 3) + 'dp'"
+                         data-style-width="(barWidth - (row.subjectLeft - barLeft) - 15) + 'dp'">{{row.subjectText}}</div>
+                </div>
+            </div>
+            <img data-if="!allCheckChecked" class="casilla" src="casilla.png" data-style-left="allCheckLeft + 'dp'" data-style-top="allCheckTop + 'dp'"/>
+            <img data-if="allCheckChecked" class="casilla" src="casilla-marcada.png" data-style-left="allCheckLeft + 'dp'" data-style-top="allCheckTop + 'dp'"/>
+            <img class="sobre" kind="todas" src="sobre.png" data-style-left="allMailLeft + 'dp'" data-style-top="allMailTop + 'dp'"/>
+        </div>
+        <div data-alias-bar="listBar"><template src="lista-barra"/></div>
+        <div data-if="tabButtonCount > 0" data-alias-button="tabButton0" data-style-left="tabButtonLeft0 + 'dp'"
+             data-style-top="tabButtonTop0 + 'dp'"><template src="boton-ventana"/></div>
+        <div data-if="tabButtonCount > 1" data-alias-button="tabButton1" data-style-left="tabButtonLeft1 + 'dp'"
+             data-style-top="tabButtonTop1 + 'dp'"><template src="boton-ventana"/></div>
+        <div data-if="tabButtonCount > 2" data-alias-button="tabButton2" data-style-left="tabButtonLeft2 + 'dp'"
+             data-style-top="tabButtonTop2 + 'dp'"><template src="boton-ventana"/></div>
+        <div data-if="tabButtonCount > 3" data-alias-button="tabButton3" data-style-left="tabButtonLeft3 + 'dp'"
+             data-style-top="tabButtonTop3 + 'dp'"><template src="boton-ventana"/></div>
+        <div data-if="tabButtonCount > 4" data-alias-button="tabButton4" data-style-left="tabButtonLeft4 + 'dp'"
+             data-style-top="tabButtonTop4 + 'dp'"><template src="boton-ventana"/></div>
+        <!-- The columns: their titles, over a line, and where each one is dragged from. The one that orders the list, or
+             has the mouse, comes in white. What the rows have in the second column starts where its title does. -->
+        <div class="raya" data-style-left="barLeft + 'dp'" data-style-top="barLineTop + 'dp'" data-style-width="barWidth + 'dp'"></div>
+        <div class="raya" data-style-left="barLeft + 'dp'" data-style-top="barLowerLineTop + 'dp'" data-style-width="barWidth + 'dp'"></div>
+        <div data-if="tab != 2">
+            <div data-for="mark : marks"><div class="columna-marca" data-style-left="mark.left + 'dp'" data-style-top="marksTickTop + 'dp'"></div></div>
+        </div>
+        <div class="letra columna" data-class-encima="tabTitle0Color == 'ffffffff'" data-style-left="(tabTitle0Left - 0 + (tab == 1 ? 4 : 0)) + 'dp'"
+             data-style-top="barTop + 'dp'"
+             data-style-width="(tab == 2 ? barWidth - 12 : tabTitle1Left - tabTitle0Left - 9) + 'dp'">{{tabTitle0Text}}</div>
+        <div data-if="tab != 2" class="letra columna" data-class-encima="tabTitle1Color == 'ffffffff'" data-style-left="tabTitle1Left + 'dp'"
+             data-style-top="barTop + 'dp'"
+             data-style-width="(tab == 1 ? barWidth - (tabTitle1Left - barLeft) - 2 : tabTitle2Left - tabTitle1Left - 5) + 'dp'">{{tabTitle1Text}}</div>
+        <div data-if="tab == 3" class="letra columna" data-class-encima="tabTitle2Color == 'ffffffff'" data-style-left="tabTitle2Left + 'dp'"
+             data-style-top="barTop + 'dp'" data-style-width="(barWidth - (tabTitle2Left - barLeft) - 2) + 'dp'">{{tabTitle2Text}}</div>
+        <!-- The tabs: the one on view has a gold line under its name. -->
+        <div class="raya" data-style-left="bandLeft + 'dp'" data-style-top="lineTop + 'dp'" data-style-width="bandWidth + 'dp'"></div>
+        <div data-for="piece : headerPieces">
+            <div>
+                <div class="pestana" data-attr-kind="piece.kind" data-style-left="piece.left + 'dp'" data-style-top="piece.top + 'dp'"
+                     data-style-width="(piece.width - 1) + 'dp'" data-style-height="piece.height + 'dp'"></div>
+                <img data-if="piece.kind == 'actual'" class="pestana-raya" src="pestana-raya.png" data-style-left="piece.left + 'dp'"
+                     data-style-top="(lineTop - 0.5) + 'dp'" data-style-width="(piece.width - 1) + 'dp'"/>
+            </div>
+        </div>
+        <div class="letra pestana-nombre" data-class-elegida="tab == 1" data-class-encima="headerTitle0Color == 'ffffffff'"
+             data-style-left="bandLeft + 'dp'" data-style-top="(bandTop - 0 + 2) + 'dp'">{{headerTitle0Text}}</div>
+        <div class="letra pestana-nombre" data-class-elegida="tab == 3" data-class-encima="headerTitle1Color == 'ffffffff'"
+             data-style-left="(bandLeft - 0 + 53) + 'dp'" data-style-top="(bandTop - 0 + 2) + 'dp'">{{headerTitle1Text}}</div>
+        <div class="letra pestana-nombre" data-class-elegida="tab == 2" data-class-encima="headerTitle2Color == 'ffffffff'"
+             data-style-left="(bandLeft - 0 + 106) + 'dp'" data-style-top="(bandTop - 0 + 2) + 'dp'">{{headerTitle2Text}}</div>
+        <img data-if="!stateCheckChecked" class="casilla" src="casilla.png" data-style-left="stateCheckLeft + 'dp'" data-style-top="stateCheckTop + 'dp'"/>
+        <img data-if="stateCheckChecked" class="casilla" src="casilla-marcada.png" data-style-left="stateCheckLeft + 'dp'" data-style-top="stateCheckTop + 'dp'"/>
+        <div class="letra estado" data-class-apagada="!stateCheckChecked" data-style-left="(stateCheckLeft + 12) + 'dp'"
+             data-style-top="(stateCheckTop - 2) + 'dp'"
+             data-style-width="(bandWidth - (stateCheckLeft - bandLeft) - 13) + 'dp'">{{stateText}}</div>
+    </template>
+</div>
+</body>
+</rml>

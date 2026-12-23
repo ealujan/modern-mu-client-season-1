@@ -1,0 +1,72 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-ventana.rml"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+    <link type="text/template" href="lista-barra.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- A chat: what was said (a notice of the game has no speaker), who is in it and who can be invited, each with its
+     bar, and under them the button to invite, the field and the one to send. -->
+<div>
+    <template src="marco-ventana">
+        <div data-alias-bar="chatLinesBar"><template src="lista-barra"/></div>
+        <div data-for="item : chatLinesBar">
+            <div data-for="line : chatLines">
+                <!-- The second row of a long message has no speaker either, but it has the colour of what people say. -->
+                <div class="letra" data-class-apagada="line.kind == 'sistema' && line.textColor != 'ffc8dce6'" data-style-left="(line.nameText != '' ? line.nameLeft : line.textLeft) + 'dp'"
+                     data-style-top="(line.textTop - 2) + 'dp'"
+                     data-style-width="(item.arrowX - (line.nameText != '' ? line.nameLeft : line.textLeft) - 2) + 'dp'"><span class="quien">{{line.nameText}}</span>{{line.textText}}</div>
+            </div>
+        </div>
+        <div data-alias-bar="chatMembersBar"><template src="lista-barra"/></div>
+        <div data-for="item : chatMembersBar">
+            <div data-for="row : chatMemberRows">
+                <div>
+                    <div data-if="row.bandKind != ''" class="banda" data-attr-kind="row.bandKind" data-style-left="row.bandLeft + 'dp'"
+                         data-style-top="row.bandTop + 'dp'" data-style-width="row.bandWidth + 'dp'"></div>
+                    <div data-if="row.bandKind != ''" class="banda-marca" data-style-left="row.bandLeft + 'dp'"
+                         data-style-top="row.bandTop + 'dp'"></div>
+                    <div class="letra" data-style-left="row.nameLeft + 'dp'" data-style-top="(row.nameTop - 3) + 'dp'"
+                         data-style-width="(item.arrowX - row.nameLeft - 2) + 'dp'">{{row.nameText}}</div>
+                </div>
+            </div>
+        </div>
+        <div data-alias-bar="chatInvitesBar"><template src="lista-barra"/></div>
+        <div data-for="item : chatInvitesBar">
+            <div data-for="row : chatInviteRows">
+                <div>
+                    <div data-if="row.bandKind != ''" class="banda" data-attr-kind="row.bandKind" data-style-left="row.bandLeft + 'dp'"
+                         data-style-top="row.bandTop + 'dp'" data-style-width="row.bandWidth + 'dp'"></div>
+                    <div data-if="row.bandKind != ''" class="banda-marca" data-style-left="row.bandLeft + 'dp'"
+                         data-style-top="row.bandTop + 'dp'"></div>
+                    <div class="letra" data-style-left="row.nameLeft + 'dp'" data-style-top="(row.nameTop - 3) + 'dp'"
+                         data-style-width="(item.arrowX - row.nameLeft - 2) + 'dp'">{{row.nameText}}</div>
+                </div>
+            </div>
+        </div>
+        <div data-if="chatInvitesSeparatorShown" class="separador" data-style-left="(chatInvitesSeparatorMiddleLeft - 0 + 1) + 'dp'"
+             data-style-top="chatInvitesSeparatorTop + 'dp'" data-style-height="chatInvitesSeparatorHeight + 'dp'"></div>
+        <div data-if="chatMembersSeparatorShown" class="separador" data-style-left="(chatMembersSeparatorMiddleLeft - 0 + 1) + 'dp'"
+             data-style-top="chatMembersSeparatorTop + 'dp'" data-style-height="chatMembersSeparatorHeight + 'dp'"></div>
+        <div class="raya" data-style-left="chatBottomLeft + 'dp'" data-style-top="chatBottomLineTop + 'dp'" data-style-width="chatBottomWidth + 'dp'"></div>
+        <div data-alias-button="chatInvite" data-style-left="chatInviteLeft + 'dp'"
+             data-style-top="chatInviteTop + 'dp'"><template src="boton-ventana"/></div>
+        <div data-if="chatFieldShown" class="campo" data-style-left="(chatFieldLeft - 2) + 'dp'"
+             data-style-top="(chatFieldTop - 2) + 'dp'" data-style-width="chatFieldWidth + 'dp'"
+             data-style-height="chatFieldHeight + 'dp'"></div>
+        <mu-edit data-if="chatFieldShown" mode="alpha" text-color="ffd6e6ec" background="00000000"
+                 data-attr-text="chatFieldText" data-attr-masked="chatFieldMasked" data-attr-multiline="chatFieldMultiline"
+                 data-attr-first-column="chatFieldFirstColumn" data-attr-caret-row="chatFieldCaretRow"
+                 data-attr-caret-column="chatFieldCaretColumn" data-attr-selection-start="chatFieldSelectionStart"
+                 data-attr-selection-end="chatFieldSelectionEnd"
+                 data-attr-row-height="chatFieldRowHeight" data-attr-visible-lines="chatFieldVisibleLines"
+                 data-attr-line-count="chatFieldLineCount" data-style-left="chatFieldLeft + 'dp'"
+                 data-style-top="chatFieldTop + 'dp'" data-style-width="chatFieldWidth + 'dp'"
+                 data-style-height="chatFieldHeight + 'dp'"/>
+        <div data-if="chatSendShown" data-alias-button="chatSend" data-style-left="chatSendLeft + 'dp'"
+             data-style-top="chatSendTop + 'dp'"><template src="boton-ventana"/></div>
+    </template>
+</div>
+</body>
+</rml>

@@ -1,0 +1,127 @@
+/*
+ * The example skin's friends' windows: amigos.rml and the documents that open with it (marco, caja, agregar-amigo,
+ * charla, carta-leer, carta-escribir, lista-ventanas, amigos-barra). The game places these windows (the player drags
+ * and resizes them) and everything inside them, and gives the places in the model: here each thing changes its look and
+ * not its place. The documents take no input, so a button's look comes from its `kind`. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+/* The pieces a window stretches: the corners keep their size and only the middle grows. */
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apagado { src: boton-apagado.png; resolution: 4x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
+@spritesheet hueco { src: hueco.png; resolution: 4x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
+@spritesheet corredera { src: corredera.png; resolution: 4x; corredera: 0px 0px 12px 48px; corredera-medio: 5px 8px 2px 32px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7dp;
+    color: #ece6d6;
+}
+
+div, img, mu-edit {
+    position: absolute;
+    display: block;
+}
+
+/* A line of text: it never leaves its box. */
+.letra {
+    height: 13dp;
+    line-height: 13dp;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.apagada { color: #a9a291; }
+
+/* The window (marco-ventana.rml): the panel with its shadow, which is 10 wider on each side, the gold line, the title
+   and its buttons. A window that is not the one in use (`frameDim`) has a dark line and a quiet title. */
+.ventana { decorator: ninepatch(ventana, ventana-medio); }
+.ventana-borde { decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+.ventana-borde.atras { image-color: #6b5a34; }
+.ventana-raya { height: 1dp; image-color: #d9b062; }
+.ventana-raya.atras { image-color: #6b5a34; }
+.ventana-titulo { height: 15dp; line-height: 15dp; font-size: 8dp; font-weight: bold; }
+.ventana-titulo.atras { color: #a9a291; }
+.ventana-boton { width: 9dp; height: 9dp; image-color: #a9a291; }
+.ventana-boton[kind="encima"] { image-color: #f0d38a; }
+.ventana-boton[kind="apretado"] { image-color: #7d6636; }
+.ventana-esquina { width: 9dp; height: 9dp; image-color: #7d6636; }
+
+/* A button (boton-ventana.rml). */
+.boton { decorator: ninepatch(boton, boton-medio); }
+.boton[over="si"] { decorator: ninepatch(encima, encima-medio); }
+.boton[kind="apretado"] { decorator: ninepatch(apretado, apretado-medio); }
+.boton[kind="deshabilitado"] { decorator: ninepatch(apagado, apagado-medio); }
+.boton-nombre { left: 1dp; top: 0dp; font-size: 6.4dp; font-weight: bold; text-align: center; }
+.boton-nombre[over="si"] { color: #f0d38a; }
+.boton-nombre[kind="apretado"] { color: #d9b062; }
+.boton-nombre[kind="deshabilitado"] { color: #66614f; }
+
+/* A list's bar (lista-barra.rml). */
+.lista-flecha { width: 13dp; height: 13dp; image-color: #a9a291; }
+.lista-flecha.apretada { image-color: #f0d38a; }
+.lista-carril { width: 1dp; background-color: #33343a; }
+.lista-corredera { width: 3dp; decorator: ninepatch(corredera, corredera-medio); }
+.lista-corredera.quieta { image-color: #5c5648; }
+
+/* What the windows share: a line, the well of a list, the band of the chosen row and the check boxes. */
+.raya { height: 1dp; background-color: #2d2e33; }
+.pozo { background-color: #00000059; }
+.banda { height: 13dp; background-color: #d9b06226; }
+.banda[kind="elegida-con-teclas"] { background-color: #d9b06259; }
+.banda-marca { width: 1.5dp; height: 13dp; background-color: #d9b062; }
+.casilla { width: 9dp; height: 9dp; }
+.campo { decorator: ninepatch(hueco, hueco-medio); }
+
+/* The friends' window. */
+.pestana[kind="actual"] { background-color: #d9b06214; }
+.pestana-nombre { width: 51dp; height: 18dp; line-height: 18dp; font-size: 6.6dp; font-weight: bold; text-align: center; color: #a9a291; }
+.pestana-nombre.encima { color: #ece6d6; }
+.pestana-nombre.elegida { color: #f0d38a; }
+.pestana-raya { height: 1.5dp; }
+.columna { height: 16dp; line-height: 16dp; font-size: 6.4dp; color: #a9a291; }
+.columna.encima { color: #ece6d6; }
+.columna-marca { width: 1dp; height: 10dp; background-color: #4a3f24; }
+.punto { width: 3.125dp; height: 3.125dp; image-color: #63b86c; }
+.sobre { width: 13dp; }
+.sobre[kind="nueva"] { height: 9dp; image-color: #f0d38a; }
+.sobre[kind="leida"] { height: 10dp; image-color: #7a7466; }
+.sobre[kind="todas"] { height: 9dp; image-color: #a9a291; }
+.fecha { font-size: 6.6dp; }
+.estado { font-size: 6.6dp; }
+
+/* The message box, the chat and the letters. */
+.mensaje { display: flex; align-items: center; justify-content: center; line-height: 10dp; text-align: center; overflow: hidden; }
+.quien { color: #f0d38a; }
+.separador { width: 1dp; background-color: #2d2e33; }
+.remitente { height: 14dp; line-height: 14dp; color: #a9a291; }
+.rotulo { font-size: 6.2dp; text-align: right; color: #a9a291; }
+
+/* The open chats over the bar. */
+.aviso[kind="elegida"] { background-color: #d9b06240; }
+.aviso[kind="en-espera"] { background-color: #d9b06299; }
+.aviso-nombre.espera { color: #fff6dd; }
+.aviso-varios { width: 4dp; height: 4dp; image-color: #d9b062; }
+
+/* The bar's button "Amigos": 5 wider on each side, for its glow, and its name and its socket where the bar has them. */
+.barra-boton { left: -5dp; top: -5dp; width: 62dp; height: 28dp; }
+.barra-carta { left: 33dp; top: 5dp; width: 15dp; height: 9dp; }
+.barra-nombre { left: 4dp; top: 4dp; width: 28dp; height: 10dp; line-height: 10dp; font-size: 7.6dp; font-weight: bold; color: #f0d38a; font-effect: shadow(0dp 1dp #000000); }
+.barra-nombre.espera { color: #fff6dd; }

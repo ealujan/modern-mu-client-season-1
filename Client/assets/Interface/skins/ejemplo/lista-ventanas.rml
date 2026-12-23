@@ -1,0 +1,31 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-ventana.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- The open chats, over the bar: the chosen one, the ones that wait for an answer (which blink) and a mark on the chats
+     of more than two. The letters take their height from the mark's place, which is in every row and is not rounded. -->
+<div>
+    <template src="marco-ventana">
+        <div data-if="listShown">
+            <div class="ventana" data-style-left="(listLeft - 10) + 'dp'" data-style-top="(listTop - 10) + 'dp'"
+                 data-style-width="(listWidth - 0 + 20) + 'dp'" data-style-height="(listHeight - 0 + 20) + 'dp'"></div>
+            <div data-for="row : listRows">
+                <div>
+                    <div data-if="row.stripe" class="aviso" data-attr-kind="row.stripeKind" data-style-opacity="listBlink"
+                         data-style-left="row.bandLeft + 'dp'" data-style-top="row.bandTop + 'dp'"
+                         data-style-width="row.bandWidth + 'dp'" data-style-height="row.bandHeight + 'dp'"></div>
+                    <div class="letra aviso-nombre" data-class-espera="row.stripe && row.stripeKind == 'en-espera'"
+                         data-style-left="(row.textLeft + 3) + 'dp'" data-style-top="(row.markTop - 4.4) + 'dp'"
+                         data-style-width="(row.markLeft - row.textLeft - 5) + 'dp'">{{row.text}}</div>
+                    <img data-if="row.marked" class="aviso-varios" src="punto.png" data-style-left="(row.markLeft - 2) + 'dp'" data-style-top="(row.markTop - 0.2) + 'dp'"/>
+                </div>
+            </div>
+            <div class="ventana-borde" data-style-left="listLeft + 'dp'" data-style-top="listTop + 'dp'"
+                 data-style-width="listWidth + 'dp'" data-style-height="listHeight + 'dp'"></div>
+        </div>
+    </template>
+</div>
+</body>
+</rml>

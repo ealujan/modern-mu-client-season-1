@@ -1,0 +1,16 @@
+<template name="boton-ventana" content="contenido">
+<head></head>
+<body>
+    <!-- A button of a window: `button` is the list with its one record, which the window aliases. -->
+    <div data-for="item : button">
+        <div>
+            <div class="boton" data-attr-kind="item.kind" data-attr-over="item.over"
+                 data-style-width="item.width + 'dp'" data-style-height="item.height + 'dp'"></div>
+            <div class="letra boton-nombre" data-attr-kind="item.kind" data-attr-over="item.over"
+                 data-style-width="(item.width - 2) + 'dp'" data-style-height="item.height + 'dp'"
+                 data-style-line-height="item.height + 'dp'">{{item.label}}</div>
+        </div>
+    </div>
+    <div id="contenido"></div>
+</body>
+</template>

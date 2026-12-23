@@ -1,11 +1,13 @@
 # ejemplo
 
-Piel de muestra: rediseña solo la barra de abajo; las demás ventanas salen de season1.
+Piel de muestra: rediseña la barra de abajo (`barra.rcss`) y las ventanas de amigos, el chat y las cartas
+(`amigos.rcss`). Las demás ventanas salen de season1.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
 
+Las ventanas de amigos comparten tres moldes: `marco-ventana.rml` (el marco con su título), `boton-ventana.rml` y
+`lista-barra.rml` (la barra de una lista). El lugar de cada cosa lo da el juego; la piel cambia cómo se ve.
+Lo que el jugador escribe en un campo sale con la letra del juego, porque el cursor se mide con ella.
+
 Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`.
-
-Los íconos de amigos (la ventana abierta y el chat que espera) los sigue dibujando el juego encima del botón
-"Amigos": la piel todavía no puede cambiarlos.

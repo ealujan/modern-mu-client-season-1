@@ -10,7 +10,8 @@ dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de in
 ## Tu piel
 
 Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
-rediseña solo la barra de abajo. Si no querés cambiar la barra, borrá de tu copia los `barra*.rml`.
+rediseña dos familias: la barra de abajo y las ventanas de amigos. La que no quieras cambiar, borrala entera de tu
+copia (la tabla de [más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1.
 
 ```bat
 xcopy /E /I Client\assets\Interface\skins\ejemplo Client\assets\Interface\skins\mia
@@ -114,7 +115,7 @@ Un campo se muestra o se usa así:
 El clic llega de tres formas, y cada ventana usa una sola. En `opciones` y `mantener` los botones usan **acciones**.
 En casi todas las demás, la barra incluida, usan **zonas**. En los amigos, el chat y las cartas no hay ni acciones ni
 zonas: el lugar de cada botón lo decide el juego y te lo da en campos (`frameLeft`, `tabButtonTop0`), así que ahí
-cambiás cómo se ve cada cosa, no dónde está.
+cambiás cómo se ve cada cosa, no dónde está. El ejemplo trae esa familia rediseñada (`amigos.rcss` y sus `.rml`).
 
 Una acción se llama al hacer clic:
 
@@ -185,7 +186,8 @@ Por eso **no hay `:hover`** en la barra. Para marcar el botón que tiene el mous
 "Tamaño de la interfaz" (75 a 150 %) agranda también tu piel, hasta donde entre.
 
 **Tus dibujos** son PNG, al lado del `.rml`: `<img src="panel.png"/>`. El tamaño en pantalla se lo das en el `.rcss`.
-El ejemplo los hace con 4 píxeles por dp, para que no se vean borrosos al agrandar.
+El ejemplo los hace con 4 píxeles por dp, para que no se vean borrosos al agrandar. Si una caja cambia de tamaño, un
+`ninepatch` estira el medio del dibujo y deja las esquinas como están: mirá `ventana` y `boton` en `amigos.rcss`.
 
 **Los dibujos del juego** se piden como `Data/Interface/…`: `<img src="Data/Interface/Menu02.jpg"/>`.
 
