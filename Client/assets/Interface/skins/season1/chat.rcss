@@ -2,7 +2,7 @@
  * season1's chat (interface step 6, family 5): chat.rml, the chat log at stage 17 (LeftTop out of its window, Left in
  * it), and chat-entrada.rml, the input at stage 22 (Hud). One dp is a reference unit, and every place and size is the
  * ported drawing's own number. The documents take no input: the game keeps every press, and reads the places it clicks
- * from the zones (mu-zone): chat.rml's `chatLog` (the frame's box), `upArrow`, `downArrow`, `track` (the bar's column),
+ * from the zones (mu-zone): chat.rml's `chatLog` (the frame's box, which the game does not click), `upArrow`, `downArrow`, `track` (the bar's column),
  * `topEdge`, `resize`, `buttonsArea` and `button` (index 0 to 2), and chat-entrada.rml's `messageField` and
  * `whisperField`, which are the two EDITs' rectangles.
  *

@@ -80,12 +80,12 @@
          data-attr-background="framed ? '00000000' : '96000000'" data-style-left="(x + 10) + 'dp'"
          data-style-top="frameY + 'dp'"/>
 <!-- 0x45cbb0: each row, its name at x + 10 and its text after it. With the log in its window, a black background is
-     not drawn; the selected name blinks by swapping its two colours. The items read `row` one element below. -->
+     not drawn; the selected name blinks by swapping its two colours (those that come as data, `heredado`, come swapped). The items read `row` one element below. -->
 <div data-for="row : rows">
     <div>
         <mu-text data-if="row.name != ''" font="normal" mode="alpha" data-attr-text="row.name"
-                 data-attr-text-color="row.blinking ? (row.nameKind == 'susurro' ? '9632c8ff' : row.nameKind == 'grupo' ? '96ffc800' : row.nameKind == 'gremio' ? 'c896ff00' : row.nameKind == 'aviso-gremio' ? 'c800c8c8' : row.nameKind == 'heredado' ? row.inheritedBackground : (framed ? '00000000' : '96000000')) : (row.nameKind == 'sistema' ? 'ffff9664' : row.nameKind == 'error' ? 'ff001eff' : row.nameKind == 'charla' ? 'ffefdccd' : row.nameKind == 'heredado' ? row.inheritedText : 'ff000000')"
-                 data-attr-background="row.blinking ? (row.nameKind == 'sistema' ? 'ffff9664' : row.nameKind == 'error' ? 'ff001eff' : row.nameKind == 'charla' ? 'ffefdccd' : row.nameKind == 'heredado' ? row.inheritedText : 'ff000000') : (row.nameKind == 'susurro' ? '9632c8ff' : row.nameKind == 'grupo' ? '96ffc800' : row.nameKind == 'gremio' ? 'c896ff00' : row.nameKind == 'aviso-gremio' ? 'c800c8c8' : row.nameKind == 'heredado' ? row.inheritedBackground : (framed ? '00000000' : '96000000'))"
+                 data-attr-text-color="row.blinking ? (row.nameKind == 'susurro' ? '9632c8ff' : row.nameKind == 'grupo' ? '96ffc800' : row.nameKind == 'gremio' ? 'c896ff00' : row.nameKind == 'aviso-gremio' ? 'c800c8c8' : row.nameKind == 'heredado' ? row.inheritedText : (framed ? '00000000' : '96000000')) : (row.nameKind == 'sistema' ? 'ffff9664' : row.nameKind == 'error' ? 'ff001eff' : row.nameKind == 'charla' ? 'ffefdccd' : row.nameKind == 'heredado' ? row.inheritedText : 'ff000000')"
+                 data-attr-background="row.blinking ? (row.nameKind == 'sistema' ? 'ffff9664' : row.nameKind == 'error' ? 'ff001eff' : row.nameKind == 'charla' ? 'ffefdccd' : row.nameKind == 'heredado' ? row.inheritedBackground : 'ff000000') : (row.nameKind == 'susurro' ? '9632c8ff' : row.nameKind == 'grupo' ? '96ffc800' : row.nameKind == 'gremio' ? 'c896ff00' : row.nameKind == 'aviso-gremio' ? 'c800c8c8' : row.nameKind == 'heredado' ? row.inheritedBackground : (framed ? '00000000' : '96000000'))"
                  data-style-left="(x + 10) + 'dp'" data-style-top="row.top + 'dp'"/>
         <mu-text data-if="row.text != ''" font="normal" mode="alpha" data-attr-text="row.text"
                  data-attr-text-color="row.textKind == 'sistema' ? 'ffff9664' : row.textKind == 'error' ? 'ff001eff' : row.textKind == 'charla' ? 'ffc8dce6' : row.textKind == 'heredado' ? row.inheritedText : 'ff000000'"

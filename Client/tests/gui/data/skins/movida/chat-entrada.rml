@@ -3,12 +3,12 @@
     <link type="text/rcss" href="../season1/chat.rcss"/>
 </head>
 <body data-model="chatInput">
-<!-- season1's chat-entrada.rml with the whisper field 100 units to the right. -->
+<!-- season1's chat-entrada.rml with the message field 20 units to the right and the whisper field 100. -->
 <!-- 22. 0x5aa9a0, with the chat field open (or another input): the box without blend. -->
 <mu-img id="box-left" data-if="boxShown" src="Data/Interface/dialogue1.jpg" mode="opaque" uv="0 0 0.51953125 0.90625"/>
 <mu-img id="box-right" data-if="boxShown" src="Data/Interface/dialogue2.jpg" mode="opaque" uv="0 0 0.51953125 0.90625"/>
 <!-- 0x469350: the two EDITs, whose rectangles are the zones. -->
-<div id="message-field" mu-zone="messageField">
+<div id="message-field" mu-zone="messageField" style="left: 213dp;">
         <mu-edit id="message-edit" data-if="fieldsShown" mode="alpha" text-color="ffd2e6ff" background="ff000000"
                  data-attr-text="messageText" data-attr-masked="messageMasked" data-attr-multiline="messageMultiline"
                  data-attr-first-column="messageFirstColumn" data-attr-caret-row="messageCaretRow"

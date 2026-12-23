@@ -128,9 +128,11 @@ game keeps the original's, and a skin that moves a bar must move it with a rule,
 The chat takes no input. `chat.rml` draws at the HUD's stage 17, on the left canvas with the log in its window and on
 the screen's left top out of it, and `chat-entrada.rml` at stage 22, on the Hud canvas; both use `chat.rcss`. The log's
 corner is the game's, so `chat.rml` places its pieces from the view's `x`, `frameY`, `width` and `height`, and names the
-boxes the clicks read: `chatLog`, `upArrow`, `downArrow`, `track` (the bar's column, its left), `topEdge`, `resize`,
-`buttonsArea` and `button` (index 0 to 2). A skin that moves one moves its click, from the edge it hangs from, but not
-the highlight under the mouse, which the game still finds in the original's place. `chat-entrada.rml` names
+boxes the clicks read: `upArrow`, `downArrow`, `track` (the bar's column, its left), `topEdge`, `resize` (the rectangle
+that counts as over the log), `buttonsArea` (where the buttons appear) and `button` (index 0 to 2). A skin that moves one
+moves its click and its highlight under the mouse, from the edge it hangs from; a moved piece is clicked over its whole
+box, also out of `resize`, over the frame or, for a button, above the height where the buttons leave. `chatLog` only
+names the frame's box, and the help of a button is drawn where the document puts its `mu-help`. `chat-entrada.rml` names
 `messageField` and `whisperField`, the two fields' rectangles: a chat opened with Enter reads the original's until its
 first draw. The colours of a row's kind are baked into its pixels, so they live in `chat.rml`'s `data-attr-text-color`
 and `data-attr-background` (`contracts.md` lists the kinds).

@@ -3,12 +3,14 @@
 #include "Chat/ChatRuntime.h"
 #include "Chat/ChatViews.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Gui/GuiBox.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Tables/GameData.h"
 #include "Ui/ChatInput.h"
+#include "Ui/EditView.h"
 #include "support/BarArt.h"
 #include "support/ChatDocuments.h"
 #include "support/ChatScenes.h"
@@ -21,12 +23,14 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
 #include <format>
 #include <map>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -63,7 +67,59 @@ std::map<std::string, std::string> LinesByCase(std::string_view name)
     return lines;
 }
 
-// The line without its texts: the ported drawing drew a field's visible columns, which its view does not hold.
+// The texts of a recorded line, in UTF-8. The ported EDITs drew their whole text again for each caret or selection
+// piece, so the repeats in a row are one.
+std::vector<std::string> RecordedTexts(std::string_view line)
+{
+    const std::size_t from = line.rfind(" texts[") + std::string_view(" texts[").size();
+    std::vector<std::string> texts;
+    for (const auto part : std::views::split(line.substr(from, line.rfind(']') - from), ','))
+    {
+        const std::string_view hex(part.begin(), part.end());
+        std::string bytes;
+        for (std::size_t at = 0; at + 1 < hex.size(); at += 2)
+        {
+            unsigned byte = 0;
+            std::from_chars(hex.data() + at, hex.data() + at + 2, byte, 16);
+            bytes.push_back(static_cast<char>(byte));
+        }
+        if (!bytes.empty())
+            texts.push_back(Core::DecodeWindows1252(bytes));
+    }
+    const auto repeats = std::ranges::unique(texts);
+    texts.erase(repeats.begin(), repeats.end());
+    return texts;
+}
+
+// A field's text from its first column in view, as the ported EDIT drew it: a column is a letter, which may take two
+// bytes of the UTF-8.
+std::string InView(const Ui::EditView& field)
+{
+    std::size_t at = 0;
+    for (int column = 0; column < field.firstColumn && at < field.text.size(); ++column)
+    {
+        ++at;
+        while (at < field.text.size() && (static_cast<unsigned char>(field.text[at]) & 0xc0U) == 0x80U)
+            ++at;
+    }
+    return field.text.substr(at);
+}
+
+// The texts the input's document shows, in the ported drawing's order.
+std::vector<std::string> ShownTexts(const Chat::ChatInputView& view)
+{
+    std::vector<std::string> texts;
+    if (view.fieldsShown)
+        texts = {InView(view.message), InView(view.whisper)};
+    for (const auto& [top, name] : view.whisperNames)
+        texts.push_back(name);
+    std::erase(texts, std::string());
+    const auto repeats = std::ranges::unique(texts);
+    texts.erase(repeats.begin(), repeats.end());
+    return texts;
+}
+
+// The line without its texts, which are compared apart (ShownTexts).
 std::string WithoutTheTexts(const std::string& line)
 {
     return line.substr(0, line.rfind(" texts["));
@@ -99,11 +155,23 @@ protected:
     // `state` in the HUD's frame with the documents' ports.
     DrawnChat Drawn(Tests::ChatDocuments& chat, const ChatState& state)
     {
-        return Tests::DrawnChatState(state, chat.screen, m_data, [this, &chat](Tests::ChatScene& scene)
-                                     { scene.world.States().chat.ports = chat.Ports(*m_art); });
+        m_input = {};
+        return Tests::DrawnChatState(state, chat.screen, m_data,
+                                     [this, &chat](Tests::ChatScene& scene)
+                                     {
+                                         Chat::ChatPorts ports = chat.Ports(*m_art);
+                                         ports.show =
+                                             [this, show = ports.show](ChatLayer layer, const Chat::ChatViews& views)
+                                         {
+                                             if (layer == ChatLayer::Input)
+                                                 m_input = views.input;
+                                             show(layer, views);
+                                         };
+                                         scene.world.States().chat.ports = std::move(ports);
+                                     });
     }
 
-    void ExpectTheLayerOn(Core::PixelSize screen, std::size_t& drawn)
+    void ExpectTheLayerOn(Core::PixelSize screen, std::size_t& drawn, std::size_t& texts)
     {
         // The recording's frame has no Hud scope: its input is on the batch's own canvas.
         Tests::ChatDocuments chat(screen, Render::Canvas::Stretch);
@@ -127,12 +195,19 @@ protected:
             if (layer == ChatLayer::Log)
                 EXPECT_EQ(after, m_afters[key]);
             else
+            {
                 EXPECT_EQ(WithoutTheTexts(after), WithoutTheTexts(m_afters[key]));
+                const std::vector<std::string> shown = ShownTexts(m_input);
+                EXPECT_EQ(shown, RecordedTexts(m_afters[key]));
+                texts += shown.size();
+            }
         }
         Tests::ExpectNoWarning(chat.documents.sink);
     }
 
     Tables::GameData m_data;
+    // The input's view at the last drawn state.
+    Chat::ChatInputView m_input;
     std::optional<Tests::BarArt> m_art;
     std::map<std::string, RecordedCase, std::less<>> m_quads;
     std::map<std::string, std::string> m_handOffs;
@@ -144,8 +219,10 @@ protected:
 TEST_F(Season1ChatTest, EachLayerDrawsAsThePortedChat)
 {
     std::size_t drawn = 0;
-    ExpectTheLayerOn(Xga, drawn);
-    ExpectTheLayerOn(FullHd, drawn);
+    std::size_t texts = 0;
+    ExpectTheLayerOn(Xga, drawn, texts);
+    ExpectTheLayerOn(FullHd, drawn, texts);
+    EXPECT_GT(texts, 0U);
     // Not vacuous: only the empty logs and the closed input draw nothing.
     EXPECT_GT(drawn, Tests::ChatStates().size());
 }
@@ -256,6 +333,29 @@ TEST_F(Season1ChatPlaceTest, TheLogsLayoutIsTheOriginals)
         for (const Chat::ChatViews& one : views)
             ExpectTheOriginalsBoxes(chat, one);
     }
+}
+
+// A name whose colours come as data (heredado) takes them as they come while it blinks: the fill has swapped them.
+TEST_F(Season1ChatPlaceTest, AnInheritedNameBlinksWithTheColoursItIsGiven)
+{
+    Chat::ChatViews views = ViewsOf("log-out-types-a");
+    ASSERT_FALSE(views.log.rows.empty());
+    Chat::ChatLogRow& row = views.log.rows.front();
+    row.nameKind = row.textKind = Chat::InheritedKind;
+    row.inheritedText = 0xff0000ffU;
+    row.inheritedBackground = 0xff00ff00U;
+    Tests::ChatDocuments chat(Xga);
+    ASSERT_TRUE(chat.Opened());
+    const Chat::ChatPorts ports = chat.Ports(*m_art);
+
+    row.blinking = false;
+    ports.show(ChatLayer::Log, views);
+    const std::vector<Tests::DrawnVertex> still = chat.Drawn(ChatLayer::Log);
+    row.blinking = true;
+    ports.show(ChatLayer::Log, views);
+
+    EXPECT_FALSE(still.empty());
+    EXPECT_EQ(chat.Drawn(ChatLayer::Log), still);
 }
 
 // The two fields' zones are the EDITs' original boxes (0x4691e0).
