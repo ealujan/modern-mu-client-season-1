@@ -184,6 +184,12 @@ public:
         return m_sprites;
     }
 
+    // The open frame's canvas, for a test's port that draws where the scene would.
+    [[nodiscard]] Render::Frame::SceneCanvas& Canvas()
+    {
+        return m_canvas.value();
+    }
+
     // The drawing area of the following frames, as when the window changes.
     void SetScreen(Core::PixelSize screen)
     {

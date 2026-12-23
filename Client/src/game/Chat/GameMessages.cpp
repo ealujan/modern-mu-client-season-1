@@ -11,6 +11,8 @@
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
+#include "Ui/MessageDrawing.h"
+#include "Ui/MessageViews.h"
 #include "Ui/MessageLog.h"
 #include "Ui/Widget.h"
 #include "Audio/SoundId.h"
@@ -117,11 +119,20 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                          .textWidth = hud.arrowsTextWidth,
                                          .textHeight = hud.arrowsTextHeight,
                                          .time = &world.Time()};
+    Ui::MessagesView filled;
+    const auto show = [&chat, &filled, &sprites, &text, inTheGame](Ui::MessageLayer layer)
+    {
+        if (chat.messagePorts.show)
+            chat.messagePorts.show(layer, filled, inTheGame);
+        else
+            Ui::DrawTheMessagesView(layer, filled, sprites, text);
+    };
     {
         // The notices are centered on the center canvas (ADR 0031), the game's Hud in the game; the area stays on the
         // canvas it came with.
         const Render::CanvasScope center(sprites, inTheGame ? Render::Canvas::Hud : Render::Canvas::Center);
-        Ui::DrawTheNotices(chat.area, hud.messageFrame, context, world.GameUi().chatModes.placement);
+        Ui::FillTheNotices(chat.area, hud.messageFrame, context, world.GameUi().chatModes.placement, filled.notices);
+        show(Ui::MessageLayer::Notices);
     }
     if (world.GameUi().chatModes.placement != 1 && inTheGame)
         return;
@@ -133,6 +144,8 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                    .heroName = Actors::HeroNameOf(hero),
                                    .showChat = world.GameUi().chatModes.showChat,
                                    .crywolfStage = world.Crywolf().stage};
-    Ui::DrawTheMessageArea(chat.area, hud.messageFrame, context, view);
+    filled.areaShown = true;
+    Ui::FillTheMessageArea(chat.area, hud.messageFrame, context, view, filled.area);
+    show(Ui::MessageLayer::Area);
 }
 } // namespace Client::Chat

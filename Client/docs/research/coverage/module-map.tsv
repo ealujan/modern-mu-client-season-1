@@ -1418,8 +1418,11 @@ game/Ui/MenuBar.cpp	147	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Wi
 game/Ui/MenuBar.h	86	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageArea.cpp	288	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageArea.h	168	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/MessageDrawing.cpp	115	game/Ui	game/Ui	high	the message area and the centred notices drawn as ported from their views (chat Task 6; deleted in Task 7)
+game/Ui/MessageDrawing.h	20	game/Ui	game/Ui	high	the message area and the centred notices drawn as ported from their views (chat Task 6; deleted in Task 7)
 game/Ui/MessageLog.cpp	33	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/MessageLog.h	35	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/MessageViews.h	80	game/Ui	game/Ui	high	the message area and the centred notices as plain data that their fills make, and the ports to their documents (chat Task 6)
 game/Ui/NameChecks.cpp	156	game/Ui	game/Ui	high	the text filters (Filter.bmd, FilterName.bmd) the chat, the windows and the names check, below their users
 game/Ui/NameChecks.h	60	game/Ui	game/Ui	high	the text filters (Filter.bmd, FilterName.bmd) the chat, the windows and the names check, below their users
 game/Ui/NewUi.cpp	461	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont

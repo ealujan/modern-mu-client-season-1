@@ -1095,13 +1095,16 @@ DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const T
 }
 
 std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen, const Tables::GameData& data,
-                                        std::vector<std::string>& handOffs)
+                                        std::vector<std::string>& handOffs,
+                                        const std::function<void(ChatScene&)>& prepare)
 {
     ChatScene scene(data, screen);
     PrepareTheWorld(scene);
     AsTheGameEnters(scene.world);
     if (where == ChatWhere::Game)
         scene.world.GameUi().chatModes.placement = 1;
+    if (prepare)
+        prepare(scene);
     Kernel::WorldState& world = scene.world;
     Chat::ChatRuntime& chat = world.States().chat;
     const SixColumnMeasure measure;

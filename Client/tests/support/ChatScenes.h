@@ -208,7 +208,8 @@ struct DrawnChat
 // text, a chat line, an error and two notices arriving, the clocks running out (StepTheMessageClocks), the blinks and
 // the hover swap. A line for each frame, and the batch's state each left.
 [[nodiscard]] std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
-                                                      const Tables::GameData& data, std::vector<std::string>& handOffs);
+                                                      const Tables::GameData& data, std::vector<std::string>& handOffs,
+                                                      const std::function<void(ChatScene&)>& prepare = {});
 
 // The name of what a slot draws: the art's file of the HUD's sets, or a text by its pixels.
 [[nodiscard]] std::string ChatTextureName(const FakeTextureStore& store, std::optional<Render::TextureSlot> slot);

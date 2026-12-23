@@ -1,6 +1,7 @@
 #include "Ui/MessageArea.h"
 
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Protocol/Events/Events.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -12,6 +13,8 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/StepTime.h"
+#include "Ui/MessageDrawing.h"
+#include "Ui/MessageViews.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -19,6 +22,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace Client::Ui
 {
@@ -43,7 +47,6 @@ constexpr int CrywolfOffset = 0x89;
 // 0x554810: the first notice, and how much it rises with the chat log in its window.
 constexpr int FirstNoticeY = 300;
 constexpr int NoticeRise = 0x118;
-constexpr int NoticeCenter = 0x140;
 // The second half of a split row: 0x20202020, 0x20202020 and 0x2020 in the name.
 constexpr std::string_view ContinuedName = "          ";
 
@@ -172,6 +175,61 @@ void KeepTheSize(const MessageDrawContext& context, Render::Text::TextExtent ext
     context.textWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
     context.textHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
 }
+
+// The kind of a row's type: 6 and the others have no case and take the colours they find.
+const char* KindOf(std::int32_t type)
+{
+    return type >= 0 && type < static_cast<std::int32_t>(MessageKinds.size())
+               ? MessageKinds[static_cast<std::size_t>(type)]
+               : InheritedMessageKind;
+}
+
+const char* KindOfNotice(const NoticeRow& notice, std::int32_t blink)
+{
+    if (notice.highlighted != 0)
+        return HighlightedNotice;
+    return blink % 10 > 4 ? LitNotice : DimNotice;
+}
+
+// Whether the mouse is over a row another wrote, with the chat open in the safe zone, three draws out of six.
+bool Swaps(const MessageAreaView& view, const MessageAreaRow& row, int y, std::uint32_t right, std::int32_t blink)
+{
+    return view.mouseX >= 0 && view.mouseX < static_cast<std::int32_t>(right) && y <= view.mouseY &&
+           view.mouseY < y + RowHeight && view.chatOpen && view.heroSafeZone && row.name != view.heroName &&
+           blink % 6 < 3;
+}
+
+// The row of the area at `y`: its colors into the DC, its measures and its line.
+MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, const MessageDrawContext& context,
+                       const MessageAreaView& view, std::int32_t blink)
+{
+    ColorsOf(row.type, context.textColors);
+    const std::string line = LineOf(row);
+    const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, line);
+    width = extent.width;
+    MessageLine filled{.top = y, .text = Core::DecodeWindows1252(line), .kind = KindOf(row.type)};
+    if (filled.kind == InheritedMessageKind)
+    {
+        filled.inheritedText = Render::BitsOf(context.textColors.text);
+        filled.inheritedBackground = Render::BitsOf(context.textColors.background);
+    }
+    // The width goes to 640 with cx · 640 / W in unsigned 32 bits.
+    const Core::PixelSize screen = context.sprites.Screen();
+    const auto pixels = static_cast<std::uint32_t>(extent.width);
+    const std::uint32_t right = screen.width > 0 ? Render::ReferenceFromPixelsX(pixels, screen) : pixels;
+    if (Swaps(view, row, y, right, blink))
+    {
+        filled.swapped = true;
+        const Render::PackedColor background = context.textColors.background;
+        context.textColors.background = context.textColors.text;
+        context.textColors.text = background;
+    }
+    if (view.crywolfStage == Protocol::Events::CrywolfReadyStage ||
+        view.crywolfStage == Protocol::Events::CrywolfStartStage)
+        filled.top = y + CrywolfOffset;
+    KeepTheSize(context, context.text.Measure(context.dcFont, line));
+    return filled;
+}
 } // namespace
 
 HalvedText SplitInHalf(std::string_view text)
@@ -262,12 +320,11 @@ void StepTheNoticeClock(MessageAreaState& area, const Render::Text::ITextMeasure
     AddNotice(area, measure, dcFont, {}, 0);
 }
 
-void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                        const MessageAreaView& view)
+void FillTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
+                        const MessageAreaView& view, std::vector<MessageLine>& lines)
 {
     context.sprites.SetColor(Render::Color{});
     context.dcFont = Render::Text::FontKind::Normal;
-    const Core::PixelSize screen = context.sprites.Screen();
     for (int y = 0, shown = 0; y <= LastAreaY; y += RowHeight, ++shown)
     {
         const std::int32_t index = area.firstShown + shown;
@@ -277,37 +334,15 @@ void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, 
         const MessageAreaRow& row = area.rows[static_cast<std::size_t>(index)];
         if (row.text.empty() || (!view.showChat && row.type == ChatMessage))
             continue;
-        ColorsOf(row.type, context.textColors);
-        const std::string line = LineOf(row);
-        const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, line);
-        frame.widths[static_cast<std::size_t>(index)] = extent.width;
-        // The mouse over another's row, with the chat open: the text and the background swap three draws out of six.
-        // The width goes to 640 with cx · 640 / W in unsigned 32 bits.
-        const auto width = static_cast<std::uint32_t>(extent.width);
-        const std::uint32_t right = screen.width > 0 ? Render::ReferenceFromPixelsX(width, screen) : width;
-        if (view.mouseX >= 0 && view.mouseX < static_cast<std::int32_t>(right) && y <= view.mouseY &&
-            view.mouseY < y + RowHeight && view.chatOpen && view.heroSafeZone && row.name != view.heroName &&
-            frame.areaBlink % 6 < 3)
-        {
-            const Render::PackedColor background = context.textColors.background;
-            context.textColors.background = context.textColors.text;
-            context.textColors.text = background;
-        }
-        const int drawnY = view.crywolfStage == Protocol::Events::CrywolfReadyStage ||
-                                   view.crywolfStage == Protocol::Events::CrywolfStartStage
-                               ? y + CrywolfOffset
-                               : y;
-        if (!line.empty())
-            context.text.Draw(0, drawnY, line,
-                              Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
-        KeepTheSize(context, context.text.Measure(context.dcFont, line));
+        std::int32_t& width = frame.widths[static_cast<std::size_t>(index)];
+        lines.push_back(FillTheRow(row, width, y, context, view, frame.areaBlink));
     }
     if (TimeOf(context).DrawnFrame()) // 0x5554e0
         ++frame.areaBlink;
 }
 
-void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                    std::int32_t chatPlacement)
+void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
+                    std::int32_t chatPlacement, std::vector<NoticeLine>& notices)
 {
     context.sprites.SetBlend(Render::BlendMode::Alpha);
     context.dcFont = Render::Text::FontKind::Bold;
@@ -320,17 +355,30 @@ void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, cons
             context.textColors.text = Render::PackedColor{0xffc8ff64u};
         else
             context.textColors.text = Render::PackedColor{frame.noticeBlink % 10 > 4 ? 0xff50c8ffu : 0x8050c8ffu};
-        const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, notice.text);
         if (!notice.text.empty())
-        {
-            const int x = Render::Text::CenteredAt(NoticeCenter, extent, context.sprites.Screen());
-            context.text.Draw(x, chatPlacement == 1 ? y - NoticeRise : y, notice.text,
-                              Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
-        }
+            notices.push_back(NoticeLine{.top = chatPlacement == 1 ? y - NoticeRise : y,
+                                         .text = Core::DecodeWindows1252(notice.text),
+                                         .kind = KindOfNotice(notice, frame.noticeBlink)});
         KeepTheSize(context, context.text.Measure(context.dcFont, notice.text));
         y += RowHeight;
     }
     if (TimeOf(context).DrawnFrame()) // 0x554810
         ++frame.noticeBlink;
+}
+
+void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
+                        const MessageAreaView& view)
+{
+    MessagesView filled;
+    FillTheMessageArea(area, frame, context, view, filled.area);
+    DrawTheMessagesView(MessageLayer::Area, filled, context.sprites, context.text);
+}
+
+void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
+                    std::int32_t chatPlacement)
+{
+    MessagesView filled;
+    FillTheNotices(area, frame, context, chatPlacement, filled.notices);
+    DrawTheMessagesView(MessageLayer::Notices, filled, context.sprites, context.text);
 }
 } // namespace Client::Ui

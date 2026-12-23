@@ -5,6 +5,7 @@
 #include "Ui/ChatLog.h"
 #include "Chat/WhisperSenders.h"
 #include "Ui/MessageArea.h"
+#include "Ui/MessageViews.h"
 
 #include <optional>
 #include <string>
@@ -40,5 +41,7 @@ struct ChatRuntime
     bool slidesOn = true;
     // The chat log's and the chat input's documents, if the scene has them (chat Task 3).
     ChatPorts ports{};
+    // The message area's and the notices' documents, if the scene has them (chat Task 6).
+    Ui::MessagePorts messagePorts{};
 };
 } // namespace Client::Chat
