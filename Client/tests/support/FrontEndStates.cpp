@@ -644,11 +644,9 @@ template <std::uint8_t Class, CreateLayer Layer> void TheCreateWindow(FrontEndSt
     }
     const Render::CanvasScope windows(Batch(stage), stage.Windows());
     if constexpr (Layer == CreateLayer::Base)
-    {
         create.DrawBase(stage.sprites);
-        return;
-    }
-    create.Draw(stage.sprites, stage.text, stage.Area());
+    else
+        create.Draw(stage.sprites, stage.text, stage.Area());
     if constexpr (Layer == CreateLayer::WithNotice)
     {
         Ui::NoticeWindow notice(stage.Sizes(), stage.Texts());
