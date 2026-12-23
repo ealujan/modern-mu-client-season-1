@@ -122,6 +122,7 @@ private:
     [[nodiscard]] Stretch LongMessages();
     [[nodiscard]] Stretch LogEdges();
     void AddTheLogEdges(Stretch& stretch, std::int32_t rows);
+    void AddTheAreaPresses(Stretch& stretch);
 
     // The sounds the world asks for, and how many were asked before the step in play.
     FakeSoundRequests m_requests;

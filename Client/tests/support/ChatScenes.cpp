@@ -39,6 +39,7 @@
 #include "Ui/MessageViews.h"
 
 #include <gtest/gtest.h>
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -1138,8 +1139,13 @@ std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
     Kernel::WorldState& world = scene.world;
     Chat::ChatRuntime& chat = world.States().chat;
     const SixColumnMeasure measure;
+    // The 120 empty messages every real scene enters with: the area shows the last rows.
+    const auto emptied = Chat::AddTheEmptyMessages(world, chat, &measure);
+    EXPECT_TRUE(emptied.HasValue()) << (emptied.HasValue() ? "" : emptied.Error());
     const auto name = [&scene](std::optional<Render::TextureSlot> slot) { return ChatTextureName(scene.store, slot); };
     std::vector<std::string> lines;
+    // Each frame's quads of the area: the ones at the left edge (the notices are centred).
+    std::vector<std::string> areaDrawings;
     const auto frame = [&](std::string_view note)
     {
         scene.sprites.Begin(screen);
@@ -1153,6 +1159,15 @@ std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
                                    vertex.bits[1], vertex.bits[2], vertex.bits[3], vertex.color[0], vertex.color[1],
                                    vertex.color[2], vertex.color[3], vertex.texture, static_cast<int>(vertex.blend));
         }
+        std::string area;
+        for (const DrawnVertex& vertex : drawn)
+        {
+            if (std::bit_cast<float>(vertex.bits[0]) < static_cast<float>(screen.width) / 4.0f)
+                // A text's colours are in its pixels, which name its texture.
+                area += std::format("{:08x}{:08x}{:08x}{:08x}{};", vertex.color[0], vertex.color[1], vertex.color[2],
+                                    vertex.color[3], vertex.texture);
+        }
+        areaDrawings.push_back(std::move(area));
         lines.push_back(std::format("{} vertices={} hash={:016x} area[count={} notices={} clock={} nclock={}] {}", note,
                                     drawn.size(), Fnv1a64(std::as_bytes(std::span(written))), chat.area.count,
                                     chat.area.noticeCount, chat.area.clock, chat.area.noticeClock,
@@ -1192,11 +1207,17 @@ std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
     }
     world.GameUi().chatOpen = true;
     world.Hero().safeZone = 1;
+    // The last row, the error's second half.
+    const std::size_t hoverFrom = areaDrawings.size();
     for (int at = 0; at < 6; ++at)
     {
-        scene.mouse = {5 + at, 30};
+        scene.mouse = {5 + at, 71};
         frame("hover-swap");
     }
+    EXPECT_NE(std::ranges::count(areaDrawings.begin() + static_cast<std::ptrdiff_t>(hoverFrom), areaDrawings.end(),
+                                 areaDrawings[hoverFrom]),
+              6)
+        << "the hovered row never changes the area's drawing";
     world.GameUi().chatOpen = false;
     scene.mouse = {-100, -100};
     step(146);
@@ -1212,6 +1233,9 @@ std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
         frame("notice-clock");
     }
     frame("end");
+    EXPECT_TRUE(std::ranges::any_of(lines, [](const std::string& line)
+                                    { return line.find(HexOf("Primer texto del sistema")) != std::string::npos; }))
+        << "no frame drew the area's text";
     return lines;
 }
 } // namespace Client::Tests

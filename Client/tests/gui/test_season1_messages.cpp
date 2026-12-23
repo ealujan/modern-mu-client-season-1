@@ -1,5 +1,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
+#include "Gui/GuiModel.h"
+#include "Gui/MessageWindows.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/GameData.h"
@@ -164,6 +166,60 @@ TEST_F(Season1MessagesTest, EveryKindOfRowHasItsColorsSwappedOrNot)
             Tests::ExpectTheSameVerticesAsTheRecordedTexts(messages.Take(), ported);
         }
     }
+}
+
+// The two type 6 rows of ui/test_message_views (AnInheritedRowTakesTheColoursItFindsHoveredOrAfterASwappedOne), with
+// the colours that view holds: the hovered one swaps the chat's it found, and the next one takes them swapped. The
+// documents give what the ported drawing gave with those colours.
+TEST_F(Season1MessagesTest, AnInheritedRowDrawsHoveredAndAfterASwappedOne)
+{
+    constexpr Core::PixelSize Screen{1024, 768};
+    constexpr std::uint32_t ChatText = 0xffc8dce6u;
+    constexpr std::uint32_t ChatBackground = 0x96000000u;
+    Tests::MessageDocuments messages(Screen);
+    ASSERT_TRUE(messages.Opened());
+    Tests::ChatScene scene(m_data, Screen);
+    scene.sprites.Begin(Screen);
+    const Ui::MessagesView view{.notices = {},
+                                .areaShown = true,
+                                .area = {{.top = 26,
+                                          .text = "Zorzal: fila 2",
+                                          .kind = "heredado",
+                                          .swapped = true,
+                                          .inheritedText = ChatText,
+                                          .inheritedBackground = ChatBackground},
+                                         {.top = 39,
+                                          .text = "Zorzal: fila 3",
+                                          .kind = "heredado",
+                                          .swapped = false,
+                                          .inheritedText = ChatBackground,
+                                          .inheritedBackground = ChatText}}};
+    messages.Ports(scene, *m_art).show(Ui::MessageLayer::Area, view, true);
+    // Both rows come out with the chat's colours swapped.
+    const Render::Text::TextStyle style{
+        .font = Render::Text::FontKind::Normal,
+        .colors = {.text = Render::PackedColor{ChatBackground}, .background = Render::PackedColor{ChatText}}};
+    scene.drawer.Draw(0, 26, "Zorzal: fila 2", style);
+    scene.drawer.Draw(0, 39, "Zorzal: fila 3", style);
+    const std::vector<Tests::DrawnVertex> ported =
+        Tests::VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot)
+                          { return Tests::ChatTextureName(scene.store, slot); });
+    ASSERT_FALSE(ported.empty());
+    Tests::ExpectTheSameVerticesAsTheRecordedTexts(messages.Take(), ported);
+}
+
+// A show fills only its layer's fields: the notices' show, which the fill hands an area still empty, marks none of the
+// area's as changed.
+TEST_F(Season1MessagesTest, ALayerFillsOnlyItsOwnFields)
+{
+    MessagesModel model;
+    const Ui::MessagesView area{
+        .notices = {}, .areaShown = true, .area = {{.top = 13, .text = "Zorzal: hola", .kind = "charla"}}};
+    model.Fill(Ui::MessageLayer::Area, area);
+    EXPECT_EQ(model.Model().TakeChanged(), (std::vector<std::string>{"areaShown", "area"}));
+    model.Fill(Ui::MessageLayer::Notices,
+               {.notices = {{.top = 300, .text = "Aviso", .kind = "resaltado"}}, .areaShown = false, .area = {}});
+    EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"notices"});
 }
 
 // Every state of the area and the notices at both sizes and in the three scenes: the same vertices, colors and blends

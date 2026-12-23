@@ -76,8 +76,9 @@ public:
     ~MessagesModel() = default;
 
     [[nodiscard]] Gui::GuiModel& Model();
-    // The fields from `view`, each that differs from what the documents show marked Changed.
-    void Fill(const Ui::MessagesView& view);
+    // The layer's fields from `view` (`notices`, or `areaShown` and `area`), each that differs from what the documents
+    // show marked Changed.
+    void Fill(Ui::MessageLayer layer, const Ui::MessagesView& view);
 
 private:
     Gui::GuiModel m_model{std::string(MessagesModelName)};
@@ -99,7 +100,7 @@ public:
     MessageWindows(MessageWindows&&) = delete;
     MessageWindows& operator=(MessageWindows&&) = delete;
 
-    // The fields from `view` (Changed for what differs), the layer's document laid out on `canvas` and updated.
+    // The layer's fields from `view` (Changed for what differs), its document laid out on `canvas` and updated.
     void Show(Ui::MessageLayer layer, const Ui::MessagesView& view, const Render::CanvasTransform& canvas);
     // The layer's document, as last shown, into `list`.
     void Draw(Ui::MessageLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);

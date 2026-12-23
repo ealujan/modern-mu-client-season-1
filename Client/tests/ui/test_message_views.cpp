@@ -1,5 +1,8 @@
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
+#include "Kernel/ActorState.h"
+#include "Kernel/WorldState.h"
+#include "Ui/GameUiState.h"
 #include "Tables/GameData.h"
 #include "Ui/MessageArea.h"
 #include "Ui/MessageViews.h"
@@ -9,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -99,6 +103,8 @@ TEST_F(MessageViewsTest, TheViewsHoldWhatTheMessagesDraw)
 
     const Shown types = ShownBy("game-area-types");
     ASSERT_EQ(types.layers, (std::vector<MessageLayer>{MessageLayer::Notices, MessageLayer::Area}));
+    // Both shows hand the same view.
+    EXPECT_TRUE(types.notices.areaShown);
     EXPECT_TRUE(types.area.areaShown);
     ASSERT_EQ(types.area.area.size(), 6u);
     const std::vector<std::string> kinds{"susurro", "sistema", "error", "charla", "grupo", "gremio"};
@@ -115,13 +121,55 @@ TEST_F(MessageViewsTest, TheViewsHoldWhatTheMessagesDraw)
     EXPECT_EQ(std::ranges::count(hovered.area.area, true, &MessageLine::swapped), 1);
     EXPECT_TRUE(hovered.area.area[2].swapped);
 
-    // A type 6 takes the colours it finds: the notices' last text for the first row, the whisper's after it.
+    // A type 6 takes the colours it finds: the notices' last text for the first row (the types are 6, 3, 6, 5, 0, 3),
+    // the normal chat's for the third.
     const Shown six = ShownBy("game-area-types-6");
     ASSERT_EQ(six.area.area.size(), 6u);
     EXPECT_EQ(six.area.area[0].kind, "heredado");
+    EXPECT_EQ(six.area.area[0].inheritedText, 0x8050c8ffu);
+    EXPECT_EQ(six.area.area[0].inheritedBackground, 0x80000000u);
     EXPECT_EQ(six.area.area[2].kind, "heredado");
     EXPECT_EQ(six.area.area[2].inheritedText, 0xffc8dce6u);
     EXPECT_EQ(six.area.area[2].inheritedBackground, 0x96000000u);
+}
+
+// The rows the area draws: two of the normal chat, two of type 6 and two whispers, with the mouse on the third.
+void TwoInheritedRows(Client::Kernel::WorldState& world)
+{
+    world.GameUi().chatModes.placement = 1;
+    world.GameUi().chatOpen = true;
+    world.Hero().safeZone = 1;
+    Client::Ui::MessageAreaState& area = world.States().chat.area;
+    constexpr std::array<std::int32_t, 6> Types{3, 3, 6, 6, 0, 0};
+    for (std::size_t at = 0; at < Types.size(); ++at)
+    {
+        area.rows[static_cast<std::size_t>(area.firstShown) + at] =
+            Client::Ui::MessageAreaRow{.name = "Zorzal", .text = std::format("fila {}", at), .type = Types[at]};
+    }
+    area.count = 120;
+}
+
+// A type 6 row under the mouse swaps the colours it found, which the view holds as they were before; the next type 6
+// finds them swapped.
+TEST_F(MessageViewsTest, AnInheritedRowTakesTheColoursItFindsHoveredOrAfterASwappedOne)
+{
+    const ChatState state{.name = "two-inherited",
+                          .piece = Client::Tests::ChatPiece::Messages,
+                          .setUp = TwoInheritedRows,
+                          .mouse = {5, 30}};
+    Shown shown;
+    static_cast<void>(Drawn(state, Client::Tests::ChatScreens[1], shown));
+    ASSERT_EQ(shown.area.area.size(), 6u);
+    const MessageLine& hovered = shown.area.area[2];
+    EXPECT_EQ(hovered.kind, "heredado");
+    EXPECT_TRUE(hovered.swapped);
+    EXPECT_EQ(hovered.inheritedText, 0xffc8dce6u);
+    EXPECT_EQ(hovered.inheritedBackground, 0x96000000u);
+    const MessageLine& after = shown.area.area[3];
+    EXPECT_EQ(after.kind, "heredado");
+    EXPECT_FALSE(after.swapped);
+    EXPECT_EQ(after.inheritedText, 0x96000000u);
+    EXPECT_EQ(after.inheritedBackground, 0xffc8dce6u);
 }
 
 // The right click on a row reads the width the fill measured (0x59ff98).

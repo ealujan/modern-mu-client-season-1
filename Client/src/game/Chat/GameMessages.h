@@ -60,8 +60,8 @@ private:
 // The 120 calls to 0x555190 with two empty .bss texts with which the login (0x634b4a), the selection (0x6341d3) and
 // the game's first step (0x636881) start: they age the log and empty the old area. Without a measurer (the tests that
 // do not look at it), nothing.
-[[nodiscard]] Core::Expected<void, std::string> AddTheEmptyMessages(Kernel::WorldState& world, ChatRuntime& chat,
-                                                                    const Render::Text::ITextMeasure* measure);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+AddTheEmptyMessages(Kernel::WorldState& world, ChatRuntime& chat, const Render::Text::ITextMeasure* measure);
 
 // 0x637cf3 and 0x637cf8: the notices' clock (0x5547e0) and the old area's (0x5554b0), one per step; then, 0x637d2c
 // and 0x637d44 lower the chat brake and the macros' one.

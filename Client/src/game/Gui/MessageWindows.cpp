@@ -58,21 +58,28 @@ void EachMessagesField(MessagesFields& shown, const MessagesFields& view, const 
     visit("area", area, view.area);
 }
 
-MessagesFields FieldsOfTheMessages(const Ui::MessagesView& view)
+// `shown` with the layer's fields taken from `view`.
+MessagesFields FieldsOfTheLayer(Ui::MessageLayer layer, const Ui::MessagesView& view, MessagesFields shown)
 {
-    MessagesFields fields{.notices = {}, .areaShown = view.areaShown, .area = {}};
-    for (const Ui::NoticeLine& notice : view.notices)
-        fields.notices.push_back({.top = notice.top, .text = notice.text, .kind = notice.kind});
+    if (layer == Ui::MessageLayer::Notices)
+    {
+        shown.notices.clear();
+        for (const Ui::NoticeLine& notice : view.notices)
+            shown.notices.push_back({.top = notice.top, .text = notice.text, .kind = notice.kind});
+        return shown;
+    }
+    shown.areaShown = view.areaShown;
+    shown.area.clear();
     for (const Ui::MessageLine& line : view.area)
     {
-        fields.area.push_back({.top = line.top,
-                               .text = line.text,
-                               .kind = line.kind,
-                               .swapped = line.swapped,
-                               .inheritedText = std::format("{:08x}", line.inheritedText),
-                               .inheritedBackground = std::format("{:08x}", line.inheritedBackground)});
+        shown.area.push_back({.top = line.top,
+                              .text = line.text,
+                              .kind = line.kind,
+                              .swapped = line.swapped,
+                              .inheritedText = std::format("{:08x}", line.inheritedText),
+                              .inheritedBackground = std::format("{:08x}", line.inheritedBackground)});
     }
-    return fields;
+    return shown;
 }
 } // namespace
 
@@ -89,12 +96,12 @@ Gui::GuiModel& MessagesModel::Model()
     return m_model;
 }
 
-void MessagesModel::Fill(const Ui::MessagesView& view)
+void MessagesModel::Fill(Ui::MessageLayer layer, const Ui::MessagesView& view)
 {
     FieldFiller fill(m_model);
     const NoticeRecords notices{.shown = m_shown.notices, .records = m_notices, .each = {}};
     const LineRecords area{.shown = m_shown.area, .records = m_area, .each = {}};
-    EachMessagesField(m_shown, FieldsOfTheMessages(view), notices, area, fill);
+    EachMessagesField(m_shown, FieldsOfTheLayer(layer, view, m_shown), notices, area, fill);
 }
 
 Core::Expected<std::unique_ptr<MessageWindows>, std::string> MessageWindows::Open(Gui::GuiHost& host)
@@ -113,7 +120,7 @@ MessageWindows::~MessageWindows() = default;
 
 void MessageWindows::Show(Ui::MessageLayer layer, const Ui::MessagesView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
+    m_model.Fill(layer, view);
     m_layers->Show(static_cast<std::size_t>(layer), canvas);
 }
 
