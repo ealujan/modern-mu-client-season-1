@@ -20,7 +20,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <span>
 #include <string>
 #include <string_view>
@@ -183,15 +182,6 @@ constexpr float JewelResultWidth = 65.0f;
 constexpr std::size_t JewelResultOkText = Tables::Texts::ConfirmText;
 constexpr int JewelResultOkTextY = 0xb2;
 
-// A sprintf into a stack buffer of 0x62db60: what does not fit overwrites the stack, so it stops.
-Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room, std::string_view where)
-{
-    if (text.size() >= room)
-        return Core::Unexpected(std::format("{}: el sprintf escribe {} bytes en un buffer de {} y pisa la pila", where,
-                                            text.size() + 1, room));
-    return text;
-}
-
 // The pieces of one dialog: `tint` is the glColor3f set now.
 struct Mix
 {
@@ -200,7 +190,7 @@ struct Mix
 };
 
 // A text in the DC's font and colors, at x (its centre with `centered`). `kind` is "normal", "rotulo" (the buttons'
-// 0xfffff0c8), "titulo" or "heredado", when the game did not choose them for this text.
+// 0xfffff0c8), "titulo-mezcla" or "heredado", when the game did not choose them for this text.
 Ui::DialogRowView RowOf(Mix& mix, const Ui::DialogRowPlace& place, std::string_view bytes)
 {
     std::vector<Ui::DialogRowView> row;
@@ -480,12 +470,13 @@ Core::Expected<void, std::string> FillTheUnmixNotes(Mix& mix)
 Core::Expected<void, std::string> FillTheUnmixButtons(Mix& mix, ChaosMix::JewelBundleList& bundles)
 {
     Kernel::HudState& hud = mix.fill.context.hud;
-    // 0x62f73e..0x62f785: the OK, with the color the list left, which is white.
+    // 0x62f73e..0x62f785: the OK, with the color and the blend the list left: white, and the blend off after its rows
+    // or, without rows, on without the alpha test. So are its text and the cancel.
     const float top = static_cast<float>(bundles.height + UnmixListBottom) + UnmixButtonsDrop;
-    AddButton(mix, "caja", "blanco", UnmixOkLeft, top, JewelKindWidth, JewelButtonHeight);
     // 0x62f78a..0x62f807: with a chosen one (the vtable + 0x64), the text at 0xfffff0c8 and (1; 1; 0.2); without it,
     // 0.5 and the text color there was.
     const bool chosen = ChaosMix::ChosenBundle(bundles).has_value();
+    AddButton(mix, "caja-blanca", chosen ? "elegido" : "gris", UnmixOkLeft, top, JewelKindWidth, JewelButtonHeight);
     if (chosen)
         hud.textColors.text = JewelButtonTextColor;
     mix.tint = chosen ? "elegido" : "gris";
@@ -620,7 +611,7 @@ Core::Expected<void, std::string> AddTheHeadTitle(Mix& mix, std::size_t index)
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     mix.tint = "normal";
-    AddRow(mix, {.x = CenterX, .y = MixModeTitleY, .kind = "titulo"}, text.Value());
+    AddRow(mix, {.x = CenterX, .y = MixModeTitleY, .kind = "titulo-mezcla"}, text.Value());
     return {};
 }
 } // namespace

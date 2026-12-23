@@ -35,6 +35,9 @@ struct Fill
 // The buttons' mouse test: [x, x + width] × [y, y + height], the edges included.
 [[nodiscard]] bool MouseInClosed(const Fill& fill, const Ui::Rect& box);
 
+// A sprintf into a stack buffer of 0x62db60: what does not fit overwrites the stack, so it stops.
+[[nodiscard]] Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room, std::string_view where);
+
 // 0x8a, 0x8b, 0x8c, 0x8d, 0x97 and 0x9b.
 [[nodiscard]] bool IsABoxDialog(std::int32_t id);
 [[nodiscard]] Core::Expected<void, std::string> FillTheBoxDialog(Fill& fill, std::int32_t id);

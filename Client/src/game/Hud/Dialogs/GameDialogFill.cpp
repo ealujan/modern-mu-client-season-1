@@ -453,6 +453,14 @@ void FillTheField(Fill& fill, Ui::OldEdit& edit, bool focused)
     fill.view.fieldBackground = edit.backgroundColor;
 }
 
+Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room, std::string_view where)
+{
+    if (text.size() >= room)
+        return Core::Unexpected(std::format("{}: el sprintf escribe {} bytes en un buffer de {} y pisa la pila", where,
+                                            text.size() + 1, room));
+    return text;
+}
+
 Ui::Rect ArtZoneOf(const Fill& fill, std::string_view zone, int index, const Ui::Rect& original)
 {
     return Ui::DialogZoneOr(fill.states.dialogs, fill.context.world.Dialogs(), zone, index, original);

@@ -233,6 +233,29 @@ TEST_F(DialogViewsTest, TheMenuRowsLightWithTheDrawingsEdges)
     }
 }
 
+// 0xa4's OK stays white: its state says whether a bundle is chosen, and its `art` that the quad is not tinted. The
+// mix's title has a word of its own: "titulo" is the event boxes' green tint.
+TEST_F(DialogViewsTest, TheUnmixOkSaysWhetherABundleIsChosen)
+{
+    for (const auto& [name, state] : {std::pair{"jewel-unmix-soul-3-bundles-chosen", "elegido"},
+                                      std::pair{"jewel-unmix-soul-3-bundles-unchosen", "gris"}})
+    {
+        SCOPED_TRACE(name);
+        const DialogState* dialog = StateNamed(name);
+        ASSERT_NE(dialog, nullptr);
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        scene.Open(*dialog);
+        const Client::Ui::DialogView view = ViewOf(scene);
+        ASSERT_EQ(view.buttons.size(), 4u);
+        EXPECT_EQ(view.buttons[2].art, "caja-blanca");
+        EXPECT_EQ(view.buttons[2].state, state);
+        EXPECT_EQ(Client::Ui::MixTintOf(view.buttons[2].art, view.buttons[2].state), "normal");
+        ASSERT_FALSE(view.rows.empty());
+        EXPECT_EQ(view.rows.back().kind, "titulo-mezcla");
+    }
+}
+
 // The names and the game's own bytes reach the view in UTF-8 and come back to the same bytes.
 TEST_F(DialogViewsTest, TextsComeComposedInUtf8)
 {

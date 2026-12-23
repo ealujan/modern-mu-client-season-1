@@ -271,7 +271,7 @@ void DrawTheMix(Ui::GameHudContext& context, const Ui::DialogView& view)
     {
         const bool past = index == view.buttons.size();
         const std::size_t before = past ? view.rows.size() : view.buttons[index].rowsBefore;
-        for (; row < before && view.rows[row].kind != "titulo"; ++row)
+        for (; row < before && view.rows[row].kind != "titulo-mezcla"; ++row)
             DrawTheMixRow(context, view.rows[row]);
         if (view.listShown && index == view.buttonsBeforeList)
             ChaosMix::DrawTheBundleView(context, view);
