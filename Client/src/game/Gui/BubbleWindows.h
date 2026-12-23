@@ -31,26 +31,38 @@ inline constexpr std::array<std::string_view, 1> ShopSignsDocuments{"carteles"};
 
 // What contracts.md says of the models besides their fields.
 inline constexpr std::string_view BubblesContractNotes =
-    "`boxes` are the bubbles' one-line boxes in draw order, a bubble after another: `left` and `top` are pixels of the "
-    "projected canvas, `width` box columns and `rows` rows. With `shop` it is a shop owner's header or title, in bold, "
+    "`boxes` are the bubbles' one-line boxes in draw order, a bubble after another, and `places` where each goes, in "
+    "the "
+    "same order: `left` and `top` are pixels of the projected canvas, `width` box columns and `rows` rows. With `shop` "
+    "it is a shop owner's header or title, in bold, "
     "lit with `chosen`: `textKind` and `backgroundKind` name the colours of its name, `prefixKind` of text 1104, with "
     "the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, "
     "`heroe`, "
     "`heroe-menor`, `comun`, `aviso-pk`, `asesino`, `asesino-mayor`, `linea` or `apagada`; `backgroundKind` is "
     "`propio`, `aliado`, `sin-gremio-ambos` (neither has a guild), `rival`, `otro`, `sin-gremio`, `gremio` or "
-    "`otro-gremio`; `prefixKind` is `propio`, `aliado`, `sin-gremio-ambos`, `rival` or `otro`, and `swapped` exchanges text and background under the mouse. The first `prefixColumns` columns "
+    "`otro-gremio`; `prefixKind` is `propio`, `aliado`, `sin-gremio-ambos`, `rival` or `otro`, and `swapped` exchanges "
+    "text and background under the mouse. The first `prefixColumns` columns "
     "are in the prefix's colour.";
 inline constexpr std::string_view ShopSignsContractNotes =
-    "`rows` are the signs' one-line boxes in draw order, a sign after another, at pixels of the projected canvas, in "
+    "`rows` are the signs' one-line boxes in draw order, a sign after another, and `places` where each goes, in the "
+    "same order, in pixels of the projected canvas; the boxes are in "
     "the `font` `normal` or `bold`. A row's `kind` is `cabecera`, `nombre`, `linea`, `aviso-pk`, `asesino` or "
     "`asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour (\"r g b a\") and `mode` the blend (`alpha`, "
     "`opaque` or `additive`) left by what was drawn before the signs.";
 
-// One box of a bubble, as the document reads it.
-struct BubbleBoxFields
+// Where a box goes. A list of its own: the heads move in every frame the camera or their owner does, and a change of
+// the list the boxes are made from would run every expression of the document again.
+struct HeadPlaceFields
 {
     int left = 0;
     int top = 0;
+
+    friend bool operator==(const HeadPlaceFields&, const HeadPlaceFields&) = default;
+};
+
+// One box of a bubble, as the document reads it, without its place.
+struct BubbleBoxFields
+{
     int width = 0;
     int rows = 0;
     std::string text;
@@ -68,8 +80,6 @@ struct BubbleBoxFields
 
 struct ShopSignRowFields
 {
-    int left = 0;
-    int top = 0;
     int width = 0;
     int rows = 0;
     std::string text;
@@ -80,9 +90,17 @@ struct ShopSignRowFields
     friend bool operator==(const ShopSignRowFields&, const ShopSignRowFields&) = default;
 };
 
+// The boxes and their places, one of each for each box.
+struct BubblesFields
+{
+    std::vector<BubbleBoxFields> boxes;
+    std::vector<HeadPlaceFields> places;
+};
+
 struct ShopSignsFields
 {
     std::vector<ShopSignRowFields> rows;
+    std::vector<HeadPlaceFields> places;
     std::string ink = "1 1 1 1";
     std::string mode = "alpha";
 };
@@ -104,8 +122,9 @@ public:
 private:
     Gui::GuiModel m_model{std::string(BubblesModelName)};
     // What the document shows.
-    std::vector<BubbleBoxFields> m_shown;
+    BubblesFields m_shown;
     std::vector<Gui::GuiRecord> m_boxes;
+    std::vector<Gui::GuiRecord> m_places;
 };
 
 class GAME_API ShopSignsModel
@@ -126,6 +145,7 @@ private:
     Gui::GuiModel m_model{std::string(ShopSignsModelName)};
     ShopSignsFields m_shown;
     std::vector<Gui::GuiRecord> m_rows;
+    std::vector<Gui::GuiRecord> m_places;
 };
 
 class GAME_API BubbleWindows

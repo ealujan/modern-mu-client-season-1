@@ -6,21 +6,21 @@
      line in a box (0x553e50 and 0x554000) at the pixel the game placed it, a bubble after another. A shop owner's
      bubble starts with text 1104 and the short title in bold, in the sign's colours. -->
 <body data-model="bubbles">
-<div data-for="box : boxes">
+<div data-for="box, at : boxes">
     <mu-text data-if="box.shop" font="bold" mode="alpha" data-attr-text="box.text"
              data-attr-boxed="box.width + ' ' + box.rows" data-attr-prefix-columns="box.prefixColumns"
              data-attr-prefix-color="(box.prefixKind == 'linea' ? 'ffffffff' : (box.prefixKind == 'aviso-pk' ? 'ff00b4e6' : (box.prefixKind == 'asesino' ? 'ff006ee6' : (box.prefixKind == 'asesino-mayor' ? 'ff0014f0' : (box.prefixKind == 'cabecera' ? (box.chosen ? 'ff29396c' : 'ff0096fa') : (box.chosen ? 'ffffe6e6' : 'ff00e6e6'))))))"
              data-attr-clamp-y="box.clampY"
              data-attr-text-color="(box.textKind == 'linea' ? 'ffffffff' : (box.textKind == 'aviso-pk' ? 'ff00b4e6' : (box.textKind == 'asesino' ? 'ff006ee6' : (box.textKind == 'asesino-mayor' ? 'ff0014f0' : (box.textKind == 'cabecera' ? (box.chosen ? 'ff29396c' : 'ff0096fa') : (box.chosen ? 'ffffe6e6' : 'ff00e6e6'))))))"
              data-attr-background="(box.backgroundKind == 'linea' ? 'c829396c' : (box.chosen ? ((box.backgroundKind == 'cabecera' || box.backgroundKind == 'nombre') ? '800096fa' : '80527ab6') : '8029396c'))"
-             data-style-left="box.left + 'dp'" data-style-top="box.top + 'dp'"/>
+             data-style-left="places[at].left + 'dp'" data-style-top="places[at].top + 'dp'"/>
     <mu-text data-if="!box.shop" font="normal" mode="alpha" data-attr-text="box.text"
              data-attr-boxed="box.width + ' ' + box.rows" data-attr-prefix-columns="box.prefixColumns"
              data-attr-prefix-color="(box.prefixKind == 'otro' ? 'ffffe6e6' : (box.prefixKind == 'rival' ? 'ff001eff' : 'ff00ffc8'))"
              data-attr-clamp-y="box.clampY"
              data-attr-text-color="box.swapped ? (box.backgroundKind == 'propio' ? '9600643c' : (box.backgroundKind == 'otro' ? '96321e0a' : (box.backgroundKind == 'sin-gremio' ? '96321e0a' : (box.backgroundKind == 'rival' ? '96000000' : ((box.backgroundKind == 'aliado' || box.backgroundKind == 'sin-gremio-ambos') ? '96503214' : (box.backgroundKind == 'gremio' ? '9600321e' : '96000032')))))) : (box.textKind == 'npc' ? 'fff0ff96' : (box.textKind == 'heroe' ? 'ffff7864' : (box.textKind == 'heroe-menor' ? 'ffffb48c' : (box.textKind == 'comun' ? 'ffffdcc8' : (box.textKind == 'aviso-pk' ? 'ff3c96ff' : (box.textKind == 'asesino' ? 'ff1e50ff' : (box.textKind == 'linea' ? 'ffc8dce6' : (box.textKind == 'apagada' ? '80c8dce6' : 'ff0000ff'))))))))"
              data-attr-background="box.swapped ? (box.textKind == 'npc' ? 'fff0ff96' : (box.textKind == 'heroe' ? 'ffff7864' : (box.textKind == 'heroe-menor' ? 'ffffb48c' : (box.textKind == 'comun' ? 'ffffdcc8' : (box.textKind == 'aviso-pk' ? 'ff3c96ff' : (box.textKind == 'asesino' ? 'ff1e50ff' : (box.textKind == 'linea' ? 'ffc8dce6' : (box.textKind == 'apagada' ? '80c8dce6' : 'ff0000ff')))))))) : (box.backgroundKind == 'propio' ? '9600643c' : (box.backgroundKind == 'otro' ? '96321e0a' : (box.backgroundKind == 'sin-gremio' ? '96321e0a' : (box.backgroundKind == 'rival' ? '96000000' : ((box.backgroundKind == 'aliado' || box.backgroundKind == 'sin-gremio-ambos') ? '96503214' : (box.backgroundKind == 'gremio' ? '9600321e' : '96000032'))))))"
-             data-style-left="box.left + 'dp'" data-style-top="box.top + 'dp'"/>
+             data-style-left="places[at].left + 'dp'" data-style-top="places[at].top + 'dp'"/>
 </div>
 </body>
 </rml>

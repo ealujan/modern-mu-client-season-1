@@ -23,6 +23,7 @@
 #include <filesystem>
 #include <format>
 #include <optional>
+#include <string>
 #include <utility>
 #include <cstddef>
 #include <vector>
@@ -116,6 +117,96 @@ TEST_F(Season1HeadsTest, BothWithoutAGuildArePaintedAsAllies)
         ASSERT_FALSE(ally.empty());
         EXPECT_NE(drawnWith("otro-gremio", swapped), ally) << "the colours do not show";
         Tests::ExpectTheSameVertices(drawnWith("sin-gremio-ambos", swapped), ally);
+    }
+}
+
+// The heads move in every frame the camera or their owner does, and a change of the list the boxes are made from runs
+// every one of their documents' expressions again: the places are a list of their own, which moving alone marks.
+TEST_F(Season1HeadsTest, MovingTheHeadsMarksOnlyTheirPlaces)
+{
+    Chat::BubblesView bubbles;
+    bubbles.bubbles.push_back({.left = 10, .top = 20, .width = 60, .shop = {}, .lines = {}, .hovered = false});
+    bubbles.bubbles.back().lines.push_back({.top = 20,
+                                            .text = "Zorzal",
+                                            .rows = 14,
+                                            .textKind = "comun",
+                                            .backgroundKind = "otro",
+                                            .prefixColumns = 0,
+                                            .prefixKind = "otro",
+                                            .clampY = false,
+                                            .swapped = false});
+    BubblesModel model;
+    model.Fill(bubbles);
+    static_cast<void>(model.Model().TakeChanged());
+    bubbles.bubbles.back().left += 3;
+    bubbles.bubbles.back().lines.back().top += 2;
+    model.Fill(bubbles);
+    EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"places"});
+    bubbles.bubbles.back().lines.back().text = "Hornero";
+    model.Fill(bubbles);
+    EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"boxes"});
+
+    PersonalShop::ShopSignsView signs;
+    signs.signs.push_back(
+        {.rows = {{.left = 10, .top = 20, .width = 60, .rows = 14, .text = "Arcos", .bold = false, .kind = "linea"}},
+         .chosen = false});
+    ShopSignsModel signModel;
+    const Render::Color ink{};
+    signModel.Fill(signs, ink, Render::BlendMode::Alpha);
+    static_cast<void>(signModel.Model().TakeChanged());
+    signs.signs.back().rows.back().left += 3;
+    signModel.Fill(signs, ink, Render::BlendMode::Alpha);
+    EXPECT_EQ(signModel.Model().TakeChanged(), std::vector<std::string>{"places"});
+}
+
+// A box moves, and one bubble goes and comes back: the document draws what a new one draws.
+TEST_F(Season1HeadsTest, AMovedHeadIsDrawnAtItsNewPlace)
+{
+    constexpr Core::PixelSize Screen{1024, 768};
+    const Render::CanvasTransform on = Render::ScreenLayout::For(Screen).Transform(Render::Canvas::Projected);
+    const auto viewOf = [](int count, int left)
+    {
+        Chat::BubblesView view;
+        for (int at = 0; at < count; ++at)
+        {
+            Chat::BubbleView bubble{
+                .left = left, .top = 20 + 40 * at, .width = 60, .shop = {}, .lines = {}, .hovered = false};
+            bubble.lines.push_back({.top = bubble.top,
+                                    .text = at == 0 ? "Zorzal" : "Hornero",
+                                    .rows = 14,
+                                    .textKind = "comun",
+                                    .backgroundKind = "otro",
+                                    .prefixColumns = 0,
+                                    .prefixKind = "otro",
+                                    .clampY = false,
+                                    .swapped = false});
+            view.bubbles.push_back(std::move(bubble));
+        }
+        return view;
+    };
+    const auto drawnBy = [&](Tests::HeadDocuments& heads, const Chat::BubblesView& view)
+    {
+        heads.windows->ShowTheBubbles(view, on);
+        heads.documents.list.ClearCommands();
+        heads.windows->DrawTheBubbles(on, heads.documents.list);
+        return Tests::GuiVertices(heads.documents.list, heads.documents.store, *m_art);
+    };
+    const std::array<std::pair<int, int>, 4> played{{{2, 10}, {2, 200}, {1, 90}, {2, 90}}};
+    // What a new document draws of each, one host at a time (RmlUi has one state per process).
+    std::vector<std::vector<Tests::DrawnVertex>> expected;
+    for (const auto& [count, left] : played)
+    {
+        Tests::HeadDocuments fresh(Screen);
+        ASSERT_TRUE(fresh.Opened());
+        expected.push_back(drawnBy(fresh, viewOf(count, left)));
+        ASSERT_FALSE(expected.back().empty());
+    }
+    Tests::HeadDocuments kept(Screen);
+    ASSERT_TRUE(kept.Opened());
+    for (std::size_t at = 0; at < played.size(); ++at)
+    {
+        SCOPED_TRACE(std::format("{} at {}", played[at].first, played[at].second));
+        Tests::ExpectTheSameVertices(drawnBy(kept, viewOf(played[at].first, played[at].second)), expected[at]);
     }
 }
 
