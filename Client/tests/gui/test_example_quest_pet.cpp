@@ -3,7 +3,6 @@
 #include "Gui/GuiHost.h"
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
-#include "Gui/SkinFiles.h"
 #include "Kernel/WindowLayouts.h"
 #include "Pets/PetView.h"
 #include "Quests/QuestState.h"

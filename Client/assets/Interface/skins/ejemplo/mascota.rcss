@@ -129,7 +129,7 @@ div, img, mu-img {
 /* The helps: the cross's under it and the button's over it. */
 #ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; height: 17dp; text-align: right; }
 #ayuda-boton { left: -84dp; top: -18dp; width: 164dp; height: 17dp; text-align: right; }
-#punta-boton { left: 36dp; top: -5dp; width: 8dp; height: 5dp; }
+#punta-boton { left: 60dp; top: -5dp; width: 8dp; height: 5dp; }
 .ayuda {
     position: static;
     display: inline-block;
