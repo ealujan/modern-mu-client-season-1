@@ -33,8 +33,10 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
+#include "support/CodedLetters.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
+#include "support/Fnv1a.h"
 #include "support/GameSlotImage.h"
 #include "support/GoldenDir.h"
 #include "support/GuiColors.h"
@@ -65,6 +67,7 @@
 #include <memory>
 #include <optional>
 #include <ostream>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -1717,6 +1720,28 @@ TEST_F(Season1ElementsTest, AlignCenterCentersASizedTextOnItsLeft)
     EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
 }
 
+// align="end": the text ends at its left, 225 less its 65 columns.
+TEST_F(Season1ElementsTest, AlignEndEndsASizedTextAtItsLeft)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize, R"(align="end")")));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.Quad(SizedQuad(SizedX - 5 * FullHdLetter, SizedY, 5 * FullHdLetter, FullHdCell));
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
+// left-box: the box's pixels from the left (20 units are 45 pixels of the area), and the text wider than it from its
+// end.
+TEST_F(Season1ElementsTest, ALeftBoxShowsTheEndOfASizedText)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize, R"(left-box="20")")));
+
+    constexpr int BoxColumns = 45;
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.Quad(SizedQuad(SizedX, SizedY, BoxColumns, FullHdCell));
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
 // CenterInBox's columns in the box's pixels, with the background across it: 77 units are 173 pixels of the area.
 TEST_F(Season1ElementsTest, ABoxCentersASizedTextInIt)
 {
@@ -2084,5 +2109,149 @@ TEST_F(Season1TintTest, AKindWithoutARuleKeepsTheAttributesColor)
     EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(0, 255, 0, 255)});
     EXPECT_EQ(m_commands, 4u);
 }
+// textos.rml: a text whose colour a kind's rule gives (`mu-text-color`), one whose background it gives
+// (`mu-background`), and one with a tint above 1. Each is compared with the ported call's vertices from the fake
+// letters (whose pixels hold the colours).
+class Season1TextKindTest : public ::testing::Test
+{
+protected:
+    static constexpr std::string_view Sumado = "sumado";
+    static constexpr std::string_view Resaltado = "resaltado";
+
+    void SetUp() override
+    {
+        m_model.Bind("tipo", &m_kind);
+        m_model.Bind("tinte", &m_tint);
+        auto host = GuiHost::Create(GuiServices{.textures = m_store,
+                                                .clock = m_clock,
+                                                .log = m_log,
+                                                .dataRoot = Tests::RepoDataDir(),
+                                                .skins = m_skins,
+                                                .fonts = Render::Frame::RasterizerFactory(Tests::CodedLettersFor)},
+                                    Xga);
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+        const auto window = m_host->Open("textos", m_model);
+        ASSERT_TRUE(window.HasValue()) << window.Error();
+        m_window = window.Value();
+    }
+
+    void TearDown() override
+    {
+        m_host.reset();
+    }
+
+    // What a text slot holds, by its letters and its pixels.
+    static Tests::TextureNamer NamerOf(const Tests::FakeTextureStore& store)
+    {
+        return [&store](std::optional<Render::TextureSlot> slot) -> std::string
+        {
+            if (!slot.has_value())
+                return {};
+            const auto loaded = store.Find(*slot);
+            if (!loaded.has_value())
+                return std::format("slot {}", slot->value);
+            const std::vector<std::uint8_t>& pixels = loaded->texture.pixels;
+            return std::format("text '{}' #{:016x}", Tests::DecodedText(loaded->texture),
+                               Tests::Fnv1a64(std::as_bytes(std::span(pixels))));
+        };
+    }
+
+    [[nodiscard]] std::vector<Tests::DrawnVertex> Drawn()
+    {
+        m_model.Changed("tipo");
+        m_model.Changed("tinte");
+        m_list.ClearCommands();
+        m_host->Update();
+        m_host->Render(m_window, CenterOf(Xga), m_list);
+        return Tests::VerticesOf(m_list, NamerOf(m_store));
+    }
+
+    // The three texts as the ported windows draw them: `ported` gives each one's colours and tint.
+    [[nodiscard]] static std::vector<Tests::DrawnVertex>
+    Ported(Render::Text::TextColors first, Render::Text::TextColors second, const Render::Color& tint)
+    {
+        Tests::RecordingSink sink;
+        Core::Log log{sink, Core::LogLevel::Debug};
+        Tests::CodedLetters letters;
+        Tests::FakeTextureStore store;
+        Render::SpriteBatch batch;
+        Render::Text::TextCache cache(letters, store);
+        Render::Frame::TextCacheDrawer drawer(cache, batch, log);
+        const Render::CanvasTransform canvas = CenterOf(Xga);
+        batch.Begin(canvas.screen);
+        batch.SetCanvas(canvas);
+        batch.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+        drawer.Draw(100, 50, "Fuerza", {.font = FontKind::Normal, .colors = first});
+        drawer.Draw(100, 80, "Vida", {.font = FontKind::Normal, .colors = second});
+        batch.SetColor(tint);
+        drawer.Draw(100, 110, "Clase", {.font = FontKind::Normal, .colors = {}});
+        return Tests::VerticesOf(batch, NamerOf(store));
+    }
+
+    // The attributes' colours: green text, and the red background of the second.
+    static constexpr Render::Text::TextColors AttributeText{.text = Render::PackedColor{0xff00ff00}, .background = {}};
+    static constexpr Render::Text::TextColors AttributeBackground{.text = Render::PackedColor{0xffffffff},
+                                                                  .background = Render::PackedColor{0xff0000ff}};
+    static constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    Gui::FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    Render::GuiDrawList m_list;
+    GuiModel m_model{"textos"};
+    std::string m_kind = "normal";
+    std::string m_tint = "1 1 1 1";
+    std::unique_ptr<GuiHost> m_host;
+    WindowId m_window{};
+};
+
+TEST_F(Season1TextKindTest, WithoutARuleTheAttributesColoursStay)
+{
+    Tests::ExpectTheSameVertices(Drawn(), Ported(AttributeText, AttributeBackground, White));
+    Tests::ExpectNoWarning(m_sink);
+}
+
+TEST_F(Season1TextKindTest, TheTextColourPropertyWinsOverTheAttribute)
+{
+    m_kind = std::string(Sumado);
+
+    const Render::Text::TextColors rule{.text = Render::PackedColor{0xff6496ff}, .background = {}};
+    Tests::ExpectTheSameVertices(Drawn(), Ported(rule, AttributeBackground, White));
+}
+
+TEST_F(Season1TextKindTest, TheBackgroundPropertyWinsOverTheAttribute)
+{
+    m_kind = std::string(Resaltado);
+
+    const Render::Text::TextColors rule{.text = Render::PackedColor{0xffffffff},
+                                        .background = Render::PackedColor{0x40302010}};
+    Tests::ExpectTheSameVertices(Drawn(), Ported(AttributeText, rule, White));
+}
+
+TEST_F(Season1TextKindTest, ATextKindThatChangesRecoloursIt)
+{
+    const std::vector<Tests::DrawnVertex> before = Drawn();
+    m_kind = std::string(Sumado);
+    const std::vector<Tests::DrawnVertex> during = Drawn();
+    m_kind = "normal";
+    const std::vector<Tests::DrawnVertex> after = Drawn();
+
+    EXPECT_NE(before, during);
+    Tests::ExpectTheSameVertices(after, before);
+}
+
+// Q-C677's cross-fade passes 1: the alpha 1.5 is the batch's colour for SetColor(1, 1, 1, 1.5f), whatever the batch
+// does with it.
+TEST_F(Season1TextKindTest, ATintAboveOneDrawsAsTheBatch)
+{
+    m_tint = "1 1 1 1.5";
+
+    Tests::ExpectTheSameVertices(Drawn(),
+                                 Ported(AttributeText, AttributeBackground, Render::Color{1.0f, 1.0f, 1.0f, 1.5f}));
+}
+
 } // namespace
 } // namespace Client::Gui

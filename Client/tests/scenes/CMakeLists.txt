@@ -45,3 +45,7 @@ target_compile_definitions(test_chat_record PRIVATE MU_CLIENT_TEST_DATA_DIR="${C
 # handoff.txt (the drawings at two sizes, the hand-offs in and out), after.txt (what they leave, with each text's bytes in
 # hex), presses.txt (the behavior script) and real-handoff.txt (what a real frame hands over at the cuts).
 target_compile_definitions(test_hud_notices_record PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The character, pet and quest windows' recorded data (tests/data/character/, pet/ and quest/, character Task 2): quads.txt and
+# handoff.txt (the drawings at two sizes), after.txt (what they leave in the DC), items.txt (the quest's asked items in 3D)
+# and presses.txt (the behavior scripts).
+target_compile_definitions(test_character_family_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
