@@ -47,10 +47,12 @@ game/Hud/GameMoveWindow.cpp	DrawTheDestination	left	0x44955b	a row of the /move 
 game/Hud/GameMoveWindow.cpp	DrawTheMoveWindow	left	0x448fa3	the /move window, an overlay of 0x5b0550 at the left edge
 game/Messenger/LetterPortrait.cpp	DrawTheBlankPortrait	hud	0x497c22	the letters, old windows on the Hud canvas
 game/PersonalShop/ShopSigns.cpp	DrawTheRow	projected	0x452d50	the shop signs over the sellers, placed by the projection
-game/Pets/GamePetWindow.cpp	DrawTheFrameLines	right	0x424759	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/Pets/GamePetWindow.cpp	DrawTheLevelAndLife	right	0x4149da	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/Pets/GamePetWindow.cpp	DrawTheRavenHud	right-top	0x4182e0	the raven's top-right label, on the screen's top edge
-game/Pets/GamePetWindow.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Pets/PetDrawing.cpp	DrawInBox	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Pets/PetDrawing.cpp	DrawLine	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Pets/PetDrawing.cpp	DrawPlain	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Pets/PetDrawing.cpp	DrawTheDurability	right	0x414ac8	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Pets/PetDrawing.cpp	DrawTheFrameLines	right	0x424759	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Pets/PetDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Quests/QuestWindowDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	scene	0x6219b0	the backgrounds behind the selection pass, across its width
