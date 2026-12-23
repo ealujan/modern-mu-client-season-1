@@ -66,8 +66,8 @@ TEST_F(MessageScenesTest, ThePressesDoWhatTheyDid)
 }
 
 // 0x59ff98: the right click on a row of the old area is read on the canvas that draws the rows, the screen's left top.
-// On a 1920 x 1080 screen the Hud canvas, where the bar is, starts 240 pixels further right: a click there, that far
-// from the drawn name, does nothing.
+// On a 1920 x 1080 screen at 100 % the Hud canvas, where the bar is, starts 320 pixels further right and 120 lower: a
+// click there, where the step read the row before, does nothing.
 TEST_F(MessageScenesTest, ARightClickOnADrawnNameWhispersToIt)
 {
     ASSERT_EQ(Screen(), (Client::Core::PixelSize{1920, 1080}));
