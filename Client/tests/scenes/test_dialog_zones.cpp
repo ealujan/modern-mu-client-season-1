@@ -9,10 +9,13 @@
 #include "Tables/GameData.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/WorldState.h"
+#include "PersonalShop/PersonalShopWindow.h"
 #include "Items/ItemsState.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/FontSet.h"
 #include "Social/SocialState.h"
+#include "Tables/DialogTable.h"
+#include "Tables/TablesState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/DialogView.h"
 #include "Ui/DialogZones.h"
@@ -44,6 +47,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -64,12 +68,15 @@ constexpr Core::PixelSize Hd900{1600, 900};
 constexpr std::int32_t NoticeId = 0x87;
 // The trade's question, with a yes and a no.
 constexpr std::int32_t TradeQuestionId = 0x78;
+constexpr std::int32_t PartyInviteId = 0x77;
 
 // 0x96, the warning with its item; where the item stands, and where the skin `movida` puts it.
 constexpr std::int32_t ItemQuestionId = 0x96;
 constexpr Ui::DialogItemBox OriginalItemBox{};
 constexpr Ui::DialogItemBox MovedItemBox{.x = 255.0f, .y = 120.0f};
 constexpr float FarPlane = 2000.0f;
+// The zones of every recorded state of the boxes and the questions.
+constexpr std::size_t BoxAndQuestionZones = 316;
 
 void ExpectTheBox(const std::optional<Ui::DialogItemBox>& box, const Ui::DialogItemBox& expected)
 {
@@ -457,13 +464,13 @@ TEST_F(DialogZonesTest, TheBoxAndQuestionZonesAreTheOriginalsAtEveryPixel)
         {
             DialogDocuments windows(screen);
             ASSERT_TRUE(windows.Opened());
-            EXPECT_GT(ExpectTheBoxAndQuestionZonesOn(windows), 200U);
+            EXPECT_EQ(ExpectTheBoxAndQuestionZonesOn(windows), BoxAndQuestionZones);
         }
         DialogDocuments resized(Xga);
         ASSERT_TRUE(resized.Opened());
         resized.documents.host->Resize(Hd900);
         resized.screen = Hd900;
-        EXPECT_GT(ExpectTheBoxAndQuestionZonesOn(resized), 200U);
+        EXPECT_EQ(ExpectTheBoxAndQuestionZonesOn(resized), BoxAndQuestionZones);
     }
 }
 
@@ -679,6 +686,135 @@ TEST_F(MovedDialogSceneTest, TheItemStandsInTheOriginalBoxUntilTheFirstDraw)
     Run("the question drawn again");
     ExpectTheBox(ports.itemBox(), MovedItemBox);
     EXPECT_EQ(ItemVerticesOf(m_target.frames.back().events), inTheMovedZone);
+}
+
+// The skin swaps 0x9c's two buttons: each lights where it stands.
+TEST_F(DialogZonesTest, ASwappedConfirmBoxLightsTheButtonUnderTheMouse)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    std::vector<std::string> states;
+    ListenForTheStates(windows, states);
+    const auto state =
+        std::ranges::find(Tests::DialogStates(), "confirm-two-buttons-2-rows", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    const auto rows = static_cast<int>(scene.world.States().social.confirmBox.lines.size());
+    const int y = (Render::Text::FontStepFor(Render::ScreenLayout::For(Xga)) + 2) * rows + 148;
+    scene.mouse = {.x = 350, .y = y};
+    Draw(windows, scene);
+    Draw(windows, scene);
+    EXPECT_EQ(states, (std::vector<std::string>{"encima", "normal"})) << "the yes, where the no was";
+    scene.mouse = {.x = 270, .y = y};
+    Draw(windows, scene);
+    EXPECT_EQ(states, (std::vector<std::string>{"normal", "encima"})) << "the no, where the yes was";
+}
+
+// The skin's answers lie 20 units to the right: the second lights and is taken there, not where only the original lay.
+TEST_F(DialogZonesTest, AMovedAnswerMovesItsLightAndItsClick)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    std::vector<std::string> kinds;
+    const auto shown = windows.ports.show;
+    windows.ports.show = [&kinds, shown](const Ui::DialogView& view)
+    {
+        kinds.clear();
+        for (const Ui::DialogRowView& row : view.rows)
+            kinds.push_back(row.kind);
+        shown(view);
+    };
+    const auto state = std::ranges::find(Tests::DialogStates(), "answers-3-second-hovered", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    // The step reads the answer in Dialog.bmd, which the state's opener made of its own: three that lead nowhere.
+    Tables::DialogTable& table = scene.world.States().tables.dialogs;
+    table.resize(Tables::DialogCount);
+    table.front().answerCount = 3;
+    table.front().next.fill(-1);
+    const int y = scene.mouse.y;
+    const auto lit = [&kinds] { return std::ranges::count(kinds, "respuesta-encima"); };
+
+    scene.mouse = {.x = 440, .y = y};
+    Draw(windows, scene);
+    Draw(windows, scene);
+    EXPECT_EQ(lit(), 1) << "where only the moved answer lies";
+    scene.mouse = {.x = 220, .y = y};
+    Draw(windows, scene);
+    EXPECT_EQ(lit(), 0) << "where only the original answer lay";
+    EXPECT_FALSE(Click(scene, windows.ports, 220, y));
+    EXPECT_TRUE(Click(scene, windows.ports, 440, y));
+}
+
+// 0xa8's third button, 10 units lower in the skin: it is pressed where it stands.
+TEST_F(DialogZonesTest, AMovedThirdButtonMovesItsClick)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    const auto state = std::ranges::find(Tests::DialogStates(), "question-a8", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    Draw(windows, scene);
+    const Ui::DialogButton third = scene.world.DialogBox().thirdButton;
+    const int x = third.x + 0xd5 + 3;
+    const int top = third.y + 0x64;
+
+    static_cast<void>(Click(scene, windows.ports, x, top + 2));
+    EXPECT_EQ(scene.world.Dialogs().current, 0xa8) << "where only the original button lay";
+    static_cast<void>(Click(scene, windows.ports, x, top + third.height + 5));
+    EXPECT_NE(scene.world.Dialogs().current, 0xa8);
+}
+
+// The shop box's two, 20 units to the right in the skin.
+TEST_F(DialogZonesTest, AMovedShopButtonMovesItsLightAndItsClick)
+{
+    const Tests::GuiSkins skins;
+    DialogDocuments windows(Xga, &skins, "movida");
+    ASSERT_TRUE(windows.Opened());
+    std::vector<std::string> states;
+    ListenForTheStates(windows, states);
+    const auto state = std::ranges::find(Tests::DialogStates(), "shop-title-typed", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    for (const auto& [original, moved, lit] : {std::tuple{260, 320, std::vector<std::string>{"encima", "normal"}},
+                                               std::tuple{335, 395, std::vector<std::string>{"normal", "encima"}}})
+    {
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Xga);
+        scene.Open(*state);
+        scene.mouse = {.x = moved, .y = 0xa8};
+        Draw(windows, scene);
+        Draw(windows, scene);
+        EXPECT_EQ(states, lit) << "where only the moved button lies";
+        scene.mouse = {.x = original, .y = 0xa8};
+        Draw(windows, scene);
+        EXPECT_EQ(states, (std::vector<std::string>{"normal", "normal"})) << "where only the original one lay";
+        EXPECT_FALSE(Click(scene, windows.ports, original, 0xa8));
+        EXPECT_TRUE(Click(scene, windows.ports, moved, 0xa8));
+    }
+}
+
+// The skin `movida` swaps 0x9c's two buttons: the yes opens the waiting dialog, whose zones are the original's boxes
+// again, and the press must not answer the no that now lies under it.
+TEST_F(MovedDialogSceneTest, OnePressOnASwappedConfirmBoxAnswersOnce)
+{
+    ASSERT_TRUE(PersonalShop::OpenTheConfirmBox(m_world->States().social.confirmBox, m_world->Dialogs(),
+                                                PersonalShop::OpenShopConfirm, "abrir", 2));
+    Ui::PushDialog(m_world->Dialogs(), PartyInviteId);
+    Run("the box drawn");
+    const int height = Render::Text::FontStepFor(Render::ScreenLayout::For(Screen())) + 2;
+
+    Press(350.0f, static_cast<float>(height + 148));
+
+    EXPECT_EQ(m_world->Dialogs().current, PartyInviteId);
 }
 
 TEST_F(DialogZonesTest, TheItemZoneIsTheOriginalsAtEveryPixel)

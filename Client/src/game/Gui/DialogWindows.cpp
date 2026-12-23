@@ -302,8 +302,8 @@ DialogWindows::~DialogWindows() = default;
 void DialogWindows::ShowTheDialog(const Ui::DialogView& view)
 {
     m_model.Fill(view);
-    // A reopened dialog that no step asks about (a question, whose clicks are still the game's boxes) starts over
-    // here, before its document is drawn.
+    // A reopened dialog that nothing has asked a zone of since (not every fill asks one) starts over here, before
+    // its document is drawn.
     m_zones.Seen(view.openings);
     m_openLayer.reset();
     if (view.open && Ui::HasADocument(view.layer))

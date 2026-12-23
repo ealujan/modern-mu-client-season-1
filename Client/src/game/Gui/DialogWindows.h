@@ -58,7 +58,10 @@ inline constexpr std::string_view DialogContractNotes =
     "- In the boxes and the questions, `boton` (index 0 to 2) is a button of a box or a question, `aceptar` and\n"
     "  `cancelar` the two of the personal shop's box, `flecha` and `flecha-clic` (index 0 the left, 1 the right) the\n"
     "  arrows of a paged box, and `respuesta` (index 0 to 9) an NPC's answer, whose text is a row of its own. A\n"
-    "  button stands where the game puts it (`x`, `y`, from the opener) and a skin moves it from there.";
+    "  button stands where the game puts it (`x`, `y`, from the opener) and a skin moves it from there, with the\n"
+    "  `.dentro` inside it. `boton`, `respuesta` and the shop's `aceptar` and `cancelar` take both the light and the\n"
+    "  press. Only `left` and `top` in dp place an element or a zone (its own and its parents'), never margin,\n"
+    "  padding, `transform`, `right`, `bottom` or %.";
 
 // What the documents show of a text and of a button: the fields as they read them.
 struct DialogRowFields

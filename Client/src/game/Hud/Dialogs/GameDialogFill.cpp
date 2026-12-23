@@ -460,8 +460,7 @@ Ui::Rect ArtZoneOf(const Fill& fill, std::string_view zone, int index, const Ui:
 
 bool MouseInClosed(const Fill& fill, const Ui::Rect& box)
 {
-    const Ui::Point mouse = fill.context.mouse;
-    return box.x <= mouse.x && mouse.x <= box.x + box.width && box.y <= mouse.y && mouse.y <= box.y + box.height;
+    return box.ContainsClosed(fill.context.mouse);
 }
 
 bool FillsTheDialog(std::int32_t id)

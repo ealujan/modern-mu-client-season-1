@@ -484,8 +484,7 @@ Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& con
         const Ui::Rect box = Ui::DialogZoneOr(
             ports, context.world.Dialogs(), zone, -1,
             {.x = left, .y = ShopButtonTop, .width = right - left, .height = ShopButtonBottom - ShopButtonTop});
-        return context.mouseX >= box.x && context.mouseY >= box.y && context.mouseX <= box.x + box.width &&
-               context.mouseY <= box.y + box.height;
+        return box.ContainsClosed({context.mouseX, context.mouseY});
     };
     std::int32_t pressed = -1;
     if (click && in("aceptar", ShopOkLeft, ShopOkRight))
@@ -567,7 +566,7 @@ Core::Expected<void, std::string> StepTheConfirmBox(const Ui::GameUiContext& con
     Ui::TakeTheConfirmRows(context.world.Dialogs(), height);
     const auto top = static_cast<double>(static_cast<float>(static_cast<double>(height) + ConfirmBoxTop));
     // The height is whole, so the edges are too. `index`: the box's zone `boton`, the yes (or the only one) 0.
-    const auto pressed = [&](int index, std::int32_t left, std::int32_t right)
+    const auto over = [&](int index, std::int32_t left, std::int32_t right)
     {
         const Ui::Rect place =
             Ui::DialogZoneOr(ports, context.world.Dialogs(), "boton", index,
@@ -575,27 +574,30 @@ Core::Expected<void, std::string> StepTheConfirmBox(const Ui::GameUiContext& con
                               .y = static_cast<std::int32_t>(top + ConfirmButtonTop),
                               .width = right - left,
                               .height = static_cast<std::int32_t>(ConfirmButtonBottom - ConfirmButtonTop)});
-        return context.mouseX >= place.x && context.mouseY >= place.y && context.mouseX <= place.x + place.width &&
-               context.mouseY <= place.y + place.height;
+        return place.ContainsClosed({context.mouseX, context.mouseY});
     };
     const std::int32_t id = box.id;
     if (box.type == TwoButtons)
     {
-        if (pressed(0, YesLeft, YesRight))
+        // Both boxes before the first answer: it can open the waiting dialog, a new opening whose boxes are the
+        // original's again.
+        const bool overYes = over(0, YesLeft, YesRight);
+        const bool overNo = over(1, NoLeft, NoRight);
+        if (overYes)
         {
             click = false;
             if (auto answered = AnswerTheConfirmBox(context, id, Yes); !answered.HasValue())
                 return answered;
         }
         // 0x4719f5: the other button, without looking at the click again.
-        if (pressed(1, NoLeft, NoRight))
+        if (overNo)
         {
             click = false;
             return AnswerTheConfirmBox(context, id, No);
         }
         return {};
     }
-    if (box.type == OneButton && pressed(0, OkLeft, OkRight))
+    if (box.type == OneButton && over(0, OkLeft, OkRight))
     {
         click = false;
         return AnswerTheConfirmBox(context, id, Yes);

@@ -196,7 +196,18 @@ where the model says (`dialogButtons`). The texts' tints by kind, 0x8c's arrows'
 item are rules of `dialogo.rcss`, which a skin overrides. The zone `objeto` of `dialogo-pregunta.rml` is where the
 dialog's 3D item stands: the game draws the item, and a skin moves the zone (from the dialog's first draw). Their
 clicks come from their zones too, under the same rule: `boton` (a box's or a question's button), `aceptar` and `cancelar`
-(the shop's box), `flecha` and `flecha-clic` (the arrows' light and press) and `respuesta` (an NPC's answers). Each
-button is one place with its art, its zone and 0xa8's text, at the model's `x` and `y`; a skin moves it in the
-document's expression. The answers' texts are rows of their own. The chaos box, the jewel mix and the panels' dialog are
-still drawn by the game.
+(the shop's box), `flecha` and `flecha-clic` (the arrows' light and press) and `respuesta` (an NPC's answers). The
+zones `boton`, `respuesta`, `aceptar` and `cancelar` take both the light and the press.
+
+A button of these two documents is a `.sitio` at the model's `x` and `y` with one `.dentro` inside, which holds its art,
+its zone and 0xa8's text. A skin moves the button with a rule on that one, and the click goes with it:
+
+```css
+.mensaje .sitio.aceptar .dentro { left: 20dp; }
+```
+
+The parent has the class `mensaje`, `advertencia`, `suerte` (0xa8), `tienda` or `confirmar`, and the button `aceptar`, `cancelar` or
+`suerte`. Only `left` and `top` in dp place an element or a zone (its own and its parents'): never margin, padding,
+`transform`, `right`, `bottom` or %. A record's number reaches a document as text, so an expression that adds to it
+starts with `- 0` (`(button.x - 0 + 20) + 'dp'`). The answers' texts are rows of their own. The chaos box, the jewel mix
+and the panels' dialog are still drawn by the game.

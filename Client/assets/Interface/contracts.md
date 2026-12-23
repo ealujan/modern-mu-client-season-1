@@ -849,7 +849,10 @@ Notes:
 - In the boxes and the questions, `boton` (index 0 to 2) is a button of a box or a question, `aceptar` and
   `cancelar` the two of the personal shop's box, `flecha` and `flecha-clic` (index 0 the left, 1 the right) the
   arrows of a paged box, and `respuesta` (index 0 to 9) an NPC's answer, whose text is a row of its own. A
-  button stands where the game puts it (`x`, `y`, from the opener) and a skin moves it from there.
+  button stands where the game puts it (`x`, `y`, from the opener) and a skin moves it from there, with the
+  `.dentro` inside it. `boton`, `respuesta` and the shop's `aceptar` and `cancelar` take both the light and the
+  press. Only `left` and `top` in dp place an element or a zone (its own and its parents'), never margin,
+  padding, `transform`, `right`, `bottom` or %.
 
 ## login
 

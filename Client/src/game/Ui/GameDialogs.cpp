@@ -61,7 +61,6 @@ constexpr std::size_t JewelQuestionBytes = 300;
 // 0x62d779..0x62d7a4
 constexpr std::int32_t ButtonOffsetX = 0xd5;
 constexpr std::int32_t ButtonOffsetY = 0x3c;
-// 0x62d80c..0x62d888: the 0x8c's arrows, edges included.
 // 0x419713 and 0x632f73: each answer's wsprintf buffer. "10) " and 63 bytes with their '\0' fit.
 constexpr std::size_t AnswerBufferBytes = 0x48;
 
@@ -206,11 +205,6 @@ void ResetTheButtons(DialogBoxState& box, DialogState& dialogs)
 {
     box.buttons.fill(DialogButton{});
     RewriteTheDialog(dialogs);
-}
-
-bool InClosedBox(const Rect& box, Point mouse)
-{
-    return box.x <= mouse.x && mouse.x <= box.x + box.width && box.y <= mouse.y && mouse.y <= box.y + box.height;
 }
 } // namespace
 
@@ -481,7 +475,7 @@ std::int32_t StepTheDialogButtons(DialogBoxState& box, std::span<const Rect, 2> 
         DialogButton& button = box.buttons[index];
         if (button.state < 1)
             continue;
-        if (!InClosedBox(boxes[index], mouse))
+        if (!boxes[index].ContainsClosed(mouse))
         {
             button.state = 1;
             continue;
@@ -506,13 +500,13 @@ std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click,
 Core::Expected<void, std::string> StepTheDialogPages(DialogBoxState& box, const Tables::TextTable* texts, Point mouse,
                                                      bool click, const DialogArrowBoxes& arrows)
 {
-    if (click && InClosedBox(arrows.previous, mouse))
+    if (click && arrows.previous.ContainsClosed(mouse))
     {
         // 0x62d834..0x62d846: DEC of a signed char; 0 or less stays 0.
         const auto previous = static_cast<std::int8_t>(box.page - 1);
         box.page = previous > 0 ? previous : std::int8_t{0};
     }
-    else if (click && InClosedBox(arrows.next, mouse))
+    else if (click && arrows.next.ContainsClosed(mouse))
     {
         // 0x62d89d..0x62d8b5: INC of a signed char; from the last, the last.
         const auto next = static_cast<std::int8_t>(box.page + 1);
