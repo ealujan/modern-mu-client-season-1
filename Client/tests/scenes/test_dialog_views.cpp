@@ -1,6 +1,13 @@
 #include "Render/TextureSlot.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Ui/GameDialogs.h"
+#include "Render/Pass3D.h"
+#include "Kernel/TradeState.h"
+#include "Kernel/WorldState.h"
+#include "Items/UiItemDrawing.h"
+#include "Hud/GameInventoryHud.h"
+#include "Events/EventsState.h"
 #include "Core/Windows1252.h"
 #include "Core/Windows1252BestFit.h"
 #include "Hud/Dialogs/DialogViewDrawing.h"
@@ -10,6 +17,7 @@
 #include "PersonalShop/PersonalShopWindow.h"
 #include "Render/PackedColor.h"
 #include "Render/CanvasTransform.h"
+#include "Session/RuntimeStates.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
 #include "Tables/TextTable.h"
@@ -51,6 +59,8 @@ namespace Dialogs = Client::Hud::Dialogs;
 
 // The recorded plays of the menu's and the notices' states: each one on each of its screens.
 constexpr std::size_t RecordedPlays = 134;
+// The same for the boxes' and the questions' states.
+constexpr std::size_t BoxAndQuestionPlays = 280;
 
 std::filesystem::path DialogData(std::string_view name)
 {
@@ -94,6 +104,25 @@ protected:
     std::vector<const DialogState*> NoticeStates() const
     {
         return Client::Tests::MenuAndNoticeStates(m_data);
+    }
+
+    // The states of the dialogs' stage whose open dialog is a message box or a question.
+    std::vector<const DialogState*> BoxAndQuestionStates() const
+    {
+        constexpr std::int32_t Ids[] = {0x8a, 0x8b, 0x8c, 0x8d, 0x97, 0x9b, 0x91, 0x94, 0x96,
+                                        0x98, 0x99, 0x9a, 0x9c, 0xa3, 0xa8, 0xa9, 0xaa};
+        std::vector<const DialogState*> states;
+        for (const DialogState& state : Client::Tests::DialogStates())
+        {
+            if (state.piece != Client::Tests::DialogPiece::Dialogs)
+                continue;
+            DialogScene scene(m_data);
+            scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+            scene.Open(state);
+            if (std::ranges::find(Ids, scene.world.Dialogs().current) != std::end(Ids))
+                states.push_back(&state);
+        }
+        return states;
     }
 
     // Null without a state of that name.
@@ -349,6 +378,215 @@ TEST_F(DialogViewsTest, TheConfirmBoxesDrawIsNotAnOpening)
     EXPECT_EQ(scene.world.Dialogs().current, 0x9c);
     EXPECT_EQ(scene.world.Dialogs().openings, openings);
     EXPECT_FALSE(scene.sprites.Vertices().empty());
+}
+
+// Fill then draw leaves what was recorded for every state of the boxes and the questions; the two mix titles that stop
+// half way leave what the original had drawn by then.
+TEST_F(DialogViewsTest, TheSplitDrawsTheSameBoxesAndQuestions)
+{
+    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DialogData("quads.txt"));
+    const std::vector<std::string> after = RecordedAfterLines();
+    std::size_t played = 0;
+    std::size_t stopped = 0;
+    for (const DialogState* state : BoxAndQuestionStates())
+    {
+        for (const Client::Core::PixelSize screen : Client::Tests::DialogScreensOf(*state))
+        {
+            SCOPED_TRACE(std::format("{} on {} x {}", state->name, screen.width, screen.height));
+            DialogScene scene(m_data);
+            scene.sprites.Begin(screen);
+            scene.Open(*state);
+            Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+            const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+            const Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(scene.world);
+            Client::Ui::DialogView view;
+            const auto filled = Dialogs::FillTheOpenDialog(context, states, view);
+            EXPECT_TRUE(scene.sprites.Vertices().empty()) << "the fill draws nothing";
+            EXPECT_TRUE(scene.tap.drawn.empty()) << "the fill draws nothing";
+            Dialogs::DrawTheDialogView(context, view);
+            const auto recorded = std::ranges::find_if(quads, [&](const RecordedCase& entry)
+                                                       { return entry.name == state->name && entry.screen == screen; });
+            ASSERT_NE(recorded, quads.end());
+            Client::Tests::ExpectTheSameVertices(
+                Client::Tests::VerticesOf(scene.sprites, [&scene](std::optional<Client::Render::TextureSlot> slot)
+                                          { return Client::Tests::DialogTextureName(scene.store, slot); }),
+                recorded->vertices);
+            EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), recorded->handOff);
+            const std::string line = Client::Tests::DialogAfterLine(scene, *state, screen, filled);
+            EXPECT_TRUE(RecordedAfterLine(after, line + " | ") != "") << line;
+            stopped += filled.HasValue() ? 0U : 1U;
+            ++played;
+        }
+    }
+    EXPECT_EQ(played, BoxAndQuestionPlays);
+    EXPECT_EQ(stopped, 4u);
+}
+
+// 0x631297..0x6313fa: the fill spends the click of a pressed arrow (Q-C553); the page moves in the step.
+TEST_F(DialogViewsTest, TheArrowSpendsTheClickInTheFill)
+{
+    const DialogState* state = StateNamed("paged-middle-left-pressed");
+    ASSERT_NE(state, nullptr);
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    scene.Open(*state);
+    ASSERT_TRUE(scene.world.Mouse().pendingClick);
+    const std::int8_t page = scene.world.DialogBox().page;
+
+    const Client::Ui::DialogView view = ViewOf(scene);
+
+    EXPECT_FALSE(scene.world.Mouse().pendingClick);
+    EXPECT_EQ(scene.world.DialogBox().page, page);
+    EXPECT_EQ(view.kind, "paginas");
+    EXPECT_EQ(view.arrows[0].state, "apretada");
+    EXPECT_EQ(view.arrows[1].state, "normal");
+    EXPECT_EQ(ViewOf(scene).arrows[0].state, "encima") << "the click is spent";
+}
+
+// 0x631150..0x631182: 0x8d's box by its lines and answers, from 4 rows of 40 to 9 (an answer more than the 10 it holds
+// stops the fill, with its box worked out).
+TEST_F(DialogViewsTest, TheAnswersBoxGrowsFromFourToNineRows)
+{
+    struct Case
+    {
+        std::int32_t lines;
+        std::int32_t answers;
+        std::int32_t rows;
+    };
+    for (const Case& box : {Case{0, 0, 4}, Case{7, 0, 4}, Case{7, 3, 5}, Case{7, 6, 7}, Case{7, 10, 8}, Case{7, 11, 9}})
+    {
+        SCOPED_TRACE(std::format("{} lines, {} answers", box.lines, box.answers));
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        Client::Ui::PushDialog(scene.world.Dialogs(), Client::Ui::AnswersDialog);
+        scene.world.DialogBox().lineCount = box.lines;
+        scene.world.DialogBox().answerCount = box.answers;
+        Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+        const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+        const Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(scene.world);
+        Client::Ui::DialogView view;
+        const auto filled = Dialogs::FillTheOpenDialog(context, states, view);
+        EXPECT_EQ(filled.HasValue(), box.answers <= 10);
+        EXPECT_EQ(view.layer, Client::Ui::DialogLayer::Box);
+        EXPECT_EQ(view.frameTop, 60);
+        EXPECT_EQ(view.frameRows, box.rows);
+    }
+}
+
+// A long strcpy goes on in the next 0x26 bytes, and the row reads to the first '\0'.
+TEST_F(DialogViewsTest, ARowThatSpillsReadsOnAsToday)
+{
+    const DialogState* state = StateNamed("message-spills-into-the-next");
+    ASSERT_NE(state, nullptr);
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    scene.Open(*state);
+    const Client::Ui::DialogView view = ViewOf(scene);
+    ASSERT_FALSE(view.rows.empty());
+    EXPECT_GT(view.rows[0].text.size(), Client::Ui::DialogRowBytes);
+    EXPECT_EQ(view.rows[0].text, Client::Core::DecodeWindows1252(Client::Ui::DialogRow(scene.world.DialogBox(), 0)));
+}
+
+TEST_F(DialogViewsTest, TheEventRowsAreTheEventObjects)
+{
+    for (const std::string_view name :
+         {"event-8b-devil-square", "event-97-blood-castle-won", "event-9b-chaos-castle-lost"})
+    {
+        SCOPED_TRACE(name);
+        const DialogState* state = StateNamed(name);
+        ASSERT_NE(state, nullptr);
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        scene.Open(*state);
+        const Client::Ui::DialogView view = ViewOf(scene);
+        EXPECT_EQ(view.kind, "evento");
+        EXPECT_FALSE(view.rows.empty());
+        EXPECT_EQ(view.frameRows, name.starts_with("event-9b") ? 4 : 7);
+
+        DialogScene none(m_data);
+        none.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        none.Open(*state);
+        none.world.States().events.eventObject.reset();
+        const Client::Ui::DialogView empty = ViewOf(none);
+        EXPECT_TRUE(empty.rows.empty());
+        EXPECT_EQ(empty.buttons.size(), view.buttons.size());
+    }
+}
+
+// DialogItemOf's table, in the view.
+TEST_F(DialogViewsTest, TheItemShowsForTheDialogsThatDrawIt)
+{
+    struct Case
+    {
+        std::int32_t id;
+        std::int32_t warning;
+        bool shown;
+    };
+    for (const Case& dialog : {Case{0x94, 0, false}, Case{0x94, 1, true}, Case{0x94, 5, true}, Case{0x96, 0, true},
+                               Case{0x98, 0, false}, Case{0x98, 1, true}, Case{0x98, 5, false}, Case{0x99, 0, true},
+                               Case{0xa8, 0, true}, Case{0x9a, 1, false}, Case{0x91, 1, false}, Case{0x8a, 1, false}})
+    {
+        SCOPED_TRACE(std::format("{:#x} with {}", dialog.id, dialog.warning));
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        Client::Ui::PushDialog(scene.world.Dialogs(), dialog.id);
+        scene.world.Trade().warningKind = dialog.warning;
+        EXPECT_EQ(ViewOf(scene).itemShown, dialog.shown);
+    }
+}
+
+// 0x63326f..0x633283: (245, 115, 40, 60) without ports, or with a port whose document has no box yet.
+TEST_F(DialogViewsTest, TheItemBoxIsTheOriginalsWithoutPorts)
+{
+    const DialogState* state = StateNamed("item-96-kind-1");
+    ASSERT_NE(state, nullptr);
+    Client::Ui::DialogPorts noBox;
+    noBox.itemBox = [] { return std::optional<Client::Ui::DialogItemBox>(); };
+    Client::Ui::DialogPorts moved;
+    moved.itemBox = [] { return std::optional(Client::Ui::DialogItemBox{.x = 300.0f}); };
+    const auto originsWith = [&](const Client::Ui::DialogPorts* ports)
+    {
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        scene.Open(*state);
+        Client::Tests::DialogItemsRig rig;
+        rig.models.Begin(Client::Render::Pass3D{});
+        Client::Items::UiItemResources resources = rig.Resources(scene, scene.sprites.Screen());
+        Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+        const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+        context.uiItems = &resources;
+        const auto drawn = Client::Hud::DrawTheDialogItem(context, scene.world.States().items, 2000.0f, ports);
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        Client::Items::CloseUiItemPass(resources);
+        return rig.TriangleOrigins();
+    };
+    const auto original = originsWith(nullptr);
+    ASSERT_FALSE(original.empty());
+    EXPECT_EQ(originsWith(&noBox), original);
+    EXPECT_NE(originsWith(&moved), original);
+}
+
+// The boxes and the questions have no document yet: a port is told of them, and they are drawn from the view.
+TEST_F(DialogViewsTest, ABoxWithoutADocumentIsStillDrawnWithAPort)
+{
+    const DialogState* state = StateNamed("message-2-rows");
+    ASSERT_NE(state, nullptr);
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    scene.Open(*state);
+    std::vector<Client::Ui::DialogView> shown;
+    Client::Ui::DialogPorts ports;
+    ports.show = [&shown](const Client::Ui::DialogView& view) { shown.push_back(view); };
+    Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+    const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+    Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(scene.world);
+    states.dialogs = &ports;
+    const auto drawn = Dialogs::DrawTheGameDialogs(context, states);
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    ASSERT_EQ(shown.size(), 1u);
+    EXPECT_EQ(shown.front().layer, Client::Ui::DialogLayer::Box);
+    EXPECT_FALSE(scene.sprites.Vertices().empty());
+    EXPECT_FALSE(scene.tap.drawn.empty());
 }
 
 // With a port, `show` gets the view and the ported drawing stays out; with no dialog open it is still called, so a

@@ -1,11 +1,13 @@
 #include "Hud/Dialogs/GameDialogFill.h"
 
+#include "Hud/Dialogs/GameDialogFillParts.h"
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildState.h"
+#include "Hud/GameInventoryHud.h"
 #include "Hud/ModuleStates.h"
 #include "Kernel/ActorSearch.h"
 #include "Kernel/ActorState.h"
@@ -193,13 +195,6 @@ constexpr std::size_t NumberFirstText = 427;
 constexpr std::size_t NumberSecondText = 428;
 constexpr int NumberRowStep = 6;
 
-struct Fill
-{
-    Ui::GameHudContext& context;
-    const ModuleStates& states;
-    Ui::DialogView& view;
-};
-
 const GenericText* GenericTextOf(std::int32_t id)
 {
     const auto found = std::ranges::find_if(GenericTexts, [id](const GenericText& entry) { return entry.id == id; });
@@ -219,14 +214,6 @@ bool MouseIn(const Fill& fill, std::string_view zone, int left, int top, int rig
         ArtZoneOf(fill, zone, -1, {.x = left, .y = top, .width = right - left, .height = bottom - top});
     const Ui::Point mouse = fill.context.mouse;
     return box.x <= mouse.x && mouse.x <= box.x + box.width && box.y <= mouse.y && mouse.y <= box.y + box.height;
-}
-
-Core::Expected<std::string_view, std::string> TextOf(const Fill& fill, std::size_t index)
-{
-    const std::optional<std::string_view> text = Ui::TextAt(fill.context.texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("0x62db60: sin el texto {} de Text.bmd", index));
-    return *text;
 }
 
 std::string FontNameOf(Render::Text::FontKind font)
@@ -375,26 +362,6 @@ Core::Expected<void, std::string> FillTheWarRequest(Fill& fill)
     return {};
 }
 
-// 0x468320's writes and what it draws of `edit`, left in the view: nothing of a hidden one.
-void FillTheField(Fill& fill, Ui::OldEdit& edit, bool focused)
-{
-    if (edit.base.state == Ui::HiddenWindow)
-        return;
-    const Ui::OldWindowDrawContext drawing{.sprites = fill.context.sprites,
-                                           .text = fill.context.text,
-                                           .dcFont = fill.context.hud.dcFont,
-                                           .textColors = fill.context.hud.textColors,
-                                           .arrowHeld = fill.context.arrowHeld};
-    fill.view.fieldShown = true;
-    fill.view.field = Ui::ViewOfTheEdit(edit, focused, drawing);
-    fill.view.fieldX = static_cast<float>(edit.base.x);
-    fill.view.fieldY = static_cast<float>(edit.base.y);
-    fill.view.fieldWidth = static_cast<float>(edit.base.width);
-    fill.view.fieldHeight = static_cast<float>(edit.base.height);
-    fill.view.fieldColor = edit.textColor;
-    fill.view.fieldBackground = edit.backgroundColor;
-}
-
 // 0x630818..0x63084c and 0x630af0..0x630cb8: the number EDIT and the narrow yes and no. Each frame sets the EDIT again
 // and counts its drawings (+0x80, the cursor blink); with the focus, 0x5762ec0 keeps its id (0x4682a0). Its texts are
 // red, which stays so.
@@ -475,6 +442,10 @@ Core::Expected<void, std::string> FillTheDialog(Fill& fill, std::int32_t id)
         view.kind = "dinero";
         return FillTheMoneyBox(fill);
     }
+    if (IsABoxDialog(id))
+        return FillTheBoxDialog(fill, id);
+    if (IsAQuestionDialog(id))
+        return FillTheQuestionDialog(fill, id);
     view.kind = "si-no";
     if (id == WarRequestDialog)
         return FillTheWarRequest(fill);
@@ -482,26 +453,61 @@ Core::Expected<void, std::string> FillTheDialog(Fill& fill, std::int32_t id)
 }
 } // namespace
 
+Core::Expected<std::string_view, std::string> TextOf(const Fill& fill, std::size_t index)
+{
+    const std::optional<std::string_view> text = Ui::TextAt(fill.context.texts, index);
+    if (!text)
+        return Core::Unexpected(std::format("0x62db60: sin el texto {} de Text.bmd", index));
+    return *text;
+}
+
+// 0x468320's writes and what it draws of `edit`, left in the view: nothing of a hidden one.
+void FillTheField(Fill& fill, Ui::OldEdit& edit, bool focused)
+{
+    if (edit.base.state == Ui::HiddenWindow)
+        return;
+    const Ui::OldWindowDrawContext drawing{.sprites = fill.context.sprites,
+                                           .text = fill.context.text,
+                                           .dcFont = fill.context.hud.dcFont,
+                                           .textColors = fill.context.hud.textColors,
+                                           .arrowHeld = fill.context.arrowHeld};
+    fill.view.fieldShown = true;
+    fill.view.field = Ui::ViewOfTheEdit(edit, focused, drawing);
+    fill.view.fieldX = static_cast<float>(edit.base.x);
+    fill.view.fieldY = static_cast<float>(edit.base.y);
+    fill.view.fieldWidth = static_cast<float>(edit.base.width);
+    fill.view.fieldHeight = static_cast<float>(edit.base.height);
+    fill.view.fieldColor = edit.textColor;
+    fill.view.fieldBackground = edit.backgroundColor;
+}
+
 bool FillsTheDialog(std::int32_t id)
 {
     return id == 0 || id == Ui::EscapeMenuDialog || GenericTextOf(id) != nullptr || id == PartyInviteDialog ||
            id == TradeInviteDialog || id == WarRequestDialog || id == NumberDialog || id == WarehouseNumberDialog ||
-           id == MoneyDialog;
+           id == MoneyDialog || IsABoxDialog(id) || IsAQuestionDialog(id);
 }
 
-Core::Expected<Ui::DialogView, std::string> FillTheGameDialogs(Ui::GameHudContext& context, const ModuleStates& states)
+Core::Expected<void, std::string> FillTheOpenDialog(Ui::GameHudContext& context, const ModuleStates& states,
+                                                    Ui::DialogView& view)
 {
     // 0x62db60..0x62dba1: the normal font in the DC and the text colors.
     context.hud.dcFont = Render::Text::FontKind::Normal;
     context.hud.textColors = DialogTextColors;
-    Ui::DialogView view;
     const std::int32_t id = context.world.Dialogs().current;
     if (id == 0 || !FillsTheDialog(id))
-        return view;
+        return {};
     view.open = true;
     view.id = id;
+    view.itemShown = DialogItemOf(id, context.world.Trade().warningKind) != DialogItemSource::None;
     Fill fill{.context = context, .states = states, .view = view};
-    if (auto filled = FillTheDialog(fill, id); !filled.HasValue())
+    return FillTheDialog(fill, id);
+}
+
+Core::Expected<Ui::DialogView, std::string> FillTheGameDialogs(Ui::GameHudContext& context, const ModuleStates& states)
+{
+    Ui::DialogView view;
+    if (auto filled = FillTheOpenDialog(context, states, view); !filled.HasValue())
         return Core::Unexpected(std::move(filled).Error());
     return view;
 }

@@ -36,7 +36,10 @@ struct DialogRowView
     std::int32_t y = 0; // its top, as the game computes it
     bool centered = false;
     std::string font{}; // "normal", "bold" or "bigbold"
-    std::string kind{}; // the color's: "normal" or "rojo"; "heredado" takes the two below
+    // The color's. In the notices, "normal" or "rojo", the text's own ink. In the boxes and the questions it is the
+    // glColor3f that tints the ink below: "normal" (white), "rojo", "amarillo", "respuesta-encima", "naranja",
+    // "alerta", "celeste", and the events' "titulo", "cabecera" and "propio".
+    std::string kind{};
     Render::PackedColor color{};
     Render::PackedColor background{};
 };
@@ -53,6 +56,7 @@ struct DialogButtonView
     float height = 0.0f;
     std::string label{};      // UTF-8, empty without one
     DialogRowView labelRow{}; // its place and kind when drawn
+    bool noItem = false;      // 0x9a's yes without the item, in (1; 0.3; 0.3)
 };
 
 // 0x8c's left and right.
@@ -92,6 +96,8 @@ struct DialogView
     bool listShown = false;
     OldListFrame list;
     std::vector<DialogRowView> listRows;
+    // The glColor3f the boxes and the questions leave set, as a row's kind; the next piece gets it.
+    std::string leftKind = "normal";
     bool itemShown = false; // 0x633110 draws the dialog item this frame
 };
 

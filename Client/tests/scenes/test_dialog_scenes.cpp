@@ -15,7 +15,6 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/OldControls.h"
 #include "Ui/GameDialogs.h"
-#include "Hud/Dialogs/GameDialogFill.h"
 #include "support/DialogDocuments.h"
 #include "support/DialogPresses.h"
 #include "support/BarArt.h"
@@ -875,11 +874,11 @@ protected:
         }
     }
 
-    // Whether the dialog of `world` is drawn by a document: the Esc menu and the notices (FillsTheDialog).
+    // Whether the dialog of `world` is drawn by a document: the Esc menu and the notices.
     static bool DrawnByADocument(const DialogScene& scene, const DialogState& state)
     {
-        return state.piece == DialogPiece::Dialogs &&
-               Client::Hud::Dialogs::FillsTheDialog(scene.world.Dialogs().current);
+        static const auto Documented = Client::Tests::MenuAndNoticeStates(scene.data);
+        return state.piece == DialogPiece::Dialogs && std::ranges::find(Documented, &state) != Documented.end();
     }
 
     // A document's piece in the real frame: the GUI's draws the frame without the dialog lacks hold, in order, the art
