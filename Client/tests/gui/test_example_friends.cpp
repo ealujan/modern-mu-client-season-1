@@ -86,16 +86,16 @@ void PrintTo(const Box& box, std::ostream* out)
     *out << std::format("({:.1f}, {:.1f}) {:.1f} x {:.1f}", box.left, box.top, box.Width(), box.Height());
 }
 
-bool AreNear(const Box& box, const Box& other, float near = Near)
+bool AreNear(const Box& box, const Box& other)
 {
-    return std::abs(box.left - other.left) <= near && std::abs(box.top - other.top) <= near &&
-           std::abs(box.right - other.right) <= near && std::abs(box.bottom - other.bottom) <= near;
+    return std::abs(box.left - other.left) <= Near && std::abs(box.top - other.top) <= Near &&
+           std::abs(box.right - other.right) <= Near && std::abs(box.bottom - other.bottom) <= Near;
 }
 
-bool IsInside(const Box& box, const Box& outer, float near = Near)
+bool IsInside(const Box& box, const Box& outer, float margin = Near)
 {
-    return box.left >= outer.left - near && box.top >= outer.top - near && box.right <= outer.right + near &&
-           box.bottom <= outer.bottom + near;
+    return box.left >= outer.left - margin && box.top >= outer.top - margin && box.right <= outer.right + margin &&
+           box.bottom <= outer.bottom + margin;
 }
 
 Box Cut(const Box& box, const Box& to)
