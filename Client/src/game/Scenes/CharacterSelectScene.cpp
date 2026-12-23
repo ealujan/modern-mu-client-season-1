@@ -57,7 +57,6 @@
 #include "Assets/FaunaModels.h"
 #include "Assets/GameModels.h"
 #include "Assets/ModelTextureTable.h"
-#include "Kernel/GameProjection.h"
 #include "Actors/FullSetScan.h"
 #include "Actors/Drawing/GameCharacters.h"
 #include "Tables/GameData.h"
@@ -99,18 +98,15 @@
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/WorldTerrain.h"
 #include "FrontEnd/CharacterBalloons.h"
-#include "FrontEnd/SelectionDrawing.h"
 #include "FrontEnd/SelectionViews.h"
 #include "FrontEnd/CreateCharacterWindow.h"
 #include "FrontEnd/DeleteChecks.h"
-#include "FrontEnd/EscapeDrawing.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
 #include "Ui/GameText.h"
 #include "Ui/MessageArea.h"
 #include "Ui/NameChecks.h"
 #include "Ui/NewUi.h"
-#include "Ui/NoticeDrawing.h"
 #include "Ui/Notices.h"
 #include "Gui/WorldOptions.h"
 #include "Ui/PanelRegistry.h"
@@ -304,6 +300,7 @@ void CharacterSelectScene::BuildTheUi()
     const std::array<Ui::NewUiWindow*, 4> uiWindows{&m_notice, &m_escape, &m_bar, &m_create};
     m_ui.Build(Ui::NewUiMode::Selection, uiWindows);
     m_openedTheBar = false;
+    OpenTheDocuments();
 }
 
 Core::Expected<void, std::string> CharacterSelectScene::Enter()
@@ -1485,10 +1482,7 @@ StageResult CharacterSelectScene::WaitForTheList(DrawFrame& draw)
     if (!WaitingForTheList() &&
         (m_context.selection == nullptr || m_session == nullptr || m_context.selection->IsInitialized()))
         return FrameFlow::Next;
-    {
-        const Render::CanvasScope center(draw.canvas.sprites, WindowCanvas());
-        DrawTheNotice(draw.canvas);
-    }
+    DrawTheNotice(draw.canvas);
     if (m_notice.IsOpen())
     {
         DrawTheCursor(draw.canvas);
@@ -1588,8 +1582,6 @@ StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
     std::string_view serverNotice;
     if (m_context.world != nullptr && m_context.world->States().chat.selectionNotice)
         serverNotice = *m_context.world->States().chat.selectionNotice;
-    Render::SpriteBatch& sprites = canvas.sprites;
-    const Render::CanvasScope center(sprites, WindowCanvas());
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
         if (window == &m_bar)
@@ -1980,67 +1972,6 @@ void CharacterSelectScene::UpdateTheBalloons()
     }
 }
 
-void CharacterSelectScene::DrawTheBalloons(Render::Frame::SceneCanvas& canvas, const Render::Pass3D& pass,
-                                           float fieldOfView)
-{
-    if (!m_balloons.IsBuilt())
-    {
-        return;
-    }
-    std::array<std::optional<FrontEnd::BalloonHead>, FrontEnd::BalloonCount> heads{};
-    if (m_context.world != nullptr)
-    {
-        const auto projection = Kernel::MakeGameProjection(pass, fieldOfView);
-        for (std::size_t slot = 0; slot < FrontEnd::BalloonCount; ++slot)
-        {
-            if (!m_balloons.IsShown(slot))
-            {
-                continue;
-            }
-            if (!projection.HasValue())
-            {
-                m_failure = "0x63ca76 → " + projection.Error();
-                return;
-            }
-            // 0x63ca20: the record's x and y, and z plus 280 (0x6b8c78, a double) in a float's fstp.
-            const Kernel::ActorState& actor = m_context.world->Actors()[slot];
-            const glm::vec3 head{actor.position.x, actor.position.y,
-                                 static_cast<float>(static_cast<double>(actor.position.z) +
-                                                    static_cast<double>(FrontEnd::BalloonHeadHeight))};
-            const auto point = Kernel::ProjectGamePoint(projection.Value(), head);
-            if (!point.HasValue())
-            {
-                m_failure = "0x63ca76 → " + point.Error();
-                return;
-            }
-            heads[slot] = FrontEnd::BalloonHead{.point = Ui::Point{point.Value().x, point.Value().y},
-                                                .controlCode = actor.controlCode};
-        }
-    }
-    // The balloons grow with the letters too: their boxes are the original's pixels.
-    const Render::CanvasScope projected(canvas.sprites,
-                                        Render::ScreenLayout::For(canvas.screen).Grown(Render::Canvas::Projected));
-    const Core::PixelSize screen = canvas.sprites.Screen();
-    const Core::Expected<FrontEnd::BalloonsView, std::string> view = m_balloons.View(heads, screen);
-    if (!view.HasValue())
-    {
-        m_failure = view.Error();
-        return;
-    }
-    const Ui::TextureSizes sizes = [this](Render::TextureSlot slot) { return m_textures.BufferSize(slot); };
-    FrontEnd::DrawBalloons(view.Value(), canvas.sprites, canvas.text, sizes, screen);
-}
-
-// 0x63ec00: the bar's fill and its drawing, on the center canvas the scene set.
-void CharacterSelectScene::DrawTheBar(Render::Frame::SceneCanvas& canvas, std::string_view serverNotice)
-{
-    if (!m_bar.IsOpen())
-        return;
-    const Ui::TextureSizes sizes = [this](Render::TextureSlot slot) { return m_textures.BufferSize(slot); };
-    const Core::PixelSize screen = canvas.sprites.Screen();
-    FrontEnd::DrawSelectionBar(m_bar.View(serverNotice, screen), canvas.sprites, canvas.text, sizes, screen);
-}
-
 const Kernel::StepTime& CharacterSelectScene::Time() const
 {
     return m_context.world != nullptr ? m_context.world->Time() : Kernel::OriginalStepTime();
@@ -2133,25 +2064,6 @@ void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
                           false);
 }
 
-// The windows' art, which the notice and the Esc window draw with.
-void CharacterSelectScene::DrawTheNotice(Render::Frame::SceneCanvas& canvas)
-{
-    if (!m_notice.IsOpen())
-        return;
-    const Ui::TextureSizes sizes = [this](Render::TextureSlot slot) { return m_windowTextures.BufferSize(slot); };
-    const Core::PixelSize screen = canvas.sprites.Screen();
-    Ui::DrawNotice(m_notice.View(screen), canvas.sprites, canvas.text, sizes, screen);
-}
-
-void CharacterSelectScene::DrawTheEscapeWindow(Render::Frame::SceneCanvas& canvas) const
-{
-    if (!m_escape.IsOpen())
-        return;
-    const Ui::TextureSizes sizes = [this](Render::TextureSlot slot) { return m_windowTextures.BufferSize(slot); };
-    const Core::PixelSize screen = canvas.sprites.Screen();
-    FrontEnd::DrawEscapeWindow(m_escape.View(screen), canvas.sprites, canvas.text, sizes, screen);
-}
-
 void CharacterSelectScene::DrawTheCursor(Render::Frame::SceneCanvas& canvas) const
 {
     if (m_context.input != nullptr)
@@ -2160,8 +2072,14 @@ void CharacterSelectScene::DrawTheCursor(Render::Frame::SceneCanvas& canvas) con
     }
 }
 
+CharacterSelectScene::~CharacterSelectScene()
+{
+    CloseTheDocuments();
+}
+
 void CharacterSelectScene::Leave()
 {
+    CloseTheDocuments();
     m_escape.Close();
     m_options.Close();
     m_ui.Clear();
@@ -2208,19 +2126,11 @@ void CharacterSelectScene::StepThePreview()
     FrontEnd::StepPreview(Preview(), m_selectionModels, Time());
 }
 
-// 0x66a050: the window's base; 0x63e460: the preview in its own pass, without clearing the depth (it is tested
-// against the selection pass's, as in the original); and 0x63e0a0: the rest, on top.
-void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canvas)
+// 0x63e460: the preview in its own pass, without clearing the depth (it is tested against the selection pass's, as in
+// the original), in the viewport its window's `vista` gives.
+void CharacterSelectScene::DrawThePreview(Render::Frame::SceneCanvas& canvas, const Render::CanvasTransform& windows)
 {
-    if (!m_create.IsOpen())
-    {
-        return;
-    }
-    const Render::CanvasTransform windows = WindowCanvas();
-    const Render::CanvasScope center(canvas.sprites, windows);
-    const Core::PixelSize screen = canvas.sprites.Screen();
-    m_create.DrawBase(canvas.sprites);
-    canvas.flushSprites();
+    const Core::PixelSize screen = windows.area;
     const Ui::Rect box = m_create.PreviewBox(screen);
     m_previewCamera = FrontEnd::PreviewCamera(Preview());
     const Actors::Drawing::DrawnObject drawn = FrontEnd::DrawnPreview(Preview());
@@ -2249,8 +2159,6 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     else
         Actors::Drawing::DrawObject(canvas.models, m_selectionModels, drawn, canvas.frameClock);
     canvas.flushModels();
-    const Ui::TextureSizes sizes = [this](Render::TextureSlot slot) { return BufferSize(slot); };
-    FrontEnd::DrawCreateWindow(m_create.View(canvas.text, screen), canvas.sprites, canvas.text, sizes, screen);
 }
 
 std::optional<Kernel::SceneId> CharacterSelectScene::Next() const

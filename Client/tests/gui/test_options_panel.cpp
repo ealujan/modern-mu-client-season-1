@@ -6,6 +6,7 @@
 #include "Gui/BarWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/LoginWindows.h"
+#include "Gui/SelectionWindows.h"
 #include "Gui/GuiModel.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
@@ -941,8 +942,8 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's and the login's
-// seven (front end Task 4).
+// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the login's
+// seven (front end Task 4) and the selection's four (front end Task 6; its menu and notice are the login's models).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -958,7 +959,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
-    const std::array<ModelContract, 11> models{{{m_model, OptionsActions},
+    const std::unique_ptr<SelectionWindows> selection = documents.OpenWindows<SelectionWindows>();
+    ASSERT_NE(selection, nullptr);
+    const std::array<ModelContract, 15> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}},
@@ -971,7 +974,11 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                  "season1's document does not read `anotherServer`: the other-server "
                                                  "button is hidden while `serverState` says it is disabled."},
                                                 {login->notice->Model(), {}},
-                                                {login->texts->Model(), {}}}};
+                                                {login->texts->Model(), {}},
+                                                {selection->bar->Model(), {}},
+                                                {selection->createBase->Model(), {}},
+                                                {selection->create->Model(), {}},
+                                                {selection->balloons->Model(), {}}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

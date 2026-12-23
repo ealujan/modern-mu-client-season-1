@@ -4,8 +4,6 @@
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Notices.h"
@@ -98,9 +96,6 @@ public:
     // 0x642f00's reads and writes, without drawing: it lays the window out for `screen` (Layout() is the last layout,
     // as the draw leaves it) and gives the box, the rows, the code as asterisks and the buttons. The notice is open.
     [[nodiscard]] NoticeView View(Core::PixelSize screen);
-    // The fill and NoticeDrawing's draw, until the selection's document draws it (front end Task 6): the base, the box,
-    // the OK and the text, with the normal blend (Q-C80).
-    void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);
 
 private:
     void Place(Core::PixelSize screen);

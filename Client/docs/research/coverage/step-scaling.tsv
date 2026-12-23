@@ -210,7 +210,7 @@ address	file	function	what	class	test
 0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::FollowTheAnimations	the wings and the pet by the step's length; CharacterAnimation.cpp's rows	stage	-
 0x6346ca	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheCameraAndTheTrapezoid	the camera (0x635ae0) with the world's time and the trapezoid (0x5fbb00), once per drawn frame; the camera's amounts are GameCamera.cpp's rows	stage	CharacterSelectSceneTest.AtSixtyTheCameraZoomsOutInTheOriginalsTime
 0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheMessages	the chat messages as the step left them, on every draw	none	-
-0x63e637	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheCreateWindow	the preview's camera and pose, rebuilt each drawn frame	none	-
+0x63e637	game/Scenes/CharacterSelectSceneGui.cpp	CharacterSelectScene::DrawTheCreateWindow	the preview's camera and pose, rebuilt each drawn frame	none	-
 0x6061c0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::StepObjects	the collapse and its count on the 40 ms marks, as the game's	hidden-counter	-
 0x0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::BeginFrame	lends the frame its world tables	none	-
 0x53c6a0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::DrawAfterCharacters	the joints' and the model effects' draws, whose drawn-frame work is Joints' and Effects' rows	stage	-

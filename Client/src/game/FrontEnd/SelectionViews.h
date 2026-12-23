@@ -5,13 +5,14 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
 // What the selection's windows hold for a frame, each filled at the point of the frame where the window is drawn today
 // (front end Task 5): plain structs with no RmlUi type in them, texts in UTF-8 (the game's Windows-1252, decoded) and a
 // button's state as a kind. The windows keep their steps, their buttons and their text fields; a document shows
-// these, and until then SelectionDrawing draws them as the windows did.
+// these.
 namespace Client::FrontEnd
 {
 // The classes the create window offers, and the balloons of 0x63ce70, one per selection slot, in the pool's order
@@ -28,6 +29,11 @@ struct SelectionBarView
     std::array<std::string, 2> blockedLines; // 436 and 437, placed in the design; an empty one is not drawn
 };
 
+// 0x66a050's base: the screen darkened under the create window and its preview. It holds nothing.
+struct CreateBaseView
+{
+};
+
 struct CreateAttribute
 {
     std::string value, label; // a label that is empty is not drawn
@@ -41,7 +47,10 @@ struct CreateView
     std::vector<CreateAttribute> attributes;
     std::vector<std::string> description;
     std::string name;
-    std::int32_t nameColumns = 0; // DesignX of the name's measured width: where the caret goes
+    // Where the name EDIT's text goes in 640 × 480 (LayoutCreateWindow's nameField), and DesignX of the name's measured
+    // width, which the caret adds to it: the measure is the game's, so the document takes them as data.
+    std::int32_t nameLeft = 0, nameTop = 0;
+    std::int32_t nameColumns = 0;
 };
 
 // 0x63cc60's tests of the CtlCode, in their order: they pick the name's colour.
@@ -69,5 +78,8 @@ struct BalloonView
 struct BalloonsView
 {
     std::array<BalloonView, BalloonCount> balloons;
+    // Why the draw stopped (0x63ca76), if it did: the balloons before the cut are whole and the one it stopped at has
+    // only its box, shown with no texts.
+    std::optional<std::string> cut;
 };
 } // namespace Client::FrontEnd

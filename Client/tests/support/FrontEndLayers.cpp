@@ -6,7 +6,6 @@
 #include <format>
 #include <functional>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 // What the scenes' frames leave on a screen (front end Task 2): the bottom texts and the loading screens, and the
@@ -50,13 +49,7 @@ void AddTheStage(const Stage& stage, Core::PixelSize size, SceneLayers& layers)
     layers.cases.push_back(scene.Layer(stage.name));
     if (stage.screen == FrontEndScreen::Login)
         layers.guiTexts.push_back(scene.GuiTexts(stage.name));
-    std::vector<RecordedCase> pieces = scene.Pieces(stage.name);
-    // The login's documents flush the batch around each window: its pieces are the documents', not recorded.
-    if (pieces.size() > 1 && stage.screen != FrontEndScreen::Login)
-    {
-        for (RecordedCase& piece : pieces)
-            layers.cases.push_back(std::move(piece));
-    }
+    // The documents flush the batch around each window: its pieces are theirs, not the ported windows' recorded.
     layers.rands.push_back(std::format("{} {}x{} {}", stage.name, size.width, size.height, scene.LastRands()));
 }
 

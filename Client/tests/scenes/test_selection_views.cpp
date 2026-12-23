@@ -3,7 +3,6 @@
 #include "FrontEnd/CreateCharacterWindow.h"
 #include "FrontEnd/CreatePreview.h"
 #include "FrontEnd/SelectionBar.h"
-#include "FrontEnd/SelectionDrawing.h"
 #include "FrontEnd/SelectionViews.h"
 #include "Input/InputState.h"
 #include "Render/CanvasScope.h"
@@ -13,13 +12,11 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
-#include "Tables/GameData.h"
 #include "Tables/TextTable.h"
 #include "Ui/Button.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
 #include "support/FrontEndScenes.h"
-#include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -290,7 +287,7 @@ TEST(SelectionViewsTest, TheBalloonsViewHoldsTheTextsAndTheKinds)
     EXPECT_FALSE(plain.Value().balloons[0].extraLines);
 }
 
-// A pair of Windows-1252 letters: the views hold them as UTF-8 and the drawing gives the game's bytes back.
+// A pair of Windows-1252 letters: the views hold them as UTF-8 (the documents' texts give the game's bytes back).
 TEST(SelectionViewsTest, TextsComeComposedInUtf8)
 {
     const auto texts = MakeTextTable({{20, "Mag\xF3"}, {1300, "Jef\xE9"}, {1705, "Una descripci\xF3n"}});
@@ -308,10 +305,6 @@ TEST(SelectionViewsTest, TextsComeComposedInUtf8)
     Client::Render::SpriteBatch batch;
     batch.Begin(Screen640);
     Client::Tests::RecordingTextDrawer text(batch);
-    Client::FrontEnd::DrawBalloons(view.Value(), batch, text, LabSizes(), Screen640);
-    ASSERT_GE(text.texts.size(), 3U);
-    EXPECT_EQ(text.texts[0].text, "Ni\xF1o");
-    EXPECT_EQ(text.texts[1].text, "(Jef\xE9)");
 
     CreateCharacterWindow window(LabSizes(), &texts);
     window.Open();
@@ -440,36 +433,9 @@ TEST(SelectionViewsTest, TheCaretFollowsTheName)
     }
 }
 
-// The selection's states of the recording, drawn by each window's draw, which is now its fill and SelectionDrawing's
-// drawing from the view: the same quads and the same batch after them, on both screens.
-TEST(SelectionViewsTest, TheSplitDrawsTheSameSelection)
-{
-    const Client::Tables::GameData data = Client::Tables::LoadGameData(Client::Tests::RepoDataDir()).Value();
-    const std::vector<Client::Tests::RecordedCase> recorded =
-        Client::Tests::ReadRecordedCases(RecordedFile("quads.txt"));
-    std::size_t compared = 0;
-    for (const PixelSize screen : Client::Tests::FrontEndScreens)
-    {
-        for (const Client::Tests::FrontEndState& state : Client::Tests::FrontEndStates())
-        {
-            if (state.group != Client::Tests::FrontEndScreen::Selection)
-                continue;
-            const auto found = std::ranges::find_if(recorded, [&](const Client::Tests::RecordedCase& one)
-                                                    { return one.name == state.name && one.screen == screen; });
-            ASSERT_NE(found, recorded.end()) << state.name;
-            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
-            const Client::Tests::RecordedCase drawn = Client::Tests::DrawnState(state, screen, data);
-            Client::Tests::ExpectTheSameVertices(drawn.vertices, found->vertices);
-            EXPECT_EQ(drawn.handOff, found->handOff);
-            ++compared;
-        }
-    }
-    EXPECT_GT(compared, 40U);
-}
-
-// The scenes' draw path (the bar, the balloons and the create window drawn from their views at the scene's points)
-// against Task 2's recording: the selection's layers and the pieces they flush, their hand-offs and the rand() of each
-// frame's draw, which the windows do not touch.
+// The scenes' draw path (the bar, the balloons and the create window drawn by their documents at the scene's points)
+// against Task 2's recording: the selection's layers, their hand-offs and the rand() of each frame's draw, which the
+// windows do not touch. The layers' vertices are not the recording's: the documents' pieces are not in the batch.
 TEST(SelectionViewsTest, TheScenesDrawPathLeavesTheRecordedSelectionLayers)
 {
     const std::vector<Client::Tests::RecordedCase> quads = Client::Tests::ReadRecordedCases(RecordedFile("quads.txt"));
@@ -491,7 +457,6 @@ TEST(SelectionViewsTest, TheScenesDrawPathLeavesTheRecordedSelectionLayers)
             const auto leaves = std::ranges::find_if(handOffs, same);
             ASSERT_NE(quad, quads.end());
             ASSERT_NE(leaves, handOffs.end());
-            Client::Tests::ExpectTheSameVertices(layer.vertices, quad->vertices);
             EXPECT_EQ(layer.handOff, quad->handOff);
             EXPECT_EQ(layer.handOff, leaves->handOff);
             ++compared;
