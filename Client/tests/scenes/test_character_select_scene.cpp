@@ -3666,7 +3666,6 @@ TEST(CharacterSelectSceneTest, EscWithAListOpenKeepsThePanel)
 
     EXPECT_TRUE(selection.gui.PanelOpen());
 }
-// The batch at each GUI flush of a frame, what the piece drawing there gets.
 // What a frame's GUI flushes found in the batch and the texts each one drew.
 struct GuiFlushes
 {
