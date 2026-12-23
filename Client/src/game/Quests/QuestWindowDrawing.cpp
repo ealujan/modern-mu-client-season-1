@@ -2,20 +2,21 @@
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252.h"
 #include "Tables/QuestTable.h"
 #include "Math/X87.h"
-#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/TextureSlot.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Items/ItemNames.h"
 #include "Monsters/NpcNames.h"
+#include "Kernel/WindowLayouts.h"
+#include "Quests/QuestDrawing.h"
 #include "Quests/QuestState.h"
+#include "Quests/QuestView.h"
+#include "Ui/HelpView.h"
 #include "Quests/Quests.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/MouseState.h"
@@ -23,14 +24,14 @@
 #include "Ui/ZenText.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
-#include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
-#include "Ui/KitColors.h"
 #include "Tables/TextIndex.h"
 #include "Tables/ItemCode.h"
 
 #include <array>
+#include <algorithm>
 #include <cstddef>
+#include <vector>
 #include <cstdint>
 #include <format>
 #include <limits>
@@ -43,16 +44,9 @@ namespace Client::Quests
 {
 namespace
 {
-using Render::BlendMode;
 using Render::Text::FontKind;
-using Render::Text::TextColors;
-
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
-// 0x41baea: the finish button without all the items; 0x41bb5c: with the click over it.
-constexpr Render::Color MissingItemsGrey{0.3f, 0.3f, 0.3f, 1.0f};
-constexpr Render::Color PressedGrey{0.4f, 0.4f, 0.4f, 1.0f};
-// 0x41c83e..0x41c848: tabs 1 and 2.
-constexpr Render::Color DisabledTabRed{1.0f, 0.3f, 0.2f, 1.0f};
+using Ui::WindowDrawing::KeepTheMeasure;
+using Ui::WindowDrawing::SelectFont;
 
 // The Text.bmd texts (the address − 0x76bd1dc, over 300).
 constexpr std::size_t ZenLabelText = 198;                                   // 0x76cb9e4
@@ -73,72 +67,31 @@ constexpr std::size_t ThirdTabSecondLineText = 878;                          // 
 constexpr std::string_view QuestKey = "T";
 constexpr std::string_view QuestTitle = "Quest";
 
-// 0x6c8e5c and 0x6c8e64.
-constexpr Render::PackedColor BodyText{0xffd2e6ffu};
-constexpr Render::PackedColor AnswerText = Ui::KitColors::PaleGold;
-constexpr Render::PackedColor HoveredAnswerText = Ui::KitColors::Red;
-constexpr Render::PackedColor MissingItemText{0xff1e1effu};
-constexpr Render::PackedColor QuestNameText{0xffffdcc8u};
-constexpr Render::PackedColor NpcNameText{0xfff0ff96u};
-constexpr TextColors ZenColors{.text = Render::PackedColor{0xff96dcffu},
-                               .background = Render::PackedColor{0xff282828u}};
-constexpr TextColors TabTitleColors{.text = Render::PackedColor{0xffe6e6e6u},
-                                    .background = Render::PackedColor{0xff141414u}};
-constexpr TextColors HelpColors{.text = Render::PackedColor{0xffffffffu},
-                                .background = Render::PackedColor{0xff000000u}};
-constexpr TextColors AfterHelpColors{.text = Render::PackedColor{0xffffffffu}};
-
-// Interface\ (0x61ae60): the window background, the line, the finish button, the zen background, the tabs and the two
-// quest buttons of the character window.
-constexpr std::uint16_t WindowTopSlot = 0x104;
-constexpr std::uint16_t LineSlot = 0x117;
-constexpr std::uint16_t FinishSlot = 0xf0;
-constexpr std::uint16_t ZenSlot = 0x10f;
-constexpr std::uint16_t TabSlot = 0x646;
-constexpr std::uint16_t QuestButtonOpenSlot = 0x103;
-constexpr std::uint16_t QuestButtonClosedSlot = 0x102;
-
-// 0x41b680: the text and the answers.
-constexpr std::int32_t TextCenter = 0x64;
+// 0x41b680: the answers without the quest, and their column (Q-C871).
 constexpr std::int32_t TextTop = 0x42;
 constexpr std::int32_t TextTopWithoutTheQuest = 0xfa;
 constexpr std::int32_t AnswerHalfWidth = 0x6a;
 // 0x41b810: the requested items.
-constexpr float ItemsTop = 235.0f;
-constexpr float NamedItemsTop = 240.0f;
 constexpr double ItemStep = 25.0;
-constexpr std::int32_t ItemNameLeft = 0x1fe;
-constexpr float ItemLeft = 480.0f;
-constexpr float ItemSize = 20.0f;
 constexpr std::int32_t ItemGroupSize = Tables::ItemModelsPerGroup;
 constexpr std::uint8_t ItemEntry = 1;
-// 0x41ca7e..0x41cb44: the quest button of the character window.
-constexpr float QuestButtonX = 505.0f;
-constexpr std::int32_t QuestButtonLeft = 0x1f9;
-constexpr std::int32_t QuestButtonRight = 0x211;
-constexpr std::int32_t QuestButtonTop = 0x18b;
-constexpr std::int32_t QuestButtonSize = 0x18;
-constexpr std::int32_t HelpAbove = 0xd;
 // 0x41bedc and 0x41c322: the quest name's box.
 constexpr std::uint32_t QuestNameBox = 150;
-constexpr std::int32_t TitleLeft = 0x23;
-constexpr std::int32_t TitleTop = 0xc;
-constexpr std::int32_t QuestNameOffset = 0x16;
 // 0x41be06..0x41be25: the NPC of quest 2 with a class 3 or 4 hero and 0x6eeda8.
 constexpr std::size_t SpecialNpcQuest = 2;
-// 0x41c3a7..0x41c414: the state, centered at (x + 0x5f, y + 0x131).
-constexpr std::int32_t StateCenter = 0x5f;
-constexpr std::int32_t StateTop = 0x131;
 
 using Math::F32;
 using Math::Truncate;
 
-// 0x621b60(slot, x, y, w, h, u, v, du, dv, 1, 1, 0).
-void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
-          float v, float du, float dv)
+// The turn: the context, the quest it reads and the view it fills.
+struct Turn
 {
-    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
-}
+    Ui::GameHudContext& context;
+    const QuestState& quest;
+    const Tables::TablesState& tables;
+    const Kernel::QuestLayout& layout;
+    QuestView& view;
+};
 
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
@@ -155,25 +108,6 @@ Core::Expected<const Tables::QuestRecord*, std::string> RecordOf(const QuestStat
                                             record, quest.records.size()));
     }
     return &quest.records[record];
-}
-
-// 0x5ee220(x, y, 1): the background and the 190 × 10 line at y + 225 (0x6ba640).
-void DrawTheWindowBackWithTheLine(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
-{
-    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    Quad(sprites, LineSlot, static_cast<float>(x), F32(static_cast<double>(y) + 225.0), 190.0f, 10.0f, 0.0f, 0.0f,
-         0.7421875f, 0.625f);
-}
-
-// 0x554340 with the normal font and the colors −1 and 0xff000000 set before it; it leaves the normal font, white and
-// no background.
-void DrawTheHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view help)
-{
-    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    context.hud.textColors = HelpColors;
-    Ui::DrawHelp(context.sprites, context.text, x, y, help);
-    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    context.hud.textColors = AfterHelpColors;
 }
 
 // 0x5b1c70(type, level, buffer) from 0x41b924 (Items::ItemNameOf, the milestone 5 one), with the stack buffer
@@ -200,24 +134,26 @@ Core::Expected<std::string, std::string> QuestItemNameOf(const Ui::GameHudContex
     return Items::ItemNameOf(context.items, context.texts, names, type, level);
 }
 
-// 0x41b810(state, withNames): the items the class is asked for in the current quest, from y = 235 (or 240 with the
-// names) every 25. With the names, in bold and without background, "%s x %d" at (0x1fe, y) colored by whether they
-// are missing (0x558410); without them, the item in the box (480, y) of 20 × 20 (0x5e1480 with the level << 3). False
-// if the window is closed, if the state is not `state` or if one is missing.
-Core::Expected<bool, std::string> DrawTheAskedItems(Ui::GameHudContext& context, const QuestState& quest,
-                                                    const Tables::TablesState& tables, std::uint8_t state,
-                                                    bool withNames)
+void SetColors(Ui::GameHudContext& context, Render::PackedColor text, Render::PackedColor background = {})
 {
-    if (context.world.Panels().delegated.quest == 0 || quest.currentState != state)
-        return false;
-    float y = ItemsTop;
-    bool result = true;
-    if (withNames)
-    {
-        y = NamedItemsTop;
-        Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-        context.hud.textColors.background = Render::PackedColor{};
-    }
+    context.hud.textColors = Render::Text::TextColors{.text = text, .background = background};
+}
+
+// What 0x623690 leaves: the measure of the text it centres.
+void KeepCentered(Ui::GameHudContext& context, std::string_view text)
+{
+    KeepTheMeasure(context, text, 0);
+}
+
+void KeepBoxed(Ui::GameHudContext& context, std::string_view text, std::uint32_t designWidth)
+{
+    KeepTheMeasure(context, text, Ui::WindowDrawing::BoxWidth(context, designWidth));
+}
+
+// 0x41b810: the items the class is asked for in the current quest, in order, each with its type, how many and level.
+template <typename Visit>
+Core::Expected<void, std::string> ForEachAskedItem(const QuestState& quest, const Visit& visit)
+{
     const auto read = RecordOf(quest, quest.current, "0x41b88e");
     if (!read.HasValue())
         return Core::Unexpected(read.Error());
@@ -232,170 +168,147 @@ Core::Expected<bool, std::string> DrawTheAskedItems(Ui::GameHudContext& context,
         if (QuestClassFlagOf(record, index, quest.characterClass) == 0 || entry.kind != ItemEntry)
             continue;
         const Tables::ItemCode type{entry.itemGroup * ItemGroupSize + entry.itemIndex};
-        const std::int32_t count = entry.itemCount;
-        const std::int32_t level = entry.itemLevel;
-        if (withNames)
-        {
-            if (MissingQuestItems(context.world.Inventory(), type, count, level) == 0)
-                context.hud.textColors.text = AnswerText;
-            else
-            {
-                context.hud.textColors.text = MissingItemText;
-                result = false;
-            }
-            auto name = QuestItemNameOf(context, tables, type, level);
-            if (!name.HasValue())
-                return Core::Unexpected(std::move(name).Error());
-            // 0x6c64c0, "%s x %d".
-            Ui::WindowDrawing::DrawText(context, ItemNameLeft, Truncate(static_cast<double>(y)),
-                                        std::format("{} x {}", name.Value(), count));
-        }
-        else
-        {
-            const Items::UiItemBox box{.x = ItemLeft, .y = y, .width = ItemSize, .height = ItemSize};
-            if (auto drawn =
-                    Items::DrawUiItem(context, box, type, static_cast<std::uint32_t>(level) << 3u, 0, 0, false);
-                !drawn.HasValue())
-                return Core::Unexpected(drawn.Error());
-        }
-        y = F32(static_cast<double>(y) + ItemStep);
+        if (auto visited = visit(type, std::int32_t{entry.itemCount}, std::int32_t{entry.itemLevel});
+            !visited.HasValue())
+            return visited;
     }
-    return result;
+    return {};
 }
 
-// 0x41b680(withAnswers): the dialog lines centered at x + 0x64 from ((7 − answers − lines) · 0x12) / 2 + 0x42, with
-// whatever font there is; with the answers, in bold, each non-empty one on its line, in red the one under the mouse no
-// more than 0x6a from x + 0x6a (Q-C871).
-void DrawTheQuestText(Ui::GameHudContext& context, const QuestState& quest, bool withAnswers)
+// 0x41b810(1, 1): in bold and without background, "%s x %d" colored by whether they are missing (0x558410). False if
+// one is missing.
+Core::Expected<bool, std::string> FillTheAskedNames(Turn& turn)
 {
-    const Ui::DialogBoxState& box = context.world.DialogBox();
-    Render::SpriteBatch& sprites = context.sprites;
-    context.hud.textColors = TextColors{.text = BodyText};
-    sprites.SetBlend(BlendMode::Alpha);
-    const std::int32_t left = quest.x + TextCenter;
-    std::int32_t top =
-        ((static_cast<std::int32_t>(Ui::DialogRowCount) - box.answerCount - box.lineCount) * Ui::DialogLineStep) / 2 +
-        TextTop;
-    for (std::int32_t row = 0; row < box.lineCount; ++row)
+    Ui::GameHudContext& context = turn.context;
+    bool all = true;
+    SelectFont(context, FontKind::Bold);
+    context.hud.textColors.background = Render::PackedColor{};
+    const auto add = [&](Tables::ItemCode type, std::int32_t count,
+                         std::int32_t level) -> Core::Expected<void, std::string>
     {
-        Ui::WindowDrawing::DrawCenteredText(context, left, top, Ui::DialogRow(box, static_cast<std::size_t>(row)));
-        top += Ui::DialogLineStep;
-    }
-    if (withAnswers)
-    {
-        if (quest.currentState != QuestInProgress && context.world.Panels().delegated.quest == QuestDialogWindow)
-            top = TextTopWithoutTheQuest;
-        // 0x41b72e..0x41b74c: the signed division, which truncates toward 0.
-        const std::int32_t hovered = (context.mouse.y - top) / Ui::DialogLineStep;
-        Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-        const std::int64_t distance = static_cast<std::int64_t>(quest.x) + AnswerHalfWidth - context.mouse.x;
-        const bool overTheAnswers = (distance < 0 ? -distance : distance) <= AnswerHalfWidth;
-        for (std::int32_t answer = 0; answer < box.answerCount; ++answer)
-        {
-            context.hud.textColors.text = hovered == answer && overTheAnswers ? HoveredAnswerText : AnswerText;
-            const std::string_view text = Ui::DialogAnswer(box, static_cast<std::size_t>(answer));
-            if (text.empty())
-                continue;
-            Ui::WindowDrawing::DrawCenteredText(context, left, top, text);
-            top += Ui::DialogLineStep;
-        }
-    }
-    sprites.SetColor(White);
+        const bool missing = MissingQuestItems(context.world.Inventory(), type, count, level) != 0;
+        context.hud.textColors.text = missing ? QuestColors::MissingItem : QuestColors::Answer;
+        all = all && !missing;
+        auto name = QuestItemNameOf(context, turn.tables, type, level);
+        if (!name.HasValue())
+            return Core::Unexpected(std::move(name).Error());
+        // 0x6c64c0, "%s x %d".
+        const std::string line = std::format("{} x {}", name.Value(), count);
+        KeepTheMeasure(context, line, 0);
+        turn.view.askedItems.push_back(AskedItem{.text = Core::DecodeWindows1252(line), .missing = missing});
+        return {};
+    };
+    if (auto walked = ForEachAskedItem(turn.quest, add); !walked.HasValue())
+        return Core::Unexpected(std::move(walked).Error());
+    return all;
 }
 
-Core::Expected<void, std::string> DrawTheFinish(Ui::GameHudContext& context, const QuestState& quest,
-                                                const Tables::TablesState& tables)
+// The label takes the body's colour with every item, else the last asked item's: the answers' with it there.
+FinishLabelKind FinishLabelKindOf(const std::vector<AskedItem>& items)
 {
-    Kernel::HudState& hud = context.hud;
-    Render::SpriteBatch& sprites = context.sprites;
-    const std::int32_t y = quest.y;
-    const auto left = static_cast<float>(quest.x);
-    Quad(sprites, LineSlot, left, F32(static_cast<double>(y) + 325.0), 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f, 0.625f);
-    const auto all = DrawTheAskedItems(context, quest, tables, quest.currentState, true);
-    if (!all.HasValue())
-        return Core::Unexpected(all.Error());
-    if (!all.Value())
-        sprites.SetColor(MissingItemsGrey);
-    else
-        hud.textColors.text = BodyText;
-    // 0x41bb03..0x41bb84: the finish button, with the mouse against the floats on the x87.
-    const float button = F32(static_cast<double>(left) + 35.0);
-    const auto mouseX = static_cast<double>(context.mouse.x);
-    const auto mouseY = static_cast<double>(context.mouse.y);
+    if (std::ranges::none_of(items, [](const AskedItem& item) { return item.missing; }))
+        return FinishLabelKind::Complete;
+    return items.back().missing ? FinishLabelKind::LastMissing : FinishLabelKind::LastPresent;
+}
+
+// 0x41bb03..0x41bb84: the finish button's click, over it, is spent on release. The mouse against the floats on the
+// x87; its top counts from the corner's, which in the original is always 0 (Q-C872).
+bool PressTheFinish(Turn& turn)
+{
+    Ui::GameHudContext& context = turn.context;
+    const Kernel::LayoutBox& finish = turn.layout.finish;
+    const float left = F32(static_cast<double>(static_cast<float>(turn.quest.x)) + finish.left);
+    const auto top = static_cast<float>(turn.quest.y + finish.top);
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (mouseX >= static_cast<double>(button) && mouseX < static_cast<double>(button) + 120.0 && mouseY >= 355.0 &&
-        mouseY < 379.0 && mouse.pendingClick)
+    if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, finish.width, finish.height) || !mouse.pendingClick)
+        return false;
+    if (mouse.releasedClick)
     {
-        sprites.SetColor(PressedGrey);
-        if (mouse.releasedClick)
-        {
-            mouse.pendingClick = false;
-            mouse.leftHeld = false;
-        }
+        mouse.pendingClick = false;
+        mouse.leftHeld = false;
     }
-    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    Quad(sprites, FinishSlot, button, 355.0f, 120.0f, 24.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
+    return true;
+}
+
+// 0x41baa5..0x41bbf8.
+Core::Expected<void, std::string> FillTheFinish(Turn& turn)
+{
+    Ui::GameHudContext& context = turn.context;
+    bool all = false;
+    if (context.world.Panels().delegated.quest != 0)
+    {
+        auto asked = FillTheAskedNames(turn);
+        if (!asked.HasValue())
+            return Core::Unexpected(std::move(asked).Error());
+        all = asked.Value();
+    }
+    turn.view.finishShown = true;
+    turn.view.finish = all ? FinishKind::Normal : FinishKind::Missing;
+    // With one missing, the label keeps the colour of the last name.
+    turn.view.finishLabelKind = FinishLabelKindOf(turn.view.askedItems);
+    if (all)
+        context.hud.textColors.text = QuestColors::Body;
+    if (PressTheFinish(turn))
+        turn.view.finish = FinishKind::Pressed;
+    SelectFont(context, FontKind::Normal);
     auto finish = TextOf(context, FinishText, "0x41bbd5");
     if (!finish.HasValue())
         return Core::Unexpected(std::move(finish).Error());
-    Ui::WindowDrawing::DrawCenteredText(context, Truncate(static_cast<double>(button) + 60.0), 0x168, finish.Value());
-    sprites.SetColor(White);
+    KeepCentered(context, finish.Value());
+    turn.view.finishLabel = Core::DecodeWindows1252(finish.Value());
     return {};
 }
 
 // 0x41bc0b..0x41bcca: the zen the quest requires, like the inventory's.
-Core::Expected<void, std::string> DrawTheRequiredZen(Ui::GameHudContext& context, const QuestState& quest)
+Core::Expected<void, std::string> FillTheRequiredZen(Turn& turn)
 {
-    Kernel::HudState& hud = context.hud;
-    const std::int32_t x = quest.x;
-    const std::int32_t y = quest.y;
-    const float zenX = F32(static_cast<double>(x) + 50.0);
-    const float zenY = F32(static_cast<double>(y) + static_cast<double>(367.7f));
-    Quad(context.sprites, ZenSlot, zenX, zenY, 113.0f, 18.0f, 0.0f, 0.0f, 0.8828125f, 0.5625f);
-    hud.textColors = ZenColors;
-    const std::int32_t textY = Truncate(static_cast<double>(zenY)) + 3;
-    const std::int32_t textX = Truncate(static_cast<double>(zenX));
+    Ui::GameHudContext& context = turn.context;
+    context.hud.textColors = QuestColors::Zen;
     auto label = TextOf(context, ZenLabelText, "0x41bc88");
     if (!label.HasValue())
         return Core::Unexpected(std::move(label).Error());
-    Ui::WindowDrawing::DrawText(context, textX - 30, textY, label.Value());
-    hud.textColors.text = Ui::ZenColor(quest.zen);
-    Ui::WindowDrawing::DrawText(context, textX + 10, textY, Ui::FormatZen(quest.zen));
+    turn.view.zenShown = true;
+    turn.view.zenFont = context.hud.dcFont;
+    KeepTheMeasure(context, label.Value(), 0);
+    turn.view.zenLabel = Core::DecodeWindows1252(label.Value());
+    context.hud.textColors.text = Ui::ZenColor(turn.quest.zen);
+    const std::string amount = Ui::FormatZen(turn.quest.zen);
+    KeepTheMeasure(context, amount, 0);
+    turn.view.zenAmount = Core::DecodeWindows1252(amount);
+    turn.view.zenKind = Ui::ZenKindOf(turn.quest.zen);
     return {};
 }
 
-// 0x41ba20.
-Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context, const QuestState& quest,
-                                                     const Tables::TablesState& tables)
+// The close button's help, with the mouse over it: Text.bmd's `index`, with the list's key if it has one.
+Core::Expected<void, std::string> FillTheCloseHelp(Turn& turn, std::size_t index, std::string_view where)
 {
-    Kernel::HudState& hud = context.hud;
-    Render::SpriteBatch& sprites = context.sprites;
-    const std::int32_t x = quest.x;
-    const std::int32_t y = quest.y;
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Alpha);
-    DrawTheWindowBackWithTheLine(sprites, x, y);
-    hud.textColors = TextColors{.text = BodyText};
-    if (quest.currentState == QuestInProgress)
+    Ui::GameHudContext& context = turn.context;
+    const Kernel::LayoutBox& close = turn.layout.close;
+    const float left = F32(static_cast<double>(turn.quest.x) + close.left);
+    const float top = F32(static_cast<double>(turn.quest.y) + close.top);
+    if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, close.width, close.height))
+        return {};
+    auto format = TextOf(context, index, where);
+    if (!format.HasValue())
+        return Core::Unexpected(std::move(format).Error());
+    std::string help(format.Value());
+    if (index == ListCloseHelpText)
     {
-        if (auto finish = DrawTheFinish(context, quest, tables); !finish.HasValue())
-            return finish;
+        const std::array<std::string_view, 1> key{QuestKey};
+        help = Ui::PlaceArguments(format.Value(), key);
     }
-    else if (quest.currentState == QuestAvailable)
-    {
-        if (auto zen = DrawTheRequiredZen(context, quest); !zen.HasValue())
-            return zen;
-    }
-    // 0x41bcd8..0x41bdbe: the close button without a glColor before; the color is already white.
-    if (Ui::WindowDrawing::DrawTheCloseButton(context, x, y))
-    {
-        auto help = TextOf(context, DialogCloseHelpText, "0x41bd9f");
-        if (!help.HasValue())
-            return Core::Unexpected(std::move(help).Error());
-        Ui::WindowDrawing::DrawTheCloseHelp(context, x, y, help.Value());
-    }
-    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    hud.textColors = TextColors{.text = NpcNameText};
+    turn.view.closeHelp = Ui::HelpView{.shown = true, .text = Core::DecodeWindows1252(help)};
+    Ui::WindowDrawing::LeaveTheCloseHelp(context);
+    return {};
+}
+
+// 0x41bdbe..0x41bf60: the name of the quest's NPC and the quest's; the special NPC, without the quest's.
+Core::Expected<void, std::string> FillTheDialogNames(Turn& turn)
+{
+    Ui::GameHudContext& context = turn.context;
+    const QuestState& quest = turn.quest;
+    SelectFont(context, FontKind::Normal);
+    SetColors(context, QuestColors::NpcName);
     // 0x41bde0..0x41be04: the hero's whole class (+0x1d4), without the & 7.
     const std::uint8_t heroClass = context.world.Hero().characterClass;
     const bool special = (heroClass == 4 || heroClass == 3) && quest.byte6eeda8 != 0;
@@ -403,41 +316,126 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
     if (!npcRecord.HasValue())
         return Core::Unexpected(npcRecord.Error());
     // 0x41be9e: 0x554180 with the NULL of 0x54ebb0 does not draw and measures lstrlen(NULL), 0 characters.
-    const std::optional<std::string> npc = Monsters::NpcNameOf(tables.npcNames, npcRecord.Value()->npcType);
+    const std::optional<std::string> npc = Monsters::NpcNameOf(turn.tables.npcNames, npcRecord.Value()->npcType);
     if (npc)
-        Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, *npc);
-    else
-        Ui::WindowDrawing::DrawText(context, x + TitleLeft, y + TitleTop, {});
-    hud.textColors.text = QuestNameText;
-    if (!special)
     {
-        const auto current = RecordOf(quest, quest.current, "0x41bf04");
-        if (!current.HasValue())
-            return Core::Unexpected(current.Error());
-        Ui::WindowDrawing::DrawInBox(context, x + QuestNameOffset, y + QuestNameOffset,
-                                     Tables::NameOf(*current.Value()), QuestNameBox);
+        Ui::WindowDrawing::KeepTheTitleMeasure(context, *npc);
+        turn.view.titleShown = true;
+        turn.view.title = Core::DecodeWindows1252(*npc);
     }
-    DrawTheQuestText(context, quest, true);
-    sprites.SetColor(White);
+    else
+        KeepTheMeasure(context, {}, 0);
+    context.hud.textColors.text = QuestColors::QuestName;
+    turn.view.questNameShown = !special;
+    if (special)
+        return {};
+    const auto current = RecordOf(quest, quest.current, "0x41bf04");
+    if (!current.HasValue())
+        return Core::Unexpected(current.Error());
+    const std::string_view name = Tables::NameOf(*current.Value());
+    KeepBoxed(context, name, QuestNameBox);
+    turn.view.questName = Core::DecodeWindows1252(name);
     return {};
 }
 
-// 0x41c2a0, tab 0.
-Core::Expected<void, std::string> DrawTheFirstTab(Ui::GameHudContext& context, const QuestState& quest)
+// 0x41b72e..0x41b7e0: the answers in bold, each non-empty one on its line, in red the one under the mouse no more than
+// 0x6a from x + 0x6a (Q-C871). The DC keeps the last one's color, empty or not.
+void FillTheAnswers(Turn& turn, std::int32_t top)
 {
-    Kernel::HudState& hud = context.hud;
-    hud.textColors = TabTitleColors;
-    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-    Ui::WindowDrawing::DrawTitle(context, quest.x + TitleLeft, quest.y + TitleTop, QuestTitle);
-    hud.textColors.text = QuestNameText;
+    Ui::GameHudContext& context = turn.context;
+    const Ui::DialogBoxState& box = context.world.DialogBox();
+    // The signed division, which truncates toward 0.
+    const std::int32_t hovered = (context.mouse.y - top) / Ui::DialogLineStep;
+    SelectFont(context, FontKind::Bold);
+    const std::int64_t distance = static_cast<std::int64_t>(turn.quest.x) + AnswerHalfWidth - context.mouse.x;
+    const bool overTheAnswers = (distance < 0 ? -distance : distance) <= AnswerHalfWidth;
+    for (std::int32_t answer = 0; answer < box.answerCount; ++answer)
+    {
+        const bool red = hovered == answer && overTheAnswers;
+        context.hud.textColors.text = red ? QuestColors::HoveredAnswer : QuestColors::Answer;
+        const std::string_view text = Ui::DialogAnswer(box, static_cast<std::size_t>(answer));
+        if (text.empty())
+            continue;
+        KeepCentered(context, text);
+        turn.view.answers.push_back(QuestRow{.text = Core::DecodeWindows1252(text), .top = top, .hovered = red});
+        top += Ui::DialogLineStep;
+    }
+}
+
+// 0x41b680(withAnswers): the dialog lines from ((7 − answers − lines) · 0x12) / 2 + 0x42, with whatever font there is.
+void FillTheQuestText(Turn& turn, bool withAnswers)
+{
+    Ui::GameHudContext& context = turn.context;
+    const Ui::DialogBoxState& box = context.world.DialogBox();
+    SetColors(context, QuestColors::Body);
+    std::int32_t top =
+        ((static_cast<std::int32_t>(Ui::DialogRowCount) - box.answerCount - box.lineCount) * Ui::DialogLineStep) / 2 +
+        TextTop;
+    turn.view.linesTop = top;
+    turn.view.linesBold = context.hud.dcFont == FontKind::Bold;
+    for (std::int32_t row = 0; row < box.lineCount; ++row)
+    {
+        const std::string_view line = Ui::DialogRow(box, static_cast<std::size_t>(row));
+        KeepCentered(context, line);
+        turn.view.lines.push_back(Core::DecodeWindows1252(line));
+        top += Ui::DialogLineStep;
+    }
+    if (!withAnswers)
+        return;
+    if (turn.quest.currentState != QuestInProgress && context.world.Panels().delegated.quest == QuestDialogWindow)
+        top = TextTopWithoutTheQuest;
+    FillTheAnswers(turn, top);
+}
+
+// 0x41ba20.
+Core::Expected<void, std::string> FillTheDialog(Turn& turn)
+{
+    SetColors(turn.context, QuestColors::Body);
+    if (turn.quest.currentState == QuestInProgress)
+    {
+        if (auto finish = FillTheFinish(turn); !finish.HasValue())
+            return finish;
+    }
+    else if (turn.quest.currentState == QuestAvailable)
+    {
+        if (auto zen = FillTheRequiredZen(turn); !zen.HasValue())
+            return zen;
+    }
+    if (auto help = FillTheCloseHelp(turn, DialogCloseHelpText, "0x41bd9f"); !help.HasValue())
+        return help;
+    if (auto names = FillTheDialogNames(turn); !names.HasValue())
+        return names;
+    FillTheQuestText(turn, true);
+    return {};
+}
+
+// The title of the list's tab, in bold.
+void FillTheTitle(Turn& turn, std::string_view title)
+{
+    SetColors(turn.context, QuestColors::TabTitle.text, QuestColors::TabTitle.background);
+    SelectFont(turn.context, FontKind::Bold);
+    Ui::WindowDrawing::KeepTheTitleMeasure(turn.context, title);
+    turn.view.titleShown = true;
+    turn.view.title = Core::DecodeWindows1252(title);
+}
+
+// 0x41c2a0, tab 0.
+Core::Expected<void, std::string> FillTheFirstTab(Turn& turn)
+{
+    Ui::GameHudContext& context = turn.context;
+    const QuestState& quest = turn.quest;
+    FillTheTitle(turn, QuestTitle);
+    context.hud.textColors.text = QuestColors::QuestName;
     const auto reached = RecordOf(quest, quest.reached, "0x41c349");
     if (!reached.HasValue())
         return Core::Unexpected(reached.Error());
-    Ui::WindowDrawing::DrawInBox(context, quest.x + QuestNameOffset, quest.y + QuestNameOffset,
-                                 Tables::NameOf(*reached.Value()), QuestNameBox);
-    DrawTheQuestText(context, quest, false);
-    Ui::WindowDrawing::SelectFont(context, FontKind::BigBold);
-    hud.textColors = TextColors{.text = AnswerText};
+    const std::string_view name = Tables::NameOf(*reached.Value());
+    KeepBoxed(context, name, QuestNameBox);
+    turn.view.questNameShown = true;
+    turn.view.questName = Core::DecodeWindows1252(name);
+    FillTheQuestText(turn, false);
+    SelectFont(context, FontKind::BigBold);
+    SetColors(context, QuestColors::Answer);
     std::size_t state = 0;
     switch (quest.currentState)
     {
@@ -458,31 +456,32 @@ Core::Expected<void, std::string> DrawTheFirstTab(Ui::GameHudContext& context, c
     auto text = TextOf(context, state, "0x41c3b8");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    Ui::WindowDrawing::DrawCenteredText(context, quest.x + StateCenter, quest.y + StateTop, text.Value());
+    KeepCentered(context, text.Value());
+    turn.view.state = Core::DecodeWindows1252(text.Value());
     return {};
 }
 
 // 0x41c420 and the start of 0x41c4a0: the tab's title in bold.
-Core::Expected<void, std::string> DrawTheTabTitle(Ui::GameHudContext& context, const QuestState& quest,
-                                                  std::size_t title, std::string_view where)
+Core::Expected<void, std::string> FillTheTabTitle(Turn& turn, std::size_t title, std::string_view where)
 {
-    context.hud.textColors = TabTitleColors;
-    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-    auto text = TextOf(context, title, where);
+    SetColors(turn.context, QuestColors::TabTitle.text, QuestColors::TabTitle.background);
+    SelectFont(turn.context, FontKind::Bold);
+    auto text = TextOf(turn.context, title, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    Ui::WindowDrawing::DrawTitle(context, quest.x + TitleLeft, quest.y + TitleTop, text.Value());
+    FillTheTitle(turn, text.Value());
     return {};
 }
 
 // 0x41c4a0, tab 2: the header (869 with 3 and texts 1146 and 1140), two lines (877 and 878) and the count at +6 + tab
 // (868), from the 9F.
-Core::Expected<void, std::string> DrawTheThirdTab(Ui::GameHudContext& context, const QuestState& quest)
+Core::Expected<void, std::string> FillTheThirdTab(Turn& turn)
 {
-    Kernel::HudState& hud = context.hud;
-    if (auto title = DrawTheTabTitle(context, quest, ThirdTabTitleText, "0x41c502"); !title.HasValue())
+    Ui::GameHudContext& context = turn.context;
+    const QuestState& quest = turn.quest;
+    if (auto title = FillTheTabTitle(turn, ThirdTabTitleText, "0x41c502"); !title.HasValue())
         return title;
-    hud.textColors = TextColors{.text = AnswerText};
+    SetColors(context, QuestColors::Answer);
     const std::array<std::size_t, 5> indices{ThirdTabHeaderText, ThirdTabTitleText, FirstTabText, ThirdTabFirstLineText,
                                              ThirdTabSecondLineText};
     std::array<std::string_view, 5> texts{};
@@ -494,163 +493,168 @@ Core::Expected<void, std::string> DrawTheThirdTab(Ui::GameHudContext& context, c
         texts[i] = text.Value();
     }
     const std::array<std::string_view, 3> header{"3", texts[1], texts[2]};
-    Ui::WindowDrawing::DrawCenteredText(context, quest.x + StateCenter, quest.y + 0x50,
-                                        Ui::PlaceArguments(texts[0], header));
-    hud.textColors.text = BodyText;
-    Ui::WindowDrawing::DrawCenteredText(context, quest.x + 0x55, quest.y + 0x64, texts[3]);
-    Ui::WindowDrawing::DrawCenteredText(context, quest.x + 0x69, quest.y + 0x78, texts[4]);
-    Ui::WindowDrawing::SelectFont(context, FontKind::BigBold);
+    const std::string placed = Ui::PlaceArguments(texts[0], header);
+    KeepCentered(context, placed);
+    context.hud.textColors.text = QuestColors::Body;
+    KeepCentered(context, texts[3]);
+    KeepCentered(context, texts[4]);
+    SelectFont(context, FontKind::BigBold);
     auto format = TextOf(context, ThirdTabCountText, "0x41c5c7");
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
     // 0x41c5c2: the byte +6 + tab, with the tab at 2.
     const std::string count = std::to_string(quest.flags[quest.tab]);
     const std::array<std::string_view, 1> arguments{count};
-    Ui::WindowDrawing::DrawCenteredText(context, quest.x + StateCenter, quest.y + StateTop,
-                                        Ui::PlaceArguments(format.Value(), arguments));
+    const std::string counted = Ui::PlaceArguments(format.Value(), arguments);
+    KeepCentered(context, counted);
+    turn.view.thirdTabLines = {Core::DecodeWindows1252(placed), Core::DecodeWindows1252(texts[3]),
+                               Core::DecodeWindows1252(texts[4])};
+    turn.view.thirdTabCount = Core::DecodeWindows1252(counted);
     return {};
 }
 
-// 0x41c670..0x41c7af: the line at y + 250 (0x6b8920) and the list's frame, in absolute y.
-void DrawTheListFrame(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
+// 0x41c7b4..0x41c8d1: the three tabs' names, white or the chosen one's.
+Core::Expected<void, std::string> FillTheTabs(Turn& turn)
 {
-    Quad(sprites, LineSlot, static_cast<float>(x), F32(static_cast<double>(y) + 250.0), 190.0f, 10.0f, 0.0f, 0.0f,
-         0.7421875f, 0.625f);
-    const float frameLeft = F32(static_cast<double>(x) + 10.0);
-    Quad(sprites, LineSlot, frameLeft, 260.0f, 170.0f, 5.0f, 0.0390625f, 0.3125f, 0.6640625f, 0.3125f);
-    Quad(sprites, LineSlot, frameLeft, 380.0f, 170.0f, 6.0f, 0.0390625f, 0.0f, 0.6640625f, 0.375f);
-    Quad(sprites, WindowTopSlot, frameLeft, 260.0f, 1.0f, 125.0f, 0.00390625f, 0.0f, 0.00390625f, 0.48828125f);
-    Quad(sprites, WindowTopSlot, F32(static_cast<double>(frameLeft) + 170.0), 260.0f, 1.0f, 125.0f, 0.00390625f, 0.0f,
-         0.00390625f, 0.48828125f);
-}
-
-// 0x41c7b4..0x41c8d1: the three tabs, 49 wide every 51 from x + 20.
-Core::Expected<void, std::string> DrawTheTabs(Ui::GameHudContext& context, const QuestState& quest)
-{
-    Kernel::HudState& hud = context.hud;
-    Render::SpriteBatch& sprites = context.sprites;
-    const float tabsLeft = F32(static_cast<double>(quest.x) + 20.0);
-    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    hud.textColors.background = Render::PackedColor{};
-    for (std::int32_t tab = 0; tab < 3; ++tab)
+    Ui::GameHudContext& context = turn.context;
+    turn.view.tab = turn.quest.tab;
+    SelectFont(context, FontKind::Normal);
+    context.hud.textColors.background = Render::PackedColor{};
+    for (std::size_t tab = 0; tab < turn.view.tabNames.size(); ++tab)
     {
-        hud.textColors.text = Render::PackedColor{0xffffffffu};
-        float height = 14.0f;
-        float top = 237.0f;
-        if (tab == static_cast<std::int32_t>(quest.tab))
-        {
-            height = 16.0f;
-            top = 235.0f;
-            hud.textColors.text = AnswerText;
-        }
-        sprites.SetColor(tab == 0 ? White : DisabledTabRed);
-        Quad(sprites, TabSlot, F32(static_cast<double>(tab) * 51.0 + static_cast<double>(tabsLeft)), top, 49.0f, height,
-             0.0f, 0.0f, 0.765625f, 1.0f);
-        auto text = TextOf(context, FirstTabText + static_cast<std::size_t>(tab), "0x41c897");
+        context.hud.textColors.text = tab == turn.quest.tab ? QuestColors::Answer : QuestColors::ListTab;
+        auto text = TextOf(context, FirstTabText + tab, "0x41c897");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        Ui::WindowDrawing::DrawCenteredText(
-            context, Truncate(static_cast<double>(tab * 0x33) + static_cast<double>(tabsLeft) + 24.0),
-            Truncate(static_cast<double>(top) + 5.0), text.Value());
+        KeepCentered(context, text.Value());
+        turn.view.tabNames[tab] = Core::DecodeWindows1252(text.Value());
     }
     return {};
 }
 
 // 0x41c600.
-Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context, const QuestState& quest)
+Core::Expected<void, std::string> FillTheList(Turn& turn)
 {
-    Kernel::HudState& hud = context.hud;
-    Render::SpriteBatch& sprites = context.sprites;
-    const std::int32_t x = quest.x;
-    const std::int32_t y = quest.y;
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Alpha);
-    DrawTheWindowBackWithTheLine(sprites, x, y);
-    hud.textColors = TextColors{.text = BodyText};
-    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    DrawTheListFrame(sprites, x, y);
-    if (auto drawn = DrawTheTabs(context, quest); !drawn.HasValue())
-        return drawn;
-    // 0x41c8dd..0x41c9e3: the white, the close button and the help, text 927 with "T".
-    if (Ui::WindowDrawing::DrawTheCloseButton(context, x, y))
-    {
-        auto format = TextOf(context, ListCloseHelpText, "0x41c9ab");
-        if (!format.HasValue())
-            return Core::Unexpected(std::move(format).Error());
-        const std::array<std::string_view, 1> key{QuestKey};
-        Ui::WindowDrawing::DrawTheCloseHelp(context, x, y, Ui::PlaceArguments(format.Value(), key));
-    }
-    Core::Expected<void, std::string> tab{};
-    switch (quest.tab)
+    Ui::GameHudContext& context = turn.context;
+    SetColors(context, QuestColors::Body);
+    if (auto tabs = FillTheTabs(turn); !tabs.HasValue())
+        return tabs;
+    // 0x41c8dd..0x41c9e3: the close button's help, text 927 with "T".
+    if (auto help = FillTheCloseHelp(turn, ListCloseHelpText, "0x41c9ab"); !help.HasValue())
+        return help;
+    turn.view.questNameShown = false;
+    switch (turn.quest.tab)
     {
     case 0:
-        tab = DrawTheFirstTab(context, quest);
-        break;
+        return FillTheFirstTab(turn);
     case 1:
-        tab = DrawTheTabTitle(context, quest, SecondTabTitleText, "0x41c479");
-        hud.textColors.text = QuestNameText;
-        break;
+    {
+        auto title = FillTheTabTitle(turn, SecondTabTitleText, "0x41c479");
+        context.hud.textColors.text = QuestColors::QuestName;
+        return title;
+    }
     case 2:
-        tab = DrawTheThirdTab(context, quest);
-        break;
+        return FillTheThirdTab(turn);
     default:
-        break;
-    }
-    if (!tab.HasValue())
-        return tab;
-    sprites.SetColor(White);
-    return {};
-}
-} // namespace
-
-Core::Expected<void, std::string> DrawTheQuestWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
-                                                     const QuestState& quest, const Tables::TablesState& tables)
-{
-    const std::uint8_t window = context.world.Panels().delegated.quest;
-    if (window == QuestDialogWindow)
-    {
-        if (auto dialog = DrawTheQuestDialog(context, quest, tables); !dialog.HasValue())
-            return dialog;
-    }
-    else if (window == QuestListWindow)
-    {
-        if (auto list = DrawTheQuestList(context, quest); !list.HasValue())
-            return list;
-    }
-    if (!panels.IsOpen(Ui::CharacterPanel))
         return {};
-    // 0x41ca7e..0x41cacd: with whatever color and blend there are.
-    const std::int32_t top = quest.y + QuestButtonTop;
-    Quad(context.sprites, window != 0 ? QuestButtonOpenSlot : QuestButtonClosedSlot, QuestButtonX,
-         static_cast<float>(top), 24.0f, 24.0f, 0.0f, 0.0f, 0.75f, 0.75f);
-    const Ui::Point mouse = context.mouse;
-    if (mouse.x < QuestButtonLeft || mouse.x >= QuestButtonRight || mouse.y < top || mouse.y >= top + QuestButtonSize)
+    }
+}
+
+// 0x41ca7e..0x41cb44: the character window's quest button and, with the mouse over it, its help: text 1140 and "(T)".
+Core::Expected<void, std::string> FillTheButton(Turn& turn)
+{
+    Ui::GameHudContext& context = turn.context;
+    turn.view.buttonShown = true;
+    turn.view.buttonOpen = turn.view.window != 0;
+    const Kernel::LayoutBox& button = turn.layout.button;
+    if (!Ui::WindowDrawing::MouseInBox(context.mouse, static_cast<float>(button.left), static_cast<float>(button.top),
+                                       button.width, button.height))
         return {};
     auto name = TextOf(context, FirstTabText, "0x41cb10");
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     // 0x6c64ec, "%s(%s)".
-    DrawTheHelp(context, QuestButtonLeft, top - HelpAbove, std::format("{}({})", name.Value(), QuestKey));
+    turn.view.buttonHelp =
+        Ui::HelpView{.shown = true, .text = Core::DecodeWindows1252(std::format("{}({})", name.Value(), QuestKey))};
+    Ui::WindowDrawing::LeaveTheCloseHelp(context);
+    return {};
+}
+
+// The window's turn's reads of the game, in their order, with their writes of the DC and the mouse and their errors.
+Core::Expected<void, std::string> FillTheQuestWindow(Turn& turn, Ui::PanelRegistry& panels)
+{
+    const std::uint8_t window = turn.context.world.Panels().delegated.quest;
+    turn.view.window = window;
+    turn.view.beside = turn.quest.x == turn.layout.beside.left;
+    if (window == QuestDialogWindow)
+    {
+        if (auto dialog = FillTheDialog(turn); !dialog.HasValue())
+            return dialog;
+    }
+    else if (window == QuestListWindow)
+    {
+        if (auto list = FillTheList(turn); !list.HasValue())
+            return list;
+    }
+    if (!panels.IsOpen(Ui::CharacterPanel))
+        return {};
+    return FillTheButton(turn);
+}
+
+// 0x41b810(state, 0): each asked item in the box of the layout's column, every 25 (0x5e1480 with the level << 3).
+Core::Expected<void, std::string> DrawTheAskedItems(Ui::GameHudContext& context, const QuestState& quest,
+                                                    std::uint8_t state)
+{
+    if (context.world.Panels().delegated.quest == 0 || quest.currentState != state)
+        return {};
+    const Kernel::LayoutBox& column = quest.layout.items;
+    auto y = static_cast<float>(column.top);
+    return ForEachAskedItem(
+        quest,
+        [&](Tables::ItemCode type, std::int32_t /*count*/, std::int32_t level) -> Core::Expected<void, std::string>
+        {
+            const Items::UiItemBox box{.x = static_cast<float>(column.left),
+                                       .y = y,
+                                       .width = static_cast<float>(column.width),
+                                       .height = static_cast<float>(column.height)};
+            if (auto drawn =
+                    Items::DrawUiItem(context, box, type, static_cast<std::uint32_t>(level) << 3u, 0, 0, false);
+                !drawn.HasValue())
+                return Core::Unexpected(drawn.Error());
+            y = F32(static_cast<double>(y) + ItemStep);
+            return {};
+        });
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawTheQuestWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                                                     QuestState& quest, const Tables::TablesState& tables)
+{
+    QuestView view;
+    const Kernel::QuestLayout layout = quest.layout;
+    Turn turn{.context = context, .quest = quest, .tables = tables, .layout = layout, .view = view};
+    if (auto filled = FillTheQuestWindow(turn, panels); !filled.HasValue())
+        return filled;
+    if (!quest.ports.show)
+        DrawTheQuestWindowFrom(view, quest.x, quest.y, context.sprites, context.text);
+    else if (const std::optional<Kernel::QuestLayout> shown = quest.ports.show(view))
+        quest.layout = *shown;
     return {};
 }
 
 Core::Expected<void, std::string> DrawTheQuestItems(Ui::GameHudContext& context, const QuestState& quest,
-                                                    const Tables::TablesState& tables)
+                                                    const Tables::TablesState& /*tables*/)
 {
     const std::uint8_t window = context.world.Panels().delegated.quest;
-    Core::Expected<bool, std::string> drawn = false;
     if (window == QuestDialogWindow)
-        drawn = DrawTheAskedItems(context, quest, tables, QuestInProgress, false);
-    else if (quest.byte21380 != 0 && window == QuestListWindow)
-    {
-        // 0x41ba02..0x41ba16: +0x21381 at 0 is state 1; at 1, state 2.
-        if (quest.byte21381 == 0)
-            drawn = DrawTheAskedItems(context, quest, tables, QuestInProgress, false);
-        else if (quest.byte21381 == 1)
-            drawn = DrawTheAskedItems(context, quest, tables, QuestDone, false);
-    }
-    if (!drawn.HasValue())
-        return Core::Unexpected(drawn.Error());
+        return DrawTheAskedItems(context, quest, QuestInProgress);
+    if (quest.byte21380 == 0 || window != QuestListWindow)
+        return {};
+    // 0x41ba02..0x41ba16: +0x21381 at 0 is state 1; at 1, state 2.
+    if (quest.byte21381 == 0)
+        return DrawTheAskedItems(context, quest, QuestInProgress);
+    if (quest.byte21381 == 1)
+        return DrawTheAskedItems(context, quest, QuestDone);
     return {};
 }
 } // namespace Client::Quests

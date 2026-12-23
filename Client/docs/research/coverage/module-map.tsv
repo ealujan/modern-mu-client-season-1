@@ -1182,6 +1182,9 @@ game/Actors/PlayerActionSpeeds.cpp	41	game/Actors	game/Actors	high	actor record/
 game/Actors/PlayerActionSpeeds.h	21	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Quests/In/QuestReplies.cpp	232	game/Quests/In	game/Quests/In	high	quests (2026-11-21 review)
 game/Quests/In/QuestReplies.h	55	game/Quests/In	game/Quests/In	high	quests (2026-11-21 review)
+game/Quests/QuestDrawing.cpp	339	game/Quests	game/Quests	high	the quest window's ported drawing from its view (character Task 6)
+game/Quests/QuestDrawing.h	25	game/Quests	game/Quests	high	the quest window's ported drawing from its view (character Task 6)
+game/Quests/QuestView.h	92	game/Quests	game/Quests	high	the quest window and its button as a view, and its ports (character Task 6)
 game/Quests/QuestState.h	66	game/Quests	game/Quests	high	quests (2026-11-21 review)
 game/Quests/QuestWindow.h	68	game/Quests	game/Quests	high	quests (2026-11-21 review)
 game/Quests/QuestWindowDrawing.cpp	639	game/Quests	game/Quests	high	quests (2026-11-21 review)
