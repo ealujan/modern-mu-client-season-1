@@ -374,6 +374,7 @@ TEST(InventoryLayoutTest, TheDefaultLayoutIsTheOriginals)
     EXPECT_EQ(layout.height, 0x1b1);
     EXPECT_EQ(layout.grid, (Client::Kernel::LayoutBox{15, 200, 160, 160}));
     EXPECT_EQ(layout.close, (Client::Kernel::LayoutBox{0x14, 0x18b, 0x18, 0x18}));
+    EXPECT_EQ(layout.npcClose, (Client::Kernel::LayoutBox{0x19, 0x18b, 0x18, 0x18}));
     EXPECT_EQ(layout.repair, (Client::Kernel::LayoutBox{0x30, 0x18b, 0x18, 0x18}));
     EXPECT_EQ(layout.shop, (Client::Kernel::LayoutBox{0x4c, 0x18b, 0x18, 0x18}));
     EXPECT_EQ(layout.setLabel, (Client::Kernel::LayoutBox{0xe, 0x16, 0xb0 - 0xe, 0x2a - 0x16}));

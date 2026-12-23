@@ -181,9 +181,16 @@ Zones:
 - `grid`
 - `equipment`
 - `close`
+- `npcClose`
 - `repair`
 - `shop`
 - `setLabel`
+
+Notes:
+
+- The close button takes its click in `close`. With an NPC's window open (the shop, the warehouse, the chaos box or an
+  event's) it takes it in `npcClose`, which season1 has because the original's is 5 to the right of the button. A skin
+  without `npcClose` takes it in `close` always.
 
 ## party
 
