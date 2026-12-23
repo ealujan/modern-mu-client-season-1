@@ -808,7 +808,6 @@ constexpr int TabStepUnits = 45;
 constexpr int TabWidth = 49;
 constexpr int PetCloseLeft = PetLeft + 20;
 constexpr int PetButtonLeft = 535;
-constexpr int OrderIconTop = 12;
 
 std::vector<Stretch> ThePetStretches()
 {
