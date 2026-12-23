@@ -243,5 +243,213 @@ TEST_F(Season1HeadsTest, TheSignsTakeTheBatchsBlendAndColour)
         }
     }
 }
+// ---- the colours ------------------------------------------------------------------------------------------------
+
+// A colour as the game packs it (0xAABBGGRR) by the word the document gets.
+struct Named
+{
+    const char* kind;
+    std::uint32_t color;
+};
+
+// 0x556600..0x556650 by the speaker's colour, and 0x5567ff..0x556cd2's two lines.
+constexpr std::array<Named, 9> TextColours{{{"npc", 0xfff0ff96},
+                                            {"heroe", 0xffff7864},
+                                            {"heroe-menor", 0xffffb48c},
+                                            {"comun", 0xffffdcc8},
+                                            {"aviso-pk", 0xff3c96ff},
+                                            {"asesino", 0xff1e50ff},
+                                            {"asesino-mayor", 0xff0000ff},
+                                            {"linea", 0xffc8dce6},
+                                            {"apagada", 0x80c8dce6}}};
+// 0x55666a, 0x5132a0 and 0x5569ec.
+constexpr std::array<Named, 8> BackgroundColours{{{"propio", 0x9600643c},
+                                                  {"aliado", 0x96503214},
+                                                  {"sin-gremio-ambos", 0x96503214},
+                                                  {"rival", 0x96000000},
+                                                  {"otro", 0x96321e0a},
+                                                  {"sin-gremio", 0x96321e0a},
+                                                  {"gremio", 0x9600321e},
+                                                  {"otro-gremio", 0x96000032}}};
+// 0x513270: the guild's and the post's, by the relation.
+constexpr std::array<Named, 5> PrefixColours{{{"propio", 0xff00ffc8},
+                                              {"aliado", 0xff00ffc8},
+                                              {"sin-gremio-ambos", 0xff00ffc8},
+                                              {"rival", 0xff001eff},
+                                              {"otro", 0xffffe6e6}}};
+
+// 0x452a2f..0x452b02: the sign's texts and background by its word, plain and chosen.
+struct ShopColour
+{
+    const char* kind;
+    std::uint32_t text;
+    std::uint32_t chosenText;
+    std::uint32_t background;
+    std::uint32_t chosenBackground;
+};
+
+constexpr std::array<ShopColour, 5> ShopColours{{{"cabecera", 0xff0096fa, 0xff29396c, 0x8029396c, 0x800096fa},
+                                                 {"nombre", 0xff00e6e6, 0xffffe6e6, 0x8029396c, 0x800096fa},
+                                                 {"aviso-pk", 0xff00b4e6, 0xff00b4e6, 0x8029396c, 0x80527ab6},
+                                                 {"asesino", 0xff006ee6, 0xff006ee6, 0x8029396c, 0x80527ab6},
+                                                 {"asesino-mayor", 0xff0014f0, 0xff0014f0, 0x8029396c, 0x80527ab6}}};
+// A line under a shop's title (the signs only).
+constexpr ShopColour SignLine{"linea", 0xffffffff, 0xffffffff, 0xc829396c, 0xc829396c};
+
+// A box's colours as drawn: the fake letters ink the first 3 of each 6 columns of the top rows.
+struct BoxColours
+{
+    std::uint32_t prefix = 0;
+    std::uint32_t text = 0;
+    std::uint32_t background = 0;
+
+    friend bool operator==(const BoxColours&, const BoxColours&) = default;
+};
+
+constexpr int PrefixColumns = 12;
+
+std::vector<BoxColours> ColoursOfTheBoxes(const Tests::HeadDocuments& heads)
+{
+    std::vector<BoxColours> boxes;
+    for (const Render::GuiDrawCommand& command : heads.documents.list.Commands())
+    {
+        const auto texture = command.texture ? heads.documents.store.Find(*command.texture) : std::nullopt;
+        if (!texture)
+        {
+            ADD_FAILURE() << "a box without its texture";
+            continue;
+        }
+        const auto at = [&texture](int column)
+        {
+            const std::size_t first = 4 * static_cast<std::size_t>(column);
+            std::uint32_t color = 0;
+            for (std::size_t byte = 0; byte < 4; ++byte)
+                color |= static_cast<std::uint32_t>(texture->texture.pixels.at(first + byte)) << (8 * byte);
+            return color;
+        };
+        boxes.push_back({.prefix = at(0), .text = at(PrefixColumns), .background = at(3)});
+    }
+    return boxes;
+}
+
+class Season1HeadColoursTest : public Season1HeadsTest
+{
+protected:
+    static constexpr Core::PixelSize Screen{1024, 768};
+
+    std::vector<BoxColours> Drawn(const Chat::BubblesView& view)
+    {
+        m_heads->windows->ShowTheBubbles(view, m_on);
+        m_heads->documents.list.ClearCommands();
+        m_heads->windows->DrawTheBubbles(m_on, m_heads->documents.list);
+        return ColoursOfTheBoxes(*m_heads);
+    }
+
+    void SetUp() override
+    {
+        Season1HeadsTest::SetUp();
+        ASSERT_FALSE(HasFatalFailure());
+        m_heads.emplace(Screen);
+        ASSERT_TRUE(m_heads->Opened());
+    }
+
+    std::optional<Tests::HeadDocuments> m_heads;
+    Render::CanvasTransform m_on = Render::ScreenLayout::For(Screen).Transform(Render::Canvas::Projected);
+};
+
+// Every word a said line gets, under the mouse or not: under it the text and the background change places, and the
+// prefix keeps its colour. No recorded state has most of these.
+TEST_F(Season1HeadColoursTest, ALinesColoursAreThePortedOnes)
+{
+    std::size_t at = 0;
+    for (const Named& text : TextColours)
+    {
+        for (const Named& background : BackgroundColours)
+        {
+            for (const bool swapped : {false, true})
+            {
+                const Named& prefix = PrefixColours[at++ % PrefixColours.size()];
+                SCOPED_TRACE(std::format("{} on {}, {} {}", text.kind, background.kind, prefix.kind, swapped));
+                Chat::BubblesView view;
+                view.bubbles.push_back(
+                    {.left = 10, .top = 20, .width = 60, .shop = {}, .lines = {}, .hovered = swapped});
+                view.bubbles.back().lines.push_back({.top = 20,
+                                                     .text = "Zorzal",
+                                                     .rows = 14,
+                                                     .textKind = text.kind,
+                                                     .backgroundKind = background.kind,
+                                                     .prefixColumns = PrefixColumns,
+                                                     .prefixKind = prefix.kind,
+                                                     .clampY = false,
+                                                     .swapped = swapped});
+                const BoxColours expected{.prefix = prefix.color,
+                                          .text = swapped ? background.color : text.color,
+                                          .background = swapped ? text.color : background.color};
+                EXPECT_EQ(Drawn(view), std::vector<BoxColours>{expected});
+            }
+        }
+    }
+}
+
+// A shop owner's header and title, by the owner's PK and whether his sign is chosen.
+TEST_F(Season1HeadColoursTest, AShopBubblesColoursAreThePortedOnes)
+{
+    // The header's word and the title's for a plain owner, and for PK 4, 5 and 6 one word for both.
+    const std::array<std::pair<std::size_t, std::size_t>, 4> owners{{{0, 1}, {2, 2}, {3, 3}, {4, 4}}};
+    for (const auto& [headerAt, nameAt] : owners)
+    {
+        for (const bool chosen : {false, true})
+        {
+            const ShopColour& header = ShopColours[headerAt];
+            const ShopColour& name = ShopColours[nameAt];
+            SCOPED_TRACE(std::format("{} {} {}", header.kind, name.kind, chosen));
+            Chat::BubblesView view;
+            view.bubbles.push_back({.left = 10, .top = 20, .width = 96, .shop = {}, .lines = {}, .hovered = false});
+            view.bubbles.back().shop = Chat::BubbleShopView{.top = 20,
+                                                            .header = "Tienda",
+                                                            .headerWidth = 36,
+                                                            .title = "Zorzal",
+                                                            .rows = 14,
+                                                            .headerKind = header.kind,
+                                                            .nameKind = name.kind,
+                                                            .chosen = chosen,
+                                                            .clampY = false};
+            const std::vector<BoxColours> drawn = Drawn(view);
+            ASSERT_EQ(drawn.size(), 2u);
+            // The header is all prefix.
+            EXPECT_EQ(drawn[0].prefix, chosen ? header.chosenText : header.text);
+            EXPECT_EQ(drawn[0].background, chosen ? name.chosenBackground : name.background);
+            // The title has none.
+            EXPECT_EQ(drawn[1].prefix, chosen ? name.chosenText : name.text);
+            EXPECT_EQ(drawn[1].text, chosen ? name.chosenText : name.text);
+            EXPECT_EQ(drawn[1].background, chosen ? name.chosenBackground : name.background);
+        }
+    }
+}
+
+// Every word of a sign's row, chosen or not.
+TEST_F(Season1HeadColoursTest, ASignsColoursAreThePortedOnes)
+{
+    std::vector<ShopColour> kinds(ShopColours.begin(), ShopColours.end());
+    kinds.push_back(SignLine);
+    for (const ShopColour& kind : kinds)
+    {
+        for (const bool chosen : {false, true})
+        {
+            SCOPED_TRACE(std::format("{} {}", kind.kind, chosen));
+            PersonalShop::ShopSignsView view;
+            view.signs.push_back(
+                {.rows = {{.left = 10, .top = 20, .width = 60, .rows = 14, .text = "Zorzal", .kind = kind.kind}},
+                 .chosen = chosen});
+            m_heads->windows->ShowTheSigns(view, Render::Color{}, Render::BlendMode::Alpha, m_on);
+            m_heads->documents.list.ClearCommands();
+            m_heads->windows->DrawTheSigns(m_on, m_heads->documents.list);
+            const std::uint32_t text = chosen ? kind.chosenText : kind.text;
+            const BoxColours expected{
+                .prefix = text, .text = text, .background = chosen ? kind.chosenBackground : kind.background};
+            EXPECT_EQ(ColoursOfTheBoxes(*m_heads), std::vector<BoxColours>{expected});
+        }
+    }
+}
 } // namespace
 } // namespace Client::GameGui

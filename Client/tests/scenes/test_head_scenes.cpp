@@ -1,8 +1,11 @@
 #include "Chat/ChatBubbles.h"
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
+#include "Events/EventMapObject.h"
 #include "Kernel/HudState.h"
 #include "Kernel/WorldState.h"
+#include "Render/GuiDrawList.h"
+#include "Social/PersonalShopTitles.h"
 #include "Ui/ChatInput.h"
 #include "support/BarArt.h"
 #include "support/GuiScenes.h"
@@ -16,6 +19,9 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
+#include <bit>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <optional>
@@ -23,6 +29,7 @@
 #include <utility>
 #include <vector>
 #include <cstddef>
+#include <cstring>
 
 // The bubbles and the signs drawn by season1's documents (chat Task 11): the presses on the bubbles (chat Task 2) leave
 // what they left when the HUD drew them itself (data/heads/presses.txt), and each state hands the next piece the batch
@@ -42,6 +49,21 @@ protected:
         bubble.owner = m_world->HeroIndex();
     }
 };
+
+// The game's own scene, with the macro brake on, no bubble and the hero selling.
+class HeadSignGameTest : public Client::Tests::GuiScene
+{
+protected:
+    void TheWorld() override
+    {
+        m_world->Hud().macroTime = Client::Ui::MacroLockSteps;
+        Client::Social::AddShopTitle(*m_world, m_world->Hero().key, m_world->HeroIndex(), "Vendo armas");
+    }
+};
+
+// 0x40bbd1: where the event object's countdown goes.
+constexpr int CountdownLeft = 10;
+constexpr int CountdownTop = 0x174;
 
 class HeadScenesTest : public Client::Tests::GoldenDataTest
 {
@@ -99,28 +121,68 @@ TEST_F(HeadScenesTest, TheNextPortedPieceGetsTheSameState)
     EXPECT_GT(compared, 0u);
 }
 
-// The game scene opens the two documents itself, and the bubbles are drawn after the macro's time (stage 10), at their
-// own point of the frame.
+// The game scene opens the two documents itself, and the heads are drawn at their own point of the frame: after the
+// macro's time (stage 10) and the event object's countdown (stage 11), the bubbles (12) before the signs (13), and the
+// duel's score (14) after both.
 TEST_F(HeadGameTest, TheHeadsAreDrawnAtTheirPoints)
 {
     EXPECT_TRUE(DocumentOpen("globos"));
     EXPECT_TRUE(DocumentOpen("carteles"));
+    Client::Social::AddShopTitle(*m_world, m_world->Hero().key, m_world->HeroIndex(), "Vendo armas");
+    m_world->Duel().active = 1;
+    constexpr std::string_view Rival = "Brezal";
+    std::memcpy(m_world->Duel().rivalName.data(), Rival.data(), Rival.size());
+    m_world->States().events.eventObject =
+        Client::Events::EventMapObject{.kind = Client::Events::EventMapKind::DevilSquare};
+    m_world->States().events.eventObject->field08 = 1;
+    const std::size_t points = m_guiPoints.size();
+    const std::size_t texts = m_target.Texts().size();
+
+    Run("drawn");
+
+    const auto pointWith = [this](std::size_t from, std::string_view text) -> std::optional<std::size_t>
+    {
+        for (std::size_t at = from; at < m_guiPoints.size(); ++at)
+        {
+            if (std::ranges::find(m_guiPoints[at].texts, text) != m_guiPoints[at].texts.end())
+                return at;
+        }
+        return std::nullopt;
+    };
+    const std::optional<std::size_t> macro = pointWith(points, "Macro Time");
+    ASSERT_TRUE(macro.has_value()) << "the macro time's document drew its text";
+    const std::optional<std::size_t> bubble = pointWith(*macro + 1, "Zorzal");
+    ASSERT_TRUE(bubble.has_value()) << "the bubbles' document drew the hero's after it";
+    const std::optional<std::size_t> sign = pointWith(*bubble + 1, "Vendo armas");
+    ASSERT_TRUE(sign.has_value()) << "the signs' document drew the hero's after the bubble";
+    EXPECT_TRUE(pointWith(*sign + 1, Rival).has_value()) << "the duel's score draws after the heads";
+    EXPECT_FALSE(pointWith(points, Rival).value_or(*sign + 1) <= *sign);
+    // The countdown is the ported text drawer's: it was drawn before the bubbles.
+    const auto countdown =
+        std::find_if(m_target.Texts().begin() + static_cast<std::ptrdiff_t>(texts), m_target.Texts().end(),
+                     [](const auto& drawn) { return drawn.x == CountdownLeft && drawn.y == CountdownTop; });
+    ASSERT_NE(countdown, m_target.Texts().end()) << "the event object drew its countdown";
+    const auto before = static_cast<std::size_t>(countdown - m_target.Texts().begin());
+    EXPECT_LT(before, m_guiPoints[*bubble].textsBefore);
+}
+
+// The scene's own port gives the signs' document the batch's colour and blend: with the macro time on and no bubble,
+// the batch reaches the signs opaque (stage 10), and white.
+TEST_F(HeadSignGameTest, TheSignsDrawInTheBlendAndColourOfTheBatch)
+{
     const std::size_t points = m_guiPoints.size();
 
     Run("drawn");
 
-    std::optional<std::size_t> macro;
-    std::optional<std::size_t> bubble;
-    for (std::size_t at = points; at < m_guiPoints.size(); ++at)
-    {
-        const std::vector<std::string>& texts = m_guiPoints[at].texts;
-        if (std::ranges::find(texts, "Macro Time") != texts.end())
-            macro = at;
-        if (std::ranges::find(texts, "Zorzal") != texts.end())
-            bubble = at;
-    }
-    ASSERT_TRUE(macro.has_value()) << "the macro time's document drew its text";
-    ASSERT_TRUE(bubble.has_value()) << "the bubbles' document drew the hero's";
-    EXPECT_LT(*macro, *bubble);
+    const auto sign = std::find_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
+                                   [](const GuiPoint& point)
+                                   { return std::ranges::find(point.texts, "Vendo armas") != point.texts.end(); });
+    ASSERT_NE(sign, m_guiPoints.end()) << "the signs' document drew the hero's";
+    ASSERT_FALSE(sign->textColors.empty());
+    constexpr std::uint32_t One = std::bit_cast<std::uint32_t>(1.0f);
+    for (const std::array<std::uint32_t, 4>& color : sign->textColors)
+        EXPECT_EQ(color, (std::array<std::uint32_t, 4>{One, One, One, One}));
+    for (const Client::Render::GuiBlend blend : sign->textBlends)
+        EXPECT_EQ(blend, Client::Render::GuiBlend::Opaque);
 }
 } // namespace

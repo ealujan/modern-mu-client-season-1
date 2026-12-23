@@ -276,7 +276,10 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
     for (const DrawnVertex& vertex : drawn)
     {
         if (!vertex.texture.empty())
+        {
             m_guiPoints.back().textColors.push_back(vertex.color);
+            m_guiPoints.back().textBlends.push_back(vertex.blend);
+        }
     }
     if (!drawn.empty())
     {
