@@ -15,6 +15,7 @@
 
 #include <optional>
 #include <string_view>
+#include <vector>
 
 namespace Client::Gui
 {
@@ -34,6 +35,11 @@ void MuRect::OnAttributeChange(const Rml::ElementAttributes& changed)
     if (Changed(changed, "color"))
     {
         m_color = ColorOf(GetAttribute<Rml::String>("color", ""));
+    }
+    if (Changed(changed, "alpha"))
+    {
+        const std::vector<float> numbers = NumbersOf(GetAttribute<Rml::String>("alpha", ""));
+        m_alpha = numbers.empty() ? 1.0f : numbers.front();
     }
     if (Changed(changed, "shape"))
     {
@@ -96,7 +102,9 @@ void MuRect::OnRender()
     m_batch.Begin(canvas.screen);
     m_batch.SetCanvas(canvas);
     SetBatchBlend(m_batch, blend);
-    m_batch.SetColor(m_color);
+    Render::Color color = TintOf(*this).value_or(m_color);
+    color.alpha *= m_alpha;
+    m_batch.SetColor(color);
     const Box box = Shaped(Box{.left = Reference(*this, Rml::PropertyId::Left),
                                .top = Reference(*this, Rml::PropertyId::Top),
                                .width = Reference(*this, Rml::PropertyId::Width, false),

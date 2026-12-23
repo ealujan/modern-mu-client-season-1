@@ -7,6 +7,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -24,10 +25,14 @@ public:
     static constexpr int Height = 13;
     static constexpr int BitCount = 8;
 
+    // Letters `letterWidth` columns wide (a state that needs a text wider than its box, as the login's scrolled
+    // account).
+    explicit CodedLetters(int letterWidth = LetterWidth) : m_letterWidth(letterWidth) {}
+
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * LetterWidth, Height};
+        return {static_cast<int>(text.size()) * m_letterWidth, Height};
     }
 
     void DrawInk(Render::Text::FontKind /*font*/, std::string_view text, int firstColumn,
@@ -36,7 +41,7 @@ public:
         const int rows = static_cast<int>(ink.size()) / Render::Text::TextBoxWidth;
         for (std::size_t letter = 0; letter < text.size(); ++letter)
         {
-            const int column = static_cast<int>(letter) * LetterWidth - firstColumn;
+            const int column = static_cast<int>(letter) * m_letterWidth - firstColumn;
             if (column < 0 || column >= Render::Text::TextBoxWidth)
                 continue;
             const auto byte = static_cast<unsigned char>(text[letter]);
@@ -47,6 +52,9 @@ public:
             }
         }
     }
+
+private:
+    int m_letterWidth;
 };
 
 // The GUI host's fonts (GuiServices::fonts) in CodedLetters, at any screen.
@@ -56,19 +64,37 @@ CodedLettersFor(const Render::ScreenLayout& /*layout*/)
     return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<CodedLetters>());
 }
 
-// The bytes CodedLetters drew into a text box's RGBA texture from its first column: the letters with their mark, up
-// to the first without one. A pixel with alpha from 128 is ink.
-[[nodiscard]] inline std::string DecodedText(const Data::Textures::Texture& texture)
+// The bytes CodedLetters drew into a text box's RGBA texture: the letters with their mark, from the first mark of
+// row 0 up to the first letter without one. A pixel is ink when its alpha is from 128 and it is not the color of the
+// box's last row, which no letter reaches (a text with an opaque background has ink and background of two colors).
+[[nodiscard]] inline std::string DecodedText(const Data::Textures::Texture& texture,
+                                             int letterWidth = CodedLetters::LetterWidth)
 {
     constexpr std::size_t RgbaBytes = 4;
-    const auto inked = [&texture](int row, int column)
+    constexpr std::size_t ColorBytes = 3;
+    const auto pixelAt = [&texture](int row, int column)
     {
-        const std::size_t pixel = static_cast<std::size_t>(row) * static_cast<std::size_t>(texture.textureWidth) +
-                                  static_cast<std::size_t>(column);
-        return pixel * RgbaBytes + 3 < texture.pixels.size() && texture.pixels[pixel * RgbaBytes + 3] >= 0x80;
+        return (static_cast<std::size_t>(row) * static_cast<std::size_t>(texture.textureWidth) +
+                static_cast<std::size_t>(column)) *
+               RgbaBytes;
     };
+    const auto opaque = [&texture](std::size_t pixel)
+    { return pixel + 3 < texture.pixels.size() && texture.pixels[pixel + 3] >= 0x80; };
+    const std::size_t floor = pixelAt(CodedLetters::Height - 1, 0);
+    const auto inked = [&](int row, int column)
+    {
+        const std::size_t pixel = pixelAt(row, column);
+        if (!opaque(pixel))
+            return false;
+        return !opaque(floor) || !std::equal(texture.pixels.begin() + static_cast<std::ptrdiff_t>(pixel),
+                                             texture.pixels.begin() + static_cast<std::ptrdiff_t>(pixel + ColorBytes),
+                                             texture.pixels.begin() + static_cast<std::ptrdiff_t>(floor));
+    };
+    int column = 0;
+    while (column < texture.width && !inked(0, column))
+        ++column;
     std::string text;
-    for (int column = 0; column < texture.width && inked(0, column); column += CodedLetters::LetterWidth)
+    for (; column < texture.width && inked(0, column); column += letterWidth)
     {
         unsigned byte = 0;
         for (int bit = 0; bit < CodedLetters::BitCount; ++bit)

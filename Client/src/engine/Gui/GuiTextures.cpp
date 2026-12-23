@@ -39,12 +39,13 @@ constexpr std::string_view StraightPrefix = "straight:";
 constexpr std::string_view SlotPrefix = "slot:";
 constexpr std::string_view SkinsPrefix = "skins/";
 constexpr std::string_view PngExtension = ".png";
+constexpr std::string_view GamePrefix = "game:";
 constexpr std::uint32_t MaxChannel = 255;
 // The original's interface art, texel for texel (its table loads it with GL_NEAREST); repeating, so a decorator's
 // `repeat` tiles it.
 constexpr Sampling ArtSampling{Filter::Nearest, Wrap::Repeat};
-// As game/Assets/TextureSets.h loads the Interface entries the ported 2D draws the bar with (NearestClamp; other
-// entries, such as the cursors, are LinearClamp, and "straight:" does not read them).
+// As game/Assets/TextureSets.h loads the Interface entries the ported 2D draws the bar with (NearestClamp), for the art
+// the game's sampling does not know.
 constexpr Sampling StraightArtSampling{Filter::Nearest, Wrap::Clamp};
 // A skin's art scales smoothly, as a document with the common elements expects, and does not repeat.
 constexpr Sampling SkinArtSampling{Filter::Linear, Wrap::Clamp};
@@ -66,19 +67,46 @@ bool InRange(std::uint16_t slot, Render::TextureSlot first, std::size_t count)
     return slot >= first.value && slot < first.value + count;
 }
 
+// `source`'s number after its prefix, if it is a whole one.
+std::optional<std::uint16_t> NumberAfter(std::string_view source, std::string_view prefix)
+{
+    const std::string_view number = source.substr(prefix.size());
+    std::uint16_t value = 0;
+    const auto [end, error] = std::from_chars(number.data(), number.data() + number.size(), value);
+    if (error != std::errc{} || end != number.data() + number.size())
+    {
+        return std::nullopt;
+    }
+    return value;
+}
+
 // "slot:<n>"'s n, if it is a GUI text slot, premultiplied or straight.
 std::optional<Render::TextureSlot> TextSlotOf(std::string_view source)
 {
-    const std::string_view number = source.substr(SlotPrefix.size());
-    std::uint16_t slot = 0;
-    const auto [end, error] = std::from_chars(number.data(), number.data() + number.size(), slot);
-    const bool whole = error == std::errc{} && end == number.data() + number.size();
-    if (!whole || !(InRange(slot, Render::FirstGuiTextTextureSlot, Render::GuiTextTextureSlotCount) ||
-                    InRange(slot, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount)))
+    const std::optional<std::uint16_t> number = NumberAfter(source, SlotPrefix);
+    if (!number.has_value())
+    {
+        return std::nullopt;
+    }
+    const std::uint16_t slot = *number;
+    if (!(InRange(slot, Render::FirstGuiTextTextureSlot, Render::GuiTextTextureSlotCount) ||
+          InRange(slot, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount)))
     {
         return std::nullopt;
     }
     return Render::TextureSlot{slot};
+}
+
+// "game:<n>"'s n, if it is a slot the game paints.
+std::optional<Render::TextureSlot> GameSlotOf(std::string_view source)
+{
+    const std::optional<std::uint16_t> number = NumberAfter(source, GamePrefix);
+    if (!number.has_value() ||
+        !InRange(*number, Render::FirstGuildMarkTextureSlot, Render::GamePaintedTextureSlotCount))
+    {
+        return std::nullopt;
+    }
+    return Render::TextureSlot{*number};
 }
 
 // The source without "straight:".
@@ -116,6 +144,11 @@ std::string SlotSource(Render::TextureSlot slot)
     return std::string(SlotPrefix) + std::to_string(slot.value);
 }
 
+std::string GameSource(Render::TextureSlot slot)
+{
+    return std::string(GamePrefix) + std::to_string(slot.value);
+}
+
 void Premultiply(Data::Textures::Texture& texture)
 {
     constexpr std::size_t Alpha = 3;
@@ -130,9 +163,9 @@ void Premultiply(Data::Textures::Texture& texture)
 }
 
 GuiTextures::GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, const ISkinFiles& skins,
-                         Core::Log& log)
+                         Core::Log& log, ArtSamplingOf artSampling)
     : m_store(store), m_dataRoot(std::move(dataRoot)), m_skins(skins), m_log(log),
-      m_used(Render::GuiImageTextureSlotCount, false)
+      m_artSampling(std::move(artSampling)), m_used(Render::GuiImageTextureSlotCount, false)
 {
 }
 
@@ -147,6 +180,12 @@ GuiTextures::~GuiTextures()
     }
 }
 
+Data::Textures::Sampling GuiTextures::StraightSampling(std::string_view path) const
+{
+    const std::optional<Data::Textures::Sampling> known = m_artSampling ? m_artSampling(path) : std::nullopt;
+    return known.value_or(StraightArtSampling);
+}
+
 std::optional<GuiTexture> GuiTextures::Load(std::string_view source)
 {
     if (source.starts_with(SlotPrefix))
@@ -157,14 +196,19 @@ std::optional<GuiTexture> GuiTextures::Load(std::string_view source)
     {
         return SkinArt(source);
     }
+    if (WithoutStraight(source).starts_with(GamePrefix))
+    {
+        return GameSlot(WithoutStraight(source));
+    }
     if (!IsDataSource(source))
     {
         m_log.Error("GUI texture {}: only the Data folder's and the skins' art is read", source);
         return std::nullopt;
     }
     const bool straight = source.starts_with(StraightPrefix);
-    const Data::Textures::TextureSetEntry entry{.path = WithoutStraight(source).substr(DataPrefix.size()),
-                                                .sampling = straight ? StraightArtSampling : ArtSampling};
+    const std::string_view path = WithoutStraight(source).substr(DataPrefix.size());
+    const Data::Textures::TextureSetEntry entry{.path = path,
+                                                .sampling = straight ? StraightSampling(path) : ArtSampling};
     Core::Expected<std::vector<Data::Textures::LoadedTexture>, Data::Textures::TextureSetError> loaded =
         Data::Textures::LoadTextureSet(m_dataRoot, std::span(&entry, 1));
     if (!loaded.HasValue())
@@ -264,6 +308,18 @@ std::optional<GuiTexture> GuiTextures::SkinArt(std::string_view source)
     Premultiply(decoded.Value());
     return Upload(Data::Textures::LoadedTexture{.sampling = SkinArtSampling, .texture = std::move(decoded).Value()},
                   source);
+}
+
+std::optional<GuiTexture> GuiTextures::GameSlot(std::string_view source)
+{
+    const std::optional<Render::TextureSlot> slot = GameSlotOf(source);
+    if (!slot.has_value())
+    {
+        m_log.Error("GUI texture {}: not one of the {} slots the game paints", source,
+                    Render::GamePaintedTextureSlotCount);
+        return std::nullopt;
+    }
+    return GuiTexture{.slot = *slot, .size = {Render::GamePaintedTextureSide, Render::GamePaintedTextureSide}};
 }
 
 std::optional<GuiTexture> GuiTextures::TextSlot(std::string_view source)

@@ -2,21 +2,23 @@
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
 #include "Gui/GuiHost.h"
 #include "Gui/SkinFiles.h"
+#include "Hud/BarView.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Ui/Widget.h"
+#include "support/BarArt.h"
+#include "support/BarScenes.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
-#include "Core/PixelSize.h"
-#include "Hud/BarView.h"
-#include "Render/CanvasTransform.h"
-#include "Ui/Widget.h"
-#include "support/BarArt.h"
-#include "support/BarDocuments.h"
-#include "support/BarScenes.h"
+#include "support/GuiParity.h"
 #include "support/OriginalBarZones.h"
 #include "support/PortedBar.h"
 #include "support/RecordingSink.h"
+#include "support/SkinDocuments.h"
 #include "support/TemporaryFolder.h"
 
 #include <gtest/gtest.h>
@@ -25,7 +27,6 @@
 #include <array>
 #include <cstddef>
 #include <filesystem>
-#include <format>
 #include <fstream>
 #include <ios>
 #include <optional>
@@ -42,14 +43,13 @@ namespace
 using Hud::BarLayer;
 using Tests::BarState;
 using Tests::BarStates;
-using Tests::DrawnVertex;
 
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
 
 std::filesystem::path PortedData()
 {
-    return std::filesystem::path(MU_CLIENT_BAR_DATA_DIR) / "ported-layers.txt";
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "ported-layers.txt";
 }
 
 // How many helps the view shows: a help state's last layer shows its one.
@@ -100,8 +100,9 @@ protected:
     // Each layer of each state, shown and drawn by the documents on `screen`, against the recorded ported drawing.
     void ExpectTheBarOn(Core::PixelSize screen)
     {
-        Tests::BarDocuments documents(screen);
-        ASSERT_NE(documents.windows, nullptr);
+        Tests::SkinDocuments documents(screen);
+        const auto windows = documents.OpenWindows<BarWindows>();
+        ASSERT_NE(windows, nullptr);
         const Render::CanvasTransform hud = Tests::HudOf(screen);
         for (const BarState& state : BarStates)
         {
@@ -112,40 +113,18 @@ protected:
             {
                 const std::string key = Tests::PortedLayerKey(screen, state.name, at.layer);
                 SCOPED_TRACE(key);
-                documents.windows->Show(at.layer, at.view, hud);
+                windows->Show(at.layer, at.view, hud);
                 documents.list.ClearCommands();
-                documents.windows->Draw(at.layer, hud, documents.list);
+                windows->Draw(at.layer, hud, documents.list);
                 const auto ported = m_ported.find(key);
                 ASSERT_NE(ported, m_ported.end());
                 // Every layer draws: the bar's pieces, the AG's number, the orbs and the numbers.
                 EXPECT_FALSE(ported->second.vertices.empty());
-                ExpectTheSameVertices(Tests::GuiVertices(documents.list, documents.store, *m_art),
-                                      ported->second.vertices);
+                Tests::ExpectTheSameVertices(Tests::GuiVertices(documents.list, documents.store, *m_art),
+                                             ported->second.vertices);
             }
         }
-        ExpectNoWarning(documents.sink);
-    }
-
-    static void ExpectNoWarning(const Tests::RecordingSink& sink)
-    {
-        const auto warning = std::ranges::find(sink.levels, Core::LogLevel::Warning);
-        if (warning == sink.levels.end())
-            return;
-        ADD_FAILURE() << std::ranges::count(sink.levels, Core::LogLevel::Warning) << " warnings, the first: "
-                      << sink.lines[static_cast<std::size_t>(warning - sink.levels.begin())];
-    }
-
-    static void ExpectTheSameVertices(const std::vector<DrawnVertex>& drawn, const std::vector<DrawnVertex>& ported)
-    {
-        const auto [first, other] = std::ranges::mismatch(drawn, ported);
-        if (first == drawn.end() && other == ported.end())
-            return;
-        const auto at = static_cast<std::size_t>(first - drawn.begin());
-        ADD_FAILURE() << std::format("{} vertices drawn, {} ported; the first that differs is {}:\n  drawn  ",
-                                     drawn.size(), ported.size(), at)
-                      << (first != drawn.end() ? ::testing::PrintToString(*first) : std::string("none"))
-                      << "\n  ported "
-                      << (other != ported.end() ? ::testing::PrintToString(*other) : std::string("none"));
+        Tests::ExpectNoWarning(documents.sink);
     }
 
     std::optional<Tests::BarArt> m_art;
@@ -182,7 +161,7 @@ TEST(PortedLayersDataTest, ACrlfCopyReadsTheSameLayers)
         const auto read = fromCrlf.find(key);
         ASSERT_NE(read, fromCrlf.end()) << key;
         EXPECT_EQ(read->second.vertices, layer.vertices) << key;
-        EXPECT_EQ(read->second.leaves, layer.leaves) << key;
+        EXPECT_EQ(read->second.handOff, layer.handOff) << key;
     }
 }
 

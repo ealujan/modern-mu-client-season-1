@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -32,6 +33,10 @@ struct GuiTexture
     Core::PixelSize size;
 };
 
+// How the game samples the art of a Data path ("Interface/x.jpg", under Data/): its filter and wrap, or none for art it
+// does not know. The host is given it by the game (GuiServices::artSampling), since engine/Gui reads no game table.
+using ArtSamplingOf = std::function<std::optional<Data::Textures::Sampling>(std::string_view dataPath)>;
+
 // A document's "Data/..." (any case) names a file of the game's Data folder, not one of the skin's; so does
 // "straight:Data/...", the same file as the ported 2D draws it (GuiTextures::Load).
 [[nodiscard]] bool IsDataSource(std::string_view source);
@@ -50,13 +55,20 @@ struct GuiTexture
 // "slot:<n>", the source that names GUI text slot `slot` (GuiTextures::Load).
 [[nodiscard]] std::string SlotSource(Render::TextureSlot slot);
 
+// "game:<n>", the source that names slot `slot` of the textures the game paints itself (the guild marks, the mark
+// editor's colors and the alliance marks, Render::FirstGuildMarkTextureSlot on) (GuiTextures::Load).
+[[nodiscard]] ENGINE_API std::string GameSource(Render::TextureSlot slot);
+
 // An RGBA texture's colors multiplied by its alpha, rounded: RmlUi's convention, which the GUI blends with.
 void Premultiply(Data::Textures::Texture& texture);
 
 class ENGINE_API GuiTextures
 {
 public:
-    GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, const ISkinFiles& skins, Core::Log& log);
+    // `artSampling`: how "straight:" art is sampled (Load); without it, or for art it does not know, Nearest and
+    // clamped.
+    GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, const ISkinFiles& skins, Core::Log& log,
+                ArtSamplingOf artSampling = {});
     // Releases the slots still handed out.
     ~GuiTextures();
     GuiTextures(const GuiTextures&) = delete;
@@ -69,9 +81,10 @@ public:
     // sampled Nearest and repeated, so a decorator's `repeat` tiles it. None, with the reason in the log, if the source
     // is not under Data/, cannot be read, or no slot is free.
     //
-    // "straight:Data/..." is the same art with the file's colors, sampled Nearest and clamped as the game's texture
-    // sets sample the art of the bar (NearestClamp; some other Interface entries, such as the cursors, are LinearClamp,
-    // which this does not give): what the GUI's ported 2D blends draw (Render::GuiBlend).
+    // "straight:Data/..." is the same art with the file's colors, sampled as the game's texture sets sample it
+    // (`artSampling`: the credits' illustrations are LinearClamp, the Esc window's stone NearestRepeat...), and Nearest
+    // and clamped, as the art of the bar is (NearestClamp), when it does not know the file: what the GUI's ported 2D
+    // blends draw (Render::GuiBlend).
     //
     // "skins/<skin>/<file>.png" (any case of ".png") is a skin's own art, read through the skin files and decoded as
     // Data::Textures::DecodePng does: its own size, its colors multiplied by its alpha, sampled Linear and clamped, so
@@ -79,6 +92,11 @@ public:
     //
     // "slot:<n>" is GUI text slot n as mu-text's cache filled it: nothing is loaded, Release leaves it, and its size is
     // the text box's (256 × 32). None, with the reason in the log, for a slot outside the GUI text slots.
+    //
+    // "game:<n>" (or "straight:game:<n>", the same) is slot n of the textures the game paints, from the first guild
+    // mark to the last alliance mark: nothing is loaded, Release leaves it, and its size is the game's 8 × 8. Its
+    // pixels are the game's own, straight, so a document draws them with a mode. None, with the reason in the log, for
+    // a slot outside that range.
     [[nodiscard]] std::optional<GuiTexture> Load(std::string_view source);
     // `size.width` × `size.height` RGBA pixels, row by row from the top, uploaded as given: premultiplied for RmlUi's
     // font pages and for mu-text without a mode, straight for a text with one (the caller's blend says which). Sampled
@@ -93,6 +111,8 @@ public:
     [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view source) const;
 
 private:
+    [[nodiscard]] Data::Textures::Sampling StraightSampling(std::string_view path) const;
+    [[nodiscard]] std::optional<GuiTexture> GameSlot(std::string_view source);
     [[nodiscard]] std::optional<GuiTexture> TextSlot(std::string_view source);
     [[nodiscard]] std::optional<GuiTexture> SkinArt(std::string_view source);
     [[nodiscard]] std::optional<GuiTexture> Upload(Data::Textures::LoadedTexture texture, std::string_view what);
@@ -102,6 +122,7 @@ private:
     std::filesystem::path m_dataRoot;
     const ISkinFiles& m_skins;
     Core::Log& m_log;
+    ArtSamplingOf m_artSampling;
     // One per GUI image slot, true while handed out.
     std::vector<bool> m_used;
 };

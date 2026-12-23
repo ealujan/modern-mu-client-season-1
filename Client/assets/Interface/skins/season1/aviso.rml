@@ -1,0 +1,29 @@
+<rml>
+<head>
+    <link type="text/rcss" href="entrada.rcss"/>
+</head>
+<!-- The notice (0x6429b0): the screen darkened, its box with one line centred or two on the left, the code's box with
+     its text, and the buttons its kind has. -->
+<body data-model="notice">
+<mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0 0 0 0.501960814" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
+<div id="notice-box" mu-zone="box" data-style-left="left + 'dp'" data-style-top="top + 'dp'">
+    <mu-img id="notice-back" src="Data/Interface/message_back.tga" mode="alpha"/>
+    <mu-text data-if="lineCount == 1" font="other12" text-color="ffffffff" box="352" mode="alpha"
+             style="left: 0dp; top: 38dp;" data-attr-text="line0"/>
+    <mu-text data-if="lineCount == 2 && line0 != ''" font="other12" text-color="ffffffff" mode="alpha"
+             style="left: 25dp; top: 32dp;" data-attr-text="line0"/>
+    <mu-text data-if="lineCount == 2 && line1 != ''" font="other12" text-color="ffffffff" mode="alpha"
+             style="left: 25dp; top: 51dp;" data-attr-text="line1"/>
+    <mu-img id="notice-code-box" data-if="kind == 'codigo'" mu-zone="code" src="Data/Interface/delete_secret_number.tga"
+            mode="alpha"/>
+    <mu-text data-if="kind == 'codigo' && code != ''" font="other12" text-color="ffffffff" mode="alpha"
+             style="left: 42dp; top: 84dp;" data-attr-text="code"/>
+    <mu-button class="notice-button" data-if="kind != 'sin-boton'" mu-zone="ok" src="Data/Interface/message_ok_b_all.tga"
+               mode="alpha" data-attr-frame="okFrame" data-attr-state="okState" data-attr-label="okLabel"
+               data-style-left="(kind == 'aceptar' ? 149 : (kind == 'aceptar-cancelar' ? 98 : 209)) + 'dp'"/>
+    <mu-button class="notice-button" data-if="kind == 'aceptar-cancelar' || kind == 'codigo'" mu-zone="cancel"
+               src="Data/Interface/loding_cancel_b_all.tga" mode="alpha" data-attr-frame="cancelFrame"
+               data-attr-state="cancelState" data-attr-label="cancelLabel" data-style-left="(kind == 'aceptar-cancelar' ? 200 : 264) + 'dp'"/>
+</div>
+</body>
+</rml>

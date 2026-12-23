@@ -31,7 +31,7 @@
 #include <utility>
 #include <vector>
 
-// Every skin of the repository (skins Task 4): each window opened as the game opens it, the bar as one set, from the
+// Every skin of the repository (skins Task 4): each window opened as the game opens it, a family as one set, from the
 // folder and from an executable that carries the example.
 namespace Client::GameGui
 {
@@ -60,7 +60,7 @@ std::vector<std::filesystem::path> DocumentsOf(const std::string& skin)
     for (const std::filesystem::directory_entry& file :
          std::filesystem::directory_iterator(InterfaceRoot() / "skins" / skin))
     {
-        if (file.path().extension() == ".rml")
+        if (file.path().extension() == ".rml" && !DefinesTemplates(file.path()))
             documents.push_back(file.path());
     }
     return documents;
@@ -88,8 +88,8 @@ Hud::BarView EverythingShown()
     return view;
 }
 
-// Every window of `skin` opened as the game opens it (the options and the question with Open, the bar as one set),
-// shown and drawn on the Hud canvas.
+// Every window of `skin` opened as the game opens it (WindowSets), shown and drawn on the Hud canvas: the bar with
+// everything its documents can show, the others as their models start.
 class SkinsWindows
 {
 public:
@@ -128,13 +128,17 @@ private:
     void Open()
     {
         const Render::CanvasTransform hud = Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud);
-        for (WindowModel* model : {m_options.get(), m_keep.get()})
+        for (const WindowSet& set : WindowSets())
         {
-            const std::string_view name = model == m_options.get() ? OptionsWindow : KeepWindow;
-            const auto window = m_host->Open(name, model->Bound());
-            ASSERT_TRUE(window.HasValue()) << window.Error();
+            if (std::ranges::equal(set.documents, BarDocuments))
+                continue;
+            m_models.push_back(ModelFor(set.documents.front(), m_target, m_log));
+            ASSERT_NE(m_models.back(), nullptr) << set.documents.front();
+            const auto windows = m_host->OpenSet(set.documents, m_models.back()->Bound(), set.input, set.units);
+            ASSERT_TRUE(windows.HasValue()) << set.documents.front() << ": " << windows.Error();
             m_host->Update();
-            m_host->Render(window.Value(), hud, m_list);
+            for (const Gui::WindowId window : windows.Value())
+                m_host->Render(window, hud, m_list);
         }
         auto bar = BarWindows::Open(*m_host);
         ASSERT_TRUE(bar.HasValue()) << bar.Error();
@@ -155,8 +159,7 @@ private:
     std::vector<std::string> m_texts;
     std::map<std::string, int> m_ems;
     CountingTarget m_target;
-    std::unique_ptr<WindowModel> m_options = ModelFor(OptionsWindow, m_target, m_log);
-    std::unique_ptr<WindowModel> m_keep = ModelFor(KeepWindow, m_target, m_log);
+    std::vector<std::unique_ptr<WindowModel>> m_models;
     // Before the host, which releases its meshes from it.
     Render::GuiDrawList m_list;
     std::unique_ptr<Gui::GuiHost> m_host;
@@ -180,6 +183,14 @@ void ExpectCallsItsModel(const std::filesystem::path& rml)
             << rml << " calls " << action << ", which its model does not have";
     }
     EXPECT_TRUE(events.notCalls.empty()) << rml << " writes a field: " << events.notCalls.front();
+}
+
+std::size_t DocumentCount()
+{
+    std::size_t documents = 0;
+    for (const WindowSet& set : WindowSets())
+        documents += set.documents.size();
+    return documents;
 }
 
 struct SkinCase
@@ -212,7 +223,7 @@ TEST_P(EverySkin, EveryWindowOfEverySkinOpensAsTheGameOpensIt)
             continue;
         SCOPED_TRACE(skin);
         const SkinsWindows windows(skin, skins);
-        EXPECT_GE(windows.Files().size(), 6u);
+        EXPECT_EQ(windows.Files().size(), DocumentCount());
         for (const Gui::GuiWindowFiles& window : windows.Files())
             EXPECT_FALSE(window.fellBack);
         windows.ExpectNoProblem(skin);
@@ -232,13 +243,15 @@ INSTANTIATE_TEST_SUITE_P(Skins, EverySkin,
 
 TEST(Skins, EveryDocumentIsAWindowsDocument)
 {
+    const std::vector<WindowSet> sets = WindowSets();
     for (const std::string& skin : SkinNames())
     {
         for (const std::filesystem::path& rml : DocumentsOf(skin))
         {
             const std::string window = rml.stem().string();
-            const bool known = window == OptionsWindow || window == KeepWindow ||
-                               std::ranges::find(BarDocuments, window) != BarDocuments.end();
+            const bool known =
+                std::ranges::any_of(sets, [&window](const WindowSet& set)
+                                    { return std::ranges::find(set.documents, window) != set.documents.end(); });
             EXPECT_TRUE(known) << rml << " is no window's document: the game would never open it";
         }
     }
@@ -258,7 +271,8 @@ TEST(Skins, ASkinReadsOnlyItsFolderSeason1AndData)
                 EXPECT_TRUE(file.starts_with(own) || file.starts_with("skins/season1/")) << skin << ": " << file;
             for (const std::string& art : window.art)
             {
-                EXPECT_TRUE(art.starts_with("Data/") || art.starts_with("straight:Data/") || art.starts_with(own))
+                EXPECT_TRUE(art.starts_with("Data/") || art.starts_with("straight:Data/") || art.starts_with("game:") ||
+                            art.starts_with("straight:game:") || art.starts_with(own))
                     << skin << ": " << art;
             }
         }

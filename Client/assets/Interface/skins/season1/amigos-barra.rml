@@ -1,0 +1,23 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+</head>
+<body data-model="oldWindows">
+<!-- 0x4a5120, the bar's friends icons, between the bar's layers: the pressed button with the friends window open, the
+     man with waiting chats while lit, and the letter, from the button's corner. The batch is the bar's, in alpha. -->
+<div id="iconos">
+    <mu-img data-if="iconsFriendsOpen" src="Data/Interface/win_push.jpg" mode="alpha" data-attr-uv="iconsPushUv"
+            data-style-left="iconsLeft + 'dp'" data-style-top="iconsTop + 'dp'"
+            data-style-width="iconsWidth + 'dp'" data-style-height="iconsHeight + 'dp'"/>
+    <mu-img data-if="iconsFriendsOpen && iconsManLit" src="Data/Interface/win_man.jpg" mode="alpha"
+            uv="0 0.4375 0.78125 0.4375" data-style-left="(iconsLeft + 7) + 'dp'"
+            data-style-top="(iconsTop + 3) + 'dp'" style="width: 25dp; height: 14dp;"/>
+    <mu-img data-if="!iconsFriendsOpen && iconsManLit" src="Data/Interface/win_man.jpg" mode="alpha"
+            uv="0 0 0.78125 0.4375" data-style-left="(iconsLeft + 4) + 'dp'"
+            data-style-top="(iconsTop + 2) + 'dp'" style="width: 25dp; height: 14dp;"/>
+    <mu-img data-if="iconsLetterShown" src="Data/Interface/win_letter.jpg" mode="alpha" uv="0 0 0.9375 0.5625"
+            data-style-left="(iconsLeft + (iconsFriendsOpen ? 36 : 33)) + 'dp'"
+            data-style-top="(iconsTop + (iconsFriendsOpen ? 7 : 5)) + 'dp'" style="width: 15dp; height: 9dp;"/>
+</div>
+</body>
+</rml>

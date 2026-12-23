@@ -1,0 +1,50 @@
+/*
+ * season1's front end at the character selection (front end Task 6), in four documents that share this sheet: the bar
+ * (seleccion), the create window's base (crear-fondo) and the window (crear), and the balloons over the characters
+ * (globos-seleccion). The selection's Esc window and notice are the login's documents (menu and aviso, entrada.rcss).
+ * Every place and size is the ported drawing's own number, in the pixels of the canvas's area (the documents are in
+ * GuiUnits::AreaPixels), from the corner of each window, which the model gives (`left`, `top`). The documents take no
+ * input: the game keeps every press and reads the places it clicks from the zones (mu-zone).
+ */
+
+body {
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-button, div {
+    position: absolute;
+    display: block;
+}
+
+.origin { left: 0dp; top: 0dp; }
+
+/* seleccion: 0x63e820 and 0x63ec00. The bar is 54 high; its pieces hang from the left or, those the original hangs from
+   the screen's right edge (the ornament, 189 wide at W - 189, and text 1710 at W - 464), from the bar's right edge,
+   which is 22 inside it: `width - 167` and `width - 442` from the bar's corner. */
+#bar { height: 54dp; }
+#bar-ornament { top: -46dp; width: 189dp; height: 103dp; }
+#bar-strip { left: 0dp; top: 33dp; height: 21dp; }
+#bar-notice { left: 7dp; top: 40dp; }
+#bar-right { top: 40dp; }
+#bar-buttons { height: 30dp; }
+.bar-button { top: 0dp; width: 54dp; height: 30dp; }
+#bar-create { left: 0dp; }
+#bar-menu { left: 55dp; }
+
+/* crear: 0x63e0a0, the box of 454 x 406 from the window's corner. */
+#create-window { width: 454dp; height: 406dp; }
+#create-preview { left: 0dp; top: 0dp; width: 410dp; height: 335dp; }
+#create-name-back { left: 0dp; top: 317dp; width: 346dp; height: 38dp; }
+#create-attributes-box { left: 346dp; top: 50dp; width: 108dp; }
+#create-strip { left: 0dp; top: 355dp; width: 454dp; height: 51dp; }
+.create-class { left: 346dp; width: 108dp; height: 26dp; }
+#create-ok { left: 346dp; top: 325dp; width: 54dp; height: 30dp; }
+#create-cancel { left: 400dp; top: 325dp; width: 54dp; height: 30dp; }
+.attribute-value { left: 422dp; }
+.attribute-label { left: 368dp; }
+.description-line { left: 10dp; }
+#description-0 { top: 367dp; }
+#description-1 { top: 386dp; }
+
+/* globos-seleccion: 0x63ca20, the box of 118 x 54 and its lines. */
+.balloon-box { width: 118dp; height: 54dp; }

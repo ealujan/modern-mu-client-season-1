@@ -1,21 +1,15 @@
 #include "test_game_t16_support.h"
 
-#include "Audio/SoundId.h"
-#include "Core/ILogSink.h"
-#include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "Crt/CrtRandom.h"
 #include "Gui/BarWindows.h"
 #include "Gui/GuiHost.h"
-#include "Gui/SkinFiles.h"
-#include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Network/Packet.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
+#include "Render/ModelVertex.h"
+#include "Render/Pass3D.h"
 #include "Render/ScreenLayout.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
@@ -23,237 +17,131 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "support/Bytes.h"
-#include "support/CodedLetters.h"
-#include "support/DocumentBar.h"
-#include "support/FakeClock.h"
-#include "support/FakeTextureStore.h"
-#include "support/GoldenDir.h"
+#include "support/GuiParity.h"
+#include "support/GuiScenes.h"
 #include "support/RecordingFrameTarget.h"
-#include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
 
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <format>
 #include <fstream>
+#include <format>
 #include <ios>
 #include <iterator>
 #include <memory>
 #include <optional>
 #include <ostream>
+#include <sstream>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 // The bar's clicks and helps in a game scene (bar Task 6), where the steps and the helps ask the bar's documents for
 // their zones: each press does what it did with the ported rectangles (data/bar/presses.txt, recorded before), a
-// window over the bar keeps its press, and the zones are the last draw's. Since bar Task 7 the documents draw the bar,
-// a help's text with it, in letters the test reads back (CodedLetters).
+// window over the bar keeps its press, and the zones are the last draw's.
 namespace
 {
-using Client::Input::InputEvent;
 using Client::Input::Key;
 using Client::Input::MouseButton;
-
-constexpr Client::Core::PixelSize Screen{1920, 1080};
+using Client::Render::Canvas;
+using Client::Tests::Escaped;
+using Client::Tests::Gesture;
+using Client::Tests::ScenePress;
 
 std::filesystem::path PressesData()
 {
-    return std::filesystem::path(MU_CLIENT_BAR_DATA_DIR) / "presses.txt";
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "presses.txt";
 }
 
-enum class Gesture : std::uint8_t
-{
-    Left,
-    Right,
-    Hover,
-    CtrlOne,
-};
+// The header a recording of the script writes.
+constexpr std::string_view PressesHeader =
+    "bar Task 6, Step 1: each frame of the presses on the bar (test_bar_scenes.cpp's Script) at 1920 x 1080,\n"
+    "recorded with the ported rectangles at 5623fa3c: the state after the step, the rand() after the draw\n"
+    "with the texts it drew, and the packets the GameServer got.";
 
-// A gesture at a point of the Hud canvas, in reference units.
-struct Press
+// The recording of each screen's potions: the 1920 x 1080 one is potions.txt.
+std::filesystem::path PotionsData(Client::Core::PixelSize screen)
 {
-    std::string_view name;
-    Gesture gesture = Gesture::Left;
-    float x = 0.0f;
-    float y = 0.0f;
-};
+    const std::string name =
+        screen.width == 1920 ? "potions.txt" : std::format("potions-{}x{}.txt", screen.width, screen.height);
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / name;
+}
+
+std::string PotionsHeader(Client::Core::PixelSize screen)
+{
+    return std::format(
+        "inventory Task 5, Step 1: the vertices of the UI items' pass (the quick slots' apple, mana potion\n"
+        "and antidote on the bar) at {} x {}: the count, then each vertex's x, y and z as float bits,\n"
+        "recorded with the potions at 208 + 31 x slot, 454 (before they stood on the bar's zones).",
+        screen.width, screen.height);
+}
 
 // Each zone in turn, at its middle (and both sides of some edges), in an order where the panels toggle: the buttons,
 // the helps, the skill's hover and button, the list's skills (slot 3 in the first row, 22 in the second) and Ctrl + 1
 // on slot 5, the raven's four orders, the quick slots with both buttons, and the strip.
-constexpr std::array<Press, 37> Script{{
-    {"world", Gesture::Hover, 320.0f, 200.0f},
-    {"commands", Gesture::Left, 32.0f, 443.0f},
-    {"commands-top", Gesture::Left, 32.0f, 434.0f},
-    {"commands-help-bottom", Gesture::Left, 32.0f, 453.0f},
-    {"guild", Gesture::Left, 608.0f, 468.0f},
-    {"friends", Gesture::Left, 608.0f, 444.0f},
-    {"party", Gesture::Left, 360.0f, 464.0f},
-    {"character", Gesture::Left, 391.0f, 464.0f},
-    {"inventory", Gesture::Left, 422.0f, 464.0f},
-    {"inventory-left-in", Gesture::Left, 410.0f, 452.0f},
-    {"inventory-left-out", Gesture::Left, 409.5f, 460.0f},
-    {"inventory-right-in", Gesture::Left, 433.5f, 460.0f},
-    {"inventory-right-out", Gesture::Left, 434.0f, 460.0f},
-    {"life", Gesture::Left, 123.0f, 456.0f},
-    {"mana", Gesture::Left, 515.0f, 456.0f},
-    {"experience", Gesture::Left, 320.0f, 442.0f},
-    {"ag", Gesture::Left, 558.0f, 455.0f},
-    {"skill-hover", Gesture::Hover, 320.0f, 462.0f},
-    {"skill-open", Gesture::Left, 320.0f, 462.0f},
-    {"list-slot-3", Gesture::Left, 112.0f, 391.0f},
-    {"skill-reopen", Gesture::Left, 320.0f, 462.0f},
-    {"list-slot-22", Gesture::Left, 80.0f, 339.0f},
-    {"skill-reopen-keys", Gesture::Left, 320.0f, 462.0f},
-    {"list-slot-5-ctrl-1", Gesture::CtrlOne, 176.0f, 391.0f},
-    {"raven-0", Gesture::Left, 272.0f, 348.0f},
-    {"skill-reopen-1", Gesture::Left, 320.0f, 462.0f},
-    {"raven-1", Gesture::Left, 304.0f, 348.0f},
-    {"skill-reopen-2", Gesture::Left, 320.0f, 462.0f},
-    {"raven-2", Gesture::Left, 336.0f, 348.0f},
-    {"skill-reopen-3", Gesture::Left, 320.0f, 462.0f},
-    {"raven-3", Gesture::Left, 368.0f, 348.0f},
-    {"quick-slot-0-left", Gesture::Left, 218.0f, 462.0f},
-    {"quick-slot-0-right", Gesture::Right, 218.0f, 462.0f},
-    {"quick-slot-1-right", Gesture::Right, 249.0f, 462.0f},
-    {"quick-slot-2-right", Gesture::Right, 280.0f, 462.0f},
-    {"strip", Gesture::Left, 300.0f, 440.0f},
-    {"world-again", Gesture::Hover, 320.0f, 200.0f},
-}};
-
-// The repository's skins, with a text after one file's own: a rule that moves a zone or a window.
-class BarSkins final : public Client::Gui::ISkinFiles
+const std::vector<ScenePress>& Script()
 {
-public:
-    void Append(std::string file, std::string text)
-    {
-        m_file = std::move(file);
-        m_text = std::move(text);
-    }
-
-    [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
-    {
-        std::optional<std::string> read = m_files.Read(path);
-        if (read && !m_file.empty() && path.ends_with(m_file))
-            *read += m_text;
-        return read;
-    }
-
-    [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override
-    {
-        return m_files.Stamp(path);
-    }
-
-    [[nodiscard]] bool HasFolder(std::string_view path) const override
-    {
-        return m_files.HasFolder(path);
-    }
-
-private:
-    Client::Gui::FolderSkinFiles m_files{Client::Tests::RepoDataDir().parent_path() / "Interface"};
-    std::string m_file;
-    std::string m_text;
-};
-
-std::string Escaped(std::string_view text)
-{
-    std::string escaped;
-    for (const char letter : text)
-    {
-        const auto byte = static_cast<unsigned char>(letter);
-        if (byte >= 0x20 && byte < 0x7f && letter != '\\' && letter != '|')
-            escaped.push_back(letter);
-        else
-            escaped += std::format("\\x{:02x}", byte);
-    }
-    return escaped;
-}
-
-// The calls of rand() from `from` to `to`.
-std::uint64_t RandomsBetween(std::uint32_t from, std::uint32_t to)
-{
-    constexpr std::uint64_t Limit = 50'000'000;
-    Client::Crt::CrtRandom random(from);
-    for (std::uint64_t count = 0; count < Limit; ++count)
-    {
-        if (random.State() == to)
-            return count;
-        static_cast<void>(random.Next());
-    }
-    ADD_FAILURE() << "no rand() count reaches the state";
-    return Limit;
+    static const std::vector<ScenePress> script{
+        {Gesture::Hover, Canvas::Hud, {320.0f, 200.0f}, Key{}, "world"},
+        {Gesture::Left, Canvas::Hud, {32.0f, 443.0f}, Key{}, "commands"},
+        {Gesture::Left, Canvas::Hud, {32.0f, 434.0f}, Key{}, "commands-top"},
+        {Gesture::Left, Canvas::Hud, {32.0f, 453.0f}, Key{}, "commands-help-bottom"},
+        {Gesture::Left, Canvas::Hud, {608.0f, 468.0f}, Key{}, "guild"},
+        {Gesture::Left, Canvas::Hud, {608.0f, 444.0f}, Key{}, "friends"},
+        {Gesture::Left, Canvas::Hud, {360.0f, 464.0f}, Key{}, "party"},
+        {Gesture::Left, Canvas::Hud, {391.0f, 464.0f}, Key{}, "character"},
+        {Gesture::Left, Canvas::Hud, {422.0f, 464.0f}, Key{}, "inventory"},
+        {Gesture::Left, Canvas::Hud, {410.0f, 452.0f}, Key{}, "inventory-left-in"},
+        {Gesture::Left, Canvas::Hud, {409.5f, 460.0f}, Key{}, "inventory-left-out"},
+        {Gesture::Left, Canvas::Hud, {433.5f, 460.0f}, Key{}, "inventory-right-in"},
+        {Gesture::Left, Canvas::Hud, {434.0f, 460.0f}, Key{}, "inventory-right-out"},
+        {Gesture::Left, Canvas::Hud, {123.0f, 456.0f}, Key{}, "life"},
+        {Gesture::Left, Canvas::Hud, {515.0f, 456.0f}, Key{}, "mana"},
+        {Gesture::Left, Canvas::Hud, {320.0f, 442.0f}, Key{}, "experience"},
+        {Gesture::Left, Canvas::Hud, {558.0f, 455.0f}, Key{}, "ag"},
+        {Gesture::Hover, Canvas::Hud, {320.0f, 462.0f}, Key{}, "skill-hover"},
+        {Gesture::Left, Canvas::Hud, {320.0f, 462.0f}, Key{}, "skill-open"},
+        {Gesture::Left, Canvas::Hud, {112.0f, 391.0f}, Key{}, "list-slot-3"},
+        {Gesture::Left, Canvas::Hud, {320.0f, 462.0f}, Key{}, "skill-reopen"},
+        {Gesture::Left, Canvas::Hud, {80.0f, 339.0f}, Key{}, "list-slot-22"},
+        {Gesture::Left, Canvas::Hud, {320.0f, 462.0f}, Key{}, "skill-reopen-keys"},
+        {Gesture::CtrlKey, Canvas::Hud, {176.0f, 391.0f}, Key::Digit1, "list-slot-5-ctrl-1"},
+        {Gesture::Left, Canvas::Hud, {272.0f, 348.0f}, Key{}, "raven-0"},
+        {Gesture::Left, Canvas::Hud, {320.0f, 462.0f}, Key{}, "skill-reopen-1"},
+        {Gesture::Left, Canvas::Hud, {304.0f, 348.0f}, Key{}, "raven-1"},
+        {Gesture::Left, Canvas::Hud, {320.0f, 462.0f}, Key{}, "skill-reopen-2"},
+        {Gesture::Left, Canvas::Hud, {336.0f, 348.0f}, Key{}, "raven-2"},
+        {Gesture::Left, Canvas::Hud, {320.0f, 462.0f}, Key{}, "skill-reopen-3"},
+        {Gesture::Left, Canvas::Hud, {368.0f, 348.0f}, Key{}, "raven-3"},
+        {Gesture::Left, Canvas::Hud, {218.0f, 462.0f}, Key{}, "quick-slot-0-left"},
+        {Gesture::Right, Canvas::Hud, {218.0f, 462.0f}, Key{}, "quick-slot-0-right"},
+        {Gesture::Right, Canvas::Hud, {249.0f, 462.0f}, Key{}, "quick-slot-1-right"},
+        {Gesture::Right, Canvas::Hud, {280.0f, 462.0f}, Key{}, "quick-slot-2-right"},
+        {Gesture::Left, Canvas::Hud, {300.0f, 440.0f}, Key{}, "strip"},
+        {Gesture::Hover, Canvas::Hud, {320.0f, 200.0f}, Key{}, "world-again"},
+    };
+    return script;
 }
 
 // The game scene in Lorencia on a 1920 × 1080 screen, with the GUI host as Main makes it, the panels' owners and the
 // bar of a hero with 25 skills, the raven and the quick slots' potions.
-class BarScenesTest : public Client::Tests::T16::SceneTest
+class BarScenesTest : public Client::Tests::GuiScene
 {
 protected:
-    void SetUp() override
+    explicit BarScenesTest(Client::Core::PixelSize screen = {1920, 1080}) : GuiScene(screen) {}
+
+    void TheWorld() override
     {
-        SceneTest::SetUp();
-        if (HasFatalFailure())
-            return;
-        ASSERT_NO_FATAL_FAILURE(EnterTheGame());
-        for (int step = 0; step < 31; ++step)
-            Step();
-        ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-        HideTheSiegePanel();
         TheBar();
-        static_cast<void>(Sent());
-        m_texts = m_target.Texts().size();
-        m_guiTexts = m_guiPoints.size();
-    }
-
-    // The scene entered with the host, before its first step.
-    void EnterTheGame()
-    {
-        auto created = Client::Gui::GuiHost::Create(Client::Gui::GuiServices{.textures = m_guiTextures,
-                                                                             .clock = m_guiClock,
-                                                                             .log = m_guiLog,
-                                                                             .dataRoot = m_dataRoot,
-                                                                             .skins = m_skins,
-                                                                             .skin = Skin(),
-                                                                             .fonts = Client::Tests::CodedLettersFor},
-                                                    Screen);
-        ASSERT_TRUE(created.HasValue()) << created.Error();
-        m_gui = std::move(created).Value();
-        m_target.onGui = [this](const Client::Render::GuiDrawList& list) { RecordTheGui(list); };
-        m_panels.emplace(*m_resources, Client::Session::WiresOf(m_online->session));
-        m_target.SetScreen(Screen);
-        Client::Scenes::SceneContext context = Context();
-        context.textMeasure = &m_letters;
-        context.gui = m_gui.get();
-        m_ownedScene = std::make_unique<Client::Scenes::GameScene>(context, &m_online->session, m_models.get(),
-                                                                   &m_data->items->table, &m_models->TextureSlots(),
-                                                                   &*m_data->gates, &*m_data->skills, &*m_data->text);
-        m_scene = m_ownedScene.get();
-        const auto entered = m_scene->Enter();
-        ASSERT_TRUE(entered.HasValue()) << entered.Error();
-        m_clock.Advance(std::chrono::seconds{4});
-    }
-
-    // The host's skin: season1, whose presses presses.txt recorded.
-    [[nodiscard]] virtual std::string Skin() const
-    {
-        return std::string(Client::Gui::Season1Skin);
-    }
-
-    void TearDown() override
-    {
-        if (m_scene != nullptr)
-            m_scene->Leave();
-        m_ownedScene.reset();
-        m_scene = nullptr;
-        SceneTest::TearDown();
     }
 
     // Life 30 of 100, mana 50 of 100, a level, AG 20 of 36, the 25 skills of the bar's tests with a hidden one after
@@ -294,71 +182,13 @@ protected:
         item.occupied = 1;
     }
 
-    // Main's routing (Platform::Sdl::PumpEvents with the host's offer): the game gets what no window took.
-    void Send(const InputEvent& event)
+    // The vertices of the UI items' pass of a frame (the quick slots' potions) with the pass that drew them.
+    struct Potions
     {
-        if (!m_gui->Offer(event, m_input))
-            m_input.Apply(event);
-    }
-
-    // To that point of the 1920 × 1080 screen's Hud canvas, at the interface size now.
-    void MoveTo(float x, float y)
-    {
-        const Client::Render::CanvasTransform hud =
-            Client::Render::ScreenLayout::For(Screen).Transform(Client::Render::Canvas::Hud);
-        MoveToPixel(hud.X(x), hud.Y(y));
-    }
-
-    void MoveToPixel(float x, float y)
-    {
-        Send({.kind = InputEvent::Kind::Motion, .x = x, .y = y});
-    }
-
-    // A frame as Main runs it: the step, the host's update, the draw and the network. Its line: the state after the
-    // step and after the draw, and what went to the GameServer.
-    std::string Frame(std::string_view label)
-    {
-        const std::uint32_t before = m_cloth->random.State();
-        m_scene->Step(m_input);
-        m_input.ConsumeEdges();
-        const std::uint32_t stepped = m_cloth->random.State();
-        std::string line = std::format("{} step {}", label, StepState(before, stepped));
-        m_gui->Update();
-        Draw();
-        const std::uint32_t drawn = m_cloth->random.State();
-        line += std::format(" | draw rand={:08x}+{} texts={}", drawn, RandomsBetween(stepped, drawn), NewTexts());
-        static_cast<void>(m_online->session.Poll());
-        line += " | sent" + SentPackets();
-        m_clock.Advance(Client::Tests::T16::FrameTime);
-        if (m_scene->Failure())
-            ADD_FAILURE() << label << ": " << *m_scene->Failure();
-        return line;
-    }
-
-    std::string StepState(std::uint32_t before, std::uint32_t stepped) const
-    {
-        const Client::Ui::GameUiState& ui = m_world->GameUi();
-        const Client::Kernel::MouseState& mouse = m_world->Mouse();
-        const std::optional<Client::Audio::SoundId>& sound = m_world->LastSoundId();
-        return std::format("rand={:08x}+{} panels={:08x} list={} onUi={} update={}/{} click={} held={} right={} "
-                           "skill={} tooltip={}@{},{} keys={} sound={}",
-                           stepped, RandomsBetween(before, stepped), OpenPanels(), ui.skillListOpen, ui.mouseOnUi,
-                           mouse.updateTime, mouse.updateTimeMax, mouse.pendingClick ? 1 : 0, mouse.leftHeld ? 1 : 0,
-                           ui.rightClick ? 1 : 0, m_world->Hero().skillIndex, ui.skillTooltip, ui.skillTooltipX,
-                           ui.skillTooltipY, Keys(), sound ? sound->Value() : -1);
-    }
-
-    // Whether a window of the host shows that skin document.
-    [[nodiscard]] bool DocumentOpen(std::string_view document) const
-    {
-        const std::string ending = std::format("/{}.rml", document);
-        return std::ranges::any_of(m_gui->OpenFiles(),
-                                   [&ending](const Client::Gui::GuiWindowFiles& window)
-                                   {
-                                       return std::ranges::any_of(window.skinFiles, [&ending](const std::string& file)
-                                                                  { return file.ends_with(ending); });
-                                   });
-    }
+        Client::Render::Pass3D pass;
+        std::vector<glm::vec3> positions;
+    };
+    Potions PotionsDrawn();
 
     [[nodiscard]] std::size_t BarDocumentsOpen() const
     {
@@ -384,174 +214,12 @@ protected:
         Receive(Client::Tests::Bytes({0xc1, 8, 0xf3, 0x11, 0xfe, 0, slot, skill}));
         ASSERT_FALSE(m_pollFailure.has_value()) << *m_pollFailure;
     }
-
-    // A frame whose line the test does not read.
-    void Run(std::string_view label)
-    {
-        static_cast<void>(Frame(label));
-    }
-
-    void Button(MouseButton button, bool down)
-    {
-        Send({.kind = down ? InputEvent::Kind::ButtonDown : InputEvent::Kind::ButtonUp, .button = button});
-    }
-
-    // The panels' bits that PanelRegistry finds open, asked with a rand() of its own.
-    std::uint32_t OpenPanels() const
-    {
-        Client::Crt::CrtRandom scratch;
-        Client::Ui::PanelRegistry panels(*m_world, scratch);
-        std::uint32_t open = 0;
-        for (std::uint32_t bit = 1; bit <= Client::Ui::InventoryPanel; bit <<= 1)
-        {
-            if (panels.IsOpen(bit))
-                open |= bit;
-        }
-        return open;
-    }
-
-    std::string Keys() const
-    {
-        std::string keys;
-        const auto& slots = m_world->OwnCharacter().skillKeys[0];
-        for (std::size_t slot = 0; slot < slots.size(); ++slot)
-        {
-            if (slots[slot] != 0xff)
-                keys += std::format("{}:{},", slot, slots[slot]);
-        }
-        return keys.empty() ? "-" : keys;
-    }
-
-    // A point of the frame where the GUI drew: the frame's events before it, whether it drew anything, and its texts
-    // with how many of the text drawer's came before them.
-    struct GuiPoint
-    {
-        std::size_t frame = 0;
-        std::size_t events = 0;
-        bool drew = false;
-        std::size_t textsBefore = 0;
-        std::vector<std::string> texts;
-    };
-
-    void RecordTheGui(const Client::Render::GuiDrawList& list)
-    {
-        m_guiPoints.push_back(GuiPoint{.frame = m_target.frames.size() - 1,
-                                       .events = m_target.frames.back().events.size(),
-                                       .drew = !list.Commands().empty(),
-                                       .textsBefore = m_target.Texts().size(),
-                                       .texts = Client::Tests::DecodedGuiTexts(list, m_guiTextures)});
-    }
-
-    // The texts drawn since the last call, the text drawer's and the GUI's (a help's, in the bar's documents), in the
-    // order the frame drew them.
-    std::string NewTexts()
-    {
-        std::string texts;
-        const auto& all = m_target.Texts();
-        const auto guiTextsUpTo = [this, &texts](std::size_t drawn)
-        {
-            for (; m_guiTexts < m_guiPoints.size() && m_guiPoints[m_guiTexts].textsBefore <= drawn; ++m_guiTexts)
-            {
-                for (const std::string& text : m_guiPoints[m_guiTexts].texts)
-                    texts += Escaped(text) + "|";
-            }
-        };
-        for (; m_texts < all.size(); ++m_texts)
-        {
-            guiTextsUpTo(m_texts);
-            texts += Escaped(all[m_texts].text) + "|";
-        }
-        guiTextsUpTo(all.size());
-        return texts.empty() ? "-" : texts;
-    }
-
-    std::string SentPackets()
-    {
-        std::string bytes;
-        for (const Client::Network::Packet& packet : Sent().packets)
-        {
-            bytes += " ";
-            for (const std::byte byte : packet.Bytes())
-                bytes += std::format("{:02x}", static_cast<unsigned>(byte));
-        }
-        return bytes.empty() ? " -" : bytes;
-    }
-
-    // The press's frames: the mouse there for a frame, then the button or the keys down for one and up for one.
-    std::vector<std::string> Play(const Press& press)
-    {
-        std::vector<std::string> lines;
-        MoveTo(press.x, press.y);
-        lines.push_back(Frame(std::format("{} move", press.name)));
-        switch (press.gesture)
-        {
-        case Gesture::Hover:
-            lines.push_back(Frame(std::format("{} hover", press.name)));
-            break;
-        case Gesture::Left:
-        case Gesture::Right:
-        {
-            const MouseButton button = press.gesture == Gesture::Left ? MouseButton::Left : MouseButton::Right;
-            Send({.kind = InputEvent::Kind::ButtonDown, .button = button});
-            lines.push_back(Frame(std::format("{} down", press.name)));
-            Send({.kind = InputEvent::Kind::ButtonUp, .button = button});
-            lines.push_back(Frame(std::format("{} up", press.name)));
-            break;
-        }
-        case Gesture::CtrlOne:
-            Send({.kind = InputEvent::Kind::KeyDown, .key = Key::CtrlLeft});
-            Send({.kind = InputEvent::Kind::KeyDown, .key = Key::Digit1});
-            lines.push_back(Frame(std::format("{} keys", press.name)));
-            Send({.kind = InputEvent::Kind::KeyUp, .key = Key::Digit1});
-            Send({.kind = InputEvent::Kind::KeyUp, .key = Key::CtrlLeft});
-            lines.push_back(Frame(std::format("{} release", press.name)));
-            break;
-        }
-        return lines;
-    }
-
-    std::vector<std::string> PlayTheScript()
-    {
-        std::vector<std::string> lines;
-        for (const Press& press : Script)
-        {
-            for (std::string& line : Play(press))
-                lines.push_back(std::move(line));
-        }
-        return lines;
-    }
-
-    Client::Tests::RecordingSink m_guiSink;
-    Client::Core::Log m_guiLog{m_guiSink, Client::Core::LogLevel::Debug};
-    Client::Tests::FakeClock m_guiClock;
-    Client::Tests::FakeTextureStore m_guiTextures;
-    BarSkins m_skins;
-    std::unique_ptr<Client::Gui::GuiHost> m_gui;
-    std::optional<Client::Session::GamePanelSet> m_panels;
-    std::size_t m_texts = 0;
-    std::vector<GuiPoint> m_guiPoints;
-    std::size_t m_guiTexts = 0;
 };
-
-// The recorded frames, without the comments, each without its line end (\n, or \r\n where a checkout gave it).
-std::vector<std::string> RecordedPresses(const std::filesystem::path& path = PressesData())
-{
-    std::ifstream file(path, std::ios::binary);
-    std::vector<std::string> lines;
-    for (std::string line; std::getline(file, line);)
-    {
-        if (line.ends_with('\r'))
-            line.pop_back();
-        if (!line.starts_with('#'))
-            lines.push_back(line);
-    }
-    return lines;
-}
 
 // A Windows checkout (core.autocrlf) gives the recording CRLF line ends: its frames read the same.
 TEST(BarPressesDataTest, ACrlfCopyReadsTheSameFrames)
 {
-    const std::vector<std::string> recorded = RecordedPresses();
+    const std::vector<std::string> recorded = Client::Tests::ReadLines(PressesData());
     ASSERT_FALSE(recorded.empty());
     const Client::Tests::TemporaryFolder folder("bar-presses");
     const std::filesystem::path copy = folder.Path() / "presses.txt";
@@ -561,7 +229,7 @@ TEST(BarPressesDataTest, ACrlfCopyReadsTheSameFrames)
             crlf << frame << "\r\n";
     }
 
-    const std::vector<std::string> fromCrlf = RecordedPresses(copy);
+    const std::vector<std::string> fromCrlf = Client::Tests::ReadLines(copy);
 
     ASSERT_EQ(fromCrlf.size(), recorded.size());
     const auto [crlfFrame, recordedFrame] = std::ranges::mismatch(fromCrlf, recorded);
@@ -582,15 +250,14 @@ TEST_F(BarScenesTest, TheSceneOpensTheBarsDocumentsAndClosesThemWhenItLeaves)
 // texts and packets.
 TEST_F(BarScenesTest, ThePressesDoWhatTheyDid)
 {
-    const std::vector<std::string> recorded = RecordedPresses();
-    ASSERT_EQ(recorded.size(), 108u);
+    ASSERT_EQ(Client::Tests::ReadLines(PressesData()).size(), 108u);
     ASSERT_EQ(BarDocumentsOpen(), Client::GameGui::BarDocuments.size());
 
-    const std::vector<std::string> played = PlayTheScript();
+    const std::vector<std::string> differ =
+        Client::Tests::ReplayAgainst(*this, PressesData(), Script(), {}, PressesHeader);
 
-    ASSERT_EQ(played.size(), recorded.size());
-    for (std::size_t frame = 0; frame < played.size(); ++frame)
-        EXPECT_EQ(played[frame], recorded[frame]);
+    for (const std::string& frame : differ)
+        ADD_FAILURE() << frame;
 }
 
 // The bar's three pieces and its two orbs, which only the bar draws.
@@ -641,10 +308,10 @@ protected:
 // skin put the zone opens the character.
 TEST_F(MovedZoneTest, AZoneMovedInTheSkinMovesItsClick)
 {
-    static_cast<void>(Play({"ported", Gesture::Left, 391.0f, 464.0f}));
+    static_cast<void>(Play({Gesture::Left, Canvas::Hud, {391.0f, 464.0f}, Key{}, "ported"}));
     EXPECT_EQ(OpenPanels() & Client::Ui::CharacterPanel, 0u);
 
-    static_cast<void>(Play({"moved", Gesture::Left, 312.0f, 212.0f}));
+    static_cast<void>(Play({Gesture::Left, Canvas::Hud, {312.0f, 212.0f}, Key{}, "moved"}));
     EXPECT_NE(OpenPanels() & Client::Ui::CharacterPanel, 0u);
 }
 
@@ -755,7 +422,7 @@ TEST_P(FirstDrawTest, TheFirstDrawShowsTheHelpUnderTheMouse)
     const FirstDrawHelp& help = GetParam();
     MoveTo(help.x, help.y);
 
-    const std::string line = Frame("first draw");
+    const std::string line = FrameLine("first draw");
 
     constexpr std::string_view Texts = " texts=";
     const std::size_t from = line.find(Texts) + Texts.size();
@@ -774,7 +441,7 @@ INSTANTIATE_TEST_SUITE_P(BarLayers, FirstDrawTest,
 class ExampleBarScenesTest : public BarScenesTest
 {
 protected:
-    [[nodiscard]] std::string Skin() const override
+    [[nodiscard]] std::string SkinName() const override
     {
         return "ejemplo";
     }
@@ -792,7 +459,7 @@ std::string WhatItDid(const std::string& line)
 
 std::string RecordedWhatItDid(std::string_view label)
 {
-    const std::vector<std::string> recorded = RecordedPresses();
+    const std::vector<std::string> recorded = Client::Tests::ReadLines(PressesData());
     const auto found = std::ranges::find_if(recorded, [label](const std::string& line)
                                             { return line.starts_with(std::format("{} step ", label)); });
     EXPECT_NE(found, recorded.end()) << label;
@@ -803,25 +470,25 @@ std::string RecordedWhatItDid(std::string_view label)
 // window opens and, pressed again, closes; then the guild, the friends, the party, the character and the inventory.
 TEST_F(ExampleBarScenesTest, TheExamplesButtonsOpenTheirWindows)
 {
-    constexpr std::array<Press, 7> Buttons{{
-        {"commands", Gesture::Left, 563.0f, 458.0f},
-        {"commands-top", Gesture::Left, 563.0f, 458.0f},
-        {"guild", Gesture::Left, 608.0f, 468.0f},
-        {"friends", Gesture::Left, 608.0f, 444.0f},
-        {"party", Gesture::Left, 485.0f, 458.0f},
-        {"character", Gesture::Left, 511.0f, 458.0f},
-        {"inventory", Gesture::Left, 537.0f, 458.0f},
+    const std::array<ScenePress, 7> buttons{{
+        {Gesture::Left, Canvas::Hud, {563.0f, 458.0f}, Key{}, "commands"},
+        {Gesture::Left, Canvas::Hud, {563.0f, 458.0f}, Key{}, "commands-top"},
+        {Gesture::Left, Canvas::Hud, {608.0f, 468.0f}, Key{}, "guild"},
+        {Gesture::Left, Canvas::Hud, {608.0f, 444.0f}, Key{}, "friends"},
+        {Gesture::Left, Canvas::Hud, {485.0f, 458.0f}, Key{}, "party"},
+        {Gesture::Left, Canvas::Hud, {511.0f, 458.0f}, Key{}, "character"},
+        {Gesture::Left, Canvas::Hud, {537.0f, 458.0f}, Key{}, "inventory"},
     }};
     ASSERT_EQ(BarDocumentsOpen(), 2U);
 
-    for (const Press& press : Buttons)
+    for (const ScenePress& press : buttons)
     {
         const std::vector<std::string> played = Play(press);
         ASSERT_EQ(played.size(), 3U);
-        EXPECT_EQ(WhatItDid(played[1]), RecordedWhatItDid(std::format("{} down", press.name))) << press.name;
-        EXPECT_EQ(WhatItDid(played[2]), RecordedWhatItDid(std::format("{} up", press.name))) << press.name;
+        EXPECT_EQ(WhatItDid(played[1]), RecordedWhatItDid(std::format("{} down", press.note))) << press.note;
+        EXPECT_EQ(WhatItDid(played[2]), RecordedWhatItDid(std::format("{} up", press.note))) << press.note;
         // At level 1 the friends button only answers that they need level 6.
-        if (press.name == "friends")
+        if (press.note == "friends")
         {
             EXPECT_NE(played[1].find("usar a funcao 'Meu Amigo"), std::string::npos) << played[1];
         }
@@ -832,7 +499,7 @@ TEST_F(ExampleBarScenesTest, TheExamplesButtonsOpenTheirWindows)
 // does for a press on the world above the band.
 TEST_F(ExampleBarScenesTest, APressWhereSeason1HadAButtonOpensNothing)
 {
-    const std::vector<std::string> world = Play({"world", Gesture::Left, 200.0f, 300.0f});
+    const std::vector<std::string> world = Play({Gesture::Left, Canvas::Hud, {200.0f, 300.0f}, Key{}, "world"});
     ASSERT_TRUE(
         std::ranges::any_of(world, [](const std::string& line) { return line.find("| sent -") == std::string::npos; }))
         << world[1];
@@ -840,10 +507,10 @@ TEST_F(ExampleBarScenesTest, APressWhereSeason1HadAButtonOpensNothing)
         Run("walking");
     const std::uint32_t open = OpenPanels();
 
-    for (const std::string& line : Play({"season1-party", Gesture::Left, 360.0f, 464.0f}))
+    for (const std::string& line : Play({Gesture::Left, Canvas::Hud, {360.0f, 464.0f}, Key{}, "season1-party"}))
         EXPECT_NE(line.find("| sent -"), std::string::npos) << line;
     for (int frame = 0; frame < 3; ++frame)
-        EXPECT_NE(Frame("after").find("| sent -"), std::string::npos);
+        EXPECT_NE(FrameLine("after").find("| sent -"), std::string::npos);
 
     EXPECT_EQ(OpenPanels(), open);
 }
@@ -904,5 +571,154 @@ TEST_F(BarScenesTest, TheStepAfterANewScreenAsksTheLastDrawnOne)
     Step();
 
     EXPECT_NE(OpenPanels() & Client::Ui::CharacterPanel, 0u);
+}
+
+// The vertices of the UI items' pass in the last frame (the potions on the quick slots), not the world's models: the
+// models flushed after the scene's end, where the Hud's 3D items stand.
+BarScenesTest::Potions BarScenesTest::PotionsDrawn()
+{
+    Run("potions");
+    Potions potions;
+    const Client::Tests::RecordedFrame& frame = m_target.frames.back();
+    if (!frame.sceneEnd.has_value())
+    {
+        ADD_FAILURE() << "the last frame has no scene end";
+        return potions;
+    }
+    const auto uiItems = frame.events.begin() + static_cast<std::ptrdiff_t>(*frame.sceneEnd);
+    for (auto event = uiItems; event != frame.events.end(); ++event)
+    {
+        if (event->kind != Client::Tests::FrameEvent::Kind::Models)
+            continue;
+        EXPECT_TRUE(event->pass.has_value());
+        if (event->pass.has_value())
+            potions.pass = *event->pass;
+        for (const Client::Render::ModelVertex& vertex : event->modelVertices)
+            potions.positions.push_back(vertex.position);
+    }
+    return potions;
+}
+
+// A vertex's position as a line of float bits, and back.
+std::string PositionLine(const glm::vec3& position)
+{
+    return std::format("{:08x} {:08x} {:08x}", std::bit_cast<std::uint32_t>(position.x),
+                       std::bit_cast<std::uint32_t>(position.y), std::bit_cast<std::uint32_t>(position.z));
+}
+
+glm::vec3 PositionOf(const std::string& line)
+{
+    std::array<std::uint32_t, 3> bits{};
+    std::istringstream words(line);
+    for (std::uint32_t& word : bits)
+    {
+        std::string hex;
+        words >> hex;
+        word = static_cast<std::uint32_t>(std::stoul(hex, nullptr, 16));
+    }
+    return {std::bit_cast<float>(bits[0]), std::bit_cast<float>(bits[1]), std::bit_cast<float>(bits[2])};
+}
+
+// The recording of the potions at that screen: its vertices, after the count line.
+std::vector<glm::vec3> RecordedPotions(Client::Core::PixelSize screen)
+{
+    std::vector<std::string> lines = Client::Tests::ReadLines(PotionsData(screen));
+    std::vector<glm::vec3> positions;
+    if (lines.empty())
+        return positions;
+    lines.erase(lines.begin());
+    for (const std::string& line : lines)
+        positions.push_back(PositionOf(line));
+    return positions;
+}
+
+// Records the potions at the screen (MU_RECORD_GUI_DATA=1, with the ported places) or compares them with the recording.
+void ExpectTheRecordedPotions(Client::Core::PixelSize screen, const std::vector<glm::vec3>& drawn)
+{
+    if (Client::Tests::RecordingGuiData())
+    {
+        std::vector<std::string> lines{std::format("count {}", drawn.size())};
+        for (const glm::vec3& position : drawn)
+            lines.push_back(PositionLine(position));
+        Client::Tests::WriteLines(PotionsData(screen), lines, PotionsHeader(screen));
+        Client::Tests::FailBecauseRecorded(PotionsData(screen));
+        return;
+    }
+    const std::vector<glm::vec3> recorded = RecordedPotions(screen);
+    ASSERT_FALSE(recorded.empty());
+    ASSERT_EQ(drawn.size(), recorded.size());
+    for (std::size_t vertex = 0; vertex < drawn.size(); ++vertex)
+        ASSERT_EQ(PositionLine(drawn[vertex]), PositionLine(recorded[vertex])) << "vertex " << vertex;
+}
+
+// Call 8: with season1 the potions stand 2 units below the zones `quickSlot`, where they stood: the same vertices as
+// at 208 + 31 x slot, 454 (data/bar/potions*.txt, recorded before).
+TEST_F(BarScenesTest, TheQuickSlotItemsStandOnTheBarsZones)
+{
+    ExpectTheRecordedPotions(Screen(), PotionsDrawn().positions);
+}
+
+// The same on a 1024 x 768 screen, where the pixel layout rounds differently.
+class SmallScreenBarScenesTest : public BarScenesTest
+{
+protected:
+    SmallScreenBarScenesTest() : BarScenesTest({1024, 768}) {}
+};
+
+TEST_F(SmallScreenBarScenesTest, TheQuickSlotItemsStandOnTheBarsZonesAt1024)
+{
+    ExpectTheRecordedPotions(Screen(), PotionsDrawn().positions);
+}
+
+// Whether a frame of the press sent a packet to the server (a frame's line ends with the packets, " -" for none).
+bool SentAPacket(const std::vector<std::string>& frames)
+{
+    return std::ranges::any_of(frames, [](const std::string& frame) { return !frame.ends_with(" | sent -"); });
+}
+
+// The skin `movida` has its quick slot 1 40 units to the right: its potion moves with it, and the others stay.
+class MovedQuickSlotTest : public BarScenesTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+};
+
+// Slot 1's potion and its click both move 40 units right: against the season1 recording, the vertices of slots 0 and 2
+// stay and a run of them in the middle (slot 1's) moves all by the same 40 units on the screen. A right click on the
+// old place of slot 1 does nothing, and one on a place only the moved zone holds uses the mana potion.
+TEST_F(MovedQuickSlotTest, AMovedQuickSlotMovesItsPotion)
+{
+    const Potions moved = PotionsDrawn();
+    const std::vector<glm::vec3> recorded = RecordedPotions(Screen());
+    ASSERT_FALSE(recorded.empty());
+    ASSERT_EQ(moved.positions.size(), recorded.size());
+    const Client::Render::CanvasTransform hud =
+        Client::Render::ScreenLayout::For(Screen()).Transform(Client::Render::Canvas::Hud);
+    std::size_t first = recorded.size();
+    std::size_t last = 0;
+    for (std::size_t vertex = 0; vertex < recorded.size(); ++vertex)
+    {
+        if (PositionLine(moved.positions[vertex]) == PositionLine(recorded[vertex]))
+            continue;
+        first = std::min(first, vertex);
+        last = vertex;
+    }
+    ASSERT_LT(first, recorded.size()) << "no vertex moved";
+    EXPECT_GT(first, 0u);
+    EXPECT_LT(last, recorded.size() - 1);
+    for (std::size_t vertex = first; vertex <= last; ++vertex)
+    {
+        const std::optional<glm::vec2> before = moved.pass.Project(recorded[vertex]);
+        const std::optional<glm::vec2> after = moved.pass.Project(moved.positions[vertex]);
+        ASSERT_TRUE(before.has_value() && after.has_value()) << "vertex " << vertex;
+        EXPECT_NEAR(after->x - before->x, hud.Width(40.0f), 0.05f) << "vertex " << vertex;
+        EXPECT_NEAR(after->y, before->y, 0.05f) << "vertex " << vertex;
+    }
+
+    EXPECT_FALSE(SentAPacket(Play({Gesture::Right, Canvas::Hud, {249.0f, 462.0f}, Key{}, "old place"})));
+    EXPECT_TRUE(SentAPacket(Play({Gesture::Right, Canvas::Hud, {295.0f, 462.0f}, Key{}, "new place"})));
 }
 } // namespace

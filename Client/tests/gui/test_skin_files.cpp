@@ -28,10 +28,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <ios>
+#include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
+#include <regex>
 #include <set>
 #include <string>
 #include <string_view>
@@ -52,6 +56,63 @@ void WriteFile(const std::filesystem::path& path, std::string_view text)
 {
     std::filesystem::create_directories(path.parent_path());
     std::ofstream(path, std::ios::binary) << text;
+}
+
+// RmlUi keeps one template for each name, so two skins' (or two files') `<template name="x">` clash: the later one
+// silently takes the name. Every name is defined by one file under `skins`; the names defined twice, with their files.
+std::map<std::string, std::vector<std::string>> TemplateDefinitionsIn(const std::filesystem::path& skins)
+{
+    static const std::regex Definition(R"re(<template\s+name="([^"]+)")re");
+    std::map<std::string, std::vector<std::string>> defined;
+    for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(skins))
+    {
+        if (!entry.is_regular_file() || entry.path().extension() != ".rml")
+            continue;
+        std::ifstream file(entry.path(), std::ios::binary);
+        const std::string text{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+        for (std::sregex_iterator found(text.begin(), text.end(), Definition), end; found != end; ++found)
+            defined[(*found)[1].str()].push_back(std::filesystem::relative(entry.path(), skins).generic_string());
+    }
+    return defined;
+}
+
+std::map<std::string, std::vector<std::string>> DuplicateTemplateNames(const std::filesystem::path& skins)
+{
+    std::map<std::string, std::vector<std::string>> duplicates;
+    for (auto& [name, files] : TemplateDefinitionsIn(skins))
+    {
+        if (files.size() > 1)
+            duplicates.emplace(name, std::move(files));
+    }
+    return duplicates;
+}
+
+// The skins the client ships: season1's templates (`s1-boton`, `s1-caja`, `s1-barra-lista`) have a name of their own.
+TEST(SkinTemplatesTest, TheShippedSkinsDefineEachTemplateOnce)
+{
+    const std::filesystem::path skins = Tests::RepoDataDir().parent_path() / "Interface" / "skins";
+    EXPECT_TRUE(DuplicateTemplateNames(skins).empty());
+    const auto defined = TemplateDefinitionsIn(skins);
+    for (const char* name : {"s1-boton", "s1-caja", "s1-barra-lista"})
+        EXPECT_EQ(defined.contains(name) ? defined.at(name).size() : 0U, 1U) << name;
+}
+
+// A skin that defines `s1-boton` again (in its own folder) is the clash the check reports.
+TEST(SkinTemplatesTest, ADuplicateTemplateNameFails)
+{
+    Tests::TemporaryFolder root{"skin-templates"};
+    constexpr std::string_view Template = "<template name=\"s1-boton\" content=\"content\"><body><div id=\"content\"/>"
+                                          "</body></template>";
+    WriteFile(root.Path() / "season1" / "boton-viejo.rml", Template);
+    WriteFile(root.Path() / "season1" / "gremio.rml", "<rml><body/></rml>");
+    EXPECT_TRUE(DuplicateTemplateNames(root.Path()).empty());
+
+    WriteFile(root.Path() / "otra" / "boton.rml", Template);
+
+    const auto duplicates = DuplicateTemplateNames(root.Path());
+    ASSERT_EQ(duplicates.size(), 1U);
+    EXPECT_EQ(duplicates.begin()->first, "s1-boton");
+    EXPECT_EQ(duplicates.begin()->second.size(), 2U);
 }
 
 class FolderSkinFilesTest : public ::testing::Test
@@ -128,13 +189,37 @@ TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
     }
 
     std::ranges::sort(paths);
-    EXPECT_EQ(paths, (std::vector<std::string>{
-                         "skins/ajena/prueba.rml", "skins/ajena/zonas.rml", "skins/rota/capa-1.rml",
-                         "skins/rota/capa-2.rml", "skins/rota/capas.rcss", "skins/rota/prueba.rml",
-                         "skins/season1/capa-1.rml", "skins/season1/capa-2.rml", "skins/season1/capa-3.rml",
-                         "skins/season1/capas.rcss", "skins/season1/escribe.rml", "skins/season1/exacto.rml",
-                         "skins/season1/lista.rml", "skins/season1/prueba.rml", "skins/season1/registros.rml",
-                         "skins/season1/zonas-lista.rml", "skins/season1/zonas.rml"}));
+    EXPECT_EQ(paths, (std::vector<std::string>{"skins/ajena/capa-uno.rml",
+                                               "skins/ajena/prueba.rml",
+                                               "skins/ajena/zonas.rml",
+                                               "skins/rota/capa-1.rml",
+                                               "skins/rota/capa-2.rml",
+                                               "skins/rota/capas.rcss",
+                                               "skins/rota/prueba.rml",
+                                               "skins/season1/boton.rml",
+                                               "skins/season1/campo-area.rml",
+                                               "skins/season1/campo.rml",
+                                               "skins/season1/capa-1.rml",
+                                               "skins/season1/capa-2.rml",
+                                               "skins/season1/capa-3.rml",
+                                               "skins/season1/capa-dos.rml",
+                                               "skins/season1/capa-uno.rml",
+                                               "skins/season1/capas.rcss",
+                                               "skins/season1/escribe.rml",
+                                               "skins/season1/exacto.rml",
+                                               "skins/season1/lista.rml",
+                                               "skins/season1/marcas-exactas.rml",
+                                               "skins/season1/marcas-padre.rml",
+                                               "skins/season1/marcas.rml",
+                                               "skins/season1/pixeles.rml",
+                                               "skins/season1/prueba.rml",
+                                               "skins/season1/registros.rml",
+                                               "skins/season1/textos-modos.rml",
+                                               "skins/season1/textos-pixeles.rml",
+                                               "skins/season1/textos.rml",
+                                               "skins/season1/zonas-indices.rml",
+                                               "skins/season1/zonas-lista.rml",
+                                               "skins/season1/zonas.rml"}));
 }
 
 TEST(EmbeddedSkinFilesTest, ASkinIsAFolderOfTheTablesFiles)
@@ -234,6 +319,58 @@ TEST_F(SkinFallbackTest, ASkinWithoutTheWindowFallsBackToSeason1)
     EXPECT_TRUE(Season1sButtonWorks());
     // Not an error: a skin may bring only some windows.
     EXPECT_EQ(LinesWith("vacia", "prueba"), 0u);
+}
+
+// The test skins of the login (front end Task 4): movida brings the account window with its OK moved 40 pixels, and
+// rota-entrada the same one with a closing tag that does not match. A skin brings only the windows it has; the other
+// login windows are season1's. They are folders of data/skins, which test_skin_files does not embed (the scenes' tests
+// read them).
+TEST_F(SkinFallbackTest, TheLoginTestSkinsBringOnlyTheAccountWindow)
+{
+    for (const std::string_view skin : {"movida", "rota-entrada"})
+    {
+        SCOPED_TRACE(skin);
+        EXPECT_TRUE(m_skins.HasFolder(std::format("skins/{}", skin)));
+        EXPECT_EQ(DocumentPath(m_skins, skin, "entrada"), std::format("skins/{}/entrada.rml", skin));
+        for (const std::string_view other :
+             {"servidores", "barra-entrada", "creditos", "menu", "aviso", "entrada-textos"})
+            EXPECT_EQ(DocumentPath(m_skins, skin, other), std::format("skins/season1/{}.rml", other)) << other;
+    }
+    // movida's document is a whole one: it carries the window and the move, rota-entrada's is cut.
+    const std::optional<std::string> moved = m_skins.Read("skins/movida/entrada.rml");
+    ASSERT_TRUE(moved.has_value());
+    EXPECT_NE(moved->find("login-window"), std::string::npos);
+    const std::optional<std::string> broken = m_skins.Read("skins/rota-entrada/entrada.rml");
+    ASSERT_TRUE(broken.has_value());
+    EXPECT_NE(broken->find("</span>"), std::string::npos);
+}
+
+// movida also brings the create window (front end Task 6): the whole window, its art and its preview's 3D, 30 area
+// pixels to the right. The selection's other documents (and its Esc window and notice, the login's) are season1's.
+TEST_F(SkinFallbackTest, TheSelectionTestSkinBringsOnlyTheCreateWindow)
+{
+    EXPECT_EQ(DocumentPath(m_skins, "movida", "crear"), "skins/movida/crear.rml");
+    for (const std::string_view other : {"seleccion", "crear-fondo", "globos-seleccion", "menu", "aviso"})
+        EXPECT_EQ(DocumentPath(m_skins, "movida", other), std::format("skins/season1/{}.rml", other)) << other;
+    const std::optional<std::string> moved = m_skins.Read("skins/movida/crear.rml");
+    ASSERT_TRUE(moved.has_value());
+    EXPECT_NE(moved->find("create-preview"), std::string::npos);
+    EXPECT_NE(moved->find("(left + 30)"), std::string::npos);
+}
+
+// season1's loading documents (front end Task 8) are its own files in the repository's skins, with the sheet they
+// share; a skin that brings neither (the test skin movida) draws season1's, like the login's.
+TEST_F(SkinFallbackTest, Season1HasTheLoadingDocumentsAndASkinWithoutThemUsesThem)
+{
+    const FolderSkinFiles repository{Tests::RepoDataDir().parent_path() / "Interface"};
+    for (const std::string_view document : {"cargando", "cargando-mundo"})
+    {
+        SCOPED_TRACE(document);
+        EXPECT_EQ(DocumentPath(repository, "season1", document), std::format("skins/season1/{}.rml", document));
+        EXPECT_EQ(DocumentPath(repository, "movida", document), std::format("skins/season1/{}.rml", document));
+        EXPECT_TRUE(repository.Read(std::format("skins/season1/{}.rml", document)).has_value());
+    }
+    EXPECT_TRUE(repository.Read("skins/season1/cargando.rcss").has_value());
 }
 
 TEST_F(SkinFallbackTest, ABrokenDocumentFallsBackToSeason1)

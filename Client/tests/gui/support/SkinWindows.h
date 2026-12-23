@@ -4,12 +4,25 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "FrontEnd/LoadingViews.h"
+#include "FrontEnd/LoginViews.h"
+#include "FrontEnd/SelectionViews.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CommandsWindows.h"
+#include "Gui/DuelWindows.h"
+#include "Gui/FrontEndFields.h"
+#include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiUnits.h"
+#include "Gui/GuildWindows.h"
+#include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
+#include "Gui/OldWindowDocuments.h"
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/PartyWindows.h"
+#include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
 #include "Platform/Resolution.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ScreenLayout.h"
@@ -18,6 +31,8 @@
 #include "Render/Text/SizedRasterizerFactory.h"
 #include "Render/Text/TextBox.h"
 #include "Ui/BarDragons.h"
+#include "Ui/MenuBar.h"
+#include "Ui/NoticeWindow.h"
 #include "support/GoldenDir.h"
 
 #include <algorithm>
@@ -31,6 +46,7 @@
 #include <memory>
 #include <optional>
 #include <regex>
+#include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -246,17 +262,87 @@ struct WindowModel
     // The model the window's documents bind: the bar's own, or `model`.
     Gui::GuiModel& Bound()
     {
+        if (inventory.has_value())
+            return inventory->Model();
+        if (party.has_value())
+            return party->Model();
+        if (commands.has_value())
+            return commands->Model();
+        if (duel.has_value())
+            return duel->Model();
+        if (guild.has_value())
+            return guild->Model();
+        if (oldWindows.has_value())
+            return oldWindows->Model();
         return bar.has_value() ? bar->Model() : model;
     }
+
+    // The front end's window models hold their fields and lists here, which the model points into.
+    std::shared_ptr<void> fields;
 
     Gui::GuiModel model;
     std::optional<OptionsPanel> options;
     std::optional<KeepScreen> keep;
     std::optional<BarModel> bar;
+    std::optional<InventoryModel> inventory;
+    std::optional<PartyModel> party;
+    std::optional<CommandsModel> commands;
+    std::optional<DuelModel> duel;
+    std::optional<GuildModel> guild;
+    std::optional<OldWindowsModel> oldWindows;
 };
+
+// The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
+// FrontEndWindow binds them.
+template <typename View, typename Fill = void (*)(typename GameGui::FrontEndFields<View>::Fields&)>
+std::unique_ptr<WindowModel> FrontEndModel(std::string_view name, Fill fill = [](auto&) {})
+{
+    using Traits = GameGui::FrontEndFields<View>;
+    struct Held
+    {
+        typename Traits::Fields shown;
+        typename Traits::Lists lists;
+    };
+    auto opened = std::make_unique<WindowModel>(std::string(name));
+    auto held = std::make_shared<Held>();
+    GameGui::FieldBinder bind(opened->model);
+    Traits::Each(held->shown, held->shown, held->lists, bind);
+    for (const std::string_view zone : Traits::Zones())
+        opened->model.Zone(std::string(zone));
+    // A window with a size of its view the document sets a zone to (a zone of no size warns).
+    fill(held->shown);
+    opened->fields = std::move(held);
+    return opened;
+}
 
 inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& target, Core::Log& log)
 {
+    if (window == "entrada")
+        return FrontEndModel<FrontEnd::LoginView>("login");
+    if (window == "servidores")
+        return FrontEndModel<FrontEnd::ServerListView>("servers");
+    if (window == "barra-entrada")
+        return FrontEndModel<Ui::MenuBarView>("loginBar", [](auto& fields) { fields.width = 100; });
+    if (window == "creditos")
+        return FrontEndModel<FrontEnd::CreditsView>("credits");
+    if (window == "menu")
+        return FrontEndModel<FrontEnd::EscapeView>("menu", [](auto& fields) { fields.height = 100; });
+    if (window == "aviso")
+        return FrontEndModel<Ui::NoticeView>("notice");
+    if (window == "entrada-textos")
+        return FrontEndModel<FrontEnd::LoginTextsView>("loginTexts");
+    if (window == "seleccion")
+        return FrontEndModel<FrontEnd::SelectionBarView>("selection", [](auto& fields) { fields.width = 100; });
+    if (window == "crear-fondo")
+        return FrontEndModel<FrontEnd::CreateBaseView>("createBase");
+    if (window == "crear")
+        return FrontEndModel<FrontEnd::CreateView>("create");
+    if (window == "globos-seleccion")
+        return FrontEndModel<FrontEnd::BalloonsView>("balloons");
+    if (window == "cargando")
+        return FrontEndModel<FrontEnd::LoadingView>("loading");
+    if (window == "cargando-mundo")
+        return FrontEndModel<FrontEnd::WorldLoadingView>("worldLoading");
     if (window == OptionsWindow)
     {
         auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));
@@ -275,6 +361,80 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->bar.emplace();
         return opened;
     }
+    if (std::ranges::find(InventoryDocuments, window) != InventoryDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(InventoryModelName));
+        opened->inventory.emplace();
+        return opened;
+    }
+    if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(PartyModelName));
+        opened->party.emplace();
+        return opened;
+    }
+    if (std::ranges::find(CommandsDocuments, window) != CommandsDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(CommandsModelName));
+        opened->commands.emplace();
+        return opened;
+    }
+    if (std::ranges::find(DuelDocuments, window) != DuelDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(DuelModelName));
+        opened->duel.emplace();
+        return opened;
+    }
+    if (std::ranges::find(GuildDocuments, window) != GuildDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(GuildModelName));
+        opened->guild.emplace();
+        return opened;
+    }
+    if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
+        opened->oldWindows.emplace();
+        return opened;
+    }
     return nullptr;
+}
+
+// The documents the game opens together, and how: the options and the question take the mouse (GuiHost::Open), a
+// family's documents are one set that passes it (DocumentLayers::Open).
+struct WindowSet
+{
+    std::vector<std::string_view> documents;
+    Gui::GuiInput input = Gui::GuiInput::Passes;
+    Gui::GuiUnits units = Gui::GuiUnits::Reference;
+};
+
+// Every window of the game with a document, from the windows' own lists.
+inline std::vector<WindowSet> WindowSets()
+{
+    std::vector<WindowSet> sets{{.documents = {OptionsWindow}, .input = Gui::GuiInput::Takes},
+                                {.documents = {KeepWindow}, .input = Gui::GuiInput::Takes}};
+    const auto family = [&sets](std::span<const std::string_view> documents)
+    { sets.push_back({.documents = {documents.begin(), documents.end()}}); };
+    family(BarDocuments);
+    family(InventoryDocuments);
+    family(PartyDocuments);
+    family(CommandsDocuments);
+    family(DuelDocuments);
+    family(GuildDocuments);
+    family(OldWindowDocumentNames);
+    // The front end's: one document a window (LoginWindows, SelectionWindows, LoadingWindows).
+    for (const std::string_view document : {"entrada", "servidores", "barra-entrada", "creditos", "menu", "aviso",
+                                            "seleccion", "crear-fondo", "crear", "globos-seleccion"})
+        sets.push_back({.documents = {document}, .units = Gui::GuiUnits::AreaPixels});
+    for (const std::string_view document : {"entrada-textos", "cargando", "cargando-mundo"})
+        sets.push_back({.documents = {document}});
+    return sets;
+}
+
+// A file of templates (`s1-boton`, `s1-caja`, `s1-barra-lista`) is not a window: a document links it.
+inline bool DefinesTemplates(const std::filesystem::path& rml)
+{
+    return FileText(rml).find("<template ") != std::string::npos;
 }
 } // namespace Client::GameGui

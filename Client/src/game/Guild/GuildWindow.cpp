@@ -7,15 +7,10 @@
 #include "Tables/TextTable.h"
 #include "Math/X87.h"
 #include "Protocol/Guild/Guild.h"
-#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
@@ -23,8 +18,10 @@
 #include "Ui/GameWindowDrawing.h"
 #include "Guild/GuildPanels.h"
 #include "Guild/GuildState.h"
+#include "Guild/GuildView.h"
+#include "Guild/GuildViewFill.h"
 #include "Guild/GuildWindowTabs.h"
-#include "Render/Frame/ITextDrawer.h"
+#include "Core/Windows1252.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -43,6 +40,7 @@
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
 #include "Guild/GuildTexts.h"
+#include "Kernel/WindowLayouts.h"
 
 #include <algorithm>
 #include <array>
@@ -65,61 +63,26 @@ using Render::Text::FontKind;
 using Ui::WindowDrawing::DrawText;
 using Ui::WindowDrawing::SelectFont;
 
-constexpr Render::Color White{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f};
-// 0x65202d and 0x6520fe: the tab that is not chosen, at 0.6.
-constexpr Render::Color DimTab{.red = 0.6f, .green = 0.6f, .blue = 0.6f, .alpha = 1.0f};
-// 0x651f22: glColor4ub(0x92, 0x90, 0x8d, 0xff), the lines under the tabs that are not chosen.
-constexpr Render::Color TabLine{
-    .red = 146.0f / 255.0f, .green = 144.0f / 255.0f, .blue = 141.0f / 255.0f, .alpha = 1.0f};
-
 // 0x651840: the UI's mouse rectangle, 0xbe (+0x58) × 0x1b1, with mode 1.
-constexpr std::int32_t MouseHeight = 0x1b1;
 constexpr std::int32_t TopLeftRect = 1;
 // 0x651895..0x6518e3: the close button, what it leaves in 0x6c8dcc and its sound (CL10).
-constexpr std::int32_t CloseLeft = 0x19;
-constexpr std::int32_t CloseTop = 0x18b;
-constexpr std::int32_t CloseSize = 0x18;
 constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 constexpr Audio::SoundId ClickSound = Sound::ButtonClickSound;
 // The hero's +0x368 without a guild (0x511290).
 constexpr std::uint8_t NoGuildStatus = 0xff;
-// The tabs: the step checks them every 0x34 from x + 0xf (0x651913..0x65199d) and the draw places them every 0x36.
+// The tabs: the step checks them every 0x34 from x + 0xf (0x651913..0x65199d).
 constexpr std::int32_t TabCount = 3;
 constexpr std::int32_t MembersTab = 1;
 constexpr std::int32_t UnionTab = 2;
-constexpr std::array<std::int32_t, TabCount> TabMouseLefts{0xf, 0x43, 0x77};
-constexpr std::int32_t TabMouseTop = 0x4b;
-constexpr std::int32_t TabMouseWidth = 0x34;
-constexpr std::int32_t TabMouseHeight = 0x10;
-constexpr std::int32_t TabLeft = 0xf;
-constexpr std::int32_t TabStep = 0x36;
-constexpr std::int32_t TabTop = 0x4b;
-constexpr std::int32_t TabLineTop = 0x5b;
-constexpr float TabLineWidth = 54.0f;
-constexpr float TabLineHeight = 1.0f;
-// 0x652092: Interface\..., 0x646, 52 × (16 + 2 the chosen one), du 0.75 and dv 0.9375, the chosen one 2 higher.
-constexpr std::uint16_t TabSlot = 0x646;
-constexpr float TabWidth = 52.0f;
-constexpr float TabHeight = 16.0f;
-constexpr float TabDu = 0.75f;
-constexpr float TabDv = 0.9375f;
-constexpr std::int32_t ChosenTabRise = 2;
-// 0x6520c8: the tab's text at y + 4, the chosen one's one higher, centered in _ftol(rx · 52) (0x6ba060).
-constexpr std::int32_t TabTextBelow = 4;
+// 0x6520c8: the tab's text centered in _ftol(rx · 52) (0x6ba060).
 constexpr double TabTextBox = 52.0;
 constexpr std::array<std::size_t, TabCount> TabTexts{946, 1330, 1352};
 // 0x651cd2..0x651d5d and 0x651d73..0x651dd6: the title and the guild with the score, in bold on background 0.
 constexpr std::size_t TitleText = Texts::GuildText;
-constexpr std::int32_t TitleLeft = 0x23;
-constexpr std::int32_t TitleTop = 0xc;
-constexpr std::int32_t ScoreTop = 0x35;
 constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffdcdcdcu}};
 constexpr Render::PackedColor ScoreColor{0xff64ffc8u};
 // 0x651dfa..0x651e4f: without a guild, texts 185, 186 and 187 in the normal font, every 0xf from (x + 0x14, y + 0x32).
 constexpr std::array<std::size_t, 3> NoGuildTexts{185, 186, 187};
-constexpr std::int32_t NoGuildLeft = 0x14;
-constexpr std::int32_t NoGuildTop = 0x32;
-constexpr std::int32_t NoGuildStep = 0xf;
 constexpr Render::PackedColor NoGuildColor = Ui::KitColors::Platinum;
 // 0x651ee6: the close button's help.
 constexpr std::size_t CloseHelpText = 220;
@@ -157,13 +120,6 @@ constexpr std::int32_t UnionLeftType = 1;
 constexpr std::size_t UnionKickText = 1423;
 // 0x64e600: the UI's mouse over 0xd5 × 0xfa from the corner, the two 0xaa × 0x14 boxes at x + 0x14 (y + 0x13 and
 // y + 0x29) and the E1's type: 1 without a position, 2 with one.
-constexpr std::int32_t PositionsMouseWidth = 0xd5;
-constexpr std::int32_t PositionsMouseHeight = 0xfa;
-constexpr std::int32_t PositionsChoiceLeft = 0x14;
-constexpr std::int32_t AssistantChoiceTop = 0x13;
-constexpr std::int32_t BattleMasterChoiceTop = 0x29;
-constexpr std::int32_t PositionsChoiceWidth = 0xaa;
-constexpr std::int32_t PositionsChoiceHeight = 0x14;
 constexpr std::uint8_t AppointType = 1;
 constexpr std::uint8_t ChangeType = 2;
 
@@ -174,19 +130,6 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
                                                      std::string_view where)
 {
     return Ui::TextOrError(texts, index, where);
-}
-
-// 0x5542f0(x, y, text, _ftol(rx · 52), 2, 0): the text centered in the box (0x467060 in mode 2), without measuring.
-void DrawInTheTabBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
-{
-    const auto rx = static_cast<double>(Render::RatioX(context.sprites.Screen()));
-    const std::int32_t box = Truncate(rx * TabTextBox);
-    if (text.empty() && box == 0)
-        return;
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, text, box);
-    context.text.DrawColumns(x, y, text,
-                             Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors},
-                             -placed.textColumn, placed.width);
 }
 
 // 0x6519ad..0x651ba4: the first time the union tab is chosen, with a union (+4 of the hero's guild entry, without
@@ -605,51 +548,43 @@ Core::Expected<void, std::string> StepTheTab(const GuildWindowStepContext& conte
     }
 }
 
-// 0x651f1c..0x652275: 0x621aa0's lines under the tabs that are not chosen, 0x459ec0, bold in white on 0 and each tab:
-// the chosen one white (2 taller and higher) and the others at 0.6, with their text.
-Core::Expected<void, std::string> DrawTheTabs(Ui::GameHudContext& context, std::int32_t tab, std::int32_t x,
-                                              std::int32_t y)
+// 0x651f1c..0x652275: each tab's text, bold in white on 0, centered in _ftol(rx · 52) (0x6ba060).
+Core::Expected<void, std::string> FillTheTabs(Ui::GameHudContext& context, GuildWindowView& view)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetColor(TabLine);
-    for (std::int32_t index = 0; index < TabCount; ++index)
-    {
-        if (index == tab)
-            continue;
-        sprites.ColorQuad(static_cast<float>(x + TabLeft + index * TabStep), static_cast<float>(y + TabLineTop),
-                          TabLineWidth, TabLineHeight);
-    }
-    // 0x459ec0: glColor4f(1, 1, 1, 1) and the texture.
-    sprites.SetColor(White);
-    sprites.EnableTexture();
     SelectFont(context, FontKind::Bold);
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
-    for (std::int32_t index = 0; index < TabCount; ++index)
+    const std::int32_t box = BoxOfWidth(context, TabTextBox);
+    for (std::size_t index = 0; index < view.tabs.size(); ++index)
     {
-        const bool chosen = index == tab;
-        const std::int32_t left = x + TabLeft + index * TabStep;
-        const std::int32_t top = y + TabTop;
-        const std::int32_t rise = chosen ? ChosenTabRise : 0;
-        sprites.SetColor(chosen ? White : DimTab);
-        sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{TabSlot},
-                                          .x = static_cast<float>(left),
-                                          .y = static_cast<float>(top - rise),
-                                          .width = TabWidth,
-                                          .height = F32(static_cast<double>(rise) + static_cast<double>(TabHeight)),
-                                          .u = 0.0f,
-                                          .v = 0.0f,
-                                          .du = TabDu,
-                                          .dv = TabDv,
-                                          .scaleSize = true,
-                                          .scalePosition = true,
-                                          .alpha = 0.0f});
-        auto text = TextOf(context.texts, TabTexts[static_cast<std::size_t>(index)], "0x6520cd");
+        auto text = TextOf(context.texts, TabTexts[index], "0x6520cd");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        DrawInTheTabBox(context, left, top - (chosen ? 1 : 0) + TabTextBelow, text.Value());
+        view.tabs[index].label = CenteredRun(context, text.Value(), box);
     }
-    sprites.SetColor(White);
     return {};
+}
+
+void PlaceTheBox(Ui::OldWindowBase& base, const Kernel::LayoutBox& box, std::int32_t x, std::int32_t y)
+{
+    base.x = x + box.left;
+    base.y = y + box.top;
+    base.width = box.width;
+    base.height = box.height;
+}
+
+// The controls the constructor places (0x64f3e0) and no draw writes: the member list, the master's three buttons and
+// the tab buttons, from the corner and the layout, so a skin that moves one moves its click (preflight X-5). The
+// notice and union lists are written by their tabs' draws.
+void PlaceTheSteppedControls(GuildWindowState& window)
+{
+    const GuildLayout& layout = window.layout;
+    const std::int32_t x = window.base.x;
+    const std::int32_t y = window.base.y;
+    PlaceTheBox(window.memberList.base, layout.memberList, x, y);
+    for (std::size_t button = 0; button < window.memberButtons.size(); ++button)
+        PlaceTheBox(window.memberButtons[button].base, layout.memberButtons[button], x, y);
+    for (std::size_t button = 0; button < window.tabButtons.size(); ++button)
+        PlaceTheBox(window.tabButtons[button].base, layout.tabButtons[button], x, y);
 }
 } // namespace
 
@@ -659,10 +594,12 @@ Core::Expected<void, std::string> StepTheGuildWindow(const GuildWindowStepContex
     const Ui::OldWindowBase& base = window.base;
     if (!Ui::PassesTheRegistryWindowGate(base, context.world.GameUi(), context.mouseX, context.mouseY))
         return {};
-    if (Ui::MouseInRect(context.mouseX, context.mouseY, base.x, base.y, base.width, MouseHeight, TopLeftRect))
+    const GuildLayout& layout = window.layout;
+    if (Ui::MouseInRect(context.mouseX, context.mouseY, base.x, base.y, layout.width, layout.height, TopLeftRect))
         context.world.GameUi().mouseOnUi = 1;
-    if (context.world.Mouse().pendingClick && Ui::MouseInRect(context.mouseX, context.mouseY, base.x + CloseLeft,
-                                                              base.y + CloseTop, CloseSize, CloseSize, TopLeftRect))
+    if (context.world.Mouse().pendingClick &&
+        Ui::MouseInRect(context.mouseX, context.mouseY, base.x + layout.close.left, base.y + layout.close.top,
+                        layout.close.width, layout.close.height, TopLeftRect))
     {
         context.world.Mouse().pendingClick = false;
         context.world.Mouse().updateTime = 0;
@@ -678,10 +615,9 @@ Core::Expected<void, std::string> StepTheGuildWindow(const GuildWindowStepContex
     {
         const auto inTab = [&](std::int32_t tab)
         {
-            return window.tab != tab &&
-                   Ui::MouseInRect(context.mouseX, context.mouseY,
-                                   base.x + TabMouseLefts[static_cast<std::size_t>(tab)], base.y + TabMouseTop,
-                                   TabMouseWidth, TabMouseHeight, TopLeftRect);
+            const Kernel::LayoutBox& box = layout.tabs[static_cast<std::size_t>(tab)];
+            return window.tab != tab && Ui::MouseInRect(context.mouseX, context.mouseY, base.x + box.left,
+                                                        base.y + box.top, box.width, box.height, TopLeftRect);
         };
         std::optional<std::int32_t> chosen;
         if (inTab(0))
@@ -791,17 +727,20 @@ Core::Expected<void, std::string> StepTheGuildPositions(Kernel::WorldState& worl
 {
     GuildPositionsState& positions = guild.positions;
     const Ui::OldWindowGlobals globals = Ui::OldWindowGlobalsOf(world);
-    if (Ui::MouseInRect(mouseX, mouseY, positions.x, positions.y, PositionsMouseWidth, PositionsMouseHeight,
-                        TopLeftRect))
+    const GuildPositionsLayout& layout = positions.layout;
+    if (Ui::MouseInRect(mouseX, mouseY, positions.x, positions.y, layout.width, layout.height, TopLeftRect))
         world.GameUi().mouseOnUi = 1;
     // 0x64e64e: with the click's edge (0x7d366d4, which it does not spend), the two boxes choose the position.
     if (world.Mouse().pendingClick)
     {
-        if (Ui::MouseInRect(mouseX, mouseY, positions.x + PositionsChoiceLeft, positions.y + AssistantChoiceTop,
-                            PositionsChoiceWidth, PositionsChoiceHeight, TopLeftRect))
+        const auto inBox = [&](const Kernel::LayoutBox& box)
+        {
+            return Ui::MouseInRect(mouseX, mouseY, positions.x + box.left, positions.y + box.top, box.width, box.height,
+                                   TopLeftRect);
+        };
+        if (inBox(layout.assistant))
             positions.choice = AssistantChoice;
-        if (Ui::MouseInRect(mouseX, mouseY, positions.x + PositionsChoiceLeft, positions.y + BattleMasterChoiceTop,
-                            PositionsChoiceWidth, PositionsChoiceHeight, TopLeftRect))
+        if (inBox(layout.battleMaster))
             positions.choice = BattleMasterChoice;
     }
     Ui::PanelDialogState& dialog = world.Panels().delegated.panelDialog;
@@ -826,60 +765,99 @@ Core::Expected<void, std::string> StepTheGuildPositions(Kernel::WorldState& worl
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context, GuildState& guild)
+namespace
 {
-    const GuildWindowState& window = guild.window;
-    const std::int32_t x = window.base.x;
-    const std::int32_t y = window.base.y;
-    Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Opaque);
-    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    sprites.SetBlend(BlendMode::Alpha);
+// 0x651cd2..0x651e4f: the title, the guild and its score or the lines of having none, and the close button's help.
+Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, const GuildState& guild,
+                                               GuildWindowView& view)
+{
     auto title = TextOf(context.texts, TitleText, "0x651cd5");
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     context.hud.textColors = TitleColors;
     SelectFont(context, FontKind::Bold);
-    Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
+    Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
+    view.title = Core::DecodeWindows1252(title.Value());
     const Kernel::ActorState& hero = context.world.Hero();
-    const bool inAGuild = hero.guildStatus != NoGuildStatus;
-    if (inAGuild)
+    if (view.inGuild)
     {
         const auto index = static_cast<std::int16_t>(hero.word1f2);
         const auto name = Kernel::GuildNameAt(guild, index);
         if (!name)
             return Core::Unexpected(std::format("0x651da0: el gremio {} del héroe cae fuera de la tabla", index));
         context.hud.textColors.text = ScoreColor;
-        Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + ScoreTop,
-                                     std::format("{} ( Score:{} )", *name, guild.score));
+        const std::string line = std::format("{} ( Score:{} )", *name, guild.score);
+        Ui::WindowDrawing::KeepTheTitleMeasure(context, line);
+        view.guildLine = Core::DecodeWindows1252(line);
     }
     else
     {
         SelectFont(context, FontKind::Normal);
         context.hud.textColors.text = NoGuildColor;
-        std::int32_t top = y + NoGuildTop;
-        for (const std::size_t index : NoGuildTexts)
+        for (std::size_t line = 0; line < NoGuildTexts.size(); ++line)
         {
-            auto text = TextOf(context.texts, index, "0x651e25");
+            auto text = TextOf(context.texts, NoGuildTexts[line], "0x651e25");
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
-            DrawText(context, x + NoGuildLeft, top, text.Value());
-            top += NoGuildStep;
+            Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
+            view.noGuildLines[line] = Core::DecodeWindows1252(text.Value());
         }
     }
-    if (Ui::WindowDrawing::DrawTheCloseButton(context, x, y))
-    {
-        auto help = TextOf(context.texts, CloseHelpText, "0x651ee6");
-        if (!help.HasValue())
-            return Core::Unexpected(std::move(help).Error());
-        Ui::WindowDrawing::DrawTheCloseHelp(context, x, y, help.Value());
-    }
-    if (!inAGuild)
+    const Kernel::LayoutBox& close = guild.window.layout.close;
+    if (!MouseOverTheClose(context, view.x + close.left, view.y + close.top, close.width))
         return {};
-    if (auto tabs = DrawTheTabs(context, window.tab, x, y); !tabs.HasValue())
-        return tabs;
-    // 0x652291..0x6522c0: the tab's draw.
-    return DrawTheGuildTab(context, guild, window.tab);
+    auto help = TextOf(context.texts, CloseHelpText, "0x651ee6");
+    if (!help.HasValue())
+        return Core::Unexpected(std::move(help).Error());
+    view.closeHelpShown = true;
+    view.closeHelp = Core::DecodeWindows1252(help.Value());
+    Ui::WindowDrawing::LeaveTheCloseHelp(context);
+    return {};
+}
+
+// The documents' place (or today's corner and layout), written with the corner the step reads a frame later.
+void PlaceTheWindow(GuildState& guild, const GuildWindowView& view)
+{
+    if (guild.ports == nullptr || !guild.ports->place)
+        return;
+    const GuildViews views{.window = &view};
+    if (const std::optional<GuildPlace> place = guild.ports->place(GuildLayer::Window, views))
+    {
+        guild.window.base.x = place->x;
+        guild.window.base.y = place->y;
+        guild.window.layout = place->window;
+    }
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context, GuildState& guild)
+{
+    GuildWindowState& window = guild.window;
+    GuildWindowView view;
+    view.tab = window.tab;
+    view.inGuild = context.world.Hero().guildStatus != NoGuildStatus;
+    view.x = window.base.x;
+    view.y = window.base.y;
+    PlaceTheWindow(guild, view);
+    PlaceTheSteppedControls(window);
+    view.x = window.base.x;
+    view.y = window.base.y;
+    if (auto framed = FillTheFrame(context, guild, view); !framed.HasValue())
+        return framed;
+    if (view.inGuild)
+    {
+        if (auto tabs = FillTheTabs(context, view); !tabs.HasValue())
+            return tabs;
+        // 0x652291..0x6522c0: the tab's draw.
+        if (auto tab = FillTheGuildTab(context, guild, view); !tab.HasValue())
+            return tab;
+    }
+    const GuildViews views{.window = &view};
+    if (guild.ports != nullptr && guild.ports->show)
+    {
+        guild.ports->show(GuildLayer::Window, views);
+        LeaveTheGuildWindowBatch(context.sprites, view);
+    }
+    return {};
 }
 } // namespace Client::Guild

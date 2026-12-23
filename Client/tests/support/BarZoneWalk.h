@@ -8,8 +8,8 @@
 #include "Render/ScreenLayout.h"
 #include "Ui/GameCursor.h"
 #include "Ui/Widget.h"
-#include "support/BarDocuments.h"
 #include "support/OriginalBarZones.h"
+#include "support/SkinDocuments.h"
 
 #include <gtest/gtest.h>
 
@@ -70,7 +70,8 @@ inline std::function<bool(int x, int y)> EdgesAndSomeOf(Core::PixelSize screen,
 }
 
 // At each pixel of the band `walk` takes, every zone of the table against the documents' zones of the same name.
-inline void ExpectTheZones(BarDocuments& documents, const std::vector<OriginalBarZone>& zones, Core::PixelSize screen,
+inline void ExpectTheZones(SkinDocuments& documents, const GameGui::BarWindows& windows,
+                           const std::vector<OriginalBarZone>& zones, Core::PixelSize screen,
                            const std::function<bool(int x, int y)>& walk)
 {
     std::vector<std::string> wrong;
@@ -89,7 +90,7 @@ inline void ExpectTheZones(BarDocuments& documents, const std::vector<OriginalBa
             for (const OriginalBarZone& zone : zones)
             {
                 const bool inTable = InOriginalBarZone(zones, zone.name, zone.index, reference);
-                if (documents.windows->InZone(zone.name, zone.index) != inTable && wrong.size() < 20)
+                if (windows.InZone(zone.name, zone.index) != inTable && wrong.size() < 20)
                     wrong.push_back(std::format("pixel ({}, {}), reference ({}, {}): {} {} should be {}", x, y,
                                                 reference.x, reference.y, zone.name, zone.index, inTable));
             }
