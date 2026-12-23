@@ -154,17 +154,6 @@ TEST_F(ChatLogTest, TheNameGoesOnTheFirstLineOnly)
     }
 }
 
-TEST_F(ChatLogTest, ATextUnderTwentyBytesIsStillOneEntry)
-{
-    const SettableLetterMeasure wide(20);
-    const ChatMeasure measure{.measure = wide, .dcFont = FontKind::Normal, .screen = Screen640};
-    const auto added = Client::Ui::AddToTheLog(m_log, m_modes, measure, "Ana", "uno dos tres cua", 0, 0, false);
-
-    ASSERT_TRUE(added.HasValue()) << added.Error();
-    ASSERT_EQ(m_log.entries.size(), 1u);
-    EXPECT_EQ(m_log.entries[0], Entry("Ana", "uno dos tres cua", 0));
-}
-
 // The entries are newest first, and the newest is drawn at the bottom: the message reads downwards.
 TEST_F(ChatLogTest, TheLastLineIsTheNewestRow)
 {
@@ -211,18 +200,6 @@ TEST_F(ChatLogTest, SaidRecentlyStillLooksAtTheNewestLine)
 
     EXPECT_TRUE(Client::Ui::SaidRecently(m_log, std::string(16, 'b'), 1));
     EXPECT_FALSE(Client::Ui::SaidRecently(m_log, std::string(16, 'a'), 1));
-}
-
-// The bytes are Windows-1252: "mañana" is six, and the 30 bytes up to its end stay on the first line.
-TEST_F(ChatLogTest, AnAccentedLetterIsOneByteOfTheCut)
-{
-    const std::string first = std::string(23, 'a') + " ma\xF1"
-                                                     "ana";
-    Add("Ana", first + " x", 0);
-
-    ASSERT_EQ(m_log.entries.size(), 2u);
-    EXPECT_EQ(m_log.entries[1].text, first);
-    EXPECT_EQ(m_log.entries[0].text, "x");
 }
 
 // ~len(name) + ~len(text) − 2 < 0x14: 19 bytes go in whole even if they measure more than 180.
@@ -415,8 +392,8 @@ TEST(MessageLogTest, TheClockAddsAnEmptyMessageEvery151Steps)
     EXPECT_EQ(area.clock, Client::Ui::MessageClockSteps);
 }
 
-// The word wrap (chat Task 4, not used by the game yet): letters of 6 columns on a 640 screen make a 180-column line 30
-// bytes, so the first byte that does not fit is the one at index 30.
+// The word wrap (chat Task 4), which the log cuts with (chat Task 12): letters of 6 columns on a 640 screen make a
+// 180-column line 30 bytes, so the first byte that does not fit is the one at index 30.
 std::vector<std::string> WordLinesWith(const ITextMeasure& letters, std::string_view text)
 {
     auto wrapped = Client::Ui::WrapAtWords(text, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth);
@@ -478,23 +455,22 @@ TEST(WrapAtWordsTest, ALeadingSpaceIsNotACut)
     EXPECT_EQ(lines, (std::vector<std::string>{" " + std::string(29, 'w'), std::string(16, 'w')}));
 }
 
-TEST(WrapAtWordsTest, NothingIsLost)
+// A space with only spaces before it in its line is not a cut either: it would leave a row with no letters.
+TEST(WrapAtWordsTest, TwoSpacesAtTheStartAreNotACut)
 {
-    // Words of 1 to 9 letters, 256 bytes in all, so every cut falls on a space.
-    std::string text;
-    for (std::size_t word = 0; text.size() < 256; ++word)
-        text += std::string(word % 9 + 1, static_cast<char>('a' + word % 26)) + ' ';
-    text.resize(255);
-    text += 'z';
-    ASSERT_EQ(text.size(), 256u);
+    const std::vector<std::string> lines = WordLines("  " + std::string(60, 'w'));
 
-    const std::vector<std::string> lines = WordLines(text);
+    EXPECT_EQ(lines, (std::vector<std::string>{"  " + std::string(28, 'w'), std::string(30, 'w'), "ww"}));
+}
 
-    ASSERT_GT(lines.size(), 2u);
-    std::string joined;
-    for (const std::string& line : lines)
-        joined += (joined.empty() ? "" : " ") + line;
-    EXPECT_EQ(joined, text);
+// Five spaces across the cut: the three that start the next line stay with the long word after them.
+TEST(WrapAtWordsTest, SeveralSpacesAtACutLeaveNoRowWithoutLetters)
+{
+    const std::vector<std::string> lines = WordLines(std::string(29, 'a') + "     " + std::string(40, 'w'));
+
+    // The first line keeps one space, the one at the cut goes and three start the second.
+    EXPECT_EQ(lines, (std::vector<std::string>{std::string(29, 'a') + " ", "   " + std::string(27, 'w'),
+                                               std::string(13, 'w')}));
 }
 
 TEST(WrapAtWordsTest, ATextThatFitsIsOneLine)

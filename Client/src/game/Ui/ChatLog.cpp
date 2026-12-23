@@ -146,19 +146,18 @@ void PushTheLines(ChatLogState& log, ChatEntry entry, const std::vector<std::str
 {
     for (const std::string& line : lines)
     {
-        if (!line.empty())
-        {
-            entry.text = Bounded(line, ChatTextBytes);
-            log.entries.push_front(entry);
-        }
+        entry.text = Bounded(line, ChatTextBytes);
+        log.entries.push_front(entry);
         entry.name.clear();
     }
 }
 
-// The last space at an index in [1, count] of `rest`: where the line ends. None, if there is no such space.
+// The last space at an index in [1, count] of `rest` with a letter before it: where the line ends, so that no line is
+// left without letters. None, if there is no such space.
 std::optional<std::size_t> LastSpaceThatFits(std::string_view rest, std::size_t count)
 {
-    for (std::size_t at = std::min(count, rest.size() - 1); at >= 1; --at)
+    const std::size_t firstLetter = rest.find_first_not_of(' ');
+    for (std::size_t at = std::min(count, rest.size() - 1); at > firstLetter; --at)
     {
         if (rest[at] == ' ')
             return at;

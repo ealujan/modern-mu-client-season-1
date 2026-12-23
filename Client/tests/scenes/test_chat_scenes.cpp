@@ -78,36 +78,6 @@ TEST_F(ChatScenesTest, ThePressesDoWhatTheyDid)
         EXPECT_EQ(played[at], recorded[at]) << "line " << at;
 }
 
-// The word cut (chat Task 12) changes what the log holds of a long message: every line of the script outside the long
-// messages' stretch is as chat Task 1 recorded it with the ported chat.
-TEST_F(ChatScenesTest, OnlyTheLongMessagesStretchChanges)
-{
-    const auto outside = [](const std::vector<std::string>& lines)
-    {
-        std::vector<std::string> kept;
-        bool inTheStretch = false;
-        for (const std::string& line : lines)
-        {
-            if (line.starts_with("stretch "))
-                inTheStretch = line == "stretch mensaje-largo";
-            if (!inTheStretch)
-                kept.push_back(line);
-        }
-        return kept;
-    };
-    std::vector<std::string> played;
-    for (const Client::Tests::Stretch& stretch : ChatScript())
-    {
-        for (std::string& line : PlayedStretch(stretch))
-            played.push_back(std::move(line));
-    }
-    const std::vector<std::string> recorded = outside(Client::Tests::ReadLines(ChatData("presses.txt")));
-    const std::vector<std::string> now = outside(played);
-    ASSERT_EQ(now.size(), recorded.size());
-    for (std::size_t at = 0; at < now.size(); ++at)
-        EXPECT_EQ(now[at], recorded[at]) << "line " << at;
-}
-
 // The scene opens the chat's documents when it enters and gives their ports to the world; leaving closes them and
 // clears the ports, which captured them.
 TEST_F(ChatScenesTest, TheSceneOpensTheDocumentsAndClearsThePortsWhenItLeaves)

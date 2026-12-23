@@ -34,7 +34,8 @@ inline constexpr std::size_t ChatTextBytes = 0x100;
 inline constexpr std::size_t ChatFilterWords = 5;
 // 0x45dc40: the sum of the 5 words' lengths has to stay below 31.
 inline constexpr std::size_t ChatFilterTotalBytes = 0x1f;
-// 0x45bb20 splits into 2 lines 180 wide (0x459c70(text, 2 × 0x100, 0xb4, 2, 0x100, 0, 0)).
+// 0x45bb20 splits into 2 lines 180 wide (0x459c70(text, 2 × 0x100, 0xb4, 2, 0x100, 0, 0)). MuRet keeps the width and
+// makes as many lines as the message needs (WrapAtWords, chat Task 12, Q-C1846).
 inline constexpr int ChatWrapWidth = 0xb4;
 // Text.bmd: the notice of the filter set (755) and of the filter removed (756), and the buttons' ones (750, 751, 752).
 inline constexpr std::size_t FilterOnText = 755;
@@ -161,7 +162,8 @@ WrapByWidth(std::string_view text, const Render::Text::ITextMeasure& measure, Re
 
 // The chat log's lines (chat Task 12; the other callers of WrapByWidth keep the original's cut): each line's count as
 // WrapByWidth finds it (TheCountThatFits, `width` reference columns, +-4), moved back to the last space in [1, count]
-// of what is left; that space goes in neither line, and with no space the cut stays where it is. A text that fits is
+// of what is left that has a letter before it; that space goes in neither line, and with no such space the cut stays
+// where it is. A text that fits is
 // one line and the rest take as many lines as they need, all `width` wide. The error is WrapByWidth's (0x459d21).
 [[nodiscard]] GAME_API Core::Expected<std::vector<std::string>, std::string>
 WrapAtWords(std::string_view text, const Render::Text::ITextMeasure& measure, Render::Text::FontKind font,

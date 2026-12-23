@@ -1367,8 +1367,8 @@ game/Chat/ChatCommands.cpp	355	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSen
 game/Chat/ChatCommands.h	162	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/Ui/ChatInput.cpp	374	game/Ui	game/Ui	high	the old windows' text fields every window types into (the chat's, the dialog's and the number's), below their users
 game/Ui/ChatInput.h	293	game/Ui	game/Ui	high	the old windows' text fields every window types into (the chat's, the dialog's and the number's), below their users
-game/Ui/ChatLog.cpp	541	game/Ui	game/Ui	high	the chat log and its filter, which the old windows and the UI state draw and keep, below their users
-game/Ui/ChatLog.h	211	game/Ui	game/Ui	high	the chat log and its filter, which the old windows and the UI state draw and keep, below their users
+game/Ui/ChatLog.cpp	540	game/Ui	game/Ui	high	the chat log and its filter, which the old windows and the UI state draw and keep, below their users
+game/Ui/ChatLog.h	213	game/Ui	game/Ui	high	the chat log and its filter, which the old windows and the UI state draw and keep, below their users
 game/Chat/ChatRuntime.h	50	game/Chat	game/Chat	high	the chat's state the runtime holds: the log, the input, the bubbles and the whisper senders
 game/Chat/ChatLogDraw.cpp	315	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/Chat/ChatLogDraw.h	83	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
