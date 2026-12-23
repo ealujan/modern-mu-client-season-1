@@ -338,6 +338,33 @@ std::vector<HudState> HoverBubbleStates()
     return states;
 }
 
+// Neither the speaker nor the hero has a guild: the name takes the ally's background (the original's same guild), and
+// under the mouse its text takes it. Hand-written: the hero's guild index at 0xffff, as the speaker's.
+std::vector<HudState> GuildlessBubbleStates()
+{
+    const auto guildless = [](HudWorld& world)
+    {
+        StandAndSay(world, "Zorzal", LongHello, PixelOf(world, 0.5, 0.5));
+        world.world.Hero().word1f2 = 0xffff;
+    };
+    HudState hovered = BubbleState(
+        "bubble-both-guildless-swap",
+        [guildless](HudWorld& world)
+        {
+            guildless(world);
+            world.world.GameUi().chatOpen = true;
+            world.world.Hero().safeZone = 1;
+        },
+        "bubble-both-guildless");
+    hovered.warm = 1;
+    hovered.each = [](HudWorld& world, int) { world.world.Hud().messageFrame.areaBlink = 0; };
+    hovered.aim = OverTheBubble;
+    std::vector<HudState> states;
+    states.push_back(BubbleState("bubble-both-guildless", guildless, "bubble-two-lines"));
+    states.push_back(std::move(hovered));
+    return states;
+}
+
 // The hero speaks: his bubble has colours of its own (OwnBackground and OwnPrefix) and the hover swap skips his name.
 // Hand-written: the hero stands where the flat projection puts him (MakeAHudTalker) and in the guild of entry 0.
 void TheHeroSays(HudWorld& world, bool inAGuild)
@@ -530,9 +557,9 @@ std::span<const HudState> HeadStates()
     static const std::vector<HudState> states = []
     {
         std::vector<HudState> all;
-        for (auto make :
-             {PlainBubbleStates, GuildBubbleStates, ColorBubbleStates, PlacedBubbleStates, HoverBubbleStates,
-              HeroBubbleStates, PlainSignStates, PkSignStates, ChosenSignStates, MacroHeadStates})
+        for (auto make : {PlainBubbleStates, GuildBubbleStates, ColorBubbleStates, PlacedBubbleStates,
+                          HoverBubbleStates, HeroBubbleStates, GuildlessBubbleStates, PlainSignStates, PkSignStates,
+                          ChosenSignStates, MacroHeadStates})
         {
             for (HudState& state : make())
                 all.push_back(std::move(state));
