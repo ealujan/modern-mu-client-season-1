@@ -100,11 +100,11 @@ struct DrawnPiece
 {
     PieceKind kind = PieceKind::Flat;
     // The file of season1's art, where a test tells them apart.
-    std::string art;
-    std::optional<Render::TextureSlot> texture;
-    Box box;
+    std::string art{};
+    std::optional<Render::TextureSlot> texture{};
+    Box box{};
     // `box` as its scissor leaves it.
-    Box seen;
+    Box seen{};
     // The first vertex's.
     glm::vec4 color{0.0f};
     // Of letters, how many.
