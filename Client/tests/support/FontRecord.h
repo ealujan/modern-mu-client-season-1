@@ -5,6 +5,7 @@
 #include "Render/ScreenLayout.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/TextBox.h"
 #include "support/FakeGlyphRasterizer.h"
 
 #include <format>
