@@ -221,6 +221,7 @@ protected:
                                                                              .log = m_guiLog,
                                                                              .dataRoot = m_dataRoot,
                                                                              .skins = m_skins,
+                                                                             .skin = Skin(),
                                                                              .fonts = Client::Tests::CodedLettersFor},
                                                     Screen);
         ASSERT_TRUE(created.HasValue()) << created.Error();
@@ -238,6 +239,12 @@ protected:
         const auto entered = m_scene->Enter();
         ASSERT_TRUE(entered.HasValue()) << entered.Error();
         m_clock.Advance(std::chrono::seconds{4});
+    }
+
+    // The host's skin: season1, whose presses presses.txt recorded.
+    [[nodiscard]] virtual std::string Skin() const
+    {
+        return std::string(Client::Gui::Season1Skin);
     }
 
     void TearDown() override
@@ -762,6 +769,77 @@ INSTANTIATE_TEST_SUITE_P(BarLayers, FirstDrawTest,
                                          FirstDrawHelp{"guild", 608.0f, 468.0f, "Guild(G)"}),
                          [](const testing::TestParamInfo<FirstDrawHelp>& param)
                          { return std::string(param.param.name); });
+
+// The example skin's bar (skins Task 4): its buttons at its places.
+class ExampleBarScenesTest : public BarScenesTest
+{
+protected:
+    [[nodiscard]] std::string Skin() const override
+    {
+        return "ejemplo";
+    }
+};
+
+// What a recorded line holds of what a press does: the panels open after its step, and what went to the GameServer.
+std::string WhatItDid(const std::string& line)
+{
+    const std::size_t panels = line.find("panels=");
+    const std::size_t sent = line.find("| sent");
+    if (panels == std::string::npos || sent == std::string::npos)
+        return line;
+    return line.substr(0, line.find(' ', panels)).substr(panels) + " " + line.substr(sent);
+}
+
+std::string RecordedWhatItDid(std::string_view label)
+{
+    const std::vector<std::string> recorded = RecordedPresses();
+    const auto found = std::ranges::find_if(recorded, [label](const std::string& line)
+                                            { return line.starts_with(std::format("{} step ", label)); });
+    EXPECT_NE(found, recorded.end()) << label;
+    return found == recorded.end() ? std::string() : WhatItDid(*found);
+}
+
+// Each button at the middle of its place does what season1's press of it did, in the recording's order: the commands
+// window opens and, pressed again, closes; then the guild, the friends, the party, the character and the inventory.
+TEST_F(ExampleBarScenesTest, TheExamplesButtonsOpenTheirWindows)
+{
+    constexpr std::array<Press, 7> Buttons{{
+        {"commands", Gesture::Left, 563.0f, 458.0f},
+        {"commands-top", Gesture::Left, 563.0f, 458.0f},
+        {"guild", Gesture::Left, 608.0f, 468.0f},
+        {"friends", Gesture::Left, 608.0f, 444.0f},
+        {"party", Gesture::Left, 485.0f, 458.0f},
+        {"character", Gesture::Left, 511.0f, 458.0f},
+        {"inventory", Gesture::Left, 537.0f, 458.0f},
+    }};
+    ASSERT_EQ(BarDocumentsOpen(), 2U);
+
+    for (const Press& press : Buttons)
+    {
+        const std::vector<std::string> played = Play(press);
+        ASSERT_EQ(played.size(), 3U);
+        EXPECT_EQ(WhatItDid(played[1]), RecordedWhatItDid(std::format("{} down", press.name))) << press.name;
+        EXPECT_EQ(WhatItDid(played[2]), RecordedWhatItDid(std::format("{} up", press.name))) << press.name;
+        // At level 1 the friends button only answers that they need level 6.
+        if (press.name == "friends")
+        {
+            EXPECT_NE(played[1].find("usar a funcao 'Meu Amigo"), std::string::npos) << played[1];
+        }
+    }
+}
+
+// The character's button of season1 at 360, 464 is the example's AG gauge: nothing opens and the hero does not walk.
+TEST_F(ExampleBarScenesTest, APressWhereSeason1HadAButtonOpensNothing)
+{
+    const std::uint32_t open = OpenPanels();
+
+    for (const std::string& line : Play({"season1-party", Gesture::Left, 360.0f, 464.0f}))
+        EXPECT_NE(line.find("| sent -"), std::string::npos) << line;
+    for (int frame = 0; frame < 3; ++frame)
+        EXPECT_NE(Frame("after").find("| sent -"), std::string::npos);
+
+    EXPECT_EQ(OpenPanels(), open);
+}
 
 // The scene entered, before its first step.
 class FirstStepTest : public BarScenesTest

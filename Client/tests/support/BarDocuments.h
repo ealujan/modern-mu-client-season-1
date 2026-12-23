@@ -22,10 +22,11 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 
-// The bar's season1 documents (bar Task 5) open in a GUI host over the repository's skins and Data, with the fake
-// rasterizer's letters (6 columns, 13 rows) for their helps, or other letters of that size (CodedLetters).
+// The bar's documents (season1's, or another skin's) open in a GUI host over the repository's skins and Data, with the
+// fake rasterizer's letters (6 columns, 13 rows) for their helps, or other letters of that size (CodedLetters).
 namespace Client::Tests
 {
 inline Render::CanvasTransform HudOf(Core::PixelSize screen)
@@ -35,13 +36,15 @@ inline Render::CanvasTransform HudOf(Core::PixelSize screen)
 
 struct BarDocuments
 {
-    explicit BarDocuments(Core::PixelSize screen, Render::Frame::RasterizerFactory letters = FakeLetters)
+    explicit BarDocuments(Core::PixelSize screen, Render::Frame::RasterizerFactory letters = FakeLetters,
+                          std::string_view skin = Gui::Season1Skin)
     {
         auto created = Gui::GuiHost::Create(Gui::GuiServices{.textures = store,
                                                              .clock = clock,
                                                              .log = log,
                                                              .dataRoot = RepoDataDir(),
                                                              .skins = skins,
+                                                             .skin = std::string(skin),
                                                              .fonts = std::move(letters)},
                                             screen);
         if (!created.HasValue())

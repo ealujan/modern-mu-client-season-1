@@ -1,0 +1,186 @@
+/*
+ * The example skin's bottom bar, on the Hud canvas: one dp is a reference unit. Its places are the table of the example
+ * (docs/superpowers/mockups/skin-ejemplo); the quick slots, the skill, the friends and guild buttons and the skill
+ * list keep season1's, where the game draws things of its own. The documents take no input: the game keeps every press
+ * and asks the zones (mu-zone) where it compared the mouse with a rectangle. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: bold;
+    color: #ece6d6;
+}
+
+div, img, mu-img {
+    position: absolute;
+    display: block;
+}
+
+/* One line of text, with a dark edge to read over anything. */
+.texto {
+    height: 10dp;
+    line-height: 10dp;
+    font-size: 7.4dp;
+    white-space: nowrap;
+    font-effect: shadow(0dp 1dp #000000);
+}
+
+/* barra-fondo: the panel, the troughs of the gauges, the slots' frames and the buttons at rest. */
+#panel { left: 0dp; top: 432dp; width: 640dp; height: 48dp; }
+#hueco-xp { left: 8dp; top: 434dp; width: 556dp; height: 5dp; }
+#hueco-vida, #hueco-mana { left: 8dp; width: 192dp; height: 12dp; }
+#hueco-vida { top: 443dp; }
+#hueco-mana { top: 459dp; }
+#hueco-ag { left: 344dp; top: 459dp; width: 120dp; height: 12dp; }
+.casillero { top: 452dp; width: 20dp; height: 20dp; }
+.tecla { top: 473dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; text-align: center; color: #d9b062; }
+#casillero-0, #tecla-0 { left: 208dp; }
+#casillero-1, #tecla-1 { left: 239dp; }
+#casillero-2, #tecla-2 { left: 270dp; }
+#plinto { left: 304dp; top: 444dp; width: 32dp; height: 36dp; }
+.disco { top: 447dp; width: 22dp; height: 22dp; }
+.icono { top: 451.5dp; width: 13dp; height: 13dp; image-color: #ece6d6; }
+#disco-grupo { left: 474dp; }
+#disco-personaje { left: 500dp; }
+#disco-inventario { left: 526dp; }
+#disco-comandos { left: 552dp; }
+.icono-grupo { left: 478.5dp; }
+.icono-personaje { left: 504.5dp; }
+.icono-inventario { left: 530.5dp; }
+.icono-comandos { left: 556.5dp; }
+.boton { left: 582dp; width: 52dp; height: 18dp; }
+#amigos { top: 435dp; }
+#clan { top: 459dp; }
+.nombre { left: 589dp; width: 40dp; font-size: 7.6dp; }
+#nombre-amigos { top: 439dp; }
+#nombre-clan { top: 463dp; }
+/* The game draws its friends' and letters' icons over this one. */
+#carta { left: 619dp; top: 438dp; width: 12dp; height: 11dp; }
+
+/* barra-frente: what changes. */
+/* The experience, 554 dp of fill inside its trough, and the number of whole bars at its end. */
+#xp { left: 9dp; top: 435dp; height: 3dp; }
+#marcas-xp { left: 9dp; top: 435dp; width: 554dp; height: 3dp; }
+#fase { left: 562dp; top: 433dp; width: 11dp; height: 8dp; }
+#fase-numero { left: 562dp; top: 433dp; width: 11dp; height: 8dp; line-height: 8dp; font-size: 6dp; text-align: center; color: #f0d38a; }
+
+/* The gauges: life and mana 190 dp of fill, the AG 118; the ticks over the fill, the name left and the values right. */
+.relleno { left: 9dp; height: 10dp; }
+.vida { top: 444dp; }
+.mana { top: 460dp; }
+.ag { left: 345dp; top: 460dp; }
+.marcas { left: 9dp; width: 190dp; height: 10dp; }
+#marcas-ag { left: 345dp; top: 460dp; width: 118dp; height: 10dp; }
+.etiqueta { left: 13dp; width: 40dp; color: #f0d38a; }
+.valores { left: 105dp; width: 90dp; text-align: right; }
+.fila-vida { top: 444dp; }
+.fila-mana { top: 460dp; }
+#etiqueta-ag { left: 349dp; top: 460dp; }
+#valores-ag { left: 369dp; top: 460dp; width: 90dp; text-align: right; }
+/* The hovered gauge, when its help shows. */
+.marco { left: 6dp; width: 196dp; height: 16dp; }
+#marco-vida { top: 441dp; }
+#marco-mana { top: 457dp; }
+#marco-ag { left: 342dp; top: 457dp; width: 124dp; height: 16dp; }
+
+/* The cell of the map the hero stands on. */
+#posicion { left: 344dp; top: 448dp; width: 7dp; height: 7dp; }
+#coordenadas { left: 353.5dp; top: 446dp; width: 60dp; height: 9dp; line-height: 9dp; font-size: 7.2dp; color: #a9a291; }
+
+/* The quick slots' counts, above and to the right of each slot. */
+.cuenta { top: 446dp; width: 12dp; height: 9dp; }
+.cantidad { top: 446dp; width: 16dp; height: 9dp; line-height: 9dp; font-size: 6.5dp; text-align: center; color: #f0d38a; }
+#cuenta-0 { left: 220dp; }
+#cuenta-1 { left: 251dp; }
+#cuenta-2 { left: 282dp; }
+#cantidad-0 { left: 218dp; }
+#cantidad-1 { left: 249dp; }
+#cantidad-2 { left: 280dp; }
+
+/* A button with its window open wears a gold ring; hovered, its icon turns gold. */
+.abierto { top: 442dp; width: 32dp; height: 32dp; }
+#abierto-grupo { left: 469dp; }
+#abierto-personaje { left: 495dp; }
+#abierto-inventario { left: 521dp; }
+#abierto-comandos { left: 547dp; }
+.icono.dorado { image-color: #f0d38a; }
+#clan-abierto { left: 577dp; top: 454dp; width: 62dp; height: 28dp; }
+.nombre.dorado { color: #f0d38a; }
+
+/* The skill: 32 × 36, its icon's 20 × 28 of the game's atlases inside its plate, its delay from the bottom and its
+   number. The list's cells are the same, at season1's places. */
+.habilidad { width: 32dp; height: 36dp; }
+#habilidad { left: 304dp; top: 444dp; }
+.placa { left: 3dp; top: 1dp; width: 26dp; height: 34dp; }
+.placa-elegida { left: 0dp; top: -2dp; width: 32dp; height: 40dp; }
+.dibujo { left: 6dp; top: 4dp; width: 20dp; height: 28dp; }
+.demora { left: 6dp; width: 20dp; background-color: #d6463a73; }
+.tecla-habilidad { left: 7dp; top: 26dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; }
+.cuervo { top: 330dp; }
+
+/* The helps, over their pieces with their bottom at 430. */
+.ayuda { width: 160dp; top: 415dp; height: 13dp; text-align: center; }
+.caja {
+    position: static;
+    display: inline-block;
+    height: auto;
+    padding: 2dp 6dp 2dp 6dp;
+    line-height: 9dp;
+    font-size: 8dp;
+    white-space: nowrap;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+.punta { top: 428dp; width: 8dp; height: 5dp; }
+#ayuda-vida, #ayuda-mana { left: 24dp; }
+#punta-vida, #punta-mana { left: 100dp; }
+#ayuda-experiencia { left: 210dp; }
+#punta-experiencia { left: 286dp; }
+#ayuda-ag { left: 324dp; }
+#punta-ag { left: 400dp; }
+#ayuda-grupo { left: 405dp; }
+#punta-grupo { left: 481dp; }
+#ayuda-personaje { left: 431dp; }
+#punta-personaje { left: 507dp; }
+#ayuda-inventario { left: 457dp; }
+#punta-inventario { left: 533dp; }
+#ayuda-comandos { left: 483dp; }
+#punta-comandos { left: 559dp; }
+#ayuda-clan { left: 528dp; }
+#punta-clan { left: 604dp; }
+
+/* The zones: where the game asks about the mouse. */
+#zona-experiencia { left: 8dp; top: 432dp; width: 564dp; height: 9dp; }
+#zona-vida, #zona-mana { left: 8dp; width: 192dp; height: 12dp; }
+#zona-vida { top: 443dp; }
+#zona-mana { top: 459dp; }
+.zona-casillero { top: 452dp; width: 20dp; height: 20dp; }
+#zona-casillero-0 { left: 208dp; }
+#zona-casillero-1 { left: 239dp; }
+#zona-casillero-2 { left: 270dp; }
+#zona-habilidad { left: 304dp; top: 444dp; width: 32dp; height: 36dp; }
+#zona-ag { left: 344dp; top: 459dp; width: 120dp; height: 12dp; }
+.zona-disco { top: 447dp; width: 22dp; height: 22dp; }
+#zona-grupo { left: 474dp; }
+#zona-personaje { left: 500dp; }
+#zona-inventario { left: 526dp; }
+#zona-comandos, #zona-comandos-ayuda { left: 552dp; }
+.zona-boton { left: 582dp; width: 52dp; height: 18dp; }
+#zona-amigos { top: 435dp; }
+#zona-clan { top: 459dp; }
+.zona-lista { width: 32dp; height: 42dp; }
+.zona-cuervo { top: 330dp; width: 32dp; height: 36dp; }
