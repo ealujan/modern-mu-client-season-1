@@ -66,12 +66,15 @@ enum class GuiInput : std::uint8_t
 
 // What an open window read, for the skin tools (GuiDevTools): the skin files its document read, with a skin's document
 // that did not load and gave way to season1's, and the art it loaded, a "Data/..." file or a skin's own PNG (art two
-// windows share goes with the one that loaded it). A skin's PNG that did not load is listed too.
+// windows share goes with the one that loaded it). A skin's PNG that did not load is listed too, and in `failedArt`.
 struct GuiWindowFiles
 {
     WindowId window{};
     std::vector<std::string> skinFiles;
     std::vector<std::string> art;
+    // Those of `art` whose last load failed: the document was laid out without their size, so only a reopen draws them
+    // right.
+    std::vector<std::string> failedArt;
     // Season1's document shows where Open would try its skin's: only a reopen reads the skin's again. For the windows
     // of a set, season1's set stands where the skin brings one of them.
     bool fellBack = false;

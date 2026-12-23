@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -124,11 +125,9 @@ std::vector<std::string> GuiRenderInterface::SourcesOf(WindowId window) const
     return sources;
 }
 
-std::vector<std::string> GuiRenderInterface::TakeFailed()
+const std::set<std::string>& GuiRenderInterface::Failed() const
 {
-    std::vector<std::string> failed(m_failed.begin(), m_failed.end());
-    m_failed.clear();
-    return failed;
+    return m_failed;
 }
 
 Rml::CompiledGeometryHandle GuiRenderInterface::CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
@@ -178,7 +177,11 @@ void GuiRenderInterface::ReleaseGeometry(Rml::CompiledGeometryHandle geometry)
 Rml::TextureHandle GuiRenderInterface::LoadTexture(Rml::Vector2i& textureDimensions, const Rml::String& source)
 {
     std::optional<GuiTexture> texture = m_textures.Load(source);
-    if (!texture.has_value() && IsSkinSource(source))
+    if (texture.has_value())
+    {
+        m_failed.erase(source);
+    }
+    else if (IsSkinSource(source))
     {
         texture = EmptyTexel(source);
     }
