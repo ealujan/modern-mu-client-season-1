@@ -228,7 +228,14 @@ void AddTheCounts(std::vector<PressCase>& cases, const std::string& state, int k
             EdgeCases(base + " draw", with, BundleDrawBox(count), screen, Reach{.nothing = true}, chosen);
         AsHovers(drawEdges);
         Append(cases, std::move(drawEdges));
-        Append(cases, EdgeCases(base + " draw-click", with, BundleDrawBox(count), screen, Reach{}, false));
+        // The draw's box is 10 units wider than the step's on each side, and as tall.
+        std::vector<PressCase> clicks =
+            EdgeCases(base + " draw-click", with, BundleDrawBox(count), screen, Reach{}, false);
+        ReachOf(clicks, "left-in", Reach{.nothing = true});
+        ReachOf(clicks, "right-in", Reach{.nothing = true});
+        ReachOf(clicks, "top-in", asked);
+        ReachOf(clicks, "bottom-in", asked);
+        Append(cases, std::move(clicks));
     }
 }
 
