@@ -50,6 +50,7 @@
 #include "support/UiInput.h"
 #include "Core/Expected.h"
 #include "FrontEnd/LoginViews.h"
+#include "FrontEnd/SelectionViews.h"
 #include "Render/Text/IGlyphRasterizer.h"
 
 #include <gtest/gtest.h>
