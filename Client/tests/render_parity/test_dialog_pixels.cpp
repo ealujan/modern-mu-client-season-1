@@ -217,6 +217,17 @@ protected:
     std::map<std::string, RecordedCase, std::less<>> m_ported;
 };
 
+// Each half is its own case, for its time.
+std::vector<const DialogState*> HalfOf(std::vector<const DialogState*> states, std::size_t half)
+{
+    const std::size_t middle = states.size() / 2;
+    if (half == 0)
+        states.resize(middle);
+    else
+        states.erase(states.begin(), states.begin() + static_cast<std::ptrdiff_t>(middle));
+    return states;
+}
+
 TEST_F(DialogPixelsTest, TheNoticesArePixelIdenticalAt1024x768)
 {
     ExpectTheSamePixelsOn(Xga, MenuAndNoticeStates(m_data));
@@ -227,14 +238,24 @@ TEST_F(DialogPixelsTest, TheNoticesArePixelIdenticalAt1920x1080)
     ExpectTheSamePixelsOn(FullHd, MenuAndNoticeStates(m_data));
 }
 
-TEST_F(DialogPixelsTest, TheBoxesAndQuestionsArePixelIdenticalAt1024x768)
+TEST_F(DialogPixelsTest, TheFirstHalfOfTheBoxesAndQuestionsIsPixelIdenticalAt1024x768)
 {
-    ExpectTheSamePixelsOn(Xga, BoxAndQuestionDocumentStates(m_data));
+    ExpectTheSamePixelsOn(Xga, HalfOf(BoxAndQuestionDocumentStates(m_data), 0));
 }
 
-TEST_F(DialogPixelsTest, TheBoxesAndQuestionsArePixelIdenticalAt1920x1080)
+TEST_F(DialogPixelsTest, TheSecondHalfOfTheBoxesAndQuestionsIsPixelIdenticalAt1024x768)
 {
-    ExpectTheSamePixelsOn(FullHd, BoxAndQuestionDocumentStates(m_data));
+    ExpectTheSamePixelsOn(Xga, HalfOf(BoxAndQuestionDocumentStates(m_data), 1));
+}
+
+TEST_F(DialogPixelsTest, TheFirstHalfOfTheBoxesAndQuestionsIsPixelIdenticalAt1920x1080)
+{
+    ExpectTheSamePixelsOn(FullHd, HalfOf(BoxAndQuestionDocumentStates(m_data), 0));
+}
+
+TEST_F(DialogPixelsTest, TheSecondHalfOfTheBoxesAndQuestionsIsPixelIdenticalAt1920x1080)
+{
+    ExpectTheSamePixelsOn(FullHd, HalfOf(BoxAndQuestionDocumentStates(m_data), 1));
 }
 } // namespace
 } // namespace Client::Tests
