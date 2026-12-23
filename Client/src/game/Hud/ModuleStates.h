@@ -65,11 +65,17 @@ namespace Client::Tables
 struct TablesState;
 } // namespace Client::Tables
 
+namespace Client::Ui
+{
+struct SlidesPorts;
+} // namespace Client::Ui
+
 namespace Client::Hud
 {
 struct BarPorts;
 struct CommandsPorts;
 struct FriendIconsPorts;
+struct HeroNoticesPorts;
 struct InventoryPorts;
 
 // The other modules' states that the HUD steps and draws.
@@ -98,5 +104,9 @@ struct ModuleStates
     const CommandsPorts* commands = nullptr;
     // The bar's friends icons' document, if the scene has it: it sees their view at stage 29.
     const FriendIconsPorts* friendIcons = nullptr;
+    // The notices' documents, if the scene has them: stages 6 to 10 show them their views.
+    const HeroNoticesPorts* heroNotices = nullptr;
+    // The banner's document, if the scene has it: stage 15 shows it its view.
+    const Ui::SlidesPorts* slides = nullptr;
 };
 } // namespace Client::Hud

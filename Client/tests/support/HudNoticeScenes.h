@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Hud/HeroNoticesView.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/WorldState.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -18,6 +19,7 @@
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/SlidesView.h"
 #include "Ui/Widget.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
@@ -165,6 +167,9 @@ public:
     Kernel::GameProjection projection{};
     // The game's mouse in the drawn canvas's units.
     Ui::Point mouse{-100, -100};
+    // The notices' and the banner's documents of a test: without a show, the frame draws them itself.
+    Hud::HeroNoticesPorts heroNotices{};
+    Ui::SlidesPorts slides{};
 
     [[nodiscard]] Ui::GameHudContext Context();
     // What a state's setUp is given for this scene.
@@ -239,8 +244,12 @@ struct DrawnHud
     std::string bannerLeaves;
 };
 
-// `state` drawn by the ported code on `screen`.
-[[nodiscard]] DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tables::GameData& data);
+// What a test does to each scene of a state before its first frame: it installs its ports.
+using HudPrepare = std::function<void(HudScene&)>;
+
+// `state` drawn on `screen`, by the ported code unless `prepare` installs ports.
+[[nodiscard]] DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tables::GameData& data,
+                                     const HudPrepare& prepare = {});
 
 // A scene as a state starts: the hero with life and mana, the chat log outside its window, the flat projection. A
 // script (the presses' harness) calls it once, then plays frames with `DrawTheHudFrame`.

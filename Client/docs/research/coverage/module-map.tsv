@@ -26,6 +26,9 @@ game/Gui/ChatWindows.cpp	349	game/Gui	game/Gui	high	the chat log and chat input 
 game/Gui/ChatWindows.h	186	game/Gui	game/Gui	high	the chat documents: their fields, models and windows (chat Task 5)
 game/Gui/MessageWindows.cpp	136	game/Gui	game/Gui	high	the messages' season1 documents and their model (chat Task 7)
 game/Gui/MessageWindows.h	117	game/Gui	game/Gui	high	the messages' season1 documents and their model (chat Task 7)
+game/Hud/HeroNoticesDrawing.cpp	180	game/Hud	game/Hud	high	the HUD's notices drawn from their view (chat Task 8)
+game/Hud/HeroNoticesDrawing.h	29	game/Hud	game/Hud	high	the HUD's notices drawn from their view (chat Task 8)
+game/Hud/HeroNoticesView.h	128	game/Hud	game/Hud	high	the status icons, the hero's warnings and the macro time as plain data, and the ports to their documents (chat Task 8)
 game/Hud/InventoryView.h	104	game/Hud	game/Hud	high	the inventory window and its numbers as plain data that the HUD fills, and the ports to its documents (inventory Task 3)
 game/Hud/CommandsView.h	82	game/Hud	game/Hud	high	the commands window as plain data that the HUD fills, and the port to its document (social Task 2)
 game/Hud/FriendIconsPorts.h	16	game/Hud	game/Hud	high	the port to the bar's friends icons' document (interface step 6, social Task 7)
@@ -756,6 +759,9 @@ game/Events/EventsState.h	35	game/Events	game/Events	high	Devil Square/Blood Cas
 game/Events/EventMapObject.h	36	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Ui/ItemMarks.cpp	69	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/ItemMarks.h	38	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
+game/Ui/SlidesDrawing.cpp	65	game/Ui	game/Ui	high	the Slide.bmd banner drawn from its view (chat Task 8)
+game/Ui/SlidesDrawing.h	20	game/Ui	game/Ui	high	the Slide.bmd banner drawn from its view (chat Task 8)
+game/Ui/SlidesView.h	54	game/Ui	game/Ui	high	the Slide.bmd banner as plain data and the port to its document (chat Task 8)
 game/Ui/WindowZones.cpp	53	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
 game/Ui/WindowZones.h	41	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
 game/WorldObjects/EventMapObjectFrame.cpp	385	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
@@ -830,8 +836,8 @@ game/Movement/GameHeroFacing.cpp	53	game/Movement	game/Movement	high	the still b
 game/Movement/GameHeroFacing.h	33	game/Movement	game/Movement	high	the still branch of MoveHero (addr.): it steps the movement's state and only Movement calls it (AR4.2)
 game/Hud/GameHover.cpp	148	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Hud/GameHover.h	76	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
-game/Hud/GameHud.cpp	2147	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
-game/Hud/GameHud.h	135	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
+game/Hud/GameHud.cpp	2226	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
+game/Hud/GameHud.h	48	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameInventoryHud.cpp	1377	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
 game/Hud/GameInventoryHud.h	105	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
 game/Actors/Drawing/GameItemGlowEffects.cpp	319	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
@@ -1471,8 +1477,8 @@ game/FrontEnd/ServerListWindow.cpp	520	game/FrontEnd	game/FrontEnd	medium	login,
 game/FrontEnd/ServerListWindow.h	192	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/CastleSiege/SiegeBattleUiState.h	26	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/CastleSiege/SiegePanelState.h	33	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
-game/Ui/SlideBanner.cpp	390	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/SlideBanner.h	178	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/SlideBanner.cpp	422	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/SlideBanner.h	197	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 engine/Crt/SprintfFormat.cpp	337	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime sprintf; uses only Core (2026-11-21 review)
 engine/Crt/SprintfFormat.h	60	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime sprintf; uses only Core (2026-11-21 review)
 game/Ui/TextField.cpp	306	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
@@ -1780,7 +1786,7 @@ engine/Crt/Atoi.cpp	25	engine/Crt	engine/Crt	high	the MSVC 6 atoi (0x6a0c01) tha
 game/Ui/WindowSends.h	30	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
 game/Ui/WindowSends.cpp	41	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
 game/Ui/UiTexts.h	14	game/Ui	game/Ui	high	the Text.bmd lines several files of Ui print
-game/Hud/ModuleStates.h	89	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
+game/Hud/ModuleStates.h	112	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
 game/Session/RuntimeStates.h	143	game/Session	game/Session	high	the modules' states the world holds, which the composition root hands out (AR6.4k)
 engine/Diagnostics/CrashReporter.cpp	44	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
 engine/Diagnostics/CrashReporter.h	59	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)

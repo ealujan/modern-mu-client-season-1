@@ -292,6 +292,8 @@ HudCuts DrawOneFrame(HudScene& scene)
     Ui::GameHudContext context = scene.Context();
     Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
     states.bar = &ports;
+    states.heroNotices = &scene.heroNotices;
+    states.slides = &scene.slides;
     const auto drawn = Hud::DrawTheHud(context, states);
     EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
     runtime.partyWindow.ports = {};
@@ -406,10 +408,13 @@ std::string DrawTheHudFrame(HudScene& scene)
     return AfterOf(scene, scene.tap.Take(), cuts);
 }
 
-DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tables::GameData& data)
+DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tables::GameData& data,
+                       const HudPrepare& prepare)
 {
     const ScopedInterfaceScale scale(state.percent);
     HudScene scene(data, screen);
+    if (prepare)
+        prepare(scene);
     const HudCuts cuts = PlayTheState(scene, state, false);
     const auto name = [&scene](std::optional<Render::TextureSlot> slot) { return HudTextureName(scene.store, slot); };
     DrawnHud result;
@@ -446,6 +451,8 @@ DrawnHud DrawnHudState(const HudState& state, Core::PixelSize screen, const Tabl
         // The same frames with the mouse away: the box is what the hovered frame has more, from the end of the hovered
         // icon's quad (the box is drawn right after the icon, 0x42a735).
         HudScene plain(data, screen);
+        if (prepare)
+            prepare(plain);
         const HudCuts away = PlayTheState(plain, state, true);
         const auto plainName = [&plain](std::optional<Render::TextureSlot> slot)
         { return HudTextureName(plain.store, slot); };

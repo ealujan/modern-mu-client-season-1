@@ -51,3 +51,7 @@ target_compile_definitions(test_chat_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${C
 target_compile_definitions(test_hud_notices_record PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_message_scenes (chat Task 6) reads the messages' recording (data/messages/, chat Task 1).
 target_compile_definitions(test_message_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The HUD's notices as views (chat Task 8) replay data/hud-notices/.
+target_compile_definitions(test_hud_notice_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+target_compile_definitions(test_hud_notice_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

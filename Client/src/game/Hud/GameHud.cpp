@@ -12,6 +12,8 @@
 #include "Core/Windows1252.h"
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
+#include "Hud/HeroNoticesDrawing.h"
+#include "Hud/HeroNoticesView.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ModelSlot.h"
@@ -73,6 +75,8 @@
 #include "Kernel/WorldObjectPicking.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "Ui/ChatInput.h"
+#include "Ui/SlidesDrawing.h"
+#include "Ui/SlidesView.h"
 #include "Ui/EditView.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldControls.h"
@@ -165,17 +169,15 @@ constexpr Tables::ItemCode ArrowsType = Codes::Arrow;
 constexpr Tables::ItemCode BoltsType = Codes::Bolt;
 constexpr std::size_t HelperSlot = 8;
 
-// 0x6b8940: the icons' texel.
-constexpr double Texel = 0.00390625;
+// 0x42a735: the status help's y.
+constexpr int StatusHelpTop = 0x1d;
+// 0x5ab810: the arrows' texts' y.
+constexpr int AmmoTop = 4;
 // The height 0x5a5860 gets for the skill icons, on the bar, in the list and for the raven's orders.
 constexpr float SkillIconHeight = 36.0f;
 
-// 0x5a736b..0x5a7452: the macro brake, its text (0x6c9310) at y = 0x188 and its bar at y = 404, 50 × 2.
+// 0x5a736b..0x5a7452: the macro brake's text (0x6c9310), which the fill measures (Hud/HeroNoticesDrawing draws it).
 constexpr std::string_view MacroTimeText = "Macro Time";
-constexpr int MacroTimeTextTop = 0x188;
-constexpr float MacroTimeBarTop = 404.0f;
-constexpr float MacroTimeBarWidth = 50.0f;
-constexpr float MacroTimeBarHeight = 2.0f;
 // 0x5aa9a0: the whisper names of the other places, every 15 from (0x178, 0x1a6).
 constexpr int WhisperNamesTop = 0x1a6;
 constexpr int WhisperNamesStep = 0xf;
@@ -190,6 +192,8 @@ struct Frame
     Kernel::OwnCharacterRecord& own;
     Kernel::ActorState& hero;
     Ui::PanelRegistry& panels;
+    // What stages 6 to 10 fill in turn.
+    HeroNoticesView notices{};
 };
 
 // An access to the own record ([0x7681eb4]): opens without spending and, if it leaves it at 0, closes with 3848
@@ -249,16 +253,11 @@ std::uint32_t LittleEndianAt(std::span<const std::byte, Tables::SkillRecordSize>
     return value;
 }
 
-// 0x465950 with the normal font (0x5763554) and the colors of 0x6c8e5c and 0x6c8e64: mode 1, which starts at x, or
-// 4, which ends at x (0x467060, Render::Text::EndingAt).
-void DrawHudText(Frame& frame, int x, int y, std::string_view text, bool endingAtX)
+// 0x465950 with the normal font (0x5763554) and the colors of 0x6c8e5c and 0x6c8e64: mode 1, which starts at x.
+void DrawHudText(Frame& frame, int x, int y, std::string_view text)
 {
     const Render::Text::TextStyle style{.font = Render::Text::FontKind::Normal, .colors = frame.context.hud.textColors};
-    int at = x;
-    if (endingAtX)
-        at = Render::Text::EndingAt(x, frame.context.text.Measure(Render::Text::FontKind::Normal, text),
-                                    frame.context.sprites.Screen());
-    frame.context.text.Draw(at, y, text, style);
+    frame.context.text.Draw(x, y, text, style);
 }
 
 // 0x554340 leaves the text white on a transparent background (0x6c8e5c at −1 and 0x6c8e64 at 0).
@@ -391,36 +390,35 @@ void DrawTheSands(Frame& frame)
 
 // 0x5a63d0(icon, x, y, w, h): the icon in its 8-column atlas of 32 × 36 texels: those above 0xca in StatusIcon
 // (0x68e), 0x78 to 0x7c in command (300), above 0x38 in Skill2 (299) and the rest in Skill (0x12a), from 1.
-void DrawStatusIcon(Frame& frame, std::int32_t icon, int x, int y, int width, int height)
+StatusIconView ViewOfStatusIcon(std::int32_t icon, int left)
 {
-    std::uint16_t slot = 0x12a;
+    const char* atlas = SkillAtlas;
     std::int32_t index = icon - 1;
     if (icon > 0xca)
     {
-        slot = 0x68e;
+        atlas = StatusAtlas;
         index = icon - 0xcb;
     }
     else if (icon >= 0x78 && icon <= 0x7c)
     {
-        slot = 300;
+        atlas = CommandAtlas;
         index = icon - 0x78;
     }
     else if (icon > 0x38)
     {
-        slot = 299;
+        atlas = Skill2Atlas;
         index = icon - 0x39;
     }
-    Quad(frame.context.sprites, slot, static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
-         static_cast<float>(height), F32(static_cast<double>((index % 8) * 32) * Texel),
-         F32(static_cast<double>((index / 8) * 36) * Texel), 0.125f, 0.13671875f);
+    return StatusIconView{.left = left, .atlas = atlas, .cell = index, .hovered = false};
 }
 
 // 0x5a6600(x, y, icon), from 0x42a735 with the mouse over the icon: its help in the tooltip box (0x5af090, with mode
 // 2 and the frame). With the own record open around it, the name of Skill.bmd entry `icon` (0x551c70, with the
 // entry's access: 60 rand() when closing it at 0) goes in blue and bold on line 1, between two "\n", and the icon's
 // text (the table at 0x5a69fc), in white on line 3; 0xcc has three, lines 3 to 5. It does not clear the lines: an
-// icon without text leaves the line 3 that was there, and 0xcc, the colors and bolds of lines 3 and 4 (Q-C597).
-Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame, std::int32_t x, std::int32_t y, std::int32_t icon)
+// icon without text leaves the line 3 that was there, and 0xcc, the colors and bolds of lines 3 and 4 (Q-C597). The
+// fill writes the lines and gives their count; the box is drawn with it.
+Core::Expected<std::int32_t, std::string> WriteTheStatusHelp(Frame& frame, std::int32_t icon)
 {
     struct HelpText
     {
@@ -463,7 +461,7 @@ Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame, std::int32_t x
             for (std::size_t i = 0; i < ThreeLines.size(); ++i)
             {
                 if (auto written = write(3 + i, ThreeLines[i]); !written.HasValue())
-                    return written;
+                    return Core::Unexpected(std::move(written).Error());
             }
             last = 5;
         }
@@ -472,17 +470,18 @@ Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame, std::int32_t x
             if (help.icon != icon)
                 continue;
             if (auto written = write(3, help.text); !written.HasValue())
-                return written;
+                return Core::Unexpected(std::move(written).Error());
         }
         lines.colors[last] = Tooltips::TooltipWhite;
         lines.bold[last] = 0;
         lines.text[last + 1] = "\n";
     }
-    return Tooltips::DrawTheTooltipBox(frame.context, x, y, static_cast<std::int32_t>(last + 2), 0, 2, 1);
+    return static_cast<std::int32_t>(last + 2);
 }
 
-Core::Expected<void, std::string> DrawTheStatusIcons(Frame& frame)
+Core::Expected<void, std::string> FillTheStatusIcons(Frame& frame)
 {
+    HeroNoticesView& view = frame.notices;
     struct StatusIcon
     {
         std::uint32_t bit = 0;
@@ -502,16 +501,50 @@ Core::Expected<void, std::string> DrawTheStatusIcons(Frame& frame)
         if ((frame.hero.flags78 & icon.bit) != icon.bit)
             continue;
         const int x = shown * 25 + 180;
-        DrawStatusIcon(frame, icon.icon, x, 1, 20, 24);
+        StatusIconView& drawn = view.icons.emplace_back(ViewOfStatusIcon(icon.icon, x));
         const Ui::Point mouse = frame.context.mouse;
         if (x < mouse.x && mouse.x < x + 20 && 1 < mouse.y && mouse.y < 25)
         {
-            if (auto help = DrawTheStatusHelp(frame, x + 10, 0x1d, icon.icon); !help.HasValue())
-                return help;
+            auto lines = WriteTheStatusHelp(frame, icon.icon);
+            if (!lines.HasValue())
+                return Core::Unexpected(std::move(lines).Error());
+            drawn.hovered = true;
+            view.help = StatusHelpView{.x = x + 10, .y = StatusHelpTop, .lines = lines.Value()};
         }
         shown = static_cast<std::uint8_t>(shown + 1);
     }
     return {};
+}
+
+// The help box of the hovered icon (0x5af090, with mode 2 and the frame).
+Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame)
+{
+    const std::optional<StatusHelpView>& help = frame.notices.help;
+    if (!help)
+        return {};
+    return Tooltips::DrawTheTooltipBox(frame.context, help->x, help->y, help->lines, 0, 2, 1);
+}
+
+// The stage's point: the layer's document, if the scene has them, or the ported drawing.
+Core::Expected<void, std::string> ShowTheNotices(Frame& frame, HeroNoticeLayer layer,
+                                                 const AfterTheHoveredIcon& afterTheHovered = {})
+{
+    const HeroNoticesPorts* ports = frame.states.heroNotices;
+    if (ports != nullptr && ports->show)
+    {
+        ports->show(layer, frame.notices);
+        return afterTheHovered ? afterTheHovered() : Core::Expected<void, std::string>{};
+    }
+    return DrawHeroNoticesView(layer, frame.notices, frame.context.sprites, frame.context.text, afterTheHovered);
+}
+
+// 6. The icons with their view, and then the hovered one's help: with no documents right after its icon (0x42a735),
+// and over the icons' document, which it does not overlap, with them.
+Core::Expected<void, std::string> DrawTheStatusIcons(Frame& frame)
+{
+    if (auto filled = FillTheStatusIcons(frame); !filled.HasValue())
+        return filled;
+    return ShowTheNotices(frame, HeroNoticeLayer::Icons, [&frame] { return DrawTheStatusHelp(frame); });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -525,38 +558,37 @@ float PartyOffset(Frame& frame)
     return frame.panels.IsOpen(Ui::PartyPanel) ? 10.0f : 60.0f;
 }
 
-// An arrows text: with the normal blend, at (x, 4) in mode 1, and its size in 0x77f31b8 and 0x77f31bc
-// (GetTextExtentPoint scaled to 640 × 480 with _ftol). An empty text is neither drawn nor measured.
-void DrawAmmoText(Frame& frame, float x, std::string_view text)
+// An arrows text's size in 0x77f31b8 and 0x77f31bc (GetTextExtentPoint scaled to 640 × 480 with _ftol). An empty
+// text is neither drawn nor measured.
+void MeasureTheHudText(Frame& frame, std::string_view text)
 {
-    frame.context.sprites.SetBlend(BlendMode::Alpha);
     if (text.empty())
         return;
-    DrawHudText(frame, Truncate(x), 4, text, false);
     const Render::Text::TextExtent extent = frame.context.text.Measure(Render::Text::FontKind::Normal, text);
     frame.context.hud.arrowsTextWidth = Render::Text::DesignX(extent.width, frame.context.sprites.Screen());
     frame.context.hud.arrowsTextHeight = Render::Text::DesignY(extent.height, frame.context.sprites.Screen());
 }
 
+InheritedColours ColoursSoFar(const Frame& frame)
+{
+    const Render::Text::TextColors& colors = frame.context.hud.textColors;
+    return InheritedColours{.text = Render::BitsOf(colors.text), .background = Render::BitsOf(colors.background)};
+}
+
 // 10. 0x5a736b..0x5a7452: with the macro brake (0x77f3b74), "Macro Time" centered on the world width (0x5bb8d0, with
 // its queries) and the bar (0x5a6af0) with the brake / 2, in green and inside the screen. The text leaves its size
 // in 0x77f31b8 and 0x77f31bc.
-void DrawTheMacroTime(Frame& frame)
+void FillTheMacroTime(Frame& frame)
 {
-    Kernel::HudState& hud = frame.context.hud;
-    const std::int32_t time = hud.macroTime;
+    const std::int32_t time = frame.context.hud.macroTime;
     if (time <= 0)
         return;
     const std::int32_t worldWidth = frame.panels.WorldWidth();
-    const float x = F32((static_cast<double>(worldWidth) - 50.0) * 0.5);
-    const std::int32_t fill = time * 50 / 100;
-    frame.context.sprites.SetBlend(BlendMode::Alpha);
-    DrawHudText(frame, Truncate(x), MacroTimeTextTop, MacroTimeText, false);
-    const Render::Text::TextExtent extent = frame.context.text.Measure(Render::Text::FontKind::Normal, MacroTimeText);
-    hud.arrowsTextWidth = Render::Text::DesignX(extent.width, frame.context.sprites.Screen());
-    hud.arrowsTextHeight = Render::Text::DesignY(extent.height, frame.context.sprites.Screen());
-    Ui::DrawGauge(frame.context.sprites, x, MacroTimeBarTop, MacroTimeBarWidth, MacroTimeBarHeight,
-                  static_cast<float>(fill), false, true);
+    frame.notices.macro = MacroView{.shown = true,
+                                    .left = F32((static_cast<double>(worldWidth) - 50.0) * 0.5),
+                                    .fill = time * 50 / 100,
+                                    .colours = ColoursSoFar(frame)};
+    MeasureTheHudText(frame, MacroTimeText);
 }
 
 // 0x469350: both EDITs use the same vtable +0x14 (0x468320) as friends, letters and dialogs. Their views, in their
@@ -649,7 +681,7 @@ void DrawTheChatInput(Frame& frame)
     ShowTheChatInput(frame, views);
 }
 
-Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
+Core::Expected<bool, std::string> FillTheArrows(Frame& frame)
 {
     const float partyOffset = PartyOffset(frame);
     const int countOffset = AmmoCountOffset(
@@ -691,7 +723,10 @@ Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
         const std::string first = std::to_string(count);
         const std::string second = std::to_string(total);
         const std::array<std::string_view, 2> arguments{first, second};
-        DrawAmmoText(frame, x, Ui::PlaceArguments(format.Value(), arguments));
+        const std::string text = Ui::PlaceArguments(format.Value(), arguments);
+        frame.notices.ammo.push_back(
+            AmmoView{.left = Truncate(x), .top = AmmoTop, .text = Core::DecodeWindows1252(text)});
+        MeasureTheHudText(frame, text);
         shown = true;
     }
     return shown;
@@ -725,9 +760,9 @@ Core::Expected<std::string, std::string> ThePetName(Frame& frame, Tables::ModelS
     return Items::ItemRecordName(record.Value());
 }
 
-Core::Expected<std::int32_t, std::string> DrawTheHelper(Frame& frame, bool arrowsShown)
+// The helper's name and gauge, and the row the durability warnings start on.
+Core::Expected<std::int32_t, std::string> FillTheHelper(Frame& frame, bool arrowsShown)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
     float partyOffset = 0.0f;
     std::int32_t top = 15;
     if (frame.context.hud.partyCount > 0 && !frame.panels.IsOpen(Ui::PartyPanel))
@@ -743,29 +778,33 @@ Core::Expected<std::int32_t, std::string> DrawTheHelper(Frame& frame, bool arrow
             const auto own = OwnAccess(frame);
             fill = (static_cast<std::uint32_t>(frame.own.equipment[HelperSlot].durability) * 50u) / 255u;
         }
-        sprites.SetBlend(BlendMode::Alpha);
         auto name = ThePetName(frame, pet);
         if (!name.HasValue())
             return Core::Unexpected(std::move(name).Error());
-        if (!name.Value().empty())
-            DrawHudText(frame, Truncate(x) + 50, Truncate(y), name.Value(), true);
-        Ui::DrawGauge(sprites, x, F32(static_cast<double>(y) + 12.0), 50.0f, 2.0f, static_cast<float>(fill), false,
-                      true);
+        frame.notices.helper = PetGaugeView{.shown = true,
+                                            .end = Truncate(x) + 50,
+                                            .top = Truncate(y),
+                                            .text = Core::DecodeWindows1252(name.Value()),
+                                            .gaugeLeft = x,
+                                            .gaugeTop = F32(static_cast<double>(y) + 12.0),
+                                            .fill = static_cast<int>(fill)};
         top = Truncate(y) + 0x17;
     }
     const std::int32_t summonLife = frame.context.hud.summonLife;
     if (summonLife != 0)
     {
         const std::int32_t worldWidth = frame.panels.WorldWidth();
-        const std::int32_t fill = summonLife * 50 / 100;
         const float x = F32(static_cast<double>(worldWidth - 50) - 150.0);
-        sprites.SetBlend(BlendMode::Alpha);
         auto text = TextOf(frame, SummonText, "0x5ab5a6");
         if (!text.HasValue())
             return Core::Unexpected(text.Error());
-        if (!text.Value().empty())
-            DrawHudText(frame, Truncate(x) + 50, 4, text.Value(), true);
-        Ui::DrawGauge(sprites, x, 16.0f, 50.0f, 2.0f, static_cast<float>(fill), false, true);
+        frame.notices.summon = PetGaugeView{.shown = true,
+                                            .end = Truncate(x) + 50,
+                                            .top = 4,
+                                            .text = Core::DecodeWindows1252(text.Value()),
+                                            .gaugeLeft = x,
+                                            .gaugeTop = 16.0f,
+                                            .fill = summonLife * 50 / 100};
     }
     return top;
 }
@@ -810,6 +849,15 @@ std::optional<std::uint8_t> DurabilityWarning(Kernel::HudState& hud, std::uint8_
     return std::nullopt;
 }
 
+const char* KindOfTheWarning(std::uint8_t warning)
+{
+    if (warning == 8)
+        return BrokenWarning;
+    if (warning == 7)
+        return NearlyBrokenWarning;
+    return warning == 6 ? VeryWornWarning : WornWarning;
+}
+
 bool LacksTheRequirements(const Frame& frame, const Kernel::ItemState& item)
 {
     return static_cast<std::uint16_t>(frame.own.agility * 2) < item.requiredAgility ||
@@ -817,19 +865,19 @@ bool LacksTheRequirements(const Frame& frame, const Kernel::ItemState& item)
            static_cast<std::uint16_t>(frame.own.word2a + frame.own.strength) < item.requiredStrength;
 }
 
-Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t top)
+Core::Expected<void, std::string> FillTheDurability(Frame& frame, std::int32_t top)
 {
     if (frame.panels.IsOpen(Ui::TradePanel))
         return {};
     Kernel::HudState& hud = frame.context.hud;
-    Render::SpriteBatch& sprites = frame.context.sprites;
     const float partyOffset = PartyOffset(frame);
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Alpha);
     const std::int32_t worldWidth = frame.panels.WorldWidth();
     const float x = F32(static_cast<double>(worldWidth) - static_cast<double>(partyOffset));
     const auto y = static_cast<float>(top);
     float offset = 0.0f;
+    DurabilityView& view = frame.notices.durability;
+    view.shown = true;
+    view.left = Truncate(x);
     for (std::size_t slot = 0; slot < Kernel::OwnEquipmentSlotCount; ++slot)
     {
         hud.textColors.background = Render::PackedColor{0x80000000u};
@@ -855,7 +903,9 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
                 const std::string text =
                     std::format("{} ({}/{})", Items::ItemRecordName(record.Value()), durability, maximum);
                 hud.durabilityWarning = 1;
-                DrawHudText(frame, Truncate(x), Truncate(y) + Truncate(offset), text, true);
+                view.rows.push_back(DurabilityRowView{.top = Truncate(y) + Truncate(offset),
+                                                      .text = Core::DecodeWindows1252(text),
+                                                      .kind = KindOfTheWarning(*warning)});
                 offset = static_cast<float>(Truncate(offset) + 12);
             }
         }
@@ -895,7 +945,7 @@ Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
         frame.context.hud.textColors =
             Render::Text::TextColors{.text = EventCountdownTextColor, .background = EventCountdownBackground};
         const Ui::HudCanvasScope left(frame.context, Canvas::Left);
-        DrawHudText(frame, EventCountdownLeft, EventCountdownTop, *countdown.Value(), false);
+        DrawHudText(frame, EventCountdownLeft, EventCountdownTop, *countdown.Value());
     }
     // Method +4: Blood Castle's (0x40c2d0), Chaos Castle's (0x405090) and Devil Square's (0x40bdb0), a ret. The 9B
     // writes the fields (CL9 milestone 11).
@@ -1776,24 +1826,34 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     return DrawTheStatusIcons(frame);
 }
 
+// 7..9. 0x5ab810, 0x5ab210 and 0x5aac20: the warnings' view, in their order.
+Core::Expected<void, std::string> FillTheWarnings(Frame& frame)
+{
+    frame.notices.colours = ColoursSoFar(frame);
+    auto arrows = FillTheArrows(frame);
+    if (!arrows.HasValue())
+        return Core::Unexpected(arrows.Error());
+    auto top = FillTheHelper(frame, arrows.Value());
+    if (!top.HasValue())
+        return Core::Unexpected(top.Error());
+    return FillTheDurability(frame, top.Value());
+}
+
 Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    // 7..9. 0x5ab810, 0x5ab210 and 0x5aac20, on the world's right edge and the screen's top edge (ADR 0031 decision
-    // 10).
+    // 7..9, on the world's right edge and the screen's top edge (ADR 0031 decision 10).
     {
         const Ui::HudCanvasScope right(context, Canvas::RightTop);
-        auto arrows = DrawTheArrows(frame);
-        if (!arrows.HasValue())
-            return Core::Unexpected(arrows.Error());
-        auto top = DrawTheHelper(frame, arrows.Value());
-        if (!top.HasValue())
-            return Core::Unexpected(top.Error());
-        if (auto durability = DrawTheDurability(frame, top.Value()); !durability.HasValue())
-            return durability;
+        if (auto warnings = FillTheWarnings(frame); !warnings.HasValue())
+            return warnings;
+        if (auto shown = ShowTheNotices(frame, HeroNoticeLayer::Warnings); !shown.HasValue())
+            return shown;
     }
     // 10. The macro, centered on the world.
-    DrawTheMacroTime(frame);
+    FillTheMacroTime(frame);
+    if (auto shown = ShowTheNotices(frame, HeroNoticeLayer::Macro); !shown.HasValue())
+        return shown;
     // 11.
     context.sprites.SetColor(White);
     return DrawTheEventObject(frame);
@@ -1851,6 +1911,31 @@ void ShowTheChatLog(Frame& frame, const Chat::ChatViews& views)
         ports.show(Chat::ChatLayer::Log, views);
 }
 
+// The banner's view and then its document, if the scene has one, or the ported drawing.
+Core::Expected<void, std::string> DrawTheSlideBanner(Frame& frame)
+{
+    Ui::GameHudContext& context = frame.context;
+    Kernel::WorldState& world = context.world;
+    Kernel::HudState& hud = context.hud;
+    Ui::SlidesView view;
+    auto filled = Ui::FillTheSlides(hud.slides,
+                                    Ui::SlideDrawContext{.sprites = context.sprites,
+                                                         .text = context.text,
+                                                         .dcFont = hud.dcFont,
+                                                         .textColors = hud.textColors,
+                                                         .mouseX = context.mouse.x,
+                                                         .mouseY = context.mouse.y,
+                                                         .slidesOn = frame.states.chat.slidesOn,
+                                                         .time = &world.Time()},
+                                    view);
+    const Ui::SlidesPorts* ports = frame.states.slides;
+    if (ports == nullptr || !ports->show)
+        Ui::DrawSlidesView(view, context.sprites, context.text);
+    else if (filled.HasValue())
+        ports->show(view);
+    return filled;
+}
+
 Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
@@ -1862,15 +1947,7 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     // 15. 0x46b090: the Slide.bmd banner ([0x5763528]), over the bar, as wide as it.
     std::optional<Ui::HudCanvasScope> canvas;
     canvas.emplace(context, Canvas::Hud);
-    if (auto slides = Ui::DrawTheSlides(hud.slides, Ui::SlideDrawContext{.sprites = context.sprites,
-                                                                         .text = context.text,
-                                                                         .dcFont = hud.dcFont,
-                                                                         .textColors = hud.textColors,
-                                                                         .mouseX = context.mouse.x,
-                                                                         .mouseY = context.mouse.y,
-                                                                         .slidesOn = states.chat.slidesOn,
-                                                                         .time = &world.Time()});
-        !slides.HasValue())
+    if (auto slides = DrawTheSlideBanner(frame); !slides.HasValue())
         return slides;
     // 16. 0x413ca0.
     canvas.reset();

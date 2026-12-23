@@ -7,6 +7,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/ReferenceScreen.h"
+#include "Ui/SlidesView.h"
 
 #include <array>
 #include <cstddef>
@@ -184,8 +185,13 @@ struct SlideDrawContext
 
 // 0x46b090: with the bold one scrolling, the normal one fades out (0x46a540(1)); with the bold one empty and already
 // faded, the normal one (0x46a540(0)); then, with the normal one faded, the bold one. Each queue raises or lowers its
-// opacity, draws its three black strips and, if it has something, its text with 0x467060's mode 6, and scrolls it. It
-// bails out in 0x46a850 if it would have to drop more bytes from the front than remain (Q-C518).
+// opacity, puts in `view` its three black strips and, if it has something, its text with 0x467060's mode 6, and
+// scrolls it. It bails out in 0x46a850 if it would have to drop more bytes from the front than remain (Q-C518), with
+// the queue's strips already in `view`. It draws nothing: `context.sprites` gives the canvas and the screen.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+FillTheSlides(SlideBanner& banner, const SlideDrawContext& context, SlidesView& view);
+
+// The fill drawn as 0x46b090 drew it (Ui/SlidesDrawing).
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheSlides(SlideBanner& banner,
                                                                        const SlideDrawContext& context);
 } // namespace Client::Ui
