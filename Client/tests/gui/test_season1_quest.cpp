@@ -253,6 +253,31 @@ TEST_F(Season1QuestTest, ASkinWithoutAZoneKeepsTheOriginalBox)
     EXPECT_EQ(beside.alone.left, 440);
 }
 
+// Every zone of season1's document moved by a rule, three units down (the window, which the others count from, three
+// taller): a zone the document lacks would keep the original's box. The window shown alone writes only its corner.
+TEST_F(Season1QuestTest, EveryZoneASkinMovesIsRead)
+{
+    Tests::GuiSkins moved;
+    moved.Append("misiones.rcss", "#window { height: 436dp; } #close-zone { top: 398dp; } #finish-zone { top: 358dp; } "
+                                  ".tab-zone { top: 240dp; } .chosen-zone { top: 238dp; } #button-zone { top: 398dp; } "
+                                  "#items-zone { top: 238dp; }");
+    Tests::QuestWindowsRig windows(FullHd, &moved);
+    ASSERT_NE(windows.quests, nullptr);
+    Kernel::QuestLayout expected;
+    expected.alone.height += 3;
+    expected.close.top += 3;
+    expected.finish.top += 3;
+    expected.button.top += 3;
+    expected.items.top += 3;
+    for (std::size_t tab = 0; tab < expected.tabs.size(); ++tab)
+    {
+        expected.tabs[tab].top += 3;
+        expected.chosenTabs[tab].top += 3;
+    }
+
+    EXPECT_EQ(Shown(windows, ViewOf(StateOf("solo-en-curso-completa"))), expected);
+}
+
 // The fonts the ported drawing used (0x41ba20, 0x41c600 and 0x41ca7e): views that show every text between them, each
 // its own, so that each is told apart. The lines and the zen take the view's: both of the lines', and for the zen one
 // that is not the document's default.

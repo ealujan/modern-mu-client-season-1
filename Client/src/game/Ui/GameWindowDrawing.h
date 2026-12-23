@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Render/Frame/ITextDrawer.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/Widget.h"
@@ -93,13 +92,6 @@ void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
 // glColor3f(1, 1, 1) and Interface\exit_01.jpg (0x118), 24 × 24 at (x + 25, y + 395), x87 sums stored as float, with
 // du = dv = 0.75. Returns whether the mouse is inside (x87: left ≤ mouse < left + 24).
 [[nodiscard]] bool DrawTheCloseButton(Ui::GameHudContext& context, std::int32_t x, std::int32_t y);
-
-// DrawTheCloseButton's quad, without the hover.
-void DrawTheCloseQuad(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y);
-
-// The close button's help box (0x554340) at the corner (x, y), with whatever the DC holds: DrawHelp's own colors.
-void DrawTheCloseHelpBox(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, std::int32_t x, std::int32_t y,
-                         std::string_view help);
 
 // What DrawTheCloseHelp leaves in the DC: the normal font and the text white on a transparent background.
 void LeaveTheCloseHelp(Ui::GameHudContext& context);

@@ -13,8 +13,8 @@
         <mu-img id="line-title" class="line-art" src="Data/Interface/Trading_line.jpg" mode="alpha"
                 uv="0 0 0.7421875 0.625"/>
     </div>
-    <!-- The dialog: with the quest in progress, the line, the asked names and the finish button, all three tinted
-         by its kind; with it available, the zen it requires. -->
+    <!-- The dialog: with the quest in progress, the line, the asked names, each in its item's colour, and the finish
+         button, tinted with its label by the button's kind; with it available, the zen it requires. -->
     <div data-if="window == 1">
         <div data-if="finishShown">
             <div class="corner">

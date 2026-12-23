@@ -349,7 +349,8 @@ Notes:
 - `finishLabelKind` colours the button's label: `completa` with every item asked, `ultimo-tiene` with one missing
   and the last one there, `ultimo-falta` with the last one missing.
 - An answer's `kind` is `encima` under the mouse and `normal` otherwise; an asked item's, `tiene` or `falta`.
-- The tab chosen in the list is `elegida` and the others `otra`.
+- The tabs' kinds, `elegida` and `otra`, are not words of their own: `tab` is the chosen tab's index (0 to 2),
+  and the others are `otra`.
 - `zenKind` is the inventory's zen kind (`poco`, `cien-mil`, `millon` or `diez-millones`), and `zenFont` is the
   font the original's DC held, one of a `mu-text`'s.
 - A row's `top` is the game's, in units from the screen's top, where its click is too.

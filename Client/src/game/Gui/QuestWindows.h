@@ -33,7 +33,8 @@ inline constexpr std::string_view QuestContractNotes =
     "missing\n"
     "  and the last one there, `ultimo-falta` with the last one missing.\n"
     "- An answer's `kind` is `encima` under the mouse and `normal` otherwise; an asked item's, `tiene` or `falta`.\n"
-    "- The tab chosen in the list is `elegida` and the others `otra`.\n"
+    "- The tabs' kinds, `elegida` and `otra`, are not words of their own: `tab` is the chosen tab's index (0 to 2),\n"
+    "  and the others are `otra`.\n"
     "- `zenKind` is the inventory's zen kind (`poco`, `cien-mil`, `millon` or `diez-millones`), and `zenFont` is the\n"
     "  font the original's DC held, one of a `mu-text`'s.\n"
     "- A row's `top` is the game's, in units from the screen's top, where its click is too.";

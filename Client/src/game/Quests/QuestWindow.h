@@ -33,7 +33,8 @@ namespace Client::Quests
 {
 struct QuestState;
 
-// The colors of 0x6c8e5c (the text) and 0x6c8e64 (the background), which the window writes in the DC and draws with.
+// The colors of 0x6c8e5c (the text) and 0x6c8e64 (the background), which the window writes in the DC. Its document
+// draws with its own, in misiones.rml and misiones.rcss.
 namespace QuestColors
 {
 inline constexpr Render::PackedColor Body{0xffd2e6ffu};

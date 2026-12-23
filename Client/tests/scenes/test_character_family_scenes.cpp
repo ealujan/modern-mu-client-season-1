@@ -369,9 +369,6 @@ ScenePress Held(float x, float y, const char* note, std::int32_t frames)
     return press;
 }
 
-// A press one unit inside and one outside each side of the box of the units [left, right] × [top, bottom], both ends
-// included: the units are the game's, whatever its comparison (a box that takes its start and not its end gives its
-// last unit as right − 1).
 // The same items in the column the document gives (items.txt again): the quest's turn shows the document, which
 // writes the layout the 3D pass reads.
 TEST_F(CharacterFamilyTest, TheAskedItemsStandInTheDocumentsColumn)
@@ -404,6 +401,9 @@ TEST_F(CharacterFamilyTest, TheAskedItemsStandInTheDocumentsColumn)
         ADD_FAILURE() << differ;
 }
 
+// A press one unit inside and one outside each side of the box of the units [left, right] × [top, bottom], both ends
+// included: the units are the game's, whatever its comparison (a box that takes its start and not its end gives its
+// last unit as right − 1).
 struct Edge
 {
     int x;
@@ -1536,5 +1536,35 @@ TEST_F(CharacterScenesTest, ThePetsDocumentsLieOnTheirCanvasesAt75)
         }
     }
     EXPECT_EQ(seen.size(), 2U);
+}
+
+// ADR 0031 decision 10: the quest window's document lies on the right canvas, where its clicks and its 3D items are:
+// at 100 % of a 1080p screen the HUD's canvas is another place, and at 75 % the screen's top edge is too.
+TEST_F(CharacterScenesTest, TheQuestsDocumentLiesOnTheRightCanvas)
+{
+    for (const int percent : {100, 75})
+    {
+        SCOPED_TRACE(percent);
+        const Client::Tests::ScopedInterfaceScale scale(percent);
+        m_gui->Resize(Screen());
+        StartAfresh(Stretch{.name = "canvas", .start = Start::QuestListBesideTheCharacter});
+
+        Run("turn");
+
+        const auto layout = Client::Render::ScreenLayout::For(Screen());
+        ASSERT_NE(layout.Transform(Canvas::Hud), layout.Transform(Canvas::Right));
+        int seen = 0;
+        for (const Client::Gui::GuiWindowFiles& open : m_gui->OpenFiles())
+        {
+            for (const std::string& file : open.skinFiles)
+            {
+                if (std::filesystem::path(file).filename() != "misiones.rml")
+                    continue;
+                ++seen;
+                EXPECT_EQ(m_gui->CanvasOf(open.window), layout.Transform(Canvas::Right));
+            }
+        }
+        EXPECT_EQ(seen, 1);
+    }
 }
 } // namespace

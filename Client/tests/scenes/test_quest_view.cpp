@@ -10,6 +10,7 @@
 #include "Quests/QuestWindow.h"
 #include "Render/Text/FontSet.h"
 #include "Render/CanvasTransform.h"
+#include "Render/SpriteVertex.h"
 #include "Tables/GameData.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
@@ -20,6 +21,7 @@
 #include "Ui/ZenText.h"
 #include "support/CharacterScenes.h"
 #include "support/GoldenDir.h"
+#include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
 #include "support/UiInput.h"
 
@@ -198,6 +200,20 @@ void GiveOnlyTheSecondItem(CharacterScene& scene)
 }
 
 // With one item missing the label takes the colour of the last name, missing or not: its kind.
+// With the window open, the turn leaves the batch as the ported window did, whatever colour it entered with.
+TEST_F(QuestViewTest, TheOpenWindowLeavesTheBatchWhite)
+{
+    CharacterScene scene(m_data);
+    scene.sprites.Begin({1920, 1080});
+    StateOf("solo-en-curso-completa").setUp(scene);
+    scene.sprites.SetColor(Client::Render::Color{1.0f, 0.3f, 0.2f, 0.5f});
+
+    const auto drawn = DrawTheTurn(scene);
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites).color, (Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f}));
+}
+
 TEST_F(QuestViewTest, TheFinishLabelTakesTheLastItemsColour)
 {
     const QuestView first = SeenIn("solo-en-curso-falta-uno", GiveOnlyTheSecondItem);
