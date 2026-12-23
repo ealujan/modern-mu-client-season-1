@@ -512,6 +512,20 @@ protected:
         m_world->OwnCharacter().zen = stretch.zen;
     }
 
+    void CloseThePanels()
+    {
+        m_world->Panels().character = 0;
+        m_world->Panels().delegated.quest = 0;
+        m_world->Panels().delegated.pet = 0;
+    }
+
+    [[nodiscard]] std::array<int, 3> PanelsOpen()
+    {
+        const Client::Ui::PanelState& panels = m_world->Panels();
+        return {static_cast<int>(panels.character), static_cast<int>(panels.delegated.quest),
+                static_cast<int>(panels.delegated.pet)};
+    }
+
     void OpenAsTheStretchStarts(Start start)
     {
         const Client::Tables::TextTable& texts = *m_data->text;
@@ -808,7 +822,6 @@ constexpr int TabStepUnits = 45;
 constexpr int TabWidth = 49;
 constexpr int PetCloseLeft = PetLeft + 20;
 constexpr int PetButtonLeft = 535;
-constexpr int OrderIconTop = 12;
 
 std::vector<Stretch> ThePetStretches()
 {
@@ -965,7 +978,7 @@ std::vector<Stretch> TheQuestStretches()
                                      At(Gesture::Key, 200.0f, 200.0f, "open-with-c", Key::C),
                                      OnUnit(Gesture::Hover, QuestButtonLeft + 5, 405, "quest-button-help"),
                                      OnUnit(Gesture::Left, QuestButtonLeft + 5, 405, "quest-button"),
-                                     OnUnit(Gesture::Hover, 300.0f, 250.0f, "window"),
+                                     OnUnit(Gesture::Hover, 300, 250, "window"),
                                      OnUnit(Gesture::Left, QuestBeside + 20 + 10, 240, "tab-0"),
                                      OnUnit(Gesture::Left, QuestBeside + 20 + 51 + 10, 244, "tab-1"),
                                      OnUnit(Gesture::Left, QuestBeside + 20 + 102 + 10, 244, "tab-2"),
@@ -1147,25 +1160,35 @@ TEST_F(CharacterScenesTest, TheRecordedStatesStartFromARealFrame)
         spies.push_back(std::make_unique<HandOffSpy>(*originals[index]));
         table.RegisterTheWindows(pieces[index], *spies.back());
     }
+    // Each opening starts with every panel closed, and its name says all that the frame then has open. The last one
+    // takes the raven away: its "out pet" has no label's opaque state before it.
     struct Opening
     {
         Start start;
         std::string_view name;
+        bool raven;
+        // The panels the frame has open: the character window, the quest's and the pet's.
+        std::array<int, 3> open;
     };
-    // The windows open in the frame: none, the character, the quest alone, and the character with the quest and the
-    // pet.
-    const std::array<Opening, 5> openings{Opening{Start::Closed, "closed"}, Opening{Start::Character, "character"},
-                                          Opening{Start::QuestList, "quest-alone"},
-                                          Opening{Start::QuestListBesideTheCharacter, "quest-and-character"},
-                                          Opening{Start::CharacterAndPet, "character-and-pet"}};
+    const std::array<Opening, 6> openings{
+        Opening{Start::Closed, "closed", true, {0, 0, 0}},
+        Opening{Start::Character, "character", true, {1, 0, 0}},
+        Opening{Start::QuestList, "quest-alone", true, {0, Client::Quests::QuestListWindow, 0}},
+        Opening{
+            Start::QuestListBesideTheCharacter, "quest-and-character", true, {1, Client::Quests::QuestListWindow, 0}},
+        Opening{Start::CharacterAndPet, "character-and-pet", true, {1, 0, 2}},
+        Opening{Start::CharacterAndPet, "character-and-pet-without-raven", false, {1, 0, 2}}};
     std::array<std::vector<RecordedCase>, 3> seams;
     for (const Opening& opening : openings)
     {
+        CloseThePanels();
+        if (!opening.raven)
+            m_world->Hero().darkSpirit.reset();
         OpenAsTheStretchStarts(opening.start);
-        if (opening.start == Start::QuestListBesideTheCharacter)
-            m_world->Panels().delegated.pet = 2;
         m_world->Hud().characterX = 0x1c2;
         Run("real-frame");
+        EXPECT_EQ(PanelsOpen(), opening.open) << opening.name;
+        EXPECT_EQ(m_world->Hero().darkSpirit.has_value(), opening.raven) << opening.name;
         for (std::size_t window = 0; window < placeOf.size(); ++window)
         {
             SCOPED_TRACE(std::format("opening {} window {}", opening.name, window));
