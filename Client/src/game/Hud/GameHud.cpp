@@ -11,6 +11,7 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Hud/BarView.h"
+#include "Hud/FriendIconsPorts.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ModelSlot.h"
@@ -44,6 +45,8 @@
 #include "Hud/GameMoveWindow.h"
 #include "Combat/Attackable.h"
 #include "Party/GamePartyWindow.h"
+#include "Party/PartyView.h"
+#include "Social/SocialState.h"
 #include "Pets/GamePetWindow.h"
 #include "Social/GameSocialDrawing.h"
 #include "Tooltips/GameTooltips.h"
@@ -53,6 +56,7 @@
 #include "Npc/NpcWindowDrawing.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
+#include "Kernel/WindowLayouts.h"
 #include "PetTrainer/PetTrainerDrawing.h"
 #include "Guild/GuildWindow.h"
 #include "Guild/SecondGuildWindow.h"
@@ -76,6 +80,7 @@
 #include "Chat/ChatLogDraw.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
@@ -1015,6 +1020,22 @@ Core::Expected<void, std::string> FillTheMeters(Frame& frame, BarView& bar)
 // ---------------------------------------------------------------------------------------------------------------
 // 27. The UI's 3D (0x5ac120) and 28. the grids (0x5f7840).
 
+// 0x5ac209..0x5ac267: the quick slot's potion at (208 + 31 · slot, 454), 20 × 20. With the bar's documents, it stands 2
+// units below the top of the zone `quickSlot` of its index (454 − 452 in season1), where a skin may have moved it.
+Items::UiItemBox QuickSlotBox(const BarPorts* ports, int slot)
+{
+    constexpr int PotionLeft = 208;
+    constexpr int PotionStep = 31;
+    constexpr int PotionTop = 454;
+    constexpr int ZoneDrop = 2;
+    constexpr float PotionSide = 20.0f;
+    const std::optional<Kernel::LayoutBox> zone = BarZoneBox(ports, BarZone::QuickSlot, slot);
+    const int left = zone ? zone->left : PotionLeft + PotionStep * slot;
+    const int top = zone ? zone->top + ZoneDrop : PotionTop;
+    return Items::UiItemBox{
+        .x = static_cast<float>(left), .y = static_cast<float>(top), .width = PotionSide, .height = PotionSide};
+}
+
 Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
 {
     const Ui::PanelState& state = frame.context.world.Panels();
@@ -1060,8 +1081,7 @@ Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
             continue;
         const Kernel::ItemState& item = cells[*found.Value()];
         const Tables::ItemCode type = Tables::SignedItemCode(item.id);
-        const Items::UiItemBox box{
-            .x = static_cast<float>(208 + 31 * slot), .y = 454.0f, .width = 20.0f, .height = 20.0f};
+        const Items::UiItemBox box = QuickSlotBox(frame.states.bar, slot);
         if (auto drawn = Items::DrawUiItem(frame.context, box, type, item.scalar1Low, 0, 0, false); !drawn.HasValue())
             return drawn;
     }
@@ -1082,7 +1102,7 @@ Core::Expected<void, std::string> DrawTheUi3D(Frame& frame)
 // 0x5f7840.
 Core::Expected<void, std::string> DrawTheGrids(Frame& frame)
 {
-    return DrawTheGridNumbers(frame.context, frame.panels);
+    return DrawTheGridNumbers(frame.context, frame.panels, frame.states.inventory);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1575,7 +1595,10 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame, BarView& bar)
     // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
     // come out with the blend and color it leaves (P-C63), which ShowTheLayer left. 0x5a9ddb: 0x4a5120, the friends and
     // letters icons of the old UI (CL9 milestone 10), with the world's window list.
-    Ui::DrawTheFriendBarIcons(context.world.OldWindows(), context.sprites);
+    const Ui::FriendIconsView icons = Ui::FillTheFriendIcons(context.world.OldWindows());
+    const FriendIconsPorts* iconsPorts = frame.states.friendIcons;
+    if (iconsPorts != nullptr && iconsPorts->show)
+        iconsPorts->show(icons);
     if (auto over = FillTheBarOverTheIcons(frame, bar); !over.HasValue())
         return over;
     ShowTheLayer(frame, BarLayer::Frente, bar);
@@ -1703,7 +1726,7 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 3. 0x5a89b0: the party's bars, on the world's right edge.
     {
         const Ui::HudCanvasScope right(context, Canvas::Right);
-        if (auto life = Party::DrawThePartyLife(context); !life.HasValue())
+        if (auto life = Party::DrawThePartyLife(context, &states.partyWindow.ports); !life.HasValue())
             return life;
     }
     // 4. 0x5a6fc0: who holds the switches, from the left edge.
@@ -1790,7 +1813,7 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     Kernel::WorldState& world = context.world;
     Kernel::HudState& hud = context.hud;
     // 14. 0x5a6cc0: the duel score, with 0x78abad8, which the AA turns on (CL9 milestone 7).
-    Social::DrawTheDuelScore(context, frame.panels);
+    Social::DrawTheDuelScore(context, frame.panels, &states.social.duelPorts);
     // 15. 0x46b090: the Slide.bmd banner ([0x5763528]), over the bar, as wide as it.
     std::optional<Ui::HudCanvasScope> canvas;
     canvas.emplace(context, Canvas::Hud);

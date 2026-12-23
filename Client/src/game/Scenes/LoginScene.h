@@ -4,6 +4,7 @@
 #include "Models/Cloth.h"
 #include "Models/IModelLibrary.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Frame/ITextDrawer.h"
 #include "Render/Pass3D.h"
 #include "Camera/GameCamera.h"
 
@@ -15,6 +16,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Core/PixelSize.h"
+#include "FrontEnd/LoginViews.h"
 #include "Tables/TextTable.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Input/InputState.h"
@@ -55,6 +57,7 @@
 #include "Ui/NoticeWindow.h"
 #include "Ui/Notices.h"
 #include "FrontEnd/ServerListWindow.h"
+#include "Gui/LoginWindows.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
 #include "Render/ReferenceScreen.h"
@@ -162,6 +165,19 @@ public:
     // The character's head as the last step left it (0x505de0), the one it draws.
     [[nodiscard]] const Kernel::CharacterHead& Head() const;
     [[nodiscard]] std::optional<std::string> Failure() const override;
+
+    // The windows as the last step left them, read by the tests' probes.
+    struct Windows
+    {
+        const Ui::NewUi& ui;
+        const FrontEnd::ServerListWindow& serverList;
+        const Ui::MenuBar& menuBar;
+        const FrontEnd::LoginWindow& login;
+        const Ui::NoticeWindow& notice;
+        const FrontEnd::EscapeWindow& escape;
+        const FrontEnd::CreditsWindow& credits;
+    };
+    [[nodiscard]] Windows WindowsNow() const;
     // The character the frame draws (0x510d00 → 0x50ba30): the step's body and head, the terrain light at its place
     // plus its own, and its cloth and the scene's sprite table. What hangs (the scepter with its glow) goes apart, with
     // DrawCharacterTail.
@@ -288,7 +304,9 @@ private:
     void ReportParticleFailure(const Particles::ParticleDrawingFailure& failure);
     // The terrain light at (x, y), or 0 without the world's.
     [[nodiscard]] glm::vec3 TerrainLightAt(const glm::vec3& position) const;
-    void DrawTexts(Render::Frame::SceneCanvas& canvas) const;
+    // The bottom texts, measured as they are drawn (`screen` is the physical screen): the two on the center canvas's
+    // area and the version on the left one's.
+    [[nodiscard]] FrontEnd::LoginTextsView TextsView(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const;
     // 0x63552a..0x63553f: the notices and the old area, before the UI.
     void DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud);
     // What changed in the session since the last step: opens or closes the windows.
@@ -324,6 +342,14 @@ private:
     [[nodiscard]] Render::CanvasTransform WindowCanvas() const;
     // The credits keep the center canvas: their illustrations scale by each side of their screen.
     [[nodiscard]] Render::CanvasTransform CreditsCanvas() const;
+    // Opens the documents and gives each window its zones; or, with no host or a document that fails to open, leaves
+    // every window with the original's boxes (LoginSceneGui.cpp).
+    void OpenTheDocuments();
+    // The texts' and the windows' documents at their turns of the frame (LoginSceneGui.cpp).
+    void DrawTheTextsOn(Render::Frame::SceneCanvas& canvas);
+    void DrawTheWindowsOn(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud);
+    // The windows back to their original boxes, before the documents whose zones they read go.
+    void CloseTheDocuments();
     // 0x65f690: opens the window with its own and raises it with the focus.
     void OpenNotice(Ui::NoticeId notice);
     void OpenTheEscapeWindow();
@@ -423,6 +449,9 @@ private:
     GameGui::OptionsPanelWindow m_options;
     // The credits (+0x4578), with GameData's credit.bmd table.
     FrontEnd::CreditsWindow m_credits;
+    // The login's season1 documents (front end Task 4): none without a GUI host, and then nothing of the windows is
+    // drawn and each keeps its original boxes.
+    std::unique_ptr<GameGui::LoginWindows> m_documents;
     // The credits' illustration pair (0x6f8 and 0x6f9) that the last 0x63fc50 uploaded.
     std::optional<Assets::SceneTextures> m_illustrations;
     // The new UI's manager: the windows' order, focus and mouse.

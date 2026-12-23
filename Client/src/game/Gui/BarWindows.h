@@ -2,15 +2,19 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Gui/DocumentLayers.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Hud/BarView.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 
 #include <array>
-#include <cstddef>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,6 +29,11 @@ inline constexpr std::string_view BarModelName = "bar";
 // The bar's windows, one for each Hud::BarLayer in its order.
 inline constexpr std::array<std::string_view, 4> BarDocuments{"barra-fondo", "barra-medidores", "barra",
                                                               "barra-frente"};
+
+// A zone's box as whole units, truncated as the original's integers are, with the corner taken off its left and top
+// (the corner 0, 0 for the zone's own place). The one rule every window that reads a zone as a layout box uses.
+[[nodiscard]] GAME_API Kernel::LayoutBox WholeUnitsBox(const Gui::GuiBox& box, std::int32_t cornerX = 0,
+                                                       std::int32_t cornerY = 0);
 
 // The model "bar": each field of a Hud::BarView under its name, a member's member joined in camel case
 // (life.help.shown is lifeHelpShown, skill.art is skillArt) and quickSlotCounts[i] as quickSlotCount<i>. Its floats
@@ -57,9 +66,7 @@ private:
 class GAME_API BarWindows
 {
 public:
-    // The bar's four documents bound to one model "bar", as one set that passes every press (GuiHost::OpenSet): the
-    // skin's when it brings any of them (the ones it lacks draw nothing and name no zone), season1's when it brings
-    // none or when one of the skin's does not load. `host` outlives them.
+    // The bar's four documents bound to one model "bar", of one skin (DocumentLayers::Open). `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<BarWindows>, std::string> Open(Gui::GuiHost& host);
     // Closes them.
     ~BarWindows();
@@ -79,16 +86,15 @@ public:
     // Whether the mouse is in that zone of any of the four (`index` -1 for a zone that is not one of a list, or for any
     // of its items).
     [[nodiscard]] bool InZone(std::string_view zone, int index = -1) const;
+    // The box of that zone, in the bar's canvas units, from the first of the four that has it; none if no document
+    // shows it.
+    [[nodiscard]] std::optional<Gui::GuiBox> ZoneBox(std::string_view zone, int index = -1) const;
 
 private:
-    static constexpr std::size_t LayerCount = 4;
+    BarWindows();
 
-    explicit BarWindows(Gui::GuiHost& host);
-
-    Gui::GuiHost& m_host;
-    // Before the windows, which read it.
+    // Before the layers, which read it.
     BarModel m_model;
-    std::array<Gui::WindowId, LayerCount> m_windows{};
-    std::size_t m_open = 0;
+    std::unique_ptr<DocumentLayers> m_layers;
 };
 } // namespace Client::GameGui

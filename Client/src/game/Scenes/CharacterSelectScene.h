@@ -44,6 +44,7 @@
 #include "Ui/NoticeWindow.h"
 #include "Ui/Notices.h"
 #include "Gui/OptionsPanelWindow.h"
+#include "Gui/SelectionWindows.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "FrontEnd/SelectionBar.h"
@@ -51,6 +52,7 @@
 #include "Terrain/TerrainCulling.h"
 #include "Render/ReferenceScreen.h"
 #include "Ui/BarDragons.h"
+#include "FrontEnd/SelectionViews.h"
 
 #include <array>
 #include <cstddef>
@@ -98,6 +100,7 @@ public:
                          Session::ServerSession* session);
     CharacterSelectScene(const SceneContext& context, const Tables::GameData& data, Assets::GameModels& models,
                          Session::ServerSession* session, const Models::ModelTextureSlots* gameSlots);
+    ~CharacterSelectScene() override;
 
     // Like 0x633f20: its texture set and its models (0x61ca30: Logo05 and the preview's NewFace, SelectionModels), the
     // windows' one, none chosen, and the F3 00 (ServerSession::RequestCharacterList).
@@ -125,6 +128,20 @@ public:
     // 0x5fb570's error in the draw (ADR 0009), with the address; empty while it does not stop.
     [[nodiscard]] std::optional<std::string> Failure() const override;
     [[nodiscard]] const Kernel::ActorState& PreviewActor() const;
+
+    // The windows and the slot under the mouse as the last step left them, read by the tests' probes.
+    struct Windows
+    {
+        const Ui::NewUi& ui;
+        const FrontEnd::SelectionBar& bar;
+        const FrontEnd::CreateCharacterWindow& create;
+        const Ui::NoticeWindow& notice;
+        const FrontEnd::EscapeWindow& escape;
+        std::optional<std::uint8_t> hovered;
+        bool waitingForTheDeletion = false;
+        bool waitingForTheCreation = false;
+    };
+    [[nodiscard]] Windows WindowsNow() const;
 
     // The step and the draw as tables of stages (Scenes/FrameScript.h), in the original's order. Their frames are
     // defined in CharacterSelectScene.cpp.
@@ -226,6 +243,7 @@ private:
     // advance: with a notice on top it only advances from 0x508ea0.
     void StepThePreview();
     void DrawTheCreateWindow(Render::Frame::SceneCanvas& canvas);
+    void DrawThePreview(Render::Frame::SceneCanvas& canvas, const Render::CanvasTransform& windows);
     // 0x505820 with a character being drawn (Actors/FullSetScan.h), on WorldState: it reads the effects tail's full
     // set.
     Actors::FullSetScan ScanTheCharacter(const Kernel::CharacterAppearance& appearance);
@@ -279,6 +297,15 @@ private:
                      const Actors::Drawing::ItemDrawContext& itemContext, const Actors::FullSetScan& scan);
     // The game cursor (0x5ac2d0) at the end of the UI, also with the notice before the list.
     void DrawTheCursor(Render::Frame::SceneCanvas& canvas) const;
+    // The windows' documents (front end Task 6, CharacterSelectSceneGui.cpp): the notice, the Esc window and the bar
+    // filled from their views and drawn at their turn of the frame. With no GUI host or a document that does not open,
+    // none is drawn and each window keeps the original's boxes.
+    void OpenTheDocuments();
+    // The windows back to their original boxes, before the documents whose zones they read go.
+    void CloseTheDocuments();
+    void DrawTheNotice(Render::Frame::SceneCanvas& canvas);
+    void DrawTheBar(Render::Frame::SceneCanvas& canvas, std::string_view serverNotice);
+    void DrawTheEscapeWindow(Render::Frame::SceneCanvas& canvas);
     // 0x634949..0x63495f: the notices and the old area, before the UI.
     void DrawTheMessages(Render::Frame::SceneCanvas& canvas);
     // The pool's five records as 0x63cc60 reads them. MuRet removes the deleted slot from the session's list without
@@ -341,6 +368,8 @@ private:
     Ui::NameFilters m_nameFilters;
     FrontEnd::CreateCharacterWindow m_create;
     FrontEnd::EscapeWindow m_escape;
+    // The selection's season1 documents: none without a GUI host, and then nothing of the windows is drawn.
+    std::unique_ptr<GameGui::SelectionWindows> m_documents;
     // What the options keep when the scene has no world (the tests), and the panel in place of the options (+0x7e8)
     // with what it changes, which outlives its window.
     GameGui::OptionsSettings m_localOptions;

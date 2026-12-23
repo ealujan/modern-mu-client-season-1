@@ -1,6 +1,8 @@
 #pragma once
 
+#include "Gui/GuiUnits.h"
 #include "Gui/Season1/BatchGeometry.h"
+#include "Gui/Season1/UiImageShape.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/OriginalQuad.h"
@@ -17,7 +19,6 @@
 #include <glm/ext/vector_float2.hpp>
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -41,9 +42,17 @@
 //   them over the texture's buffer height, and its height loses that v, not the pixels, as the original's does;
 //   "ui-image fx fy tw th resizedWidth resizedHeight frameTop frameLeft uvHeight" is the front end's Render::UiImage
 //   (SpriteBatch::Image), its place and size in its own space, -1 for no frame or no uv height. The numbers read
-//   exactly (std::from_chars): "orb nan" is the orb of a maximum of 0.
+//   exactly (std::from_chars): "orb nan" is the orb of a maximum of 0. "ui-image" with keywords takes the texture's
+//   sides from the art's buffer as RmlUi is told them (without `src`, it is its tint's colour): `scale <fx> <fy>`,
+//   `resized-width`, `resized-height` (0x647370 changed the width or height after building it: the right u or the
+//   bottom v is the size over the buffer's), `uv-height <h>`, `frame <left> <top>` (0x647260's frame: the piece of the
+//   art that starts at that texel) and `screen`, the whole screen of its canvas
+//   (Ui::DarkenTheWholeScreen, with canvas="stretch"), whatever the element's place and size.
+// - In a window of GuiUnits::AreaPixels, an image without `shape` is the new UI's: "ui-image" with no keywords. Its
+//   left, top, width and height are pixels of its canvas's area.
 // - `canvas="center grown"`: a Render::Canvas by name (" grown" for ScreenLayout::Grown's) instead of its window's.
-// - `tint="r g b a"`: glColor4f's color; without it, image-color and opacity.
+// - `tint="r g b a"`: glColor4f's color; without it, image-color and opacity. The RCSS property `mu-tint` wins over
+// both.
 // - `mode="premultiplied|alpha|alpha-notest|opaque|additive"`: the blend (Season1Attributes' BlendOf). Without it, or
 //   premultiplied, RmlUi's: the art and the color multiplied by its alpha, with no alpha test. Another is the ported
 //   batch's blend and alpha test (BatchGeometry), drawn on the art as its file has it (GuiTextures' "straight:"
@@ -86,8 +95,6 @@ private:
         float dv = 1.0f;
     };
 
-    static constexpr std::size_t UiImageValues = 9;
-
     void ReadUvs();
     void ReadCell();
     void ReadShape();
@@ -97,7 +104,10 @@ private:
     // `src`, as the art the blend draws: premultiplied for Premultiplied, straight for the others.
     void LoadTexture(Rml::RenderManager& render, Render::GuiBlend blend);
     // The quad on `canvas` in the batch state of `blend`, its vertices in m_vertices.
-    void Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm::vec2 extent, Render::GuiBlend blend);
+    void Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm::vec2 extent, Render::GuiBlend blend,
+               Shape shape);
+    // `shape`, or the new UI's image for the one without a shape in a window of area pixels.
+    [[nodiscard]] Shape ShapeIn(GuiUnits units) const;
     [[nodiscard]] Render::OriginalQuad OrbQuad(glm::vec2 place, glm::vec2 extent, Uvs uvs) const;
     [[nodiscard]] Render::UiImage UiImageAt(glm::vec2 place, glm::vec2 extent, Render::Color color) const;
 
@@ -112,7 +122,7 @@ private:
     float m_degrees = 0.0f;
     // The orb's fraction missing.
     float m_missing = 0.0f;
-    std::array<float, UiImageValues> m_uiImage{};
+    UiImageShape m_ui;
     std::optional<Render::Color> m_tint;
     Render::SpriteBatch m_batch;
     std::vector<Render::SpriteVertex> m_vertices;
