@@ -59,9 +59,11 @@ void EachMessagesField(MessagesFields& shown, const MessagesFields& view, const 
     visit("area", area, view.area);
 }
 
-// `shown` with the layer's fields taken from `view`.
+// `shown` with `areaShown` and the layer's rows taken from `view`.
 MessagesFields FieldsOfTheLayer(Ui::MessageLayer layer, const Ui::MessagesView& view, MessagesFields shown)
 {
+    // The frame's, the same in both shows: with the area not drawn, only the notices' show comes.
+    shown.areaShown = view.areaShown;
     if (layer == Ui::MessageLayer::Notices)
     {
         shown.notices.clear();
@@ -69,7 +71,6 @@ MessagesFields FieldsOfTheLayer(Ui::MessageLayer layer, const Ui::MessagesView& 
             shown.notices.push_back({.top = notice.top, .text = notice.text, .kind = notice.kind});
         return shown;
     }
-    shown.areaShown = view.areaShown;
     shown.area.clear();
     for (const Ui::MessageLine& line : view.area)
     {

@@ -225,7 +225,7 @@ TEST_F(Season1MessagesTest, AnInheritedRowDrawsHoveredAndAfterASwappedOne)
     Tests::ExpectTheSameVerticesAsTheRecordedTexts(messages.Take(), ported);
 }
 
-// A show fills only its layer's fields: the notices' show, which the fill hands an area still empty, marks none of the
+// A show fills only its layer's rows: the notices' show, which the fill hands an area still empty, marks none of the
 // area's as changed.
 TEST_F(Season1MessagesTest, ALayerFillsOnlyItsOwnFields)
 {
@@ -235,8 +235,21 @@ TEST_F(Season1MessagesTest, ALayerFillsOnlyItsOwnFields)
     model.Fill(Ui::MessageLayer::Area, area);
     EXPECT_EQ(model.Model().TakeChanged(), (std::vector<std::string>{"areaShown", "area"}));
     model.Fill(Ui::MessageLayer::Notices,
-               {.notices = {{.top = 300, .text = "Aviso", .kind = "resaltado"}}, .areaShown = false, .area = {}});
+               {.notices = {{.top = 300, .text = "Aviso", .kind = "resaltado"}}, .areaShown = true, .area = {}});
     EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"notices"});
+}
+
+// `areaShown` is the frame's, not the area's: once the area is not drawn it has no show, so the notices' one says so.
+TEST_F(Season1MessagesTest, TheNoticesShowSaysTheAreaIsNoLongerShown)
+{
+    MessagesModel model;
+    model.Fill(Ui::MessageLayer::Area,
+               {.notices = {}, .areaShown = true, .area = {{.top = 13, .text = "Zorzal: hola", .kind = "charla"}}});
+    static_cast<void>(model.Model().TakeChanged());
+
+    model.Fill(Ui::MessageLayer::Notices, {.notices = {}, .areaShown = false, .area = {}});
+
+    EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"areaShown"});
 }
 
 // The notices lie on one canvas and the area on another: showing one layer leaves the other's document where it was,

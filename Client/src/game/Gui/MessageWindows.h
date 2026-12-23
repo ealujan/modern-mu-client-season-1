@@ -76,7 +76,7 @@ public:
     ~MessagesModel() = default;
 
     [[nodiscard]] Gui::GuiModel& Model();
-    // The layer's fields from `view` (`notices`, or `areaShown` and `area`), each that differs from what the documents
+    // `areaShown` and the layer's rows (`notices` or `area`) from `view`, each that differs from what the documents
     // show marked Changed.
     void Fill(Ui::MessageLayer layer, const Ui::MessagesView& view);
 
