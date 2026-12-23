@@ -1341,12 +1341,12 @@ protected:
         return "ejemplo";
     }
 
-    // Where the example's document says `box` of the character's layout is, in the middle of its unit.
-    [[nodiscard]] static ScenePress OnTheMiddleOf(const Client::Kernel::CharacterLayout& layout,
-                                                  const Client::Kernel::LayoutBox& box, const std::string& note)
+    // The middle of `box`, which a document of the example has from the corner of `window`.
+    [[nodiscard]] static ScenePress OnTheMiddleOf(const Client::Kernel::LayoutBox& window,
+                                                  const Client::Kernel::LayoutBox& box, const std::string& note,
+                                                  Gesture gesture = Gesture::Left)
     {
-        return OnUnit(Gesture::Left, layout.window.left + box.left + box.width / 2,
-                      layout.window.top + box.top + box.height / 2, note);
+        return OnUnit(gesture, window.left + box.left + box.width / 2, window.top + box.top + box.height / 2, note);
     }
 
     // The layout that the window's document gives when it is drawn.
@@ -1376,7 +1376,7 @@ TEST_F(ExampleCharacterScenesTest, EachPlusGivesItsPoint)
         const std::string packet = std::format("c105f306{:02x}", stat);
         const std::string note = std::format("point-{}", stat);
         SCOPED_TRACE(note);
-        const ScenePress press = OnTheMiddleOf(layout, layout.points[stat], note);
+        const ScenePress press = OnTheMiddleOf(layout.window, layout.points[stat], note);
 
         EXPECT_TRUE(SentInTheFrames(Pressed(press), packet));
         EXPECT_FALSE(SentInTheFrames(Pressed(press, 0), packet)) << "without points";
@@ -1392,22 +1392,158 @@ TEST_F(ExampleCharacterScenesTest, TheCloseButtonClosesTheWindow)
 
     static_cast<void>(Pressed(OnUnit(Gesture::Left, CloseLeft + 10, CloseTop + 10, "the original's place")));
     EXPECT_EQ(PanelsOpen()[0], 1);
-    static_cast<void>(Pressed(OnTheMiddleOf(layout, layout.close, "close")));
+    static_cast<void>(Pressed(OnTheMiddleOf(layout.window, layout.close, "close")));
     EXPECT_EQ(PanelsOpen()[0], 0);
 }
 
-// Their windows draw them over this one, in the sockets it has for them.
+// Their windows draw them in this one's foot, where their own documents have them.
 TEST_F(ExampleCharacterScenesTest, TheQuestsAndThePetsButtonsOpenTheirWindows)
 {
+    static_cast<void>(TheLayout());
+    const Client::Kernel::LayoutBox quest = m_world->States().quest.layout.button;
+    const Client::Kernel::LayoutBox pet = m_world->States().petWindow.layout.button;
     const auto press = [this](const Client::Kernel::LayoutBox& button, const std::string& note)
     {
-        static_cast<void>(
-            Pressed(OnUnit(Gesture::Left, button.left + button.width / 2, button.top + button.height / 2, note)));
+        static_cast<void>(Pressed(OnTheMiddleOf({}, button, note)));
         return PanelsOpen();
     };
 
-    EXPECT_EQ(press(Client::Kernel::QuestLayout{}.button, "quest")[1], Client::Quests::QuestListWindow);
-    EXPECT_EQ(press(Client::Kernel::PetLayout{}.button, "pet")[2], 2);
+    EXPECT_NE(quest, Client::Kernel::QuestLayout{}.button);
+    EXPECT_NE(pet, Client::Kernel::PetLayout{}.button);
+    EXPECT_EQ(press(quest, "quest")[1], Client::Quests::QuestListWindow);
+    EXPECT_EQ(press(pet, "pet")[2], 2);
+}
+
+// The quest and the pet windows of the example, whose documents have their tabs, their close buttons, the finish button
+// and the raven's orders in places of their own.
+class ExampleQuestPetScenesTest : public ExampleCharacterScenesTest
+{
+protected:
+    // A Dark Lord with his horse and his raven for the pet window, and the quests' knight.
+    [[nodiscard]] static Stretch StretchFrom(Start start)
+    {
+        const bool pets = start == Start::CharacterAndPet || start == Start::CharacterAndPetOnTheRaven;
+        return {.name = "example",
+                .start = start,
+                .heroClass = pets ? Client::Tests::DarkLordClass : Client::Tests::KnightClass,
+                .horse = pets,
+                .raven = pets};
+    }
+
+    // The layouts that the documents give once they are drawn.
+    void DrawOnce(Start start)
+    {
+        StartAfresh(StretchFrom(start));
+        Run("drawn");
+    }
+
+    [[nodiscard]] std::vector<std::string> PressedFrom(Start start, const ScenePress& press)
+    {
+        Stretch stretch = StretchFrom(start);
+        stretch.presses = {At(Gesture::Hover, 200.0f, 200.0f, "world"), press, Idle()};
+        return PlayedStretch(stretch);
+    }
+
+    // The quest window's place in `start`, and its document's layout.
+    [[nodiscard]] std::pair<Client::Kernel::LayoutBox, Client::Kernel::QuestLayout> TheQuestLayout(Start start)
+    {
+        DrawOnce(start);
+        const Client::Kernel::QuestLayout layout = m_world->States().quest.layout;
+        const bool beside = start == Start::QuestListBesideTheCharacter || start == Start::QuestDialogBeside ||
+                            start == Start::QuestInProgressBeside;
+        return {beside ? layout.beside : layout.alone, layout};
+    }
+};
+
+// In the dialog the game spends for the answers any click over the last of them, alone in the window's whole height
+// (Q-C870), so its document has the cross in the foot there.
+TEST_F(ExampleQuestPetScenesTest, TheQuestsCloseButtonClosesTheWindow)
+{
+    constexpr std::string_view Closed = "c10331";
+    for (const Start start :
+         {Start::QuestList, Start::QuestListBesideTheCharacter, Start::QuestDialog, Start::QuestDialogBeside})
+    {
+        SCOPED_TRACE(static_cast<int>(start));
+        const auto [window, layout] = TheQuestLayout(start);
+        ASSERT_TRUE(DocumentOpen("ejemplo/misiones"));
+
+        const ScenePress before = OnTheMiddleOf(window, Client::Kernel::QuestLayout{}.close, "the original's place");
+        EXPECT_FALSE(SentInTheFrames(PressedFrom(start, before), Closed));
+        EXPECT_NE(PanelsOpen()[1], 0);
+        EXPECT_TRUE(SentInTheFrames(PressedFrom(start, OnTheMiddleOf(window, layout.close, "close")), Closed));
+        EXPECT_EQ(PanelsOpen()[1], 0);
+    }
+}
+
+TEST_F(ExampleQuestPetScenesTest, TheFinishButtonAndTheAnswersSendTheirs)
+{
+    constexpr std::string_view Finished = "c105a20b01";
+    const auto pressed = [this](Start start, bool original)
+    {
+        const auto [window, layout] = TheQuestLayout(start);
+        const Client::Kernel::LayoutBox finish = original ? Client::Kernel::QuestLayout{}.finish : layout.finish;
+        return PressedFrom(start, OnTheMiddleOf(window, finish, "finish"));
+    };
+    for (const Start start : {Start::QuestInProgress, Start::QuestInProgressBeside})
+    {
+        SCOPED_TRACE(static_cast<int>(start));
+        EXPECT_TRUE(SentInTheFrames(pressed(start, false), Finished));
+        EXPECT_FALSE(SentInTheFrames(pressed(start, true), Finished));
+    }
+    EXPECT_FALSE(SentInTheFrames(pressed(Start::QuestInProgressMissingOne, false), Finished));
+
+    // An answer has no zone: the game takes its click in the row where the view has it, and the document draws it
+    // there.
+    constexpr int FirstAnswerTop = 250;
+    const ScenePress answer = OnUnit(Gesture::Left, QuestAlone + 95, FirstAnswerTop + 9, "answer-1");
+    EXPECT_TRUE(SentInTheFrames(PressedFrom(Start::QuestDialog, answer), "c105a20001"));
+}
+
+TEST_F(ExampleQuestPetScenesTest, ThePetsTabsAndItsCloseButtonDoTheirs)
+{
+    DrawOnce(Start::CharacterAndPet);
+    ASSERT_TRUE(DocumentOpen("ejemplo/mascota"));
+    const Client::Kernel::PetLayout layout = m_world->States().petWindow.layout;
+    const Client::Kernel::PetLayout original;
+    const auto tabAfter = [this, &layout](Start start, const Client::Kernel::LayoutBox& tab)
+    {
+        static_cast<void>(PressedFrom(start, OnTheMiddleOf(layout.window, tab, "tab")));
+        return static_cast<int>(m_world->States().petWindow.tab);
+    };
+    EXPECT_EQ(tabAfter(Start::CharacterAndPet, original.tabs[1]), 0);
+    EXPECT_EQ(tabAfter(Start::CharacterAndPet, layout.tabs[1]), 1);
+    EXPECT_EQ(tabAfter(Start::CharacterAndPetOnTheRaven, original.tabs[0]), 1);
+    EXPECT_EQ(tabAfter(Start::CharacterAndPetOnTheRaven, layout.tabs[0]), 0);
+
+    const auto openAfter = [this, &layout](const Client::Kernel::LayoutBox& close)
+    {
+        static_cast<void>(PressedFrom(Start::CharacterAndPet, OnTheMiddleOf(layout.window, close, "close")));
+        constexpr int Open = 2;
+        return PanelsOpen()[2] == Open;
+    };
+    EXPECT_TRUE(openAfter(original.close));
+    EXPECT_FALSE(openAfter(layout.close));
+}
+
+TEST_F(ExampleQuestPetScenesTest, TheMouseOverAnOrderSaysWhatItDoes)
+{
+    DrawOnce(Start::CharacterAndPetOnTheRaven);
+    const Client::Kernel::PetLayout layout = m_world->States().petWindow.layout;
+    std::int32_t help = -1;
+    auto& show = m_world->States().petWindow.ports.show;
+    show = [&help, inner = show](Client::Pets::PetLayer layer, const Client::Pets::PetView& view)
+    {
+        if (layer == Client::Pets::PetLayer::Window)
+            help = view.commandHelp;
+        return inner(layer, view);
+    };
+    for (std::size_t order = 0; order < layout.commands.size(); ++order)
+    {
+        Stretch stretch = StretchFrom(Start::CharacterAndPetOnTheRaven);
+        stretch.presses = {OnTheMiddleOf(layout.window, layout.commands[order], "order", Gesture::Hover)};
+        static_cast<void>(PlayedStretch(stretch));
+        EXPECT_EQ(help, static_cast<std::int32_t>(order));
+    }
 }
 
 // The character's document is drawn at the window's turn: after the party's and before the inventory's.

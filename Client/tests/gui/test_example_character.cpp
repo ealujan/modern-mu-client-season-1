@@ -5,6 +5,8 @@
 #include "Gui/SkinFiles.h"
 #include "Hud/CharacterView.h"
 #include "Kernel/WindowLayouts.h"
+#include "Pets/PetView.h"
+#include "Quests/QuestView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/TextureSlot.h"
@@ -16,6 +18,8 @@
 #include "support/GuiParity.h"
 #include "support/GuiPieces.h"
 #include "support/GuiScenes.h"
+#include "support/PetDocuments.h"
+#include "support/QuestDocuments.h"
 #include "support/ScopedInterfaceScale.h"
 
 #include <glm/common.hpp>
@@ -101,17 +105,31 @@ bool IsCentredOn(const Box& art, const Box& zone)
            std::abs(art.top + art.bottom - zone.top - zone.bottom) < 2.0f * Near;
 }
 
-// The whole window, and the buttons of the quest's and the pet's windows, which draw them over it (WindowLayouts.h).
 Box TheWindow()
 {
     const LayoutBox window = Kernel::CharacterLayout{}.window;
     return {0.0f, 0.0f, static_cast<float>(window.width), static_cast<float>(window.height)};
 }
 
+// The buttons that the quest's and the pet's documents draw in this window's foot, where these documents have them.
 std::array<Box, 2> TheOtherWindowsButtons()
 {
     const auto corner = static_cast<float>(Kernel::CharacterLayout{}.window.left);
-    std::array<Box, 2> buttons{BoxOf(Kernel::QuestLayout{}.button), BoxOf(Kernel::PetLayout{}.button)};
+    std::array<Box, 2> buttons;
+    // One host at a time: the process has one RmlUi.
+    {
+        Tests::QuestWindowsRig windows(FullHdScreen, nullptr, std::string(Example));
+        const std::optional<Kernel::QuestLayout> layout = windows.quests->Show(Quests::QuestView{}, windows.Canvas());
+        EXPECT_TRUE(layout.has_value());
+        buttons[0] = BoxOf(layout.value_or(Kernel::QuestLayout{}).button);
+    }
+    {
+        Tests::PetWindowsRig windows(FullHdScreen, nullptr, std::string(Example));
+        const std::optional<Kernel::PetLayout> layout =
+            windows.pet->Show(Pets::PetLayer::Window, Pets::PetView{}, windows.Canvas(Pets::PetLayer::Window));
+        EXPECT_TRUE(layout.has_value());
+        buttons[1] = BoxOf(layout.value_or(Kernel::PetLayout{}).button);
+    }
     for (Box& button : buttons)
     {
         button.left -= corner;
@@ -139,11 +157,10 @@ struct DrawnWindow
     Kernel::CharacterLayout layout;
 };
 
-// How many texts `view` has, each of which the document draws once, with its two own names for the foot's sockets and
-// its name of the fruits.
+// How many texts `view` has, each of which the document draws once, with its own name of the fruits.
 std::size_t TextCount(const Hud::CharacterView& view)
 {
-    constexpr std::size_t OwnTexts = 3;
+    constexpr std::size_t OwnTexts = 1;
     std::vector<std::string> texts{view.name,       view.className,   view.server,  view.level,
                                    view.experience, view.pointsLine,  view.letters, view.damage,
                                    view.defense,    view.speed,       view.life,    view.mana,
@@ -324,25 +341,14 @@ TEST_F(ExampleCharacterTest, EveryStateIsDrawnWithTheExamplesFilesAlone)
 // The "+", the close button and the two buttons that other windows draw here.
 TEST_F(ExampleCharacterTest, EachPressHasItsOwnPlaceInTheWindow)
 {
+    const std::array<Box, 2> buttons = TheOtherWindowsButtons();
     Tests::CharacterDocuments windows(FullHdScreen, nullptr, std::string(Example));
     ASSERT_NE(windows.character, nullptr);
     const DrawnWindow window = Draw(windows, TheLongestValues());
     std::vector<Box> places{BoxOf(window.layout.close)};
     for (const LayoutBox& point : window.layout.points)
         places.push_back(BoxOf(point));
-    for (const Box& button : TheOtherWindowsButtons())
-    {
-        places.push_back(button);
-        // Its socket shows around it.
-        EXPECT_TRUE(std::ranges::any_of(window.art,
-                                        [&button](const DrawnPiece& piece)
-                                        {
-                                            const Box around{button.left - 3.0f, button.top - 3.0f, button.right + 3.0f,
-                                                             button.bottom + 3.0f};
-                                            return IsInside(button, piece.box, 0.0f) && IsInside(piece.box, around);
-                                        }))
-            << ::testing::PrintToString(button);
-    }
+    places.insert(places.end(), buttons.begin(), buttons.end());
 
     for (std::size_t one = 0; one < places.size(); ++one)
     {
