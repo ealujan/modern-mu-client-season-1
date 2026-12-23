@@ -30,6 +30,7 @@
 #include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "FrontEnd/LoginModels.h"
+#include "FrontEnd/LoginViews.h"
 #include "FrontEnd/LoginWindow.h"
 #include "FrontEnd/SelectionBar.h"
 #include "FrontEnd/ServerListWindow.h"
@@ -69,6 +70,7 @@
 #include "support/SlotNamedText.h"
 #include "support/TestGameServer.h"
 #include "FrontEnd/LoginViews.h"
+#include "FrontEnd/SelectionViews.h"
 
 #include <gtest/gtest.h>
 #include <glm/ext/vector_float3.hpp>
@@ -97,8 +99,6 @@ constexpr std::string_view Account = "user0001";
 constexpr std::string_view Password = "pass0002";
 // The ConnectServer's address, as the servers' harness gives it to the session; the GameServer's is the reply's.
 constexpr std::uint16_t ConnectServerPort = 44405;
-constexpr std::string_view GameHost = "10.0.0.2";
-constexpr std::uint16_t GamePort = 55901;
 // The login's own bytes, which stay out of the lines: the credentials (its XOR32 hides them, not much). The F1 packet
 // of 0x31 bytes is the only one of its size the front end sends.
 constexpr std::uint8_t LoginOpcode = 0xF1;

@@ -3,19 +3,17 @@
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Render/SpriteBatch.h"
-#include "Render/Text/FontSet.h"
-#include "Render/TextureSlot.h"
 #include "Render/PackedColor.h"
 #include "Ui/Notices.h"
 #include "Ui/Widget.h"
-#include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/UiInput.h"
 
 #include <gtest/gtest.h>
 
 #include <optional>
+#include <string>
+#include <vector>
 
 using Client::Render::PackedColor;
 
