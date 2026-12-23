@@ -269,20 +269,6 @@ std::vector<std::string> LinesOf(const std::vector<RecordedCase>& cases)
     return lines;
 }
 
-// A line without the empty strings of its texts: the ported character window drew its empty name, and its document
-// draws no text for an empty one (character Task 7); neither puts anything on the screen.
-std::string WithoutEmptyTexts(std::string line)
-{
-    constexpr std::string_view Texts = " texts=";
-    const std::size_t from = line.find(Texts);
-    if (from == std::string::npos)
-        return line;
-    const std::size_t start = from + Texts.size() - 1;
-    for (std::size_t at = line.find("||", start); at != std::string::npos; at = line.find("||", at))
-        line.erase(at, 1);
-    return line;
-}
-
 std::vector<std::string> Differences(const std::vector<std::string>& played, const std::vector<std::string>& recorded)
 {
     std::vector<std::string> differ;
@@ -290,7 +276,7 @@ std::vector<std::string> Differences(const std::vector<std::string>& played, con
         differ.push_back(std::format("{} lines played, {} recorded", played.size(), recorded.size()));
     for (std::size_t line = 0; line < std::min(played.size(), recorded.size()); ++line)
     {
-        if (WithoutEmptyTexts(played[line]) != WithoutEmptyTexts(recorded[line]))
+        if (played[line] != recorded[line])
             differ.push_back(std::format("line {}:\n  played   {}\n  recorded {}", line, played[line], recorded[line]));
     }
     return differ;

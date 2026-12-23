@@ -982,7 +982,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}},
-                                                {character.Model(), {}},
+                                                {character.Model(), {}, {}, CharacterContractNotes},
                                                 {party.Model(), {}},
                                                 {commands.Model(), {}},
                                                 {duel.Model(), {}},
