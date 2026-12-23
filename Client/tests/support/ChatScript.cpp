@@ -1053,13 +1053,10 @@ std::vector<Stretch> ChatScriptScene::ChatScript()
     return stretches;
 }
 
-// The messages in the game with the log in its window (the old area draws then): a system text and an error text
-// arriving, a notice, the hover swap with the chat open in the safe zone, the clocks running out, and the idle step
-// after each.
 // On the area's last row, another's: the hover swap with the chat open in the safe zone over a few frames, and the
 // right click that takes the name (0x59ff98, which reads the width the draw wrote). The row is put by the game's own
-// opener, with a name and an error's type, as a failed whisper's reply puts its target's. The click is on the LeftTop
-// canvas, where the row is drawn and the step reads the mouse.
+// opener, with a name and the system's type: it needs a name to take, not a failed whisper's error. The click is on
+// the LeftTop canvas, where the row is drawn and the step reads the mouse.
 void ChatScriptScene::AddTheAreaPresses(Stretch& stretch)
 {
     constexpr float LastRowY = 71.0f;
@@ -1096,6 +1093,9 @@ void ChatScriptScene::AddTheAreaPresses(Stretch& stretch)
     stretch.steps.push_back(Then());
 }
 
+// The messages in the game with the log in its window (the old area draws then): a system text and an error text
+// arriving, a notice, the hover swap with the chat open in the safe zone, the clocks running out, and the idle step
+// after each.
 Stretch ChatScriptScene::MessagesInTheGame()
 {
     Stretch stretch{.name = "area", .prepare = {}, .steps = {}};
