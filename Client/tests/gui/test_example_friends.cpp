@@ -21,6 +21,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiPieces.h"
+#include "support/GuiScenes.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
@@ -36,6 +37,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -100,9 +102,10 @@ std::vector<Ui::OldWindowView> ViewsOf(Tests::FriendScene& scene)
 class SkinOnScreen
 {
 public:
-    SkinOnScreen(Core::PixelSize screen, std::string_view skin, const Tests::BarArt& art)
+    SkinOnScreen(Core::PixelSize screen, std::string_view skin, const Tests::BarArt& art,
+                 const Gui::ISkinFiles* files = nullptr)
         : m_art(art), m_isSeason1(skin == Gui::Season1Skin),
-          m_documents(screen, Tests::SkinDocuments::FakeLetters, nullptr, std::string(skin)), m_screen(screen),
+          m_documents(screen, Tests::SkinDocuments::FakeLetters, files, std::string(skin)), m_screen(screen),
           m_windows(m_documents.OpenWindows<OldWindowDocuments>())
     {
     }
@@ -187,6 +190,7 @@ struct Controls
     std::vector<Box> bands; // chosen rows
     std::vector<Box> tabs;  // the one on view
     std::vector<Box> texts;
+    std::vector<Box> lines; // upright ones: a list's columns and a check box's side
     std::size_t ticks = 0;
 };
 
@@ -214,6 +218,8 @@ void AddTheFlatControl(Controls& controls, const std::vector<DrawnPiece>& pieces
     constexpr float TabWidth = 52.0f;
     constexpr float TabHeight = 18.0f;
     const Box& box = piece.box;
+    if (box.Width() < 1.5f && box.Height() > 8.0f)
+        controls.lines.push_back(box);
     if (IsWideAndHigh(box, 9.0f, 1.0f) && HasALeftLine(pieces, box))
         controls.boxes.push_back({box.left, box.top, box.left + 9.0f, box.top + 9.0f});
     else if (std::abs(box.Height() - RowHeight) < 0.5f && box.Width() > 2.0f * RowHeight)
@@ -313,6 +319,74 @@ void ExpectTheControls(const Controls& controls, const std::vector<DrawnPiece>& 
             << "a text at " << ::testing::PrintToString(text);
 }
 
+// How far apart, in units, two skins may put the same text's left edge and its middle line.
+constexpr float SameTextAcross = 10.0f;
+constexpr float SameTextDown = 3.0f;
+
+bool IsOnTheLineOf(const Box& text, const Box& other)
+{
+    return std::abs(text.top + text.bottom - other.top - other.bottom) < 2.0f * SameTextDown;
+}
+
+// The room season1 has for its text `at`: up to the next text of its line, the next column's line or the bar of its
+// list, or else to its window's right edge. The game makes a column as wide as its title.
+float RoomOf(const Box& at, const Controls& controls, const Box& frame)
+{
+    constexpr float ArrowSide = 13.0f;
+    float end = frame.right;
+    for (const Box& other : controls.texts)
+    {
+        if (IsOnTheLineOf(at, other) && other.left > at.left + SameTextAcross)
+            end = std::min(end, other.left);
+    }
+    for (const Box& picture : controls.pictures)
+    {
+        if (IsWideAndHigh(picture, ArrowSide, ArrowSide) && picture.left > at.left)
+            end = std::min(end, picture.left);
+    }
+    const float middle = (at.top + at.bottom) / 2.0f;
+    for (const Box& line : controls.lines)
+    {
+        if (line.top <= middle && line.bottom >= middle && line.left > at.left + SameTextAcross)
+            end = std::min(end, line.left);
+    }
+    return end - at.left;
+}
+
+std::vector<DrawnPiece> LettersOf(const std::vector<DrawnPiece>& pieces)
+{
+    std::vector<DrawnPiece> letters;
+    std::ranges::copy_if(pieces, std::back_inserter(letters),
+                         [](const DrawnPiece& piece) { return piece.kind == PieceKind::Letters; });
+    return letters;
+}
+
+// A text that the example cuts short does not fit where season1 has it either: `whole` is the same window of the
+// example with no limit on its texts.
+void ExpectNoTextCutThatSeason1ShowsWhole(const DrawnWindow& season1, const DrawnWindow& example,
+                                          const DrawnWindow& whole, float halfAPixel)
+{
+    const Controls controls = ControlsOf(season1.pieces);
+    const std::vector<Box>& theirs = controls.texts;
+    const std::vector<DrawnPiece> texts = LettersOf(example.pieces);
+    const std::vector<DrawnPiece> wholeTexts = LettersOf(whole.pieces);
+    ASSERT_EQ(texts.size(), wholeTexts.size());
+    for (std::size_t at = 0; at < texts.size(); ++at)
+    {
+        const Box& uncut = wholeTexts[at].box;
+        if (texts[at].seen.Width() >= uncut.Width() - halfAPixel)
+            continue;
+        const auto same = std::ranges::find_if(
+            theirs, [&uncut](const Box& box)
+            { return IsOnTheLineOf(box, uncut) && std::abs(box.left - uncut.left) < SameTextAcross; });
+        if (same != theirs.end())
+        {
+            EXPECT_GT(uncut.Width(), RoomOf(*same, controls, season1.frame))
+                << "a text cut at " << ::testing::PrintToString(texts[at].seen);
+        }
+    }
+}
+
 class ExampleFriendsTest : public Tests::GoldenDataTest
 {
 protected:
@@ -328,10 +402,11 @@ protected:
     }
 
     // The windows of every state of the recording on `screen`, bottom to top, each drawn by `skin`'s document.
-    std::vector<DrawnWindow> DrawEveryState(Core::PixelSize screen, std::string_view skin)
+    std::vector<DrawnWindow> DrawEveryState(Core::PixelSize screen, std::string_view skin,
+                                            const Gui::ISkinFiles* files = nullptr)
     {
         std::vector<DrawnWindow> drawn;
-        SkinOnScreen documents(screen, skin, *m_art);
+        SkinOnScreen documents(screen, skin, *m_art, files);
         EXPECT_TRUE(documents.Opened());
         if (!documents.Opened())
             return drawn;
@@ -450,18 +525,24 @@ TEST_F(ExampleFriendsTest, TheExampleBringsTheWholeSet)
 
 TEST_F(ExampleFriendsTest, EveryControlIsWhereSeason1HasIt)
 {
+    Tests::GuiSkins unlimited;
+    unlimited.Append("amigos.rcss", ".letra { overflow: visible; text-overflow: clip; }");
     for (const Core::PixelSize screen : Tests::FriendScreens)
     {
         // One host at a time: the process has one RmlUi.
         const std::vector<DrawnWindow> season1 = DrawEveryState(screen, Gui::Season1Skin);
         const std::vector<DrawnWindow> example = DrawEveryState(screen, Example);
+        const std::vector<DrawnWindow> whole = DrawEveryState(screen, Example, &unlimited);
         ASSERT_EQ(season1.size(), example.size());
+        ASSERT_EQ(season1.size(), whole.size());
         Controls all;
         for (std::size_t at = 0; at < season1.size(); ++at)
         {
             SCOPED_TRACE(std::format("{}, window {}", season1[at].state, at));
             const Controls controls = ControlsOf(season1[at].pieces);
             ExpectTheControls(controls, example[at].pieces);
+            ExpectNoTextCutThatSeason1ShowsWhole(season1[at], example[at], whole[at],
+                                                 HalfAPixelOn(Tests::HudOf(screen)));
             all.ticks += controls.ticks;
             all.pictures.insert(all.pictures.end(), controls.pictures.begin(), controls.pictures.end());
             all.thumbs.insert(all.thumbs.end(), controls.thumbs.begin(), controls.thumbs.end());
