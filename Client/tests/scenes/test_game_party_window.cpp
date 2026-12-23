@@ -34,7 +34,6 @@
 
 #include "Maps/MapId.h"
 #include "Network/Packet.h"
-#include "Protocol/Outgoing.h"
 #include "Audio/SoundId.h"
 #include "Session/SessionContexts.h"
 
