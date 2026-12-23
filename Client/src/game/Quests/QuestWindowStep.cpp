@@ -8,6 +8,7 @@
 #include "Quests/QuestState.h"
 #include "Quests/Quests.h"
 #include "Kernel/MouseState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
@@ -27,42 +28,14 @@ namespace Client::Quests
 {
 namespace
 {
-// 0x41b5bb..0x41b64c: the window's corner with the character open and without it.
-constexpr std::int32_t BesideTheCharacterX = 0x104;
-constexpr std::int32_t AloneX = 0x1c2;
-// 0x41b5cf..0x41b5f3: the quest button of the character window.
-constexpr std::int32_t QuestButtonLeft = 0x1f9;
-constexpr std::int32_t QuestButtonRight = 0x211;
-constexpr std::int32_t QuestButtonTop = 0x18b;
-constexpr std::int32_t QuestButtonBottom = 0x1a3;
-// 0x41aa0e..0x41aa38 and 0x41b1a1..0x41b1c5: the mouse over the window, of 0xbe × 0x1b1 from the corner.
-constexpr std::int32_t WindowWidth = 0xbe;
-constexpr std::int32_t WindowHeight = 0x1b1;
-// 0x41b0e7..0x41b115 and 0x41b52d..0x41b55b: the close button, of 0x18 × 0x18 at (0x19, 0x18b) from the corner.
-constexpr std::int32_t CloseLeft = 0x19;
-constexpr std::int32_t CloseTop = 0x18b;
-constexpr std::int32_t CloseSize = 0x18;
-// 0x41aa57..0x41aa8e: the finish button, 0x78 wide from x + 0x23, in absolute y (Q-C872).
-constexpr std::int32_t FinishLeft = 0x23;
-constexpr std::int32_t FinishWidth = 0x78;
-constexpr std::int32_t FinishTop = 0x163;
-constexpr std::int32_t FinishBottom = 0x17b;
 // 0x419bf7..0x419c3a: the answers.
 constexpr std::int32_t AnswersTop = 0x42;
 constexpr std::int32_t AnswersTopWithoutTheQuest = 0xfa;
 // 0x419c62..0x419c71: no more than 0x6a from x = 0x236 (Q-C871).
 constexpr std::int32_t AnswersCenterX = 0x236;
 constexpr std::int32_t AnswersHalfWidth = 0x6a;
-// 0x41b1d5..0x41b22e: the three tabs, 0x31 wide every 0x33 from x + 0x14; the chosen one 0x10 high from y = 0xeb and
-// the others 0xe from 0xed (absolute y, Q-C872).
+// 0x41b1d5..0x41b22e: the three tabs; their tops are in absolute y (Q-C872), as the finish button's.
 constexpr std::int32_t TabCount = 3;
-constexpr std::int32_t TabLeft = 0x14;
-constexpr std::int32_t TabStep = 0x33;
-constexpr std::int32_t TabWidth = 0x31;
-constexpr std::int32_t ChosenTabTop = 0xeb;
-constexpr std::int32_t ChosenTabHeight = 0x10;
-constexpr std::int32_t TabTop = 0xed;
-constexpr std::int32_t TabHeight = 0xe;
 // 0x6c8dcc with a button's click.
 constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 // 0x41ed10(0x1c, 0, 0), the buttons' sound (CL10).
@@ -97,6 +70,18 @@ Core::Expected<void, std::string> SendTheQuestState(const Ui::GameUiContext& con
     }
     context.requests->SendSetQuest(quest.current, QuestInProgress);
     return {};
+}
+
+// InRect with a layout's box from the corner x, at its own y (Q-C872) with y at 0.
+bool MouseInBox(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
+{
+    return MouseIn(context, x + box.left, y + box.top, x + box.left + box.width, y + box.top + box.height);
+}
+
+// The window's box: that of the corner the step chose.
+const Kernel::LayoutBox& WindowOf(const QuestState& quest)
+{
+    return quest.x == quest.layout.beside.left ? quest.layout.beside : quest.layout.alone;
 }
 
 // 0x419900: the window at 0 and the C1 03 31 in the clear, without sound or rand().
@@ -227,7 +212,8 @@ Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& co
                                                      const Tables::TablesState& tables)
 {
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (MouseIn(context, quest.x, quest.y, quest.x + WindowWidth, quest.y + WindowHeight))
+    const Kernel::LayoutBox& window = WindowOf(quest);
+    if (MouseIn(context, quest.x, quest.y, quest.x + window.width, quest.y + window.height))
         context.world.GameUi().mouseOnUi = 1;
     if (auto answered = StepTheQuestAnswers(context, quest, tables); !answered.HasValue())
         return answered;
@@ -235,9 +221,7 @@ Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& co
     const auto complete = CanCompleteTheQuest(context.world, quest);
     if (!complete.HasValue())
         return Core::Unexpected(complete.Error());
-    if (complete.Value() &&
-        MouseIn(context, quest.x + FinishLeft, FinishTop, quest.x + FinishLeft + FinishWidth, FinishBottom) &&
-        mouse.pendingClick)
+    if (complete.Value() && MouseInBox(context, quest.x, 0, quest.layout.finish) && mouse.pendingClick)
     {
         // 0x41aaa1..0x41b0cc: the A2, the click and the button down at 0 (0x77f3b10 and 0x6c8dcc stay) and the sound.
         if (auto sent = SendTheQuestState(context, quest, "0x41aaa1"); !sent.HasValue())
@@ -246,9 +230,7 @@ Core::Expected<void, std::string> StepTheQuestDialog(const Ui::GameUiContext& co
         mouse.leftHeld = false;
         context.world.RequestSound(ButtonSound);
     }
-    if (MouseIn(context, quest.x + CloseLeft, quest.y + CloseTop, quest.x + CloseLeft + CloseSize,
-                quest.y + CloseTop + CloseSize) &&
-        mouse.pendingClick)
+    if (MouseInBox(context, quest.x, quest.y, quest.layout.close) && mouse.pendingClick)
     {
         SpendTheClick(mouse);
         if (auto closed = CloseTheQuestWindow(context, "0x41b13d"); !closed.HasValue())
@@ -264,15 +246,15 @@ Core::Expected<void, std::string> StepTheQuestList(const Ui::GameUiContext& cont
                                                    QuestState& quest)
 {
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (MouseIn(context, quest.x, quest.y, quest.x + WindowWidth, quest.y + WindowHeight))
+    const Kernel::LayoutBox& window = WindowOf(quest);
+    if (MouseIn(context, quest.x, quest.y, quest.x + window.width, quest.y + window.height))
         context.world.GameUi().mouseOnUi = 1;
     for (std::int32_t tab = 0; tab < TabCount; ++tab)
     {
         const bool chosen = tab == static_cast<std::int32_t>(quest.tab);
-        const std::int32_t left = quest.x + TabLeft + tab * TabStep;
-        const std::int32_t top = chosen ? ChosenTabTop : TabTop;
-        const std::int32_t height = chosen ? ChosenTabHeight : TabHeight;
-        if (!MouseIn(context, left, top, left + TabWidth, top + height) || !mouse.pendingClick)
+        const auto index = static_cast<std::size_t>(tab);
+        const Kernel::LayoutBox& box = chosen ? quest.layout.chosenTabs[index] : quest.layout.tabs[index];
+        if (!MouseInBox(context, quest.x, 0, box) || !mouse.pendingClick)
             continue;
         // 0x41b23e..0x41b24d: tabs 1 and 2 do not spend the click. 0x41b253..0x41b281: tab 0 spends it and stays
         // chosen; the C1 9F of 0x41b287 asks for a tab other than the chosen one and 0, which does not exist (Q-C845).
@@ -283,9 +265,7 @@ Core::Expected<void, std::string> StepTheQuestList(const Ui::GameUiContext& cont
         }
         break;
     }
-    if (!MouseIn(context, quest.x + CloseLeft, quest.y + CloseTop, quest.x + CloseLeft + CloseSize,
-                 quest.y + CloseTop + CloseSize) ||
-        !mouse.pendingClick)
+    if (!MouseInBox(context, quest.x, quest.y, quest.layout.close) || !mouse.pendingClick)
         return {};
     SpendTheClick(mouse);
     // 0x41b58b: 0x65cae0(8, 0), which sets the window to 0, sends the C1 03 31 and sounds.
@@ -299,12 +279,14 @@ Core::Expected<void, std::string> StepTheQuestList(const Ui::GameUiContext& cont
 Core::Expected<void, std::string> StepTheQuestWindow(const Ui::GameUiContext& context, Ui::PanelRegistry& panels,
                                                      QuestState& quest, const Tables::TablesState& tables)
 {
-    if (panels.IsOpen(Ui::CharacterPanel))
+    // 0x41b5bb..0x41b64c: the window's corner with the character open and without it.
+    const bool beside = panels.IsOpen(Ui::CharacterPanel);
+    const Kernel::LayoutBox& corner = beside ? quest.layout.beside : quest.layout.alone;
+    quest.x = corner.left;
+    quest.y = corner.top;
+    if (beside)
     {
-        quest.x = BesideTheCharacterX;
-        quest.y = 0;
-        if (MouseIn(context, QuestButtonLeft, QuestButtonTop, QuestButtonRight, QuestButtonBottom) &&
-            context.world.Mouse().pendingClick)
+        if (MouseInBox(context, 0, 0, quest.layout.button) && context.world.Mouse().pendingClick)
         {
             SpendTheClick(context.world.Mouse());
             // 0x41b621..0x41b63b: Close(8) or Open(8), both with 0 as the second argument.
@@ -312,11 +294,6 @@ Core::Expected<void, std::string> StepTheQuestWindow(const Ui::GameUiContext& co
             if (!toggled.HasValue())
                 return Core::Unexpected(std::move(toggled).Error());
         }
-    }
-    else
-    {
-        quest.x = AloneX;
-        quest.y = 0;
     }
     // 0x41b656..0x41b671: the window, read after opening or closing it.
     switch (context.world.Panels().delegated.quest)

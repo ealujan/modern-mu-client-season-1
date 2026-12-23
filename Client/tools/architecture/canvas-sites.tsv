@@ -53,7 +53,9 @@ game/Pets/PetDrawing.cpp	DrawPlain	caller	0x554180	a helper: it draws on the can
 game/Pets/PetDrawing.cpp	DrawTheDurability	right	0x414ac8	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Pets/PetDrawing.cpp	DrawTheFrameLines	right	0x424759	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Pets/PetDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
-game/Quests/QuestWindowDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Quests/QuestDrawing.cpp	DrawInBox	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Quests/QuestDrawing.cpp	DrawPlain	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Quests/QuestDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	scene	0x6219b0	the backgrounds behind the selection pass, across its width
 game/Scenes/LoginScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
