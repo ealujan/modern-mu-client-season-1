@@ -78,6 +78,8 @@
 #include "Ui/GameDialogs.h"
 #include "Ui/GameKeys.h"
 #include "Ui/GameUiState.h"
+#include "Ui/Widget.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/KitMetrics.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/MessageArea.h"
@@ -143,34 +145,12 @@ using Ui::UpKey;
 constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
 // 0x5a10f0: the zen dialog, with the field in the EDIT of [0x5763504].
 constexpr std::int32_t MoneyDialog = 0x73;
-// 0x5e455a and 0x5e4573: the character window, from 0x78aba14 and 0x78aba18.
-constexpr std::int32_t CharacterWindowWidth = 0xbe;
-constexpr std::int32_t CharacterWindowHeight = 0x1b1;
 // Class 4, the Dark Lord: five point buttons (0x5e4598) and the pet orders with Shift (0x420e30).
-// 0x4246ea..0x424709: the pet button, fixed on the screen.
-constexpr std::int32_t PetButtonLeft = 0x217;
-constexpr std::int32_t PetButtonRight = 0x22f;
-constexpr std::int32_t PetButtonTop = 0x18b;
-constexpr std::int32_t PetButtonBottom = 0x1a3;
 // 0x42474c: 0x723911 at 2, the pet window.
 constexpr std::uint8_t PetWindowOpen = 2;
 
-// 0x42475f..0x424990: the pet window and its buttons (0x6b8a08, 0x6b8a04, 0x6b87bc, 0x6b8874, 0x6b8a00, 0x6b89f8,
-// 0x6b89fc, 0x6b86d0, 0x6b8800, 0x6b8804 and 0x6b89f4).
-constexpr std::int32_t PetWindowLeft = 0x1c2;
-constexpr std::int32_t PetWindowBesideTheCharacter = 0x104;
-constexpr float PetWindowWidth = 190.0f;
-constexpr float PetWindowHeight = 433.0f;
+// 0x424759: the pet window's two tabs (0x6b87bc and 0x6b8874).
 constexpr std::uint8_t PetTabCount = 2;
-constexpr std::int32_t PetTabStep = 0x2d;
-constexpr float PetTabLeft = 15.0f;
-constexpr float PetTabWidth = 49.0f;
-constexpr float PetOtherTabTop = 67.0f;
-constexpr float PetChosenTabTop = 63.0f;
-constexpr float PetTabBottom = 83.0f;
-constexpr float PetCloseLeft = 20.0f;
-constexpr float PetCloseSize = 24.0f;
-constexpr float PetCloseTop = 395.0f;
 // 0x5aca1b..0x5aca24: F1 cycles through 0, 1 and 2 (idiv by 3).
 constexpr std::int32_t FunctionHelpModes = 3;
 // CL9 milestone 5, the grid's right click (0x5c58b0..0x5c740c): the town portal scroll and the level 14 box of luck
@@ -339,6 +319,13 @@ bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t to
             std::int32_t bottom)
 {
     return context.mouseX >= left && context.mouseX < right && context.mouseY >= top && context.mouseY < bottom;
+}
+
+// The mouse in a layout's box at the corner (x, y).
+bool InBox(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
+{
+    return Ui::WindowDrawing::MouseInBox(Ui::Point{context.mouseX, context.mouseY}, static_cast<float>(x + box.left),
+                                         static_cast<float>(y + box.top), box.width, box.height);
 }
 
 Core::Expected<void, std::string> Toggle(Ui::PanelRegistry& panels, Ui::PanelId id)
@@ -1142,7 +1129,8 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
     Kernel::MouseState& mouse = context.world.Mouse();
     const std::int32_t x = context.world.Hud().characterX;
     const std::int32_t y = context.world.Hud().characterY;
-    if (InRect(context, x, y, x + CharacterWindowWidth, y + CharacterWindowHeight))
+    const Kernel::CharacterLayout& layout = context.world.Hud().characterLayout;
+    if (InRect(context, x, y, x + layout.window.width, y + layout.window.height))
         context.world.GameUi().mouseOnUi = 1;
     const Kernel::ActorState& hero = context.world.Hero();
     const std::int32_t buttons = Kernel::BaseClassOf(hero.characterClass) == Kernel::CharacterClass::DarkLord ? 5 : 4;
@@ -1152,8 +1140,7 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
         {
             for (std::int32_t button = 0; button < buttons; ++button)
             {
-                const std::int32_t top = y + 0x73 + button * 0x3c;
-                if (!InRect(context, x + 0x7d, top, x + 0x95, top + 0x18) || !mouse.pendingClick)
+                if (!InBox(context, x, y, layout.points[static_cast<std::size_t>(button)]) || !mouse.pendingClick)
                     continue;
                 mouse.pendingClick = false;
                 if (auto sent = Chat::SendRaw(context.chat,
@@ -1165,7 +1152,7 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
             }
         }
     }
-    if (!InRect(context, x + 0x19, y + 0x18b, x + 0x31, y + 0x1a3) || !mouse.pendingClick)
+    if (!InBox(context, x, y, layout.close) || !mouse.pendingClick)
         return {};
     mouse.pendingClick = false;
     mouse.updateTime = 0;
@@ -1175,25 +1162,31 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
     return {};
 }
 
-// 0x424759..0x424990, the pet window open (CL9 milestone 4): left of 0x1c2, or of 0x104 with the character open,
-// 190 × 433 belongs to the UI (0x775857c). The two tabs (0 the horse and 1 the raven, 45 apart from 15, 49 wide): a
-// click on the unchosen one, between 67 and 83, chooses it; on the chosen one, between 63 and 83, it only eats the
-// click. The close button (20, 395, 24 × 24) closes panel 0x400. All in float, with the edges included except the
-// UI's and the button's. No rand().
+// 0x424759..0x424990, the pet window open (CL9 milestone 4), which only steps with the character open: from its
+// layout's corner (260), 190 × 433 belongs to the UI (0x775857c). The two tabs (0 the horse and 1 the raven): a click
+// on the unchosen one, between 67 and 83, chooses it; on the chosen one, between 63 and 83, it only eats the click.
+// The close button (20, 395, 24 × 24) closes panel 0x400. All in float, with the edges included except the UI's and
+// the button's. No rand().
 Core::Expected<void, std::string> StepThePetWindow(const Ui::GameUiContext& context, const ModuleStates& states,
                                                    Ui::PanelRegistry& panels)
 {
     Kernel::MouseState& mouse = context.world.Mouse();
-    const std::int32_t left = panels.IsOpen(Ui::CharacterPanel) ? PetWindowBesideTheCharacter : PetWindowLeft;
+    const Kernel::PetLayout& layout = states.petWindow.layout;
+    const std::int32_t left = layout.window.left;
+    const std::int32_t top = layout.window.top;
     const auto mouseX = static_cast<float>(context.mouseX);
     const auto mouseY = static_cast<float>(context.mouseY);
     const auto base = static_cast<float>(left);
-    if (left <= context.mouseX && mouseX < base + PetWindowWidth && context.mouseY >= 0 && mouseY < PetWindowHeight)
+    const auto baseTop = static_cast<float>(top);
+    if (left <= context.mouseX && mouseX < base + static_cast<float>(layout.window.width) && context.mouseY >= top &&
+        mouseY < baseTop + static_cast<float>(layout.window.height))
         context.world.GameUi().mouseOnUi = 1;
-    const auto clickTab = [&](std::uint8_t tab, float top)
+    const auto clickTab = [&](std::uint8_t tab, const Kernel::LayoutBox& box)
     {
-        const float x = static_cast<float>(tab * PetTabStep) + base + PetTabLeft;
-        if (x <= mouseX && mouseX <= x + PetTabWidth && top <= mouseY && mouseY <= PetTabBottom && mouse.pendingClick)
+        const float x = base + static_cast<float>(box.left);
+        const float y = baseTop + static_cast<float>(box.top);
+        if (x <= mouseX && mouseX <= x + static_cast<float>(box.width) && y <= mouseY &&
+            mouseY <= y + static_cast<float>(box.height) && mouse.pendingClick)
         {
             mouse.leftHeld = false;
             mouse.pendingClick = false;
@@ -1202,13 +1195,14 @@ Core::Expected<void, std::string> StepThePetWindow(const Ui::GameUiContext& cont
     };
     for (std::uint8_t tab = 0; tab < PetTabCount; ++tab)
         if (states.petWindow.tab != tab)
-            clickTab(tab, PetOtherTabTop);
+            clickTab(tab, layout.tabs[tab]);
     for (std::uint8_t tab = 0; tab < PetTabCount; ++tab)
         if (states.petWindow.tab == tab)
-            clickTab(tab, PetChosenTabTop);
-    const float closeLeft = base + PetCloseLeft;
-    if (closeLeft <= mouseX && mouseX < closeLeft + PetCloseSize && PetCloseTop <= mouseY &&
-        mouseY < PetCloseTop + PetCloseSize && mouse.pendingClick)
+            clickTab(tab, layout.chosenTabs[tab]);
+    const float closeLeft = base + static_cast<float>(layout.close.left);
+    const float closeTop = baseTop + static_cast<float>(layout.close.top);
+    if (closeLeft <= mouseX && mouseX < closeLeft + static_cast<float>(layout.close.width) && closeTop <= mouseY &&
+        mouseY < closeTop + static_cast<float>(layout.close.height) && mouse.pendingClick)
     {
         mouse.leftHeld = false;
         mouse.pendingClick = false;
@@ -1240,7 +1234,7 @@ Core::Expected<void, std::string> StepThePetButton(const Ui::GameUiContext& cont
         pet = 1;
     }
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (InRect(context, PetButtonLeft, PetButtonTop, PetButtonRight, PetButtonBottom) && mouse.pendingClick)
+    if (InBox(context, 0, 0, states.petWindow.layout.button) && mouse.pendingClick)
     {
         mouse.leftHeld = false;
         mouse.pendingClick = false;
