@@ -15,6 +15,7 @@
 #include "Ui/Dialogs.h"
 #include "Ui/Widget.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -90,6 +91,13 @@ struct EachDialogAnswerField
     void operator()(Answer& shown, const DialogAnswerFields& view, Visit& visit) const
     {
         visit("top", shown.top, view.top);
+        visit("text", shown.text, view.text);
+        visit("textX", shown.textX, view.textX);
+        visit("centered", shown.centered, view.centered);
+        visit("font", shown.font, view.font);
+        visit("kind", shown.kind, view.kind);
+        visit("color", shown.color, view.color);
+        visit("background", shown.background, view.background);
     }
 };
 
@@ -200,18 +208,48 @@ std::vector<DialogPieceFields> FrameOf(const Ui::DialogView& view)
     return pieces;
 }
 
+// 0x8d's answers' places. A text at or below the first one is the answer's of its height (those above are the lines).
+std::vector<DialogAnswerFields> AnswersOf(const Ui::DialogView& view)
+{
+    std::vector<DialogAnswerFields> answers;
+    for (const std::int32_t top : view.answerTops)
+    {
+        DialogAnswerFields answer{.top = top, .font = "normal"};
+        const auto row = std::ranges::find(view.rows, top, &Ui::DialogRowView::y);
+        if (row != view.rows.end())
+        {
+            answer.text = row->text;
+            answer.textX = row->x;
+            answer.centered = row->centered;
+            answer.font = row->font;
+            answer.kind = row->kind;
+            answer.color = HexOf(row->color);
+            answer.background = HexOf(row->background);
+        }
+        answers.push_back(std::move(answer));
+    }
+    return answers;
+}
+
+bool IsAnAnswersText(const Ui::DialogView& view, const Ui::DialogRowView& row)
+{
+    return !view.answerTops.empty() && row.y >= view.answerTops.front();
+}
+
 DialogFields FieldsOfTheDialog(const Ui::DialogView& view)
 {
     DialogFields fields;
     fields.open = view.open;
     fields.kind = view.kind;
     for (const Ui::DialogRowView& row : view.rows)
-        fields.rows.push_back(FieldsOfTheRow(row));
+    {
+        if (!IsAnAnswersText(view, row))
+            fields.rows.push_back(FieldsOfTheRow(row));
+    }
     for (const Ui::DialogButtonView& button : view.buttons)
         fields.buttons.push_back(FieldsOfTheButton(view, button));
     fields.frame = FrameOf(view);
-    for (const std::int32_t top : view.answerTops)
-        fields.answers.push_back({.top = top});
+    fields.answers = AnswersOf(view);
     fields.leftArrow = view.arrows[0].shown ? view.arrows[0].state : std::string();
     fields.rightArrow = view.arrows[1].shown ? view.arrows[1].state : std::string();
     fields.fieldShown = view.fieldShown;

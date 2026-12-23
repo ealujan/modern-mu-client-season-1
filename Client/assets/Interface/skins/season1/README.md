@@ -200,7 +200,8 @@ clicks come from their zones too, under the same rule: `boton` (a box's or a que
 zones `boton`, `respuesta`, `aceptar` and `cancelar` take both the light and the press.
 
 A button of these two documents is a `.sitio` at the model's `x` and `y` with one `.dentro` inside, which holds its art,
-its zone and 0xa8's text. A skin moves the button with a rule on that one, and the click goes with it:
+its zone and 0xa8's text. An NPC's answer is one too (`.sitio.respuesta-sitio`), whose `.dentro` holds its zone and its
+text. A skin moves the button or the answer with a rule on that one, and the click goes with it:
 
 ```css
 .mensaje .sitio.aceptar .dentro { left: 20dp; }

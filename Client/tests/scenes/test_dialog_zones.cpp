@@ -36,11 +36,13 @@
 #include "support/RecordingFrameTarget.h"
 #include "support/ScopedInterfaceScale.h"
 
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -752,6 +754,56 @@ TEST_F(DialogZonesTest, AMovedAnswerMovesItsLightAndItsClick)
     EXPECT_EQ(lit(), 0) << "where only the original answer lay";
     EXPECT_FALSE(Click(scene, windows.ports, 220, y));
     EXPECT_TRUE(Click(scene, windows.ports, 440, y));
+}
+
+std::vector<glm::vec2> PositionsOf(const Render::GuiDrawList& list)
+{
+    std::vector<glm::vec2> positions;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        for (const Render::GuiVertex& vertex : list.Vertices(command.mesh))
+            positions.push_back(vertex.position + command.translation);
+    }
+    return positions;
+}
+
+// The skin moves each answer's `.dentro` 20 units right and 5 lower by a rule: its letters go with its zone, and
+// nothing else of the dialog moves.
+TEST_F(DialogZonesTest, AMovedAnswerTakesItsLettersAlong)
+{
+    const Tests::GuiSkins skins;
+    const auto state = std::ranges::find(Tests::DialogStates(), "answers-3-second-hovered", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    // One host at a time: RmlUi is one in the process.
+    const auto positionsOf = [&](const Tests::GuiSkins* files, const std::string& skin)
+    {
+        DialogDocuments windows(Xga, files, skin);
+        EXPECT_TRUE(windows.Opened());
+        if (!windows.Opened())
+            return std::vector<glm::vec2>{};
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Xga);
+        scene.Open(*state);
+        scene.mouse = {};
+        Draw(windows, scene);
+        return PositionsOf(windows.documents.list);
+    };
+    const std::vector<glm::vec2> original = positionsOf(nullptr, std::string(Gui::Season1Skin));
+    const std::vector<glm::vec2> moved = positionsOf(&skins, "movida");
+    ASSERT_EQ(original.size(), moved.size());
+    constexpr float PixelsPerUnit = 1.6f;
+    std::size_t count = 0;
+    for (std::size_t index = 0; index < original.size(); ++index)
+    {
+        const glm::vec2 by = moved[index] - original[index];
+        if (by == glm::vec2(0.0f))
+            continue;
+        ++count;
+        EXPECT_NEAR(by.x, 20.0f * PixelsPerUnit, 0.01f);
+        EXPECT_NEAR(std::abs(by.y), 5.0f * PixelsPerUnit, 0.01f);
+    }
+    // Three answers, each with more than one letter's quad.
+    EXPECT_GT(count, 12U);
 }
 
 // 0xa8's third button, 10 units lower in the skin: it is pressed where it stands.

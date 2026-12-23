@@ -3,12 +3,12 @@
     <link type="text/rcss" href="../season1/dialogo.rcss"/>
     <link type="text/template" href="../season1/marco-caja.rml"/>
     <!-- This skin's own lines are the rules of its `style`: the message box's OK 20 units to the right of the game's,
-         the paged box's right arrow 10 units lower and an NPC's answers 20 units to the right. The rest is season1's
-         document. -->
+         the paged box's right arrow 10 units lower and an NPC's answers 20 units to the right and 5 lower. The rest is
+         season1's document. -->
     <style>
         .flecha-sitio.derecha { top: 220dp; }
         .mensaje .sitio.aceptar .dentro { left: 20dp; }
-        .respuesta { left: 233dp; }
+        .respuesta-sitio .dentro { left: 20dp; top: 5dp; }
     </style>
 </head>
 <body data-model="dialogs">
@@ -46,17 +46,25 @@
         <div class="luz" mu-zone="flecha" mu-zone-index="1"></div>
         <div class="clic" mu-zone="flecha-clic" mu-zone-index="1"></div>
     </div>
-    <!-- 0x8d's answers' places; their texts are rows below. -->
-    <div data-for="answer, k : dialogAnswers">
-        <div class="respuesta" mu-zone="respuesta" data-attr-mu-zone-index="k"
-             data-style-top="answer.top + 'dp'"></div>
-    </div>
     <!-- 0x63140b: the texts, in their ink (`color` on `background`) and the tint of their kind (dialogo.rcss). -->
     <div data-for="row : dialogRows">
         <mu-text data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.text"
                  data-attr-font="row.font" data-attr-align="row.centered ? 'center' : 'left'"
                  data-attr-text-color="row.color" data-attr-background="row.background" data-attr-kind="row.kind"
                  mode="alpha"/>
+    </div>
+    <!-- 0x8d's answers, below the lines: each a place (`sitio`, at the model's top) with one `dentro`, which holds its
+         zone `respuesta` and its text: a skin moves that one. -->
+    <div data-for="answer, k : dialogAnswers">
+        <div class="sitio respuesta-sitio" data-style-top="answer.top + 'dp'">
+            <div class="dentro">
+                <div class="respuesta" mu-zone="respuesta" data-attr-mu-zone-index="k"></div>
+                <mu-text data-if="answer.text != ''" data-style-left="answer.textX + 'dp'" data-attr-text="answer.text"
+                         data-attr-font="answer.font" data-attr-align="answer.centered ? 'center' : 'left'"
+                         data-attr-text-color="answer.color" data-attr-background="answer.background"
+                         data-attr-kind="answer.kind" mode="alpha"/>
+            </div>
+        </div>
     </div>
 </div>
 </template>

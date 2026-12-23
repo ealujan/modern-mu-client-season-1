@@ -24,8 +24,9 @@ struct DialogState
     std::int32_t current = 0;
     // 0x7d3a110, .bss 0.
     std::int32_t pending = 0;
-    // MuRet's, outside the original's state: counts the writes of `current`, so that DialogZones tells an opening
-    // apart. One write does not count: the confirm box's draw puts 0x9c back every frame, and that is not an opening.
+    // MuRet's, outside the original's state: counts the writes of `current` and the rewrites of the open dialog's
+    // places (RewriteTheDialog), so that DialogZones tells an opening apart. One write of `current` does not count: the
+    // confirm box's draw puts 0x9c back every frame, and that is not an opening.
     std::uint32_t openings = 0;
     // MuRet's too: the height of 0x9c's lines as its last fill or step took it, to tell a resize.
     std::int32_t confirmRows = 0;
