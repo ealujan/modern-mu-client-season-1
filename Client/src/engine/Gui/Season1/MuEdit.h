@@ -5,6 +5,7 @@
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
+#include "Render/Text/FontSet.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
@@ -31,6 +32,12 @@
 //   rows that fit when it was made) and `line-count` (all of a multiline field's rows, not only those in view) are the
 //   game's own: its fonts follow the screen and they do not, so a field drawn before a resize keeps its rows' height,
 //   and the element does not measure them again.
+// - `measure-font` (normal, bold, bigbold, other12 or credits; normal by default) is the font the game's DC measures an
+//   unmasked field and the caret's letter in: whatever the window's labels left it (EditView::dcFont). A masked field's
+//   text is measured in bold.
+// - In a window of GuiUnits::AreaPixels (the new UI's), the field's left and top are area pixels, which the element
+//   takes to the 640 x 480 design as the game does (Render::Text::DesignX and DesignY on the canvas's area); its width
+//   and height stay the EDIT's own, in the design.
 // - `text-color` and `background` are 0xAABBGGRR dwords in hex, the EDIT's +0x9c and +0xa0: the box and the caret's
 //   letter are `background`, the letters `text-color`. The document fixes them (each owner fixes its own).
 // The pixel arithmetic is the original's, on the canvas's area as mu-text's, and it measures with the services' fonts.
@@ -51,7 +58,8 @@ private:
     [[nodiscard]] int NumberAttribute(const char* name, int fallback) const;
     [[nodiscard]] bool FlagAttribute(const char* name) const;
     void ReadColors();
-    void Paint(Render::Frame::TextCacheDrawer& drawer);
+    void ReadMeasureFont();
+    void Paint(Render::Frame::TextCacheDrawer& drawer, bool inAreaPixels);
 
     // In Windows-1252; none if the attribute is not UTF-8.
     std::optional<std::string> m_text{std::string()};
@@ -68,6 +76,7 @@ private:
     int m_lineCount = 0;
     Render::PackedColor m_textColor{0xffffffffu};
     Render::PackedColor m_backgroundColor{0xff000000u};
+    Render::Text::FontKind m_measureFont = Render::Text::FontKind::Normal;
     Render::SpriteBatch m_batch;
     ElementTextDrawer m_drawer;
     BatchGeometry m_geometry;

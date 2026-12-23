@@ -7,6 +7,7 @@
 #include "EngineApi.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiTextures.h"
 #include "Gui/GuiUnits.h"
 #include "Gui/SkinFiles.h"
 #include "Input/InputEvent.h"
@@ -52,6 +53,10 @@ struct GuiServices
     // The same fonts at the size a skin asks for (mu-text's mu-letter-size). Without them those texts are drawn in
     // `fonts`' letters, with a warning.
     Render::Text::SizedRasterizerFactory letters{};
+    // How the game samples a file of the Data folder (its texture sets), for the "straight:" art a document draws as
+    // the ported 2D did: the credits' illustrations Linear, the Esc window's stone repeated. Without it, or for art it
+    // does not know, Nearest and clamped.
+    ArtSamplingOf artSampling{};
 };
 
 enum class WindowId : std::uint32_t

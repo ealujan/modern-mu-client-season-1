@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "Gui/GuiContext.h"
+#include "Gui/GuiUnits.h"
 #include "Gui/Season1/BatchGeometry.h"
 #include "Gui/Season1/ElementTextDrawer.h"
 #include "Gui/Season1/Season1Attributes.h"
@@ -16,6 +17,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextCache.h"
+#include "Render/Text/TextLayout.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
@@ -24,6 +26,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -113,6 +116,8 @@ struct Shown
     std::size_t selectionEnd = 0;
     Render::PackedColor textColor{};
     Render::PackedColor backgroundColor{};
+    // The font the game's DC measures an unmasked field in (and the caret's letter, masked or not).
+    FontKind measureFont = FontKind::Normal;
 };
 
 std::vector<std::string_view> RowsOf(std::string_view text)
@@ -176,7 +181,7 @@ private:
     [[nodiscard]] Render::EditInk Ink() const
     {
         return Render::EditInk{
-            .text = m_shown.textColor, .background = m_shown.backgroundColor, .measureFont = FontKind::Normal};
+            .text = m_shown.textColor, .background = m_shown.backgroundColor, .measureFont = m_shown.measureFont};
     }
 
     void Box(Render::EditBitmapSize bitmap) const
@@ -189,7 +194,7 @@ private:
     // caret in the normal font. The positions are characters of the whole text.
     void SingleLine() const
     {
-        const FontKind measured = m_shown.masked ? FontKind::Bold : FontKind::Normal;
+        const FontKind measured = m_shown.masked ? FontKind::Bold : m_shown.measureFont;
         const int textWidth = m_drawer.Measure(measured, m_shown.text).width;
         const Render::EditBitmapSize bitmap =
             Render::BitmapOfTheEdit(BitmapField(), textWidth, 0, m_field.ratioX, m_field.ratioY);
@@ -317,6 +322,17 @@ void MuEdit::ReadAttributes(const Rml::ElementAttributes& changed)
         m_lineCount = NumberAttribute("line-count", 0);
     if (Changed(changed, "text-color") || Changed(changed, "background"))
         ReadColors();
+    if (Changed(changed, "measure-font"))
+        ReadMeasureFont();
+}
+
+void MuEdit::ReadMeasureFont()
+{
+    const Rml::String font = GetAttribute<Rml::String>("measure-font", "normal");
+    const std::optional<FontKind> named = FontNamed(font);
+    if (!named.has_value())
+        WarnAboutAttribute(*this, "measure-font", font, "normal, bold, bigbold, other12 or credits");
+    m_measureFont = named.value_or(FontKind::Normal);
 }
 
 void MuEdit::OnAttributeChange(const Rml::ElementAttributes& changed)
@@ -342,18 +358,27 @@ void MuEdit::OnRender()
     m_batch.Begin(canvas.screen);
     m_batch.SetCanvas(canvas);
     SetBatchBlend(m_batch, blend);
-    Paint(m_drawer.On(*cache, m_batch, season1.Log()));
+    Paint(m_drawer.On(*cache, m_batch, season1.Log()), context->Units() == GuiUnits::AreaPixels);
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
 }
 
-void MuEdit::Paint(Render::Frame::TextCacheDrawer& drawer)
+void MuEdit::Paint(Render::Frame::TextCacheDrawer& drawer, bool inAreaPixels)
 {
     // The area the canvas lays the reference out on, which the ported windows measure against.
     const Core::PixelSize area = m_batch.Screen();
+    float x = Reference(*this, Rml::PropertyId::Left);
+    float y = Reference(*this, Rml::PropertyId::Top);
+    if (inAreaPixels)
+    {
+        // The new UI's windows give the field's corner in area pixels and the game takes it to the 640 x 480 design
+        // (PlaceTheEdit); the size stays the EDIT's own, in the design.
+        x = static_cast<float>(Render::Text::DesignX(static_cast<int>(std::lround(x)), area));
+        y = static_cast<float>(Render::Text::DesignY(static_cast<int>(std::lround(y)), area));
+    }
     const Field field{.ratioX = RatioX(area),
                       .ratioY = RatioY(area),
-                      .x = Reference(*this, Rml::PropertyId::Left),
-                      .y = Reference(*this, Rml::PropertyId::Top),
+                      .x = x,
+                      .y = y,
                       .width = Reference(*this, Rml::PropertyId::Width, false),
                       .height = Reference(*this, Rml::PropertyId::Height, false),
                       .rowHeight = m_rowHeight,
@@ -369,7 +394,8 @@ void MuEdit::Paint(Render::Frame::TextCacheDrawer& drawer)
                       .selectionStart = static_cast<std::size_t>(std::max(m_selectionStart, 0)),
                       .selectionEnd = static_cast<std::size_t>(std::max(m_selectionEnd, 0)),
                       .textColor = m_textColor,
-                      .backgroundColor = m_backgroundColor};
+                      .backgroundColor = m_backgroundColor,
+                      .measureFont = m_measureFont};
     FieldPainter(drawer, m_batch, field, shown).Paint();
 }
 } // namespace Client::Gui

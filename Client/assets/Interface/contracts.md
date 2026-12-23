@@ -184,3 +184,191 @@ Zones:
 - `repair`
 - `shop`
 - `setLabel`
+
+## login
+
+| Field | Kind |
+| --- | --- |
+| `left` | int |
+| `top` | int |
+| `accountText` | string |
+| `accountMasked` | bool |
+| `accountMultiline` | bool |
+| `accountFirstColumn` | int |
+| `accountCaretRow` | int |
+| `accountCaretColumn` | int |
+| `accountSelectionStart` | int |
+| `accountSelectionEnd` | int |
+| `accountBlackUnder` | bool |
+| `accountRowHeight` | int |
+| `accountVisibleLines` | int |
+| `accountMeasureFont` | string |
+| `accountLineCount` | int |
+| `passwordText` | string |
+| `passwordMasked` | bool |
+| `passwordMultiline` | bool |
+| `passwordFirstColumn` | int |
+| `passwordCaretRow` | int |
+| `passwordCaretColumn` | int |
+| `passwordSelectionStart` | int |
+| `passwordSelectionEnd` | int |
+| `passwordBlackUnder` | bool |
+| `passwordRowHeight` | int |
+| `passwordVisibleLines` | int |
+| `passwordMeasureFont` | string |
+| `passwordLineCount` | int |
+| `focus` | string |
+| `okFrame` | int |
+| `okState` | string |
+| `okLabel` | string |
+| `cancelFrame` | int |
+| `cancelState` | string |
+| `cancelLabel` | string |
+| `accountLabel` | string |
+| `passwordLabel` | string |
+| `title` | string |
+
+Zones:
+
+- `window`
+- `account`
+- `password`
+- `ok`
+- `cancel`
+
+## servers
+
+| Field | Kind |
+| --- | --- |
+| `left` | int |
+| `top` | int |
+| `descriptionHeight` | int |
+| `serversTop` | int |
+| `descriptionShown` | bool |
+| `description0` | string |
+| `description1` | string |
+| `groups` | list of records (frame, state, label, index, column, row) |
+| `servers` | list of records (frame, state, label, index, row, loadWidth, nonPvp) |
+| `frame` | list of records (left, top, width, height, u, v, line) |
+| `groupTwenty0` | string |
+| `groupTwenty1` | string |
+| `groupTwenty2` | string |
+| `groupTwentyColor` | string |
+
+Zones:
+
+- `window`
+- `group`
+- `server`
+- `description`
+
+## loginBar
+
+| Field | Kind |
+| --- | --- |
+| `left` | int |
+| `top` | int |
+| `width` | int |
+| `menuFrame` | int |
+| `menuState` | string |
+| `menuLabel` | string |
+| `creditFrame` | int |
+| `creditState` | string |
+| `creditLabel` | string |
+
+Zones:
+
+- `bar`
+- `menu`
+- `credit`
+
+## credits
+
+| Field | Kind |
+| --- | --- |
+| `scaleX` | exact float |
+| `scaleY` | exact float |
+| `decoLeft` | int |
+| `decoTop` | int |
+| `illustration` | int |
+| `illustrationOpacity` | exact float |
+| `title` | string |
+| `role` | string |
+| `names` | list of records (left, width, text) |
+| `bar0Opacity` | exact float |
+| `bar1Opacity` | exact float |
+| `bar2Opacity` | exact float |
+| `closeFrame` | int |
+| `closeState` | string |
+| `closeLabel` | string |
+
+Zones:
+
+- `close`
+
+## menu
+
+| Field | Kind |
+| --- | --- |
+| `left` | int |
+| `top` | int |
+| `height` | int |
+| `quitFrame` | int |
+| `quitState` | string |
+| `quitLabel` | string |
+| `serverFrame` | int |
+| `serverState` | string |
+| `serverLabel` | string |
+| `optionsFrame` | int |
+| `optionsState` | string |
+| `optionsLabel` | string |
+| `closeFrame` | int |
+| `closeState` | string |
+| `closeLabel` | string |
+| `anotherServer` | bool |
+
+season1's document does not read `anotherServer`: the other-server button is hidden while `serverState` says it is disabled.
+
+Zones:
+
+- `frame`
+- `button`
+
+## notice
+
+| Field | Kind |
+| --- | --- |
+| `left` | int |
+| `top` | int |
+| `kind` | string |
+| `lineCount` | int |
+| `line0` | string |
+| `line1` | string |
+| `code` | string |
+| `okFrame` | int |
+| `okState` | string |
+| `okLabel` | string |
+| `cancelFrame` | int |
+| `cancelState` | string |
+| `cancelLabel` | string |
+
+Zones:
+
+- `box`
+- `ok`
+- `cancel`
+- `code`
+
+## loginTexts
+
+| Field | Kind |
+| --- | --- |
+| `leftShown` | bool |
+| `rightShown` | bool |
+| `versionShown` | bool |
+| `left` | string |
+| `right` | string |
+| `version` | string |
+| `leftX` | int |
+| `textsTop` | int |
+| `versionTop` | int |

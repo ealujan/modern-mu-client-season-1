@@ -1,5 +1,6 @@
 #include "support/GuiScenes.h"
 
+#include "Assets/ArtSampling.h"
 #include "Audio/SoundId.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -133,7 +134,8 @@ void GuiScene::EnterTheGame()
                                                          .dataRoot = m_dataRoot,
                                                          .skins = m_skins,
                                                          .skin = SkinName(),
-                                                         .fonts = CodedLettersFor},
+                                                         .fonts = CodedLettersFor,
+                                                         .artSampling = Assets::SamplingOfArt},
                                         m_screen);
     ASSERT_TRUE(created.HasValue()) << created.Error();
     m_gui = std::move(created).Value();

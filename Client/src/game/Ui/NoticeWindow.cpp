@@ -84,6 +84,7 @@ NoticeWindow::NoticeWindow(TextureSizes sizes, const Tables::TextTable* texts)
 
 void NoticeWindow::Open(NoticeId notice, std::string_view argument)
 {
+    m_zones.Opened();
     m_notice = notice;
     m_argument = argument;
     m_ok = Button(OkSlot, ButtonWidth, ButtonHeight);
@@ -195,7 +196,7 @@ bool NoticeWindow::WantsTextInput() const
 
 void NoticeWindow::SetZones(WindowZones zones)
 {
-    m_zones = std::move(zones);
+    m_zones.Set(std::move(zones));
 }
 
 namespace
@@ -243,6 +244,7 @@ NoticeView NoticeWindow::View(Core::PixelSize screen)
     view.code = m_code.Shown();
     view.ok = m_ok.View();
     view.cancel = m_cancel.View();
+    m_zones.Drawn();
     return view;
 }
 
