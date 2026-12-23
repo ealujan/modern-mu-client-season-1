@@ -9,6 +9,7 @@
 #include "Gui/Contracts.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/GuildWindows.h"
+#include "Gui/HeroNoticeWindows.h"
 #include "Gui/LoadingWindows.h"
 #include "Gui/LoginWindows.h"
 #include "Gui/MessageWindows.h"
@@ -974,6 +975,8 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ChatLogModel chatLog;
     ChatInputModel chatInput;
     MessagesModel messages;
+    HeroNoticesModel heroNotices;
+    SlidesModel slides;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -981,7 +984,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(selection, nullptr);
     const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
     ASSERT_NE(loading, nullptr);
-    const std::array<ModelContract, 25> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 27> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}},
@@ -1008,7 +1011,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {loading->worldLoading->Model(), {}},
                                                 {chatLog.Model(), {}, {}, ChatLogContractNotes},
                                                 {chatInput.Model(), {}, {}, ChatInputContractNotes},
-                                                {messages.Model(), {}, {}, MessagesContractNotes}}};
+                                                {messages.Model(), {}, {}, MessagesContractNotes},
+                                                {heroNotices.Model(), {}, {}, HeroNoticesContractNotes},
+                                                {slides.Model(), {}, {}, SlidesContractNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

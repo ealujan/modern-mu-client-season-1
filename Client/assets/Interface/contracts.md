@@ -1169,3 +1169,57 @@ Notes:
 Notes:
 
 `notices` are the centred notices with a text, each at its `top` and centred on 320; a `kind` is `resaltado`, `encendido` or `apagado`. `area` are the old message area's rows, shown when `areaShown`: a `kind` is `susurro`, `sistema`, `error`, `charla`, `grupo`, `gremio` or `heredado` (the row's `inheritedText` and `inheritedBackground` are its colours, 0xAABBGGRR in hex digits), and `swapped` swaps the text's colour and the background's.
+
+## heroNotices
+
+| Field | Kind |
+| --- | --- |
+| `ink` | string |
+| `icons` | list of records (slot, left, atlas, cell) |
+| `textColor` | string |
+| `textBackground` | string |
+| `ammo` | list of records (left, top, text) |
+| `helperShown` | bool |
+| `helperEnd` | int |
+| `helperTop` | int |
+| `helperText` | string |
+| `helperGaugeLeft` | exact float |
+| `helperGaugeTop` | exact float |
+| `helperFill` | int |
+| `summonShown` | bool |
+| `summonEnd` | int |
+| `summonTop` | int |
+| `summonText` | string |
+| `summonGaugeLeft` | exact float |
+| `summonGaugeTop` | exact float |
+| `summonFill` | int |
+| `summonInk` | string |
+| `durabilityShown` | bool |
+| `durabilityLeft` | int |
+| `durability` | list of records (top, text, kind) |
+| `macroShown` | bool |
+| `macroTextLeft` | int |
+| `macroGaugeLeft` | exact float |
+| `macroGaugeTop` | exact float |
+| `macroFill` | int |
+| `macroInk` | string |
+| `macroTextColor` | string |
+| `macroTextBackground` | string |
+
+Zones:
+
+- `icon`
+
+Notes:
+
+`icons` are the status icons, each at its `left` on row 1: its `atlas` is `habilidad`, `habilidad2`, `comando` or `estado` (Skill.jpg, Skill2.jpg, command.jpg and StatusIcon.jpg), its `cell` is in the atlas's 8 columns and its `slot` (0 to 7) is the index of the zone `icon`, where the hover is asked. A warning's row has a `kind`: `rota`, `casi-rota`, `muy-gastada` or `gastada`. `ink`, `summonInk` and `macroInk` are glColor4f's colours ("r g b a") left by what was drawn before: they tint the icons and texts. `textColor`, `textBackground` and the macro's two are the DC's colours, 0xAABBGGRR in hex digits. The gauges' corners come already kept on the screen.
+
+## slides
+
+| Field | Kind |
+| --- | --- |
+| `queues` | list of records (aboveTop, aboveWidth, aboveHeight, aboveColor, belowTop, belowWidth, belowHeight, belowColor, bandTop, bandWidth, bandHeight, bandColor, textShown, text, left, clipLeft, top, font, color) |
+
+Notes:
+
+`queues` are the banner's drawn queues, in order: three black strips (`above`, `below`, `band`, their colour "0 0 0 a") and, with `textShown`, the text at `left`, `top`, clipped at the screen's left by `clipLeft` when it is negative. Its `font` is `normal` or `bold` and its `color` comes with the notice (0xAABBGGRR in hex digits).

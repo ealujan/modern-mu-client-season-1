@@ -191,6 +191,8 @@ Core::Expected<void, std::string> GameScene::Enter()
         return opened;
     if (auto opened = OpenTheMessages(*m_frame); !opened.HasValue())
         return opened;
+    if (auto opened = OpenTheHudNotices(*m_frame); !opened.HasValue())
+        return opened;
     if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
         return opened;
     return OpenTheOldWindows(*m_frame);
@@ -430,6 +432,7 @@ void GameScene::Leave()
     CloseTheParty(*m_frame);
     CloseTheChat(*m_frame);
     CloseTheMessages(*m_frame);
+    CloseTheHudNotices(*m_frame);
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
     if (m_frame->context.states != nullptr)

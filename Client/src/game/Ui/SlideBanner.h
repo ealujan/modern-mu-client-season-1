@@ -191,7 +191,7 @@ struct SlideDrawContext
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 FillTheSlides(SlideBanner& banner, const SlideDrawContext& context, SlidesView& view);
 
-// The fill drawn as 0x46b090 drew it (Ui/SlidesDrawing).
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheSlides(SlideBanner& banner,
-                                                                       const SlideDrawContext& context);
+// The batch as 0x46b090's drawing of `view` leaves it for what comes next: with a queue drawn, white, without blend or
+// alpha test and with the texture on.
+GAME_API void LeaveTheSlidesBatch(const SlidesView& view, Render::SpriteBatch& sprites);
 } // namespace Client::Ui

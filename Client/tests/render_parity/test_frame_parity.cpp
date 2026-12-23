@@ -57,6 +57,8 @@
 #include "support/GuildDocuments.h"
 #include "support/GuildScenes.h"
 #include "support/MessageDocuments.h"
+#include "support/HudNoticeDocuments.h"
+#include "support/HudNoticeScenes.h"
 #include "Render/ScreenLayout.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
@@ -1356,6 +1358,71 @@ TEST_F(MessageFrameParityTest, TheMessagesMatchAcrossBackends)
     ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
     constexpr std::size_t MessagePixelsAtLeast = 1000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheMessages.openGl).differingPixels, MessagePixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The status icons, the hero's warnings, the macro time and the slide banner on a game frame (chat Task 9): the first
+// recorded state of each, shown by the HUD's frame and drawn with a sprite of the ported 2D after it.
+class HudNoticeFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the four alike, not a pixel apart, and they are drawn.
+TEST_F(HudNoticeFrameParityTest, TheHudNoticesMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    Client::Tests::HudNoticeDocuments notices(BarScreen);
+    ASSERT_TRUE(notices.Opened());
+    const BarArt art(m_dataRoot, Client::Tests::HudNoticeArtSlots);
+    std::vector<std::vector<GuiPiece>> pieces;
+    std::vector<LoadedTexture> textures;
+    for (const Client::Tests::HudLayer layer : {Client::Tests::HudLayer::Icons, Client::Tests::HudLayer::Warnings,
+                                                Client::Tests::HudLayer::Macro, Client::Tests::HudLayer::Banner})
+    {
+        const auto states = Client::Tests::HudNoticeStates();
+        const auto state = std::ranges::find(states, layer, &Client::Tests::HudState::layer);
+        ASSERT_NE(state, states.end());
+        static_cast<void>(Client::Tests::DrawnHudState(*state, BarScreen, m_data,
+                                                       [&notices, &art](Client::Tests::HudScene& scene)
+                                                       { notices.Install(scene, art); }));
+        pieces.push_back(notices.pieces);
+        ASSERT_FALSE(pieces.back().empty()) << state->name;
+    }
+    textures = UploadedTo(notices.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    ASSERT_TRUE(m_targets->Load(art.Loaded()).HasValue());
+    const auto frame = [&pieces](bool withTheNotices)
+    {
+        return [&pieces, withTheNotices](SceneCanvas& canvas)
+        {
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheNotices)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 460.0f, .width = 32.0f, .height = 12.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheNotices = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t NoticePixelsAtLeast = 1000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheNotices.openGl).differingPixels, NoticePixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 

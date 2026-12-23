@@ -118,11 +118,23 @@ enum class HeroNoticeLayer : std::uint8_t
     Macro,
 };
 
+// A status icon's box in the reference units of its canvas, as its document laid it out.
+struct StatusIconBox
+{
+    float left = 0.0f;
+    float top = 0.0f;
+    float right = 0.0f;
+    float bottom = 0.0f;
+};
+
 // What the HUD asks of the notices' documents, which it cannot name (game/Gui is above it). ModuleStates carries a
-// pointer to it; without one, the views are drawn by Hud/HeroNoticesDrawing.
+// pointer to it; without one, nothing is drawn.
 struct HeroNoticesPorts
 {
     // The view as filled up to the layer's stage, at the point where that stage draws.
     std::function<void(HeroNoticeLayer, const HeroNoticesView&)> show;
+    // The box of the icon in `slot` (0 to 7), where the last frame's document put it; none before its first layout,
+    // and the hover then asks the original's rectangle.
+    std::function<std::optional<StatusIconBox>(int slot)> iconBox;
 };
 } // namespace Client::Hud

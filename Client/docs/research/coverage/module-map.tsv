@@ -26,8 +26,6 @@ game/Gui/ChatWindows.cpp	349	game/Gui	game/Gui	high	the chat log and chat input 
 game/Gui/ChatWindows.h	186	game/Gui	game/Gui	high	the chat documents: their fields, models and windows (chat Task 5)
 game/Gui/MessageWindows.cpp	136	game/Gui	game/Gui	high	the messages' season1 documents and their model (chat Task 7)
 game/Gui/MessageWindows.h	117	game/Gui	game/Gui	high	the messages' season1 documents and their model (chat Task 7)
-game/Hud/HeroNoticesDrawing.cpp	179	game/Hud	game/Hud	high	the HUD's notices drawn from their view (chat Task 8)
-game/Hud/HeroNoticesDrawing.h	29	game/Hud	game/Hud	high	the HUD's notices drawn from their view (chat Task 8)
 game/Hud/HeroNoticesView.h	128	game/Hud	game/Hud	high	the status icons, the hero's warnings and the macro time as plain data, and the ports to their documents (chat Task 8)
 game/Hud/InventoryView.h	104	game/Hud	game/Hud	high	the inventory window and its numbers as plain data that the HUD fills, and the ports to its documents (inventory Task 3)
 game/Hud/CommandsView.h	82	game/Hud	game/Hud	high	the commands window as plain data that the HUD fills, and the port to its document (social Task 2)
@@ -759,8 +757,6 @@ game/Events/EventsState.h	35	game/Events	game/Events	high	Devil Square/Blood Cas
 game/Events/EventMapObject.h	36	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Ui/ItemMarks.cpp	69	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/ItemMarks.h	38	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
-game/Ui/SlidesDrawing.cpp	65	game/Ui	game/Ui	high	the Slide.bmd banner drawn from its view (chat Task 8)
-game/Ui/SlidesDrawing.h	20	game/Ui	game/Ui	high	the Slide.bmd banner drawn from its view (chat Task 8)
 game/Ui/SlidesView.h	54	game/Ui	game/Ui	high	the Slide.bmd banner as plain data and the port to its document (chat Task 8)
 game/Ui/WindowZones.cpp	53	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
 game/Ui/WindowZones.h	41	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
@@ -1819,6 +1815,8 @@ game/Gui/OptionsTarget.h	27	game/Gui	game/Gui	high	the port the options panel ap
 game/Gui/WorldOptions.cpp	103	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
 game/Gui/WorldOptions.h	71	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
 game/Hud/BarView.h	165	game/Hud	game/Hud	high	the bottom bar as plain data that the HUD fills, and the ports to its documents (bar Task 4)
+game/Hud/HeroNoticesBatch.cpp	47	game/Hud	game/Hud	high	the batch the status icons, the warnings and the macro time leave behind (chat Task 9)
+game/Hud/HeroNoticesBatch.h	16	game/Hud	game/Hud	high	the batch the status icons, the warnings and the macro time leave behind (chat Task 9)
 game/Gui/InventoryWindows.cpp	305	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/InventoryWindows.h	140	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/ZoneBoxes.h	22	game/Gui	game/Gui	high	a zone's box as a window's layout box from its corner, which the party, commands and inventory bindings share
@@ -1840,6 +1838,8 @@ game/Gui/CommandsWindows.h	112	game/Gui	game/Gui	high	the commands window's skin
 game/Gui/CommandsWindows.cpp	168	game/Gui	game/Gui	high	the commands window's skin document over the model "commands" (a Hud::CommandsView) and its zones
 game/Gui/DuelWindows.h	97	game/Gui	game/Gui	high	the duel's two skin documents over one model "duel" (a Social::DuelView) and the request's zones
 game/Gui/DuelWindows.cpp	145	game/Gui	game/Gui	high	the duel's two skin documents over one model "duel" (a Social::DuelView) and the request's zones
+game/Gui/HeroNoticeWindows.cpp	406	game/Gui	game/Gui	high	the notices' and the banner's season1 documents and their models (chat Task 9)
+game/Gui/HeroNoticeWindows.h	219	game/Gui	game/Gui	high	the notices' and the banner's season1 documents and their models (chat Task 9)
 game/Scenes/GameSceneInventory.cpp	73	game/Scenes	game/Scenes	high	scene 5: the inventory's documents opened at Enter, closed at Leave, with their ports for the HUD (inventory Task 4)
 game/Scenes/GameSceneParty.cpp	139	game/Scenes	game/Scenes	high	scene 5: the party's, the commands' and the duel's documents opened at Enter, closed at Leave, with their ports for the HUD (social Task 3)
 game/Scenes/GameSceneGuild.cpp	73	game/Scenes	game/Scenes	high	scene 5: the guild's documents opened at Enter, closed at Leave, with their ports for the guild views (social Task 6)
@@ -1851,4 +1851,6 @@ game/Gui/SelectionFields.cpp	119	game/Gui	game/Gui	high	the selection's four mod
 game/Gui/SelectionWindows.h	35	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
 game/Gui/SelectionWindows.cpp	47	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
 game/Scenes/CharacterSelectSceneGui.cpp	200	game/Scenes	game/Scenes	high	the selection scene opens, shows and closes its documents (front end Task 6)
+game/Scenes/GameSceneHudNotices.cpp	71	game/Scenes	game/Scenes	high	the notices' documents in the game scene's draw and their opening (chat Task 9)
+game/Scenes/SceneHudNotices.h	29	game/Scenes	game/Scenes	high	the notices' documents in a scene's draw (chat Task 9)
 game/Scenes/SceneMessages.h	36	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw (chat Task 7)

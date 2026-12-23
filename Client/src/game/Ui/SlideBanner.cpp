@@ -419,4 +419,13 @@ Core::Expected<void, std::string> FillTheSlides(SlideBanner& banner, const Slide
         return {};
     return FillTheQueue(banner, banner.bold, false, context, view);
 }
+
+void LeaveTheSlidesBatch(const SlidesView& view, Render::SpriteBatch& sprites)
+{
+    if (view.queues.empty())
+        return;
+    // 0x459ec0 after the strips and 0x620980 after the text.
+    sprites.SetColor(Render::Color{});
+    sprites.SetBlend(Render::BlendMode::Opaque);
+}
 } // namespace Client::Ui

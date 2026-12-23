@@ -39,6 +39,7 @@
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
 #include "Scenes/SceneContext.h"
+#include "Scenes/SceneHudNotices.h"
 #include "Scenes/SceneMessages.h"
 #include "Scenes/SceneUiRequests.h"
 #include "Session/SessionContexts.h"
@@ -564,6 +565,9 @@ StageResult DrawThe2D(GameFrame& frame)
             canvas.flushGui();
         }};
     states.friendIcons = &friendIcons;
+    const HudNoticePorts notices = HudNoticePortsOf(frame.hudNotices.get(), canvas);
+    states.heroNotices = &notices.notices;
+    states.slides = &notices.slides;
     GameInterface ui{.frame = frame, .hud = hud, .states = states, .itemContext = itemContext, .projection = projected};
     return Then(RunTheStages(GameInterfaceStages(), ui));
 }

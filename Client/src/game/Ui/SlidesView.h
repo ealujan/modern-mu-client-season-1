@@ -44,8 +44,8 @@ struct SlidesView
     std::vector<SlideQueueView> queues;
 };
 
-// What the HUD asks of the banner's document, which it cannot name (game/Gui is above it). Without one, the view is
-// drawn by Ui/SlidesDrawing.
+// What the HUD asks of the banner's document, which it cannot name (game/Gui is above it). Without one, nothing is
+// drawn.
 struct SlidesPorts
 {
     // The view at stage 15, where the banner is drawn.

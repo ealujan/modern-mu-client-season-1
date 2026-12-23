@@ -38,6 +38,9 @@
 #include <string_view>
 #include <vector>
 
+// The notices and the banner are drawn by season1's documents (chat Task 9): without them the frame draws only the
+// status help's box, and the recorded quads of their states are what the documents must draw.
+//
 // The HUD's notices and what is drawn over the heads (interface step 6, family 5, chat Task 2): the status icons, the
 // hero's warnings, the macro time and the Slide.bmd banner (the notices), and the chat bubbles and personal shop signs
 // (the heads), in the states of data/hud-notices/ and data/heads/, drawn by the ported code in the HUD's own frame
@@ -60,8 +63,8 @@
 //   * "out" of those two is the batch at the duel's cut (stage 14) of the state's own frame; the other of the two
 //     stages is idle in a state, so it is the "in" of stage 13 for a bubble and the "out" of stage 12 for a sign;
 //   * "in" of the banner (stage 15) is the batch at the duel's cut, and its "out" and what it leaves in the DC are what
-//     a call of DrawTheSlides gives on copies of the batch, the queues and the DC taken at that cut: the same call the
-//     frame makes next, because no seam of the frame sits between stage 15 and the log's;
+//     FillTheSlides and LeaveTheSlidesBatch give on copies of the batch, the queues and the DC taken at that cut: the
+//     same calls the frame makes next, because no seam of the frame sits between stage 15 and the log's;
 //   * "out" of the macro is read at the duel's cut too: stage 11 sets the colour white before the event object, so the
 //     colour the next piece gets is white whatever the macro leaves, and the blend, the alpha test and the texture
 //     survive the idle stages 11 to 13.
@@ -117,12 +120,13 @@ public:
     void DrawBoxed(int x, int y, std::string_view text, const Render::Text::TextStyle& style,
                    const Render::Text::BoxShape& box, bool clampY) override;
 
+    // Notes a text a document draws in the batch's place, as if this had drawn it: mode D or C.
+    void Note(char mode, Render::Text::FontKind font, std::string_view text);
+
     // The texts drawn since the last call, as "D:6e..;B:.." and so on, and forgets them.
     [[nodiscard]] std::string Take();
 
 private:
-    void Note(char mode, Render::Text::FontKind font, std::string_view text);
-
     Render::Frame::ITextDrawer& m_inner;
     std::vector<std::string> m_drawn;
 };
@@ -167,7 +171,8 @@ public:
     Kernel::GameProjection projection{};
     // The game's mouse in the drawn canvas's units.
     Ui::Point mouse{-100, -100};
-    // The notices' and the banner's documents of a test: without a show, the frame draws them itself.
+    // The notices' and the banner's documents: by default they only note in `tap` the texts their documents draw
+    // (NoteTheNoticeTexts, NoteTheSlideTexts), so that a frame's line holds them.
     Hud::HeroNoticesPorts heroNotices{};
     Ui::SlidesPorts slides{};
 
@@ -228,16 +233,9 @@ struct DrawnHud
     // What the frame drew before the first cut and after the third, which a state must leave empty.
     std::size_t strayBefore = 0;
     std::size_t strayAfter = 0;
-    // For a status help: the whole stretch (icons and box) and the vertices that are the box.
-    std::vector<DrawnVertex> whole;
-    // For a status help: the same stretch with the mouse away, which `whole` minus the box must be.
-    std::vector<DrawnVertex> plain;
     // The line of what the draw wrote: the rand(), the DC's font and colors, 0x77f31b8 and 0x77f31bc, the durability's
     // flags, the tooltip's lines, the bubbles' and signs' boxes, the slide queues, and every text drawn in hex.
     std::string after;
-    // For a banner: the vertices of the call of DrawTheSlides on the copies taken at the duel's cut, to be the same as
-    // `drawn`'s.
-    std::vector<DrawnVertex> replayed;
     // What the frame left in the DC, the measure and the durability flag at the duel's cut, and what the banner leaves
     // in the DC (the same text as the after line has).
     std::string duelLeaves;
@@ -283,14 +281,17 @@ void DrawTheCrowdInto(HudScene& scene, Render::SpriteBatch& into, Render::Frame:
 // center minus x and plus y): alive, in view, a player without a guild, with `name` (Windows-1252 bytes).
 void MakeAHudTalker(HudWorld& world, std::size_t slot, std::string_view name, int pixelX, int pixelY);
 
-// The banner's stage drawn on copies of what the frame has at the duel's cut: the batch it leaves, the quads it adds
-// and the DC it leaves.
+// The banner's stage run on copies of what the frame has at the duel's cut: the batch it leaves and the DC it leaves.
 struct BannerReplay
 {
     BatchHandOff out{};
-    std::vector<DrawnVertex> vertices;
     std::string leaves;
 };
+
+// The texts the documents draw of a notices' layer and of the banner, noted in `tap` in draw order as the ported
+// drawing drew them: Windows-1252 bytes.
+void NoteTheNoticeTexts(TextTap& tap, Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view);
+void NoteTheSlideTexts(TextTap& tap, const Ui::SlidesView& view);
 
 // What the HUD's cuts saw: the batch at the party's life bars and at the duel's score, once per frame, what the frame
 // had left in its DC and flags at the duel's cut, and the banner's replay.

@@ -196,3 +196,10 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   `Ui::MessagesView`; the ported drawing (`MessageDrawing`) is deleted. The pixel claim: every recorded state, art pixel
   for pixel offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by
   vertex (`ExpectTheSameVerticesAsTheRecordedTexts`). The documents have no zones: the game places the rows.
+- **Step 6, the status icons, the hero's warnings, the macro time and the slide banner (chat Task 9, 2026-12-23).**
+  `estados.rml`, `avisos-heroe.rml`, `macro.rml` (model `heroNotices`) and `marquesina.rml` (`slides`) are season1
+  documents drawn at the HUD's stages 6 to 10 and 15; the ported drawing (`HeroNoticesDrawing`, `SlidesDrawing`) is
+  deleted. The pixel claim: every recorded state, art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU
+  (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex (`ExpectTheSameVerticesAsTheRecordedTexts`). The
+  status help's box is still ported code, so its states compare the icons alone. The hover asks the box of the zone
+  `icon` with the game's mouse, with the original's strict sides; before the first layout, the original's rectangle.

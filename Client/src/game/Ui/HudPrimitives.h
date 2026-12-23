@@ -19,6 +19,20 @@ inline constexpr Render::TextureSlot DigitsSlot{1};
 // 0x6218f0(x, y, n, w, h): Render::DrawDigits from the FontTest slot. Returns the final x.
 GAME_API float DrawNumber(Render::SpriteBatch& sprites, float x, float y, int number, float width, float height);
 
+// The corner of a gauge.
+struct GaugeCorner
+{
+    float x = 0.0f;
+    float y = 0.0f;
+};
+
+// Where 0x5a6af0's clamp puts a gauge of `width` x `height`: a negative x or y goes to 0, and if x + w + 4 passes 640
+// the x is 640 - (w + 5) (and the same with 433 and the height).
+[[nodiscard]] GAME_API GaugeCorner KeptOnScreen(float x, float y, float width, float height);
+
+// glColor3f of a gauge's fill, the colour 0x5a6af0 leaves in the batch.
+[[nodiscard]] GAME_API Render::Color GaugeFillColor(bool red);
+
 // 0x5a6af0(x, y, w, h, fill, red, clamp): the small gauge of the helper and of the summon's life. With `keepOnScreen`
 // it fits it in (0..640, 0..433): a negative x or y goes to 0, and if x + w + 4 passes 640 the x is 640 − (w + 5) (and
 // the same with 433 and the height). Then the shadow (0x620a00(1), black with alpha 0.5, (x + 1, y + 1, w + 4,

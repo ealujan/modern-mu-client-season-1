@@ -1,3 +1,4 @@
+#include "Gui/HeroNoticeWindows.h"
 #include "Gui/OptionsPanel.h"
 
 #include "Core/Expected.h"
@@ -1068,6 +1069,10 @@ struct WindowModel
             return chatInput->Model();
         if (messages.has_value())
             return messages->Model();
+        if (heroNotices.has_value())
+            return heroNotices->Model();
+        if (slides.has_value())
+            return slides->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -1087,6 +1092,8 @@ struct WindowModel
     std::optional<ChatLogModel> chatLog;
     std::optional<ChatInputModel> chatInput;
     std::optional<MessagesModel> messages;
+    std::optional<HeroNoticesModel> heroNotices;
+    std::optional<SlidesModel> slides;
 };
 
 // The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
@@ -1180,6 +1187,18 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(MessagesModelName));
         opened->messages.emplace();
+        return opened;
+    }
+    if (std::ranges::find(HeroNoticeDocuments, window) != HeroNoticeDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(HeroNoticesModelName));
+        opened->heroNotices.emplace();
+        return opened;
+    }
+    if (std::ranges::find(SlidesDocuments, window) != SlidesDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(SlidesModelName));
+        opened->slides.emplace();
         return opened;
     }
     if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())

@@ -1,4 +1,7 @@
+#include "Core/Windows1252.h"
 #include "Hud/GameHud.h"
+#include "Hud/HeroNoticesView.h"
+#include <map>
 
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
@@ -514,9 +517,19 @@ DrawnQuad DrawnByTheDocuments(const Client::Tests::DocumentQuad& quad)
                      .fromDocuments = true};
 }
 
+// The view's texts are the game's Windows-1252 bytes in UTF-8.
+std::string Utf8(std::string_view bytes)
+{
+    return Client::Core::DecodeWindows1252(bytes);
+}
+
 class GameHudTest : public Client::Tests::GoldenDataTest
 {
 protected:
+    Client::Hud::HeroNoticesPorts notices;
+    bool keepNoticesPort = false;
+    std::map<Client::Hud::HeroNoticeLayer, Client::Hud::HeroNoticesView> shownNotices;
+
     void SetUp() override
     {
         GoldenDataTest::SetUp();
@@ -562,6 +575,18 @@ protected:
         return HudWith(context);
     }
 
+    // Hud() with the test's own `notices.show`.
+    Client::Core::Expected<void, std::string> HudKeepingTheNoticesPort()
+    {
+        keepNoticesPort = true;
+        return Hud();
+    }
+
+    [[nodiscard]] const Client::Hud::HeroNoticesView& Warnings() const
+    {
+        return shownNotices.at(Client::Hud::HeroNoticeLayer::Warnings);
+    }
+
     // The HUD's frame with the bar's documents (DocumentBar), which draw it afresh, or with `ports` if there are some.
     Client::Core::Expected<void, std::string> HudWith(GameHudContext& context)
     {
@@ -569,6 +594,13 @@ protected:
         documents->layers.clear();
         states.bar = ports != nullptr ? ports : documents->Ports();
         states.friendIcons = friendIcons;
+        // The notices' views as their documents are handed them, each layer's last.
+        if (!keepNoticesPort)
+        {
+            notices.show = [this](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView& view)
+            { shownNotices.insert_or_assign(layer, view); };
+        }
+        states.heroNotices = &notices;
         return Client::Hud::DrawTheHud(context, states);
     }
 
@@ -693,21 +725,29 @@ TEST_F(GameHudTest, TheLorenciaFrameDrawsTheQuadsOfTheTrace)
 
     const std::vector<DrawnQuad> quads = FrameQuads();
     const std::vector<TraceQuad>& trace = LorenciaFrameQuads();
-    ASSERT_EQ(quads.size(), trace.size());
+    // The trace's first four are the helper's gauge, which its document draws: the view says where and how full.
+    constexpr std::size_t GaugeQuads = 4;
+    ASSERT_EQ(quads.size() + GaugeQuads, trace.size());
     for (std::size_t i = 0; i < quads.size(); ++i)
-        ExpectTheTraceQuad(quads[i], trace[i]);
+        ExpectTheTraceQuad(quads[i], trace[i + GaugeQuads]);
+    EXPECT_EQ(Warnings().helper.gaugeLeft, 575.0f);
+    EXPECT_EQ(Warnings().helper.gaugeTop, 16.0f);
+    EXPECT_EQ(Warnings().helper.fill, 48);
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_EQ(world.SkillDepths()[0x2c], 0);
     // Life below 20 %: the sound 0x22 of 0x5a97c3.
     EXPECT_EQ(sound, Client::Audio::SoundId{0x22});
     // The only text is the helper's name, which ends at x = 575 + 50.
-    ASSERT_EQ(text.texts.size(), 1u);
+    EXPECT_TRUE(text.texts.empty());
     const auto record = Client::Tables::ItemRecordAt(
         data.items->table, static_cast<std::size_t>(Client::Tables::FirstCodeOf(Client::Tables::ItemGroup::Helpers)));
     ASSERT_TRUE(record.has_value());
-    EXPECT_EQ(text.texts[0].text, Client::Items::ItemRecordName(*record));
-    EXPECT_EQ(text.texts[0].y, 4);
+    ASSERT_TRUE(Warnings().helper.shown);
+    EXPECT_EQ(Warnings().helper.text, Utf8(Client::Items::ItemRecordName(*record)));
+    EXPECT_EQ(Warnings().helper.end, 575 + 50);
+    EXPECT_EQ(Warnings().helper.top, 4);
+    EXPECT_FALSE(Warnings().durability.shown && !Warnings().durability.rows.empty());
 }
 
 TEST_F(GameHudTest, TheBaseStateSpendsTheRandomsOfItsAccessesAndLeavesTheTextColors)
@@ -837,27 +877,23 @@ TEST_F(GameHudTest, AWornItemShowsItsWarningAndMarksIt)
     ASSERT_GT(maximum, 5);
 
     ASSERT_TRUE(Hud().HasValue());
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].text, Client::Items::ItemRecordName(*record) + " (1/" + std::to_string(maximum) + ")");
-    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff0a0affu});
-    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0x80000000u});
-    EXPECT_EQ(text.texts[0].y, 15);
+    ASSERT_EQ(Warnings().durability.rows.size(), 1u);
+    EXPECT_EQ(Warnings().durability.rows[0].text,
+              Utf8(Client::Items::ItemRecordName(*record) + " (1/" + std::to_string(maximum) + ")"));
+    EXPECT_EQ(Warnings().durability.rows[0].kind, Client::Hud::NearlyBrokenWarning);
+    EXPECT_EQ(Warnings().durability.rows[0].top, 15);
     // Mode 4: it ends at the world's width.
-    EXPECT_EQ(text.texts[0].x +
-                  static_cast<int>(text.texts[0].text.size()) * Client::Tests::RecordingTextDrawer::LetterWidth,
-              640);
+    EXPECT_EQ(Warnings().durability.left, 640);
 
-    text.texts.clear();
     ASSERT_TRUE(Hud().HasValue());
     EXPECT_EQ(sword.warning, 7);
 
     // Broken: the 8, white on red.
     sword.durability = 0;
-    text.texts.clear();
     ASSERT_TRUE(Hud().HasValue());
     EXPECT_EQ(sword.warning, 8);
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0x800a0affu});
+    ASSERT_EQ(Warnings().durability.rows.size(), 1u);
+    EXPECT_EQ(Warnings().durability.rows[0].kind, Client::Hud::BrokenWarning);
 
     // Without the strength it asks for (D+0x1e against +0x2a + the strength), the 3, even if the durability is enough.
     sword.durability = static_cast<std::uint8_t>(maximum);
@@ -879,16 +915,18 @@ TEST_F(GameHudTest, TheArrowsShowTheirCountAndPushTheHelperDown)
 
     ASSERT_TRUE(Hud().HasValue());
 
-    ASSERT_GE(text.texts.size(), 2u);
+    ASSERT_EQ(Warnings().ammo.size(), 1u);
     const auto format = Client::Ui::TextAt(&*data.text, 351);
     ASSERT_TRUE(format.has_value());
     const std::array<std::string_view, 2> arguments{"100", "0"};
-    EXPECT_EQ(text.texts[0].text, Client::Ui::PlaceArguments(*format, arguments));
-    EXPECT_EQ(text.texts[0].x, 640 - 0x5a);
-    EXPECT_EQ(text.texts[0].y, 4);
+    const std::string composed = Client::Ui::PlaceArguments(*format, arguments);
+    EXPECT_EQ(Warnings().ammo[0].text, Utf8(composed));
+    EXPECT_EQ(Warnings().ammo[0].left, 640 - 0x5a);
+    EXPECT_EQ(Warnings().ammo[0].top, 4);
     EXPECT_EQ(world.Hud().arrowsTextWidth,
-              static_cast<std::int32_t>(text.texts[0].text.size()) * Client::Tests::RecordingTextDrawer::LetterWidth);
-    EXPECT_EQ(text.texts[1].y, 24);
+              static_cast<std::int32_t>(composed.size()) * Client::Tests::RecordingTextDrawer::LetterWidth);
+    ASSERT_TRUE(Warnings().helper.shown);
+    EXPECT_EQ(Warnings().helper.top, 24);
 }
 
 // 0x5ab810's offsets by the registry's resolution (0x5a, 0x4b, 0x41, 0x3a and 10): the count switches on the canvas
@@ -905,12 +943,11 @@ TEST_F(GameHudTest, FromTheThirdWidthOnTheArrowsKeepTheOffsetOf1024)
     {
         SCOPED_TRACE(screen.width);
         sprites.Begin(screen);
-        text.texts.clear();
 
         ASSERT_TRUE(Hud().HasValue());
 
-        ASSERT_FALSE(text.texts.empty());
-        EXPECT_EQ(text.texts[0].x, 640 - offset);
+        ASSERT_FALSE(Warnings().ammo.empty());
+        EXPECT_EQ(Warnings().ammo[0].left, 640 - offset);
     }
 }
 
@@ -924,8 +961,8 @@ TEST_F(GameHudTest, OnAWideScreenTheArrowsCountIsPlacedAsAt1024)
 
     ASSERT_TRUE(Hud().HasValue());
 
-    ASSERT_FALSE(text.texts.empty());
-    EXPECT_EQ(text.texts[0].x, 640 - 0x41);
+    ASSERT_FALSE(Warnings().ammo.empty());
+    EXPECT_EQ(Warnings().ammo[0].left, 640 - 0x41);
 }
 
 // The batch's quads of `slots`, in order.
@@ -1043,7 +1080,7 @@ TEST(BarDragonsTest, PastTheHudCeilingTheBarNoLongerFillsTheWidth)
 
 // 10 and 22 (CL8 milestone 3): the macro brake draws "Macro Time" centered in the world, at y = 0x188; with the chat
 // field open, the chat input's view shows the box and, with the F3 mode, its indicator (chat-entrada.rml draws them).
-TEST_F(GameHudTest, TheMacroTimeIsDrawnAndTheChatBoxShown)
+TEST_F(GameHudTest, TheMacroTimeAndTheChatBoxAreShown)
 {
     std::optional<Client::Chat::ChatInputView> chatInput;
     world.States().chat.ports.show = [&chatInput](Client::Chat::ChatLayer layer, const Client::Chat::ChatViews& views)
@@ -1056,10 +1093,10 @@ TEST_F(GameHudTest, TheMacroTimeIsDrawnAndTheChatBoxShown)
 
     ASSERT_TRUE(Hud().HasValue());
 
-    const auto macro = std::ranges::find_if(text.texts, [](const auto& drawn) { return drawn.text == "Macro Time"; });
-    ASSERT_NE(macro, text.texts.end());
-    EXPECT_EQ(macro->x, (640 - 50) / 2);
-    EXPECT_EQ(macro->y, 0x188);
+    const Client::Hud::MacroView& macro = shownNotices.at(Client::Hud::HeroNoticeLayer::Macro).macro;
+    ASSERT_TRUE(macro.shown);
+    EXPECT_FLOAT_EQ(macro.left, (640 - 50) / 2);
+    EXPECT_EQ(macro.fill, 50);
     ASSERT_TRUE(chatInput.has_value());
     EXPECT_TRUE(chatInput->boxShown);
     EXPECT_TRUE(chatInput->whisperMode);
@@ -2323,14 +2360,23 @@ TEST_F(GameHudTest, At75PercentTheStatusIconsStayOnTheScreensTop)
     const Client::Tests::ScopedInterfaceScale scale(75);
     Hero().flags78 = 0x10000;
     sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    std::optional<Client::Render::CanvasTransform> on;
+    notices.show = [this, &on](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView& view)
+    {
+        if (layer != Client::Hud::HeroNoticeLayer::Icons)
+            return;
+        on = sprites.ActiveCanvas();
+        shownNotices.insert_or_assign(layer, view);
+    };
     {
         const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
-        ASSERT_TRUE(Hud().HasValue());
+        ASSERT_TRUE(HudKeepingTheNoticesPort().HasValue());
     }
-    const std::vector<DrawnQuad> icons = QuadsOfSlots(sprites, {0x68e});
-    ASSERT_EQ(icons.size(), 1U);
-    EXPECT_FLOAT_EQ(icons[0].first.x, 1.6875f * 180.0f);
-    EXPECT_FLOAT_EQ(icons[0].first.y, 1080.0f - 1.6875f * 1.0f);
+    // The document draws on the left edge's canvas from the screen's top: its row 1 is 1.6875 pixels down.
+    ASSERT_TRUE(on.has_value());
+    EXPECT_EQ(*on, Client::Render::ScreenLayout::For({1920, 1080}).Transform(Client::Render::Canvas::LeftTop));
+    ASSERT_EQ(shownNotices.at(Client::Hud::HeroNoticeLayer::Icons).icons.size(), 1U);
+    EXPECT_EQ(shownNotices.at(Client::Hud::HeroNoticeLayer::Icons).icons[0].left, 180);
 }
 
 // The arrows' column too, on the right edge: the count at row 4.
@@ -2341,17 +2387,23 @@ TEST_F(GameHudTest, At75PercentTheArrowsCountStaysOnTheScreensTop)
     arrows.id = 0x80f;
     arrows.durability = 100;
     sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    std::optional<Client::Render::CanvasTransform> on;
+    notices.show = [this, &on](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView& view)
+    {
+        if (layer != Client::Hud::HeroNoticeLayer::Warnings)
+            return;
+        on = sprites.ActiveCanvas();
+        shownNotices.insert_or_assign(layer, view);
+    };
     {
         const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
-        ASSERT_TRUE(Hud().HasValue());
+        ASSERT_TRUE(HudKeepingTheNoticesPort().HasValue());
     }
-    const auto commands = sprites.Commands();
-    const auto marker = std::ranges::find_if(commands, [](const Client::Render::DrawCommand& command)
-                                             { return command.texture == Client::Tests::TextMarkerSlot; });
-    ASSERT_NE(marker, commands.end());
-    const SpriteVertex corner = sprites.Vertices()[marker->firstVertex];
-    EXPECT_FLOAT_EQ(corner.x, 840.0f + 1.6875f * (640 - 0x41));
-    EXPECT_FLOAT_EQ(corner.y, 1080.0f - 1.6875f * 4.0f);
+    ASSERT_TRUE(on.has_value());
+    EXPECT_EQ(*on, Client::Render::ScreenLayout::For({1920, 1080}).Transform(Client::Render::Canvas::RightTop));
+    ASSERT_EQ(Warnings().ammo.size(), 1U);
+    EXPECT_EQ(Warnings().ammo[0].left, 640 - 0x41);
+    EXPECT_EQ(Warnings().ammo[0].top, 4);
 }
 
 } // namespace

@@ -1,10 +1,8 @@
 #include "Core/PixelSize.h"
-#include "Hud/HeroNoticesDrawing.h"
 #include "Hud/HeroNoticesView.h"
 #include "Kernel/HudState.h"
 #include "Tables/GameData.h"
 #include "Tooltips/TooltipLines.h"
-#include "Ui/SlidesDrawing.h"
 #include "Ui/SlidesView.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -25,15 +23,13 @@
 #include <utility>
 
 // The status icons, the hero's warnings, the macro time and the slide banner as views (interface step 6, family 5, chat
-// Task 8): what the HUD's frame fills. The ported drawing from those views is held to data/hud-notices/ by
-// test_hud_notices_record.cpp.
+// Task 8): what the HUD's frame fills. The documents that draw those views are held to data/hud-notices/ by
+// test_season1_hud_notices (gui), and what the frame leaves by test_hud_notices_record.cpp.
 namespace
 {
 using Client::Hud::HeroNoticeLayer;
 using Client::Hud::HeroNoticesView;
 using Client::Tests::DrawnHud;
-using Client::Tests::DrawnVertex;
-using Client::Tests::HudLayer;
 using Client::Tests::HudScene;
 using Client::Tests::HudState;
 
@@ -73,18 +69,6 @@ void Keep(HudScene& scene, Shown& shown)
         shown.slides = view;
         ++shown.slideShows;
     };
-}
-
-// Ports that draw the views as the HUD does without documents.
-void Draw(HudScene& scene)
-{
-    scene.heroNotices.show = [&scene](HeroNoticeLayer layer, const HeroNoticesView& view)
-    {
-        const auto drawn = Client::Hud::DrawHeroNoticesView(layer, view, scene.sprites, scene.tap);
-        EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
-    };
-    scene.slides.show = [&scene](const Client::Ui::SlidesView& view)
-    { Client::Ui::DrawSlidesView(view, scene.sprites, scene.tap); };
 }
 
 class HudNoticeViewsTest : public Client::Tests::GoldenDataTest
@@ -206,32 +190,6 @@ TEST_F(HudNoticeViewsTest, TheBannersViewHoldsItsQueue)
     EXPECT_LT(bold.slides.queues[0].clipLeft, 0);
 }
 
-// Ports that draw the views give the frame the HUD gives without them: the same quads, the same batch for the next
-// piece, the same rand() and writes. A status help's box then comes after the icons' layer, not after its icon.
-TEST_F(HudNoticeViewsTest, TheSplitDrawsTheSameNotices)
-{
-    for (const HudState& state : Client::Tests::HudNoticeStates())
-    {
-        for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
-        {
-            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
-            const DrawnHud ported = Client::Tests::DrawnHudState(state, screen, m_data);
-            const DrawnHud split = Client::Tests::DrawnHudState(state, screen, m_data, Draw);
-            EXPECT_EQ(split.after, ported.after);
-            EXPECT_EQ(split.drawn.handOff, ported.drawn.handOff);
-            EXPECT_EQ(split.in, ported.in);
-            if (state.layer != HudLayer::StatusHelp)
-            {
-                Client::Tests::ExpectTheSameVertices(split.drawn.vertices, ported.drawn.vertices);
-                continue;
-            }
-            std::vector<DrawnVertex> boxLast = ported.plain;
-            boxLast.insert(boxLast.end(), ported.drawn.vertices.begin(), ported.drawn.vertices.end());
-            Client::Tests::ExpectTheSameVertices(split.whole, boxLast);
-        }
-    }
-}
-
 // The fills keep every read and write: with ports that draw nothing, the rand(), the DC, the measures, the flags and
 // the queues are the recording's.
 TEST_F(HudNoticeViewsTest, TheMeasuresStayIn0x77f31b8)
@@ -254,17 +212,8 @@ TEST_F(HudNoticeViewsTest, TheStatusHelpKeepsItsReadsInTheLoop)
     Shown shown;
     const HudState* state = StateNamed("help-icon-800");
     ASSERT_NE(state, nullptr);
-    // A help's state also plays a second scene with the mouse away: the views are the first one's.
-    bool first = true;
     const DrawnHud kept = Client::Tests::DrawnHudState(*state, Client::Tests::HudScreens[0], m_data,
-                                                       [&shown, &first](HudScene& scene)
-                                                       {
-                                                           if (first)
-                                                               Keep(scene, shown);
-                                                           else
-                                                               Draw(scene);
-                                                           first = false;
-                                                       });
+                                                       [&shown](HudScene& scene) { Keep(scene, shown); });
     ASSERT_EQ(shown.icons.icons.size(), 8u);
     for (std::size_t at = 0; at < 8; ++at)
         EXPECT_EQ(shown.icons.icons[at].hovered, at == 2) << at;

@@ -1,6 +1,5 @@
 #include "Chat/GameMessages.h"
 #include "Core/PixelSize.h"
-#include "Hud/HeroNoticesDrawing.h"
 #include "Hud/HeroNoticesView.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/HudState.h"
@@ -8,7 +7,8 @@
 #include "Tables/GameData.h"
 #include "Ui/ChatInput.h"
 #include "Ui/SlideBanner.h"
-#include "Ui/SlidesDrawing.h"
+#include "support/HudNoticeDocuments.h"
+#include "support/GuiScenes.h"
 #include "Ui/SlidesView.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -16,9 +16,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -26,11 +28,47 @@
 #include <memory>
 #include <utility>
 
-// The presses on the HUD's notices (chat Task 2) with each notice drawn from its view through the ports the documents
-// take (chat Task 8): whatever each frame left without them it must leave now (data/hud-notices/presses.txt).
+// The presses on the HUD's notices (chat Task 2) with season1's documents drawing them (chat Task 9): whatever each
+// frame left with the ported drawing it must leave now (data/hud-notices/presses.txt).
 namespace
 {
 using Client::Tests::HudScene;
+
+// The game's own scene, with a status icon and the macro brake on.
+class HudNoticeGameTest : public Client::Tests::GuiScene
+{
+protected:
+    void TheWorld() override
+    {
+        m_world->Hero().flags78 = 0x200;
+        m_world->Hud().macroTime = Client::Ui::MacroLockSteps;
+    }
+};
+
+// The game scene opens the notices' documents itself, and their flushes are at the HUD's stages: the icons' before the
+// macro's.
+TEST_F(HudNoticeGameTest, TheNoticesAreDrawnAtTheirPoints)
+{
+    EXPECT_TRUE(DocumentOpen("estados"));
+    EXPECT_TRUE(DocumentOpen("macro"));
+    const std::size_t points = m_guiPoints.size();
+
+    Run("drawn");
+
+    std::optional<std::size_t> icons;
+    std::optional<std::size_t> macro;
+    for (std::size_t at = points; at < m_guiPoints.size(); ++at)
+    {
+        const GuiPoint& point = m_guiPoints[at];
+        if (!icons && point.drew && point.texts.empty())
+            icons = at;
+        if (std::ranges::find(point.texts, "Macro Time") != point.texts.end())
+            macro = at;
+    }
+    ASSERT_TRUE(macro.has_value()) << "the macro time's document drew its text";
+    ASSERT_TRUE(icons.has_value()) << "the status icon's document drew";
+    EXPECT_LT(*icons, *macro);
+}
 
 class HudNoticeScenesTest : public Client::Tests::GoldenDataTest
 {
@@ -42,25 +80,30 @@ protected:
         auto loaded = Client::Tables::LoadGameData(m_dataRoot);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         m_data = std::move(loaded).Value();
+        m_art.emplace(m_dataRoot, Client::Tests::HudNoticeArtSlots);
+        ASSERT_FALSE(HasFailure());
+        m_notices.emplace(Client::Tests::HudScreens[1]);
+        ASSERT_TRUE(m_notices->Opened());
     }
 
-    // A fresh scene at 1920 x 1080 whose ports count the shows and draw the views.
+    // A fresh scene at 1920 x 1080 with the documents, whose shows are counted.
     std::unique_ptr<HudScene> Scene()
     {
         auto scene = std::make_unique<HudScene>(m_data, Client::Tests::HudScreens[1]);
         Client::Tests::StartTheHudScene(*scene);
-        HudScene* at = scene.get();
+        m_notices->Install(*scene, *m_art);
+        const auto notices = scene->heroNotices.show;
         scene->heroNotices.show =
-            [this, at](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView& view)
+            [this, notices](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView& view)
         {
             ++m_shows;
-            const auto drawn = Client::Hud::DrawHeroNoticesView(layer, view, at->sprites, at->tap);
-            EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
+            notices(layer, view);
         };
-        scene->slides.show = [this, at](const Client::Ui::SlidesView& view)
+        const auto slides = scene->slides.show;
+        scene->slides.show = [this, slides](const Client::Ui::SlidesView& view)
         {
             ++m_shows;
-            Client::Ui::DrawSlidesView(view, at->sprites, at->tap);
+            slides(view);
         };
         return scene;
     }
@@ -153,6 +196,8 @@ protected:
     }
 
     Client::Tables::GameData m_data;
+    std::optional<Client::Tests::BarArt> m_art;
+    std::optional<Client::Tests::HudNoticeDocuments> m_notices;
     std::vector<std::string> m_played;
     int m_shows = 0;
 };
@@ -167,5 +212,45 @@ TEST_F(HudNoticeScenesTest, ThePressesDoWhatTheyDid)
     ASSERT_EQ(m_played.size(), recorded.size());
     for (std::size_t at = 0; at < recorded.size(); ++at)
         EXPECT_EQ(m_played[at], recorded[at]) << "line " << at;
+}
+
+// The hover is asked where the document put the icon (its zone `icon`): a skin that moves the icons moves their help.
+// The skin `movida` puts them 100 units lower. Before its first layout the original's rectangle answers.
+TEST_F(HudNoticeScenesTest, AMovedIconMovesItsHelp)
+{
+    // RmlUi has one state per process: the fixture's host goes before the skin's.
+    m_notices.reset();
+    Client::Tests::GuiSkins skins;
+    Client::Tests::HudNoticeDocuments moved(Client::Tests::HudScreens[1], &skins, "movida");
+    ASSERT_TRUE(moved.Opened());
+    HudScene scene(m_data, Client::Tests::HudScreens[1]);
+    Client::Tests::StartTheHudScene(scene);
+    scene.world.Hero().flags78 = 0x200;
+    moved.Install(scene, *m_art);
+    std::optional<Client::Hud::HeroNoticesView> icons;
+    const auto show = scene.heroNotices.show;
+    scene.heroNotices.show =
+        [&icons, show](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView& view)
+    {
+        if (layer == Client::Hud::HeroNoticeLayer::Icons)
+            icons = view;
+        show(layer, view);
+    };
+    const auto helped = [&](Client::Ui::Point mouse)
+    {
+        scene.mouse = mouse;
+        static_cast<void>(Client::Tests::DrawTheHudFrame(scene));
+        return icons.has_value() && icons->help.has_value();
+    };
+    const Client::Ui::Point original{190, 13};
+    const Client::Ui::Point below{190, 113};
+
+    EXPECT_TRUE(helped(original)) << "no layout yet";
+    EXPECT_FALSE(helped(original));
+    EXPECT_TRUE(helped(below));
+    EXPECT_FALSE(helped({180, 113})) << "the zone's left side is outside, as the original's";
+    EXPECT_TRUE(helped({199, 124}));
+    EXPECT_FALSE(helped({200, 113}));
+    Client::Tests::ExpectNoWarning(moved.documents.sink);
 }
 } // namespace

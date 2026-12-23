@@ -78,6 +78,10 @@ public:
     // text, after its untextured quads.
     void EnableTexture();
 
+    // The color of the following vertices, as the last SetColor, gauge or image left it: what a document that draws in
+    // the batch's place tints with.
+    [[nodiscard]] Color CurrentColor() const;
+
     // glColor4f: the color of the following vertices, clamped to [0, 1] as the fixed function uses it (06 § Primitivas
     // 2D).
     void SetColor(Color color);

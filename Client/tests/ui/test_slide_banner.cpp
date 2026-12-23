@@ -1,4 +1,5 @@
 #include "Ui/SlideBanner.h"
+#include "Ui/SlidesView.h"
 
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -17,7 +18,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <ranges>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -65,6 +65,8 @@ protected:
     FontKind m_dcFont = FontKind::Normal;
     TextColors m_colors{};
     SlideBanner m_banner;
+    Client::Ui::SlidesView m_view;
+    std::vector<Client::Ui::SlideQueueView> m_shown;
     std::int32_t m_mouseX = 700;
     std::int32_t m_mouseY = 0;
 
@@ -75,17 +77,27 @@ protected:
             .HasValue();
     }
 
+    // Stage 15's fill: what the banner's document is handed, its texts kept in draw order.
     [[nodiscard]] bool Draw(bool slidesOn = true, const Client::Kernel::StepTime* time = nullptr)
     {
-        return Client::Ui::DrawTheSlides(m_banner, SlideDrawContext{.sprites = m_sprites,
-                                                                    .text = m_text,
-                                                                    .dcFont = m_dcFont,
-                                                                    .textColors = m_colors,
-                                                                    .mouseX = m_mouseX,
-                                                                    .mouseY = m_mouseY,
-                                                                    .slidesOn = slidesOn,
-                                                                    .time = time})
-            .HasValue();
+        m_view = {};
+        const bool filled = Client::Ui::FillTheSlides(m_banner,
+                                                      SlideDrawContext{.sprites = m_sprites,
+                                                                       .text = m_text,
+                                                                       .dcFont = m_dcFont,
+                                                                       .textColors = m_colors,
+                                                                       .mouseX = m_mouseX,
+                                                                       .mouseY = m_mouseY,
+                                                                       .slidesOn = slidesOn,
+                                                                       .time = time},
+                                                      m_view)
+                                .HasValue();
+        for (const Client::Ui::SlideQueueView& queue : m_view.queues)
+        {
+            if (queue.textShown)
+                m_shown.push_back(queue);
+        }
+        return filled;
     }
 
     // How far the text went in `draws` draws at the pace of `rate`: the scroll plus the chunks it dropped.
@@ -285,10 +297,12 @@ TEST_F(SlideBannerTest, DrawingFadesInAndScrolls)
     EXPECT_EQ(m_banner.normal.alpha, 30.0f);
     EXPECT_EQ(m_banner.normal.lineHeight, RecordingTextDrawer::Height);
     EXPECT_EQ(m_banner.normal.y, 0x1ad - RecordingTextDrawer::Height);
-    ASSERT_EQ(m_text.texts.size(), 1U);
-    EXPECT_TRUE(m_text.texts[0].clippedAtLeft);
-    EXPECT_EQ(m_text.texts[0].x, 0);
-    EXPECT_EQ(m_text.texts[0].style.font, FontKind::Normal);
+    ASSERT_EQ(m_view.queues.size(), 1U);
+    ASSERT_EQ(m_shown.size(), 1U);
+    EXPECT_EQ(m_shown[0].clipLeft, 0);
+    EXPECT_FALSE(m_shown[0].bold);
+    EXPECT_EQ(m_shown[0].opacity, 30);
+    EXPECT_EQ(m_shown[0].textColor, 0x37112233u);
     // (max(30 − 25, 0) + 50) · 0xff / 255 = 55.
     EXPECT_EQ(m_colors.text, PackedColor{0x37112233u});
     EXPECT_EQ(m_colors.background, PackedColor{});
@@ -301,7 +315,8 @@ TEST_F(SlideBannerTest, DrawingFadesInAndScrolls)
 
     ASSERT_TRUE(Draw());
     EXPECT_EQ(m_banner.normal.alpha, 60.0f);
-    EXPECT_EQ(m_text.texts[1].x, -1);
+    EXPECT_EQ(m_shown[1].clipLeft, -1);
+    EXPECT_EQ(m_view.queues[0].opacity, 60);
     EXPECT_EQ(m_banner.normal.scroll, -3.0f);
 }
 
@@ -317,12 +332,11 @@ TEST_F(SlideBannerTest, OnAWideScreenTheBandIsAsWideAsTheBar)
 
     ASSERT_TRUE(Draw());
 
-    constexpr std::size_t BandVertices = 3 * 6;
-    ASSERT_GE(m_sprites.Vertices().size(), BandVertices);
-    const auto band = m_sprites.Vertices().first(BandVertices);
-    const auto [left, right] = std::ranges::minmax(band | std::views::transform(&Client::Render::SpriteVertex::x));
-    EXPECT_FLOAT_EQ(left, 240.0f);
-    EXPECT_FLOAT_EQ(right, 1680.0f);
+    // As wide as the canvas's 640 units, which are the bar's: the document draws it there.
+    ASSERT_EQ(m_view.queues.size(), 1U);
+    EXPECT_FLOAT_EQ(m_view.queues[0].band.width, 640.0f);
+    EXPECT_FLOAT_EQ(m_view.queues[0].above.width, 640.0f);
+    EXPECT_FLOAT_EQ(m_view.queues[0].below.width, 640.0f);
 }
 
 // At 60 a draw stands for 16/45 of an original drawn frame: the text goes as far in the same time, 16 frames (750 ms)
@@ -358,7 +372,8 @@ TEST_F(SlideBannerTest, ThePassedChunkIsDropped)
     ASSERT_TRUE(Draw());
 
     EXPECT_EQ(m_banner.normal.text.size(), SpacesAt640 + 4 - 4);
-    EXPECT_EQ(m_text.texts.back().x, -1);
+    ASSERT_FALSE(m_shown.empty());
+    EXPECT_EQ(m_shown.back().clipLeft, -1);
 }
 
 // 0x46a910: with the mouse over the band it slows by 1.
@@ -394,11 +409,11 @@ TEST_F(SlideBannerTest, TheBoldQueueWaitsForTheNormalToFade)
     ASSERT_TRUE(Draw());
     EXPECT_EQ(m_banner.normal.alpha, 30.0f);
     EXPECT_EQ(m_banner.bold.alpha, 0.0f);
-    EXPECT_EQ(m_text.texts.back().style.font, FontKind::Normal);
+    EXPECT_FALSE(m_shown.back().bold);
     ASSERT_TRUE(Draw());
     EXPECT_EQ(m_banner.normal.alpha, 0.0f);
     EXPECT_EQ(m_banner.bold.alpha, 30.0f);
-    EXPECT_EQ(m_text.texts.back().style.font, FontKind::Bold);
+    EXPECT_TRUE(m_shown.back().bold);
 }
 
 // 0x46a540: with 0x6c7a8c off it neither draws nor touches anything.
@@ -410,8 +425,8 @@ TEST_F(SlideBannerTest, SlidesOffDrawNothing)
     ASSERT_TRUE(Draw(false));
 
     EXPECT_EQ(m_banner.normal.alpha, 0.0f);
-    EXPECT_TRUE(m_text.texts.empty());
-    EXPECT_TRUE(m_sprites.Commands().empty());
+    EXPECT_TRUE(m_view.queues.empty());
+    EXPECT_TRUE(m_shown.empty());
 }
 
 // Q-C518: forced to fade out with the text finished, the scroll negative and the chunk old, the original writes past

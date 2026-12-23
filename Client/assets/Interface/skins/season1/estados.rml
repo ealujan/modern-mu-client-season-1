@@ -1,0 +1,18 @@
+<rml>
+<head>
+    <link type="text/rcss" href="avisos.rcss"/>
+</head>
+<!-- 6. 0x42a660: the status icons on row 1, every 25 from 180, on the screen's left top. Each is 32 x 35 texels of its
+     atlas of 8 columns (a row is 36 tall), in the colour the batch held (`ink`). The wrapper's zone `icon` is where the
+     hover is asked: moving an icon moves its help. -->
+<body data-model="heroNotices">
+<div data-for="icon : icons">
+    <div class="status-slot" data-style-left="icon.left + 'dp'">
+        <mu-img class="status-art" mode="opaque" rect="0 0 32 35" data-attr-tint="ink"
+                data-attr-src="icon.atlas == 'estado' ? 'Data/Interface/StatusIcon.jpg' : (icon.atlas == 'comando' ? 'Data/Interface/command.jpg' : (icon.atlas == 'habilidad2' ? 'Data/Interface/Skill2.jpg' : 'Data/Interface/Skill.jpg'))"
+                data-attr-cell="icon.cell + ' 8 32 36'"/>
+        <div class="status-zone" mu-zone="icon" data-attr-mu-zone-index="icon.slot"></div>
+    </div>
+</div>
+</body>
+</rml>

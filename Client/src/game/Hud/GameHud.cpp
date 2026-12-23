@@ -12,7 +12,7 @@
 #include "Core/Windows1252.h"
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
-#include "Hud/HeroNoticesDrawing.h"
+#include "Hud/HeroNoticesBatch.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"
@@ -75,7 +75,6 @@
 #include "Kernel/WorldObjectPicking.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "Ui/ChatInput.h"
-#include "Ui/SlidesDrawing.h"
 #include "Ui/SlidesView.h"
 #include "Ui/EditView.h"
 #include "Ui/OldWindowBase.h"
@@ -176,7 +175,7 @@ constexpr int AmmoTop = 4;
 // The height 0x5a5860 gets for the skill icons, on the bar, in the list and for the raven's orders.
 constexpr float SkillIconHeight = 36.0f;
 
-// 0x5a736b..0x5a7452: the macro brake's text (0x6c9310), which the fill measures (Hud/HeroNoticesDrawing draws it).
+// 0x5a736b..0x5a7452: the macro brake's text (0x6c9310), which the fill measures (its document draws it).
 constexpr std::string_view MacroTimeText = "Macro Time";
 // 0x5aa9a0: the whisper names of the other places, every 15 from (0x178, 0x1a6).
 constexpr int WhisperNamesTop = 0x1a6;
@@ -479,6 +478,20 @@ Core::Expected<std::int32_t, std::string> WriteTheStatusHelp(Frame& frame, std::
     return static_cast<std::int32_t>(last + 2);
 }
 
+// 0x42a735: the mouse strictly inside the icon's box, the document's of `slot` or, before it has one, the original's.
+bool IsOverTheIcon(const Frame& frame, int slot, int left)
+{
+    const HeroNoticesPorts* ports = frame.states.heroNotices;
+    std::optional<StatusIconBox> box;
+    if (ports != nullptr && ports->iconBox)
+        box = ports->iconBox(slot);
+    const StatusIconBox at = box.value_or(StatusIconBox{
+        .left = static_cast<float>(left), .top = 1.0f, .right = static_cast<float>(left + 20), .bottom = 25.0f});
+    const auto x = static_cast<float>(frame.context.mouse.x);
+    const auto y = static_cast<float>(frame.context.mouse.y);
+    return at.left < x && x < at.right && at.top < y && y < at.bottom;
+}
+
 Core::Expected<void, std::string> FillTheStatusIcons(Frame& frame)
 {
     HeroNoticesView& view = frame.notices;
@@ -502,8 +515,7 @@ Core::Expected<void, std::string> FillTheStatusIcons(Frame& frame)
             continue;
         const int x = shown * 25 + 180;
         StatusIconView& drawn = view.icons.emplace_back(ViewOfStatusIcon(icon.icon, x));
-        const Ui::Point mouse = frame.context.mouse;
-        if (x < mouse.x && mouse.x < x + 20 && 1 < mouse.y && mouse.y < 25)
+        if (IsOverTheIcon(frame, shown, x))
         {
             auto lines = WriteTheStatusHelp(frame, icon.icon);
             if (!lines.HasValue())
@@ -525,26 +537,22 @@ Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame)
     return Tooltips::DrawTheTooltipBox(frame.context, help->x, help->y, help->lines, 0, 2, 1);
 }
 
-// The stage's point: the layer's document, if the scene has them, or the ported drawing.
-Core::Expected<void, std::string> ShowTheNotices(Frame& frame, HeroNoticeLayer layer,
-                                                 const AfterTheHoveredIcon& afterTheHovered = {})
+// The stage's point: the layer's document, if the scene has them, and the batch as the original left it here.
+void ShowTheNotices(Frame& frame, HeroNoticeLayer layer)
 {
     const HeroNoticesPorts* ports = frame.states.heroNotices;
     if (ports != nullptr && ports->show)
-    {
         ports->show(layer, frame.notices);
-        return afterTheHovered ? afterTheHovered() : Core::Expected<void, std::string>{};
-    }
-    return DrawHeroNoticesView(layer, frame.notices, frame.context.sprites, frame.context.text, afterTheHovered);
+    LeaveTheNoticesBatch(layer, frame.notices, frame.context.sprites);
 }
 
-// 6. The icons with their view, and then the hovered one's help: with no documents right after its icon (0x42a735),
-// and over the icons' document, which it does not overlap, with them.
+// 6. The icons with their view, and then the hovered one's help, over the icons' document, which it does not overlap.
 Core::Expected<void, std::string> DrawTheStatusIcons(Frame& frame)
 {
     if (auto filled = FillTheStatusIcons(frame); !filled.HasValue())
         return filled;
-    return ShowTheNotices(frame, HeroNoticeLayer::Icons, [&frame] { return DrawTheStatusHelp(frame); });
+    ShowTheNotices(frame, HeroNoticeLayer::Icons);
+    return DrawTheStatusHelp(frame);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1847,13 +1855,11 @@ Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
         const Ui::HudCanvasScope right(context, Canvas::RightTop);
         if (auto warnings = FillTheWarnings(frame); !warnings.HasValue())
             return warnings;
-        if (auto shown = ShowTheNotices(frame, HeroNoticeLayer::Warnings); !shown.HasValue())
-            return shown;
+        ShowTheNotices(frame, HeroNoticeLayer::Warnings);
     }
     // 10. The macro, centered on the world.
     FillTheMacroTime(frame);
-    if (auto shown = ShowTheNotices(frame, HeroNoticeLayer::Macro); !shown.HasValue())
-        return shown;
+    ShowTheNotices(frame, HeroNoticeLayer::Macro);
     // 11.
     context.sprites.SetColor(White);
     return DrawTheEventObject(frame);
@@ -1911,7 +1917,7 @@ void ShowTheChatLog(Frame& frame, const Chat::ChatViews& views)
         ports.show(Chat::ChatLayer::Log, views);
 }
 
-// The banner's view and then its document, if the scene has one, or the ported drawing.
+// The banner's view and then its document, if the scene has one, and the batch as the original left it.
 Core::Expected<void, std::string> DrawTheSlideBanner(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
@@ -1929,10 +1935,10 @@ Core::Expected<void, std::string> DrawTheSlideBanner(Frame& frame)
                                                          .time = &world.Time()},
                                     view);
     const Ui::SlidesPorts* ports = frame.states.slides;
-    if (ports == nullptr || !ports->show)
-        Ui::DrawSlidesView(view, context.sprites, context.text);
-    else if (filled.HasValue())
+    // On the Q-C518 error nothing is shown: the frame fails.
+    if (filled.HasValue() && ports != nullptr && ports->show)
         ports->show(view);
+    Ui::LeaveTheSlidesBatch(view, context.sprites);
     return filled;
 }
 

@@ -7,7 +7,9 @@ the window and `inventario-numeros.rml` for the numbers over its items; the part
 window, `grupo-lista.rml` for its list when closed and `grupo-vida.rml` for the life bars over the heads; the commands
 window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score and `duelo.rml` for the request; the chat is two, `chat.rml`
 for the log and `chat-entrada.rml` for the input; the messages are two, `avisos-centro.rml` for the centred notices and
-`mensajes.rml` for the old message area), and the style sheets, fonts and art its
+`mensajes.rml` for the old message area; the HUD's notices are three, `estados.rml` for the status icons,
+`avisos-heroe.rml` for the arrows' count, the helper, the summon and the worn items and `macro.rml` for the macro time;
+the slide banner is `marquesina.rml`), and the style sheets, fonts and art its
 documents name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the
 original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, and the front end's `mu-button`)
 and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the
@@ -163,6 +165,13 @@ game measured). `avisos-centro.rml` draws the centred notices, on the Hud canvas
 front end, and `mensajes.rml` the old message area, from the screen's left top in the game (with the chat log in its
 window) and on the left canvas at the front end; both bind the model `messages` and use `avisos.rcss`. A skin restyles
 them; the colours of a notice's or a row's kind live in their `data-attr-text-color` and `data-attr-background`.
+
+The notices take no input. `estados.rml`, `avisos-heroe.rml` and `macro.rml` bind the model `heroNotices` and
+`marquesina.rml` binds `slides`; all use `avisos.rcss`. The only zone is `icon` of `estados.rml` (index: the slot
+shown, 0 to 7): the hover over a status icon is asked there, so a skin that moves an icon moves its help (the help box
+itself is drawn by the game). `ink`, `summonInk` and `macroInk` are the colours the batch held before, which tint the
+icons and texts. A skin restyles these documents; where each warning goes is the game's (`contracts.md` lists the
+fields).
 
 The guild's four windows are `guerra.rml` (the war score, on the Hud canvas), `gremio.rml` (the guild window, on the right
 canvas), `gremio-crear.rml` (the guild master's window, where a guild is created and its mark drawn, on the right canvas)

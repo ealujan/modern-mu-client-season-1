@@ -82,18 +82,6 @@ bool Has(const std::string& line, std::string_view part)
     return line.find(part) != std::string::npos;
 }
 
-constexpr std::string_view NoticesQuadsHeader =
-    "chat Task 2, Step 2: the quads of each state of support/HudNoticeStates.cpp at 1024 x 768 and 1920 x 1080, as the "
-    "ported\n"
-    "drawing made them (claude/chat-t1-record, 65f91a09 + this branch). A status icon, a warning, the macro time and "
-    "the\n"
-    "bubbles and signs are what the HUD's frame drew between the party's life bars (stage 3) and the duel's score "
-    "(stage\n"
-    "14); the banner is what it drew between the duel's score and the bar's background (stage 15). A status help is "
-    "only\n"
-    "its box (the vertices the hovered frame has more than the one with the mouse away). A text is a textured quad "
-    "named\n"
-    "by its pixels (the fake rasterizer: 6 columns a letter).";
 constexpr std::string_view HeadsQuadsHeader =
     "chat Task 2, Step 2: the quads of each state of support/HeadStates.cpp at 1024 x 768 and 1920 x 1080: the chat "
     "bubbles\n"
@@ -362,12 +350,62 @@ std::string Warnings(std::size_t slot, int value)
 
 // ---- the quads --------------------------------------------------------------------------------------------------
 
-TEST_F(HudRecordTest, TheNoticesQuadsAreTodays)
+// The notices' states as the ported drawing made them (data/hud-notices/): the quads, and the after line of each.
+std::vector<DrawnHud> RecordedNotices()
+{
+    std::vector<DrawnHud> drawn;
+    const std::vector<std::string> afters = Client::Tests::ReadLines(DataOf("hud-notices", "after.txt"));
+    for (RecordedCase& recorded : Client::Tests::ReadRecordedCases(DataOf("hud-notices", "quads.txt")))
+    {
+        DrawnHud one;
+        const std::string start =
+            std::format("{} {}x{} ", recorded.name, recorded.screen.width, recorded.screen.height);
+        const auto line =
+            std::ranges::find_if(afters, [&start](const std::string& after) { return after.starts_with(start); });
+        EXPECT_NE(line, afters.end()) << start;
+        one.after = line != afters.end() ? line->substr(start.size()) : std::string();
+        one.drawn = std::move(recorded);
+        drawn.push_back(std::move(one));
+    }
+    return drawn;
+}
+
+// The documents draw the notices and the banner (test_season1_hud_notices holds them to the recorded quads). What the
+// HUD's own frame still does must be what it did: the batch each piece leaves for the ported one after it (the status
+// help's box after the icons, the event object after the macro, the battle clock after the banner), the after line
+// and, in the batch, the help's box alone.
+TEST_F(HudRecordTest, TheNextPortedPieceGetsTheSameState)
 {
     const std::vector<DrawnHud> drawn = Drawn(Client::Tests::HudNoticeStates());
-    if (!Client::Tests::RecordingGuiData())
-        ExpectTheStatesShowWhatTheyName(Client::Tests::HudNoticeStates(), drawn);
-    RecordOrCompare("hud-notices", NoticesQuadsHeader, drawn);
+    const std::vector<DrawnHud> recorded = RecordedNotices();
+    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(DataOf("hud-notices", "handoff.txt"));
+    ASSERT_EQ(drawn.size(), recorded.size());
+    ASSERT_EQ(handOffs.size(), drawn.size() * 2);
+    std::size_t at = 0;
+    for (const HudState& state : Client::Tests::HudNoticeStates())
+    {
+        for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
+        {
+            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
+            const DrawnHud* before = Find(recorded, state.name, screen);
+            ASSERT_NE(before, nullptr);
+            const DrawnHud& now = drawn[at];
+            EXPECT_EQ(now.in, handOffs[at * 2].handOff) << "in";
+            EXPECT_EQ(now.drawn.handOff, handOffs[at * 2 + 1].handOff) << "out";
+            EXPECT_EQ(now.after, before->after);
+            if (state.layer == HudLayer::StatusHelp)
+                Client::Tests::ExpectTheSameVertices(now.drawn.vertices, before->drawn.vertices);
+            else
+                EXPECT_TRUE(now.drawn.vertices.empty());
+            ++at;
+        }
+    }
+}
+
+// The recorded states, which the documents are held to, are each a case of their own (lesson 13).
+TEST_F(HudRecordTest, TheRecordedNoticeStatesShowWhatTheyName)
+{
+    ExpectTheStatesShowWhatTheyName(Client::Tests::HudNoticeStates(), RecordedNotices());
 }
 
 TEST_F(HudRecordTest, TheHeadsQuadsAreTodays)
@@ -429,56 +467,6 @@ TEST_F(HudRecordTest, TheStatusHelpsCarryTheirTexts)
         for (const std::size_t text : texts)
             EXPECT_TRUE(Has(one->after, TextHex(text))) << bit << " lacks text " << text;
         EXPECT_FALSE(one->drawn.vertices.empty()) << bit;
-    }
-}
-
-// A status help is the icons' own quads with the box added right after the hovered icon's (0x42a735): the frame with
-// the mouse over, without its box, is the frame with the mouse away.
-TEST_F(HudRecordTest, TheStatusHelpIsTheIconsWithABoxAfterTheHoveredOne)
-{
-    const std::vector<DrawnHud> drawn = Drawn(Client::Tests::HudNoticeStates());
-    for (const HudState& state : Client::Tests::HudNoticeStates())
-    {
-        if (state.layer != HudLayer::StatusHelp)
-            continue;
-        for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
-        {
-            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
-            const DrawnHud* one = Find(drawn, state.name, screen);
-            ASSERT_NE(one, nullptr);
-            ASSERT_GE(one->whole.size(), one->plain.size());
-            const std::size_t extra = one->whole.size() - one->plain.size();
-            EXPECT_EQ(one->drawn.vertices.size(), extra);
-            const std::size_t first = (state.iconIndex + 1) * 6;
-            ASSERT_LE(first + extra, one->whole.size());
-            std::vector<Client::Tests::DrawnVertex> rebuilt(one->whole.begin(),
-                                                            one->whole.begin() + static_cast<std::ptrdiff_t>(first));
-            rebuilt.insert(rebuilt.end(), one->whole.begin() + static_cast<std::ptrdiff_t>(first + extra),
-                           one->whole.end());
-            Client::Tests::ExpectTheSameVertices(rebuilt, one->plain);
-            EXPECT_GT(extra, 0u);
-        }
-    }
-}
-
-// The banner's stage run on copies of the batch, the queues and the DC at the duel's cut (what the hand-off and the
-// DC of the banner are read from, because no seam of the frame sits after it) adds the quads the frame drew between
-// the duel's score and the bar's background: the replay is the stage the frame ran.
-TEST_F(HudRecordTest, TheBannerReplayIsTheBannerOfTheFrame)
-{
-    const std::vector<DrawnHud> drawn = Drawn(Client::Tests::HudNoticeStates());
-    for (const HudState& state : Client::Tests::HudNoticeStates())
-    {
-        if (state.layer != HudLayer::Banner)
-            continue;
-        for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
-        {
-            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
-            const DrawnHud* one = Find(drawn, state.name, screen);
-            ASSERT_NE(one, nullptr);
-            EXPECT_FALSE(one->replayed.empty() && !one->drawn.vertices.empty());
-            Client::Tests::ExpectTheSameVertices(one->replayed, one->drawn.vertices);
-        }
     }
 }
 

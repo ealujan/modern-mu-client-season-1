@@ -215,6 +215,9 @@ void CloseTheChat(GameFrame& frame);
 // The messages' documents (GameSceneMessages.cpp), opened at Enter and closed at Leave; none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheMessages(GameFrame& frame);
 void CloseTheMessages(GameFrame& frame);
+// The HUD's notices' and the banner's documents (GameSceneHudNotices.cpp), opened and closed like the messages'.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheHudNotices(GameFrame& frame);
+void CloseTheHudNotices(GameFrame& frame);
 // The guild's documents, with their ports in GuildState::ports.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheGuild(GameFrame& frame);
 void CloseTheGuild(GameFrame& frame);
