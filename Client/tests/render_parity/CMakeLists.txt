@@ -17,6 +17,7 @@ target_compile_definitions(test_front_end_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR
 target_compile_definitions(test_party_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_character_pixels does the same with the character window's recorded quads (data/character).
 target_compile_definitions(test_character_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+target_compile_definitions(test_pet_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_guild_pixels does the same with the guild's recorded quads (data/guild).
 target_compile_definitions(test_guild_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_friend_pixels does the same with the old windows' recorded quads (data/friends).

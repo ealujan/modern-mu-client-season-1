@@ -47,6 +47,7 @@
 #include "support/InventoryViews.h"
 #include "support/CharacterDocuments.h"
 #include "support/PartyDocuments.h"
+#include "support/PetDocuments.h"
 #include "support/PartyPieces.h"
 #include "support/PartyScenes.h"
 #include "support/BarArt.h"
@@ -1298,6 +1299,71 @@ TEST_F(CharacterFrameParityTest, TheCharacterMatchesAcrossBackends)
     ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
     constexpr std::size_t CharacterPixelsAtLeast = 20000;
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheCharacter.openGl).differingPixels, CharacterPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The pet window's and the raven label's documents on a game frame (character Task 8), as the character's above.
+class PetFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the pet window and the label alike, not a pixel apart, and they are drawn.
+TEST_F(PetFrameParityTest, ThePetMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    PetWindowsRig windows(BarScreen);
+    ASSERT_NE(windows.pet, nullptr);
+    const std::vector<FamilyState> states = PetStates();
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"caballo-con-cetro", "cuervo-ayuda-2", "etiqueta-orden-3"})
+    {
+        const auto state = std::ranges::find(states, name, &FamilyState::name);
+        ASSERT_NE(state, states.end());
+        CharacterScene scene(m_data);
+        windows.documents.list.ClearCommands();
+        ASSERT_TRUE(DrawThePetState(scene, *state, BarScreen, windows.Ports()).HasValue()) << name;
+        pieces.push_back(PiecesOf(windows.documents.list));
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withThePet)
+    {
+        return [&pieces, withThePet](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withThePet)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 32.0f, .height = 24.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutThePet = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t PetPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutThePet.openGl).differingPixels, PetPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 

@@ -252,5 +252,28 @@ TEST_F(Season1CharacterTest, ASkinWithoutAZoneKeepsTheOriginalBox)
     EXPECT_EQ(layout->close.left, 30);
     EXPECT_EQ(layout->window, Kernel::CharacterLayout{}.window);
 }
+
+// Every zone of season1's document moved by a rule, three units down (the window, which the others count from, three
+// taller): a zone the document lacks would keep the original's box.
+TEST_F(Season1CharacterTest, EveryZoneASkinMovesIsRead)
+{
+    const Hud::CharacterView view = ViewOf(Tests::CharacterStates().front(), FullHd);
+    Tests::GuiSkins moved;
+    moved.Append("personaje.rcss", "#window { height: 436dp; } #close-zone { top: 398dp; } "
+                                   "#point-zone-0 { top: 118dp; } #point-zone-1 { top: 178dp; } "
+                                   "#point-zone-2 { top: 238dp; } #point-zone-3 { top: 298dp; } "
+                                   "#point-zone-4 { top: 358dp; }");
+    Tests::CharacterDocuments windows(FullHd, &moved);
+    ASSERT_NE(windows.character, nullptr);
+    Kernel::CharacterLayout expected;
+    expected.window.height += 3;
+    expected.close.top += 3;
+    for (Kernel::LayoutBox& point : expected.points)
+        point.top += 3;
+
+    const std::optional<Kernel::CharacterLayout> layout = windows.character->Show(view, windows.Right());
+
+    EXPECT_EQ(layout, expected);
+}
 } // namespace
 } // namespace Client::GameGui

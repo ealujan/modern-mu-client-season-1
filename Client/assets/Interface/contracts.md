@@ -243,6 +243,58 @@ Notes:
 - `damageKind` is `normal` or `resaltado`.
 - `pressed0` to `pressed4`, the look of a stat's button, are `normal` or `apretado`.
 
+## pet
+
+| Field | Kind |
+| --- | --- |
+| `characterOpen` | bool |
+| `windowOpen` | bool |
+| `buttonHelpShown` | bool |
+| `buttonHelpText` | string |
+| `tab` | int |
+| `title` | string |
+| `horseName` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `content` | string |
+| `name` | string |
+| `missing` | string |
+| `level` | string |
+| `lines` | list of records (text, top, lacking) |
+| `durabilityTop` | exact float |
+| `durabilityWidth` | exact float |
+| `commandsShown` | bool |
+| `commandsTitle` | string |
+| `commands` | list of records (text, top, lacking) |
+| `commandHelp` | int |
+| `commandHelpText` | string |
+| `ravenShown` | bool |
+| `ravenName` | string |
+| `ravenNameEnd` | int |
+| `ravenLeft` | exact float |
+| `orderLeft` | exact float |
+| `orderU` | exact float |
+| `orderV` | exact float |
+| `gaugeFill` | int |
+| `orderHelpShown` | bool |
+| `orderHelpText` | string |
+
+Zones:
+
+- `mascota`
+- `boton`
+- `pestana`
+- `pestana-elegida`
+- `cerrar`
+- `orden`
+
+Notes:
+
+- The tabs' kinds, `elegida` and `otra`, are not words of their own: `tab` is the chosen tab's index (0 or 1),
+  and the other one is `otra`.
+- `content`, what the window's tab shows, is `nada` (the window is closed), `caballo`, `sin-caballo`, `cuervo`
+  or `sin-cuervo` (the tab's pet, or its missing text).
+
 ## party
 
 | Field | Kind |

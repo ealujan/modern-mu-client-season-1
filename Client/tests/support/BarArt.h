@@ -33,6 +33,10 @@ inline constexpr std::array<std::uint16_t, 14> PartyArtSlots{0x104, 0x105, 0x118
 // buttons and the close button.
 inline constexpr std::array<std::uint16_t, 6> CharacterArtSlots{0x104, 0x105, 0xf5, 0x120, 0x121, 0x118};
 
+// The slots the pet window's and the raven label's documents draw: the character's two backgrounds, box and close
+// button, the pet button, the tabs, the lines and the raven's commands.
+inline constexpr std::array<std::uint16_t, 9> PetArtSlots{0x104, 0x105, 0xf5, 0x118, 0x646, 0x117, 0x12c, 0x65d, 0x65e};
+
 class BarArt
 {
 public:

@@ -3,14 +3,14 @@
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for
-the window and `inventario-numeros.rml` for the numbers over its items; the character window is `personaje.rml`; the
-party is three, `grupo.rml` for the open window, `grupo-lista.rml` for its list when closed and `grupo-vida.rml` for the
-life bars over the heads; the commands window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score and
-`duelo.rml` for the request), and the style sheets, fonts and art its documents name. A skin may bring only some
-windows: the others, and any that fails to load, come from season1, the original's look, drawn with its own elements
-(`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, and the front end's `mu-button`) and the art of
-the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the executable, without these
-notes.
+the window and `inventario-numeros.rml` for the numbers over its items; the character window is `personaje.rml`; the pet
+window is `mascota.rml` and the raven's label `mascota-cuervo.rml`; the party is three, `grupo.rml` for the open window,
+`grupo-lista.rml` for its list when closed and `grupo-vida.rml` for the life bars over the heads; the commands window is
+`comandos.rml`; the duel is two, `duelo-marcador.rml` for the score and `duelo.rml` for the request), and the style
+sheets, fonts and art its documents name. A skin may bring only some windows: the others, and any that fails to load,
+come from season1, the original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's
+`mu-number` and `mu-help`, and the front end's `mu-button`) and the art of the game's `Data/Interface`. A player's build
+carries season1 and its chosen skin inside the executable, without these notes.
 
 A `mu-text` draws the game's letters at the original's size. The style property `mu-letter-size: <number>` asks for
 larger or smaller ones: the game's font ([Video] FontFile) rasterized at that em, in reference units that grow with the

@@ -837,7 +837,8 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
                  std::back_inserter(drawn),
                  [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
-    ASSERT_EQ(drawn.size(), Client::GameGui::CharacterDocuments.size() + Client::GameGui::BarDocuments.size() +
+    // With the character open, the pet button's document has its point too.
+    ASSERT_EQ(drawn.size(), 1 + Client::GameGui::CharacterDocuments.size() + Client::GameGui::BarDocuments.size() +
                                 Client::GameGui::InventoryDocuments.size());
     const GuiPoint& character = drawn.front();
     EXPECT_NE(std::ranges::find(character.texts, "Level: 50"), character.texts.end());

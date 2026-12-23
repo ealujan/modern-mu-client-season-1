@@ -209,6 +209,10 @@ void CloseTheInventory(GameFrame& frame);
 // (GameSceneCharacter.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheCharacter(GameFrame& frame);
 void CloseTheCharacter(GameFrame& frame);
+// The pet window's and the raven label's documents and their port in PetWindowState, opened at Enter and closed at
+// Leave (GameScenePet.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenThePet(GameFrame& frame);
+void CloseThePet(GameFrame& frame);
 // The party's, the commands' and the duel's documents and their ports in RuntimeStates, opened at Enter and closed at
 // Leave (GameSceneParty.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheParty(GameFrame& frame);
