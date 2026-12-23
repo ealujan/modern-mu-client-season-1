@@ -60,10 +60,9 @@ std::filesystem::path InventoryData(std::string_view name)
 }
 
 constexpr std::string_view AfterHeader =
-    "inventory Task 3, Step 1: per state, layer and size, what the ported drawing of 4ee2eec7 left besides its quads: "
-    "the\n"
-    "rand() state after it (the reads that take one: the own record's accesses, the trade and shop queries), the DC's\n"
-    "text colors and font (hud.textColors, hud.dcFont) and the corner (hud.inventoryX, inventoryY).";
+    "inventory Task 3, Step 1: per state, layer and size, what the ported drawing of 4ee2eec7 left besides its quads:\n"
+    "the rand() state after it (the reads that take one: the own record's accesses, the trade and shop queries), the\n"
+    "DC's text colors and font (hud.textColors, hud.dcFont) and the corner (hud.inventoryX, inventoryY).";
 
 // A state's stage 18 or 28 with no ports: the line of what it leaves besides what it draws.
 std::string AfterOf(const Client::Tables::GameData& data, const InventoryState& state, Client::Core::PixelSize screen,
