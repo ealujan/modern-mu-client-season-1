@@ -15,6 +15,11 @@ target_compile_definitions(test_inventory_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR
 target_compile_definitions(test_front_end_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_party_pixels does the same with the party's, the commands' and the duel's recorded quads (data/party).
 target_compile_definitions(test_party_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_character_pixels does the same with the character window's recorded quads (data/character).
+target_compile_definitions(test_character_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+target_compile_definitions(test_pet_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_quest_pixels does the same with the quest window's recorded quads (data/quest).
+target_compile_definitions(test_quest_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_guild_pixels does the same with the guild's recorded quads (data/guild).
 target_compile_definitions(test_guild_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_friend_pixels does the same with the old windows' recorded quads (data/friends).

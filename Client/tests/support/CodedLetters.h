@@ -70,13 +70,13 @@ CodedLettersFor(const Render::ScreenLayout& /*layout*/)
 [[nodiscard]] inline std::string DecodedText(const Data::Textures::Texture& texture,
                                              int letterWidth = CodedLetters::LetterWidth)
 {
-    constexpr std::size_t RgbaBytes = 4;
+    constexpr std::size_t BytesPerPixel = 4;
     constexpr std::size_t ColorBytes = 3;
     const auto pixelAt = [&texture](int row, int column)
     {
         return (static_cast<std::size_t>(row) * static_cast<std::size_t>(texture.textureWidth) +
                 static_cast<std::size_t>(column)) *
-               RgbaBytes;
+               BytesPerPixel;
     };
     const auto opaque = [&texture](std::size_t pixel)
     { return pixel + 3 < texture.pixels.size() && texture.pixels[pixel + 3] >= 0x80; };
