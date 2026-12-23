@@ -137,15 +137,6 @@ constexpr std::int32_t ShopPriceMode = 2;
 constexpr std::size_t ShopTitleText = 1128;
 constexpr std::size_t ShopPriceText = 1129;
 
-// A sprintf into a stack buffer of 0x62db60: what does not fit overwrites the stack, so it stops.
-Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room, std::string_view where)
-{
-    if (text.size() >= room)
-        return Core::Unexpected(std::format("{}: el sprintf escribe {} bytes en un buffer de {} y pisa la pila", where,
-                                            text.size() + 1, room));
-    return text;
-}
-
 int YesNoTopOf(std::int32_t id)
 {
     return id == Ui::ServerTimeDialog ? ServerTimeBoxTop : YesNoBoxTop;

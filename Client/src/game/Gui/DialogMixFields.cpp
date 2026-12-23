@@ -78,7 +78,7 @@ DialogMixFields MixFieldsOf(const Ui::DialogView& view)
     {
         const bool past = index == view.buttons.size();
         const std::size_t before = past ? view.rows.size() : view.buttons[index].rowsBefore;
-        for (; row < before && view.rows[row].kind != "titulo"; ++row)
+        for (; row < before && view.rows[row].kind != "titulo-mezcla"; ++row)
             into->push_back(TextPiece(view.rows[row], mode));
         if (view.listShown && index == view.buttonsBeforeList)
         {

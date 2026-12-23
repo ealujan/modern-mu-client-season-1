@@ -72,8 +72,9 @@ mu-img.fila-art { left: 0dp; top: 0dp; width: 120dp; height: 22dp; }
 .derecha .luz { left: -7dp; top: -9dp; width: 17dp; height: 22dp; }
 .derecha .clic { left: -6dp; top: -8dp; width: 15dp; height: 20dp; }
 
-/* 0x8d's answers: a row of 18 for each, from the model's top. */
-.respuesta { left: 213dp; width: 212dp; height: 18dp; }
+/* 0x8d's answers: a row of 18 for each, from the model's top: the zone, and the text at its top. */
+.respuesta { left: 213dp; top: 0dp; width: 212dp; height: 18dp; }
+.respuesta-sitio mu-text { top: 0dp; }
 .flecha[state="tope"] { mu-tint: 0.2 0.2 0.2 1; }
 .flecha[state="encima"] { mu-tint: 0.7 0.7 0.7 1; }
 .flecha[state="apretada"] { mu-tint: 0.5 0.5 0.5 1; }

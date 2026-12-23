@@ -54,17 +54,17 @@ struct DialogRowView
     std::string kind{};
     Render::PackedColor color{};
     Render::PackedColor background{};
-    // In the mix, `kind` is the ink's ("normal", "rotulo", "titulo" or "heredado", the one the game left) and this the
-    // glColor3f that tints it: a word of MixTintOf.
+    // In the mix, `kind` is the ink's ("normal", "rotulo", "titulo-mezcla" or "heredado", the one the game left) and
+    // this the glColor3f that tints it: a word of MixTintOf.
     std::string tint{};
 };
 
 struct DialogButtonView
 {
-    // "aceptar" (ok/ok2), "cancelar" (cancel/cancel2), "menu", "suerte" (0x646), and the mix's "caja" and "caja-clara"
-    // (0xf0, tinted by MixTintOf).
+    // "aceptar" (ok/ok2), "cancelar" (cancel/cancel2), "menu", "suerte" (0x646), and the mix's "caja", "caja-clara" and
+    // "caja-blanca" (0xf0, tinted by MixTintOf).
     std::string art{};
-    std::string state{}; // "normal" or "encima"; the mix's, also "elegido", "no-elegido", "gris" and "blanco"
+    std::string state{}; // "normal" or "encima"; the mix's, also "elegido", "no-elegido" and "gris"
     float x = 0.0f;      // exact, as drawn
     float y = 0.0f;
     float width = 0.0f;
@@ -79,15 +79,17 @@ struct DialogButtonView
 };
 
 // The mix's glColor3f by a button's art and state, as a word: "normal" (white: hovered, or left so), "apagado" (0.7),
-// "claro" (0.8, 0xa1's cancel and 0xa6's OK), "gris" (0.5) or "elegido" (1; 1; 0.2). What is drawn after the button
-// keeps it.
+// "claro" (0.8, 0xa1's cancel and 0xa6's OK), "gris" (0.5) or "elegido" (1; 1; 0.2). 0xa4's OK ("caja-blanca") stays
+// white whatever its state. What is drawn after the button keeps it.
 [[nodiscard]] constexpr std::string_view MixTintOf(std::string_view art, std::string_view state)
 {
+    if (art == "caja-blanca")
+        return "normal";
     if (state == "normal")
         return art == "caja-clara" ? "claro" : "apagado";
     if (state == "elegido")
         return "elegido";
-    return state == "encima" || state == "blanco" ? "normal" : "gris";
+    return state == "encima" ? "normal" : "gris";
 }
 
 // 0x8c's left and right.

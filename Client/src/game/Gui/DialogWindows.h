@@ -59,17 +59,22 @@ inline constexpr std::string_view DialogContractNotes =
     "  and sizes are in dp. A dialog uses the game's boxes until its first draw.\n"
     "- In the boxes and the questions, `boton` (index 0 to 2) is a button of a box or a question, `aceptar` and\n"
     "  `cancelar` the two of the personal shop's box, `flecha` and `flecha-clic` (index 0 the left, 1 the right) the\n"
-    "  arrows of a paged box, and `respuesta` (index 0 to 9) an NPC's answer, whose text is a row of its own. A\n"
-    "  button stands where the game puts it (`x`, `y`, from the opener) and a skin moves it from there, with the\n"
-    "  `.dentro` inside it. `boton`, `respuesta` and the shop's `aceptar` and `cancelar` take both the light and the\n"
-    "  press. Only `left` and `top` in dp place an element or a zone (its own and its parents'), never margin,\n"
-    "  padding, `transform`, `right`, `bottom` or %.\n"
+    "  arrows of a paged box, and `respuesta` (index 0 to 9) an NPC's answer. A button stands where the game puts it\n"
+    "  (`x`, `y`, from the opener) and a skin moves it from there, with the `.dentro` inside it. An answer is a place\n"
+    "  too, at the game's `top`, whose `.dentro` holds its zone and its text. `boton`, `respuesta` and the shop's\n"
+    "  `aceptar` and `cancelar` take both the light and the press. Only `left` and `top` in dp place an element or a\n"
+    "  zone (its own and its parents'), never margin, padding, `transform`, `right`, `bottom` or %.\n"
     "- The chaos box and the jewel mix add the `dialogKind` words `modo-mezcla`, `joyas-menu`, `joyas-eleccion`,\n"
-    "  `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja` and `caja-clara`, the `state`\n"
-    "  `elegido`, `no-elegido`, `gris` and `blanco`, and the `kind` `rotulo` (a button's ink) and `heredado` (an ink\n"
-    "  the game did not choose). The mix's texts and buttons are pieces (`dialogMixBefore`, `dialogMixAfter`), in the\n"
-    "  order the game draws them: `tint` and `textTint` are the colour laid over the art and the text (`normal`,\n"
-    "  `apagado`, `claro`, `gris` or `elegido`) and `ink` the `kind` of the text's own colour.";
+    "  `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja`, `caja-clara` (0xa1's cancel and "
+    "0xa6's\n"
+    "  OK, lighter at rest) and `caja-blanca` (0xa4's OK, never tinted), the `state` `elegido`, `no-elegido` and "
+    "`gris`,\n"
+    "  and the `kind` `rotulo` (a button's ink), `titulo-mezcla` (the title's ink) and `heredado` (an ink the game "
+    "did\n"
+    "  not choose): in the mix a text's `kind` is its ink. The mix's texts and buttons are pieces (`dialogMixBefore`,\n"
+    "  `dialogMixAfter`), in the order the game draws them: `tint` and `textTint` are the colour laid over the art "
+    "and\n"
+    "  the text (`normal`, `apagado`, `claro`, `gris` or `elegido`) and `ink` the `kind` of the text's own colour.";
 
 // What the documents show of a text and of a button: the fields as they read them.
 struct DialogRowFields
@@ -119,10 +124,18 @@ struct DialogPieceFields
     friend bool operator==(const DialogPieceFields&, const DialogPieceFields&) = default;
 };
 
-// A row of 0x8d's answers: the top of its zone `respuesta`.
+// A row of 0x8d's answers: the top of its place, and its text (empty for an answer without one), whose `textX` is the
+// game's and whose top is the place's.
 struct DialogAnswerFields
 {
     int top = 0;
+    std::string text{};
+    int textX = 0;
+    bool centered = false;
+    std::string font{};
+    std::string kind{};
+    std::string color{};
+    std::string background{};
 
     friend bool operator==(const DialogAnswerFields&, const DialogAnswerFields&) = default;
 };
