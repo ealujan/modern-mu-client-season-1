@@ -7,7 +7,15 @@
 #include "Gui/SkinFiles.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/Dialogs/GameDialogFill.h"
+#include "Guild/GuildDrawing.h"
+#include "Guild/GuildState.h"
+#include "Hud/GameHud.h"
 #include "Hud/ModuleStates.h"
+#include "Hud/MoveWindowView.h"
+#include "Kernel/WorldState.h"
+#include "Render/ScreenLayout.h"
+#include "Session/RuntimeStates.h"
+#include "Ui/PanelRegistry.h"
 #include "Session/SessionContexts.h"
 #include "Render/CanvasTransform.h"
 #include "Tables/GameData.h"
@@ -53,6 +61,31 @@ struct DialogDocuments
         return windows != nullptr;
     }
 
+    // The panels' dialog or the /move window of `scene` (the piece of `state`), each at its function of the HUD with
+    // these documents in place of the ported drawing; the others as Draw.
+    Core::Expected<void, std::string> DrawThePiece(DialogScene& scene, DialogPiece piece)
+    {
+        if (piece != DialogPiece::PanelDialog && piece != DialogPiece::Move)
+            return Draw(scene);
+        Ui::GameHudContext context = DialogContextOf(scene);
+        const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
+        if (piece == DialogPiece::PanelDialog)
+        {
+            scene.world.States().guild.dialogPorts = ports;
+            return Guild::DrawThePanelDialog(context, scene.world.Panels().delegated.panelDialog,
+                                             scene.world.States().guild);
+        }
+        movePorts.show = [this](const Hud::MoveWindowView& view)
+        {
+            windows->ShowTheMoveWindow(view);
+            windows->DrawTheMoveWindow(Render::ScreenLayout::For(screen).Transform(Render::Canvas::Left),
+                                       documents.list);
+        };
+        Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
+        states.move = &movePorts;
+        return Hud::DrawTheOverlays(context, states);
+    }
+
     // The open dialog of `scene` as the HUD draws it, with these documents in place of the ported drawing.
     Core::Expected<void, std::string> Draw(DialogScene& scene)
     {
@@ -69,7 +102,24 @@ struct DialogDocuments
     std::unique_ptr<GameGui::DialogWindows> windows;
     std::unique_ptr<GameGui::GuildWindows> later;
     Ui::DialogPorts ports;
+    Hud::MovePorts movePorts;
 };
+
+// The states of the panels' dialog and of the /move window recorded on `screen` (season1 draws them from Task 13 on).
+// The /move window's design widths have screens of their own.
+[[nodiscard]] inline std::vector<const DialogState*> PanelAndMoveStates(Core::PixelSize screen)
+{
+    std::vector<const DialogState*> states;
+    for (const DialogState& state : DialogStates())
+    {
+        if (state.piece != DialogPiece::PanelDialog && state.piece != DialogPiece::Move)
+            continue;
+        const std::vector<Core::PixelSize> screens = DialogScreensOf(state);
+        if (std::ranges::find(screens, screen) != screens.end())
+            states.push_back(&state);
+    }
+    return states;
+}
 
 // The states of Task 1 whose open dialog is the Esc menu or a notice (the groups season1 draws from Task 4 on).
 [[nodiscard]] inline std::vector<const DialogState*> MenuAndNoticeStates(const Tables::GameData& data)

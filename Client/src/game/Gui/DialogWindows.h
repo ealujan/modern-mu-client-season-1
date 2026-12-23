@@ -3,10 +3,12 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Gui/DialogMixFields.h"
+#include "Gui/DialogPanelFields.h"
 #include "Gui/DocumentLayers.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/MoveFields.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Ui/Widget.h"
@@ -24,13 +26,21 @@
 // The game's dialogs in season1 (interface step 6, family 7): dialogo-menu.rml (the Esc menu), dialogo-aviso.rml (the
 // notices' frame with its buttons, texts and EDIT), dialogo-caja.rml (the message boxes), dialogo-pregunta.rml (the
 // questions, with the zone `objeto` of the dialog's 3D item) and dialogo-mezcla.rml (the chaos box mode and the jewel
-// mix, with its bundle list), bound to one model "dialogs" that holds a Ui::DialogView.
+// mix, with its bundle list), bound to one model "dialogs" that holds a Ui::DialogView. dialogo-paneles.rml (the
+// panels' dialog, model "panels") and mover.rml (the /move window, model "move") are shown at their own points, each on
+// its own model, so that two shown in one frame do not write each other's rows again.
 // The documents take no input: the game keeps every press, on the boxes of the documents' zones.
+namespace Client::Hud
+{
+struct MoveWindowView;
+} // namespace Client::Hud
+
 namespace Client::GameGui
 {
 inline constexpr std::string_view DialogModelName = "dialogs";
-// The dialogs' documents, one for each Ui::DialogLayer they draw, in its order.
+// The dialogs' documents, one for each Ui::DialogLayer they draw, in its order; the panels' is the last.
 using Ui::DialogDocumentNames;
+inline constexpr std::string_view MoveDocumentName = "mover";
 // The zones of the documents: each button's art, where the mouse lights it, and its `-clic`, where a press takes it;
 // one zone where both tests are the same (`boton`, `respuesta`, the shop's `aceptar` and `cancelar`, and the mix's
 // `opcion`, `joya-separar`, `aceptar`, `cancelar` and `cerrar`); `lista`, the bundle list's frame; and `objeto`, where
@@ -218,10 +228,14 @@ public:
     DialogWindows(DialogWindows&&) = delete;
     DialogWindows& operator=(DialogWindows&&) = delete;
 
-    // The open dialog's document is the one `view` names, filled with it; the others are not drawn.
+    // The open dialog's document is the one `view` names, filled with it; the others are not drawn. A view of the
+    // panels' layer fills the panels' document alone.
     void ShowTheDialog(const Ui::DialogView& view);
     // `layer`'s document laid out on `canvas` and drawn into `list`, if it is the open dialog's.
     void Draw(Ui::DialogLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
+    // The /move window's document filled with `view`, and laid out on `canvas` and drawn into `list`.
+    void ShowTheMoveWindow(const Hud::MoveWindowView& view);
+    void DrawTheMoveWindow(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
     // Where the open dialog's document put its buttons, for Ui::DialogPorts::zones.
     [[nodiscard]] const Ui::DialogZones& Zones() const;
     // Where dialogo-pregunta's zone `objeto` puts the dialog's 3D item; the original's box until the document's first
@@ -235,6 +249,12 @@ private:
     // Before the layers, which read it.
     DialogModel m_model;
     std::unique_ptr<DocumentLayers> m_layers;
+    PanelDialogModel m_panelModel;
+    std::unique_ptr<DocumentLayers> m_panelLayers;
+    MoveModel m_moveModel;
+    std::unique_ptr<DocumentLayers> m_moveLayers;
+    bool m_panelOpen = false;
+    bool m_moveOpen = false;
     std::optional<Ui::DialogLayer> m_openLayer;
     Ui::DialogZones m_zones;
 };

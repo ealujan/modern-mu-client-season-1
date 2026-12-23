@@ -45,6 +45,7 @@
 #include "Skills/SkillsState.h"
 #include "Social/SocialState.h"
 #include "Tables/TablesState.h"
+#include "Hud/MoveWindowView.h"
 #include "Ui/DialogView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -115,6 +116,7 @@ struct RuntimeStates
     Hud::CommandsPorts commandsPorts{};
     // The dialogs' documents: the same, for the dialogs' stage.
     Ui::DialogPorts dialogPorts{};
+    Hud::MovePorts movePorts{};
     Kernel::MouseState mouse{};
     std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};
     Kernel::ChosenNpc chosenNpc{};

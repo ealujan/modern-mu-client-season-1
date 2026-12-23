@@ -48,7 +48,8 @@ constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
 // 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2; the boxes' frame (Message_box1 and 2), the
 // paged arrows (CursorSitDown), 0xa8's button (win_button) and the bundle list's bar (win_scrollbar).
-constexpr std::array<std::uint16_t, 10> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xfb, 0xfc, 0x09, 0x646, 0x649};
+constexpr std::array<std::uint16_t, 13> DialogArtSlots{0xf0, 0xf1,  0xf2,  0xf3,  0xf4,  0xfb, 0xfc,
+                                                       0x09, 0x646, 0x649, 0x10f, 0x667, 0x668};
 
 Render::Color ColorOf(const std::array<std::uint32_t, 4>& bits)
 {
@@ -168,7 +169,7 @@ protected:
         scene.Open(state);
         SkinDocuments& documents = windows.documents;
         documents.list.ClearCommands();
-        ASSERT_TRUE(windows.Draw(scene).HasValue());
+        ASSERT_TRUE(windows.DrawThePiece(scene, state.piece).HasValue());
         const std::vector<GuiPiece> pieces = PiecesOf(documents.list);
         std::map<std::string, Render::TextureSlot> texts;
         std::vector<Data::Textures::LoadedTexture> textures;
@@ -234,6 +235,26 @@ std::vector<const DialogState*> HalfOf(std::vector<const DialogState*> states, s
 constexpr std::size_t NoticeStates = 67;
 constexpr std::size_t HalfOfTheBoxStates = 69;
 constexpr std::size_t MixStates = 37;
+// Every recorded state of the panels' dialog and of the /move window, by screen.
+constexpr std::size_t PanelAndMoveStatesAtBothSizes = 28;
+
+TEST_F(DialogPixelsTest, ThePanelsDialogAndMoveArePixelIdenticalAt1024x768)
+{
+    ExpectTheSamePixelsOn(Xga, PanelAndMoveStates(Xga), PanelAndMoveStatesAtBothSizes);
+}
+
+TEST_F(DialogPixelsTest, ThePanelsDialogAndMoveArePixelIdenticalAt1920x1080)
+{
+    ExpectTheSamePixelsOn(FullHd, PanelAndMoveStates(FullHd), PanelAndMoveStatesAtBothSizes);
+}
+
+TEST_F(DialogPixelsTest, TheMoveWindowsOfTheOtherDesignWidthsArePixelIdentical)
+{
+    for (const auto& [screen, count] :
+         {std::pair{Core::PixelSize{640, 480}, std::size_t{4}}, std::pair{Core::PixelSize{800, 600}, std::size_t{1}},
+          std::pair{Core::PixelSize{1280, 1024}, std::size_t{1}}})
+        ExpectTheSamePixelsOn(screen, PanelAndMoveStates(screen), count);
+}
 
 TEST_F(DialogPixelsTest, TheMixIsPixelIdenticalAt1024x768)
 {

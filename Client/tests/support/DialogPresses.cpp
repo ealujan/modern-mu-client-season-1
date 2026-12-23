@@ -506,6 +506,17 @@ void DialogPressScene::OpenTheState(std::string_view name)
     m_world->CurrentMap() = m_map;
 }
 
+std::vector<float> DialogPressScene::GuiStartsOfTheLastFrame() const
+{
+    std::vector<float> starts;
+    for (const GuiPoint& point : m_guiPoints)
+    {
+        if (point.frame + 1 == m_target.frames.size() && point.vertices != 0)
+            starts.push_back(point.firstX);
+    }
+    return starts;
+}
+
 std::uint32_t DialogPressScene::NowMs()
 {
     return static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(m_clock.Now()).count());

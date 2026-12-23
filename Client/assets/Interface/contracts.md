@@ -884,6 +884,81 @@ Notes:
   document: its parent has the open dialog's `dialogKind` word as its class, so that a rule moves one dialog's
   piece alone (`.joyas-menu .sitio[zona="cancelar"] .dentro`).
 
+## panels
+
+| Field | Kind |
+| --- | --- |
+| `panelsOpen` | bool |
+| `panelsFrame` | list of records (art, top, height, uv) |
+| `panelsRows` | list of records (text, x, y, font, color, background) |
+| `panelsFieldShown` | bool |
+| `panelsFieldX` | exact float |
+| `panelsFieldY` | exact float |
+| `panelsFieldWidth` | exact float |
+| `panelsFieldHeight` | exact float |
+| `panelsFieldBackLeft` | exact float |
+| `panelsFieldBackTop` | exact float |
+| `panelsFieldColor` | string |
+| `panelsFieldBackground` | string |
+| `panelsFieldText` | string |
+| `panelsFieldMasked` | bool |
+| `panelsFieldMultiline` | bool |
+| `panelsFieldFirstColumn` | int |
+| `panelsFieldCaretRow` | int |
+| `panelsFieldCaretColumn` | int |
+| `panelsFieldSelectionStart` | int |
+| `panelsFieldSelectionEnd` | int |
+| `panelsFieldBlackUnder` | bool |
+| `panelsFieldRowHeight` | int |
+| `panelsFieldVisibleLines` | int |
+| `panelsFieldMeasureFont` | string |
+| `panelsFieldLineCount` | int |
+| `panelsTimerShown` | bool |
+| `panelsTimerTop` | exact float |
+| `panelsTimerWidth` | exact float |
+| `panelsTimerUv` | string |
+| `panelsButton0` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `panelsLeft0` | exact float |
+| `panelsTop0` | exact float |
+| `panelsButton1` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `panelsLeft1` | exact float |
+| `panelsTop1` | exact float |
+
+Notes:
+
+- The panels' dialog: `panelsFrame` holds its box, `borde` or `fila`, each with its `top`, `height` and `uv` (the
+  last row is what is left of the height). A button's `kind` is `normal`, `encima`, `apretado` or
+  `deshabilitado` and `over` is `si` with the mouse on it; a skin places it with `.sitio .dentro`. There are two:
+  `panelsButton0` and `panelsButton1`, at `panelsLeft0`, `panelsTop0` and so on.
+
+## move
+
+| Field | Kind |
+| --- | --- |
+| `moveOpen` | bool |
+| `moveWidth` | int |
+| `moveHeight` | int |
+| `moveRowHeight` | int |
+| `moveBarWidth` | int |
+| `moveCloseBarTop` | int |
+| `moveCloseTextTop` | int |
+| `moveNameX` | int |
+| `moveLevelX` | int |
+| `moveZenX` | int |
+| `moveMiddle` | int |
+| `moveTitle` | string |
+| `moveNameColumn` | string |
+| `moveLevelColumn` | string |
+| `moveZenColumn` | string |
+| `moveClose` | string |
+| `moveRows` | list of records (name, level, zen, nameKind, levelKind, zenKind, highlighted, y, highlightY) |
+
+Notes:
+
+- The /move window: a destination's `nameKind`, `levelKind` and `zenKind` are `permitido`, `denegado` (the hero
+  cannot go) or `falta` (this is what is missing); a row with `highlighted` is the one under the mouse, its bar
+  at `highlightY`. The colors of the three titles are written in the skin.
+
 ## login
 
 | Field | Kind |

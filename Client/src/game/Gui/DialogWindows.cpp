@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Gui/DialogMixFields.h"
 #include "Gui/DocumentLayers.h"
+#include "Hud/MoveWindowView.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -18,13 +19,16 @@
 #include "Ui/Widget.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -373,10 +377,21 @@ void DialogModel::Fill(const Ui::DialogView& view)
 Core::Expected<std::unique_ptr<DialogWindows>, std::string> DialogWindows::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<DialogWindows> windows(new DialogWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), DialogDocumentNames);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
+    constexpr auto PanelDocument = static_cast<std::size_t>(Ui::DialogLayer::Panels);
+    constexpr std::array<std::string_view, 1> MoveDocuments{MoveDocumentName};
+    const std::span documents(DialogDocumentNames);
+    for (auto& [layers, model, names] :
+         {std::tuple{&windows->m_layers, &windows->m_model.Model(), documents.first(PanelDocument)},
+          std::tuple{&windows->m_panelLayers, &windows->m_panelModel.Model(),
+                     documents.subspan(PanelDocument, std::size_t{1})},
+          std::tuple{&windows->m_moveLayers, &windows->m_moveModel.Model(),
+                     std::span<const std::string_view>(MoveDocuments)}})
+    {
+        auto opened = DocumentLayers::Open(host, *model, names);
+        if (!opened.HasValue())
+            return Core::Unexpected(std::move(opened).Error());
+        *layers = std::move(opened).Value();
+    }
     windows->m_zones.Set([raw = windows.get()](std::string_view zone, int index) { return raw->ZoneOf(zone, index); });
     return windows;
 }
@@ -418,6 +433,12 @@ DialogWindows::~DialogWindows() = default;
 
 void DialogWindows::ShowTheDialog(const Ui::DialogView& view)
 {
+    if (view.layer == Ui::DialogLayer::Panels)
+    {
+        m_panelModel.Fill(view);
+        m_panelOpen = view.open;
+        return;
+    }
     m_model.Fill(view);
     // A reopened dialog that nothing has asked a zone of since (not every fill asks one) starts over here, before
     // its document is drawn.
@@ -429,11 +450,33 @@ void DialogWindows::ShowTheDialog(const Ui::DialogView& view)
 
 void DialogWindows::Draw(Ui::DialogLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
 {
+    if (layer == Ui::DialogLayer::Panels)
+    {
+        if (!m_panelOpen)
+            return;
+        m_panelLayers->Show(0, canvas);
+        m_panelLayers->Draw(0, canvas, list);
+        return;
+    }
     if (m_openLayer != layer)
         return;
     const auto index = static_cast<std::size_t>(layer);
     m_layers->Show(index, canvas);
     m_layers->Draw(index, canvas, list);
     m_zones.Drawn();
+}
+
+void DialogWindows::ShowTheMoveWindow(const Hud::MoveWindowView& view)
+{
+    m_moveModel.Fill(view);
+    m_moveOpen = view.open;
+}
+
+void DialogWindows::DrawTheMoveWindow(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
+{
+    if (!m_moveOpen)
+        return;
+    m_moveLayers->Show(0, canvas);
+    m_moveLayers->Draw(0, canvas, list);
 }
 } // namespace Client::GameGui

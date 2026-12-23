@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Ui/DialogView.h"
 
+#include <cstdint>
 #include <string>
 
 // The guild drawings (CL9 milestone 8, phase 2; 06 § El gremio en pantalla): the war score, the HUD's 2nd child
@@ -58,6 +59,15 @@ DrawThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog, Gu
 // `frameRows` rows of 40 from `frameTop` and a last one of `frameHeight` (below the 40ths), between two edges of 5.
 [[nodiscard]] GAME_API Core::Expected<Ui::DialogView, std::string>
 FillThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog, GuildState& guild);
+
+// The last, partial row of the panels' box (0x6577c5..0x6577e8), `frameHeight` of the view: its height on the screen
+// and the bottom of its art.
+struct PanelBoxRest
+{
+    float height = 0.0f;
+    float dv = 0.0f;
+};
+[[nodiscard]] GAME_API PanelBoxRest PanelBoxRestOf(std::int32_t frameHeight);
 
 // The drawing of an open panels' dialog from its view (until its document replaces it).
 GAME_API void DrawThePanelView(Ui::GameHudContext& context, const Ui::DialogView& view);

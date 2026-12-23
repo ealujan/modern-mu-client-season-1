@@ -1,6 +1,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -879,8 +880,8 @@ protected:
         }
     }
 
-    // Whether the dialog of `world` is drawn by a document: the Esc menu, the notices, the boxes, the questions and the
-    // mix.
+    // Whether the dialog of `world` is drawn by a document: the Esc menu, the notices, the boxes, the questions, the
+    // mix, the panels' dialog and /move.
     static bool DrawnByADocument(const DialogScene& scene, const DialogState& state)
     {
         static const auto Documented = [&scene]
@@ -892,6 +893,8 @@ protected:
             states.insert(states.end(), mix.begin(), mix.end());
             return states;
         }();
+        if (state.piece == DialogPiece::PanelDialog || state.piece == DialogPiece::Move)
+            return true;
         return state.piece == DialogPiece::Dialogs && std::ranges::find(Documented, &state) != Documented.end();
     }
 
@@ -908,7 +911,7 @@ protected:
             if (!alsoWithout)
                 drawn.insert(drawn.end(), point.art.begin(), point.art.end());
         }
-        ASSERT_FALSE(recorded.empty());
+        // /move has no art of its own: none may appear.
         Client::Tests::ExpectTheSameVertices(drawn, recorded);
     }
 
@@ -1417,6 +1420,28 @@ TEST(DialogSkinPresses, AMovedJewelMovesItsClick)
                                              .reach = {.open = 0xa2, .line = "jewel=0/1/255/"}}));
         scene.End();
     }
+}
+
+// The game scene opens the panels' dialog's and the /move window's documents and draws each on its canvas: the box's
+// first piece at x 214 of the Hud, the window's background at x 1 of the Left canvas.
+TEST(DialogSkinPresses, TheGameDrawsThePanelsDialogAndMoveWithTheirDocuments)
+{
+    constexpr Client::Core::PixelSize Screen{1920, 1080};
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Screen);
+    Client::Tests::DialogPressScene scene(Screen);
+    scene.Begin();
+    ASSERT_FALSE(testing::Test::HasFatalFailure());
+    for (const auto& [state, x] : {std::pair{"panels-ok", layout.Transform(Client::Render::Canvas::Hud).X(214.0f)},
+                                   std::pair{"move", layout.Transform(Client::Render::Canvas::Left).X(1.0f)}})
+    {
+        SCOPED_TRACE(state);
+        scene.ResetTheWorld();
+        scene.OpenTheState(state);
+        static_cast<void>(scene.Frame(state));
+        const std::vector<float> starts = scene.GuiStartsOfTheLastFrame();
+        EXPECT_EQ(std::ranges::count(starts, x), 1);
+    }
+    scene.End();
 }
 
 INSTANTIATE_TEST_SUITE_P(Groups, DialogPresses, testing::ValuesIn(PressRuns()));

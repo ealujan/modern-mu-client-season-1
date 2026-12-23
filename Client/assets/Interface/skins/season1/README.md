@@ -239,4 +239,12 @@ open dialog's word (`modo-mezcla`, `joyas-menu`, `joyas-eleccion`, `joyas-separa
 .joyas-menu .sitio[zona="cancelar"] .dentro { left: 30dp; }
 ```
 
-The panels' dialog is still drawn by the game.
+The panels' dialog is `dialogo-paneles.rml`, over its own model (`panels`), with the old windows' button
+(`boton-viejo.rml`). Its box is `.paneles-caja`, the plate behind the text field `.paneles-fondo`, and the timer
+`#paneles-reloj-fondo` and `#paneles-reloj`. Each of its two buttons is a `.sitio` with one `.dentro`.
+
+The /move window is `mover.rml`, over its own model (`move`), on the left canvas. Its backgrounds are `#mover-fondo`,
+`#mover-cierre` and `.mover-encima` (the row under the mouse), and the colors of its texts are written in the document.
+
+Neither of these two has a `mu-zone` yet: the game takes their clicks where the original draws, so moving a button or a
+row in a skin does not move where it is pressed.

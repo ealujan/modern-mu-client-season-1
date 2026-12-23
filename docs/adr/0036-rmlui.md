@@ -164,6 +164,11 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   vertex by vertex (`test_season1_dialogs`). Its clicks come from its zones (Task 11), the original's boxes until the
   first draw after each opening, and the bundle list's arithmetic runs from where its zone `lista` stands
   (`test_dialog_zones`).
+- **Step 6, the panels' dialog and the /move window (dialogs Task 13).** They are `dialogo-paneles.rml` (model
+  `panels`) and `mover.rml` (model `move`), models of their own so that the dialogs' openings and zones are not touched.
+  `test_dialog_pixels` proves them: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
+  1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex (`test_season1_dialogs`). The game
+  still takes their clicks.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

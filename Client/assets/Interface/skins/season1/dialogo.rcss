@@ -102,3 +102,9 @@ mu-img[tint="claro"], mu-text[tint="claro"] { mu-tint: 0.8 0.8 0.8 1; }
 mu-img[tint="gris"], mu-text[tint="gris"] { mu-tint: 0.5 0.5 0.5 1; }
 mu-img[tint="elegido"], mu-text[tint="elegido"] { mu-tint: 1 1 0.2 1; }
 .velo-fondo { left: 0dp; top: 0dp; height: 13dp; mu-tint: 1 1 1 0.5; }
+
+/* dialogo-paneles.rml: the panels' dialog. */
+.paneles-caja { left: 214dp; width: 213dp; }
+.paneles-fondo { height: 18dp; }
+#paneles-reloj-fondo { left: 245dp; width: 150dp; height: 12dp; }
+#paneles-reloj { left: 241dp; height: 12dp; }

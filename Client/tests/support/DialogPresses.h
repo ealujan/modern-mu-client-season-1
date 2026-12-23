@@ -176,6 +176,8 @@ public:
     void Packet(std::vector<std::byte> plain);
     // One frame whose line the case keeps.
     std::string Frame(std::string_view label);
+    // The screen x of the first vertex of each of the GUI's draws in the last frame.
+    [[nodiscard]] std::vector<float> GuiStartsOfTheLastFrame() const;
 
     // The world as a case starts: no dialog, no click waiting, the fields empty.
     void ResetTheWorld();

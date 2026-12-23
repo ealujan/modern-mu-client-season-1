@@ -164,11 +164,9 @@ void DrawTheDialogBox(Render::SpriteBatch& sprites, std::int32_t height, std::in
     }
     if (rest > rows * BoxRowStep)
     {
-        // 0x6577c5..0x6577e8: the product stays on the x87 and is stored as a float twice; with a small rest, exact.
-        const double scaled = static_cast<double>(rest - rows * BoxRowStep) * static_cast<double>(BoxRestScale);
-        const float last = F32(scaled * static_cast<double>(BoxRow));
-        Quad(sprites, BoxRowSlot, BoxX, y, BoxWidth, last, BoxDu, F32(scaled * static_cast<double>(BoxDv)));
-        y = F32(static_cast<double>(last) + static_cast<double>(y));
+        const PanelBoxRest last = PanelBoxRestOf(rest - rows * BoxRowStep);
+        Quad(sprites, BoxRowSlot, BoxX, y, BoxWidth, last.height, BoxDu, last.dv);
+        y = F32(static_cast<double>(last.height) + static_cast<double>(y));
     }
     Quad(sprites, BoxEdgeSlot, BoxX, y, BoxWidth, BoxEdge, BoxDu, BoxDv);
     sprites.SetColor(White);
@@ -691,6 +689,13 @@ Core::Expected<Ui::DialogView, std::string> FillThePanelDialog(Ui::GameHudContex
         FillTheTimer(context, dialog, y, view);
     FillTheDialogButtons(context, dialog, view);
     return view;
+}
+
+PanelBoxRest PanelBoxRestOf(std::int32_t frameHeight)
+{
+    // The product stays on the x87 and is stored as a float twice; with a small rest, exact.
+    const double scaled = static_cast<double>(frameHeight) * static_cast<double>(BoxRestScale);
+    return {.height = F32(scaled * static_cast<double>(BoxRow)), .dv = F32(scaled * static_cast<double>(BoxDv))};
 }
 
 void DrawThePanelView(Ui::GameHudContext& context, const Ui::DialogView& view)
