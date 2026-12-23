@@ -40,5 +40,5 @@ The bottom bar's four documents take no input (`pointer-events: none`): the game
 effects, and asks the documents whether the mouse is in a zone where its steps and helps once compared it with a
 rectangle. The steps run before the drawing, so they read the zones laid out by the last frame. The documents draw in
 this order, between ported pieces: `barra-fondo.rml` (dragons and strips), `barra-medidores.rml` (experience, AG),
-`barra.rml` (orbs, buttons, numbers, up to the friends' icons) and `barra-frente.rml` (the rest, skill and skill list
-included). Moving a bar zone in a skin moves its click, which is how a window of the bar is made different.
+`barra.rml` (orbs, buttons, up to the friends' icons) and `barra-frente.rml` (the numbers, the rest, skill and skill
+list included). Moving a bar zone in a skin moves its click, which is how a window of the bar is made different.
