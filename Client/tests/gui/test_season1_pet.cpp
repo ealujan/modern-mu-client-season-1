@@ -2,6 +2,8 @@
 #include "Gui/PetWindows.h"
 #include "Kernel/WindowLayouts.h"
 #include "Pets/PetView.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
 #include "support/GoldenDir.h"
@@ -11,6 +13,7 @@
 #include "support/PortedBar.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/CharacterScenes.h"
+#include "support/FontRecord.h"
 
 #include <gtest/gtest.h>
 
@@ -21,7 +24,9 @@
 #include <format>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -157,6 +162,67 @@ TEST_F(Season1PetTest, TheDocumentsLayoutIsTheOriginals)
         ASSERT_NE(windows.pet, nullptr);
         ExpectTheOriginalsPlace(windows);
     }
+}
+
+// The fonts the ported drawing used (0x424160 and 0x418460): views that show every text between them, each its own,
+// so that each is told apart. The title is also the raven's tab.
+std::vector<Pets::PetView> ViewsOfEveryText()
+{
+    Pets::PetView horse;
+    horse.characterOpen = true;
+    horse.windowOpen = true;
+    horse.buttonHelp = {.shown = true, .text = "button help"};
+    horse.closeHelp = {.shown = true, .text = "close help"};
+    horse.title = "title";
+    horse.horseName = "horse tab";
+    horse.content = Pets::PetContent::Horse;
+    horse.name = "horse name";
+    horse.level = "level";
+    horse.lines = {{.text = "line"}};
+
+    Pets::PetView raven = horse;
+    raven.tab = 1;
+    raven.content = Pets::PetContent::Raven;
+    raven.name = "raven name";
+    raven.commandsShown = true;
+    raven.commandsTitle = "commands";
+    raven.commands = {"attack", "follow", "wait", "defend"};
+    raven.commandHelp = 0;
+    raven.commandHelpText = "command help";
+
+    Pets::PetView none = horse;
+    none.content = Pets::PetContent::NoHorse;
+    none.missing = "missing";
+    return {horse, raven, none};
+}
+
+TEST_F(Season1PetTest, EachTextHasThePortedWindowsFont)
+{
+    Tests::FontRecord fonts;
+    Tests::SkinDocuments documents(Xga, fonts.Letters());
+    const std::unique_ptr<PetWindows> window = documents.OpenWindows<PetWindows>();
+    ASSERT_NE(window, nullptr);
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(Xga);
+    const Render::CanvasTransform right = layout.Transform(Render::Canvas::Right);
+    const Render::CanvasTransform rightTop = layout.Transform(Render::Canvas::RightTop);
+
+    for (const Pets::PetView& view : ViewsOfEveryText())
+    {
+        ASSERT_TRUE(window->Show(PetLayer::Window, view, right).has_value());
+        window->Draw(PetLayer::Window, right, documents.list);
+    }
+    Pets::PetView label;
+    label.ravenShown = true;
+    label.ravenName = "raven label";
+    label.orderHelp = {.shown = true, .text = "order help"};
+    static_cast<void>(window->Show(PetLayer::Raven, label, rightTop));
+    window->Draw(PetLayer::Raven, rightTop, documents.list);
+
+    EXPECT_EQ(fonts.Drawn(), (std::set<std::string>{
+                                 "normal: button help", "normal: close help", "bold: title", "bold: horse tab",
+                                 "bold: horse name", "bold: level", "bold: line", "bold: raven name", "bold: commands",
+                                 "bold: attack", "bold: follow", "bold: wait", "bold: defend", "normal: command help",
+                                 "bigbold: missing", "bold: raven label", "normal: order help"}));
 }
 
 TEST_F(Season1PetTest, TheLayoutFollowsAResize)

@@ -118,7 +118,8 @@ std::vector<std::string> DecodedGuiTexts(const Render::GuiDrawList& list, const 
     // (of the letters a texture holds) ends goes on the same text, and so does a strip without letters after one that
     // shows its whole texture, or the letters after such a strip. This is a heuristic: two separate texts laid edge to
     // edge in one of those ways would be joined too. The pieces of a centered line with letters in both, and fewer than
-    // a full one in the first, stay apart, as the recordings have them.
+    // a full one in the first, stay apart, as the recordings have them. The blank tiles that go on a faint one are that
+    // faint text's: an empty text laid edge to edge with a faint box of a whole texture is left out with it.
     constexpr int FullBoxLetters =
         (Render::Text::TextBoxWidth + CodedLetters::LetterWidth - 1) / CodedLetters::LetterWidth;
     constexpr float WholeTexture = 0.999f;
@@ -127,6 +128,9 @@ std::vector<std::string> DecodedGuiTexts(const Render::GuiDrawList& list, const 
     bool lastWasFull = false;
     bool lastWasWhole = false;
     glm::vec2 lastRight{};
+    std::optional<glm::vec2> faintRight;
+    const auto touches = [](glm::vec2 right, glm::vec2 left)
+    { return std::abs(left.x - right.x) < SameEdge && std::abs(left.y - right.y) < SameEdge; };
     for (const Render::GuiDrawCommand& command : list.Commands())
     {
         if (!command.texture.has_value() || !IsGuiText(*command.texture))
@@ -135,10 +139,13 @@ std::vector<std::string> DecodedGuiTexts(const Render::GuiDrawList& list, const 
         const DrawnBox box = BoxOf(list, command);
         // A faint text is left out; an empty one is a text too, since its strip is drawn.
         const auto loaded = store.Find(*command.texture);
-        if (text.empty() && loaded.has_value() && !HasNoInk(loaded->texture, box.shown))
+        const bool faint = text.empty() && loaded.has_value() && !HasNoInk(loaded->texture, box.shown);
+        if (faint || (text.empty() && faintRight.has_value() && touches(*faintRight, box.left)))
+        {
+            faintRight = box.shown.x > WholeTexture ? std::optional(glm::vec2{box.right.x, box.left.y}) : std::nullopt;
             continue;
-        const bool beside = !texts.empty() && std::abs(box.left.x - lastRight.x) < SameEdge &&
-                            std::abs(box.left.y - lastRight.y) < SameEdge;
+        }
+        const bool beside = !texts.empty() && touches(lastRight, box.left);
         const bool continues = beside && (lastWasFull || (lastWasWhole && (text.empty() || texts.back().empty())));
         lastWasFull = static_cast<int>(text.size()) == FullBoxLetters;
         lastWasWhole = box.shown.x > WholeTexture;
