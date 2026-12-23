@@ -2,6 +2,8 @@
 #include "Gui/CharacterWindows.h"
 #include "Hud/CharacterView.h"
 #include "Kernel/WindowLayouts.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
 #include "support/CharacterDocuments.h"
