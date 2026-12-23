@@ -67,6 +67,6 @@ enum class MessageLayer : std::uint8_t
 // is drawn.
 struct MessagePorts
 {
-    std::function<void(MessageLayer layer, const MessagesView& view, bool inTheGame)> show;
+    std::function<void(MessageLayer layer, const MessagesView& view)> show;
 };
 } // namespace Client::Ui

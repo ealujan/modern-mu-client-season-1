@@ -57,18 +57,18 @@ protected:
     // `state` drawn through ports that keep the views.
     DrawnChat Drawn(const ChatState& state, Client::Core::PixelSize screen, Shown& shown)
     {
-        return Client::Tests::DrawnChatState(
-            state, screen, m_data,
-            [&shown](Client::Tests::ChatScene& scene)
-            {
-                scene.world.States().chat.messagePorts.show =
-                    [&scene, &shown](MessageLayer layer, const MessagesView& view, bool /*inTheGame*/)
-                {
-                    shown.layers.push_back(layer);
-                    (layer == MessageLayer::Notices ? shown.notices : shown.area) = view;
-                    shown.frame = scene.world.Hud().messageFrame;
-                };
-            });
+        return Client::Tests::DrawnChatState(state, screen, m_data,
+                                             [&shown](Client::Tests::ChatScene& scene)
+                                             {
+                                                 scene.world.States().chat.messagePorts.show =
+                                                     [&scene, &shown](MessageLayer layer, const MessagesView& view)
+                                                 {
+                                                     shown.layers.push_back(layer);
+                                                     (layer == MessageLayer::Notices ? shown.notices : shown.area) =
+                                                         view;
+                                                     shown.frame = scene.world.Hud().messageFrame;
+                                                 };
+                                             });
     }
 
     Shown ShownBy(std::string_view name)

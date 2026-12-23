@@ -51,7 +51,12 @@ TEST_F(MessageScenesTest, ThePressesDoWhatTheyDid)
     const std::size_t points = m_guiPoints.size();
     const std::vector<std::string> played = PlayedStretch(MessagesInTheGame());
     ExpectTheRecordedLines(played, "presses-game.txt");
-    EXPECT_GT(m_guiPoints.size(), points);
+    // The documents drew them: some flush of the stretch holds the named row's text.
+    EXPECT_TRUE(std::any_of(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
+                            [](const GuiPoint& point) {
+                                return std::ranges::any_of(point.texts, [](const std::string& text)
+                                                           { return text.starts_with("Zorzal"); });
+                            }));
 }
 
 // The scene opens the messages' documents when it enters and closes them when it leaves; the ports that draw them live

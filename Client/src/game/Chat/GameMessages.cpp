@@ -121,10 +121,10 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
     Ui::MessagesView filled;
     // Set before the first show: both shows hand the same view.
     filled.areaShown = !inTheGame || world.GameUi().chatModes.placement == 1;
-    const auto show = [&chat, &filled, inTheGame](Ui::MessageLayer layer)
+    const auto show = [&chat, &filled](Ui::MessageLayer layer)
     {
         if (chat.messagePorts.show)
-            chat.messagePorts.show(layer, filled, inTheGame);
+            chat.messagePorts.show(layer, filled);
     };
     {
         // The notices are centered on the center canvas (ADR 0031), the game's Hud in the game; the area stays on the

@@ -63,6 +63,7 @@
 #include "support/JpegVectors.h"
 #include "support/LetterMeasure.h"
 #include "support/CodedLetters.h"
+#include "support/DocumentBar.h"
 #include "support/GuiFlushQuads.h"
 #include "support/GuiParity.h"
 #include "support/RecordingFrameTarget.h"
@@ -1881,9 +1882,19 @@ TEST(LoginSceneSessionTest, TheWindowsGetTheBatchTheMessagesLeft)
     tested.socket.reads = {ServerList({400})};
     tested.Step();
     ASSERT_EQ(tested.session.State(), SessionState::ChoosingServer);
+    Client::Ui::MessageAreaState& area = world.States().chat.area;
+    area.notices[0] = Client::Ui::NoticeRow{.text = "aviso", .highlighted = 1};
+    area.noticeCount = 1;
+    area.rows[static_cast<std::size_t>(area.firstShown)] =
+        Client::Ui::MessageAreaRow{.name = "Zorzal", .text = "hola", .type = Client::Ui::ChatMessage};
+    area.count = 120;
     std::vector<Client::Tests::BatchHandOff> atEachFlush;
-    tested.target.onGui = [&tested, &atEachFlush](const Client::Render::GuiDrawList&)
-    { atEachFlush.push_back(Client::Tests::HandOffOf(tested.target.Sprites())); };
+    std::vector<std::vector<std::string>> texts;
+    tested.target.onGui = [&tested, &atEachFlush, &texts](const Client::Render::GuiDrawList& list)
+    {
+        atEachFlush.push_back(Client::Tests::HandOffOf(tested.target.Sprites()));
+        texts.push_back(Client::Tests::DecodedGuiTexts(list, tested.documents.store));
+    };
 
     static_cast<void>(tested.Frame());
 
@@ -1895,5 +1906,9 @@ TEST(LoginSceneSessionTest, TheWindowsGetTheBatchTheMessagesLeft)
     EXPECT_TRUE(out.alphaTest);
     EXPECT_EQ(out.color.red, 1.0f);
     EXPECT_EQ(out.color.alpha, 1.0f);
+    // The scene's own draw: the notice and the row in their flushes, read as drawn.
+    ASSERT_GT(texts.size(), AfterTheArea);
+    EXPECT_NE(std::ranges::find(texts[1], "aviso"), texts[1].end()) << testing::PrintToString(texts[1]);
+    EXPECT_NE(std::ranges::find(texts[2], "Zorzal: hola"), texts[2].end()) << testing::PrintToString(texts[2]);
 }
 } // namespace

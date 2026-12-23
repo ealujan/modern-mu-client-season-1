@@ -22,8 +22,7 @@ ScopedMessagePorts::ScopedMessagePorts(Chat::ChatRuntime& chat, GameGui::Message
 {
     if (windows == nullptr)
         return;
-    m_chat.messagePorts.show =
-        [windows, &canvas](Ui::MessageLayer layer, const Ui::MessagesView& view, bool /*inTheGame*/)
+    m_chat.messagePorts.show = [windows, &canvas](Ui::MessageLayer layer, const Ui::MessagesView& view)
     {
         // The canvas the draw set for the layer (ADR 0031).
         const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();

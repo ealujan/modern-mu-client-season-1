@@ -1081,8 +1081,7 @@ void WatchTheMessages(ChatScene& scene, std::vector<std::string>& texts)
     if (!ports.show)
         return;
     auto inner = std::move(ports.show);
-    ports.show =
-        [&texts, inner = std::move(inner)](Ui::MessageLayer layer, const Ui::MessagesView& view, bool inTheGame)
+    ports.show = [&texts, inner = std::move(inner)](Ui::MessageLayer layer, const Ui::MessagesView& view)
     {
         if (layer == Ui::MessageLayer::Notices)
         {
@@ -1094,7 +1093,7 @@ void WatchTheMessages(ChatScene& scene, std::vector<std::string>& texts)
             for (const Ui::MessageLine& line : view.area)
                 AddTheText(texts, line.text);
         }
-        inner(layer, view, inTheGame);
+        inner(layer, view);
     };
 }
 

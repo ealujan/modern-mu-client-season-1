@@ -38,7 +38,7 @@ struct MessageDocuments
         drawn.clear();
         pieces.clear();
         Ui::MessagePorts ports;
-        ports.show = [this, &scene, &art](Ui::MessageLayer layer, const Ui::MessagesView& view, bool /*inTheGame*/)
+        ports.show = [this, &scene, &art](Ui::MessageLayer layer, const Ui::MessagesView& view)
         {
             const Render::CanvasTransform on = scene.sprites.ActiveCanvas();
             windows->Show(layer, view, on);

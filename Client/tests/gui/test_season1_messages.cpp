@@ -170,7 +170,7 @@ TEST_F(Season1MessagesTest, EveryKindOfRowHasItsColorsSwappedOrNot)
                                                   .swapped = swapped,
                                                   .inheritedText = InheritedText,
                                                   .inheritedBackground = InheritedBackground}}};
-            messages.Ports(scene, *m_art).show(Ui::MessageLayer::Area, view, true);
+            messages.Ports(scene, *m_art).show(Ui::MessageLayer::Area, view);
             const Render::PackedColor text{swapped ? colors.background : colors.text};
             const Render::PackedColor background{swapped ? colors.text : colors.background};
             scene.drawer.Draw(0, 13, "Zorzal: hola",
@@ -211,7 +211,7 @@ TEST_F(Season1MessagesTest, AnInheritedRowDrawsHoveredAndAfterASwappedOne)
                                           .swapped = false,
                                           .inheritedText = ChatBackground,
                                           .inheritedBackground = ChatText}}};
-    messages.Ports(scene, *m_art).show(Ui::MessageLayer::Area, view, true);
+    messages.Ports(scene, *m_art).show(Ui::MessageLayer::Area, view);
     // Both rows come out with the chat's colours swapped.
     const Render::Text::TextStyle style{
         .font = Render::Text::FontKind::Normal,

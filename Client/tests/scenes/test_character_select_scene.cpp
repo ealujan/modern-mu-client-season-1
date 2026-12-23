@@ -84,6 +84,7 @@
 #include "support/CharacterPackets.h"
 #include "support/EffectTextures.h"
 #include "support/FakeClock.h"
+#include "support/DocumentBar.h"
 #include "support/FakeTextureStore.h"
 #include "support/GateFiles.h"
 #include "support/ItemFiles.h"
@@ -3666,11 +3667,21 @@ TEST(CharacterSelectSceneTest, EscWithAListOpenKeepsThePanel)
     EXPECT_TRUE(selection.gui.PanelOpen());
 }
 // The batch at each GUI flush of a frame, what the piece drawing there gets.
-std::vector<Client::Tests::BatchHandOff> HandOffsAtTheGuiFlushes(Harness& tested)
+// What a frame's GUI flushes found in the batch and the texts each one drew.
+struct GuiFlushes
 {
-    std::vector<Client::Tests::BatchHandOff> atEachFlush;
-    tested.target.onGui = [&tested, &atEachFlush](const Client::Render::GuiDrawList&)
-    { atEachFlush.push_back(Client::Tests::HandOffOf(tested.target.Sprites())); };
+    std::vector<Client::Tests::BatchHandOff> handOffs;
+    std::vector<std::vector<std::string>> texts;
+};
+
+GuiFlushes HandOffsAtTheGuiFlushes(Harness& tested)
+{
+    GuiFlushes atEachFlush;
+    tested.target.onGui = [&tested, &atEachFlush](const Client::Render::GuiDrawList& list)
+    {
+        atEachFlush.handOffs.push_back(Client::Tests::HandOffOf(tested.target.Sprites()));
+        atEachFlush.texts.push_back(Client::Tests::DecodedGuiTexts(list, tested.documents->store));
+    };
     static_cast<void>(tested.Frame());
     tested.target.onGui = {};
     return atEachFlush;
@@ -3688,7 +3699,7 @@ TEST(CharacterSelectSceneTest, TheSelectionBalloonsGetAlphaAfterTheMessages)
     const auto expectAlpha = [&tested](std::string_view when)
     {
         SCOPED_TRACE(when);
-        const std::vector<Client::Tests::BatchHandOff> atEachFlush = HandOffsAtTheGuiFlushes(tested);
+        const std::vector<Client::Tests::BatchHandOff> atEachFlush = HandOffsAtTheGuiFlushes(tested).handOffs;
         constexpr std::size_t Balloons = 2;
         ASSERT_GT(atEachFlush.size(), Balloons);
         const Client::Tests::BatchHandOff& in = atEachFlush[Balloons];
@@ -3707,6 +3718,11 @@ TEST(CharacterSelectSceneTest, TheSelectionBalloonsGetAlphaAfterTheMessages)
         Client::Ui::MessageAreaRow{.name = "Zorzal", .text = "hola", .type = Client::Ui::ChatMessage};
     area.count = 120;
     expectAlpha("a notice and a row");
+    // The scene's own draw: the notice in the first flush and the row in the second, read as drawn.
+    const std::vector<std::vector<std::string>> texts = HandOffsAtTheGuiFlushes(tested).texts;
+    ASSERT_GT(texts.size(), 1u);
+    EXPECT_NE(std::ranges::find(texts[0], "aviso"), texts[0].end()) << testing::PrintToString(texts[0]);
+    EXPECT_NE(std::ranges::find(texts[1], "Zorzal: hola"), texts[1].end()) << testing::PrintToString(texts[1]);
     area = {};
     expectAlpha("the messages gone");
 }
