@@ -10,6 +10,7 @@
 #include "Core/Expected.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ReferenceScreen.h"
+#include "Hud/BarView.h"
 #include "Hud/ModuleStates.h"
 #include "Kernel/CrywolfGlobals.h"
 #include "Kernel/PetStats.h"
@@ -1804,8 +1805,8 @@ void PointAtTheSkill(const Ui::GameUiContext& context, std::uint8_t index, std::
 }
 
 // 0x420e90: with the raven (+0x430), the four buttons of its orders (skills 0x78 to 0x7b), 0x20 apart from x 0x100,
-// with y from 0x14a to 0x16e.
-void StepThePetOrderButtons(const Ui::GameUiContext& context)
+// at y 0x14a; each is the bar's zone of its column.
+void StepThePetOrderButtons(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     const Kernel::ActorState& hero = context.world.Hero();
     if (!hero.darkSpirit)
@@ -1816,7 +1817,7 @@ void StepThePetOrderButtons(const Ui::GameUiContext& context)
     for (std::uint8_t order = 0; order < OrderCount; ++order)
     {
         const std::int32_t x = 0x100 + Width * order;
-        if (InRect(context, x, 0x14a, x + Width, 0x16e))
+        if (InBarZone(states.bar, BarZone::RavenOrder, order))
             PointAtTheSkill(context, static_cast<std::uint8_t>(FirstOrder + order), x + 0x10, 0x14a);
     }
 }
@@ -1852,9 +1853,9 @@ void StepTheSkillKeys(const Ui::GameUiContext& context, std::uint8_t index)
 
 // 0x5a070e..0x5a1098: the open list. For each of the 64 skills there are, except 0x43 to 0x48 and those with
 // Skill.bmd's +0x31 at 1 (with its entry opened and closed: 60 rand() if it closes it at 0), a 32 × 42 icon in rows of
-// up to 20 centered at x 320 from y 0x172, the second 0x34 higher. Under the mouse, its tooltip and its click
-// (PointAtTheSkill) and the keys (StepTheSkillKeys). Then, the raven order buttons (0x420e90).
-Core::Expected<void, std::string> StepTheSkillList(const Ui::GameUiContext& context)
+// up to 20 centered at x 320 from y 0x172, the second 0x34 higher. With the mouse in the bar's zone of its slot, its
+// tooltip and its click (PointAtTheSkill) and the keys (StepTheSkillKeys). Then, the raven order buttons (0x420e90).
+Core::Expected<void, std::string> StepTheSkillList(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     const Kernel::OwnCharacterRecord& own = context.world.OwnCharacter();
     constexpr std::int32_t RowSize = 0x14;
@@ -1892,12 +1893,12 @@ Core::Expected<void, std::string> StepTheSkillList(const Ui::GameUiContext& cont
         const std::int32_t x = (column + 10) * 32 - width * 32 / 2;
         ++shown;
         ++column;
-        if (!InRect(context, x, y, x + 0x20, y + 0x2a))
+        if (!InBarZone(states.bar, BarZone::SkillList, index))
             continue;
         PointAtTheSkill(context, index, x + 0x10, y);
         StepTheSkillKeys(context, index);
     }
-    StepThePetOrderButtons(context);
+    StepThePetOrderButtons(context, states);
     return {};
 }
 
@@ -1966,14 +1967,14 @@ bool ChooseTheSkillByKey(const Ui::GameUiContext& context, std::uint8_t number)
 }
 
 // 0x5a05e5..0x5a10e2: the skill bar. Opens the own record even with no skills and closes it at the end.
-Core::Expected<void, std::string> StepTheSkillBar(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheSkillBar(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     Ui::GameUiState& ui = context.world.GameUi();
     const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
     if (context.world.OwnCharacter().byte6a == 0)
         return {};
     // 0x5a066c..0x5a06f9: the bar's button.
-    if (InRect(context, 0x130, 0x1bc, 0x150, 0x1e0))
+    if (InBarZone(states.bar, BarZone::Skill))
     {
         ui.skillTooltipX = 0x140;
         ui.tooltipCanvas = context.canvas.canvas;
@@ -1992,7 +1993,7 @@ Core::Expected<void, std::string> StepTheSkillBar(const Ui::GameUiContext& conte
     if (auto siege = CastleSiege::StepTheBattleSkill(context); !siege.HasValue())
         return siege;
     if (ui.skillListOpen != 0)
-        return StepTheSkillList(context);
+        return StepTheSkillList(context, states);
     return {};
 }
 
@@ -2149,8 +2150,9 @@ Core::Expected<void, std::string> StepTheMacros(const Ui::GameUiContext& context
     return Chat::SayTheMacros(*context.chat, pressed);
 }
 
-// 0x5a03c3..0x5a05e5: the HUD buttons, each with its rectangle: closes it if open, otherwise opens it.
-Core::Expected<void, std::string> StepTheHudButtons(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+// 0x5a03c3..0x5a05e5: the HUD buttons, each the bar's zone of its name: closes it if open, otherwise opens it.
+Core::Expected<void, std::string> StepTheHudButtons(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                    Ui::PanelRegistry& panels)
 {
     Kernel::MouseState& mouse = context.world.Mouse();
     if (!mouse.pendingClick)
@@ -2158,19 +2160,19 @@ Core::Expected<void, std::string> StepTheHudButtons(const Ui::GameUiContext& con
     struct HudButton
     {
         Ui::PanelId id;
-        std::int32_t left, top, right, bottom;
+        std::string_view zone;
     };
     constexpr std::array<HudButton, 6> Buttons{{
-        {Ui::GuildPanel, 0x246, 0x1cb, 0x27a, 0x1dd},
-        {Ui::PartyPanel, 0x15c, 0x1c4, 0x174, 0x1dc},
-        {Ui::CharacterPanel, 0x17b, 0x1c4, 0x193, 0x1dc},
-        {Ui::InventoryPanel, 0x19a, 0x1c4, 0x1b2, 0x1dc},
-        {Ui::FriendsPanel, 0x246, 0x1b3, 0x27a, 0x1c5},
-        {Ui::CommandsPanel, 6, 0x1b2, 0x3b, 0x1c5},
+        {Ui::GuildPanel, BarZone::Guild},
+        {Ui::PartyPanel, BarZone::Party},
+        {Ui::CharacterPanel, BarZone::Character},
+        {Ui::InventoryPanel, BarZone::Inventory},
+        {Ui::FriendsPanel, BarZone::Friends},
+        {Ui::CommandsPanel, BarZone::Commands},
     }};
     for (const HudButton& button : Buttons)
     {
-        if (!InRect(context, button.left, button.top, button.right, button.bottom))
+        if (!InBarZone(states.bar, button.zone))
             continue;
         mouse.pendingClick = false;
         if (auto toggled = Toggle(panels, button.id); !toggled.HasValue())
@@ -2198,8 +2200,8 @@ void StepTheSkillNumbers(const Ui::GameUiContext& context)
     }
 }
 
-// 0x5a2b47..0x5a32dd: the right click on the three quick slots, if the hero is not dying. A slot without its item in
-// the inventory (0x558110 gives −1) goes on with the next.
+// 0x5a2b47..0x5a32dd: the right click on the three quick slots, each the bar's zone of its index, if the hero is not
+// dying. A slot without its item in the inventory (0x558110 gives −1) goes on with the next.
 Core::Expected<void, std::string> StepTheQuickSlotClick(const Ui::GameUiContext& context, const ModuleStates& states,
                                                         Ui::PanelRegistry& panels)
 {
@@ -2209,8 +2211,7 @@ Core::Expected<void, std::string> StepTheQuickSlotClick(const Ui::GameUiContext&
     const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(context.world.Inventory().cells);
     for (std::int32_t slot = 0; slot < 3; ++slot)
     {
-        const std::int32_t left = 0xd0 + 0x1f * slot;
-        if (!ui.rightClick || !InRect(context, left, 0x1c4, left + 0x14, 0x1d8))
+        if (!ui.rightClick || !InBarZone(states.bar, BarZone::QuickSlot, slot))
             continue;
         ui.rightClick = false;
         auto found = Items::FindQuickSlotItem(context.world.Hud().quickSlots, cells, slot,
@@ -2373,9 +2374,9 @@ Core::Expected<void, std::string> StepTheKeysAndButtons(const Ui::GameUiContext&
         Ui::ScrollTheLog(states.chat.log, ui.chatModes, states.chat.log.rows);
     StepTheArrowKey(context, UpKey, -1);
     StepTheArrowKey(context, DownKey, 1);
-    if (auto buttons = StepTheHudButtons(context, panels); !buttons.HasValue())
+    if (auto buttons = StepTheHudButtons(context, states, panels); !buttons.HasValue())
         return buttons;
-    if (auto bar = StepTheSkillBar(context); !bar.HasValue())
+    if (auto bar = StepTheSkillBar(context, states); !bar.HasValue())
         return bar;
     StepTheSkillNumbers(context);
     if (auto macros = StepTheMacros(context); !macros.HasValue())

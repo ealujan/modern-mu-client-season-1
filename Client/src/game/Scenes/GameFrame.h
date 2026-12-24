@@ -6,6 +6,8 @@
 #include "Camera/GameCamera.h"
 #include "Core/PixelSize.h"
 #include "Guild/GuildMarks.h"
+#include "Hud/BarView.h"
+#include "Gui/BarWindows.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
 #include "Joints/EffectSpawner.h"
@@ -118,6 +120,9 @@ struct GameFrame
     // The options panel the Esc menu opens in place of dialog 0x93, and what it changes, which outlives its window.
     std::unique_ptr<GameGui::OptionsTarget> optionsTarget;
     GameGui::OptionsPanelWindow options;
+    // The bar's documents from Enter to Leave, with a GUI host, and the HUD's ports on them (BarPortsOf).
+    std::unique_ptr<GameGui::BarWindows> bar;
+    Hud::BarPorts barPorts;
     // The step's Enter kept a new screen in the options' question: the chat does not read it.
     bool enterTaken = false;
 };

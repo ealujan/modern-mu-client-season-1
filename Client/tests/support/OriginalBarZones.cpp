@@ -44,12 +44,12 @@ std::vector<OriginalBarZone> OriginalBarZones(const Hud::BarView& view)
     std::vector<OriginalBarZone> zones(FixedZones.begin(), FixedZones.end());
     for (const Hud::BarSkill& skill : view.skillList)
         zones.push_back(ListZone(skill, view.skillListWidth));
-    // 0x420e90: the raven's four orders, 32 apart from 256.
-    for (int order = 0; order < 4; ++order)
+    // 0x420e90: the raven's orders, 32 apart from 256, while the documents show them (the hero has the raven).
+    for (const Hud::BarSkill& order : view.ravenOrders)
     {
-        const int left = 256 + 32 * order;
+        const int left = 256 + 32 * order.column;
         zones.push_back(
-            {.name = "ravenOrder", .index = order, .left = left, .top = 330, .right = left + 32, .bottom = 366});
+            {.name = "ravenOrder", .index = order.column, .left = left, .top = 330, .right = left + 32, .bottom = 366});
     }
     // 0x5a2b47..0x5a32dd: the three quick slots, 31 apart from 208.
     for (int slot = 0; slot < 3; ++slot)
@@ -70,5 +70,28 @@ bool InOriginalBarZone(std::span<const OriginalBarZone> zones, std::string_view 
                                           zone.left <= reference.x && reference.x < zone.right &&
                                           zone.top <= reference.y && reference.y < zone.bottom;
                                });
+}
+
+OriginalBarPorts::OriginalBarPorts(const Ui::Point& mouse)
+    : m_mouse(mouse), m_zones(OriginalBarZones(Hud::BarView{})),
+      m_ports{.inZone = [this](std::string_view zone, int index)
+              { return InOriginalBarZone(m_zones, zone, index, m_mouse); },
+              .show =
+                  [this](Hud::BarLayer layer, const Hud::BarView& view)
+              {
+                  if (layer == Hud::BarLayer::Frente)
+                      Show(view);
+              }}
+{
+}
+
+void OriginalBarPorts::Show(const Hud::BarView& view)
+{
+    m_zones = OriginalBarZones(view);
+}
+
+const Hud::BarPorts* OriginalBarPorts::Ports() const
+{
+    return &m_ports;
 }
 } // namespace Client::Tests

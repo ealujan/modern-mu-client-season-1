@@ -22,6 +22,7 @@
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
 #include "support/Fnv1a.h"
+#include "support/OriginalBarZones.h"
 #include "support/RecordingSink.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -214,7 +215,8 @@ protected:
         state.setUp(*scene);
         scene->mouse = state.mouse;
         std::vector<LayerAtItsPoint> layers;
-        const Hud::BarPorts ports{.inZone = [](std::string_view /*zone*/, int /*index*/) { return false; },
+        const Tests::OriginalBarPorts original(scene->mouse);
+        const Hud::BarPorts ports{.inZone = original.Ports()->inZone,
                                   .show = [&layers, &scene](BarLayer layer, const Hud::BarView& view)
                                   { layers.push_back({.layer = layer, .view = view, .batch = scene->sprites}); }};
         const auto drawn = Hud(*scene, &ports);
