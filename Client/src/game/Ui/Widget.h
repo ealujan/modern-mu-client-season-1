@@ -33,6 +33,8 @@ struct GAME_API Rect
 
     // Like PtInRect: the left and top edges belong to the rectangle; the right and bottom ones do not.
     [[nodiscard]] bool Contains(Point point) const;
+    // The mouse tests of the original that keep all four edges.
+    [[nodiscard]] bool ContainsClosed(Point point) const;
 
     friend bool operator==(const Rect&, const Rect&) = default;
 };

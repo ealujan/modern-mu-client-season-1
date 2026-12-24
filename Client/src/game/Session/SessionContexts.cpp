@@ -128,7 +128,9 @@ Hud::ModuleStates HudModuleStatesOf(Kernel::WorldState& world)
                              .partyWindow = runtime.partyWindow,
                              .inventory = &runtime.inventoryPorts,
                              .commands = &runtime.commandsPorts,
-                             .character = &runtime.characterPorts};
+                             .character = &runtime.characterPorts,
+                             .dialogs = &runtime.dialogPorts,
+                             .move = &runtime.movePorts};
 }
 
 CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResources& resources,

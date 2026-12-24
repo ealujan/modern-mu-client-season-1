@@ -147,6 +147,7 @@ GameScene::~GameScene()
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);
     CloseTheParty(*m_frame);
+    CloseTheDialogs(*m_frame);
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
 }
@@ -194,6 +195,8 @@ Core::Expected<void, std::string> GameScene::Enter()
     if (auto opened = OpenTheQuests(*m_frame); !opened.HasValue())
         return opened;
     if (auto opened = OpenTheParty(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheDialogs(*m_frame); !opened.HasValue())
         return opened;
     if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
         return opened;
@@ -428,6 +431,8 @@ Particles::FrameSprites& FrameSpritesForDraw(GameFrame& frame)
 void GameScene::Leave()
 {
     m_frame->options.Close();
+    if (m_frame->context.world != nullptr)
+        m_frame->context.world->Dialogs().optionsPanel = false;
     m_frame->bar.reset();
     m_frame->barPorts = {};
     CloseTheInventory(*m_frame);
@@ -435,6 +440,7 @@ void GameScene::Leave()
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);
     CloseTheParty(*m_frame);
+    CloseTheDialogs(*m_frame);
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
     if (m_frame->context.states != nullptr)
