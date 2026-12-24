@@ -39,6 +39,13 @@ inline constexpr const char* ParityOutputVariable = "MU_PARITY_OUTPUT";
 // the frames, since the fonts read their file until they close.
 [[nodiscard]] Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder);
 
+// The frames' fonts from a real TrueType file (a picture a person reads needs real letters, not TinyFonts' squares).
+[[nodiscard]] Render::Frame::RasterizerFactory FontsFromFile(const std::filesystem::path& font);
+
+// A picture as a PNG file: `picture` is RGB rows from the bottom one, as ParityPictures holds them. A picture whose
+// size is not `size` writes nothing.
+void WritePicturePng(const std::filesystem::path& file, std::span<const std::uint8_t> picture, Core::PixelSize size);
+
 // What each backend drew, as its IScreenReader read it: RGB rows from the bottom one.
 struct ParityPictures
 {

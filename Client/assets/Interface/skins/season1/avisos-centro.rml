@@ -1,0 +1,14 @@
+<rml>
+<head>
+    <link type="text/rcss" href="avisos.rcss"/>
+</head>
+<!-- The centred notices (0x554810), bold and centred on 320, on the Hud canvas in the game and the center one at the
+     front end: the highlighted one steady, the others blinking between two strengths. -->
+<body data-model="messages">
+<div data-for="notice : notices">
+    <mu-text font="bold" align="center" mode="alpha" background="80000000" data-attr-text="notice.text"
+             data-attr-text-color="notice.kind == 'resaltado' ? 'ffc8ff64' : (notice.kind == 'encendido' ? 'ff50c8ff' : '8050c8ff')"
+             style="left: 320dp;" data-style-top="notice.top + 'dp'"/>
+</div>
+</body>
+</rml>

@@ -5,14 +5,16 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "support/RecordingTextDrawer.h"
+#include "Ui/MessageViews.h"
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <vector>
 
-// Client::Ui::DrawTheMessageArea (0x5554e0). The text is invented.
+// Client::Ui::FillTheMessageArea (0x5554e0). The text is invented.
 namespace
 {
 using Client::Core::PixelSize;
@@ -22,7 +24,7 @@ using Client::Render::Text::TextColors;
 using Client::Tests::RecordingTextDrawer;
 using Client::Ui::MessageAreaState;
 using Client::Ui::MessageAreaView;
-using Client::Ui::MessageDrawContext;
+using Client::Ui::MessageFillContext;
 using Client::Ui::MessageFrameState;
 
 constexpr PixelSize Screen640{640, 480};
@@ -44,15 +46,15 @@ protected:
 
     void DrawAt(std::uint8_t crywolfStage)
     {
-        m_text.texts.clear();
+        m_lines.clear();
         m_view.crywolfStage = crywolfStage;
-        const MessageDrawContext context{.sprites = m_sprites,
+        const MessageFillContext context{.sprites = m_sprites,
                                          .text = m_text,
                                          .dcFont = m_dcFont,
                                          .textColors = m_colors,
                                          .textWidth = m_textWidth,
                                          .textHeight = m_textHeight};
-        Client::Ui::DrawTheMessageArea(m_area, m_frame, context, m_view);
+        Client::Ui::FillTheMessageArea(m_area, m_frame, context, m_view, m_lines);
     }
 
     SpriteBatch m_sprites;
@@ -64,6 +66,7 @@ protected:
     MessageAreaState m_area;
     MessageFrameState m_frame;
     MessageAreaView m_view;
+    std::vector<Client::Ui::MessageLine> m_lines;
 };
 
 // 0x5554e0 reads 0x723c05: only with 3 or 4 the rows go 0x89 lower.
@@ -76,17 +79,17 @@ TEST_F(MessageAreaDrawTest, OnlyTheCrywolfStagesThreeAndFourLowerTheRows)
     {
         DrawAt(stage);
 
-        ASSERT_EQ(m_text.texts.size(), 2u) << "stage " << int{stage};
-        EXPECT_EQ(m_text.texts[0].y, CrywolfOffset) << "stage " << int{stage};
-        EXPECT_EQ(m_text.texts[1].y, 2 * RowHeight + CrywolfOffset) << "stage " << int{stage};
+        ASSERT_EQ(m_lines.size(), 2u) << "stage " << int{stage};
+        EXPECT_EQ(m_lines[0].top, CrywolfOffset) << "stage " << int{stage};
+        EXPECT_EQ(m_lines[1].top, 2 * RowHeight + CrywolfOffset) << "stage " << int{stage};
     }
     for (const std::uint8_t stage : std::initializer_list<std::uint8_t>{0, 1, 2, 5, 6, 0xff})
     {
         DrawAt(stage);
 
-        ASSERT_EQ(m_text.texts.size(), 2u) << "stage " << int{stage};
-        EXPECT_EQ(m_text.texts[0].y, 0) << "stage " << int{stage};
-        EXPECT_EQ(m_text.texts[1].y, 2 * RowHeight) << "stage " << int{stage};
+        ASSERT_EQ(m_lines.size(), 2u) << "stage " << int{stage};
+        EXPECT_EQ(m_lines[0].top, 0) << "stage " << int{stage};
+        EXPECT_EQ(m_lines[1].top, 2 * RowHeight) << "stage " << int{stage};
     }
 }
 } // namespace

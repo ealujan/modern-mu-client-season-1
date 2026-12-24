@@ -323,9 +323,9 @@ address	file	function	what	class	test
 0x63717f	game/Scenes/GameStepStages.cpp	StepTheFunctionKeys	the function keys, on each press	none	-
 0x637cf3	game/Chat/GameMessages.cpp	StepTheMessageClocks	the message and notice clocks and the chat and macro brakes, on the 40 ms marks	hidden-counter	-
 0x5ecde0	game/Social/GameSocialSteps.cpp	StepTheTradeWindow	the trade OK button's wait (0x96 steps), on the 40 ms marks	hidden-counter	-
-0x5554e0	game/Ui/MessageArea.cpp	DrawTheMessageArea	the area's blink, once per drawn frame	hidden-counter	-
-0x554810	game/Ui/MessageArea.cpp	DrawTheNotices	the notices' blink, once per drawn frame	hidden-counter	-
-0x479080	game/Chat/ChatLogDraw.cpp	DrawTheChatLog	the chat log's blink, once per drawn frame	hidden-counter	-
+0x5554e0	game/Ui/MessageArea.cpp	FillTheMessageArea	the area's blink, once per drawn frame	hidden-counter	-
+0x554810	game/Ui/MessageArea.cpp	FillTheNotices	the notices' blink, once per drawn frame	hidden-counter	-
+0x479080	game/Chat/ChatLogDraw.cpp	FillTheFrame	the chat log's blink, once per drawn frame	hidden-counter	-
 0x52dccf	game/Effects/GroundEffectDrawing.cpp	DrawFadingDecal	the 0x61d/1 decal's light per drawn frame	decay	-
 0x52dcfe	game/Effects/GroundEffectDrawing.cpp	DrawFadingDecal	the 0x61d/1 decal's side per drawn frame	rate	-
 0x52dd7b	game/Effects/GroundEffectDrawing.cpp	DrawGrowingDecal	the 0x5d5 decal's side per drawn frame	rate	-

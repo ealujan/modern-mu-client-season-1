@@ -39,6 +39,7 @@ struct SkinDocuments
     // and the `skin` they hold.
     explicit SkinDocuments(Core::PixelSize screen, Render::Frame::RasterizerFactory letters = FakeLetters,
                            const Gui::ISkinFiles* files = nullptr, std::string skinName = std::string(Gui::Season1Skin))
+        : screenOf(screen)
     {
         auto created = Gui::GuiHost::Create(Gui::GuiServices{.textures = store,
                                                              .clock = clock,
@@ -79,6 +80,8 @@ struct SkinDocuments
         return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<FakeGlyphRasterizer>());
     }
 
+    // The screen they were opened for.
+    Core::PixelSize screenOf;
     FakeTextureStore store;
     FakeClock clock;
     RecordingSink sink;

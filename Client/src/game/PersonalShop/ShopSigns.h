@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Kernel/ShopTitles.h"
+#include "PersonalShop/ShopSignsView.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/Widget.h"
@@ -111,12 +112,7 @@ struct ShopSignDrawContext
     const Tables::TextTable* texts = nullptr;
 };
 
-// 0x451c20, the HUD's child 13: with the map empty (+0xc at 0), nothing. Otherwise, 0x451d60 (0x5bb8d0 with its
-// rand(), and each sign's position), 0x451e40 (the spread position stays in each one's +0x48 and +0x4c) and the +0x10
-// count (from 0 to 7). Each sign, in the map's order: with a chosen one (0x6c8e30), +0x10 below 3, the commands window
-// (0x200) open and its command 2 (the shop), +0x60 at 1 if it is the chosen one's (the others keep it, 07 Q-C977);
-// otherwise, +0x60 at 0. In view (+0x44) and with the map's +0x14 (which "/no ver puestos" turns off, 0x56d776),
-// 0x452a10 with its PK: text 1104 and the name in bold in the first row and the title's lines below, in white on
-// 0xc829396c with the normal font, each with its 0x452e50 quad.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context);
+// 0x451c20 up to its drawing: what the signs read and write, leaving in `view` what it draws.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheShopSigns(ShopSignDrawContext& context,
+                                                                          ShopSignsView& view);
 } // namespace Client::PersonalShop

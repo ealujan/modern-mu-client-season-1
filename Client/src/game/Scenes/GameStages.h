@@ -222,6 +222,17 @@ void CloseTheQuests(GameFrame& frame);
 // Leave (GameSceneParty.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheParty(GameFrame& frame);
 void CloseTheParty(GameFrame& frame);
+// The chat's documents and their ports, opened and closed like the party's.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheChat(GameFrame& frame);
+void CloseTheChat(GameFrame& frame);
+// The messages' documents (GameSceneMessages.cpp), opened at Enter and closed at Leave; none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheMessages(GameFrame& frame);
+void CloseTheMessages(GameFrame& frame);
+// The HUD's notices' and the banner's documents (GameSceneHudNotices.cpp), opened and closed like the messages'.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheHudNotices(GameFrame& frame);
+void CloseTheHudNotices(GameFrame& frame);
+[[nodiscard]] Core::Expected<void, std::string> OpenTheHeads(GameFrame& frame);
+void CloseTheHeads(GameFrame& frame);
 // The guild's documents, with their ports in GuildState::ports.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheGuild(GameFrame& frame);
 void CloseTheGuild(GameFrame& frame);

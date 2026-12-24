@@ -63,7 +63,9 @@
 #include "support/JpegVectors.h"
 #include "support/LetterMeasure.h"
 #include "support/CodedLetters.h"
+#include "support/DocumentBar.h"
 #include "support/GuiFlushQuads.h"
+#include "support/GuiParity.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/SkinDocuments.h"
 #include "support/RecordingSink.h"
@@ -81,6 +83,7 @@
 #include "support/LoginLogoFiles.h"
 #include "support/PlayerActors.h"
 #include "Chat/ChatRuntime.h"
+#include "Render/GuiDrawList.h"
 
 #include <gtest/gtest.h>
 
@@ -1866,5 +1869,46 @@ TEST(LoginSceneSessionTest, AScreenChangedAtTheLoginKeepsTheWindowsInPlace)
     EXPECT_EQ(began.connects, 1u);
     EXPECT_EQ(changed.connects, began.connects);
     EXPECT_EQ(changed.sent, began.sent);
+}
+// The login's windows draw right after the messages (flushes 1 and 2, the notices and the area, after the texts): they
+// get the blend and the white the ported drawing left, not the texts' additive one.
+TEST(LoginSceneSessionTest, TheWindowsGetTheBatchTheMessagesLeft)
+{
+    Client::Kernel::WorldState world;
+    Harness tested(false, &world);
+    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWorld(tested, world));
+    tested.socket.reads = {Hello()};
+    tested.Step();
+    tested.socket.reads = {ServerList({400})};
+    tested.Step();
+    ASSERT_EQ(tested.session.State(), SessionState::ChoosingServer);
+    Client::Ui::MessageAreaState& area = world.States().chat.area;
+    area.notices[0] = Client::Ui::NoticeRow{.text = "aviso", .highlighted = 1};
+    area.noticeCount = 1;
+    area.rows[static_cast<std::size_t>(area.firstShown)] =
+        Client::Ui::MessageAreaRow{.name = "Zorzal", .text = "hola", .type = Client::Ui::ChatMessage};
+    area.count = 120;
+    std::vector<Client::Tests::BatchHandOff> atEachFlush;
+    std::vector<std::vector<std::string>> texts;
+    tested.target.onGui = [&tested, &atEachFlush, &texts](const Client::Render::GuiDrawList& list)
+    {
+        atEachFlush.push_back(Client::Tests::HandOffOf(tested.target.Sprites()));
+        texts.push_back(Client::Tests::DecodedGuiTexts(list, tested.documents.store));
+    };
+
+    static_cast<void>(tested.Frame());
+
+    tested.target.onGui = {};
+    constexpr std::size_t AfterTheArea = 3;
+    ASSERT_GT(atEachFlush.size(), AfterTheArea);
+    const Client::Tests::BatchHandOff& out = atEachFlush[AfterTheArea];
+    EXPECT_EQ(out.blend, Client::Render::BlendMode::Alpha);
+    EXPECT_TRUE(out.alphaTest);
+    EXPECT_EQ(out.color.red, 1.0f);
+    EXPECT_EQ(out.color.alpha, 1.0f);
+    // The scene's own draw: the notice and the row in their flushes, read as drawn.
+    ASSERT_GT(texts.size(), AfterTheArea);
+    EXPECT_NE(std::ranges::find(texts[1], "aviso"), texts[1].end()) << testing::PrintToString(texts[1]);
+    EXPECT_NE(std::ranges::find(texts[2], "Zorzal: hola"), texts[2].end()) << testing::PrintToString(texts[2]);
 }
 } // namespace

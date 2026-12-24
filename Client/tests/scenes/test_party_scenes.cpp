@@ -1,4 +1,5 @@
 #include "CastleSiege/CastleBattleState.h"
+#include "Render/PackedColor.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Render/SpriteBatch.h"
 #include "Ui/SlideBanner.h"
@@ -953,7 +954,10 @@ protected:
         // The slides' text, the war score's (a soccer match), the switch holders', the dialog's.
         m_world->Dialogs().current = PartyInviteDialog;
         Client::Ui::SlideQueue& slide = m_world->Hud().slides.normal;
-        slide.alpha = 100.0f;
+        // Opaque: the letters are read back from half alpha up.
+        slide.alpha = 205.0f;
+        slide.x = 20;
+        slide.color = Client::Render::PackedColor{0xffffffffU};
         slide.text = "SlideSlide";
         std::array<std::uint8_t, Client::CastleSiege::SwitchHoldersSize> holders{};
         holders[Client::CastleSiege::HolderShownAt] = 1;
@@ -1069,7 +1073,13 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
         return found;
     };
     const auto holders = textAt("1 / Robles");
-    const auto slides = textAt("SlideSlide");
+    // The slide banner is its document's (stage 15): where its flush is among the events.
+    std::optional<std::size_t> slides;
+    for (std::size_t point = points; point < m_guiPoints.size(); ++point)
+    {
+        if (std::ranges::find(m_guiPoints[point].texts, "SlideSlide") != m_guiPoints[point].texts.end())
+            slides = m_guiPoints[point].events; // its GuiFlush
+    }
     // The character window's document, by the text it drew at its GUI point.
     std::optional<std::size_t> character;
     for (std::size_t point = points; point < m_guiPoints.size() && !character; ++point)

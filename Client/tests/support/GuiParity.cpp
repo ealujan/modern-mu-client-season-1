@@ -378,6 +378,15 @@ BatchHandOff HandOffOf(const Render::SpriteBatch& batch)
                         .texture = command.texture.has_value()};
 }
 
+std::string HandOffText(const BatchHandOff& handOff)
+{
+    return std::format(
+        "{:08x},{:08x},{:08x},{:08x} blend={} alphaTest={} texture={}", std::bit_cast<std::uint32_t>(handOff.color.red),
+        std::bit_cast<std::uint32_t>(handOff.color.green), std::bit_cast<std::uint32_t>(handOff.color.blue),
+        std::bit_cast<std::uint32_t>(handOff.color.alpha), static_cast<int>(handOff.blend), handOff.alphaTest ? 1 : 0,
+        handOff.texture ? 1 : 0);
+}
+
 std::vector<RecordedCase> ReadRecordedCases(const std::filesystem::path& path)
 {
     std::vector<RecordedCase> cases;

@@ -101,6 +101,11 @@ void SpriteBatch::EnableTexture()
     m_textureOn = true;
 }
 
+Color SpriteBatch::CurrentColor() const
+{
+    return m_color;
+}
+
 void SpriteBatch::SetColor(Color color)
 {
     m_color = Clamped(color);

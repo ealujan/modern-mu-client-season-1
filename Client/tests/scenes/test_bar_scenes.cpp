@@ -66,7 +66,8 @@ std::filesystem::path PressesData()
 constexpr std::string_view PressesHeader =
     "bar Task 6, Step 1: each frame of the presses on the bar (test_bar_scenes.cpp's Script) at 1920 x 1080,\n"
     "recorded with the ported rectangles at 5623fa3c: the state after the step, the rand() after the draw\n"
-    "with the texts it drew, and the packets the GameServer got.";
+    "with the texts it drew, and the packets the GameServer got. The lines of the long messages are recorded again\n"
+    "with the chat log wrapped at words (chat Task 12).";
 
 // The recording of each screen's potions: the 1920 x 1080 one is potions.txt.
 std::filesystem::path PotionsData(Client::Core::PixelSize screen)

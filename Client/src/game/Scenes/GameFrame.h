@@ -9,12 +9,16 @@
 #include "Hud/BarView.h"
 #include "Gui/BarWindows.h"
 #include "Gui/CommandsWindows.h"
+#include "Gui/BubbleWindows.h"
 #include "Gui/DialogWindows.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/CharacterWindows.h"
 #include "Gui/InventoryWindows.h"
+#include "Gui/HeroNoticeWindows.h"
+#include "Gui/MessageWindows.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/ChatWindows.h"
 #include "Gui/GuildWindows.h"
 #include "Gui/OldWindowDocuments.h"
 #include "Guild/GuildView.h"
@@ -148,6 +152,14 @@ struct GameFrame
     // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are
     // PartyWindowState::ports, RuntimeStates::commandsPorts and SocialState::duelPorts.
     std::unique_ptr<GameGui::PartyWindows> party;
+    // The chat's documents from Enter to Leave, with a GUI host; their ports are ChatRuntime::ports.
+    std::unique_ptr<GameGui::ChatWindows> chatWindows;
+    // The message area's and the centred notices' documents (GameSceneMessages.cpp).
+    std::unique_ptr<GameGui::MessageWindows> messages;
+    // The status icons', the hero's warnings', the macro's and the banner's documents (GameSceneHudNotices.cpp).
+    std::unique_ptr<GameGui::HeroNoticeWindows> hudNotices;
+    // The bubbles' and the shop signs' documents (GameSceneBubbles.cpp).
+    std::unique_ptr<GameGui::BubbleWindows> heads;
     std::unique_ptr<GameGui::CommandsWindows> commands;
     std::unique_ptr<GameGui::DuelWindows> duel;
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.

@@ -84,6 +84,7 @@
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/MessageArea.h"
 #include "Ui/NameChecks.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
@@ -175,18 +176,18 @@ constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 // 0x59ff45..0x5a009b: the old area's six rows, 13 tall from y = 0 (up to 0x4e).
 constexpr std::int32_t OldAreaRowHeight = 0xd;
 constexpr std::int32_t OldAreaBottom = 0x4e;
-// 0x4691e0: the two chat EDITs, at (0xc1, 0x1a6), 0xb4 × 0xe, and at (0x178, 0x1a6), 0x32 × 0xe. Their ids (0x45a210)
+// 0x4691e0: the two chat EDITs; their rectangles are each OldEdit::base's (Ui::ChatMessageBox and ChatWhisperBox, or
+// the boxes chat-entrada.rml draws them in). Their ids (0x45a210)
 // are *inferred*: the first two WinMain builds (0x4bb01b and 0x4bb02c), before the other three EDIT objects and the
 // chat log (the 9).
 struct ChatEditPlace
 {
     std::int32_t field;
     std::int32_t id;
-    std::int32_t x, y, width, height;
 };
 constexpr std::array<ChatEditPlace, 2> ChatEdits{{
-    {Ui::MessageField, Ui::ChatMessageEditId, 0xc1, 0x1a6, 0xb4, 0xe},
-    {Ui::WhisperField, Ui::ChatWhisperEditId, 0x178, 0x1a6, 0x32, 0xe},
+    {Ui::MessageField, Ui::ChatMessageEditId},
+    {Ui::WhisperField, Ui::ChatWhisperEditId},
 }};
 // 0x468d50: the 13 × 13 arrows at x + w − 0xf, from y − 4 and from y + h − 9; after 0xf steps the counter repeats.
 constexpr std::int32_t ChatEditArrowInset = 0xf;
@@ -223,7 +224,8 @@ Core::Expected<void, std::string> StepTheChat(const Ui::GameUiContext& context, 
                                    .heroName = Actors::HeroNameOf(hero),
                                    .chatEditFocused = ui.chatOpen,
                                    .measure = context.measure,
-                                   .dcFont = context.world.Hud().dcFont};
+                                   .dcFont = context.world.Hud().dcFont,
+                                   .layout = context.world.Hud().chatLogLayout};
     const Ui::ChatLogStepResult result = Ui::StepTheChatLog(chat.log, context.world.Hud().chatFrame, globals, view);
     for (const Audio::SoundId sound : result.sounds)
         context.world.RequestSound(sound);
@@ -1984,11 +1986,13 @@ Core::Expected<void, std::string> StepTheSkillBar(const Ui::GameUiContext& conte
 // 0x59ff45..0x5a009b: the right click on a drawn row of the old area (0x77d9868, from 0x6c8eb4) (with text and,
 // without F2, not of the normal chat), someone else's, with the chat open and the hero in the safe zone: their name to
 // the whisper buffer, without the EDIT (Q-C530), and the 0x19. The row's width is the one its draw left, in pixels.
+// The mouse is read on the screen's left top, where the rows are drawn (ADR 0031).
 void StepTheOldAreaRows(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     Ui::GameUiState& ui = context.world.GameUi();
     const Kernel::ActorState& hero = context.world.Hero();
     const Ui::MessageAreaState& area = states.chat.area;
+    const Ui::GameUiContext rows = Ui::OnCanvas(context, Render::Canvas::LeftTop);
     for (std::int32_t y = 0, shown = 0; y < OldAreaBottom; y += OldAreaRowHeight, ++shown)
     {
         const std::int32_t index = area.firstShown + shown;
@@ -1999,10 +2003,9 @@ void StepTheOldAreaRows(const Ui::GameUiContext& context, const ModuleStates& st
             continue;
         const std::uint32_t width =
             static_cast<std::uint32_t>(context.world.Hud().messageFrame.widths[static_cast<std::size_t>(index)]);
-        const std::uint32_t right =
-            context.screen.width > 0 ? Render::ReferenceFromPixelsX(width, context.screen) : width;
-        if (context.mouseX < 0 || context.mouseX >= static_cast<std::int32_t>(right) || context.mouseY < y ||
-            context.mouseY >= y + OldAreaRowHeight || !ui.chatOpen || hero.safeZone == 0)
+        const std::uint32_t right = rows.screen.width > 0 ? Render::ReferenceFromPixelsX(width, rows.screen) : width;
+        if (rows.mouseX < 0 || rows.mouseX >= static_cast<std::int32_t>(right) || rows.mouseY < y ||
+            rows.mouseY >= y + OldAreaRowHeight || !ui.chatOpen || hero.safeZone == 0)
             continue;
         if (row.name == Actors::HeroNameOf(hero) || !ui.rightClick)
             continue;
@@ -2052,7 +2055,8 @@ bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit
     Ui::GameUiState& ui = context.world.GameUi();
     Ui::OldEdit& control =
         edit.field == Ui::WhisperField ? context.world.ChatInput().whisper : context.world.ChatInput().message;
-    if (InRect(context, edit.x, edit.y, edit.x + edit.width, edit.y + edit.height))
+    const Ui::OldWindowBase& box = control.base;
+    if (InRect(context, box.x, box.y, box.x + box.width, box.y + box.height))
     {
         if (ui.hovered == 0)
         {
@@ -2065,14 +2069,13 @@ bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit
         if (ui.hovered != edit.id && ui.capture != edit.id)
             return false;
     }
-    if (!InRect(context, edit.x, edit.y - ChatEditArrowRise, edit.x + edit.width,
-                edit.y + edit.height + ChatEditArrowRise))
+    if (!InRect(context, box.x, box.y - ChatEditArrowRise, box.x + box.width, box.y + box.height + ChatEditArrowRise))
         return false;
     if (context.world.Mouse().pendingClick)
     {
-        const std::int32_t arrowLeft = edit.x + edit.width - ChatEditArrowInset;
-        const std::int32_t upTop = edit.y - ChatEditArrowRise;
-        const std::int32_t downTop = edit.y + edit.height - ChatEditArrowDrop;
+        const std::int32_t arrowLeft = box.x + box.width - ChatEditArrowInset;
+        const std::int32_t upTop = box.y - ChatEditArrowRise;
+        const std::int32_t downTop = box.y + box.height - ChatEditArrowDrop;
         if (InRect(context, arrowLeft, upTop, arrowLeft + ChatEditArrowSize, upTop + ChatEditArrowSize))
             StepTheChatEditArrow(context.world, control.arrowRepeat);
         if (InRect(context, arrowLeft, downTop, arrowLeft + ChatEditArrowSize, downTop + ChatEditArrowSize))

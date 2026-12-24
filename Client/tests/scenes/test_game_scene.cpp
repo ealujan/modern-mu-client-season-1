@@ -1,4 +1,5 @@
 #include "Events/EventsState.h"
+#include "Chat/BubblesView.h"
 #include "Network/Xor32Packet.h"
 #include "Models/IModelLibrary.h"
 #include "Scenes/GameScene.h"
@@ -90,7 +91,6 @@
 #include "support/PlayerActors.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
-#include "support/RecordingTextDrawer.h"
 #include "support/RegisteredPanel.h"
 #include "support/ScenePrinters.h"
 #include "support/SameBytes.h"
@@ -1652,6 +1652,10 @@ TEST_F(GameSceneDrawTest, TheFrameDrawsTheChatBubblesWithTheWorldProjection)
     bubble.nameTime = 100;
     bubble.owner = HeroSlot;
     Client::Tests::RecordingFrameTarget target;
+    // Without a GUI host the scene has no document of its own to set: this port stands for it while the frame draws,
+    // and gets what the HUD hands to the bubbles' document.
+    std::vector<Client::Chat::BubbleView> shown;
+    world.States().chat.bubblePorts.show = [&shown](const Client::Chat::BubblesView& view) { shown = view.bubbles; };
 
     scene.PrepareFrame();
     scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
@@ -1661,12 +1665,11 @@ TEST_F(GameSceneDrawTest, TheFrameDrawsTheChatBubblesWithTheWorldProjection)
     // Above the hero, whom the camera leaves near the centre.
     EXPECT_GT(bubble.x, 0);
     EXPECT_GT(bubble.y, 0);
-    const std::vector<Client::Tests::RecordedText>& texts = target.Texts();
-    const auto named = std::ranges::find(texts, std::string("Tero"), &Client::Tests::RecordedText::text);
-    ASSERT_NE(named, texts.end());
-    ASSERT_TRUE(named->box.has_value());
-    EXPECT_EQ(named->x, bubble.x);
-    EXPECT_EQ(named->y, bubble.y);
+    const auto named = std::ranges::find_if(shown, [](const Client::Chat::BubbleView& one)
+                                            { return !one.lines.empty() && one.lines.front().text == "Tero"; });
+    ASSERT_NE(named, shown.end());
+    EXPECT_EQ(named->left, bubble.x);
+    EXPECT_EQ(named->lines.front().top, bubble.y);
     scene.Leave();
 }
 

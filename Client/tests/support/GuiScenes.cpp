@@ -280,8 +280,19 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
     };
     const std::vector<DrawnVertex> drawn = VerticesOf(list, nameOf);
     m_guiPoints.back().vertices = drawn.size();
+    for (const DrawnVertex& vertex : drawn)
+    {
+        if (!vertex.texture.empty())
+        {
+            m_guiPoints.back().textColors.push_back(vertex.color);
+            m_guiPoints.back().textBlends.push_back(vertex.blend);
+        }
+    }
     if (!drawn.empty())
+    {
         m_guiPoints.back().firstX = std::bit_cast<float>(drawn.front().bits[0]);
+        m_guiPoints.back().firstY = std::bit_cast<float>(drawn.front().bits[1]);
+    }
     std::uint32_t hash = m_guiPoints.back().vertexHash;
     const auto add = [&hash](std::uint32_t word)
     {

@@ -37,19 +37,32 @@ float DrawNumber(Render::SpriteBatch& sprites, float x, float y, int number, flo
     return Render::DrawDigits(sprites, DigitsSlot, x, y, number, width, height);
 }
 
+GaugeCorner KeptOnScreen(float x, float y, float width, float height)
+{
+    if (x < 0.0f)
+        x = 0.0f;
+    if (y < 0.0f)
+        y = 0.0f;
+    if (static_cast<double>(x) + static_cast<double>(width) + FrameGrowth > GaugeRight)
+        x = F32(GaugeRight - (static_cast<double>(width) + FrameBack));
+    if (static_cast<double>(y) + static_cast<double>(height) + FrameGrowth > GaugeBottom)
+        y = F32(GaugeBottom - (static_cast<double>(height) + FrameBack));
+    return GaugeCorner{.x = x, .y = y};
+}
+
+Render::Color GaugeFillColor(bool red)
+{
+    return red ? Render::Color{Of255_200, Of255_50, 0.0f, 1.0f} : Render::Color{0.0f, Of255_200, Of255_50, 1.0f};
+}
+
 void DrawGauge(Render::SpriteBatch& sprites, float x, float y, float width, float height, float fill, bool red,
                bool keepOnScreen)
 {
     if (keepOnScreen)
     {
-        if (x < 0.0f)
-            x = 0.0f;
-        if (y < 0.0f)
-            y = 0.0f;
-        if (static_cast<double>(x) + static_cast<double>(width) + FrameGrowth > GaugeRight)
-            x = F32(GaugeRight - (static_cast<double>(width) + FrameBack));
-        if (static_cast<double>(y) + static_cast<double>(height) + FrameGrowth > GaugeBottom)
-            y = F32(GaugeBottom - (static_cast<double>(height) + FrameBack));
+        const GaugeCorner kept = KeptOnScreen(x, y, width, height);
+        x = kept.x;
+        y = kept.y;
     }
     const float frameWidth = F32(static_cast<double>(width) + FrameGrowth);
     const float frameHeight = F32(static_cast<double>(height) + FrameGrowth);
@@ -68,8 +81,7 @@ void DrawGauge(Render::SpriteBatch& sprites, float x, float y, float width, floa
                          : Render::Color{0.0f, Of255_50, Of255_50, 1.0f});
     sprites.ColorQuad(innerX, innerY, width, height);
 
-    sprites.SetColor(red ? Render::Color{Of255_200, Of255_50, 0.0f, 1.0f}
-                         : Render::Color{0.0f, Of255_200, Of255_50, 1.0f});
+    sprites.SetColor(GaugeFillColor(red));
     sprites.ColorQuad(innerX, innerY, fill, height);
 
     sprites.SetBlend(Render::BlendMode::Opaque);

@@ -1417,3 +1417,185 @@ Zones:
 | --- | --- |
 | `scaleX` | exact float |
 | `scaleY` | exact float |
+
+## chatLog
+
+| Field | Kind |
+| --- | --- |
+| `x` | int |
+| `frameY` | int |
+| `framed` | bool |
+| `width` | int |
+| `height` | int |
+| `sides` | int |
+| `sideRows` | list of records (index) |
+| `backgroundAlpha` | exact float |
+| `upArrow` | string |
+| `downArrow` | string |
+| `thumb` | string |
+| `barTop` | exact float |
+| `thumbY` | exact float |
+| `thumbWidth` | exact float |
+| `thumbHeight` | exact float |
+| `trackHeight` | exact float |
+| `allFit` | bool |
+| `gripPressed` | bool |
+| `filterTitle` | string |
+| `rows` | list of records (top, name, text, nameWidth, nameKind, textKind, inheritedText, inheritedBackground, blinking) |
+| `buttonsAlpha` | exact float |
+| `buttonsShown` | bool |
+| `button0` | string |
+| `button1` | string |
+| `button2` | string |
+| `helpShown` | bool |
+| `help` | int |
+| `helpText` | string |
+
+Zones:
+
+- `chatLog`
+- `upArrow`
+- `downArrow`
+- `track`
+- `topEdge`
+- `resize`
+- `buttonsArea`
+- `button`
+
+Notes:
+
+A row's `nameKind` and `textKind` are `susurro`, `sistema`, `error`, `charla`, `grupo`, `gremio`, `aviso-gremio` or `heredado` (the row's `inheritedText` and `inheritedBackground` are its colours, 0xAABBGGRR in hex digits). `upArrow` and `downArrow` are `normal`, `encima` or `apretado`; `thumb` is those or `arrastrado`; `button0` to `button2` are `normal`, `encima`, `apretado` or `apagado` (the first, with F2 off). `framed` is the log in its window. The zones are what the game clicks and highlights: `upArrow`, `downArrow`, `track` (its left), `topEdge`, `resize` (the rectangle that counts as over the log), `buttonsArea` (where the buttons appear) and `button` (index 0 to 2); a piece moved from season1's place is clicked over its whole box. A button moved out of the strip they leave from (above y 416) needs `buttonsArea` to reach it: there they leave unless the mouse is in that area or on one of them. `chatLog` only names the frame's box: the game clicks nothing by it.
+
+## chatInput
+
+| Field | Kind |
+| --- | --- |
+| `boxShown` | bool |
+| `fieldsShown` | bool |
+| `messageText` | string |
+| `messageMasked` | bool |
+| `messageMultiline` | bool |
+| `messageFirstColumn` | int |
+| `messageCaretRow` | int |
+| `messageCaretColumn` | int |
+| `messageSelectionStart` | int |
+| `messageSelectionEnd` | int |
+| `messageBlackUnder` | bool |
+| `messageRowHeight` | int |
+| `messageVisibleLines` | int |
+| `messageMeasureFont` | string |
+| `messageLineCount` | int |
+| `whisperText` | string |
+| `whisperMasked` | bool |
+| `whisperMultiline` | bool |
+| `whisperFirstColumn` | int |
+| `whisperCaretRow` | int |
+| `whisperCaretColumn` | int |
+| `whisperSelectionStart` | int |
+| `whisperSelectionEnd` | int |
+| `whisperBlackUnder` | bool |
+| `whisperRowHeight` | int |
+| `whisperVisibleLines` | int |
+| `whisperMeasureFont` | string |
+| `whisperLineCount` | int |
+| `names` | list of records (top, name) |
+| `whisperMode` | bool |
+
+Zones:
+
+- `messageField`
+- `whisperField`
+
+Notes:
+
+`messageText`... and `whisperText`... are `mu-edit`'s attributes of the two fields, and `messageField` and `whisperField` the rectangles the game gives them. `names` lists the other places' whisper names that are not empty, each with its `top`.
+
+## messages
+
+| Field | Kind |
+| --- | --- |
+| `notices` | list of records (top, text, kind) |
+| `areaShown` | bool |
+| `area` | list of records (top, text, kind, swapped, inheritedText, inheritedBackground) |
+
+Notes:
+
+`notices` are the centred notices with a text, each at its `top` and centred on 320; a `kind` is `resaltado`, `encendido` or `apagado`. `area` are the old message area's rows, shown when `areaShown`: a `kind` is `susurro`, `sistema`, `error`, `charla`, `grupo`, `gremio` or `heredado` (the row's `inheritedText` and `inheritedBackground` are its colours, 0xAABBGGRR in hex digits), and `swapped` swaps the text's colour and the background's.
+
+## heroNotices
+
+| Field | Kind |
+| --- | --- |
+| `ink` | string |
+| `icons` | list of records (slot, left, atlas, cell) |
+| `textColor` | string |
+| `textBackground` | string |
+| `ammo` | list of records (left, top, text) |
+| `helperShown` | bool |
+| `helperEnd` | int |
+| `helperTop` | int |
+| `helperText` | string |
+| `helperGaugeLeft` | exact float |
+| `helperGaugeTop` | exact float |
+| `helperFill` | int |
+| `summonShown` | bool |
+| `summonEnd` | int |
+| `summonTop` | int |
+| `summonText` | string |
+| `summonGaugeLeft` | exact float |
+| `summonGaugeTop` | exact float |
+| `summonFill` | int |
+| `summonInk` | string |
+| `durabilityShown` | bool |
+| `durabilityLeft` | int |
+| `durability` | list of records (top, text, kind) |
+| `macroShown` | bool |
+| `macroTextLeft` | int |
+| `macroGaugeLeft` | exact float |
+| `macroGaugeTop` | exact float |
+| `macroFill` | int |
+| `macroInk` | string |
+| `macroTextColor` | string |
+| `macroTextBackground` | string |
+
+Zones:
+
+- `icon`
+
+Notes:
+
+`icons` are the status icons, each at its `left` on row 1: its `atlas` is `habilidad`, `habilidad2`, `comando` or `estado` (Skill.jpg, Skill2.jpg, command.jpg and StatusIcon.jpg), its `cell` is in the atlas's 8 columns and its `slot` (0 to 7) is the index of the zone `icon`, where the hover is asked. A warning's row has a `kind`: `rota`, `casi-rota`, `muy-gastada` or `gastada`. `ink`, `summonInk` and `macroInk` are glColor4f's colours ("r g b a") left by what was drawn before: they tint the icons and texts. `textColor`, `textBackground` and the macro's two are the DC's colours, 0xAABBGGRR in hex digits. The gauges' corners come already kept on the screen.
+
+## slides
+
+| Field | Kind |
+| --- | --- |
+| `queues` | list of records (aboveTop, aboveWidth, aboveHeight, aboveColor, belowTop, belowWidth, belowHeight, belowColor, bandTop, bandWidth, bandHeight, bandColor, textShown, text, left, clipLeft, top, font, color) |
+
+Notes:
+
+`queues` are the banner's drawn queues, in order: three black strips (`above`, `below`, `band`, their colour "0 0 0 a") and, with `textShown`, the text at `left`, `top`, clipped at the screen's left by `clipLeft` when it is negative. Its `font` is `normal` or `bold` and its `color` comes with the notice (0xAABBGGRR in hex digits).
+
+## bubbles
+
+| Field | Kind |
+| --- | --- |
+| `bubbles` | list of records (boxes: list of records (left, top, width, rows, text, shop, chosen, swapped, textKind, backgroundKind, prefixColumns, prefixKind, clampY)) |
+| `places` | list of records (left, top) |
+
+Notes:
+
+`bubbles` are the bubbles in draw order, each with its one-line `boxes`, and `places` where each bubble goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a box's are pixels from its bubble's place: moving the element at the place moves the whole bubble. A box has `width` box columns and `rows` rows. With `shop` it is a shop owner's header or title, in bold, lit with `chosen`: `textKind` and `backgroundKind` name the colours of its name, `prefixKind` of text 1104, with the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, `heroe`, `heroe-menor`, `comun`, `aviso-pk`, `asesino`, `asesino-mayor`, `linea` or `apagada`; `backgroundKind` is `propio`, `aliado`, `sin-gremio-ambos` (neither has a guild), `rival`, `otro`, `sin-gremio`, `gremio` or `otro-gremio`; `prefixKind` is `propio`, `aliado`, `sin-gremio-ambos`, `rival` or `otro`, and `swapped` exchanges text and background under the mouse. The first `prefixColumns` columns are in the prefix's colour.
+
+## shopSigns
+
+| Field | Kind |
+| --- | --- |
+| `signs` | list of records (rows: list of records (left, top, width, rows, text, font, kind, chosen)) |
+| `places` | list of records (left, top) |
+| `ink` | string |
+| `mode` | string |
+
+Notes:
+
+`signs` are the signs in draw order, each with its one-line `rows`, and `places` where each sign goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a row's are pixels from its sign's place: moving the element at the place moves the whole sign. The rows are in the `font` `normal` or `bold`. A row's `kind` is `cabecera`, `nombre`, `linea`, `aviso-pk`, `asesino` or `asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour ("r g b a") and `mode` the blend (`alpha`, `opaque` or `additive`) left by what was drawn before the signs.

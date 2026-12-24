@@ -39,6 +39,9 @@
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
 #include "Scenes/SceneContext.h"
+#include "Scenes/SceneHudNotices.h"
+#include "Scenes/SceneMessages.h"
+#include "Scenes/SceneBubbles.h"
 #include "Scenes/SceneUiRequests.h"
 #include "Session/SessionContexts.h"
 #include "Social/GameSocialDrawing.h"
@@ -443,7 +446,8 @@ StageResult DrawTheTooltips(GameInterface& ui)
 StageResult DrawTheMessages(GameInterface& ui)
 {
     // 0x6376a0..0x6376b6: the notices and, with the chat record in its window, the old area.
-    const Render::Frame::SceneCanvas& canvas = *ui.frame.canvas;
+    Render::Frame::SceneCanvas& canvas = *ui.frame.canvas;
+    const ScopedMessagePorts documents(ui.states.chat, ui.frame.messages.get(), canvas);
     Chat::DrawTheMessages(*ui.frame.context.world, ui.states.chat, ui.hud.hud, canvas.sprites, canvas.text,
                           ui.hud.mouse, true);
     return FrameFlow::Next;
@@ -502,6 +506,24 @@ constexpr std::array<FrameStage<GameInterface>, 15> InterfaceStages{{
     {"dialog item", 0x6376dc, &DrawnOn<Canvas::Hud, &DrawTheDialogItem>},
     {"cursor again", 0x6376e1, &DrawnOn<Canvas::Projected, &DrawTheCursor>},
 }};
+// 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud canvas
+// (the batch is the bar's, in alpha); without documents nothing is shown. `frame` and `canvas` outlive the ports.
+Hud::FriendIconsPorts FriendIconsPortsOf(GameFrame& frame, Render::Frame::SceneCanvas& canvas)
+{
+    return Hud::FriendIconsPorts{.show = [&frame, &canvas](const Ui::FriendIconsView& icons)
+                                 {
+                                     if (frame.oldWindows == nullptr)
+                                         return;
+                                     const Render::CanvasTransform barCanvas =
+                                         Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
+                                     frame.oldWindows->ShowTheIcons(icons, barCanvas);
+                                     frame.oldWindows->DrawTheIcons(barCanvas, canvas.gui);
+                                     if (canvas.gui.Commands().empty())
+                                         return;
+                                     canvas.flushSprites();
+                                     canvas.flushGui();
+                                 }};
+}
 } // namespace
 
 std::span<const FrameStage<GameInterface>> GameInterfaceStages()
@@ -545,23 +567,13 @@ StageResult DrawThe2D(GameFrame& frame)
     // 0x621a90 and 0x620fc0 close it: whoever presents the frame draws the batch.
     Hud::ModuleStates states = Session::HudModuleStatesOf(*frame.context.world);
     states.bar = BarPortsOf(frame);
-    // 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud
-    // canvas (the batch is the bar's, in alpha); without documents nothing is shown.
-    const Hud::FriendIconsPorts friendIcons{
-        .show = [&frame, &canvas](const Ui::FriendIconsView& icons)
-        {
-            if (frame.oldWindows == nullptr)
-                return;
-            const Render::CanvasTransform barCanvas =
-                Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
-            frame.oldWindows->ShowTheIcons(icons, barCanvas);
-            frame.oldWindows->DrawTheIcons(barCanvas, canvas.gui);
-            if (canvas.gui.Commands().empty())
-                return;
-            canvas.flushSprites();
-            canvas.flushGui();
-        }};
+    const Hud::FriendIconsPorts friendIcons = FriendIconsPortsOf(frame, canvas);
     states.friendIcons = &friendIcons;
+    const HudNoticePorts notices = HudNoticePortsOf(frame.hudNotices.get(), canvas);
+    states.heroNotices = &notices.notices;
+    states.slides = &notices.slides;
+    const ScopedHeadPorts heads(frame.context.world->States().chat, frame.heads.get(), canvas);
+    states.shopSigns = &heads.Signs();
     GameInterface ui{.frame = frame, .hud = hud, .states = states, .itemContext = itemContext, .projection = projected};
     return Then(RunTheStages(GameInterfaceStages(), ui));
 }

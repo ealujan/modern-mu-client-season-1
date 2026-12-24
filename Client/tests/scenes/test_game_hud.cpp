@@ -1,8 +1,13 @@
+#include "Core/Windows1252.h"
 #include "Hud/GameHud.h"
+#include "Hud/HeroNoticesView.h"
+#include <map>
 
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
 #include "Hud/ModuleStates.h"
+#include "PersonalShop/ShopSignsView.h"
+#include "Chat/BubblesView.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -43,7 +48,6 @@
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "Ui/ChatInput.h"
-#include "Ui/ChatLog.h"
 #include "Ui/GameText.h"
 #include "Ui/LetterModel.h"
 #include "Ui/LetterWindowViews.h"
@@ -65,6 +69,7 @@
 #include "support/WindowPanels.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Chat/ChatRuntime.h"
+#include "Chat/ChatViews.h"
 #include "Ui/Dialogs.h"
 #include "Ui/BarDragons.h"
 #include "Ui/GameUiState.h"
@@ -514,9 +519,22 @@ DrawnQuad DrawnByTheDocuments(const Client::Tests::DocumentQuad& quad)
                      .fromDocuments = true};
 }
 
+// The view's texts are the game's Windows-1252 bytes in UTF-8.
+std::string Utf8(std::string_view bytes)
+{
+    return Client::Core::DecodeWindows1252(bytes);
+}
+
 class GameHudTest : public Client::Tests::GoldenDataTest
 {
 protected:
+    Client::Hud::HeroNoticesPorts notices;
+    Client::PersonalShop::ShopSignsPorts shopSigns;
+    Client::Chat::BubblesView shownBubbles;
+    Client::PersonalShop::ShopSignsView shownSigns;
+    bool keepNoticesPort = false;
+    std::map<Client::Hud::HeroNoticeLayer, Client::Hud::HeroNoticesView> shownNotices;
+
     void SetUp() override
     {
         GoldenDataTest::SetUp();
@@ -562,6 +580,18 @@ protected:
         return HudWith(context);
     }
 
+    // Hud() with the test's own `notices.show`.
+    Client::Core::Expected<void, std::string> HudKeepingTheNoticesPort()
+    {
+        keepNoticesPort = true;
+        return Hud();
+    }
+
+    [[nodiscard]] const Client::Hud::HeroNoticesView& Warnings() const
+    {
+        return shownNotices.at(Client::Hud::HeroNoticeLayer::Warnings);
+    }
+
     // The HUD's frame with the bar's documents (DocumentBar), which draw it afresh, or with `ports` if there are some.
     Client::Core::Expected<void, std::string> HudWith(GameHudContext& context)
     {
@@ -569,6 +599,18 @@ protected:
         documents->layers.clear();
         states.bar = ports != nullptr ? ports : documents->Ports();
         states.friendIcons = friendIcons;
+        // The notices' views as their documents are handed them, each layer's last.
+        if (!keepNoticesPort)
+        {
+            notices.show = [this](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView& view)
+            { shownNotices.insert_or_assign(layer, view); };
+        }
+        states.heroNotices = &notices;
+        // The bubbles' and the signs' views as their documents are handed them.
+        context.world.States().chat.bubblePorts.show = [this](const Client::Chat::BubblesView& view)
+        { shownBubbles = view; };
+        shopSigns.show = [this](const Client::PersonalShop::ShopSignsView& view) { shownSigns = view; };
+        states.shopSigns = &shopSigns;
         return Client::Hud::DrawTheHud(context, states);
     }
 
@@ -693,21 +735,29 @@ TEST_F(GameHudTest, TheLorenciaFrameDrawsTheQuadsOfTheTrace)
 
     const std::vector<DrawnQuad> quads = FrameQuads();
     const std::vector<TraceQuad>& trace = LorenciaFrameQuads();
-    ASSERT_EQ(quads.size(), trace.size());
+    // The trace's first four are the helper's gauge, which its document draws: the view says where and how full.
+    constexpr std::size_t GaugeQuads = 4;
+    ASSERT_EQ(quads.size() + GaugeQuads, trace.size());
     for (std::size_t i = 0; i < quads.size(); ++i)
-        ExpectTheTraceQuad(quads[i], trace[i]);
+        ExpectTheTraceQuad(quads[i], trace[i + GaugeQuads]);
+    EXPECT_EQ(Warnings().helper.gaugeLeft, 575.0f);
+    EXPECT_EQ(Warnings().helper.gaugeTop, 16.0f);
+    EXPECT_EQ(Warnings().helper.fill, 48);
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_EQ(world.SkillDepths()[0x2c], 0);
     // Life below 20 %: the sound 0x22 of 0x5a97c3.
     EXPECT_EQ(sound, Client::Audio::SoundId{0x22});
     // The only text is the helper's name, which ends at x = 575 + 50.
-    ASSERT_EQ(text.texts.size(), 1u);
+    EXPECT_TRUE(text.texts.empty());
     const auto record = Client::Tables::ItemRecordAt(
         data.items->table, static_cast<std::size_t>(Client::Tables::FirstCodeOf(Client::Tables::ItemGroup::Helpers)));
     ASSERT_TRUE(record.has_value());
-    EXPECT_EQ(text.texts[0].text, Client::Items::ItemRecordName(*record));
-    EXPECT_EQ(text.texts[0].y, 4);
+    ASSERT_TRUE(Warnings().helper.shown);
+    EXPECT_EQ(Warnings().helper.text, Utf8(Client::Items::ItemRecordName(*record)));
+    EXPECT_EQ(Warnings().helper.end, 575 + 50);
+    EXPECT_EQ(Warnings().helper.top, 4);
+    EXPECT_FALSE(Warnings().durability.shown && !Warnings().durability.rows.empty());
 }
 
 TEST_F(GameHudTest, TheBaseStateSpendsTheRandomsOfItsAccessesAndLeavesTheTextColors)
@@ -837,27 +887,23 @@ TEST_F(GameHudTest, AWornItemShowsItsWarningAndMarksIt)
     ASSERT_GT(maximum, 5);
 
     ASSERT_TRUE(Hud().HasValue());
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].text, Client::Items::ItemRecordName(*record) + " (1/" + std::to_string(maximum) + ")");
-    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff0a0affu});
-    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0x80000000u});
-    EXPECT_EQ(text.texts[0].y, 15);
+    ASSERT_EQ(Warnings().durability.rows.size(), 1u);
+    EXPECT_EQ(Warnings().durability.rows[0].text,
+              Utf8(Client::Items::ItemRecordName(*record) + " (1/" + std::to_string(maximum) + ")"));
+    EXPECT_EQ(Warnings().durability.rows[0].kind, Client::Hud::NearlyBrokenWarning);
+    EXPECT_EQ(Warnings().durability.rows[0].top, 15);
     // Mode 4: it ends at the world's width.
-    EXPECT_EQ(text.texts[0].x +
-                  static_cast<int>(text.texts[0].text.size()) * Client::Tests::RecordingTextDrawer::LetterWidth,
-              640);
+    EXPECT_EQ(Warnings().durability.left, 640);
 
-    text.texts.clear();
     ASSERT_TRUE(Hud().HasValue());
     EXPECT_EQ(sword.warning, 7);
 
     // Broken: the 8, white on red.
     sword.durability = 0;
-    text.texts.clear();
     ASSERT_TRUE(Hud().HasValue());
     EXPECT_EQ(sword.warning, 8);
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0x800a0affu});
+    ASSERT_EQ(Warnings().durability.rows.size(), 1u);
+    EXPECT_EQ(Warnings().durability.rows[0].kind, Client::Hud::BrokenWarning);
 
     // Without the strength it asks for (D+0x1e against +0x2a + the strength), the 3, even if the durability is enough.
     sword.durability = static_cast<std::uint8_t>(maximum);
@@ -879,16 +925,18 @@ TEST_F(GameHudTest, TheArrowsShowTheirCountAndPushTheHelperDown)
 
     ASSERT_TRUE(Hud().HasValue());
 
-    ASSERT_GE(text.texts.size(), 2u);
+    ASSERT_EQ(Warnings().ammo.size(), 1u);
     const auto format = Client::Ui::TextAt(&*data.text, 351);
     ASSERT_TRUE(format.has_value());
     const std::array<std::string_view, 2> arguments{"100", "0"};
-    EXPECT_EQ(text.texts[0].text, Client::Ui::PlaceArguments(*format, arguments));
-    EXPECT_EQ(text.texts[0].x, 640 - 0x5a);
-    EXPECT_EQ(text.texts[0].y, 4);
+    const std::string composed = Client::Ui::PlaceArguments(*format, arguments);
+    EXPECT_EQ(Warnings().ammo[0].text, Utf8(composed));
+    EXPECT_EQ(Warnings().ammo[0].left, 640 - 0x5a);
+    EXPECT_EQ(Warnings().ammo[0].top, 4);
     EXPECT_EQ(world.Hud().arrowsTextWidth,
-              static_cast<std::int32_t>(text.texts[0].text.size()) * Client::Tests::RecordingTextDrawer::LetterWidth);
-    EXPECT_EQ(text.texts[1].y, 24);
+              static_cast<std::int32_t>(composed.size()) * Client::Tests::RecordingTextDrawer::LetterWidth);
+    ASSERT_TRUE(Warnings().helper.shown);
+    EXPECT_EQ(Warnings().helper.top, 24);
 }
 
 // 0x5ab810's offsets by the registry's resolution (0x5a, 0x4b, 0x41, 0x3a and 10): the count switches on the canvas
@@ -905,12 +953,11 @@ TEST_F(GameHudTest, FromTheThirdWidthOnTheArrowsKeepTheOffsetOf1024)
     {
         SCOPED_TRACE(screen.width);
         sprites.Begin(screen);
-        text.texts.clear();
 
         ASSERT_TRUE(Hud().HasValue());
 
-        ASSERT_FALSE(text.texts.empty());
-        EXPECT_EQ(text.texts[0].x, 640 - offset);
+        ASSERT_FALSE(Warnings().ammo.empty());
+        EXPECT_EQ(Warnings().ammo[0].left, 640 - offset);
     }
 }
 
@@ -924,20 +971,8 @@ TEST_F(GameHudTest, OnAWideScreenTheArrowsCountIsPlacedAsAt1024)
 
     ASSERT_TRUE(Hud().HasValue());
 
-    ASSERT_FALSE(text.texts.empty());
-    EXPECT_EQ(text.texts[0].x, 640 - 0x41);
-}
-
-// The batch's quads of `slots`, in order.
-std::vector<DrawnQuad> QuadsOfSlots(const SpriteBatch& sprites, std::initializer_list<std::uint16_t> slots)
-{
-    std::vector<DrawnQuad> quads;
-    for (const DrawnQuad& quad : QuadsOf(sprites))
-    {
-        if (quad.slot && std::ranges::find(slots, *quad.slot) != slots.end())
-            quads.push_back(quad);
-    }
-    return quads;
+    ASSERT_FALSE(Warnings().ammo.empty());
+    EXPECT_EQ(Warnings().ammo[0].left, 640 - 0x41);
 }
 
 constexpr std::uint16_t DragonSlot = 0xe9;
@@ -1042,27 +1077,27 @@ TEST(BarDragonsTest, PastTheHudCeilingTheBarNoLongerFillsTheWidth)
 }
 
 // 10 and 22 (CL8 milestone 3): the macro brake draws "Macro Time" centered in the world, at y = 0x188; with the chat
-// field open, the box without blending (0xf8 and 0xf9) and, with the F3 mode, its indicator (0xef).
-TEST_F(GameHudTest, TheMacroTimeAndTheChatBoxAreDrawn)
+// field open, the chat input's view shows the box and, with the F3 mode, its indicator (chat-entrada.rml draws them).
+TEST_F(GameHudTest, TheMacroTimeAndTheChatBoxAreShown)
 {
+    std::optional<Client::Chat::ChatInputView> chatInput;
+    world.States().chat.ports.show = [&chatInput](Client::Chat::ChatLayer layer, const Client::Chat::ChatViews& views)
+    {
+        if (layer == Client::Chat::ChatLayer::Input)
+            chatInput = views.input;
+    };
     world.Hud().macroTime = Client::Ui::MacroLockSteps;
     world.GameUi().chatOpen = true;
 
     ASSERT_TRUE(Hud().HasValue());
 
-    const auto macro = std::ranges::find_if(text.texts, [](const auto& drawn) { return drawn.text == "Macro Time"; });
-    ASSERT_NE(macro, text.texts.end());
-    EXPECT_EQ(macro->x, (640 - 50) / 2);
-    EXPECT_EQ(macro->y, 0x188);
-    std::vector<std::uint16_t> chatSlots;
-    for (const DrawnQuad& quad : QuadsOf(sprites))
-    {
-        if (!quad.slot || (*quad.slot != 0xf8 && *quad.slot != 0xf9 && *quad.slot != 0xef))
-            continue;
-        chatSlots.push_back(*quad.slot);
-        EXPECT_EQ(quad.blend, *quad.slot == 0xef ? BlendMode::Alpha : BlendMode::Opaque);
-    }
-    EXPECT_EQ(chatSlots, (std::vector<std::uint16_t>{0xf8, 0xf9, 0xef}));
+    const Client::Hud::MacroView& macro = shownNotices.at(Client::Hud::HeroNoticeLayer::Macro).macro;
+    ASSERT_TRUE(macro.shown);
+    EXPECT_FLOAT_EQ(macro.left, (640 - 50) / 2);
+    EXPECT_EQ(macro.fill, 50);
+    ASSERT_TRUE(chatInput.has_value());
+    EXPECT_TRUE(chatInput->boxShown);
+    EXPECT_TRUE(chatInput->whisperMode);
 }
 
 // 0x5a5860 with a command skill (0x78 to 0x7c): the command atlas (300) and its number from 1, without the wait.
@@ -1349,9 +1384,9 @@ TEST_F(GameHudTest, TheTwelfthChildDrawsTheChatBubbles)
     const auto drawn = Hud();
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].text, "Tero");
-    EXPECT_TRUE(text.texts[0].box.has_value());
+    ASSERT_EQ(shownBubbles.bubbles.size(), 1u);
+    ASSERT_EQ(shownBubbles.bubbles[0].lines.size(), 1u);
+    EXPECT_EQ(shownBubbles.bubbles[0].lines[0].text, "Tero");
     EXPECT_EQ(bubble.x, 320 - 27 / 2);
     EXPECT_EQ(bubble.y, 240 - 0x24);
     EXPECT_EQ(world.Hud().durabilityWarning, 0);
@@ -1395,16 +1430,18 @@ TEST_F(GameHudTest, TheThirteenthChildDrawsTheShopSigns)
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(random.State(), Advanced(before, HudBaseDraws).State());
-        ASSERT_EQ(text.texts.size(), 3u);
+        ASSERT_EQ(shownSigns.signs.size(), 1u);
+        const auto& rows = shownSigns.signs[0].rows;
+        ASSERT_EQ(rows.size(), 3u);
         // The width is that of text 1104 plus the name; 36 rows above the projected point.
         const int x = 320 - (headerWidth + 36) / 2;
-        EXPECT_EQ(text.texts[0].text, *header);
-        EXPECT_EQ(text.texts[0].x, x);
-        EXPECT_EQ(text.texts[0].y, 240 - 36);
-        EXPECT_EQ(text.texts[1].text, "Brezal");
-        EXPECT_EQ(text.texts[1].x, x + headerWidth);
-        EXPECT_EQ(text.texts[2].text, "Arcos");
-        EXPECT_EQ(text.texts[2].y, 240 - 36 + 12);
+        EXPECT_EQ(rows[0].text, Client::Core::DecodeWindows1252(*header));
+        EXPECT_EQ(rows[0].left, x);
+        EXPECT_EQ(rows[0].top, 240 - 36);
+        EXPECT_EQ(rows[1].text, "Brezal");
+        EXPECT_EQ(rows[1].left, x + headerWidth);
+        EXPECT_EQ(rows[2].text, "Arcos");
+        EXPECT_EQ(rows[2].top, 240 - 36 + 12);
         EXPECT_EQ(world.PersonalShop().signBlink, 1);
     }
 }
@@ -1904,6 +1941,25 @@ std::optional<BatchSpan> SpanOfSlots(const SpriteBatch& sprites, std::initialize
     return span;
 }
 
+// 16 and 17: the siege's battle clock is in the batch already when the chat log's document takes its turn.
+TEST_F(GameHudTest, TheChatLogIsShownAfterTheBattleClock)
+{
+    world.CurrentMap() = Client::Maps::CastleSiegeMap;
+    world.CastleFlags().siegeActive = true;
+    bool clockBefore = false;
+    world.States().chat.ports.show =
+        [&clockBefore, this](Client::Chat::ChatLayer layer, const Client::Chat::ChatViews& /*views*/)
+    {
+        if (layer == Client::Chat::ChatLayer::Log)
+            clockBefore = SpanOfSlots(sprites, {0x6a3}).has_value();
+    };
+
+    const auto drawn = Hud();
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_TRUE(clockBefore);
+}
+
 // 0x5a9290, 0x5a8cc0 and 0x5a9630 (bar Task 7): the bar's layers come in their order, each at the point of the frame
 // where the ported drawing was, between the same neighbors: the back (20) before the Crywolf interface (21) and the
 // chat input (22), the meters (23 and 24) before the siege's battle skill (25) and the UI's 3D items (27), the bar
@@ -1931,6 +1987,12 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
         .show = [&points, this](Client::Hud::BarLayer layer, const Client::Hud::BarView& /*view*/)
         { points.emplace_back(LayerNames.at(static_cast<std::size_t>(layer)), sprites.Vertices().size()); }};
     ports = &recording;
+    world.States().chat.ports.show =
+        [&points, this](Client::Chat::ChatLayer layer, const Client::Chat::ChatViews& /*views*/)
+    {
+        if (layer == Client::Chat::ChatLayer::Input)
+            points.emplace_back("chat input", sprites.Vertices().size());
+    };
     // The friends' icons are handed to their port between the bar's layers; the batch holds its place there.
     const Client::Hud::FriendIconsPorts iconsRecording{
         .show = [&points, this](const Client::Ui::FriendIconsView& /*view*/)
@@ -1955,7 +2017,7 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     const std::vector<std::pair<std::string_view, std::size_t>> expected{
-        {"Fondo", 0}, {"Medidores", 0}, {"3D items", 0}, {"Barra", 0}, {"icons", 0}, {"Frente", 0}};
+        {"Fondo", 0}, {"chat input", 0}, {"Medidores", 0}, {"3D items", 0}, {"Barra", 0}, {"icons", 0}, {"Frente", 0}};
     ASSERT_TRUE(std::ranges::equal(points, expected, {}, &std::pair<std::string_view, std::size_t>::first,
                                    &std::pair<std::string_view, std::size_t>::first))
         << ::testing::PrintToString(points);
@@ -1967,7 +2029,7 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
     const std::vector<std::pair<std::string_view, std::optional<BatchSpan>>> frame{
         {"Fondo", at("Fondo")},
         {"Crywolf interface", SpanOfSlots(sprites, {0x6c0, 0x6d0})},
-        {"chat input", SpanOfSlots(sprites, {0xf8, 0xf9})},
+        {"chat input", at("chat input")},
         {"Medidores", at("Medidores")},
         {"battle skill", SpanOfSlots(sprites, {0x65f, 299})},
         {"3D items", at("3D items")},
@@ -2316,14 +2378,23 @@ TEST_F(GameHudTest, At75PercentTheStatusIconsStayOnTheScreensTop)
     const Client::Tests::ScopedInterfaceScale scale(75);
     Hero().flags78 = 0x10000;
     sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    std::optional<Client::Render::CanvasTransform> on;
+    notices.show = [this, &on](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView& view)
+    {
+        if (layer != Client::Hud::HeroNoticeLayer::Icons)
+            return;
+        on = sprites.ActiveCanvas();
+        shownNotices.insert_or_assign(layer, view);
+    };
     {
         const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
-        ASSERT_TRUE(Hud().HasValue());
+        ASSERT_TRUE(HudKeepingTheNoticesPort().HasValue());
     }
-    const std::vector<DrawnQuad> icons = QuadsOfSlots(sprites, {0x68e});
-    ASSERT_EQ(icons.size(), 1U);
-    EXPECT_FLOAT_EQ(icons[0].first.x, 1.6875f * 180.0f);
-    EXPECT_FLOAT_EQ(icons[0].first.y, 1080.0f - 1.6875f * 1.0f);
+    // The document draws on the left edge's canvas from the screen's top: its row 1 is 1.6875 pixels down.
+    ASSERT_TRUE(on.has_value());
+    EXPECT_EQ(*on, Client::Render::ScreenLayout::For({1920, 1080}).Transform(Client::Render::Canvas::LeftTop));
+    ASSERT_EQ(shownNotices.at(Client::Hud::HeroNoticeLayer::Icons).icons.size(), 1U);
+    EXPECT_EQ(shownNotices.at(Client::Hud::HeroNoticeLayer::Icons).icons[0].left, 180);
 }
 
 // The arrows' column too, on the right edge: the count at row 4.
@@ -2334,46 +2405,23 @@ TEST_F(GameHudTest, At75PercentTheArrowsCountStaysOnTheScreensTop)
     arrows.id = 0x80f;
     arrows.durability = 100;
     sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    std::optional<Client::Render::CanvasTransform> on;
+    notices.show = [this, &on](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView& view)
+    {
+        if (layer != Client::Hud::HeroNoticeLayer::Warnings)
+            return;
+        on = sprites.ActiveCanvas();
+        shownNotices.insert_or_assign(layer, view);
+    };
     {
         const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
-        ASSERT_TRUE(Hud().HasValue());
+        ASSERT_TRUE(HudKeepingTheNoticesPort().HasValue());
     }
-    const auto commands = sprites.Commands();
-    const auto marker = std::ranges::find_if(commands, [](const Client::Render::DrawCommand& command)
-                                             { return command.texture == Client::Tests::TextMarkerSlot; });
-    ASSERT_NE(marker, commands.end());
-    const SpriteVertex corner = sprites.Vertices()[marker->firstVertex];
-    EXPECT_FLOAT_EQ(corner.x, 840.0f + 1.6875f * (640 - 0x41));
-    EXPECT_FLOAT_EQ(corner.y, 1080.0f - 1.6875f * 4.0f);
-}
-
-// The chat log outside its window (placement 0, its corner at row 0x65) lies on the screen's top edge from the left
-// too; in its window it stays above the bar.
-TEST_F(GameHudTest, At75PercentTheChatLogOutsideItsWindowStaysOnTheScreensTop)
-{
-    const Client::Tests::ScopedInterfaceScale scale(75);
-    world.States().chat.log.entries.push_back(Client::Ui::ChatEntry{.name = "", .text = "hola", .type = 0});
-    world.GameUi().chatModes.placement = 0;
-    world.Hud().chatFrame.x = -10;
-    world.Hud().chatFrame.y = 0x65;
-    sprites.Begin(Client::Core::PixelSize{1920, 1080});
-    {
-        const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
-        ASSERT_TRUE(Hud().HasValue());
-    }
-    const auto drawn = std::ranges::find_if(text.texts, [](const auto& row) { return row.text == "hola"; });
-    ASSERT_NE(drawn, text.texts.end());
-    const float top = 1080.0f - 1.6875f * static_cast<float>(drawn->y);
-    std::vector<float> markers;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (command.texture != Client::Tests::TextMarkerSlot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-            markers.push_back(vertices[command.firstVertex + quad * 6].y);
-    }
-    EXPECT_TRUE(std::ranges::any_of(markers, [top](float y) { return std::abs(y - top) < 1e-3f; })) << top;
+    ASSERT_TRUE(on.has_value());
+    EXPECT_EQ(*on, Client::Render::ScreenLayout::For({1920, 1080}).Transform(Client::Render::Canvas::RightTop));
+    ASSERT_EQ(Warnings().ammo.size(), 1U);
+    EXPECT_EQ(Warnings().ammo[0].left, 640 - 0x41);
+    EXPECT_EQ(Warnings().ammo[0].top, 4);
 }
 
 } // namespace

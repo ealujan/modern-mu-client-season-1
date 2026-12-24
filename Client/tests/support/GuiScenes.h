@@ -21,6 +21,7 @@
 
 #include <glm/ext/vector_float2.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -182,9 +183,14 @@ protected:
         bool drew = false;
         std::size_t textsBefore = 0;
         std::vector<std::string> texts;
-        // How many vertices it drew, and the x (in screen pixels) of the first.
+        // How many vertices it drew, and where (in screen pixels) the first is.
         std::size_t vertices = 0;
         float firstX = 0.0f;
+        float firstY = 0.0f;
+        // The colour of each vertex it drew with a texture (its texts, where it draws no art).
+        std::vector<std::array<std::uint32_t, 4>> textColors{};
+        // And each one's blend.
+        std::vector<Render::GuiBlend> textBlends{};
         // FNV-1a over the bits of every vertex it drew (place, uv, color, blend) and what it drew from (the art's slot,
         // a text's pixels: ok and ok2 lie on the same vertices), so that two frames' GUI draws can be told apart
         // without keeping them.

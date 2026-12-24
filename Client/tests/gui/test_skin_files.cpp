@@ -217,6 +217,7 @@ TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
                                                "skins/season1/marcas.rml",
                                                "skins/season1/pixeles.rml",
                                                "skins/season1/prueba.rml",
+                                               "skins/season1/registros-anidados.rml",
                                                "skins/season1/registros.rml",
                                                "skins/season1/textos-modos.rml",
                                                "skins/season1/textos-pixeles.rml",

@@ -1,3 +1,5 @@
+#include "Gui/BubbleWindows.h"
+#include "Gui/HeroNoticeWindows.h"
 #include "Gui/OptionsPanel.h"
 
 #include "Core/Expected.h"
@@ -26,9 +28,11 @@
 #include "Gui/OldWindowDocuments.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
+#include "Gui/MessageWindows.h"
 #include "Gui/MoveFields.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/ChatWindows.h"
 #include "Gui/PartyWindows.h"
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
@@ -1073,6 +1077,20 @@ struct WindowModel
             return quest->Model();
         if (oldWindows.has_value())
             return oldWindows->Model();
+        if (chatLog.has_value())
+            return chatLog->Model();
+        if (chatInput.has_value())
+            return chatInput->Model();
+        if (messages.has_value())
+            return messages->Model();
+        if (heroNotices.has_value())
+            return heroNotices->Model();
+        if (slides.has_value())
+            return slides->Model();
+        if (bubbles.has_value())
+            return bubbles->Model();
+        if (shopSigns.has_value())
+            return shopSigns->Model();
         if (dialogs.has_value())
             return dialogs->Model();
         if (panels.has_value())
@@ -1098,6 +1116,13 @@ struct WindowModel
     std::optional<DuelModel> duel;
     std::optional<GuildModel> guild;
     std::optional<OldWindowsModel> oldWindows;
+    std::optional<ChatLogModel> chatLog;
+    std::optional<ChatInputModel> chatInput;
+    std::optional<MessagesModel> messages;
+    std::optional<HeroNoticesModel> heroNotices;
+    std::optional<SlidesModel> slides;
+    std::optional<BubblesModel> bubbles;
+    std::optional<ShopSignsModel> shopSigns;
     std::optional<DialogModel> dialogs;
     std::optional<PanelDialogModel> panels;
     std::optional<MoveModel> move;
@@ -1194,6 +1219,48 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(QuestModelName));
         opened->quest.emplace();
+        return opened;
+    }
+    if (window == "chat")
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(ChatLogModelName));
+        opened->chatLog.emplace();
+        return opened;
+    }
+    if (window == "chat-entrada")
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(ChatInputModelName));
+        opened->chatInput.emplace();
+        return opened;
+    }
+    if (std::ranges::find(MessageDocuments, window) != MessageDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(MessagesModelName));
+        opened->messages.emplace();
+        return opened;
+    }
+    if (std::ranges::find(HeroNoticeDocuments, window) != HeroNoticeDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(HeroNoticesModelName));
+        opened->heroNotices.emplace();
+        return opened;
+    }
+    if (std::ranges::find(SlidesDocuments, window) != SlidesDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(SlidesModelName));
+        opened->slides.emplace();
+        return opened;
+    }
+    if (std::ranges::find(BubblesDocuments, window) != BubblesDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(BubblesModelName));
+        opened->bubbles.emplace();
+        return opened;
+    }
+    if (std::ranges::find(ShopSignsDocuments, window) != ShopSignsDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(ShopSignsModelName));
+        opened->shopSigns.emplace();
         return opened;
     }
     if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())

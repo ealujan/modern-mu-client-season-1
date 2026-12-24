@@ -110,8 +110,8 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
 - **Front end Task 8, the loading screens: family 9 done (2026-12-15).** The loading (`cargando`) and the world loading
   (`cargando-mundo`) are season1 documents in Reference units on the Center canvas, in the 800 × 600 design with the
   scales of the views; `LoadingDrawing` is deleted, and `test_loading_pixels` compares them with the ported images at 0
-  pixels on both backends. The front end has no ported drawing left but the message area (the chat family's) and the
-  cursor (family 10).
+  pixels on both backends. The front end had no ported drawing left but the message area (the chat family's, deleted in
+  chat Task 7) and the cursor (family 10).
 - **Step 6, the guild (social Task 6, 2026-12-15).** The guild's four windows (the war score `guerra.rml`, the guild
   window `gremio.rml`, the guild master's `gremio-crear.rml` and the positions' dialog `gremio-cargos.rml`) are season1
   documents, drawn at the points where the ported drawing was and filled from `Guild::GuildViews`; the ported drawing
@@ -220,3 +220,27 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   20,000 frames after 100 of warm-up, on the Center canvas at 640 × 480 and at 1920 × 1080 (the same at both), with a
   fake texture store and the draw list's commands cleared between frames, so it is the host and RmlUi without the
   backend's draw.
+- **Step 6, the chat log and the chat input (chat Task 5, 2026-12-23).** `chat.rml` (model `chatLog`) and
+  `chat-entrada.rml` (`chatInput`) are season1 documents drawn at the HUD's stages 17 and 22 from `Chat::ChatViews`;
+  the ported drawing (`ChatDrawing`) is deleted. The pixel claim: every recorded state, art pixel for pixel offscreen,
+  0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex
+  (`ExpectTheSameVerticesAsTheRecordedTexts`). The log's boxes and the two EDITs' rectangles come from the documents'
+  zones.
+- **Step 6, the message area and the centred notices (chat Task 7, 2026-12-23).** `avisos-centro.rml` and
+  `mensajes.rml` (model `messages`) are season1 documents drawn in the game, the login and the selection from
+  `Ui::MessagesView`; the ported drawing (`MessageDrawing`) is deleted. The pixel claim: every recorded state, art pixel
+  for pixel offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by
+  vertex (`ExpectTheSameVerticesAsTheRecordedTexts`). The documents have no zones: the game places the rows.
+- **Step 6, the status icons, the hero's warnings, the macro time and the slide banner (chat Task 9, 2026-12-23).**
+  `estados.rml`, `avisos-heroe.rml`, `macro.rml` (model `heroNotices`) and `marquesina.rml` (`slides`) are season1
+  documents drawn at the HUD's stages 6 to 10 and 15; the ported drawing (`HeroNoticesDrawing`, `SlidesDrawing`) is
+  deleted. The pixel claim: every recorded state, art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU
+  (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex (`ExpectTheSameVerticesAsTheRecordedTexts`). The
+  status help's box is still ported code, so its states compare the icons alone. The hover asks the box of the zone
+  `icon` with the game's mouse, with the original's strict sides; before the first layout, the original's rectangle.
+- **Step 6, the chat bubbles and the personal shops' signs (chat Task 11, 2026-12-23).** `globos.rml` (model
+  `bubbles`) and `carteles.rml` (`shopSigns`) are season1 documents drawn at the HUD's stages 12 and 13; the ported
+  drawing (`BubblesDrawing`, `ShopSignsDrawing`) is deleted. The pixel claim: every recorded state, art pixel for pixel
+  offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex. The
+  crowd (40 bubbles and 8 signs, 1920 × 1080, software renderers) costs more than the ported drawing did, over the
+  1.0 ms gate of the task: the recordings are `tests/data/heads/crowd-ported.txt` and `crowd-documents.txt`.

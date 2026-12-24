@@ -24,5 +24,18 @@ target_compile_definitions(test_quest_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${
 target_compile_definitions(test_guild_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_friend_pixels does the same with the old windows' recorded quads (data/friends).
 target_compile_definitions(test_friend_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# test_crowd_frame_time measures the crowd of the heads' recording (chat Tasks 2 and 11) and writes
+# data/heads/crowd-documents.txt, with
+# MU_MEASURE_CROWD=1.
+target_compile_definitions(test_crowd_frame_time PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_chat_pixels does the same with the chat log's and the input's recorded quads (data/chat).
+target_compile_definitions(test_chat_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_message_pixels reads the messages' recorded quads (data/messages, chat Task 7).
+target_compile_definitions(test_message_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_hud_notice_pixels reads the notices' recorded quads (data/hud-notices, chat Task 9).
+target_compile_definitions(test_hud_notice_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_head_pixels reads the heads' recorded quads (data/heads, chat Task 11).
+target_compile_definitions(test_head_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_dialog_pixels does the same with the dialogs' recorded quads (data/dialogs).
 target_compile_definitions(test_dialog_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

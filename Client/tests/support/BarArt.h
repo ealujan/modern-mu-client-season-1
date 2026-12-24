@@ -42,6 +42,11 @@ inline constexpr std::array<std::uint16_t, 9> PetArtSlots{0x104, 0x105, 0xf5, 0x
 inline constexpr std::array<std::uint16_t, 9> QuestArtSlots{0x104, 0x105, 0x117, 0xf0, 0x10f,
                                                             0x646, 0x118, 0x102, 0x103};
 
+// The slots the chat's documents draw: the input's box and the F3 indicator, the log's frame, grip, sides, thumb,
+// track, arrows and buttons.
+inline constexpr std::array<std::uint16_t, 12> ChatArtSlots{0xef,  0xf8,  0xf9,  0xfc,  0x63d, 0x63e,
+                                                            0x63f, 0x640, 0x641, 0x642, 0x643, 0x644};
+
 class BarArt
 {
 public:
