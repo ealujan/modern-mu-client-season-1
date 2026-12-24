@@ -30,6 +30,9 @@ struct DialogState
     std::uint32_t openings = 0;
     // MuRet's too: the height of 0x9c's lines as its last fill or step took it, to tell a resize.
     std::int32_t confirmRows = 0;
+    // MuRet: the options panel (game/Gui) is open, in place of dialog 0x93. It is not `current`, whose dialogs it does
+    // not wait for nor make wait, but it holds the game as 0x93 did (DialogOpen).
+    bool optionsPanel = false;
 };
 
 // A write of the open dialog's places that opens nothing (a queued dialog's opener over 0x7d368b8, a resize that moves
@@ -59,6 +62,13 @@ inline void OpenTheWaitingDialog(DialogState& dialogs)
 {
     SetTheOpenDialog(dialogs, dialogs.pending);
     dialogs.pending = 0;
+}
+
+// What the game's gates read as "a dialog is open" (0x7d3a10c other than 0): one, or the options panel in place of
+// 0x93.
+inline bool DialogOpen(const DialogState& dialogs)
+{
+    return dialogs.current != 0 || dialogs.optionsPanel;
 }
 
 // 0x6236f0(id): 0 moves to the waiting one; 0x78 forces it; with one open, it waits; otherwise it opens. With the
