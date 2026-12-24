@@ -2,6 +2,7 @@
 
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/WindowLayouts.h"
+#include "Ui/DialogView.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 
@@ -382,5 +383,7 @@ struct GuildState : Kernel::GuildDirectory
 
     // What the guild's documents answer (GuildView.h). Without them, nullptr, the windows keep today's places.
     const GuildPorts* ports = nullptr;
+    // The panels' dialog's document (dialogs Task 13): it sees the dialog's view at its turn of 0x6579e0.
+    Ui::DialogPorts dialogPorts{};
 };
 } // namespace Client::Guild

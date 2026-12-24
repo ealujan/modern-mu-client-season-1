@@ -1636,7 +1636,7 @@ y 155 con 640; 40, 100 y 145 con 800; 35, 90 y 130 con 1.024; 30, 75 y 110 con 1
 `(3, y − 1, w − 5, r + 2)` con el blanco y `0x620a00(1)` después. El nombre (`+4`) en blanco si pasa y si no en
 `0xff1127a4`; el nivel (con los 2/3) y el zen con `_itoa` de base 10 (con signo), en `0xff1a33ff` el que falta y si
 no como el nombre. Al final, el 1002 en blanco en `(w / 2, alto − (r + 2) − 5)` y `0x620980`. MuRet:
-`Scenes::StepTheMoveWindow` y `Scenes::DrawTheMoveWindow` (`GameMoveWindow.h`), con `Scenes::SayInTheChat`; el paso de
+`Scenes::StepTheMoveWindow` y `Scenes::ShowTheMoveWindow` (`GameMoveWindow.h`), con `Scenes::SayInTheChat`; el paso de
 la letra es `Render::Text::FontStepFor`, que con otro ancho da el de 1.280 y no 0 (Q-C59), así que con 1.600 la
 ventana tiene 0 de ancho pero sus renglones no son de 2.
 

@@ -110,7 +110,7 @@ Core::Expected<bool, std::string> AnswerTheKick(Kernel::WorldState& world, Guild
 {
     if (reason != Ui::PanelAnswerConfirm)
         return true;
-    world.Dialogs().current = KickDialogId;
+    Ui::SetTheOpenDialog(world.Dialogs(), KickDialogId);
     guild.kickMember = guild.kickIndex;
     return true;
 }
@@ -123,7 +123,7 @@ Core::Expected<bool, std::string> AnswerTheDisband(Kernel::WorldState& world, Gu
     if (reason != Ui::PanelAnswerConfirm)
         return true;
     guild.kickMember = 0;
-    world.Dialogs().current = KickDialogId;
+    Ui::SetTheOpenDialog(world.Dialogs(), KickDialogId);
     Ui::ResetTheTextBuffers(world.ChatInput(), false);
     world.GameUi().chatOpen = false;
     world.ChatInput().fieldCount = NumberDialogFields;

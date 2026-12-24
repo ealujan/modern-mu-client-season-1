@@ -61,13 +61,6 @@ constexpr std::size_t JewelQuestionBytes = 300;
 // 0x62d779..0x62d7a4
 constexpr std::int32_t ButtonOffsetX = 0xd5;
 constexpr std::int32_t ButtonOffsetY = 0x3c;
-// 0x62d80c..0x62d888: the 0x8c's arrows, edges included.
-constexpr std::int32_t PreviousLeft = 0xf9;
-constexpr std::int32_t PreviousRight = 0x108;
-constexpr std::int32_t NextLeft = 0x179;
-constexpr std::int32_t NextRight = 0x188;
-constexpr std::int32_t ArrowsTop = 0xca;
-constexpr std::int32_t ArrowsBottom = 0xde;
 // 0x419713 and 0x632f73: each answer's wsprintf buffer. "10) " and 63 bytes with their '\0' fit.
 constexpr std::size_t AnswerBufferBytes = 0x48;
 
@@ -207,9 +200,11 @@ Core::Expected<void, std::string> WriteTheItemName(DialogBoxState& box, const Ta
     return {};
 }
 
-void ResetTheButtons(DialogBoxState& box)
+// Every opener zeroes 0x7d368b8 before it writes its own, over the open dialog's if it has to wait.
+void ResetTheButtons(DialogBoxState& box, DialogState& dialogs)
 {
     box.buttons.fill(DialogButton{});
+    RewriteTheDialog(dialogs);
 }
 } // namespace
 
@@ -292,10 +287,13 @@ Core::Expected<void, std::string> OpenTheAnswersDialog(DialogBoxState& box, Dial
                                                        std::int32_t index)
 {
     // 0x632f90..0x632fa3: buttons zeroed between the text and the answers (nothing after reads them).
-    ResetTheButtons(box);
+    ResetTheButtons(box, dialogs);
     if (auto written = WriteTheDialog(box, table, texts, index, "0x632f70"); !written.HasValue())
         return written;
-    (dialogs.current != 0 ? dialogs.pending : dialogs.current) = AnswersDialog;
+    if (dialogs.current != 0)
+        dialogs.pending = AnswersDialog;
+    else
+        SetTheOpenDialog(dialogs, AnswersDialog);
     return {};
 }
 
@@ -303,9 +301,12 @@ void OpenMessageBox(DialogBoxState& box, DialogState& dialogs, std::string_view 
 {
     // 0x632c90 from the first row never passes the 7.
     box.lineCount = SplitIntoRows(box, 0, text, "0x632e3e").Value();
-    ResetTheButtons(box);
+    ResetTheButtons(box, dialogs);
     box.buttons[0] = MessageBoxButton;
-    (dialogs.current != 0 ? dialogs.pending : dialogs.current) = MessageBoxDialog;
+    if (dialogs.current != 0)
+        dialogs.pending = MessageBoxDialog;
+    else
+        SetTheOpenDialog(dialogs, MessageBoxDialog);
 }
 
 namespace
@@ -336,7 +337,7 @@ Core::Expected<void, std::string> CopyTheTexts(DialogBoxState& box, const Tables
 // through 0x6236f0, inline.
 void ShowTheTextDialog(DialogBoxState& box, DialogState& dialogs, std::int32_t id)
 {
-    ResetTheButtons(box);
+    ResetTheButtons(box, dialogs);
     box.buttons[0] = FirstTextButton;
     box.buttons[1] = SecondTextButton;
     if (id == ItemNameWithLuckDialog)
@@ -450,7 +451,7 @@ Core::Expected<void, std::string> OpenTheChaosCastleDialog(DialogBoxState& box, 
             return Core::Unexpected(std::move(written).Error());
         box.lineCount += written.Value();
     }
-    ResetTheButtons(box);
+    ResetTheButtons(box, dialogs);
     box.buttons[0] = FirstTextButton;
     box.buttons[1] = SecondTextButton;
     box.buttons[0].y = ChaosCastleButtonsY;
@@ -459,7 +460,14 @@ Core::Expected<void, std::string> OpenTheChaosCastleDialog(DialogBoxState& box, 
     return {};
 }
 
-std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click, bool& leftHeld)
+Rect BoxButtonBoxOf(const DialogButton& button)
+{
+    return {
+        .x = button.x + ButtonOffsetX, .y = button.y + ButtonOffsetY, .width = button.width, .height = button.height};
+}
+
+std::int32_t StepTheDialogButtons(DialogBoxState& box, std::span<const Rect, 2> boxes, Point mouse, bool& click,
+                                  bool& leftHeld)
 {
     std::int32_t selected = -1;
     for (std::size_t index = 0; index < box.buttons.size(); ++index)
@@ -467,10 +475,7 @@ std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click,
         DialogButton& button = box.buttons[index];
         if (button.state < 1)
             continue;
-        const bool inside = mouse.x >= button.x + ButtonOffsetX && mouse.y >= button.y + ButtonOffsetY &&
-                            mouse.x <= button.x + button.width + ButtonOffsetX &&
-                            mouse.y <= button.y + button.height + ButtonOffsetY;
-        if (!inside)
+        if (!boxes[index].ContainsClosed(mouse))
         {
             button.state = 1;
             continue;
@@ -486,17 +491,22 @@ std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click,
     return selected;
 }
 
-Core::Expected<void, std::string> StepTheDialogPages(DialogBoxState& box, const Tables::TextTable* texts, Point mouse,
-                                                     bool click)
+std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click, bool& leftHeld)
 {
-    const bool onTheArrows = mouse.y >= ArrowsTop && mouse.y <= ArrowsBottom;
-    if (click && onTheArrows && mouse.x >= PreviousLeft && mouse.x <= PreviousRight)
+    const std::array<Rect, 2> boxes{BoxButtonBoxOf(box.buttons[0]), BoxButtonBoxOf(box.buttons[1])};
+    return StepTheDialogButtons(box, boxes, mouse, click, leftHeld);
+}
+
+Core::Expected<void, std::string> StepTheDialogPages(DialogBoxState& box, const Tables::TextTable* texts, Point mouse,
+                                                     bool click, const DialogArrowBoxes& arrows)
+{
+    if (click && arrows.previous.ContainsClosed(mouse))
     {
         // 0x62d834..0x62d846: DEC of a signed char; 0 or less stays 0.
         const auto previous = static_cast<std::int8_t>(box.page - 1);
         box.page = previous > 0 ? previous : std::int8_t{0};
     }
-    else if (click && onTheArrows && mouse.x >= NextLeft && mouse.x <= NextRight)
+    else if (click && arrows.next.ContainsClosed(mouse))
     {
         // 0x62d89d..0x62d8b5: INC of a signed char; from the last, the last.
         const auto next = static_cast<std::int8_t>(box.page + 1);

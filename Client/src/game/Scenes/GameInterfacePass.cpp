@@ -471,7 +471,7 @@ StageResult DrawTheCursor(GameInterface& ui)
 StageResult DrawTheDialogItem(GameInterface& ui)
 {
     // 0x6376dc: 0x633110, the dialog's 3D item, with this frame's world far (0x6d5d44).
-    return Then(Hud::DrawTheDialogItem(ui.hud, ui.states.items, ui.frame.drawnCamera.farPlane));
+    return Then(Hud::DrawTheDialogItem(ui.hud, ui.states.items, ui.frame.drawnCamera.farPlane, ui.states.dialogs));
 }
 
 // ADR 0031: the stage drawn on `Where`, its quads, text and mouse. Pieces on another canvas open their own scope.

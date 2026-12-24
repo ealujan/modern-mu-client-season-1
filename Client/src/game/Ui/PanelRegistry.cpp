@@ -474,8 +474,7 @@ bool PanelRegistry::CanOpen(PanelId id)
 {
     if (std::ranges::any_of(BlockingPanels, [this](PanelId open) { return IsOpen(open); }))
         return false;
-    const std::int32_t dialog = m_dialogs.current;
-    if (dialog != PanelFriendlyDialog && dialog != 0)
+    if (m_dialogs.current != PanelFriendlyDialog && DialogOpen(m_dialogs))
         return false;
     if (m_state.field78abb00 != 0 || m_state.delegated.quest == BlockingQuestState)
         return false;
@@ -908,7 +907,7 @@ Core::Expected<bool, std::string> PanelRegistry::CloseTheNpcWindow(PanelId id)
     if (id == ChaosBoxPanel)
     {
         if (m_dialogs.current == ChaosBoxDialog)
-            m_dialogs.current = 0;
+            SetTheOpenDialog(m_dialogs, 0);
         m_state.chaosBox = 0;
     }
     return true;

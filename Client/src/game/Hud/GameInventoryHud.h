@@ -31,6 +31,7 @@ struct UiItemBox;
 
 namespace Client::Ui
 {
+struct DialogPorts;
 struct GameHudContext;
 } // namespace Client::Ui
 
@@ -100,6 +101,8 @@ enum class DialogItemSource : std::uint8_t
 // item, without looking at 0x7879fbc, with its own pass (the projection of 1°, W / H, 20 and `farPlane`, this frame's
 // world far at 0x6d5d44, and the view at identity) and 0x5e1480(245, 115, 40, 60, type, +4, D+0x1b, D+0x1c, 1): the
 // box is fixed, not Item.bmd's. The rand() are 0x5e0720's. Without the UI resources, only the rand().
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawTheDialogItem(Ui::GameHudContext& context, const Items::ItemsState& items, float farPlane);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context,
+                                                                           const Items::ItemsState& items,
+                                                                           float farPlane,
+                                                                           const Ui::DialogPorts* ports = nullptr);
 } // namespace Client::Hud

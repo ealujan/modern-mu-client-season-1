@@ -203,6 +203,20 @@ public:
     std::vector<RecordedFrame> frames;
     // Shown the GUI's commands at each of its points of the frame (flushGui), before they are cleared.
     std::function<void(const Render::GuiDrawList&)> onGui;
+    // Shown the batch at each end of the 2D (flushSprites), with its state, before it is emptied.
+    std::function<void(const Render::SpriteBatch&)> onFlush;
+    // The same at each end of the models' pass (flushModels): the batch there is the 2D's, untouched by the pass.
+    std::function<void(const Render::SpriteBatch&)> onFlushModels;
+
+    // Off, a models pass is recorded without its commands and vertices: for a replay that reads none of them, where the
+    // world's triangles are a good part of the time.
+    bool keepModels = true;
+
+    // The text drawer the scenes draw through.
+    [[nodiscard]] RecordingTextDrawer& TextDrawer()
+    {
+        return m_text;
+    }
 
 private:
     // A world that calls `draw`.
@@ -263,6 +277,8 @@ private:
             ADD_FAILURE() << "flushSprites sin frame";
             return;
         }
+        if (onFlush)
+            onFlush(m_sprites);
         Sync();
         FrameEvent flush;
         flush.kind = FrameEvent::Kind::Flush;
@@ -316,11 +332,23 @@ private:
             ADD_FAILURE() << "flushModels sin frame";
             return;
         }
+        if (onFlushModels)
+            onFlushModels(m_sprites);
         Sync();
         FrameEvent event;
         event.kind = FrameEvent::Kind::Models;
         event.pass = m_models.Pass();
-        // The skinned draws as the triangles they stand for, as a backend without skinning draws them.
+        if (keepModels)
+            CopyTheModels(event);
+        frames.back().events.push_back(std::move(event));
+        const auto state = m_models.State();
+        m_models.Begin(m_models.Pass(), false);
+        m_models.SetState(state);
+    }
+
+    // The skinned draws as the triangles they stand for, as a backend without skinning draws them.
+    void CopyTheModels(FrameEvent& event)
+    {
         const Render::ModelBatch* recorded = &m_models;
         if (m_models.SkinnedDrawCount() > 0)
         {
@@ -329,10 +357,6 @@ private:
         }
         event.modelCommands.assign(recorded->Commands().begin(), recorded->Commands().end());
         event.modelVertices.assign(recorded->Vertices().begin(), recorded->Vertices().end());
-        frames.back().events.push_back(std::move(event));
-        const auto state = m_models.State();
-        m_models.Begin(m_models.Pass(), false);
-        m_models.SetState(state);
     }
 
     void RecordWorld(Render::Frame::SceneWorld world, const Render::Pass3D& pass)

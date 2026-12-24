@@ -6,6 +6,7 @@
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ListBarFields.h"
 #include "Gui/GuiTextures.h"
 #include "Gui/PartyWindows.h"
 #include "Gui/ViewFields.h"
@@ -73,37 +74,11 @@ constexpr std::size_t PositionsTexts = 4;
 constexpr int EditorGridStep = 15;
 constexpr int EditorPaletteStep = 20;
 
-// 0x461890: the arrows stand 12 units in from the list's edges. 0x46c2c0: the server's number is 0x1e from the right.
-constexpr double ListArrowInset = 12.0;
+// 0x46c2c0: the server's number is 0x1e from the right.
 constexpr std::int32_t MemberServerRight = 0x1e;
 // 0x651400: tab 2 without a union starts 0x62 below the corner and each line adds a step to the one before.
 constexpr std::int32_t NoUnionFirstTop = 0x62;
 constexpr std::array<std::int32_t, 11> NoUnionSteps{8, 0xf, 0xf, 0xf, 0xf, 0x19, 0xf, 0xf, 0x14, 0xf, 0xf};
-
-struct EachBarField
-{
-    template <typename Bar, typename Visit> void operator()(Bar& shown, const GuildBarFields& view, Visit& visit) const
-    {
-        visit("boxLeft", shown.boxLeft, view.boxLeft);
-        visit("boxTop", shown.boxTop, view.boxTop);
-        visit("boxWidth", shown.boxWidth, view.boxWidth);
-        visit("boxHeight", shown.boxHeight, view.boxHeight);
-        visit("arrowX", shown.arrowX, view.arrowX);
-        visit("upY", shown.upY, view.upY);
-        visit("downY", shown.downY, view.downY);
-        visit("upPressed", shown.upPressed, view.upPressed);
-        visit("downPressed", shown.downPressed, view.downPressed);
-        visit("trackX1", shown.trackX1, view.trackX1);
-        visit("trackX2", shown.trackX2, view.trackX2);
-        visit("trackTop", shown.trackTop, view.trackTop);
-        visit("track", shown.track, view.track);
-        visit("thumbX", shown.thumbX, view.thumbX);
-        visit("thumbWidth", shown.thumbWidth, view.thumbWidth);
-        visit("thumbTop", shown.thumbTop, view.thumbTop);
-        visit("thumbHeight", shown.thumbHeight, view.thumbHeight);
-        visit("tipY", shown.tipY, view.tipY);
-    }
-};
 
 struct EachHeaderField
 {
@@ -360,7 +335,7 @@ void EachWindowTabsField(GuildFields& shown, const GuildFields& view, Lists& lis
     for (std::size_t index = 0; index < shown.info.size(); ++index)
         EachTextRun(std::format("info{}", index), shown.info[index], view.info[index], visit);
     EachTextRun("noticeTitle", shown.noticeTitle, view.noticeTitle, visit);
-    visit("noticeBar", ListOf<GuildBarFields, EachBarField>(shown.noticeBar, lists.noticeBar), view.noticeBar);
+    visit("noticeBar", ListOf<ListBarFields, EachListBarField>(shown.noticeBar, lists.noticeBar), view.noticeBar);
     visit("noticeHeaders", ListOf<GuildHeaderFields, EachHeaderField>(shown.noticeHeaders, lists.noticeHeaders),
           view.noticeHeaders);
     visit("notice", ListOf<GuildRowFields, EachRowField>(shown.notice, lists.notice), view.notice);
@@ -368,7 +343,7 @@ void EachWindowTabsField(GuildFields& shown, const GuildFields& view, Lists& lis
     visit("leaveButton", ListOf<GuildButtonFields, EachButtonField>(shown.leaveButton, lists.leaveButton),
           view.leaveButton);
     visit("membersShown", shown.membersShown, view.membersShown);
-    visit("membersBar", ListOf<GuildBarFields, EachBarField>(shown.membersBar, lists.membersBar), view.membersBar);
+    visit("membersBar", ListOf<ListBarFields, EachListBarField>(shown.membersBar, lists.membersBar), view.membersBar);
     visit("membersHeaders", ListOf<GuildHeaderFields, EachHeaderField>(shown.membersHeaders, lists.membersHeaders),
           view.membersHeaders);
     visit("members", ListOf<GuildRowFields, EachRowField>(shown.members, lists.members), view.members);
@@ -382,7 +357,7 @@ void EachWindowTabsField(GuildFields& shown, const GuildFields& view, Lists& lis
     visit("noUnion", shown.noUnion, view.noUnion);
     visit("noUnionLines", ListOf<GuildLineFields, EachLineField>(shown.noUnionLines, lists.noUnionLines),
           view.noUnionLines);
-    visit("unionsBar", ListOf<GuildBarFields, EachBarField>(shown.unionsBar, lists.unionsBar), view.unionsBar);
+    visit("unionsBar", ListOf<ListBarFields, EachListBarField>(shown.unionsBar, lists.unionsBar), view.unionsBar);
     visit("unionsHeaders", ListOf<GuildHeaderFields, EachHeaderField>(shown.unionsHeaders, lists.unionsHeaders),
           view.unionsHeaders);
     visit("unions", ListOf<GuildRowFields, EachRowField>(shown.unions, lists.unions), view.unions);
@@ -493,34 +468,6 @@ void FillThePositions(GuildFields& fields, const Guild::GuildPositionsView& view
     fields.positionsCancel = {ButtonFieldsOf(view.cancel, font)};
 }
 
-// The list's places as 0x461890 left them, the sums as the x87 does them.
-GuildBarFields BarFieldsOf(const Ui::OldListFrame& frame)
-{
-    using Math::F32;
-    const double right = static_cast<double>(static_cast<float>(frame.left)) + static_cast<double>(frame.width);
-    const std::int32_t bottom = frame.top + frame.height;
-    GuildBarFields bar;
-    bar.boxLeft = frame.left - 1;
-    bar.boxTop = frame.top - 1;
-    bar.boxWidth = frame.width + 1;
-    bar.boxHeight = frame.height + 2;
-    bar.arrowX = F32(right - ListArrowInset);
-    bar.upY = F32(static_cast<double>(frame.top) - 1.0);
-    bar.downY = F32(static_cast<double>(bottom) - ListArrowInset);
-    bar.upPressed = frame.upPressed;
-    bar.downPressed = frame.downPressed;
-    bar.trackX1 = F32(right - static_cast<double>(frame.thumbWidth) + 1.0);
-    bar.trackX2 = F32(right);
-    bar.trackTop = frame.trackTop;
-    bar.track = F32(static_cast<double>(frame.trackBottom) - static_cast<double>(frame.trackTop));
-    bar.thumbX = F32(right - static_cast<double>(frame.thumbWidth) + 2.0);
-    bar.thumbWidth = F32(static_cast<double>(frame.thumbWidth) - 2.0);
-    bar.thumbTop = frame.thumbTop;
-    bar.thumbHeight = frame.thumbHeight;
-    bar.tipY = F32(static_cast<double>(frame.placedThumbHeight) + static_cast<double>(frame.thumbTop) - 1.0);
-    return bar;
-}
-
 float BandWidthOf(const Ui::OldListFrame& frame)
 {
     return Math::F32(static_cast<double>(frame.width) - static_cast<double>(frame.thumbWidth) + 1.0);
@@ -542,7 +489,7 @@ std::vector<GuildHeaderFields> HeadersOf(const Guild::GuildListView& list)
 void FillTheNotice(GuildFields& fields, const Guild::GuildWindowView& view)
 {
     const Ui::OldListFrame& frame = view.noticeFrame.frame;
-    fields.noticeBar = {BarFieldsOf(frame)};
+    fields.noticeBar = {ListBarFieldsOf(frame)};
     fields.noticeHeaders = HeadersOf(view.noticeFrame);
     fields.notice.clear();
     for (const Guild::GuildNoticeRowView& row : view.notice)
@@ -568,7 +515,7 @@ void FillTheMembers(GuildFields& fields, const Guild::GuildWindowView& view)
     fields.membersHeaders.clear();
     if (view.membersShown)
     {
-        fields.membersBar = {BarFieldsOf(frame)};
+        fields.membersBar = {ListBarFieldsOf(frame)};
         fields.membersHeaders = HeadersOf(view.membersFrame);
         for (const Guild::GuildMemberRowView& row : view.members)
         {
@@ -614,7 +561,7 @@ void FillTheUnions(GuildFields& fields, const Guild::GuildWindowView& view)
     }
     else
     {
-        fields.unionsBar = {BarFieldsOf(frame)};
+        fields.unionsBar = {ListBarFieldsOf(frame)};
         fields.unionsHeaders = HeadersOf(view.unionsFrame);
         for (const Guild::GuildUnionRowView& row : view.unions)
         {
