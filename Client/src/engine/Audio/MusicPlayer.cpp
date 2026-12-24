@@ -1,5 +1,7 @@
 #include "Audio/MusicPlayer.h"
 
+#include "Audio/IMusicStream.h"
+
 #include <string_view>
 
 namespace Client::Audio
@@ -12,9 +14,19 @@ constexpr int TrackEnd = 100;
 
 void MusicPlayer::Play(std::string_view relativePath)
 {
+    Start(relativePath, MusicRepeat::Forever);
+}
+
+void MusicPlayer::PlayOnce(std::string_view relativePath)
+{
+    Start(relativePath, MusicRepeat::Once);
+}
+
+void MusicPlayer::Start(std::string_view relativePath, MusicRepeat repeat)
+{
     if (m_stream == nullptr || relativePath.empty() || m_blocked || !m_enabled || relativePath == m_current)
         return;
-    m_stream->Play(relativePath);
+    m_stream->Play(relativePath, repeat);
     m_current.assign(relativePath);
 }
 

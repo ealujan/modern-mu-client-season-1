@@ -1,3 +1,4 @@
+#include "Audio/IMusicStream.h"
 #include "Audio/MusicPlayer.h"
 #include "Maps/MapId.h"
 #include "Music/MapMusic.h"
@@ -44,6 +45,18 @@ TEST(MapMusicTest, ResolvesSafeWorldTracksAndKeepsMapZeroMusicWhileUnsafe)
     EXPECT_EQ(deviasReads, 1);
     StepTheMapMusic(player.music, Maps::NoriaMap, true, 0, {});
     EXPECT_EQ(player.music.Current(), "Music\\Noria.mp3");
+}
+
+// ADR 0037: a map's track starts again at its end, where the original's went quiet until the next change.
+TEST(MapMusicTest, MapTracksRepeat)
+{
+    Attached player;
+
+    StepTheMapMusic(player.music, Maps::NoriaMap, true, 0, {});
+    StepTheMapMusic(player.music, Maps::AtlansMap, false, 0, {});
+
+    EXPECT_EQ(player.stream.repeats,
+              (std::vector<Audio::MusicRepeat>{Audio::MusicRepeat::Forever, Audio::MusicRepeat::Forever}));
 }
 
 TEST(MapMusicTest, DoesNotReadDeviasPositionOutsideSafeMapTwo)

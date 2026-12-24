@@ -35,7 +35,7 @@ rank above this skill.
 
 The engine builds as four shared libraries
 ([CODING_RULES §5, "The engine's libraries"](../../../docs/CODING_RULES.md#the-engines-libraries-2026-11-25)):
-`engine/Platform/Sdl` is `Platform`, `engine/Render/Gl` is `OpenGL`, `engine/Audio/Sdl` is `Audio`, and every other
+`engine/Platform/Sdl` is `Platform`, `engine/Render/Gl` is `OpenGL`, `engine/Audio/Miniaudio` is `Audio`, and every other
 folder of `engine/` is `Engine`. A new file joins its library by its folder, with no CMake change.
 
 - What another binary uses (the game, the app, another library, a test) and is defined in a `.cpp` carries the

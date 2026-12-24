@@ -174,7 +174,7 @@ public:
         requests.push_back(rewind ? "stop-rewind:" + std::to_string(id) : "stop:" + std::to_string(id));
     }
     void SetEffectsVolume(std::uint8_t) override {}
-    void SetListener(glm::vec3) override {}
+    void SetListener(glm::vec3, glm::vec3) override {}
 
     std::vector<std::string> requests{};
 };
