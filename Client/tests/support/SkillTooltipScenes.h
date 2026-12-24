@@ -9,7 +9,6 @@
 #include "Player/OwnDerivedStats.h"
 #include "Player/OwnStatHelpers.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Text/FontSet.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
 #include "Tables/ItemRecord.h"
@@ -108,7 +107,7 @@ inline const Tables::TextTable& NotedSkillTexts()
                 texts.emplace(index, text.substr(0, Tables::TextRecordSize - 1));
         }
         texts[1926] = "El da\xf1o sube con la fuerza";
-        texts[1927] = "y con la energ\xeda";
+        texts[1927] = "y con la energ\xed" "a";
         return MakeTextTable(texts);
     }();
     return Table;
