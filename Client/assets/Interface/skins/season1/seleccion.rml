@@ -1,0 +1,34 @@
+<rml>
+<head>
+    <link type="text/rcss" href="seleccion.rcss"/>
+</head>
+<!-- The selection's bar (0x63e820, 0x63ec00): the ornament, the strip, the server's notice, text 1710 and, with the
+     account blocked, texts 436 and 437, and the four buttons, from the corner and the width the model gives. -->
+<body data-model="selection">
+<div id="bar" mu-zone="bar" data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'">
+    <mu-img id="bar-ornament" src="Data/Interface/deco.tga" mode="alpha" data-style-left="(width - 167) + 'dp'"/>
+    <mu-img id="bar-strip" mode="alpha" tint="0 0 0 0.56078434" data-style-width="width + 'dp'"/>
+    <mu-text id="bar-notice" data-if="serverNotice != ''" font="other12" text-color="ffffffff" mode="alpha"
+             data-attr-text="serverNotice"/>
+    <mu-text id="bar-right" data-if="rightText != ''" font="other12" text-color="ff27d9ff" mode="alpha"
+             data-attr-text="rightText" data-style-left="(width - 442) + 'dp'"/>
+</div>
+<!-- With the account blocked: centred on the 640 x 480 design's middle. -->
+<mu-text data-if="blocked0 != ''" font="other12" text-color="ff000000" background="8000ffff" align="center"
+         place="design" mode="alpha" style="left: 320dp; top: 330dp;" data-attr-text="blocked0"/>
+<mu-text data-if="blocked1 != ''" font="other12" text-color="ff000000" background="8000ffff" align="center"
+         place="design" mode="alpha" style="left: 320dp; top: 348dp;" data-attr-text="blocked1"/>
+<div id="bar-buttons" data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'">
+    <mu-button id="bar-create" class="bar-button" mu-zone="create" src="Data/Interface/b_create.tga" mode="alpha"
+               data-attr-frame="createFrame" data-attr-state="createState" data-attr-label="createLabel"/>
+    <mu-button id="bar-menu" class="bar-button" mu-zone="menu" src="Data/Interface/server_menu_b_all.tga" mode="alpha"
+               data-attr-frame="menuFrame" data-attr-state="menuState" data-attr-label="menuLabel"/>
+    <mu-button id="bar-connect" class="bar-button" mu-zone="connect" src="Data/Interface/b_connect.tga" mode="alpha"
+               data-attr-frame="connectFrame" data-attr-state="connectState" data-attr-label="connectLabel"
+               data-style-left="(width - 109) + 'dp'"/>
+    <mu-button id="bar-delete" class="bar-button" mu-zone="delete" src="Data/Interface/b_delete.tga" mode="alpha"
+               data-attr-frame="deleteFrame" data-attr-state="deleteState" data-attr-label="deleteLabel"
+               data-style-left="(width - 54) + 'dp'"/>
+</div>
+</body>
+</rml>

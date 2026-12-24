@@ -25,6 +25,8 @@ STAGES = {"vert": "vs_6_0", "frag": "ps_6_0"}
 NAMES = [
     "Sprite.vert",
     "Sprite.frag",
+    "Gui.vert",
+    "Gui.frag",
     "Model.vert",
     "Model.frag",
     "SkinnedModel.vert",

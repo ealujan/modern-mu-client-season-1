@@ -1,0 +1,38 @@
+/*
+ * "Mantener esta resolución" (modernizacion/opciones/aceptar/maqueta_aceptar.py's keep_window), on the Hud canvas:
+ * 250 × 140 texels of 5/6 of a reference unit, centered both ways. The frame's pieces, the buttons and the letters are
+ * the panel's (opciones.rcss), laid out here at this size.
+ */
+
+#mantener {
+    left: 215.8333dp;
+    top: 181.6667dp;
+    width: 208.3333dp;
+    height: 116.6667dp;
+    mu-letter-size: 9.4444;
+}
+
+/* op1_stone, op1_back3 and op1_back4 tile; op2_back1 and op1_back2 keep 70 texels at each end. */
+#mantener .stone { left: 2.5dp; top: 2.5dp; width: 203.3333dp; height: 111.6667dp; }
+#mantener .side-left, #mantener .side-right { top: 54.1667dp; width: 4.1667dp; height: 26.6667dp; }
+#mantener .side-left { left: 0dp; }
+#mantener .side-right { left: 204.1667dp; }
+#mantener .top-left, #mantener .top-middle, #mantener .top-right { top: 0dp; height: 54.1667dp; }
+#mantener .bottom-left, #mantener .bottom-middle, #mantener .bottom-right { top: 80.8333dp; height: 35.8333dp; }
+#mantener .top-left, #mantener .bottom-left { left: 0dp; width: 58.3333dp; }
+#mantener .top-middle, #mantener .bottom-middle { left: 58.3333dp; width: 91.6667dp; }
+#mantener .top-right, #mantener .bottom-right { left: 150dp; width: 58.3333dp; }
+
+/*
+ * Each text's top is its middle in the mockup less 6.75 units for the title, 5.75 for the question and 5.5 for the
+ * countdown, in the panel's letters for each (opciones.rcss): texels 14, 46 and 70.
+ */
+#titulo-mantener { left: 104.1667dp; top: 4.9167dp; mu-letter-size: 9.9; }
+#pregunta { left: 104.1667dp; top: 32.5833dp; }
+#cuenta { left: 104.1667dp; top: 52.8333dp; mu-letter-size: 8.8889; }
+
+/* 84 × 24 texels, 12 apart, centered, their top 41 texels above the bottom. */
+#boton-mantener, #boton-volver { top: 82.5dp; width: 70dp; height: 20dp; }
+#boton-mantener { left: 29.1667dp; }
+#boton-volver { left: 109.1667dp; }
+#boton-mantener mu-text, #boton-volver mu-text { left: 35dp; top: 4.6667dp; }

@@ -22,9 +22,7 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <chrono>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -87,7 +85,9 @@ struct Harness
     const Client::Input::InputState input;
 };
 
-TEST(WorldLoadingSceneTest, DrawsTheFourTilesAndGoesToTheGame)
+// Its frame is drawn by its document (test_loading_views, against the recorded quads): the scene takes its first frame
+// and goes to the game in the step after it. This harness has no host: the document's frame is test_loading_views'.
+TEST(WorldLoadingSceneTest, GoesToTheGameAfterTheFirstFrame)
 {
     Harness tested;
     ASSERT_TRUE(tested.scene.Enter().HasValue());
@@ -99,43 +99,7 @@ TEST(WorldLoadingSceneTest, DrawsTheFourTilesAndGoesToTheGame)
     tested.target.Present();
     tested.scene.Step(tested.input);
 
-    const std::vector<FrameEvent>& events = tested.target.frames.back().events;
-    ASSERT_EQ(events.size(), 4u);
-    for (std::size_t k = 0; k < events.size(); ++k)
-    {
-        EXPECT_EQ(events[k].texture, std::optional<TextureSlot>{TextureSlot{static_cast<std::uint16_t>(0x71e + k)}});
-    }
-    // LSBg04, bottom right: from (400, 512) to (800, 600), with y going up.
-    EXPECT_FLOAT_EQ(events[3].vertices[0].x, 400.0f);
-    EXPECT_FLOAT_EQ(events[3].vertices[0].y, 88.0f);
     EXPECT_EQ(tested.scene.Next(), SceneId::Game);
-}
-
-// On 1,920 × 1,080 the 800 × 600 mosaic lies on the center canvas, 240 to 1,680, with black beside it (ADR 0031).
-TEST(WorldLoadingSceneTest, AWideScreenDrawsTheMosaicOnTheCenterCanvas)
-{
-    Harness tested;
-    ASSERT_TRUE(tested.scene.Enter().HasValue());
-    tested.target.SetScreen({1920, 1080});
-
-    auto& canvas = tested.target.BeginFrame(std::chrono::milliseconds{40});
-    tested.scene.Render(canvas);
-    tested.target.Present();
-
-    const std::vector<FrameEvent>& events = tested.target.frames.back().events;
-    ASSERT_EQ(events.size(), 4u);
-    float left = 1e9f;
-    float right = -1e9f;
-    for (const FrameEvent& event : events)
-    {
-        for (const auto& vertex : event.vertices)
-        {
-            left = std::min(left, vertex.x);
-            right = std::max(right, vertex.x);
-        }
-    }
-    EXPECT_EQ(left, 240.0f);
-    EXPECT_EQ(right, 1680.0f);
 }
 
 TEST(WorldLoadingSceneTest, ReleasesItsFourImages)

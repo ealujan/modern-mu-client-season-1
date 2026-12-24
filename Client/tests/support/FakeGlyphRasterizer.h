@@ -30,14 +30,15 @@ public:
                  Render::Text::InkMask ink) const override
     {
         ++drawCalls;
+        const int rows = static_cast<int>(ink.size()) / Render::Text::TextBoxWidth;
         for (std::size_t letter = 0; letter < text.size(); ++letter)
         {
             const int left = static_cast<int>(letter) * m_letterWidth - firstColumn;
-            for (int row = 0; row < InkHeight && row < m_height; ++row)
+            for (int row = 0; row < InkHeight && row < m_height && row < rows; ++row)
             {
                 for (int column = left; column < left + InkWidth; ++column)
                 {
-                    if (column >= 0 && column < Render::Text::TextBoxWidth && row < Render::Text::TextBoxHeight)
+                    if (column >= 0 && column < Render::Text::TextBoxWidth)
                     {
                         ink[static_cast<std::size_t>(row * Render::Text::TextBoxWidth + column)] = 0xff;
                     }

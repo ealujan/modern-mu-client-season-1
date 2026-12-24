@@ -20,19 +20,42 @@ namespace Client::Render::Gpu
 GpuSceneScale::GpuSceneScale(GpuDevice& device, SDL_GPUTextureFormat depthFormat, Core::Log& log,
                              const GpuSceneScaleOptions& options)
     : m_device(device), m_depthFormat(depthFormat), m_log(log), m_renderScale(options.renderScalePercent),
-      m_sharpness(options.sharpnessPercent)
+      m_sharpness(options.sharpnessPercent), m_makeFsr(options.fsr)
 {
-    if (m_renderScale >= MaxRenderScalePercent && m_sharpness <= MinSharpnessPercent)
+    MakeTheFsrOnce();
+}
+
+void GpuSceneScale::MakeTheFsrOnce()
+{
+    if (m_fsrTried || (m_renderScale >= MaxRenderScalePercent && m_sharpness <= MinSharpnessPercent))
     {
         return;
     }
-    auto made = options.fsr(m_device, ColorFormat);
+    m_fsrTried = true;
+    auto made = m_makeFsr(m_device, ColorFormat);
     if (!made.HasValue())
     {
         m_log.Error("no se pudo armar FSR 1: {}; la escena se estira con un filtro lineal, sin afilar", made.Error());
         return;
     }
     m_fsr.emplace(std::move(made).Value());
+}
+
+void GpuSceneScale::Choose(int renderScalePercent, int sharpnessPercent, Core::PixelSize area,
+                           const glm::vec3& background)
+{
+    if (renderScalePercent == m_renderScale && sharpnessPercent == m_sharpness)
+    {
+        return;
+    }
+    m_renderScale = renderScalePercent;
+    m_sharpness = sharpnessPercent;
+    MakeTheFsrOnce();
+    Release();
+    if (area.width > 0 && area.height > 0)
+    {
+        Follow(area, background);
+    }
 }
 
 GpuSceneScale::~GpuSceneScale()

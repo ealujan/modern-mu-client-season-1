@@ -1,0 +1,32 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+        }
+        div {
+            display: block;
+            position: absolute;
+            width: 40dp;
+            height: 20dp;
+        }
+        #a, #oculta {
+            left: 10dp;
+            top: 10dp;
+        }
+        #b {
+            left: 30dp;
+            top: 20dp;
+        }
+        #oculta {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="a" mu-zone="a"></div>
+    <div id="b" mu-zone="b" mu-zone-index="2"></div>
+    <div id="oculta" mu-zone="oculta"></div>
+</body>
+</rml>

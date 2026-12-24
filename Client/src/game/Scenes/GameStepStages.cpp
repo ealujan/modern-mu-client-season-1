@@ -243,9 +243,10 @@ StageResult StepTheFunctionKeys(GameFrame& frame)
 
 // 0x636290 and, then, 0x637700's part for the cloth: the wind (0x637cec) and the step counter (0x637f8c) go after the
 // scene's logic (02, "Qué corre en cada paso").
-constexpr std::array<FrameStage<GameFrame>, 8> StepStages{{
+constexpr std::array<FrameStage<GameFrame>, 9> StepStages{{
     {"frame start", 0x4eb620, &StartTheFrame},
     {"lost connection", 0x638640, &Stage<&FollowTheLostConnection>},
+    {"options panel", 0, &Stage<&StepTheOptionsPanel>},
     {"dialogs", 0x623e70, &Stage<&StepTheDialogs>},
     {"entry", 0x6362b2, &Stage<&StepEntry>},
     {"world", 0x636da3, &StepTheLoadedWorld},

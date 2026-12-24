@@ -7,7 +7,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 
 // The game UI's globals that the UI step (0x636ded..0x63705b), the dialogs (0x623e70), MoveHero and the frame's
 // picking read and write (06 § HUD y ventanas, "El clic es primero de la UI"). All in the .bss unless they say
@@ -181,15 +180,8 @@ struct GameUiState
     bool enterPressed = false;
     // SendMessageA(hWnd, WM_DESTROY) of dialogs 0x70, 0x6f, 0x1a and 0x1c (0x62828e): the game closes.
     bool destroyRequested = false;
-    // 0x7d3a120 and 0x7d3a124: the volume bar's corner, written by the options' draw (0x62db60) and read by its step
-    // (0x62570a).
-    std::int32_t volumeBarX = 0;
-    std::int32_t volumeBarY = 0;
-    // 0x7d3a128
-    std::uint8_t volumeDragging = 0;
-    // 0x41eed0(v): what the menu asks DirectSound for when the volume changes (0x6257e5 and 0x6257fa), −10000 at 0 or
-    // −2000 · log10(10 / v). The CL10 hook, like WorldState::LastSoundId's sound.
-    std::optional<std::int32_t> volumeRequest{};
+    // MuRet: the Esc menu's Opciones (0x625538) asks the game scene for the options panel, in place of dialog 0x93.
+    bool optionsRequested = false;
 };
 
 } // namespace Client::Ui

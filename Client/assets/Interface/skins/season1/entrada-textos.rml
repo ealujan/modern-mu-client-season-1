@@ -1,0 +1,18 @@
+<rml>
+<head>
+    <link type="text/rcss" href="entrada.rcss"/>
+</head>
+<!-- The login's bottom texts (0x6353e1), in the 640 x 480 design: two on the center canvas and the version on the left
+     one, in the colour the stage tints them. -->
+<body data-model="loginTexts">
+<mu-text data-if="leftShown" font="normal" text-color="ffffffff" background="80000000" canvas="center" place="design"
+         mode="additive" tint="0.8 0.7 0.6 1" data-attr-text="left" data-style-left="leftX + 'dp'"
+         data-style-top="textsTop + 'dp'"/>
+<mu-text data-if="rightShown" font="normal" text-color="ffffffff" background="80000000" canvas="center" place="design"
+         mode="additive" tint="0.8 0.7 0.6 1" data-attr-text="right" style="left: 335dp;"
+         data-style-top="textsTop + 'dp'"/>
+<mu-text data-if="versionShown" font="normal" text-color="ffffffff" background="80000000" canvas="left" place="design"
+         mode="additive" tint="0.8 0.7 0.6 1" data-attr-text="version" style="left: 0dp;"
+         data-style-top="versionTop + 'dp'"/>
+</body>
+</rml>
