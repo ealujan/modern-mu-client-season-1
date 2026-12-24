@@ -1,0 +1,26 @@
+# tooltips Task 4, Step 2: the batch's hand-off around the skill's, set window's, status help's, siege's and set
+# label's boxes at 1920 x 1080. "skill-in" (the set window's too: the same stage) is read from a real frame when
+# the options panel, the stage right before "tooltips", draws. The others are derived, and the test reads no
+# other seam of a real frame: the "out"s are the stage or the box run alone from their "in" on a new
+# TooltipScene; "status-in" and "siege-in" are the state of the last quad before the box in a HUD drawn on
+# a new TooltipScene (which starts Opaque); "label-in" is what the stages between the options panel and the label (tooltips, messages, overlays) leave
+# from "skill-in" (the messages' with no notice sets Alpha and white: Ui/MessageArea.cpp,
+# DrawTheNotices). The set label's next stage, the cursor, sets its own blend and colour before it draws.
+layer 1920x1080 skill-in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 skill-out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 set-window-out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 status-in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 status-out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 siege-in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 siege-out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 label-in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 label-out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
