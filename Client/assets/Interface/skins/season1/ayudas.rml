@@ -1,0 +1,17 @@
+<rml>
+<head>
+    <link type="text/rcss" href="ayudas.rcss"/>
+    <link type="text/template" href="caja-ayuda.rml"/>
+</head>
+<body data-model="helps">
+<!-- F1's helps, the item help and the letter portrait's help. The item help's columns (cells) come after the box's
+     lines, without a frame of their own and with the alpha test. -->
+<template src="s1-ayuda">
+    <div data-for="cell : cells">
+        <mu-text class="ayuda-renglon" mode="alpha" data-attr-kind="cell.kind"
+                 data-attr-font="cell.bold ? 'bold' : 'normal'" data-attr-text="cell.text"
+                 data-attr-columns="cell.columns" data-style-left="cell.left + 'dp'" data-style-top="cell.top + 'dp'"/>
+    </div>
+</template>
+</body>
+</rml>

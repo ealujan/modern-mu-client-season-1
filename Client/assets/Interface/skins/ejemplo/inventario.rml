@@ -1,0 +1,85 @@
+<rml>
+<head>
+    <link type="text/rcss" href="inventario.rcss"/>
+</head>
+<body data-model="inventory" data-class-al-lado="neighborOpen">
+<!-- The inventory: what is worn around the body, what is carried, the repair and the shop, and the zen. Each thing that
+     takes the mouse is its own zone, so the game clicks, and stands its 3D items, where the thing is. -->
+<div id="ventana" mu-zone="inventory">
+    <div id="panel"></div>
+    <div class="letra" id="titulo">{{title}}</div>
+    <!-- The set's options: gold with a dot when there is one, and the game's list with the mouse over it. -->
+    <div class="letra" id="set" data-class-activo="setLit" mu-zone="setLabel">{{setLabel}}</div>
+    <img id="set-punto" data-if="setLit" src="punto.png"/>
+    <div id="cerrar" mu-zone="close"><img data-if="closeShown" data-class-encima="closeHelpShown" src="cerrar.png"/></div>
+    <img id="raya" src="raya.png"/>
+    <!-- The twelve boxes, by the game's slot, each in its item's kind. An empty one shows what goes in it; a Magic
+         Gladiator wears no helm, and the game still asks for its place. -->
+    <div class="puesto" id="puesto-8" mu-zone="equipment" mu-zone-index="8">
+        <div class="caja" data-attr-kind="equipment8"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-mascota.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-7" mu-zone="equipment" mu-zone-index="7">
+        <div class="caja" data-attr-kind="equipment7"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-alas.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-2" mu-zone="equipment" mu-zone-index="2">
+        <div data-if="helmetShown" class="caja" data-attr-kind="equipment2"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-casco.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-3" mu-zone="equipment" mu-zone-index="3">
+        <div class="caja" data-attr-kind="equipment3"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-armadura.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-4" mu-zone="equipment" mu-zone-index="4">
+        <div class="caja" data-attr-kind="equipment4"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-pantalon.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-0" mu-zone="equipment" mu-zone-index="0">
+        <div class="caja" data-attr-kind="equipment0"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-espada.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-1" mu-zone="equipment" mu-zone-index="1">
+        <div class="caja" data-attr-kind="equipment1"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-escudo.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-5" mu-zone="equipment" mu-zone-index="5">
+        <div class="caja" data-attr-kind="equipment5"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-guantes.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-6" mu-zone="equipment" mu-zone-index="6">
+        <div class="caja" data-attr-kind="equipment6"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-botas.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-9" mu-zone="equipment" mu-zone-index="9">
+        <div class="caja" data-attr-kind="equipment9"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-collar.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-10" mu-zone="equipment" mu-zone-index="10">
+        <div class="caja" data-attr-kind="equipment10"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-anillo.png"/><div class="borde"></div></div>
+    </div>
+    <div class="puesto" id="puesto-11" mu-zone="equipment" mu-zone-index="11">
+        <div class="caja" data-attr-kind="equipment11"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-anillo.png"/><div class="borde"></div></div>
+    </div>
+    <!-- The grid, 8 x 8 cells of 20: the game stands the items over it. -->
+    <div class="pozo" id="bolsa"></div>
+    <div id="grilla" mu-zone="grid">
+        <div class="lugar" data-for="item : cells"><div class="celda" data-attr-kind="item.mark"></div></div>
+    </div>
+    <div id="grilla-fin"></div>
+    <!-- The repair, lit while a click repairs, and the shop, with a gold edge while it is open. The game does not offer
+         them at a low level or beside another window: then they are off. -->
+    <div class="boton" id="reparar" mu-zone="repair">
+        <div class="boton-fondo" data-class-apagado="!repairShown" data-class-encima="repairShown && repairHelpShown"></div>
+        <div class="boton-luz avisa" data-if="repairShown && repairOn"></div>
+        <div class="boton-nombre" data-class-apagado="!repairShown" data-class-encima="repairShown && repairHelpShown" data-class-prendido="repairShown && repairOn"><img src="inventario-martillo.png"/><div>Reparar</div></div>
+    </div>
+    <div class="boton" id="tienda" mu-zone="shop">
+        <div class="boton-fondo" data-class-apagado="!shopShown" data-class-encima="shopShown && shopHelpShown"></div>
+        <div class="boton-luz abierto" data-if="shopShown && shopOpen"></div>
+        <div class="boton-nombre" data-class-apagado="!shopShown" data-class-encima="shopShown && shopHelpShown" data-class-prendido="shopShown && shopOpen"><img src="inventario-tienda.png"/><div>Tienda</div></div>
+    </div>
+    <div id="zen-raya"></div>
+    <img id="moneda" src="inventario-moneda.png"/>
+    <div class="letra" id="zen">{{zenLabel}}</div>
+    <div class="letra" id="monto" data-attr-kind="zenKind">{{zenAmount}}</div>
+    <div id="borde"></div>
+    <!-- The helps, with the game's words and keys. -->
+    <div class="ayuda" id="ayuda-cerrar" data-if="closeShown && closeHelpShown"><div>{{closeHelpText}}</div></div>
+    <div class="ayuda" id="ayuda-reparar" data-if="repairShown && repairHelpShown"><div>{{repairHelpText}}</div></div>
+    <img class="punta" id="punta-reparar" data-if="repairShown && repairHelpShown" src="punta.png"/>
+    <div class="ayuda" id="ayuda-tienda" data-if="shopShown && shopHelpShown"><div>{{shopHelpText}}</div></div>
+    <img class="punta" id="punta-tienda" data-if="shopShown && shopHelpShown" src="punta.png"/>
+</div>
+</body>
+</rml>

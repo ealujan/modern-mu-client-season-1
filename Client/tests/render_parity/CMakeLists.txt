@@ -24,6 +24,8 @@ target_compile_definitions(test_quest_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${
 target_compile_definitions(test_guild_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_friend_pixels does the same with the old windows' recorded quads (data/friends).
 target_compile_definitions(test_friend_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_tooltip_pixels does the same with the tooltips' recorded box (data/tooltips).
+target_compile_definitions(test_tooltip_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 
 # test_crowd_frame_time measures the crowd of the heads' recording (chat Tasks 2 and 11) and writes
 # data/heads/crowd-documents.txt, with

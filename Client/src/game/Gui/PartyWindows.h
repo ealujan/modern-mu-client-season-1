@@ -123,7 +123,7 @@ private:
 class GAME_API PartyWindows
 {
 public:
-    // The skin's three party documents (season1's where it lacks one) bound to one model "party". `host` outlives
+    // The three party documents of one skin (DocumentLayers::Open) bound to one model "party". `host` outlives
     // them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<PartyWindows>, std::string> Open(Gui::GuiHost& host);
     // Closes them.

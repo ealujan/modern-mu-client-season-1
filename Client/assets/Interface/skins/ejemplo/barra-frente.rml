@@ -1,0 +1,143 @@
+<rml>
+<head>
+    <link type="text/rcss" href="barra.rcss"/>
+</head>
+<body data-model="bar">
+<!-- Everything that changes, over the potions and every fill of the frame, and every zone. -->
+<!-- The experience's fill, its marks and the number of whole bars it has. -->
+<img id="xp" data-if="experienceShown" src="relleno-xp.png" data-style-width="(experienceFraction * 554) + 'dp'"/>
+<img id="marcas-xp" src="marcas-xp.png"/>
+<img id="fase" data-if="experienceShown" src="fase.png"/>
+<div class="texto" id="fase-numero" data-if="experienceShown">{{experiencePhase}}</div>
+<!-- Life (green with poison), mana and AG; a maximum of 0 draws no fill. -->
+<img class="relleno vida" data-if="!poisoned" src="relleno-vida.png"
+     data-style-width="(lifeMaximum > 0 ? lifeValue * 190 / lifeMaximum : 0) + 'dp'"/>
+<img class="relleno vida" data-if="poisoned" src="relleno-veneno.png"
+     data-style-width="(lifeMaximum > 0 ? lifeValue * 190 / lifeMaximum : 0) + 'dp'"/>
+<img class="relleno mana" src="relleno-mana.png"
+     data-style-width="(manaMaximum > 0 ? manaValue * 190 / manaMaximum : 0) + 'dp'"/>
+<img class="relleno ag" src="relleno-ag.png"
+     data-style-width="(agMaximum > 0 ? ag * 118 / agMaximum : 0) + 'dp'"/>
+<img class="marcas vida" src="marcas.png"/>
+<img class="marcas mana" src="marcas.png"/>
+<img id="marcas-ag" src="marcas-ag.png"/>
+<div class="texto etiqueta fila-vida">Vida</div>
+<div class="texto valores fila-vida">{{lifeValue}} / {{lifeMaximum}}</div>
+<div class="texto etiqueta fila-mana">Maná</div>
+<div class="texto valores fila-mana">{{manaValue}} / {{manaMaximum}}</div>
+<div class="texto etiqueta" id="etiqueta-ag">AG</div>
+<div class="texto" id="valores-ag">{{ag}} / {{agMaximum}}</div>
+<img class="marco" id="marco-vida" data-if="lifeHelpShown" src="marco.png"/>
+<img class="marco" id="marco-mana" data-if="manaHelpShown" src="marco.png"/>
+<img id="marco-ag" data-if="agHelpShown" src="marco-ag.png"/>
+<img id="posicion" src="posicion.png"/>
+<div class="texto" id="coordenadas">{{cellX}}, {{cellY}}</div>
+<!-- The quick slots' counts above 0. -->
+<img class="cuenta" id="cuenta-0" data-if="quickSlotCount0 > 0" src="cuenta.png"/>
+<div class="texto cantidad" id="cantidad-0" data-if="quickSlotCount0 > 0">{{quickSlotCount0}}</div>
+<img class="cuenta" id="cuenta-1" data-if="quickSlotCount1 > 0" src="cuenta.png"/>
+<div class="texto cantidad" id="cantidad-1" data-if="quickSlotCount1 > 0">{{quickSlotCount1}}</div>
+<img class="cuenta" id="cuenta-2" data-if="quickSlotCount2 > 0" src="cuenta.png"/>
+<div class="texto cantidad" id="cantidad-2" data-if="quickSlotCount2 > 0">{{quickSlotCount2}}</div>
+<!-- A button: hovered, its icon turns gold; with its window open, also its ring. -->
+<img class="abierto" id="abierto-grupo" data-if="partyOpen" src="disco-abierto.png"/>
+<img class="icono dorado icono-grupo" data-if="partyOpen || partyHelpShown" src="grupo.png"/>
+<img class="abierto" id="abierto-personaje" data-if="characterOpen" src="disco-abierto.png"/>
+<img class="icono dorado icono-personaje" data-if="characterOpen || characterHelpShown" src="personaje.png"/>
+<img class="abierto" id="abierto-inventario" data-if="inventoryOpen" src="disco-abierto.png"/>
+<img class="icono dorado icono-inventario" data-if="inventoryOpen || inventoryHelpShown" src="inventario.png"/>
+<img class="abierto" id="abierto-comandos" data-if="commandsOpen" src="disco-abierto.png"/>
+<img class="icono dorado icono-comandos" data-if="commandsOpen || commandsHelpShown" src="comandos.png"/>
+<img id="clan-abierto" data-if="guildOpen" src="boton-abierto.png"/>
+<div class="texto nombre dorado" id="nombre-clan" data-if="guildOpen || guildHelpShown">Clan</div>
+<!-- The hero's skill and, with the list open, its cells in rows of 20 (the second 46 higher) and the raven's orders. -->
+<div class="habilidad" id="habilidad" data-if="skillShown">
+    <div class="habilidad" data-if="skillArt != ''">
+    <img class="placa" data-if="!skillChosen" src="celda.png"/>
+    <img class="placa-elegida" data-if="skillChosen" src="celda-elegida.png"/>
+    <mu-img class="dibujo" rect="6 3 20 28" data-attr-src="'Data/Interface/' + skillArt + '.jpg'"
+            data-attr-cell="skillCell + ' 8 32 36'"
+            data-attr-tint="skillUnusable ? '1 0.45 0.4 1' : (skillChosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <div class="roja" data-if="skillUnusable"></div>
+    <div class="demora" data-if="skillDelay != '0'" data-style-height="(skillDelay * 28) + 'dp'"
+         data-style-top="(32 - skillDelay * 28) + 'dp'"></div>
+    <div class="texto tecla-habilidad" data-if="skillNumbered">{{skillNumber}}</div>
+    </div>
+</div>
+<div data-if="skillShown && skillListOpen">
+    <!-- The items read `item` one element below their data-for, as season1's: a list that shrinks drops them first. -->
+    <div data-for="item : skillList">
+        <div class="habilidad" data-if="item.art != ''" data-style-left="(item.column * 32 + 320 - skillListWidth * 16) + 'dp'"
+             data-style-top="(370 - item.row * 46) + 'dp'">
+    <img class="placa" data-if="!item.chosen" src="celda.png"/>
+    <img class="placa-elegida" data-if="item.chosen" src="celda-elegida.png"/>
+    <mu-img class="dibujo" rect="6 3 20 28" data-attr-src="'Data/Interface/' + item.art + '.jpg'"
+            data-attr-cell="item.cell + ' 8 32 36'"
+            data-attr-tint="item.unusable ? '1 0.45 0.4 1' : (item.chosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <div class="roja" data-if="item.unusable"></div>
+    <div class="demora" data-if="item.delay != '0'" data-style-height="(item.delay * 28) + 'dp'"
+         data-style-top="(32 - item.delay * 28) + 'dp'"></div>
+    <div class="texto tecla-habilidad" data-if="item.numbered">{{item.number}}</div>
+        </div>
+    </div>
+    <div data-for="item : ravenOrders">
+        <div class="habilidad cuervo" data-if="item.art != ''" data-style-left="(256 + item.column * 32) + 'dp'">
+    <img class="placa" data-if="!item.chosen" src="celda.png"/>
+    <img class="placa-elegida" data-if="item.chosen" src="celda-elegida.png"/>
+    <mu-img class="dibujo" rect="6 3 20 28" data-attr-src="'Data/Interface/' + item.art + '.jpg'"
+            data-attr-cell="item.cell + ' 8 32 36'"
+            data-attr-tint="item.unusable ? '1 0.45 0.4 1' : (item.chosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <div class="roja" data-if="item.unusable"></div>
+    <div class="demora" data-if="item.delay != '0'" data-style-height="(item.delay * 28) + 'dp'"
+         data-style-top="(32 - item.delay * 28) + 'dp'"></div>
+    <div class="texto tecla-habilidad" data-if="item.numbered">{{item.number}}</div>
+        </div>
+    </div>
+</div>
+<!-- The helps. -->
+<div class="ayuda" id="ayuda-experiencia" data-if="experienceHelpShown"><div class="texto caja">{{experienceHelpText}}</div></div>
+<img class="punta" id="punta-experiencia" data-if="experienceHelpShown" src="punta.png"/>
+<div class="ayuda" id="ayuda-ag" data-if="agHelpShown"><div class="texto caja">{{agHelpText}}</div></div>
+<img class="punta" id="punta-ag" data-if="agHelpShown" src="punta.png"/>
+<div class="ayuda" id="ayuda-vida" data-if="lifeHelpShown"><div class="texto caja">{{lifeHelpText}}</div></div>
+<img class="punta" id="punta-vida" data-if="lifeHelpShown" src="punta.png"/>
+<div class="ayuda" id="ayuda-mana" data-if="manaHelpShown"><div class="texto caja">{{manaHelpText}}</div></div>
+<img class="punta" id="punta-mana" data-if="manaHelpShown" src="punta.png"/>
+<div class="ayuda" id="ayuda-grupo" data-if="partyHelpShown"><div class="texto caja">{{partyHelpText}}</div></div>
+<img class="punta" id="punta-grupo" data-if="partyHelpShown" src="punta.png"/>
+<div class="ayuda" id="ayuda-personaje" data-if="characterHelpShown"><div class="texto caja">{{characterHelpText}}</div></div>
+<img class="punta" id="punta-personaje" data-if="characterHelpShown" src="punta.png"/>
+<div class="ayuda" id="ayuda-inventario" data-if="inventoryHelpShown"><div class="texto caja">{{inventoryHelpText}}</div></div>
+<img class="punta" id="punta-inventario" data-if="inventoryHelpShown" src="punta.png"/>
+<div class="ayuda" id="ayuda-comandos" data-if="commandsHelpShown"><div class="texto caja">{{commandsHelpText}}</div></div>
+<img class="punta" id="punta-comandos" data-if="commandsHelpShown" src="punta.png"/>
+<div class="ayuda" id="ayuda-clan" data-if="guildHelpShown"><div class="texto caja">{{guildHelpText}}</div></div>
+<img class="punta" id="punta-clan" data-if="guildHelpShown" src="punta.png"/>
+<!-- Where the game asks about the mouse: the helps, the clicks, the skill's, the list's by its slot (52 a row, not the
+     drawing's 46), the raven's orders by their column and the quick slots'. -->
+<div id="zona-experiencia" mu-zone="experience"></div>
+<div id="zona-vida" mu-zone="life"></div>
+<div id="zona-mana" mu-zone="mana"></div>
+<div id="zona-ag" mu-zone="ag"></div>
+<div class="zona-disco" id="zona-grupo" mu-zone="party"></div>
+<div class="zona-disco" id="zona-personaje" mu-zone="character"></div>
+<div class="zona-disco" id="zona-inventario" mu-zone="inventory"></div>
+<div class="zona-disco" id="zona-comandos" mu-zone="commands"></div>
+<div class="zona-disco" id="zona-comandos-ayuda" mu-zone="commandsHelp"></div>
+<div class="zona-boton" id="zona-amigos" mu-zone="friends"></div>
+<div class="zona-boton" id="zona-clan" mu-zone="guild"></div>
+<div id="zona-habilidad" mu-zone="skill"></div>
+<div data-for="item : skillList">
+    <div class="zona-lista" mu-zone="skillList" data-attr-mu-zone-index="item.slot"
+         data-style-left="(item.column * 32 + 320 - skillListWidth * 16) + 'dp'"
+         data-style-top="(370 - item.row * 52) + 'dp'"></div>
+</div>
+<div data-for="item : ravenOrders">
+    <div class="zona-cuervo" mu-zone="ravenOrder" data-attr-mu-zone-index="item.column"
+         data-style-left="(256 + item.column * 32) + 'dp'"></div>
+</div>
+<div class="zona-casillero" id="zona-casillero-0" mu-zone="quickSlot" mu-zone-index="0"></div>
+<div class="zona-casillero" id="zona-casillero-1" mu-zone="quickSlot" mu-zone-index="1"></div>
+<div class="zona-casillero" id="zona-casillero-2" mu-zone="quickSlot" mu-zone-index="2"></div>
+</body>
+</rml>

@@ -10,7 +10,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/GameHudContext.h"
-#include "Tooltips/GameTooltips.h"
+#include "Tooltips/TooltipBox.h"
 #include "Items/HudItems.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Items/ItemPrice.h"

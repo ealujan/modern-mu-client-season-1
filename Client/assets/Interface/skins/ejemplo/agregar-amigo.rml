@@ -1,0 +1,30 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-ventana.rml"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- The name of a friend to add: its field and its two buttons. -->
+<div>
+    <template src="marco-ventana">
+        <div data-if="addFieldShown" class="campo" data-style-left="(addFieldLeft - 4) + 'dp'"
+             data-style-top="(addFieldTop - 3) + 'dp'" data-style-width="(addFieldWidth + 8) + 'dp'"
+             data-style-height="(addFieldHeight + 2) + 'dp'"></div>
+        <mu-edit data-if="addFieldShown" mode="alpha" text-color="ffd6e6ec" background="00000000"
+                 data-attr-text="addFieldText" data-attr-masked="addFieldMasked" data-attr-multiline="addFieldMultiline"
+                 data-attr-first-column="addFieldFirstColumn" data-attr-caret-row="addFieldCaretRow"
+                 data-attr-caret-column="addFieldCaretColumn" data-attr-selection-start="addFieldSelectionStart"
+                 data-attr-selection-end="addFieldSelectionEnd"
+                 data-attr-row-height="addFieldRowHeight" data-attr-visible-lines="addFieldVisibleLines"
+                 data-attr-line-count="addFieldLineCount" data-style-left="addFieldLeft + 'dp'"
+                 data-style-top="addFieldTop + 'dp'" data-style-width="addFieldWidth + 'dp'"
+                 data-style-height="addFieldHeight + 'dp'"/>
+        <div data-alias-button="addButton0" data-style-left="addButton0Left + 'dp'"
+             data-style-top="addButton0Top + 'dp'"><template src="boton-ventana"/></div>
+        <div data-alias-button="addButton1" data-style-left="addButton1Left + 'dp'"
+             data-style-top="addButton1Top + 'dp'"><template src="boton-ventana"/></div>
+    </template>
+</div>
+</body>
+</rml>

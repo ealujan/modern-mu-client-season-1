@@ -179,6 +179,7 @@ passes, `Main` carries them inside instead: season1 and the skin the cache varia
 the folder at the repository's path fixed when CMake configured it, so a copy of it run elsewhere,
 without that repository, finds no skin: it warns (`the skins have no folder skins/...`) and opens no
 options panel. Players get builds with `MU_SKIN_FOLDER` off ([ADR 0036](../docs/adr/0036-rmlui.md)).
+Para cambiar una ventana, seguí la guía [Cómo cambiar una ventana](assets/Interface/README.md).
 
 Los headers de la biblioteca estándar (y GoogleTest en los tests) se precompilan
 (`cmake/PrecompiledHeaders.cmake`): un build limpio usa como un cuarto menos de CPU. Para compilar

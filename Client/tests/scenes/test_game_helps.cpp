@@ -11,7 +11,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/PackedColor.h"
 #include "Hud/GameHud.h"
-#include "Tooltips/GameTooltips.h"
+#include "Tooltips/TooltipBox.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"

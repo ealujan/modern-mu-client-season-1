@@ -67,7 +67,7 @@ private:
 class GAME_API DuelWindows
 {
 public:
-    // The skin's two duel documents (season1's where it lacks one) bound to one model "duel". `host` outlives them.
+    // The two duel documents of one skin (DocumentLayers::Open) bound to one model "duel". `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<DuelWindows>, std::string> Open(Gui::GuiHost& host);
     // Closes them.
     ~DuelWindows();

@@ -1,0 +1,20 @@
+<template name="lista-barra" content="contenido">
+<head></head>
+<body>
+    <!-- A list's bar: `bar` is the list with its one record, which the window aliases. The thumb is as long as the game
+         made it and thinner than the place where it takes the click; with nothing to scroll it goes quiet. -->
+    <div data-for="item : bar">
+        <div>
+            <div class="lista-carril" data-style-left="(item.arrowX - 0 + 6) + 'dp'" data-style-top="item.trackTop + 'dp'"
+                 data-style-height="item.track + 'dp'"></div>
+            <div class="lista-corredera" data-class-quieta="!(item.thumbHeight < item.track)" data-style-left="(item.arrowX - 0 + 5) + 'dp'"
+                 data-style-top="item.thumbTop + 'dp'" data-style-height="item.thumbHeight + 'dp'"></div>
+            <img class="lista-flecha" data-class-apretada="item.upPressed" src="flecha-arriba.png"
+                 data-style-left="item.arrowX + 'dp'" data-style-top="item.upY + 'dp'"/>
+            <img class="lista-flecha" data-class-apretada="item.downPressed" src="flecha-abajo.png"
+                 data-style-left="item.arrowX + 'dp'" data-style-top="item.downY + 'dp'"/>
+        </div>
+    </div>
+    <div id="contenido"></div>
+</body>
+</template>

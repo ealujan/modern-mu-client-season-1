@@ -5,7 +5,7 @@
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
-#include "Tooltips/GameTooltips.h"
+#include "Tooltips/TooltipBox.h"
 #include "Tooltips/TooltipLines.h"
 #include "Ui/PanelRegistry.h"
 

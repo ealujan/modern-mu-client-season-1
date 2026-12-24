@@ -1,0 +1,8 @@
+<rml>
+<head>
+    <link type="text/rcss" href="capas.rcss"/>
+</head>
+<body data-model="capas">
+    <div style="left: 30dp; top: 40dp;" mu-zone="capa"></div>
+</body>
+</rml>

@@ -49,11 +49,11 @@ private:
 };
 
 // Render/Gl/TextureTable's slots for SDL GPU. Textures go up through three persistent staging buffers of 4 MiB, used
-// in turn: a Load fills one, sends it with a fence, and moves to the next; a buffer is reused only after its fence
-// signalled. A texture larger than a buffer goes up in bands of whole rows. Rows are 256 bytes apart (Direct3D 12's
-// pitch); an OZJ's RGB goes up as RGBA, since SDL GPU has no three-byte format. Four samplers (nearest or linear,
-// clamped or repeated) are shared by every texture. A slot holds a shared_ptr, so a replaced texture lives while a
-// queued draw still holds it.
+// in turn: the Loads fill one, SendPending (or the Load that finds it full) sends it with a fence and moves to the
+// next; a buffer is reused only after its fence signalled. A texture larger than a buffer goes up in bands of whole
+// rows. Rows are 256 bytes apart (Direct3D 12's pitch); an OZJ's RGB goes up as RGBA, since SDL GPU has no three-byte
+// format. Four samplers (nearest or linear, clamped or repeated) are shared by every texture. A slot holds a
+// shared_ptr, so a replaced texture lives while a queued draw still holds it.
 class GPU_API GpuTextureTable final : public Render::ITextureStore
 {
 public:

@@ -1,0 +1,20 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mascota.rcss"/>
+</head>
+<body data-model="pet">
+<!-- The raven's label at the screen's top right, with the window open or not: the order it follows, its name and its
+     life. The game places it and asks for the mouse over the order's icon, so the plate stands at the icon's place. -->
+<div data-if="ravenShown">
+    <div id="cartel" data-style-left="(orderLeft - 5) + 'dp'"></div>
+    <div id="cartel-placa" data-style-left="(orderLeft - 2) + 'dp'" data-class-encima="orderHelpShown"></div>
+    <mu-img id="cartel-orden" src="Data/Interface/command.jpg" data-style-left="orderLeft + 'dp'"
+            data-attr-uv="orderU + ' ' + orderV + ' 0.078125 0.10546875'"/>
+    <div class="letra" id="cartel-nombre" data-style-left="ravenLeft + 'dp'">{{ravenName}}</div>
+    <div id="cartel-vida" data-style-left="ravenLeft + 'dp'"></div>
+    <img id="cartel-relleno" data-style-left="ravenLeft + 'dp'" data-style-width="(gaugeFill * 1.05) + 'dp'"
+         src="relleno-vida.png"/>
+    <div id="cartel-ayuda" data-if="orderHelpShown" data-style-left="(ravenLeft - 102) + 'dp'"><div class="ayuda">{{orderHelpText}}</div></div>
+</div>
+</body>
+</rml>

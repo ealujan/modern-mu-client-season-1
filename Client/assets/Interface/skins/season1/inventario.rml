@@ -87,6 +87,7 @@
     <div id="slot-zone-11" mu-zone="equipment" mu-zone-index="11"></div>
     <div id="grid-zone" mu-zone="grid"></div>
     <div id="close-zone" mu-zone="close"></div>
+    <div id="npc-close-zone" mu-zone="npcClose"></div>
     <div id="repair-zone" mu-zone="repair"></div>
     <div id="shop-zone" mu-zone="shop"></div>
     <div id="set-label-zone" mu-zone="setLabel"></div>

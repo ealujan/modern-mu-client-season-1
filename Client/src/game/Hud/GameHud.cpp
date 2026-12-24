@@ -52,7 +52,7 @@
 #include "Social/SocialState.h"
 #include "Pets/GamePetWindow.h"
 #include "Social/GameSocialDrawing.h"
-#include "Tooltips/GameTooltips.h"
+#include "Tooltips/TooltipBox.h"
 #include "Tooltips/SkillTooltip.h"
 #include "Hud/HealthBars.h"
 #include "Items/HudItems.h"

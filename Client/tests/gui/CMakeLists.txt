@@ -9,6 +9,8 @@ mu_add_test(NAME test_season1_on_gl SOURCES test_season1_on_gl.cpp LINK_LIBS GlT
 # test_skin_files reads data/skins from the folder and from its own executable, as main carries its skins with
 # MU_SKIN_FOLDER off (cmake/EmbedSkins.cmake).
 mu_embed_skins(test_skin_files "${CMAKE_CURRENT_SOURCE_DIR}/data/skins" rota ajena)
+# The skins test opens every window as the game does, from the folder and from an executable that carries the example.
+mu_embed_skins(test_skins "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/Interface/skins" ejemplo)
 # The families' recorded data (tests/data/<family>/): the bar's ported layers, recorded before its drawing was deleted
 # (bar Task 7), which test_season1_bar reads.
 target_compile_definitions(test_season1_bar PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
@@ -36,6 +38,10 @@ target_compile_definitions(test_season1_guild PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 # test_season1_friends: the old windows' ported quads (data/friends/quads.txt and handoff.txt), recorded before their drawing
 # was deleted (social Task 7), which it reads.
 target_compile_definitions(test_season1_friends PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_tooltips: the tooltips' recorded box (data/tooltips/box-quads.txt, tooltips Task 1).
+target_compile_definitions(test_season1_tooltips PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# support/TooltipDocuments.h also holds the pixel fixture of render_parity, whose header names GL 1.x functions.
+target_compile_definitions(test_season1_tooltips PRIVATE SDL_OPENGL_1_FUNCTION_TYPEDEFS)
 # test_season1_chat: the chat's recorded quads, hand-offs and afters (data/chat), recorded before its drawing was deleted
 # (chat Task 5).
 target_compile_definitions(test_season1_chat PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
