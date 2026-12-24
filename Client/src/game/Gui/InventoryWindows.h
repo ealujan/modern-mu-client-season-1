@@ -28,6 +28,15 @@ namespace Client::GameGui
 inline constexpr std::string_view InventoryModelName = "inventory";
 // The inventory's windows, one for each Hud::InventoryLayer in its order.
 inline constexpr std::array<std::string_view, 2> InventoryDocuments{"inventario", "inventario-numeros"};
+// The contract's word on the inventory's zones, printed into contracts.md with its section.
+inline constexpr std::string_view InventoryContractNotes =
+    "- The close button takes its click in `close`. With an NPC's window open (the shop, the warehouse, the chaos box "
+    "or an\n"
+    "  event's) it takes it in `npcClose`, which season1 has because the original's is 5 to the right of the button. A "
+    "skin\n"
+    "  without `npcClose` takes it in `close` always. A skin copied from season1 that moves `close` must delete "
+    "`npcClose`\n"
+    "  (or move it too).";
 
 // The kind a document reads in `data-attr-mark`: the word a skin colours in its RCSS (`[mark=rechazada] { mu-tint: ...
 // }`). normal, gris, encima, rechazada, joya, gastada, muy-gastada, casi-rota and rota.
@@ -110,7 +119,7 @@ private:
 class GAME_API InventoryWindows
 {
 public:
-    // The skin's two inventory documents (season1's where it lacks one) bound to one model "inventory". `host`
+    // The two inventory documents of one skin (DocumentLayers::Open) bound to one model "inventory". `host`
     // outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<InventoryWindows>, std::string> Open(Gui::GuiHost& host);
     // Closes them.

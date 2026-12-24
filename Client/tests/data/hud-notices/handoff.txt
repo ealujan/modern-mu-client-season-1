@@ -1,0 +1,445 @@
+# The batch each state of quads.txt hands over, twice per state: "<name> in" is what the piece got when it started
+# drawing and "<name> out" what the next one gets (lesson 17, rulings R5 and R11). Where each is read:
+# - icons, warnings, macro (stages 6 to 10): in = the batch at the party's life bars (stage 3, after the party's show);
+#   stages 4 and 5 leave it as it is (no switch holders, an empty health bar queue: a test runs both). out = the batch
+#   at the duel's score (stage 14); stage 11 sets the colour white before the event object, so the colour the next
+#   piece gets is white whatever the macro leaves, and the blend, alpha test and texture survive the idle stages 11 to 13.
+# - bubbles and signs (stages 12 and 13): in = the batch at the duel's score of a frame with the heads idle (the batch
+#   after stages 6 to 11; a test runs the idle stages 12 and 13 and finds the batch as it was), out = the batch at the
+#   duel's score of the state's own frame. For a bubble that out is the in of stage 13 (no sign is idle-drawn), and for a
+#   sign the in of stage 13 is the in of stage 12 (no bubble).
+# - banner (stage 15): in = the batch at the duel's score; out = the batch of the frame itself where the chat log's
+#   first port is asked (stage 17): stage 16 draws nothing in these states and the log's fill does not touch the batch.
+#   (Recorded with the ported drawing, deleted by chat Task 9, as a replay of its call on copies of the batch.)
+layer 1024x768 icon-bit-200 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icon-bit-200 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icon-bit-200 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 icon-bit-200 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icon-bit-400 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icon-bit-400 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icon-bit-400 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 icon-bit-400 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icon-bit-800 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icon-bit-800 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icon-bit-800 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 icon-bit-800 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icon-bit-1000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icon-bit-1000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icon-bit-1000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 icon-bit-1000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icon-bit-2000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icon-bit-2000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icon-bit-2000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 icon-bit-2000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icon-bit-4000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icon-bit-4000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icon-bit-4000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 icon-bit-4000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icon-bit-8000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icon-bit-8000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icon-bit-8000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 icon-bit-8000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icon-bit-10000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icon-bit-10000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icon-bit-10000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 icon-bit-10000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-all in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icons-all out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-all in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 icons-all out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-all-75 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icons-all-75 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-all-75 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 icons-all-75 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 help-icon-200 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 help-icon-200 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 help-icon-200 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 help-icon-200 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 help-icon-400 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 help-icon-400 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 help-icon-400 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 help-icon-400 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 help-icon-800 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 help-icon-800 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 help-icon-800 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 help-icon-800 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 help-icon-1000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 help-icon-1000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 help-icon-1000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 help-icon-1000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 help-icon-2000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 help-icon-2000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 help-icon-2000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 help-icon-2000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 help-icon-4000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 help-icon-4000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 help-icon-4000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 help-icon-4000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 help-icon-8000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 help-icon-8000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 help-icon-8000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 help-icon-8000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 help-icon-10000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 help-icon-10000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 help-icon-10000 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 help-icon-10000 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 help-icon-10000-75 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 help-icon-10000-75 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 help-icon-10000-75 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 help-icon-10000-75 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 help-icon-400-keeps-the-lines in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 help-icon-400-keeps-the-lines out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 help-icon-400-keeps-the-lines in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 help-icon-400-keeps-the-lines out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 arrows-100 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 arrows-100 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 arrows-100 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 arrows-100 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 bolts-30 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 bolts-30 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 bolts-30 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 bolts-30 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 arrows-and-bolts in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 arrows-and-bolts out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 arrows-and-bolts in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 arrows-and-bolts out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 arrows-party-open in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 arrows-party-open out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 arrows-party-open in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 arrows-party-open out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 arrows-party-closed in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 arrows-party-closed out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 arrows-party-closed in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 arrows-party-closed out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 helper-guardian-angel in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 helper-guardian-angel out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 helper-guardian-angel in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 helper-guardian-angel out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 helper-imp in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 helper-imp out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 helper-imp in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 helper-imp out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 helper-uniria in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 helper-uniria out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 helper-uniria in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 helper-uniria out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 helper-dinorant in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 helper-dinorant out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 helper-dinorant in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 helper-dinorant out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 helper-dark-horse in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 helper-dark-horse out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 helper-dark-horse in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 helper-dark-horse out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 helper-fenrir in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 helper-fenrir out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 helper-fenrir in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 helper-fenrir out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 helper-with-arrows in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 helper-with-arrows out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 helper-with-arrows in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 helper-with-arrows out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 summon-100 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 summon-100 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 summon-100 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 summon-100 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 summon-37 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 summon-37 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 summon-37 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 summon-37 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 durability-broken in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 durability-broken out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 durability-broken in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 durability-broken out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 durability-20 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 durability-20 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 durability-20 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 durability-20 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 durability-30 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 durability-30 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 durability-30 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 durability-30 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 durability-50 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 durability-50 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 durability-50 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 durability-50 out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 durability-healthy in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 durability-healthy out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 durability-healthy in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 durability-healthy out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 durability-requirements in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 durability-requirements out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 durability-requirements in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 durability-requirements out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 durability-transformation-ring in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 durability-transformation-ring out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 durability-transformation-ring in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 durability-transformation-ring out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 durability-every-slot in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 durability-every-slot out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 durability-every-slot in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 durability-every-slot out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 durability-trade-open in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 durability-trade-open out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 durability-trade-open in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 durability-trade-open out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 macro-100 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 macro-100 out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 macro-100 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 macro-100 out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 macro-51 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 macro-51 out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 macro-51 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 macro-51 out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 macro-1 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 macro-1 out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 macro-1 in
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 macro-1 out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 banner-normal-fading-in in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 banner-normal-fading-in out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 banner-normal-fading-in in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 banner-normal-fading-in out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 banner-normal-scrolling in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 banner-normal-scrolling out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 banner-normal-scrolling in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 banner-normal-scrolling out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 banner-normal-clipped-at-left in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 banner-normal-clipped-at-left out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 banner-normal-clipped-at-left in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 banner-normal-clipped-at-left out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 banner-bold-clipped-at-left in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 banner-bold-clipped-at-left out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 banner-bold-clipped-at-left in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 banner-bold-clipped-at-left out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 banner-chunk-dropped in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 banner-chunk-dropped out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 banner-chunk-dropped in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 banner-chunk-dropped out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 banner-bold-waits-for-normal in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 banner-bold-waits-for-normal out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 banner-bold-waits-for-normal in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 banner-bold-waits-for-normal out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 banner-mouse-over-the-band in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 banner-mouse-over-the-band out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 banner-mouse-over-the-band in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 banner-mouse-over-the-band out
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 banner-slides-off in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 banner-slides-off out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 banner-slides-off in
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 banner-slides-off out
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

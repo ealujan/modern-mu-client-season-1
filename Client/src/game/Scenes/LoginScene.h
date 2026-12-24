@@ -58,6 +58,7 @@
 #include "Ui/Notices.h"
 #include "FrontEnd/ServerListWindow.h"
 #include "Gui/LoginWindows.h"
+#include "Gui/MessageWindows.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
 #include "Render/ReferenceScreen.h"
@@ -452,6 +453,8 @@ private:
     // The login's season1 documents (front end Task 4): none without a GUI host, and then nothing of the windows is
     // drawn and each keeps its original boxes.
     std::unique_ptr<GameGui::LoginWindows> m_documents;
+    // The message area's and the centred notices' documents.
+    std::unique_ptr<GameGui::MessageWindows> m_messages;
     // The credits' illustration pair (0x6f8 and 0x6f9) that the last 0x63fc50 uploaded.
     std::optional<Assets::SceneTextures> m_illustrations;
     // The new UI's manager: the windows' order, focus and mouse.

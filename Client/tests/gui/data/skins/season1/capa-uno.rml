@@ -4,6 +4,7 @@
         body {
             width: 200dp;
             height: 100dp;
+            pointer-events: none;
         }
         mu-rect {
             display: block;

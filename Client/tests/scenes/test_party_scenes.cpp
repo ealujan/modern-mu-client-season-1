@@ -1,4 +1,5 @@
 #include "CastleSiege/CastleBattleState.h"
+#include "Render/PackedColor.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Render/SpriteBatch.h"
 #include "Ui/SlideBanner.h"
@@ -953,7 +954,10 @@ protected:
         // The slides' text, the war score's (a soccer match), the switch holders', the dialog's.
         m_world->Dialogs().current = PartyInviteDialog;
         Client::Ui::SlideQueue& slide = m_world->Hud().slides.normal;
-        slide.alpha = 100.0f;
+        // Opaque: the letters are read back from half alpha up.
+        slide.alpha = 205.0f;
+        slide.x = 20;
+        slide.color = Client::Render::PackedColor{0xffffffffU};
         slide.text = "SlideSlide";
         std::array<std::uint8_t, Client::CastleSiege::SwitchHoldersSize> holders{};
         holders[Client::CastleSiege::HolderShownAt] = 1;
@@ -1069,8 +1073,21 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
         return found;
     };
     const auto holders = textAt("1 / Robles");
-    const auto slides = textAt("SlideSlide");
-    const auto character = textAt("Level: 50");
+    // The slide banner is its document's (stage 15): where its flush is among the events.
+    std::optional<std::size_t> slides;
+    for (std::size_t point = points; point < m_guiPoints.size(); ++point)
+    {
+        if (std::ranges::find(m_guiPoints[point].texts, "SlideSlide") != m_guiPoints[point].texts.end())
+            slides = m_guiPoints[point].events; // its GuiFlush
+    }
+    // The character window's document, by the text it drew at its GUI point.
+    std::optional<std::size_t> character;
+    for (std::size_t point = points; point < m_guiPoints.size() && !character; ++point)
+    {
+        const std::vector<std::string>& texts = m_guiPoints[point].texts;
+        if (m_guiPoints[point].frame == frame && std::ranges::find(texts, "Level: 50") != texts.end())
+            character = m_guiPoints[point].events;
+    }
     const auto confirm = textAt("Confirmar");
     // The old windows are the documents' now: the last GUI flush before the request is theirs (the chat's), after the
     // commands' and the guild master's points.
@@ -1080,7 +1097,14 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
         if (events[index].kind == Client::Tests::FrameEvent::Kind::GuiFlush)
             friends = index;
     }
-    const auto dialog = textAt("Alguem esta te convidando para uma Party");
+    // The dialog is a document too: the events before the point whose texts hold its question.
+    std::optional<std::size_t> dialog;
+    for (std::size_t index = points; index < m_guiPoints.size(); ++index)
+    {
+        const std::vector<std::string>& texts = m_guiPoints[index].texts;
+        if (std::ranges::find(texts, "Alguem esta te convidando para uma Party") != texts.end())
+            dialog = m_guiPoints[index].events;
+    }
     ASSERT_TRUE(holders && slides && character && confirm && friends && dialog);
     // Only flushes between two events: nothing of the ported drawing was drawn between them.
     const auto onlyFlushesBetween = [&events](std::size_t from, std::size_t to)

@@ -66,7 +66,8 @@ std::filesystem::path PressesData()
 constexpr std::string_view PressesHeader =
     "bar Task 6, Step 1: each frame of the presses on the bar (test_bar_scenes.cpp's Script) at 1920 x 1080,\n"
     "recorded with the ported rectangles at 5623fa3c: the state after the step, the rand() after the draw\n"
-    "with the texts it drew, and the packets the GameServer got.";
+    "with the texts it drew, and the packets the GameServer got. The lines of the long messages are recorded again\n"
+    "with the chat log wrapped at words (chat Task 12).";
 
 // The recording of each screen's potions: the 1920 x 1080 one is potions.txt.
 std::filesystem::path PotionsData(Client::Core::PixelSize screen)
@@ -264,7 +265,7 @@ TEST_F(BarScenesTest, ThePressesDoWhatTheyDid)
 constexpr std::array<std::uint16_t, 5> BarPieces{0xe6, 0xe7, 0xe8, 0xea, 0xeb};
 
 // Bar Task 7: the documents draw the bar at its four points, each layer at a 2D end (the batch drawn before it), and
-// the batch draws none of the bar's pieces.
+// the batch draws none of the bar's pieces. The frame's other point is the raven label's (character Task 8).
 TEST_F(BarScenesTest, TheDocumentsDrawTheBarInPlaceOfThePortedQuads)
 {
     const std::size_t points = m_guiPoints.size();
@@ -277,7 +278,8 @@ TEST_F(BarScenesTest, TheDocumentsDrawTheBarInPlaceOfThePortedQuads)
     std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
                  std::back_inserter(drawn),
                  [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
-    ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size());
+    ASSERT_EQ(drawn.size(), 1 + Client::GameGui::BarDocuments.size());
+    EXPECT_NE(std::ranges::find(drawn.front().texts, "Corvo Negro"), drawn.front().texts.end());
     for (const GuiPoint& point : drawn)
     {
         ASSERT_GT(point.events, 0u);
@@ -436,6 +438,84 @@ INSTANTIATE_TEST_SUITE_P(BarLayers, FirstDrawTest,
                                          FirstDrawHelp{"guild", 608.0f, 468.0f, "Guild(G)"}),
                          [](const testing::TestParamInfo<FirstDrawHelp>& param)
                          { return std::string(param.param.name); });
+
+// The example skin's bar (skins Task 4): its buttons at its places.
+class ExampleBarScenesTest : public BarScenesTest
+{
+protected:
+    [[nodiscard]] std::string SkinName() const override
+    {
+        return "ejemplo";
+    }
+};
+
+// What a recorded line holds of what a press does: the panels open after its step, and what went to the GameServer.
+std::string WhatItDid(const std::string& line)
+{
+    const std::size_t panels = line.find("panels=");
+    const std::size_t sent = line.find("| sent");
+    if (panels == std::string::npos || sent == std::string::npos)
+        return line;
+    return line.substr(0, line.find(' ', panels)).substr(panels) + " " + line.substr(sent);
+}
+
+std::string RecordedWhatItDid(std::string_view label)
+{
+    const std::vector<std::string> recorded = Client::Tests::ReadLines(PressesData());
+    const auto found = std::ranges::find_if(recorded, [label](const std::string& line)
+                                            { return line.starts_with(std::format("{} step ", label)); });
+    EXPECT_NE(found, recorded.end()) << label;
+    return found == recorded.end() ? std::string() : WhatItDid(*found);
+}
+
+// Each button at the middle of its place does what season1's press of it did, in the recording's order: the commands
+// window opens and, pressed again, closes; then the guild, the friends, the party, the character and the inventory.
+TEST_F(ExampleBarScenesTest, TheExamplesButtonsOpenTheirWindows)
+{
+    const std::array<ScenePress, 7> buttons{{
+        {Gesture::Left, Canvas::Hud, {563.0f, 458.0f}, Key{}, "commands"},
+        {Gesture::Left, Canvas::Hud, {563.0f, 458.0f}, Key{}, "commands-top"},
+        {Gesture::Left, Canvas::Hud, {608.0f, 468.0f}, Key{}, "guild"},
+        {Gesture::Left, Canvas::Hud, {608.0f, 444.0f}, Key{}, "friends"},
+        {Gesture::Left, Canvas::Hud, {485.0f, 458.0f}, Key{}, "party"},
+        {Gesture::Left, Canvas::Hud, {511.0f, 458.0f}, Key{}, "character"},
+        {Gesture::Left, Canvas::Hud, {537.0f, 458.0f}, Key{}, "inventory"},
+    }};
+    ASSERT_EQ(BarDocumentsOpen(), 2U);
+
+    for (const ScenePress& press : buttons)
+    {
+        const std::vector<std::string> played = Play(press);
+        ASSERT_EQ(played.size(), 3U);
+        EXPECT_EQ(WhatItDid(played[1]), RecordedWhatItDid(std::format("{} down", press.note))) << press.note;
+        EXPECT_EQ(WhatItDid(played[2]), RecordedWhatItDid(std::format("{} up", press.note))) << press.note;
+        // At level 1 the friends button only answers that they need level 6.
+        if (press.note == "friends")
+        {
+            EXPECT_NE(played[1].find("usar a funcao 'Meu Amigo"), std::string::npos) << played[1];
+        }
+    }
+}
+
+// The party button of season1 at 360, 464 is the example's AG gauge: nothing opens and the hero does not walk, as he
+// does for a press on the world above the band.
+TEST_F(ExampleBarScenesTest, APressWhereSeason1HadAButtonOpensNothing)
+{
+    const std::vector<std::string> world = Play({Gesture::Left, Canvas::Hud, {200.0f, 300.0f}, Key{}, "world"});
+    ASSERT_TRUE(
+        std::ranges::any_of(world, [](const std::string& line) { return line.find("| sent -") == std::string::npos; }))
+        << world[1];
+    for (int frame = 0; frame < 30; ++frame)
+        Run("walking");
+    const std::uint32_t open = OpenPanels();
+
+    for (const std::string& line : Play({Gesture::Left, Canvas::Hud, {360.0f, 464.0f}, Key{}, "season1-party"}))
+        EXPECT_NE(line.find("| sent -"), std::string::npos) << line;
+    for (int frame = 0; frame < 3; ++frame)
+        EXPECT_NE(FrameLine("after").find("| sent -"), std::string::npos);
+
+    EXPECT_EQ(OpenPanels(), open);
+}
 
 // The scene entered, before its first step.
 class FirstStepTest : public BarScenesTest

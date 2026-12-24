@@ -25,6 +25,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -63,16 +64,31 @@ enum class WindowId : std::uint32_t
 {
 };
 
+// Whether a window's documents may take the mouse and the keys, or every event passes to the game, which asks their
+// zones where it compares the mouse with a rectangle (InZone).
+enum class GuiInput : std::uint8_t
+{
+    Takes,
+    Passes,
+};
+
 // What an open window read, for the skin tools (GuiDevTools): the skin files its document read, with a skin's document
-// that did not load and gave way to season1's, and the "Data/..." art it loaded (art two windows share goes with the
-// one that loaded it).
+// that did not load and gave way to season1's, and the art it loaded, a "Data/..." file or a skin's own PNG (art two
+// windows share goes with the one that loaded it). A skin's PNG that did not load is listed too, and in `failedArt`; a
+// window that fell back lists every one that did not load, whichever window asked for it last.
 struct GuiWindowFiles
 {
     WindowId window{};
     std::vector<std::string> skinFiles;
     std::vector<std::string> art;
-    // Season1's document shows where Open would try its skin's: only a reopen reads the skin's again.
+    // Those of `art` whose last load failed: the document was laid out without their size, so only a reopen draws them
+    // right.
+    std::vector<std::string> failedArt;
+    // Season1's document shows where Open would try its skin's: only a reopen reads the skin's again. For the windows
+    // of a set, season1's set stands where the skin brings one of them.
     bool fellBack = false;
+    // The same in the windows of one set (OpenSet), which Reopen opens together; 0 for a window on its own.
+    std::uint32_t set = 0;
 };
 
 class ENGINE_API GuiHost
@@ -94,6 +110,15 @@ public:
     // `units` is what a dp of its document is, at Place, Render and Resize alike.
     [[nodiscard]] Core::Expected<WindowId, std::string> Open(std::string_view window, GuiModel& model,
                                                              GuiUnits units = GuiUnits::Reference);
+    // Windows that draw one window of the game at several points of the frame (the bar's four layers), from one skin:
+    // the skin's when it brings any of them, each one it lacks open and empty (it draws nothing and names no zone);
+    // season1's when it brings none, or when one of the skin's does not load (logged, never half one skin and half the
+    // other). In `windows`' order, each on top as Open's. With Passes, a document with an element whose computed
+    // pointer-events is not none does not load. Reopen of one of them opens them all again by the same rule, under the
+    // same ids and on their canvases. `units` is Open's.
+    [[nodiscard]] Core::Expected<std::vector<WindowId>, std::string> OpenSet(std::span<const std::string_view> windows,
+                                                                             GuiModel& model, GuiInput input,
+                                                                             GuiUnits units = GuiUnits::Reference);
     // A document by its path in the skin files, with no model and no fallback (tests and the debugger's own): an error
     // only when RmlUi does not load it. It opens as Open's do.
     [[nodiscard]] Core::Expected<WindowId, std::string> OpenDocument(std::string_view path);
@@ -144,13 +169,14 @@ public:
     // For the skin tools. Each open window's files, the last drawn first.
     [[nodiscard]] std::vector<GuiWindowFiles> OpenFiles() const;
     // The window's style sheets read again; its elements and their state (checked, scrolled, focused) stay. If RmlUi
-    // warns about them, the first warning is the error and the window has what RmlUi made of them: Reopen gives it what
-    // Open would. An unknown window is an error.
+    // warns about them, or they let a window of Passes take the mouse, the first warning is the error and the window
+    // has what RmlUi made of them: Reopen gives it what Open would. An unknown window is an error.
     [[nodiscard]] Core::Expected<void, std::string> ReloadStyle(WindowId window);
     // The window's document read again, with its model, on its canvas and under its id; an Open's goes through its
     // skin's and season1's as Open does. If none loads, the window stays as it was and that is the error.
     [[nodiscard]] Core::Expected<void, std::string> Reopen(WindowId window);
-    // A number that changes when the art's file in the Data folder does; none if it is not a "Data/..." file there.
+    // A number that changes when the art's file does, whether a "Data/..." file in the Data folder or a skin's own art;
+    // none if it is neither.
     [[nodiscard]] std::optional<std::int64_t> ArtStamp(std::string_view source) const;
     // The art read again from its file the next time a window draws it.
     void ReloadArt(std::string_view source);

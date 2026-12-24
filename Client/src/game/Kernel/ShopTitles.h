@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Render/PackedColor.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -54,24 +53,20 @@ struct ShopTitleLines
 [[nodiscard]] GAME_API std::string ShortShopTitle(const PersonalShopState& shops, std::size_t index);
 [[nodiscard]] GAME_API std::string ShortShopTitle(std::string_view title);
 
-// The colors of a sign (0x452a10, by the PK) and of a bubble's title (0x451af0, 0x451b50 and 0x451bb0, which also look
-// at +0x370): the name and title's, text 1104's and the background.
-struct ShopSignColors
-{
-    Render::PackedColor name{};
-    Render::PackedColor header{};
-    Render::PackedColor background{};
+// The kinds of a sign's rows (chat Task 10), named for what decides their colours: with PK 4, 5 or 6, the PK's for text
+// 1104 and the name; with another, the row's own. The title's lines are always `linea`.
+inline constexpr const char* SignHeaderKind = "cabecera";
+inline constexpr const char* SignNameKind = "nombre";
+inline constexpr const char* SignLineKind = "linea";
+inline constexpr const char* SignPkWarningKind = "aviso-pk";
+inline constexpr const char* SignMurdererKind = "asesino";
+inline constexpr const char* SignGreaterMurdererKind = "asesino-mayor";
 
-    friend bool operator==(const ShopSignColors&, const ShopSignColors&) = default;
-};
+// `plain` (the header's or the name's) with a PK other than 4, 5 and 6.
+[[nodiscard]] GAME_API const char* ShopSignKindOf(std::uint8_t pk, const char* plain);
 
-// 0x452a10: with PK 4, 5 or 6, text 1104 and the name in 0xff00b4e6, 0xff006ee6 or 0xff0014f0 and the background in
-// 0x8029396c (0x80527ab6 with +0x60); with another, the name in 0xff00e6e6 (0xffffe6e6), text 1104 in 0xff0096fa
-// (0xff29396c) and the background in 0x8029396c (0x800096fa).
-[[nodiscard]] GAME_API ShopSignColors ShopSignColorsOf(std::uint8_t pk, bool hovered);
-
-// 0x451af0, 0x451b50 and 0x451bb0: like the sign with +0x370 at 2 or 8 taken as PK 6.
-[[nodiscard]] GAME_API ShopSignColors ShopBubbleColorsOf(const ActorState& owner, bool hovered);
+// The PK a bubble's title takes its colours with: the owner's, or 6 with +0x370 at 2 or 8.
+[[nodiscard]] GAME_API std::uint8_t ShopBubblePkOf(const ActorState& owner);
 
 // 0x4517c0: the character's sign's +0x60; without a sign, false.
 [[nodiscard]] GAME_API bool ShopSignHovered(const PersonalShopState& shops, std::size_t index);

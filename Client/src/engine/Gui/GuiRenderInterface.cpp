@@ -10,6 +10,7 @@
 #include "Render/TextureSlot.h"
 
 #include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/Log.h>
 #include <RmlUi/Core/Span.h>
 #include <RmlUi/Core/Types.h>
 #include <RmlUi/Core/Vertex.h>
@@ -18,9 +19,12 @@
 #include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int2.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -61,6 +65,7 @@ GuiRenderInterface::GuiRenderInterface(GuiTextures& textures, Core::Log& log) : 
 
 void GuiRenderInterface::Enter(WindowId window, Render::GuiDrawList* list, glm::ivec2 offset)
 {
+    ReleaseDrawn();
     m_window = window;
     m_list = list;
     m_offset = offset;
@@ -122,6 +127,11 @@ std::vector<std::string> GuiRenderInterface::SourcesOf(WindowId window) const
     return sources;
 }
 
+const std::set<std::string>& GuiRenderInterface::Failed() const
+{
+    return m_failed;
+}
+
 Rml::CompiledGeometryHandle GuiRenderInterface::CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
                                                                 Rml::Span<const int> indices)
 {
@@ -168,7 +178,15 @@ void GuiRenderInterface::ReleaseGeometry(Rml::CompiledGeometryHandle geometry)
 
 Rml::TextureHandle GuiRenderInterface::LoadTexture(Rml::Vector2i& textureDimensions, const Rml::String& source)
 {
-    const std::optional<GuiTexture> texture = m_textures.Load(source);
+    std::optional<GuiTexture> texture = m_textures.Load(source);
+    if (texture.has_value())
+    {
+        m_failed.erase(source);
+    }
+    else if (IsSkinSource(source))
+    {
+        texture = EmptyTexel(source);
+    }
     if (!texture.has_value())
     {
         return 0;
@@ -179,6 +197,15 @@ Rml::TextureHandle GuiRenderInterface::LoadTexture(Rml::Vector2i& textureDimensi
     }
     textureDimensions = Rml::Vector2i(texture->size.width, texture->size.height);
     return texture->slot.value;
+}
+
+std::optional<GuiTexture> GuiRenderInterface::EmptyTexel(const Rml::String& source)
+{
+    // RmlUi's own words: a load with this warning counts as failed (GuiHost).
+    Rml::Log::Message(Rml::Log::LT_WARNING, "Could not load texture: %s", source.c_str());
+    m_failed.insert(source);
+    constexpr std::array<std::uint8_t, 4> clear{};
+    return m_textures.Generate(clear, {1, 1});
 }
 
 Rml::TextureHandle GuiRenderInterface::GenerateTexture(Rml::Span<const Rml::byte> source,
@@ -195,8 +222,46 @@ void GuiRenderInterface::ReleaseTexture(Rml::TextureHandle texture)
     const std::optional<Render::TextureSlot> slot = SlotOf(texture);
     if (slot.has_value())
     {
-        m_textures.Release(*slot);
+        m_released.push_back(*slot);
+        ReleaseDrawn();
     }
+}
+
+void GuiRenderInterface::ReleaseDrawn()
+{
+    std::erase_if(m_released,
+                  [this](Render::TextureSlot slot)
+                  {
+                      if (StillToDraw(slot))
+                      {
+                          return false;
+                      }
+                      m_textures.Release(slot);
+                      return true;
+                  });
+}
+
+bool GuiRenderInterface::StillToDraw(Render::TextureSlot slot) const
+{
+    std::set<const Render::GuiDrawList*> lists;
+    for (const auto& [handle, geometry] : m_geometry)
+    {
+        if (geometry.list != nullptr)
+        {
+            lists.insert(geometry.list);
+        }
+    }
+    return std::ranges::any_of(lists,
+                               [slot](const Render::GuiDrawList* list)
+                               {
+                                   return std::ranges::any_of(list->Commands(),
+                                                              [slot, list](const Render::GuiDrawCommand& command)
+                                                              {
+                                                                  return command.texture.has_value() &&
+                                                                         command.texture->value == slot.value &&
+                                                                         !list->Vertices(command.mesh).empty();
+                                                              });
+                               });
 }
 
 void GuiRenderInterface::EnableScissorRegion(bool enable)

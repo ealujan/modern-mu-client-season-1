@@ -66,7 +66,10 @@ constexpr std::string_view PressesHeader =
     "them; from 0.75 on they appear in both recordings. With the field cut out, every line is the one recorded at\n"
     "0d2971ba. The same for the three letter-row frames and the windows-header move frame (the letters' dates and "
     "times\n"
-    "are drawn by the friends window's document, not through the text drawer): one token each.";
+    "are drawn by the friends window's document, not through the text drawer): one token each.\n"
+    "chat Task 9: the texts= column only was re-recorded once the slide banner's document drew its text: its letters "
+    "are read back in the tiles the document draws, the ones on the screen, instead of the text drawer's one whole "
+    "string. Nothing else of any line changed, and texts= only in the banner's segments.";
 
 // One press of a stretch: what the world is given before it, the press, and the state the frame it ends in must show.
 struct PressStep

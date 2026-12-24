@@ -1,4 +1,5 @@
 #include "Scenes/LoginScene.h"
+#include "Scenes/SceneMessages.h"
 #include "FrontEnd/LoginViews.h"
 #include "Crt/CrtRandom.h"
 #include "Math/HalfLifeMath.h"
@@ -2425,6 +2426,7 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
                                 ? Ui::MouseInReferenceUnits(*m_context.input, Render::ScreenLayout::For(canvas.screen),
                                                             Render::Canvas::Left)
                                 : Ui::Point{};
+    const ScopedMessagePorts documents(m_context.world->States().chat, m_messages.get(), canvas);
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
                           false);
 }

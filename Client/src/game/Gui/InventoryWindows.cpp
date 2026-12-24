@@ -38,11 +38,12 @@ constexpr std::string_view WindowZone = "inventory";
 constexpr std::string_view GridZone = "grid";
 constexpr std::string_view EquipmentZone = "equipment";
 constexpr std::string_view CloseZone = "close";
+constexpr std::string_view NpcCloseZone = "npcClose";
 constexpr std::string_view RepairZone = "repair";
 constexpr std::string_view ShopZone = "shop";
 constexpr std::string_view SetLabelZone = "setLabel";
-constexpr std::array<std::string_view, 7> InventoryZones{WindowZone, GridZone, EquipmentZone, CloseZone,
-                                                         RepairZone, ShopZone, SetLabelZone};
+constexpr std::array<std::string_view, 8> InventoryZones{WindowZone,   GridZone,   EquipmentZone, CloseZone,
+                                                         NpcCloseZone, RepairZone, ShopZone,      SetLabelZone};
 
 constexpr std::size_t Slots = Kernel::OwnEquipmentSlotCount;
 
@@ -286,6 +287,8 @@ std::optional<InventoryPlace> InventoryWindows::Place(const InventoryView& view,
     for (std::size_t slot = 0; slot < Slots; ++slot)
         read(EquipmentZone, static_cast<int>(slot), layout.equipment[slot]);
     read(CloseZone, -1, layout.close);
+    read(CloseZone, -1, layout.npcClose);
+    read(NpcCloseZone, -1, layout.npcClose);
     read(RepairZone, -1, layout.repair);
     read(ShopZone, -1, layout.shop);
     read(SetLabelZone, -1, layout.setLabel);

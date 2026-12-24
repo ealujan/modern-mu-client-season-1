@@ -23,6 +23,13 @@
 
 namespace Client::Gui
 {
+// A list inside each record of a list: its name and the array that reads it.
+struct SublistDefinition
+{
+    std::string name;
+    Rml::VariableDefinition* array = nullptr;
+};
+
 namespace
 {
 using RecordField = std::pair<std::string, GuiValue>;
@@ -94,43 +101,57 @@ public:
     }
 };
 
-// A record of a list: the item fields the list was bound with, and no other.
+// A record of a list: the item fields and the lists the list was bound with, and no other.
 class RecordDefinition final : public Rml::VariableDefinition
 {
 public:
-    RecordDefinition(std::vector<std::string> itemFields, Rml::VariableDefinition& value)
+    RecordDefinition(std::vector<std::string> itemFields, std::vector<SublistDefinition> lists,
+                     Rml::VariableDefinition& value)
         : Rml::VariableDefinition(Rml::DataVariableType::Struct), m_itemFields(std::move(itemFields)),
-          m_fieldNames(JoinedNames(m_itemFields)), m_value(value)
+          m_lists(std::move(lists)), m_names(m_itemFields), m_value(value)
     {
+        for (const SublistDefinition& list : m_lists)
+        {
+            m_names.push_back(list.name);
+        }
+        m_joinedNames = JoinedNames(m_names);
     }
 
     Rml::DataVariable Child(void* pointer, const Rml::DataAddressEntry& address) override
     {
+        auto& record = *static_cast<GuiRecord*>(pointer);
+        if (const auto list = std::ranges::find(m_lists, address.name, &SublistDefinition::name); list != m_lists.end())
+        {
+            const auto held = std::ranges::find(record.lists, address.name, &GuiSublist::name);
+            return held == record.lists.end() ? Lacked(address.name) : Rml::DataVariable{list->array, &held->records};
+        }
         if (std::ranges::find(m_itemFields, address.name) == m_itemFields.end())
         {
             Rml::Log::Message(Rml::Log::LT_WARNING, "A record has no field '%s': its fields are %s.",
-                              address.name.c_str(), m_fieldNames.c_str());
+                              address.name.c_str(), m_joinedNames.c_str());
             return {};
         }
-        std::vector<RecordField>& fields = static_cast<GuiRecord*>(pointer)->fields;
-        const auto field = std::ranges::find(fields, address.name, &RecordField::first);
-        if (field == fields.end())
-        {
-            Rml::Log::Message(Rml::Log::LT_WARNING, "A record lacks its field '%s'.", address.name.c_str());
-            return {};
-        }
-        return {&m_value, &field->second};
+        const auto field = std::ranges::find(record.fields, address.name, &RecordField::first);
+        return field == record.fields.end() ? Lacked(address.name) : Rml::DataVariable{&m_value, &field->second};
     }
 
     Rml::StringList ReflectMemberNames() override
     {
-        return m_itemFields;
+        return m_names;
     }
 
 private:
+    static Rml::DataVariable Lacked(const Rml::String& name)
+    {
+        Rml::Log::Message(Rml::Log::LT_WARNING, "A record lacks its field '%s'.", name.c_str());
+        return {};
+    }
+
     std::vector<std::string> m_itemFields;
-    // For the warnings: "a, b, c".
-    std::string m_fieldNames;
+    std::vector<SublistDefinition> m_lists;
+    // The fields and then the lists, and for the warnings: "a, b, c".
+    std::vector<std::string> m_names;
+    std::string m_joinedNames;
     Rml::VariableDefinition& m_value;
 };
 } // namespace
@@ -214,15 +235,29 @@ void GuiModelBinding::BindField(Rml::DataModelConstructor& constructor, const Gu
         binding.pointer);
 }
 
-// RmlUi's own array of the window's copy, whose items are records.
+// RmlUi's own array of records, whose items `record` reads; `definitions` keeps both.
+Rml::VariableDefinition* GuiModelBinding::ArrayOfRecords(std::vector<std::string> itemFields,
+                                                         std::vector<SublistDefinition> lists)
+{
+    auto record = std::make_unique<RecordDefinition>(std::move(itemFields), std::move(lists), *m_value);
+    auto array = std::make_unique<Rml::ArrayDefinition<std::vector<GuiRecord>>>(record.get());
+    Rml::VariableDefinition* const made = array.get();
+    m_definitions.push_back(std::move(record));
+    m_definitions.push_back(std::move(array));
+    return made;
+}
+
+// The array of the window's copy, with the arrays of the lists inside its records.
 void GuiModelBinding::BindRecords(Rml::DataModelConstructor& constructor, const std::string& field,
                                   const GuiRecordList& list)
 {
-    auto record = std::make_unique<RecordDefinition>(list.itemFields, *m_value);
-    auto array = std::make_unique<Rml::ArrayDefinition<std::vector<GuiRecord>>>(record.get());
+    std::vector<SublistDefinition> lists;
+    for (const GuiItemList& sublist : list.itemLists)
+    {
+        lists.push_back({.name = sublist.name, .array = ArrayOfRecords(sublist.itemFields, {})});
+    }
     std::vector<GuiRecord>& copy = m_records[field] = *list.records;
-    constructor.BindCustomDataVariable(field, Rml::DataVariable(array.get(), &copy));
-    m_definitions.push_back(std::move(record));
-    m_definitions.push_back(std::move(array));
+    constructor.BindCustomDataVariable(field,
+                                       Rml::DataVariable(ArrayOfRecords(list.itemFields, std::move(lists)), &copy));
 }
 } // namespace Client::Gui

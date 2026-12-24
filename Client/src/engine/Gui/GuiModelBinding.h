@@ -17,6 +17,8 @@
 // and to the definitions it reads the records with: the binding stays where it was made and outlives the context.
 namespace Client::Gui
 {
+struct SublistDefinition;
+
 class GuiModelBinding
 {
 public:
@@ -35,12 +37,14 @@ public:
 private:
     void BindField(Rml::DataModelConstructor& constructor, const GuiBinding& binding);
     void BindRecords(Rml::DataModelConstructor& constructor, const std::string& field, const GuiRecordList& list);
+    [[nodiscard]] Rml::VariableDefinition* ArrayOfRecords(std::vector<std::string> itemFields,
+                                                          std::vector<SublistDefinition> lists);
 
     std::map<std::string, std::vector<std::string>> m_lists;
     std::map<std::string, std::vector<GuiRecord>> m_records;
     // A record field's value, shared by every record list.
     std::unique_ptr<Rml::VariableDefinition> m_value;
-    // Each record list's record and list.
+    // Each record list's record and array, and those of the lists inside its records.
     std::vector<std::unique_ptr<Rml::VariableDefinition>> m_definitions;
 };
 } // namespace Client::Gui

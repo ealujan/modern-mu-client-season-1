@@ -47,6 +47,9 @@ struct InventoryLayout
                                                             {55, 152, 20, 20},
                                                             {115, 152, 20, 20}}};
     LayoutBox close{20, 395, 24, 24};
+    // The close button's click with an NPC's window open (the shop, the warehouse, the chaos box or an event's), which
+    // the original takes 5 to the right of `close`.
+    LayoutBox npcClose{25, 395, 24, 24};
     LayoutBox repair{48, 395, 24, 24};
     LayoutBox shop{76, 395, 24, 24};
     LayoutBox setLabel{14, 22, 162, 20};
@@ -100,6 +103,32 @@ struct CommandsLayout
     std::array<LayoutBox, CommandButtonCount> buttons = Detail::DefaultCommandBoxes();
 
     friend bool operator==(const CommandsLayout&, const CommandsLayout&) = default;
+};
+
+// The chat log's boxes, each from the edge it hangs from today (0x45d760, 0x45d990 and 0x479960), in reference units.
+// The corner is the step's (ChatLogFrame::x, y); the width and the height are the frame's. The defaults are the
+// constants of Ui/ChatLogWindow.cpp, for the bar mode the game uses (0: with the other, the step moves the arrows as
+// the original does).
+struct ChatLogLayout
+{
+    // From the top-right corner (x + width, y - height).
+    LayoutBox upArrow{-0x15, 8, 13, 13};
+    // From the bottom-right corner (x + width, y).
+    LayoutBox downArrow{-0x15, -0x15, 13, 13};
+    // The thumb's and the track's column, from the right edge.
+    std::int32_t barLeft = -0x13;
+    // From the top-left corner (x, y - height); a width of 0 follows the frame's.
+    LayoutBox topEdge{0, 0, 0, 8};
+    // The mode 2 rectangle of 0x45d760's 0x459f00 call: left from the right edge, top from the bottom edge, and the
+    // height added to the frame's.
+    LayoutBox resize{-0x1e, -6, 0x21, -2};
+    // Fixed, on the log's canvas.
+    LayoutBox buttonsArea{0xa0, 0x1b4, 0x140, 0x32};
+    // Fixed: (295 + 18 * i, 417, 16 x 16). The three together, which the mouse test of 0x45d760 covers, are
+    // 3 * (buttons[1].left - buttons[0].left) wide.
+    std::array<LayoutBox, 3> buttons{{{295, 417, 16, 16}, {313, 417, 16, 16}, {331, 417, 16, 16}}};
+
+    friend bool operator==(const ChatLogLayout&, const ChatLogLayout&) = default;
 };
 
 // The character window (0x5ee2e0, its step 0x5e4510): `window` in screen units (the corner its draw writes, and the

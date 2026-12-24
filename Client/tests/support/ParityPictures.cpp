@@ -212,7 +212,12 @@ Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder)
         std::ofstream file(font, std::ios::binary);
         file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     }
-    return [font = std::move(font)](const Render::ScreenLayout& layout)
+    return FontsFromFile(font);
+}
+
+Render::Frame::RasterizerFactory FontsFromFile(const std::filesystem::path& font)
+{
+    return [font](const Render::ScreenLayout& layout)
                -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
     {
         auto opened = Render::Text::FreeTypeRasterizer::Open(font, std::nullopt, layout);
@@ -222,6 +227,11 @@ Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder)
         }
         return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
     };
+}
+
+void WritePicturePng(const std::filesystem::path& file, std::span<const std::uint8_t> picture, Core::PixelSize size)
+{
+    WritePng(file, picture, size);
 }
 
 ParityTargets::ParityTargets(Core::PixelSize size) : m_size(size) {}

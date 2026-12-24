@@ -19,14 +19,16 @@
 
 namespace Client::GameGui
 {
-// A family's documents bound to one model, each drawn at its own point of the frame. The skin's, or season1's where it
-// lacks one. The model outlives them. The bar's four documents, the inventory's two and the families after them use it:
-// a layer is a document, in the order they are given.
+// A family's documents bound to one model, each drawn at its own point of the frame, from one skin: a skin brings a
+// family whole or not at all (GuiHost::OpenSet). The model outlives them. The bar's four documents, the inventory's two
+// and the families after them use it: a layer is a document, in the order they are given.
 class GAME_API DocumentLayers
 {
 public:
-    // Each of `documents` opened on `model` in `units` (GuiHost::Open); the first that does not open is the error, and
-    // the ones opened before it close. `host` and `model` outlive the layers.
+    // `documents` opened on `model` in `units` as one set that passes every press (GuiHost::OpenSet): the skin's when
+    // it brings any of them, and then each one it lacks draws nothing and names no zone; season1's when it brings none
+    // or when one of the skin's does not load. The error is that season1's do not open, and then none stays open.
+    // `host` and `model` outlive the layers.
     [[nodiscard]] static Core::Expected<std::unique_ptr<DocumentLayers>, std::string>
     Open(Gui::GuiHost& host, Gui::GuiModel& model, std::span<const std::string_view> documents,
          Gui::GuiUnits units = Gui::GuiUnits::Reference);

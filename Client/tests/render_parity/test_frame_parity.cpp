@@ -45,7 +45,13 @@
 #include "support/GuiPieces.h"
 #include "support/InventoryScenes.h"
 #include "support/InventoryViews.h"
+#include "Chat/ChatViews.h"
+#include "support/ChatDocuments.h"
+#include "support/ChatScenes.h"
+#include "support/CharacterDocuments.h"
 #include "support/PartyDocuments.h"
+#include "support/PetDocuments.h"
+#include "support/QuestDocuments.h"
 #include "support/PartyPieces.h"
 #include "support/PartyScenes.h"
 #include "support/BarArt.h"
@@ -53,6 +59,10 @@
 #include "support/FriendScenes.h"
 #include "support/GuildDocuments.h"
 #include "support/GuildScenes.h"
+#include "support/MessageDocuments.h"
+#include "support/HeadDocuments.h"
+#include "support/HudNoticeDocuments.h"
+#include "support/HudNoticeScenes.h"
 #include "Render/ScreenLayout.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
@@ -61,6 +71,12 @@
 #include "support/TestSquares.h"
 #include "support/GoldenDir.h"
 #include "Guild/GuildView.h"
+#include "support/CharacterScenes.h"
+#include "support/DialogDocuments.h"
+#include "support/DialogScenes.h"
+#include "Hud/GameInventoryHud.h"
+#include "Ui/UiCanvas.h"
+#include "Items/UiItemDrawing.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
@@ -1232,6 +1248,645 @@ TEST_F(PartyFrameParityTest, ThePartyMatchesAcrossBackends)
     EXPECT_GT(ComparePictures(pictures.openGl, withoutTheParty.openGl).differingPixels, PartyPixelsAtLeast);
     EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
+// The character window's document on a game frame (character Task 7): three of its states, each shown by the HUD's
+// function with the document's port and drawn at its point after the batch before it, over a world and with a sprite of
+// the ported 2D between them.
+class CharacterFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the character window alike, not a pixel apart, and it is drawn.
+TEST_F(CharacterFrameParityTest, TheCharacterMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    CharacterDocuments windows(BarScreen);
+    ASSERT_NE(windows.character, nullptr);
+    const std::vector<FamilyState> states = CharacterStates();
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"clase-caballero", "puntos-senor", "cierre-ayuda"})
+    {
+        const auto state = std::ranges::find(states, name, &FamilyState::name);
+        ASSERT_NE(state, states.end());
+        CharacterScene scene(m_data);
+        windows.documents.list.ClearCommands();
+        ASSERT_TRUE(DrawTheCharacterState(scene, *state, BarScreen, windows.Ports()).HasValue()) << name;
+        pieces.push_back(PiecesOf(windows.documents.list));
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheCharacter)
+    {
+        return [&pieces, withTheCharacter](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheCharacter)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 32.0f, .height = 24.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheCharacter = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t CharacterPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheCharacter.openGl).differingPixels, CharacterPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The pet window's and the raven label's documents on a game frame (character Task 8), as the character's above.
+class PetFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the pet window and the label alike, not a pixel apart, and they are drawn.
+TEST_F(PetFrameParityTest, ThePetMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    PetWindowsRig windows(BarScreen);
+    ASSERT_NE(windows.pet, nullptr);
+    const std::vector<FamilyState> states = PetStates();
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"caballo-con-cetro", "cuervo-ayuda-2", "etiqueta-orden-3"})
+    {
+        const auto state = std::ranges::find(states, name, &FamilyState::name);
+        ASSERT_NE(state, states.end());
+        CharacterScene scene(m_data);
+        windows.documents.list.ClearCommands();
+        ASSERT_TRUE(DrawThePetState(scene, *state, BarScreen, windows.Ports()).HasValue()) << name;
+        pieces.push_back(PiecesOf(windows.documents.list));
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withThePet)
+    {
+        return [&pieces, withThePet](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withThePet)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 32.0f, .height = 24.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutThePet = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t PetPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutThePet.openGl).differingPixels, PetPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The quest window's document on a game frame (character Task 9), as the character's above.
+class QuestFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the quest window and its button alike, not a pixel apart, and they are drawn.
+TEST_F(QuestFrameParityTest, TheQuestMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    QuestWindowsRig windows(BarScreen);
+    ASSERT_NE(windows.quests, nullptr);
+    const std::vector<FamilyState> states = QuestStates();
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"solo-en-curso-falta-uno", "junto-lista-0", "solo-disponible-zen-123456"})
+    {
+        const auto state = std::ranges::find(states, name, &FamilyState::name);
+        ASSERT_NE(state, states.end());
+        CharacterScene scene(m_data);
+        windows.documents.list.ClearCommands();
+        ASSERT_TRUE(DrawTheQuestState(scene, *state, BarScreen, windows.Ports()).HasValue()) << name;
+        pieces.push_back(PiecesOf(windows.documents.list));
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheQuest)
+    {
+        return [&pieces, withTheQuest](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheQuest)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 32.0f, .height = 24.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheQuest = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t QuestPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheQuest.openGl).differingPixels, QuestPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The chat's documents on a game frame (chat Task 5): the log in its window with a filter, and the input open, each
+// shown by the HUD's frame with the documents' ports and drawn over a world, with a sprite of the ported 2D after each.
+class ChatFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the chat log and the chat input alike, not a pixel apart, and they are drawn.
+TEST_F(ChatFrameParityTest, TheChatMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    ChatDocuments chat(BarScreen);
+    ASSERT_TRUE(chat.Opened());
+    const BarArt art(m_dataRoot, ChatArtSlots);
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const auto& [name, layer] : {std::pair{"log-in-filter", Client::Chat::ChatLayer::Log},
+                                      std::pair{"input-typed-caret-on", Client::Chat::ChatLayer::Input}})
+    {
+        const auto states = ChatStates();
+        const auto state = std::ranges::find(states, std::string_view(name), &ChatState::name);
+        ASSERT_NE(state, states.end()) << name;
+        static_cast<void>(DrawnChatState(*state, BarScreen, m_data, [&chat, &art](ChatScene& scene)
+                                         { scene.world.States().chat.ports = chat.Ports(art); }));
+        pieces.push_back(chat.Pieces(layer));
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(chat.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheChat)
+    {
+        return [&pieces, withTheChat](SceneCanvas& canvas)
+        {
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheChat)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 460.0f, .width = 32.0f, .height = 12.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheChat = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t ChatPixelsAtLeast = 15000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheChat.openGl).differingPixels, ChatPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The messages' documents on a game frame (chat Task 7): the centred notices and the old message area, each shown from
+// the fills' views and drawn over a world, with a sprite of the ported 2D after each.
+class MessageFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the centred notices and the message area alike, not a pixel apart, and they are drawn.
+TEST_F(MessageFrameParityTest, TheMessagesMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    MessageDocuments messages(BarScreen);
+    ASSERT_TRUE(messages.Opened());
+    const BarArt art(m_dataRoot, ChatArtSlots);
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"game-notices-mixed", "game-area-types"})
+    {
+        const auto states = Client::Tests::MessageStates();
+        const auto state = std::ranges::find(states, name, &ChatState::name);
+        ASSERT_NE(state, states.end()) << name;
+        static_cast<void>(DrawnChatState(*state, BarScreen, m_data, [&messages, &art](ChatScene& scene)
+                                         { scene.world.States().chat.messagePorts = messages.Ports(scene, art); }));
+        pieces.push_back(messages.pieces);
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(messages.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheMessages)
+    {
+        return [&pieces, withTheMessages](SceneCanvas& canvas)
+        {
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheMessages)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 460.0f, .width = 32.0f, .height = 12.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheMessages = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t MessagePixelsAtLeast = 1000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheMessages.openGl).differingPixels, MessagePixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The status icons, the hero's warnings, the macro time and the slide banner on a game frame (chat Task 9): the first
+// recorded state of each, shown by the HUD's frame and drawn with a sprite of the ported 2D after it.
+class HudNoticeFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the four alike, not a pixel apart, and they are drawn.
+TEST_F(HudNoticeFrameParityTest, TheHudNoticesMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    Client::Tests::HudNoticeDocuments notices(BarScreen);
+    ASSERT_TRUE(notices.Opened());
+    const BarArt art(m_dataRoot, Client::Tests::HudNoticeArtSlots);
+    std::vector<std::vector<GuiPiece>> pieces;
+    std::vector<LoadedTexture> textures;
+    for (const Client::Tests::HudLayer layer : {Client::Tests::HudLayer::Icons, Client::Tests::HudLayer::Warnings,
+                                                Client::Tests::HudLayer::Macro, Client::Tests::HudLayer::Banner})
+    {
+        const auto states = Client::Tests::HudNoticeStates();
+        const auto state = std::ranges::find(states, layer, &Client::Tests::HudState::layer);
+        ASSERT_NE(state, states.end());
+        static_cast<void>(Client::Tests::DrawnHudState(*state, BarScreen, m_data,
+                                                       [&notices, &art](Client::Tests::HudScene& scene)
+                                                       { notices.Install(scene, art); }));
+        pieces.push_back(notices.pieces);
+        ASSERT_FALSE(pieces.back().empty()) << state->name;
+    }
+    textures = UploadedTo(notices.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    ASSERT_TRUE(m_targets->Load(art.Loaded()).HasValue());
+    const auto frame = [&pieces](bool withTheNotices)
+    {
+        return [&pieces, withTheNotices](SceneCanvas& canvas)
+        {
+            float x = 20.0f;
+            for (const std::vector<GuiPiece>& piece : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheNotices)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 460.0f, .width = 32.0f, .height = 12.0f, .du = 1.0f, .dv = 1.0f});
+                x += 60.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheNotices = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t NoticePixelsAtLeast = 1000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheNotices.openGl).differingPixels, NoticePixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// The chat bubbles and the personal shops' signs on a game frame (chat Task 11): a world that is not black, which their
+// translucent boxes blend over, with a recorded state of each look drawn on it.
+class HeadFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the bubbles and the signs alike, not a pixel apart, and they are drawn.
+TEST_F(HeadFrameParityTest, TheHeadsMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    Client::Tests::HeadDocuments heads(BarScreen);
+    ASSERT_TRUE(heads.Opened());
+    const BarArt art(m_dataRoot, Client::Tests::HeadArtSlots);
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const std::string_view name : {"bubble-two-lines", "bubble-shop-title", "bubble-hover-swap",
+                                        "bubble-pair-overlapping", "sign-two-lines", "sign-pk-6", "sign-with-macro"})
+    {
+        const auto states = Client::Tests::HeadStates();
+        const auto state = std::ranges::find(states, name, &Client::Tests::HudState::name);
+        ASSERT_NE(state, states.end()) << name;
+        heads.Forget();
+        static_cast<void>(Client::Tests::DrawnHudState(
+            *state, BarScreen, m_data, [&heads, &art](Client::Tests::HudScene& scene) { heads.Install(scene, art); }));
+        pieces.push_back(heads.pieces);
+        ASSERT_FALSE(pieces.back().empty()) << name;
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(heads.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    // Each state by itself: they stand at the same places.
+    for (const std::vector<GuiPiece>& piece : pieces)
+    {
+        const auto frame = [&piece](bool withTheHeads)
+        {
+            return [&piece, withTheHeads](SceneCanvas& canvas)
+            {
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{.slot = CheckerSlot,
+                                                         .x = 0.0f,
+                                                         .y = 0.0f,
+                                                         .width = 640.0f,
+                                                         .height = 480.0f,
+                                                         .du = 1.0f,
+                                                         .dv = 1.0f});
+                canvas.flushSprites();
+                if (withTheHeads)
+                {
+                    DrawAtTheGuisPoint(piece, canvas);
+                }
+            };
+        };
+
+        const ParityPictures pictures = m_targets->Draw(frame(true));
+        const ParityPictures world = m_targets->Draw(frame(false));
+
+        ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+        ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+        constexpr std::size_t HeadPixelsAtLeast = 300;
+        EXPECT_GT(ComparePictures(pictures.openGl, world.openGl).differingPixels, HeadPixelsAtLeast);
+        EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+    }
+}
+
+// The dialogs' documents on a game frame (dialogs Task 4): the trade's request (0x78), shown by the HUD's function with
+// the documents' port and drawn at its point after the batch before it, over a world and before a sprite of the ported
+// 2D.
+class DialogFrameParityTest : public InventoryFrameParityTest
+{
+};
+
+// OpenGL and SDL GPU draw the frame, its buttons and its texts alike, not a pixel apart, and they are drawn.
+TEST_F(DialogFrameParityTest, ANoticeMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    DialogDocuments windows(BarScreen);
+    ASSERT_TRUE(windows.Opened());
+    const auto state = std::ranges::find(DialogStates(), "trade-request", &DialogState::name);
+    ASSERT_NE(state, DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(BarScreen);
+    scene.Open(*state);
+    ASSERT_EQ(scene.world.Dialogs().current, 0x78);
+    ASSERT_TRUE(windows.Draw(scene).HasValue());
+    const std::vector<GuiPiece> pieces = PiecesOf(windows.documents.list);
+    ASSERT_FALSE(pieces.empty());
+    std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheDialog)
+    {
+        return [&pieces, withTheDialog](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = CheckerSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            canvas.flushSprites();
+            if (withTheDialog)
+            {
+                DrawAtTheGuisPoint(pieces, canvas);
+            }
+            canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = CheckerSlot, .x = 20.0f, .y = 420.0f, .width = 32.0f, .height = 24.0f, .du = 1.0f, .dv = 1.0f});
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures without = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t DialogPixelsAtLeast = 10000;
+    EXPECT_GT(ComparePictures(pictures.openGl, without.openGl).differingPixels, DialogPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+}
+
+// An NPC's answers (0x8d) and the warning of 0x96 with its 3D item over the same frame (dialogs Task 7).
+class DialogBoxFrameParityTest : public InventoryFrameParityTest
+{
+protected:
+    // The dialog's document at its point over a world, and its item, if it has one, after it: as the game orders them.
+    void ExpectTheDialogToMatch(std::string_view name, bool withItem)
+    {
+        DialogDocuments windows(BarScreen);
+        ASSERT_TRUE(windows.Opened());
+        const auto state = std::ranges::find(DialogStates(), name, &DialogState::name);
+        ASSERT_NE(state, DialogStates().end());
+        DialogScene scene(m_data);
+        scene.sprites.Begin(BarScreen);
+        scene.Open(*state);
+        ASSERT_TRUE(windows.Draw(scene).HasValue());
+        const std::vector<GuiPiece> pieces = PiecesOf(windows.documents.list);
+        ASSERT_FALSE(pieces.empty());
+        std::vector<LoadedTexture> textures = UploadedTo(windows.documents.store);
+        textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+        // The fruit's two passes both force the chrome's slot.
+        textures.push_back(TexelsIn(ChromeSlot, Sampling{}));
+        const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+        ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+        const auto frame = [&](bool withTheDialog, bool withTheItem)
+        {
+            return [&, withTheDialog, withTheItem](SceneCanvas& canvas)
+            {
+                // The game's world pass comes first and initializes the material: it leaves the depth test in
+                // LESS_OR_EQUAL, without which OpenGL rejects the item's second pass.
+                Render::Pass3D world = TestPass(canvas.screen);
+                world.clearDepth = true;
+                canvas.models.Begin(world);
+                canvas.flushModels();
+                canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+                canvas.sprites.Quad(Render::OriginalQuad{.slot = CheckerSlot,
+                                                         .x = 0.0f,
+                                                         .y = 0.0f,
+                                                         .width = 640.0f,
+                                                         .height = 480.0f,
+                                                         .du = 4.0f,
+                                                         .dv = 4.0f});
+                canvas.flushSprites();
+                if (withTheDialog)
+                    DrawAtTheGuisPoint(pieces, canvas);
+                if (withTheItem)
+                    DrawTheItemOn(canvas, *state, windows);
+            };
+        };
+
+        const ParityPictures pictures = m_targets->Draw(frame(true, withItem));
+        const ParityPictures without = m_targets->Draw(frame(false, false));
+
+        ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+        ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+        constexpr std::size_t DialogPixelsAtLeast = 10000;
+        EXPECT_GT(ComparePictures(pictures.openGl, without.openGl).differingPixels, DialogPixelsAtLeast);
+        EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
+        if (withItem)
+        {
+            const ParityPictures noItem = m_targets->Draw(frame(true, false));
+            constexpr std::size_t ItemPixelsAtLeast = 3000;
+            EXPECT_GT(ComparePictures(pictures.openGl, noItem.openGl).differingPixels, ItemPixelsAtLeast)
+                << "the item is drawn";
+            EXPECT_GT(LitPixelsOfTheItem(pictures.openGl, noItem.openGl), ItemPixelsAtLeast) << "and not all black";
+        }
+    }
+
+    // The pixels the item changed that are not black.
+    static std::size_t LitPixelsOfTheItem(const std::vector<std::uint8_t>& with,
+                                          const std::vector<std::uint8_t>& without)
+    {
+        std::size_t lit = 0;
+        for (std::size_t at = 0; at + RgbBytes <= with.size(); at += RgbBytes)
+        {
+            const auto pixel = with.begin() + static_cast<std::ptrdiff_t>(at);
+            const bool changed =
+                !std::equal(pixel, pixel + RgbBytes, without.begin() + static_cast<std::ptrdiff_t>(at));
+            lit += changed && std::any_of(pixel, pixel + RgbBytes, [](std::uint8_t channel) { return channel != 0; })
+                       ? 1U
+                       : 0U;
+        }
+        return lit;
+    }
+
+    static constexpr float ItemModelSize = 200.0f;
+    // The items' chrome.
+    static constexpr Render::TextureSlot ChromeSlot{0x5c1};
+
+    // A rig of its own for each frame: each backend draws the same item.
+    void DrawTheItemOn(SceneCanvas& canvas, const DialogState& state, DialogDocuments& windows)
+    {
+        DialogItemsRig rig;
+        // The made-up item's triangle, as large as an item's model (the UI pass scales it down to a few units) and in
+        // the plane that faces the camera after the item's turn.
+        rig.uiModels.model.meshes.front().vertices = {
+            {0, {0.0f, 0.0f, 0.0f}}, {0, {ItemModelSize, 0.0f, 0.0f}}, {0, {0.0f, 0.0f, ItemModelSize}}};
+        DialogScene scene(m_data);
+        scene.sprites.Begin(BarScreen);
+        scene.Open(state);
+        Items::UiItemResources made = rig.Resources(scene, BarScreen);
+        Items::UiItemResources resources{.batch = canvas.models,
+                                         .models = made.models,
+                                         .poseCarry = made.poseCarry,
+                                         .itemContext = made.itemContext,
+                                         .flushSprites = canvas.flushSprites,
+                                         .flushModels = canvas.flushModels,
+                                         .pass = made.pass};
+        Ui::GameHudContext context = DialogContextOf(scene);
+        const Ui::HudCanvasScope hud(context, Render::Canvas::Hud);
+        context.uiItems = &resources;
+        const auto drawn = Hud::DrawTheDialogItem(context, scene.world.States().items, 2000.0f, &windows.ports);
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        Items::CloseUiItemPass(resources);
+    }
+};
+
+TEST_F(DialogBoxFrameParityTest, AnNpcsAnswersMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+        return;
+    ExpectTheDialogToMatch("answers-3-second-hovered", false);
+}
+
+TEST_F(DialogBoxFrameParityTest, AWarningAndItsItemMatchAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+        return;
+    ExpectTheDialogToMatch("item-96-kind-1", true);
+}
+
 // The guild's documents on a game frame (social Task 6): a state of each of its pieces, shown by the HUD's function
 // with the documents' ports and drawn at its point after the batch before it, over a world and with a sprite of the
 // ported 2D between them.

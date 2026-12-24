@@ -1,24 +1,22 @@
 #include "PersonalShop/ShopSigns.h"
+#include "PersonalShop/ShopSignsView.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252.h"
 #include "Core/PixelSize.h"
 #include "Render/ScreenLayout.h"
-#include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Render/Text/TextBox.h"
-#include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/ShopTitles.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Kernel/GameContext.h"
+#include "Render/Frame/ITextDrawer.h" // IWYU pragma: keep, the text drawer is also the sign's measure
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
-#include "Ui/KitColors.h"
 #include "Kernel/PersonalShopState.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -57,9 +55,6 @@ constexpr std::int32_t BlinkShown = 3;
 constexpr std::size_t ChosenTarget = 2;
 // 0x451c90: command 2 of the commands window (+0x20 of [0x6e592c]), the shop.
 constexpr std::int32_t ShopCommand = 2;
-// 0x452c0d: the title's lines, in white on this background.
-constexpr Render::PackedColor LineText = Ui::KitColors::White;
-constexpr Render::PackedColor LineBackground{0xc829396cu};
 
 std::int32_t Wrapped(std::uint32_t value)
 {
@@ -93,53 +88,68 @@ struct SignState
     std::int32_t& blink;
 };
 
+struct Row
+{
+    Ui::Point at;
+    std::int32_t width = 0;
+    std::string_view text;
+    FontKind font = FontKind::Normal;
+    const char* kind = Kernel::SignLineKind;
+};
+
 // 0x452d50 and 0x452e50 for one row: the box with the text at (0, 0), without leading columns, in the quad shifted by
 // ShopSignRowAt. 0x452d50 paints the box of the sign's width plus 4 (0x452b12) and the quad shows its first `width`
 // columns; MuRet paints only those, which are the visible ones (the others, of the same color in each column, stay
 // outside).
-void DrawTheRow(ShopSignDrawContext& context, Ui::Point at, std::int32_t width, int rows, std::string_view text,
-                const Render::Text::TextStyle& style, Core::PixelSize screen)
+void FillTheRow(ShopSignDrawContext& context, const Row& row, int rows, Core::PixelSize screen, ShopSignView& view)
 {
-    const Ui::Point row = ShopSignRowAt(at, width, rows, screen);
-    context.text.DrawBoxed(
-        row.x, row.y, text, style,
-        Render::Text::BoxShape{.width = width, .rows = rows, .prefixColumns = 0, .prefixColor = Render::PackedColor{}},
-        false);
-    context.dcFont = style.font;
+    const Ui::Point at = ShopSignRowAt(row.at, row.width, rows, screen);
+    view.rows.push_back(ShopSignRowView{.left = at.x,
+                                        .top = at.y,
+                                        .width = row.width,
+                                        .rows = rows,
+                                        .text = Core::DecodeWindows1252(row.text),
+                                        .bold = row.font == FontKind::Bold,
+                                        .kind = row.kind});
+    context.dcFont = row.font;
 }
 
 // 0x452a10(PK), with the sign in its place.
-void DrawTheSign(ShopSignDrawContext& context, const Kernel::ShopTitle& sign, const ShopSignLayout& layout,
-                 Ui::Point at, std::uint8_t pk, std::string_view header, int rows, Core::PixelSize screen)
+ShopSignView FillTheSign(ShopSignDrawContext& context, const Kernel::ShopTitle& sign, const ShopSignLayout& layout,
+                         Ui::Point at, std::uint8_t pk, std::string_view header, int rows, Core::PixelSize screen)
 {
-    const Kernel::ShopSignColors colors = Kernel::ShopSignColorsOf(pk, sign.hovered != 0);
+    ShopSignView view{.rows = {}, .chosen = sign.hovered != 0};
     const std::int32_t box = Add(layout.width, BoxMargin);
     // 0x452b28..0x452bb7: text 1104 in bold, of its width (+0x58).
-    DrawTheRow(context, at, layout.header, rows, header,
-               Render::Text::TextStyle{.font = FontKind::Bold,
-                                       .colors = {.text = colors.header, .background = colors.background}},
-               screen);
+    FillTheRow(context,
+               Row{.at = at,
+                   .width = layout.header,
+                   .text = header,
+                   .font = FontKind::Bold,
+                   .kind = Kernel::ShopSignKindOf(pk, Kernel::SignHeaderKind)},
+               rows, screen, view);
     // 0x452bbc..0x452bfc: the name in bold, to its right, with what is left of the box.
-    DrawTheRow(context, Ui::Point{.x = Add(at.x, layout.header), .y = at.y}, Subtract(box, layout.header), rows,
-               sign.name,
-               Render::Text::TextStyle{.font = FontKind::Bold,
-                                       .colors = {.text = colors.name, .background = colors.background}},
-               screen);
+    FillTheRow(context,
+               Row{.at = {.x = Add(at.x, layout.header), .y = at.y},
+                   .width = Subtract(box, layout.header),
+                   .text = sign.name,
+                   .font = FontKind::Bold,
+                   .kind = Kernel::ShopSignKindOf(pk, Kernel::SignNameKind)},
+               rows, screen, view);
     // 0x452c01..0x452cbb: with the second line, both; otherwise, the first if there is one; in the normal font.
-    const Render::Text::TextStyle lineStyle{.font = FontKind::Normal,
-                                            .colors = {.text = LineText, .background = LineBackground}};
     if (!layout.lines.second.empty())
     {
-        DrawTheRow(context, Ui::Point{.x = at.x, .y = Add(at.y, rows)}, box, rows, layout.lines.first, lineStyle,
-                   screen);
-        DrawTheRow(context, Ui::Point{.x = at.x, .y = Add(at.y, 2 * rows)}, box, rows, layout.lines.second, lineStyle,
-                   screen);
+        FillTheRow(context, Row{.at = {.x = at.x, .y = Add(at.y, rows)}, .width = box, .text = layout.lines.first},
+                   rows, screen, view);
+        FillTheRow(context, Row{.at = {.x = at.x, .y = Add(at.y, 2 * rows)}, .width = box, .text = layout.lines.second},
+                   rows, screen, view);
     }
     else if (!layout.lines.first.empty())
     {
-        DrawTheRow(context, Ui::Point{.x = at.x, .y = Add(at.y, rows)}, box, rows, layout.lines.first, lineStyle,
-                   screen);
+        FillTheRow(context, Row{.at = {.x = at.x, .y = Add(at.y, rows)}, .width = box, .text = layout.lines.first},
+                   rows, screen, view);
     }
+    return view;
 }
 } // namespace
 
@@ -290,7 +300,7 @@ bool ChoosingAShop(ShopSignDrawContext& context, std::int32_t chosen, std::int32
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
+Core::Expected<void, std::string> FillTheShopSigns(ShopSignDrawContext& context, ShopSignsView& view)
 {
     Kernel::PersonalShopState& shops = context.world.PersonalShop();
     // 0x451c27..0x451c2c
@@ -334,11 +344,12 @@ Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
         if (sign.visible && shops.signsShown != 0)
         {
             const ShopSignBox& box = boxes[at];
-            DrawTheSign(context, sign, layouts[at], Ui::Point{.x = box.x, .y = box.y}, actors[index].pk, header.Value(),
-                        rows, screen);
+            view.signs.push_back(FillTheSign(context, sign, layouts[at], Ui::Point{.x = box.x, .y = box.y},
+                                             actors[index].pk, header.Value(), rows, screen));
         }
         ++at;
     }
     return {};
 }
+
 } // namespace Client::PersonalShop

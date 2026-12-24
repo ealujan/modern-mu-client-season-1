@@ -6,25 +6,11 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
-#include "Gui/BarWindows.h"
-#include "Gui/CommandsWindows.h"
-#include "Gui/DuelWindows.h"
-#include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
-#include "Gui/InventoryWindows.h"
-#include "Gui/FrontEndFields.h"
-#include "FrontEnd/LoadingViews.h"
-#include "FrontEnd/LoginViews.h"
-#include "FrontEnd/SelectionViews.h"
-#include "Ui/MenuBar.h"
-#include "Ui/NoticeWindow.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuildWindows.h"
-#include "Gui/OldWindowDocuments.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
-#include "Gui/PartyWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Input/Key.h"
 #include "Platform/Resolution.h"
@@ -42,8 +28,8 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/SizedRasterizerFactory.h"
 #include "Render/Text/TextBox.h"
-#include "Ui/BarDragons.h"
 #include "gui/support/ManySizes.h"
+#include "gui/support/SkinWindows.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GlTestContext.h"
@@ -52,7 +38,6 @@
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
-#include "Gui/ViewFields.h"
 
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_surface.h>
@@ -79,9 +64,7 @@
 #include <memory>
 #include <optional>
 #include <ostream>
-#include <regex>
 #include <span>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -92,12 +75,6 @@ namespace Client::GameGui
 {
 namespace
 {
-constexpr Core::PixelSize FullHd{1920, 1080};
-constexpr std::array<Platform::Resolution, 3> Sizes{{{1280, 720}, {1600, 900}, {1920, 1080}}};
-constexpr int FullHdSize = 2;
-constexpr std::string_view OptionsWindow = "opciones";
-constexpr std::string_view KeepWindow = "mantener";
-constexpr int NormalLetter = 6;
 // RGBA.
 constexpr std::size_t Channels = 4;
 
@@ -134,29 +111,11 @@ constexpr float VolumeTrack = 82.0f;
 constexpr float VolumeY = 82.5f;
 constexpr float ThumbHalf = 0.5f;
 
-OptionsView FullHdView()
-{
-    OptionsView view;
-    view.resolution = FullHdSize;
-    return view;
-}
-
-// 1920 x 1080 accepted as 1600 x 900, in the same mode.
-ScreenChange ToSixteenByNine()
-{
-    return {.before = {1920, 1080}, .after = {1600, 900}, .beforeMode = 0, .afterMode = 0, .saved = {}};
-}
-
 OptionsView TabView(OptionsTab tab)
 {
     OptionsView view = FullHdView();
     view.tab = static_cast<int>(tab);
     return view;
-}
-
-std::filesystem::path InterfaceRoot()
-{
-    return Tests::RepoDataDir().parent_path() / "Interface";
 }
 
 glm::vec2 PixelOf(glm::vec2 texel)
@@ -168,140 +127,6 @@ std::string Windows1252(std::string_view utf8)
 {
     return Core::EncodeWindows1252Xp(utf8).value_or(std::string(utf8));
 }
-
-// Normal letters 6 columns wide and the cell as tall as the layout's font. Writes down each text it rasterizes, which
-// the host's cache asks for once, the first time a document draws it: the texts drawn, in the document's order.
-class RecordingFont final : public Render::Text::IGlyphRasterizer
-{
-public:
-    RecordingFont(const Render::ScreenLayout& layout, std::vector<std::string>& texts)
-        : m_layout(layout), m_texts(texts)
-    {
-    }
-
-    [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()) * NormalLetter, Render::Text::FontHeightFor(font, m_layout)};
-    }
-
-    void DrawInk(Render::Text::FontKind /*font*/, std::string_view text, int /*firstColumn*/,
-                 Render::Text::InkMask /*ink*/) const override
-    {
-        m_texts.emplace_back(text);
-    }
-
-private:
-    Render::ScreenLayout m_layout;
-    std::vector<std::string>& m_texts;
-};
-
-Render::Frame::RasterizerFactory RecordingFonts(std::vector<std::string>& texts)
-{
-    return [&texts](const Render::ScreenLayout& layout)
-               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-    { return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<RecordingFont>(layout, texts)); };
-}
-
-// The fonts a skin's mu-letter-size asks for, one column a letter so that each text is one tile of its mask: like
-// RecordingFont, it writes down each text the first time a mu-text draws it, and in `ems` the em it was drawn at.
-class RecordingLetters final : public Render::Text::IGlyphRasterizer
-{
-public:
-    static constexpr std::uint8_t Inked = 0xff;
-
-    RecordingLetters(int pixelsPerEm, std::vector<std::string>& texts, std::map<std::string, int>& ems)
-        : m_pixelsPerEm(pixelsPerEm), m_texts(texts), m_ems(ems)
-    {
-    }
-
-    [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
-                                                   std::string_view text) const override
-    {
-        return {static_cast<int>(text.size()), m_pixelsPerEm};
-    }
-
-    // Every pixel inked, so that a text's texture is all its color.
-    void DrawInk(Render::Text::FontKind /*font*/, std::string_view text, int /*firstColumn*/,
-                 Render::Text::InkMask ink) const override
-    {
-        m_texts.emplace_back(text);
-        m_ems[std::string(text)] = m_pixelsPerEm;
-        std::ranges::fill(ink, Inked);
-    }
-
-private:
-    int m_pixelsPerEm;
-    std::vector<std::string>& m_texts;
-    std::map<std::string, int>& m_ems;
-};
-
-Render::Text::SizedRasterizerFactory RecordingSizedFonts(std::vector<std::string>& texts,
-                                                         std::map<std::string, int>& ems)
-{
-    return
-        [&texts, &ems](int pixelsPerEm) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-    {
-        return std::unique_ptr<Render::Text::IGlyphRasterizer>(
-            std::make_unique<RecordingLetters>(pixelsPerEm, texts, ems));
-    };
-}
-
-// Counts what reaches the game.
-class CountingTarget final : public OptionsTarget
-{
-public:
-    void ApplyOption(const OptionsEvent& /*event*/) override
-    {
-        ++calls;
-    }
-    void SetBarDragons(Ui::BarDragons /*dragons*/) override
-    {
-        ++calls;
-    }
-    void SetVSync(bool /*on*/) override
-    {
-        ++calls;
-    }
-    void SetFpsLimit(int /*fps*/) override
-    {
-        ++calls;
-    }
-    void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override
-    {
-        ++calls;
-    }
-    bool SetSounds(bool /*on*/) override
-    {
-        ++calls;
-        return audioLive;
-    }
-    bool SetMusic(bool /*on*/) override
-    {
-        ++calls;
-        return audioLive;
-    }
-    bool TakesSoundsNow(bool /*on*/) const override
-    {
-        return audioLive;
-    }
-    bool TakesMusicNow(bool /*on*/) const override
-    {
-        return audioLive;
-    }
-    ScreenAnswer SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
-    {
-        ++calls;
-        return ScreenAnswer::Changed;
-    }
-    void SetInterfaceSize(int /*percent*/) override
-    {
-        ++calls;
-    }
-
-    int calls = 0;
-    // What the sounds and the music answer: false when the audio started without them.
-    bool audioLive = true;
-};
 
 template <typename T> T FieldOf(const Gui::GuiModel& model, std::string_view field)
 {
@@ -369,17 +194,6 @@ void ExpectCovers(const Bounds& drawn, glm::vec2 origin, glm::vec4 texels)
     EXPECT_NEAR(drawn.min.y, origin.y + texels.y * TexelPixels, BoxTolerance);
     EXPECT_NEAR(drawn.max.x, origin.x + texels.z * TexelPixels, BoxTolerance);
     EXPECT_NEAR(drawn.max.y, origin.y + texels.w * TexelPixels, BoxTolerance);
-}
-
-bool IsProblem(Core::LogLevel level)
-{
-    return level == Core::LogLevel::Warning || level == Core::LogLevel::Error;
-}
-
-std::string FileText(const std::filesystem::path& file)
-{
-    std::ifstream stream(file, std::ios::binary);
-    return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
 }
 
 // A left click at a texel of the panel at 1920 x 1080 and 100 %.
@@ -1013,222 +827,6 @@ TEST_F(Season1Options, TheCloseMarkDropsTheChanges)
     EXPECT_EQ(m_target.calls, 0);
 }
 
-// The actions a document calls in its data-event attributes, and the statements that are not a call.
-struct DocumentEvents
-{
-    std::vector<std::string> actions;
-    std::vector<std::string> notCalls;
-};
-
-DocumentEvents EventsOf(const std::string& rml)
-{
-    static const std::regex Event(R"(data-event-[a-z]+="([^"]*)\")");
-    static const std::regex Call(R"(^\s*([A-Za-z_]\w*)\s*\()");
-    DocumentEvents events;
-    for (auto match = std::sregex_iterator(rml.begin(), rml.end(), Event); match != std::sregex_iterator(); ++match)
-    {
-        std::istringstream statements((*match)[1].str());
-        for (std::string statement; std::getline(statements, statement, ';');)
-        {
-            std::smatch call;
-            if (std::regex_search(statement, call, Call))
-                events.actions.push_back(call[1].str());
-            else
-                events.notCalls.push_back(statement);
-        }
-    }
-    return events;
-}
-
-// A window's model as its documents bind it. A window with a document adds its row to ModelFor.
-struct WindowModel
-{
-    explicit WindowModel(std::string name) : model(std::move(name)) {}
-
-    // The model the window's documents bind: the bar's own, or `model`.
-    Gui::GuiModel& Bound()
-    {
-        if (inventory.has_value())
-            return inventory->Model();
-        if (party.has_value())
-            return party->Model();
-        if (commands.has_value())
-            return commands->Model();
-        if (duel.has_value())
-            return duel->Model();
-        if (guild.has_value())
-            return guild->Model();
-        if (oldWindows.has_value())
-            return oldWindows->Model();
-        return bar.has_value() ? bar->Model() : model;
-    }
-
-    // The front end's window models hold their fields and lists here, which the model points into.
-    std::shared_ptr<void> fields;
-
-    Gui::GuiModel model;
-    std::optional<OptionsPanel> options;
-    std::optional<KeepScreen> keep;
-    std::optional<BarModel> bar;
-    std::optional<InventoryModel> inventory;
-    std::optional<PartyModel> party;
-    std::optional<CommandsModel> commands;
-    std::optional<DuelModel> duel;
-    std::optional<GuildModel> guild;
-    std::optional<OldWindowsModel> oldWindows;
-};
-
-// The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
-// FrontEndWindow binds them.
-template <typename View, typename Fill = void (*)(typename GameGui::FrontEndFields<View>::Fields&)>
-std::unique_ptr<WindowModel> FrontEndModel(std::string_view name, Fill fill = [](auto&) {})
-{
-    using Traits = GameGui::FrontEndFields<View>;
-    struct Held
-    {
-        typename Traits::Fields shown;
-        typename Traits::Lists lists;
-    };
-    auto opened = std::make_unique<WindowModel>(std::string(name));
-    auto held = std::make_shared<Held>();
-    GameGui::FieldBinder bind(opened->model);
-    Traits::Each(held->shown, held->shown, held->lists, bind);
-    for (const std::string_view zone : Traits::Zones())
-        opened->model.Zone(std::string(zone));
-    // A window with a size of its view the document sets a zone to (a zone of no size warns).
-    fill(held->shown);
-    opened->fields = std::move(held);
-    return opened;
-}
-
-std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& target, Core::Log& log)
-{
-    if (window == "entrada")
-        return FrontEndModel<FrontEnd::LoginView>("login");
-    if (window == "servidores")
-        return FrontEndModel<FrontEnd::ServerListView>("servers");
-    if (window == "barra-entrada")
-        return FrontEndModel<Ui::MenuBarView>("loginBar", [](auto& fields) { fields.width = 100; });
-    if (window == "creditos")
-        return FrontEndModel<FrontEnd::CreditsView>("credits");
-    if (window == "menu")
-        return FrontEndModel<FrontEnd::EscapeView>("menu", [](auto& fields) { fields.height = 100; });
-    if (window == "aviso")
-        return FrontEndModel<Ui::NoticeView>("notice");
-    if (window == "entrada-textos")
-        return FrontEndModel<FrontEnd::LoginTextsView>("loginTexts");
-    if (window == "seleccion")
-        return FrontEndModel<FrontEnd::SelectionBarView>("selection", [](auto& fields) { fields.width = 100; });
-    if (window == "crear-fondo")
-        return FrontEndModel<FrontEnd::CreateBaseView>("createBase");
-    if (window == "crear")
-        return FrontEndModel<FrontEnd::CreateView>("create");
-    if (window == "globos-seleccion")
-        return FrontEndModel<FrontEnd::BalloonsView>("balloons");
-    if (window == "cargando")
-        return FrontEndModel<FrontEnd::LoadingView>("loading");
-    if (window == "cargando-mundo")
-        return FrontEndModel<FrontEnd::WorldLoadingView>("worldLoading");
-    if (window == OptionsWindow)
-    {
-        auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));
-        opened->options.emplace(opened->model, FullHdView(), FullHdView(), Sizes, FullHd, target, log);
-        return opened;
-    }
-    if (window == KeepWindow)
-    {
-        auto opened = std::make_unique<WindowModel>(std::string(KeepScreenModelName));
-        opened->keep.emplace(opened->model, ToSixteenByNine(), target, log);
-        return opened;
-    }
-    if (std::ranges::find(BarDocuments, window) != BarDocuments.end())
-    {
-        auto opened = std::make_unique<WindowModel>(std::string(BarModelName));
-        opened->bar.emplace();
-        return opened;
-    }
-    if (std::ranges::find(InventoryDocuments, window) != InventoryDocuments.end())
-    {
-        auto opened = std::make_unique<WindowModel>(std::string(InventoryModelName));
-        opened->inventory.emplace();
-        return opened;
-    }
-    if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())
-    {
-        auto opened = std::make_unique<WindowModel>(std::string(PartyModelName));
-        opened->party.emplace();
-        return opened;
-    }
-    if (std::ranges::find(CommandsDocuments, window) != CommandsDocuments.end())
-    {
-        auto opened = std::make_unique<WindowModel>(std::string(CommandsModelName));
-        opened->commands.emplace();
-        return opened;
-    }
-    if (std::ranges::find(DuelDocuments, window) != DuelDocuments.end())
-    {
-        auto opened = std::make_unique<WindowModel>(std::string(DuelModelName));
-        opened->duel.emplace();
-        return opened;
-    }
-    if (std::ranges::find(GuildDocuments, window) != GuildDocuments.end())
-    {
-        auto opened = std::make_unique<WindowModel>(std::string(GuildModelName));
-        opened->guild.emplace();
-        return opened;
-    }
-    if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
-    {
-        auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
-        opened->oldWindows.emplace();
-        return opened;
-    }
-    return nullptr;
-}
-
-// What opening the document of `window` in `skin` with its model logged and did: no RmlUi warning, its own document.
-void ExpectLoadsWithItsModel(std::string_view skin, std::string_view window, const std::filesystem::path& rml)
-{
-    Tests::RecordingSink sink;
-    Core::Log log{sink, Core::LogLevel::Debug};
-    CountingTarget target;
-    const std::unique_ptr<WindowModel> model = ModelFor(window, target, log);
-    ASSERT_NE(model, nullptr) << rml << ": no model for the window " << window;
-    const DocumentEvents events = EventsOf(FileText(rml));
-    const std::vector<std::string> actions = model->Bound().Actions();
-    for (const std::string& action : events.actions)
-    {
-        EXPECT_NE(std::ranges::find(actions, action), actions.end())
-            << rml << " calls " << action << ", which its model does not have";
-    }
-    EXPECT_TRUE(events.notCalls.empty()) << rml << " writes a field: " << events.notCalls.front();
-    Tests::FakeClock clock;
-    Tests::FakeTextureStore store;
-    Render::GuiDrawList list;
-    const Gui::FolderSkinFiles skins{InterfaceRoot()};
-    std::vector<std::string> texts;
-    std::map<std::string, int> ems;
-    auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = store,
-                                                      .clock = clock,
-                                                      .log = log,
-                                                      .dataRoot = Tests::RepoDataDir(),
-                                                      .skins = skins,
-                                                      .skin = std::string(skin),
-                                                      .fonts = RecordingFonts(texts),
-                                                      .letters = RecordingSizedFonts(texts, ems)},
-                                     FullHd);
-    ASSERT_TRUE(host.HasValue()) << host.Error();
-    const auto opened = host.Value()->Open(window, model->Bound());
-    ASSERT_TRUE(opened.HasValue()) << rml << ": " << opened.Error();
-    host.Value()->Update();
-    host.Value()->Render(opened.Value(), Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud), list);
-    EXPECT_FALSE(host.Value()->OpenFiles().front().fellBack) << rml;
-    for (std::size_t line = 0; line < sink.lines.size(); ++line)
-    {
-        EXPECT_FALSE(IsProblem(sink.levels[line])) << rml << ": " << sink.lines[line];
-    }
-}
-
 // The question after a new screen, at 1920 x 1080 and 100 %, opened with its model and drawn on the Hud canvas.
 class Season1KeepScreen : public ::testing::Test
 {
@@ -1448,40 +1046,6 @@ TEST(Season1OptionsSkins, TheQuestionNamesTheDisplayModesAsThePanelDoes)
 
     EXPECT_NE(document.find(shown), std::string::npos);
 }
-
-// A file of templates (`s1-boton`, `s1-caja`, `s1-barra-lista`) is not a window: a document links it.
-bool DefinesTemplates(const std::filesystem::path& rml)
-{
-    return FileText(rml).find("<template ") != std::string::npos;
-}
-
-// At each interface size.
-class Season1SkinsAtEachSize : public ::testing::TestWithParam<int>
-{
-};
-
-TEST_P(Season1SkinsAtEachSize, EveryDocumentLoadsWithItsModel)
-{
-    const Tests::ScopedInterfaceScale scale(GetParam());
-    const std::filesystem::path skins = InterfaceRoot() / "skins";
-    int documents = 0;
-    for (const std::filesystem::directory_entry& skin : std::filesystem::directory_iterator(skins))
-    {
-        for (const std::filesystem::directory_entry& file : std::filesystem::directory_iterator(skin.path()))
-        {
-            if (file.path().extension() != ".rml" || DefinesTemplates(file.path()))
-                continue;
-            ++documents;
-            const std::string name = skin.path().filename().string();
-            ExpectLoadsWithItsModel(name, file.path().stem().string(), file.path());
-        }
-    }
-    EXPECT_GE(documents, 1);
-}
-
-INSTANTIATE_TEST_SUITE_P(Season1Options, Season1SkinsAtEachSize, ::testing::Values(75, 100, 150),
-                         [](const ::testing::TestParamInfo<int>& percent)
-                         { return std::format("At{}", percent.param); });
 
 // WritesThePictures leaves its PNG files in the folder this names, made when missing; without it the test is skipped.
 // The others are optional: a folder with the game's captures to draw the windows over (juego-75.png, juego-100.png,

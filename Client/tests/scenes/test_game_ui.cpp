@@ -596,6 +596,57 @@ TEST(GameUiTest, ADialogClosesTheSlotGateAfterItsTwoQueries)
     EXPECT_EQ(tested.Panels().inventory, 0);
 }
 
+// MuRet: the options panel holds the game as dialog 0x93, the one it replaces, held it: the world does not get the
+// mouse (0x63705b), and neither the quick slot keys nor the panel letters act (0x5a343e, 0x5a4c6e).
+TEST(GameUiTest, TheOptionsPanelKeepsTheMouseOnTheUi)
+{
+    SteppingUi tested;
+    tested.world.Dialogs().optionsPanel = true;
+    ASSERT_TRUE(tested.Step().HasValue());
+    EXPECT_EQ(tested.Ui().mouseOnUi, 1);
+}
+
+TEST(GameUiTest, TheOptionsPanelClosesTheSlotGateAndTheLetters)
+{
+    SteppingUi tested;
+    UseSink sink;
+    tested.inventory = &sink.services;
+    tested.world.Inventory().cells[9].id = 0x1c00;
+    tested.world.Inventory().cells[9].occupied = 1;
+    tested.world.Dialogs().optionsPanel = true;
+    Press(tested.input, Key::Q);
+    Press(tested.input, Key::I);
+    ASSERT_TRUE(tested.Step().HasValue());
+    EXPECT_TRUE(sink.sent.empty());
+    EXPECT_EQ(tested.Panels().inventory, 0);
+}
+
+// 0x5ee15a: nor do the open windows step. The inventory open, a step with the panel draws what one with dialog 0x93
+// did: without the inventory's own accesses.
+TEST(GameUiTest, TheOptionsPanelKeepsTheOldWindowsStill)
+{
+    constexpr std::int32_t OldOptionsDialog = 0x93;
+    const auto openTheInventory = [](SteppingUi& tested)
+    {
+        Press(tested.input, Key::I);
+        ASSERT_TRUE(tested.Step().HasValue());
+        ASSERT_EQ(tested.Panels().inventory, 1);
+        Release(tested.input, Key::I);
+        tested.input.ConsumeEdges();
+    };
+    SteppingUi withTheDialog;
+    ASSERT_NO_FATAL_FAILURE(openTheInventory(withTheDialog));
+    withTheDialog.world.Dialogs().current = OldOptionsDialog;
+    SteppingUi withThePanel;
+    ASSERT_NO_FATAL_FAILURE(openTheInventory(withThePanel));
+    withThePanel.world.Dialogs().optionsPanel = true;
+
+    ASSERT_TRUE(withTheDialog.Step(320, 240).HasValue());
+    ASSERT_TRUE(withThePanel.Step(320, 240).HasValue());
+
+    EXPECT_EQ(withThePanel.random.State(), withTheDialog.random.State());
+}
+
 TEST(GameUiTest, TheSkillBarButtonTogglesTheList)
 {
     SteppingUi tested;

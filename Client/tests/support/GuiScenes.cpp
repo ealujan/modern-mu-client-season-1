@@ -1,4 +1,5 @@
 #include "support/GuiScenes.h"
+#include "support/BarArt.h"
 
 #include "Assets/ArtSampling.h"
 #include "Audio/SoundId.h"
@@ -90,11 +91,19 @@ void GuiSkins::Append(std::string file, std::string text)
     m_text = std::move(text);
 }
 
+std::string GuiSkins::Season1sOf(std::string_view path)
+{
+    constexpr std::string_view Moved = "skins/movida/";
+    return path.starts_with(Moved) ? std::format("skins/season1/{}", path.substr(Moved.size())) : std::string(path);
+}
+
 std::optional<std::string> GuiSkins::Read(std::string_view path) const
 {
     std::optional<std::string> read = m_files.Read(path);
     if (!read)
         read = m_tests.Read(path);
+    if (!read)
+        read = m_files.Read(Season1sOf(path));
     if (read && !m_file.empty() && path.ends_with(m_file))
         *read += m_text;
     return read;
@@ -102,8 +111,10 @@ std::optional<std::string> GuiSkins::Read(std::string_view path) const
 
 std::optional<std::int64_t> GuiSkins::Stamp(std::string_view path) const
 {
-    const std::optional<std::int64_t> stamp = m_files.Stamp(path);
-    return stamp ? stamp : m_tests.Stamp(path);
+    if (const std::optional<std::int64_t> stamp = m_files.Stamp(path))
+        return stamp;
+    const std::optional<std::int64_t> ofTheTests = m_tests.Stamp(path);
+    return ofTheTests ? ofTheTests : m_files.Stamp(Season1sOf(path));
 }
 
 bool GuiSkins::HasFolder(std::string_view path) const
@@ -271,13 +282,66 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .events = m_target.frames.back().events.size(),
                                    .drew = !list.Commands().empty(),
                                    .textsBefore = m_target.Texts().size(),
-                                   .texts = DecodedGuiTexts(list, m_guiTextures)});
+                                   .texts = DecodedGuiTexts(list, m_guiTextures),
+                                   .art = {}});
     m_guiPoints.back().handOff = HandOffOf(m_target.Sprites());
-    const std::vector<DrawnVertex> drawn =
-        VerticesOf(list, [](std::optional<Render::TextureSlot>) { return std::string(); });
+    const auto nameOf = [this](std::optional<Render::TextureSlot> slot)
+    {
+        if (!slot.has_value())
+            return std::string();
+        return IsGuiText(*slot) ? NameOfText(*slot) : std::format("art {}", slot->value);
+    };
+    const std::vector<DrawnVertex> drawn = VerticesOf(list, nameOf);
     m_guiPoints.back().vertices = drawn.size();
+    for (const DrawnVertex& vertex : drawn)
+    {
+        if (!vertex.texture.empty())
+        {
+            m_guiPoints.back().textColors.push_back(vertex.color);
+            m_guiPoints.back().textBlends.push_back(vertex.blend);
+        }
+    }
     if (!drawn.empty())
+    {
         m_guiPoints.back().firstX = std::bit_cast<float>(drawn.front().bits[0]);
+        m_guiPoints.back().firstY = std::bit_cast<float>(drawn.front().bits[1]);
+    }
+    std::uint32_t hash = m_guiPoints.back().vertexHash;
+    const auto add = [&hash](std::uint32_t word)
+    {
+        for (int shift = 0; shift < 32; shift += 8)
+            hash = (hash ^ ((word >> shift) & 0xffu)) * 0x01000193u;
+    };
+    for (const DrawnVertex& vertex : drawn)
+    {
+        for (const std::uint32_t bits : vertex.bits)
+            add(bits);
+        for (const std::uint32_t bits : vertex.color)
+            add(bits);
+        add(static_cast<std::uint32_t>(vertex.blend));
+        for (const char letter : vertex.texture)
+            add(static_cast<std::uint32_t>(static_cast<unsigned char>(letter)));
+        if (m_keepTheArt && vertex.texture.starts_with("art "))
+        {
+            DrawnVertex art = vertex;
+            art.texture.clear();
+            m_guiPoints.back().art.push_back(std::move(art));
+        }
+    }
+    m_guiPoints.back().vertexHash = hash;
+}
+
+// TextNamed hashes every byte of the text's texture: once for each content, which comparing tells.
+const std::string& GuiScene::NameOfText(Render::TextureSlot slot)
+{
+    NamedText& named = m_textNames[slot.value];
+    const auto text = m_guiTextures.Find(slot);
+    if (!text.has_value() || named.name.empty() || named.pixels != text->texture.pixels)
+    {
+        named.name = TextNamed(m_guiTextures, slot);
+        named.pixels = text.has_value() ? text->texture.pixels : std::vector<std::uint8_t>{};
+    }
+    return named.name;
 }
 
 // The texts drawn since the last call, the text drawer's and the GUI's (a help's, in a family's documents), in the

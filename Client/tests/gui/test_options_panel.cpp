@@ -1,15 +1,23 @@
+#include "Gui/ChatWindows.h"
+#include "Gui/DialogPanelFields.h"
+#include "Gui/DialogWindows.h"
+#include "Gui/MoveFields.h"
 #include "Gui/OptionsPanel.h"
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CharacterWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/GuildWindows.h"
+#include "Gui/BubbleWindows.h"
+#include "Gui/HeroNoticeWindows.h"
 #include "Gui/LoadingWindows.h"
 #include "Gui/LoginWindows.h"
+#include "Gui/MessageWindows.h"
 #include "Gui/OldWindowDocuments.h"
 #include "Gui/SelectionWindows.h"
 #include "Gui/TooltipWindows.h"
@@ -19,6 +27,8 @@
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/PetWindows.h"
+#include "Gui/QuestWindows.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
@@ -949,10 +959,11 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the party's, the
-// commands', the duel's, the guild's and the old windows' (social), the login's seven (front end Task 4), the
-// selection's four (front end Task 6; its menu and notice are the login's models) and the two loading screens' (front
-// end Task 8) and the tooltips' four.
+// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the character's,
+// the pet's, the quest's, the party's, the commands', the duel's, the guild's and the old windows' (social), the
+// login's seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's
+// models), the two loading screens' (front end Task 8), the chat's two (chat Task 5), the messages' (chat Task 7), the
+// notices' (chat Task 9), the heads' (chat Task 11) and the tooltips' four.
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -965,6 +976,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                           m_log};
     BarModel bar;
     InventoryModel inventory;
+    CharacterModel character;
+    PetModel pet;
+    QuestModel quest;
     PartyModel party;
     CommandsModel commands;
     DuelModel duel;
@@ -974,6 +988,16 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     TooltipModel skillTooltip{TooltipDocument::Skill};
     TooltipModel setTooltip{TooltipDocument::Set};
     TooltipModel helps{TooltipDocument::Helps};
+    ChatLogModel chatLog;
+    ChatInputModel chatInput;
+    MessagesModel messages;
+    HeroNoticesModel heroNotices;
+    SlidesModel slides;
+    BubblesModel bubbles;
+    ShopSignsModel shopSigns;
+    DialogModel dialogs;
+    PanelDialogModel panels;
+    MoveModel move;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -985,15 +1009,21 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 26> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 39> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
-                                                {inventory.Model(), {}},
+                                                {inventory.Model(), {}, {}, InventoryContractNotes},
+                                                {character.Model(), {}, {}, CharacterContractNotes},
+                                                {pet.Model(), {}, {}, PetContractNotes},
+                                                {quest.Model(), {}, {}, QuestContractNotes},
                                                 {party.Model(), {}},
                                                 {commands.Model(), {}},
                                                 {duel.Model(), {}},
                                                 {guild.Model(), {}, {}, GuildContractNotes},
                                                 {oldWindows.Model(), {}, {}, OldWindowsContractNotes},
+                                                {dialogs.Model(), {}, {}, DialogContractNotes},
+                                                {panels.Model(), {}, {}, PanelDialogContractNotes},
+                                                {move.Model(), {}, {}, MoveContractNotes},
                                                 {login->login->Model(), {}},
                                                 {login->servers->Model(), {}},
                                                 {login->bar->Model(), {}},
@@ -1013,7 +1043,14 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {itemTooltip.Model(), {}, {}, itemTooltipNotes},
                                                 {skillTooltip.Model(), {}, {}, skillTooltipNotes},
                                                 {setTooltip.Model(), {}, {}, setTooltipNotes},
-                                                {helps.Model(), {}, {}, helpsNotes}}};
+                                                {helps.Model(), {}, {}, helpsNotes},
+                                                {chatLog.Model(), {}, {}, ChatLogContractNotes},
+                                                {chatInput.Model(), {}, {}, ChatInputContractNotes},
+                                                {messages.Model(), {}, {}, MessagesContractNotes},
+                                                {heroNotices.Model(), {}, {}, HeroNoticesContractNotes},
+                                                {slides.Model(), {}, {}, SlidesContractNotes},
+                                                {bubbles.Model(), {}, {}, BubblesContractNotes},
+                                                {shopSigns.Model(), {}, {}, ShopSignsContractNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

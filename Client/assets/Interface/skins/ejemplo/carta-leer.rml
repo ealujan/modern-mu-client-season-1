@@ -1,0 +1,41 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-ventana.rml"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+    <link type="text/template" href="lista-barra.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- A letter being read: who sent it and when, its text and its buttons. The game draws the
+     sender's portrait over the well at the right. -->
+<div>
+    <template src="marco-ventana">
+        <div class="letra remitente" data-style-left="readHeaderLeft + 'dp'" data-style-top="readHeaderBarTop + 'dp'"
+             data-style-width="(readWidth - (readHeaderLeft - readLeft) - 2) + 'dp'">{{readHeaderText}}</div>
+        <div class="raya" data-style-left="readLeft + 'dp'" data-style-top="readHeaderLineTop + 'dp'" data-style-width="readWidth + 'dp'"></div>
+        <div data-alias-bar="readBodyBar"><template src="lista-barra"/></div>
+        <div data-for="item : readBodyBar">
+            <div data-for="line : readBody">
+                <div class="letra" data-style-left="line.left + 'dp'" data-style-top="(line.top - 2) + 'dp'"
+                     data-style-width="(item.arrowX - line.left - 1) + 'dp'">{{line.text}}</div>
+            </div>
+        </div>
+        <div class="raya" data-style-left="readLeft + 'dp'" data-style-top="readButtonsLineTop + 'dp'" data-style-width="readButtonsWidth + 'dp'"></div>
+        <div data-if="readPortraitSide" class="campo" data-style-left="(readPortraitLineLeft - 0 + 2) + 'dp'"
+             data-style-top="(readHeaderLineTop - 0 + 3) + 'dp'"
+             data-style-width="(readWidth - (readPortraitLineLeft - readLeft) - 3) + 'dp'"
+             data-style-height="(frameTop + frameHeight - 10 - readHeaderLineTop) + 'dp'"></div>
+        <div data-if="readButtonCount > 0" data-alias-button="readButton0" data-style-left="readButtonLeft0 + 'dp'"
+             data-style-top="readButtonTop0 + 'dp'"><template src="boton-ventana"/></div>
+        <div data-if="readButtonCount > 1" data-alias-button="readButton1" data-style-left="readButtonLeft1 + 'dp'"
+             data-style-top="readButtonTop1 + 'dp'"><template src="boton-ventana"/></div>
+        <div data-if="readButtonCount > 2" data-alias-button="readButton2" data-style-left="readButtonLeft2 + 'dp'"
+             data-style-top="readButtonTop2 + 'dp'"><template src="boton-ventana"/></div>
+        <div data-if="readButtonCount > 3" data-alias-button="readButton3" data-style-left="readButtonLeft3 + 'dp'"
+             data-style-top="readButtonTop3 + 'dp'"><template src="boton-ventana"/></div>
+        <div data-if="readButtonCount > 4" data-alias-button="readButton4" data-style-left="readButtonLeft4 + 'dp'"
+             data-style-top="readButtonTop4 + 'dp'"><template src="boton-ventana"/></div>
+    </template>
+</div>
+</body>
+</rml>

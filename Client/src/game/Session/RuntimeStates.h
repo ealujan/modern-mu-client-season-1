@@ -10,6 +10,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Events/EventsState.h"
 #include "Guild/GuildState.h"
+#include "Hud/CharacterView.h"
 #include "Hud/CommandsView.h"
 #include "Hud/InventoryView.h"
 #include "Items/ItemsState.h"
@@ -45,6 +46,8 @@
 #include "Skills/SkillsState.h"
 #include "Social/SocialState.h"
 #include "Tables/TablesState.h"
+#include "Hud/MoveWindowView.h"
+#include "Ui/DialogView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
@@ -112,6 +115,11 @@ struct RuntimeStates
     // The party's documents (its window, list and life bars) and the commands' window's: the same, for their stages.
     Party::PartyWindowState partyWindow{};
     Hud::CommandsPorts commandsPorts{};
+    // The dialogs' documents: the same, for the dialogs' stage.
+    Ui::DialogPorts dialogPorts{};
+    Hud::MovePorts movePorts{};
+    // The character window's document: empty, nothing draws the window.
+    Hud::CharacterPorts characterPorts{};
     Kernel::MouseState mouse{};
     std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};
     Kernel::ChosenNpc chosenNpc{};

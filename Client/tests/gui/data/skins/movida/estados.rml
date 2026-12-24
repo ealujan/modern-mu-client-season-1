@@ -1,0 +1,16 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/avisos.rcss"/>
+</head>
+<!-- season1's estados.rml with every icon 100 units lower: line that differs, the style on the `status-slot` wrapper. -->
+<body data-model="heroNotices">
+<div data-for="icon : icons">
+    <div class="status-slot" style="top: 101dp;" data-style-left="icon.left + 'dp'">
+        <mu-img class="status-art" mode="opaque" rect="0 0 32 35" data-attr-tint="ink"
+                data-attr-src="icon.atlas == 'estado' ? 'Data/Interface/StatusIcon.jpg' : (icon.atlas == 'comando' ? 'Data/Interface/command.jpg' : (icon.atlas == 'habilidad2' ? 'Data/Interface/Skill2.jpg' : 'Data/Interface/Skill.jpg'))"
+                data-attr-cell="icon.cell + ' 8 32 36'"/>
+        <div class="status-zone" mu-zone="icon" data-attr-mu-zone-index="icon.slot"></div>
+    </div>
+</div>
+</body>
+</rml>

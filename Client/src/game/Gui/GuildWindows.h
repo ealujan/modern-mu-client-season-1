@@ -6,6 +6,7 @@
 #include "Gui/DocumentLayers.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ListBarFields.h"
 #include "Guild/GuildView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -75,32 +76,6 @@ struct GuildTextFields
     std::string columns;
 
     friend bool operator==(const GuildTextFields&, const GuildTextFields&) = default;
-};
-
-// A list's box, arrows, track and thumb as the template `s1-barra-lista` reads them (`item.<name>`): the places and
-// sizes are the exact floats the game worked out.
-struct GuildBarFields
-{
-    int boxLeft = 0;
-    int boxTop = 0;
-    int boxWidth = 0;
-    int boxHeight = 0;
-    float arrowX = 0.0f;
-    float upY = 0.0f;
-    float downY = 0.0f;
-    bool upPressed = false;
-    bool downPressed = false;
-    float trackX1 = 0.0f;
-    float trackX2 = 0.0f;
-    float trackTop = 0.0f;
-    float track = 0.0f;
-    float thumbX = 0.0f;
-    float thumbWidth = 0.0f;
-    float thumbTop = 0.0f;
-    float thumbHeight = 0.0f;
-    float tipY = 0.0f;
-
-    friend bool operator==(const GuildBarFields&, const GuildBarFields&) = default;
 };
 
 // A header over a list, where the game puts it, in the font and colors the DC holds then.
@@ -183,14 +158,14 @@ struct GuildFields
     std::string markSource;
     std::array<GuildTextFields, 4> info;
     GuildTextFields noticeTitle;
-    std::vector<GuildBarFields> noticeBar;
+    std::vector<ListBarFields> noticeBar;
     std::vector<GuildHeaderFields> noticeHeaders;
     std::vector<GuildRowFields> notice;
     // The blend the notice's frame draws in: the batch's after the rows (without blend), or after the list's head.
     std::string noticeFrameMode{"alpha-notest"};
     std::vector<GuildButtonFields> leaveButton;
     bool membersShown = false;
-    std::vector<GuildBarFields> membersBar;
+    std::vector<ListBarFields> membersBar;
     std::vector<GuildHeaderFields> membersHeaders;
     std::vector<GuildRowFields> members;
     bool masterButtonsShown = false;
@@ -199,7 +174,7 @@ struct GuildFields
     std::vector<GuildButtonFields> kickButton;
     bool noUnion = false;
     std::vector<GuildLineFields> noUnionLines;
-    std::vector<GuildBarFields> unionsBar;
+    std::vector<ListBarFields> unionsBar;
     std::vector<GuildHeaderFields> unionsHeaders;
     std::vector<GuildRowFields> unions;
     bool unionButtonsShown = false;
@@ -310,7 +285,7 @@ private:
 class GAME_API GuildWindows
 {
 public:
-    // The skin's four guild documents (season1's where it lacks one) bound to one model "guild". `host` and `log`
+    // The four guild documents of one skin (DocumentLayers::Open) bound to one model "guild". `host` and `log`
     // outlive them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<GuildWindows>, std::string> Open(Gui::GuiHost& host,
                                                                                          Core::Log& log);

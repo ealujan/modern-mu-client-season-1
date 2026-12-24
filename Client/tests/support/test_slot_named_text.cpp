@@ -2,6 +2,7 @@
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Data/Textures/Texture.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/SpriteBatch.h"
 #include "Render/PackedColor.h"
@@ -15,7 +16,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace Client::Tests
 {
@@ -71,6 +76,39 @@ TEST_F(SlotNamedTextTest, ATextOverABackgroundIsNamedByItsString)
     m_text.DrawColumnsAtPixels(10, 20, "selected", onBackground, 0, 48);
 
     EXPECT_EQ(m_text.TextOf(LastSlot()), "selected");
+}
+
+// A chat name's blink writes its letters transparent on an opaque background: a hole there is ink.
+TEST_F(SlotNamedTextTest, ATransparentTextOnABackgroundDecodesToItsLetters)
+{
+    Render::Text::TextStyle blinking = m_style;
+    blinking.colors = {.text = Render::PackedColor{}, .background = Render::PackedColor{0xff969696u}};
+
+    m_text.Draw(10, 20, "blink", blinking);
+
+    EXPECT_EQ(DecodedText(m_store.Find(LastSlot())->texture), "blink");
+}
+
+// Each column has its own floor: a second background under part of a text is not ink.
+TEST_F(SlotNamedTextTest, ATextOverTwoBackgroundsDecodesToItsLetters)
+{
+    Render::Text::TextStyle onBackground = m_style;
+    onBackground.colors.background = Render::PackedColor{0xff969696u};
+    m_text.Draw(10, 20, "two floors", onBackground);
+    Data::Textures::Texture texture = m_store.Find(LastSlot())->texture;
+    ASSERT_EQ(DecodedText(texture), "two floors");
+    constexpr std::size_t RgbaBytes = 4;
+    const std::vector<std::uint8_t> floor{0x96, 0x96, 0x96, 0xff};
+    for (std::size_t pixel = 0; pixel + RgbaBytes <= texture.pixels.size(); pixel += RgbaBytes)
+    {
+        const std::size_t column = pixel / RgbaBytes % static_cast<std::size_t>(texture.textureWidth);
+        const auto at = texture.pixels.begin() + static_cast<std::ptrdiff_t>(pixel);
+        if (column >= 5 * static_cast<std::size_t>(CodedLetters::LetterWidth) &&
+            std::equal(floor.begin(), floor.end(), at))
+            *at = 0x20;
+    }
+
+    EXPECT_EQ(DecodedText(texture), "two floors");
 }
 
 TEST_F(SlotNamedTextTest, ABoxedTextIsNamedByItsString)

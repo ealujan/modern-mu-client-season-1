@@ -78,10 +78,13 @@
 #include "Ui/GameDialogs.h"
 #include "Ui/GameKeys.h"
 #include "Ui/GameUiState.h"
+#include "Ui/Widget.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/KitMetrics.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/MessageArea.h"
 #include "Ui/NameChecks.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
@@ -143,34 +146,12 @@ using Ui::UpKey;
 constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
 // 0x5a10f0: the zen dialog, with the field in the EDIT of [0x5763504].
 constexpr std::int32_t MoneyDialog = 0x73;
-// 0x5e455a and 0x5e4573: the character window, from 0x78aba14 and 0x78aba18.
-constexpr std::int32_t CharacterWindowWidth = 0xbe;
-constexpr std::int32_t CharacterWindowHeight = 0x1b1;
 // Class 4, the Dark Lord: five point buttons (0x5e4598) and the pet orders with Shift (0x420e30).
-// 0x4246ea..0x424709: the pet button, fixed on the screen.
-constexpr std::int32_t PetButtonLeft = 0x217;
-constexpr std::int32_t PetButtonRight = 0x22f;
-constexpr std::int32_t PetButtonTop = 0x18b;
-constexpr std::int32_t PetButtonBottom = 0x1a3;
 // 0x42474c: 0x723911 at 2, the pet window.
 constexpr std::uint8_t PetWindowOpen = 2;
 
-// 0x42475f..0x424990: the pet window and its buttons (0x6b8a08, 0x6b8a04, 0x6b87bc, 0x6b8874, 0x6b8a00, 0x6b89f8,
-// 0x6b89fc, 0x6b86d0, 0x6b8800, 0x6b8804 and 0x6b89f4).
-constexpr std::int32_t PetWindowLeft = 0x1c2;
-constexpr std::int32_t PetWindowBesideTheCharacter = 0x104;
-constexpr float PetWindowWidth = 190.0f;
-constexpr float PetWindowHeight = 433.0f;
+// 0x424759: the pet window's two tabs (0x6b87bc and 0x6b8874).
 constexpr std::uint8_t PetTabCount = 2;
-constexpr std::int32_t PetTabStep = 0x2d;
-constexpr float PetTabLeft = 15.0f;
-constexpr float PetTabWidth = 49.0f;
-constexpr float PetOtherTabTop = 67.0f;
-constexpr float PetChosenTabTop = 63.0f;
-constexpr float PetTabBottom = 83.0f;
-constexpr float PetCloseLeft = 20.0f;
-constexpr float PetCloseSize = 24.0f;
-constexpr float PetCloseTop = 395.0f;
 // 0x5aca1b..0x5aca24: F1 cycles through 0, 1 and 2 (idiv by 3).
 constexpr std::int32_t FunctionHelpModes = 3;
 // CL9 milestone 5, the grid's right click (0x5c58b0..0x5c740c): the town portal scroll and the level 14 box of luck
@@ -195,18 +176,18 @@ constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 // 0x59ff45..0x5a009b: the old area's six rows, 13 tall from y = 0 (up to 0x4e).
 constexpr std::int32_t OldAreaRowHeight = 0xd;
 constexpr std::int32_t OldAreaBottom = 0x4e;
-// 0x4691e0: the two chat EDITs, at (0xc1, 0x1a6), 0xb4 × 0xe, and at (0x178, 0x1a6), 0x32 × 0xe. Their ids (0x45a210)
+// 0x4691e0: the two chat EDITs; their rectangles are each OldEdit::base's (Ui::ChatMessageBox and ChatWhisperBox, or
+// the boxes chat-entrada.rml draws them in). Their ids (0x45a210)
 // are *inferred*: the first two WinMain builds (0x4bb01b and 0x4bb02c), before the other three EDIT objects and the
 // chat log (the 9).
 struct ChatEditPlace
 {
     std::int32_t field;
     std::int32_t id;
-    std::int32_t x, y, width, height;
 };
 constexpr std::array<ChatEditPlace, 2> ChatEdits{{
-    {Ui::MessageField, Ui::ChatMessageEditId, 0xc1, 0x1a6, 0xb4, 0xe},
-    {Ui::WhisperField, Ui::ChatWhisperEditId, 0x178, 0x1a6, 0x32, 0xe},
+    {Ui::MessageField, Ui::ChatMessageEditId},
+    {Ui::WhisperField, Ui::ChatWhisperEditId},
 }};
 // 0x468d50: the 13 × 13 arrows at x + w − 0xf, from y − 4 and from y + h − 9; after 0xf steps the counter repeats.
 constexpr std::int32_t ChatEditArrowInset = 0xf;
@@ -243,7 +224,8 @@ Core::Expected<void, std::string> StepTheChat(const Ui::GameUiContext& context, 
                                    .heroName = Actors::HeroNameOf(hero),
                                    .chatEditFocused = ui.chatOpen,
                                    .measure = context.measure,
-                                   .dcFont = context.world.Hud().dcFont};
+                                   .dcFont = context.world.Hud().dcFont,
+                                   .layout = context.world.Hud().chatLogLayout};
     const Ui::ChatLogStepResult result = Ui::StepTheChatLog(chat.log, context.world.Hud().chatFrame, globals, view);
     for (const Audio::SoundId sound : result.sounds)
         context.world.RequestSound(sound);
@@ -339,6 +321,13 @@ bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t to
             std::int32_t bottom)
 {
     return context.mouseX >= left && context.mouseX < right && context.mouseY >= top && context.mouseY < bottom;
+}
+
+// The mouse in a layout's box at the corner (x, y).
+bool InBox(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
+{
+    return Ui::WindowDrawing::MouseInBox(Ui::Point{context.mouseX, context.mouseY}, static_cast<float>(x + box.left),
+                                         static_cast<float>(y + box.top), box.width, box.height);
 }
 
 Core::Expected<void, std::string> Toggle(Ui::PanelRegistry& panels, Ui::PanelId id)
@@ -1075,9 +1064,19 @@ Core::Expected<void, std::string> ToggleThePersonalShop(Ui::PanelRegistry& panel
     return {};
 }
 
+// Closes the inventory with the click on its cross (0x5e56b0..0x5e5717, and the same without an NPC).
+Core::Expected<void, std::string> CloseTheInventory(Kernel::MouseState& mouse, Ui::PanelRegistry& panels)
+{
+    mouse.pendingClick = false;
+    mouse.updateTime = 0;
+    mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
+    if (auto closed = panels.Close(Ui::InventoryPanel); !closed.HasValue())
+        return Core::Unexpected(std::move(closed).Error());
+    return {};
+}
+
 // 0x5e545f..0x5e5717: the foot buttons (repair, close and the personal shop) and the S, without the trainer's box
-// (0x449c00). With an event NPC's window (0x1000 or 0x4000), only close at x + 0x19; MuRet already stopped with it
-// open.
+// (0x449c00). With an event NPC's window (0x1000 or 0x4000), only close, in the layout's npcClose.
 Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& context, const ModuleStates& states,
                                                      Ui::PanelRegistry& panels, std::uint16_t level)
 {
@@ -1091,7 +1090,11 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
     if (state.delegated.trainer == TrainerWithBox)
         return {};
     if (panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel))
-        return {};
+    {
+        if (!inFoot(layout.npcClose) || !mouse.pendingClick)
+            return {};
+        return CloseTheInventory(mouse, panels);
+    }
     if (panels.IsOpen(Ui::TradePanel) || panels.IsOpen(Ui::NpcShopPanel) || panels.IsOpen(Ui::WarehousePanel) ||
         panels.IsOpen(Ui::ChaosBoxPanel) || state.field78abb00 != 0)
         return {};
@@ -1106,11 +1109,8 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
     }
     if (inFoot(layout.close) && mouse.pendingClick)
     {
-        mouse.pendingClick = false;
-        mouse.updateTime = 0;
-        mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
-        if (auto closed = panels.Close(Ui::InventoryPanel); !closed.HasValue())
-            return Core::Unexpected(std::move(closed).Error());
+        if (auto closed = CloseTheInventory(mouse, panels); !closed.HasValue())
+            return closed;
     }
     if (inFoot(layout.shop))
     {
@@ -1142,7 +1142,8 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
     Kernel::MouseState& mouse = context.world.Mouse();
     const std::int32_t x = context.world.Hud().characterX;
     const std::int32_t y = context.world.Hud().characterY;
-    if (InRect(context, x, y, x + CharacterWindowWidth, y + CharacterWindowHeight))
+    const Kernel::CharacterLayout& layout = context.world.Hud().characterLayout;
+    if (InRect(context, x, y, x + layout.window.width, y + layout.window.height))
         context.world.GameUi().mouseOnUi = 1;
     const Kernel::ActorState& hero = context.world.Hero();
     const std::int32_t buttons = Kernel::BaseClassOf(hero.characterClass) == Kernel::CharacterClass::DarkLord ? 5 : 4;
@@ -1152,8 +1153,7 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
         {
             for (std::int32_t button = 0; button < buttons; ++button)
             {
-                const std::int32_t top = y + 0x73 + button * 0x3c;
-                if (!InRect(context, x + 0x7d, top, x + 0x95, top + 0x18) || !mouse.pendingClick)
+                if (!InBox(context, x, y, layout.points[static_cast<std::size_t>(button)]) || !mouse.pendingClick)
                     continue;
                 mouse.pendingClick = false;
                 if (auto sent = Chat::SendRaw(context.chat,
@@ -1165,7 +1165,7 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
             }
         }
     }
-    if (!InRect(context, x + 0x19, y + 0x18b, x + 0x31, y + 0x1a3) || !mouse.pendingClick)
+    if (!InBox(context, x, y, layout.close) || !mouse.pendingClick)
         return {};
     mouse.pendingClick = false;
     mouse.updateTime = 0;
@@ -1175,25 +1175,31 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
     return {};
 }
 
-// 0x424759..0x424990, the pet window open (CL9 milestone 4): left of 0x1c2, or of 0x104 with the character open,
-// 190 × 433 belongs to the UI (0x775857c). The two tabs (0 the horse and 1 the raven, 45 apart from 15, 49 wide): a
-// click on the unchosen one, between 67 and 83, chooses it; on the chosen one, between 63 and 83, it only eats the
-// click. The close button (20, 395, 24 × 24) closes panel 0x400. All in float, with the edges included except the
-// UI's and the button's. No rand().
+// 0x424759..0x424990, the pet window open (CL9 milestone 4), which only steps with the character open: from its
+// layout's corner (260), 190 × 433 belongs to the UI (0x775857c). The two tabs (0 the horse and 1 the raven): a click
+// on the unchosen one, between 67 and 83, chooses it; on the chosen one, between 63 and 83, it only eats the click.
+// The close button (20, 395, 24 × 24) closes panel 0x400. All in float, with the edges included except the UI's and
+// the button's. No rand().
 Core::Expected<void, std::string> StepThePetWindow(const Ui::GameUiContext& context, const ModuleStates& states,
                                                    Ui::PanelRegistry& panels)
 {
     Kernel::MouseState& mouse = context.world.Mouse();
-    const std::int32_t left = panels.IsOpen(Ui::CharacterPanel) ? PetWindowBesideTheCharacter : PetWindowLeft;
+    const Kernel::PetLayout& layout = states.petWindow.layout;
+    const std::int32_t left = layout.window.left;
+    const std::int32_t top = layout.window.top;
     const auto mouseX = static_cast<float>(context.mouseX);
     const auto mouseY = static_cast<float>(context.mouseY);
     const auto base = static_cast<float>(left);
-    if (left <= context.mouseX && mouseX < base + PetWindowWidth && context.mouseY >= 0 && mouseY < PetWindowHeight)
+    const auto baseTop = static_cast<float>(top);
+    if (left <= context.mouseX && mouseX < base + static_cast<float>(layout.window.width) && context.mouseY >= top &&
+        mouseY < baseTop + static_cast<float>(layout.window.height))
         context.world.GameUi().mouseOnUi = 1;
-    const auto clickTab = [&](std::uint8_t tab, float top)
+    const auto clickTab = [&](std::uint8_t tab, const Kernel::LayoutBox& box)
     {
-        const float x = static_cast<float>(tab * PetTabStep) + base + PetTabLeft;
-        if (x <= mouseX && mouseX <= x + PetTabWidth && top <= mouseY && mouseY <= PetTabBottom && mouse.pendingClick)
+        const float x = base + static_cast<float>(box.left);
+        const float y = baseTop + static_cast<float>(box.top);
+        if (x <= mouseX && mouseX <= x + static_cast<float>(box.width) && y <= mouseY &&
+            mouseY <= y + static_cast<float>(box.height) && mouse.pendingClick)
         {
             mouse.leftHeld = false;
             mouse.pendingClick = false;
@@ -1202,13 +1208,14 @@ Core::Expected<void, std::string> StepThePetWindow(const Ui::GameUiContext& cont
     };
     for (std::uint8_t tab = 0; tab < PetTabCount; ++tab)
         if (states.petWindow.tab != tab)
-            clickTab(tab, PetOtherTabTop);
+            clickTab(tab, layout.tabs[tab]);
     for (std::uint8_t tab = 0; tab < PetTabCount; ++tab)
         if (states.petWindow.tab == tab)
-            clickTab(tab, PetChosenTabTop);
-    const float closeLeft = base + PetCloseLeft;
-    if (closeLeft <= mouseX && mouseX < closeLeft + PetCloseSize && PetCloseTop <= mouseY &&
-        mouseY < PetCloseTop + PetCloseSize && mouse.pendingClick)
+            clickTab(tab, layout.chosenTabs[tab]);
+    const float closeLeft = base + static_cast<float>(layout.close.left);
+    const float closeTop = baseTop + static_cast<float>(layout.close.top);
+    if (closeLeft <= mouseX && mouseX < closeLeft + static_cast<float>(layout.close.width) && closeTop <= mouseY &&
+        mouseY < closeTop + static_cast<float>(layout.close.height) && mouse.pendingClick)
     {
         mouse.leftHeld = false;
         mouse.pendingClick = false;
@@ -1240,7 +1247,7 @@ Core::Expected<void, std::string> StepThePetButton(const Ui::GameUiContext& cont
         pet = 1;
     }
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (InRect(context, PetButtonLeft, PetButtonTop, PetButtonRight, PetButtonBottom) && mouse.pendingClick)
+    if (InBox(context, 0, 0, states.petWindow.layout.button) && mouse.pendingClick)
     {
         mouse.leftHeld = false;
         mouse.pendingClick = false;
@@ -1726,7 +1733,7 @@ Core::Expected<void, std::string> StepThePanels(const Ui::GameUiContext& context
     if (keypad.Value())
         return {};
     // 0x5ee15a..0x5ee188.
-    if (context.world.Dialogs().current != 0 || ui.capture != 0 || ui.hovered != 0 || ui.field78abad9 != 0)
+    if (Ui::DialogOpen(context.world.Dialogs()) || ui.capture != 0 || ui.hovered != 0 || ui.field78abad9 != 0)
         return {};
     // 0x5e3c80 and 0x5e4510: the party and the character, each with its IsOpen.
     if (auto party = Party::StepThePartyWindow(context, panels); !party.HasValue())
@@ -1990,11 +1997,13 @@ Core::Expected<void, std::string> StepTheSkillBar(const Ui::GameUiContext& conte
 // 0x59ff45..0x5a009b: the right click on a drawn row of the old area (0x77d9868, from 0x6c8eb4) (with text and,
 // without F2, not of the normal chat), someone else's, with the chat open and the hero in the safe zone: their name to
 // the whisper buffer, without the EDIT (Q-C530), and the 0x19. The row's width is the one its draw left, in pixels.
+// The mouse is read on the screen's left top, where the rows are drawn (ADR 0031).
 void StepTheOldAreaRows(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     Ui::GameUiState& ui = context.world.GameUi();
     const Kernel::ActorState& hero = context.world.Hero();
     const Ui::MessageAreaState& area = states.chat.area;
+    const Ui::GameUiContext rows = Ui::OnCanvas(context, Render::Canvas::LeftTop);
     for (std::int32_t y = 0, shown = 0; y < OldAreaBottom; y += OldAreaRowHeight, ++shown)
     {
         const std::int32_t index = area.firstShown + shown;
@@ -2005,10 +2014,9 @@ void StepTheOldAreaRows(const Ui::GameUiContext& context, const ModuleStates& st
             continue;
         const std::uint32_t width =
             static_cast<std::uint32_t>(context.world.Hud().messageFrame.widths[static_cast<std::size_t>(index)]);
-        const std::uint32_t right =
-            context.screen.width > 0 ? Render::ReferenceFromPixelsX(width, context.screen) : width;
-        if (context.mouseX < 0 || context.mouseX >= static_cast<std::int32_t>(right) || context.mouseY < y ||
-            context.mouseY >= y + OldAreaRowHeight || !ui.chatOpen || hero.safeZone == 0)
+        const std::uint32_t right = rows.screen.width > 0 ? Render::ReferenceFromPixelsX(width, rows.screen) : width;
+        if (rows.mouseX < 0 || rows.mouseX >= static_cast<std::int32_t>(right) || rows.mouseY < y ||
+            rows.mouseY >= y + OldAreaRowHeight || !ui.chatOpen || hero.safeZone == 0)
             continue;
         if (row.name == Actors::HeroNameOf(hero) || !ui.rightClick)
             continue;
@@ -2058,7 +2066,8 @@ bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit
     Ui::GameUiState& ui = context.world.GameUi();
     Ui::OldEdit& control =
         edit.field == Ui::WhisperField ? context.world.ChatInput().whisper : context.world.ChatInput().message;
-    if (InRect(context, edit.x, edit.y, edit.x + edit.width, edit.y + edit.height))
+    const Ui::OldWindowBase& box = control.base;
+    if (InRect(context, box.x, box.y, box.x + box.width, box.y + box.height))
     {
         if (ui.hovered == 0)
         {
@@ -2071,14 +2080,13 @@ bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit
         if (ui.hovered != edit.id && ui.capture != edit.id)
             return false;
     }
-    if (!InRect(context, edit.x, edit.y - ChatEditArrowRise, edit.x + edit.width,
-                edit.y + edit.height + ChatEditArrowRise))
+    if (!InRect(context, box.x, box.y - ChatEditArrowRise, box.x + box.width, box.y + box.height + ChatEditArrowRise))
         return false;
     if (context.world.Mouse().pendingClick)
     {
-        const std::int32_t arrowLeft = edit.x + edit.width - ChatEditArrowInset;
-        const std::int32_t upTop = edit.y - ChatEditArrowRise;
-        const std::int32_t downTop = edit.y + edit.height - ChatEditArrowDrop;
+        const std::int32_t arrowLeft = box.x + box.width - ChatEditArrowInset;
+        const std::int32_t upTop = box.y - ChatEditArrowRise;
+        const std::int32_t downTop = box.y + box.height - ChatEditArrowDrop;
         if (InRect(context, arrowLeft, upTop, arrowLeft + ChatEditArrowSize, upTop + ChatEditArrowSize))
             StepTheChatEditArrow(context.world, control.arrowRepeat);
         if (InRect(context, arrowLeft, downTop, arrowLeft + ChatEditArrowSize, downTop + ChatEditArrowSize))
@@ -2223,7 +2231,7 @@ Core::Expected<void, std::string> StepTheQuickSlotKeys(const Ui::GameUiContext& 
 {
     if (Ui::GameTextInputBusy(context.world) || panels.IsOpen(Ui::TradePanel) || panels.IsOpen(Ui::WarehousePanel) ||
         panels.IsOpen(Ui::NpcShopPanel) || panels.IsOpen(Ui::ChaosBoxPanel) || panels.IsOpen(Ui::SecondGuildPanel) ||
-        context.world.Dialogs().current != 0 || context.world.Panels().field78abb00 != 0 ||
+        Ui::DialogOpen(context.world.Dialogs()) || context.world.Panels().field78abb00 != 0 ||
         panels.IsOpen(Ui::QuestPanel) || panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel) ||
         panels.IsOpen(Ui::Panel2000) || panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel) ||
         panels.IsOpen(Ui::TrainerPanel) || context.world.Hero().dying != 0)
@@ -2328,7 +2336,7 @@ void ToggleTheRepairMode(const Ui::GameUiContext& context, Ui::PanelRegistry& pa
 // The first one pressed does its thing and the following ones are not read on this step.
 Core::Expected<void, std::string> StepThePanelLetters(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
-    if (Ui::GameTextInputBusy(context.world) || context.world.Dialogs().current != 0 ||
+    if (Ui::GameTextInputBusy(context.world) || Ui::DialogOpen(context.world.Dialogs()) ||
         context.world.Panels().delegated.castleSiegeList != 0)
         return {};
     auto toggled = ToggleByTheLetter(context, panels);
@@ -2464,7 +2472,10 @@ Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& co
                 if (!closed.Value())
                 {
                     // 0x623f22..0x623f33: the menu, or pending if something opened a dialog.
-                    (dialogs.current != 0 ? dialogs.pending : dialogs.current) = Ui::EscapeMenuDialog;
+                    if (dialogs.current != 0)
+                        dialogs.pending = Ui::EscapeMenuDialog;
+                    else
+                        Ui::SetTheOpenDialog(dialogs, Ui::EscapeMenuDialog);
                     // 0x623f42: with an item on the cursor, puts it back in its place.
                     if (auto returned = Items::ReturnTheCursorItem(MovesOf(context, states)); !returned.HasValue())
                         return returned;
@@ -2472,8 +2483,7 @@ Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& co
             }
             else if (dialogs.current == Ui::EscapeMenuDialog)
             {
-                dialogs.current = dialogs.pending;
-                dialogs.pending = 0;
+                Ui::OpenTheWaitingDialog(dialogs);
             }
             // 0x623f6a: sounds with any dialog.
             context.world.RequestSound(ButtonSound);
@@ -2537,7 +2547,7 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     }
     PlaceTheChatLog(context.world, panels);
     // 0x63705b.
-    if (context.world.Dialogs().current != 0)
+    if (Ui::DialogOpen(context.world.Dialogs()))
         ui.mouseOnUi = 1;
     return {};
 }

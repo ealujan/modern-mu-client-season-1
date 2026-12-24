@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -53,9 +54,15 @@ public:
 
     explicit RecordingTextDrawer(Render::SpriteBatch& batch) : m_batch(batch) {}
 
+    // Told each text that is measured, before the batch changes: a test reads the batch there, at a seam of the frame
+    // that has no quad of its own (the dialogs' tests, lesson 17).
+    std::function<void(std::string_view)> onMeasure;
+
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
+        if (onMeasure)
+            onMeasure(text);
         return {static_cast<int>(text.size()) * LetterWidth, Height};
     }
 

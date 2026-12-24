@@ -1,6 +1,8 @@
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CharacterWindows.h"
 #include "Gui/InventoryWindows.h"
+#include "Gui/QuestWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Hud/GameInventoryHud.h"
 #include "Input/InputEvent.h"
@@ -762,7 +764,11 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnAtItsTwoPoints)
     std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
                  std::back_inserter(drawn),
                  [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
-    // The bar's four layers and the inventory's two: the window (stage 18) is the first of the frame and the numbers
+    // The hero's warnings (stage 9) flush first, with the worn armour's row.
+    ASSERT_FALSE(drawn.empty());
+    ASSERT_EQ(drawn.front().texts, std::vector<std::string>{"Legendary Armor (20/42)"});
+    drawn.erase(drawn.begin());
+    // Then the bar's four layers and the inventory's two: the window (stage 18) is the first of them and the numbers
     // (stage 28) the last.
     ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size());
     for (const GuiPoint& point : {drawn.front(), drawn.back()})
@@ -836,8 +842,12 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
                  std::back_inserter(drawn),
                  [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
-    ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size());
-    const std::size_t window = drawn.front().events;
+    // With the character open, the pet and quest buttons' documents have their points too.
+    ASSERT_EQ(drawn.size(), 1 + Client::GameGui::CharacterDocuments.size() + Client::GameGui::QuestDocuments.size() +
+                                Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size());
+    const GuiPoint& character = drawn.front();
+    EXPECT_NE(std::ranges::find(character.texts, "Level: 50"), character.texts.end());
+    const std::size_t window = drawn[1].events;
     const std::size_t numbers = drawn.back().events;
 
     const auto tradeTitle = Client::Ui::TextOrError(&*m_data->text, 226, "the trade title");
@@ -849,11 +859,10 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
         const auto at = std::ranges::find_if(recorded.events, predicate);
         return static_cast<std::size_t>(at - recorded.events.begin());
     };
-    const std::size_t characterText = firstOf(isText);
     const std::size_t tradeText = firstOf([&](const Client::Tests::FrameEvent& event)
                                           { return isText(event) && event.text.text == tradeTitle.Value(); });
     ASSERT_LT(tradeText, recorded.events.size());
-    EXPECT_LT(characterText, window);
+    EXPECT_LE(character.events, window);
     EXPECT_LT(window, tradeText);
 
     const Client::Render::CanvasTransform right = Client::Render::ScreenLayout::For(Screen()).Transform(Canvas::Right);

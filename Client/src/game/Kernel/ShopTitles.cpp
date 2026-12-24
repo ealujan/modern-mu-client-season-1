@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/PersonalShopState.h"
-#include "Render/PackedColor.h"
 #include "Tables/TextTable.h"
 
 #include <algorithm>
@@ -93,38 +92,25 @@ std::string ShortShopTitle(const PersonalShopState& shops, std::size_t index)
     return ShortShopTitle(found->second.title);
 }
 
-ShopSignColors ShopSignColorsOf(std::uint8_t pk, bool hovered)
+std::uint8_t ShopBubblePkOf(const ActorState& owner)
 {
-    // 0x452a2f..0x452a8a: neg, sbb, and, add with +0x60.
-    const Render::PackedColor background{hovered ? 0x800096fau : 0x8029396cu};
-    ShopSignColors colors{.name = Render::PackedColor{hovered ? 0xffffe6e6u : 0xff00e6e6u},
-                          .header = Render::PackedColor{hovered ? 0xff29396cu : 0xff0096fau},
-                          .background = background};
-    std::uint32_t text = 0;
+    const bool enemy = owner.byte370 == RelationTwo || owner.byte370 == RelationEight;
+    return enemy ? PkSix : owner.pk;
+}
+
+const char* ShopSignKindOf(std::uint8_t pk, const char* plain)
+{
     switch (pk)
     {
     case PkFour:
-        text = 0xff00b4e6u;
-        break;
+        return SignPkWarningKind;
     case PkFive:
-        text = 0xff006ee6u;
-        break;
+        return SignMurdererKind;
     case PkSix:
-        text = 0xff0014f0u;
-        break;
+        return SignGreaterMurdererKind;
     default:
-        return colors;
+        return plain;
     }
-    // 0x452a9b..0x452b02: both texts in the same color and the background of the three cases.
-    return ShopSignColors{.name = Render::PackedColor{text},
-                          .header = Render::PackedColor{text},
-                          .background = Render::PackedColor{hovered ? 0x80527ab6u : 0x8029396cu}};
-}
-
-ShopSignColors ShopBubbleColorsOf(const ActorState& owner, bool hovered)
-{
-    const bool enemy = owner.byte370 == RelationTwo || owner.byte370 == RelationEight;
-    return ShopSignColorsOf(enemy ? PkSix : owner.pk, hovered);
 }
 
 bool ShopSignHovered(const PersonalShopState& shops, std::size_t index)
