@@ -476,18 +476,34 @@ protected:
         constexpr float BandDrop = 1.0f;
         constexpr float RowMargin = 4.0f;
         constexpr float Off = 0.75f;
+        // The panel's art is its opaque box with this much of shadow on each side.
+        constexpr float Shadow = 10.0f;
         const float step = list.rowHeight + RowMargin;
         std::vector<Box> names;
         float borderTop = list.top;
+        std::optional<Box> border;
+        std::optional<Box> panel;
         for (const DrawnPiece& piece : pieces)
         {
+            if (piece.kind == PieceKind::Art && std::abs(piece.box.left - (list.left - Shadow)) < Near &&
+                piece.box.Width() > list.width + 2.0f * Shadow - Near)
+                panel = piece.box;
             if (piece.kind == PieceKind::Letters)
                 names.push_back(piece.box);
             else if (piece.kind == PieceKind::Art && std::abs(piece.box.left - list.left) < Near &&
                      piece.box.Width() > list.width - Near &&
                      std::abs(piece.box.bottom - list.top - list.height) < Near)
+            {
                 borderTop = piece.box.top;
+                border = piece.box;
+            }
         }
+        ASSERT_TRUE(border.has_value());
+        ASSERT_TRUE(panel.has_value());
+        EXPECT_NEAR(border->left, panel->left + Shadow, Off);
+        EXPECT_NEAR(border->top, panel->top + Shadow, Off);
+        EXPECT_NEAR(border->right, panel->right - Shadow, Off);
+        EXPECT_NEAR(border->bottom, panel->bottom - Shadow, Off);
         ASSERT_EQ(names.size(), list.rows.size());
         for (std::size_t row = 0; row < names.size(); ++row)
         {
