@@ -1,0 +1,82 @@
+/*
+ * season1's character window (personaje.rml, stage 18, on the Right canvas): one dp is a reference unit, and every place
+ * and size is the ported drawing's own number from the window's corner (450, 0). The document takes no input: the game
+ * keeps every press, and reads the places it clicks from the zones (mu-zone): `personaje` (the corner, width and
+ * height), `punto` (index 0 to 4, the stat buttons) and `cerrar`.
+ *
+ * The kinds are words the model gives, each with its colour here: the name's, the class's and the server's are the
+ * hero's PK level (`nivel-0` to `nivel-5`, and `nivel-otro`); a stat is `base`, or `sumado` when the items add to it;
+ * the damage line is `normal` or `resaltado`.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+#name { left: 35dp; top: 12dp; }
+#class, #server { left: 22dp; top: 22dp; }
+.stat-back { left: 13dp; width: 75dp; height: 21dp; }
+#stat-back-0 { top: 56dp; }
+#stat-back-1 { top: 116dp; }
+#stat-back-2 { top: 176dp; }
+#stat-back-3 { top: 236dp; }
+#stat-back-4 { top: 296dp; }
+#stat-back-5 { top: 356dp; }
+#level { left: 14dp; top: 60dp; }
+#experience { left: 24dp; top: 80dp; }
+#points-line { left: 24dp; top: 95dp; }
+.stat { left: 14dp; }
+.line { left: 24dp; }
+#strength { top: 120dp; }
+#damage { top: 140dp; }
+#agility { top: 180dp; }
+#defense { top: 200dp; }
+#speed { top: 215dp; }
+#vitality { top: 240dp; }
+#life { top: 260dp; }
+#energy { top: 300dp; }
+#mana { top: 320dp; }
+#magic, #skill-damage { top: 335dp; }
+#skill-damage.lower { top: 350dp; }
+#points { left: 95dp; top: 50dp; }
+#points-buttons { left: 0dp; top: 0dp; }
+.point { left: 125dp; width: 24dp; height: 24dp; }
+#point-0 { top: 115dp; }
+#point-1 { top: 175dp; }
+#point-2 { top: 235dp; }
+#point-3 { top: 295dp; }
+#point-4 { top: 355dp; }
+#letters { left: 91dp; top: 65dp; }
+#command { top: 360dp; }
+#close, #close-zone { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+#close-help { left: 25dp; top: 382dp; }
+#point-zone-0, #point-zone-1, #point-zone-2, #point-zone-3, #point-zone-4 { left: 125dp; width: 24dp; height: 24dp; }
+#point-zone-0 { top: 115dp; }
+#point-zone-1 { top: 175dp; }
+#point-zone-2 { top: 235dp; }
+#point-zone-3 { top: 295dp; }
+#point-zone-4 { top: 355dp; }
+
+/* The name's colour, by the PK level. */
+[kind="nivel-0"] { mu-text-color: #96fff0ff; }
+[kind="nivel-1"] { mu-text-color: #6478ffff; }
+[kind="nivel-2"] { mu-text-color: #8cb4ffff; }
+[kind="nivel-3"] { mu-text-color: #c8dcffff; }
+[kind="nivel-4"] { mu-text-color: #ff963cff; }
+[kind="nivel-5"] { mu-text-color: #ff501eff; }
+[kind="nivel-otro"] { mu-text-color: #ff0000ff; }
+/* A stat by whether the items add to it, and the damage line. */
+[kind="base"] { mu-text-color: #dfbf67ff; }
+[kind="sumado"] { mu-text-color: #6496ffff; }
+[kind="normal"] { mu-text-color: #ffffffff; }
+[kind="resaltado"] { mu-text-color: #6496ffff; }
