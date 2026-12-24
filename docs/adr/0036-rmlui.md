@@ -171,7 +171,9 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
 - **Step 6, the panels' dialog's and /move's clicks (dialogs Task 14).** Their buttons (`boton`), rows (`fila`) and close
   row (`cerrar`) are zones of the two documents, the game's own box until the first draw after each opening. season1's
   zones are the original's boxes for every recorded state (`test_dialog_zones`); a skin that moves a button or a row
-  moves its light and its press (`test_dialog_scenes`, the skin `movida`).
+  moves its light and its press (`test_dialog_zones`: `EveryPlaceOfThePanelsDialogAndMoveIsPressedWhereItsZoneIs` and
+  `AMovedPanelsButtonAndMoveRowAreLitWhereTheirZonesAre`; in the game's scene, `test_dialog_scenes`, the skin
+  `movida`).
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

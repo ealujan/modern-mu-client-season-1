@@ -1508,30 +1508,39 @@ std::vector<Client::Tests::PressCase> MovedMoveRowCases(Client::Core::PixelSize 
             press("moved row", 14, Reach{.sent = {"43616d706f"}, .line = "overlay=0"})};
 }
 
-void PlayOnTheMovedSkin(Client::Core::PixelSize screen, const std::vector<Client::Tests::PressCase>& cases)
+// The last line of each case: the chat rooms' bytes, in a case that watches them.
+std::vector<std::string> PlayOnTheMovedSkin(Client::Core::PixelSize screen,
+                                            const std::vector<Client::Tests::PressCase>& cases)
 {
+    std::vector<std::string> lastLines;
     SCOPED_TRACE(std::format("{} x {}", screen.width, screen.height));
     Client::Tests::DialogPressScene scene(screen, "movida");
     scene.Begin();
-    ASSERT_FALSE(testing::Test::HasFatalFailure());
+    if (testing::Test::HasFatalFailure())
+        return lastLines;
     for (const Client::Tests::PressCase& pressCase : cases)
     {
         SCOPED_TRACE(pressCase.name);
-        static_cast<void>(scene.PlayTheCase(pressCase));
+        lastLines.push_back(scene.PlayTheCase(pressCase).back());
     }
     scene.End();
+    return lastLines;
 }
 
 TEST(DialogSkinPresses, AMovedPanelsButtonMovesItsClick)
 {
     for (const Client::Core::PixelSize screen : Client::Tests::PressScreens)
-        PlayOnTheMovedSkin(screen, MovedPanelsButtonCases());
+    {
+        const std::vector<Client::Tests::PressCase> cases = MovedPanelsButtonCases();
+        // Nothing for the chat rooms.
+        EXPECT_EQ(PlayOnTheMovedSkin(screen, cases), std::vector<std::string>(cases.size(), "rooms -"));
+    }
 }
 
 TEST(DialogSkinPresses, AMovedMoveRowMovesItsClick)
 {
     for (const Client::Core::PixelSize screen : Client::Tests::PressScreens)
-        PlayOnTheMovedSkin(screen, MovedMoveRowCases(screen));
+        static_cast<void>(PlayOnTheMovedSkin(screen, MovedMoveRowCases(screen)));
 }
 
 // The game scene opens the panels' dialog's and the /move window's documents and draws each on its canvas: the box's
