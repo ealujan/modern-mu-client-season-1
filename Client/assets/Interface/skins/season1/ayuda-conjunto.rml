@@ -1,0 +1,10 @@
+<rml>
+<head>
+    <link type="text/rcss" href="ayudas.rcss"/>
+    <link type="text/template" href="caja-ayuda.rml"/>
+</head>
+<body data-model="setTooltip">
+<!-- The set window and the set's label. -->
+<template src="s1-ayuda"/>
+</body>
+</rml>

@@ -1,5 +1,7 @@
 # season1
 
+The guide to changing a window, in Spanish, is [`../../README.md`](../../README.md); season1 is not edited.
+
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for
@@ -233,6 +235,17 @@ window that is not the top one is `apagada`; a row's band is `elegida` or `elegi
 them). A skin cannot yet move the pieces inside a window, and the batch's state after a window (its blend, its alpha
 test) is the game's, not the document's. A template's name is global: a skin that brings its own frame names it
 differently.
+
+The tooltips and the helps (every box of 0x5af090) are four documents over one template, `s1-ayuda` (`caja-ayuda.rml`),
+and one sheet, `ayudas.rcss`, so one edit changes them all: `ayuda-objeto.rml` (the item's, the repair's, the pets' and
+the sale's tooltip, model `itemTooltip`), `ayuda-habilidad.rml` (a skill's, a raven order's and a status icon's,
+`skillTooltip`), `ayuda-conjunto.rml` (the set window and the set's label, `setTooltip`) and `ayudas.rml` (F1's helps,
+the item help and the letter portrait's help, `helps`). The game measures and places each box; the documents draw it
+where the model says, have no zones and take no input. A line's colour is its `kind`, a word (`contracts.md` lists the
+eleven), which `ayudas.rcss` paints. The template puts the whole box inside `<div class="ayuda-caja">`: a skin
+moves it with a rule in its sheet (`.ayuda-caja { left: 30dp; }`, only `left` and `top` in `dp`). `<mu-frame edge="r g b a" fill="r g b a">` is the box's frame: four edges of one unit around the element's `left`
+and `top` (rounded to whole units) and its exact `width` and `height`, and its background; without `edge` and `fill`,
+the original's black and 0.8 black. `mode` and `canvas` are those of the other elements.
 
 The Esc menu and the notices (the dialogs' OKs, the yes/no questions, the number and money boxes) are two documents,
 `dialogo-menu.rml` and `dialogo-aviso.rml`, over one model `dialogs`, with `dialogo.rcss`; they are drawn at the point of

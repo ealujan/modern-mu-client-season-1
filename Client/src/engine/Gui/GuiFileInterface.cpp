@@ -18,8 +18,19 @@ namespace Client::Gui
 {
 GuiFileInterface::GuiFileInterface(const ISkinFiles& skins) : m_skins(skins) {}
 
-Rml::FileHandle GuiFileInterface::Open(const Rml::String& path)
+void GuiFileInterface::SetDocumentFolder(std::string folder)
 {
+    m_documentFolder = std::move(folder);
+}
+
+std::string GuiFileInterface::Resolved(const std::string& path) const
+{
+    return path.find('/') == std::string::npos ? m_documentFolder + path : path;
+}
+
+Rml::FileHandle GuiFileInterface::Open(const Rml::String& asked)
+{
+    const std::string path = Resolved(asked);
     Remember(path);
     std::optional<std::string> bytes = m_skins.Read(path);
     if (!bytes.has_value())
@@ -86,8 +97,9 @@ std::size_t GuiFileInterface::Length(Rml::FileHandle file)
     return open == nullptr ? 0 : open->bytes.size();
 }
 
-bool GuiFileInterface::LoadFile(const Rml::String& path, Rml::String& data)
+bool GuiFileInterface::LoadFile(const Rml::String& asked, Rml::String& data)
 {
+    const std::string path = Resolved(asked);
     Remember(path);
     std::optional<std::string> bytes = m_skins.Read(path);
     if (!bytes.has_value())

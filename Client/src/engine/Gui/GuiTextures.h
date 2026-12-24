@@ -6,6 +6,7 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "EngineApi.h"
+#include "Gui/SkinFiles.h"
 #include "Render/ITextureStore.h"
 #include "Render/TextureSlot.h"
 
@@ -20,8 +21,8 @@
 #include <vector>
 
 // The GUI's textures in the GUI image slots (Render/TextureSlot.h): the art a document names in the game's Data folder
-// and the pages RmlUi generates for its fonts. Each takes the first free slot and gives it back when released. A GUI
-// text slot, premultiplied or straight, which season1's mu-text fills, is named "slot:<n>".
+// or in its skin's folder and the pages RmlUi generates for its fonts. Each takes the first free slot and gives it back
+// when released. A GUI text slot, premultiplied or straight, which season1's mu-text fills, is named "slot:<n>".
 namespace Client::Gui
 {
 struct GuiTexture
@@ -39,6 +40,10 @@ using ArtSamplingOf = std::function<std::optional<Data::Textures::Sampling>(std:
 // A document's "Data/..." (any case) names a file of the game's Data folder, not one of the skin's; so does
 // "straight:Data/...", the same file as the ported 2D draws it (GuiTextures::Load).
 [[nodiscard]] bool IsDataSource(std::string_view source);
+
+// "skins/<skin>/<file>" (exactly "skins/": a skin's files are case-sensitive) names a file of the skin files: a skin's
+// own art (GuiTextures::Load).
+[[nodiscard]] bool IsSkinSource(std::string_view source);
 
 // "straight:<source>", the source that asks for `source`'s art without premultiplying it.
 [[nodiscard]] std::string StraightSource(std::string_view source);
@@ -62,7 +67,7 @@ class ENGINE_API GuiTextures
 public:
     // `artSampling`: how "straight:" art is sampled (Load); without it, or for art it does not know, Nearest and
     // clamped.
-    GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, Core::Log& log,
+    GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, const ISkinFiles& skins, Core::Log& log,
                 ArtSamplingOf artSampling = {});
     // Releases the slots still handed out.
     ~GuiTextures();
@@ -81,6 +86,10 @@ public:
     // and clamped, as the art of the bar is (NearestClamp), when it does not know the file: what the GUI's ported 2D
     // blends draw (Render::GuiBlend).
     //
+    // "skins/<skin>/<file>.png" (any case of ".png") is a skin's own art, read through the skin files and decoded as
+    // Data::Textures::DecodePng does: its own size, its colors multiplied by its alpha, sampled Linear and clamped, so
+    // a document scales it smoothly. Another extension is an error in the log and no texture.
+    //
     // "slot:<n>" is GUI text slot n as mu-text's cache filled it: nothing is loaded, Release leaves it, and its size is
     // the text box's (256 × 32). None, with the reason in the log, for a slot outside the GUI text slots.
     //
@@ -97,19 +106,21 @@ public:
                                                      Data::Textures::Filter filter = Data::Textures::Filter::Linear);
     // A slot this did not hand out does nothing.
     void Release(Render::TextureSlot slot);
-    // A number that changes when the file Load reads for `source` does (its last write, in the file clock's own ticks);
-    // none for a source that is not a file of the Data folder.
+    // A number that changes when the file Load reads for `source` does (its last write, in the file clock's own ticks;
+    // the skin files' stamp for a skin's art); none for a source that is not a file of the Data folder or the skins.
     [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view source) const;
 
 private:
     [[nodiscard]] Data::Textures::Sampling StraightSampling(std::string_view path) const;
     [[nodiscard]] std::optional<GuiTexture> GameSlot(std::string_view source);
     [[nodiscard]] std::optional<GuiTexture> TextSlot(std::string_view source);
+    [[nodiscard]] std::optional<GuiTexture> SkinArt(std::string_view source);
     [[nodiscard]] std::optional<GuiTexture> Upload(Data::Textures::LoadedTexture texture, std::string_view what);
     [[nodiscard]] std::optional<std::size_t> FreeIndex() const;
 
     Render::ITextureStore& m_store;
     std::filesystem::path m_dataRoot;
+    const ISkinFiles& m_skins;
     Core::Log& m_log;
     ArtSamplingOf m_artSampling;
     // One per GUI image slot, true while handed out.

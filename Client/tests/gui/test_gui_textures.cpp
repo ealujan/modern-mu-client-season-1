@@ -6,6 +6,7 @@
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
+#include "Gui/SkinFiles.h"
 #include "Render/Text/TextBox.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
@@ -37,6 +38,13 @@ namespace
 constexpr std::uint8_t White = 0xff;
 const std::vector<std::uint8_t> OnePixel{White, White, White, White};
 
+// A 3 x 1 PNG (red, green, blue, all opaque): 3 is not a power of 2.
+constexpr std::array<std::uint8_t, 75> ThreeByOnePng{
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00,
+    0x03, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1B, 0xE0, 0x14, 0xB4, 0x00, 0x00, 0x00, 0x12, 0x49,
+    0x44, 0x41, 0x54, 0x78, 0xDA, 0x63, 0xF8, 0xCF, 0xC0, 0xF0, 0x1F, 0x0C, 0x19, 0xFE, 0xFF, 0x07, 0x00, 0x23, 0xE9,
+    0x05, 0xFB, 0x8A, 0xE7, 0x4F, 0x9E, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82};
+
 void WriteFile(const std::filesystem::path& path, std::span<const std::byte> bytes)
 {
     std::filesystem::create_directories(path.parent_path());
@@ -56,7 +64,9 @@ protected:
     Tests::RecordingSink m_sink;
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     Tests::FakeTextureStore m_store;
-    GuiTextures m_textures{m_store, m_data.Path(), m_log};
+    // The test skins of tests/gui/data: propia's cuadro.png is 4 x 1.
+    FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    GuiTextures m_textures{m_store, m_data.Path(), m_skins, m_log};
 };
 
 TEST_F(GuiTexturesTest, ArtReportsItsPowerOf2Buffer)
@@ -89,7 +99,7 @@ TEST_F(GuiTexturesTest, AnOztsColorsAreMultipliedByItsAlpha)
 // Clamp): a texel of the bar's dragons whose alpha is below 255 keeps its colors.
 TEST_F(GuiTexturesTest, StraightArtKeepsItsColors)
 {
-    GuiTextures textures{m_store, Tests::RepoDataDir(), m_log};
+    GuiTextures textures{m_store, Tests::RepoDataDir(), m_skins, m_log};
     const Data::Textures::TextureSetEntry entry{.path = "Interface/Menu04.tga"};
     auto file = Data::Textures::LoadTextureSet(Tests::RepoDataDir(), std::span(&entry, 1));
     ASSERT_TRUE(file.HasValue()) << Data::Textures::Describe(file.Error());
@@ -125,14 +135,15 @@ TEST_F(GuiTexturesTest, StraightArtTakesTheSamplingTheGameGivesForItsFile)
     WriteFile(m_data.Path() / "Interface" / "mark.OZT", Tests::PlainOzt(1, 1));
     WriteFile(m_data.Path() / "Interface" / "other.OZT", Tests::PlainOzt(1, 1));
     std::vector<std::string> asked;
-    GuiTextures textures{
-        m_store, m_data.Path(), m_log, [&asked](std::string_view path) -> std::optional<Data::Textures::Sampling>
-        {
-            asked.emplace_back(path);
-            if (path == "Interface/mark.tga")
-                return Data::Textures::Sampling{Data::Textures::Filter::Linear, Data::Textures::Wrap::Repeat};
-            return std::nullopt;
-        }};
+    GuiTextures textures{m_store, m_data.Path(), m_skins, m_log,
+                         [&asked](std::string_view path) -> std::optional<Data::Textures::Sampling>
+                         {
+                             asked.emplace_back(path);
+                             if (path == "Interface/mark.tga")
+                                 return Data::Textures::Sampling{Data::Textures::Filter::Linear,
+                                                                 Data::Textures::Wrap::Repeat};
+                             return std::nullopt;
+                         }};
 
     const std::optional<GuiTexture> known = textures.Load("straight:Data/Interface/mark.tga");
     const std::optional<GuiTexture> unknown = textures.Load("straight:Data/Interface/other.tga");
@@ -150,13 +161,105 @@ TEST_F(GuiTexturesTest, StraightArtTakesTheSamplingTheGameGivesForItsFile)
     EXPECT_EQ(m_store.Find(premultiplied->slot)->sampling.wrap, Data::Textures::Wrap::Repeat);
 }
 
-TEST_F(GuiTexturesTest, ArtOutsideTheDataFolderIsRefusedInTheLog)
+TEST_F(GuiTexturesTest, ArtOutsideTheDataFolderAndTheSkinsIsRefusedInTheLog)
 {
-    EXPECT_FALSE(m_textures.Load("skins/season1/mark.png").has_value());
+    EXPECT_FALSE(m_textures.Load("elsewhere/mark.png").has_value());
 
     EXPECT_EQ(m_store.loadCalls, 0);
     ASSERT_EQ(m_sink.lines.size(), 1u);
-    EXPECT_NE(m_sink.lines[0].find("skins/season1/mark.png"), std::string_view::npos);
+    EXPECT_NE(m_sink.lines[0].find("elsewhere/mark.png"), std::string_view::npos);
+}
+
+// A skin's own art: the PNG of its folder, premultiplied and sampled Linear and Clamp.
+TEST_F(GuiTexturesTest, ASkinsPngIsItsOwnArt)
+{
+    const std::optional<GuiTexture> texture = m_textures.Load("skins/propia/cuadro.png");
+
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_EQ(texture->size, (Core::PixelSize{4, 1}));
+    const auto uploaded = m_store.Find(texture->slot);
+    ASSERT_TRUE(uploaded.has_value());
+    const std::vector<std::uint8_t> premultiplied{255, 0, 0, 255, 0, 128, 0, 128, 0, 0, 0, 0, 255, 255, 255, 255};
+    EXPECT_EQ(uploaded->texture.pixels, premultiplied);
+    EXPECT_EQ(uploaded->sampling.filter, Data::Textures::Filter::Linear);
+    EXPECT_EQ(uploaded->sampling.wrap, Data::Textures::Wrap::Clamp);
+}
+
+TEST_F(GuiTexturesTest, ASkinsPngWithACapitalExtensionLoadsToo)
+{
+    Tests::TemporaryFolder skinsRoot{"gui-textures-skins"};
+    std::filesystem::create_directories(skinsRoot.Path() / "skins/x");
+    std::filesystem::copy_file(std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins/propia/cuadro.png",
+                               skinsRoot.Path() / "skins/x/cuadro.PNG");
+    const FolderSkinFiles skins{skinsRoot.Path()};
+    GuiTextures textures{m_store, m_data.Path(), skins, m_log};
+
+    EXPECT_TRUE(textures.Load("skins/x/cuadro.PNG").has_value());
+}
+
+// The skin's picture keeps its own size: a side of 3 is not padded to 4.
+TEST_F(GuiTexturesTest, ASkinsPngThatIsNotAPowerOfTwoKeepsItsSize)
+{
+    Tests::TemporaryFolder skinsRoot{"gui-textures-skins"};
+    std::filesystem::create_directories(skinsRoot.Path() / "skins/x");
+    WriteFile(skinsRoot.Path() / "skins/x/tres.png", std::as_bytes(std::span(ThreeByOnePng)));
+    const FolderSkinFiles skins{skinsRoot.Path()};
+    GuiTextures textures{m_store, m_data.Path(), skins, m_log};
+
+    const std::optional<GuiTexture> texture = textures.Load("skins/x/tres.png");
+
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_EQ(texture->size, (Core::PixelSize{3, 1}));
+    const auto uploaded = m_store.Find(texture->slot);
+    ASSERT_TRUE(uploaded.has_value());
+    EXPECT_EQ(uploaded->texture.textureWidth, 3);
+}
+
+// The file exists with a .jpg name (the bytes are a PNG): the refusal is the extension, not a missing file.
+TEST_F(GuiTexturesTest, ASkinsArtThatIsNotPngIsAnError)
+{
+    Tests::TemporaryFolder skinsRoot{"gui-textures-skins"};
+    std::filesystem::create_directories(skinsRoot.Path() / "skins/x");
+    std::filesystem::copy_file(std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins/propia/cuadro.png",
+                               skinsRoot.Path() / "skins/x/x.jpg");
+    const FolderSkinFiles skins{skinsRoot.Path()};
+    GuiTextures textures{m_store, m_data.Path(), skins, m_log};
+
+    EXPECT_FALSE(textures.Load("skins/x/x.jpg").has_value());
+
+    EXPECT_EQ(m_store.loadCalls, 0);
+    ASSERT_EQ(m_sink.lines.size(), 1u);
+    EXPECT_NE(m_sink.lines[0].find("skins/x/x.jpg"), std::string_view::npos);
+    EXPECT_NE(m_sink.lines[0].find("PNG"), std::string_view::npos);
+}
+
+// Finding 7: the skin's files are case-sensitive, and the log says "cannot be read" (ISkinFiles::Read's contract).
+TEST_F(GuiTexturesTest, ASourceWhoseSkinsFolderIsInAnotherCaseIsNotASkinsArt)
+{
+    EXPECT_FALSE(m_textures.Load("Skins/propia/cuadro.png").has_value());
+
+    EXPECT_EQ(m_store.loadCalls, 0);
+    ASSERT_EQ(m_sink.lines.size(), 1u);
+    EXPECT_NE(m_sink.lines[0].find("Skins/propia/cuadro.png"), std::string_view::npos);
+    EXPECT_NE(m_sink.lines[0].find("only the Data folder's and the skins' art"), std::string_view::npos);
+}
+
+TEST_F(GuiTexturesTest, ASkinsPngThatIsMissingIsAnError)
+{
+    EXPECT_FALSE(m_textures.Load("skins/propia/falta.png").has_value());
+
+    ASSERT_EQ(m_sink.lines.size(), 1u);
+    EXPECT_NE(m_sink.lines[0].find("falta.png"), std::string_view::npos);
+    EXPECT_NE(m_sink.lines[0].find("cannot be read"), std::string_view::npos);
+}
+
+TEST_F(GuiTexturesTest, TheStampOfASkinsArtIsItsFiles)
+{
+    const std::optional<std::int64_t> stamp = m_textures.Stamp("skins/propia/cuadro.png");
+
+    ASSERT_TRUE(stamp.has_value());
+    EXPECT_EQ(stamp, m_skins.Stamp("skins/propia/cuadro.png"));
+    EXPECT_FALSE(m_textures.Stamp("skins/propia/falta.png").has_value());
 }
 
 TEST_F(GuiTexturesTest, ASlotSourceIsTheTextSlotAsMuTextsCacheFilledIt)

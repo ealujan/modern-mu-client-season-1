@@ -39,8 +39,8 @@ game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	sc
 game/Scenes/LoginScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheBackgrounds	scene	0x621a90	the backgrounds behind the login pass, across its width
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheSands	scene	0x634c60	the sands over the login pass, across its width
-game/Tooltips/GameTooltips.cpp	DrawLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
-game/Tooltips/GameTooltips.cpp	DrawTheFrame	caller	0x5af1f5	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
+game/Tooltips/TooltipBox.cpp	DrawLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
+game/Tooltips/TooltipBox.cpp	DrawTheViewLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Ui/Button.cpp	DrawTheButtonLabel	caller	0x63c710	a helper: it draws on the canvas its caller set
 game/Ui/GameCursor.cpp	DrawGameCursor	projected	0x5ac2d0	the cursor, at the mouse over the whole screen
 game/Ui/GameWindowDrawing.cpp	DrawClipped	caller	0x467060	a helper: it draws on the canvas its caller set
