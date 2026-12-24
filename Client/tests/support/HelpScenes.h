@@ -192,6 +192,28 @@ inline const Tables::TextTable& AccentedHelpTexts()
     return Texts;
 }
 
+// A raven's order's tooltip a frame before, which leaves row 0 bold.
+inline void AfterARavenOrder(TooltipScene& scene)
+{
+    scene.world.Hero().characterClass = DarkLordClass;
+    scene.world.GameUi().skillTooltip = FirstRavenOrder;
+    scene.world.GameUi().skillTooltipX = 320;
+    scene.world.GameUi().skillTooltipY = 400;
+    AFrameBefore(scene);
+    scene.world.GameUi().skillTooltip = -1;
+}
+
+// F1's help after `before`: the rows it draws as "\n" keep the bold the last tooltip left them.
+inline TooltipState FunctionHelpAfter(std::string_view name, int mode, void (*before)(TooltipScene&))
+{
+    return HelpState(name,
+                     [mode, before](TooltipScene& scene)
+                     {
+                         before(scene);
+                         scene.world.Panels().overlayMode = mode;
+                     });
+}
+
 inline std::vector<TooltipState> FunctionHelpStates()
 {
     return {
@@ -205,6 +227,9 @@ inline std::vector<TooltipState> FunctionHelpStates()
                       scene.context.texts = &AccentedHelpTexts();
                       scene.world.Panels().overlayMode = Ui::FirstHelpMode;
                   }),
+        FunctionHelpAfter("f1-primera-tras-una-orden", Ui::FirstHelpMode, AfterARavenOrder),
+        FunctionHelpAfter("f1-segunda-tras-una-orden", Ui::SecondHelpMode, AfterARavenOrder),
+        FunctionHelpAfter("f1-primera-con-negritas-viejas", Ui::FirstHelpMode, LeaveOldBolds),
     };
 }
 
@@ -259,12 +284,14 @@ inline std::vector<TooltipState> ItemHelpStates()
         HelpState("despues-de-una-habilidad",
                   [](TooltipScene& scene)
                   {
-                      scene.world.Hero().characterClass = DarkLordClass;
-                      scene.world.GameUi().skillTooltip = FirstRavenOrder;
-                      scene.world.GameUi().skillTooltipX = 320;
-                      scene.world.GameUi().skillTooltipY = 400;
-                      AFrameBefore(scene);
-                      scene.world.GameUi().skillTooltip = -1;
+                      AfterARavenOrder(scene);
+                      ShowTheItemHelp(scene, ShortSword);
+                  }),
+        // Every row bold: the item help's "\n" and " " rows keep theirs too.
+        HelpState("ayuda-con-negritas-viejas",
+                  [](TooltipScene& scene)
+                  {
+                      LeaveOldBolds(scene);
                       ShowTheItemHelp(scene, ShortSword);
                   }),
         ItemHelpState("ayuda-al-75", ShortSword, 75),
@@ -382,13 +409,13 @@ struct PortraitPlace
 // The portraits of the letters at `places`, each with its help on. The stage lives as long as the state's scene: its
 // next prepare replaces it, and nothing reads it after the state's draw.
 inline TooltipState PortraitState(std::string_view name, std::vector<PortraitPlace> places,
-                                  const Tables::TextTable* texts = nullptr)
+                                  const Tables::TextTable* texts = nullptr, void (*before)(TooltipScene&) = nullptr)
 {
     auto stage = std::make_shared<std::unique_ptr<PortraitStage>>();
     return TooltipState{.name = name,
                         .sameAs = {},
                         .prepare =
-                            [stage, places = std::move(places), texts](TooltipScene& scene)
+                            [stage, places = std::move(places), texts, before](TooltipScene& scene)
                         {
                             TheHelpHero(scene);
                             if (texts != nullptr)
@@ -396,6 +423,8 @@ inline TooltipState PortraitState(std::string_view name, std::vector<PortraitPla
                             *stage = std::make_unique<PortraitStage>(scene);
                             for (const PortraitPlace& place : places)
                                 (*stage)->Add(place.x, place.y, 1);
+                            if (before != nullptr)
+                                before(scene);
                         },
                         .draw = [stage](TooltipScene& /*scene*/) { (*stage)->Draw(); }};
 }
@@ -409,6 +438,8 @@ inline std::vector<TooltipState> PortraitStates()
         // Two letters: the second one's help over the first one's.
         PortraitState("dos-retratos", {{230, 150}, {262, 170}}),
         PortraitState("retrato-acentos", {{262, 170}}, &AccentedHelpTexts()),
+        // The DC's font places the box: the height of "Z" in it.
+        PortraitState("retrato-entrando-en-negrita", {{262, 170}}, nullptr, EnterInBold),
     };
 }
 
@@ -427,11 +458,12 @@ inline std::span<const TooltipState> HelpStates()
     return States;
 }
 
-// The other screens of the item help's layouts (GameItemHelp.cpp): 640, 800 and 1280 wide, and an ultrawide one.
+// The other screens of the item help's layouts (GameItemHelp.cpp): 640, 800 and 1280 wide (1280 x 960 lays out as 1024:
+// the HUD's canvas stops there), and an ultrawide one.
 inline constexpr std::array<Core::PixelSize, 4> HelpLayoutScreens{{{640, 480}, {800, 600}, {1280, 960}, {2560, 1080}}};
 
 // The states recorded on HelpLayoutScreens too: a table of 14 rows and the scrolls' one, whose x has its own dividend
-// at 640 and 1280.
+// at 640.
 inline std::vector<TooltipState> HelpLayoutStates()
 {
     return {ItemHelpState("ayuda-espada", ShortSword), ItemHelpState("ayuda-pergamino", PoisonScroll)};
