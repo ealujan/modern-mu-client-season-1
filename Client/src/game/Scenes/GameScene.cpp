@@ -428,6 +428,8 @@ Particles::FrameSprites& FrameSpritesForDraw(GameFrame& frame)
 void GameScene::Leave()
 {
     m_frame->options.Close();
+    if (m_frame->context.world != nullptr)
+        m_frame->context.world->Dialogs().optionsPanel = false;
     m_frame->bar.reset();
     m_frame->barPorts = {};
     CloseTheInventory(*m_frame);

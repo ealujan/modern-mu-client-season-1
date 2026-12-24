@@ -1720,7 +1720,7 @@ Core::Expected<void, std::string> StepThePanels(const Ui::GameUiContext& context
     if (keypad.Value())
         return {};
     // 0x5ee15a..0x5ee188.
-    if (context.world.Dialogs().current != 0 || ui.capture != 0 || ui.hovered != 0 || ui.field78abad9 != 0)
+    if (Ui::DialogOpen(context.world.Dialogs()) || ui.capture != 0 || ui.hovered != 0 || ui.field78abad9 != 0)
         return {};
     // 0x5e3c80 and 0x5e4510: the party and the character, each with its IsOpen.
     if (auto party = Party::StepThePartyWindow(context, panels); !party.HasValue())
@@ -2217,7 +2217,7 @@ Core::Expected<void, std::string> StepTheQuickSlotKeys(const Ui::GameUiContext& 
 {
     if (Ui::GameTextInputBusy(context.world) || panels.IsOpen(Ui::TradePanel) || panels.IsOpen(Ui::WarehousePanel) ||
         panels.IsOpen(Ui::NpcShopPanel) || panels.IsOpen(Ui::ChaosBoxPanel) || panels.IsOpen(Ui::SecondGuildPanel) ||
-        context.world.Dialogs().current != 0 || context.world.Panels().field78abb00 != 0 ||
+        Ui::DialogOpen(context.world.Dialogs()) || context.world.Panels().field78abb00 != 0 ||
         panels.IsOpen(Ui::QuestPanel) || panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel) ||
         panels.IsOpen(Ui::Panel2000) || panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel) ||
         panels.IsOpen(Ui::TrainerPanel) || context.world.Hero().dying != 0)
@@ -2322,7 +2322,7 @@ void ToggleTheRepairMode(const Ui::GameUiContext& context, Ui::PanelRegistry& pa
 // The first one pressed does its thing and the following ones are not read on this step.
 Core::Expected<void, std::string> StepThePanelLetters(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
-    if (Ui::GameTextInputBusy(context.world) || context.world.Dialogs().current != 0 ||
+    if (Ui::GameTextInputBusy(context.world) || Ui::DialogOpen(context.world.Dialogs()) ||
         context.world.Panels().delegated.castleSiegeList != 0)
         return {};
     auto toggled = ToggleByTheLetter(context, panels);
@@ -2531,7 +2531,7 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     }
     PlaceTheChatLog(context.world, panels);
     // 0x63705b.
-    if (context.world.Dialogs().current != 0)
+    if (Ui::DialogOpen(context.world.Dialogs()))
         ui.mouseOnUi = 1;
     return {};
 }

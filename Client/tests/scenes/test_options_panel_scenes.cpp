@@ -368,8 +368,9 @@ TEST_F(GameWithThePanel, EscDropsAGameOption)
     EXPECT_TRUE(World().GameUi().autoAttack);
 }
 
-// R29: the panel does not hold the game. A press it does not take reaches the world (0x7d36874).
-TEST_F(GameWithThePanel, ClicksOutsideThePanelReachTheWorld)
+// R29: a press the panel does not take reaches the game (0x7d36874), which holds it as it held one with dialog 0x93
+// open: the world does not use it (TheOpenPanelHoldsTheGameAsDialog0x93Did).
+TEST_F(GameWithThePanel, ClicksOutsideThePanelReachTheGame)
 {
     ASSERT_NO_FATAL_FAILURE(Enter());
     OpenThePanel();
@@ -378,6 +379,44 @@ TEST_F(GameWithThePanel, ClicksOutsideThePanelReachTheWorld)
     Press(OverTheWorld);
 
     EXPECT_TRUE(World().Mouse().leftHeld);
+}
+
+// While the panel is open, the gates that read "a dialog is open" read it too (test_game_ui, test_game_hud).
+TEST_F(GameWithThePanel, TheOpenPanelHoldsTheGameAsDialog0x93Did)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    ASSERT_FALSE(World().Dialogs().optionsPanel);
+    OpenThePanel();
+    ASSERT_TRUE(gui.PanelOpen());
+    EXPECT_TRUE(World().Dialogs().optionsPanel);
+
+    Click(AceptarButton);
+
+    ASSERT_FALSE(gui.PanelOpen());
+    EXPECT_FALSE(World().Dialogs().optionsPanel);
+}
+
+TEST_F(GameWithThePanel, EscLetsTheGameGo)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    ASSERT_TRUE(World().Dialogs().optionsPanel);
+
+    Tap(Key::Escape);
+
+    EXPECT_FALSE(World().Dialogs().optionsPanel);
+}
+
+// The question after a new screen holds it too, until it is answered.
+TEST_F(GameWithThePanel, TheQuestionHoldsTheGameUntilItIsAnswered)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+    EXPECT_TRUE(World().Dialogs().optionsPanel);
+
+    Tap(Key::Enter);
+
+    ASSERT_FALSE(gui.KeepScreenOpen());
+    EXPECT_FALSE(World().Dialogs().optionsPanel);
 }
 
 // The panel opens under the mouse that pressed Opciones: a second press there, the mouse still, is the panel's.
@@ -476,6 +515,18 @@ TEST_F(GameWithThePanel, LeavingTheGameWithThePanelOpenSavesNothing)
     scene.reset();
 
     EXPECT_FALSE(std::filesystem::exists(file));
+}
+
+// The world outlives the scene: leaving with the panel open lets the game go for the next time it enters.
+TEST_F(GameWithThePanel, LeavingTheGameWithThePanelOpenLetsTheGameGo)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    ASSERT_TRUE(World().Dialogs().optionsPanel);
+
+    scene->Leave();
+
+    EXPECT_FALSE(World().Dialogs().optionsPanel);
 }
 
 // Review Focus 1: the window refused the resolution, so the config keeps the screen it has.

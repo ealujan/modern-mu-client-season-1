@@ -260,6 +260,14 @@ TEST(PanelRegistryTest, CanOpenNeedsNoDialogOrThePanelFriendlyOne)
     EXPECT_TRUE(tested.panels.CanOpen(InventoryPanel));
 }
 
+// MuRet: the options panel is dialog 0x93 for the panels, which do not open while it is.
+TEST(PanelRegistryTest, CanOpenWaitsForTheOptionsPanel)
+{
+    Tested tested;
+    tested.dialogs.optionsPanel = true;
+    EXPECT_FALSE(tested.panels.CanOpen(InventoryPanel));
+}
+
 TEST(PanelRegistryTest, CanOpenStopsAtTheFirstBlockingPanel)
 {
     // The NPC shop is the first query: it does not reach the trade's.

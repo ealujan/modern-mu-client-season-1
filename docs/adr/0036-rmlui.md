@@ -155,7 +155,10 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   packet (`C1 F3 30`) goes when the old dialog sent it. What the client can change while it runs applies at once; the
   rest is saved to `muret-client.ini` when the panel closes and waits for the next start, which a line of the panel
   says. The host gets each event first (`GuiHost::Offer`) and what no window takes reaches the game; at the login the
-  account window gets no keys while the panel is open, and Esc closes an open list before the panel.
+  account window gets no keys while the panel is open, and Esc closes an open list before the panel. In the game, the
+  open panel (and its question after a new screen) holds the game as dialog `0x93` did (`Ui::DialogOpen`,
+  2026-12-14): the world takes no click, the cursor is the plain one, the old windows, the panel letters and Q, W and E
+  wait, and no panel opens.
 - **The panel's letters at the mockup's size (`mu-letter-size`).** A season1 `mu-text` draws the game's letters at the
   original's size unless its style sets `mu-letter-size`, an em in units of the windows' scale. Then it is drawn in the
   game's own font ([Video] FontFile), opened by `Render/Text`'s `FreeTypeRasterizer` at that em, never RmlUi's font
