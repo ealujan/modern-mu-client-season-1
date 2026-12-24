@@ -1,0 +1,115 @@
+<rml>
+<head>
+    <link type="text/rcss" href="misiones.rcss"/>
+</head>
+<body data-model="quest" data-class-al-lado="beside">
+<!-- The quest window: what the NPC says with its answers (1) or the list (2), and the character window's quest button. The
+     order of the elements is the draw's. Each thing that takes the mouse is its own zone, so the game clicks, and stands
+     the asked items' 3D, where the thing is; an answer is the exception: it takes the click at the row of its `top`. -->
+<div id="ventana" mu-zone="ventana">
+    <div data-if="window != 0">
+        <div id="panel"></div>
+        <div class="letra" id="titulo" data-if="titleShown">{{title}}</div>
+        <img id="titulo-raya" src="raya.png"/>
+    </div>
+    <!-- The cross: in the title's row with the list, as in the other windows, and in the foot with the dialog, because
+         there the game spends for the answers any click from the title down to the last of them. -->
+    <div id="cerrar" mu-zone="cerrar" data-class-al-pie="window == 1">
+        <div id="cerrar-fondo" data-if="window == 1" data-class-encima="closeHelpShown"></div>
+        <img data-if="window != 0" data-class-encima="closeHelpShown" src="cerrar.png"/>
+    </div>
+    <!-- The page: down to the window's foot in the list, and in the dialog to the first answer, which the game places. The
+         game cuts what the NPC says for its own letters, in the middle of a word too, so its lines (7 at most) are one
+         text again. -->
+    <div class="pagina" id="pagina-lista" data-if="window == 2"></div>
+    <div data-if="window == 1">
+        <div data-for="answer : answers">
+            <div>
+                <div class="pagina" id="pagina-dialogo" data-if="it_index == 0" data-style-height="(answer.top - 36) + 'dp'"></div>
+                <div class="respuesta" data-attr-kind="answer.kind" data-style-top="answer.top + 'dp'"></div>
+                <div class="letra respuesta-texto" data-attr-kind="answer.kind" data-style-top="answer.top + 'dp'">{{answer.text}}</div>
+            </div>
+        </div>
+    </div>
+    <div id="escrito" data-if="window != 0" data-class-en-lista="window == 2">
+        <img id="emblema" data-if="window == 2 || !finishShown" src="mision-emblema.png"/>
+        <p class="nombre" data-if="questNameShown && questName != ''">{{questName}}</p>
+        <p class="estado" data-if="state != ''">{{state}}</p>
+        <img id="nombre-raya" data-if="questNameShown && questName != ''" src="raya.png"/>
+        <p class="dicho" data-if="lines.size > 0">{{
+            (lines.size > 0 ? lines[0].text : '') + (lines.size > 1 ? lines[1].text : '') +
+            (lines.size > 2 ? lines[2].text : '') + (lines.size > 3 ? lines[3].text : '') +
+            (lines.size > 4 ? lines[4].text : '') + (lines.size > 5 ? lines[5].text : '') +
+            (lines.size > 6 ? lines[6].text : '')
+        }}</p>
+        <p class="anuncio" data-for="row : thirdTabLines">{{row.text}}</p>
+        <p class="estado" data-if="thirdTabCount != ''">{{thirdTabCount}}</p>
+    </div>
+    <div data-if="window == 1">
+        <!-- With the quest in progress, what it asks for. -->
+        <div data-if="finishShown">
+            <div class="corte" id="corte-pedido"></div>
+            <div class="letra rotulo" id="pedido">Lo que pide</div>
+        </div>
+        <!-- With it at hand, the zen it costs. -->
+        <div data-if="zenShown">
+            <div class="corte" id="corte-pie"></div>
+            <img id="moneda" src="inventario-moneda.png"/>
+            <div class="letra" id="zen">{{zenLabel}}</div>
+            <div class="letra" id="monto" data-attr-kind="zenKind">{{zenAmount}}</div>
+        </div>
+    </div>
+    <!-- The first item's box is the zone; the game puts each next one 25 lower. -->
+    <div id="objetos" mu-zone="objetos">
+        <div data-if="window == 1 && finishShown">
+            <div class="objeto" data-for="item : askedItems">
+                <div>
+                    <div class="lugar"></div>
+                    <div class="lugar-borde" data-attr-kind="item.kind"></div>
+                    <div class="objeto-nombre" data-attr-kind="item.kind"><p>{{item.text}}</p></div>
+                    <img class="marca" data-if="item.kind == 'tiene'" src="mision-tiene.png"/>
+                    <img class="marca falta" data-if="item.kind == 'falta'" src="mision-falta.png"/>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- The button that ends it: gold when everything is there, off while something is missing. -->
+    <div id="cumplir" mu-zone="terminar">
+        <div data-if="window == 1 && finishShown" data-attr-label="finishLabelKind">
+            <div class="cumplir-fondo" data-attr-kind="finish"></div>
+            <div class="cumplir-luz" data-attr-kind="finish"></div>
+            <div class="letra cumplir-nombre">{{finishLabel}}</div>
+        </div>
+    </div>
+    <!-- The list. The game opens only the first tab, so the other two are off. -->
+    <div data-if="window == 2">
+        <div class="letra pestana" id="pestana-0" data-class-elegida="tab == 0">{{tabName0}}</div>
+        <div class="letra pestana apagada" id="pestana-1" data-class-elegida="tab == 1">{{tabName1}}</div>
+        <div class="letra pestana apagada" id="pestana-2" data-class-elegida="tab == 2">{{tabName2}}</div>
+        <img class="pestana-raya" id="raya-0" data-if="tab == 0" src="pestana-raya.png"/>
+        <img class="pestana-raya" id="raya-1" data-if="tab == 1" src="pestana-raya.png"/>
+        <img class="pestana-raya" id="raya-2" data-if="tab == 2" src="pestana-raya.png"/>
+    </div>
+    <div class="zona-pestana" id="zona-0" mu-zone="pestana" mu-zone-index="0"></div>
+    <div class="zona-pestana" id="zona-1" mu-zone="pestana" mu-zone-index="1"></div>
+    <div class="zona-pestana" id="zona-2" mu-zone="pestana" mu-zone-index="2"></div>
+    <div class="zona-pestana" id="elegida-0" mu-zone="pestana-elegida" mu-zone-index="0"></div>
+    <div class="zona-pestana" id="elegida-1" mu-zone="pestana-elegida" mu-zone-index="1"></div>
+    <div class="zona-pestana" id="elegida-2" mu-zone="pestana-elegida" mu-zone-index="2"></div>
+    <div data-if="window != 0">
+        <div id="borde"></div>
+        <div id="ayuda-cerrar" data-if="closeHelpShown" data-class-al-pie="window == 1"><div class="ayuda">{{closeHelpText}}</div></div>
+    </div>
+</div>
+<!-- The character window's quest button, in that window's foot: a place of the screen, not of this window. -->
+<div id="boton" mu-zone="boton">
+    <div data-if="buttonShown">
+        <div class="boton-fondo" data-class-encima="buttonHelpShown"></div>
+        <div class="boton-luz" data-if="buttonOpen"></div>
+        <div class="boton-nombre" data-class-encima="buttonOpen || buttonHelpShown"><img src="mision-boton.png"/><div>Misiones</div></div>
+        <div id="ayuda-boton" data-if="buttonHelpShown"><div class="ayuda">{{buttonHelpText}}</div></div>
+        <img id="punta-boton" data-if="buttonHelpShown" src="punta.png"/>
+    </div>
+</div>
+</body>
+</rml>

@@ -200,6 +200,23 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   start 8 texels further left (their arrows stay), every slider is 88 texels wide, and the item glow's numbers are
   smaller (7 units) so that "13" sits inside its button's bevel.
 
+## What Step 5 added
+
+- **Sets, input that passes, a skin's own art and letters, and the example.** A window the game draws in several layers
+  (the bar) opens as one set from one skin, and a set that passes every press to the game refuses a document that would
+  take the mouse. A skin brings its PNGs ([ADR 0038](0038-skin-art-png.md)) and its letters (`@font-face` beside its
+  style sheet). `skins/ejemplo` redesigns the bar, the friends' windows and the inventory with them, and
+  `Client/assets/Interface/README.md` is the guide to changing a window. Its character window has the stats' "+" and
+  the close button in places of its own: their zones take the clicks there. Its quest and pet windows draw their two
+  buttons in that window's foot, and the quest's dialog has its close button under the answers, because the game spends
+  for them any click over the last one.
+- **season1 does not change: what was compared.** The real client's captures, against a `Main` of the base, cover the
+  bar's band at rest, the skill, the letter and the friends button with its window open: 100 % at 1024 x 768, and 75,
+  100 and 150 % at 1920 x 1080 (54 states, 52 at 0 pixels; the other 2 are the hover on a potion, where two runs of the
+  base differ as much in the animated 3D potion). They do not reach the helps or the skill list: for those the proof is
+  `test_bar_pixels`, which compares the documents with the recorded ported bar (14 states, each help and the open list
+  among them, at both resolutions, on OpenGL and SDL GPU).
+
 ## The measured costs
 
 Linux local build, Release, `libEngine.so` before and after this change, with RmlUi shared at `/opt/muret-deps` (the

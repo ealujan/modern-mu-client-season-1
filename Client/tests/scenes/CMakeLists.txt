@@ -67,4 +67,19 @@ target_compile_definitions(test_dialog_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${
 # handoff.txt (the drawings at two sizes), after.txt (what they leave in the DC), items.txt (the quest's asked items in 3D)
 # and presses.txt (the behavior scripts).
 target_compile_definitions(test_character_family_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The tooltips' recorded data (tests/data/tooltips/, tooltips Task 1): box-quads.txt and box-after.txt (the box of
+# 0x5af090 at two sizes, before it had a view).
+target_compile_definitions(test_tooltip_box PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The item, repair, pet and sale tooltips' recorded data (tests/data/tooltips/, tooltips Task 2): items-quads.txt,
+# items-after.txt, items-handoff.txt and items-presses.txt.
+target_compile_definitions(test_item_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The help overlays' recorded data (tests/data/tooltips/, tooltips Task 7): helps-quads.txt, helps-after.txt,
+# helps-handoff.txt and helps-presses.txt.
+target_compile_definitions(test_help_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The skill, status and set tooltips' recorded data (tests/data/tooltips/, tooltips Task 4): skills-quads.txt,
+# skills-after.txt, skills-handoff.txt and skills-presses.txt.
+target_compile_definitions(test_skill_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_character_view PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

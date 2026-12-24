@@ -1,0 +1,30 @@
+# ejemplo
+
+Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
+(`amigos.rcss`), el inventario (`inventario.rcss`) y las ventanas del personaje (`personaje.rcss`), de misiones
+(`misiones.rcss`) y de mascota (`mascota.rcss`). Las demás ventanas salen de season1.
+Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
+Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
+(o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
+
+Las ventanas de amigos comparten tres moldes: `marco-ventana.rml` (el marco con su título), `boton-ventana.rml` y
+`lista-barra.rml` (la barra de una lista). El lugar de cada cosa lo da el juego; la piel cambia cómo se ve.
+Lo que el jugador escribe en un campo sale con la letra del juego, porque el cursor se mide con ella.
+
+La ventana del personaje (`personaje.rml` y `personaje.rcss`) también es de esta piel. Sus `+` y su cruz están en
+otros lugares que en season1: el clic va con la zona, así que cada dibujo se mueve junto con la suya.
+
+Las ventanas de misiones (`misiones.rml` y `misiones.rcss`) y de mascota (`mascota.rml`, `mascota-cuervo.rml` y
+`mascota.rcss`) dibujan también sus dos botones, al pie de la del personaje: la zona `boton` de cada una dice dónde. En
+el diálogo de una misión la cruz está abajo, porque ahí el juego toma para las respuestas cualquier clic que caiga más
+arriba de la última. Sus PNG salen de `export-mision.js` y `export-mascota.js`.
+
+Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los PNG son dibujados para esta piel con
+`docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
+Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
+es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.
+Los retratos de la mascota tampoco son dibujos: son el Caballo Oscuro y el Cuervo Oscuro del juego
+(`Data/skill/DarkHorse.bmd` y `darkspirit.bmd`), con sus texturas. `mascota-caballo.png` y `mascota-cuervo.png` van en
+color; `mascota-sin-caballo.png` y `mascota-sin-cuervo.png` son su silueta, como las de las cajas vacías, para cuando falta la
+mascota. Los cuatro salen de
+`docs/superpowers/mockups/skin-ejemplo/retratos-mascota.js`, que dice al principio cómo volver a hacerlos.

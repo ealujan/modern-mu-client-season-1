@@ -1,8 +1,10 @@
 #include "Gui/GuiHost.h"
 
+#include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/Texture.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiModel.h"
 #include "Gui/GuiUnits.h"
@@ -46,6 +48,7 @@ namespace
 {
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
+constexpr Core::PixelSize FourK{3840, 2160};
 // A dp is a reference unit: at 1920 × 1080 the Center canvas is 1,440 × 1,080, 2.25 pixels a unit, 240 from the left.
 constexpr float FullHdUnit = 2.25f;
 constexpr float FullHdCenterLeft = 240.0f;
@@ -118,6 +121,24 @@ bool IsGuiImageSlot(std::uint16_t slot)
 {
     return slot >= Render::FirstGuiImageTextureSlot.value &&
            slot < Render::FirstGuiImageTextureSlot.value + Render::GuiImageTextureSlotCount;
+}
+
+// The texture's rows of texels inside `uv`.
+std::vector<std::uint8_t> Texels(const Data::Textures::Texture& texture, const Bounds& uv)
+{
+    constexpr std::size_t Channels = 4;
+    const auto width = static_cast<float>(texture.textureWidth);
+    const auto height = static_cast<float>(texture.textureHeight);
+    const auto left = static_cast<std::size_t>(std::lround(uv.min.x * width));
+    const auto right = static_cast<std::size_t>(std::lround(uv.max.x * width));
+    const auto bottom = static_cast<std::size_t>(std::lround(uv.max.y * height));
+    std::vector<std::uint8_t> texels;
+    for (auto row = static_cast<std::size_t>(std::lround(uv.min.y * height)); row < bottom; ++row)
+    {
+        const auto* at = texture.pixels.data() + (row * static_cast<std::size_t>(width) + left) * Channels;
+        texels.insert(texels.end(), at, at + (right - left) * Channels);
+    }
+    return texels;
 }
 
 class GuiHostTest : public ::testing::Test
@@ -198,6 +219,99 @@ protected:
         return static_cast<std::size_t>(std::ranges::count_if(
             m_sink.lines, [text, other](const std::string& line)
             { return line.find(text) != std::string::npos && line.find(other) != std::string::npos; }));
+    }
+
+    // Whether the texture is the 4 × 1 picture of the test skin propia.
+    [[nodiscard]] bool PngSizeIs4By1(Render::TextureSlot slot) const
+    {
+        const auto texture = m_store.Find(slot);
+        return texture.has_value() && texture->texture.textureWidth == 4 && texture->texture.textureHeight == 1;
+    }
+
+    // The commands drawn with a texture that is not propia's picture: the pages RmlUi generated for its letters.
+    [[nodiscard]] std::vector<Render::GuiDrawCommand> LetterCommands() const
+    {
+        std::vector<Render::GuiDrawCommand> letters;
+        for (const Render::GuiDrawCommand& command : m_list.Commands())
+        {
+            if (command.texture.has_value() && IsGuiImageSlot(command.texture->value) &&
+                !PngSizeIs4By1(*command.texture))
+            {
+                letters.push_back(command);
+            }
+        }
+        return letters;
+    }
+
+    // The texels under each glyph of the letter commands, as their slots hold them now: what drawing the list shows.
+    [[nodiscard]] std::vector<std::vector<std::uint8_t>> LetterTexels() const
+    {
+        constexpr std::size_t QuadIndices = 6;
+        std::vector<std::vector<std::uint8_t>> glyphs;
+        for (const Render::GuiDrawCommand& command : LetterCommands())
+        {
+            const auto page = m_store.Find(*command.texture);
+            const auto vertices = m_list.Vertices(command.mesh);
+            const auto indices = m_list.Indices(command.mesh);
+            for (std::size_t first = 0; first + QuadIndices <= indices.size(); first += QuadIndices)
+            {
+                Bounds uv;
+                for (std::size_t at = first; at < first + QuadIndices; ++at)
+                {
+                    uv.min = glm::min(uv.min, vertices[indices[at]].uv);
+                    uv.max = glm::max(uv.max, vertices[indices[at]].uv);
+                }
+                glyphs.push_back(page.has_value() ? Texels(page->texture, uv) : std::vector<std::uint8_t>{});
+            }
+        }
+        return glyphs;
+    }
+
+    // How tall the letters of the last draw are, in pixels.
+    [[nodiscard]] float LetterHeight() const
+    {
+        Bounds bounds;
+        for (const Render::GuiDrawCommand& command : LetterCommands())
+        {
+            for (const Render::GuiVertex& vertex : m_list.Vertices(command.mesh))
+            {
+                bounds.min = glm::min(bounds.min, vertex.position + command.translation);
+                bounds.max = glm::max(bounds.max, vertex.position + command.translation);
+            }
+        }
+        return bounds.max.y - bounds.min.y;
+    }
+
+    // Each glyph quad is as many pixels as the page's texels its uv covers: nothing is stretched.
+    void ExpectLettersAreDrawnOneToOne() const
+    {
+        constexpr std::size_t QuadIndices = 6;
+        const std::vector<Render::GuiDrawCommand> letters = LetterCommands();
+        ASSERT_FALSE(letters.empty());
+        for (const Render::GuiDrawCommand& command : letters)
+        {
+            const auto page = m_store.Find(*command.texture);
+            ASSERT_TRUE(page.has_value());
+            const auto vertices = m_list.Vertices(command.mesh);
+            const auto indices = m_list.Indices(command.mesh);
+            for (std::size_t first = 0; first + QuadIndices <= indices.size(); first += QuadIndices)
+            {
+                Bounds position;
+                Bounds uv;
+                for (std::size_t at = first; at < first + QuadIndices; ++at)
+                {
+                    const Render::GuiVertex& vertex = vertices[indices[at]];
+                    position.min = glm::min(position.min, vertex.position);
+                    position.max = glm::max(position.max, vertex.position);
+                    uv.min = glm::min(uv.min, vertex.uv);
+                    uv.max = glm::max(uv.max, vertex.uv);
+                }
+                EXPECT_NEAR(position.max.x - position.min.x,
+                            (uv.max.x - uv.min.x) * static_cast<float>(page->texture.textureWidth), 1.0f);
+                EXPECT_NEAR(position.max.y - position.min.y,
+                            (uv.max.y - uv.min.y) * static_cast<float>(page->texture.textureHeight), 1.0f);
+            }
+        }
     }
 
     // Opened, laid out and drawn once on the 640 × 480 Center canvas.
@@ -752,6 +866,143 @@ TEST_F(GuiHostTest, EachWindowListsTheFilesItReadAndItsArtTheLastDrawnFirst)
     EXPECT_EQ(files[1].window, plain);
     EXPECT_EQ(files[1].skinFiles, std::vector<std::string>{"plain.rml"});
     EXPECT_TRUE(files[1].art.empty());
+}
+
+// The test skin propia: propia.rml has an image of its folder and "Maná" in the letters of its style sheet.
+constexpr std::string_view PropiaDocument = "skins/propia/propia.rml";
+
+TEST_F(GuiHostTest, ASkinsImageDrawsItsArt)
+{
+    const WindowId window = OpenAndDraw(PropiaDocument);
+
+    const std::vector<GuiWindowFiles> files = m_host->OpenFiles();
+    ASSERT_EQ(files.size(), 1u);
+    EXPECT_EQ(files[0].window, window);
+    EXPECT_EQ(files[0].art, std::vector<std::string>{"skins/propia/cuadro.png"});
+    ASSERT_FALSE(m_list.Commands().empty());
+    const bool drawn = std::ranges::any_of(m_list.Commands(), [this](const Render::GuiDrawCommand& command)
+                                           { return command.texture.has_value() && PngSizeIs4By1(*command.texture); });
+    EXPECT_TRUE(drawn);
+}
+
+TEST_F(GuiHostTest, ASkinsLettersLoadFromBesideItsStyleSheet)
+{
+    OpenAndDraw(PropiaDocument);
+
+    const bool warned =
+        std::ranges::any_of(m_sink.levels, [](Core::LogLevel level)
+                            { return level == Core::LogLevel::Warning || level == Core::LogLevel::Error; });
+    EXPECT_FALSE(warned);
+    const std::vector<GuiWindowFiles> files = m_host->OpenFiles();
+    ASSERT_EQ(files.size(), 1u);
+    EXPECT_NE(std::ranges::find(files[0].skinFiles, "skins/propia/letra.ttf"), files[0].skinFiles.end());
+    EXPECT_FALSE(LetterCommands().empty());
+}
+
+// propia's letters with characters propia.rml does not use: RmlUi makes the font's page again to add them.
+constexpr std::string_view NewLettersDocument = "skins/propia/nuevas.rml";
+
+// The list is drawn after every window has written into it: the letters of the first window must still be in the slot
+// its commands name when the second one has made the page again (RmlUi releases the old page there and then).
+TEST_F(GuiHostTest, LettersDrawnBeforeAPageIsMadeAgainStayInTheirSlot)
+{
+    const WindowId first = OpenAndDraw(PropiaDocument);
+    m_list.ClearCommands();
+    m_host->Update();
+    m_host->Render(first, CenterOf(Render::ReferenceScreen), m_list);
+    const std::vector<std::vector<std::uint8_t>> alone = LetterTexels();
+    ASSERT_FALSE(alone.empty());
+    m_list.ClearCommands();
+
+    const auto second = m_host->OpenDocument(NewLettersDocument);
+    ASSERT_TRUE(second.HasValue()) << second.Error();
+    m_host->Update();
+    m_host->Render(first, CenterOf(Render::ReferenceScreen), m_list);
+    const std::size_t firstLetters = LetterCommands().size();
+    m_host->Render(second.Value(), CenterOf(Render::ReferenceScreen), m_list);
+
+    ASSERT_GT(LetterCommands().size(), firstLetters) << "the second window drew no letters";
+    std::vector<std::vector<std::uint8_t>> together = LetterTexels();
+    together.resize(alone.size());
+    EXPECT_TRUE(together == alone) << "the first window's letters changed under its commands";
+}
+
+// The page that was replaced is given back once the list that used it has been drawn: nothing stays behind.
+TEST_F(GuiHostTest, AReplacedLetterPageIsReleasedAfterItsListIsDrawn)
+{
+    const WindowId first = OpenAndDraw(PropiaDocument);
+    const auto second = m_host->OpenDocument(NewLettersDocument);
+    ASSERT_TRUE(second.HasValue()) << second.Error();
+    m_host->Update();
+    m_host->Render(second.Value(), CenterOf(Render::ReferenceScreen), m_list);
+    const std::size_t drawing = m_store.Size();
+    m_list.ClearCommands();
+
+    m_host->Update();
+    m_host->Render(first, CenterOf(Render::ReferenceScreen), m_list);
+    m_host->Render(second.Value(), CenterOf(Render::ReferenceScreen), m_list);
+
+    // The picture and one page of letters.
+    EXPECT_EQ(m_store.Size(), 2u) << "while drawing there were " << drawing;
+}
+
+// Closing a window or resizing the screen before its list is drawn leaves no page behind either.
+TEST_F(GuiHostTest, ClosingAndResizingBeforeTheListIsDrawnLeaveNoPage)
+{
+    const WindowId first = OpenAndDraw(PropiaDocument);
+    const auto second = m_host->OpenDocument(NewLettersDocument);
+    ASSERT_TRUE(second.HasValue()) << second.Error();
+    m_host->Update();
+    m_host->Render(second.Value(), CenterOf(Render::ReferenceScreen), m_list);
+
+    m_host->Close(second.Value());
+    m_host->Resize(FullHd);
+    m_list.ClearCommands();
+    m_host->Update();
+    m_host->Render(first, CenterOf(FullHd), m_list);
+    m_list.ClearCommands();
+    m_host->Update();
+
+    // The picture, and the pages of the two sizes of the letters that the font keeps.
+    EXPECT_LE(m_store.Size(), 3u);
+    m_host.reset();
+    EXPECT_EQ(m_store.Size(), 0u);
+}
+
+// Saving the style sheet while playing: it reads "letra.ttf" again, from the folder of the document.
+TEST_F(GuiHostTest, ASkinsStyleReloadedFindsItsLettersBesideIt)
+{
+    const WindowId window = OpenAndDraw(PropiaDocument);
+    m_sink.levels.clear();
+
+    const Core::Expected<void, std::string> reloaded = m_host->ReloadStyle(window);
+
+    EXPECT_TRUE(reloaded.HasValue()) << (reloaded.HasValue() ? "" : reloaded.Error());
+    const bool warned =
+        std::ranges::any_of(m_sink.levels, [](Core::LogLevel level)
+                            { return level == Core::LogLevel::Warning || level == Core::LogLevel::Error; });
+    EXPECT_FALSE(warned);
+}
+
+// At 4K the Hud's unit is the ceiling, 2 at 100 % and 3 at 150 %, so the letters grow by half (ScreenLayout).
+TEST_F(GuiHostTest, ASkinsLettersFollowTheScale)
+{
+    m_host->Resize(FourK);
+    const WindowId window = OpenOn(PropiaDocument, HudOf(FourK));
+    m_host->Update();
+    m_host->Render(window, HudOf(FourK), m_list);
+    const float atFullSize = LetterHeight();
+    ASSERT_GT(atFullSize, 0.0f);
+    ExpectLettersAreDrawnOneToOne();
+
+    const Tests::ScopedInterfaceScale larger(150);
+    m_host->Resize(FourK);
+    m_host->Update();
+    m_list.ClearCommands();
+    m_host->Render(window, HudOf(FourK), m_list);
+
+    EXPECT_NEAR(LetterHeight(), atFullSize * 1.5f, 1.0f);
+    ExpectLettersAreDrawnOneToOne();
 }
 
 // pixeles.rml's zone `zona` and its picture: the login window's 329 × 245 pixels at (347, 348), in the area pixels of

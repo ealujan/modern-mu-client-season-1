@@ -7,7 +7,7 @@
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
-#include "Tooltips/GameTooltips.h"
+#include "Tooltips/TooltipBox.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Tooltips/ItemTooltipParts.h"
 #include "Items/ItemPrice.h"

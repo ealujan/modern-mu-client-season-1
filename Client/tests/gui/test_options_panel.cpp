@@ -20,6 +20,7 @@
 #include "Gui/MessageWindows.h"
 #include "Gui/OldWindowDocuments.h"
 #include "Gui/SelectionWindows.h"
+#include "Gui/TooltipWindows.h"
 #include "Gui/GuiModel.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
@@ -962,7 +963,7 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
 // the pet's, the quest's, the party's, the commands', the duel's, the guild's and the old windows' (social), the
 // login's seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's
 // models), the two loading screens' (front end Task 8), the chat's two (chat Task 5), the messages' (chat Task 7), the
-// notices' (chat Task 9) and the heads' (chat Task 11).
+// notices' (chat Task 9), the heads' (chat Task 11) and the tooltips' four.
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -983,6 +984,10 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     DuelModel duel;
     GuildModel guild;
     OldWindowsModel oldWindows;
+    TooltipModel itemTooltip{TooltipDocument::Item};
+    TooltipModel skillTooltip{TooltipDocument::Skill};
+    TooltipModel setTooltip{TooltipDocument::Set};
+    TooltipModel helps{TooltipDocument::Helps};
     ChatLogModel chatLog;
     ChatInputModel chatInput;
     MessagesModel messages;
@@ -1000,10 +1005,14 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(selection, nullptr);
     const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
     ASSERT_NE(loading, nullptr);
-    const std::array<ModelContract, 35> models{{{m_model, OptionsActions},
+    const std::string itemTooltipNotes = TooltipContractNotesOf(TooltipDocument::Item);
+    const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
+    const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
+    const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
+    const std::array<ModelContract, 39> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
-                                                {inventory.Model(), {}},
+                                                {inventory.Model(), {}, {}, InventoryContractNotes},
                                                 {character.Model(), {}, {}, CharacterContractNotes},
                                                 {pet.Model(), {}, {}, PetContractNotes},
                                                 {quest.Model(), {}, {}, QuestContractNotes},
@@ -1031,6 +1040,10 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {selection->balloons->Model(), {}},
                                                 {loading->loading->Model(), {}},
                                                 {loading->worldLoading->Model(), {}},
+                                                {itemTooltip.Model(), {}, {}, itemTooltipNotes},
+                                                {skillTooltip.Model(), {}, {}, skillTooltipNotes},
+                                                {setTooltip.Model(), {}, {}, setTooltipNotes},
+                                                {helps.Model(), {}, {}, helpsNotes},
                                                 {chatLog.Model(), {}, {}, ChatLogContractNotes},
                                                 {chatInput.Model(), {}, {}, ChatInputContractNotes},
                                                 {messages.Model(), {}, {}, MessagesContractNotes},

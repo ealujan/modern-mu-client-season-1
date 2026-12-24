@@ -77,13 +77,13 @@ game/Scenes/FrameScript.h	55	game/Scenes	game/Scenes	high	scenes: the frame scri
 game/Scenes/GameDrawStages.cpp	266	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameDrawStages.h	20	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.cpp	81	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameFrame.h	171	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameFrame.h	154	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/LoginSceneGui.cpp	166	game/Scenes	game/Scenes	high	the login scene opens, shows and closes its documents (front end Task 4)
 game/Scenes/StageProfile.cpp	30	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/StageProfile.h	25	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
-game/Scenes/GameInterfacePass.cpp	580	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameInterfacePass.cpp	569	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameObjectStep.cpp	349	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameStages.h	243	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameStages.h	223	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.cpp	286	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.h	19	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameWorldPass.cpp	461	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
@@ -785,10 +785,13 @@ game/Ui/DialogRows.h	31	game/Ui	game/Ui	high	the dialogs family: a text of 0x62d
 game/Ui/DialogView.h	245	game/Ui	game/Ui	high	the dialog model that the game fills and season1 documents show
 game/Ui/DialogZones.cpp	49	game/Ui	game/Ui	high	where the dialogs' documents put the buttons the game tests the mouse on
 game/Ui/DialogZones.h	43	game/Ui	game/Ui	high	where the dialogs' documents put the buttons the game tests the mouse on
+game/Tooltips/TooltipBox.cpp	401	game/Tooltips	game/Tooltips	high	0x5af090, the box of every tooltip and help, and its view (tooltips Task 1)
+game/Tooltips/TooltipBox.h	56	game/Tooltips	game/Tooltips	high	0x5af090, the box of every tooltip and help, and its view (tooltips Task 1)
 game/Ui/HelpView.h	17	game/Ui	game/Ui	high	a help as a view that the character, pet and quest windows fill and their documents show (character Task 3)
 game/Ui/ItemMarks.cpp	69	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/ItemMarks.h	38	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/SlidesView.h	54	game/Ui	game/Ui	high	the Slide.bmd banner as plain data and the port to its document (chat Task 8)
+game/Ui/TooltipView.h	88	game/Ui	game/Ui	high	a tooltip's box as a view that Tooltips fills and a season1 document shows (tooltips Task 1)
 game/Ui/WindowZones.cpp	53	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
 game/Ui/WindowZones.h	41	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
 game/WorldObjects/EventMapObjectFrame.cpp	385	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
@@ -910,8 +913,8 @@ game/Kernel/GameProjection.cpp	109	game/Kernel	game/Kernel	high	the screen proje
 game/Kernel/GameProjection.h	48	game/Kernel	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
 game/Actors/Drawing/GameRibbonCreation.cpp	91	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
 game/Actors/Drawing/GameRibbonCreation.h	31	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
-game/Scenes/GameScene.cpp	513	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
-game/Scenes/GameScene.h	329	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
+game/Scenes/GameScene.cpp	497	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
+game/Scenes/GameScene.h	120	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameSceneLogic.cpp	484	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Effects.Models (5 vs 1 o
 game/Scenes/GameSceneMovement.cpp	270	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to WorldObjects (3 vs 1 own
 game/Scenes/GameSceneTail.cpp	290	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
@@ -923,8 +926,8 @@ game/Social/GameSocialSteps.h	36	game/Social	game/Social	high	trade, party, duel
 game/Kernel/GameTailDrawingPrimitives.h	33	game/Kernel	game/Kernel	high	the draw tail's blend and quad, shared by the characters, the joints and the tail (AR4.5 design: below them, beside DrawTailState)
 game/Scenes/GameTailPasses.cpp	117	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
 game/Scenes/GameTailPasses.h	44	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
-game/Tooltips/GameTooltips.cpp	611	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
-game/Tooltips/GameTooltips.h	52	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
+game/Tooltips/GameTooltips.cpp	458	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
+game/Tooltips/GameTooltips.h	38	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Hud/GameUi.cpp	2794	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Hud/GameUi.h	108	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Ui/GameWindowDrawing.cpp	272	game/Ui	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
@@ -1322,6 +1325,8 @@ game/Scenes/TestScene.cpp	55	game/Scenes	game/Scenes	high	scene machine: IScene/
 game/Scenes/TestScene.h	48	game/Scenes	game/Scenes	high	scene machine: IScene/SceneManager/transitions/loop timing (CL5.4)
 engine/Render/Frame/TextCacheDrawer.cpp	62	engine/Render/Frame	engine/Render/Frame	high	the scene to GL frame contract, below the scenes (AR1.1)
 engine/Render/Frame/TextCacheDrawer.h	48	engine/Render/Frame	engine/Render/Frame	high	the scene to GL frame contract, below the scenes (AR1.1)
+engine/Render/TooltipFrame.cpp	24	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/TooltipFrame.h	15	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Models/TextureMetadata.h	24	engine/Models	engine/Models	high	the CPU size and components of a decoded texture, which IModelLibrary returns (AR1.1)
 game/Assets/TextureSets.h	540	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
 game/Tooltips/TooltipLines.h	64	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
@@ -1435,7 +1440,7 @@ game/Ui/GameDialogs.h	209	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|
 game/Ui/GameText.cpp	120	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/GameText.h	46	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/GameUiState.h	189	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/GameHudContext.h	121	game/Ui	game/Ui	high	what the HUD hands the windows it draws, shared by every module with a window (AR4.4 design)
+game/Ui/GameHudContext.h	126	game/Ui	game/Ui	high	what the HUD hands the windows it draws, shared by every module with a window (AR4.4 design)
 game/Ui/GameKeys.cpp	32	game/Ui	game/Ui	high	the keys the UI latches and the old windows' keys, which every module with a window reads (AR4.5 design: out of the HUD)
 game/Ui/GameKeys.h	56	game/Ui	game/Ui	high	the keys the UI latches and the old windows' keys, which every module with a window reads (AR4.5 design: out of the HUD)
 game/Ui/GameUiContext.h	141	game/Ui	game/Ui	high	what the UI step hands the windows it steps, shared by every module with a window (AR4.4 design)
@@ -1897,6 +1902,8 @@ game/Gui/SelectionFields.h	214	game/Gui	game/Gui	high	the selection's four model
 game/Gui/SelectionFields.cpp	119	game/Gui	game/Gui	high	the selection's four models' fields for the documents (front end Task 6)
 game/Gui/SelectionWindows.h	35	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
 game/Gui/SelectionWindows.cpp	47	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
+game/Gui/TooltipWindows.cpp	210	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
+game/Gui/TooltipWindows.h	128	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
 game/Scenes/CharacterSelectSceneGui.cpp	200	game/Scenes	game/Scenes	high	the selection scene opens, shows and closes its documents (front end Task 6)
 game/Scenes/GameSceneHudNotices.cpp	70	game/Scenes	game/Scenes	high	the notices' documents in the game scene's draw and their opening (chat Task 9)
 game/Scenes/SceneHudNotices.h	29	game/Scenes	game/Scenes	high	the notices' documents in a scene's draw (chat Task 9)
@@ -1907,3 +1914,4 @@ game/Gui/BubbleWindows.cpp	290	game/Gui	game/Gui	high	the bubbles' and the shop 
 game/Gui/BubbleWindows.h	197	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
 game/Scenes/GameSceneBubbles.cpp	80	game/Scenes	game/Scenes	high	the heads' documents in the game scene's draw and their opening (chat Task 11)
 game/Scenes/SceneBubbles.h	43	game/Scenes	game/Scenes	high	the heads' documents in a scene's draw (chat Task 11)
+game/Scenes/GameSceneTooltips.cpp	58	game/Scenes	game/Scenes	high	scene 5: the tooltips' documents opened at Enter, closed at Leave, with their port for the HUD

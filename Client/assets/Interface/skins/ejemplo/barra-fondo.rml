@@ -1,0 +1,33 @@
+<rml>
+<head>
+    <link type="text/rcss" href="barra.rcss"/>
+</head>
+<body data-model="bar">
+<!-- The panel and what never changes, under the potions the game draws. -->
+<img id="panel" src="panel.png"/>
+<img id="hueco-xp" src="hueco-xp.png"/>
+<img id="hueco-vida" src="hueco.png"/>
+<img id="hueco-mana" src="hueco.png"/>
+<img id="hueco-ag" src="hueco-ag.png"/>
+<img class="casillero" id="casillero-0" src="casillero.png"/>
+<img class="casillero" id="casillero-1" src="casillero.png"/>
+<img class="casillero" id="casillero-2" src="casillero.png"/>
+<div class="texto tecla" id="tecla-0">Q</div>
+<div class="texto tecla" id="tecla-1">W</div>
+<div class="texto tecla" id="tecla-2">E</div>
+<img id="plinto" src="plinto.png"/>
+<img class="disco" id="disco-grupo" src="disco.png"/>
+<img class="disco" id="disco-personaje" src="disco.png"/>
+<img class="disco" id="disco-inventario" src="disco.png"/>
+<img class="disco" id="disco-comandos" src="disco.png"/>
+<img class="icono icono-grupo" src="grupo.png"/>
+<img class="icono icono-personaje" src="personaje.png"/>
+<img class="icono icono-inventario" src="inventario.png"/>
+<img class="icono icono-comandos" src="comandos.png"/>
+<img class="boton" id="amigos" src="boton.png"/>
+<img class="boton" id="clan" src="boton.png"/>
+<img id="carta" src="carta.png"/>
+<div class="texto nombre" id="nombre-amigos">Amigos</div>
+<div class="texto nombre" id="nombre-clan">Clan</div>
+</body>
+</rml>

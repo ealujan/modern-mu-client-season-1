@@ -24,8 +24,9 @@
 #include <string>
 #include <utility>
 
-// A family's season1 documents open in a GUI host over the repository's skins and Data, with the fake rasterizer's
-// letters (6 columns, 13 rows) for their helps, or other letters of that size (CodedLetters) (interface step 6, S3).
+// A family's documents (season1's, or another skin's) open in a GUI host over the repository's skins and Data, with the
+// fake rasterizer's letters (6 columns, 13 rows) for their helps, or other letters of that size (CodedLetters)
+// (interface step 6, S3).
 namespace Client::Tests
 {
 inline Render::CanvasTransform HudOf(Core::PixelSize screen)

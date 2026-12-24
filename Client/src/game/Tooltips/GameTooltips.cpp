@@ -1,19 +1,14 @@
 #include "Tooltips/GameTooltips.h"
 
-#include "Render/CanvasTransform.h"
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
+#include "Render/CanvasTransform.h"
+#include "Tooltips/TooltipBox.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/TextTable.h"
-#include "Math/X87.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
-#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
 #include "Player/ItemSetOptionList.h"
@@ -49,21 +44,9 @@ namespace Client::Tooltips
 namespace
 {
 using Render::BlendMode;
-using Render::Color;
 
-// 0x6ba26c: the box line is 1.1 times its height.
-constexpr float LineHeightInverse = 0.90909088f;
-// 0x6b8830: how far each line moves down, in lines.
-constexpr float LineAdvance = 1.1f;
-// 0x6b8a44 and 0x6b8818: the width margin and what is subtracted from the text box.
-constexpr double WidthMargin = 4.0;
-constexpr double TextBoxMargin = 2.0;
-// Bits 0x3f4ccccd.
-constexpr float BackgroundAlpha = 0.8f;
-// 0x5af36f: the 0x467060 mode that all the bodies use, centered in the box, and the one of 0x5af9b0, against the edge.
-constexpr std::int32_t LeftAlignedMode = 1;
+// 0x5af36f: the 0x467060 mode that all the bodies use, centered in the box.
 constexpr std::int32_t CenteredMode = 2;
-constexpr std::int32_t RightAlignedMode = 3;
 // 0x40e850: the set window, 0x78 wide, at (x + 0x5f, y + 0x28) of the inventory, with background 0x64.
 // 0x5f7dfe: the warning of selling something valuable, and the dialog's item box (0x6ba6ac, 0x6ba458, 0x6ba630 and
 // 0x6ba6a8) where the mouse shows the cursor item's tooltip at (0x109, 0x78).
@@ -117,13 +100,6 @@ constexpr std::uint8_t NoSetOption = 0xff;
 constexpr std::size_t SetWindowFirstLine = 3;
 constexpr std::size_t SetLabelFirstLine = 4;
 
-using Math::Truncate;
-
-Render::Text::FontKind FontOf(std::int32_t bold)
-{
-    return bold != 0 ? Render::Text::FontKind::Bold : Render::Text::FontKind::Normal;
-}
-
 std::string_view TextOrEmpty(std::span<const char> bytes)
 {
     std::size_t size = 0;
@@ -136,88 +112,6 @@ Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& c
                                                      std::string_view where)
 {
     return Ui::TextOrError(context.texts, index, where);
-}
-
-// glColor3f of the switch at 0x5af368 (the table at 0x5af4f4); with a color above 10, whatever is there.
-void SetLineColor(Render::SpriteBatch& sprites, std::int32_t color)
-{
-    const auto rgb = [&sprites](float red, float green, float blue)
-    { sprites.SetColor(Color{red, green, blue, 1.0f}); };
-    switch (color)
-    {
-    case TooltipWhite:
-    case TooltipWhiteOnBlue:
-    case TooltipWhiteOnRed:
-    case TooltipWhiteOnTeal:
-    case TooltipGreenOnRed:
-        rgb(1.0f, 1.0f, 1.0f);
-        return;
-    case TooltipBlue:
-        rgb(0.5f, 0.7f, 1.0f);
-        return;
-    case TooltipRed:
-        rgb(1.0f, 0.2f, 0.1f);
-        return;
-    case TooltipGold:
-        rgb(1.0f, 0.8f, 0.1f);
-        return;
-    case TooltipGreen:
-        rgb(0.1f, 1.0f, 0.5f);
-        return;
-    case TooltipPurple:
-        rgb(1.0f, 0.1f, 1.0f);
-        return;
-    case TooltipGray:
-        rgb(0.4f, 0.4f, 0.4f);
-        return;
-    default:
-        return;
-    }
-}
-
-// 0x5af3d7..0x5af42c: the text at −1 (0x5af359) and the background of colors 5, 7, 8 and 9.
-Render::Text::TextColors LineColors(std::int32_t color)
-{
-    switch (color)
-    {
-    case TooltipWhiteOnBlue:
-        return {.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xff0000a0u}};
-    case TooltipWhiteOnRed:
-        return {.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xffa00000u}};
-    case TooltipWhiteOnTeal:
-        return {.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xff0066a0u}};
-    case TooltipGreenOnRed:
-        return {.text = Render::PackedColor{0xff00ff00u}, .background = Render::PackedColor{0xffc83c3cu}};
-    default:
-        return {.text = Render::PackedColor{0xffffffffu}};
-    }
-}
-
-// 0x465950(x, y, text, box, 0, mode, 0, 0x280) → 0x467060: a box of `boxPixels` columns starting at _ftol(x · rx),
-// with the background (0x6c8e64) over all of it (ITextDrawer::DrawColumns, like the inventory title, Q-C710). Mode 1
-// (0x467102..0x467119) puts the text at column 0 of a box of exactly `boxPixels`: against its left edge; mode 2
-// (0x46711b..0x467132), at column (box − cx) / 2, with the box of Render::Text::CenterInBox; mode 3
-// (0x467134..0x467144), at column box − cx of a box of exactly `boxPixels`: against its right edge. Returns how far it
-// moves down: cy / ry, half if it starts with '\n'.
-double DrawLine(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
-                std::int32_t boxPixels, std::int32_t mode)
-{
-    const Core::PixelSize screen = context.sprites.Screen();
-    const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, text);
-    const Render::Text::TextStyle style{.font = context.hud.dcFont, .colors = context.hud.textColors};
-    if (mode == LeftAlignedMode)
-    {
-        context.text.DrawColumns(x, y, text, style, 0, boxPixels);
-    }
-    else if (mode == CenteredMode)
-    {
-        const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(boxPixels, extent.width);
-        context.text.DrawColumns(x, y, text, style, -placed.textColumn, placed.width);
-    }
-    else
-        context.text.DrawColumns(x, y, text, style, extent.width - boxPixels, boxPixels);
-    const double rows = static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(screen));
-    return !text.empty() && text.front() == '\n' ? rows / 2.0 : rows;
 }
 
 // The "\n" lines and the "%s %s" title of the set window (0x40e94b.. and 0x40ea9e..).
@@ -359,147 +253,7 @@ Kernel::ItemState* HoveredItemOf(Kernel::WorldState& world)
     return nullptr;
 }
 
-struct TooltipMeasure
-{
-    float widest = 0.0f;
-    std::int32_t full = 0;
-    std::int32_t half = 0;
-    std::int32_t cy = 0;
-    std::int32_t count = 0;
-};
-
-// 0x5af0c5..0x5af139: the measure, up to the first empty line.
-TooltipMeasure MeasureTheLines(Ui::GameHudContext& context, std::int32_t count)
-{
-    const TooltipLines& lines = context.hud.tooltip;
-    TooltipMeasure measure{.count = count};
-    for (std::int32_t i = 0; i < count; ++i)
-    {
-        const auto line = static_cast<std::size_t>(i);
-        if (lines.text[line].empty())
-        {
-            measure.count = i;
-            break;
-        }
-        context.hud.dcFont = FontOf(lines.bold[line]);
-        const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, lines.text[line]);
-        if (measure.widest < static_cast<float>(extent.width))
-            measure.widest = static_cast<float>(extent.width);
-        measure.cy = extent.height;
-        if (lines.text[line].front() == '\n')
-            ++measure.half;
-        else
-            ++measure.full;
-    }
-    return measure;
-}
-
-struct TooltipFrame
-{
-    std::int32_t left = 0;
-    std::int32_t top = 0;
-    float width = 0.0f;
-    float height = 0.0f;
-};
-
-// 0x5af1f5..0x5af2da: the four edges and the background, without texture.
-void DrawTheFrame(Render::SpriteBatch& sprites, const TooltipFrame& frame)
-{
-    sprites.SetColor(Color{0.0f, 0.0f, 0.0f, 1.0f});
-    const auto top = static_cast<float>(static_cast<double>(frame.top) - 1.0);
-    const auto edge = static_cast<float>(static_cast<double>(frame.left) - 1.0);
-    const auto tall = static_cast<float>(static_cast<double>(frame.height) + 1.0);
-    sprites.ColorQuad(edge, top, static_cast<float>(static_cast<double>(frame.width) + 1.0), 1.0f);
-    sprites.ColorQuad(edge, top, 1.0f, tall);
-    sprites.ColorQuad(static_cast<float>(static_cast<double>(edge) + static_cast<double>(frame.width) + 1.0), top, 1.0f,
-                      tall);
-    sprites.ColorQuad(edge, static_cast<float>(static_cast<double>(top) + static_cast<double>(frame.height) + 1.0),
-                      static_cast<float>(static_cast<double>(frame.width) + 2.0), 1.0f);
-    sprites.SetColor(Color{0.0f, 0.0f, 0.0f, BackgroundAlpha});
-    sprites.ColorQuad(static_cast<float>(frame.left), static_cast<float>(frame.top), frame.width, frame.height);
-    sprites.EnableTexture();
-}
-
-struct TooltipText
-{
-    std::int32_t count = 0;
-    std::int32_t left = 0;
-    std::int32_t top = 0;
-    std::int32_t boxPixels = 0;
-    std::int32_t textMode = 0;
-};
-
-// 0x5af2e0..0x5af4c5: the lines.
-void DrawTheLines(Ui::GameHudContext& context, const TooltipText& box)
-{
-    const TooltipLines& lines = context.hud.tooltip;
-    const double ry = Render::RatioY(context.sprites.Screen());
-    const auto textX = static_cast<float>(box.left + 1);
-    auto textY = static_cast<float>(box.top);
-    for (std::int32_t i = 0; i < box.count; ++i)
-    {
-        const auto line = static_cast<std::size_t>(i);
-        const std::string& text = lines.text[line];
-        context.hud.dcFont = FontOf(lines.bold[line]);
-        double down = 0.0;
-        if (text.front() == '\n' || text == " ")
-        {
-            const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, text);
-            down = static_cast<double>(extent.height) / ry / (text.front() == '\n' ? 2.0 : 1.0);
-        }
-        else
-        {
-            const std::int32_t color = lines.colors[line];
-            SetLineColor(context.sprites, color);
-            context.hud.textColors = LineColors(color);
-            down = DrawLine(context, Truncate(static_cast<double>(textX)), Truncate(static_cast<double>(textY)), text,
-                            box.boxPixels, box.textMode);
-        }
-        textY = static_cast<float>(static_cast<double>(textY) + down * static_cast<double>(LineAdvance));
-    }
-}
 } // namespace
-
-Core::Expected<void, std::string> DrawTheTooltipBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
-                                                    std::int32_t count, std::int32_t widthOverride,
-                                                    std::int32_t textMode, std::int32_t frame)
-{
-    if (textMode != LeftAlignedMode && textMode != CenteredMode && textMode != RightAlignedMode)
-        return Core::Unexpected(std::format("0x5af471: la caja de los tooltips con el modo {} de 0x467060", textMode));
-    if (count > static_cast<std::int32_t>(TooltipLineCount))
-        return Core::Unexpected(
-            std::format("0x5af0c5: la caja de {} renglones lee más allá de los 30 (0x7879f80)", count));
-    Render::SpriteBatch& sprites = context.sprites;
-    const Core::PixelSize screen = sprites.Screen();
-    const double rx = Render::RatioX(screen);
-    const double ry = Render::RatioY(screen);
-    const TooltipMeasure measure = MeasureTheLines(context, count);
-    count = measure.count;
-    const auto height = static_cast<float>((static_cast<double>(measure.half) * static_cast<double>(measure.cy) * 0.5 +
-                                            static_cast<double>(measure.full * measure.cy)) /
-                                           (ry * static_cast<double>(LineHeightInverse)));
-    sprites.SetBlend(BlendMode::Alpha);
-    double measured = static_cast<double>(measure.widest) / rx;
-    if (widthOverride > 0)
-        measured = static_cast<double>(widthOverride) / rx * 2.0;
-    const auto width = static_cast<float>(measured + WidthMargin);
-    std::int32_t left = Truncate(static_cast<double>(x) - static_cast<double>(width) * 0.5);
-    if (left < 0)
-        left = 0;
-    const double right = screen.width > 0 ? static_cast<double>(screen.width) / rx : 0.0;
-    if (static_cast<double>(left) + static_cast<double>(width) > right)
-        left = Truncate(right - static_cast<double>(width) - 1.0);
-    if (frame == 1)
-        DrawTheFrame(sprites, TooltipFrame{.left = left, .top = y, .width = width, .height = height});
-    DrawTheLines(context, TooltipText{.count = count,
-                                      .left = left,
-                                      .top = y,
-                                      .boxPixels = Truncate((static_cast<double>(width) - TextBoxMargin) * rx),
-                                      .textMode = textMode});
-    sprites.SetColor(Color{1.0f, 1.0f, 1.0f, 1.0f});
-    sprites.SetBlend(BlendMode::Opaque);
-    return {};
-}
 
 Core::Expected<void, std::string> WriteTheSetOption(const Tables::TextTable* texts, std::string& line,
                                                     std::uint8_t option, std::uint8_t value)

@@ -46,7 +46,7 @@ four documents, and its last line whether a skin's bar may take input with `:hov
    above it walks). The rest moves: life and mana become bars, the experience a line, the AG a bar, the other buttons a
    row of icons.
 5. **A skin's own art is PNG, decoded by stb_image** (vcpkg `stb`), PNG only, compiled static in one file of `Engine`:
-   no new binary and no second zlib beside Crashpad's. It is premultiplied and sampled Linear and clamped. ADR 0037.
+   no new binary and no second zlib beside Crashpad's. It is premultiplied and sampled Linear and clamped. ADR 0038.
 6. **Letters with `@font-face` beside the style sheet.** `src: "letra.ttf"` names a file of the skin's folder, as
    RmlUi's documentation says. RmlUi 6.3 passes `src` to the file interface as written (`ParseFontFaceBlock`), so the
    file interface reads a path without a folder from the folder of the document being loaded or restyled. A copied skin
@@ -110,7 +110,7 @@ four documents, and its last line whether a skin's bar may take input with `:hov
 | --- | --- |
 | `engine/Gui/GuiHost.*`, `GuiFileInterface.*`, `GuiTextures.*` | sets, input that passes, a skin's PNGs and the font path beside the sheet |
 | `engine/Data/Textures/PngImage.*` (new) | `DecodePng` over stb_image |
-| `vcpkg.json`, `Client/CMakeLists.txt`, `docs/adr/0037-skin-art-png.md` (new) | the `stb` port, private to `Engine` |
+| `vcpkg.json`, `Client/CMakeLists.txt`, `docs/adr/0038-skin-art-png.md` (new) | the `stb` port, private to `Engine` |
 | `game/Gui/BarWindows.*` | the bar as one set that passes every press |
 | `Client/assets/Interface/skins/ejemplo/` (new) | `barra-fondo.rml`, `barra-frente.rml`, `barra.rcss`, PNGs, `letra.ttf`, `letra-negrita.ttf`, `LICENSE.txt`, `README.md` |
 | `Client/assets/Interface/README.md` (new) | the guide "Cómo cambiar una ventana" |
@@ -232,7 +232,7 @@ enum class GuiInput : std::uint8_t
 - Modify: `vcpkg.json` (`"stb"`), `Client/CMakeLists.txt` (`find_path(STB_INCLUDE_DIR stb_image.h PATH_SUFFIXES stb
   REQUIRED)`, `SYSTEM PRIVATE` include on `Engine`; vcpkg puts the header at `include/`, Ubuntu's `libstb-dev` at
   `include/stb/`)
-- Create: `Client/src/engine/Data/Textures/PngImage.h`, `.cpp`; `docs/adr/0037-skin-art-png.md`
+- Create: `Client/src/engine/Data/Textures/PngImage.h`, `.cpp`; `docs/adr/0038-skin-art-png.md`
 - Modify: `Client/src/engine/Gui/GuiTextures.h`, `.cpp`, `GuiFileInterface.h`, `.cpp`, `GuiHost.cpp` (services to the
   textures, the document's folder to the file interface, the skin's art in `OpenFiles`)
 - Create: `Client/tests/data/test_png_image.cpp`, `Client/tests/data/png/*.png`;
@@ -287,7 +287,7 @@ enum class GuiInput : std::uint8_t
 - [ ] **Step 3: Run them and watch them fail.**
 - [ ] **Step 4: Implement** the decoder, the textures' skin sources, the document's folder and the art list. Look up
   stb_image's `stbi_load_from_memory` and RmlUi's `@font-face` with Context7.
-- [ ] **Step 5: ADR 0037** (the next free number: check `docs/adr/`), "A skin's art is PNG, through stb_image". It
+- [ ] **Step 5: ADR 0038** (the next free number: check `docs/adr/`), "A skin's art is PNG, through stb_image". It
   amends ADR 0028 as 0036 did: one more outside library, header only, owned by `Engine`. Rejected:
   - libpng: a second static zlib beside Crashpad's.
   - lodepng: another port for the same job.
@@ -437,7 +437,7 @@ Starts after Task 1's gate.
 
 **Files:**
 - Modify: `docs/adr/0036-rmlui.md` (one line under its decisions: step 5's sets, input that passes, a skin's art and
-  letters (ADR 0037), the example), `Client/README.md` (one line: the guide)
+  letters (ADR 0038), the example), `Client/README.md` (one line: the guide)
 - Pictures (not committed): the comparison sheets, to the controller for Emanuel
 
 - [ ] **Step 1: Capture the example** with the copy's capture scripts against the fake server (`--skin ejemplo`), at

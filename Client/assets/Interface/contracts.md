@@ -181,9 +181,17 @@ Zones:
 - `grid`
 - `equipment`
 - `close`
+- `npcClose`
 - `repair`
 - `shop`
 - `setLabel`
+
+Notes:
+
+- The close button takes its click in `close`. With an NPC's window open (the shop, the warehouse, the chaos box or an
+  event's) it takes it in `npcClose`, which season1 has because the original's is 5 to the right of the button. A skin
+  without `npcClose` takes it in `close` always. A skin copied from season1 that moves `close` must delete `npcClose`
+  (or move it too).
 
 ## character
 
@@ -1417,6 +1425,83 @@ Zones:
 | --- | --- |
 | `scaleX` | exact float |
 | `scaleY` | exact float |
+
+## itemTooltip
+
+| Field | Kind |
+| --- | --- |
+| `source` | string |
+| `framed` | bool |
+| `left` | int |
+| `top` | int |
+| `width` | exact float |
+| `height` | exact float |
+| `anchorX` | int |
+| `anchorTop` | int |
+| `anchorBottom` | int |
+| `lines` | list of records (text, kind, bold, left, top, columns, gap) |
+
+Notes:
+
+The box of a tooltip or of a help, as the game measured and placed it, in reference units of the canvas it is drawn on. `source` says which piece filled it: objeto (an item's, and the sale's warning), reparar (the repair mode's) or mascota (the horse's or the raven's). `framed` says whether the box has its frame and background. `left`, `top`, `width` and `height` are the box's; `anchorX`, `anchorTop` and `anchorBottom` are what it hangs from (its middle and the item's top and bottom), which season1 does not read. Each item of `lines` is a drawn line: its `text`, its `kind`, `bold`, its `left` and `top`, its `columns` as mu-text reads them and its `gap`, the half rows the game left above it (the ones after the last line are only in `height`), which season1 does not read. The kinds, one per color of the original: normal (white), opcion (light blue: options, bonuses, a skill's name, a help's title), falta (red: a requirement not met, no trade, not enough zen, ten million or more), dorado (gold: +7 or more, jewels, quest items, a set's title, a million or more), excelente (green: an excellent item, a hundred thousand or more), aviso (white on dark red: a warning, or a class it is not for), arcangel (magenta: the Archangel's weapons, and a line of the siege potion's), nota (white on dark blue: how to use it), tu-fila (white on ochre: the hero's or the item's row in a table of levels), conjunto (green on blue: the name of a set's piece) and apagado (grey: a set option that is not active).
+
+## skillTooltip
+
+| Field | Kind |
+| --- | --- |
+| `source` | string |
+| `framed` | bool |
+| `left` | int |
+| `top` | int |
+| `width` | exact float |
+| `height` | exact float |
+| `anchorX` | int |
+| `anchorTop` | int |
+| `anchorBottom` | int |
+| `lines` | list of records (text, kind, bold, left, top, columns, gap) |
+
+Notes:
+
+The box of a tooltip or of a help, as the game measured and placed it, in reference units of the canvas it is drawn on. `source` says which piece filled it: habilidad (a skill's), orden (a raven's order) or estado (a status icon's help). `framed` says whether the box has its frame and background. `left`, `top`, `width` and `height` are the box's; `anchorX`, `anchorTop` and `anchorBottom` are what it hangs from (its middle and the item's top and bottom), which season1 does not read. Each item of `lines` is a drawn line: its `text`, its `kind`, `bold`, its `left` and `top`, its `columns` as mu-text reads them and its `gap`, the half rows the game left above it (the ones after the last line are only in `height`), which season1 does not read. The kinds, one per color of the original: normal (white), opcion (light blue: options, bonuses, a skill's name, a help's title), falta (red: a requirement not met, no trade, not enough zen, ten million or more), dorado (gold: +7 or more, jewels, quest items, a set's title, a million or more), excelente (green: an excellent item, a hundred thousand or more), aviso (white on dark red: a warning, or a class it is not for), arcangel (magenta: the Archangel's weapons, and a line of the siege potion's), nota (white on dark blue: how to use it), tu-fila (white on ochre: the hero's or the item's row in a table of levels), conjunto (green on blue: the name of a set's piece) and apagado (grey: a set option that is not active).
+
+## setTooltip
+
+| Field | Kind |
+| --- | --- |
+| `source` | string |
+| `framed` | bool |
+| `left` | int |
+| `top` | int |
+| `width` | exact float |
+| `height` | exact float |
+| `anchorX` | int |
+| `anchorTop` | int |
+| `anchorBottom` | int |
+| `lines` | list of records (text, kind, bold, left, top, columns, gap) |
+
+Notes:
+
+The box of a tooltip or of a help, as the game measured and placed it, in reference units of the canvas it is drawn on. `source` says which piece filled it: conjunto (the set window) or cartel (the set's label). `framed` says whether the box has its frame and background. `left`, `top`, `width` and `height` are the box's; `anchorX`, `anchorTop` and `anchorBottom` are what it hangs from (its middle and the item's top and bottom), which season1 does not read. Each item of `lines` is a drawn line: its `text`, its `kind`, `bold`, its `left` and `top`, its `columns` as mu-text reads them and its `gap`, the half rows the game left above it (the ones after the last line are only in `height`), which season1 does not read. The kinds, one per color of the original: normal (white), opcion (light blue: options, bonuses, a skill's name, a help's title), falta (red: a requirement not met, no trade, not enough zen, ten million or more), dorado (gold: +7 or more, jewels, quest items, a set's title, a million or more), excelente (green: an excellent item, a hundred thousand or more), aviso (white on dark red: a warning, or a class it is not for), arcangel (magenta: the Archangel's weapons, and a line of the siege potion's), nota (white on dark blue: how to use it), tu-fila (white on ochre: the hero's or the item's row in a table of levels), conjunto (green on blue: the name of a set's piece) and apagado (grey: a set option that is not active).
+
+## helps
+
+| Field | Kind |
+| --- | --- |
+| `source` | string |
+| `framed` | bool |
+| `left` | int |
+| `top` | int |
+| `width` | exact float |
+| `height` | exact float |
+| `anchorX` | int |
+| `anchorTop` | int |
+| `anchorBottom` | int |
+| `lines` | list of records (text, kind, bold, left, top, columns, gap) |
+| `cells` | list of records (text, kind, bold, left, top, columns, gap) |
+
+Notes:
+
+The box of a tooltip or of a help, as the game measured and placed it, in reference units of the canvas it is drawn on. `source` says which piece filled it: teclas (F1's helps), ayuda-objeto (F1's item help) or retrato (the letter portrait's help). `framed` says whether the box has its frame and background. `left`, `top`, `width` and `height` are the box's; `anchorX`, `anchorTop` and `anchorBottom` are what it hangs from (its middle and the item's top and bottom), which season1 does not read. Each item of `lines` is a drawn line: its `text`, its `kind`, `bold`, its `left` and `top`, its `columns` as mu-text reads them and its `gap`, the half rows the game left above it (the ones after the last line are only in `height`), which season1 does not read. The kinds, one per color of the original: normal (white), opcion (light blue: options, bonuses, a skill's name, a help's title), falta (red: a requirement not met, no trade, not enough zen, ten million or more), dorado (gold: +7 or more, jewels, quest items, a set's title, a million or more), excelente (green: an excellent item, a hundred thousand or more), aviso (white on dark red: a warning, or a class it is not for), arcangel (magenta: the Archangel's weapons, and a line of the siege potion's), nota (white on dark blue: how to use it), tu-fila (white on ochre: the hero's or the item's row in a table of levels), conjunto (green on blue: the name of a set's piece) and apagado (grey: a set option that is not active). `cells` are the item help's columns, drawn after the lines.
 
 ## chatLog
 

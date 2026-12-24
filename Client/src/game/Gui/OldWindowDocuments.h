@@ -76,7 +76,7 @@ private:
 class GAME_API OldWindowDocuments
 {
 public:
-    // The kinds' documents on `host`, which outlives them (the skin's, or season1's where it lacks one).
+    // The kinds' documents on `host`, which outlives them (one skin's: DocumentLayers::Open).
     [[nodiscard]] static Core::Expected<std::unique_ptr<OldWindowDocuments>, std::string> Open(Gui::GuiHost& host);
     ~OldWindowDocuments();
     OldWindowDocuments(const OldWindowDocuments&) = delete;
