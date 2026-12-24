@@ -489,10 +489,10 @@ TEST_F(ExampleBarScenesTest, TheExamplesButtonsOpenTheirWindows)
         ASSERT_EQ(played.size(), 3U);
         EXPECT_EQ(WhatItDid(played[1]), RecordedWhatItDid(std::format("{} down", press.note))) << press.note;
         EXPECT_EQ(WhatItDid(played[2]), RecordedWhatItDid(std::format("{} up", press.note))) << press.note;
-        // At level 1 the friends button only answers that they need level 6.
+        // At level 1 the friends button only answers that they need level 6, in two lines of the log.
         if (press.note == "friends")
         {
-            EXPECT_NE(played[1].find("usar a funcao 'Meu Amigo"), std::string::npos) << played[1];
+            EXPECT_NE(played[1].find("level 6 para usar a funcao 'Meu"), std::string::npos) << played[1];
         }
     }
 }
