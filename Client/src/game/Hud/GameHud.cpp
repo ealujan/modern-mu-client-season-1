@@ -1955,7 +1955,7 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, c
     if (panels.IsOpen(Ui::MovePanel))
     {
         const Ui::HudCanvasScope left(context, Canvas::Left);
-        return DrawTheMoveWindow(context, states.tables);
+        return ShowTheMoveWindow(context, states.tables, states.move);
     }
     return {};
 }

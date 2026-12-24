@@ -13,6 +13,11 @@ windows: the others, and any that fails to load, come from season1, the original
 the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the executable, without these
 notes.
 
+A skin's dialog document (`dialogo-*.rml`) links the shared style sheet as `../season1/dialogo.rcss` and, the boxes and
+the questions, the frame's template as `../season1/marco-caja.rml` (`marco-caja.rml` has its own style and links no
+sheet): a bare name is looked for in the skin's own folder only, and the whole document then comes from season1. A skin's
+own frame is a template of another name (a template's name is global).
+
 A `mu-text` draws the game's letters at the original's size. The style property `mu-letter-size: <number>` asks for
 larger or smaller ones: the game's font ([Video] FontFile) rasterized at that em, in reference units that grow with the
 windows' scale like the rest of the window. It is inherited, so a window can set it once.
@@ -185,3 +190,71 @@ window that is not the top one is `apagada`; a row's band is `elegida` or `elegi
 them). A skin cannot yet move the pieces inside a window, and the batch's state after a window (its blend, its alpha
 test) is the game's, not the document's. A template's name is global: a skin that brings its own frame names it
 differently.
+
+The Esc menu and the notices (the dialogs' OKs, the yes/no questions, the number and money boxes) are two documents,
+`dialogo-menu.rml` and `dialogo-aviso.rml`, over one model `dialogs`, with `dialogo.rcss`; they are drawn at the point of
+the HUD's frame where the dialogs were, on the Hud canvas, and take no input: the game keeps every press. The places are
+the documents' (the frame at (213, 60), the OK at (284, 98), the menu's rows every 30), and the state of each button, the
+texts and the EDIT come from the model. A skin that moves a button moves its zones with it (`mu-zone`, contracts.md),
+and the game lights it and takes the press there, from the dialog's first draw; the texts stay where the game puts them
+and the money box has no button.
+
+The message boxes (the paged help, an NPC's answers and the event boxes) are `dialogo-caja.rml` and the yes/no warnings,
+the personal shop's box and the confirm box `dialogo-pregunta.rml`, over the same model and style sheet. Their frame is
+the template `s1-marco-caja` (`marco-caja.rml`), its pieces placed by the model (`dialogFrame`), and their buttons stand
+where the model says (`dialogButtons`). The texts' tints by kind, 0x8c's arrows' by state and 0x9a's yes without the
+item are rules of `dialogo.rcss`, which a skin overrides. The zone `objeto` of `dialogo-pregunta.rml` is where the
+dialog's 3D item stands: the game draws the item, and a skin moves the zone (from the dialog's first draw). Their
+clicks come from their zones too, under the same rule: `boton` (a box's or a question's button), `aceptar` and `cancelar`
+(the shop's box), `flecha` and `flecha-clic` (the arrows' light and press) and `respuesta` (an NPC's answers). The
+zones `boton`, `respuesta`, `aceptar` and `cancelar` take both the light and the press.
+
+A button of these two documents is a `.sitio` at the model's `x` and `y` with one `.dentro` inside, which holds its art,
+its zone and 0xa8's text. An NPC's answer is one too (`.sitio.respuesta-sitio`), whose `.dentro` holds its zone and its
+text. A skin moves the button or the answer with a rule on that one, and the click goes with it:
+
+```css
+.mensaje .sitio.aceptar .dentro { left: 20dp; }
+```
+
+The parent has the class `mensaje`, `advertencia`, `suerte` (0xa8), `tienda` or `confirmar`, and the button `aceptar`, `cancelar` or
+`suerte`. Only `left` and `top` in dp place an element or a zone (its own and its parents'): never margin, padding,
+`transform`, `right`, `bottom` or %. A record's number reaches a document as text, so an expression that adds to it
+starts with `- 0` (`(button.x - 0 + 20) + 'dp'`).
+
+The chaos box mode and the jewel mix are `dialogo-mezcla.rml`, over the same model, with the frame `s1-marco-caja`. The
+game draws texts and buttons in one order, so the model gives them as pieces,
+before and after the bundle list, whose bar is the guild's `s1-barra-lista` (`lista-vieja.rml`). A button's colour and
+that of the texts after it are the rules on `tint` in `dialogo.rcss`, and the chosen bundle's veil is `.velo-fondo`.
+The pieces are the template `s1-piezas-mezcla` (`piezas-mezcla.rml`). Never put a `<template>` inside a `data-for`:
+nothing of it is drawn; put the `data-for` in the template and give it the list with `data-alias-…`.
+
+Their clicks come from their zones, under the same rule as the other dialogs'. `modo` (the chaos box's two modes),
+`joya` (the two jewels of the choice) and `paquete` (the three bundles) light a button where it is drawn, and
+`modo-clic`, `joya-clic` and `paquete-clic` take the press where the original does, which is not the same box. `opcion`,
+`joya-separar`, `aceptar`, `cancelar` and `cerrar` (the unmix's cancel while no jewel is chosen) do both. A button is a
+`.sitio` with its zone as `zona` and its index as `indice`, and one `.dentro`; the bundle list, with its zone `lista`, is
+`.lista .dentro`. The game counts the list's rows, bar and arrows from that zone's place:
+
+```css
+.sitio[zona="joya"][indice="1"] .dentro { left: 20dp; }
+.lista .dentro { top: 10dp; }
+```
+
+One document draws the six dialogs, so a rule like these moves that zone in each one that has it. The parent has the
+open dialog's word (`modo-mezcla`, `joyas-menu`, `joyas-eleccion`, `joyas-separar`, `joyas-espera` or
+`joyas-resultado`) as its class, to move one dialog's piece alone:
+
+```css
+.joyas-menu .sitio[zona="cancelar"] .dentro { left: 30dp; }
+```
+
+The panels' dialog is `dialogo-paneles.rml`, over its own model (`panels`), with the old windows' button
+(`boton-viejo.rml`). Its box is `.paneles-caja`, the plate behind the text field `.paneles-fondo`, and the timer
+`#paneles-reloj-fondo` and `#paneles-reloj`. Each of its two buttons is a `.sitio` with one `.dentro`.
+
+The /move window is `mover.rml`, over its own model (`move`), on the left canvas. Its backgrounds are `#mover-fondo`,
+`#mover-cierre` and `.mover-encima` (the row under the mouse), and the colors of its texts are written in the document.
+
+Neither of these two has a `mu-zone` yet: the game takes their clicks where the original draws, so moving a button or a
+row in a skin does not move where it is pressed.

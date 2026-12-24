@@ -2458,7 +2458,10 @@ Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& co
                 if (!closed.Value())
                 {
                     // 0x623f22..0x623f33: the menu, or pending if something opened a dialog.
-                    (dialogs.current != 0 ? dialogs.pending : dialogs.current) = Ui::EscapeMenuDialog;
+                    if (dialogs.current != 0)
+                        dialogs.pending = Ui::EscapeMenuDialog;
+                    else
+                        Ui::SetTheOpenDialog(dialogs, Ui::EscapeMenuDialog);
                     // 0x623f42: with an item on the cursor, puts it back in its place.
                     if (auto returned = Items::ReturnTheCursorItem(MovesOf(context, states)); !returned.HasValue())
                         return returned;
@@ -2466,8 +2469,7 @@ Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& co
             }
             else if (dialogs.current == Ui::EscapeMenuDialog)
             {
-                dialogs.current = dialogs.pending;
-                dialogs.pending = 0;
+                Ui::OpenTheWaitingDialog(dialogs);
             }
             // 0x623f6a: sounds with any dialog.
             context.world.RequestSound(ButtonSound);

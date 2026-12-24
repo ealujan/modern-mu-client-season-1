@@ -13,7 +13,7 @@
     <div data-for="item : bar">
         <div>
             <div class="barra-pieza" data-style-left="item.boxLeft + 'dp'" data-style-top="item.boxTop + 'dp'">
-                <mu-rect class="barra-fondo" mode="alpha" data-style-width="item.boxWidth + 'dp'"
+                <mu-rect class="barra-fondo" data-attr-mode="item.fillMode" data-style-width="item.boxWidth + 'dp'"
                          data-style-height="item.boxHeight + 'dp'"/>
             </div>
             <div class="barra-pieza" data-style-left="item.arrowX + 'dp'" data-style-top="item.upY + 'dp'">
@@ -25,10 +25,10 @@
                         data-attr-uv="item.downPressed ? '0.8125 0.5 -0.8125 -0.40625' : '0 0.5 0.8125 0.40625'"/>
             </div>
             <div class="barra-pieza" data-style-left="item.trackX1 + 'dp'" data-style-top="item.trackTop + 'dp'">
-                <mu-rect class="barra-borde" mode="alpha" data-style-height="item.track + 'dp'"/>
+                <mu-rect class="barra-borde" data-attr-mode="item.fillMode" data-style-height="item.track + 'dp'"/>
             </div>
             <div class="barra-pieza" data-style-left="item.trackX2 + 'dp'" data-style-top="item.trackTop + 'dp'">
-                <mu-rect class="barra-borde" mode="alpha" data-style-height="item.track + 'dp'"/>
+                <mu-rect class="barra-borde" data-attr-mode="item.fillMode" data-style-height="item.track + 'dp'"/>
             </div>
             <div class="barra-pieza" data-style-left="item.thumbX + 'dp'" data-style-top="item.thumbTop + 'dp'">
                 <mu-img class="barra-flecha" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"

@@ -4,9 +4,11 @@
 #include "GameApi.h"
 
 #include <string>
+#include <vector>
 
 namespace Client::Ui
 {
+struct DialogRowView;
 struct GameHudContext;
 } // namespace Client::Ui
 
@@ -32,6 +34,7 @@ DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& event, E
 // 0x632a2b: the event object's method +0x10 with box 0x8b, 0x97 or 0x9b, by its type and not by the box: the results
 // of Devil Square (0x40bdd0, the ranking of +0x24 records of +0x2c), Blood Castle (0x40c440) and Chaos Castle
 // (0x405220), with the record of +0x2c (+0x38, +0x3c and +0x40) and +0x24.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheEventBoxText(Ui::GameHudContext& context,
-                                                                             const EventMapObject& event);
+// The texts go as rows of the dialog view, in their order, with the writes of drawing them.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+FillTheEventBoxRows(Ui::GameHudContext& context, const EventMapObject& event, std::vector<Ui::DialogRowView>& rows);
 } // namespace Client::Events

@@ -137,6 +137,38 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `alpha`); a text's colour is data, the one the original's DC held for that row (not a closed set), and a skin recolours
   a kind of text with `mu-tint`. There are two scroll-bar templates, `s1-barra-lista` (the guild's, with its box) and
   `s1-barra-vieja` (the old windows', with the blend of each piece as the game worked it out); the README says why.
+- **Step 6, the dialogs' menu and notices (dialogs Task 4).** The Esc menu and the notices (the OKs, the yes/no
+  questions, the number and money boxes) are season1 documents (`dialogo-menu.rml`, `dialogo-aviso.rml`) over one model
+  `dialogs`, drawn where the ported drawing was. `test_dialog_pixels` proves it for every recorded state of the two
+  groups: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080, for
+  every recorded state; the texts vertex by vertex (`test_season1_dialogs`). It was shown failing on purpose (the OK
+  moved by one dp: both sizes fail, thousands of pixels a state), then restored. The ported drawing from the view stays
+  until the family's last task, for the scenes without a GUI host and the recorded quads' tests.
+  The clicks come from the documents too (Emanuel, 2026-12-15: a skin may move a dialog's button and the click follows
+  it): each button's `mu-zone`s, the game's own box until the document's first draw after each opening, and season1's
+  zones are the original's numbers at every size (`test_dialog_zones`). A skin that moves a button moves its light and
+  its press; the texts stay where the game puts them.
+- **Step 6, the dialogs' boxes and questions (dialogs Task 7).** The message boxes and the questions are
+  `dialogo-caja.rml` and `dialogo-pregunta.rml`, over the same model, with the frame in the template `s1-marco-caja`.
+  `test_dialog_pixels` proves them: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
+  1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex (`test_season1_dialogs`). The two mix
+  titles the fill stops at are still drawn by the game, as far as they get. The dialog's 3D item stands in the zone
+  `objeto` under the same rule as the buttons (`test_dialog_zones`).
+- **Step 6, the boxes' and the questions' clicks (dialogs Task 8).** Their buttons, arrows and answers are zones of the
+  two documents, the game's own box until the first draw after each opening. season1's zones are the original's boxes,
+  the openers' rectangles included, for every recorded state (`test_dialog_zones`); a skin that moves a button moves its
+  light and its press (`test_dialog_scenes`, the skin `movida`).
+- **Step 6, the chaos box and the jewel mix (dialogs Task 10).** They are `dialogo-mezcla.rml`, over the same model, the
+  bundle list with the guild's template `s1-barra-lista`. `test_dialog_pixels` proves them: the art pixel for pixel
+  offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080, for every recorded state; the texts
+  vertex by vertex (`test_season1_dialogs`). Its clicks come from its zones (Task 11), the original's boxes until the
+  first draw after each opening, and the bundle list's arithmetic runs from where its zone `lista` stands
+  (`test_dialog_zones`).
+- **Step 6, the panels' dialog and the /move window (dialogs Task 13).** They are `dialogo-paneles.rml` (model
+  `panels`) and `mover.rml` (model `move`), models of their own so that the dialogs' openings and zones are not touched.
+  `test_dialog_pixels` proves them: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
+  1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex (`test_season1_dialogs`). The game
+  still takes their clicks.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

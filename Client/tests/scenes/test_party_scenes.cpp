@@ -1087,7 +1087,14 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
         if (events[index].kind == Client::Tests::FrameEvent::Kind::GuiFlush)
             friends = index;
     }
-    const auto dialog = textAt("Alguem esta te convidando para uma Party");
+    // The dialog is a document too: the events before the point whose texts hold its question.
+    std::optional<std::size_t> dialog;
+    for (std::size_t index = points; index < m_guiPoints.size(); ++index)
+    {
+        const std::vector<std::string>& texts = m_guiPoints[index].texts;
+        if (std::ranges::find(texts, "Alguem esta te convidando para uma Party") != texts.end())
+            dialog = m_guiPoints[index].events;
+    }
     ASSERT_TRUE(holders && slides && character && confirm && friends && dialog);
     // Only flushes between two events: nothing of the ported drawing was drawn between them.
     const auto onlyFlushesBetween = [&events](std::size_t from, std::size_t to)

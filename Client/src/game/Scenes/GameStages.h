@@ -229,4 +229,9 @@ void CloseTheGuild(GameFrame& frame);
 [[nodiscard]] Core::Expected<void, std::string> OpenTheOldWindows(GameFrame& frame);
 void CloseTheOldWindows(GameFrame& frame);
 
+// The dialogs' documents and their ports in RuntimeStates, opened at Enter and closed at Leave; in a draw the open
+// dialog's document is drawn where the ported dialog was.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheDialogs(GameFrame& frame);
+void CloseTheDialogs(GameFrame& frame);
+
 } // namespace Client::Scenes
