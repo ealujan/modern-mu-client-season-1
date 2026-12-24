@@ -1,0 +1,24 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mascota.rcss"/>
+</head>
+<body data-model="pet">
+<!-- 7. 0x418460: the raven's label on the screen's top edge, with or without the pet window, on the RightTop canvas:
+     its name ending at its right, the durability gauge and the icon of its order. -->
+<div data-if="ravenShown">
+    <mu-text id="label-name" font="bold" text-color="ffdcdcdc" background="80000000" align="end" mode="alpha"
+             data-attr-text="ravenName" data-style-left="ravenNameEnd + 'dp'"/>
+    <!-- 0x5a6af0, the small gauge: its shadow, its edge, its back and its fill, which is in units. -->
+    <div id="gauge" data-style-left="ravenLeft + 'dp'">
+        <mu-rect id="gauge-shadow" mode="alpha"/>
+        <mu-rect id="gauge-edge" mode="additive"/>
+        <mu-rect id="gauge-back" mode="additive"/>
+        <mu-rect id="gauge-fill" mode="additive" data-style-width="gaugeFill + 'dp'"/>
+    </div>
+    <mu-img id="order" src="Data/Interface/command.jpg" mode="opaque" data-style-left="orderLeft + 'dp'"
+            data-attr-uv="orderU + ' ' + orderV + ' 0.078125 0.10546875'"/>
+    <mu-help id="order-help" data-if="orderHelpShown" mode="alpha" data-attr-text="orderHelpText"
+             data-style-left="orderLeft + 'dp'"/>
+</div>
+</body>
+</rml>

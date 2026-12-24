@@ -78,6 +78,7 @@ struct SlidesPorts;
 namespace Client::Hud
 {
 struct BarPorts;
+struct CharacterPorts;
 struct CommandsPorts;
 struct FriendIconsPorts;
 struct HeroNoticesPorts;
@@ -107,6 +108,8 @@ struct ModuleStates
     const InventoryPorts* inventory = nullptr;
     // The commands' document, if the scene has it: it places the window and sees its view at stage 18.
     const CommandsPorts* commands = nullptr;
+    // The character window's document, if the scene has it: it sees the window's view and gives back its layout.
+    const CharacterPorts* character = nullptr;
     // The bar's friends icons' document, if the scene has it: it sees their view at stage 29.
     const FriendIconsPorts* friendIcons = nullptr;
     // The notices' documents, if the scene has them: stages 6 to 10 show them their views.
