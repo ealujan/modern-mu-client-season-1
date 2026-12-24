@@ -34,7 +34,6 @@ struct MoveRowFields
     std::string levelKind;
     std::string zenKind;
     bool highlighted = false;
-    int y = 0;
     int highlightY = 0;
 
     friend bool operator==(const MoveRowFields&, const MoveRowFields&) = default;
@@ -48,7 +47,6 @@ struct MoveFields
     int rowHeight = 0;
     int barWidth = 0;
     int closeBarTop = 0;
-    int closeTextTop = 0;
     int nameX = 0;
     int levelX = 0;
     int zenX = 0;

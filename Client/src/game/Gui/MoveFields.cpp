@@ -19,17 +19,15 @@ struct EachMoveRowField
         visit("levelKind", shown.levelKind, view.levelKind);
         visit("zenKind", shown.zenKind, view.zenKind);
         visit("highlighted", shown.highlighted, view.highlighted);
-        visit("y", shown.y, view.y);
         visit("highlightY", shown.highlightY, view.highlightY);
     }
 };
 
-// 0x448fa3..0x44906e: the red bar lies 6 above the close row's top, 5 short of the window's width; the close text, 5.
+// 0x448fa3..0x44906e: the red bar lies 6 above the close row's top, 5 short of the window's width.
 MoveFields FieldsOfTheMove(const Hud::MoveWindowView& view)
 {
     constexpr int BarInset = 5;
     constexpr int BarRise = 6;
-    constexpr int CloseTextRise = 5;
     MoveFields fields;
     fields.open = view.open;
     if (!view.open)
@@ -39,7 +37,6 @@ MoveFields FieldsOfTheMove(const Hud::MoveWindowView& view)
     fields.rowHeight = view.rowHeight;
     fields.barWidth = view.width - BarInset;
     fields.closeBarTop = view.closeTop - BarRise;
-    fields.closeTextTop = view.closeTop - CloseTextRise;
     fields.nameX = view.nameX;
     fields.levelX = view.levelX;
     fields.zenX = view.zenX;
@@ -59,7 +56,6 @@ MoveFields FieldsOfTheMove(const Hud::MoveWindowView& view)
                                .levelKind = row.levelKind,
                                .zenKind = row.zenKind,
                                .highlighted = row.highlighted,
-                               .y = y,
                                .highlightY = y - 1});
         y += view.rowHeight;
     }
@@ -76,7 +72,6 @@ template <typename Visit> void MoveModel::EachField(const MoveFields& view, Visi
     visit("moveRowHeight", shown.rowHeight, view.rowHeight);
     visit("moveBarWidth", shown.barWidth, view.barWidth);
     visit("moveCloseBarTop", shown.closeBarTop, view.closeBarTop);
-    visit("moveCloseTextTop", shown.closeTextTop, view.closeTextTop);
     visit("moveNameX", shown.nameX, view.nameX);
     visit("moveLevelX", shown.levelX, view.levelX);
     visit("moveZenX", shown.zenX, view.zenX);

@@ -1,12 +1,11 @@
 <rml>
-<!-- The tests' own skin: season1's panels' dialog with these lines of its own: the first button (the OK, Yes or
-     Confirm) 20 units to the right, the rule of the `style`, and the class `primero` on its place. The rest is
-     season1's document. -->
+<!-- The tests' own skin: season1's panels' dialog with one line of its own, the rule of the `style`: the first button
+     (the OK, Yes or Confirm) 20 units to the right. The rest is season1's document. -->
 <head>
     <link type="text/rcss" href="../season1/dialogo.rcss"/>
     <link type="text/template" href="../season1/boton-viejo.rml"/>
     <style>
-        .sitio.primero .dentro { left: 20dp; }
+        .sitio[indice="0"] .dentro { left: 20dp; }
     </style>
 </head>
 <body data-model="panels">
@@ -46,8 +45,9 @@
                 data-style-top="panelsTimerTop + 'dp'" data-style-width="panelsTimerWidth + 'dp'"/>
     </div>
     <!-- The buttons the dialog's flags show, each with its zone `boton` (0 the OK, Yes or Confirm; 1 the No or
-         Cancel). A skin moves a button, art and click, with a rule on its `.dentro`. -->
-    <div class="sitio primero" data-style-left="panelsLeft0 + 'dp'" data-style-top="panelsTop0 + 'dp'">
+         Cancel). A skin moves a button, art and click, with a rule on its `.dentro`;
+         `indice` names each of the two. -->
+    <div class="sitio" indice="0" data-style-left="panelsLeft0 + 'dp'" data-style-top="panelsTop0 + 'dp'">
         <div class="dentro">
             <div data-alias-button="panelsButton0"><template src="s1-boton"/></div>
             <div data-for="item : panelsButton0">
@@ -55,7 +55,7 @@
             </div>
         </div>
     </div>
-    <div class="sitio" data-style-left="panelsLeft1 + 'dp'" data-style-top="panelsTop1 + 'dp'">
+    <div class="sitio" indice="1" data-style-left="panelsLeft1 + 'dp'" data-style-top="panelsTop1 + 'dp'">
         <div class="dentro">
             <div data-alias-button="panelsButton1"><template src="s1-boton"/></div>
             <div data-for="item : panelsButton1">

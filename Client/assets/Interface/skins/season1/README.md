@@ -308,7 +308,8 @@ open dialog's word (`modo-mezcla`, `joyas-menu`, `joyas-eleccion`, `joyas-separa
 The panels' dialog is `dialogo-paneles.rml`, over its own model (`panels`), with the old windows' button
 (`boton-viejo.rml`). Its box is `.paneles-caja`, the plate behind the text field `.paneles-fondo`, and the timer
 `#paneles-reloj-fondo` and `#paneles-reloj`. Each of its two buttons is a `.sitio` with one `.dentro`, which holds its
-art and its zone `boton` (`mu-zone-index` 0 the OK, Yes or Confirm; 1 the No or Cancel).
+art and its zone `boton` (`mu-zone-index` 0 the OK, Yes or Confirm; 1 the No or Cancel). The `.sitio` has that number as
+`indice`, so `.sitio[indice="0"] .dentro` moves the first button alone.
 
 The /move window is `mover.rml`, over its own model (`move`), on the left canvas. Its backgrounds are `#mover-fondo`,
 `#mover-cierre` and `.mover-encima` (the row under the mouse), and the colors of its texts are written in the document.

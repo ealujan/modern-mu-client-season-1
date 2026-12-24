@@ -1126,7 +1126,6 @@ Notes:
 | `moveRowHeight` | int |
 | `moveBarWidth` | int |
 | `moveCloseBarTop` | int |
-| `moveCloseTextTop` | int |
 | `moveNameX` | int |
 | `moveLevelX` | int |
 | `moveZenX` | int |
@@ -1136,7 +1135,7 @@ Notes:
 | `moveLevelColumn` | string |
 | `moveZenColumn` | string |
 | `moveClose` | string |
-| `moveRows` | list of records (name, level, zen, nameKind, levelKind, zenKind, highlighted, y, highlightY) |
+| `moveRows` | list of records (name, level, zen, nameKind, levelKind, zenKind, highlighted, highlightY) |
 
 Zones:
 
