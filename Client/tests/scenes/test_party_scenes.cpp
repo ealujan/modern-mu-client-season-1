@@ -1070,7 +1070,14 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
     };
     const auto holders = textAt("1 / Robles");
     const auto slides = textAt("SlideSlide");
-    const auto character = textAt("Level: 50");
+    // The character window's document, by the text it drew at its GUI point.
+    std::optional<std::size_t> character;
+    for (std::size_t point = points; point < m_guiPoints.size() && !character; ++point)
+    {
+        const std::vector<std::string>& texts = m_guiPoints[point].texts;
+        if (m_guiPoints[point].frame == frame && std::ranges::find(texts, "Level: 50") != texts.end())
+            character = m_guiPoints[point].events;
+    }
     const auto confirm = textAt("Confirmar");
     // The old windows are the documents' now: the last GUI flush before the request is theirs (the chat's), after the
     // commands' and the guild master's points.

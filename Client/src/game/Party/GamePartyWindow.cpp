@@ -123,15 +123,6 @@ std::int32_t TenthsOf(const Kernel::PartySlot& slot)
     return std::min(slot.tenths, MaxTenths);
 }
 
-// The mouse's FILD against a float box: left ≤ x < left + width and top ≤ y < top + height, with the sums on the x87.
-bool MouseInBox(const Ui::GameHudContext& context, float left, float top, std::int32_t width, std::int32_t height)
-{
-    const auto x = static_cast<double>(context.mouse.x);
-    const auto y = static_cast<double>(context.mouse.y);
-    return static_cast<double>(left) <= x && x < static_cast<double>(left) + static_cast<double>(width) &&
-           static_cast<double>(top) <= y && y < static_cast<double>(top) + static_cast<double>(height);
-}
-
 // 0x5f0be0 with the party closed, one row of 0x5f130a: the mouse over its background (in the viewport only), the bar's
 // tenths, the mark and the name, which measures in the normal font.
 PartyListRow FillTheListRow(Ui::GameHudContext& context, const Kernel::PartySlot& slot, float left, float top)
@@ -294,7 +285,7 @@ Core::Expected<void, std::string> FillTheKickHelps(Ui::GameHudContext& context, 
         const Kernel::LayoutBox& box = hud.partyLayout.kick[at];
         const float left = F32(static_cast<double>(hud.partyX) + static_cast<double>(box.left));
         const float top = F32(static_cast<double>(hud.partyY) + static_cast<double>(box.top));
-        if (!MouseInBox(context, left, top, box.width, box.height))
+        if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, box.width, box.height))
             continue;
         member.kickPressed = context.leftDown;
         auto help = TextOf(context, KickHelpText, "0x5f118f");
@@ -315,8 +306,9 @@ Core::Expected<void, std::string> FillTheCloseHelp(Ui::GameHudContext& context, 
 {
     const Kernel::HudState& hud = context.hud;
     const Kernel::LayoutBox& box = hud.partyLayout.close;
-    if (!MouseInBox(context, F32(static_cast<double>(hud.partyX) + static_cast<double>(box.left)),
-                    F32(static_cast<double>(hud.partyY) + static_cast<double>(box.top)), box.width, box.height))
+    if (!Ui::WindowDrawing::MouseInBox(
+            context.mouse, F32(static_cast<double>(hud.partyX) + static_cast<double>(box.left)),
+            F32(static_cast<double>(hud.partyY) + static_cast<double>(box.top)), box.width, box.height))
         return {};
     auto help = TextOf(context, CloseHelpText, "0x5f12aa");
     if (!help.HasValue())
