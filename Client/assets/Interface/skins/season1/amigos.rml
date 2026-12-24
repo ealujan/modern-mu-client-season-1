@@ -1,0 +1,109 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-viejo.rml"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+    <link type="text/template" href="barra-vieja.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- 0x4a2620, the friends window: its frame and, in it, the tab on view (friends, windows or letters: 0x4a0a30,
+     0x49cc20 and 0x49e7f0), then the headers' band with the three headers, the line under them, their titles, the
+     state and its checkbox. The pieces come in the order the original draws them, each in the blend the batch had. -->
+<div id="marco">
+    <template src="s1-marco">
+        <div data-if="tab == 1">
+            <mu-rect class="sobre t7" mode="alpha" data-style-left="bottomLeft + 'dp'" data-style-top="bottomTop + 'dp'" data-style-width="bottomWidth + 'dp'" data-style-height="bottomHeight + 'dp'"/>
+            <div data-alias-bar="listBar"><template src="s1-barra-vieja"/></div>
+            <div data-for="row : friendRows">
+                <div>
+                    <mu-rect data-if="row.bandKind != ''" class="sobre banda" mode="alpha" data-attr-kind="row.bandKind" data-style-left="row.bandLeft + 'dp'" data-style-top="row.bandTop + 'dp'" data-style-width="row.bandWidth + 'dp'" style="height: 13dp;"/>
+                    <mu-text data-if="row.nameText != ''" data-attr-mode="row.bandKind != '' ? 'alpha-notest' : 'alpha'" data-attr-font="row.nameFont" data-attr-text-color="row.nameColor" data-attr-background="row.nameBackground" data-attr-text="row.nameText" data-style-left="row.nameLeft + 'dp'" data-style-top="row.nameTop + 'dp'"/>
+                    <mu-text data-if="row.placeText != ''" data-attr-mode="row.bandKind != '' ? 'alpha-notest' : 'alpha'" data-attr-font="row.placeFont" data-attr-text-color="row.placeColor" data-attr-background="row.placeBackground" data-attr-text="row.placeText" data-style-left="row.placeLeft + 'dp'" data-style-top="row.placeTop + 'dp'"/>
+                </div>
+            </div>
+            <div data-if="tabButtonCount > 0" data-alias-button="tabButton0" data-style-left="tabButtonLeft0 + 'dp'" data-style-top="tabButtonTop0 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 1" data-alias-button="tabButton1" data-style-left="tabButtonLeft1 + 'dp'" data-style-top="tabButtonTop1 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 2" data-alias-button="tabButton2" data-style-left="tabButtonLeft2 + 'dp'" data-style-top="tabButtonTop2 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 3" data-alias-button="tabButton3" data-style-left="tabButtonLeft3 + 'dp'" data-style-top="tabButtonTop3 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 4" data-alias-button="tabButton4" data-style-left="tabButtonLeft4 + 'dp'" data-style-top="tabButtonTop4 + 'dp'"><template src="s1-boton"/></div>
+            <mu-rect class="sobre t2" mode="alpha" data-style-left="barLeft + 'dp'" data-style-top="barLineTop + 'dp'" data-style-width="barWidth + 'dp'" style="height: 1dp;"/>
+            <mu-rect class="sobre t5" mode="alpha" data-style-left="barLeft + 'dp'" data-style-top="barTop + 'dp'" data-style-width="barWidth + 'dp'" style="height: 16dp;"/>
+            <mu-rect class="sobre t2" mode="alpha" data-style-left="barLeft + 'dp'" data-style-top="barLowerLineTop + 'dp'" data-style-width="barWidth + 'dp'" style="height: 1dp;"/>
+            <div data-for="mark : marks"><mu-rect class="sobre t2" mode="alpha" data-style-left="mark.left + 'dp'" data-style-top="marksTop + 'dp'" style="width: 1dp;" data-style-height="marksHeight + 'dp'"/></div>
+            <div data-for="mark : marks"><mu-rect class="sobre t14" mode="alpha" data-style-left="mark.left + 'dp'" data-style-top="marksTickTop + 'dp'" style="width: 1dp; height: 10dp;"/></div>
+            <mu-text data-if="tabTitle0Text != ''" mode="alpha-notest" data-attr-font="tabTitle0Font" data-attr-text-color="tabTitle0Color" data-attr-background="tabTitle0Background" data-attr-text="tabTitle0Text" data-style-left="tabTitle0Left + 'dp'" data-style-top="tabTitle0Top + 'dp'"/>
+            <mu-text data-if="tabTitle1Text != ''" mode="alpha-notest" data-attr-font="tabTitle1Font" data-attr-text-color="tabTitle1Color" data-attr-background="tabTitle1Background" data-attr-text="tabTitle1Text" data-style-left="tabTitle1Left + 'dp'" data-style-top="tabTitle1Top + 'dp'"/>
+        </div>
+        <div data-if="tab == 2">
+            <mu-rect class="sobre t7" mode="alpha" data-style-left="bottomLeft + 'dp'" data-style-top="bottomTop + 'dp'" data-style-width="bottomWidth + 'dp'" data-style-height="bottomHeight + 'dp'"/>
+            <div data-alias-bar="listBar"><template src="s1-barra-vieja"/></div>
+            <div data-for="row : windowRows">
+                <div>
+                    <mu-rect data-if="row.bandKind != ''" class="sobre banda" mode="alpha" data-attr-kind="row.bandKind" data-style-left="row.bandLeft + 'dp'" data-style-top="row.bandTop + 'dp'" data-style-width="row.bandWidth + 'dp'" style="height: 13dp;"/>
+                    <mu-text data-if="row.titleText != ''" data-attr-mode="row.bandKind != '' ? 'alpha-notest' : 'alpha'" data-attr-font="row.titleFont" data-attr-text-color="row.titleColor" data-attr-background="row.titleBackground" data-attr-text="row.titleText" data-style-left="row.titleLeft + 'dp'" data-style-top="row.titleTop + 'dp'"/>
+                </div>
+            </div>
+            <div data-if="tabButtonCount > 0" data-alias-button="tabButton0" data-style-left="tabButtonLeft0 + 'dp'" data-style-top="tabButtonTop0 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 1" data-alias-button="tabButton1" data-style-left="tabButtonLeft1 + 'dp'" data-style-top="tabButtonTop1 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 2" data-alias-button="tabButton2" data-style-left="tabButtonLeft2 + 'dp'" data-style-top="tabButtonTop2 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 3" data-alias-button="tabButton3" data-style-left="tabButtonLeft3 + 'dp'" data-style-top="tabButtonTop3 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 4" data-alias-button="tabButton4" data-style-left="tabButtonLeft4 + 'dp'" data-style-top="tabButtonTop4 + 'dp'"><template src="s1-boton"/></div>
+            <mu-rect class="sobre t2" mode="alpha" data-style-left="barLeft + 'dp'" data-style-top="barLineTop + 'dp'" data-style-width="barWidth + 'dp'" style="height: 1dp;"/>
+            <mu-rect class="sobre t5" mode="alpha" data-style-left="barLeft + 'dp'" data-style-top="barTop + 'dp'" data-style-width="barWidth + 'dp'" style="height: 16dp;"/>
+            <mu-rect class="sobre t2" mode="alpha" data-style-left="barLeft + 'dp'" data-style-top="barLowerLineTop + 'dp'" data-style-width="barWidth + 'dp'" style="height: 1dp;"/>
+            <mu-text data-if="tabTitle0Text != ''" mode="alpha" data-attr-font="tabTitle0Font" data-attr-text-color="tabTitle0Color" data-attr-background="tabTitle0Background" data-attr-text="tabTitle0Text" data-style-left="tabTitle0Left + 'dp'" data-style-top="tabTitle0Top + 'dp'"/>
+        </div>
+        <div data-if="tab == 3">
+            <mu-rect class="sobre t7" mode="alpha" data-style-left="bottomLeft + 'dp'" data-style-top="bottomTop + 'dp'" data-style-width="bottomWidth + 'dp'" data-style-height="bottomHeight + 'dp'"/>
+            <div data-alias-bar="listBar"><template src="s1-barra-vieja"/></div>
+            <div data-for="row : letterRows">
+                <div>
+                    <mu-rect data-if="row.bandKind != ''" class="sobre banda" mode="alpha" data-attr-kind="row.bandKind" data-style-left="row.bandLeft + 'dp'" data-style-top="row.bandTop + 'dp'" data-style-width="row.bandWidth + 'dp'" style="height: 13dp;"/>
+                    <mu-rect class="sobre t0" mode="opaque" data-style-left="row.checkLeft + 'dp'" data-style-top="row.checkTop + 'dp'" style="width: 9dp; height: 1dp;"/>
+                    <mu-rect class="sobre t0" mode="opaque" data-style-left="row.checkLeft + 'dp'" data-style-top="(row.checkTop + 8) + 'dp'" style="width: 9dp; height: 1dp;"/>
+                    <mu-rect class="sobre t0" mode="opaque" data-style-left="row.checkLeft + 'dp'" data-style-top="row.checkTop + 'dp'" style="width: 1dp; height: 9dp;"/>
+                    <mu-rect class="sobre t0" mode="opaque" data-style-left="(row.checkLeft + 8) + 'dp'" data-style-top="row.checkTop + 'dp'" style="width: 1dp; height: 9dp;"/>
+                    <mu-img data-if="row.checkChecked" class="sobre" src="Data/Interface/win_check.tga" mode="alpha" uv="0 0 0.625 0.625" data-style-left="(row.checkLeft + 2) + 'dp'" data-style-top="(row.checkTop + 2) + 'dp'" style="width: 5dp; height: 5dp;"/>
+                    <mu-img class="sobre" data-if="row.mailKind == 'leida'" src="Data/Interface/win_mail.tga" mode="alpha" uv="0 0.28125 0.8125 0.3125" data-style-left="row.mailLeft + 'dp'" data-style-top="row.mailTop + 'dp'" style="width: 13dp; height: 10dp;"/>
+                    <mu-img class="sobre" data-if="row.mailKind == 'nueva'" src="Data/Interface/win_mail.tga" mode="alpha" uv="0 0 0.8125 0.28125" data-style-left="row.mailLeft + 'dp'" data-style-top="row.mailTop + 'dp'" style="width: 13dp; height: 9dp;"/>
+                    <mu-text data-if="row.senderDrawn" mode="alpha" data-attr-font="row.senderFont" data-attr-text-color="row.senderColor" data-attr-background="row.senderBackground" data-attr-text="row.senderText" data-attr-columns="row.senderColumns" data-style-left="row.senderLeft + 'dp'" data-style-top="row.senderTop + 'dp'"/>
+                    <mu-text data-if="row.dateDrawn" mode="alpha" data-attr-font="row.dateFont" data-attr-text-color="row.dateColor" data-attr-background="row.dateBackground" data-attr-text="row.dateText" data-attr-columns="row.dateColumns" data-style-left="row.dateLeft + 'dp'" data-style-top="row.dateTop + 'dp'"/>
+                    <mu-text data-if="row.subjectDrawn" mode="alpha" data-attr-font="row.subjectFont" data-attr-text-color="row.subjectColor" data-attr-background="row.subjectBackground" data-attr-text="row.subjectText" data-attr-columns="row.subjectColumns" data-style-left="row.subjectLeft + 'dp'" data-style-top="row.subjectTop + 'dp'"/>
+                </div>
+            </div>
+            <mu-rect class="sobre t2" mode="alpha" data-style-left="barLeft + 'dp'" data-style-top="barLineTop + 'dp'" data-style-width="barWidth + 'dp'" style="height: 1dp;"/>
+            <mu-rect class="sobre t5" mode="alpha" data-style-left="barLeft + 'dp'" data-style-top="barTop + 'dp'" data-style-width="barWidth + 'dp'" style="height: 16dp;"/>
+            <mu-rect class="sobre t2" mode="alpha" data-style-left="barLeft + 'dp'" data-style-top="barLowerLineTop + 'dp'" data-style-width="barWidth + 'dp'" style="height: 1dp;"/>
+            <div data-for="mark : marks"><mu-rect class="sobre t2" mode="alpha" data-style-left="mark.left + 'dp'" data-style-top="marksTop + 'dp'" style="width: 1dp;" data-style-height="marksHeight + 'dp'"/></div>
+            <div data-for="mark : marks"><mu-rect class="sobre t14" mode="alpha" data-style-left="mark.left + 'dp'" data-style-top="marksTickTop + 'dp'" style="width: 1dp; height: 10dp;"/></div>
+            <mu-rect class="sobre t0" mode="opaque" data-style-left="allCheckLeft + 'dp'" data-style-top="allCheckTop + 'dp'" style="width: 9dp; height: 1dp;"/>
+            <mu-rect class="sobre t0" mode="opaque" data-style-left="allCheckLeft + 'dp'" data-style-top="(allCheckTop + 8) + 'dp'" style="width: 9dp; height: 1dp;"/>
+            <mu-rect class="sobre t0" mode="opaque" data-style-left="allCheckLeft + 'dp'" data-style-top="allCheckTop + 'dp'" style="width: 1dp; height: 9dp;"/>
+            <mu-rect class="sobre t0" mode="opaque" data-style-left="(allCheckLeft + 8) + 'dp'" data-style-top="allCheckTop + 'dp'" style="width: 1dp; height: 9dp;"/>
+            <mu-img data-if="allCheckChecked" class="sobre" src="Data/Interface/win_check.tga" mode="alpha" uv="0 0 0.625 0.625" data-style-left="(allCheckLeft + 2) + 'dp'" data-style-top="(allCheckTop + 2) + 'dp'" style="width: 5dp; height: 5dp;"/>
+            <mu-img class="sobre" src="Data/Interface/win_mail.tga" mode="alpha" uv="0 0 0.8125 0.28125" data-style-left="allMailLeft + 'dp'" data-style-top="allMailTop + 'dp'" style="width: 13dp; height: 9dp;"/>
+            <mu-text data-if="tabTitle0Text != ''" mode="alpha" data-attr-font="tabTitle0Font" data-attr-text-color="tabTitle0Color" data-attr-background="tabTitle0Background" data-attr-text="tabTitle0Text" data-style-left="tabTitle0Left + 'dp'" data-style-top="tabTitle0Top + 'dp'"/>
+            <mu-text data-if="tabTitle1Text != ''" mode="alpha" data-attr-font="tabTitle1Font" data-attr-text-color="tabTitle1Color" data-attr-background="tabTitle1Background" data-attr-text="tabTitle1Text" data-style-left="tabTitle1Left + 'dp'" data-style-top="tabTitle1Top + 'dp'"/>
+            <mu-text data-if="tabTitle2Text != ''" mode="alpha" data-attr-font="tabTitle2Font" data-attr-text-color="tabTitle2Color" data-attr-background="tabTitle2Background" data-attr-text="tabTitle2Text" data-style-left="tabTitle2Left + 'dp'" data-style-top="tabTitle2Top + 'dp'"/>
+            <div data-if="tabButtonCount > 0" data-alias-button="tabButton0" data-style-left="tabButtonLeft0 + 'dp'" data-style-top="tabButtonTop0 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 1" data-alias-button="tabButton1" data-style-left="tabButtonLeft1 + 'dp'" data-style-top="tabButtonTop1 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 2" data-alias-button="tabButton2" data-style-left="tabButtonLeft2 + 'dp'" data-style-top="tabButtonTop2 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 3" data-alias-button="tabButton3" data-style-left="tabButtonLeft3 + 'dp'" data-style-top="tabButtonTop3 + 'dp'"><template src="s1-boton"/></div>
+            <div data-if="tabButtonCount > 4" data-alias-button="tabButton4" data-style-left="tabButtonLeft4 + 'dp'" data-style-top="tabButtonTop4 + 'dp'"><template src="s1-boton"/></div>
+        </div>
+        <mu-rect class="sobre t7" mode="alpha" data-style-left="bandLeft + 'dp'" data-style-top="bandTop + 'dp'" data-style-width="bandWidth + 'dp'" style="height: 20dp;"/>
+        <div data-for="piece : headerPieces"><mu-rect class="sobre pieza" mode="alpha" data-attr-kind="piece.kind" data-style-left="piece.left + 'dp'" data-style-top="piece.top + 'dp'" data-style-width="piece.width + 'dp'" data-style-height="piece.height + 'dp'"/></div>
+        <mu-rect class="sobre t2" mode="alpha" data-style-left="lineLeft + 'dp'" data-style-top="lineTop + 'dp'" data-style-width="lineWidth + 'dp'" style="height: 1dp;"/>
+        <mu-text data-if="headerTitle0Text != ''" mode="alpha-notest" data-attr-font="headerTitle0Font" data-attr-text-color="headerTitle0Color" data-attr-background="headerTitle0Background" data-attr-text="headerTitle0Text" data-style-left="headerTitle0Left + 'dp'" data-style-top="headerTitle0Top + 'dp'"/>
+        <mu-text data-if="headerTitle1Text != ''" mode="alpha-notest" data-attr-font="headerTitle1Font" data-attr-text-color="headerTitle1Color" data-attr-background="headerTitle1Background" data-attr-text="headerTitle1Text" data-style-left="headerTitle1Left + 'dp'" data-style-top="headerTitle1Top + 'dp'"/>
+        <mu-text data-if="headerTitle2Text != ''" mode="alpha-notest" data-attr-font="headerTitle2Font" data-attr-text-color="headerTitle2Color" data-attr-background="headerTitle2Background" data-attr-text="headerTitle2Text" data-style-left="headerTitle2Left + 'dp'" data-style-top="headerTitle2Top + 'dp'"/>
+        <mu-text data-if="stateText != ''" mode="alpha-notest" data-attr-font="stateFont" data-attr-text-color="stateColor" data-attr-background="stateBackground" data-attr-text="stateText" data-style-left="stateLeft + 'dp'" data-style-top="stateTop + 'dp'"/>
+        <mu-rect class="sobre t0" mode="opaque" data-style-left="stateCheckLeft + 'dp'" data-style-top="stateCheckTop + 'dp'" style="width: 9dp; height: 1dp;"/>
+        <mu-rect class="sobre t0" mode="opaque" data-style-left="stateCheckLeft + 'dp'" data-style-top="(stateCheckTop + 8) + 'dp'" style="width: 9dp; height: 1dp;"/>
+        <mu-rect class="sobre t0" mode="opaque" data-style-left="stateCheckLeft + 'dp'" data-style-top="stateCheckTop + 'dp'" style="width: 1dp; height: 9dp;"/>
+        <mu-rect class="sobre t0" mode="opaque" data-style-left="(stateCheckLeft + 8) + 'dp'" data-style-top="stateCheckTop + 'dp'" style="width: 1dp; height: 9dp;"/>
+        <mu-img data-if="stateCheckChecked" class="sobre" src="Data/Interface/win_check.tga" mode="alpha" uv="0 0 0.625 0.625" data-style-left="(stateCheckLeft + 2) + 'dp'" data-style-top="(stateCheckTop + 2) + 'dp'" style="width: 5dp; height: 5dp;"/>
+    </template>
+</div>
+</body>
+</rml>

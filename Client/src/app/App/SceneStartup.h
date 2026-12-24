@@ -4,6 +4,7 @@
 #include "App/FontFiles.h"
 #include "Core/Log.h"
 #include "Render/Frame/SceneText.h"
+#include "Render/Text/SizedRasterizerFactory.h"
 #include "Tables/GameData.h"
 
 #include <optional>
@@ -26,4 +27,8 @@ struct SceneStartup
 // The fonts of `files` for each screen width (Render/Frame/SceneText.h). If they do not open, FontOpenError's error:
 // without [Video] FontFile, the path came from the search and does not go to the log. `config` outlives it.
 [[nodiscard]] Render::Frame::RasterizerFactory FontFactory(const ClientConfig& config, FontFiles files);
+
+// The fonts of `files` at the pixels per em a skin's mu-letter-size asks for (Gui/Season1/MuText.h), with
+// FontFactory's errors.
+[[nodiscard]] Render::Text::SizedRasterizerFactory SizedFontFactory(const ClientConfig& config, FontFiles files);
 } // namespace Client::App

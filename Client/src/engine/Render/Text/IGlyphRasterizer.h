@@ -40,7 +40,9 @@ class IGlyphRasterizer : public ITextMeasure
 {
 public:
     // TextOutA at (−firstColumn, 0), with the cell at the top (TA_TOP) and no antialiasing: sets 0xff in each `ink`
-    // pixel a letter covers. Does not clear the rest: the caller passes it at 0, as 0x467060 clears the DIB.
+    // pixel a letter covers. Does not clear the rest: the caller passes it at 0, as 0x467060 clears the DIB. The mask
+    // is TextBoxWidth columns wide and may have any number of rows (ink.size() / TextBoxWidth): a rasterizer draws
+    // into as many as it gets.
     virtual void DrawInk(FontKind font, std::string_view text, int firstColumn, InkMask ink) const = 0;
 };
 } // namespace Client::Render::Text

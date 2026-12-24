@@ -1,0 +1,77 @@
+<template name="s1-marco" content="content">
+<head>
+    <style>
+        /* 0x492500, the frame of every old window: the shadow, then the window's own content, then the title bar, the
+           border, the title with its buttons and the resize grip, in the order the original draws them. The window's
+           corner, size and flags come from the model (`frame...`), whole reference units as the game placed it. */
+        .marco-pieza { position: absolute; display: block; }
+        .marco-pieza.p0 { mu-tint: #928679ff; }
+        .marco-pieza.p1 { mu-tint: #252525ff; }
+        .marco-pieza.p2 { mu-tint: #6a6158ff; }
+        .marco-pieza.p3 { mu-tint: #000000b3; }
+        .marco-pieza.p4 { mu-tint: #ada796ff; }
+        .marco-pieza.p8 { mu-tint: #999ca6ff; }
+        .marco-pieza.p9 { mu-tint: #888a93ff; }
+        .marco-pieza.p10 { mu-tint: #53555dff; }
+        .marco-pieza.p11 { mu-tint: #666870ff; }
+        .marco-pieza.p12 { mu-tint: #000008ff; }
+        .marco-pieza.p13 { mu-tint: #000000ff; }
+        .marco-pieza.q8[kind="normal"] { mu-tint: #999ca6ff; }
+        .marco-pieza.q8[kind="apagada"] { mu-tint: #53555dff; }
+        .marco-pieza.q9[kind="normal"] { mu-tint: #888a93ff; }
+        .marco-pieza.q9[kind="apagada"] { mu-tint: #53555dff; }
+        .marco-boton { width: 9dp; height: 9dp; }
+        .marco-boton[kind="normal"] { mu-tint: 0.8 0.8 0.8 1; }
+        .marco-boton[kind="encima"] { mu-tint: 1 1 1 1; }
+        .marco-boton[kind="apretado"] { mu-tint: 0.6 0.6 0.6 1; }
+    </style>
+</head>
+<body>
+    <mu-rect data-if="frameShadow" class="marco-pieza p3" mode="alpha" data-style-left="(frameLeft) + 'dp'" data-style-top="(frameTop + 5) + 'dp'" data-style-width="(frameWidth) + 'dp'" data-style-height="(frameHeight - (frameBorder ? 10 : 0)) + 'dp'"/>
+    <div id="content"></div>
+    <div data-if="frameBorder">
+        <div data-if="frameTitled">
+            <mu-img class="marco-pieza" src="Data/Interface/win_titlebar.jpg" data-attr-mode="frameMode" uv="0 0 1 0.9375"
+                    data-attr-tint="frameDim ? '0.5 0.5 0.5 1' : '1 1 1 1'" data-style-left="(frameLeft + 6) + 'dp'" data-style-top="(frameTop + 5) + 'dp'" data-style-width="(frameWidth - 12) + 'dp'" style="height: 15dp;"/>
+            <mu-rect class="marco-pieza q8" data-attr-kind="frameDim ? 'apagada' : 'normal'" data-attr-mode="frameMode" data-style-left="(frameLeft + 5) + 'dp'" data-style-top="(frameTop + 5) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(1) + 'dp'"/>
+            <mu-rect class="marco-pieza q9" data-attr-kind="frameDim ? 'apagada' : 'normal'" data-attr-mode="frameMode" data-style-left="(frameLeft + 5) + 'dp'" data-style-top="(frameTop + 6) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(13) + 'dp'"/>
+            <mu-rect class="marco-pieza p10" data-attr-mode="frameMode" data-style-left="(frameLeft + 5) + 'dp'" data-style-top="(frameTop + 19) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(1) + 'dp'"/>
+            <mu-rect class="marco-pieza p11" data-attr-mode="frameMode" data-style-left="(frameLeft + frameWidth - 6) + 'dp'" data-style-top="(frameTop + 5) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(1) + 'dp'"/>
+            <mu-rect class="marco-pieza p12" data-attr-mode="frameMode" data-style-left="(frameLeft + frameWidth - 6) + 'dp'" data-style-top="(frameTop + 6) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(13) + 'dp'"/>
+            <mu-rect class="marco-pieza p13" data-attr-mode="frameMode" data-style-left="(frameLeft + frameWidth - 6) + 'dp'" data-style-top="(frameTop + 19) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(1) + 'dp'"/>
+        </div>
+        <mu-rect class="marco-pieza p0" data-attr-mode="frameMode" data-style-left="(frameLeft) + 'dp'" data-style-top="(frameTop) + 'dp'" data-style-width="(frameWidth) + 'dp'" data-style-height="(1) + 'dp'"/>
+        <mu-rect class="marco-pieza p1" data-attr-mode="frameMode" data-style-left="(frameLeft) + 'dp'" data-style-top="(frameTop + 1) + 'dp'" data-style-width="(frameWidth) + 'dp'" data-style-height="(3) + 'dp'"/>
+        <mu-rect class="marco-pieza p2" data-attr-mode="frameMode" data-style-left="(frameLeft) + 'dp'" data-style-top="(frameTop + 4) + 'dp'" data-style-width="(frameWidth) + 'dp'" data-style-height="(1) + 'dp'"/>
+        <mu-rect class="marco-pieza p2" data-attr-mode="frameMode" data-style-left="(frameLeft) + 'dp'" data-style-top="(frameTop + frameHeight - 5) + 'dp'" data-style-width="(frameWidth) + 'dp'" data-style-height="(1) + 'dp'"/>
+        <mu-rect class="marco-pieza p1" data-attr-mode="frameMode" data-style-left="(frameLeft) + 'dp'" data-style-top="(frameTop + frameHeight - 4) + 'dp'" data-style-width="(frameWidth) + 'dp'" data-style-height="(3) + 'dp'"/>
+        <mu-rect class="marco-pieza p0" data-attr-mode="frameMode" data-style-left="(frameLeft) + 'dp'" data-style-top="(frameTop + frameHeight - 1) + 'dp'" data-style-width="(frameWidth) + 'dp'" data-style-height="(1) + 'dp'"/>
+        <mu-rect class="marco-pieza p0" data-attr-mode="frameMode" data-style-left="(frameLeft) + 'dp'" data-style-top="(frameTop) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(frameHeight) + 'dp'"/>
+        <mu-rect class="marco-pieza p1" data-attr-mode="frameMode" data-style-left="(frameLeft + 1) + 'dp'" data-style-top="(frameTop + 5) + 'dp'" data-style-width="(3) + 'dp'" data-style-height="(frameHeight - 10) + 'dp'"/>
+        <mu-rect class="marco-pieza p2" data-attr-mode="frameMode" data-style-left="(frameLeft + 4) + 'dp'" data-style-top="(frameTop + 1) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(frameHeight - 2) + 'dp'"/>
+        <mu-rect class="marco-pieza p2" data-attr-mode="frameMode" data-style-left="(frameLeft + frameWidth - 5) + 'dp'" data-style-top="(frameTop + 1) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(frameHeight - 2) + 'dp'"/>
+        <mu-rect class="marco-pieza p1" data-attr-mode="frameMode" data-style-left="(frameLeft + frameWidth - 4) + 'dp'" data-style-top="(frameTop + 5) + 'dp'" data-style-width="(3) + 'dp'" data-style-height="(frameHeight - 10) + 'dp'"/>
+        <mu-rect class="marco-pieza p0" data-attr-mode="frameMode" data-style-left="(frameLeft + frameWidth - 1) + 'dp'" data-style-top="(frameTop) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(frameHeight) + 'dp'"/>
+        <mu-rect class="marco-pieza p4" data-attr-mode="frameMode" data-style-left="(frameLeft + 2) + 'dp'" data-style-top="(frameTop + 2) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(1) + 'dp'"/>
+        <mu-rect class="marco-pieza p4" data-attr-mode="frameMode" data-style-left="(frameLeft + frameWidth - 3) + 'dp'" data-style-top="(frameTop + 2) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(1) + 'dp'"/>
+        <mu-rect class="marco-pieza p4" data-attr-mode="frameMode" data-style-left="(frameLeft + 2) + 'dp'" data-style-top="(frameTop + frameHeight - 3) + 'dp'" data-style-width="(1) + 'dp'" data-style-height="(1) + 'dp'"/>
+        <mu-rect data-if="!frameResizable" class="marco-pieza p4" data-attr-mode="frameMode" data-style-left="(frameLeft + frameWidth - 3) + 'dp'" data-style-top="(frameTop + frameHeight - 3) + 'dp'" style="width: 1dp; height: 1dp;"/>
+    </div>
+    <div data-if="frameTitled">
+        <mu-rect class="marco-pieza p2" mode="alpha" data-style-left="(frameLeft + 5) + 'dp'" data-style-top="(frameTop + 20) + 'dp'" data-style-width="(frameWidth - 10) + 'dp'" style="height: 1dp;"/>
+        <mu-text data-if="titleText != ''" class="marco-pieza" mode="alpha-notest" data-attr-font="titleFont" data-attr-text-color="titleColor"
+                 data-attr-background="titleBackground" data-attr-text="titleText" data-style-left="(titleLeft) + 'dp'" data-style-top="(titleTop) + 'dp'"/>
+        <mu-img data-if="frameMinimize" class="marco-pieza marco-boton" src="Data/Interface/win_size.jpg" mode="alpha-notest" uv="0 0 0.28125 0.28125"
+                data-attr-kind="minimizeKind" data-style-left="(frameLeft + frameWidth - (frameStretch ? 38 : 27)) + 'dp'" data-style-top="(frameTop + 8) + 'dp'"/>
+        <mu-img data-if="frameStretch" class="marco-pieza marco-boton" src="Data/Interface/win_size.jpg" mode="alpha-notest"
+                data-attr-uv="frameStretched ? '0.28125 0.28125 0.28125 0.28125' : '0.28125 0 0.28125 0.28125'"
+                data-attr-kind="stretchKind" data-style-left="(frameLeft + frameWidth - 27) + 'dp'" data-style-top="(frameTop + 8) + 'dp'"/>
+        <mu-img class="marco-pieza marco-boton" src="Data/Interface/win_size.jpg" mode="alpha-notest" uv="0 0.28125 0.28125 0.28125"
+                data-attr-kind="closeKind" data-style-left="(frameLeft + frameWidth - 16) + 'dp'" data-style-top="(frameTop + 8) + 'dp'"/>
+    </div>
+    <mu-img data-if="frameResizable" class="marco-pieza" src="Data/Interface/win_resize.tga" uv="0 0 0.5625 0.5625"
+            data-attr-mode="frameTitled ? 'alpha-notest' : frameMode"
+            data-attr-tint="frameDim && !frameBorder && !frameTitled ? '0.5 0.5 0.5 1' : '1 1 1 1'"
+            data-style-left="(frameLeft + frameWidth - 10) + 'dp'" data-style-top="(frameTop + frameHeight - 10) + 'dp'" style="width: 9dp; height: 9dp;"/>
+</body>
+</template>

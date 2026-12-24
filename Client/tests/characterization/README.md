@@ -7,6 +7,12 @@ the bytes the client sent, the CRT `rand()` state and a summary of the world (th
 mana and zen, the open panels and the chat lines). Every call the client makes to the audio device must match
 `golden/<scene>.audio.tsv`, in order ([The audio](#the-audio)).
 
+The runs have a season1 GUI host, as Main makes it (the repository's skins), so the game scene opens the bar's
+documents; the scripted keys, buttons and mouse are offered to the host first, as Main routes them, and the game gets
+what no window took. No scene puts the mouse over the bar (every scripted mouse y is at most 353, the bar starts at y
+432 in reference units), so no golden covers the bar's zones or presses on it; `draw` includes the GUI draw list (each flush's commands and
+meshes, as float bits), so a change to the bar moves it.
+
 A refactor PR never changes a golden: a difference is a refactor bug. A port PR that changes behavior on purpose
 writes the golden again and says so in its description.
 

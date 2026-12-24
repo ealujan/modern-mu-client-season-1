@@ -1,0 +1,37 @@
+<rml>
+<head>
+    <link type="text/rcss" href="entrada.rcss"/>
+</head>
+<!-- The Esc window (0x6478c0, 0x647c00): the stone frame of 213 wide with the lines of the screen, and its buttons.
+     A disabled button is not drawn. -->
+<body data-model="menu">
+<mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0 0 0 0.501960814" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
+<div id="escape-frame" mu-zone="frame" data-style-left="left + 'dp'" data-style-top="top + 'dp'"
+     data-style-height="height + 'dp'">
+    <mu-img id="escape-fill" src="Data/Interface/op1_stone.jpg" mode="alpha" shape="ui-image resized-width resized-height"
+            data-style-height="(height - 6) + 'dp'"/>
+    <mu-img id="escape-top" src="Data/Interface/op1_back1.tga" mode="alpha"/>
+    <mu-img id="escape-bottom" src="Data/Interface/op1_back2.tga" mode="alpha" data-style-top="(height - 43) + 'dp'"/>
+    <mu-img id="escape-left" src="Data/Interface/op1_back3.jpg" mode="alpha" shape="ui-image resized-height"
+            data-style-height="(height - 107) + 'dp'"/>
+    <mu-img id="escape-right" src="Data/Interface/op1_back4.jpg" mode="alpha" shape="ui-image resized-height"
+            data-style-height="(height - 107) + 'dp'"/>
+    <mu-button id="escape-quit" class="escape-button" mu-zone="button" mu-zone-index="0"
+               src="Data/Interface/op1_b_all.tga" mode="alpha" colors="ffe2e2e2 ffe2e2e2 ffffffff ffe2e2e2 ffe2e2e2 ffffffff 00000000 00000000"
+               data-attr-frame="quitFrame" data-attr-state="quitState" data-attr-label="quitLabel"
+               data-style-top="33 + 'dp'"/>
+    <mu-button id="escape-server" class="escape-button" data-if="serverState != 'desactivado' && serverState != 'marcado-desactivado'"
+               mu-zone="button" mu-zone-index="1" src="Data/Interface/op1_b_all.tga" mode="alpha" colors="ffe2e2e2 ffe2e2e2 ffffffff ffe2e2e2 ffe2e2e2 ffffffff 00000000 00000000"
+               data-attr-frame="serverFrame" data-attr-state="serverState" data-attr-label="serverLabel"
+               style="top: 67dp;"/>
+    <mu-button id="escape-options" class="escape-button" mu-zone="button" mu-zone-index="2"
+               src="Data/Interface/op1_b_all.tga" mode="alpha" colors="ffe2e2e2 ffe2e2e2 ffffffff ffe2e2e2 ffe2e2e2 ffffffff 00000000 00000000"
+               data-attr-frame="optionsFrame" data-attr-state="optionsState" data-attr-label="optionsLabel"
+               data-style-top="(height - 86) + 'dp'"/>
+    <mu-button id="escape-close" class="escape-button" mu-zone="button" mu-zone-index="3"
+               src="Data/Interface/op1_b_all.tga" mode="alpha" colors="ffe2e2e2 ffe2e2e2 ffffffff ffe2e2e2 ffe2e2e2 ffffffff 00000000 00000000"
+               data-attr-frame="closeFrame" data-attr-state="closeState" data-attr-label="closeLabel"
+               data-style-top="(height - 52) + 'dp'"/>
+</div>
+</body>
+</rml>

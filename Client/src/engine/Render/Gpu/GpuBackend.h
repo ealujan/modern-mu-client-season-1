@@ -51,6 +51,9 @@ public:
     [[nodiscard]] std::vector<std::string> Describe() const override;
     [[nodiscard]] Platform::VSyncMode VSync() const override;
     [[nodiscard]] const std::string& VSyncNote() const override;
+    void SetVSync(Platform::VSyncMode vsync) override;
+    // Before OpenFrames, the frame target is made with them; after it, the frame target takes them.
+    void SetSceneScale(int renderScalePercent, int sharpnessPercent) override;
     // Does nothing: the frame follows the pixelSize that Create got.
     void Resize(Core::PixelSize size) override;
     // Clears the swapchain texture to the color and presents it. SDL's errors are logged.
