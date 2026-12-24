@@ -137,11 +137,11 @@ struct GameFrame
     // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are
     // PartyWindowState::ports, RuntimeStates::commandsPorts and SocialState::duelPorts.
     std::unique_ptr<GameGui::PartyWindows> party;
+    std::unique_ptr<GameGui::CommandsWindows> commands;
+    std::unique_ptr<GameGui::DuelWindows> duel;
     // The tooltips' documents and their port from Enter to Leave, with a GUI host.
     std::unique_ptr<GameGui::TooltipWindows> tooltips;
     Ui::TooltipPorts tooltipPorts;
-    std::unique_ptr<GameGui::CommandsWindows> commands;
-    std::unique_ptr<GameGui::DuelWindows> duel;
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.
     std::unique_ptr<GameGui::GuildWindows> guild;
     Guild::GuildPorts guildPorts;

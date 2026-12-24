@@ -12,6 +12,9 @@
 #include "support/InventoryScenes.h"
 #include "support/TooltipScenes.h"
 
+#include "Gui/TooltipWindows.h"
+#include "Render/GuiDrawList.h"
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -316,9 +319,26 @@ std::string ErrorOf(const Tooltips::TooltipBox& box)
     return put.HasValue() ? std::string() : put.Error();
 }
 
-// The game scene with an item of the inventory under the mouse.
 class TooltipSceneTest : public Client::Tests::GuiScene
 {
+protected:
+    [[nodiscard]] Ui::TooltipView ViewOfRows(std::int32_t left, const std::vector<std::string>& texts) const
+    {
+        Ui::TooltipView view{.source = Ui::TooltipSource::Item, .left = left, .top = 10, .width = 90, .height = 40};
+        for (const std::string& text : texts)
+        {
+            const auto row = static_cast<std::int32_t>(view.lines.size());
+            view.lines.push_back(
+                {.text = text, .left = left + 1, .top = 10 + 15 * row, .firstColumn = 0, .columns = 80});
+        }
+        return view;
+    }
+
+    [[nodiscard]] bool Show(const Ui::TooltipView& view) const
+    {
+        const auto on = Client::Render::ScreenLayout::For(Screen()).Transform(Client::Render::Canvas::Hud);
+        return m_scene->TooltipPort().show(view, on);
+    }
 };
 
 // The port is there from Enter to Leave. With no document listed yet it takes no box, so frames draw as before.
@@ -326,13 +346,48 @@ TEST_F(TooltipSceneTest, TheSceneOpensAndClosesTheTooltips)
 {
     const Ui::TooltipPorts& port = m_scene->TooltipPort();
     ASSERT_TRUE(static_cast<bool>(port.show));
-    Ui::TooltipView view;
-    view.source = Ui::TooltipSource::Item;
-    EXPECT_FALSE(port.show(view, Client::Render::ScreenLayout::For(Screen()).Transform(Client::Render::Canvas::Hud)));
+    EXPECT_FALSE(Show(ViewOfRows(10, {"una"})));
     m_scene->Leave();
     EXPECT_FALSE(static_cast<bool>(m_scene->TooltipPort().show));
     // Left already: TearDown leaves only a scene it is given.
     m_scene = nullptr;
+}
+
+// Inside a frame's draw: each box is at its own GUI point, so the second does not change the first.
+TEST_F(TooltipSceneTest, TwoBoxesOfOneDocumentAreBothDrawnInAFrame)
+{
+    constexpr std::array<Client::GameGui::TooltipDocument, 1> Items{Client::GameGui::TooltipDocument::Item};
+    const auto opened = m_scene->OpenTheTooltips(Items);
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
+    const Ui::TooltipView first = ViewOfRows(10, {"primera"});
+    const Ui::TooltipView second = ViewOfRows(200, {"segunda", "caja"});
+    const auto record = m_target.onGui;
+    bool pending = true;
+    m_target.onGui = [&](const Client::Render::GuiDrawList& list)
+    {
+        record(list);
+        if (std::exchange(pending, false))
+        {
+            EXPECT_TRUE(Show(first));
+            EXPECT_TRUE(Show(second));
+        }
+    };
+    m_guiPoints.clear();
+    Run("drawn");
+    m_target.onGui = record;
+    ASSERT_FALSE(pending);
+    std::vector<std::vector<std::string>> boxes;
+    for (const GuiPoint& point : m_guiPoints)
+    {
+        const bool ours = std::ranges::any_of(point.texts, [](const std::string& text)
+                                              { return text == "primera" || text == "segunda"; });
+        if (ours)
+            boxes.push_back(point.texts);
+    }
+    ASSERT_EQ(boxes.size(), 2u);
+    EXPECT_EQ(std::ranges::count(boxes[0], std::string("primera")), 1);
+    EXPECT_EQ(std::ranges::count(boxes[0], std::string("segunda")), 0);
+    EXPECT_EQ(boxes[1], (std::vector<std::string>{"segunda", "caja"}));
 }
 
 TEST(TooltipBoxTest, AModeTheOriginalLacksStops)

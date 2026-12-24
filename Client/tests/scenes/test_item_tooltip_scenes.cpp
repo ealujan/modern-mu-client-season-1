@@ -14,6 +14,7 @@
 #include "support/ItemTooltipScenes.h"
 #include "support/TooltipScenes.h"
 
+#include "Gui/TooltipWindows.h"
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -539,6 +540,32 @@ TEST_F(ItemTooltipScenesTest, ThePressesDoWhatTheyDid)
     for (const std::string& differ :
          Client::Tests::CompareOrRecord(DataOf("items-presses.txt"), m_played, PressesHeader))
         ADD_FAILURE() << differ;
+}
+
+// With the four documents open, no piece shows a box through the port yet: the hovered item's is the ported one.
+TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsStillThePortedOne)
+{
+    constexpr std::array<Client::GameGui::TooltipDocument, 4> All{
+        Client::GameGui::TooltipDocument::Item, Client::GameGui::TooltipDocument::Skill,
+        Client::GameGui::TooltipDocument::Set, Client::GameGui::TooltipDocument::Helps};
+    const auto opened = m_scene->OpenTheTooltips(All);
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
+    m_world->Panels().inventory = 1;
+    MoveTo(GridLeft + 10.0f, GridTop + 10.0f, Canvas::Right);
+    Run("hovered");
+    const std::size_t before = m_target.Texts().size();
+    m_guiPoints.clear();
+    Run("drawn");
+    ASSERT_TRUE(m_world->GameUi().hoveredItem.place == Ui::HoveredItem::Place::InventoryCell);
+    EXPECT_GT(m_target.Texts().size(), before);
+    std::string batch;
+    for (std::size_t i = before; i < m_target.Texts().size(); ++i)
+        batch += std::string(m_target.Texts()[i].text) + "|";
+    const std::string name = m_world->Hud().tooltip.text[1];
+    ASSERT_FALSE(name.empty());
+    EXPECT_NE(batch.find(name), std::string::npos) << batch;
+    for (const GuiPoint& point : m_guiPoints)
+        EXPECT_EQ(std::ranges::count(point.texts, name), 0);
 }
 
 // The batch when the stage "tooltips" starts and when it ends.

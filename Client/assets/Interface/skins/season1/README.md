@@ -182,7 +182,7 @@ the sale's tooltip, model `itemTooltip`), `ayuda-habilidad.rml` (a skill's, a ra
 `skillTooltip`), `ayuda-conjunto.rml` (the set window and the set's label, `setTooltip`) and `ayudas.rml` (F1's helps,
 the item help and the letter portrait's help, `helps`). The game measures and places each box; the documents draw it
 where the model says, have no zones and take no input. A line's colour is its `kind`, a word (`contracts.md` lists the
-eleven), which `ayudas.rcss` paints. A skin moves a box by putting the template inside a `div` with `left` and `top` in
-`dp`. `<mu-frame edge="r g b a" fill="r g b a">` is the box's frame: four edges of one unit around the element's `left`
+eleven), which `ayudas.rcss` paints. The template puts the whole box inside `<div class="ayuda-caja">`: a skin
+moves it with a rule in its sheet (`.ayuda-caja { left: 30dp; }`, only `left` and `top` in `dp`). `<mu-frame edge="r g b a" fill="r g b a">` is the box's frame: four edges of one unit around the element's `left`
 and `top` (rounded to whole units) and its exact `width` and `height`, and its background; without `edge` and `fill`,
 the original's black and 0.8 black. `mode` and `canvas` are those of the other elements.

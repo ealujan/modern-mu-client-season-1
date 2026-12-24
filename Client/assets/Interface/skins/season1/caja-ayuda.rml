@@ -2,6 +2,8 @@
 <head>
 </head>
 <body>
+    <!-- A skin moves the whole box with `.ayuda-caja` (ayudas.rcss): its left and top. -->
+    <div class="ayuda-caja">
     <!-- 0x5af090's box, at the place and the size the game worked out: the frame and its background, and each line in
          its own letters, at its own pixel columns. -->
     <mu-frame class="ayuda-marco" data-if="framed" mode="alpha" data-style-left="left + 'dp'"
@@ -13,5 +15,6 @@
                  data-attr-columns="line.columns" data-style-left="line.left + 'dp'" data-style-top="line.top + 'dp'"/>
     </div>
     <div id="content"></div>
+    </div>
 </body>
 </template>

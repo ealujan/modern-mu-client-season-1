@@ -30,6 +30,13 @@ constexpr std::array<std::string_view, 11> SourceWords{"objeto", "reparar",     
                                                        "orden",  "estado",       "conjunto", "cartel",
                                                        "teclas", "ayuda-objeto", "retrato"};
 
+// By TooltipDocument: the sources each one is filled by (DocumentOf), in words for the contract.
+constexpr std::array<std::string_view, 4> SourcesShown{
+    "objeto (an item's, and the sale's warning), reparar (the repair mode's) or mascota (the horse's or the raven's)",
+    "habilidad (a skill's), orden (a raven's order) or estado (a status icon's help)",
+    "conjunto (the set window) or cartel (the set's label)",
+    "teclas (F1's helps), ayuda-objeto (F1's item help) or retrato (the letter portrait's help)"};
+
 struct EachLineField
 {
     template <typename Line, typename Visit>
@@ -107,6 +114,29 @@ std::size_t IndexOf(TooltipDocument document)
 }
 } // namespace
 
+std::string TooltipContractNotesOf(TooltipDocument document)
+{
+    std::string notes = "The box of a tooltip or of a help, as the game measured and placed it, in reference units of "
+                        "the canvas it is drawn on. `source` says which piece filled it: ";
+    notes += SourcesShown.at(IndexOf(document));
+    notes += ". `framed` says whether the box has its frame and background. `left`, `top`, `width` and `height` are "
+             "the box's; `anchorX`, `anchorTop` and `anchorBottom` are what it hangs from (its middle and the item's "
+             "top and bottom), which season1 does not read. Each item of `lines` is a drawn line: its `text`, its "
+             "`kind`, `bold`, its `left` and `top`, its `columns` as mu-text reads them and its `gap`, the half rows "
+             "the game left above it (the ones after the last line are only in `height`), which season1 does not "
+             "read. The kinds, one per color of the original: normal (white), opcion (light blue: options, bonuses, "
+             "a skill's name, a help's title), falta (red: a requirement not met, no trade, not enough zen, ten "
+             "million or more), dorado (gold: +7 or more, jewels, quest items, a set's title, a million or more), "
+             "excelente (green: an excellent item, a hundred thousand or more), aviso (white on dark red: a warning, "
+             "or a class it is not for), arcangel (magenta: the Archangel's weapons, and a line of the siege "
+             "potion's), nota (white on dark blue: how to use it), tu-fila (white on ochre: the hero's or the item's "
+             "row in a table of levels), conjunto (green on blue: the name of a set's piece) and apagado (grey: a "
+             "set option that is not active).";
+    if (document == TooltipDocument::Helps)
+        notes += " `cells` are the item help's columns, drawn after the lines.";
+    return notes;
+}
+
 TooltipDocument DocumentOf(Ui::TooltipSource source)
 {
     using enum Ui::TooltipSource;
@@ -158,6 +188,10 @@ Gui::GuiModel& TooltipModel::Model()
 
 void TooltipModel::Fill(const Ui::TooltipView& view)
 {
+    // A tooltip that stays as it was costs no strings.
+    if (m_filled == view)
+        return;
+    m_filled = view;
     FieldFiller fill(m_model);
     const LineRecords lines{.shown = m_shown.lines, .records = m_lines, .each = {}};
     const LineRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};

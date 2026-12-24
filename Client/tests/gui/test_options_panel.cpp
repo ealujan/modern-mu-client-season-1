@@ -981,6 +981,10 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(selection, nullptr);
     const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
     ASSERT_NE(loading, nullptr);
+    const std::string itemTooltipNotes = TooltipContractNotesOf(TooltipDocument::Item);
+    const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
+    const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
+    const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
     const std::array<ModelContract, 26> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
@@ -1006,10 +1010,10 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {selection->balloons->Model(), {}},
                                                 {loading->loading->Model(), {}},
                                                 {loading->worldLoading->Model(), {}},
-                                                {itemTooltip.Model(), {}, {}, TooltipContractNotes},
-                                                {skillTooltip.Model(), {}, {}, TooltipContractNotes},
-                                                {setTooltip.Model(), {}, {}, TooltipContractNotes},
-                                                {helps.Model(), {}, {}, TooltipContractNotes}}};
+                                                {itemTooltip.Model(), {}, {}, itemTooltipNotes},
+                                                {skillTooltip.Model(), {}, {}, skillTooltipNotes},
+                                                {setTooltip.Model(), {}, {}, setTooltipNotes},
+                                                {helps.Model(), {}, {}, helpsNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

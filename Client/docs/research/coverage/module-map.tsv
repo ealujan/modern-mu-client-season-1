@@ -753,7 +753,7 @@ game/Tooltips/TooltipBox.h	56	game/Tooltips	game/Tooltips	high	0x5af090, the box
 game/Ui/HelpView.h	17	game/Ui	game/Ui	high	a help as a view that the character, pet and quest windows fill and their documents show (character Task 3)
 game/Ui/ItemMarks.cpp	69	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/ItemMarks.h	38	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
-game/Ui/TooltipView.h	86	game/Ui	game/Ui	high	a tooltip's box as a view that Tooltips fills and a season1 document shows (tooltips Task 1)
+game/Ui/TooltipView.h	88	game/Ui	game/Ui	high	a tooltip's box as a view that Tooltips fills and a season1 document shows (tooltips Task 1)
 game/Ui/WindowZones.cpp	48	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
 game/Ui/WindowZones.h	39	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
 game/WorldObjects/EventMapObjectFrame.cpp	385	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
@@ -1843,6 +1843,6 @@ game/Gui/SelectionFields.cpp	119	game/Gui	game/Gui	high	the selection's four mod
 game/Gui/SelectionWindows.h	35	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
 game/Gui/SelectionWindows.cpp	47	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
 game/Gui/TooltipWindows.cpp	210	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
-game/Gui/TooltipWindows.h	143	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
+game/Gui/TooltipWindows.h	128	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
 game/Scenes/CharacterSelectSceneGui.cpp	200	game/Scenes	game/Scenes	high	the selection scene opens, shows and closes its documents (front end Task 6)
 game/Scenes/GameSceneTooltips.cpp	58	game/Scenes	game/Scenes	high	scene 5: the tooltips' documents opened at Enter, closed at Leave, with their port for the HUD
