@@ -1,4 +1,8 @@
 #include "Core/PixelSize.h"
+#include "Ui/TooltipView.h"
+#include "Ui/GameHudContext.h"
+#include "Render/ReferenceScreen.h"
+#include "Core/Windows1252.h"
 #include "Hud/GameHud.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/ModuleStates.h"
@@ -21,6 +25,8 @@
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/SkillTooltipScenes.h"
+#include "support/SkinDocuments.h"
+#include "support/TooltipDocuments.h"
 #include "support/TooltipScenes.h"
 
 #include <gtest/gtest.h>
@@ -30,7 +36,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <functional>
+#include <iterator>
 #include <utility>
 #include <optional>
 #include <set>
@@ -478,6 +486,46 @@ void SkillTooltipScenesTest::TheSetCommandsAndF1()
     EXPECT_EQ(LineOf(unused, "away hover").find("Hyperion"), std::string::npos) << LineOf(unused, "away hover");
 }
 
+constexpr std::string_view TextsStart = " texts=";
+constexpr std::string_view TextsEnd = " | ";
+
+// The texts of a line: from after " texts=" to the next " | ".
+std::pair<std::size_t, std::size_t> TextsOf(std::string_view line)
+{
+    const std::size_t found = line.find(TextsStart);
+    if (found == std::string_view::npos)
+        return {line.size(), 0};
+    const std::size_t first = found + TextsStart.size();
+    return {first, line.find(TextsEnd, first) - first};
+}
+
+// The GUI reads back a text wider than a text box (256 columns) as one per box; the recording, from the text drawer,
+// holds it whole. `played` with those pieces joined where `recorded` has the whole text.
+std::string Joined(const std::string& played, std::string_view recorded)
+{
+    const auto [first, count] = TextsOf(played);
+    const auto [from, length] = TextsOf(recorded);
+    if (first == played.size() || from == recorded.size() || !recorded.substr(from, length).ends_with('|'))
+        return played;
+    std::string_view pieces = std::string_view(played).substr(first, count);
+    std::string_view whole = recorded.substr(from, length);
+    std::string texts;
+    while (!pieces.empty())
+    {
+        const std::string_view wanted = whole.substr(0, whole.find('|'));
+        std::string text;
+        do
+        {
+            const std::size_t bar = pieces.find('|');
+            text += pieces.substr(0, bar);
+            pieces.remove_prefix(bar == std::string_view::npos ? pieces.size() : bar + 1);
+        } while (!pieces.empty() && text.size() < wanted.size() && wanted.starts_with(text));
+        texts += text + "|";
+        whole.remove_prefix(std::min(whole.size(), wanted.size() + 1));
+    }
+    return std::string(played).replace(first, count, texts.empty() ? std::string(played.substr(first, count)) : texts);
+}
+
 TEST_F(SkillTooltipScenesTest, ThePressesDoWhatTheyDid)
 {
     TheBarAndTheList();
@@ -486,13 +534,16 @@ TEST_F(SkillTooltipScenesTest, ThePressesDoWhatTheyDid)
     TheSiegesSkill();
     TheSets();
     TheSetCommandsAndF1();
+    const std::vector<std::string> recorded = Client::Tests::ReadLines(DataOf("skills-presses.txt"));
+    for (std::size_t i = 0; i < std::min(m_played.size(), recorded.size()); ++i)
+        m_played[i] = Joined(m_played[i], recorded[i]);
     for (const std::string& differ :
          Client::Tests::CompareOrRecord(DataOf("skills-presses.txt"), m_played, PressesHeader))
         ADD_FAILURE() << differ;
 }
 
 // ------------------------------------------------------------------------------------------------------------------
-// The hand-offs
+// The hand-offs. "skill-in" is read where the GUI draws right before the tooltip's document.
 
 using Client::Tests::BatchHandOff;
 
@@ -612,8 +663,18 @@ TEST_F(SkillTooltipScenesTest, TheSkillTooltipsStartAndEndAsInARealFrame)
     ASSERT_TRUE(DocumentOpen("opciones"));
     m_guiPoints.clear();
     Run("drawn");
-    const auto options = std::ranges::find_if(m_guiPoints.rbegin(), m_guiPoints.rend(),
-                                              [](const GuiPoint& point) { return point.drew; });
+    // The options panel draws right before the skill's box, which is its document's.
+    const std::string skill = SkillName(ListedSkills[0]);
+    const auto box =
+        std::ranges::find_if(m_guiPoints,
+                             [&skill](const GuiPoint& point)
+                             {
+                                 return std::ranges::any_of(point.texts, [&skill](const std::string& text)
+                                                            { return Client::Tests::Escaped(text) == skill; });
+                             });
+    ASSERT_NE(box, m_guiPoints.end());
+    const auto options = std::find_if(std::make_reverse_iterator(box), m_guiPoints.rend(),
+                                      [](const GuiPoint& point) { return point.drew; });
     ASSERT_NE(options, m_guiPoints.rend());
     const BatchHandOff in = options->handOff;
     const Client::Core::PixelSize screen = Screen();
@@ -668,5 +729,241 @@ TEST_F(SkillTooltipScenesTest, TheSkillTooltipsStartAndEndAsInARealFrame)
     for (const std::string& differ :
          Client::Tests::CompareOrRecord(DataOf("skills-handoff.txt"), handOffs, HandOffHeader))
         ADD_FAILURE() << differ;
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The views (tooltips Task 5)
+
+// A box as the port takes it: the view, the canvas it is shown on, its ratio, and the set window's byte then.
+struct TakenBox
+{
+    Ui::TooltipView view;
+    Canvas canvas{};
+    double ratioX = 0.0;
+    std::uint8_t byte9304 = 0;
+};
+
+// The boxes `name`'s stage shows at 1024 x 768, the stage entered on `canvas`; `byte9304` after it.
+struct TakenBoxes
+{
+    std::vector<TakenBox> boxes;
+    std::uint8_t byte9304After = 0;
+    Client::Tooltips::TooltipLines lines;
+};
+
+TakenBoxes BoxesOf(std::string_view name, Canvas canvas)
+{
+    const TooltipState& state = StateNamed(name);
+    Client::Tests::TooltipScene scene({1024, 768});
+    state.prepare(scene);
+    TakenBoxes taken;
+    const Ui::TooltipPorts ports{.show = [&](const Ui::TooltipView& view, const Client::Render::CanvasTransform& on)
+                                 {
+                                     taken.boxes.push_back({.view = view,
+                                                            .canvas = on.canvas,
+                                                            .ratioX = Client::Render::RatioX(scene.sprites.Screen()),
+                                                            .byte9304 = scene.world.ItemSets().byte9304});
+                                     return true;
+                                 }};
+    scene.context.tooltips = &ports;
+    {
+        const Ui::HudCanvasScope scope(scene.context, canvas);
+        state.draw(scene);
+    }
+    taken.byte9304After = scene.world.ItemSets().byte9304;
+    taken.lines = scene.world.Hud().tooltip;
+    return taken;
+}
+
+// The drawn lines of `lines` up to the first empty one, as the view holds them: their texts and kinds.
+std::vector<std::pair<std::string, std::int32_t>> DrawnLinesOf(const Client::Tooltips::TooltipLines& lines)
+{
+    std::vector<std::pair<std::string, std::int32_t>> drawn;
+    for (std::size_t i = 0; i < Client::Tooltips::TooltipLineCount && !lines.text[i].empty(); ++i)
+    {
+        if (lines.text[i] != "\n" && lines.text[i] != " ")
+            drawn.emplace_back(Client::Core::DecodeWindows1252(lines.text[i]), lines.colors[i]);
+    }
+    return drawn;
+}
+
+std::vector<std::pair<std::string, std::int32_t>> LinesIn(const Ui::TooltipView& view)
+{
+    std::vector<std::pair<std::string, std::int32_t>> drawn;
+    for (const Ui::TooltipLineView& line : view.lines)
+        drawn.emplace_back(line.text, static_cast<std::int32_t>(line.kind));
+    return drawn;
+}
+
+TEST(SkillTooltipViewsTest, TheSkillViewHoldsItsLines)
+{
+    struct Expected
+    {
+        std::string_view state;
+        Ui::TooltipSource source;
+        Canvas canvas;
+        Ui::TooltipAnchor anchor;
+    };
+    using enum Ui::TooltipSource;
+    // The siege's skill takes the canvas of the HUD's stage, Hud.
+    const std::array<Expected, 7> expected{{
+        {"mago-bola-de-fuego", Skill, Canvas::Hud, {0x140, 0x1bc, 0x1bc}},
+        {"orden-dos", Order, Canvas::Hud, {0x130, 0x14a, 0x14a}},
+        {"asedio-con-su-lugar", Skill, Canvas::Hud, {55, 69, 69}},
+        {"estado-cc", Status, Canvas::LeftTop, {190, 0x1d, 0x1d}},
+        {"conjunto-uno", SetWindow, Canvas::Right, {450 + 0x5f, 0x28, 0x28}},
+        {"conjunto-dos", SetWindow, Canvas::Right, {450 + 0x5f, 0x28, 0x28}},
+        {"cartel-hyon", SetLabel, Canvas::Hud, {0, 0, 0}},
+    }};
+    for (const Expected& one : expected)
+    {
+        SCOPED_TRACE(one.state);
+        // The bar's and the orders' boxes and the status help set their canvas; the others take their caller's.
+        const bool setsItsOwn = one.source == Order || one.source == Status || one.state == "mago-bola-de-fuego";
+        const TakenBoxes taken = BoxesOf(one.state, setsItsOwn ? Canvas::Stretch : one.canvas);
+        ASSERT_EQ(taken.boxes.size(), 1u);
+        const Ui::TooltipView& view = taken.boxes.front().view;
+        EXPECT_EQ(view.source, one.source);
+        EXPECT_EQ(taken.boxes.front().canvas, one.canvas);
+        EXPECT_EQ(view.anchor, one.anchor);
+        EXPECT_TRUE(view.framed);
+        EXPECT_FALSE(view.lines.empty());
+        EXPECT_EQ(LinesIn(view), DrawnLinesOf(taken.lines));
+        if (one.source == SetWindow)
+        {
+            EXPECT_EQ(view.width, static_cast<float>(0x78 / taken.boxes.front().ratioX * 2.0 + 4.0));
+        }
+    }
+}
+
+TEST(SkillTooltipViewsTest, TheSetWindowTurnsItselfOffAfterItsBox)
+{
+    const TakenBoxes taken = BoxesOf("conjunto-uno", Canvas::Right);
+    ASSERT_EQ(taken.boxes.size(), 1u);
+    EXPECT_EQ(taken.boxes.front().byte9304, 1);
+    EXPECT_EQ(taken.byte9304After, 0);
+}
+
+// Q-C597: the help writes the colour and the bold of its third line, and no text for 0x35: the old one shows.
+TEST(SkillTooltipViewsTest, AStatusIconWithoutTextShowsTheOldLine)
+{
+    const TakenBoxes taken = BoxesOf("estado-35-con-nombre", Canvas::Hud);
+    ASSERT_EQ(taken.boxes.size(), 1u);
+    const std::vector<Ui::TooltipLineView>& lines = taken.boxes.front().view.lines;
+    ASSERT_EQ(lines.size(), 2u);
+    EXPECT_EQ(lines[0].text, "Aura sin texto");
+    EXPECT_EQ(lines[1].text, "el renglon de antes");
+    EXPECT_EQ(lines[1].kind, Ui::TooltipKind::Normal);
+    EXPECT_FALSE(lines[1].bold);
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The documents (tooltips Task 5)
+
+// `state` with `host`'s port: the box is the documents', in host.drawn, and the sprites get only what is around it.
+TooltipDrawn DrawnWithTheDocuments(Client::Tests::TooltipHost& host, const TooltipState& state,
+                                   Client::Core::PixelSize screen)
+{
+    host.drawn.clear();
+    return Client::Tests::DrawnSkillTooltip(state, screen,
+                                            [&host, &state](Client::Tests::TooltipScene& scene)
+                                            {
+                                                scene.context.tooltips = &host.ports;
+                                                state.draw(scene);
+                                            });
+}
+
+const RecordedCase& RecordedOf(const std::vector<RecordedCase>& recorded, std::string_view name,
+                               Client::Core::PixelSize screen)
+{
+    const auto found = std::ranges::find_if(recorded, [&](const RecordedCase& one)
+                                            { return one.name == name && one.screen == screen; });
+    EXPECT_NE(found, recorded.end()) << name;
+    return *found;
+}
+
+TEST(SkillTooltipDocumentsTest, TheDocumentsDrawTheRecordedSkillTooltips)
+{
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("skills-quads.txt"));
+    for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
+    {
+        Client::Tests::TooltipHost host(screen);
+        ASSERT_NE(host.windows, nullptr);
+        for (const TooltipState& state : Client::Tests::SkillTooltipStates())
+        {
+            SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
+            const TooltipDrawn drawn = DrawnWithTheDocuments(host, state, screen);
+            EXPECT_TRUE(drawn.quads.vertices.empty()) << "the ported drawing drew the box";
+            Client::Tests::ExpectTheSameVertices(host.drawn, RecordedOf(recorded, state.name, screen).vertices);
+        }
+        Client::Tests::ExpectNoWarning(host.documents.sink);
+    }
+}
+
+// The messages, the next piece of the HUD and the cursor find the batch, the DC and the flags as before; only the box's
+// texts no longer pass through the text drawer.
+TEST(SkillTooltipDocumentsTest, TheNextPortedPieceGetsTheSameState)
+{
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("skills-quads.txt"));
+    const std::vector<std::string> after = Client::Tests::ReadLines(DataOf("skills-after.txt"));
+    const auto withoutTexts = [](const std::string& line) { return line.substr(0, line.find(" texts=")); };
+    for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
+    {
+        Client::Tests::TooltipHost host(screen);
+        ASSERT_NE(host.windows, nullptr);
+        for (const TooltipState& state : Client::Tests::SkillTooltipStates())
+        {
+            SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
+            const TooltipDrawn drawn = DrawnWithTheDocuments(host, state, screen);
+            EXPECT_EQ(drawn.quads.handOff, RecordedOf(recorded, state.name, screen).handOff);
+            const std::string start = std::format("{} {}x{} ", state.name, screen.width, screen.height);
+            const auto line =
+                std::ranges::find_if(after, [&start](const std::string& one) { return one.starts_with(start); });
+            ASSERT_NE(line, after.end());
+            EXPECT_EQ(withoutTexts(drawn.after), withoutTexts(*line));
+        }
+    }
+}
+
+// The status help stays on the icons' canvas, apart from the Hud's on a wide screen.
+TEST(SkillTooltipDocumentsTest, TheStatusHelpStaysOnLeftTop)
+{
+    constexpr Client::Core::PixelSize Screen{1920, 1080};
+    Client::Tests::TooltipHost host(Screen);
+    ASSERT_NE(host.windows, nullptr);
+    std::vector<Canvas> canvases;
+    const auto show = host.ports.show;
+    host.ports.show = [&canvases, show](const Ui::TooltipView& view, const Client::Render::CanvasTransform& on)
+    {
+        canvases.push_back(on.canvas);
+        return show(view, on);
+    };
+    static_cast<void>(DrawnWithTheDocuments(host, StateNamed("estado-cc"), Screen));
+    EXPECT_EQ(canvases, std::vector<Canvas>{Canvas::LeftTop});
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("skills-quads.txt"));
+    Client::Tests::ExpectTheSameVertices(host.drawn, RecordedOf(recorded, "estado-cc", Screen).vertices);
+}
+
+// Whether the GUI drew `text` since the point `from`.
+bool DrewSince(const auto& points, std::size_t from, const std::string& text)
+{
+    return std::ranges::any_of(points.begin() + static_cast<std::ptrdiff_t>(from), points.end(),
+                               [&text](const auto& point)
+                               {
+                                   return std::ranges::any_of(point.texts, [&text](const std::string& one)
+                                                              { return one.find(text) != std::string::npos; });
+                               });
+}
+
+// The scene Main makes opens the skill's and the sets' documents: their texts are the GUI's.
+TEST_F(SkillTooltipScenesTest, TheSceneDrawsTheSkillAndSetTooltipsWithItsDocuments)
+{
+    Stretch({Hover(Canvas::Hud, BarX, BarY, "bar-skill")});
+    EXPECT_TRUE(DrewSince(m_guiPoints, 0, SkillName(ListedSkills[0])));
+    Stretch({Away(), Press(Client::Input::Key::I, "open-with-i")});
+    Server(InventoryReply({{2, 3589, 1}, {3, 4101, 1}}), true);
+    const std::size_t beforeTheWindow = m_guiPoints.size();
+    Stretch({OverTheSetLabel("label-worn")});
+    EXPECT_TRUE(DrewSince(m_guiPoints, beforeTheWindow, "Warrior"));
 }
 } // namespace

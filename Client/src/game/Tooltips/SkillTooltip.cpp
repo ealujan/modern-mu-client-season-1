@@ -10,6 +10,7 @@
 #include "Render/SpriteBatch.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/TooltipView.h"
 #include "Tooltips/TooltipBox.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Player/ItemSetOptionList.h"
@@ -56,7 +57,6 @@ constexpr std::int32_t CommandHalves = 4;
 constexpr std::int32_t SkillHalves = 3;
 // 0x5af090: no width, mode 2 and the frame.
 constexpr std::int32_t CenteredMode = 2;
-constexpr std::int32_t WithFrame = 1;
 
 // 0x6c9c38, 0x6c9c40, 0x6c9c44 and 0x6c6484: "\n"; 0x6c9c34 and 0x6c9c3c: "%s".
 constexpr std::string_view NewLineFormat = "\n";
@@ -219,10 +219,12 @@ Core::Expected<std::uint8_t, std::string> ReadTheEntryByte(Ui::GameHudContext& c
     return EntryByte(entry.Value(), offset);
 }
 
-// The box above y, with cy of the first character of line 0 (GetTextExtentPointA on the DC's font) and the height
+// The box above y, which is its anchor, with cy of the first character of line 0 (GetTextExtentPointA on the DC's font)
+// and the height
 // ((lines − halves) · cy + halves · cy / 2) / ry by _ftol.
 Core::Expected<void, std::string> DrawTheBoxAbove(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
-                                                  std::int32_t count, std::int32_t halves, std::string_view where)
+                                                  std::int32_t count, std::int32_t halves, Ui::TooltipSource source,
+                                                  std::string_view where)
 {
     const TooltipLines& lines = context.hud.tooltip;
     const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
@@ -233,7 +235,12 @@ Core::Expected<void, std::string> DrawTheBoxAbove(Ui::GameHudContext& context, s
     if (!height)
         return Core::Unexpected(std::format("{}: el alto del tooltip ({} / {}) no entra en _ftol", where, sum, ry));
     const auto top = static_cast<std::int32_t>(static_cast<std::uint32_t>(y) - static_cast<std::uint32_t>(*height));
-    return DrawTheTooltipBox(context, x, top, count, 0, CenteredMode, WithFrame);
+    return PutTheTooltip(context, TooltipBox{.source = source,
+                                             .x = x,
+                                             .y = top,
+                                             .count = count,
+                                             .mode = CenteredMode,
+                                             .anchor = {.x = x, .top = y, .bottom = y}});
 }
 
 // 0x421c10(x, y, slot), cdecl: with a slot from 0x78 to 0x7b and the Dark Lord, the command's name in blue and bold,
@@ -262,7 +269,8 @@ Core::Expected<bool, std::string> DrawTheCommandTooltip(Ui::GameHudContext& cont
     lines.Next();
     if (auto checked = Checked(lines); !checked.HasValue())
         return Core::Unexpected(checked.Error());
-    if (auto drawn = DrawTheBoxAbove(context, x, y, CommandLines, CommandHalves, "0x421d27"); !drawn.HasValue())
+    if (auto drawn = DrawTheBoxAbove(context, x, y, CommandLines, CommandHalves, Ui::TooltipSource::Order, "0x421d27");
+        !drawn.HasValue())
         return Core::Unexpected(drawn.Error());
     return true;
 }
@@ -633,6 +641,6 @@ Core::Expected<void, std::string> DrawTheSkillTooltip(Ui::GameHudContext& contex
         if (auto written = WriteTheSkill(context, lines, hero, heroClass, slot, siegeSkill); !written.HasValue())
             return written;
     }
-    return DrawTheBoxAbove(context, x, y, count, SkillHalves, "0x5ba6fb");
+    return DrawTheBoxAbove(context, x, y, count, SkillHalves, Ui::TooltipSource::Skill, "0x5ba6fb");
 }
 } // namespace Client::Tooltips
