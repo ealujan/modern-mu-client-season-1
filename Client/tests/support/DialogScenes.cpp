@@ -416,15 +416,6 @@ DialogNextQuad FirstQuadOf(DialogScene& scene, const std::function<Core::Expecte
 }
 } // namespace
 
-std::string HandOffText(const BatchHandOff& handOff)
-{
-    return std::format(
-        "{:08x},{:08x},{:08x},{:08x} blend={} alphaTest={} texture={}", std::bit_cast<std::uint32_t>(handOff.color.red),
-        std::bit_cast<std::uint32_t>(handOff.color.green), std::bit_cast<std::uint32_t>(handOff.color.blue),
-        std::bit_cast<std::uint32_t>(handOff.color.alpha), static_cast<int>(handOff.blend), handOff.alphaTest ? 1 : 0,
-        handOff.texture ? 1 : 0);
-}
-
 std::string HandOffLineOf(const DialogState& state, Core::PixelSize screen, const BatchHandOff& in,
                           const BatchHandOff& out)
 {

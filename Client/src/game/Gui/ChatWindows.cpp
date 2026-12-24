@@ -212,12 +212,6 @@ ChatInputFields FieldsOfTheInput(const Chat::ChatInputView& view)
     }
     return fields;
 }
-
-Ui::Rect RectOf(const Gui::GuiBox& box)
-{
-    const Kernel::LayoutBox place = LayoutBoxOf(box, 0, 0);
-    return Ui::Rect{place.left, place.top, place.width, place.height};
-}
 } // namespace
 
 ChatLogModel::ChatLogModel()
