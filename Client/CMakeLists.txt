@@ -45,7 +45,7 @@ file(GLOB MU_CRASHPAD_PORT_DLLS "${MU_CRASHPAD_PORT_DIR}/*.dll")
 file(COPY "${MU_CRASHPAD_PORT_HANDLER}" ${MU_CRASHPAD_PORT_DLLS} DESTINATION "${MU_CRASHPAD_HANDLER_DIR}"
     FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 set(MU_CRASHPAD_HANDLER "${MU_CRASHPAD_HANDLER_DIR}/crashpad_handler${CMAKE_EXECUTABLE_SUFFIX}")
-# stb_image (vcpkg's stb), header only: PngImage.cpp decodes a skin's PNG (ADR 0037). vcpkg puts the header at include/,
+# stb_image (vcpkg's stb), header only: PngImage.cpp decodes a skin's PNG (ADR 0038). vcpkg puts the header at include/,
 # Ubuntu's libstb-dev at include/stb/.
 find_path(STB_INCLUDE_DIR stb_image.h PATH_SUFFIXES stb REQUIRED)
 # nlohmann-json and picosha2 (vcpkg.json, world editor stage 3): the editor's JSON and its SHA-256, header only.

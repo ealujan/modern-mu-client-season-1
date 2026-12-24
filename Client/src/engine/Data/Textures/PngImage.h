@@ -9,7 +9,7 @@
 #include <string>
 
 // A skin's own art. Unlike the original's OZJ and OZT, a skin's PNG has no original to match: it is decoded by
-// stb_image (ADR 0037) and its size is its own.
+// stb_image (ADR 0038) and its size is its own.
 namespace Client::Data::Textures
 {
 // The longest side a skin's PNG may have.

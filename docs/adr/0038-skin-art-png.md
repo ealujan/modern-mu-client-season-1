@@ -1,4 +1,4 @@
-# 0037. A skin's art is PNG, through stb_image
+# 0038. A skin's art is PNG, through stb_image
 
 **Status** · Accepted as step 5 of [the interface as data and skins](../superpowers/specs/2026-12-12-interface-data-and-skins-design.md)
 (2026-12-14). It amends [ADR 0028](0028-shared-library-modules.md) as [ADR 0036](0036-rmlui.md) did: one more outside

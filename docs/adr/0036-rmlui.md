@@ -204,7 +204,7 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
 
 - **Sets, input that passes, a skin's own art and letters, and the example.** A window the game draws in several layers
   (the bar) opens as one set from one skin, and a set that passes every press to the game refuses a document that would
-  take the mouse. A skin brings its PNGs ([ADR 0037](0037-skin-art-png.md)) and its letters (`@font-face` beside its
+  take the mouse. A skin brings its PNGs ([ADR 0038](0038-skin-art-png.md)) and its letters (`@font-face` beside its
   style sheet). `skins/ejemplo` redesigns the bar, the friends' windows and the inventory with them, and
   `Client/assets/Interface/README.md` is the guide to changing a window. Its character window has the stats' "+" and
   the close button in places of its own: their zones take the clicks there. Its quest and pet windows draw their two
