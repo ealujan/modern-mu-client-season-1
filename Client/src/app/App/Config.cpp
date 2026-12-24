@@ -524,6 +524,40 @@ FrontEnd::ServerAddress& ServerOf(ClientConfig& config)
     return *config.server;
 }
 
+// Store for the [Video] keys but the font files, which Store reads as paths.
+std::optional<std::string> StoreVideo(ClientConfig& config, Key key, std::string_view value)
+{
+    switch (key)
+    {
+    case Key::VideoWidth:
+    case Key::VideoHeight:
+        return StoreParsed(value, ParseSize,
+                           [&](int size) { (key == Key::VideoWidth ? config.width : config.height) = size; });
+    case Key::VideoDisplayMode:
+        return StoreParsed(value, ParseDisplayMode, [&](Platform::DisplayMode mode) { config.displayMode = mode; });
+    case Key::VideoMaxFps:
+        return StoreParsed(value, ParseMaxFps, [&](int maxFps) { config.maxFps = maxFps; });
+    case Key::VideoRenderScale:
+        return StoreParsed(value, ParseRenderScale, [&](int percent) { config.renderScale = percent; });
+    case Key::VideoSharpness:
+        return StoreParsed(value, ParseSharpness, [&](int percent) { config.sharpness = percent; });
+    case Key::VideoInterfaceScale:
+        return StoreParsed(value, ParseInterfaceScale, [&](int percent) { config.interfaceScale = percent; });
+    case Key::VideoItemGlow:
+        return StoreParsed(value, ParseItemGlow, [&](int glow) { config.itemGlow = glow; });
+    case Key::VideoVSync:
+        return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
+    case Key::VideoRenderer:
+        return StoreParsed(value, ParseRenderer, [&](Render::RendererKind kind) { config.renderer = kind; });
+    case Key::VideoGpuDriver:
+        return StoreParsed(value, ParseGpuDriver, [&](Render::GpuDriver driver) { config.gpuDriver = driver; });
+    case Key::VideoBarDragons:
+        return StoreParsed(value, ParseBarDragons, [&](Ui::BarDragons dragons) { config.barDragons = dragons; });
+    default:
+        return std::nullopt;
+    }
+}
+
 // Returns why the value cannot be read, if it cannot.
 std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view value)
 {
@@ -543,34 +577,23 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, FrontEnd::ParsePort, [&](std::uint16_t port) { ServerOf(config).port = port; });
     case Key::VideoWidth:
     case Key::VideoHeight:
-        return StoreParsed(value, ParseSize,
-                           [&](int size) { (key == Key::VideoWidth ? config.width : config.height) = size; });
     case Key::VideoDisplayMode:
-        return StoreParsed(value, ParseDisplayMode, [&](Platform::DisplayMode mode) { config.displayMode = mode; });
+    case Key::VideoVSync:
+    case Key::VideoRenderer:
+    case Key::VideoGpuDriver:
+    case Key::VideoBarDragons:
     case Key::VideoMaxFps:
-        return StoreParsed(value, ParseMaxFps, [&](int maxFps) { config.maxFps = maxFps; });
     case Key::VideoRenderScale:
-        return StoreParsed(value, ParseRenderScale, [&](int percent) { config.renderScale = percent; });
     case Key::VideoSharpness:
-        return StoreParsed(value, ParseSharpness, [&](int percent) { config.sharpness = percent; });
     case Key::VideoInterfaceScale:
-        return StoreParsed(value, ParseInterfaceScale, [&](int percent) { config.interfaceScale = percent; });
     case Key::VideoItemGlow:
-        return StoreParsed(value, ParseItemGlow, [&](int glow) { config.itemGlow = glow; });
+        return StoreVideo(config, key, value);
     case Key::AudioVolume:
         return StoreParsed(value, ParseVolume, [&](int volume) { config.volume = volume; });
-    case Key::VideoVSync:
-        return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
-    case Key::VideoRenderer:
-        return StoreParsed(value, ParseRenderer, [&](Render::RendererKind kind) { config.renderer = kind; });
-    case Key::VideoGpuDriver:
-        return StoreParsed(value, ParseGpuDriver, [&](Render::GpuDriver driver) { config.gpuDriver = driver; });
     case Key::ServerTextEncoding:
     case Key::DataTextEncoding:
         return StoreParsed(value, ParseTextEncoding, [&](Core::TextEncoding encoding)
                            { (key == Key::ServerTextEncoding ? config.serverText : config.dataText) = encoding; });
-    case Key::VideoBarDragons:
-        return StoreParsed(value, ParseBarDragons, [&](Ui::BarDragons dragons) { config.barDragons = dragons; });
     case Key::MathTrigonometry:
         return StoreParsed(value, ParseTrigonometry,
                            [&](Math::TrigonometrySource source) { config.trigonometry = source; });
