@@ -71,6 +71,12 @@ inline void Play(Audio::MusicPlayer& player, Track track)
     player.Play(PathOf(track));
 }
 
+// For a track whose end the caller waits for (Crywolf's stages).
+inline void PlayOnce(Audio::MusicPlayer& player, Track track)
+{
+    player.PlayOnce(PathOf(track));
+}
+
 inline void Stop(Audio::MusicPlayer& player, Track track)
 {
     player.Stop(PathOf(track));

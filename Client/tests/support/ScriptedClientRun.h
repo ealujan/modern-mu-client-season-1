@@ -72,11 +72,11 @@ class RecordingPlayback final : public Audio::IPlayback, public Audio::IMusicStr
 public:
     void PlaySound(std::int32_t id, std::optional<glm::vec3> origin, bool loop) override;
     void StopSound(std::int32_t id, bool rewind) override;
-    void Play(std::string_view relativePath) override;
+    void Play(std::string_view relativePath, Audio::MusicRepeat repeat) override;
     void Stop() override;
     [[nodiscard]] int ProgressPercent() const override;
     void SetEffectsVolume(std::uint8_t level) override;
-    void SetListener(glm::vec3 position) override;
+    void SetListener(glm::vec3 position, glm::vec3 forward) override;
     void RegisterSound(std::int32_t id, std::string_view path) override;
     void ReleaseWorldSounds() override;
 

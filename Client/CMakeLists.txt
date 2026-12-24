@@ -2,12 +2,16 @@
 #
 # The engine (src/engine/) builds as five libraries, cut by what the code sees (ADR 0028, 0034): Engine sees neither
 # SDL nor OpenGL, Platform sees SDL (Platform/Sdl/), OpenGL sees OpenGL (Render/Gl/), Gpu sees SDL's GPU API
-# (Render/Gpu/) and Audio sees SDL3_mixer (Audio/Sdl/). Game is the game (src/game/), the sixth library, ClientLib is
-# the app, static until AR5, and Main is the executable (main.exe).
+# (Render/Gpu/) and Audio sees miniaudio and SDL's audio (Audio/Miniaudio/). Game is the game (src/game/), the sixth
+# library, ClientLib is the app, static until AR5, and Main is the executable (main.exe).
 # The tests are in tests/, one executable per file as in sven-n/MuMain (tests/CMakeLists.txt).
 
 find_package(SDL3 CONFIG REQUIRED)
-find_package(SDL3_mixer CONFIG REQUIRED)
+# miniaudio and stb_vorbis (vcpkg.json, ADR 0037): single-file libraries, compiled by one source of Audio
+# (Audio/Miniaudio/MiniaudioImplementation.cpp). vcpkg gives only their files; miniaudio's port is ours (cmake/ports/).
+find_path(MINIAUDIO_INCLUDE_DIR miniaudio.h REQUIRED)
+find_path(STB_VORBIS_INCLUDE_DIR stb_vorbis.c REQUIRED)
+find_package(Threads REQUIRED)
 # La libjpeg de libjpeg-turbo, para los OZJ (JpegImage.cpp). Se pide la de libjpeg-turbo y no
 # cualquier libjpeg (find_package(JPEG)): es la que se comparó con la 6b del original.
 find_package(libjpeg-turbo CONFIG REQUIRED)
@@ -57,7 +61,7 @@ mu_add_std_pch()
 # Los fuentes se juntan solos, como en MuMain: un .cpp nuevo entra al reconfigurar (CONFIGURE_DEPENDS lo mira en
 # cada build). Each folder of a backend is its library's, and the rest of src/engine/ is Engine's.
 set(engine_dir "${CMAKE_CURRENT_SOURCE_DIR}/src/engine")
-set(backend_folders "/src/engine/(Platform/Sdl|Audio/Sdl|Render/Gl|Render/Gpu)/")
+set(backend_folders "/src/engine/(Platform/Sdl|Audio/Miniaudio|Render/Gl|Render/Gpu)/")
 file(GLOB_RECURSE engine_sources CONFIGURE_DEPENDS "${engine_dir}/*.cpp")
 file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${engine_dir}/*.h")
 list(FILTER engine_sources EXCLUDE REGEX "${backend_folders}")
@@ -166,13 +170,22 @@ if(MURET_COMPILE_SHADERS)
     mu_add_gpu_shader_targets(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/tools/shaders/compile_gpu_shaders.py")
 endif()
 
-# Audio: the SDL3_mixer backend of the sound's contracts, which stay in Engine. It opens SDL's audio itself and
-# does not need the window.
-file(GLOB_RECURSE audio_sources CONFIGURE_DEPENDS "${engine_dir}/Audio/Sdl/*.cpp")
-file(GLOB_RECURSE audio_headers CONFIGURE_DEPENDS "${engine_dir}/Audio/Sdl/*.h")
+# Audio: the miniaudio backend of the sound's contracts, which stay in Engine (ADR 0037). miniaudio mixes and SDL plays
+# the mix on its default device: Audio opens SDL's audio itself and does not need the window.
+file(GLOB_RECURSE audio_sources CONFIGURE_DEPENDS "${engine_dir}/Audio/Miniaudio/*.cpp")
+file(GLOB_RECURSE audio_headers CONFIGURE_DEPENDS "${engine_dir}/Audio/Miniaudio/*.h")
 mu_add_library(Audio SOURCES ${audio_sources} HEADERS ${audio_headers} LINK Engine)
-target_link_libraries(Audio PRIVATE SDL3::SDL3
-    $<IF:$<TARGET_EXISTS:SDL3_mixer::SDL3_mixer>,SDL3_mixer::SDL3_mixer,SDL3_mixer::SDL3_mixer-static>)
+# miniaudio's threads and its dlopen, which glibc 2.34 and later keep in the libc itself.
+target_link_libraries(Audio PRIVATE SDL3::SDL3 Threads::Threads ${CMAKE_DL_LIBS})
+# SYSTEM: the code of both libraries is not ours, so our warnings do not reach it.
+target_include_directories(Audio SYSTEM PRIVATE "${MINIAUDIO_INCLUDE_DIR}" "${STB_VORBIS_INCLUDE_DIR}")
+# SDL opens the device, so miniaudio leaves out its own device code, and the game encodes no sound. Every source of
+# Audio sees the same definitions: they change the layout of ma_engine.
+target_compile_definitions(Audio PRIVATE MA_NO_DEVICE_IO MA_NO_ENCODING)
+# miniaudio's implementation sets the system's feature macros before its first system header, which the
+# standard-library precompiled header would otherwise include first.
+set_source_files_properties("${engine_dir}/Audio/Miniaudio/MiniaudioImplementation.cpp"
+    PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
 # Game: the game, src/game/, linking only Engine (ADR 0028).
 file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp")
