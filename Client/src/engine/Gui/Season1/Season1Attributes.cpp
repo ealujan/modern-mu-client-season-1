@@ -3,6 +3,7 @@
 #include "Gui/GuiContext.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteVertex.h"
 
@@ -30,6 +31,13 @@ namespace Client::Gui
 namespace
 {
 constexpr std::string_view GrownSuffix = " grown";
+constexpr std::array<std::pair<std::string_view, Render::GuiBlend>, 5> ModeNames{{
+    {"premultiplied", Render::GuiBlend::Premultiplied},
+    {"alpha", Render::GuiBlend::Alpha},
+    {"alpha-notest", Render::GuiBlend::AlphaNoTest},
+    {"opaque", Render::GuiBlend::Opaque},
+    {"additive", Render::GuiBlend::Additive},
+}};
 constexpr std::array<std::pair<std::string_view, Render::Canvas>, 10> CanvasNames{{
     {"stretch", Render::Canvas::Stretch},
     {"left", Render::Canvas::Left},
@@ -146,13 +154,23 @@ Render::Color ColorOf(std::string_view text)
     return color;
 }
 
-void WarnIfNotAlpha(const Rml::Element& element, Season1Services& season1)
+Render::GuiBlend BlendOf(const Rml::Element& element, Season1Services& season1)
 {
-    const Rml::String mode = element.GetAttribute<Rml::String>("mode", "alpha");
-    if (mode != "alpha")
+    const Rml::String mode = element.GetAttribute<Rml::String>("mode", "");
+    if (mode.empty())
     {
-        season1.WarnOnce(
-            std::format("{} mode=\"{}\" is not supported yet, drawn as alpha", element.GetTagName(), mode));
+        return Render::GuiBlend::Premultiplied;
     }
+    for (const auto& [name, blend] : ModeNames)
+    {
+        if (name == mode)
+        {
+            return blend;
+        }
+    }
+    season1.WarnOnce(
+        std::format("{} mode=\"{}\" is not premultiplied, alpha, alpha-notest, opaque or additive, drawn premultiplied",
+                    element.GetTagName(), mode));
+    return Render::GuiBlend::Premultiplied;
 }
 } // namespace Client::Gui

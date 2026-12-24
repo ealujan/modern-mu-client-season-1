@@ -54,13 +54,14 @@ struct GpuModelUniforms
     friend bool operator==(const GpuModelUniforms&, const GpuModelUniforms&) = default;
 };
 
-// What Gui.vert.hlsl and Gui.frag.hlsl are given for a command: the screen's size and the command's translation, and
-// whether it has a texture.
+// What Gui.vert.hlsl and Gui.frag.hlsl are given for a command: the screen's size and the command's translation,
+// whether it has a texture, and its blend's alpha reference (Render::AlphaReferenceOf).
 struct GpuGuiUniforms
 {
     glm::vec2 screen{1.0f};
     glm::vec2 translation{0.0f};
     bool textured = false;
+    float alphaReference = AlphaReferenceOf(GuiBlend::Premultiplied);
 
     friend bool operator==(const GpuGuiUniforms&, const GpuGuiUniforms&) = default;
 };
@@ -97,12 +98,13 @@ enum class GpuDrawKind : std::uint8_t
 };
 
 // One draw call of the replay. A sprite draw reads `spriteBlend` and `sprite`, a model draw `modelPipeline` and
-// `model`, and a skinned model draw those two, `mesh` and `skinned`; a GUI draw reads `gui` and `scissor`; the rest
-// stays at its defaults. Null `texture` means "bind the white texture".
+// `model`, and a skinned model draw those two, `mesh` and `skinned`; a GUI draw reads `guiBlend`, `gui` and `scissor`;
+// the rest stays at its defaults. Null `texture` means "bind the white texture".
 struct GpuQueuedDraw
 {
     GpuDrawKind kind = GpuDrawKind::Sprite;
     BlendMode spriteBlend = BlendMode::Alpha;
+    GuiBlend guiBlend = GuiBlend::Premultiplied;
     ModelPipelineKey modelPipeline;
     std::shared_ptr<const GpuTexture> texture;
     GpuSpriteUniforms sprite;

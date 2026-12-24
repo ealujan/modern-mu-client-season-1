@@ -13,10 +13,11 @@
 #include <vector>
 
 // Draws a GuiDrawList's commands in order into the bound framebuffer: pixel positions from the top left plus the
-// command's translation, premultiplied vertex color times its texture (or times white), blended with (GL_ONE,
-// GL_ONE_MINUS_SRC_ALPHA), without depth, cut by the command's scissor (pixels from the top left, converted to GL's
-// bottom left). Leaves the program, VAO, array buffer and GL_TEXTURE_2D binding as it found them and the scissor test
-// off. Needs a live context.
+// command's translation, vertex color times its texture (or times white), without depth, cut by the command's scissor
+// (pixels from the top left, converted to GL's bottom left), with the command's blend: (GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+// for Premultiplied, GlSpriteRenderer's glBlendFunc for the ported 2D's, and Alpha's test as a discard at its alpha
+// reference. Leaves the program, VAO, array buffer and GL_TEXTURE_2D binding as it found them, blending on and the
+// scissor test off. Needs a live context.
 namespace Client::Render::Gl
 {
 class OPENGL_API GlGuiRenderer
@@ -34,6 +35,7 @@ private:
         GLint screen = -1;
         GLint translation = -1;
         GLint textured = -1;
+        GLint alphaReference = -1;
     };
 
     GlGuiRenderer(const Platform::Sdl::GlFunctions& gl, GlShader shader, GlName vertexArray, GlName vertexBuffer,

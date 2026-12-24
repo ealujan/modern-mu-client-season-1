@@ -2,12 +2,14 @@
 
 #include "Gui/Season1/BatchGeometry.h"
 #include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/UiImage.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/RenderManager.h>
 #include <RmlUi/Core/Texture.h>
 #include <RmlUi/Core/Types.h>
 
@@ -35,9 +37,10 @@
 //   its place and size in its own space, -1 for no frame or no uv height.
 // - `canvas="center grown"`: a Render::Canvas by name (" grown" for ScreenLayout::Grown's) instead of its window's.
 // - `tint="r g b a"`: glColor4f's color; without it, image-color and opacity.
-//
-// The GUI's draw list blends premultiplied colors (ONE, ONE_MINUS_SRC_ALPHA) with no alpha test, until it gets a blend
-// field (the bar's plan): the ported quad's alpha test (alpha above 0.25) and its other blends are not drawn yet.
+// - `mode="premultiplied|alpha|alpha-notest|opaque|additive"`: the blend (Season1Attributes' BlendOf). Without it, or
+//   premultiplied, RmlUi's: the art and the color multiplied by its alpha, with no alpha test. Another is the ported
+//   batch's blend and alpha test (BatchGeometry), drawn on the art as its file has it (GuiTextures' "straight:"
+//   source), with the color as it is.
 namespace Client::Gui
 {
 class MuImage final : public Rml::Element
@@ -74,8 +77,10 @@ private:
     void ReadTint();
     [[nodiscard]] Uvs UvsNow() const;
     [[nodiscard]] Render::Color ColorNow();
-    // The quad on `canvas`, its vertices in m_vertices.
-    void Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm::vec2 extent);
+    // `src`, as the art the blend draws: premultiplied for Premultiplied, straight for the others.
+    void LoadTexture(Rml::RenderManager& render, Render::GuiBlend blend);
+    // The quad on `canvas` in the batch state of `blend`, its vertices in m_vertices.
+    void Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm::vec2 extent, Render::GuiBlend blend);
     [[nodiscard]] Render::UiImage UiImageAt(glm::vec2 place, glm::vec2 extent, Render::Color color) const;
 
     Rml::Texture m_texture;

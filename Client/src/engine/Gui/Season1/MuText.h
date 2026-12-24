@@ -5,6 +5,7 @@
 #include "Gui/Season1/BatchGeometry.h"
 #include "Gui/Season1/SizedLetters.h"
 #include "Render/Frame/TextCacheDrawer.h"
+#include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -21,12 +22,12 @@
 #include <string>
 
 // season1's <mu-text text="..." font="normal|bold|bigbold|other12|credits" text-color="ffffffff"
-// background="00000000" mode="alpha|alpha-notest" tint="r g b a" canvas="..." align="left|center" box="<columns>">: a
-// text as 0x554180 draws it. The game's one-bit fonts rasterize it whole into 256 × 32 boxes (Render::Text::TextCache,
-// in the GUI text slots), and TextPieces places them at the element's left and top in reference units, rounded to whole
-// units, as Render::Frame::TextCacheDrawer draws on the element's canvas (at its drawn size on a grown one). The colors
-// are 0xAABBGGRR dwords in hex (Render::PackedColor); `tint` is glColor4f's, which multiplies the boxes; `canvas` as
-// <mu-img>'s.
+// background="00000000" mode="premultiplied|alpha|alpha-notest|opaque|additive" tint="r g b a" canvas="..."
+// align="left|center" box="<columns>">: a text as 0x554180 draws it. The game's one-bit fonts rasterize it whole into
+// 256 × 32 boxes (Render::Text::TextCache, in the GUI text slots), and TextPieces places them at the element's left and
+// top in reference units, rounded to whole units, as Render::Frame::TextCacheDrawer draws on the element's canvas (at
+// its drawn size on a grown one). The colors are 0xAABBGGRR dwords in hex (Render::PackedColor); `tint` is glColor4f's,
+// which multiplies the boxes; `canvas` as <mu-img>'s.
 //
 // - `text` is UTF-8, as RmlUi reads documents, and the fonts draw the game's Windows-1252 bytes, encoded as XP does
 //   (Core::EncodeWindows1252Xp): a letter the code page does not have is a '?' and a warning; a text that is not UTF-8
@@ -38,8 +39,10 @@
 // Both measure through the drawer, which on a grown canvas shrinks the measure to the area's size, as the ported
 // windows lay their texts out.
 //
-// The GUI's draw list has one blend, premultiplied alpha with no alpha test, until it gets a blend field (the bar's
-// plan): "alpha" is drawn without the ported alpha test, and "alpha-notest" is a warning, once, drawn as alpha.
+// Without `mode`, or premultiplied, the boxes and the tint are multiplied by their alpha and drawn as RmlUi draws.
+// Another mode is the ported batch's blend and alpha test (BatchGeometry), on boxes in straight colors (the straight
+// cache of Season1Services, or a straight texture in the skin's letters) and the tint as it is: what
+// Render::Frame::TextCacheDrawer draws in a batch with that blend.
 //
 // A skin's letters: the RCSS property `mu-letter-size: <em>` (inherited, 0 by default for the game's letters above)
 // asks for letters whose em is that many reference units of the letters' scale (Render::ScreenLayout::WindowsScale,
@@ -77,12 +80,13 @@ private:
     void ReadStyle();
     void ReadAlign();
     void ReadBox();
+    // The drawer of `cache`, made again when the cache is another (the mode changed).
     [[nodiscard]] Render::Frame::TextCacheDrawer& Drawer(Render::Text::TextCache& cache, Core::Log& log);
     // The text at (x, y) of the reference, as `align` and `box` place it.
     void DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y);
     // In the skin's letters, if the host has fonts at their size; false to draw the game's. True too, with nothing
     // drawn, for an element RmlUi has no render manager for.
-    [[nodiscard]] bool DrawInLetters(const GuiContext& context);
+    [[nodiscard]] bool DrawInLetters(const GuiContext& context, Render::GuiBlend blend);
     // As `align` and `box` place the text from area pixel `x`.
     [[nodiscard]] LetteredColumns ColumnsAt(const Render::Text::IGlyphRasterizer& letters, double x,
                                             Core::PixelSize area) const;
@@ -97,8 +101,9 @@ private:
     // mu-letter-size; 0 or less for the game's letters.
     float m_letterSize = 0.0f;
     Render::SpriteBatch m_batch;
-    // Made with the host's cache the first time there is one: the cache lives as long as the host.
+    // Made with the host's cache the first time there is one: the caches live as long as the host.
     std::optional<Render::Frame::TextCacheDrawer> m_drawer;
+    const Render::Text::TextCache* m_drawerCache = nullptr;
     SizedLetters m_letters;
     BatchGeometry m_geometry;
 };
