@@ -3,6 +3,8 @@
 - **Status:** design for Emanuel's review. Route C, the whole interface on RmlUi, chosen by him on 2026-12-07 17:09Z
   (§ Approaches). Docs only; no code starts before he merges this.
 - **Plan:** [`2026-12-07-hd-interface.md`](../plans/2026-12-07-hd-interface.md).
+- **Amended by:** the [interface as data and skins](2026-12-12-interface-data-and-skins-design.md) (2026-12-12): the
+  shipped skin is season1, `[Video] InterfaceScale` takes the place of `UiScale`, and its order of work replaces M2 to M8.
 - **Builds on:** the wide screens work ([spec](2026-12-04-wide-screens-design.md), ADR 0031, PRs #715, #716, #718 and
   #719, merged on 2026-12-07, main `96c58c5`).
 
