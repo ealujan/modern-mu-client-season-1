@@ -187,7 +187,8 @@ Por eso **no hay `:hover`** en la barra. Para marcar el botón que tiene el mous
 Cada zona de `inventario.rml` es una caja, un botón o la grilla. Si movés una, su clic y sus objetos en 3D van con ella:
 el ejemplo tiene los anillos y las alas en otro lugar que season1. La cruz toma el clic en `close` también con la
 ventana de un NPC abierta. season1 le agrega la zona `npcClose` porque en el original ese clic cae 5 `dp` a la derecha
-del dibujo: tu piel no la necesita. Tres cosas no cambian:
+del dibujo: tu piel no la necesita. Si copiaste `inventario.rml` de season1 y
+movés la cruz, borrá la zona `npcClose` (o movela también). Tres cosas no cambian:
 
 - la ventana mide 190 × 433 `dp`, y sus zonas van adentro;
 - las doce cajas van arriba de la grilla, y las opciones del set, en los primeros 40 `dp`;
