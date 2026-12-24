@@ -26,8 +26,7 @@ struct NpcWindowState
     // 0x78abb3a: the pressed key of the password box. The click in the keypad step turns it on (0x5e9ab8) and releasing
     // it turns it off (0x5e9ac9); the drawing (0x5e9e25) lowers the number of the key under the mouse by one point.
     std::uint8_t keypadPressed = 0;
-    // The SetCursorPos that the last 30 requested (0x4d28f6): the game scene places it at the end of the step with
-    // its mouse (NpcTalkCursorWarp, Scenes::TakeTheCursorRequests) and the platform moves the cursor after the frame.
+    // The SetCursorPos that the last 30 requested (0x4d28f6). MuRet does not move the system cursor: nobody reads it.
     bool cursorWarpRequested = false;
 };
 } // namespace Client::Npc

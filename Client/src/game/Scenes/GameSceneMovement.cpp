@@ -1,7 +1,6 @@
 #include "Events/EventsState.h"
 #include "Maps/MapId.h"
 #include "Pathfinding/PathCell.h"
-#include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/GameStages.h"
@@ -129,7 +128,8 @@ void BindTheHeroSenders(Movement::HeroMovementContext& context, GameFrame& frame
     { return Combat::Out::SendAttack(session->WorldSender(), key, action, direction); };
     context.sendElfCell = [session](std::uint8_t x, std::uint8_t y)
     { return Combat::Out::SendElfCell(session->WorldSender(), x, y); };
-    // The C1 03 97 goes through the session; SetCursorPos stays requested in GameMovementState::cursorWarpRequest.
+    // The C1 03 97 goes through the session; SetCursorPos is only recorded in GameMovementState::cursorWarpRequest,
+    // which TakeTheCursorRequests clears (ADR 0032).
     context.sendEventWindowLeave = [session]() { return Events::Out::SendEventWindowLeave(session->WorldSender()); };
     context.requestQuestList = [session]() { Quests::Out::RequestQuestList(session->WorldSender()); };
     context.sendTalk = [session](std::int16_t key) { Npc::Out::SendTalk(session->WorldSender(), key); };
@@ -142,9 +142,10 @@ Core::Expected<void, std::string> StepTheHero(GameFrame& frame)
 {
     const Input::InputState& input = *frame.input;
     Kernel::WorldState& world = *frame.context.world;
-    // The hero turns to the mouse from the world's middle, which is the center canvas's (ADR 0031).
+    // The hero turns to the mouse from where the world draws him: the picture's rows, which the Hud's are only below
+    // its ceiling (ADR 0031 decision 10).
     const Ui::Point mouse =
-        Ui::MouseInReferenceUnits(input, Render::ScreenLayout::For(frame.screen), Render::Canvas::Center);
+        Ui::MouseInReferenceUnits(input, Render::ScreenLayout::For(frame.screen).WorldTransform(GameWorldViewport));
     const auto ticks = frame.context.clock
                            ? std::chrono::duration_cast<std::chrono::milliseconds>(frame.context.clock->Now()).count()
                            : 0;

@@ -81,7 +81,6 @@ Core::Expected<void, std::string> DrawGameLeaves(Render::ModelBatch& batch, cons
             continue;
         auto state = batch.State();
         state.texture = Render::TextureSlot{static_cast<std::uint16_t>(leaf.type)};
-        state.rawTextureName.reset();
         // 0x5306a0 calls 0x621400 without its own identity. In the first pass, map 2 keeps the active view and
         // transforms the already computed coordinates again; the second pass arrives under identity.
         state.space = Render::ModelCoordinateSpace::World;

@@ -1,30 +1,24 @@
 #pragma once
 
 #include "Core/IClock.h"
-#include "Kernel/PacingMode.h"
 
 #include <chrono>
 #include <cstdint>
 
-// The loop constants (CL3.2): the logic step, the frame cap and the faithful mode pacing. They come from
-// 02 § El ritmo and from the table "Lo que dice el binario del bucle" of the CL3 plan.
+// The loop constants (CL3.2): the logic step and the frame cap. They come from 02 § El ritmo and from the table
+// "Lo que dice el binario del bucle" of the CL3 plan.
 namespace Client::Kernel
 {
 // 02 § El ritmo: CMP [0x6d5ee4],0x28 at 0x637791, SUB EAX,0x28 at 0x638167.
 inline constexpr Core::Duration LogicStep = std::chrono::milliseconds{40};
 
-// The logic steps per second (ADR 0030): the original's 25, or 60 in the 60 FPS pace.
+// The logic steps per second (ADR 0030): the client runs at 60; the original's 25 stays for the tests that compare
+// with the VM traces.
 enum class StepRate : std::uint8_t
 {
     Original = 25,
     Sixty = 60,
 };
-
-// The rate of each pace: 60 FPS runs the logic at 60 steps a second, and the original pace at 25.
-[[nodiscard]] constexpr StepRate StepRateOf(PacingMode pace)
-{
-    return pace == PacingMode::Smooth ? StepRate::Sixty : StepRate::Original;
-}
 
 // One step: 40 ms, or 1/60 s rounded to the nanosecond. FixedStep counts exactly; this is for waits and the log.
 [[nodiscard]] constexpr Core::Duration StepLength(StepRate rate)
@@ -41,12 +35,6 @@ inline constexpr Core::Duration DisplaySnap = std::chrono::microseconds{500};
 // 25 FPS, the frame factor is capped at 1 step and the game goes in slow motion (ZzzAI.cpp:678); MuRet catches up
 // with up to 25 steps per frame.
 inline constexpr Core::Duration MaxFrameTime = std::chrono::seconds{1};
-// GetTickCount's tick in the XP VM: 15.625 ms, 64 per second (02 § El ritmo).
-inline constexpr Core::Duration FaithfulTick = std::chrono::microseconds{15'625};
-// The wait of 0x6385fd..0x638624 (CMP ...,0x28 at 0x63860f + JGE at 0x638616), in GetTickCount ms.
-inline constexpr std::int32_t FaithfulWaitMs = 40;
-// The original's initial accumulator value: the .data at 0x6d5ee4 holds 0x28 (CL3.R).
-inline constexpr std::int32_t FaithfulInitialAccumulatorMs = 40;
 // The FPS caps that [Video] MaxFps and --max-fps accept, besides 0 (no cap). They are not from the original, which
 // has no cap because it always waits 46.875 ms. The lowest is one frame per logic step (LogicStep), 25 per second:
 // with fewer, some frames would run two steps (at 24, one in 24), and with 1 each frame would last exactly

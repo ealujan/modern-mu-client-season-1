@@ -275,7 +275,6 @@ Core::Expected<void, std::string> CommonJoint(Render::ModelBatch& batch, Kernel:
         Blend(batch, Render::ModelBlend::InverseColorAdditive);
     auto state = batch.State();
     state.texture = Render::TextureSlot{joint.texture};
-    state.rawTextureName.reset();
     state.space = Render::ModelCoordinateSpace::World;
     batch.ApplyOperation(state, Render::ModelStateOperation::Binding);
     if (joint.count >= static_cast<std::int32_t>(joint.points.size()))

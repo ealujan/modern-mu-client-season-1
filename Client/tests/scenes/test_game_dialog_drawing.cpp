@@ -20,13 +20,10 @@
 #include "Kernel/PartyMembers.h"
 #include "Social/SocialState.h"
 #include "Session/RuntimeStates.h"
-#include "Kernel/PacingControl.h"
-#include "Kernel/PacingMode.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
-#include "Ui/BarDragons.h"
 #include "Ui/GameUiState.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
@@ -37,7 +34,6 @@
 #include "Session/SessionContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
-#include "Chat/ChatRuntime.h"
 #include "Events/EventsState.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
@@ -60,9 +56,9 @@
 
 using Client::Render::PackedColor;
 
-// The game's dialogs in the drawing (0x62db60, CL8 milestone 6): the Esc menu, the options with the volume bar and the
-// glow, the boxes with their buttons, their lines and the arrows of 0x8c, the generic OK and the stops. In 640 × 480,
-// with made-up texts and the world in Lorencia (0) and in Devias (2).
+// The game's dialogs in the drawing (0x62db60, CL8 milestone 6): the Esc menu, the boxes with their buttons, their
+// lines and the arrows of 0x8c, the generic OK and the stops. In 640 × 480, with made-up texts and the world in
+// Lorencia (0) and in Devias (2).
 namespace
 {
 using Client::Kernel::WorldState;
@@ -146,8 +142,7 @@ public:
                                .text = text,
                                .texts = &texts,
                                .mouse = mouse,
-                               .arrowHeld = arrowHeld,
-                               .pacing = &pacing};
+                               .arrowHeld = arrowHeld};
         return Client::Hud::Dialogs::DrawTheGameDialogs(context, Client::Session::HudModuleStatesOf(context.world));
     }
 
@@ -167,17 +162,12 @@ public:
     Client::Tests::RecordingTextDrawer text{sprites};
     Client::Ui::Point mouse{};
     bool arrowHeld = false;
-    Client::Kernel::PacingControl pacing;
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable({
         {381, "salir"},
         {382, "otro servidor"},
         {383, "otro personaje"},
         {384, "cerrar"},
         {385, "opciones"},
-        {386, "ataque"},
-        {387, "aviso"},
-        {388, "listo"},
-        {389, "volumen"},
         {390, "nombre corto"},
         {391, "simbolo invalido"},
         {392, "nombre"},
@@ -211,10 +201,8 @@ public:
         {860, "mision sin cumplir"},
         {861, "exp %d"},
         {863, "puntos %d"},
-        {919, "carteles"},
         {1128, "titulo de la tienda"},
         {1129, "precio del item"},
-        {1840, "brillo"},
     });
 };
 
@@ -267,98 +255,6 @@ TEST(GameDialogDrawingTest, TheEscapeMenuDrawsItsButtonsAndItsTexts)
         EXPECT_EQ(tested.world.Hud().arrowsTextWidth, 6 * LetterWidth);
         EXPECT_EQ(tested.sprites.Blend(), BlendMode::Alpha);
     }
-}
-
-// 0x62df3f: the rows, the keys with two spaces, the volume bar with its corner for the step, and the glow. MuRet's 60
-// FPS row (ADR 0030) comes right below the volume and moves the rows after it down one, 30 pixels.
-TEST(GameDialogDrawingTest, TheOptionsDrawTheVolumeBarAndTheGlow)
-{
-    for (const std::int32_t map : {Lorencia, Devias})
-    {
-        DrawingDialogs tested(map);
-        Client::Session::RuntimeStates& runtime = tested.world.States();
-        tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-        tested.world.GameUi().autoAttack = true;
-        runtime.chat.noticeSound = false;
-        runtime.chat.slidesOn = true;
-        tested.world.GameUi().volume = 3;
-        tested.world.GameUi().glowDetail = 1;
-        tested.pacing.mode = Client::Kernel::PacingMode::Original;
-
-        ASSERT_TRUE(tested.Draw().HasValue());
-        const std::vector<std::string> expected{
-            "opciones",          "ataque  On",   "aviso  Off", "volumen", "60 FPS (experimental)  Off",
-            "Bar dragons  Auto", "carteles  On", "brillo",     "listo"};
-        EXPECT_EQ(tested.Texts(), expected);
-        EXPECT_EQ(tested.text.texts[4].y, 0x9b);
-        EXPECT_EQ(tested.text.texts[5].y, 0x9b + 30);
-        EXPECT_EQ(tested.text.texts[6].y, 0x9b + 60);
-        EXPECT_EQ(tested.text.texts[7].y, 0xb9 + 60);
-        EXPECT_EQ(tested.text.texts[8].y, 0xed + 60);
-        // The volume at x = 0x140 − (42 + 0x36) / 2 and the bar at x + 0x144 + 42.
-        const int volumeX = -((7 * LetterWidth + 0x36) / 2);
-        EXPECT_EQ(tested.text.texts[3].x, volumeX + 0x140);
-        EXPECT_EQ(tested.text.texts[3].y, 0x7d);
-        EXPECT_EQ(tested.world.GameUi().volumeBarX, volumeX + 0x144 + 7 * LetterWidth);
-        EXPECT_EQ(tested.world.GameUi().volumeBarY, 0x7f);
-
-        const std::vector<DrawnQuad> quads = QuadsOf(tested.sprites);
-        // 9 rows, 3 of the bar, 2 of the glow's frame, 5 boxes and the digits 5, 7, 9, 1 1 and 1 3.
-        ASSERT_EQ(quads.size(), 9u + 3u + 2u + 5u + 7u);
-        EXPECT_FLOAT_EQ(quads[4].y, 150.0f);
-        EXPECT_FLOAT_EQ(quads[5].y, 180.0f);
-        EXPECT_FLOAT_EQ(quads[6].y, 210.0f);
-        EXPECT_FLOAT_EQ(quads[7].y, 180.0f + 60.0f);
-        EXPECT_FLOAT_EQ(quads[8].y, 232.0f + 60.0f);
-        const DrawnQuad& fill = quads[11];
-        EXPECT_FALSE(fill.slot.has_value());
-        EXPECT_FLOAT_EQ(fill.x, static_cast<float>(tested.world.GameUi().volumeBarX + 1));
-        EXPECT_FLOAT_EQ(quads[12].y, 198.0f + 60.0f);
-        // The boxes up to 1 lit; the digits of the unlit ones, in color.
-        EXPECT_FLOAT_EQ(quads[14].color.red, 0.8f);
-        EXPECT_FLOAT_EQ(quads[14].y, 200.0f + 60.0f);
-        EXPECT_FLOAT_EQ(quads[15].color.red, 0.8f);
-        EXPECT_FLOAT_EQ(quads[16].color.red, 0.0f);
-        EXPECT_EQ(quads[19].slot, 1);
-        EXPECT_FLOAT_EQ(quads[19].color.red, 0.0f);
-        EXPECT_FLOAT_EQ(quads[19].y, 202.0f + 60.0f);
-        EXPECT_FLOAT_EQ(quads[21].color.red, 0.8f);
-    }
-}
-
-// ADR 0030: the row shows the requested pace while it waits for the app.
-TEST(GameDialogDrawingTest, TheSixtyFpsRowShowsTheShownPace)
-{
-    DrawingDialogs tested(Lorencia);
-    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    tested.pacing.mode = Client::Kernel::PacingMode::Smooth;
-    ASSERT_TRUE(tested.Draw().HasValue());
-    EXPECT_EQ(tested.Texts()[4], "60 FPS (experimental)  On");
-    EXPECT_EQ(tested.text.texts[4].x, CenteredX("60 FPS (experimental)  On"));
-
-    DrawingDialogs requested(Lorencia);
-    requested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    requested.pacing.mode = Client::Kernel::PacingMode::Smooth;
-    requested.pacing.requested = Client::Kernel::PacingMode::Original;
-    ASSERT_TRUE(requested.Draw().HasValue());
-    EXPECT_EQ(requested.Texts()[4], "60 FPS (experimental)  Off");
-}
-
-// ADR 0031: the bar dragons' row shows the UI's value.
-TEST(GameDialogDrawingTest, TheBarDragonsRowShowsItsValue)
-{
-    DrawingDialogs tested(Lorencia);
-    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    tested.world.GameUi().barDragons = Client::Ui::BarDragons::Hidden;
-    ASSERT_TRUE(tested.Draw().HasValue());
-    EXPECT_EQ(tested.Texts()[5], "Bar dragons  Hidden");
-    EXPECT_EQ(tested.text.texts[5].x, CenteredX("Bar dragons  Hidden"));
-
-    DrawingDialogs shown(Lorencia);
-    shown.world.Dialogs().current = Client::Ui::OptionsDialog;
-    shown.world.GameUi().barDragons = Client::Ui::BarDragons::Shown;
-    ASSERT_TRUE(shown.Draw().HasValue());
-    EXPECT_EQ(shown.Texts()[5], "Bar dragons  Shown");
 }
 
 // 0x630e14: the short frame of 0x8a, the button with its state and the lines centered from y = ((7 − 2) · 0x12) / 2

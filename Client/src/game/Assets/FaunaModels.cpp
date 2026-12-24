@@ -133,6 +133,7 @@ void FaunaModels::SetLoaded(Entry& entry, Data::Models::Model model, Models::Ske
     entry.model = std::move(loaded.model);
     entry.skeleton = std::move(*loaded.skeleton);
     entry.meshes = std::move(loaded.meshes);
+    entry.serial = loaded.serial;
 }
 
 void FaunaModels::AssignTextures(Entry& entry, std::string_view folder, FaunaModelLoadContext& context)
@@ -455,6 +456,7 @@ void FaunaModels::ReleaseTheCreatureModels()
         entry.skeleton = {};
         entry.textures.clear();
         entry.meshes.clear();
+        entry.serial = 0;
     }
 }
 
@@ -490,6 +492,12 @@ Core::Expected<void, std::string> FaunaModels::SetActionSpeed(std::uint16_t mode
                         address, action, model, skeleton.actions.size()));
     skeleton.actions[action].speed = speed;
     return {};
+}
+
+std::uint64_t FaunaModels::SerialOf(Models::ModelId model) const
+{
+    const auto found = m_models.find(model.Value());
+    return found != m_models.end() ? found->second.serial : m_base != nullptr ? m_base->SerialOf(model) : 0;
 }
 
 const Models::Skeleton* FaunaModels::SkeletonOf(Models::ModelId model) const

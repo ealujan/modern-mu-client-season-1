@@ -97,7 +97,8 @@ TEST_F(ChatBubblesTest, TheSameSpeakerKeepsItsEntryAndMovesTheLineUp)
     EXPECT_FALSE(Bubbles()[1].owner.has_value());
 }
 
-// 0x5572ee: with 20 bytes or more, the head above (+0x16c) and the tail below (+0x6c), with the same time.
+// 0x5572ee: with 20 bytes or more, the head above (+0x16c) and the tail below (+0x6c), with the same time. The cut is
+// at a space (SplitInHalf), which goes in neither line.
 TEST_F(ChatBubblesTest, ALongTextGoesInTwoLines)
 {
     Speaker(4, "Tordo");
@@ -106,8 +107,8 @@ TEST_F(ChatBubblesTest, ALongTextGoesInTwoLines)
         Client::Chat::AddChatBubble(*m_world, m_world->States().chat, Measure(), "Tordo", text, 4, ChatBubbleMode::Chat)
             .HasValue());
 
-    EXPECT_EQ(Bubbles()[0].line2 + Bubbles()[0].line1, text);
-    EXPECT_EQ(Bubbles()[0].line1.front(), ' ');
+    EXPECT_EQ(Bubbles()[0].line2, "una frase");
+    EXPECT_EQ(Bubbles()[0].line1, "muy bien larga");
     EXPECT_EQ(Bubbles()[0].time1, 2 * static_cast<std::int32_t>(text.size()) + 0xa0);
     EXPECT_EQ(Bubbles()[0].time2, Bubbles()[0].time1);
 }

@@ -6,7 +6,9 @@ keeps the same world without black squares on 2026-12-04 19:23Z, and the bottom 
 ([spec](../superpowers/specs/2026-12-04-wide-screens-design.md)).
 
 **Amended by** [ADR 0032](0032-no-original-mode.md) (2026-12-08): the Original layout is removed; every size is
-anchored.
+anchored. Decision 10 (2026-12-11, Emanuel: "bueno, entonces hagamos como mumain") caps the scales as MuMain
+([spec](../superpowers/specs/2026-12-11-interface-ceiling-design.md)). Decision 11 (2026-12-12) changes the screen
+while the game runs.
 
 ## Context
 
@@ -23,7 +25,8 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
 
 ## Decision
 
-1. **Two layouts, picked by the drawing area's pixel size alone** (`Render::ScreenLayout::For`). **Original** at the
+1. **Two layouts, picked by the drawing area's pixel size and the interface scale** (`Render::ScreenLayout::For`,
+   decision 10). **Original** at the
    original's five sizes (`Platform::OriginalResolutions`), and below 640 × 480: today's code path, byte for byte.
    **Anchored** at any other size: one scale `s = min(W / 640, H / 480)` and three canvases of 640 × 480 reference
    units at it, on the left, center and right edges, vertically centered. Each canvas is the original's 2D on a screen
@@ -42,7 +45,11 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
 2. **The culling widens with the real aspect in Anchored** (`Terrain::CullingWidthOf`): the width the world pass's 432
    reference rows have at its viewport's aspect, never less than `0x5bb8d0`'s, goes where that width goes today (the
    trapezoid, the block range and the planes). At 4:3 it rounds back to the world width; at 16:9 it is 853 and at 21:9
-   1,138. The original's zoom levels widen with it, since each level scales by the same width.
+   1,138. The original's zoom levels widen with it, since each level scales by the same width. The login and the
+   character selection widen the same way, with their pass's 430 rows (`Terrain::WidthFactorOf` gives 0x5fbb00's
+   argument): what a wide screen shows past the 4:3 sides draws and takes its light, and their model effects use
+   the wider planes. The login's block range already reaches the map's edges and its camera, so there only the trapezoid
+   and the planes change.
 3. **The same world.** Nothing here draws more than the original's view in depth; the side strips show the ground and
    the client's own objects, and monsters there only once the server sends them (spec § The server).
 4. **Letters as at 1,024 × 768 on the canvas** (his choice of 2026-12-04 21:19Z): up to an area 1,024 wide the step
@@ -61,6 +68,74 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
    Scene, of the same rows and the screen's width; the create preview's pass goes through Center
    (`ScreenLayout::PanelViewport`). The messages go on Left and the notices on Center, as in the game; the login's
    version text on Left; the balloons over the selection characters and the cursor stay Projected.
+7. **The front end's windows grow with their letters** (2026-12-10, after Emanuel's report that the login and the
+   selection break at 1,920 × 1,080): the new UI draws them in the canvas's pixels, so past an area 1,024 wide their
+   letters grew (point 4) inside boxes that did not. As MuMain's `SceneWindowScale`, the login's and the selection's
+   windows and the balloons over the characters lie on a grown canvas (`ScreenLayout::Grown`): the canvas's area
+   divided by `g = max(1, area width / 1024)`, the same ratio the letters grow by, and drawn magnified by `g`
+   (`CanvasTransform::magnification`). At 1,920 × 1,080 the center canvas is a 1,024 × 768 screen drawn × 1.40625; up
+   to an area 1,024 wide nothing changes. The mouse reads the area's pixel under it (`Ui::MouseInPixels`), and the text
+   drawer rasterizes at the drawn size and measures back in the area's pixels, so the letters stay as sharp as on the
+   plain canvas.
+8. **The front end's windows on the scene canvas** (2026-12-11, Emanuel: Menu and Credit "como en el original,
+   llevados a los bordes"). Point 6's Center kept the login's bar and the selection's buttons inside the 4:3 middle,
+   while the original anchors them to the screen's edges. The login's and the selection's windows now lie on Scene,
+   grown as in point 7 (`Grown(Canvas::Scene)`: at 1,920 × 1,080 a 1,365 × 768 screen drawn × 1.40625): the bars
+   reach the edges, the windows that center themselves stay in the middle, and the create preview goes through Scene.
+   The credits stay on the grown Center, since their illustration scales by each side of their screen: the login
+   steps them with that canvas in their turn (`NewUiTurn::canvas`) and draws them in its scope. Up to 4:3 Scene and
+   Center are the same canvas, so nothing changes there.
+9. **MuRet finishes the front end's sides** (2026-12-11, Emanuel chose retouching the sides over zooming in or 4:3
+   bands, and approved each round on 1,920 × 1,080 captures). At 16:9 the login and the selection show what the
+   original's designers never finished past the 4:3 sides: the left rock's cut base, hidden ground right of the lake,
+   the background's black lower half right of the temple. `Terrain/FrontEndSides` finishes them with the maps' own
+   models and tiles, as code tables: the original's `Data` stays as it is. `AddedObjectsOf` adds objects after the
+   .obj's (on the login two slabs that finish the rock, grass and far crags; on the selection trees and grass), and
+   `OpenTheLoginShore` shows the login's hidden cells right of the 4:3 edge as water and a shore that rises to the
+   grass, with the light of the visible cells to their left. A 4:3 screen sees none of it. Those objects are scenery
+   (`WorldObject::addedByMuRet`): their draw takes a rand() of its own and the map's step cases skip them, so the
+   CRT's sequence and the sounds stay the original's.
+
+10. **The interface stops growing at MuMain's ceilings** (2026-12-11, after Emanuel saw MuMain's own client next to
+    ours at 1,920 × 1,080 and 2,560 × 1,440). Point 1's `s` becomes three scales: the fit `min(W / 640, H / 480)`,
+    which only the Scene canvas's rows keep; the windows' `min(fit, 2.25 p)` for Left, Center, Right and the letters
+    (`TextWidth`, so point 7's growth too); and the Hud's `min(fit, 2 p)` for a sixth canvas, **Hud**, which carries
+    everything the game draws on Center (the bar, the center windows and dialogs, the overlays): MuMain's bar and center
+    panels share its 2× ceiling. `p` is the player's interface scale, 75 to 150 %, 100 by default
+    (`Render::InterfaceScalePercent`). A canvas whose ceiling times `p` is below the fit is capped, and a capped Hud,
+    Left or Right lies on the screen's bottom (the bar on the bottom edge, the docked windows and the chat above it);
+    Center stays centered for the front end, and uncapped canvases keep point 1's centering. `CanvasArea` and
+    `SwitchScreen` take the canvas a piece is drawn on. The world pass reads its rows through Hud and, when Hud is
+    capped, starts at the screen's top: at 1,920 × 1,080 its picture is 984 rows with 96 under it (point 2's culling
+    width 843). At 1,920 × 1,080 and 100 % the bar is 1,280 pixels wide and the center windows 60 pixels lower, the
+    docked windows and the letters stay as before, and at 115 % everything is as before; 2,560 × 1,440 shows the
+    1080p sizes on the bottom. One letter scale, as MuMain: on Hud the letters are 12.5 % larger next to the boxes than
+    at 2.25×, the proportion the original itself has at 800 × 600. What the original pins to the screen's top edge over
+    the world stays there, as MuMain draws it from the window's top: the hovered monster's name, the duel and the war or
+    Battle Soccer scores on **HudTop**, the status icons, the old message area and the chat log outside its window on
+    **LeftTop**, and the arrows' column (the count, the helper, the durability warnings) and the raven's label on
+    **RightTop**, each its canvas with the top row on the screen's top row once that canvas lies on the bottom. What
+    lies in the middle (the map's banner, Crywolf's boards, the castle switches' holders) moves with its canvas, as the
+    center windows do.
+
+11. **The screen changes while the game runs; a resolution or mode change asks 15 s to keep** (2026-12-12, Emanuel:
+    "¿es necesario reiniciar? ¿No se podría hacer que se apliquen en el momento?", and "Solo al tocar Aceptar" on the
+    panel's card; [spec](../superpowers/specs/2026-12-12-options-accept-and-live-screen-design.md)). The options'
+    resolution, display mode and interface size apply on Aceptar in the login, the selection and the game, as MuMain's
+    do. app/ plans the new window with the start's rules (`App::ChangeTheScreen` through `Platform::WindowPlanFor`:
+    the valid sizes, the 1,920 × 1,080 cap, borderless at the desktop's size) and `Platform::Sdl::Window::ChangeScreen`
+    takes it, giving the old screen back when SDL refuses a step; the interface size is `Render::InterfaceScalePercent`.
+    Every cache keyed by the screen follows the pair (size, interface percent) from the next frame, so a live change
+    draws what a start at that screen draws. A new resolution or display mode that changes the window's size or mode
+    asks «¿Mantener esta resolución?» for 15 s of the game's time: Mantener or Enter keep it and save its width, height
+    and display mode together, whichever row changed, so the next start opens the screen kept; Volver, Esc, the time
+    running out, the scene going or the game closing go back, and the config keeps the screen before. One the window
+    takes as it was (borderless at another size still covers the desktop) asks nothing and is saved at once. A screen
+    the window refuses changes nothing, asks nothing and is not saved, and the log says why. The resolution row shows
+    the size chosen in windowed and borderless; in fullscreen, which takes the display's closest mode (it may be
+    larger), it shows the mode the window got, at a fresh start as after a change. The interface size never asks. Only
+    sounds or music turned on in a game that started without them still wait for a restart. What the server sees does
+    not change.
 
 ## Consequences
 
@@ -71,9 +146,26 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
   that is not one of the five is a new feature, not the original.
 - **Pinned by:** `ScreenLayout.OriginalSizesAreOriginal`, `ScreenLayout.StretchIsScaleXBitForBit`,
   `ScreenLayout.TheThreeCanvasesShareOneArea`, `SpriteBatchCanvas.OriginalLayoutIsBitForBit`,
-  `CullingWidth.OriginalKeepsTheWorldWidth`, `WideScreenCoverage.TheOriginalSizesHaveNoBlackSquares`,
+  `CullingWidth.OriginalKeepsTheWorldWidth`, `CullingWidth.TheWidthFactorIsOneAt640`,
+  `LoginSceneModelsTest.AWideScreenWidensTheTrapezoid`,
+  `CharacterSelectSceneTest.AWideScreenWidensTheTrapezoidAndTheRange`,
+  the `FrontEndSides.*` tests, `MapSweep` on map 54,
+  `WideScreenCoverage.TheOriginalSizesHaveNoBlackSquares`,
   `WideScreenCoverage.EveryGroundHitIsInsideAt16x10And16x9And21x9`, `GameHudTest.OnAWideScreenTheBarIsWholeAndCentered`,
   `GameCursorTest.OnAWideScreenEachCanvasReadsItsArea`, the `FontSetTest.Anchored*` tests and the front end's
-  `LoginSceneSessionTest.AWideScreenAnchorsTheWindowsOnTheCenterCanvas`,
+  `LoginSceneSessionTest.AWideScreenTakesTheBarToTheEdges`,
+  `LoginSceneSessionTest.OnAWideScreenTheCreditsStayInTheMiddle`,
   `CharacterSelectSceneTest.AWideScreenAnchorsTheBarAndThePreview` and the loading screens' `AWideScreen*` tests; the
-  goldens stay green at the five sizes.
+  grown canvas by `ScreenLayout.WindowsGrowWithTheLettersPast1024`, `ScreenLayout.AGrownCanvasLaysOutAt1024x768`,
+  `SpriteBatchCanvas.AGrownCanvasMagnifiesItsPixels`, `WidgetTest.OnAGrownCanvasTheMouseIsAPixelOfItsArea` and
+  `TextCacheDrawerTest.OnAGrownCanvasTheLettersKeepTheirPixels`; the goldens stay green at the five sizes. The ceilings
+  by `ScreenLayout.At1080pTheHudStopsAtTwiceOnTheBottom`, `ScreenLayout.At1440pTheCappedCanvasesLieOnTheBottom`,
+  `ScreenLayout.UnderACappedHudTheWorldStartsAtTheTop`, `ScreenLayout.BelowTheCeilingsNothingMoves`,
+  `InterfaceScale.*`, `BarDragonsTest.PastTheHudCeilingTheBarNoLongerFillsTheWidth` and
+  `FontSetTest.PastTheCeilingTheLettersStayAt1080p`; the top edge by the `ScreenLayout.*TopPiecesStayOnTheScreensTop`
+  tests, `ScreenLayout.OffTheBottomATopVariantIsItsCanvas` and the pieces' `*StaysOnTheScreensTop` tests. The live
+  screen by `ScreenChangeTest.*`, `WindowTest.ChangesToAnotherWindowedSize`,
+  `WindowTest.AFullscreenSizeTheDisplayLacksLeavesTheWindow`, the `ClientSettingsTest` screen and interface size tests,
+  `ScreenThroughThePanel.*`, `OptionsPanelTest.ARefusedScreen*`, `OptionsPanelTest.AScreenTheWindowAlreadyHad*`,
+  `OptionsPanelTest.TheScreenChangeHoldsItsSizeAndItsMode`, `KeepScreenTest.*` and the scenes' `*KeepsTheNewScreen`,
+  `*GoesBack*` and `GameWithThePanel.LeavingTheGameWhileItAsksSendsTheWindowBack` tests.

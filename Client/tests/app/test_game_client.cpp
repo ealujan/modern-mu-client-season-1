@@ -7,13 +7,22 @@
 #include "Core/LocalTime.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Diagnostics/CrashReporter.h"
+#include "Gui/GuiDevTools.h"
+#include "Gui/GuiHost.h"
+#include "Gui/SkinFiles.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Kernel/PacingMode.h"
 #include "Kernel/LoopTiming.h"
+#include "Kernel/SceneId.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
+#include "Ui/GameUiState.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Render/ScreenLayout.h"
 #include "Tables/GameData.h"
+#include "Ui/GameKeys.h"
 #include "support/BlackScreenReader.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
@@ -23,6 +32,7 @@
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingMusicStream.h"
 #include "support/RecordingSink.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/ScenePrinters.h"
 #include "support/TemporaryFolder.h"
 
@@ -32,18 +42,21 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 #include <utility>
+#include <algorithm>
 
 namespace Client::App
 {
 namespace
 {
 constexpr Core::PixelSize Screen{.width = 640, .height = 480};
+constexpr Core::PixelSize FullHd{.width = 1920, .height = 1080};
 
 TEST(GameExitTest, NothingToReportKeepsTheLoopRunning)
 {
@@ -93,19 +106,6 @@ protected:
         m_clock.Advance(std::chrono::milliseconds{40});
     }
 
-    [[nodiscard]] int Warnings(std::string_view text) const
-    {
-        int count = 0;
-        for (std::size_t i = 0; i < m_sink.lines.size(); ++i)
-        {
-            if (m_sink.levels[i] == Core::LogLevel::Warning && m_sink.lines[i].find(text) != std::string::npos)
-            {
-                ++count;
-            }
-        }
-        return count;
-    }
-
     std::unique_ptr<Tables::GameData> m_data;
     Tests::RecordingSink m_sink;
     Core::Log m_log{m_sink, Core::LogLevel::Info};
@@ -145,32 +145,6 @@ TEST_F(GameClientTest, RunsWithoutAServer)
     EXPECT_FALSE(client.Exit().has_value());
 }
 
-// ADR 0030: the 60 FPS row's request reaches the app after the frame, once, and 60 FPS warns that it is experimental.
-TEST_F(GameClientTest, SwitchingToSmoothWarnsOnce)
-{
-    GameClient client(*m_data, m_devices,
-                      GameClientOptions{.dataRoot = m_dataRoot,
-                                        .version = "0.0.0",
-                                        .pacing = Kernel::PacingMode::Original,
-                                        .crtSeed = 1,
-                                        .loginSeed = [] { return std::uint32_t{1}; }},
-                      std::nullopt);
-    ASSERT_TRUE(client.Start().HasValue());
-    EXPECT_EQ(Warnings("60 FPS is experimental"), 0);
-    EXPECT_FALSE(client.TakePacingRequest().has_value());
-
-    client.Pacing().requested = Kernel::PacingMode::Smooth;
-    EXPECT_EQ(client.TakePacingRequest(), Kernel::PacingMode::Smooth);
-    EXPECT_EQ(client.Pacing().mode, Kernel::PacingMode::Smooth);
-    EXPECT_FALSE(client.Pacing().requested.has_value());
-    EXPECT_FALSE(client.TakePacingRequest().has_value());
-    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
-
-    client.Pacing().requested = Kernel::PacingMode::Original;
-    EXPECT_EQ(client.TakePacingRequest(), Kernel::PacingMode::Original);
-    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
-}
-
 // ADR 0030: each step advances the pace's time base once, so a hidden counter at 60 counts 5 steps in 12.
 TEST_F(GameClientTest, EachStepAdvancesTheTimeBase)
 {
@@ -180,66 +154,32 @@ TEST_F(GameClientTest, EachStepAdvancesTheTimeBase)
             .dataRoot = m_dataRoot, .version = "0.0.0", .crtSeed = 1, .loginSeed = [] { return std::uint32_t{1}; }},
         std::nullopt);
     ASSERT_TRUE(client.Start().HasValue());
-    client.Pacing().time = Kernel::StepTime(Kernel::StepRate::Sixty);
-    EXPECT_EQ(&client.World().Time(), &client.Pacing().time) << "the world lends the app's time base";
+    EXPECT_EQ(&client.World().Time(), &client.Time()) << "the world lends the app's time base";
     std::vector<bool> references;
     for (int frame = 0; frame < 5; ++frame)
     {
         RunFrame(client);
-        references.push_back(client.Pacing().time.ReferenceStep());
+        references.push_back(client.Time().ReferenceStep());
     }
     EXPECT_EQ(references, (std::vector<bool>{false, false, true, false, true}));
 }
 
-// ADR 0030: 60 FPS runs the logic at 60 steps a second, and the original pace at 25.
-TEST_F(GameClientTest, SmoothRunsSixtyStepsPerSecond)
+// ADR 0032: the client runs the logic at 60 steps a second; the tests that compare with the VM traces ask for the
+// original's 25.
+TEST_F(GameClientTest, TheLogicRunsSixtyStepsPerSecondUnlessTheOptionsSayOtherwise)
 {
-    for (const auto& [pace, rate] : {std::pair{Kernel::PacingMode::Smooth, Kernel::StepRate::Sixty},
-                                     std::pair{Kernel::PacingMode::Original, Kernel::StepRate::Original}})
+    for (const auto& [options, rate] :
+         {std::pair{GameClientOptions{}, Kernel::StepRate::Sixty},
+          std::pair{GameClientOptions{.stepRate = Kernel::StepRate::Original}, Kernel::StepRate::Original}})
     {
-        GameClient client(*m_data, m_devices,
-                          GameClientOptions{.dataRoot = m_dataRoot,
-                                            .version = "0.0.0",
-                                            .pacing = pace,
-                                            .crtSeed = 1,
-                                            .loginSeed = [] { return std::uint32_t{1}; }},
-                          std::nullopt);
-        EXPECT_EQ(client.Pacing().time.StepsPerSecond(), rate);
+        GameClientOptions given = options;
+        given.dataRoot = m_dataRoot;
+        given.version = "0.0.0";
+        given.crtSeed = 1;
+        given.loginSeed = [] { return std::uint32_t{1}; };
+        GameClient client(*m_data, m_devices, std::move(given), std::nullopt);
+        EXPECT_EQ(client.Time().StepsPerSecond(), rate);
     }
-}
-
-// A switch rebuilds the time base at the new pace's rate.
-TEST_F(GameClientTest, ASwitchRestartsTheTimeBaseAtTheNewPacesRate)
-{
-    GameClient client(*m_data, m_devices,
-                      GameClientOptions{.dataRoot = m_dataRoot,
-                                        .version = "0.0.0",
-                                        .pacing = Kernel::PacingMode::Original,
-                                        .crtSeed = 1,
-                                        .loginSeed = [] { return std::uint32_t{1}; }},
-                      std::nullopt);
-    ASSERT_TRUE(client.Start().HasValue());
-    client.Pacing().time = Kernel::StepTime(Kernel::StepRate::Sixty);
-    client.Pacing().requested = Kernel::PacingMode::Smooth;
-    ASSERT_TRUE(client.TakePacingRequest().has_value());
-    EXPECT_EQ(client.Pacing().time.StepsPerSecond(), Kernel::StepRateOf(Kernel::PacingMode::Smooth));
-}
-
-TEST_F(GameClientTest, StartingInSmoothWarnsAndARequestForTheSamePaceIsDropped)
-{
-    GameClient client(*m_data, m_devices,
-                      GameClientOptions{.dataRoot = m_dataRoot,
-                                        .version = "0.0.0",
-                                        .pacing = Kernel::PacingMode::Smooth,
-                                        .crtSeed = 1,
-                                        .loginSeed = [] { return std::uint32_t{1}; }},
-                      std::nullopt);
-    ASSERT_TRUE(client.Start().HasValue());
-    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
-    client.Pacing().requested = Kernel::PacingMode::Smooth;
-    EXPECT_FALSE(client.TakePacingRequest().has_value());
-    EXPECT_FALSE(client.Pacing().requested.has_value());
-    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
 }
 
 // 0x63835d..0x6384f5: the frame's glClear takes the map's color: Icarus's, Kalima's, and black in the rest.
@@ -341,8 +281,72 @@ TEST_F(GameClientTest, AHeldFrameWithTheScreenshotRequestedIsReadWithoutThePrese
     EXPECT_EQ(m_screenReader.reads, 1);
 }
 
+// Whether a crash may be uploaded follows the scene: not in the login, and again once the scene after it is made.
+TEST_F(GameClientTest, SendingFollowsTheScene)
+{
+    class RecordingReporter final : public Diagnostics::ICrashReporter
+    {
+    public:
+        void AllowSending(bool allowed) override
+        {
+            calls.push_back(allowed);
+        }
+
+        std::vector<bool> calls;
+    };
+    RecordingReporter reporter;
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; },
+                                        .crashReporter = &reporter},
+                      std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    EXPECT_EQ(reporter.calls, (std::vector<bool>{true}));
+
+    for (int frame = 0; frame < 200 && client.CurrentScene() != Kernel::SceneId::Login; ++frame)
+    {
+        RunFrame(client);
+    }
+    ASSERT_EQ(client.CurrentScene(), Kernel::SceneId::Login);
+    EXPECT_EQ(reporter.calls, (std::vector<bool>{true, false}));
+
+    client.World().OrderedScene() = Kernel::SceneId::CharacterSelect;
+    RunFrame(client);
+
+    EXPECT_EQ(reporter.calls, (std::vector<bool>{true, false, true}));
+}
+
 // 0x4b32be: a map the original does not survive sends WM_DESTROY in the middle of the frame (0x5f91bb, Q-C180), which
 // blocks the music for good (0x4acfd3); the frame jumps over the ambience and the music (0x6381ac).
+// [Audio] Volume and [Video] ItemGlow, which the options panel saves, are what the game's UI starts with.
+TEST_F(GameClientTest, TheGameStartsWithTheConfigsVolume)
+{
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .volume = 7,
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; }},
+                      std::nullopt);
+
+    EXPECT_EQ(client.World().GameUi().volume, 7);
+}
+
+TEST_F(GameClientTest, TheGameStartsWithTheConfigsItemGlow)
+{
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .itemGlow = 1,
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; }},
+                      std::nullopt);
+
+    EXPECT_EQ(client.World().GameUi().glowDetail, 1);
+}
+
 TEST_F(GameClientTest, ADataErrorBlocksTheMusic)
 {
     Tests::RecordingMusicStream stream;
@@ -363,6 +367,80 @@ TEST_F(GameClientTest, ADataErrorBlocksTheMusic)
     EXPECT_TRUE(stream.played.empty());
     ASSERT_TRUE(client.Exit().has_value());
     EXPECT_EQ(client.Exit()->kind, GameExitKind::DataError);
+}
+// A development build's skin keys come before the scene's: F12 shows RmlUi's debugger on the last window drawn, and
+// Ctrl+R reads every open window again and takes R's latch, so the repair key (R alone, GameUi) sees no press.
+TEST_F(GameClientTest, F12AndCtrlRGoToTheSkinToolsBeforeTheScene)
+{
+    Render::GuiDrawList list;
+    const Gui::FolderSkinFiles skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    auto host = Gui::GuiHost::Create(
+        Gui::GuiServices{
+            .textures = m_textures, .clock = m_clock, .log = m_log, .dataRoot = m_dataRoot, .skins = skins},
+        Screen);
+    ASSERT_TRUE(host.HasValue()) << host.Error();
+    Gui::GuiDevTools tools(*host.Value(), skins, m_clock, m_log);
+    m_devices.gui = host.Value().get();
+    m_devices.guiTools = &tools;
+    GameClient client(
+        *m_data, m_devices,
+        GameClientOptions{
+            .dataRoot = m_dataRoot, .version = "0.0.0", .crtSeed = 1, .loginSeed = [] { return std::uint32_t{1}; }},
+        std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    const auto window = host.Value()->OpenDocument("plain.rml");
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    const auto draw = [&]
+    {
+        list.ClearCommands();
+        host.Value()->Update();
+        host.Value()->Render(window.Value(), Render::ScreenLayout::For(Screen).Transform(Render::Canvas::Center), list);
+        return list.Commands().size();
+    };
+    const std::size_t alone = draw();
+
+    Tests::PressKey(m_input, Input::Key::F12);
+    RunFrame(client);
+    const std::size_t withTheDebugger = draw();
+    Tests::PressKey(m_input, Input::Key::CtrlLeft);
+    Tests::PressKey(m_input, Input::Key::R);
+    RunFrame(client);
+
+    EXPECT_GT(withTheDebugger, alone);
+    EXPECT_FALSE(Ui::KeyEdge(client.World().GameUi(), m_input, Ui::Letter('R')));
+    EXPECT_TRUE(std::ranges::any_of(m_sink.lines, [](const std::string& line)
+                                    { return line.find("read again") != std::string::npos; }));
+}
+
+// A new interface size at the same window size lays the GUI's windows out again before the next step reads the mouse,
+// as a new size does. At 150 % the Hud of 1920 × 1080 grows from 1,280 × 960 at (320, 120) to 1,440 × 1,080 at (240,
+// 0): (300, 60) is on the document only then.
+TEST_F(GameClientTest, TheGuiFollowsANewInterfaceSize)
+{
+    m_devices.screen = [] { return FullHd; };
+    const Gui::FolderSkinFiles skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    auto host = Gui::GuiHost::Create(
+        Gui::GuiServices{
+            .textures = m_textures, .clock = m_clock, .log = m_log, .dataRoot = m_dataRoot, .skins = skins},
+        FullHd);
+    ASSERT_TRUE(host.HasValue()) << host.Error();
+    m_devices.gui = host.Value().get();
+    GameClient client(
+        *m_data, m_devices,
+        GameClientOptions{
+            .dataRoot = m_dataRoot, .version = "0.0.0", .crtSeed = 1, .loginSeed = [] { return std::uint32_t{1}; }},
+        std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    RunFrame(client);
+    const auto window = host.Value()->OpenDocument("plain.rml");
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    host.Value()->Place(window.Value(), Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud));
+    ASSERT_FALSE(host.Value()->MouseMove({300.0f, 60.0f}));
+    const Tests::ScopedInterfaceScale larger(150);
+
+    RunFrame(client);
+
+    EXPECT_TRUE(host.Value()->MouseButton(Input::MouseButton::Left, true));
 }
 } // namespace
 } // namespace Client::App

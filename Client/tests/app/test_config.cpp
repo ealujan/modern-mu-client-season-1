@@ -2,13 +2,15 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
+#include "Core/TextCodec.h"
+#include "Diagnostics/CrashReporter.h"
 #include "Kernel/LoopTiming.h"
-#include "Kernel/PacingMode.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RendererChoice.h"
 #include "Ui/BarDragons.h"
 
 #include "support/AppPrinters.h"
@@ -35,18 +37,17 @@ using Client::App::ConfigError;
 using Client::App::EffectiveMaxFps;
 using Client::App::HasServerHost;
 using Client::App::MaxWindowSize;
-using Client::App::PaceVideo;
 using Client::App::ParseConfig;
 using Client::App::Resolve;
-using Client::App::VideoOfThePace;
 using Client::FrontEnd::DefaultConnectPort;
 using Client::FrontEnd::MaxHostBytes;
 using Client::FrontEnd::ServerAddress;
 using Client::Kernel::MaxFpsLimit;
 using Client::Kernel::MinFpsLimit;
-using Client::Kernel::PacingMode;
 using Client::Platform::DisplayMode;
 using Client::Platform::VSyncMode;
+using Client::Render::GpuDriver;
+using Client::Render::RendererKind;
 
 ConfigError ErrorOf(std::string_view text)
 {
@@ -66,7 +67,6 @@ TEST(ConfigTest, ReadsTheSections)
                                     "Width = 800\n"
                                     "Height = 600\n"
                                     "VSync = adaptive\n"
-                                    "Pacing = faithful\n"
                                     "[Log]\n"
                                     "Path = cliente.log\n");
 
@@ -78,13 +78,12 @@ TEST(ConfigTest, ReadsTheSections)
     EXPECT_EQ(config.Value().width, 800);
     EXPECT_EQ(config.Value().height, 600);
     EXPECT_EQ(config.Value().vsync, VSyncMode::Adaptive);
-    EXPECT_EQ(config.Value().pacing, PacingMode::Original);
     EXPECT_TRUE(config.Value().soundOnOff);
     EXPECT_TRUE(config.Value().musicOnOff);
     EXPECT_EQ(config.Value().logPath, std::filesystem::path("cliente.log"));
 }
 
-// Resolve's part (VSync on in normal mode and off in faithful) goes with its tests.
+// Resolve's part (VSync on) goes with its tests.
 TEST(ConfigTest, DefaultsWhenAKeyIsMissing)
 {
     const auto empty = ParseConfig("");
@@ -96,7 +95,6 @@ TEST(ConfigTest, DefaultsWhenAKeyIsMissing)
     EXPECT_TRUE(empty.Value().soundOnOff);
     EXPECT_TRUE(empty.Value().musicOnOff);
     EXPECT_FALSE(empty.Value().vsync.has_value());
-    EXPECT_EQ(empty.Value().pacing, PacingMode::Original);
     EXPECT_FALSE(empty.Value().logPath.has_value());
 
     const auto onlyHost = ParseConfig("[Server]\nHost = 10.0.0.1\n");
@@ -135,6 +133,42 @@ TEST(ConfigTest, RejectsAnInvalidAudioPreference)
     EXPECT_EQ(error.message, "[Audio] SoundOnOff: tiene que ser 0 o 1");
 }
 
+// [Audio] MasterVolume, MusicVolume, AmbienceVolume and InterfaceVolume, 0 to 100, 100 by default (ADR 0037).
+TEST(ConfigTest, TheVolumesDefaultTo100)
+{
+    const auto defaults = ParseConfig("");
+
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().volumes.master, 100);
+    EXPECT_EQ(defaults.Value().volumes.music, 100);
+    EXPECT_EQ(defaults.Value().volumes.ambience, 100);
+    EXPECT_EQ(defaults.Value().volumes.interfaceSounds, 100);
+}
+
+TEST(ConfigTest, ReadsTheVolumes)
+{
+    const auto config =
+        ParseConfig("[Audio]\nMasterVolume = 80\nMusicVolume = 0\nAmbienceVolume = 45\ninterfacevolume = 100\n");
+
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().volumes.master, 80);
+    EXPECT_EQ(config.Value().volumes.music, 0);
+    EXPECT_EQ(config.Value().volumes.ambience, 45);
+    EXPECT_EQ(config.Value().volumes.interfaceSounds, 100);
+}
+
+TEST(ConfigTest, RejectsAVolumePercentOutOfRange)
+{
+    for (const std::string_view volume : {"101", "256", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Audio]\nMusicVolume = " + std::string(volume) + "\n").message,
+                  "[Audio] MusicVolume: va de 0 a 100")
+            << volume;
+    }
+    EXPECT_EQ(ErrorOf("[Audio]\nMasterVolume = -1\n").message, "[Audio] MasterVolume: tiene que ser un número");
+    EXPECT_EQ(ErrorOf("[Audio]\nAmbienceVolume = 50%\n").message, "[Audio] AmbienceVolume: tiene que ser un número");
+}
+
 // [Login] ID is the registry's ID (0x4b928c): the saved account, as the bytes of the code page that the login's EDIT
 // gets (0x6415c0). Without the key, none.
 TEST(ConfigTest, ReadsTheSavedAccount)
@@ -169,7 +203,7 @@ TEST(ConfigTest, RejectsASavedAccountThatDoesNotFit)
 
     const ConfigError notUtf8 = ErrorOf("[Login]\nID = user\xff\n");
     EXPECT_EQ(notUtf8.line, 2u);
-    EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8");
+    EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8: save the file as UTF-8");
 }
 
 TEST(ConfigTest, ReportsTheLineOfAnError)
@@ -211,12 +245,43 @@ TEST(ConfigTest, ReadsDisplayMode)
     EXPECT_EQ(error.message, "[Video] DisplayMode: tiene que ser windowed, borderless o fullscreen");
 }
 
-TEST(ConfigTest, RejectsAnUnknownPacingValue)
+TEST(ConfigTest, ReadsTheRendererAndDriver)
 {
-    const ConfigError error = ErrorOf("[Video]\nPacing = fast\n");
+    const auto config = ParseConfig("[Video]\nRenderer = GPU\nGpuDriver = Direct3D12\n");
 
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().renderer, RendererKind::Gpu);
+    EXPECT_EQ(config.Value().gpuDriver, GpuDriver::Direct3D12);
+}
+
+TEST(ConfigTest, DefaultsToOpenGl)
+{
+    const auto config = ParseConfig("");
+
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().renderer, RendererKind::OpenGl);
+    EXPECT_EQ(config.Value().gpuDriver, GpuDriver::Auto);
+}
+
+TEST(ConfigTest, RejectsAnUnknownRenderer)
+{
+    const ConfigError renderer = ErrorOf("[Video]\nRenderer = vulkan\n");
+    EXPECT_EQ(renderer.line, 2u);
+    EXPECT_EQ(renderer.message, "[Video] Renderer: tiene que ser opengl, gpu o auto");
+
+    const ConfigError driver = ErrorOf("[Video]\nWidth = 800\nGpuDriver = d3d12\n");
+    EXPECT_EQ(driver.line, 3u);
+    EXPECT_EQ(driver.message, "[Video] GpuDriver: tiene que ser auto, vulkan, direct3d12 o metal");
+}
+
+// ADR 0032: the client always runs at 60 FPS, so an .ini that still has the key says so, with its line, whatever the
+// value and the case.
+TEST(ConfigTest, RejectsTheRemovedPacingKey)
+{
+    const ConfigError error = ErrorOf("[Video]\nPacing = original\n");
     EXPECT_EQ(error.line, 2u);
-    EXPECT_EQ(error.message, "[Video] Pacing: tiene que ser original o smooth");
+    EXPECT_NE(error.message.find("60 FPS"), std::string::npos);
+    EXPECT_EQ(ErrorOf("[video]\npacing = smooth\n").message, error.message);
 }
 
 // The build chooses the server's packet shape (MU_XOR_REMAP): an .ini that still has the key says so, with its line.
@@ -252,11 +317,10 @@ TEST(ConfigTest, SkipsCommentsBlankLinesAndTheBom)
 
 TEST(ConfigTest, IgnoresTheCaseOfSectionsKeysAndModes)
 {
-    const auto config = ParseConfig("[VIDEO]\nvsync = OFF\nPACING = Faithful\n");
+    const auto config = ParseConfig("[VIDEO]\nvsync = OFF\n");
 
     ASSERT_TRUE(config.HasValue());
     EXPECT_EQ(config.Value().vsync, VSyncMode::Off);
-    EXPECT_EQ(config.Value().pacing, PacingMode::Original);
 }
 
 TEST(ConfigTest, RejectsARepeatedKey)
@@ -323,19 +387,11 @@ TEST(ConfigTest, RejectsASizeOutOfRange)
     EXPECT_EQ(ErrorOf("[Video]\nHeight = -5\n").message, "[Video] Height: tiene que ser un número");
 }
 
-TEST(ConfigTest, ReadsEachVSyncAndPacingValue)
+TEST(ConfigTest, ReadsEachVSyncValue)
 {
     EXPECT_EQ(ParseConfig("[Video]\nVSync = on\n").Value().vsync, VSyncMode::On);
     EXPECT_EQ(ParseConfig("[Video]\nVSync = adaptive\n").Value().vsync, VSyncMode::Adaptive);
     EXPECT_EQ(ParseConfig("[Video]\nVSync = off\n").Value().vsync, VSyncMode::Off);
-    EXPECT_EQ(ParseConfig("[Video]\nPacing = original\n").Value().pacing, PacingMode::Original);
-    EXPECT_EQ(ParseConfig("[Video]\nPacing = Original\n").Value().pacing, PacingMode::Original);
-    EXPECT_EQ(ParseConfig("[Video]\nPacing = faithful\n").Value().pacing, PacingMode::Original);
-    // Smooth is also the default: this checks that it is not an error.
-    const auto smooth = ParseConfig("[Video]\nPacing = smooth\n");
-    ASSERT_TRUE(smooth.HasValue());
-    EXPECT_EQ(smooth.Value().pacing, PacingMode::Smooth);
-    EXPECT_EQ(ParseConfig("[Video]\nPacing = decoupled\n").Value().pacing, PacingMode::Smooth);
 }
 
 // ADR 0031: the bottom bar's dragons, auto unless the config says otherwise.
@@ -350,6 +406,61 @@ TEST(ConfigTest, ReadsEachBarDragonsValue)
     const ConfigError error = ErrorOf("[Video]\nBarDragons = off\n");
     EXPECT_EQ(error.line, 2u);
     EXPECT_EQ(error.message, "[Video] BarDragons: tiene que ser auto, shown o hidden");
+}
+
+TEST(ConfigTest, TextEncodingsDefaultToWindows1252)
+{
+    const auto config = ParseConfig("[Video]\nWidth = 800\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().serverText, Client::Core::TextEncoding::Windows1252);
+    EXPECT_EQ(config.Value().dataText, Client::Core::TextEncoding::Windows1252);
+}
+
+TEST(ConfigTest, ReadsTheServerTextEncoding)
+{
+    const auto config = ParseConfig("[Server]\nTextEncoding = utf-8\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().serverText, Client::Core::TextEncoding::Utf8);
+    EXPECT_EQ(config.Value().dataText, Client::Core::TextEncoding::Windows1252);
+}
+
+TEST(ConfigTest, ReadsTheDataTextEncodingWithoutMindingTheCase)
+{
+    const auto config = ParseConfig("[data]\ntextencoding = WINDOWS-1251\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().dataText, Client::Core::TextEncoding::Windows1251);
+    EXPECT_EQ(config.Value().serverText, Client::Core::TextEncoding::Windows1252);
+}
+
+TEST(ConfigTest, RefusesAnUnknownTextEncodingNamingTheValidOnes)
+{
+    const ConfigError error = ErrorOf("[Server]\nHost = a\nTextEncoding = latin1\n");
+    EXPECT_EQ(error.line, 3u);
+    EXPECT_EQ(error.message,
+              "[Server] TextEncoding: tiene que ser windows-1252, windows-1250, windows-1251, windows-1253, "
+              "windows-1254, windows-1257 o utf-8");
+}
+
+TEST(ConfigTest, ReadsTheCrashReportSettings)
+{
+    using Client::Diagnostics::CrashReportMode;
+    const auto sent =
+        ParseConfig("[Diagnostics]\nCrashReports = SEND\nCrashUploadUrl = https://muret.bugsplat.com/post\n");
+    ASSERT_TRUE(sent.HasValue());
+    EXPECT_EQ(sent.Value().crashReports, CrashReportMode::Send);
+    EXPECT_EQ(sent.Value().crashUploadUrl, "https://muret.bugsplat.com/post");
+
+    const auto defaults = ParseConfig("[Video]\nWidth = 800\n");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().crashReports, CrashReportMode::Local);
+    EXPECT_TRUE(defaults.Value().crashUploadUrl.empty());
+
+    const ConfigError badMode = ErrorOf("[Diagnostics]\nCrashReports = maybe\n");
+    EXPECT_EQ(badMode.line, 2u);
+    EXPECT_EQ(badMode.message, "[Diagnostics] CrashReports: it has to be off, local or send");
+    const ConfigError badUrl = ErrorOf("[Diagnostics]\nCrashUploadUrl = http://muret.bugsplat.com/post\n");
+    EXPECT_EQ(badUrl.line, 2u);
+    EXPECT_EQ(badUrl.message, "[Diagnostics] CrashUploadUrl: it has to start with https://");
 }
 
 TEST(ConfigTest, ReadsTheLastLineWithoutANewline)
@@ -395,14 +506,41 @@ TEST(ConfigTest, RejectsAPathOrHostThatIsNotUtf8)
 {
     const ConfigError path = ErrorOf("[Data]\nPath = C:\\M\xDA\n");
     EXPECT_EQ(path.line, 2u);
-    EXPECT_EQ(path.message, "[Data] Path: no es UTF-8");
+    EXPECT_EQ(path.message, "[Data] Path: no es UTF-8: guardalo como UTF-8");
 
     // The host is not checked as UTF-8: it must be ASCII (ParseHost, test_server_address.cpp).
     EXPECT_EQ(ErrorOf("[Server]\nHost = \xDA\n").message,
               "[Server] Host: the host must be ASCII (a name with accents goes in punycode)");
     // An overlong form ("/" in two bytes) and a UTF-16 half (U+D800).
-    EXPECT_EQ(ErrorOf("[Log]\nPath = \xC0\xAF\n").message, "[Log] Path: no es UTF-8");
-    EXPECT_EQ(ErrorOf("[Log]\nPath = \xED\xA0\x80\n").message, "[Log] Path: no es UTF-8");
+    EXPECT_EQ(ErrorOf("[Log]\nPath = \xC0\xAF\n").message, "[Log] Path: no es UTF-8: guardalo como UTF-8");
+    EXPECT_EQ(ErrorOf("[Log]\nPath = \xED\xA0\x80\n").message, "[Log] Path: no es UTF-8: guardalo como UTF-8");
+}
+
+// Notepad's "Unicode" and PowerShell 5.1's `>` save UTF-16 with a BOM.
+TEST(ConfigTest, RejectsUtf16LittleEndianWithAHint)
+{
+    const ConfigError error = ErrorOf("\xFF\xFE[\0V\0i\0d\0e\0o\0]\0"sv);
+
+    EXPECT_EQ(error.line, 1u);
+    EXPECT_EQ(error.message, "el archivo está en UTF-16: guardalo como UTF-8");
+}
+
+TEST(ConfigTest, RejectsUtf16BigEndianWithAHint)
+{
+    const ConfigError error = ErrorOf("\xFE\xFF\0[\0V\0i\0d\0e\0o\0]"sv);
+
+    EXPECT_EQ(error.line, 1u);
+    EXPECT_EQ(error.message, "el archivo está en UTF-16: guardalo como UTF-8");
+}
+
+// Windows 7's Notepad saves as ANSI: 0xF1 is Windows-1252's "ñ".
+TEST(ConfigTest, AnAnsiPathSaysToSaveAsUtf8)
+{
+    const ConfigError error = ErrorOf("[Log]\nPath = C:\\Juegos\\Ca\xF1"
+                                      "ada\\mu.log\n");
+
+    EXPECT_EQ(error.line, 2u);
+    EXPECT_EQ(error.message, "[Log] Path: no es UTF-8: guardalo como UTF-8");
 }
 
 TEST(ConfigTest, RejectsControlCharacters)
@@ -499,34 +637,22 @@ TEST(ConfigTest, AMissingDefaultFileMeansDefaults)
     ASSERT_TRUE(config.HasValue()) << config.Error();
     EXPECT_FALSE(config.Value().server.has_value());
     EXPECT_FALSE(config.Value().dataPath.has_value());
-    EXPECT_EQ(config.Value().pacing, PacingMode::Original);
-    EXPECT_EQ(config.Value().vsync, VSyncMode::Off);
+    EXPECT_EQ(config.Value().vsync, VSyncMode::On);
 }
 
-// ADR 0030: 60 FPS is experimental, so the pace that comes without a config is the original's, and 60 FPS with no
-// VSync given takes it on.
-TEST(ConfigTest, TheDefaultPaceIsOriginal)
-{
-    EXPECT_EQ(ClientConfig{}.pacing, PacingMode::Original);
-    const TempFolder exeFolder;
-    exeFolder.Write("[Video]\nPacing = smooth\n");
-    const auto smooth = Resolve(exeFolder.Path(), CommandLine{});
-    ASSERT_TRUE(smooth.HasValue()) << smooth.Error();
-    EXPECT_EQ(smooth.Value().vsync, VSyncMode::On);
-}
-
-TEST(ConfigTest, ResolveChoosesTheVSyncByThePacing)
+// Without a VSync from the file or the command line, it stays on; given, it is kept, with a cap too.
+TEST(ConfigTest, ResolveTurnsVSyncOnWhenNotGiven)
 {
     const TempFolder exeFolder;
-    exeFolder.Write("[Video]\nPacing = faithful\n");
-    const auto faithful = Resolve(exeFolder.Path(), CommandLine{});
-    ASSERT_TRUE(faithful.HasValue()) << faithful.Error();
-    EXPECT_EQ(faithful.Value().vsync, VSyncMode::Off);
+    const auto notGiven = Resolve(exeFolder.Path(), CommandLine{});
+    ASSERT_TRUE(notGiven.HasValue()) << notGiven.Error();
+    EXPECT_EQ(notGiven.Value().vsync, VSyncMode::On);
 
-    exeFolder.Write("[Video]\nPacing = smooth\nVSync = adaptive\n");
+    exeFolder.Write("[Video]\nVSync = off\nMaxFps = 30\n");
     const auto given = Resolve(exeFolder.Path(), CommandLine{});
     ASSERT_TRUE(given.HasValue()) << given.Error();
-    EXPECT_EQ(given.Value().vsync, VSyncMode::Adaptive);
+    EXPECT_EQ(given.Value().vsync, VSyncMode::Off);
+    EXPECT_EQ(given.Value().maxFps, 30);
 }
 
 TEST(ConfigTest, ResolutionOverridesTheConfig)
@@ -572,6 +698,19 @@ TEST(ConfigTest, TrigonometryOverridesTheConfig)
     EXPECT_EQ(config.Value().trigonometry, Client::Math::TrigonometrySource::Model);
 }
 
+TEST(ConfigTest, RendererOverridesTheConfig)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nRenderer = opengl\n");
+    CommandLine commandLine;
+    commandLine.renderer = RendererKind::Auto;
+
+    const auto config = Resolve(exeFolder.Path(), commandLine);
+
+    ASSERT_TRUE(config.HasValue()) << config.Error();
+    EXPECT_EQ(config.Value().renderer, RendererKind::Auto);
+}
+
 TEST(ConfigTest, AMissingConfigPathIsAnError)
 {
     const TempFolder exeFolder;
@@ -611,10 +750,9 @@ TEST(ConfigTest, AParseErrorNamesTheFileAndTheLine)
 TEST(ConfigTest, TheCommandLineWins)
 {
     const TempFolder exeFolder;
-    exeFolder.Write("[Server]\nHost = 10.0.0.1\nPort = 44405\n[Video]\nPacing = decoupled\n");
+    exeFolder.Write("[Server]\nHost = 10.0.0.1\nPort = 44405\n[Video]\nVSync = on\n");
     CommandLine commandLine;
     commandLine.connect = ServerAddress{"192.168.0.2", 55901};
-    commandLine.pacing = PacingMode::Original;
 
     const auto config = Resolve(exeFolder.Path(), commandLine);
 
@@ -622,11 +760,9 @@ TEST(ConfigTest, TheCommandLineWins)
     ASSERT_TRUE(config.Value().server.has_value());
     EXPECT_EQ(config.Value().server->host, "192.168.0.2");
     EXPECT_EQ(config.Value().server->port, 55901);
-    EXPECT_EQ(config.Value().pacing, PacingMode::Original);
-    EXPECT_EQ(config.Value().vsync, VSyncMode::Off);
 
-    // --vsync off overrides a VSync = on that faithful mode does not allow.
-    exeFolder.Write("[Video]\nPacing = faithful\nVSync = on\n");
+    // --vsync off overrides a VSync = on of the config.
+    exeFolder.Write("[Video]\nVSync = on\n");
     CommandLine vsyncOff;
     vsyncOff.vsync = VSyncMode::Off;
     const auto fixed = Resolve(exeFolder.Path(), vsyncOff);
@@ -683,7 +819,7 @@ TEST(ConfigTest, AConfigLongerThanTheCapIsAnError)
     EXPECT_NE(config.Error().find("pasa de 65536 bytes"), std::string::npos) << config.Error();
 }
 
-// Resolve's order: the file, ParseConfig, the faithful mode rule and only then the folder.
+// Resolve's order: the file, ParseConfig and only then the folder.
 TEST(ConfigTest, ResolveStopsAtTheFirstErrorInOrder)
 {
     const TempFolder exeFolder;
@@ -695,49 +831,11 @@ TEST(ConfigTest, ResolveStopsAtTheFirstErrorInOrder)
     ASSERT_FALSE(parse.HasValue());
     EXPECT_NE(parse.Error().find("línea 2"), std::string::npos) << parse.Error();
 
-    exeFolder.Write("[Video]\nPacing = faithful\nVSync = on\n");
-    const auto faithful = Resolve(exeFolder.Path(), commandLine);
-    ASSERT_FALSE(faithful.HasValue());
-    EXPECT_NE(faithful.Error().find("Pacing"), std::string::npos) << faithful.Error();
-}
-
-TEST(ConfigTest, PacingOriginalNeedsVSyncOff)
-{
-    const TempFolder exeFolder;
-    exeFolder.Write("[Video]\nPacing = original\nVSync = on\n");
-    const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
-    ASSERT_FALSE(fromConfig.HasValue());
-    EXPECT_NE(fromConfig.Error().find("Pacing"), std::string::npos) << fromConfig.Error();
-    EXPECT_NE(fromConfig.Error().find("VSync"), std::string::npos) << fromConfig.Error();
-
-    // The config asks for VSync and the command line for faithful mode: the same error.
-    exeFolder.Write("[Video]\nVSync = adaptive\n");
-    CommandLine commandLine;
-    commandLine.pacing = PacingMode::Original;
-    const auto mixed = Resolve(exeFolder.Path(), commandLine);
-    ASSERT_FALSE(mixed.HasValue());
-    EXPECT_EQ(mixed.Error(), fromConfig.Error());
-
-    // Only with the command line (the CL3.2 rule): the message names both options.
-    const TempFolder empty;
-    for (const VSyncMode vsync : {VSyncMode::On, VSyncMode::Adaptive})
-    {
-        CommandLine both;
-        both.pacing = PacingMode::Original;
-        both.vsync = vsync;
-        const auto config = Resolve(empty.Path(), both);
-        ASSERT_FALSE(config.HasValue());
-        EXPECT_NE(config.Error().find("--pacing original"), std::string::npos) << config.Error();
-        EXPECT_NE(config.Error().find("--vsync"), std::string::npos) << config.Error();
-    }
-    CommandLine off;
-    off.pacing = PacingMode::Original;
-    off.vsync = VSyncMode::Off;
-    EXPECT_TRUE(Resolve(empty.Path(), off).HasValue());
-    CommandLine decoupled;
-    decoupled.pacing = PacingMode::Smooth;
-    decoupled.vsync = VSyncMode::On;
-    EXPECT_TRUE(Resolve(empty.Path(), decoupled).HasValue());
+    exeFolder.Write("[Video]\nPacing = original\n");
+    const auto removed = Resolve(exeFolder.Path(), commandLine);
+    ASSERT_FALSE(removed.HasValue());
+    EXPECT_NE(removed.Error().find("línea 2"), std::string::npos) << removed.Error();
+    EXPECT_NE(removed.Error().find("Pacing"), std::string::npos) << removed.Error();
 }
 
 // The 02 test and Q-C35: the original exited without a warning if it did not find its files.
@@ -913,7 +1011,7 @@ TEST(ConfigTest, RejectsAMaxFpsOutOfRange)
 TEST(ConfigTest, TheCommandLineMaxFpsWins)
 {
     const TempFolder exeFolder;
-    exeFolder.Write("[Video]\nPacing = smooth\nMaxFps = 144\n");
+    exeFolder.Write("[Video]\nMaxFps = 144\n");
     const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
     ASSERT_TRUE(fromConfig.HasValue()) << fromConfig.Error();
     EXPECT_EQ(fromConfig.Value().maxFps, 144);
@@ -928,41 +1026,187 @@ TEST(ConfigTest, TheCommandLineMaxFpsWins)
     }
 }
 
-// Faithful mode waits like the original (46.875 ms per frame): an FPS cap is an error and names both options.
-// MaxFps = 0 is fine.
-TEST(ConfigTest, FaithfulWithAnFpsCapIsAnError)
+// [Video] RenderScale, the share of the window the 3D is drawn at: 50 to 100, 100 by default (MuMain's RenderScale).
+TEST(ConfigTest, ReadsRenderScale)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().renderScale, 100);
+    for (const int renderScale : {50, 75, 100})
+    {
+        const auto config = ParseConfig("[Video]\nRenderScale = " + std::to_string(renderScale) + "\n");
+        ASSERT_TRUE(config.HasValue()) << renderScale;
+        EXPECT_EQ(config.Value().renderScale, renderScale);
+    }
+}
+
+TEST(ConfigTest, RejectsARenderScaleOutOfRange)
+{
+    for (const std::string_view renderScale : {"49", "101", "0", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Video]\nRenderScale = " + std::string(renderScale) + "\n").message,
+                  "[Video] RenderScale: va de 50 a 100")
+            << renderScale;
+    }
+    EXPECT_EQ(ErrorOf("[Video]\nRenderScale = -1\n").message, "[Video] RenderScale: tiene que ser un número");
+    EXPECT_EQ(ErrorOf("[Video]\nRenderScale = 75%\n").message, "[Video] RenderScale: tiene que ser un número");
+}
+
+// --render-scale overrides the config.
+TEST(ConfigTest, TheCommandLineRenderScaleWins)
 {
     const TempFolder exeFolder;
-    exeFolder.Write("[Video]\nPacing = faithful\nMaxFps = 30\n");
+    exeFolder.Write("[Video]\nRenderScale = 75\n");
     const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
-    ASSERT_FALSE(fromConfig.HasValue());
-    EXPECT_NE(fromConfig.Error().find("Pacing"), std::string::npos) << fromConfig.Error();
-    EXPECT_NE(fromConfig.Error().find("MaxFps"), std::string::npos) << fromConfig.Error();
+    ASSERT_TRUE(fromConfig.HasValue()) << fromConfig.Error();
+    EXPECT_EQ(fromConfig.Value().renderScale, 75);
 
-    const TempFolder empty;
-    CommandLine both;
-    both.pacing = PacingMode::Original;
-    both.maxFps = 144;
-    const auto fromCommandLine = Resolve(empty.Path(), both);
-    ASSERT_FALSE(fromCommandLine.HasValue());
-    EXPECT_NE(fromCommandLine.Error().find("--max-fps"), std::string::npos) << fromCommandLine.Error();
+    CommandLine commandLine;
+    commandLine.renderScale = 50;
+    const auto resolved = Resolve(exeFolder.Path(), commandLine);
+    ASSERT_TRUE(resolved.HasValue()) << resolved.Error();
+    EXPECT_EQ(resolved.Value().renderScale, 50);
+}
 
-    both.maxFps = 0;
-    const auto withoutCap = Resolve(empty.Path(), both);
-    ASSERT_TRUE(withoutCap.HasValue()) << withoutCap.Error();
-    EXPECT_EQ(withoutCap.Value().maxFps, 0);
+// [Video] Sharpness, how much RCAS sharpens the 3D: 0 to 100, 0 by default (MuMain's Sharpness).
+TEST(ConfigTest, ReadsSharpness)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().sharpness, 0);
+    for (const int sharpness : {0, 50, 100})
+    {
+        const auto config = ParseConfig("[Video]\nSharpness = " + std::to_string(sharpness) + "\n");
+        ASSERT_TRUE(config.HasValue()) << sharpness;
+        EXPECT_EQ(config.Value().sharpness, sharpness);
+    }
+}
 
-    // Mixed: the mode from the config and the cap from the command line, and the other way round.
-    const TempFolder faithfulConfig;
-    faithfulConfig.Write("[Video]\nPacing = faithful\n");
-    CommandLine capOnly;
-    capOnly.maxFps = 60;
-    EXPECT_FALSE(Resolve(faithfulConfig.Path(), capOnly).HasValue());
-    const TempFolder capConfig;
-    capConfig.Write("[Video]\nMaxFps = 60\n");
-    CommandLine faithfulOnly;
-    faithfulOnly.pacing = PacingMode::Original;
-    EXPECT_FALSE(Resolve(capConfig.Path(), faithfulOnly).HasValue());
+TEST(ConfigTest, RejectsASharpnessOutOfRange)
+{
+    for (const std::string_view sharpness : {"101", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Video]\nSharpness = " + std::string(sharpness) + "\n").message,
+                  "[Video] Sharpness: va de 0 a 100")
+            << sharpness;
+    }
+    EXPECT_EQ(ErrorOf("[Video]\nSharpness = -1\n").message, "[Video] Sharpness: tiene que ser un número");
+    EXPECT_EQ(ErrorOf("[Video]\nSharpness = 50%\n").message, "[Video] Sharpness: tiene que ser un número");
+}
+
+// --sharpness overrides the config.
+TEST(ConfigTest, TheCommandLineSharpnessWins)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nSharpness = 75\n");
+    const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
+    ASSERT_TRUE(fromConfig.HasValue()) << fromConfig.Error();
+    EXPECT_EQ(fromConfig.Value().sharpness, 75);
+
+    CommandLine commandLine;
+    commandLine.sharpness = 25;
+    const auto resolved = Resolve(exeFolder.Path(), commandLine);
+    ASSERT_TRUE(resolved.HasValue()) << resolved.Error();
+    EXPECT_EQ(resolved.Value().sharpness, 25);
+}
+
+// [Video] InterfaceScale, how much the player grows or shrinks the interface: 75 to 150, 100 by default (MuMain's
+// [UI] UIScalePercent, ADR 0031 decision 10).
+TEST(ConfigTest, TheInterfaceScaleDefaultsTo100)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().interfaceScale, 100);
+}
+
+TEST(ConfigTest, ReadsTheInterfaceScale)
+{
+    for (const int interfaceScale : {75, 115, 150})
+    {
+        const auto config = ParseConfig("[Video]\nInterfaceScale = " + std::to_string(interfaceScale) + "\n");
+        ASSERT_TRUE(config.HasValue()) << interfaceScale;
+        EXPECT_EQ(config.Value().interfaceScale, interfaceScale);
+    }
+}
+
+TEST(ConfigTest, RejectsAnInterfaceScaleOutOfRange)
+{
+    for (const std::string_view interfaceScale : {"74", "151", "0", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Video]\nInterfaceScale = " + std::string(interfaceScale) + "\n").message,
+                  "[Video] InterfaceScale: va de 75 a 150")
+            << interfaceScale;
+    }
+    EXPECT_EQ(ErrorOf("[Video]\nInterfaceScale = -1\n").message, "[Video] InterfaceScale: tiene que ser un número");
+    EXPECT_EQ(ErrorOf("[Video]\nInterfaceScale = 90%\n").message, "[Video] InterfaceScale: tiene que ser un número");
+}
+
+// --interface-scale overrides the config.
+TEST(ConfigTest, TheCommandLineInterfaceScaleWins)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nInterfaceScale = 125\n");
+    const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
+    ASSERT_TRUE(fromConfig.HasValue()) << fromConfig.Error();
+    EXPECT_EQ(fromConfig.Value().interfaceScale, 125);
+
+    CommandLine commandLine;
+    commandLine.interfaceScale = 90;
+    const auto resolved = Resolve(exeFolder.Path(), commandLine);
+    ASSERT_TRUE(resolved.HasValue()) << resolved.Error();
+    EXPECT_EQ(resolved.Value().interfaceScale, 90);
+}
+
+// [Audio] Volume and [Video] ItemGlow, which the options panel saves: without them the game starts as the original,
+// with the volume at 5 (0x7d3a118 when the registry has none) and the glow at 4 (0x6c9dcc).
+TEST(ConfigTest, TheVolumeDefaultsTo5)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().volume, 5);
+}
+
+TEST(ConfigTest, TheItemGlowDefaultsTo4)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().itemGlow, 4);
+}
+
+TEST(ConfigTest, ReadsTheVolume)
+{
+    for (const int volume : {0, 7, 9})
+    {
+        const auto config = ParseConfig("[Audio]\nVolume = " + std::to_string(volume) + "\n");
+        ASSERT_TRUE(config.HasValue()) << volume;
+        EXPECT_EQ(config.Value().volume, volume);
+    }
+}
+
+TEST(ConfigTest, ReadsTheItemGlow)
+{
+    for (const int glow : {0, 2, 4})
+    {
+        const auto config = ParseConfig("[Video]\nItemGlow = " + std::to_string(glow) + "\n");
+        ASSERT_TRUE(config.HasValue()) << glow;
+        EXPECT_EQ(config.Value().itemGlow, glow);
+    }
+}
+
+TEST(ConfigTest, RejectsAVolumeOutOfRange)
+{
+    for (const std::string_view volume : {"10", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Audio]\nVolume = " + std::string(volume) + "\n").message, "[Audio] Volume: va de 0 a 9")
+            << volume;
+    }
+    EXPECT_EQ(ErrorOf("[Audio]\nVolume = -1\n").message, "[Audio] Volume: tiene que ser un número");
+}
+
+TEST(ConfigTest, RejectsAnItemGlowOutOfRange)
+{
+    EXPECT_EQ(ErrorOf("[Video]\nItemGlow = 5\n").message, "[Video] ItemGlow: va de 0 a 4");
+    EXPECT_EQ(ErrorOf("[Video]\nItemGlow = alto\n").message, "[Video] ItemGlow: tiene que ser un número");
 }
 
 // Like MuMain's FpsCap: with VSync the swap already paces to the refresh.
@@ -972,22 +1216,5 @@ TEST(ConfigTest, TheFpsCapIsOnlyForVSyncOff)
     EXPECT_EQ(EffectiveMaxFps(60, VSyncMode::On), 0);
     EXPECT_EQ(EffectiveMaxFps(60, VSyncMode::Adaptive), 0);
     EXPECT_EQ(EffectiveMaxFps(0, VSyncMode::Off), 0);
-}
-// ADR 0030: switching at run time, the original pace turns the VSync off with no cap, and 60 FPS goes back to the
-// config's VSync and cap, or to VSync on if the client started in the original pace.
-TEST(ConfigTest, EachPaceAsksForItsVSyncAndCap)
-{
-    ClientConfig smooth;
-    smooth.pacing = PacingMode::Smooth;
-    smooth.vsync = VSyncMode::Off;
-    smooth.maxFps = 120;
-    EXPECT_EQ(VideoOfThePace(smooth, PacingMode::Original), (PaceVideo{.vsync = VSyncMode::Off, .maxFps = 0}));
-    EXPECT_EQ(VideoOfThePace(smooth, PacingMode::Smooth), (PaceVideo{.vsync = VSyncMode::Off, .maxFps = 120}));
-
-    ClientConfig original;
-    original.pacing = PacingMode::Original;
-    original.vsync = VSyncMode::Off;
-    EXPECT_EQ(VideoOfThePace(original, PacingMode::Smooth), (PaceVideo{.vsync = VSyncMode::On, .maxFps = 0}));
-    EXPECT_EQ(VideoOfThePace(original, PacingMode::Original), (PaceVideo{.vsync = VSyncMode::Off, .maxFps = 0}));
 }
 } // namespace

@@ -20,6 +20,7 @@ struct GameUiContext;
 
 namespace Client::Social
 {
+struct DuelPorts;
 
 // 0x5ecde0: with the trade open (its IsOpen takes the protected byte's rand()), the three foot buttons, from the
 // corner 0x78a5a1c/0x78a5a18, 0x18 × 0x18 at y + 0x186:
@@ -34,8 +35,10 @@ namespace Client::Social
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheTradeWindow(const Ui::GameUiContext& context,
                                                                             Ui::PanelRegistry& panels);
 
+// With the duel's documents (`ports`), the box and the buttons are their zones "duelo", "si" and "no".
 // 0x5ebca0: with the duel request (0x78abad9), the mouse over the box (0xd5..0x1aa × 0x6e..0x118) belongs to the UI;
 // the click on yes (0xed..0x133) or no (0x14c..0x192), both at y 0xfa..0x10f, sends the C1 10 AC with the answer,
 // 0x78abadc's key and 0x78abae0's name in C3 and lowers the request. It neither spends the click nor plays a sound.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheDuelRequest(const Ui::GameUiContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheDuelRequest(const Ui::GameUiContext& context,
+                                                                            const DuelPorts* ports = nullptr);
 } // namespace Client::Social

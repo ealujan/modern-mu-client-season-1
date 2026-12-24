@@ -28,13 +28,21 @@ public:
 
     // An empty text measures 0 wide and the cell height.
     [[nodiscard]] virtual TextExtent Measure(FontKind font, std::string_view text) const = 0;
+    // How many times 1,024's letters `font`'s are (LetterGrowth in FontSet.h): a width Measure gives, divided by it, is
+    // the width at 1,024's letters. 1 where the letters do not follow a screen.
+    [[nodiscard]] virtual float LetterGrowth(FontKind /*font*/) const
+    {
+        return 1.0f;
+    }
 };
 
 class IGlyphRasterizer : public ITextMeasure
 {
 public:
     // TextOutA at (−firstColumn, 0), with the cell at the top (TA_TOP) and no antialiasing: sets 0xff in each `ink`
-    // pixel a letter covers. Does not clear the rest: the caller passes it at 0, as 0x467060 clears the DIB.
+    // pixel a letter covers. Does not clear the rest: the caller passes it at 0, as 0x467060 clears the DIB. The mask
+    // is TextBoxWidth columns wide and may have any number of rows (ink.size() / TextBoxWidth): a rasterizer draws
+    // into as many as it gets.
     virtual void DrawInk(FontKind font, std::string_view text, int firstColumn, InkMask ink) const = 0;
 };
 } // namespace Client::Render::Text

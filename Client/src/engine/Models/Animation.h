@@ -31,7 +31,7 @@ ENGINE_API bool AdvanceAnimation(AnimationState& state, const ActionInfo& action
 // original stores the frame as is, and the pose truncates it) become previous and the frame goes to 0.
 ENGINE_API void SetAction(AnimationState& state, const Skeleton& skeleton, std::uint8_t action);
 
-// 1 / 21.33 FPS: the frame of CL3's faithful mode (64 frames every 3 s).
+// 1 / 21.33 FPS: the frame of the original (64 frames every 3 s).
 inline constexpr Core::Duration OriginalFrameTime = std::chrono::microseconds{46'875};
 
 // 0x50ba30: Helper02 (0x1c13, character + 0x318) advances by half a key per original frame.

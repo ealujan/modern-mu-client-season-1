@@ -1,7 +1,10 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
+#include "FrontEnd/LoadingViews.h"
 #include "GameApi.h"
+#include "Gui/LoadingWindows.h"
 #include "Input/InputState.h"
 #include "Assets/GameModels.h"
 #include "Scenes/IScene.h"
@@ -10,6 +13,7 @@
 #include "Kernel/SceneId.h"
 #include "Assets/SceneTextures.h"
 
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -31,8 +35,8 @@ public:
     Core::Expected<void, std::string> Enter() override;
     // One advance, up to LoadingAdvances; the next step ends the loading.
     void Step(const Input::InputState& input) override;
-    // The normal blend (0x620a00(1), which 0x622e40 leaves before 0x61ccb0), the five images in 0x65f200's order and
-    // the bar with the advance.
+    // Its document (cargando) shows the five images in 0x65f200's order and the bar with the advance, between two
+    // flushes, and leaves the normal blend (0x620a00(1), which 0x622e40 leaves before 0x61ccb0) in the batch.
     void Render(Render::Frame::SceneCanvas& canvas) override;
     // Releases its six slots, like 0x63c150 at the end of 0x622e40.
     void Leave() override;
@@ -45,12 +49,16 @@ public:
 
     // The `actual` of 0x640580: from 0 to LoadingAdvances.
     [[nodiscard]] int Progress() const;
+    // What the frame draws: the design's scales on `screen` and the bar's width with the advance.
+    [[nodiscard]] FrontEnd::LoadingView View(Core::PixelSize screen) const;
 
 private:
     [[nodiscard]] Core::Expected<void, std::string> LoadModels();
     SceneContext m_context;
     Assets::GameModels* m_models;
     Assets::SceneTextures m_textures;
+    // cargando, opened at Enter and closed at Leave; none without a host.
+    std::unique_ptr<GameGui::LoadingWindow> m_window;
     bool m_failed = false;
     int m_progress = 0;
     bool m_done = false;

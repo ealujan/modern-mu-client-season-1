@@ -42,7 +42,6 @@ class WorldState;
 struct CastleTaxes;
 struct GameProjection;
 struct HudState;
-struct PacingControl;
 } // namespace Client::Kernel
 
 // What the HUD's children and the windows they draw read and write in a frame (06 § HUD y ventanas, CL8 milestone 2).
@@ -119,8 +118,5 @@ struct GameHudContext
     // The session's send(), for the A9 that asks for the pets' tooltip (0x423c87..0x42403d). Without it (a scene
     // without a session, like the tests'), the request does not go out.
     std::function<void(Protocol::Outgoing)> send{};
-    // The app's pace, which the Options' 60 FPS row shows (ADR 0030). Without it, the row shows 60 FPS on, the pace
-    // of a scene without a loop.
-    const Kernel::PacingControl* pacing = nullptr;
 };
 } // namespace Client::Ui

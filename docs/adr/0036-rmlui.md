@@ -1,0 +1,246 @@
+# 0036. RmlUi in the Engine library
+
+**Status** · Accepted as the first step of [the interface as data and skins](../superpowers/specs/2026-12-12-interface-data-and-skins-design.md)
+(2026-12-12). It amends [ADR 0028](0028-shared-library-modules.md): one more outside library with one owner, `Engine`.
+The plan's Steps 2 and 3 built on it: the base that draws and the options panel. What they decided is in
+[What Steps 2 and 3 added](#what-steps-2-and-3-added).
+
+## Context
+
+- **What the client has.** Every window is C++ that places its own rectangles and tests its own clicks: moving a button
+  means changing code, and no window can be skinned. A spike on the branch `claude/project-thread-kbpaki` (a renderer
+  and a recorder under `app/Spike`) drew 70 recorded RmlUi documents with the real art, which showed that RmlUi can
+  reproduce the ported drawing. None of that code is merged by this ADR.
+- **What the spec asks.** The game fills a view model per window and serves its actions; a skin is a folder of `.rml`,
+  `.rcss` and art (the spec's § Approaches). What the server sees does not change.
+- **Constraints.** One owner per outside library (ADR 0028): no other binary defines RmlUi's symbols and no header of it
+  leaves `Engine`. The pinned vcpkg baseline (`9a5dfef5`) has the `rmlui` port at 6.3, MIT.
+
+## Decision
+
+1. **RmlUi 6.3, MIT, from the pinned baseline, default features.** The port's default feature is `freetype`, which
+   depends on `freetype` without its default features: the same entry as our `vcpkg.json`'s, so `Render/Text` and RmlUi
+   share one FreeType build. Its own dependencies (itlib, robin-hood-hashing) are header only. Rejected, as the spec's
+   § Approaches says:
+   - **Keep the recorded copy** (make the spike's 70 documents editable): places and clicks stay in C++.
+   - **Lua drives the interface:** what the server sees would move into scripts; kept for later, for skin logic only.
+   - **Our own JSON format and layout engine:** RmlUi already does layout, styles and events.
+2. **One owner: `Engine`.** `Client/CMakeLists.txt` links `RmlUi::RmlUi` PRIVATE to `Engine`, so no library that links
+   `Engine` sees RmlUi's headers. Only `src/engine/Gui/` (the module `engine/Gui`, layer 5) includes them; `game/Gui`
+   will bind through `engine/Gui`'s own types. CI's step "Who owns each outside library" checks RmlUi's symbols the same
+   way it checks FreeType's: on Linux the port is static, so they must be defined by `libEngine.so` alone.
+3. **The version is a function of `Engine`.** `Gui::RmlUiVersion()` returns `Rml::GetVersion()`; its test pins the
+   baseline's `6.3`, so a baseline bump that changes RmlUi shows up as a failing test, not as a rendering surprise.
+4. **Windows.** The `x64-windows` triplet is dynamic, so `rmlui.dll` is a vcpkg DLL like FreeType's and libjpeg-turbo's.
+   Nothing explicit is added: vcpkg's applocal step copies it beside the binaries, and `Client/tools/windows/build.ps1`
+   packages every DLL that `main.exe` and `crashpad_handler.exe` import, transitively, from `bin\` and the triplet.
+
+## Consequences
+
+- **Gained:** layout, styles, events and data binding for every window, without a UI engine of our own, and a first
+  piece (the version) that proves the dependency builds and links on both systems before any window depends on it.
+- **Lost:** a dependency that is large next to the rest of `Engine`, a second FreeType user whose glyphs are not
+  `Render/Text`'s, and a library whose API we only see through `engine/Gui`. Until Step 4, the GUI's one blend is
+  coarser than the ported drawing's (below).
+
+## What Steps 2 and 3 added
+
+- **The draw list and its point in the frame.** `Render::GuiDrawList` (`engine/Render`, layer 4) is the documents'
+  output as data: meshes (position, premultiplied RGBA, UV; indexed triangles) that live until RmlUi releases them, and
+  commands (mesh, translation, texture, scissor) that live until the next flush. `engine/Gui`'s render interface writes
+  it; both backends draw it, `Render/Gl` with `GlGuiRenderer` and `Render/Gpu` with `GpuGuiRenderer`, so the backends
+  read the list without seeing `engine/Gui`. `Frame::SceneCanvas` carries the list and a `flushGui` beside
+  `flushSprites` and `flushModels`: a scene has the host render a document where its window goes among the 2D and
+  flushes it there, so what was drawn before is under the window and what comes after is on top. The options panel is
+  drawn so in the game (the stage after the dialogs, before the tooltips and the cursor), at the login and at the
+  selection.
+- **One blend: premultiplied alpha, without an alpha test (ruling R15).** A `GuiDrawCommand` has no blend mode: both
+  backends draw every command with (1, 1 − source alpha), no depth, cut by its scissor. season1's `mode="alpha"` is
+  drawn so; `opaque`, `additive` and `alpha-notest` are a warning, once, and drawn as alpha. The ported drawing's alpha
+  test discards what has alpha 0.25 or less, so a season1 element can differ from it there. A blend field on the
+  command, with both backends' pipelines, comes with Step 4 (the bar), whose captures must match the ported pixels; the
+  options panel has no ported version to match.
+  Since the bar (2026-12-14) the commands carry the original's five blends (`Render::GuiBlend`), set by season1's
+  `mode`.
+- **Step 4: the bar (2026-12-14).** The bottom bar is four season1 documents drawn at four points of the frame, filled
+  from `Hud::BarView`; its ported drawing is deleted. Against the ported bar with the world in black it is 0 pixels at
+  1024 x 768 and at 1920 x 1080, on OpenGL and SDL GPU: `test_bar_pixels` draws the recorded ported quads through
+  `SpriteBatch` and the documents through the GUI and compares the pictures (14 states), and the real client's
+  captures agree in every state the real client reached, on OpenGL and on SDL GPU (capture round 3: 0 pixels on the bar at both sizes on
+  SDL GPU, the differences being run-to-run noise (3D icons, a timed message), with one potion-icon sample not proven
+  noise-sized, and 0 pixels on the options panel's four tabs
+  on both backends). It took two things the vertex checks could not see: the ported
+  2D's blends keep the batch's own floats (colors as floats, positions as x and y up negated, projected with the
+  sprites' own matrix: `Render::UsesSpriteSpace`), because a color in bytes or another rounding of the clip position
+  moves a digit's column on a texel's edge. **Zones decision:** the bar's documents take no input; the game keeps
+  every press and its hover effects, and asks the documents whether the mouse is in a zone (`mu-zone`) where it once
+  compared the mouse with a rectangle, so moving a zone in a skin moves its click and the packets stay in today's
+  order. Whether a skin's bar may take input with `:hover` is Step 5's.
+- **Step 6, the inventory (2026-12-14).** The inventory window and its numbers are two season1 documents drawn at the
+  HUD's stages 18 and 28 from `Hud::InventoryView`; its ported drawing is deleted and `test_inventory_pixels` compares
+  the recorded quads with the documents at 0 pixels on both backends. The window's corner and the layout of its places
+  (the grid, the slots, the buttons) come from the documents' zones, in offsets from the corner the HUD's state holds,
+  and `mu-tint` takes floats because a byte cannot hold the ported colours.
+- **Front end Task 4, the login (2026-12-15).** The login's windows (`entrada`, `servidores`, `barra-entrada`,
+  `creditos`, `menu`, `aviso`) and its bottom texts (`entrada-textos`) are season1 documents written in area pixels
+  (`GuiUnits::AreaPixels`, the texts in the reference) and drawn at each window's turn in `NewUi::DrawOrder`; the login's
+  ported drawing is deleted, and the notice's and the Esc window's went with the selection's documents (Task 6).
+- **Front end Task 6, the selection (2026-12-15).** The selection's bar, the create window with its base and the balloons
+  (`seleccion`, `crear-fondo`, `crear`, `globos-seleccion`) are season1 documents in area pixels (the balloons on the
+  projected canvas), and its Esc window and notice are the login's `menu` and `aviso`. The create window's zone `vista`
+  places the preview's 3D viewport, which the game's camera still fills. The selection's ported drawing is deleted;
+  `test_front_end_pixels` compares the recorded art with the documents at 0 pixels on both backends, now for the
+  selection too (the scope of that claim is the next bullet).
+- **What the front end's "0 pixels" covers (final fix, 2026-12-15).** The art pixel for pixel offscreen: every selection
+  state, the loading screens, and eleven login states (the credits twice, the Esc window, three of the list, the bar's
+  three button states, the empty account window and a notice, which the selection's notices share) on OpenGL and SDL
+  GPU at 1024 x 768 and 1920 x 1080, in `test_front_end_pixels` and `test_loading_pixels`, with the texts removed on
+  both sides. The texts vertex by vertex and letter by letter (`ExpectTheSameVerticesAsTheRecordedTexts`), since the
+  ported side has only their strings. Real captures: 0 pixels for the windows with no 3D behind them (the account window,
+  the credits, the bottom texts and both loading screens); within the control for every window over the 3D (the
+  login's list, bar, notice and Esc window, and every selection window). No capture with the world in black was made.
+- **`straight:` art samples as the game's texture sets do (final fix, 2026-12-15).** The host is given the game's table
+  (`GuiServices::artSampling`, from `Assets/TextureSets.h`): the credits' illustrations are linear and clamped, the Esc
+  window's stone repeats unfiltered. Without it art is nearest, so a host that forgets it draws the credits blocky;
+  `OpenInterfaceHost` passes it, and a test pins that. The cost if wrong falls on every later family whose art is in a
+  texture set.
+- **`GuiHost::Close` gives the text caches back with the last window (final fix, 2026-12-15).** When the last window
+  closes, `Season1Services::ForgetTheTexts` empties the text slots, so the next window to open takes the first ones as
+  in a new host. The goldens' `draw` column moved with it.
+- **Front end Task 8, the loading screens: family 9 done (2026-12-15).** The loading (`cargando`) and the world loading
+  (`cargando-mundo`) are season1 documents in Reference units on the Center canvas, in the 800 × 600 design with the
+  scales of the views; `LoadingDrawing` is deleted, and `test_loading_pixels` compares them with the ported images at 0
+  pixels on both backends. The front end had no ported drawing left but the message area (the chat family's, deleted in
+  chat Task 7) and the cursor (family 10).
+- **Step 6, the guild (social Task 6, 2026-12-15).** The guild's four windows (the war score `guerra.rml`, the guild
+  window `gremio.rml`, the guild master's `gremio-crear.rml` and the positions' dialog `gremio-cargos.rml`) are season1
+  documents, drawn at the points where the ported drawing was and filled from `Guild::GuildViews`; the ported drawing
+  (`GuildViewDrawing`) is deleted, so without the ports nothing is drawn, and `test_guild_pixels` proves it for every recorded
+  state (47): the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU at 1024x768 and 1920x1080 for every recorded state; the texts vertex by vertex (`ExpectTheSameVertices`), each pinned by a hash of its pixels (the offscreen pixel test draws both sides' texts from the document's own textures, so the hash is what pins the raster). The templates `s1-boton`, `s1-caja` and
+  `s1-barra-lista` are in season1 (`boton-viejo.rml`, `caja-vieja.rml`, `lista-vieja.rml`), and a template's name is
+  global: RmlUi keeps one template per name and the later definition silently takes it, so
+  `SkinTemplatesTest.TheShippedSkinsDefineEachTemplateOnce` fails on a name defined twice.
+- **Step 6, the party, the commands and the duel (social Task 3, 2026-12-15).** The party window and its life text
+  (`grupo.rml`, `grupo-vida.rml`, `grupo-lista.rml`), the commands (`comandos.rml`) and the duel's score and request
+  (`duelo-marcador.rml`, `duelo.rml`) are season1 documents drawn where the ported drawing was; that drawing is deleted.
+  `test_party_pixels` proves it for every recorded state (41): the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU at 1024x768 and 1920x1080 for every recorded state; the texts vertex by vertex (`ExpectTheSameVertices`), each pinned by a hash of its pixels (the offscreen pixel test draws both sides' texts from the document's own textures, so the hash is what pins the raster). The test was shown failing on purpose
+  (one UV of `grupo.rml` moved by 0.01: both tests fail, with 22 differing pictures on each backend over the two
+  sizes, from 100 000 to 220 000 pixels each), then restored. The life text's colours are the original's DC colours, which travel as data (ruled for Emanuel, T2-6).
+- **Step 6, the old windows (social Task 8, 2026-12-15).** The friends window, the add-a-friend box, the message boxes,
+  the chats, the letters, the window list and the bar's friends icons are season1 documents (`marco.rml`, `caja.rml`,
+  `agregar-amigo.rml`, `amigos.rml`, `charla.rml`, `carta-leer.rml`, `carta-escribir.rml`, `lista-ventanas.rml`,
+  `amigos-barra.rml`) over one model `oldWindows`; the ported drawing (`OldWindowViewDrawing` and the friends and letters
+  drawings) is deleted. `test_friend_pixels` proves it for every recorded state (the windows and 288 icon cases):
+  the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU at 1024x768 and 1920x1080 for every recorded state; the texts vertex by vertex (`ExpectTheSameVertices`), each pinned by a hash of its pixels (the offscreen pixel test draws both sides' texts from the document's own textures, so the hash is what pins the raster). The stage and the tests show a window through one function (`OldWindowDocuments::Present`), which leaves
+  the batch as the ported window did whether or not its document drew, so the next ported piece finds the state it
+  found. Colours: the window list's background, edges and stripes are kinds in RCSS and its blink a number (`mu-rect`'s
+  `alpha`); a text's colour is data, the one the original's DC held for that row (not a closed set), and a skin recolours
+  a kind of text with `mu-tint`. There are two scroll-bar templates, `s1-barra-lista` (the guild's, with its box) and
+  `s1-barra-vieja` (the old windows', with the blend of each piece as the game worked it out); the README says why.
+- **Step 6, the dialogs' menu and notices (dialogs Task 4).** The Esc menu and the notices (the OKs, the yes/no
+  questions, the number and money boxes) are season1 documents (`dialogo-menu.rml`, `dialogo-aviso.rml`) over one model
+  `dialogs`, drawn where the ported drawing was. `test_dialog_pixels` proves it for every recorded state of the two
+  groups: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080, for
+  every recorded state; the texts vertex by vertex (`test_season1_dialogs`). It was shown failing on purpose (the OK
+  moved by one dp: both sizes fail, thousands of pixels a state), then restored. The ported drawing from the view stays
+  until the family's last task, for the scenes without a GUI host and the recorded quads' tests.
+  The clicks come from the documents too (Emanuel, 2026-12-15: a skin may move a dialog's button and the click follows
+  it): each button's `mu-zone`s, the game's own box until the document's first draw after each opening, and season1's
+  zones are the original's numbers at every size (`test_dialog_zones`). A skin that moves a button moves its light and
+  its press; the texts stay where the game puts them.
+- **Step 6, the dialogs' boxes and questions (dialogs Task 7).** The message boxes and the questions are
+  `dialogo-caja.rml` and `dialogo-pregunta.rml`, over the same model, with the frame in the template `s1-marco-caja`.
+  `test_dialog_pixels` proves them: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
+  1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex (`test_season1_dialogs`). The two mix
+  titles the fill stops at are still drawn by the game, as far as they get. The dialog's 3D item stands in the zone
+  `objeto` under the same rule as the buttons (`test_dialog_zones`).
+- **Step 6, the boxes' and the questions' clicks (dialogs Task 8).** Their buttons, arrows and answers are zones of the
+  two documents, the game's own box until the first draw after each opening. season1's zones are the original's boxes,
+  the openers' rectangles included, for every recorded state (`test_dialog_zones`); a skin that moves a button moves its
+  light and its press (`test_dialog_scenes`, the skin `movida`).
+- **Step 6, the chaos box and the jewel mix (dialogs Task 10).** They are `dialogo-mezcla.rml`, over the same model, the
+  bundle list with the guild's template `s1-barra-lista`. `test_dialog_pixels` proves them: the art pixel for pixel
+  offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080, for every recorded state; the texts
+  vertex by vertex (`test_season1_dialogs`). Its clicks come from its zones (Task 11), the original's boxes until the
+  first draw after each opening, and the bundle list's arithmetic runs from where its zone `lista` stands
+  (`test_dialog_zones`).
+- **Step 6, the panels' dialog and the /move window (dialogs Task 13).** They are `dialogo-paneles.rml` (model
+  `panels`) and `mover.rml` (model `move`), models of their own so that the dialogs' openings and zones are not touched.
+  `test_dialog_pixels` proves them: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
+  1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex (`test_season1_dialogs`). The game
+  still takes their clicks.
+- **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
+  - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
+    when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's
+    debugger (F12) and `--skin`. Copied to a machine or a folder without that repository, it finds no skin: it warns
+    and opens no options panel.
+  - **Off: the player's package** (`build.ps1 -Package`). `Main` carries season1 and the skin `MU_SKIN` names inside it
+    (`cmake/EmbedSkins.cmake`), read through RmlUi's file interface from memory; it reads no folder and refuses
+    `--skin`. Players get these builds.
+  - **The tools are linked, not reachable.** `Engine` is the same library in both: `GuiDevTools`, the host's reload and
+    debugger and RmlUi's debugger are linked into an off build too. Only the app of an on build makes the tools
+    (`if constexpr (App::SkinFolderBuild)` in `Main/InterfaceHost.cpp`), so nothing in an off build reaches them.
+- **The first window: the options panel** (the spec's § 7). `game/Gui`'s `OptionsPanel` binds its view onto a
+  `GuiModel` named `options`, whose fields and actions `Client/assets/Interface/contracts.md` lists, and season1's
+  `opciones.rml` draws it on the Hud canvas. It replaces both old options windows, which are gone: the one of the login
+  and the selection (`FrontEnd/OptionsWindow`) and the game's dialog `0x93`. It sends nothing itself, and the option
+  packet (`C1 F3 30`) goes when the old dialog sent it. What the client can change while it runs applies at once; the
+  rest is saved to `muret-client.ini` when the panel closes and waits for the next start, which a line of the panel
+  says. The host gets each event first (`GuiHost::Offer`) and what no window takes reaches the game; at the login the
+  account window gets no keys while the panel is open, and Esc closes an open list before the panel. In the game, the
+  open panel (and its question after a new screen) holds the game as dialog `0x93` did (`Ui::DialogOpen`,
+  2026-12-14): the world takes no click, the cursor is the plain one, the old windows, the panel letters and Q, W and E
+  wait, and no panel opens.
+- **The panel's letters at the mockup's size (`mu-letter-size`).** A season1 `mu-text` draws the game's letters at the
+  original's size unless its style sets `mu-letter-size`, an em in units of the windows' scale. Then it is drawn in the
+  game's own font ([Video] FontFile), opened by `Render/Text`'s `FreeTypeRasterizer` at that em, never RmlUi's font
+  engine: the whole text is rasterized into one texture of its own size, drawn 1:1 at whole pixels, so the letters stay
+  1-bit and crisp, sampled Nearest as the game's text slots are. `opciones.rcss` sets it to the mockup's 21, 22 and 20
+  pixels at 1080p and 100 %. The larger letters move three things from the mockup's art: the fields and their lists
+  start 8 texels further left (their arrows stay), every slider is 88 texels wide, and the item glow's numbers are
+  smaller (7 units) so that "13" sits inside its button's bevel.
+
+## The measured costs
+
+Linux local build, Release, `libEngine.so` before and after this change, with RmlUi shared at `/opt/muret-deps` (the
+local one is the shared build of 6.3; CI's static Linux triplet adds roughly the size of `librmlui.so` to `libEngine.so`):
+
+| | Size |
+| --- | --- |
+| `libEngine.so` before | 865,448 bytes |
+| `libEngine.so` after (links `librmlui.so`, one new object) | 865,608 bytes |
+| `librmlui.so` (the shared RmlUi 6.3 core) | 3,721,152 bytes |
+
+- vcpkg builds rmlui in about 1 to 1.2 min on x64-linux-shared-sdl (static) and 48 s to 1.1 min on x64-windows
+  (rmlui.dll), then restores it from the binary cache in milliseconds (PR #76's first CI run).
+- Frame cost of a document: `GuiHost::Update()` plus `GuiHost::Render()` of the test document `plain.rml` (a 100 × 50
+  dp panel and a 20 × 20 dp button, two commands) take a median of 0.41 µs a frame when nothing changes (p99 0.56 µs)
+  and 1.9 µs when the mouse moves on and off the button every frame; its first frame, which lays it out and builds its
+  geometry, 8 to 46 µs. Measured in a test binary run locally (Release, GCC 13, a 2.3 GHz Xeon): the median over
+  20,000 frames after 100 of warm-up, on the Center canvas at 640 × 480 and at 1920 × 1080 (the same at both), with a
+  fake texture store and the draw list's commands cleared between frames, so it is the host and RmlUi without the
+  backend's draw.
+- **Step 6, the chat log and the chat input (chat Task 5, 2026-12-23).** `chat.rml` (model `chatLog`) and
+  `chat-entrada.rml` (`chatInput`) are season1 documents drawn at the HUD's stages 17 and 22 from `Chat::ChatViews`;
+  the ported drawing (`ChatDrawing`) is deleted. The pixel claim: every recorded state, art pixel for pixel offscreen,
+  0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex
+  (`ExpectTheSameVerticesAsTheRecordedTexts`). The log's boxes and the two EDITs' rectangles come from the documents'
+  zones.
+- **Step 6, the message area and the centred notices (chat Task 7, 2026-12-23).** `avisos-centro.rml` and
+  `mensajes.rml` (model `messages`) are season1 documents drawn in the game, the login and the selection from
+  `Ui::MessagesView`; the ported drawing (`MessageDrawing`) is deleted. The pixel claim: every recorded state, art pixel
+  for pixel offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by
+  vertex (`ExpectTheSameVerticesAsTheRecordedTexts`). The documents have no zones: the game places the rows.
+- **Step 6, the status icons, the hero's warnings, the macro time and the slide banner (chat Task 9, 2026-12-23).**
+  `estados.rml`, `avisos-heroe.rml`, `macro.rml` (model `heroNotices`) and `marquesina.rml` (`slides`) are season1
+  documents drawn at the HUD's stages 6 to 10 and 15; the ported drawing (`HeroNoticesDrawing`, `SlidesDrawing`) is
+  deleted. The pixel claim: every recorded state, art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU
+  (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex (`ExpectTheSameVerticesAsTheRecordedTexts`). The
+  status help's box is still ported code, so its states compare the icons alone. The hover asks the box of the zone
+  `icon` with the game's mouse, with the original's strict sides; before the first layout, the original's rectangle.
+- **Step 6, the chat bubbles and the personal shops' signs (chat Task 11, 2026-12-23).** `globos.rml` (model
+  `bubbles`) and `carteles.rml` (`shopSigns`) are season1 documents drawn at the HUD's stages 12 and 13; the ported
+  drawing (`BubblesDrawing`, `ShopSignsDrawing`) is deleted. The pixel claim: every recorded state, art pixel for pixel
+  offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex. The
+  crowd (40 bubbles and 8 signs, 1920 × 1080, software renderers) costs more than the ported drawing did, over the
+  1.0 ms gate of the task: the recordings are `tests/data/heads/crowd-ported.txt` and `crowd-documents.txt`.

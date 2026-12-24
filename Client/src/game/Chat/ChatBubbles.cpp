@@ -201,7 +201,8 @@ Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel:
 }
 
 // 0x557256..0x557268 and 0x55735a..0x557366: the new line, split in two from 20 bytes (the head above, at +0x16c, and
-// the tail below, at +0x6c, 0x5549a0(text, +0x6c, +0x16c, length)) or whole in the lower one.
+// the tail below, at +0x6c, 0x5549a0(text, +0x6c, +0x16c, length), at a space in MuRet: SplitInHalf) or whole in the
+// lower one.
 void PutTheLine(ChatBubble& bubble, std::string_view text, std::int32_t steps)
 {
     if (text.size() >= ChatBubbleSplitBytes)

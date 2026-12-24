@@ -8,10 +8,10 @@
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Kernel/LoopTiming.h"
-#include "Platform/Sdl/GlLoader.h"
 #include "Platform/Sdl/Window.h"
 #include "Platform/Sdl/WindowEvents.h"
 #include "Platform/WindowState.h"
+#include "Render/IRenderBackend.h"
 
 #include <chrono>
 #include <cstdint>
@@ -23,18 +23,13 @@ namespace Client::Main
 {
 namespace
 {
-void SetViewport(const Platform::Sdl::GlFunctions& gl, Core::PixelSize size)
-{
-    gl.viewport(0, 0, size.width, size.height);
-}
-
 // The drawing area changes with PixelSizeChanged.
-void FollowPixelSize(const Platform::Sdl::GlFunctions& gl, Core::PixelSize size, Core::PixelSize& viewport)
+void FollowPixelSize(Render::IRenderBackend& backend, Core::PixelSize size, Core::PixelSize& viewport)
 {
     if (size.width != viewport.width || size.height != viewport.height)
     {
         viewport = size;
-        SetViewport(gl, viewport);
+        backend.Resize(viewport);
     }
 }
 
@@ -64,15 +59,17 @@ bool PrintStats(App::FrameRateMeter& meter, Core::Duration now, const App::Frame
 }
 } // namespace
 
-App::FrameStats RunWindowLoop(Platform::Sdl::Window& window, Core::IClock& clock, App::GameLoop& loop,
-                              Input::InputState& input, const App::CommandLine& commandLine, Core::Log& log,
-                              const std::function<bool()>& stop, const std::function<void()>& afterFrame,
-                              const std::function<void(const App::FrameStats&)>& afterStats)
+App::FrameStats RunWindowLoop(Platform::Sdl::Window& window, Render::IRenderBackend& backend, Core::IClock& clock,
+                              App::GameLoop& loop, Input::InputState& input, const App::CommandLine& commandLine,
+                              Core::Log& log, const std::function<bool()>& stop,
+                              const std::function<void()>& afterFrame,
+                              const std::function<void(const App::FrameStats&)>& afterStats,
+                              const Platform::Sdl::InputOffer& offer)
 {
     Platform::WindowState state;
     state.pixelSize = window.PixelSize();
     Core::PixelSize viewport = state.pixelSize;
-    SetViewport(window.Gl(), viewport);
+    backend.Resize(viewport);
     std::optional<App::FrameRateMeter> meter;
     if (commandLine.stats)
     {
@@ -81,12 +78,12 @@ App::FrameStats RunWindowLoop(Platform::Sdl::Window& window, Core::IClock& clock
     while (!commandLine.maxFrames || loop.Stats().frames < *commandLine.maxFrames)
     {
         // The mouse in framebuffer pixels (CL5.5): the login UI uses them.
-        Platform::Sdl::PumpEvents(state, input, window.Id(), window.PixelDensity());
+        Platform::Sdl::PumpEvents(state, input, window.Id(), window.PixelDensity(), offer);
         if (!state.running)
         {
             break;
         }
-        FollowPixelSize(window.Gl(), state.pixelSize, viewport);
+        FollowPixelSize(backend, state.pixelSize, viewport);
         RunFrame(loop, state, input, log);
         if (afterFrame)
         {

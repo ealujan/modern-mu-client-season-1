@@ -184,6 +184,11 @@ loses the only guard that keeps SDL in one place.
   object's section limit. `ClientLib` keeps the one it had with the game, never measured without it. AR4.6 Task 9
   drops it from `Game` once the session's event variant and its applier are gone.
 
+## Amended by ADR 0034 (2026-12-10)
+
+[ADR 0034](0034-sdl-gpu-backend.md) adds a fifth library of the engine, `Gpu` (`Render/Gpu/`): it sees SDL3 for the
+GPU API only, and no other file outside it sees an SDL GPU type.
+
 ## Open questions
 
 1. **One test executable per file, or fewer?** Asked since 2026-11-02. Today there are 756, one per file; one per

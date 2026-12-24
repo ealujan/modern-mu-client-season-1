@@ -6,14 +6,11 @@
 #include "FrontEnd/Credentials.h"
 #include "Scenes/ILoopClient.h"
 #include "Scenes/ISceneFrameHooks.h"
-#include "Kernel/PacingControl.h"
-#include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/LocalTime.h"
 #include "Core/Log.h"
-#include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Models/Cloth.h"
@@ -24,13 +21,16 @@
 #include "Render/Frame/IScreenReader.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/ITextureStore.h"
+#include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Assets/GameModels.h"
 #include "Chat/GameMessages.h"
 #include "Pets/HelperTable.h"
 #include "Scenes/IScene.h"
 #include "Scenes/SceneContext.h"
+#include "Kernel/LoopTiming.h"
 #include "Kernel/SceneId.h"
+#include "Kernel/StepTime.h"
 #include "Scenes/SceneManager.h"
 #include "Scenes/Screenshots.h"
 #include "FrontEnd/SelectionState.h"
@@ -38,6 +38,7 @@
 #include "Scenes/WinMainLoop.h"
 #include "Session/ModuleStates.h"
 #include "Ui/BarDragons.h"
+#include "Ui/GameUiState.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Sound/SoundRequests.h"
 #include "Kernel/WorldState.h"
@@ -50,6 +51,11 @@
 #include <optional>
 #include <string>
 
+namespace Client::Diagnostics
+{
+class ICrashReporter;
+} // namespace Client::Diagnostics
+
 namespace Client::Audio
 {
 class IMusicStream;
@@ -61,6 +67,11 @@ namespace Client::Platform
 class IClipboard;
 } // namespace Client::Platform
 
+namespace Client::GameGui
+{
+class IClientSettings;
+} // namespace Client::GameGui
+
 namespace Client::Tables
 {
 struct GameData;
@@ -70,6 +81,12 @@ namespace Client::Scenes
 {
 class StageProfile;
 } // namespace Client::Scenes
+
+namespace Client::Gui
+{
+class GuiDevTools;
+class GuiHost;
+} // namespace Client::Gui
 
 // The composition root: the pieces of the game, built and destroyed in WinMain's order. main.cpp gives it SDL, GL and
 // Winsock; the behavior golden gives it doubles.
@@ -92,6 +109,12 @@ struct GameClientDevices
     Platform::IClipboard* clipboard = nullptr;
     // --stats: the time of each stage of the scenes. nullptr: not timed.
     Scenes::StageProfile* stageProfile = nullptr;
+    // The interface's host, which the scenes open their windows in. nullptr: no interface.
+    Gui::GuiHost* gui = nullptr;
+    // The skin tools of a development build (MU_SKIN_FOLDER): F12, Ctrl+R and the reload on save. nullptr: none.
+    Gui::GuiDevTools* guiTools = nullptr;
+    // The settings the options panel reads and saves (App::ClientSettings). nullptr: they are not saved.
+    GameGui::IClientSettings* settings = nullptr;
 };
 
 // Only with a host. The socket and the obfuscation outlive the client.
@@ -112,9 +135,15 @@ struct GameClientOptions
     std::string version{};
     // The login's saved account (SceneContext::savedAccount).
     std::string savedAccount{};
-    Kernel::PacingMode pacing = Kernel::PacingMode::Original;
+    // --auto-enter (SceneContext::autoEnter).
+    bool autoEnter = false;
+    // The logic steps per second: 60, or Original for the tests that compare with the VM traces.
+    Kernel::StepRate stepRate = Kernel::StepRate::Sixty;
     // [Video] BarDragons, which the game's UI starts with.
     Ui::BarDragons barDragons = Ui::BarDragons::Auto;
+    // [Audio] Volume and [Video] ItemGlow, which the game's UI starts with (0x7d3a118 and 0x6c9dcc).
+    int volume = Ui::GameUiState{}.volume;
+    std::uint8_t itemGlow = Ui::GameUiState{}.glowDetail;
     bool music = true;
     // 0x4bad9a: srand(time(NULL)).
     std::uint32_t crtSeed = 0;
@@ -122,6 +151,9 @@ struct GameClientOptions
     std::function<std::uint32_t()> loginSeed{};
     // Empty: the working directory, as the bare file name of 0x63b150's fopen.
     std::filesystem::path screenshotFolder{};
+    // Told, each time a scene is made, whether a crash may be uploaded: not in the login, where the password is typed.
+    // nullptr: no crash reports. It outlives the client.
+    Diagnostics::ICrashReporter* crashReporter = nullptr;
 };
 
 enum class GameExitKind : std::uint8_t
@@ -159,9 +191,6 @@ public:
     [[nodiscard]] Scenes::ILoopClient& Loop();
     [[nodiscard]] std::optional<Kernel::SceneId> CurrentScene() const;
     [[nodiscard]] bool WantsTextInput() const;
-    // Where the scene asked SetCursorPos to send the system cursor since the last call
-    // (Scenes::IScene::TakeCursorWarp).
-    [[nodiscard]] std::optional<Core::PixelPoint> TakeCursorWarp();
     [[nodiscard]] std::optional<GameExit> Exit() const;
 
     [[nodiscard]] Kernel::WorldState& World();
@@ -172,11 +201,8 @@ public:
     [[nodiscard]] std::uint32_t RandomState() const;
     // nullptr without a host.
     [[nodiscard]] const Session::ServerSession* Session() const;
-    // The pace and the Options' 60 FPS row's request (ADR 0030).
-    [[nodiscard]] Kernel::PacingControl& Pacing();
-    // The request of the frame that just ended: the pace becomes it, 60 FPS warns that it is experimental, and main
-    // applies it to the loop and the window. A request for the pace it already has is dropped.
-    [[nodiscard]] std::optional<Kernel::PacingMode> TakePacingRequest();
+    // The time base of the steps, which the world borrows (LendStepTime).
+    [[nodiscard]] Kernel::StepTime& Time();
 
 private:
     struct Online;
@@ -184,7 +210,6 @@ private:
     [[nodiscard]] Session::ServerSession* MutableSession();
     void AttachTheAudio();
     void KeepTheTables(const Tables::GameData& data);
-    void WarnThatSixtyFpsIsExperimental();
     [[nodiscard]] std::unique_ptr<Scenes::IScene> MakeScene(Kernel::SceneId id);
     [[nodiscard]] Core::Expected<void, std::string> PollNetwork() override;
     [[nodiscard]] std::optional<Kernel::SceneId> TakeSceneOrder() override;
@@ -194,6 +219,13 @@ private:
     [[nodiscard]] bool Destroyed() const;
     void FollowTheDestroy();
     void BeforeSceneFrame(Core::Duration now) override;
+    // The interface's host on the window's layout, if it changed: its size or the interface size.
+    void FollowTheScreenLayout();
+    // Once a frame, before the scene draws: the host's layout, its update and, in a development build, the skin files.
+    void StepTheInterface();
+    // A development build's skin keys, before the scene's: F12 shows or hides RmlUi's debugger and Ctrl+R reads every
+    // open window again.
+    void StepTheSkinKeys();
     void AfterSceneFrame(Core::Duration now) override;
     void BeforeSceneStep() override;
     [[nodiscard]] Core::Expected<void, std::string> AfterSceneStep() override;
@@ -205,7 +237,7 @@ private:
     GameClientDevices m_devices;
     Sound::SoundRequests m_sounds;
     GameClientOptions m_options;
-    Kernel::PacingControl m_pacing;
+    Kernel::StepTime m_time{m_options.stepRate};
     Models::ClothWorld m_cloth;
     Camera::GameCamera m_camera;
     // 0x4bafa6..0x4bafc2: WinMain zeroes the pool of 401 characters and the own record; 0x4bafad..0x4bafdf: the hero
@@ -229,5 +261,7 @@ private:
     Scenes::WinMainLoopState m_winMainLoop;
     Scenes::Screenshots m_screenshots;
     Scenes::SceneManager m_manager;
+    // The layout the interface's host was last given: before it, a 0 × 0 screen's, the same at every interface size.
+    Render::ScreenLayout m_guiLayout = Render::ScreenLayout::For(Core::PixelSize{});
 };
 } // namespace Client::App

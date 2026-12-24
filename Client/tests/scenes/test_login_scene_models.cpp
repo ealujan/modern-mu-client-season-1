@@ -5,6 +5,7 @@
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Maps/MapId.h"
@@ -58,6 +59,10 @@
 #include "support/TemporaryFolder.h"
 #include "support/TerrainFiles.h"
 #include "Chat/ChatRuntime.h"
+#include "Terrain/TerrainCells.h"
+#include "Terrain/TerrainCulling.h"
+#include "Render/ScreenLayout.h"
+#include "Camera/SceneCameras.h"
 
 #include <gtest/gtest.h>
 
@@ -845,6 +850,40 @@ TEST(LoginSceneModelsTest, DrawsTheGroundMarksTheGameLeftOn)
     EXPECT_EQ(horse->state.texture, std::optional{TextureSlot{0x3bc}});
     EXPECT_TRUE(horse->state.depthTest);
     EXPECT_EQ(states->terrain.groundMarks[17].life, 60);
+    tested.scene->Leave();
+}
+
+// ADR 0031: on a wide screen the login's trapezoid widens with its pass's picture, as the game's does. Its block range
+// already reaches the map's edges and the camera's place at 4:3, so it stays the same.
+TEST(LoginSceneModelsTest, AWideScreenWidensTheTrapezoid)
+{
+    constexpr Client::Core::PixelSize Wide{1920, 1080};
+    auto world = std::make_unique<Client::Kernel::WorldState>();
+    auto states = std::make_unique<Client::Session::ModuleStates>();
+    Harness tested;
+    tested.states = states.get();
+    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWithItsWorld(tested, *world));
+    static_cast<void>(tested.ModelsOfAFrame());
+    const Client::Terrain::TerrainRange fourThree = states->terrain.dynamicLight.Range();
+
+    tested.target.SetScreen(Wide);
+    static_cast<void>(tested.ModelsOfAFrame());
+
+    const std::int32_t width = Client::Terrain::CullingWidthOf(
+        640, Client::Render::ScreenLayout::For(Wide).SceneViewport(Client::Camera::WorldViewport),
+        Client::Camera::WorldViewport.height);
+    EXPECT_GT(width, 640);
+    const Client::Terrain::TerrainPolygon expected =
+        Client::Terrain::TerrainPolygonOf(Client::Terrain::CullingScene::Login, 55, Client::Camera::LoginHeroPosition,
+                                          Client::Camera::LoginCamera().angles.z, width);
+    EXPECT_EQ(states->camera.trapezoid.x, expected.x);
+    EXPECT_EQ(states->camera.trapezoid.y, expected.y);
+    const Client::Terrain::TerrainRange wide = states->terrain.dynamicLight.Range();
+    EXPECT_EQ(wide.firstX, fourThree.firstX);
+    EXPECT_EQ(wide.lastX, fourThree.lastX);
+    EXPECT_EQ(wide.firstY, fourThree.firstY);
+    EXPECT_EQ(wide.lastY, fourThree.lastY);
+    EXPECT_EQ(tested.scene->Failure(), std::nullopt);
     tested.scene->Leave();
 }
 

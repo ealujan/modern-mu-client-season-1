@@ -16,9 +16,10 @@ from mutools.core.findings import Finding
 from mutools.core.json_types import VIEW_VERSION, JsonObject, JsonValue
 from mutools.core.pointer import list_index, parse_pointer
 from mutools.core.ports import CatalogFile, FieldInfo, Summary, ValueCheck
+from mutools.core.xp1252 import NAME as XP_1252
 
 TEXT_TABLE_SIZE: Final = TEXT_RECORD_COUNT * TEXT_RECORD_SIZE
-DEFAULT_ENCODING: Final = "cp1252"
+DEFAULT_ENCODING: Final = XP_1252
 
 
 def _invalid(message: str, pointer: str) -> MutoolsError:

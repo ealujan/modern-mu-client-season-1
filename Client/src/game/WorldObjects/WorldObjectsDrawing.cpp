@@ -90,6 +90,12 @@ constexpr int LoginMeteorRiseSpan = 600;         // 0x604477
 constexpr double LoginMeteorRise = 3000.0;       // 0x6b8c10
 constexpr std::int32_t LoginMeteorSubtype = 9;   // 0x60448a
 
+// The rand() of `object`'s draw: MuRet's own objects take `added` if there is one (ADR 0031 decision 9).
+Crt::CrtRandom& RandomOf(const Kernel::WorldObject& object, Crt::CrtRandom* random, Crt::CrtRandom* added)
+{
+    return object.addedByMuRet && added != nullptr ? *added : *random;
+}
+
 bool SectorPasses(const Terrain::TerrainPolygon& polygon, int sectorX, int sectorY)
 {
     return Terrain::PolygonContains(polygon, (sectorX * CellsPerSector) + SectorCenter,
@@ -268,7 +274,7 @@ Core::Expected<void, std::string> AdvanceObjectEffects(std::span<SeenObjectEffec
     {
         for (SeenObjectEffects& entry : seen)
         {
-            entry.lastRandom = effects.random->Next();
+            entry.lastRandom = RandomOf(*entry.object, effects.random, effects.addedRandom).Next();
             if (auto created = CreateObjectCloud(*entry.object, map, clock, effects); !created.HasValue())
                 return created;
         }
@@ -861,7 +867,7 @@ Core::Expected<void, std::string> DrawTheGameObject(const GameObjectDraw& scene,
         return pass.map == LorenciaMap && object.type == WorldObjects::Waterspout
                    ? BreatheBetweenTheFrames(object, pass, models, drawn)
                    : Core::Expected<void, std::string>{};
-    const int commonRandom = pass.random->Next();
+    const int commonRandom = RandomOf(object, pass.random, pass.addedRandom).Next();
     if (pass.sprites != nullptr)
         pass.sprites->Record(pass.sampledSprites);
     auto framed = FrameCaseOf(object, pass, models, drawn, commonRandom, draw.posed);

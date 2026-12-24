@@ -19,7 +19,8 @@
 namespace Client::FrontEnd::Out
 {
 void ChooseServer(std::uint16_t code, LoginFlow& flow, ISessionLink& session);
-void SubmitCredentials(const Credentials& credentials, LoginFlow& flow, ISessionLink& session);
+// Takes the credentials: their password is wiped once the login is written or ignored.
+void SubmitCredentials(Credentials&& credentials, LoginFlow& flow, ISessionLink& session);
 void RequestCharacterList(ISessionLink& session);
 void ChooseCharacter(std::optional<std::uint8_t> slot, LoginFlow& flow, ISessionLink& session);
 void EnterWorld(const LoginFlow& flow, ISessionLink& session);

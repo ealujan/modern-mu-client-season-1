@@ -231,7 +231,6 @@ struct KalimaWorld::Storage
     {
         Render::ModelDrawState state = batch.State();
         state.texture = Render::TextureSlot{highlight ? HighlightTexture : WaterTexture};
-        state.rawTextureName.reset();
         state.blend = highlight ? Render::ModelBlend::Additive : Render::ModelBlend::Alpha;
         state.cullEnabled = false;
         state.depthWrite = !highlight;

@@ -1,5 +1,6 @@
 #include "support/FrameDigest.h"
 
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
 #include "Render/ModelVertex.h"
@@ -22,6 +23,7 @@
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int4.hpp>
 
 #include <bit>
@@ -203,7 +205,6 @@ public:
         Add(state.blend);
         Add(state.depthTest);
         Add(state.space);
-        Add(state.rawTextureName);
         Add(state.cullEnabled);
         Add(state.depthWrite);
         Add(state.alphaTest);
@@ -218,6 +219,39 @@ public:
         Add(command.operation);
         Add(command.fog);
         Add(command.textureEnv);
+    }
+
+    void Add(const Render::GuiVertex& vertex)
+    {
+        Add(vertex.position);
+        Add(vertex.color);
+        Add(vertex.uv);
+    }
+
+    void Add(const glm::vec4& value)
+    {
+        Add(value.x);
+        Add(value.y);
+        Add(value.z);
+        Add(value.w);
+    }
+
+    void Add(const Render::GuiScissor& scissor)
+    {
+        Add(scissor.x);
+        Add(scissor.y);
+        Add(scissor.width);
+        Add(scissor.height);
+    }
+
+    void Add(const RecordedGuiCommand& recorded)
+    {
+        Add(recorded.command.translation);
+        Add(recorded.command.texture);
+        Add(recorded.command.scissor);
+        Add(recorded.command.blend);
+        AddAll(std::span<const Render::GuiVertex>(recorded.vertices));
+        AddAll(std::span<const std::uint32_t>(recorded.indices));
     }
 
     template <typename Value> void AddAll(std::span<const Value> values)
@@ -264,6 +298,9 @@ void AddEvent(Fnv1aWriter& writer, const FrameEvent& event)
     case FrameEvent::Kind::World:
         writer.Add(event.world.map);
         writer.Add(event.pass);
+        break;
+    case FrameEvent::Kind::GuiFlush:
+        writer.AddAll(std::span<const RecordedGuiCommand>(event.guiCommands));
         break;
     case FrameEvent::Kind::Models:
         writer.Add(event.pass);

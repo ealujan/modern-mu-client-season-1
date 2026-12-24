@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Kernel/PacingControl.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Input/InputState.h"
@@ -42,6 +41,16 @@ namespace Client::Kernel
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
+namespace Client::Gui
+{
+class GuiHost;
+} // namespace Client::Gui
+
+namespace Client::GameGui
+{
+class IClientSettings;
+} // namespace Client::GameGui
+
 // What the scenes share. main.cpp builds it and it outlives the SceneManager; the tests, with a FakeTextureStore
 // (support/). What was read before the first scene goes apart, in GameData.h.
 namespace Client::Scenes
@@ -64,9 +73,6 @@ struct SceneContext
     // The loop's keyboard and mouse, those of each step: what the original reads in the draw from the WndProc's
     // globals, like the cursor (0x5ac2d0, Ui/GameCursor.h). nullptr without a loop: no cursor.
     const Input::InputState* input = nullptr;
-    // The app's pace, the time base of its steps and the Options window's request to change it
-    // (Kernel/PacingControl.h). nullptr without a loop: the original pace.
-    Kernel::PacingControl* pacing = nullptr;
     // 0x635ae0's global state: it lives in main and survives the scene changes.
     Camera::GameCamera* camera = nullptr;
     // 0x635ae0's inputs, not a full copy of the Hero actor. SelectionState publishes the position each reception
@@ -95,7 +101,15 @@ struct SceneContext
     // 0x57630a0: the saved account WinMain's options reader leaves (the registry's ID, 0x4b928c) and the login's build
     // writes in its EDIT (0x6415c0), in the bytes of the code page. MuRet's comes from the config. Empty: none.
     std::string savedAccount{};
+    // --auto-enter: the selection enters with its first character once it has the list, without clicks.
+    bool autoEnter = false;
     // --stats: where the stages of the scenes' tables add their time (FrameScript.h). nullptr: not timed.
     StageProfile* stageProfile = nullptr;
+    // The interface's host (ADR 0036), where the scenes open the skins' windows; main updates it each frame. nullptr in
+    // the tests that do not look at it: no window opens.
+    Gui::GuiHost* gui = nullptr;
+    // The client's settings the options panel shows and saves (app/'s, over the config file). nullptr in the tests that
+    // do not look at them: the panel offers only the screen's size and saves nothing.
+    GameGui::IClientSettings* settings = nullptr;
 };
 } // namespace Client::Scenes

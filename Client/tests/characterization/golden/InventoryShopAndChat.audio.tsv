@@ -2883,6 +2883,7 @@ start	volume	5
 114	stop-sound	0x06 rewind
 114	stop-sound	0x07 rewind
 114	stop-sound	0x14 rewind
+115	play-sound	0x0c at 12901.634 12628.859 452
 115	play-sound	0x00 loop
 115	stop-sound	0x03 rewind
 115	stop-sound	0x02 rewind
@@ -2976,6 +2977,7 @@ start	volume	5
 127	stop-sound	0x06 rewind
 127	stop-sound	0x07 rewind
 127	stop-sound	0x14 rewind
+128	play-sound	0x0c at 13191.525 12759.546 444
 128	play-sound	0x00 loop
 128	stop-sound	0x03 rewind
 128	stop-sound	0x02 rewind

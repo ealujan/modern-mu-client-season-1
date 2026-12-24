@@ -1,0 +1,29 @@
+/*
+ * season1's loading screens (front end Task 8): the loading (cargando) and the world loading (cargando-mundo), the
+ * 800 x 600 design of 0x640580 and 0x6356f0 on the center canvas. Every place and size is the ported drawing's own
+ * number in design pixels (the documents are in Reference units, 1 dp is one pixel of the design); the scales that
+ * bring the design to the screen come from the model. The documents take no input.
+ */
+
+body {
+    pointer-events: none;
+}
+
+mu-img {
+    position: absolute;
+    display: block;
+}
+
+/* cargando: the five images in 0x65f200's order and the bar, 0x6402d0 and 0x6404b0. */
+#back-left { left: 0dp; top: 60dp; width: 512dp; height: 478dp; }
+#back-right { left: 512dp; top: 60dp; width: 288dp; height: 478dp; }
+#logo { left: 3dp; top: 80dp; width: 93dp; height: 48dp; }
+#age { left: 544dp; top: 60dp; width: 256dp; height: 206dp; }
+#maker { left: 307dp; top: 225dp; width: 187dp; height: 151dp; }
+#bar { left: 72dp; top: 482dp; height: 15dp; }
+
+/* cargando-mundo: 0x640c10's mosaic of LSBg01 to 04. */
+#tile-0 { left: 0dp; top: 0dp; width: 400dp; height: 512dp; }
+#tile-1 { left: 400dp; top: 0dp; width: 400dp; height: 512dp; }
+#tile-2 { left: 0dp; top: 512dp; width: 400dp; height: 88dp; }
+#tile-3 { left: 400dp; top: 512dp; width: 400dp; height: 88dp; }

@@ -1,7 +1,7 @@
 #include "FrontEnd/In/LoginReplies.h"
 #include "FrontEnd/ISessionLink.h"
 #include "FrontEnd/LoginFlow.h"
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "Network/Packet.h"
 #include "Network/Xor32Packet.h"
 #include "Protocol/Session/BuildConstants.h"

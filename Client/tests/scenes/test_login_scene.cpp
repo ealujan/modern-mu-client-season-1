@@ -17,7 +17,9 @@
 #include "Network/SocketError.h"
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
+#include "Render/CanvasTransform.h"
 #include "Render/QuadCorner.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -55,6 +57,7 @@
 #include "FrontEnd/LoginModels.h"
 #include "support/FixedRandom.h"
 
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
@@ -93,11 +96,14 @@ using Client::Network::Connection;
 using Client::Network::IdentityObfuscation;
 using Client::Network::SocketError;
 using Client::Render::BlendMode;
+using Client::Render::Canvas;
 using Client::Render::Color;
 using Client::Render::FanCorners;
 using Client::Render::OriginalQuad;
 using Client::Render::OriginalSkewedQuad;
+using Client::Render::QuadCorner;
 using Client::Render::QuadCorners;
+using Client::Render::ScreenLayout;
 using Client::Render::SkewedFanCorners;
 using Client::Render::TextureSlot;
 using Client::Render::Text::BottomAlignedAt;
@@ -138,17 +144,10 @@ constexpr std::string_view LeftText = "texto de la izquierda";
 constexpr std::string_view RightText = "texto de la derecha";
 constexpr std::string_view VersionFormat = "prueba %s fin";
 constexpr std::string_view Version = "9.8.7";
-constexpr std::string_view VersionPlaced = "prueba 9.8.7 fin";
 
-// The style of the three texts: font DAT_05763554, the text in white (DAT_006c8e5c) and the background at 0x80000000
-// (DAT_006c8e64).
-constexpr TextStyle LoginTextStyle{FontKind::Normal, TextColors{PackedColor{0xffffffff}, PackedColor{0x80000000}}};
-
-// The colors of 0x6350b0: the backgrounds' white, glColor3f(0.25, 0.1, 0.1) of the sand and glColor3f(0.8, 0.7, 0.6)
-// of the texts.
+// The colors of 0x6350b0: the backgrounds' white and glColor3f(0.25, 0.1, 0.1) of the sand.
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr Color SandColor{0.25f, 0.1f, 0.1f, 1.0f};
-constexpr Color TextColor{0.8f, 0.7f, 0.6f, 1.0f};
 
 // The frame clock of the tests that do not look at the sand.
 constexpr std::chrono::milliseconds AnyClock{40};
@@ -168,6 +167,20 @@ QuadCorners CornersOf(const FrameEvent& event)
     {
         const auto& vertex = event.vertices[fan[i]];
         corners[i] = {vertex.x, vertex.y, vertex.u, vertex.v};
+    }
+    return corners;
+}
+
+// Where a quad laid out on `canvas`'s area lands on the screen: the fan on the area, moved by the canvas's GL shift
+// (ADR 0031, ADR 0032: every size anchors, 1,280 × 1,024 included).
+QuadCorners OnTheCanvas(QuadCorners corners, PixelSize screen, Canvas canvas)
+{
+    const Client::Render::CanvasTransform transform = ScreenLayout::For(screen).Transform(canvas);
+    const glm::vec2 shift = transform.GlShift();
+    for (QuadCorner& corner : corners)
+    {
+        corner.x += shift.x;
+        corner.y += shift.y;
     }
     return corners;
 }
@@ -221,11 +234,6 @@ OriginalSkewedQuad Sand(std::uint16_t slot, float u, float du, float dv)
                               .v = 0.0f,
                               .du = du,
                               .dv = dv};
-}
-
-TextExtent ExtentOf(std::string_view text)
-{
-    return {static_cast<int>(text.size()) * RecordingTextDrawer::LetterWidth, RecordingTextDrawer::Height};
 }
 
 struct Harness
@@ -291,7 +299,7 @@ class RecordingPlayback final : public Client::Audio::IPlayback, public Client::
 public:
     void PlaySound(std::int32_t, std::optional<glm::vec3>, bool) override {}
     void StopSound(std::int32_t, bool) override {}
-    void Play(std::string_view path) override
+    void Play(std::string_view path, Client::Audio::MusicRepeat) override
     {
         music.emplace_back(path);
     }
@@ -301,7 +309,7 @@ public:
         return 0;
     }
     void SetEffectsVolume(std::uint8_t) override {}
-    void SetListener(glm::vec3) override {}
+    void SetListener(glm::vec3, glm::vec3) override {}
     void ReleaseWorldSounds() override
     {
         ++worldSoundReleases;
@@ -338,14 +346,14 @@ std::vector<Kind> KindsOf(const std::vector<FrameEvent>& events)
     return kinds;
 }
 
-// 0x6350b0: the two backgrounds, the end of 2D, the 3D pass, the two sands and the three texts. Two frames: the
+// 0x6350b0: the two backgrounds, the end of 2D, the 3D pass and the two sands; the three texts are the document's
+// (a scene without a GUI host draws none; test_front_end_scenes has the host). Two frames: the
 // second starts with the additive blending the first left, and the backgrounds still go with normal.
 TEST(LoginSceneTest, DrawsInTheOrderOfTheOriginal)
 {
     Harness tested;
     ASSERT_TRUE(tested.Make().Enter().HasValue());
-    const std::vector<Kind> expected = {Kind::Quad, Kind::Quad, Kind::Flush, Kind::Models, Kind::Quad,
-                                        Kind::Quad, Kind::Text, Kind::Text,  Kind::Text};
+    const std::vector<Kind> expected = {Kind::Quad, Kind::Quad, Kind::Flush, Kind::Models, Kind::Quad, Kind::Quad};
 
     for (int frame = 0; frame < 2; ++frame)
     {
@@ -369,16 +377,21 @@ TEST(LoginSceneTest, DrawsInTheOrderOfTheOriginal)
             EXPECT_FALSE(events[sand].alphaTest);
             ExpectColor(events[sand], SandColor);
         }
-        // 0x554000 does not change the blending: the texts come out additive, with GL's color.
-        for (const std::size_t text : {6u, 7u, 8u})
-        {
-            EXPECT_EQ(events[text].blend, BlendMode::Additive);
-            ExpectColor(events[text], TextColor);
-        }
-        EXPECT_EQ(events[6].text.text, LeftText);
-        EXPECT_EQ(events[7].text.text, RightText);
-        EXPECT_EQ(events[8].text.text, VersionPlaced);
     }
+}
+
+// The render scale's mark: the backgrounds, the end of the 2D, the world pass and the sands are the scene; the texts
+// (the document's) are the interface.
+TEST(LoginSceneTest, TheLoginMarksTheSceneAfterTheSands)
+{
+    Harness tested;
+    ASSERT_TRUE(tested.Make().Enter().HasValue());
+
+    const std::vector<FrameEvent> events = tested.Frame();
+
+    ASSERT_EQ(events.size(), 6u);
+    EXPECT_EQ(tested.target.frames.back().sceneEnd, std::optional<std::size_t>{6});
+    EXPECT_EQ(events[5].texture, TextureSlot{0x5c3});
 }
 
 // 0x635560: the last thing in the frame, after the UI, is the game cursor (0x5ac2d0) at the WndProc's mouse, with
@@ -393,7 +406,7 @@ TEST(LoginSceneTest, DrawsTheGameCursorLast)
 
     std::vector<FrameEvent> events = tested.Frame();
 
-    ASSERT_EQ(events.size(), 10u);
+    ASSERT_EQ(events.size(), 7u);
     const FrameEvent& cursor = events.back();
     EXPECT_EQ(cursor.kind, Kind::Quad);
     EXPECT_EQ(cursor.texture, TextureSlot{2});
@@ -420,13 +433,18 @@ TEST(LoginSceneTest, UsesTheQuadsOfTheOriginal)
 
         const std::vector<FrameEvent> events = tested.Frame(clock);
 
-        ASSERT_EQ(events.size(), 9u);
-        ExpectSameCorners(CornersOf(events[0]), FanCorners(Background(0x15, 0.0f), screen));
-        ExpectSameCorners(CornersOf(events[1]), FanCorners(Background(0x16, 320.0f), screen));
-        ExpectSameCorners(CornersOf(events[4]),
-                          SkewedFanCorners(Sand(0x5c2, SandU(clock, 0.0001f), 0.3f, 0.3f), screen));
-        ExpectSameCorners(CornersOf(events[5]),
-                          SkewedFanCorners(Sand(0x5c3, SandU(clock, 0.0005f), 3.0f, 2.0f), screen));
+        ASSERT_EQ(events.size(), 6u);
+        const PixelSize area = ScreenLayout::For(screen).Transform(Canvas::Scene).area;
+        ExpectSameCorners(CornersOf(events[0]),
+                          OnTheCanvas(FanCorners(Background(0x15, 0.0f), area), screen, Canvas::Scene));
+        ExpectSameCorners(CornersOf(events[1]),
+                          OnTheCanvas(FanCorners(Background(0x16, 320.0f), area), screen, Canvas::Scene));
+        ExpectSameCorners(
+            CornersOf(events[4]),
+            OnTheCanvas(SkewedFanCorners(Sand(0x5c2, SandU(clock, 0.0001f), 0.3f, 0.3f), area), screen, Canvas::Scene));
+        ExpectSameCorners(
+            CornersOf(events[5]),
+            OnTheCanvas(SkewedFanCorners(Sand(0x5c3, SandU(clock, 0.0005f), 3.0f, 2.0f), area), screen, Canvas::Scene));
     }
 }
 
@@ -441,7 +459,7 @@ TEST(LoginSceneTest, WithoutWorld56TheLoginStillDraws)
 
     const std::vector<FrameEvent> events = tested.Frame();
 
-    ASSERT_EQ(events.size(), 9u);
+    ASSERT_EQ(events.size(), 6u);
     EXPECT_EQ(events[3].kind, Kind::Models);
     bool warned = false;
     for (const auto& line : tested.sink.lines)
@@ -461,7 +479,7 @@ TEST(LoginSceneTest, TheModelsGetThePassOfTheLoginCamera)
 
     const std::vector<FrameEvent> events = tested.Frame();
 
-    ASSERT_EQ(events.size(), 9u);
+    ASSERT_EQ(events.size(), 6u);
     ASSERT_EQ(events[3].kind, Kind::Models);
     ASSERT_TRUE(events[3].pass.has_value());
     const Client::Render::Pass3D expected = Client::Render::MakePass3D(
@@ -488,45 +506,6 @@ TEST(LoginSceneTest, TheSandRunsWithTheFrameClock)
     EXPECT_EQ(later[0].u, SandU(std::chrono::milliseconds{5678}, 0.0001f));
     EXPECT_EQ(wrapped[0].u, first[0].u);
     EXPECT_EQ(fast[0].u, SandU(std::chrono::milliseconds{1234}, 0.0005f));
-}
-
-// Resting on y 479, with TextLayout's integer division: 454 ends at x = 335, 455 starts there and the version's goes
-// at x = 0.
-TEST(LoginSceneTest, PlacesTheTextsLikeTheOriginal)
-{
-    for (const PixelSize screen : {PixelSize{640, 480}, PixelSize{1280, 1024}})
-    {
-        SCOPED_TRACE(screen.width);
-        Harness tested(screen);
-        ASSERT_TRUE(tested.Make().Enter().HasValue());
-
-        tested.Frame();
-
-        const std::vector<RecordedText>& texts = tested.target.Texts();
-        ASSERT_EQ(texts.size(), 3u);
-        EXPECT_EQ(texts[0].x, RightAlignedAt(335, ExtentOf(LeftText), screen));
-        EXPECT_EQ(texts[0].y, BottomAlignedAt(479, ExtentOf(LeftText), screen));
-        EXPECT_EQ(texts[1].x, 335);
-        EXPECT_EQ(texts[1].y, BottomAlignedAt(479, ExtentOf(RightText), screen));
-        EXPECT_EQ(texts[2].x, 0);
-        EXPECT_EQ(texts[2].y, BottomAlignedAt(479, ExtentOf(VersionPlaced), screen));
-        for (const RecordedText& text : texts)
-        {
-            EXPECT_EQ(text.style, LoginTextStyle);
-        }
-    }
-}
-
-// 456 with MuRet's version where the text marks it (Q-C61).
-TEST(LoginSceneTest, ShowsTheVersionOfMuRet)
-{
-    Harness tested;
-    ASSERT_TRUE(tested.Make().Enter().HasValue());
-
-    tested.Frame();
-
-    ASSERT_EQ(tested.target.Texts().size(), 3u);
-    EXPECT_EQ(tested.target.Texts()[2].text, VersionPlaced);
 }
 
 // Only the first "%s"; the rest of the text goes as is, and without "%s" the text stays as it is: it is never a
@@ -644,7 +623,7 @@ TEST(LoginSceneTest, WithoutASessionItDrawsAndDoesNotConnect)
 
     EXPECT_EQ(scene.Next(), std::nullopt);
     EXPECT_FALSE(scene.HoldsTheLastFrame());
-    EXPECT_EQ(tested.Frame().size(), 9u);
+    EXPECT_EQ(tested.Frame().size(), 6u);
 }
 
 // 0x6350b0 neither draws nor presents while 0x7d3a13d is 0 (0x6350b6..0x6350c4), and the entering step turns it on

@@ -20,8 +20,6 @@
 #include "support/FakeSocket.h"
 #include "support/SessionPackets.h"
 
-#include "Kernel/PacingControl.h"
-#include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
 #include "Core/IClock.h"
@@ -45,9 +43,12 @@
 #include "Assets/TextureSets.h"
 #include "Ui/Notices.h"
 #include "FrontEnd/ServerListModel.h"
+#include "support/CodedLetters.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/GuiFlushQuads.h"
+#include "support/SkinDocuments.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
@@ -72,6 +73,7 @@
 #include "WorldObjects/WorldObjects.h"
 #include "Assets/WorldModels.h"
 #include "Kernel/StepTime.h"
+#include "support/BarArt.h"
 
 #include <glm/ext/matrix_double4x4.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
@@ -148,7 +150,11 @@ TEST_F(GoldenLoginScene, EntersWithTheLabData)
     RecordingSink sink;
     Log log(sink, LogLevel::Debug);
     const SingleModelLibrary models;
-    LoginScene scene(SceneContext{m_dataRoot, store, log}, data.Value(), models, nullptr, Version, FixedSeed);
+    // The login's three texts are the document's (front end Task 4): a host draws them, in the letters a test decodes.
+    Client::Tests::SkinDocuments documents({640, 480}, Client::Tests::CodedLettersFor);
+    const Client::Tests::BarArt art = Client::Tests::LoginDocumentsArt();
+    LoginScene scene(SceneContext{.dataRoot = m_dataRoot, .textures = store, .log = log, .gui = documents.host.get()},
+                     data.Value(), models, nullptr, Version, FixedSeed);
 
     const auto entered = scene.Enter();
 
@@ -176,17 +182,26 @@ TEST_F(GoldenLoginScene, EntersWithTheLabData)
     RecordingFrameTarget target;
     scene.Render(target.BeginFrame(std::chrono::milliseconds{40}));
     target.Present();
-    scene.Leave();
 
-    // The three are in the lab's Text.bmd, and 456 has a "%s" for the version.
-    const std::vector<RecordedText>& texts = target.Texts();
-    ASSERT_EQ(texts.size(), 3u);
-    for (const RecordedText& text : texts)
+    // The three are in the lab's Text.bmd, and 456 has a "%s" for the version. Read before leaving: the host forgets
+    // the texts its windows drew when the last window closes (front end Task 4 fix 5), and their letters go with them.
+    std::vector<std::string> texts;
+    for (const Client::Tests::FrameEvent& event :
+         Client::Tests::GuiFlushesAsQuads(target.frames.back().events, documents.store, art))
     {
-        EXPECT_FALSE(text.text.empty());
+        if (event.kind == Client::Tests::FrameEvent::Kind::Text)
+            texts.push_back(event.text.text);
     }
-    EXPECT_NE(texts[2].text.find(Version), std::string::npos);
-    EXPECT_EQ(texts[2].text.find("%s"), std::string::npos);
+    scene.Leave();
+    ASSERT_EQ(texts.size(), 3u);
+    for (const std::string& text : texts)
+    {
+        EXPECT_FALSE(text.empty());
+    }
+    const auto version =
+        std::ranges::find_if(texts, [](const std::string& text) { return text.find(Version) != std::string::npos; });
+    ASSERT_NE(version, texts.end());
+    EXPECT_EQ(version->find("%s"), std::string::npos);
     EXPECT_EQ(store.Size(), 0u);
 }
 
@@ -1171,41 +1186,36 @@ TEST_F(GoldenLoginWorld, EnteringAgainStartsTheScepterClock)
 }
 
 // The cloth and the scepter run once per drawn frame even if the frame does not last exactly 46.875 ms: the login in
-// the original pace, with the first frame 0.3 ms late and the others 0.1 ms, takes the same rand() as one with exact
-// frames.
-TEST_F(GoldenLoginWorld, InTheFaithfulModeTheClothAndTheScepterRunOncePerDrawnFrame)
+// original's 46.875 ms frames, with the first one 0.3 ms late and the others 0.1 ms, takes the same rand() as one with
+// exact frames.
+TEST_F(GoldenLoginWorld, TheClothAndTheScepterRunOncePerDrawnFrame)
 {
     using namespace std::chrono_literals;
     using Client::Models::OriginalFrameTime;
-    Client::Models::ClothWorld faithfulCloth;
+    Client::Models::ClothWorld lateCloth;
     Client::Models::ClothWorld exactCloth;
-    Client::Kernel::PacingControl originalPace{.mode = Client::Kernel::PacingMode::Original};
-    LoginScene faithful(SceneContext{.dataRoot = m_dataRoot,
-                                     .textures = m_store,
-                                     .log = m_log,
-                                     .cloth = &faithfulCloth,
-                                     .pacing = &originalPace},
-                        *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
+    LoginScene late(SceneContext{.dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &lateCloth},
+                    *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
     LoginScene exact(SceneContext{.dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &exactCloth},
                      *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
-    ASSERT_TRUE(faithful.Enter().HasValue());
+    ASSERT_TRUE(late.Enter().HasValue());
     ASSERT_TRUE(exact.Enter().HasValue());
-    faithful.Step(Client::Input::InputState{});
+    late.Step(Client::Input::InputState{});
     exact.Step(Client::Input::InputState{});
-    ASSERT_EQ(faithfulCloth.random.State(), exactCloth.random.State());
+    ASSERT_EQ(lateCloth.random.State(), exactCloth.random.State());
     for (int frame = 0; frame < 6; ++frame)
     {
         const Client::Core::Duration exactClock = OriginalFrameTime * (frame + 1);
         const Client::Core::Duration lateClock = exactClock + (frame == 0 ? 300us : 100us);
-        RecordingFrameTarget faithfulTarget;
-        faithful.Render(faithfulTarget.BeginFrame(lateClock));
-        faithfulTarget.Present();
+        RecordingFrameTarget lateTarget;
+        late.Render(lateTarget.BeginFrame(lateClock));
+        lateTarget.Present();
         RecordingFrameTarget exactTarget;
         exact.Render(exactTarget.BeginFrame(exactClock));
         exactTarget.Present();
-        EXPECT_EQ(faithfulCloth.random.State(), exactCloth.random.State()) << "frame " << frame;
+        EXPECT_EQ(lateCloth.random.State(), exactCloth.random.State()) << "frame " << frame;
     }
-    faithful.Leave();
+    late.Leave();
     exact.Leave();
 }
 
@@ -1226,8 +1236,7 @@ void StepWithTheSession(LoginWithASession& login)
 
 // P-C27 f: the connect to the GS (0x4e3396) blocks inside a step, and the original does not draw meanwhile (Q-C85).
 // On the first frame it draws after, the cloth (0x50ba30) and the scepter (0x509340) run one, as on any drawn frame:
-// not the 64 frames of the original that 5 s of connect would hold. Both paces do the same steps and draw with the same
-// clocks, and take the same rand().
+// not the 64 frames of the original that 5 s of connect would hold.
 TEST_F(GoldenLoginWorld, AfterAHeldFrameTheClothAndTheScepterRunOneFrame)
 {
     using namespace std::chrono_literals;
@@ -1238,64 +1247,62 @@ TEST_F(GoldenLoginWorld, AfterAHeldFrameTheClothAndTheScepterRunOneFrame)
     constexpr std::uint16_t GamePort = 55901;
     constexpr int FramesBefore = 3;
     constexpr int MaxSteps = 10;
-    std::array<LoginWithASession, 2> logins;
-    std::array<Client::Kernel::PacingControl, 2> pacings{
-        Client::Kernel::PacingControl{.mode = Client::Kernel::PacingMode::Smooth},
-        Client::Kernel::PacingControl{.mode = Client::Kernel::PacingMode::Original}};
-    for (std::size_t k = 0; k < logins.size(); ++k)
+    LoginWithASession login;
+    const auto spent = [&login](const Client::Crt::CrtRandom& before)
     {
-        LoginWithASession& login = logins[k];
-        login.scene.emplace(SceneContext{.dataRoot = m_dataRoot,
-                                         .textures = m_store,
-                                         .log = m_log,
-                                         .cloth = &login.cloth,
-                                         .pacing = &pacings[k]},
-                            *m_data, m_models, &login.online.session, Version, FixedSeed, &m_models.TextureSlots());
-        ASSERT_TRUE(login.scene->Enter().HasValue());
-        // The CS hello and list, and the choice: the session asks for the GS address.
-        login.online.socket.reads = {Client::Tests::Hello()};
-        StepWithTheSession(login);
-        login.online.socket.reads = {Client::Tests::ServerList({LabServer})};
-        StepWithTheSession(login);
-        ASSERT_EQ(login.online.session.State(), SessionState::ChoosingServer);
-        login.online.session.ChooseServer(LabServer);
-        StepWithTheSession(login);
-        ASSERT_EQ(login.online.session.State(), SessionState::WaitingServerAddress);
-        ASSERT_FALSE(login.scene->HoldsTheLastFrame());
-        // A few frames exactly one original frame apart: by the clock they also run one each.
-        for (int frame = 0; frame < FramesBefore; ++frame)
+        Client::Crt::CrtRandom walk = before;
+        int count = 0;
+        while (walk.State() != login.cloth.random.State() && count < 1'000'000)
         {
-            StepWithTheSession(login);
-            DrawAt(*login.scene, OriginalFrameTime * (frame + 1));
+            static_cast<void>(walk.Next());
+            ++count;
         }
+        return count;
+    };
+    login.scene.emplace(SceneContext{.dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &login.cloth},
+                        *m_data, m_models, &login.online.session, Version, FixedSeed, &m_models.TextureSlots());
+    ASSERT_TRUE(login.scene->Enter().HasValue());
+    // The CS hello and list, and the choice: the session asks for the GS address.
+    login.online.socket.reads = {Client::Tests::Hello()};
+    StepWithTheSession(login);
+    login.online.socket.reads = {Client::Tests::ServerList({LabServer})};
+    StepWithTheSession(login);
+    ASSERT_EQ(login.online.session.State(), SessionState::ChoosingServer);
+    login.online.session.ChooseServer(LabServer);
+    StepWithTheSession(login);
+    ASSERT_EQ(login.online.session.State(), SessionState::WaitingServerAddress);
+    ASSERT_FALSE(login.scene->HoldsTheLastFrame());
+    // A few frames exactly one original frame apart: by the clock they also run one each.
+    int normalFrame = 0;
+    for (int frame = 0; frame < FramesBefore; ++frame)
+    {
+        StepWithTheSession(login);
+        const Client::Crt::CrtRandom before = login.cloth.random;
+        DrawAt(*login.scene, OriginalFrameTime * (frame + 1));
+        normalFrame = spent(before);
     }
-    ASSERT_EQ(logins[0].cloth.random.State(), logins[1].cloth.random.State()) << "antes del connect";
+    ASSERT_GT(normalFrame, 0);
 
-    for (LoginWithASession& login : logins)
+    // The address: the connect to the GS takes two Polls, and meanwhile the frame stays held.
+    login.online.socket.pollsUntilConnected = 2;
+    login.online.socket.reads = {Client::Tests::AddressReply(GameHost, GamePort)};
+    StepWithTheSession(login);
+    ASSERT_EQ(login.online.session.State(), SessionState::ConnectingGameServer);
+    ASSERT_TRUE(login.scene->HoldsTheLastFrame());
+    for (int step = 0; step < MaxSteps && login.online.session.State() == SessionState::ConnectingGameServer; ++step)
     {
-        // The address: the connect to the GS takes two Polls, and meanwhile the frame stays held.
-        login.online.socket.pollsUntilConnected = 2;
-        login.online.socket.reads = {Client::Tests::AddressReply(GameHost, GamePort)};
         StepWithTheSession(login);
-        ASSERT_EQ(login.online.session.State(), SessionState::ConnectingGameServer);
-        ASSERT_TRUE(login.scene->HoldsTheLastFrame());
-        for (int step = 0; step < MaxSteps && login.online.session.State() == SessionState::ConnectingGameServer;
-             ++step)
-        {
-            StepWithTheSession(login);
-        }
-        ASSERT_EQ(login.online.session.State(), SessionState::WaitingGameHello);
-        ASSERT_FALSE(login.scene->HoldsTheLastFrame());
-        // The first frame after the connect, which took 5 s.
-        DrawAt(*login.scene, (OriginalFrameTime * FramesBefore) + 5s);
     }
-    EXPECT_EQ(logins[0].cloth.random.State(), logins[1].cloth.random.State())
+    ASSERT_EQ(login.online.session.State(), SessionState::WaitingGameHello);
+    ASSERT_FALSE(login.scene->HoldsTheLastFrame());
+    // The first frame after the connect, which took 5 s.
+    const Client::Crt::CrtRandom beforeTheHeldFrame = login.cloth.random;
+    DrawAt(*login.scene, (OriginalFrameTime * FramesBefore) + 5s);
+    const int heldFrame = spent(beforeTheHeldFrame);
+    EXPECT_LT(heldFrame, normalFrame + normalFrame / 2)
         << "la tela (75 rand() por frame) y el cetro (6) corren un frame, no 64";
-
-    for (LoginWithASession& login : logins)
-    {
-        login.scene->Leave();
-    }
+    EXPECT_GT(heldFrame, normalFrame / 2);
+    login.scene->Leave();
 }
 
 // CL7.6 B2: the horse's breath (0x444010) comes out of bone 27 of the pose's global buffer. It is written by the last
@@ -1487,16 +1494,13 @@ TEST_F(GoldenLoginWorld, TheLanternGlowsAtTheToesOfTheDragonsOwner)
 
 // CL7.6 B4: 0x602ed0 takes one rand() from the cloth's CRT for each object seen in the draw (0x602ef4): the .obj's
 // 276, the dragon's owner and the logo, all seen in the login. Of them, the two 0x54 add one guard each and 0, 5 or
-// 10 creation rand. The cloth and the scepter take fewer than 100 more. The test uses Faithful: each draw stands for
-// an original frame even though 40 ms pass between their clocks.
+// 10 creation rand. The cloth and the scepter take fewer than 100 more. Each draw stands for an original frame even
+// though 40 ms pass between their clocks.
 TEST_F(GoldenLoginWorld, EverySeenObjectTakesARandInTheDraw)
 {
     Client::Models::ClothWorld cloth;
-    Client::Kernel::PacingControl originalPace{.mode = Client::Kernel::PacingMode::Original};
-    LoginScene scene(
-        SceneContext{
-            .dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &cloth, .pacing = &originalPace},
-        *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
+    LoginScene scene(SceneContext{.dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &cloth}, *m_data,
+                     m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
     ASSERT_TRUE(scene.Enter().HasValue());
     scene.Step(Client::Input::InputState{});
     {

@@ -553,6 +553,9 @@ void OpenOrCloseTheField(const GameChatContext& context)
         input.fieldCount = Ui::ChatFieldCount;
         context.world.ChatInput().moneyField = 0;
         Ui::ShowTheChatFields(input, ShowFocused, &context.world.GameUi().focusedList);
+        // The input's document may have moved the EDITs: until its first draw after this opening they are in the
+        // original's boxes, which this frame's step reads.
+        Ui::PutTheChatFieldsInTheirBoxes(input);
         ui.chatOpen = true;
     }
 }

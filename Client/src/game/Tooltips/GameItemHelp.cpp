@@ -7,6 +7,7 @@
 #include "Tables/ItemRecord.h"
 #include "Tables/TextTable.h"
 #include "Math/X87.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
@@ -248,8 +249,9 @@ Core::Expected<void, std::string> DrawTheHelpBox(Ui::GameHudContext& context, Ta
     context.hud.durabilityWarning = 1;
     lines.At("0x5b0c25");
     const std::size_t spaces =
-        Render::ScreenLayout::For(context.sprites.PixelScreen()).SwitchScreen().width > WideScreen ? WideSpaces
-                                                                                                   : NarrowSpaces;
+        Render::ScreenLayout::For(context.sprites.PixelScreen()).SwitchScreen(Render::Canvas::Hud).width > WideScreen
+            ? WideSpaces
+            : NarrowSpaces;
     if (std::string* line = lines.Current(); line != nullptr)
         *line = std::string(spaces, ' ');
     lines.Color(TooltipWhite);
@@ -476,7 +478,8 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
     context.sprites.SetBlend(Render::BlendMode::Opaque);
     Ui::PanelState& panels = context.world.Panels();
     const Tables::ItemCode item{panels.helpItem};
-    const Core::PixelSize screen = Render::ScreenLayout::For(context.sprites.PixelScreen()).SwitchScreen();
+    const Core::PixelSize screen =
+        Render::ScreenLayout::For(context.sprites.PixelScreen()).SwitchScreen(Render::Canvas::Hud);
     const int design = Render::DesignWidthFor(screen.width);
     const std::optional<ItemKind> kind = item == BoltsItem || item == ArrowsItem ? std::nullopt : KindOf(item, design);
     if (!kind)

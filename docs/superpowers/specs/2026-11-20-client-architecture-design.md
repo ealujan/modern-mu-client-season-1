@@ -218,7 +218,7 @@ Client/src/
                   OriginalAngles, OriginalRetainedMath, HalfLifeMath
     Crt/          what mimics the MSVC 6 runtime: CrtRandom (rand), Msvc6Sort, the original sprintf    1
     Crypto/       MU's byte ciphers: SimpleModulus and its key file, Xor32, Xor3, K16                  1
-    Diagnostics/  the crash handler: dump, report, logs, signals                                       2
+    Diagnostics/  the crash reports' port and settings, the profiler's zones, Crc32                    1
     Input/        keyboard and mouse per frame, without SDL                                            2
     Audio/        play effects and music, 3D position; does not know which sounds MU has               2
     Network/      non-blocking socket, packet framing, Connection, the obfuscation contract            2

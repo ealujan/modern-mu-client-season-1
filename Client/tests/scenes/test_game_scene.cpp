@@ -1,10 +1,9 @@
 #include "Events/EventsState.h"
+#include "Chat/BubblesView.h"
 #include "Network/Xor32Packet.h"
 #include "Models/IModelLibrary.h"
 #include "Scenes/GameScene.h"
 
-#include "Kernel/PacingControl.h"
-#include "Kernel/PacingMode.h"
 #include "Tables/ItemCode.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/StepTime.h"
@@ -18,7 +17,6 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelPoint.h"
-#include "Core/PixelSize.h"
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/GateRecord.h"
@@ -93,7 +91,6 @@
 #include "support/PlayerActors.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
-#include "support/RecordingTextDrawer.h"
 #include "support/RegisteredPanel.h"
 #include "support/ScenePrinters.h"
 #include "support/SameBytes.h"
@@ -109,6 +106,7 @@
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/geometric.hpp>
 
 #include <gtest/gtest.h>
 
@@ -847,37 +845,26 @@ TEST(GameSceneTest, AStepWithTheWorldLeavesAFifthOfTheShake)
     EXPECT_EQ(cameraInput.shake, static_cast<float>(static_cast<double>(once) * decay));
 }
 
-// SetCursorPos (0x6b84f4): the 30's (0x4d28f6) and the 37's (0x4d562b) place the cursor with the step's mouse in the
-// world of 260 (x = 260 · 320 / 640 · 1280 / 640, y = 960 · 240 / 480); SendMove's (0x56b77f), which the step places
-// after the packets, wins. Taking them leaves none.
-TEST(GameSceneTest, TheCursorGoesWhereTheStepsLastSetCursorPosSaid)
+// SetCursorPos (0x6b84f4): the 30's (0x4d28f6) and the 37's (0x4d562b) and SendMove's (0x56b77f) are requested by the
+// packets and the step. MuRet does not move the system cursor (ADR 0032), but taking them still clears them.
+TEST(GameSceneTest, TakingTheCursorRequestsClearsThem)
 {
     WorldState world;
     RuntimeStates& runtime = world.States();
-    constexpr Client::Core::PixelSize Screen{1280, 960};
-    EXPECT_EQ(Client::Scenes::TakeTheCursorRequests(runtime, 320, 240, Screen), std::nullopt);
+    Client::Scenes::TakeTheCursorRequests(runtime);
 
     runtime.npcWindows.cursorWarpRequested = true;
-    EXPECT_EQ(Client::Scenes::TakeTheCursorRequests(runtime, 320, 240, Screen),
-              (std::optional<Client::Core::PixelPoint>{{.x = 260, .y = 480}}));
-    EXPECT_FALSE(runtime.npcWindows.cursorWarpRequested);
-
-    world.Trade().cursorMoveRequested = 1;
-    EXPECT_EQ(Client::Scenes::TakeTheCursorRequests(runtime, 639, 479, Screen),
-              (std::optional<Client::Core::PixelPoint>{{.x = 259 * 1280 / 640, .y = 960 * 479 / 480}}));
-    EXPECT_EQ(world.Trade().cursorMoveRequested, 0);
-
     world.Trade().cursorMoveRequested = 1;
     runtime.movement.cursorWarpRequest = Client::Core::PixelPoint{.x = 400, .y = 300};
-    EXPECT_EQ(Client::Scenes::TakeTheCursorRequests(runtime, 320, 240, Screen),
-              (std::optional<Client::Core::PixelPoint>{{.x = 400, .y = 300}}));
+    Client::Scenes::TakeTheCursorRequests(runtime);
+
+    EXPECT_FALSE(runtime.npcWindows.cursorWarpRequested);
     EXPECT_EQ(world.Trade().cursorMoveRequested, 0);
     EXPECT_FALSE(runtime.movement.cursorWarpRequest.has_value());
 }
 
-// The game scene takes the requests at the end of each step, also without the world loaded, and hands the last one to
-// the platform once (IScene::TakeCursorWarp).
-TEST(GameSceneTest, AStepHandsTheCursorWarpToThePlatformOnce)
+// The game scene takes the requests at the end of each step, also without the world loaded.
+TEST(GameSceneTest, AStepClearsTheCursorRequests)
 {
     Client::Tests::RecordingSink sink;
     Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
@@ -895,16 +882,12 @@ TEST(GameSceneTest, AStepHandsTheCursorWarpToThePlatformOnce)
                     nullptr);
     ASSERT_TRUE(scene.Enter().HasValue());
     world.Trade().cursorMoveRequested = 1;
-    Client::Input::InputState input;
-    input.Apply(Client::Input::InputEvent{.kind = Client::Input::InputEvent::Kind::Motion, .x = 320.0f, .y = 240.0f});
+    const Client::Input::InputState input;
 
     scene.Step(input);
 
     ASSERT_EQ(scene.Failure(), std::nullopt) << scene.Failure().value_or("");
-    EXPECT_EQ(scene.TakeCursorWarp(), (std::optional<Client::Core::PixelPoint>{{.x = 130, .y = 240}}));
-    EXPECT_EQ(scene.TakeCursorWarp(), std::nullopt);
-    scene.Step(input);
-    EXPECT_EQ(scene.TakeCursorWarp(), std::nullopt);
+    EXPECT_EQ(world.Trade().cursorMoveRequested, 0);
 }
 
 // With the frame held the draw neither draws nor stops: only the close of 0x637229 is left.
@@ -1009,16 +992,13 @@ protected:
                                                  Client::Camera::SelectionCamera().angles.z);
     }
 
-    // With `texts`, the Data's Text.bmd (without it, what reads it stops); with faithful pacing, each draw is a frame
-    // of the original.
-    [[nodiscard]] GameScene Scene(const Client::Tables::TextTable* texts = nullptr,
-                                  Client::Kernel::PacingControl* pacing = nullptr)
+    // With `texts`, the Data's Text.bmd (without it, what reads it stops).
+    [[nodiscard]] GameScene Scene(const Client::Tables::TextTable* texts = nullptr)
     {
         return GameScene(SceneContext{.dataRoot = m_dataRoot,
                                       .textures = store,
                                       .log = log,
                                       .cloth = &cloth,
-                                      .pacing = pacing,
                                       .camera = &camera,
                                       .cameraInput = &cameraInput,
                                       .world = &world,
@@ -1032,7 +1012,6 @@ protected:
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     FakeTextureStore store;
     ClothWorld cloth{.random = CrtRandom(Seed)};
-    Client::Kernel::PacingControl originalPace{.mode = Client::Kernel::PacingMode::Original};
     WorldState world;
     ModuleStates states;
     Client::Tests::WindowPanels windowPanels{world, cloth.random};
@@ -1050,7 +1029,7 @@ public:
     void PlaySound(std::int32_t, std::optional<glm::vec3>, bool) override {}
     void StopSound(std::int32_t, bool) override {}
     void SetEffectsVolume(std::uint8_t) override {}
-    void SetListener(glm::vec3) override {}
+    void SetListener(glm::vec3, glm::vec3) override {}
     void RegisterSound(std::int32_t id, std::string_view path) override
     {
         if (id != 0x1bd && id != 0x1be)
@@ -1085,6 +1064,54 @@ TEST_F(GameSceneDrawTest, TheCastleSpearmanReservesItsSoundsBeforePublishingTheA
     scene.Render(target.BeginFrame(std::chrono::milliseconds{1040}));
     target.Present();
     EXPECT_EQ(audio.registrations, expected);
+}
+
+// ADR 0037: where the player hears from.
+class ListenerPlayback final : public Client::Audio::IPlayback
+{
+public:
+    void PlaySound(std::int32_t, std::optional<glm::vec3>, bool) override {}
+    void StopSound(std::int32_t, bool) override {}
+    void SetEffectsVolume(std::uint8_t) override {}
+    void SetListener(glm::vec3 position, glm::vec3 forward) override
+    {
+        listeners.emplace_back(position, forward);
+    }
+    std::vector<std::pair<glm::vec3, glm::vec3>> listeners;
+};
+
+// MuRet's (the original's 3D sound was off): each draw puts the listener on the point the camera follows, here the
+// hero, facing the camera's way on the ground.
+TEST_F(GameSceneDrawTest, EachDrawPutsTheListenerOnTheHeroFacingTheCameraOnTheGround)
+{
+    constexpr std::uint8_t CellX = 96;
+    constexpr std::uint8_t CellY = 126;
+    ASSERT_NO_FATAL_FAILURE(Prepare(0, CellX, CellY));
+    ListenerPlayback audio;
+    world.AudioPlayback() = &audio;
+    GameScene scene = Scene();
+    ASSERT_TRUE(scene.Enter().HasValue());
+    Client::Tests::RecordingFrameTarget target;
+
+    for (const std::chrono::milliseconds at : {std::chrono::milliseconds{1000}, std::chrono::milliseconds{1040}})
+    {
+        scene.PrepareFrame();
+        ASSERT_FALSE(scene.HoldsTheLastFrame());
+        scene.Render(target.BeginFrame(at));
+        target.Present();
+        ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
+    }
+
+    ASSERT_EQ(audio.listeners.size(), 2U);
+    for (const auto& [position, forward] : audio.listeners)
+    {
+        EXPECT_FLOAT_EQ(position.x, (static_cast<float>(CellX) * 100.0f) + 50.0f);
+        EXPECT_FLOAT_EQ(position.y, (static_cast<float>(CellY) * 100.0f) + 50.0f);
+        EXPECT_FLOAT_EQ(forward.z, 0.0f);
+        EXPECT_NEAR(glm::length(forward), 1.0f, 1e-5f);
+    }
+    scene.Leave();
+    world.AudioPlayback() = nullptr;
 }
 
 // The first model batch holds terrain, grass and objects; the tail can add other batches.
@@ -1386,7 +1413,7 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         {
             ASSERT_NO_FATAL_FAILURE(Prepare(probe.map, probe.x, probe.y));
             startTheTour(0);
-            GameScene scene = Scene(nullptr, &originalPace);
+            GameScene scene = Scene();
             ASSERT_TRUE(scene.Enter().HasValue());
             Client::Tests::RecordingFrameTarget target;
             const Drawn first = draw(scene, target, FirstFrame);
@@ -1421,7 +1448,7 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         // D's target are already level 2's; the far, from the second.
         ASSERT_NO_FATAL_FAILURE(Prepare(probe.map, probe.x, probe.y));
         startTheTour(2);
-        GameScene scene = Scene(nullptr, &originalPace);
+        GameScene scene = Scene();
         ASSERT_TRUE(scene.Enter().HasValue());
         Client::Tests::RecordingFrameTarget target;
         Client::Core::Duration at = FirstFrame;
@@ -1625,6 +1652,10 @@ TEST_F(GameSceneDrawTest, TheFrameDrawsTheChatBubblesWithTheWorldProjection)
     bubble.nameTime = 100;
     bubble.owner = HeroSlot;
     Client::Tests::RecordingFrameTarget target;
+    // Without a GUI host the scene has no document of its own to set: this port stands for it while the frame draws,
+    // and gets what the HUD hands to the bubbles' document.
+    std::vector<Client::Chat::BubbleView> shown;
+    world.States().chat.bubblePorts.show = [&shown](const Client::Chat::BubblesView& view) { shown = view.bubbles; };
 
     scene.PrepareFrame();
     scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
@@ -1634,18 +1665,17 @@ TEST_F(GameSceneDrawTest, TheFrameDrawsTheChatBubblesWithTheWorldProjection)
     // Above the hero, whom the camera leaves near the centre.
     EXPECT_GT(bubble.x, 0);
     EXPECT_GT(bubble.y, 0);
-    const std::vector<Client::Tests::RecordedText>& texts = target.Texts();
-    const auto named = std::ranges::find(texts, std::string("Tero"), &Client::Tests::RecordedText::text);
-    ASSERT_NE(named, texts.end());
-    ASSERT_TRUE(named->box.has_value());
-    EXPECT_EQ(named->x, bubble.x);
-    EXPECT_EQ(named->y, bubble.y);
+    const auto named = std::ranges::find_if(shown, [](const Client::Chat::BubbleView& one)
+                                            { return !one.lines.empty() && one.lines.front().text == "Tero"; });
+    ASSERT_NE(named, shown.end());
+    EXPECT_EQ(named->left, bubble.x);
+    EXPECT_EQ(named->lines.front().top, bubble.y);
     scene.Leave();
 }
 
-// ADR 0030: at 60 steps a second with one draw per step, the drawn-frame work runs on every draw, so the 20 joints the
-// Wings of Darkness (0x1a18) hang on each original frame (0x60c3b6) are there in every draw. At 25 steps, the steps
-// between two original frames killed them and the draws in between showed no 0x614/14 beams: the wings blinked.
+// ADR 0030: with one draw per step, the drawn-frame work runs on every draw, so the 20 joints the Wings of Darkness
+// (0x1a18) hang on each original frame (0x60c3b6) are there in every draw. When a step ran between two original frames,
+// it killed them and the draws in between showed no 0x614/14 beams: the wings blinked.
 TEST_F(GameSceneDrawTest, TheMagicGladiatorWingBeamsShowInEveryDraw)
 {
     ASSERT_NO_FATAL_FAILURE(Prepare(0, 143, 120));
@@ -1653,8 +1683,7 @@ TEST_F(GameSceneDrawTest, TheMagicGladiatorWingBeamsShowInEveryDraw)
     world.Actors()[HeroSlot].wings.model = Client::Tables::Word(Client::Tables::ItemModels::WingsOfDarkness);
     // 0x59b357: with 0x78abb18 at 1 the standing hero does not turn to the mouse, which would send a C1 18.
     world.States().movement.facingMode = 1;
-    Client::Kernel::PacingControl sixty{.time = Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty)};
-    GameScene scene = Scene(nullptr, &sixty);
+    GameScene scene = Scene();
     ASSERT_TRUE(scene.Enter().HasValue());
     Client::Tests::RecordingFrameTarget target;
     const Client::Input::InputState input;
@@ -1684,9 +1713,9 @@ TEST_F(GameSceneDrawTest, AtSixtyTheMagicGladiatorWingBeamsKeepOneSetInEveryDraw
     MakeTheHeroAPlayer(143, 120);
     world.Actors()[HeroSlot].wings.model = Client::Tables::Word(Client::Tables::ItemModels::WingsOfDarkness);
     world.States().movement.facingMode = 1;
-    Client::Kernel::PacingControl sixty{.time = Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty)};
-    world.LendStepTime(sixty.time);
-    GameScene scene = Scene(nullptr, &sixty);
+    Client::Kernel::StepTime sixty{Client::Kernel::StepRate::Sixty};
+    world.LendStepTime(sixty);
+    GameScene scene = Scene();
     ASSERT_TRUE(scene.Enter().HasValue());
     Client::Tests::RecordingFrameTarget target;
     const Client::Input::InputState input;
@@ -1694,13 +1723,13 @@ TEST_F(GameSceneDrawTest, AtSixtyTheMagicGladiatorWingBeamsKeepOneSetInEveryDraw
     std::optional<std::ptrdiff_t> oneSet;
     for (int draw = 0; draw < 180; ++draw)
     {
-        sixty.time.Advance();
+        sixty.Advance();
         scene.Step(input);
         world.Actors()[HeroSlot].seen = true;
         scene.PrepareFrame();
         scene.Render(target.BeginFrame(now));
         target.Present();
-        sixty.time.Drawn();
+        sixty.Drawn();
         ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
         const auto beams = std::ranges::count_if(world.DrawTail().joints, [](const Client::Kernel::JointState& joint)
                                                  { return joint.alive && joint.type == 0x614 && joint.subtype == 14; });

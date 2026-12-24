@@ -2,11 +2,12 @@
 
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
+#include "Platform/WindowPlan.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
-#include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Platform/Sdl/ScreenChange.h"
 #include "Platform/Sdl/SdlContext.h"
 #include "Platform/Sdl/SwapInterval.h"
 
@@ -17,7 +18,6 @@
 #include <SDL3/SDL_video.h>
 
 #include <chrono>
-#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -25,53 +25,6 @@
 
 namespace Client::Platform::Sdl
 {
-namespace
-{
-// The display's own refresh rate, for SDL_GetClosestFullscreenDisplayMode.
-constexpr float DesktopRefreshRate = 0.0f;
-
-// The mode Fullscreen switches the display to: the closest it has to the size asked, as MuMain's.
-Core::Expected<SDL_DisplayMode, std::string> ClosestMode(SDL_Window* window, const WindowOptions& options)
-{
-    SDL_DisplayMode mode{};
-    if (!SDL_GetClosestFullscreenDisplayMode(SDL_GetDisplayForWindow(window), options.width, options.height,
-                                             DesktopRefreshRate, false, &mode))
-    {
-        return Core::Unexpected(std::string("the display has no mode for fullscreen: ") + SDL_GetError());
-    }
-    return mode;
-}
-
-// Borderless: over the desktop at its mode (a null mode). Fullscreen: the display's closest mode. Then it waits for
-// the window manager, so the first frame reads the size the window got.
-Core::Expected<void, std::string> CoverTheDisplay(SDL_Window* window, const WindowOptions& options)
-{
-    if (options.mode == DisplayMode::Windowed)
-    {
-        return {};
-    }
-    std::optional<SDL_DisplayMode> exclusive;
-    if (options.mode == DisplayMode::Fullscreen)
-    {
-        auto closest = ClosestMode(window, options);
-        if (!closest.HasValue())
-        {
-            return Core::Unexpected(closest.Error());
-        }
-        exclusive = closest.Value();
-    }
-    if (!SDL_SetWindowFullscreenMode(window, exclusive ? &*exclusive : nullptr) ||
-        !SDL_SetWindowFullscreen(window, true))
-    {
-        return Core::Unexpected(std::string("the window could not go ") + std::string(DisplayModeName(options.mode)) +
-                                ": " + SDL_GetError());
-    }
-    // False only when the window manager takes too long: the frame still reads the size each time.
-    static_cast<void>(SDL_SyncWindow(window));
-    return {};
-}
-} // namespace
-
 void WindowDeleter::operator()(SDL_Window* window) const
 {
     SDL_DestroyWindow(window);
@@ -82,30 +35,41 @@ void GlContextDeleter::operator()(SDL_GLContextState* context) const
     SDL_GL_DestroyContext(context);
 }
 
-Window::Window(WindowPtr window, GlContextPtr context, const GlFunctions& gl, SwapIntervalResult vsync)
-    : m_window(std::move(window)), m_context(std::move(context)), m_gl(gl), m_vsync(std::move(vsync))
+Window::Window(WindowPtr window, GlContextPtr context, std::optional<GlFunctions> gl, SwapIntervalResult vsync)
+    : m_window(std::move(window)), m_context(std::move(context)), m_gl(std::move(gl)), m_vsync(std::move(vsync))
 {
 }
 
 Core::Expected<Window, std::string> Window::Create(const SdlContext& /*sdl*/, const WindowOptions& options)
 {
-    // The context attributes are requested before creating the window.
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, GlMajorVersion);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, GlMinorVersion);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    // The original's 16-bit depth (cDepthBits at 0x4b8e10), SDL3's default: explicit, so the window and the tests'
-    // framebuffer have the same one.
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 16);
+    const bool openGl = options.graphics == WindowGraphics::OpenGl;
+    if (openGl)
+    {
+        // The context attributes are requested before creating the window.
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, GlMajorVersion);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, GlMinorVersion);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, GlDepthBits);
+    }
 
-    WindowPtr window(SDL_CreateWindow(options.title.c_str(), options.width, options.height, SDL_WINDOW_OPENGL));
+    const SDL_WindowFlags flags = openGl ? SDL_WINDOW_OPENGL : 0;
+    WindowPtr window(SDL_CreateWindow(options.title.c_str(), options.width, options.height, flags));
     if (!window)
     {
         return Core::Unexpected(std::string("no se pudo crear la ventana: ") + SDL_GetError());
     }
-    if (auto covered = CoverTheDisplay(window.get(), options); !covered.HasValue())
+    if (options.mode != DisplayMode::Windowed)
     {
-        return Core::Unexpected(covered.Error());
+        const WindowPlan plan{.mode = options.mode, .size = {options.width, options.height}, .aboveTheMaximum = {}};
+        if (auto covered = ChangeScreenOf(window.get(), plan); !covered.HasValue())
+        {
+            return Core::Unexpected(covered.Error());
+        }
+    }
+    if (!openGl)
+    {
+        return Window(std::move(window), nullptr, std::nullopt, SwapIntervalResult{.mode = options.vsync, .error = {}});
     }
     // SDL_GL_CreateContext also makes it this thread's current context.
     GlContextPtr context(SDL_GL_CreateContext(window.get()));
@@ -135,6 +99,10 @@ Core::Expected<void, std::string> Window::ShowErrorMessage(const std::string& me
 
 void Window::Swap()
 {
+    if (!m_context)
+    {
+        return;
+    }
     SDL_GL_SwapWindow(m_window.get());
 }
 
@@ -145,14 +113,14 @@ Core::PixelSize Window::PixelSize() const
     return size;
 }
 
+Core::Expected<void, std::string> Window::ChangeScreen(const WindowPlan& plan)
+{
+    return ChangeScreenOf(m_window.get(), plan);
+}
+
 SDL_WindowID Window::Id() const
 {
     return SDL_GetWindowID(m_window.get());
-}
-
-void Window::SetVSync(VSyncMode mode)
-{
-    m_vsync = ApplySwapInterval(mode);
 }
 
 std::optional<Core::Duration> Window::RefreshInterval() const
@@ -178,9 +146,19 @@ const std::string& Window::VSyncError() const
     return m_vsync.error;
 }
 
-const GlFunctions& Window::Gl() const
+void Window::SetVSync(VSyncMode vsync)
 {
-    return m_gl;
+    m_vsync = m_context ? ApplySwapInterval(vsync) : SwapIntervalResult{.mode = vsync, .error = {}};
+}
+
+const GlFunctions* Window::Gl() const
+{
+    return m_gl ? &*m_gl : nullptr;
+}
+
+SDL_Window* Window::Handle() const
+{
+    return m_window.get();
 }
 
 float Window::PixelDensity() const
@@ -214,13 +192,6 @@ Core::Expected<void, std::string> Window::HideSystemCursor()
         return Core::Unexpected(std::string("no se pudo esconder el cursor del sistema: ") + SDL_GetError());
     }
     return {};
-}
-
-void Window::WarpMouse(Core::PixelPoint place)
-{
-    const float density = PixelDensity();
-    const float scale = density > 0.0f && std::isfinite(density) ? density : 1.0f;
-    SDL_WarpMouseInWindow(m_window.get(), static_cast<float>(place.x) / scale, static_cast<float>(place.y) / scale);
 }
 
 bool Window::TextInputActive() const

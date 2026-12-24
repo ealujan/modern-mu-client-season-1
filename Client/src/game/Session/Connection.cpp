@@ -1,6 +1,6 @@
 #include "Session/Connection.h"
 
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Crypto/CryptoError.h"

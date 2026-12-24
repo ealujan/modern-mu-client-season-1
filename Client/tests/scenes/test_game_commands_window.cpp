@@ -1,3 +1,4 @@
+#include "Hud/CommandsView.h"
 #include "Hud/GameCommandsWindow.h"
 #include "Kernel/MouseState.h"
 
@@ -11,20 +12,20 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
-#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Hud/GameUi.h"
+#include "Hud/ModuleStates.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
+#include "support/OriginalBarZones.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
+#include "support/UiInput.h"
 
 #include <gtest/gtest.h>
 
@@ -40,8 +41,6 @@
 #include <utility>
 #include <vector>
 
-using Client::Render::PackedColor;
-
 // The commands window, the D (CL8 milestone 6, 08 P-C92; 06 § HUD y ventanas, "La party y los comandos"): the step
 // 0x40a450 and the drawing 0x40a650, at (0x1c2, 0) of 640 × 480. The buttons go at x 495 (0x1c2 + 95 − 50) and y 53 +
 // 28 · command; 0 is neither drawn nor chosen. The texts are made up and measure 6 columns per letter. Each test runs
@@ -51,9 +50,7 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
 using Client::Render::BlendMode;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
-using Client::Render::SpriteVertex;
 using Client::Render::Text::FontKind;
 using Client::Ui::GameHudContext;
 using Client::Ui::GameUiContext;
@@ -67,17 +64,6 @@ constexpr std::int32_t Left = 0x1c2;
 constexpr std::int32_t ButtonsLeft = Left + 45;
 constexpr std::int32_t CloseX = Left + 25;
 constexpr std::int32_t CloseY = 395;
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr Color Black{0.0f, 0.0f, 0.0f, 1.0f};
-constexpr Color Gray{0.5f, 0.5f, 0.5f, 1.0f};
-constexpr Color Highlight{1.0f, 0.8f, 0.2f, 1.0f};
-constexpr int NoTexture = -1;
-constexpr int Marker = -2;
-// Per command: the name and the four sides of its check box.
-constexpr std::size_t QuadsPerName = 5;
-// The background (2), the title, the eleven buttons and the close one.
-constexpr std::size_t FirstNameQuad = 15;
-
 constexpr std::int32_t RowTop(std::int32_t command)
 {
     return 53 + 28 * command;
@@ -92,50 +78,6 @@ std::map<std::size_t, std::string> CommandTexts()
     for (std::size_t command = 0; command < Names.size(); ++command)
         texts[Names[command]] = "Orden " + std::to_string(command + 1);
     return texts;
-}
-
-struct DrawnQuad
-{
-    int slot = NoTexture;
-    BlendMode blend = BlendMode::Alpha;
-    Color color{};
-    SpriteVertex first{};
-    SpriteVertex third{};
-};
-
-std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        int slot = NoTexture;
-        if (command.texture == Client::Tests::TextMarkerSlot)
-            slot = Marker;
-        else if (command.texture)
-            slot = command.texture->value;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            quads.push_back(DrawnQuad{.slot = slot,
-                                      .blend = command.blend,
-                                      .color = vertices[first].color,
-                                      .first = vertices[first],
-                                      .third = vertices[first + 2]});
-        }
-    }
-    return quads;
-}
-
-// The corners in GL pixels, with what the float math of 0x621b60 loses (H − (y + h) · ry).
-void ExpectQuadAt(const DrawnQuad& quad, int slot, float x, float y, float width, float height)
-{
-    constexpr float Tolerance = 1e-3f;
-    EXPECT_EQ(quad.slot, slot);
-    EXPECT_NEAR(quad.first.x, x, Tolerance);
-    EXPECT_NEAR(quad.first.y, 480.0f - y, Tolerance);
-    EXPECT_NEAR(quad.third.x, x + width, Tolerance);
-    EXPECT_NEAR(quad.third.y, 480.0f - y - height, Tolerance);
 }
 
 class GameCommandsWindowTest : public ::testing::TestWithParam<std::int32_t>
@@ -159,7 +101,18 @@ protected:
 
     GameUiContext UiContext(std::int32_t x, std::int32_t y)
     {
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(m_input, x, y);
+        m_barMouse = {x, y};
         return GameUiContext{.world = *m_world, .random = m_random, .input = m_input, .mouseX = x, .mouseY = y};
+    }
+
+    // The world's states with the bar's documents as the table, at the last UiContext's mouse.
+    Client::Hud::ModuleStates HudStates()
+    {
+        Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(*m_world);
+        states.bar = m_bar.Ports();
+        return states;
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
@@ -183,7 +136,8 @@ protected:
                                .text = m_text,
                                .texts = &m_texts,
                                .mouse = {.x = x, .y = y}};
-        return Client::Hud::DrawTheCommandsWindow(context);
+        m_view.reset();
+        return Client::Hud::DrawTheCommandsWindow(context, &m_ports);
     }
 
     // What a previous frame left: the background of 0x5f7440 without blending.
@@ -213,6 +167,11 @@ protected:
         m_world->Hud().commandsY = 0;
     }
 
+    // The window hands its view to the document's port, which here keeps it (the document's drawing is season1's,
+    // tested in test_season1_party against the recorded quads).
+    std::optional<Client::Hud::CommandsView> m_view;
+    Client::Hud::CommandsPorts m_ports{.place = {},
+                                       .show = [this](const Client::Hud::CommandsView& view) { m_view = view; }};
     std::unique_ptr<WorldState> m_world;
     CrtRandom m_random{Seed};
     Client::Input::InputState m_input;
@@ -220,6 +179,9 @@ protected:
     SpriteBatch m_sprites;
     Client::Tests::RecordingTextDrawer m_text;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(CommandTexts());
+    // The game's mouse on the Hud canvas at the last UiContext, where the bar's documents find it.
+    Client::Ui::Point m_barMouse{};
+    Client::Tests::OriginalBarPorts m_bar{m_barMouse};
 };
 
 // D opens the commands (+4 of [0x6e592c]); the next step looks at the mouse from the corner no drawing has set yet,
@@ -240,8 +202,7 @@ TEST_P(GameCommandsWindowTest, TheDLetterOpensTheCommands)
 
     // The HUD's commands button closes it.
     Click();
-    ASSERT_TRUE(
-        Client::Hud::StepTheGameUi(UiContext(8, 0x1b4), Client::Session::HudModuleStatesOf(*m_world)).HasValue());
+    ASSERT_TRUE(Client::Hud::StepTheGameUi(UiContext(8, 0x1b4), HudStates()).HasValue());
     EXPECT_EQ(m_world->Panels().delegated.commands, 0);
 
     auto chaosCastle = std::make_unique<WorldState>();
@@ -250,6 +211,7 @@ TEST_P(GameCommandsWindowTest, TheDLetterOpensTheCommands)
     input.Apply(
         Client::Input::InputEvent{.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::D});
     CrtRandom random(Seed);
+    Client::Tests::MoveMouse(input, 300, 300);
     ASSERT_TRUE(
         Client::Hud::StepTheGameUi(
             GameUiContext{.world = *chaosCastle, .random = random, .input = input, .mouseX = 300, .mouseY = 300},
@@ -374,9 +336,8 @@ TEST_P(GameCommandsWindowTest, BeforeTheFirstDrawTheCornerIsZero)
     EXPECT_EQ(m_world->Panels().delegated.commands, 0);
 }
 
-// 0x40a650: the corner (0x1c2, 0), the background with whatever blending is on, the bold title centered in the box,
-// the eleven Message_box buttons (0xf0), the close one and the names centered at x + 50 with their check box (four
-// sides of 0x92 0x86 0x79 without texture). At the end the big font and blending off. It draws no rand().
+// 0x40a650: the corner (0x1c2, 0), the title and the eleven names and buttons handed to the document, and at the end
+// the big font and blending off. It draws no rand(), and no quad of its own: the document's are in test_season1_party.
 TEST_P(GameCommandsWindowTest, TheWindowDrawsItsButtonsAndNames)
 {
     m_world->Panels().delegated.commands = 1;
@@ -384,100 +345,59 @@ TEST_P(GameCommandsWindowTest, TheWindowDrawsItsButtonsAndNames)
     EXPECT_EQ(m_world->Hud().commandsX, Left);
     EXPECT_EQ(m_world->Hud().commandsY, 0);
 
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), FirstNameQuad + 11 * QuadsPerName);
-    ExpectQuadAt(quads[0], 0x104, 450.0f, 0.0f, 190.0f, 256.0f);
-    EXPECT_EQ(quads[0].blend, BlendMode::Opaque);
-    ExpectQuadAt(quads[1], 0x105, 450.0f, 256.0f, 190.0f, 177.0f);
-    EXPECT_FLOAT_EQ(quads[1].third.v, 0.69140625f);
-    EXPECT_EQ(quads[2].slot, Marker);
-    EXPECT_EQ(quads[2].blend, BlendMode::Alpha);
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(m_view->title, "Comandos");
     for (std::int32_t command = 1; command <= 11; ++command)
     {
         SCOPED_TRACE(command);
-        const DrawnQuad& button = quads[static_cast<std::size_t>(2 + command)];
-        ExpectQuadAt(button, 0xf0, 495.0f, static_cast<float>(RowTop(command)), 100.0f, 25.0f);
-        EXPECT_FLOAT_EQ(button.third.u, 0.83203125f);
-        EXPECT_EQ(button.color, White);
-
-        const std::size_t name = FirstNameQuad + static_cast<std::size_t>(command - 1) * QuadsPerName;
-        EXPECT_EQ(quads[name].slot, Marker);
-        EXPECT_EQ(quads[name].color, White);
-        const float box = static_cast<float>(RowTop(command) + 8);
-        const Color frame{static_cast<float>(0x92) / 255.0f, static_cast<float>(0x86) / 255.0f,
-                          static_cast<float>(0x79) / 255.0f, 1.0f};
-        ExpectQuadAt(quads[name + 1], NoTexture, 475.0f, box, 9.0f, 1.0f);
-        ExpectQuadAt(quads[name + 2], NoTexture, 475.0f, box + 8.0f, 9.0f, 1.0f);
-        ExpectQuadAt(quads[name + 3], NoTexture, 475.0f, box, 1.0f, 9.0f);
-        ExpectQuadAt(quads[name + 4], NoTexture, 483.0f, box, 1.0f, 9.0f);
-        EXPECT_EQ(quads[name + 1].color, frame);
-        EXPECT_EQ(quads[name + 1].blend, BlendMode::Opaque);
+        const auto at = static_cast<std::size_t>(command);
+        EXPECT_FALSE(m_view->buttons[at].chosen);
+        EXPECT_EQ(m_view->names[at].text, "Orden " + std::to_string(command));
+        EXPECT_EQ(m_view->names[at].kind, "normal");
+        EXPECT_FALSE(m_view->names[at].pressed);
+        EXPECT_FALSE(m_view->names[at].checked);
     }
-    ExpectQuadAt(quads[14], 0x118, 475.0f, 395.0f, 24.0f, 24.0f);
-
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 12U);
-    // The 120 box from 485, with the text shifted (120 − 48) / 2.
-    EXPECT_EQ(texts[0].text, "Comandos");
-    EXPECT_EQ(texts[0].x, 485);
-    EXPECT_TRUE(texts[0].windowed);
-    EXPECT_EQ(texts[0].firstColumn, -36);
-    EXPECT_EQ(texts[0].columns, 120);
-    EXPECT_EQ(texts[0].y, 12);
-    EXPECT_EQ(texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(texts[0].style.colors.background, PackedColor{0xff141414u});
-    EXPECT_EQ(texts[1].text, "Orden 1");
-    EXPECT_EQ(texts[1].x, 545 - 21);
-    EXPECT_EQ(texts[1].y, RowTop(1) + 8);
-    EXPECT_EQ(texts[1].style.font, FontKind::Normal);
-    EXPECT_EQ(texts[1].style.colors.background, PackedColor{0x00141414u});
-    EXPECT_EQ(texts[11].text, "Orden 11");
-    EXPECT_EQ(texts[11].x, 545 - 24);
-    EXPECT_EQ(texts[11].y, RowTop(11) + 8);
+    EXPECT_FALSE(m_view->closeHelp.shown);
+    EXPECT_TRUE(m_sprites.Vertices().empty());
+    EXPECT_TRUE(m_text.texts.empty());
 
     EXPECT_EQ(m_world->Hud().dcFont, FontKind::BigBold);
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(m_random.State(), Seed);
 }
 
-// The chosen one: its button gray, its name bold and orange and its check box marked (0x64a, 5 × 5 at (477, y + 2)).
-// With the mouse over it (strictly inside 108 × 20) another name goes bold and orange, and with the click, gray.
+// The chosen one: its button gray, its name `elegido` and its check box marked. With the mouse over another (strictly
+// inside 108 x 20) its name is `encima`, and with the click, both are pressed (gray).
 TEST_P(GameCommandsWindowTest, TheChosenAndTheHoveredStandOut)
 {
     m_world->Panels().delegated.commands = 1;
     Window().chosen = 4;
     ASSERT_TRUE(Redraw(ButtonsLeft + 1, RowTop(7) + 1).HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), FirstNameQuad + 11 * QuadsPerName + 1);
-    EXPECT_EQ(quads[2 + 4].color, Gray);
-    EXPECT_EQ(quads[2 + 3].color, White);
-    const auto nameOf = [](std::int32_t command)
-    { return FirstNameQuad + static_cast<std::size_t>(command - 1) * QuadsPerName + (command > 4 ? 1U : 0U); };
-    EXPECT_EQ(quads[nameOf(4)].color, Highlight);
-    ExpectQuadAt(quads[nameOf(4) + 5], 0x64a, 477.0f, static_cast<float>(RowTop(4) + 10), 5.0f, 5.0f);
-    EXPECT_FLOAT_EQ(quads[nameOf(4) + 5].third.u, 0.625f);
-    EXPECT_EQ(quads[nameOf(4) + 5].blend, BlendMode::Alpha);
-    EXPECT_EQ(quads[nameOf(7)].color, Highlight);
-    EXPECT_EQ(quads[nameOf(6)].color, White);
-    EXPECT_EQ(m_text.texts[4].style.font, FontKind::Bold);
-    EXPECT_EQ(m_text.texts[7].style.font, FontKind::Bold);
-    EXPECT_EQ(m_text.texts[6].style.font, FontKind::Normal);
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_TRUE(m_view->buttons[4].chosen);
+    EXPECT_FALSE(m_view->buttons[3].chosen);
+    EXPECT_EQ(m_view->names[4].kind, "elegido");
+    EXPECT_TRUE(m_view->names[4].checked);
+    EXPECT_FALSE(m_view->names[3].checked);
+    EXPECT_EQ(m_view->names[7].kind, "encima");
+    EXPECT_EQ(m_view->names[6].kind, "normal");
+    EXPECT_FALSE(m_view->names[4].pressed);
+    EXPECT_FALSE(m_view->names[7].pressed);
 
     // On the edge there is no highlight; with the button down, the highlight is gray.
     ASSERT_TRUE(Redraw(ButtonsLeft, RowTop(7) + 1).HasValue());
-    EXPECT_EQ(m_text.texts[7].style.font, FontKind::Normal);
+    EXPECT_EQ(m_view->names[7].kind, "normal");
     ASSERT_TRUE(Redraw(ButtonsLeft + 1, RowTop(7) + 20).HasValue());
-    EXPECT_EQ(m_text.texts[7].style.font, FontKind::Normal);
+    EXPECT_EQ(m_view->names[7].kind, "normal");
     Click();
     ASSERT_TRUE(Redraw(ButtonsLeft + 107, RowTop(7) + 19).HasValue());
-    const std::vector<DrawnQuad> clicked = QuadsOf(m_sprites);
-    EXPECT_EQ(clicked[nameOf(7)].color, Gray);
-    EXPECT_EQ(clicked[nameOf(4)].color, Gray);
+    EXPECT_EQ(m_view->names[7].kind, "encima");
+    EXPECT_TRUE(m_view->names[7].pressed);
+    EXPECT_TRUE(m_view->names[4].pressed);
 }
 
-// 0x40abdb..0x40ac81: the chosen one's notice by its state, centered at (x + 0x5f, y + 0x44) in bold, black and
-// without background. With the state at 1 there is no notice.
+// 0x40abdb..0x40ac81: the chosen one's notice by its state, black and without background in bold (the document's).
+// With the state at 1 there is no notice.
 TEST_P(GameCommandsWindowTest, TheChosenStateGivesItsNotice)
 {
     m_world->Panels().delegated.commands = 1;
@@ -491,21 +411,15 @@ TEST_P(GameCommandsWindowTest, TheChosenStateGivesItsNotice)
         Window().chosen = chosen;
         Window().states[static_cast<std::size_t>(chosen)] = static_cast<std::uint8_t>(state);
         ASSERT_TRUE(Redraw(0, 0).HasValue());
+        ASSERT_TRUE(m_view.has_value());
         const std::string_view expected = notice;
+        EXPECT_EQ(m_view->noticeShown, !expected.empty());
         if (expected.empty())
         {
-            EXPECT_EQ(m_text.texts.size(), 12U);
             EXPECT_EQ(m_world->Hud().dcFont, FontKind::BigBold);
             continue;
         }
-        ASSERT_EQ(m_text.texts.size(), 13U);
-        const auto& drawn = m_text.texts.back();
-        EXPECT_EQ(drawn.text, expected);
-        EXPECT_EQ(drawn.x, 545 - static_cast<int>(expected.size()) * 3);
-        EXPECT_EQ(drawn.y, 0x44);
-        EXPECT_EQ(drawn.style.font, FontKind::Bold);
-        EXPECT_EQ(drawn.style.colors.background, PackedColor{});
-        EXPECT_EQ(QuadsOf(m_sprites).back().color, Black);
+        EXPECT_EQ(m_view->notice, expected);
         EXPECT_EQ(m_world->Hud().dcFont, FontKind::Bold);
     }
 }
@@ -516,13 +430,11 @@ TEST_P(GameCommandsWindowTest, TheCloseHelpIsTheTextWithoutAFormat)
 {
     m_world->Panels().delegated.commands = 1;
     ASSERT_TRUE(Redraw(CloseX + 23, CloseY + 23).HasValue());
-    ASSERT_EQ(m_text.texts.size(), 13U);
-    EXPECT_EQ(m_text.texts[1].text, "Cerrar (D)");
-    EXPECT_EQ(m_text.texts[1].x, CloseX);
-    EXPECT_EQ(m_text.texts[1].y, CloseY - 13);
-    EXPECT_EQ(m_text.texts[1].style.font, FontKind::Normal);
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_TRUE(m_view->closeHelp.shown);
+    EXPECT_EQ(m_view->closeHelp.text, "Cerrar (D)");
     ASSERT_TRUE(Redraw(CloseX + 24, CloseY).HasValue());
-    EXPECT_EQ(m_text.texts.size(), 12U);
+    EXPECT_FALSE(m_view->closeHelp.shown);
 
     std::map<std::size_t, std::string> texts = CommandTexts();
     texts[927] = std::string(99, 'x');
@@ -547,7 +459,6 @@ TEST_P(GameCommandsWindowTest, TheChosenPlayerGoesNextToTheMouse)
     constexpr std::size_t Chosen = 5;
     constexpr std::int32_t MouseX = 200;
     constexpr std::int32_t MouseY = 150;
-    constexpr Color NotReady{1.0f, 0.2f, 0.2f, 1.0f};
     Client::Kernel::ActorState& player = m_world->Actors()[Chosen];
     player.kind = 1;
     player.type = 0x20a;
@@ -558,54 +469,34 @@ TEST_P(GameCommandsWindowTest, TheChosenPlayerGoesNextToTheMouse)
     m_world->SelectedTargets()[2] = static_cast<std::int32_t>(Chosen);
 
     ASSERT_TRUE(Redraw(MouseX, MouseY).HasValue());
-    std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), FirstNameQuad + 11 * QuadsPerName + 3);
-    const DrawnQuad& card = quads[FirstNameQuad + 11 * QuadsPerName];
-    ExpectQuadAt(card, 0x65b, MouseX + 5.0f, MouseY + 5.0f, 128.0f, 32.0f);
-    EXPECT_FLOAT_EQ(card.third.u, 1.0f);
-    EXPECT_EQ(card.color, White);
-    EXPECT_EQ(quads[quads.size() - 2].color, White);
-    EXPECT_EQ(quads.back().color, NotReady);
-    EXPECT_EQ(quads.back().blend, BlendMode::Alpha);
-    ASSERT_EQ(m_text.texts.size(), 14U);
-    const auto& title = m_text.texts[12];
-    EXPECT_EQ(title.text, Name);
-    EXPECT_EQ(title.x, Left + 0x23);
-    EXPECT_EQ(title.y, 0x2d);
-    EXPECT_TRUE(title.windowed);
-    EXPECT_EQ(title.columns, 120);
-    EXPECT_EQ(title.style.font, FontKind::BigBold);
-    EXPECT_EQ(title.style.colors.text, PackedColor{0xff67bfdfu});
-    EXPECT_EQ(title.style.colors.background, PackedColor{0x00141414u});
-    const auto& nextToTheMouse = m_text.texts[13];
-    EXPECT_EQ(nextToTheMouse.text, Name);
-    EXPECT_EQ(nextToTheMouse.x, MouseX + 0x45 - 18);
-    EXPECT_EQ(nextToTheMouse.y, MouseY + 0xc);
-    EXPECT_EQ(nextToTheMouse.style.font, FontKind::BigBold);
-    EXPECT_EQ(nextToTheMouse.style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(nextToTheMouse.style.colors.background, PackedColor{0x00141414u});
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_TRUE(m_view->card.shown);
+    EXPECT_FLOAT_EQ(m_view->card.left, static_cast<float>(MouseX + 5));
+    EXPECT_FLOAT_EQ(m_view->card.top, static_cast<float>(MouseY + 5));
+    EXPECT_EQ(m_view->card.name, Name);
+    EXPECT_EQ(m_view->chosenName, Name);
+    EXPECT_EQ(m_view->card.kind, "no-listo");
 
     // Command 3 for them and ready: white. With the state at 0 (and its notice) or for another one, red.
     Window().chosen = 3;
     Window().target = static_cast<std::int32_t>(Chosen);
     ASSERT_TRUE(Redraw(MouseX, MouseY).HasValue());
-    EXPECT_EQ(QuadsOf(m_sprites).back().color, White);
+    EXPECT_EQ(m_view->card.kind, "listo");
     Window().states[3] = 0;
     ASSERT_TRUE(Redraw(MouseX, MouseY).HasValue());
-    quads = QuadsOf(m_sprites);
-    ASSERT_EQ(m_text.texts.size(), 15U);
-    EXPECT_EQ(quads[quads.size() - 2].color, NotReady);
+    EXPECT_EQ(m_view->card.kind, "no-listo");
+    EXPECT_TRUE(m_view->noticeShown);
     Window().states[3] = 1;
     Window().target = 4;
     ASSERT_TRUE(Redraw(MouseX, MouseY).HasValue());
-    EXPECT_EQ(QuadsOf(m_sprites).back().color, NotReady);
+    EXPECT_EQ(m_view->card.kind, "no-listo");
 
     // Another type with +0x3e3 too; without +0x3e3, a monster or the hero, nothing.
     Window().chosen = -1;
     player.type = 0x10;
     player.byte3e3 = 1;
     ASSERT_TRUE(Redraw(MouseX, MouseY).HasValue());
-    EXPECT_EQ(m_text.texts.size(), 14U);
+    EXPECT_TRUE(m_view->card.shown);
     for (const auto& [type, kind, chosen] : {std::tuple{std::uint16_t{0x10}, std::uint8_t{1}, Chosen},
                                              std::tuple{std::uint16_t{0x20a}, std::uint8_t{2}, Chosen},
                                              std::tuple{std::uint16_t{0x20a}, std::uint8_t{1}, m_world->HeroIndex()}})
@@ -619,8 +510,7 @@ TEST_P(GameCommandsWindowTest, TheChosenPlayerGoesNextToTheMouse)
         actor.kind = kind;
         m_world->SelectedTargets()[2] = static_cast<std::int32_t>(chosen);
         ASSERT_TRUE(Redraw(MouseX, MouseY).HasValue());
-        EXPECT_EQ(m_text.texts.size(), 12U);
-        EXPECT_EQ(QuadsOf(m_sprites).size(), FirstNameQuad + 11 * QuadsPerName);
+        EXPECT_FALSE(m_view->card.shown);
     }
     EXPECT_EQ(m_random.State(), Seed);
 }
@@ -655,7 +545,7 @@ TEST_P(GameCommandsWindowTest, AStrayChosenOrCommandCuts)
 TEST_P(GameCommandsWindowTest, ClosedItDrawsNothing)
 {
     ASSERT_TRUE(Redraw(0, 0).HasValue());
-    EXPECT_TRUE(QuadsOf(m_sprites).empty());
+    EXPECT_TRUE(m_sprites.Vertices().empty());
     EXPECT_EQ(m_world->Hud().commandsX, 0);
 }
 

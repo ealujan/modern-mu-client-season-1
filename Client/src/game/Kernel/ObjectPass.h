@@ -61,6 +61,8 @@ struct GameObjectPass
     // DAT_006c9dd0.
     std::uint8_t map = 0;
     Crt::CrtRandom* random = nullptr;
+    // What MuRet's own objects take instead of `random` (WorldObject::addedByMuRet); without it, `random`.
+    Crt::CrtRandom* addedRandom = nullptr;
     // What Devias' 0x64 looks at: the hero's class (+0x1d4), the own record's level (+0xe) and the count of that
     // record's open accesses (WorldState::OwnRecordDepth).
     std::uint8_t heroClass = 0;

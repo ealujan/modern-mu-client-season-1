@@ -3,8 +3,6 @@
 #include "GameApi.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Session/ServerSession.h"
-#include "Core/PixelPoint.h"
-#include "Core/PixelSize.h"
 #include "Tables/GateTable.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/SkillTable.h"
@@ -20,7 +18,6 @@
 #include "Kernel/SceneId.h"
 #include "Terrain/TerrainPickingSegment.h"
 
-#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -47,12 +44,10 @@ struct GameFrame;
 // 0x620db0(0, 0, w, 432), the game's world pass (0x637410): 480 with the top view (0x7d36899), which never turns on.
 inline constexpr Render::ViewportRect GameWorldViewport{0, 0, 640, 432};
 
-// The SetCursorPos (0x6b84f4) that the step's packets and logic requested, in screen pixels, and none left: the 30's
-// (0x4d28f6) and the 37's (0x4d562b), which the packets leave requested, placed with the step's mouse in 640 × 480
-// and `screen` (Npc::NpcTalkCursorWarp); then SendMove's (0x56b77f), which the step placed. The last one wins.
-[[nodiscard]] GAME_API std::optional<Core::PixelPoint> TakeTheCursorRequests(Session::RuntimeStates& runtime,
-                                                                             std::int32_t mouseX, std::int32_t mouseY,
-                                                                             Core::PixelSize screen);
+// Clears the SetCursorPos (0x6b84f4) requests that the step's packets and logic left: the 30's (0x4d28f6), the 37's
+// (0x4d562b) and SendMove's (0x56b77f). The original moves the system cursor with them; MuRet does not (ADR 0032),
+// since they only followed a world the windows narrowed.
+GAME_API void TakeTheCursorRequests(Session::RuntimeStates& runtime);
 
 // What the chat input reads from the load (GameData): the Filter.bmd words (0x622b40) and the ItemSetOption.bmd sets
 // (the tail of 0x56c440's names). They must outlive the scene.
@@ -103,7 +98,6 @@ public:
     [[nodiscard]] std::optional<Kernel::SceneId> Next() const override;
     [[nodiscard]] bool WantsToQuit() const override;
     [[nodiscard]] bool WantsTextInput() const override;
-    [[nodiscard]] std::optional<Core::PixelPoint> TakeCursorWarp() override;
     // What the last PrepareFrame decided; before the first, it holds.
     [[nodiscard]] bool HoldsTheLastFrame() const override;
     // The draw's cut, with the address of what is missing; empty while it does not stop.

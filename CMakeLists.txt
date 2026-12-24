@@ -1,9 +1,42 @@
 cmake_minimum_required(VERSION 3.25)
 
+# Tracy's client and the profiler's zones (Client/src/engine/Diagnostics/Profiler.h). Off, nothing links Tracy. It
+# comes before project(), where vcpkg reads the manifest's features.
+option(MURET_PROFILER "Link Tracy's client and compile the profiler's zones" OFF)
+if(MURET_PROFILER)
+    list(APPEND VCPKG_MANIFEST_FEATURES profiler)
+endif()
+
+# DXC and the targets that recompile the GPU shaders (cmake/GpuShaders.cmake, Client/tools/shaders/). Off, the build
+# uses the committed GpuShaderBlobs.h and needs no shader compiler. Before project(), like MURET_PROFILER.
+option(MURET_COMPILE_SHADERS "Recompile the GPU shaders with DXC" OFF)
+if(MURET_COMPILE_SHADERS)
+    list(APPEND VCPKG_MANIFEST_FEATURES shader-tools)
+endif()
+
+# The commit a build comes from: the first 12 characters go in a crash report's version (ADR 0033). A release build
+# passes it (-DMU_BUILD_COMMIT=$GITHUB_SHA); a local one is "local".
+set(MU_BUILD_COMMIT "local" CACHE STRING "The commit the build comes from, for the crash reports' version")
+
 project(MuRet
     VERSION 0.1.0
     DESCRIPTION "Servidores y cliente de MU Online 1.02 reescritos en C++20"
     LANGUAGES CXX)
+
+# Debug information in a build that ships (build.ps1 -Package), for the crash reports' symbols (ADR 0033). Off, the
+# build is the same as before. MSVC: /Z7 puts it in each object file, so parallel compiles need no shared PDB server
+# (/Zi's) and a compiler cache such as ccache could store the objects; the link writes the PDB, and /OPT:REF and
+# /OPT:ICF keep the binary as small as without /DEBUG. GCC: -g and a build-id, to match a binary to its symbols.
+option(MU_PACKAGE_SYMBOLS "Build with debug information for the crash reports' symbols" OFF)
+if(MU_PACKAGE_SYMBOLS)
+    set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,Release,RelWithDebInfo>:Embedded>")
+    add_compile_options($<$<CXX_COMPILER_ID:GNU>:-g>)
+    add_link_options(
+        $<$<CXX_COMPILER_ID:MSVC>:/DEBUG:FULL>
+        $<$<CXX_COMPILER_ID:MSVC>:/OPT:REF>
+        $<$<CXX_COMPILER_ID:MSVC>:/OPT:ICF>
+        $<$<CXX_COMPILER_ID:GNU>:-Wl,--build-id>)
+endif()
 
 # C++20 estándar para todo el repo, sin extensiones del compilador (gnu++20).
 set(CMAKE_CXX_STANDARD 20)
@@ -39,6 +72,8 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
 include(PrecompiledHeaders)
 include(AddLibrary)
+include(GpuShaders)
+include(EmbedSkins)
 
 # Los tests se registran con add_test() o gtest_discover_tests() y los corre CTest
 # (ctest --preset <preset>).

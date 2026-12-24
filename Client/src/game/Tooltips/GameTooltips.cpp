@@ -575,8 +575,8 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
     }
     else if (world.Trade().warningKind == SaleWarning)
     {
-        // The sale's warning is a dialog at the screen's middle: the center canvas (ADR 0031).
-        const Ui::HudCanvasScope center(context, Render::Canvas::Center);
+        // The sale's warning is a dialog at the screen's middle: the Hud canvas (ADR 0031).
+        const Ui::HudCanvasScope center(context, Render::Canvas::Hud);
         if (auto drawn = DrawTheSaleTooltip(context); !drawn.HasValue())
             return drawn;
     }

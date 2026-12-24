@@ -162,7 +162,6 @@ TEST(ParticleMaterialBackendTest, PhysicalSlotLookupKeepsPublicUnsignedRaw32Api)
     EXPECT_EQ(models.MetadataQueries(), 0);
     EXPECT_EQ(backend.State().textureSelector, 0x12345678);
     EXPECT_EQ(backend.State().texture, Client::Render::TextureSlot{41});
-    EXPECT_FALSE(backend.State().rawTextureName.has_value());
     EXPECT_EQ(backend.State().blendMode, 4);
     EXPECT_EQ(backend.State().cullEnabled, 1);
     EXPECT_EQ(backend.State().depthWrite, 1);
@@ -175,7 +174,7 @@ TEST(ParticleMaterialBackendTest, PhysicalSlotLookupKeepsPublicUnsignedRaw32Api)
     EXPECT_TRUE(batch.Vertices().empty());
 }
 
-TEST(ParticleMaterialBackendTest, NegativeHighBitSelectorsKeepRawBindingWithoutPublicLookup)
+TEST(ParticleMaterialBackendTest, ANegativeSelectorLeavesNoTextureAndSkipsTheTable)
 {
     Client::Render::ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
@@ -183,23 +182,55 @@ TEST(ParticleMaterialBackendTest, NegativeHighBitSelectorsKeepRawBindingWithoutP
     Client::Render::ModelBatchParticleBackend backend(std::ref(batch), std::cref(models),
                                                       Client::Render::ModelBatchParticleState::ForModelPass());
     ASSERT_TRUE(backend.SubtractivePrefix().HasValue());
-    // NEG32 does not consult the public table: 0xfedcba98 gives physical name 0x01234568.
+    // NEG32 does not consult the public table and names no texture: the draw is untextured.
     ASSERT_TRUE(backend.BindTexture(-0x01234568).HasValue());
     ASSERT_TRUE(backend.State().textureSelector.has_value());
     EXPECT_EQ(static_cast<std::uint32_t>(*backend.State().textureSelector), 0xfedcba98U);
-    EXPECT_EQ(backend.State().rawTextureName, 0x01234568U);
     EXPECT_FALSE(backend.State().texture.has_value());
+    EXPECT_FALSE(batch.Commands().back().state.texture.has_value());
     const auto serial = batch.StateSerial();
     ASSERT_TRUE(backend.BindTexture(-0x01234568).HasValue());
     EXPECT_EQ(batch.StateSerial(), serial);
     ASSERT_TRUE(backend.BindTexture(INT32_MIN).HasValue());
-    EXPECT_EQ(backend.State().rawTextureName, 0x80000000U);
+    EXPECT_FALSE(backend.State().texture.has_value());
     EXPECT_EQ(backend.State().blendMode, 4);
     EXPECT_EQ(backend.State().cullEnabled, 1);
     EXPECT_EQ(backend.State().depthWrite, 1);
     EXPECT_FALSE(models.SlotSelector().has_value());
     EXPECT_EQ(models.MetadataQueries(), 0);
     EXPECT_TRUE(batch.Vertices().empty());
+}
+
+TEST(ParticleMaterialBackendTest, ANegativeSelectorDrawsUntextured)
+{
+    Client::Render::ModelBatch batch;
+    batch.Begin(Client::Render::Pass3D{});
+    SlotLookupModels models;
+    Client::Render::ModelBatchParticleBackend backend(std::ref(batch), std::cref(models),
+                                                      Client::Render::ModelBatchParticleState::ForModelPass());
+    ASSERT_TRUE(backend.BlendedPrefix().HasValue());
+    ASSERT_TRUE(backend.Helper6208f0().HasValue());
+    ASSERT_TRUE(backend.Helper6208b0().HasValue());
+    ASSERT_TRUE(backend.BlendedTail().HasValue());
+    // A real texture first, so a draw that kept the earlier binding would show it.
+    ASSERT_TRUE(backend.BindTexture(5).HasValue());
+    ASSERT_EQ(backend.State().texture, Client::Render::TextureSlot{41});
+    ASSERT_TRUE(backend.BindTexture(-0x01234568).HasValue());
+    ASSERT_FALSE(backend.State().texture.has_value());
+    ASSERT_TRUE(backend.Begin().HasValue());
+    ASSERT_TRUE(backend.Color3({1.0f, 1.0f, 1.0f}).HasValue());
+    for (const glm::vec3& corner : {glm::vec3{0, 0, 0}, glm::vec3{1, 0, 0}, glm::vec3{1, 1, 0}, glm::vec3{0, 1, 0}})
+    {
+        ASSERT_TRUE(backend.TexCoord({0.0f, 0.0f}).HasValue());
+        ASSERT_TRUE(backend.Vertex(corner).HasValue());
+    }
+    ASSERT_TRUE(backend.End().HasValue());
+    ASSERT_FALSE(batch.Commands().empty());
+    const auto& quad = batch.Commands().back();
+    EXPECT_EQ(quad.operation, Client::Render::ModelStateOperation::Draw);
+    EXPECT_EQ(quad.vertexCount, 6u);
+    EXPECT_FALSE(quad.state.texture.has_value());
+    EXPECT_FALSE(batch.State().texture.has_value());
 }
 
 // Catches forcing 620890 on raw 0 or rejecting depthWrite 0: the expectation of the 620a00 contract.
@@ -304,11 +335,11 @@ TEST(ParticleMaterialBackendTest, OtherWriterResynchronizesInheritedAxesWithoutG
     ASSERT_TRUE(backend.AlphaInheritDepth().HasValue());
     EXPECT_EQ(backend.State().depthWrite, 0);
     EXPECT_FALSE(backend.State().textureSelector.has_value());
-    EXPECT_EQ(backend.State().rawTextureName, 7);
+    EXPECT_FALSE(backend.State().texture.has_value());
     EXPECT_EQ(batch.State().alphaTest, true);
 }
 
-TEST(ParticleMaterialBackendTest, NegativeSelectorsRemainRawAndMaterialNeverRebindsThem)
+TEST(ParticleMaterialBackendTest, NegativeSelectorsStayUntexturedAndMaterialNeverRebindsThem)
 {
     Client::Render::ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
@@ -316,12 +347,12 @@ TEST(ParticleMaterialBackendTest, NegativeSelectorsRemainRawAndMaterialNeverRebi
     Client::Render::ModelBatchParticleBackend backend(std::ref(batch), std::cref(models),
                                                       Client::Render::ModelBatchParticleState::ForModelPass());
     ASSERT_TRUE(backend.BindTexture(INT32_MIN).HasValue());
-    EXPECT_EQ(batch.State().rawTextureName, 0x80000000u);
+    EXPECT_FALSE(batch.State().texture.has_value());
     const auto serial = batch.StateSerial();
     ASSERT_TRUE(backend.BindTexture(INT32_MIN).HasValue());
     EXPECT_EQ(batch.StateSerial(), serial);
     ASSERT_TRUE(backend.Additive().HasValue());
-    EXPECT_EQ(batch.State().rawTextureName, 0x80000000u);
+    EXPECT_FALSE(batch.State().texture.has_value());
     ASSERT_TRUE(backend.Begin().HasValue());
     const auto before = batch.StateSerial();
     EXPECT_FALSE(backend.SubtractivePrefix().HasValue());

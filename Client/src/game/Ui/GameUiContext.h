@@ -37,7 +37,6 @@ struct InventoryServices;
 namespace Client::Kernel
 {
 class WorldState;
-struct PacingControl;
 } // namespace Client::Kernel
 
 namespace Client::Render::Text
@@ -141,7 +140,5 @@ struct GameUiContext
     std::function<Core::Expected<void, std::string>(Protocol::Outgoing)> sendNpcWindow{};
     // The current map's terrain, under the item the space bar drops back (0x5f93c0); without it, an empty one.
     const Terrain::WorldTerrain* terrain = nullptr;
-    // The app's pace, which the Options' 60 FPS row asks to change (ADR 0030). Without it, the row does nothing.
-    Kernel::PacingControl* pacing = nullptr;
 };
 } // namespace Client::Ui

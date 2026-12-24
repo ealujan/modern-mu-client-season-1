@@ -1,6 +1,7 @@
 #include "Ui/MessageArea.h"
 
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Protocol/Events/Events.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -12,23 +13,27 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/StepTime.h"
+#include "Ui/MessageViews.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace Client::Ui
 {
 namespace
 {
-const Kernel::StepTime& TimeOf(const MessageDrawContext& context)
+const Kernel::StepTime& TimeOf(const MessageFillContext& context)
 {
     return context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
 }
 
-// 0x555190 and 0x554610 split from 256 pixels (cx < 0x100 and cx > 0xff).
+// 0x555190 and 0x554610 split from 256 pixels (cx < 0x100 and cx > 0xff), measured with the original's letters for the
+// width.
 constexpr int SplitWidth = 0x100;
 // 0x555190 with the table full: leaves it at 0x77 and shifts the rows.
 constexpr std::int32_t LastAreaRow = 0x77;
@@ -41,7 +46,6 @@ constexpr int CrywolfOffset = 0x89;
 // 0x554810: the first notice, and how much it rises with the chat log in its window.
 constexpr int FirstNoticeY = 300;
 constexpr int NoticeRise = 0x118;
-constexpr int NoticeCenter = 0x140;
 // The second half of a split row: 0x20202020, 0x20202020 and 0x2020 in the name.
 constexpr std::string_view ContinuedName = "          ";
 
@@ -123,17 +127,34 @@ std::string LineOf(const MessageAreaRow& row)
     return row.name + ": " + row.text;
 }
 
-// 0x77f31b8 and 0x77f31bc: ftol(cx / rx) and ftol(cy / ry).
-void KeepTheSize(const MessageDrawContext& context, Render::Text::TextExtent extent)
+// Whether `extent` reaches SplitWidth at 1,024's letters. Past 1,024 wide the letters grow with the screen, so the
+// width goes back to 1,024's letters first, as MuMain measures without the interface's scale: a text splits or not as
+// at 1024 × 768, and at 1920 × 1080 a short message no longer goes in two rows.
+bool ReachesTheSplitWidth(const Render::Text::ITextMeasure& measure, Render::Text::FontKind font,
+                          Render::Text::TextExtent extent)
 {
-    context.textWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
-    context.textHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
+    return static_cast<float>(extent.width) / measure.LetterGrowth(font) >= static_cast<float>(SplitWidth);
 }
-} // namespace
 
-HalvedText SplitInHalf(std::string_view text)
+// The space MuMain's CutText cuts at: the last one up to the half or, without one, the first one after it. None when
+// the only one is at an end, where the cut would leave a half empty.
+std::optional<std::size_t> SpaceToCutAt(std::string_view text)
 {
-    const std::string_view source = CString(text);
+    const std::size_t half = text.size() / 2;
+    const std::size_t before = text.rfind(' ', half);
+    if (before != std::string_view::npos && before > 0)
+        return before;
+    const std::size_t after = text.find(' ', half);
+    if (after != std::string_view::npos && after + 1 < text.size())
+        return after;
+    return std::nullopt;
+}
+
+// 0x5549a0(text, tail, head, length): the cut at the first space from half minus 2 or at half plus 2, whichever comes
+// first; if the text ends before, everything goes to the tail. The tail starts with the space. Advances one byte at a
+// time (the original's _mbclen on a single-byte code page).
+HalvedText OriginalHalves(std::string_view source)
+{
     const int length = static_cast<int>(source.size());
     int split = 0;
     for (int at = 0; at < length; ++at)
@@ -145,6 +166,78 @@ HalvedText SplitInHalf(std::string_view text)
     }
     const auto cut = static_cast<std::size_t>(split);
     return HalvedText{.head = std::string(source.substr(0, cut)), .tail = std::string(source.substr(cut))};
+}
+
+// 0x77f31b8 and 0x77f31bc: ftol(cx / rx) and ftol(cy / ry).
+void KeepTheSize(const MessageFillContext& context, Render::Text::TextExtent extent)
+{
+    context.textWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
+    context.textHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
+}
+
+// The kind of a row's type: 6 and the others have no case and take the colours they find.
+const char* KindOf(std::int32_t type)
+{
+    return type >= 0 && type < static_cast<std::int32_t>(MessageKinds.size())
+               ? MessageKinds[static_cast<std::size_t>(type)]
+               : InheritedMessageKind;
+}
+
+const char* KindOfNotice(const NoticeRow& notice, std::int32_t blink)
+{
+    if (notice.highlighted != 0)
+        return HighlightedNotice;
+    return blink % 10 > 4 ? LitNotice : DimNotice;
+}
+
+// Whether the mouse is over a row another wrote, with the chat open in the safe zone, three draws out of six.
+bool Swaps(const MessageAreaView& view, const MessageAreaRow& row, int y, std::uint32_t right, std::int32_t blink)
+{
+    return view.mouseX >= 0 && view.mouseX < static_cast<std::int32_t>(right) && y <= view.mouseY &&
+           view.mouseY < y + RowHeight && view.chatOpen && view.heroSafeZone && row.name != view.heroName &&
+           blink % 6 < 3;
+}
+
+// The row of the area at `y`: its colors into the DC, its measures and its line.
+MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, const MessageFillContext& context,
+                       const MessageAreaView& view, std::int32_t blink)
+{
+    ColorsOf(row.type, context.textColors);
+    const std::string line = LineOf(row);
+    const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, line);
+    width = extent.width;
+    MessageLine filled{.top = y, .text = Core::DecodeWindows1252(line), .kind = KindOf(row.type)};
+    if (filled.kind == InheritedMessageKind)
+    {
+        filled.inheritedText = Render::BitsOf(context.textColors.text);
+        filled.inheritedBackground = Render::BitsOf(context.textColors.background);
+    }
+    // The width goes to 640 with cx · 640 / W in unsigned 32 bits.
+    const Core::PixelSize screen = context.sprites.Screen();
+    const auto pixels = static_cast<std::uint32_t>(extent.width);
+    const std::uint32_t right = screen.width > 0 ? Render::ReferenceFromPixelsX(pixels, screen) : pixels;
+    if (Swaps(view, row, y, right, blink))
+    {
+        filled.swapped = true;
+        const Render::PackedColor background = context.textColors.background;
+        context.textColors.background = context.textColors.text;
+        context.textColors.text = background;
+    }
+    if (view.crywolfStage == Protocol::Events::CrywolfReadyStage ||
+        view.crywolfStage == Protocol::Events::CrywolfStartStage)
+        filled.top = y + CrywolfOffset;
+    KeepTheSize(context, context.text.Measure(context.dcFont, line));
+    return filled;
+}
+} // namespace
+
+HalvedText SplitInHalf(std::string_view text)
+{
+    const std::string_view source = CString(text);
+    if (const std::optional<std::size_t> space = SpaceToCutAt(source))
+        return HalvedText{.head = std::string(source.substr(0, *space)),
+                          .tail = std::string(source.substr(*space + 1))};
+    return OriginalHalves(source);
 }
 
 void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
@@ -165,7 +258,7 @@ void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasur
         area.count = LastAreaRow;
         ShiftTheArea(area);
     }
-    if (extent.width < SplitWidth)
+    if (!ReachesTheSplitWidth(measure, dcFont, extent))
         SetRow(area, index, name, text, type);
     else
     {
@@ -197,7 +290,7 @@ void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure
     std::int32_t index = area.noticeCount;
     area.notices[static_cast<std::size_t>(index)].highlighted = highlighted;
     std::string last(text);
-    if (extent.width >= SplitWidth)
+    if (ReachesTheSplitWidth(measure, dcFont, extent))
     {
         HalvedText halves = SplitInHalf(text);
         area.notices[static_cast<std::size_t>(area.noticeCount)].text = Bounded(halves.head, NoticeTextBytes);
@@ -226,12 +319,11 @@ void StepTheNoticeClock(MessageAreaState& area, const Render::Text::ITextMeasure
     AddNotice(area, measure, dcFont, {}, 0);
 }
 
-void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                        const MessageAreaView& view)
+void FillTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, const MessageFillContext& context,
+                        const MessageAreaView& view, std::vector<MessageLine>& lines)
 {
     context.sprites.SetColor(Render::Color{});
     context.dcFont = Render::Text::FontKind::Normal;
-    const Core::PixelSize screen = context.sprites.Screen();
     for (int y = 0, shown = 0; y <= LastAreaY; y += RowHeight, ++shown)
     {
         const std::int32_t index = area.firstShown + shown;
@@ -241,37 +333,15 @@ void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, 
         const MessageAreaRow& row = area.rows[static_cast<std::size_t>(index)];
         if (row.text.empty() || (!view.showChat && row.type == ChatMessage))
             continue;
-        ColorsOf(row.type, context.textColors);
-        const std::string line = LineOf(row);
-        const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, line);
-        frame.widths[static_cast<std::size_t>(index)] = extent.width;
-        // The mouse over another's row, with the chat open: the text and the background swap three draws out of six.
-        // The width goes to 640 with cx · 640 / W in unsigned 32 bits.
-        const auto width = static_cast<std::uint32_t>(extent.width);
-        const std::uint32_t right = screen.width > 0 ? Render::ReferenceFromPixelsX(width, screen) : width;
-        if (view.mouseX >= 0 && view.mouseX < static_cast<std::int32_t>(right) && y <= view.mouseY &&
-            view.mouseY < y + RowHeight && view.chatOpen && view.heroSafeZone && row.name != view.heroName &&
-            frame.areaBlink % 6 < 3)
-        {
-            const Render::PackedColor background = context.textColors.background;
-            context.textColors.background = context.textColors.text;
-            context.textColors.text = background;
-        }
-        const int drawnY = view.crywolfStage == Protocol::Events::CrywolfReadyStage ||
-                                   view.crywolfStage == Protocol::Events::CrywolfStartStage
-                               ? y + CrywolfOffset
-                               : y;
-        if (!line.empty())
-            context.text.Draw(0, drawnY, line,
-                              Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
-        KeepTheSize(context, context.text.Measure(context.dcFont, line));
+        std::int32_t& width = frame.widths[static_cast<std::size_t>(index)];
+        lines.push_back(FillTheRow(row, width, y, context, view, frame.areaBlink));
     }
     if (TimeOf(context).DrawnFrame()) // 0x5554e0
         ++frame.areaBlink;
 }
 
-void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                    std::int32_t chatPlacement)
+void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageFillContext& context,
+                    std::int32_t chatPlacement, std::vector<NoticeLine>& notices)
 {
     context.sprites.SetBlend(Render::BlendMode::Alpha);
     context.dcFont = Render::Text::FontKind::Bold;
@@ -284,13 +354,10 @@ void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, cons
             context.textColors.text = Render::PackedColor{0xffc8ff64u};
         else
             context.textColors.text = Render::PackedColor{frame.noticeBlink % 10 > 4 ? 0xff50c8ffu : 0x8050c8ffu};
-        const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, notice.text);
         if (!notice.text.empty())
-        {
-            const int x = Render::Text::CenteredAt(NoticeCenter, extent, context.sprites.Screen());
-            context.text.Draw(x, chatPlacement == 1 ? y - NoticeRise : y, notice.text,
-                              Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
-        }
+            notices.push_back(NoticeLine{.top = chatPlacement == 1 ? y - NoticeRise : y,
+                                         .text = Core::DecodeWindows1252(notice.text),
+                                         .kind = KindOfNotice(notice, frame.noticeBlink)});
         KeepTheSize(context, context.text.Measure(context.dcFont, notice.text));
         y += RowHeight;
     }

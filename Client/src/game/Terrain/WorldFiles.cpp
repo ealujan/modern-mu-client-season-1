@@ -1,5 +1,6 @@
 #include "Terrain/WorldFiles.h"
 
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Data/DataFile.h"
 #include "Data/DataPath.h"
@@ -27,12 +28,13 @@ Core::Expected<std::vector<char>, std::string> ReadWorldFile(const std::filesyst
     const std::optional<std::filesystem::path> path = Data::ResolveDataPath(dataRoot, relative, error);
     if (!path.has_value())
     {
-        return Core::Unexpected("Data\\" + relative + (error ? " no se puede buscar: " + error.message() : " no está"));
+        return Core::Unexpected("Data\\" + relative +
+                                (error ? " no se puede buscar: " + Core::ErrorText(error) : " no está"));
     }
     Core::Expected<std::vector<char>, std::error_code> bytes = Data::ReadDataFile(*path, MaxWorldFileBytes);
     if (!bytes.HasValue())
     {
-        return Core::Unexpected("Data\\" + relative + " no se puede leer: " + bytes.Error().message());
+        return Core::Unexpected("Data\\" + relative + " no se puede leer: " + Core::ErrorText(bytes.Error()));
     }
     return std::move(bytes).Value();
 }

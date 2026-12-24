@@ -10,10 +10,14 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
-#include "Core/PixelPoint.h"
+#include "Core/PixelSize.h"
+#include "Diagnostics/CrashReporter.h"
+#include "Gui/GuiDevTools.h"
+#include "Gui/GuiHost.h"
 #include "Crt/CrtRandom.h"
 #include "Input/Key.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/ScreenLayout.h"
 #include "Scenes/CharacterSelectScene.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Chat/GameMessages.h"
@@ -25,8 +29,6 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Network/Connection.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/LoopTiming.h"
-#include "Kernel/PacingMode.h"
 #include "Kernel/StepTime.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
@@ -40,6 +42,7 @@
 #include "Tables/TablesState.h"
 #include "Ui/SlideBanner.h"
 #include "Ui/ChatInput.h"
+#include "Ui/GameKeys.h"
 #include "Quests/QuestState.h"
 #include "Ui/GameUiState.h"
 
@@ -122,7 +125,6 @@ struct GameClient::Online
 GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& devices, GameClientOptions options,
                        std::optional<GameClientServer> server)
     : m_data(data), m_devices(devices), m_sounds(devices.playback), m_options(std::move(options)),
-      m_pacing{.mode = m_options.pacing, .time = Kernel::StepTime(Kernel::StepRateOf(m_options.pacing))},
       m_cloth{.random = Crt::CrtRandom(m_options.crtSeed)}, m_selection(m_world, m_world.States().guild),
       m_onScreenMessages(m_world, m_world.States().chat, devices.textMeasure, devices.screen),
       m_worldEntry{.world = m_world,
@@ -155,7 +157,6 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .clock = &devices.clock,
                 .cloth = &m_cloth,
                 .input = &devices.input,
-                .pacing = &m_pacing,
                 .camera = &m_camera,
                 .cameraInput = &m_cameraInput,
                 .selection = &m_selection,
@@ -165,12 +166,17 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .clipboard = devices.clipboard,
                 .states = &m_states,
                 .savedAccount = m_options.savedAccount,
-                .stageProfile = devices.stageProfile},
+                .autoEnter = m_options.autoEnter,
+                .stageProfile = devices.stageProfile,
+                .gui = devices.gui,
+                .settings = devices.settings},
       m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock, *this, devices.log)
 {
     m_world.LendEffectSpawner(m_effectSpawner);
-    m_world.LendStepTime(m_pacing.time);
+    m_world.LendStepTime(m_time);
     m_world.GameUi().barDragons = m_options.barDragons;
+    m_world.GameUi().volume = m_options.volume;
+    m_world.GameUi().glowDetail = m_options.itemGlow;
     AttachTheAudio();
     KeepTheTables(data);
     // 0x4bada2..0x4bade0: the angle table, once, with WinMain's CRT.
@@ -225,38 +231,13 @@ GameClient::~GameClient()
 
 Core::Expected<void, std::string> GameClient::Start()
 {
-    if (m_pacing.mode == Kernel::PacingMode::Smooth)
-    {
-        WarnThatSixtyFpsIsExperimental();
-    }
     Scenes::StepTheWinMainLoop(m_winMainLoop.counters, m_cloth.random);
     return m_manager.Start(Scenes::FirstScene);
 }
 
-Kernel::PacingControl& GameClient::Pacing()
+Kernel::StepTime& GameClient::Time()
 {
-    return m_pacing;
-}
-
-std::optional<Kernel::PacingMode> GameClient::TakePacingRequest()
-{
-    const std::optional<Kernel::PacingMode> requested = std::exchange(m_pacing.requested, std::nullopt);
-    if (!requested || *requested == m_pacing.mode)
-    {
-        return std::nullopt;
-    }
-    m_pacing.mode = *requested;
-    m_pacing.time = Kernel::StepTime(Kernel::StepRateOf(m_pacing.mode));
-    if (m_pacing.mode == Kernel::PacingMode::Smooth)
-    {
-        WarnThatSixtyFpsIsExperimental();
-    }
-    return m_pacing.mode;
-}
-
-void GameClient::WarnThatSixtyFpsIsExperimental()
-{
-    m_devices.log.Warning("60 FPS is experimental (ADR 0030): the original pace is the faithful one");
+    return m_time;
 }
 
 Scenes::ILoopClient& GameClient::Loop()
@@ -272,11 +253,6 @@ std::optional<Kernel::SceneId> GameClient::CurrentScene() const
 bool GameClient::WantsTextInput() const
 {
     return m_manager.WantsTextInput();
-}
-
-std::optional<Core::PixelPoint> GameClient::TakeCursorWarp()
-{
-    return m_manager.TakeCursorWarp();
 }
 
 std::optional<GameExit> GameClient::Exit() const
@@ -317,8 +293,14 @@ Session::ServerSession* GameClient::MutableSession()
     return m_online ? &m_online->session : nullptr;
 }
 
+// Before the scene exists, so a crash while the login holds the password is never allowed to send; the scene before it
+// is already gone. The first call is Start's.
 std::unique_ptr<Scenes::IScene> GameClient::MakeScene(Kernel::SceneId id)
 {
+    if (m_options.crashReporter != nullptr)
+    {
+        m_options.crashReporter->AllowSending(id != Kernel::SceneId::Login);
+    }
     Session::ServerSession* session = MutableSession();
     switch (id)
     {
@@ -401,6 +383,53 @@ void GameClient::BeforeSceneFrame(Core::Duration now)
 {
     const float worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(now).count());
     Actors::Drawing::UpdateGameItemGlowPulse(m_world.States().itemRender, worldClock);
+    StepTheInterface();
+}
+
+void GameClient::FollowTheScreenLayout()
+{
+    if (m_devices.gui == nullptr || !m_devices.screen)
+    {
+        return;
+    }
+    const Core::PixelSize screen = m_devices.screen();
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    if (layout != m_guiLayout)
+    {
+        m_guiLayout = layout;
+        m_devices.gui->Resize(screen);
+    }
+}
+
+void GameClient::StepTheInterface()
+{
+    FollowTheScreenLayout();
+    if (m_devices.gui != nullptr)
+    {
+        m_devices.gui->Update();
+    }
+    if (m_devices.guiTools != nullptr)
+    {
+        m_devices.guiTools->Poll();
+    }
+}
+
+void GameClient::StepTheSkinKeys()
+{
+    if (m_devices.guiTools == nullptr)
+    {
+        return;
+    }
+    const Input::InputState& input = m_devices.input;
+    if (input.TakePress(Input::Key::F12))
+    {
+        m_devices.guiTools->ToggleDebugger();
+    }
+    // R's latch (0x553520), so the repair key, R alone (GameUi), does not see this press.
+    if (input.IsDown(Input::Key::Ctrl) && Ui::KeyEdge(m_world.GameUi(), input, Ui::Letter('R')))
+    {
+        m_devices.guiTools->ReloadAll();
+    }
 }
 
 void GameClient::AfterSceneFrame(Core::Duration now)
@@ -418,7 +447,10 @@ void GameClient::AfterSceneFrame(Core::Duration now)
 
 void GameClient::BeforeSceneStep()
 {
-    m_pacing.time.Advance();
+    m_time.Advance();
+    // Before the step reads the mouse: the windows already on the new layout.
+    FollowTheScreenLayout();
+    StepTheSkinKeys();
 }
 
 // 0x637cf3 and 0x637cf8: the message clocks, and 0x637cfd: Print Screen, after the step of every scene.
@@ -462,7 +494,7 @@ Core::Expected<void, std::string> GameClient::BeforeSceneDraw()
 
 Core::Expected<void, std::string> GameClient::AfterSceneDraw(Render::Frame::SceneCanvas& canvas)
 {
-    m_pacing.time.Drawn();
+    m_time.Drawn();
     return m_screenshots.AfterTheDraw(ScreenshotFrame(), canvas, m_devices.screenReader);
 }
 } // namespace Client::App

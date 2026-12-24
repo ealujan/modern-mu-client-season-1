@@ -5,7 +5,6 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/TeeSink.h"
-#include "Diagnostics/CrashHandler.h"
 
 #include <filesystem>
 #include <memory>
@@ -18,9 +17,8 @@ namespace Client::App
 class LogOutputs
 {
 public:
-    // `errorOutput`, Main's stderr, which the startup log shares, outlives it. With `crashHandler`, a crash's line goes
-    // to the same file, like 0x4b9b3e's to the original's MuError.log.
-    LogOutputs(Core::ILogSink& errorOutput, const std::filesystem::path& path, Diagnostics::CrashHandler* crashHandler);
+    // `errorOutput`, Main's stderr, which the startup log shares, outlives it.
+    LogOutputs(Core::ILogSink& errorOutput, const std::filesystem::path& path);
 
     LogOutputs(const LogOutputs&) = delete;
     LogOutputs& operator=(const LogOutputs&) = delete;

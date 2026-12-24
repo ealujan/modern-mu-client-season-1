@@ -1,7 +1,7 @@
 #include "Scenes/LoginScene.h"
 
 #include "FrontEnd/Credentials.h"
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
@@ -42,18 +42,19 @@
 #include "Kernel/LoopTiming.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
+#include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "FrontEnd/LoginWindow.h"
 #include "Ui/MenuBar.h"
 #include "Ui/MessageArea.h"
 #include "Ui/NoticeWindow.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "FrontEnd/ServerListWindow.h"
 #include "Ui/Widget.h"
 #include "support/Bytes.h"
 
 #include "support/AppPrinters.h"
 #include "support/FakeClock.h"
+#include "support/FrontEndScenes.h"
 #include "support/FakeSocket.h"
 #include "support/FakeTextureStore.h"
 #include "support/GateFiles.h"
@@ -61,7 +62,12 @@
 #include "support/ItemSetFiles.h"
 #include "support/JpegVectors.h"
 #include "support/LetterMeasure.h"
+#include "support/CodedLetters.h"
+#include "support/DocumentBar.h"
+#include "support/GuiFlushQuads.h"
+#include "support/GuiParity.h"
 #include "support/RecordingFrameTarget.h"
+#include "support/SkinDocuments.h"
 #include "support/RecordingSink.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
@@ -77,10 +83,12 @@
 #include "support/LoginLogoFiles.h"
 #include "support/PlayerActors.h"
 #include "Chat/ChatRuntime.h"
+#include "Render/GuiDrawList.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -177,9 +185,7 @@ constexpr TextureSlot LoginBackgroundSlot{0x13};
 constexpr TextureSlot NoticeBoxSlot{0x727};
 // The Esc window's buttons (op1_b_all).
 constexpr TextureSlot EscapeButtonSlot{0x72f};
-// The option check boxes (op2_ch), the credits close button (message_close_b_all) and the first half of its
-// illustration.
-constexpr TextureSlot OptionsCheckSlot{0x731};
+// The credits close button (message_close_b_all) and the first half of its illustration.
 constexpr TextureSlot CreditsCloseSlot{0x726};
 constexpr TextureSlot IllustrationSlot{0x6f8};
 
@@ -272,9 +278,12 @@ std::pair<float, float> XSpanOf(const std::vector<FrameEvent>& events, std::opti
 // `rect` of a canvas, on the screen.
 Rect OnTheScreen(Rect rect, const Client::Render::CanvasTransform& canvas)
 {
-    rect.x += canvas.offsetX;
-    rect.y += canvas.offsetY;
-    return rect;
+    const auto drawn = [&canvas](int pixels)
+    { return static_cast<int>(static_cast<float>(pixels) * canvas.magnification); };
+    return Rect{.x = canvas.offsetX + drawn(rect.x),
+                .y = canvas.offsetY + drawn(rect.y),
+                .width = drawn(rect.width),
+                .height = drawn(rect.height)};
 }
 
 int MiddleY(const Rect& rect)
@@ -284,15 +293,13 @@ int MiddleY(const Rect& rect)
 
 using Client::Tests::LetterMeasure;
 
-struct Harness
+struct Harness : Client::Tests::FrontEndServers
 {
     // With `withTheCloth`, the cloth's globals in the context (the wind, the step counter and the rand()). With
     // `world`, the world chat and a six-pixels-per-byte measurer. With `credits`, that credit.bmd; without it, the
     // credits table stays empty. With `savedAccount`, the one the build writes in the account's EDIT.
     explicit Harness(bool withTheCloth = false, Client::Kernel::WorldState* world = nullptr,
                      std::span<const std::byte> credits = {}, std::string_view savedAccount = {})
-        : log(sink, LogLevel::Debug), connection(socket, IdentityObfuscation::Shared(), clock, log, 1),
-          session(connection, clock, log, GameClientKeys(), SessionSettings{ServerAddress{"10.0.0.1", 44405}}, nullptr)
     {
         WriteTextureSet(folder.Path(), LoginTextureSet);
         WriteTextureSet(folder.Path(), WindowTextureSet);
@@ -318,7 +325,8 @@ struct Harness
                                    .cloth = withTheCloth ? &cloth : nullptr,
                                    .world = world,
                                    .textMeasure = &letters,
-                                   .savedAccount = std::string(savedAccount)},
+                                   .savedAccount = std::string(savedAccount),
+                                   .gui = documents.host.get()},
                       data, models, &session, "0.0.0", FixedSeed);
     }
 
@@ -332,10 +340,15 @@ struct Harness
 
     std::vector<FrameEvent> Frame(Client::Core::Duration frameClock = std::chrono::milliseconds{40})
     {
+        if (documents.host != nullptr && hostScreen != target.Screen())
+        {
+            hostScreen = target.Screen();
+            documents.host->Resize(hostScreen);
+        }
         Client::Render::Frame::SceneCanvas& canvas = target.BeginFrame(frameClock);
         scene->Render(canvas);
         target.Present();
-        return target.frames.back().events;
+        return Client::Tests::GuiFlushesAsQuads(target.frames.back().events, documents.store, art);
     }
 
     // Enter, the CS hello and the list: the list window is open.
@@ -451,6 +464,15 @@ struct Harness
         return found ? static_cast<float>(found->texture.textureHeight) : 1.0f;
     }
 
+    // The height of the art as the game loads it: what the documents' quads divide by, not the synthetic buffers the
+    // scene uploaded.
+    [[nodiscard]] float ArtHeight(TextureSlot slot) const
+    {
+        const auto found = std::ranges::find(art.Loaded(), slot.value, &Client::Data::Textures::LoadedTexture::slot);
+        EXPECT_NE(found, art.Loaded().end());
+        return found != art.Loaded().end() ? static_cast<float>(found->texture.textureHeight) : 1.0f;
+    }
+
     void HoverOn(const Rect& rect)
     {
         Client::Tests::MoveMouse(input, MiddleX(rect), MiddleY(rect));
@@ -491,17 +513,16 @@ struct Harness
     TemporaryFolder folder{"login-scene-session"};
     LetterMeasure letters;
     FakeTextureStore store;
-    FakeSocket socket;
-    FakeClock clock;
-    RecordingSink sink;
-    Log log;
-    Connection connection;
-    ServerSession session;
     GameData data;
     Client::FrontEnd::SingleModelLibrary models;
     RecordingFrameTarget target;
     InputState input;
     Client::Models::ClothWorld cloth;
+    // The login's documents (front end Task 4), whose flushes the frames read as the quads of the ported windows. They
+    // go after the scene's inputs and before the scene, which closes them.
+    Client::Tests::SkinDocuments documents{{640, 480}, Client::Tests::CodedLettersFor};
+    Client::Tests::BarArt art = Client::Tests::LoginDocumentsArt();
+    Client::Core::PixelSize hostScreen{640, 480};
     std::optional<LoginScene> scene;
     std::size_t gameServerStart = 0;
 };
@@ -525,9 +546,11 @@ TEST(LoginSceneSessionTest, TheListShowsWhenItArrives)
     const auto firstWindowQuad = std::ranges::find_if(
         events, [](const FrameEvent& event) { return event.kind == Kind::Quad && event.texture == FrameSlot; });
     ASSERT_NE(firstWindowQuad, events.end());
-    // The backgrounds, the end of 2D, the models (with the terrain), the two sands and the three texts, and then the
-    // UI: with no group chosen, the left frame piece and the button.
-    EXPECT_EQ(firstWindowQuad - events.begin(), 9);
+    // The two backgrounds, the end of 2D, the models (with the terrain) and the two sands, as before; then, where the
+    // ported drawer's two texts (the version is not in this table) and the flush before the windows were three events,
+    // a flush each for the texts' document and the list's, which the documents draw (front end Task 4): 9 events
+    // became 8. Then the UI: with no group chosen, the left frame piece and the button.
+    EXPECT_EQ(firstWindowQuad - events.begin(), 8);
     EXPECT_EQ(firstWindowQuad->blend, BlendMode::Alpha);
     const auto button = std::ranges::find_if(std::next(firstWindowQuad), events.end(),
                                              [](const FrameEvent& event) { return event.kind == Kind::Quad; });
@@ -540,16 +563,19 @@ TEST(LoginSceneSessionTest, TheListShowsWhenItArrives)
 // repeating it.
 TEST(LoginSceneSessionTest, TheBarOpensWithTheListAndStays)
 {
-    Harness tested;
-    ASSERT_TRUE(tested.scene->Enter().HasValue());
-    tested.socket.reads = {Hello()};
-    tested.Step();
-    EXPECT_EQ(Harness::QuadsOf(tested.Frame(), OrnamentSlot), 0u);
-    tested.socket.reads = {ServerList({400})};
-    tested.Step();
     const std::vector<TextureSlot> order{GroupButtonSlot, OrnamentSlot, MenuSlot, CreditSlot, LoginBackgroundSlot};
-    EXPECT_EQ(Harness::QuadsAmong(tested.Frame(), order),
-              (std::vector<TextureSlot>{GroupButtonSlot, OrnamentSlot, MenuSlot, CreditSlot}));
+    {
+        // One host lives at a time (RmlUi has one state per process): this harness ends before the next begins.
+        Harness tested;
+        ASSERT_TRUE(tested.scene->Enter().HasValue());
+        tested.socket.reads = {Hello()};
+        tested.Step();
+        EXPECT_EQ(Harness::QuadsOf(tested.Frame(), OrnamentSlot), 0u);
+        tested.socket.reads = {ServerList({400})};
+        tested.Step();
+        EXPECT_EQ(Harness::QuadsAmong(tested.Frame(), order),
+                  (std::vector<TextureSlot>{GroupButtonSlot, OrnamentSlot, MenuSlot, CreditSlot}));
+    }
 
     Harness login;
     ASSERT_NO_FATAL_FAILURE(login.ReachTheLogin());
@@ -578,7 +604,7 @@ TEST(LoginSceneSessionTest, TheBarStepsWithTheList)
     Harness tested;
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheList(ServerListOf({{400, 100}})));
     const Client::Ui::MenuBarLayout bar = Client::Ui::LayoutMenuBar(PixelSize{640, 480});
-    const float height = tested.BufferHeight(CreditSlot);
+    const float height = tested.ArtHeight(CreditSlot);
 
     tested.HoverOn(bar.credit);
     EXPECT_EQ(Harness::TopV(tested.Frame(), CreditSlot), (30.0f + 0.5f) / height);
@@ -608,9 +634,11 @@ TEST(LoginSceneSessionTest, TheBarStepsWithTheList)
     EXPECT_EQ(Harness::TopV(tested.Frame(), CreditSlot), 0.5f / height);
 }
 
-// On 1,920 × 1,080 (ADR 0031): the backgrounds and the pass span the screen's width over the 4:3 rows, the windows lie
-// on the center canvas (240 to 1,680) and read the mouse there, and the Esc one darkens the whole screen.
-TEST(LoginSceneSessionTest, AWideScreenAnchorsTheWindowsOnTheCenterCanvas)
+// On 1,920 × 1,080 (ADR 0031): the backgrounds and the pass span the screen's width over the 4:3 rows, and the windows
+// lie on the scene canvas and read the mouse there: the bar's Menu and Credit reach the screen's edges, as in the
+// original, the windows that center themselves stay in the middle (240 to 1,680) and the Esc one darkens the whole
+// screen.
+TEST(LoginSceneSessionTest, AWideScreenTakesTheBarToTheEdges)
 {
     constexpr PixelSize Wide{1920, 1080};
     Harness tested;
@@ -618,7 +646,9 @@ TEST(LoginSceneSessionTest, AWideScreenAnchorsTheWindowsOnTheCenterCanvas)
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheList(ServerListOf({{400, 100}})));
     const std::vector<FrameEvent> events = tested.Frame();
     const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
-    const Client::Render::CanvasTransform center = layout.Transform(Client::Render::Canvas::Center);
+    // The windows grow with the letters: laid out on the scene's 1,365 × 768 and drawn 1.40625 times larger.
+    const Client::Render::CanvasTransform scene = layout.Grown(Client::Render::Canvas::Scene);
+    EXPECT_EQ(scene.area, (PixelSize{1365, 768}));
 
     EXPECT_EQ(XSpanOf(events, TextureSlot{0x15}).first, 0.0f);
     EXPECT_EQ(XSpanOf(events, TextureSlot{0x16}).second, 1920.0f);
@@ -626,23 +656,55 @@ TEST(LoginSceneSessionTest, AWideScreenAnchorsTheWindowsOnTheCenterCanvas)
                                            { return event.kind == Kind::Models && event.pass.has_value(); });
     ASSERT_NE(pass, events.end());
     EXPECT_EQ(pass->pass->viewport, layout.SceneViewport({0, 25, 640, 430}));
-    for (const TextureSlot slot : {GroupButtonSlot, MenuSlot, CreditSlot})
+    const auto [groupLeft, groupRight] = XSpanOf(events, GroupButtonSlot);
+    EXPECT_GE(groupLeft, 240.0f);
+    EXPECT_LE(groupRight, 1680.0f);
+    EXPECT_LT(XSpanOf(events, MenuSlot).first, 240.0f);
+    EXPECT_GT(XSpanOf(events, CreditSlot).second, 1680.0f);
+
+    const Client::Ui::MenuBarLayout bar = Client::Ui::LayoutMenuBar(scene.area);
+    const std::size_t sent = tested.socket.sent.size();
+    tested.ClickOn(OnTheScreen(bar.credit, scene));
+    EXPECT_EQ(tested.socket.sent.size(), sent + 8u);
+    tested.ClickOn(OnTheScreen(bar.menu, scene));
+    const std::vector<FrameEvent> escape = tested.Frame();
+    EXPECT_EQ(Harness::QuadsOf(escape, EscapeButtonSlot), 3u);
+    EXPECT_GE(XSpanOf(escape, EscapeButtonSlot).first, 240.0f);
+    EXPECT_LE(XSpanOf(escape, EscapeButtonSlot).second, 1680.0f);
+    EXPECT_EQ(XSpanOf(escape, std::nullopt), (std::pair<float, float>{0.0f, 1920.0f}));
+}
+
+// The credits keep the center canvas on 1,920 × 1,080, since their illustration scales by each side of their screen:
+// it and the close button lie between 240 and 1,680, and the button reads the mouse there.
+TEST(LoginSceneSessionTest, OnAWideScreenTheCreditsStayInTheMiddle)
+{
+    constexpr PixelSize Wide{1920, 1080};
+    const std::vector<std::byte> credits =
+        CreditFile({{.kind = 1, .text = "Parte"}, {.kind = 3, .text = "Alguien"}, {.kind = 0, .text = ""}});
+    Harness tested(false, nullptr, credits);
+    tested.target.SetScreen(Wide);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheList(ServerList({400})));
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
+    const Client::Render::CanvasTransform scene = layout.Grown(Client::Render::Canvas::Scene);
+    const Client::Render::CanvasTransform center = layout.Grown(Client::Render::Canvas::Center);
+    const std::size_t sent = tested.socket.sent.size();
+
+    // The windows lie on the screen of the last frame.
+    static_cast<void>(tested.Frame());
+    tested.ClickOn(OnTheScreen(Client::Ui::LayoutMenuBar(scene.area).credit, scene));
+    ASSERT_EQ(tested.socket.sent.size(), sent + 4u);
+    const std::vector<FrameEvent> frame = tested.Frame();
+    for (const TextureSlot slot : {IllustrationSlot, CreditsCloseSlot})
     {
         SCOPED_TRACE(slot.value);
-        const auto [left, right] = XSpanOf(events, slot);
+        const auto [left, right] = XSpanOf(frame, slot);
         EXPECT_GE(left, 240.0f);
         EXPECT_LE(right, 1680.0f);
     }
 
-    const Client::Ui::MenuBarLayout bar = Client::Ui::LayoutMenuBar(center.area);
-    const std::size_t sent = tested.socket.sent.size();
-    tested.ClickOn(OnTheScreen(bar.credit, center));
+    tested.ClickOn(OnTheScreen(Client::FrontEnd::LayoutCredits(center.area).close, center));
     EXPECT_EQ(tested.socket.sent.size(), sent + 8u);
-    tested.ClickOn(OnTheScreen(bar.menu, center));
-    const std::vector<FrameEvent> escape = tested.Frame();
-    EXPECT_EQ(Harness::QuadsOf(escape, EscapeButtonSlot), 3u);
-    EXPECT_GE(XSpanOf(escape, EscapeButtonSlot).first, 240.0f);
-    EXPECT_EQ(XSpanOf(escape, std::nullopt), (std::pair<float, float>{0.0f, 1920.0f}));
+    EXPECT_EQ(Harness::QuadsOf(tested.Frame(), CreditsCloseSlot), 0u);
 }
 
 // And with the account (Q-C84): the account is on top, but the mouse belongs to the first from the top that has it
@@ -654,7 +716,7 @@ TEST(LoginSceneSessionTest, TheBarStepsWithTheLogin)
     Harness tested;
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
     const Client::Ui::MenuBarLayout bar = Client::Ui::LayoutMenuBar(PixelSize{640, 480});
-    const float height = tested.BufferHeight(CreditSlot);
+    const float height = tested.ArtHeight(CreditSlot);
 
     tested.HoverOn(bar.credit);
     EXPECT_EQ(Harness::TopV(tested.Frame(), CreditSlot), (30.0f + 0.5f) / height);
@@ -700,40 +762,6 @@ TEST(LoginSceneSessionTest, TheCreditsCoverTheLogin)
     EXPECT_EQ(Harness::QuadsOf(frame, CreditsCloseSlot), 0u);
     EXPECT_EQ(Harness::QuadsOf(frame, EscapeButtonSlot), 0u);
     EXPECT_EQ(tested.session.State(), SessionState::ChoosingServer);
-}
-
-// The options (0x647e75): the Esc one's 2 closes it and opens them on top, with their three check boxes and their
-// op1_b_all button. The auto attack one (0x6c8e3c, on) turns off with a click: frame 0. Esc closes them and the Esc
-// one does not open again with the same press.
-TEST(LoginSceneSessionTest, TheOptionsOpenFromTheEscapeWindow)
-{
-    Harness tested;
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheList(ServerList({400})));
-    const Client::Ui::MenuBarLayout bar = Client::Ui::LayoutMenuBar(PixelSize{640, 480});
-    const auto line = static_cast<int>(tested.BufferHeight(TextureSlot{0x72d}));
-    const Client::FrontEnd::EscapeWindowLayout escape =
-        Client::FrontEnd::LayoutEscapeWindow(PixelSize{640, 480}, 6, line);
-    const Client::FrontEnd::OptionsWindowLayout options =
-        Client::FrontEnd::LayoutOptionsWindow(PixelSize{640, 480}, line);
-    const std::size_t sent = tested.socket.sent.size();
-
-    const float height = tested.BufferHeight(OptionsCheckSlot);
-
-    tested.ClickOn(bar.menu);
-    tested.ClickOn(escape.buttons[2]);
-    std::vector<FrameEvent> frame = tested.Frame();
-    EXPECT_EQ(Harness::QuadsOf(frame, EscapeButtonSlot), 1u);
-    EXPECT_EQ(Harness::QuadsOf(frame, OptionsCheckSlot), 3u);
-    EXPECT_EQ(Harness::TopV(frame, OptionsCheckSlot), (16.0f + 0.5f) / height);
-
-    tested.ClickOn(options.checks[0]);
-    EXPECT_EQ(Harness::TopV(tested.Frame(), OptionsCheckSlot), 0.5f / height);
-
-    tested.Tap(Key::Escape);
-    frame = tested.Frame();
-    EXPECT_EQ(Harness::QuadsOf(frame, OptionsCheckSlot), 0u);
-    EXPECT_EQ(Harness::QuadsOf(frame, EscapeButtonSlot), 0u);
-    EXPECT_EQ(tested.socket.sent.size(), sent);
 }
 
 // The group and then the server: the scene passes the code to the session, which sends the F4 03 (400, 90 01), and
@@ -1000,8 +1028,8 @@ TEST(LoginSceneSessionTest, AnEmptyPasswordShowsItsNotice)
 }
 
 // A login rejected with 0: notice 0x15 (text 407); its OK opens the account again with the focus on the password
-// (0x6435d0), and both EDITs still have what was typed: the password, selected whole (0x469370), is replaced by what
-// is typed next.
+// (0x6435d0) with the account still typed in: the password was taken out of its field when the login went out
+// (ADR 0033), so what is typed next fills an empty field.
 TEST(LoginSceneSessionTest, ARejectedLoginShowsItsNotice)
 {
     Harness tested;
@@ -1030,12 +1058,44 @@ TEST(LoginSceneSessionTest, ARejectedLoginShowsItsNotice)
     EXPECT_EQ(Harness::QuadsOf(events, NoticeBoxSlot), 0u);
     EXPECT_EQ(Harness::QuadsOf(events, LoginBackgroundSlot), 1u);
     EXPECT_TRUE(Harness::Drew(events, Account));
-    EXPECT_TRUE(Harness::Drew(events, "********"));
+    EXPECT_FALSE(Harness::Drew(events, "********"));
 
     tested.Type(Password);
     tested.Tap(Key::Enter);
     EXPECT_EQ(tested.session.State(), SessionState::WaitingLoginResult);
     EXPECT_EQ(tested.GameServerReads().packets.size(), 5u);
+}
+
+// What the login holds of the password is wiped once the request is written: the window's field is empty (the
+// reopened window sends no login without a new password), and so are the credentials the session took.
+TEST(LoginSceneSessionTest, TheLoginRequestWipesThePassword)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+    tested.TypeTheCredentials();
+    tested.socket.reads = {LoginResult(0)};
+    tested.Step();
+    tested.Tap(Key::Enter);
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+    const std::size_t packetsBefore = tested.GameServerReads().packets.size();
+
+    tested.Tap(Key::Enter);
+
+    EXPECT_TRUE(Harness::Drew(tested.Frame(), EmptyPasswordText));
+    EXPECT_EQ(tested.GameServerReads().packets.size(), packetsBefore);
+}
+
+TEST(LoginSceneSessionTest, TheSessionWipesThePasswordItSends)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+    Credentials credentials{std::string(Account), std::string(Password)};
+
+    tested.session.SubmitCredentials(std::move(credentials));
+
+    EXPECT_TRUE(credentials.password.empty());
+    EXPECT_EQ(credentials.account, Account);
 }
 
 // The typed text, only with the account on top: not with the list, nor with a notice covering it, nor after sending.
@@ -1745,5 +1805,110 @@ TEST(LoginSceneSessionTest, TheWindowsFollowTheScreenOfTheLastFrame)
     tested.ClickOn(layout.cancel);
 
     EXPECT_EQ(tested.socket.connects.size(), 3u);
+}
+
+// The screen changes while the login is on (the options' Aceptar): the windows already open, the account and a notice,
+// go to where a login that began on that screen has them, in the quads of the next frame and in the zones that read the
+// mouse, with the press on the middle of the cancel button.
+TEST(LoginSceneSessionTest, AScreenChangedAtTheLoginKeepsTheWindowsInPlace)
+{
+    constexpr PixelSize Wide{1920, 1080};
+    using Positions = std::vector<std::pair<std::uint32_t, std::array<float, 12>>>;
+    const auto positionsOf = [](const std::vector<FrameEvent>& events)
+    {
+        Positions positions;
+        for (const FrameEvent& event : events)
+        {
+            std::array<float, 12> corners{};
+            for (std::size_t i = 0; i < event.vertices.size(); ++i)
+            {
+                corners[2 * i] = event.vertices[i].x;
+                corners[2 * i + 1] = event.vertices[i].y;
+            }
+            positions.emplace_back(event.texture ? event.texture->value : 0u, corners);
+        }
+        return positions;
+    };
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
+    const Client::Render::CanvasTransform scene = layout.Grown(Client::Render::Canvas::Scene);
+
+    // One host per process: the login that began on the wide screen goes first, the one that changed second.
+    struct Outcome
+    {
+        Positions quads;
+        std::size_t connects = 0;
+        std::size_t sent = 0;
+    };
+    const auto run = [&](bool changeAtTheLogin)
+    {
+        Outcome outcome;
+        Harness tested;
+        if (!changeAtTheLogin)
+            tested.target.SetScreen(Wide);
+        EXPECT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+        static_cast<void>(tested.Frame());
+        tested.Tap(Key::Enter);
+        static_cast<void>(tested.Frame());
+        if (changeAtTheLogin)
+            tested.target.SetScreen(Wide);
+        outcome.quads = positionsOf(tested.Frame());
+
+        // The notice goes away with Enter, and the press on the cancel at the wide screen's place reconnects.
+        tested.Tap(Key::Enter);
+        static_cast<void>(tested.Frame());
+        const std::size_t connects = tested.socket.connects.size();
+        tested.ClickOn(OnTheScreen(LayoutLogin(scene.area).cancel, scene));
+        outcome.connects = tested.socket.connects.size() - connects;
+        outcome.sent = tested.socket.sent.size();
+        return outcome;
+    };
+    const Outcome began = run(false);
+    const Outcome changed = run(true);
+    ASSERT_FALSE(began.quads.empty());
+    EXPECT_EQ(changed.quads, began.quads);
+    EXPECT_EQ(began.connects, 1u);
+    EXPECT_EQ(changed.connects, began.connects);
+    EXPECT_EQ(changed.sent, began.sent);
+}
+// The login's windows draw right after the messages (flushes 1 and 2, the notices and the area, after the texts): they
+// get the blend and the white the ported drawing left, not the texts' additive one.
+TEST(LoginSceneSessionTest, TheWindowsGetTheBatchTheMessagesLeft)
+{
+    Client::Kernel::WorldState world;
+    Harness tested(false, &world);
+    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWorld(tested, world));
+    tested.socket.reads = {Hello()};
+    tested.Step();
+    tested.socket.reads = {ServerList({400})};
+    tested.Step();
+    ASSERT_EQ(tested.session.State(), SessionState::ChoosingServer);
+    Client::Ui::MessageAreaState& area = world.States().chat.area;
+    area.notices[0] = Client::Ui::NoticeRow{.text = "aviso", .highlighted = 1};
+    area.noticeCount = 1;
+    area.rows[static_cast<std::size_t>(area.firstShown)] =
+        Client::Ui::MessageAreaRow{.name = "Zorzal", .text = "hola", .type = Client::Ui::ChatMessage};
+    area.count = 120;
+    std::vector<Client::Tests::BatchHandOff> atEachFlush;
+    std::vector<std::vector<std::string>> texts;
+    tested.target.onGui = [&tested, &atEachFlush, &texts](const Client::Render::GuiDrawList& list)
+    {
+        atEachFlush.push_back(Client::Tests::HandOffOf(tested.target.Sprites()));
+        texts.push_back(Client::Tests::DecodedGuiTexts(list, tested.documents.store));
+    };
+
+    static_cast<void>(tested.Frame());
+
+    tested.target.onGui = {};
+    constexpr std::size_t AfterTheArea = 3;
+    ASSERT_GT(atEachFlush.size(), AfterTheArea);
+    const Client::Tests::BatchHandOff& out = atEachFlush[AfterTheArea];
+    EXPECT_EQ(out.blend, Client::Render::BlendMode::Alpha);
+    EXPECT_TRUE(out.alphaTest);
+    EXPECT_EQ(out.color.red, 1.0f);
+    EXPECT_EQ(out.color.alpha, 1.0f);
+    // The scene's own draw: the notice and the row in their flushes, read as drawn.
+    ASSERT_GT(texts.size(), AfterTheArea);
+    EXPECT_NE(std::ranges::find(texts[1], "aviso"), texts[1].end()) << testing::PrintToString(texts[1]);
+    EXPECT_NE(std::ranges::find(texts[2], "Zorzal: hola"), texts[2].end()) << testing::PrintToString(texts[2]);
 }
 } // namespace

@@ -1,18 +1,23 @@
 #include "Hud/GameMoveWindow.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252.h"
+#include "Hud/Dialogs/DialogViewDrawing.h"
+#include "Hud/MoveWindowView.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/MoveRequirements.h"
 #include "Models/LogicalAccess.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
+#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
 #include "Tables/TablesState.h"
@@ -51,8 +56,6 @@ constexpr std::size_t ZenColumnText = Tables::Texts::ValueText;
 constexpr std::size_t CloseText = Tables::Texts::CloseText;
 // 0x448fe4..0x449050
 constexpr std::int32_t ExtraHeight = 0x3c;
-constexpr std::int32_t TitleY = 5;
-constexpr std::int32_t ColumnY = 0x19;
 // 0x44864e and 0x4491d5: the first row (one row's height plus 0x1a; the text, one pixel lower).
 constexpr std::int32_t FirstRowTop = 0x1a;
 constexpr std::int32_t FirstRowText = 0x1b;
@@ -68,10 +71,6 @@ constexpr Render::PackedColor ColumnColor{0xffffb27fu};
 constexpr Render::PackedColor AllowedColor = Ui::KitColors::White;
 constexpr Render::PackedColor DeniedColor{0xff1127a4u};
 constexpr Render::PackedColor MissingColor{0xff1a33ffu};
-constexpr Render::Color Shade{0.0f, 0.0f, 0.0f, 0.8f};
-constexpr Render::Color CloseBar{0.6f, 0.0f, 0.0f, 1.0f};
-constexpr Render::Color Highlight{0.8f, 0.8f, 0.1f, 0.6f};
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // 0x448fbd..0x449050 (and 0x4485a4..0x4485ed, only the width): by the screen width (0x6d5d60), for the four design
 // widths; with another, all at 0 (Q-C1842).
@@ -98,10 +97,12 @@ MoveColumns DesignedColumnsOf(int designWidth)
     }
 }
 
-// The columns on `layout`'s switch screen (ADR 0031): the screen's width at the original's sizes.
+// The columns on `layout`'s switch screen (ADR 0031): its columns are laid out for the largest design width not above
+// that screen's width. The switch screen is the canvas width capped at 1,024; below 640 it falls back to the 640
+// design.
 MoveColumns ColumnsOf(const Render::ScreenLayout& layout)
 {
-    const Core::PixelSize screen = layout.SwitchScreen();
+    const Core::PixelSize screen = layout.SwitchScreen(Render::Canvas::Left);
     const int design = Render::DesignWidthFor(screen.width);
     const MoveColumns designed = DesignedColumnsOf(design);
     const auto atPixelSize = [&](std::int32_t x) { return Render::AtPixelSizeOf(x, design, screen); };
@@ -116,7 +117,7 @@ MoveColumns ColumnsOf(const Render::ScreenLayout& layout)
 std::int32_t RowOf(const Render::ScreenLayout& layout)
 {
     const auto step = static_cast<std::uint32_t>(Render::Text::FontStepFor(layout));
-    return static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, layout.CanvasArea()));
+    return static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, layout.CanvasArea(Render::Canvas::Left)));
 }
 
 struct MoveCheck
@@ -203,36 +204,61 @@ Core::Expected<MoveWindowTexts, std::string> TheWindowTexts(const Tables::TextTa
     return read;
 }
 
-// One destination's row.
-void DrawTheDestination(Ui::GameHudContext& context, const MoveColumns& columns, std::int32_t rowHeight, std::int32_t y,
-                        const Tables::MoveRequirement& move)
+// 0x554180's measure of a text, which stays in 0x77f31b8 and 0x77f31bc: the drawing centres each text on the same one.
+void MeasureTheText(Ui::GameHudContext& context, std::string_view bytes)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    Kernel::HudState& hud = context.hud;
-    Kernel::WorldState& world = context.world;
-    const Core::PixelSize screen = sprites.Screen();
-    const auto barWidth = static_cast<float>(columns.width - 5);
-    const auto rowSize = static_cast<float>(rowHeight);
+    const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, bytes);
+    const Core::PixelSize screen = context.sprites.Screen();
+    context.hud.arrowsTextWidth = Render::Text::DesignX(extent.width, screen);
+    context.hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
+}
+
+// A text of the window in `kind`'s color, in UTF-8 for the view.
+std::string FillTheText(Ui::GameHudContext& context, std::string_view kind, std::string_view bytes)
+{
+    context.hud.textColors.text = MoveColorOf(kind);
+    MeasureTheText(context, bytes);
+    return Core::DecodeWindows1252(bytes);
+}
+
+// One destination's row, at the text's `y`.
+MoveRow FillTheDestination(Ui::GameHudContext& context, const MoveWindowView& view, std::int32_t y,
+                           const Tables::MoveRequirement& move)
+{
+    const MoveCheck check = CheckTheMove(context.world, context.ownRecordDepth, context.random, move);
     const std::int32_t mouseX = context.mouse.x;
     const std::int32_t mouseY = context.mouse.y;
-    const MoveCheck check = CheckTheMove(world, context.ownRecordDepth, context.random, move);
     // 0x44955b..0x4495ef: the highlight under the mouse, if it passes and nobody grabbed the mouse (0x5762eb4).
-    const bool hovered = mouseX >= 3 && mouseX < columns.width - 2 && mouseY >= y - 1 && mouseY < rowHeight - 1 + y;
-    if (hovered && check.allowed && world.GameUi().capture == 0)
-    {
-        sprites.SetColor(Highlight);
-        sprites.ColorQuad(3.0f, static_cast<float>(y - 1), barWidth, rowSize);
-        sprites.SetColor(White);
-        sprites.SetBlend(Render::BlendMode::Alpha);
-    }
+    const bool hovered = mouseX >= 3 && mouseX < view.width - 2 && mouseY >= y - 1 && mouseY < view.rowHeight - 1 + y;
+    MoveRow row;
+    row.highlighted = hovered && check.allowed && context.world.GameUi().capture == 0;
     // 0x4495f2..0x4496c6: the name, the level and the zen, each in its color.
-    const Render::PackedColor allowedColor = check.allowed ? AllowedColor : DeniedColor;
-    hud.textColors.text = allowedColor;
-    Ui::DrawHudCentered(context.text, screen, hud, columns.name, y, move.name);
-    hud.textColors.text = check.levelOk ? allowedColor : MissingColor;
-    Ui::DrawHudCentered(context.text, screen, hud, columns.level, y, DecimalOf(check.level));
-    hud.textColors.text = check.zenOk ? allowedColor : MissingColor;
-    Ui::DrawHudCentered(context.text, screen, hud, columns.zen, y, DecimalOf(static_cast<std::int32_t>(move.zen)));
+    row.nameKind = check.allowed ? "permitido" : "denegado";
+    row.levelKind = check.levelOk ? row.nameKind : "falta";
+    row.zenKind = check.zenOk ? row.nameKind : "falta";
+    row.name = FillTheText(context, row.nameKind, move.name);
+    row.level = FillTheText(context, row.levelKind, DecimalOf(check.level));
+    row.zen = FillTheText(context, row.zenKind, DecimalOf(static_cast<std::int32_t>(move.zen)));
+    return row;
+}
+
+// 0x449062..0x44907a and 0x448fbd..0x449050: the window's size and the places of its columns.
+MoveWindowView PlacesOf(const Ui::GameHudContext& context, std::size_t destinations)
+{
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(context.sprites.PixelScreen());
+    const MoveColumns columns = ColumnsOf(layout);
+    MoveWindowView view;
+    view.open = true;
+    view.width = columns.width;
+    view.rowHeight = RowOf(layout) + 2;
+    view.height = static_cast<std::int32_t>(destinations) * view.rowHeight + ExtraHeight;
+    view.nameX = columns.name;
+    view.levelX = columns.level;
+    view.zenX = columns.zen;
+    view.middle = columns.width / 2;
+    view.firstRowY = view.rowHeight + FirstRowText;
+    view.closeTop = view.height - view.rowHeight;
+    return view;
 }
 } // namespace
 
@@ -280,53 +306,58 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables)
+Render::PackedColor MoveColorOf(std::string_view kind)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    Kernel::HudState& hud = context.hud;
-    const Core::PixelSize screen = sprites.Screen();
+    if (kind == "titulo-mover")
+        return TitleColor;
+    if (kind == "columna")
+        return ColumnColor;
+    if (kind == "denegado")
+        return DeniedColor;
+    return kind == "falta" ? MissingColor : AllowedColor;
+}
+
+Core::Expected<MoveWindowView, std::string> FillTheMoveWindow(Ui::GameHudContext& context,
+                                                              const Tables::TablesState& tables)
+{
     auto texts = TheWindowTexts(context.texts);
     if (!texts.HasValue())
         return Core::Unexpected(std::move(texts).Error());
-    // 0x448fa3.
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    const Render::ScreenLayout layout = Render::ScreenLayout::For(sprites.PixelScreen());
-    const MoveColumns columns = ColumnsOf(layout);
-    const std::int32_t row = RowOf(layout);
-    const std::int32_t rowHeight = row + 2;
-    const auto count = static_cast<std::int32_t>(tables.moves.size());
-    const std::int32_t height = count * rowHeight + ExtraHeight;
-    const std::int32_t closeTop = height - rowHeight;
-    const auto barWidth = static_cast<float>(columns.width - 5);
-    const auto rowSize = static_cast<float>(rowHeight);
-    // 0x44906e..0x449121: the background, the red bottom row and the blend again (with the texture).
-    sprites.SetColor(Shade);
-    sprites.ColorQuad(1.0f, 1.0f, static_cast<float>(columns.width), static_cast<float>(height));
-    sprites.SetColor(CloseBar);
-    sprites.ColorQuad(3.0f, static_cast<float>(closeTop - 6), barWidth, rowSize);
-    sprites.SetColor(White);
-    sprites.SetBlend(Render::BlendMode::Alpha);
+    MoveWindowView view = PlacesOf(context, tables.moves.size());
+    Kernel::HudState& hud = context.hud;
     // 0x449126..0x4491bc: the title in bold and the columns in the normal font, with no background.
-    const std::int32_t middle = columns.width / 2;
     hud.dcFont = Render::Text::FontKind::Bold;
-    hud.textColors = Render::Text::TextColors{.text = TitleColor};
-    Ui::DrawHudCentered(context.text, screen, hud, middle, TitleY, texts.Value().title);
+    hud.textColors = Render::Text::TextColors{};
+    view.title = FillTheText(context, "titulo-mover", texts.Value().title);
     hud.dcFont = Render::Text::FontKind::Normal;
-    hud.textColors.text = ColumnColor;
-    Ui::DrawHudCentered(context.text, screen, hud, columns.name, ColumnY, texts.Value().nameColumn);
-    Ui::DrawHudCentered(context.text, screen, hud, columns.level, ColumnY, texts.Value().levelColumn);
-    Ui::DrawHudCentered(context.text, screen, hud, columns.zen, ColumnY, texts.Value().zenColumn);
+    view.nameColumn = FillTheText(context, "columna", texts.Value().nameColumn);
+    view.levelColumn = FillTheText(context, "columna", texts.Value().levelColumn);
+    view.zenColumn = FillTheText(context, "columna", texts.Value().zenColumn);
     hud.textColors.background = Render::PackedColor{};
-    std::int32_t y = rowHeight + FirstRowText;
+    std::int32_t y = view.firstRowY;
     for (const Tables::MoveRequirement& move : tables.moves)
     {
-        DrawTheDestination(context, columns, rowHeight, y, move);
-        y += rowHeight;
+        view.rows.push_back(FillTheDestination(context, view, y, move));
+        y += view.rowHeight;
     }
     // 0x4496e9..0x44970b.
-    hud.textColors.text = AllowedColor;
-    Ui::DrawHudCentered(context.text, screen, hud, middle, closeTop - 5, texts.Value().close);
-    sprites.SetBlend(Render::BlendMode::Opaque);
+    view.close = FillTheText(context, "permitido", texts.Value().close);
+    return view;
+}
+
+Core::Expected<void, std::string> ShowTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables,
+                                                    const MovePorts* ports)
+{
+    auto view = FillTheMoveWindow(context, tables);
+    if (!view.HasValue())
+        return Core::Unexpected(std::move(view).Error());
+    if (ports != nullptr && ports->show)
+    {
+        ports->show(view.Value());
+        Dialogs::LeaveTheBatchAsTheMoveView(context.sprites);
+        return {};
+    }
+    Dialogs::DrawTheMoveView(context, view.Value());
     return {};
 }
 } // namespace Client::Hud

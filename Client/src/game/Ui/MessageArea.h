@@ -4,12 +4,14 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
+#include "Ui/MessageViews.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace Client::Render
 {
@@ -122,12 +124,14 @@ struct MessageAreaView
     std::uint8_t crywolfStage = 0;
 };
 
-// The text and the font each draw leaves. `dcFont` is the text DC's (0x57634f4): the SelectObject calls choose it and
-// the GetTextExtentPointA calls that choose no other use it, like 0x555190.
-struct MessageDrawContext
+// What the fills measure with, and the text and the font they leave. `dcFont` is the text DC's (0x57634f4): the
+// SelectObject calls choose it and the GetTextExtentPointA calls that choose no other use it, like 0x555190.
+struct MessageFillContext
 {
+    // The fills set the color and the blend each draw set.
     Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    // Only to measure: the documents draw the texts.
+    const Render::Frame::ITextDrawer& text;
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64.
     Render::Text::TextColors& textColors;
@@ -138,39 +142,43 @@ struct MessageDrawContext
     const Kernel::StepTime* time = nullptr;
 };
 
-// 0x5549a0(text, tail, head, length): cuts `text` at the first space from half minus 2 or at half plus 2, whichever
-// comes first; if the text ends before, everything goes to the tail. The tail starts with the space. Advances one
-// byte at a time (the original's _mbclen on a single-byte code page).
+// Cuts `text` in two at a space, as MuMain's CutText: the last one up to the half or, without one, the first one after
+// it; the space goes in neither half. 0x5549a0(text, tail, head, length) cuts at the first space from half minus 2 or
+// at half plus 2, whichever comes first, in the middle of a word when no space falls there; MuRet keeps that cut only
+// for a text with no space to cut at (Emanuel, 2026-12-11).
 struct HalvedText
 {
     std::string head;
     std::string tail;
 };
-[[nodiscard]] HalvedText SplitInHalf(std::string_view text);
+[[nodiscard]] GAME_API HalvedText SplitInHalf(std::string_view text);
 
 // 0x555190 after the new list: with the name empty or a type other than 0, 3, 4, 5 and 6, the row goes into the old
-// table. Measures "%s: %s" with the DC's font; from 256 pixels it cuts it in two (SplitInHalf): the name with the head
-// and 10 spaces with the tail. With the table full it shifts everything one row before each. Leaves the clock at 150.
-void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
-                         Render::Text::FontKind dcFont, std::string_view name, std::string_view text,
-                         std::int32_t type);
+// table. Measures "%s: %s" with the DC's font; from 256 pixels at 1,024's letters (the measure's LetterGrowth) it cuts
+// it in two (SplitInHalf): the name with the head and 10 spaces with the tail. With the table full it shifts everything
+// one row before each. Leaves the clock at 150.
+GAME_API void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
+                                  Render::Text::FontKind dcFont, std::string_view name, std::string_view text,
+                                  std::int32_t type);
 
-// 0x554610(text, color): selects the bold font in the DC, measures the text and, from 256 pixels, cuts it into two
-// notices. With 6 notices it shifts one before each. Leaves the clock at 300.
-void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure, Render::Text::FontKind& dcFont,
-               std::string_view text, std::uint8_t highlighted);
+// 0x554610(text, color): selects the bold font in the DC, measures the text and, from 256 pixels at 1,024's letters,
+// cuts it into two notices (SplitInHalf). With 6 notices it shifts one before each. Leaves the clock at 300.
+GAME_API void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
+                        Render::Text::FontKind& dcFont, std::string_view text, std::uint8_t highlighted);
 
 // 0x5547e0, per step: with the clock at 0 or less before lowering it, an empty notice (which raises the others) and
 // 300.
 void StepTheNoticeClock(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
                         Render::Text::FontKind& dcFont);
 
-// 0x5554e0: 6 rows from firstShown at y = 0, 13, ..., 65 (x = 0), with the normal font.
-GAME_API void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame,
-                                 const MessageDrawContext& context, const MessageAreaView& view);
+// 0x5554e0: 6 rows from firstShown at y = 0, 13, ..., 65 (x = 0), with the normal font. Fills `lines` with the rows it
+// draws.
+GAME_API void FillTheMessageArea(const MessageAreaState& area, MessageFrameState& frame,
+                                 const MessageFillContext& context, const MessageAreaView& view,
+                                 std::vector<MessageLine>& lines);
 
 // 0x554810: the 6 notices, centered on 320, from y = 300 (or 20 with the chat log in its window, 0x6c7a88 at 1), with
-// the bold font and the normal blend.
-void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
-                    std::int32_t chatPlacement);
+// the bold font and the normal blend. Fills `notices` with the ones with a text.
+GAME_API void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageFillContext& context,
+                             std::int32_t chatPlacement, std::vector<NoticeLine>& notices);
 } // namespace Client::Ui

@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #ifdef _WIN32
@@ -58,6 +59,38 @@ std::string CheckContext(const GlFunctions& gl)
     }
     return {};
 }
+
+// GL_EXTENSIONS one by one, as a core profile lists them (glGetString(GL_EXTENSIONS) is not core).
+bool HasExtension(const GlFunctions& gl, std::string_view extension)
+{
+    GLint count = 0;
+    gl.getIntegerv(GL_NUM_EXTENSIONS, &count);
+    for (GLint index = 0; index < count; ++index)
+    {
+        const GLubyte* name = gl.getStringi(GL_EXTENSIONS, static_cast<GLuint>(index));
+        if (name != nullptr && reinterpret_cast<const char*>(name) == extension)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Each one the context offers, by its version or its extension; null if not, or if the driver gives no address.
+void LoadOptionalFunctions(GlFunctions& gl, GlProcLookup lookup)
+{
+    GLint major = 0;
+    GLint minor = 0;
+    gl.getIntegerv(GL_MAJOR_VERSION, &major);
+    gl.getIntegerv(GL_MINOR_VERSION, &minor);
+#define MU_GL_LOAD_OPTIONAL(type, member, name, coreMajor, coreMinor, extension)                                       \
+    if (IsGlVersionAtLeast(major, minor, coreMajor, coreMinor) || HasExtension(gl, extension))                         \
+    {                                                                                                                  \
+        gl.member = reinterpret_cast<type>(lookup(name));                                                              \
+    }
+    MU_GL_OPTIONAL_FUNCTIONS(MU_GL_LOAD_OPTIONAL)
+#undef MU_GL_LOAD_OPTIONAL
+}
 } // namespace
 
 const std::string& GlVersionText()
@@ -75,7 +108,12 @@ bool IsValidProcAddress(std::uintptr_t address)
 
 bool HasRequiredGlVersion(int major, int minor)
 {
-    return major > GlMajorVersion || (major == GlMajorVersion && minor >= GlMinorVersion);
+    return IsGlVersionAtLeast(major, minor, GlMajorVersion, GlMinorVersion);
+}
+
+bool IsGlVersionAtLeast(int major, int minor, int wantedMajor, int wantedMinor)
+{
+    return major > wantedMajor || (major == wantedMajor && minor >= wantedMinor);
 }
 
 bool IsCoreProfile(int profileMask)
@@ -117,6 +155,7 @@ Core::Expected<GlFunctions, std::string> LoadGlFunctions(GlProcLookup lookup)
     }
     MU_GL_RENDER_FUNCTIONS(MU_GL_LOAD)
 #undef MU_GL_LOAD
+    LoadOptionalFunctions(gl, lookup);
     return gl;
 }
 

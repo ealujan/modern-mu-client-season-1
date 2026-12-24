@@ -1,0 +1,81 @@
+/*
+ * season1's front end at the login (front end Task 4), in seven documents that share this sheet: the login window
+ * (entrada), the server list (servidores), the bar's menu and credits buttons (barra-entrada), the credits
+ * (creditos), the Esc window (menu), the notice (aviso) and the bottom texts (entrada-textos). Every place and size is
+ * the ported drawing's own number, in the pixels of the canvas's area (the documents are in GuiUnits::AreaPixels, the
+ * texts in the 640 x 480 reference), from the corner of each window, which the model gives (`left`, `top`). The
+ * documents take no input: the game keeps every press and reads the places it clicks from the zones (mu-zone).
+ */
+
+body {
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-button, mu-edit, div {
+    position: absolute;
+    display: block;
+}
+
+.origin { left: 0dp; top: 0dp; }
+
+/* entrada: 0x6415c0 and 0x641990. */
+#login-window { width: 329dp; height: 245dp; }
+#login-back { left: 0dp; top: 0dp; width: 329dp; height: 245dp; }
+#login-account-field { left: 109dp; top: 106dp; width: 156dp; height: 23dp; }
+#login-password-field { left: 109dp; top: 131dp; width: 156dp; height: 23dp; }
+#login-ok { left: 150dp; top: 178dp; width: 54dp; height: 30dp; }
+#login-cancel { left: 211dp; top: 178dp; width: 54dp; height: 30dp; }
+/* The EDITs sit 6 inside their fields. */
+.login-edit { left: 115dp; width: 100dp; height: 14dp; }
+#login-account-edit { top: 112dp; }
+#login-password-edit { top: 137dp; }
+#login-account-label { left: 30dp; top: 113dp; }
+#login-password-label { left: 30dp; top: 139dp; }
+#login-title { left: 111dp; top: 80dp; }
+
+/* servidores: 0x6451d0 and 0x66a1c0. The groups' buttons are 108 x 26, the servers' 193 x 26. */
+#servers-window { width: 465dp; }
+.group { width: 108dp; height: 26dp; }
+.server { left: 136dp; width: 193dp; height: 26dp; }
+.load { left: 152dp; height: 4dp; width: 160dp; }
+.description-line { left: -12dp; }
+#description-0 { top: 464dp; }
+#description-1 { top: 484dp; }
+#box-zone { left: -23dp; top: 452dp; width: 512dp; }
+#box-fill { left: -20dp; top: 455dp; width: 506dp; }
+#box-top { left: -23dp; top: 452dp; width: 512dp; height: 6dp; }
+#box-left { left: -23dp; top: 458dp; width: 3dp; }
+#box-right { left: 486dp; top: 458dp; width: 3dp; }
+#box-bottom { left: -23dp; width: 512dp; height: 6dp; }
+
+/* barra-entrada: the bar's menu and credits buttons and the ornament. */
+#bar { height: 30dp; }
+#bar-menu { left: 0dp; top: 0dp; width: 54dp; height: 30dp; }
+#bar-ornament { top: -59dp; width: 189dp; height: 103dp; }
+#bar-credit { top: 0dp; width: 54dp; height: 30dp; }
+
+/* creditos: 0x63f020 and 0x63f6b0, in the center canvas' 800 x 600. */
+.illustration { top: 126dp; width: 400dp; height: 400dp; }
+#illustration-1 { left: 400dp; }
+#credits-deco { width: 189dp; height: 103dp; }
+#credits-logo { left: 241dp; top: 549dp; width: 290dp; height: 41dp; }
+.bar { left: 0dp; width: 800dp; height: 42dp; }
+#bar-0 { top: 0dp; }
+#bar-1 { top: 42dp; }
+#bar-2 { top: 84dp; }
+#credits-close { width: 54dp; height: 30dp; }
+
+/* menu: 0x6478c0, the Esc window's frame of 213 x (64 + the lines + 43) and its four buttons of 108 x 30. */
+#escape-frame { width: 213dp; }
+#escape-fill { left: 3dp; top: 3dp; width: 207dp; }
+#escape-top { left: 0dp; top: 0dp; width: 213dp; height: 64dp; }
+#escape-left { left: 0dp; top: 64dp; width: 5dp; }
+#escape-right { left: 208dp; top: 64dp; width: 5dp; }
+#escape-bottom { left: 0dp; width: 213dp; height: 43dp; }
+.escape-button { left: 52dp; width: 108dp; height: 30dp; }
+
+/* aviso: 0x6429b0, the notice's box of 352 x 113, its buttons of 54 x 30 and its code's box of 171 x 23. */
+#notice-box { width: 352dp; height: 113dp; }
+#notice-back { left: 0dp; top: 0dp; width: 352dp; height: 113dp; }
+.notice-button { top: 72dp; width: 54dp; height: 30dp; }
+#notice-code-box { left: 32dp; top: 76dp; width: 171dp; height: 23dp; }

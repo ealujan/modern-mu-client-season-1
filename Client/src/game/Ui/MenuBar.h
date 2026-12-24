@@ -3,10 +3,10 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 
 #include <cstdint>
 #include <optional>
@@ -35,6 +35,16 @@ struct MenuBarLayout
 // 0, and W − 60 wide. 0x6410c0: the menu at its corner, the credits at (x + width − 54, y) and the ornament with its
 // point at the credits' corner.
 [[nodiscard]] GAME_API MenuBarLayout LayoutMenuBar(Core::PixelSize screen);
+// The same from the bar's corner and width, which is all the original's rule decides.
+[[nodiscard]] GAME_API MenuBarLayout LayoutMenuBarAt(int left, int top, int width);
+
+// What the bar holds for a frame (front end Task 3): its box and its two buttons. The bar's art is the ornament and
+// the two buttons' frames.
+struct MenuBarView
+{
+    std::int32_t left = 0, top = 0, width = 0; // LayoutMenuBar's bar
+    ButtonView menu, credit;
+};
 
 // +0xea or +0x1ca, 0x6411b0.
 enum class MenuBarClick : std::uint8_t
@@ -57,8 +67,11 @@ public:
 
     // 0x63c490 on both buttons and, with the focus, 0x6411b0: the button that got a click, the menu first.
     std::optional<MenuBarClick> Step(const Input::InputState& input, Core::PixelSize screen, NewUiTurn turn = {});
-    // 0x641440 with the normal blend (Q-C80): the ornament and then both buttons, without labels.
-    void Draw(Render::SpriteBatch& sprites, Core::PixelSize screen);
+    // Where the window's document puts the bar, the menu button and the credits one, which the clicks and Bounds
+    // read; the original's boxes where it has none.
+    void SetZones(WindowZones zones);
+    // 0x641440's reads, without drawing. The bar is open.
+    [[nodiscard]] MenuBarView View(Core::PixelSize screen) const;
 
 private:
     void Place(Core::PixelSize screen);
@@ -68,5 +81,6 @@ private:
     Button m_menu;
     Button m_credit;
     MenuBarLayout m_layout;
+    OpenWindowZones m_zones;
 };
 } // namespace Client::Ui

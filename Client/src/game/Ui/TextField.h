@@ -41,6 +41,7 @@ public:
     void Backspace();
     // Like Backspace, but the byte after the cursor.
     void Delete();
+    // Empties it, overwriting the bytes it held.
     void Clear();
     // WM_SETTEXT (the EDITs' vtable + 0x4c, 0x467ee0): sets `raw` as is, in bytes, without the EM_LIMITTEXT cap, which
     // only stops what is typed. Leaves the cursor at the end, nothing selected and the view from the first byte.

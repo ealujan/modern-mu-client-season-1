@@ -1,5 +1,3 @@
-#include "Kernel/PacingControl.h"
-#include "Kernel/PacingMode.h"
 #include "Core/IClock.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -71,12 +69,11 @@ protected:
         Client::Tests::WriteTextureSet(m_folder.Path(), Client::Assets::WindowTextureSet);
     }
 
-    Client::Scenes::SceneContext Context(Client::Kernel::PacingMode pacing = Client::Kernel::PacingMode::Smooth)
+    Client::Scenes::SceneContext Context()
     {
         return {.dataRoot = m_folder.Path(),
                 .textures = m_store,
                 .log = m_log,
-                .pacing = pacing == Client::Kernel::PacingMode::Original ? &m_originalPace : nullptr,
                 .camera = &m_camera,
                 .cameraInput = &m_cameraInput,
                 .states = &m_states};
@@ -119,7 +116,6 @@ protected:
     Client::FrontEnd::SingleModelLibrary m_models;
     Client::Tables::GameData m_data;
     GameCamera m_camera;
-    Client::Kernel::PacingControl m_originalPace{.mode = Client::Kernel::PacingMode::Original};
     GameCameraInput m_cameraInput;
 };
 
@@ -156,8 +152,7 @@ TEST_F(SharedGameCameraTest, EachDrawAdvancesEvenAtTheSameClockAndReentryKeepsTh
 {
     m_camera.zoom = 210.0f;
     m_camera.fixedHeight = 1201.0f;
-    Client::Scenes::LoginScene login(Context(Client::Kernel::PacingMode::Original), m_data, m_models, nullptr, "1.0",
-                                     Client::Tests::FixedSeed);
+    Client::Scenes::LoginScene login(Context(), m_data, m_models, nullptr, "1.0", Client::Tests::FixedSeed);
     ASSERT_TRUE(login.Enter().HasValue());
     static_cast<void>(Frame(login, 0ns));
     static_cast<void>(Frame(login, 0ns));
@@ -169,8 +164,7 @@ TEST_F(SharedGameCameraTest, EachDrawAdvancesEvenAtTheSameClockAndReentryKeepsTh
     EXPECT_EQ(m_camera.zoom, 180.0f);
     EXPECT_EQ(m_camera.fixedHeight, 1201.0f);
     login.Leave();
-    Client::Scenes::CharacterSelectScene selection(Context(Client::Kernel::PacingMode::Original), m_data, m_models,
-                                                   nullptr);
+    Client::Scenes::CharacterSelectScene selection(Context(), m_data, m_models, nullptr);
     ASSERT_TRUE(selection.Enter().HasValue());
     static_cast<void>(Frame(selection, 0ns));
     static_cast<void>(Frame(selection, 0ns));

@@ -72,7 +72,7 @@ Client\tools\windows\build.cmd -Config Debug -Tests
 | --- | --- |
 | `-Config Debug` | Debug instead of Release |
 | `-Tests` | builds every target and runs CTest; CI runs them in Debug |
-| `-Package` | `main.exe` and the DLLs it imports (in Release, the Visual C++ runtime's too), a `muret-client.ini` and `Client\assets\Data` in `build\package\<name>\`, and its zip |
+| `-Package` | `main.exe` and the DLLs it imports (in Release, the Visual C++ runtime's too), a `muret-client.ini` and `Client\assets\Data` in `build\package\<name>\`, and its zip; the interface's skins go inside `main.exe` (`MU_SKIN_FOLDER=OFF`) |
 | `-NoData` | with `-Package`, no `Data`: `main.exe` then reads a `Data` folder beside it |
 | `-Clean` | deletes the build folder first |
 | `-Jobs <N>` | N compilations at once, if `cl` runs out of memory (C1060) |

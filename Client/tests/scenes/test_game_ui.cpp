@@ -11,10 +11,14 @@
 #include "Network/Xor32Packet.h"
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Outgoing.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Chat/GameChat.h"
+#include "Hud/BarView.h"
 #include "Hud/GameUi.h"
+#include "Hud/ModuleStates.h"
 #include "Ui/OldWindowRuntime.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Items/InventoryMoves.h"
@@ -39,6 +43,7 @@
 #include "Ui/Widget.h"
 #include "support/Bytes.h"
 #include "support/ChatTexts.h"
+#include "support/OriginalBarZones.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
@@ -105,10 +110,13 @@ class SteppingUi
 public:
     Client::Core::Expected<void, std::string> Step(std::int32_t x = 0, std::int32_t y = 0)
     {
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(input, x, y);
+        barMouse = {x, y};
         GameUiContext context{
             .world = world, .random = random, .input = input, .mouseX = x, .mouseY = y, .inventory = inventory};
         context.skills = skills;
-        return Client::Hud::StepTheGameUi(context, Client::Session::HudModuleStatesOf(context.world));
+        return Client::Hud::StepTheGameUi(context, States());
     }
     // A step on a 1920 × 1080 screen with the mouse at that pixel: the scene's base context reads it over the whole
     // screen, and each piece again on its canvas.
@@ -117,6 +125,8 @@ public:
         constexpr Client::Core::PixelSize Wide{1920, 1080};
         Client::Tests::MoveMouse(input, x, y);
         const Client::Ui::Point mouse = Client::Ui::MouseInReferenceUnits(input, Wide);
+        barMouse = Client::Ui::MouseInReferenceUnits(input, Client::Render::ScreenLayout::For(Wide),
+                                                     Client::Render::Canvas::Hud);
         GameUiContext context{.world = world,
                               .random = random,
                               .input = input,
@@ -125,7 +135,14 @@ public:
                               .screen = Wide,
                               .inventory = inventory};
         context.skills = skills;
-        return Client::Hud::StepTheGameUi(context, Client::Session::HudModuleStatesOf(context.world));
+        return Client::Hud::StepTheGameUi(context, States());
+    }
+    // The world's states, with the bar's documents: `ports` if there are some, otherwise the table's at the mouse.
+    Client::Hud::ModuleStates States()
+    {
+        Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(world);
+        states.bar = ports != nullptr ? ports : bar.Ports();
+        return states;
     }
     Client::Core::Expected<void, std::string> Dialogs(std::int32_t x = 0, std::int32_t y = 0)
     {
@@ -151,7 +168,39 @@ public:
     InputState input;
     const Client::Tables::SkillTable* skills = nullptr;
     const Client::Items::InventoryServices* inventory = nullptr;
+    // The game's mouse on the Hud canvas at the last step, where the bar's documents find it.
+    Client::Ui::Point barMouse{};
+    Client::Tests::OriginalBarPorts bar{barMouse};
+    const Client::Hud::BarPorts* ports = nullptr;
 };
+
+// A skill of the list or an order of the raven, at its place.
+Client::Hud::BarSkill ShownAt(int slot, int column)
+{
+    Client::Hud::BarSkill skill;
+    skill.slot = slot;
+    skill.column = column;
+    return skill;
+}
+
+// The list as the last draw showed it, `width` skills to its row.
+Client::Hud::BarView TheListShown(int width, std::initializer_list<Client::Hud::BarSkill> skills)
+{
+    Client::Hud::BarView view;
+    view.skillListOpen = true;
+    view.skillListWidth = width;
+    view.skillList = skills;
+    return view;
+}
+
+// The raven's four orders as the last draw showed them, under the list.
+Client::Hud::BarView TheRavenShown()
+{
+    Client::Hud::BarView view = TheListShown(0, {});
+    for (int order = 0; order < 4; ++order)
+        view.ravenOrders.push_back(ShownAt(0x78 + order, order));
+    return view;
+}
 
 // The C1 06 26 the steps ask for (CL9 milestone 5).
 struct UseSink
@@ -191,8 +240,9 @@ TEST(GameUiTest, TheMouseOverTheBarBelongsToTheUi)
     EXPECT_EQ(tested.Ui().mouseOnUi, 1);
 }
 
-// ADR 0031: on a wide screen the bar is the center canvas's, whole and centered; the world drawn beside it, down to the
-// screen's bottom, keeps the mouse.
+// ADR 0031: on a wide screen the bar is the Hud canvas's, whole and centered; the world drawn beside it, down to the
+// screen's bottom, keeps the mouse. At 1080p the Hud stops at 2× on the bottom (decision 10): the bar's row 432 is
+// pixel 120 + 864.
 TEST(GameUiTest, OnAWideScreenTheWorldBesideTheBarKeepsTheMouse)
 {
     SteppingUi tested;
@@ -202,9 +252,9 @@ TEST(GameUiTest, OnAWideScreenTheWorldBesideTheBarKeepsTheMouse)
     EXPECT_EQ(tested.Ui().mouseOnUi, 1);
     ASSERT_TRUE(tested.StepAtPixel(1700, 1050).HasValue());
     EXPECT_EQ(tested.Ui().mouseOnUi, 0);
-    ASSERT_TRUE(tested.StepAtPixel(960, 971).HasValue());
+    ASSERT_TRUE(tested.StepAtPixel(960, 983).HasValue());
     EXPECT_EQ(tested.Ui().mouseOnUi, 0);
-    ASSERT_TRUE(tested.StepAtPixel(960, 972).HasValue());
+    ASSERT_TRUE(tested.StepAtPixel(960, 984).HasValue());
     EXPECT_EQ(tested.Ui().mouseOnUi, 1);
 }
 
@@ -546,6 +596,57 @@ TEST(GameUiTest, ADialogClosesTheSlotGateAfterItsTwoQueries)
     EXPECT_EQ(tested.Panels().inventory, 0);
 }
 
+// MuRet: the options panel holds the game as dialog 0x93, the one it replaces, held it: the world does not get the
+// mouse (0x63705b), and neither the quick slot keys nor the panel letters act (0x5a343e, 0x5a4c6e).
+TEST(GameUiTest, TheOptionsPanelKeepsTheMouseOnTheUi)
+{
+    SteppingUi tested;
+    tested.world.Dialogs().optionsPanel = true;
+    ASSERT_TRUE(tested.Step().HasValue());
+    EXPECT_EQ(tested.Ui().mouseOnUi, 1);
+}
+
+TEST(GameUiTest, TheOptionsPanelClosesTheSlotGateAndTheLetters)
+{
+    SteppingUi tested;
+    UseSink sink;
+    tested.inventory = &sink.services;
+    tested.world.Inventory().cells[9].id = 0x1c00;
+    tested.world.Inventory().cells[9].occupied = 1;
+    tested.world.Dialogs().optionsPanel = true;
+    Press(tested.input, Key::Q);
+    Press(tested.input, Key::I);
+    ASSERT_TRUE(tested.Step().HasValue());
+    EXPECT_TRUE(sink.sent.empty());
+    EXPECT_EQ(tested.Panels().inventory, 0);
+}
+
+// 0x5ee15a: nor do the open windows step. The inventory open, a step with the panel draws what one with dialog 0x93
+// did: without the inventory's own accesses.
+TEST(GameUiTest, TheOptionsPanelKeepsTheOldWindowsStill)
+{
+    constexpr std::int32_t OldOptionsDialog = 0x93;
+    const auto openTheInventory = [](SteppingUi& tested)
+    {
+        Press(tested.input, Key::I);
+        ASSERT_TRUE(tested.Step().HasValue());
+        ASSERT_EQ(tested.Panels().inventory, 1);
+        Release(tested.input, Key::I);
+        tested.input.ConsumeEdges();
+    };
+    SteppingUi withTheDialog;
+    ASSERT_NO_FATAL_FAILURE(openTheInventory(withTheDialog));
+    withTheDialog.world.Dialogs().current = OldOptionsDialog;
+    SteppingUi withThePanel;
+    ASSERT_NO_FATAL_FAILURE(openTheInventory(withThePanel));
+    withThePanel.world.Dialogs().optionsPanel = true;
+
+    ASSERT_TRUE(withTheDialog.Step(320, 240).HasValue());
+    ASSERT_TRUE(withThePanel.Step(320, 240).HasValue());
+
+    EXPECT_EQ(withThePanel.random.State(), withTheDialog.random.State());
+}
+
 TEST(GameUiTest, TheSkillBarButtonTogglesTheList)
 {
     SteppingUi tested;
@@ -594,6 +695,7 @@ TEST(GameUiTest, TheOpenSkillListReadsEachSkillAndCentersTheShownOnes)
     own.SetSkillAt(2, 9);    // escondida
     own.SetSkillAt(3, 0x11);
     tested->Ui().skillListOpen = 1;
+    tested->bar.Show(TheListShown(2, {ShownAt(0, 0), ShownAt(3, 1)}));
     const CrtRandom expected = Advanced(tested->random, BaseStepRandoms + 3 * SkillEntryRandoms);
     // The second visible one, the 0x11 of slot 3: x 288 + 32 = 320.
     const auto stepped = tested->Step(320 + 5, 0x172 + 5);
@@ -628,6 +730,7 @@ TEST(GameUiTest, TheClickOnTheListChoosesTheSkillAndClosesIt)
     own.byte6a = 1;
     own.SetSkillAt(4, 0x11);
     tested->Ui().skillListOpen = 1;
+    tested->bar.Show(TheListShown(1, {ShownAt(4, 0)}));
     tested->Click();
     // A single one: x 320 − 16 = 304.
     const auto stepped = tested->Step(304, 0x172);
@@ -653,6 +756,7 @@ TEST(GameUiTest, CtrlAndADigitOverTheListGiveTheSkillThatKey)
     keys.fill(0xff);
     keys[7] = 3;
     tested->Ui().skillListOpen = 1;
+    tested->bar.Show(TheListShown(1, {ShownAt(2, 0)}));
     Press(tested->input, Key::CtrlLeft);
     Press(tested->input, Key::Digit3);
     const CrtRandom expected = Advanced(tested->random, BaseStepRandoms + SkillEntryRandoms + ChooseByKeyRandoms);
@@ -671,6 +775,7 @@ TEST(GameUiTest, TheRavenOrderButtonsSitUnderTheList)
     tested->world.Actors()[0].darkSpirit.emplace();
     tested->world.OwnCharacter().byte6a = 1;
     tested->Ui().skillListOpen = 1;
+    tested->bar.Show(TheRavenShown());
     tested->Click();
     ASSERT_TRUE(tested->Step(0x120 + 3, 0x14a + 3).HasValue());
     EXPECT_EQ(tested->Ui().skillTooltip, 0x79);
@@ -680,13 +785,107 @@ TEST(GameUiTest, TheRavenOrderButtonsSitUnderTheList)
     EXPECT_EQ(tested->Ui().skillListOpen, 0);
 }
 
+// The step asks the hero, not the documents: their last draw still showing the orders changes nothing.
 TEST(GameUiTest, WithoutTheRavenTheOrderButtonsAreNotThere)
 {
     auto tested = std::make_unique<SteppingUi>();
     tested->world.OwnCharacter().byte6a = 1;
     tested->Ui().skillListOpen = 1;
+    tested->bar.Show(TheRavenShown());
     ASSERT_TRUE(tested->Step(0x120 + 3, 0x14a + 3).HasValue());
     EXPECT_EQ(tested->Ui().skillTooltip, -1);
+}
+
+// Documents whose only zone under the mouse is `zone` (that item of it, when `index` is 0 or more), wherever the
+// ported rectangle was: the skin moved it.
+Client::Hud::BarPorts OnlyZone(std::string_view zone, int index = -1)
+{
+    return {.inZone = [zone, index](std::string_view asked, int askedIndex)
+            { return asked == zone && (index < 0 || askedIndex == index); },
+            .show = [](Client::Hud::BarLayer /*layer*/, const Client::Hud::BarView& /*view*/) {}};
+}
+
+// 0x5a03c3..0x5a05e5: the HUD buttons ask the bar's documents. With the inventory's zone where the character's
+// rectangle was, a click there opens the inventory (and the character, which would need the world, is not asked).
+TEST(GameUiTest, TheHudButtonsAskTheBarsZones)
+{
+    SteppingUi tested;
+    const Client::Hud::BarPorts moved = OnlyZone("inventory");
+    tested.ports = &moved;
+    tested.Click();
+    const auto stepped = tested.Step(0x187, 0x1d0);
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(tested.Panels().inventory, 1);
+    EXPECT_EQ(tested.Panels().character, 0);
+    EXPECT_FALSE(tested.world.Mouse().pendingClick);
+}
+
+// 0x5a066c: the skill bar's button is its zone: the tooltip and the click wherever the documents put it, the tooltip
+// at the button's place.
+TEST(GameUiTest, TheSkillButtonAsksTheBarsZone)
+{
+    SteppingUi tested;
+    tested.world.OwnCharacter().byte6a = 1;
+    const Client::Hud::BarPorts moved = OnlyZone("skill");
+    tested.ports = &moved;
+    tested.Click();
+    ASSERT_TRUE(tested.Step(0, 0).HasValue());
+    EXPECT_EQ(tested.Ui().skillListOpen, 1);
+    EXPECT_EQ(tested.Ui().skillTooltipX, 0x140);
+    EXPECT_EQ(tested.Ui().skillTooltipY, 0x1bc);
+    EXPECT_EQ(tested.world.Mouse().updateTime, 0);
+}
+
+// 0x5a070e..0x5a1098: the list asks for each skill's zone by its slot; the tooltip keeps the place the step computes.
+TEST(GameUiTest, TheListAsksTheBarsZonesByTheSkillsSlot)
+{
+    auto tested = std::make_unique<SteppingUi>();
+    const auto skills = SkillsHiding({});
+    tested->skills = &skills;
+    auto& own = tested->world.OwnCharacter();
+    own.byte6a = 2;
+    own.SetSkillAt(0, 5);
+    own.SetSkillAt(3, 0x11);
+    tested->Ui().skillListOpen = 1;
+    const Client::Hud::BarPorts moved = OnlyZone("skillList", 3);
+    tested->ports = &moved;
+    ASSERT_TRUE(tested->Step(0, 0).HasValue());
+    EXPECT_EQ(tested->Ui().skillTooltip, 3);
+    EXPECT_EQ(tested->Ui().skillTooltipX, 320 + 0x10);
+    EXPECT_EQ(tested->Ui().skillTooltipY, 0x172);
+}
+
+// 0x420e90: the raven's orders ask for their zone by their column.
+TEST(GameUiTest, TheRavenOrdersAskTheBarsZonesByTheirColumn)
+{
+    auto tested = std::make_unique<SteppingUi>();
+    tested->world.Actors()[0].darkSpirit.emplace();
+    tested->world.OwnCharacter().byte6a = 1;
+    tested->Ui().skillListOpen = 1;
+    const Client::Hud::BarPorts moved = OnlyZone("ravenOrder", 2);
+    tested->ports = &moved;
+    tested->Click();
+    ASSERT_TRUE(tested->Step(0, 0).HasValue());
+    EXPECT_EQ(tested->world.Actors()[0].skillIndex, 0x7a);
+    EXPECT_EQ(tested->Ui().skillTooltipX, 0x140 + 0x10);
+    EXPECT_EQ(tested->Ui().skillTooltipY, 0x14a);
+}
+
+// 0x5a2b47..0x5a32dd: the quick slots ask for their zone by their index.
+TEST(GameUiTest, TheQuickSlotsAskTheBarsZonesByTheirIndex)
+{
+    SteppingUi tested;
+    UseSink sink;
+    tested.inventory = &sink.services;
+    tested.world.Inventory().cells[0].id = 0x1c05;
+    tested.world.Inventory().cells[0].occupied = 1;
+    tested.Ui().rightClick = true;
+    const Client::Hud::BarPorts moved = OnlyZone("quickSlot", 1);
+    tested.ports = &moved;
+    ASSERT_TRUE(tested.Step(0, 0).HasValue());
+    ASSERT_EQ(sink.sent.size(), 1u);
+    EXPECT_EQ(sink.sent.front().slot, 12);
+    EXPECT_FALSE(tested.Ui().rightClick);
 }
 
 // 0x59f810: the digit chooses the first of the 64 skills with that key in the selected one's slot, with the record
@@ -704,6 +903,7 @@ TEST(GameUiTest, TheDigitsChooseTheSkillWithThatKey)
     keys[5] = 2; // no skill
     Press(tested->input, Key::Digit2);
     const CrtRandom expected = Advanced(tested->random, BaseStepRandoms + ChooseByKeyRandoms);
+    Client::Tests::MoveMouse(tested->input, 320, 100);
     GameUiContext context{
         .world = tested->world, .random = tested->random, .input = tested->input, .mouseX = 320, .mouseY = 100};
     context.chosenSlot = std::uint8_t{2};
@@ -1322,6 +1522,7 @@ TEST(GameUiTest, AltAndADigitSayTheMacro)
                                              { sent.push_back(std::move(packet)); }};
     const auto step = [&]
     {
+        Client::Tests::MoveMouse(tested.input, 320, 100);
         return Client::Hud::StepTheGameUi(GameUiContext{.world = tested.world,
                                                         .random = tested.random,
                                                         .input = tested.input,
@@ -1423,6 +1624,7 @@ TEST(GameUiTest, EscapeReachesTheOldWindowsOnlyWithTheFriendsWindowOpen)
         ASSERT_TRUE(dialogs.HasValue()) << dialogs.Error();
         // The friends one measures its state button's text in each step (0x4a3030).
         const TypedLetters letters;
+        Client::Tests::MoveMouse(tested.input, 639, 300);
         const auto stepped = Client::Hud::StepTheGameUi(GameUiContext{.world = tested.world,
                                                                       .random = tested.random,
                                                                       .input = tested.input,

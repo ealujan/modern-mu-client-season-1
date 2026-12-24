@@ -124,7 +124,6 @@ Core::Expected<void, std::string> BindTheDecalTexture(Render::ModelBatch& batch,
     // 0x5fb351: 0x620780(slot), with the blend and depth that were already set.
     Render::ModelDrawState state = batch.State();
     state.texture = Render::TextureSlot{static_cast<std::uint16_t>(slot)};
-    state.rawTextureName.reset();
     batch.SetState(state);
     return {};
 }

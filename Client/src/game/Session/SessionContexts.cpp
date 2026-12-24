@@ -4,7 +4,7 @@
 #include "Core/Expected.h"
 #include "Events/EventsState.h"
 #include "Hud/ModuleStates.h"
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "Session/RuntimeStates.h"
@@ -124,7 +124,13 @@ Hud::ModuleStates HudModuleStatesOf(Kernel::WorldState& world)
                              .quest = runtime.quest,
                              .petWindow = runtime.petWindow,
                              .movement = runtime.movement,
-                             .tables = runtime.tables};
+                             .tables = runtime.tables,
+                             .partyWindow = runtime.partyWindow,
+                             .inventory = &runtime.inventoryPorts,
+                             .commands = &runtime.commandsPorts,
+                             .character = &runtime.characterPorts,
+                             .dialogs = &runtime.dialogPorts,
+                             .move = &runtime.movePorts};
 }
 
 CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResources& resources,

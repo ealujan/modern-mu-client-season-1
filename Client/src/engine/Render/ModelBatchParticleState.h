@@ -26,7 +26,6 @@ struct ENGINE_API ModelBatchParticleState
     glm::vec2 uv;
     std::optional<std::int32_t> textureSelector;
     std::optional<TextureSlot> texture;
-    std::optional<std::uint32_t> rawTextureName;
 
     // The current renderer's BeginPass: cull/depth/write on, shader without alpha/fog. The ported profile starts with
     // white color/UV0 and NO knowledge of the previous binding; it is only a construction profile. The first service

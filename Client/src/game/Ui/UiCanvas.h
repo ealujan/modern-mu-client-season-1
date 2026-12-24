@@ -8,7 +8,7 @@
 #include "Ui/Widget.h"
 
 // The game's 2D on an anchored screen (ADR 0031): each piece is drawn on its canvas and reads the mouse on the same
-// one, so a click lands on what it sees. At the original's sizes every canvas is Stretch and nothing changes.
+// one, so a click lands on what it sees.
 namespace Client::Ui
 {
 // The window's pixels under `context`, whatever canvas it is on.

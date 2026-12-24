@@ -1,0 +1,52 @@
+<rml>
+<head>
+    <link type="text/rcss" href="gremio.rcss"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+    <link type="text/template" href="caja-vieja.rml"/>
+</head>
+<body data-model="guild">
+<!-- The panels' dialog, 0x64f1c0, on the Hud: the places the game clicks (the zones, from the corner the style sheet
+     gives) and, at the corner the game keeps, the box, the two choices, their texts and the buttons. -->
+<div id="positions" mu-zone="positions">
+    <div id="assistant" mu-zone="assistant"></div>
+    <div id="battle-master" mu-zone="battleMaster"></div>
+    <div id="ok" mu-zone="ok"></div>
+    <div id="cancel" mu-zone="cancel"></div>
+</div>
+<div class="at-positions" data-style-left="positionsX + 'dp'" data-style-top="positionsY + 'dp'">
+    <!-- 0x6576a0: Message_box2 above and below, Message_box1 three times 40 and the rest (20 of 40) between them, at 0.8,
+         without the alpha test. -->
+    <mu-img id="box-top" class="box-edge" src="Data/Interface/Message_box2.jpg" mode="alpha-notest"
+            tint="1 1 1 0.8" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="box-0" class="box-row" src="Data/Interface/Message_box1.jpg" mode="alpha-notest" tint="1 1 1 0.8"
+            uv="0 0 0.83203125 0.625"/>
+    <mu-img id="box-1" class="box-row" src="Data/Interface/Message_box1.jpg" mode="alpha-notest" tint="1 1 1 0.8"
+            uv="0 0 0.83203125 0.625"/>
+    <mu-img id="box-2" class="box-row" src="Data/Interface/Message_box1.jpg" mode="alpha-notest" tint="1 1 1 0.8"
+            uv="0 0 0.83203125 0.625"/>
+    <mu-img id="box-rest" src="Data/Interface/Message_box1.jpg" mode="alpha-notest" tint="1 1 1 0.8"
+            uv="0 0 0.83203125 0.3125"/>
+    <mu-img id="box-bottom" class="box-edge" src="Data/Interface/Message_box2.jpg" mode="alpha-notest"
+            tint="1 1 1 0.8" uv="0 0 0.83203125 0.625"/>
+    <!-- The assistant's and the battle master's choices (the chosen one filled), and the texts. -->
+    <mu-rect id="assistant-fill" class="choice-fill" data-if="assistantChosen" mode="alpha"/>
+    <div id="assistant-frame" class="caja c170x20" data-alias-mode="positionsMode0"><template src="s1-caja"/></div>
+    <mu-text id="positions-text-0" data-attr-mode="positionsMode0" data-attr-font="positionsFont"
+             data-attr-text-color="positionsTextColor" data-attr-background="positionsTextBackground"
+             data-attr-text="positionsText0" data-attr-columns="positionsText0Columns"/>
+    <mu-rect id="battle-master-fill" class="choice-fill" data-if="battleMasterChosen" mode="alpha"/>
+    <div id="battle-master-frame" class="caja c170x20" data-alias-mode="positionsMode1"><template src="s1-caja"/></div>
+    <mu-text id="positions-text-1" data-attr-mode="positionsMode1" data-attr-font="positionsFont"
+             data-attr-text-color="positionsTextColor" data-attr-background="positionsTextBackground"
+             data-attr-text="positionsText1" data-attr-columns="positionsText1Columns"/>
+    <mu-text id="positions-text-2" data-attr-mode="positionsMode1" data-attr-font="positionsFont"
+             data-attr-text-color="positionsTextColor" data-attr-background="positionsTextBackground"
+             data-attr-text="positionsText2" data-attr-columns="positionsText2Columns"/>
+    <mu-text id="positions-text-3" data-attr-mode="positionsMode1" data-attr-font="positionsFont"
+             data-attr-text-color="positionsTextColor" data-attr-background="positionsTextBackground"
+             data-attr-text="positionsText3" data-attr-columns="positionsText3Columns"/>
+    <div id="ok-art" class="old-button" data-alias-button="positionsOk"><template src="s1-boton"/></div>
+    <div id="cancel-art" class="old-button" data-alias-button="positionsCancel"><template src="s1-boton"/></div>
+</div>
+</body>
+</rml>

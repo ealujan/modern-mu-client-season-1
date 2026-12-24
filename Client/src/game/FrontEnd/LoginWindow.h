@@ -1,16 +1,19 @@
 #pragma once
 
 #include "FrontEnd/Credentials.h"
+#include "FrontEnd/LoginViews.h"
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Input/TextInputEvent.h"
+#include "Render/TextureSlot.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/OldControls.h"
 #include "Ui/TextField.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 
 #include <cstdint>
 #include <optional>
@@ -40,14 +43,12 @@ struct OldWindowDrawContext;
 // in the tests (tests/support/UiPrinters.h) writes the lengths.
 namespace Client::FrontEnd
 {
-enum class LoginFocus : std::uint8_t
-{
-    Account,
-    Password,
-};
+// The fields (login_me, slot 0x14) the account and password fields are drawn from.
+inline constexpr Render::TextureSlot FieldSlot{0x14};
 
 // What the player asked for in a step. The window is already closed: the sender closes the top one before
-// checking the fields (0x641bf0). Nothing but the build writes the fields: they keep what they had.
+// checking the fields (0x641bf0). Nothing but the build writes the fields: they keep what they had, except that a
+// Submit takes the password out of its field.
 struct LoginRequest
 {
     enum class Kind : std::uint8_t
@@ -80,6 +81,9 @@ struct LoginLayout
 // 0x641700: 329 × 245 at ((W − 329) / 2, (H − 245) · 2 / 3); the 156 × 23 fields at (+109,
 // +106) and (+109, +131); OK and cancel of 54 × 30 at (+150, +178) and (+211, +178).
 [[nodiscard]] GAME_API LoginLayout LayoutLogin(Core::PixelSize screen);
+// The same from the window's corner, which is all the original's rule decides: a document places its pieces at these
+// offsets from the anchor it is given.
+[[nodiscard]] GAME_API LoginLayout LayoutLoginAt(int left, int top);
 
 class GAME_API LoginWindow final : public Ui::NewUiWindow
 {
@@ -97,8 +101,8 @@ public:
     // and EM_SETSEL(0, −1), all of it selected.
     void FocusOn(LoginFocus focus);
     // Closes from outside (the scene, when the session stops waiting for the account or leaves). The fields stay:
-    // the show (0x641830), the sender (0x641bf0) and the cancel (0x642810) only read them, and the password is
-    // there until the next build.
+    // the show (0x641830) and the cancel (0x642810) only read them. The sender (0x641bf0) leaves the password empty
+    // once it hands it over, which the original does not (ADR 0033); the account stays.
     void Close() override;
     [[nodiscard]] bool IsOpen() const override;
     // The window (`window` of LayoutLogin).
@@ -109,17 +113,24 @@ public:
 
     [[nodiscard]] const Ui::TextField& Account() const;
     [[nodiscard]] const Ui::TextField& Password() const;
+    // The two EDITs, for what draws a view of them (their text stays the field's: the password shows its asterisks).
+    [[nodiscard]] const Ui::OldEdit& AccountEdit() const;
+    [[nodiscard]] const Ui::OldEdit& PasswordEdit() const;
+
+    // Where the window's document puts each place (window, account, password, ok and cancel), which the clicks and
+    // Bounds read; the original's boxes where it has none.
+    void SetZones(Ui::WindowZones zones);
 
     // 0x6418b0 in the step, with what was typed since the previous step. Typing goes in with or without the UI
-    // focus; clicks, Enter and Esc, only with it. Tab plays the turn's click (sound 0x19, 0x4b4f50). `clipboard`
-    // is for the EDITs' Ctrl+V, C and X.
+    // focus; clicks, Enter and Esc, only with it. Without the turn's keys, neither typing nor Enter nor Esc goes in.
+    // Tab plays the turn's click (sound 0x19, 0x4b4f50). `clipboard` is for the EDITs' Ctrl+V, C and X.
     std::optional<LoginRequest> Step(const Input::InputState& input, Core::PixelSize screen, Ui::NewUiTurn turn = {},
                                      Platform::IClipboard* clipboard = nullptr);
-    // Sets the normal blend (Q-C80) and draws the background, the fields, the buttons, the two EDITs with
-    // 0x468320 (0x469350, at 0x6419d2: the text, the password with asterisks, the selection, the caret and
-    // ES_AUTOHSCROLL), the labels and the title. The EDITs measure with the font the DC has (`context.dcFont`) and
-    // the labels leave it at 0x5763560 with the colors in white and 0 (0x641a7a..0x641a9b).
-    void Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize screen);
+    // 0x641990's reads and writes, in their order, without drawing: the two EDITs with 0x468320 (0x469350, at 0x6419d2:
+    // each one's draw count, the caret's height, the first column in view) and the labels leaving the DC's font at
+    // 0x5763560 with the colors in white and 0 (0x641a7a..0x641a9b). The EDITs measure with the font the DC has
+    // (`context.dcFont`). The window is open.
+    [[nodiscard]] LoginView View(const Ui::OldWindowDrawContext& context, Core::PixelSize screen);
 
 private:
     [[nodiscard]] Ui::OldEdit& Focused();
@@ -142,5 +153,6 @@ private:
     Ui::Button m_cancel;
     std::string m_title;
     LoginLayout m_layout;
+    Ui::OpenWindowZones m_zones;
 };
 } // namespace Client::FrontEnd

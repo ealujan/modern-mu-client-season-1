@@ -3,7 +3,10 @@
 #include "App/CommandLineSystem.h"
 #include "App/CommandLineValues.h"
 #include "App/FrameRateMeter.h"
+#include "App/SkinBuild.h"
 #include "Kernel/LoopTiming.h"
+#include "Render/InterfaceScale.h"
+#include "Render/RenderScale.h"
 #include "Core/Expected.h"
 
 #include <CLI/App.hpp>
@@ -44,11 +47,12 @@ template <typename Text> std::span<const Text> UpToDoubleDash(std::span<const Te
 }
 
 // Not add_option(name, text): CLI11 2.7 turns "" into nullopt, and "" must stay a wrong value.
-void AddValue(CLI::App& app, std::string_view name, std::optional<std::string>& text, std::string_view typeName,
-              const std::string& help)
+CLI::Option* AddValue(CLI::App& app, std::string_view name, std::optional<std::string>& text, std::string_view typeName,
+                      const std::string& help)
 {
-    app.add_option_function<std::string>(
-           std::string(name), [&text](const std::string& value) { text = value; }, help)
+    return app
+        .add_option_function<std::string>(
+            std::string(name), [&text](const std::string& value) { text = value; }, help)
         ->type_name(std::string(typeName));
 }
 
@@ -66,6 +70,8 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
     AddFlag(app, OptionNames::AutoLogin, texts.autoLogin,
             "Pick the first server and log in with MU_CLIENT_ACCOUNT and MU_CLIENT_PASSWORD, without the UI "
             "(needs a server)");
+    AddFlag(app, OptionNames::AutoEnter, texts.autoEnter,
+            "Enter the world with the first character once the selection has its list, without clicks");
     AddValue(app, OptionNames::Config, texts.configPath, "PATH", "Read this config instead of muret-client.ini");
     AddValue(app, OptionNames::Data, texts.dataPath, "PATH",
              "The original client's data folder, instead of [Data] Path");
@@ -74,14 +80,33 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
              "The window's size, instead of [Video] Width and Height");
     AddValue(app, OptionNames::DisplayMode, texts.displayMode, "MODE",
              "windowed, borderless (over the desktop, at its size) or fullscreen");
-    AddValue(app, OptionNames::Pacing, texts.pacing, "MODE", "original (the default) or smooth (60 FPS, experimental)");
-    AddValue(app, OptionNames::VSync, texts.vsync, "MODE", "on, adaptive or off; original pacing takes only off");
+    AddValue(app, OptionNames::VSync, texts.vsync, "MODE", "on (the default), adaptive or off");
+    AddValue(app, OptionNames::Renderer, texts.renderer, "MODE",
+             "opengl (the default), gpu (SDL's GPU API) or auto, instead of [Video] Renderer");
     AddValue(app, OptionNames::MaxFps, texts.maxFps, "N",
              std::format("The FPS cap with VSync off: 0 (none) or {} to {}", Client::Kernel::MinFpsLimit,
                          Client::Kernel::MaxFpsLimit));
+    AddValue(app, OptionNames::RenderScale, texts.renderScale, "N",
+             std::format("The share of the window the 3D is drawn at, {} to {} (SDL GPU), instead of [Video] "
+                         "RenderScale",
+                         Client::Render::MinRenderScalePercent, Client::Render::MaxRenderScalePercent));
+    AddValue(app, OptionNames::Sharpness, texts.sharpness, "N",
+             std::format("How much FSR 1 sharpens the 3D, {} to {} (SDL GPU), instead of [Video] Sharpness",
+                         Client::Render::MinSharpnessPercent, Client::Render::MaxSharpnessPercent));
+    AddValue(app, OptionNames::InterfaceScale, texts.interfaceScale, "N",
+             std::format("How much the interface grows or shrinks, {} to {}, instead of [Video] InterfaceScale",
+                         Client::Render::MinInterfaceScalePercent, Client::Render::MaxInterfaceScalePercent));
     AddValue(app, OptionNames::Trigonometry, texts.trigonometry, "MODE",
              "x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact ones, the same on "
              "every CPU), instead of [Math] Trigonometry");
+    CLI::Option* const skin =
+        AddValue(app, OptionNames::Skin, texts.skin, "NAME",
+                 "The skin of Client/assets/Interface/skins the interface's windows come from, instead of the build's");
+    // A player's build reads no skin folder: --skin is not in its help, and ReadOptions turns it down.
+    if (!Client::App::SkinFolderBuild)
+    {
+        skin->group("");
+    }
     AddFlag(app, OptionNames::Stats, texts.stats,
             std::format("Print the FPS and the steps per second every {} s",
                         std::chrono::duration_cast<std::chrono::seconds>(Client::App::StatsInterval).count()));

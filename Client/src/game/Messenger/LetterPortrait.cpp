@@ -12,6 +12,7 @@
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Kernel/CharacterAppearance.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ModelBatch.h"
 #include "Models/Animation.h"
 #include "Models/LogicalAccess.h"
@@ -58,6 +59,7 @@
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/matrix_transform.hpp>
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -701,11 +703,24 @@ Render::Pass3D PortraitPass(Core::PixelSize screen, const Ui::OldWindowBase& bas
     return pass;
 }
 
-Render::Pass3D PlaceThePortrait(LetterPortrait& portrait, const Ui::OldPortraitPart& part, Core::PixelSize screen)
+Render::Pass3D PortraitPass(const Render::CanvasTransform& canvas, const Ui::OldWindowBase& base,
+                            const Kernel::ActorState& actor)
+{
+    const Render::CanvasTransform drawn = canvas.AtDrawnSize();
+    Render::Pass3D pass = PortraitPass(drawn.area, base, actor);
+    const glm::vec2 shift = drawn.GlShift();
+    pass.viewport.x += static_cast<std::int32_t>(shift.x);
+    pass.viewport.y += static_cast<std::int32_t>(shift.y);
+    pass.screen = canvas.screen;
+    return pass;
+}
+
+Render::Pass3D PlaceThePortrait(LetterPortrait& portrait, const Ui::OldPortraitPart& part,
+                                const Render::CanvasTransform& canvas)
 {
     Kernel::ActorState& actor = portrait.actor;
     // 0x4957a4..0x4958c6.
-    Render::Pass3D pass = PortraitPass(screen, part.base, actor);
+    Render::Pass3D pass = PortraitPass(canvas, part.base, actor);
     // 0x495849: 0x620370 stores the identity modelview at 0x7d366f0, the billboards' camera, and nobody sets it again
     // until the next world pass. In MuRet each billboard draw reads its pass's view, and the portrait draws none.
     // 0x4958cc..0x4958df.
@@ -724,7 +739,7 @@ Render::Pass3D PlaceThePortrait(LetterPortrait& portrait, const Ui::OldPortraitP
 }
 
 Core::Expected<Render::Pass3D, std::string> PrepareThePortraitDraw(LetterPortrait& portrait, Ui::OldPortraitPart& part,
-                                                                   Core::PixelSize screen,
+                                                                   const Render::CanvasTransform& canvas,
                                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::ActorState& actor = portrait.actor;
@@ -764,7 +779,7 @@ Core::Expected<Render::Pass3D, std::string> PrepareThePortraitDraw(LetterPortrai
         if (!helped.HasValue())
             return Core::Unexpected(helped.Error());
     }
-    return PlaceThePortrait(portrait, part, screen);
+    return PlaceThePortrait(portrait, part, canvas);
 }
 
 Core::Expected<void, std::string> DrawThePortraitModel(LetterPortrait& portrait, const Render::Pass3D& pass,
@@ -903,7 +918,7 @@ Core::Expected<void, std::string> DrawTheLetterPortrait(Ui::OldPortraitPart& par
     if (!part.actor)
         return Core::Unexpected(std::string("0x497c10: el retrato sin su personaje (Scenes::LetterPortrait)"));
     LetterPortrait& portrait = *std::static_pointer_cast<LetterPortrait>(part.actor);
-    auto prepared = PrepareThePortraitDraw(portrait, part, draw.hud.sprites.Screen(), resources);
+    auto prepared = PrepareThePortraitDraw(portrait, part, draw.hud.sprites.ActiveCanvas(), resources);
     if (!prepared.HasValue())
         return Core::Unexpected(prepared.Error());
     if (auto drawn = DrawThePortraitModel(portrait, prepared.Value(), draw, resources); !drawn.HasValue())

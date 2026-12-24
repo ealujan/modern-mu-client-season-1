@@ -48,7 +48,8 @@ struct ENGINE_API Pass3D
     // The camera's, without the × 1.4.
     float farPlane = 0.0f;
     // The rows the viewport reaches below the original's picture, on an anchored screen (ADR 0031): the picture keeps
-    // the top `viewport.w − extendedBelow` rows as 0x620db0's, and the frustum goes on below. 0 at the five sizes.
+    // the top `viewport.w − extendedBelow` rows as 0x620db0's, and the frustum goes on below. 0 when the picture fills
+    // the viewport.
     std::int32_t extendedBelow = 0;
     // glClear(GL_DEPTH_BUFFER_BIT) when the pass starts with the material (ModelBatch::Begin with initializeMaterial):
     // only the card portrait's (0x495949), which clears the world's depth before its model.

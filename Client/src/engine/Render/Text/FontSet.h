@@ -50,10 +50,14 @@ enum class FontKind : std::uint8_t
 // by the largest of 800, 1,024 and 1,280 not above the width (10 below 800), grown in proportion to 1,280's past it.
 [[nodiscard]] ENGINE_API int AnchoredFontHeight(FontKind font, int textWidth);
 
-// The step and the heights on `layout`: Original, the functions above on the screen's width; Anchored, the anchored
-// ones on its TextWidth.
+// The step and the heights on `layout`: the anchored ones on its TextWidth (ADR 0032).
 [[nodiscard]] ENGINE_API int FontStepFor(const ScreenLayout& layout);
 [[nodiscard]] ENGINE_API int FontHeightFor(FontKind font, const ScreenLayout& layout);
+
+// How many times 1,024's letters `font`'s are on `layout`: past 1,024 the anchored height over 1,024's (19 / 13 for the
+// normal font at 1920 × 1080), and 1 up to 1,024, where the letters are the original's own for the width. A width
+// measured on `layout` and divided by it is the width at 1,024's letters, for what the original decides by pixels.
+[[nodiscard]] ENGINE_API float LetterGrowth(FontKind font, const ScreenLayout& layout);
 
 // Whether CreateFontA asks for weight 700 (FW_BOLD) rather than 400 (FW_NORMAL).
 [[nodiscard]] ENGINE_API bool IsBold(FontKind font);

@@ -28,24 +28,33 @@ inline constexpr Render::TextureSlot CursorPushSlot{3};
 // follows outside (08, P-C27 g). A position that is not a number or an empty screen gives 0.
 [[nodiscard]] GAME_API Point MouseInReferenceUnits(const Input::InputState& input, Core::PixelSize screen);
 
-// The mouse on the canvas a piece is drawn on (ADR 0031), so its hit tests read what it draws. Original, Stretch and
-// Projected: the overload above. Anchored: (pixel − offset) / s, floored, from the same low words; left of the canvas
+// The mouse on the canvas a piece is drawn on (ADR 0031), so its hit tests read what it draws. Stretch and
+// Projected: the overload above. The others: (pixel − offset) / s, floored, from the same low words; left of the canvas
 // it is negative.
 [[nodiscard]] GAME_API Point MouseInReferenceUnits(const Input::InputState& input, const Render::ScreenLayout& layout,
                                                    Render::Canvas canvas);
 
-// The mouse pixel the world's ray goes through: 0x620480's round trip through 640 × 480 in Original, and the pixel
-// itself on an anchored screen, whose world fills it.
-[[nodiscard]] GAME_API Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input,
-                                                               const Render::ScreenLayout& layout);
+// The mouse on a canvas's transform: (pixel − offset) / scale, floored, from the same low words.
+[[nodiscard]] GAME_API Point MouseInReferenceUnits(const Input::InputState& input,
+                                                   const Render::CanvasTransform& transform);
+
+// The mouse pixel the world's ray goes through: the pixel itself, since the world fills the screen (ADR 0031).
+[[nodiscard]] GAME_API Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input);
 
 // 0x5ac7da: the 24 × 24 cursor at (x − 2, y − 2) of 640 × 480, scaled in size and position, whole and without alpha;
 // with the left button down (0x7d36874, which in login and selection only WM_LBUTTONDOWN and WM_LBUTTONUP write), the
 // CursorPush (0x5ac76e). The other cursors (4 to 0xa, 0x65a and 0x68d) are the game's: chosen by 0x6c8e28 to
 // 0x6c8e34, 0x78abb0c, 0x78abb20, 0x7d3a10c and 0x77f3b5c, which in login and selection are −1 or 0, and
 // 0x659290(0x200) at 0x5ac61c, which is false in selection and unverified in login (08, P-C27 h).
-[[nodiscard]] GAME_API Render::OriginalQuad CursorQuad(Point mouse, bool leftDown);
+// MuRet: `widthScale` (CursorWidthScale) narrows it so it stays square on any screen.
+[[nodiscard]] GAME_API Render::OriginalQuad CursorQuad(Point mouse, bool leftDown, float widthScale = 1.0f);
 
-// 0x620a00(1), glColor3f(1, 1, 1) and CursorQuad's quad with `input`'s mouse and button.
+// MuRet (Emanuel, 2026-12-11): what a cursor's width and the x of its place around the mouse are multiplied by so it
+// stays square on `screen`, (H / 480) / (W / 640): exactly 1 on a 4:3 screen (the original's quads) and on an empty
+// one, 0.75 at 1920 × 1080, where 640 × 480 units would draw it a third wider than tall.
+[[nodiscard]] GAME_API float CursorWidthScale(Core::PixelSize screen);
+
+// 0x620a00(1), glColor3f(1, 1, 1) and CursorQuad's quad with `input`'s mouse and button, square on the batch's
+// screen.
 GAME_API void DrawGameCursor(Render::SpriteBatch& sprites, const Input::InputState& input, Core::PixelSize screen);
 } // namespace Client::Ui

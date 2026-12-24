@@ -1,4 +1,6 @@
 #include "Pets/GamePetWindow.h"
+#include "Kernel/WindowLayouts.h"
+#include "Pets/PetView.h"
 #include "Pets/PetWindowState.h"
 
 #include "Core/Expected.h"
@@ -23,11 +25,16 @@
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/GuiParity.h"
+#include "support/ScopedInterfaceScale.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -41,18 +48,19 @@
 
 using Client::Render::PackedColor;
 
-// The pet window draw and the raven HUD (CL9 milestone 4; 06 § El A9 de las mascotas, "La ventana de la mascota"):
-// 0x424160 with 0x4249a0, 0x424e40, 0x416670, 0x4149b0 and the raven's vtable + 0xc (0x418460), at 640 × 480. The
-// texts are invented and are 6 columns per letter.
+// The pet window's and the raven label's turn (CL9 milestone 4; 06 § El A9 de las mascotas, "La ventana de la
+// mascota"): 0x424160 with 0x4249a0, 0x424e40, 0x416670, 0x4149b0 and the raven's vtable + 0xc (0x418460), at 640 ×
+// 480: the view its documents get, with its rand() and its writes of the DC. The drawing is checked against the
+// recorded quads by test_season1_pet. The texts are invented and are 6 columns per letter.
 namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
 using Client::Models::OwnRecordCloseRandoms;
-using Client::Render::BlendMode;
-using Client::Render::Color;
+using Client::Pets::PetContent;
+using Client::Pets::PetLayer;
+using Client::Pets::PetView;
 using Client::Render::SpriteBatch;
-using Client::Render::SpriteVertex;
 using Client::Render::Text::FontKind;
 using Client::Ui::GameHudContext;
 
@@ -60,11 +68,6 @@ constexpr Client::Core::PixelSize Screen640{640, 480};
 constexpr std::uint32_t Seed = 0x5eed4243u;
 constexpr std::int32_t Lorencia = 0;
 constexpr std::int32_t Devias = 2;
-// The window always goes beside the character window: 0x104.
-constexpr float Left = 260.0f;
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr int NoTexture = -1;
-constexpr int Marker = -2;
 // 0x414fd4: the horse damage skill, with 20 damage (+0x21): 20 and 30 more.
 constexpr std::uint8_t HorseSkill = 0x3e;
 constexpr std::uint8_t HorseSkillDamage = 20;
@@ -78,61 +81,6 @@ std::map<std::size_t, std::string> PetTexts()
             {1219, "Libre"},       {1220, "Junto"},       {1221, "Ataca"},       {1222, "Ayuda"},
             {1223, "ayuda libre"}, {1224, "ayuda junto"}, {1225, "ayuda ataca"}, {1226, "ayuda ayuda"},
             {1233, "Sin %s"},      {1234, "Cetro +%d%%"}};
-}
-
-struct DrawnQuad
-{
-    int slot = NoTexture;
-    BlendMode blend = BlendMode::Alpha;
-    Color color{};
-    SpriteVertex first{};
-    SpriteVertex third{};
-};
-
-std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        int slot = NoTexture;
-        if (command.texture == Client::Tests::TextMarkerSlot)
-            slot = Marker;
-        else if (command.texture)
-            slot = command.texture->value;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            quads.push_back(DrawnQuad{.slot = slot,
-                                      .blend = command.blend,
-                                      .color = vertices[first].color,
-                                      .first = vertices[first],
-                                      .third = vertices[first + 2]});
-        }
-    }
-    return quads;
-}
-
-// The corners in GL pixels (H − (y + h) · ry).
-void ExpectQuadAt(const DrawnQuad& quad, int slot, float x, float y, float width, float height)
-{
-    constexpr float Tolerance = 1e-3f;
-    EXPECT_EQ(quad.slot, slot);
-    EXPECT_NEAR(quad.first.x, x, Tolerance);
-    EXPECT_NEAR(quad.first.y, 480.0f - y, Tolerance);
-    EXPECT_NEAR(quad.third.x, x + width, Tolerance);
-    EXPECT_NEAR(quad.third.y, 480.0f - y - height, Tolerance);
-}
-
-std::vector<DrawnQuad> QuadsWith(const std::vector<DrawnQuad>& quads, int slot)
-{
-    std::vector<DrawnQuad> found;
-    for (const DrawnQuad& quad : quads)
-    {
-        if (quad.slot == slot)
-            found.push_back(quad);
-    }
-    return found;
 }
 
 Client::Tables::SkillTable HorseSkills()
@@ -169,7 +117,24 @@ protected:
         return m_world->OwnCharacter();
     }
 
+    // The turn with the mouse at (x, y): the view the documents get in m_view, and the layers shown in m_shown.
     Client::Core::Expected<void, std::string> Draw(std::int32_t x = 0, std::int32_t y = 0)
+    {
+        m_shown.clear();
+        m_view = {};
+        States().petWindow.ports = Client::Pets::PetPorts{
+            .show = [this](PetLayer layer, const PetView& view) -> std::optional<Client::Kernel::PetLayout>
+            {
+                if (layer == PetLayer::Window ? view.characterOpen : view.ravenShown)
+                    m_shown.push_back(layer);
+                m_view = view;
+                return std::nullopt;
+            }};
+        return Turn(x, y);
+    }
+
+    // The turn with the ports the window has.
+    Client::Core::Expected<void, std::string> Turn(std::int32_t x = 0, std::int32_t y = 0)
     {
         Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = Hero();
@@ -227,14 +192,13 @@ protected:
         return raven;
     }
 
-    const Client::Tests::RecordedText* TextNamed(const std::string& text) const
+    // The column as the view holds it: each line's text and top.
+    [[nodiscard]] std::vector<std::pair<std::string, int>> Lines() const
     {
-        for (const auto& recorded : m_text.texts)
-        {
-            if (recorded.text == text)
-                return &recorded;
-        }
-        return nullptr;
+        std::vector<std::pair<std::string, int>> lines;
+        for (const Client::Pets::PetLine& line : m_view.lines)
+            lines.emplace_back(line.text, line.top);
+        return lines;
     }
 
     void ExpectRandoms(std::uint32_t count)
@@ -248,24 +212,27 @@ protected:
     CrtRandom m_random{Seed};
     std::optional<Client::Audio::SoundId> m_sound{};
     SpriteBatch m_sprites;
+    PetView m_view;
+    std::vector<PetLayer> m_shown;
     Client::Tests::RecordingTextDrawer m_text;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(PetTexts());
     Client::Tables::SkillTable m_skills = HorseSkills();
 };
 
-// 0x4249a6..0x424d9f: with the character window closed, 0x723911 at 0 and nothing else; no raven, no rand().
+// 0x4249a6..0x424d9f: with the character window closed, 0x723911 at 0 and nothing else; no layer is drawn, no raven,
+// no rand().
 TEST_P(GamePetWindowTest, WithTheCharacterClosedItOnlyClearsTheWindow)
 {
     m_world->Panels().delegated.pet = 2;
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(m_world->Panels().delegated.pet, 0);
-    EXPECT_TRUE(QuadsOf(m_sprites).empty());
-    EXPECT_TRUE(m_text.texts.empty());
+    EXPECT_FALSE(m_view.characterOpen);
+    EXPECT_TRUE(m_shown.empty());
     EXPECT_EQ(m_random.State(), Seed);
 }
 
-// 0x4249bf..0x424a82: with the character window open and the pet window closed, the button (pet1.jpg, 0x65d) at
-// (535, 395) and, with the mouse in [0x217, 0x22f) × [0x18b, 0x1a3), its help (1217) at (0x217, 0x17e).
+// 0x4249bf..0x424a82: with the character window open and the pet window closed, the button and, with the mouse in
+// [0x217, 0x22f) × [0x18b, 0x1a3), its help (1217).
 TEST_P(GamePetWindowTest, TheButtonAndItsHelp)
 {
     m_world->Panels().character = 1;
@@ -274,20 +241,15 @@ TEST_P(GamePetWindowTest, TheButtonAndItsHelp)
          {std::pair{0x216, 0x18b}, std::pair{0x22f, 0x18b}, std::pair{0x217, 0x18a}, std::pair{0x217, 0x1a3}})
     {
         SCOPED_TRACE(testing::Message() << x << ", " << y);
-        m_sprites.Begin(Screen640);
-        m_text.texts.clear();
         ASSERT_TRUE(Draw(x, y).HasValue());
-        const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-        ASSERT_EQ(quads.size(), 1U);
-        ExpectQuadAt(quads[0], 0x65d, 535.0f, 395.0f, 24.0f, 24.0f);
-        EXPECT_FLOAT_EQ(quads[0].third.u, 0.75f);
-        EXPECT_TRUE(m_text.texts.empty());
+        EXPECT_EQ(m_shown, std::vector<PetLayer>{PetLayer::Window});
+        EXPECT_TRUE(m_view.characterOpen);
+        EXPECT_FALSE(m_view.windowOpen);
+        EXPECT_FALSE(m_view.buttonHelp.shown);
     }
     ASSERT_TRUE(Draw(0x22e, 0x1a2).HasValue());
-    ASSERT_EQ(m_text.texts.size(), 1U);
-    EXPECT_EQ(m_text.texts[0].text, "Bicho");
-    EXPECT_EQ(m_text.texts[0].x, 0x217);
-    EXPECT_EQ(m_text.texts[0].y, 0x17e);
+    EXPECT_TRUE(m_view.buttonHelp.shown);
+    EXPECT_EQ(m_view.buttonHelp.text, "Bicho");
     EXPECT_EQ(m_world->Hud().dcFont, FontKind::Normal);
     EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffffffffu});
     EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{});
@@ -295,99 +257,40 @@ TEST_P(GamePetWindowTest, TheButtonAndItsHelp)
     EXPECT_EQ(m_random.State(), Seed);
 }
 
-// 0x424a88..0x424e2b and 0x424e40: the horse tab with the horse. The open button (pet2.jpg), the background, the raven
-// tab in gray and the horse tab in white, the lines and the frame, the close button, the title and the names; then
-// Level_box, the name and 0x4149b0's lines with skill 0x3e's damage. Three own record accesses (the scepter, the damage
-// and the leadership) and the skill entry.
+// 0x424a88..0x424e2b and 0x424e40: the horse tab with the horse: the title and the names, the name and 0x4149b0's lines
+// with skill 0x3e's damage. Three own record accesses (the scepter, the damage and the leadership) and the skill entry.
 TEST_P(GamePetWindowTest, TheHorseTabWithTheHorse)
 {
     OpenTheWindow(0);
     GiveTheHorse();
     ASSERT_TRUE(Draw().HasValue());
 
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_GE(quads.size(), 15U);
-    ExpectQuadAt(quads[0], 0x65e, 535.0f, 395.0f, 24.0f, 24.0f);
-    ExpectQuadAt(quads[1], 0x104, Left, 0.0f, 190.0f, 256.0f);
-    ExpectQuadAt(quads[2], 0x105, Left, 256.0f, 190.0f, 177.0f);
-    ExpectQuadAt(quads[3], 0x646, Left + 60.0f, 67.0f, 49.0f, 16.0f);
-    EXPECT_EQ(quads[3].color, (Color{0.6f, 0.6f, 0.6f, 1.0f}));
-    EXPECT_FLOAT_EQ(quads[3].third.u, 0.765625f);
-    ExpectQuadAt(quads[4], 0x646, Left + 15.0f, 63.0f, 49.0f, 20.0f);
-    EXPECT_EQ(quads[4].color, White);
-    ExpectQuadAt(quads[5], 0x117, Left, 80.0f, 190.0f, 10.0f);
-    ExpectQuadAt(quads[6], 0x117, Left, 380.0f, 190.0f, 10.0f);
-    EXPECT_FLOAT_EQ(quads[6].third.v, 0.625f);
-    ExpectQuadAt(quads[7], NoTexture, Left + 12.0f, 90.0f, 166.0f, 1.0f);
-    EXPECT_EQ(quads[7].color, (Color{0.9f, 0.9f, 0.6f, 1.0f}));
-    ExpectQuadAt(quads[8], NoTexture, Left + 12.0f, 380.0f, 166.0f, 1.0f);
-    ExpectQuadAt(quads[9], NoTexture, Left + 12.0f, 90.0f, 1.0f, 290.0f);
-    ExpectQuadAt(quads[10], NoTexture, Left + 178.0f, 90.0f, 1.0f, 291.0f);
-    ExpectQuadAt(quads[11], 0x118, Left + 25.0f, 395.0f, 24.0f, 24.0f);
-    EXPECT_EQ(quads[11].blend, BlendMode::Alpha);
-    for (std::size_t marker = 12; marker < 15; ++marker)
-        EXPECT_EQ(quads[marker].slot, Marker);
-    ExpectQuadAt(quads[15], 0xf5, Left + 13.0f, 96.0f, 75.0f, 21.0f);
-    EXPECT_FLOAT_EQ(quads[15].third.u, 0.5859375f);
-
-    // The durability bar: the 145 × 8 background and the filled part, 37 · 1/255 · 143, 6 high.
-    const std::vector<DrawnQuad> bars = QuadsWith(quads, NoTexture);
-    ASSERT_EQ(bars.size(), 6U);
-    ExpectQuadAt(bars[4], NoTexture, Left + 24.0f, 135.0f, 145.0f, 8.0f);
-    EXPECT_EQ(bars[4].color, (Color{0.2f, 0.0f, 0.0f, 1.0f}));
-    const float filled = static_cast<float>(37.0 * static_cast<double>(1.0f / 255.0f) * 143.0);
-    ExpectQuadAt(bars[5], NoTexture, Left + 25.0f, 136.0f, filled, 6.0f);
-    EXPECT_EQ(bars[5].color, (Color{0.88235295f, 0.05882353f, 0.0f, 1.0f}));
-
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 10U);
-    // The title in the 120 box and the tab names, in bold.
-    EXPECT_EQ(texts[0].text, "Bicho");
-    EXPECT_EQ(texts[0].x, 0x104 + 0x23);
-    EXPECT_EQ(texts[0].columns, 120);
-    EXPECT_EQ(texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
-    EXPECT_EQ(texts[1].text, "Corcel");
-    EXPECT_EQ(texts[1].x, 0x104 + 0x28 - 18);
-    EXPECT_EQ(texts[1].y, 0x46);
-    EXPECT_EQ(texts[2].text, "Bicho");
-    EXPECT_EQ(texts[2].x, 0x104 + 0x55 - 15);
-    EXPECT_EQ(texts[3].text, "Corcel");
-    EXPECT_EQ(texts[3].x, 0x104 + 0x55 - 18);
-    EXPECT_EQ(texts[3].y, 0x14);
-    EXPECT_EQ(texts[3].style.font, FontKind::Bold);
-    // The level centered in the 70 box, and the lines every 15 in the 145 one.
-    EXPECT_EQ(texts[4].text, "Nivel 3");
-    EXPECT_EQ(texts[4].x, 0x104 + 0xe);
-    EXPECT_EQ(texts[4].y, 100);
-    EXPECT_EQ(texts[4].columns, 70);
-    EXPECT_EQ(texts[4].style.colors.text, PackedColor{0xff67bfdfu});
-    EXPECT_EQ(texts[4].style.colors.background, PackedColor{});
-    const std::vector<std::pair<std::string, int>> lines{{"Vida 37/255", 120},
-                                                         {"Exp 1234/5678", 150},
-                                                         {"Golpe 120~180 (9)", 165},
-                                                         {"Velocidad 7", 180},
-                                                         {"Mando 230", 195}};
-    for (std::size_t line = 0; line < lines.size(); ++line)
-    {
-        SCOPED_TRACE(lines[line].first);
-        EXPECT_EQ(texts[line + 5].text, lines[line].first);
-        EXPECT_EQ(texts[line + 5].x, 0x104 + 0x18);
-        EXPECT_EQ(texts[line + 5].y, lines[line].second);
-        EXPECT_TRUE(texts[line + 5].windowed);
-        EXPECT_EQ(texts[line + 5].columns, 145);
-        EXPECT_EQ(texts[line + 5].firstColumn, 0);
-        EXPECT_EQ(texts[line + 5].style.colors.background, PackedColor{0x80000000u});
-    }
+    EXPECT_TRUE(m_view.windowOpen);
+    EXPECT_EQ(m_view.tab, 0);
+    EXPECT_EQ(m_view.title, "Bicho");
+    EXPECT_EQ(m_view.horseName, "Corcel");
+    EXPECT_EQ(m_view.content, PetContent::Horse);
+    EXPECT_EQ(m_view.name, "Corcel");
+    EXPECT_EQ(m_view.level, "Nivel 3");
+    EXPECT_EQ(Lines(), (std::vector<std::pair<std::string, int>>{{"Vida 37/255", 120},
+                                                                 {"Exp 1234/5678", 150},
+                                                                 {"Golpe 120~180 (9)", 165},
+                                                                 {"Velocidad 7", 180},
+                                                                 {"Mando 230", 195}}));
     // Without the leadership it asks for (3 · 15 + 185), in red.
-    EXPECT_EQ(texts[9].style.colors.text, PackedColor{0xff3c3cdcu});
-    EXPECT_EQ(texts[8].style.colors.text, PackedColor{0xffe6e6e6u});
+    ASSERT_EQ(m_view.lines.size(), 5U);
+    EXPECT_TRUE(m_view.lines[4].lacking);
+    EXPECT_FALSE(m_view.lines[3].lacking);
+    // The durability bar: 37 · 1/255 · 143 of its 145 × 8 background, from the life's line.
+    EXPECT_EQ(m_view.durabilityTop, 135.0f);
+    EXPECT_EQ(m_view.durabilityWidth, static_cast<float>(37.0 * static_cast<double>(1.0f / 255.0f) * 143.0));
+    EXPECT_FALSE(m_view.commandsShown);
     EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffe6e6e6u});
     ExpectRandoms(3 * OwnRecordCloseRandoms + SkillCloseRandoms);
 }
 
 // 0x414bdd..0x414d21 and 0x415321..0x415336: with a scepter (something in slot 0), its % in one more line, which type 1
-// does not add to the damage (Q-C1040); with enough leadership (+0x36 + +0x20), the line in the others' gray.
+// does not add to the damage (Q-C1040); with enough leadership (+0x36 + +0x20), the line is not lacking.
 TEST_P(GamePetWindowTest, TheScepterLineAndEnoughLeadership)
 {
     OpenTheWindow(0);
@@ -397,113 +300,59 @@ TEST_P(GamePetWindowTest, TheScepterLineAndEnoughLeadership)
     Own().leadership = 200;
     Own().word36 = 30;
     ASSERT_TRUE(Draw().HasValue());
-    const auto* scepter = TextNamed("Cetro +25%");
-    ASSERT_NE(scepter, nullptr);
-    EXPECT_EQ(scepter->y, 165);
-    const auto* damage = TextNamed("Golpe 120~180 (9)");
-    ASSERT_NE(damage, nullptr);
-    EXPECT_EQ(damage->y, 180);
-    const auto* leadership = TextNamed("Mando 230");
-    ASSERT_NE(leadership, nullptr);
-    EXPECT_EQ(leadership->y, 210);
-    EXPECT_EQ(leadership->style.colors.text, PackedColor{0xffe6e6e6u});
+    EXPECT_EQ(Lines(), (std::vector<std::pair<std::string, int>>{{"Vida 37/255", 120},
+                                                                 {"Exp 1234/5678", 150},
+                                                                 {"Cetro +25%", 165},
+                                                                 {"Golpe 120~180 (9)", 180},
+                                                                 {"Velocidad 7", 195},
+                                                                 {"Mando 230", 210}}));
+    ASSERT_EQ(m_view.lines.size(), 6U);
+    EXPECT_FALSE(m_view.lines[5].lacking);
     ExpectRandoms(3 * OwnRecordCloseRandoms + SkillCloseRandoms);
 }
 
-// 0x424f4d..0x424fb7: without the horse (another pet or none), "Sin Corcel" in the big bold font, in black at
-// (x + 0x5f, 0xdc) and in red at (x + 0x5e, 0xdb), centered. No accesses.
+// 0x424f4d..0x424fb7: without the horse (another pet or none), "Sin Corcel". No accesses.
 TEST_P(GamePetWindowTest, TheHorseTabWithoutTheHorse)
 {
     OpenTheWindow(0);
     Hero().pet.model = 0x1c12;
     ASSERT_TRUE(Draw().HasValue());
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 5U);
-    for (std::size_t text = 3; text < 5; ++text)
-    {
-        EXPECT_EQ(texts[text].text, "Sin Corcel");
-        EXPECT_EQ(texts[text].style.font, FontKind::BigBold);
-        EXPECT_EQ(texts[text].style.colors.background, PackedColor{});
-    }
-    EXPECT_EQ(texts[3].x, 0x104 + 0x5f - 30);
-    EXPECT_EQ(texts[3].y, 0xdc);
-    EXPECT_EQ(texts[3].style.colors.text, PackedColor{0xff000000u});
-    EXPECT_EQ(texts[4].x, 0x104 + 0x5e - 30);
-    EXPECT_EQ(texts[4].y, 0xdb);
-    EXPECT_EQ(texts[4].style.colors.text, PackedColor{0xff3c3cdcu});
-    EXPECT_TRUE(QuadsWith(QuadsOf(m_sprites), 0xf5).empty());
+    EXPECT_EQ(m_view.content, PetContent::NoHorse);
+    EXPECT_EQ(m_view.missing, "Sin Corcel");
+    EXPECT_TRUE(m_view.lines.empty());
+    EXPECT_EQ(m_world->Hud().dcFont, FontKind::BigBold);
+    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xff3c3cdcu});
     EXPECT_EQ(m_random.State(), Seed);
 }
 
-// 0x416670 and 0x4155c8..0x4157af: the raven tab with the raven: the two Level_box, the title (1214) in the 120 box,
-// type 0's lines (the damage without the skill), the orders title and their four icons with their text; then the
-// raven HUD. Two accesses: the leadership and the HUD.
+// 0x416670 and 0x4155c8..0x4157af: the raven tab with the raven: the title (1214), type 0's lines (the damage without
+// the skill), the orders' title and their four texts; then the raven's label. Two accesses: the leadership and the
+// label.
 TEST_P(GamePetWindowTest, TheRavenTabWithTheRaven)
 {
     OpenTheWindow(1);
     GiveTheRaven();
     ASSERT_TRUE(Draw().HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ExpectQuadAt(quads[3], 0x646, Left + 15.0f, 67.0f, 49.0f, 16.0f);
-    EXPECT_EQ(quads[3].color, (Color{0.6f, 0.6f, 0.6f, 1.0f}));
-    ExpectQuadAt(quads[4], 0x646, Left + 60.0f, 63.0f, 49.0f, 20.0f);
-    const std::vector<DrawnQuad> backs = QuadsWith(quads, 0xf5);
-    ASSERT_EQ(backs.size(), 2U);
-    ExpectQuadAt(backs[0], 0xf5, Left + 13.0f, 96.0f, 75.0f, 21.0f);
-    ExpectQuadAt(backs[1], 0xf5, Left + 13.0f, 236.0f, 75.0f, 21.0f);
-    // The four command.jpg icons and the HUD's order icon.
-    const std::vector<DrawnQuad> icons = QuadsWith(quads, 0x12c);
-    ASSERT_EQ(icons.size(), 5U);
-    for (std::size_t icon = 0; icon < 4; ++icon)
-    {
-        SCOPED_TRACE(icon);
-        ExpectQuadAt(icons[icon], 0x12c, Left + 24.0f, 260.0f + 28.0f * static_cast<float>(icon), 22.0f, 26.0f);
-        EXPECT_FLOAT_EQ(icons[icon].first.u, 0.125f * static_cast<float>(icon));
-        EXPECT_FLOAT_EQ(icons[icon].third.u, 0.125f * static_cast<float>(icon + 1));
-        EXPECT_FLOAT_EQ(icons[icon].third.v, 0.13671875f);
-    }
+    EXPECT_EQ(m_shown, (std::vector<PetLayer>{PetLayer::Window, PetLayer::Raven}));
+    EXPECT_EQ(m_view.tab, 1);
+    EXPECT_EQ(m_view.content, PetContent::Raven);
+    EXPECT_EQ(m_view.name, "Ave");
+    EXPECT_EQ(Lines(), (std::vector<std::pair<std::string, int>>{{"Vida 300/255", 120},
+                                                                 {"Exp 11/22", 150},
+                                                                 {"Golpe 40~60 (8)", 165},
+                                                                 {"Velocidad 5", 180},
+                                                                 {"Mando 215", 195}}));
+    EXPECT_TRUE(m_view.lines.back().lacking);
     // The durability bar, clamped to 255.
-    const std::vector<DrawnQuad> bars = QuadsWith(quads, NoTexture);
-    ASSERT_GE(bars.size(), 6U);
-    ExpectQuadAt(bars[5], NoTexture, Left + 25.0f, 136.0f, 143.0f, 6.0f);
-
-    const auto* title = TextNamed("Ave");
-    ASSERT_NE(title, nullptr);
-    EXPECT_EQ(title->x, 0x104 + 0x23);
-    EXPECT_EQ(title->y, 0x14);
-    EXPECT_EQ(title->columns, 120);
-    const auto* life = TextNamed("Vida 300/255");
-    ASSERT_NE(life, nullptr);
-    EXPECT_EQ(life->y, 120);
-    const auto* damage = TextNamed("Golpe 40~60 (8)");
-    ASSERT_NE(damage, nullptr);
-    EXPECT_EQ(damage->y, 165);
-    const auto* leadership = TextNamed("Mando 215");
-    ASSERT_NE(leadership, nullptr);
-    EXPECT_EQ(leadership->y, 195);
-    EXPECT_EQ(leadership->style.colors.text, PackedColor{0xff3c3cdcu});
-    const auto* orders = TextNamed("Ordenes");
-    ASSERT_NE(orders, nullptr);
-    EXPECT_EQ(orders->x, 0x104 + 0xe);
-    EXPECT_EQ(orders->y, 0xf0);
-    EXPECT_EQ(orders->columns, 70);
-    EXPECT_EQ(orders->style.colors.text, PackedColor{0xff67bfdfu});
-    EXPECT_EQ(orders->style.colors.background, PackedColor{0x0000000fu});
-    const std::vector<std::string> names{"Libre", "Junto", "Ataca", "Ayuda"};
-    for (std::size_t command = 0; command < names.size(); ++command)
-    {
-        const auto* name = TextNamed(names[command]);
-        ASSERT_NE(name, nullptr) << names[command];
-        EXPECT_EQ(name->x, 0x104 + 24 + 30);
-        EXPECT_EQ(name->y, 270 + 28 * static_cast<int>(command));
-        EXPECT_FALSE(name->windowed);
-        EXPECT_EQ(name->style.colors.text, PackedColor{0xffe6e6e6u});
-    }
-    EXPECT_EQ(TextNamed("Sin cuervo"), nullptr);
+    EXPECT_EQ(m_view.durabilityWidth, static_cast<float>(255.0 * static_cast<double>(1.0f / 255.0f) * 143.0));
+    EXPECT_TRUE(m_view.commandsShown);
+    EXPECT_EQ(m_view.commandsTitle, "Ordenes");
+    EXPECT_EQ(m_view.commands, (std::array<std::string, 4>{"Libre", "Junto", "Ataca", "Ayuda"}));
+    EXPECT_EQ(m_view.commandHelp, -1);
     ExpectRandoms(2 * OwnRecordCloseRandoms);
 }
 
-// 0x4157c5..0x415858: with the mouse over an icon, edges included, its help at the icon's corner.
+// 0x4157c5..0x415858: with the mouse over an icon, edges included, its help.
 TEST_P(GamePetWindowTest, TheRavenCommandsShowTheirHelp)
 {
     OpenTheWindow(1);
@@ -512,44 +361,34 @@ TEST_P(GamePetWindowTest, TheRavenCommandsShowTheirHelp)
                                std::pair{0x104 + 24, 371}})
     {
         SCOPED_TRACE(testing::Message() << x << ", " << y);
-        m_text.texts.clear();
         ASSERT_TRUE(Draw(x, y).HasValue());
-        for (const auto& text : m_text.texts)
-            EXPECT_EQ(text.text.find("ayuda"), std::string::npos) << text.text;
+        EXPECT_EQ(m_view.commandHelp, -1);
     }
-    for (const auto& [x, y, help] :
-         {std::tuple{0x104 + 24, 316, "ayuda ataca"}, std::tuple{0x104 + 24 + 22, 316 + 26, "ayuda ataca"},
-          std::tuple{0x104 + 30, 260, "ayuda libre"}})
+    for (const auto& [x, y, command, help] :
+         {std::tuple{0x104 + 24, 316, 2, "ayuda ataca"}, std::tuple{0x104 + 24 + 22, 316 + 26, 2, "ayuda ataca"},
+          std::tuple{0x104 + 30, 260, 0, "ayuda libre"}})
     {
         SCOPED_TRACE(help);
-        m_text.texts.clear();
         ASSERT_TRUE(Draw(x, y).HasValue());
-        const auto* found = TextNamed(help);
-        ASSERT_NE(found, nullptr);
-        EXPECT_EQ(found->x, 0x104 + 24);
-        EXPECT_EQ(found->y, help == std::string("ayuda libre") ? 260 : 316);
+        EXPECT_EQ(m_view.commandHelp, command);
+        EXPECT_EQ(m_view.commandHelpText, help);
     }
 }
 
-// 0x4241a0..0x424215: the raven tab without the raven, 1169 like the horse's "has none"; no HUD and no accesses.
+// 0x4241a0..0x424215: the raven tab without the raven, 1169 like the horse's "has none"; no label and no accesses.
 TEST_P(GamePetWindowTest, TheRavenTabWithoutTheRaven)
 {
     OpenTheWindow(1);
     GiveTheHorse();
     ASSERT_TRUE(Draw().HasValue());
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 5U);
-    EXPECT_EQ(texts[3].text, "Sin cuervo");
-    EXPECT_EQ(texts[3].x, 0x104 + 0x5f - 30);
-    EXPECT_EQ(texts[3].style.colors.text, PackedColor{0xff000000u});
-    EXPECT_EQ(texts[4].text, "Sin cuervo");
-    EXPECT_EQ(texts[4].y, 0xdb);
-    EXPECT_EQ(texts[4].style.colors.text, PackedColor{0xff3c3cdcu});
-    EXPECT_EQ(texts[4].style.font, FontKind::BigBold);
+    EXPECT_EQ(m_view.content, PetContent::NoRaven);
+    EXPECT_EQ(m_view.missing, "Sin cuervo");
+    EXPECT_FALSE(m_view.ravenShown);
+    EXPECT_EQ(m_shown, std::vector<PetLayer>{PetLayer::Window});
     EXPECT_EQ(m_random.State(), Seed);
 }
 
-// 0x418460 without the window: the bold name ending at _ftol(640 − 50 − 15) + 50, the bar (0x5a6af0) with slot 1's
+// 0x418460 without the window: the name ending at _ftol(640 − 50 − 15) + 50, the bar (0x5a6af0) with slot 1's
 // durability times 50 / 255 and the order 2 icon ((2 · 32 + 6) / 256, 3 / 256). With pet 0x1c12 to 0x1c16 or Fenrir,
 // 60 more to the left. One own record access.
 TEST_P(GamePetWindowTest, TheRavenHudWithoutTheWindow)
@@ -557,53 +396,40 @@ TEST_P(GamePetWindowTest, TheRavenHudWithoutTheWindow)
     GiveTheRaven();
     Own().equipment[1].durability = 102;
     ASSERT_TRUE(Draw().HasValue());
-    ASSERT_EQ(m_text.texts.size(), 1U);
-    EXPECT_EQ(m_text.texts[0].text, "Ave");
-    EXPECT_EQ(m_text.texts[0].x, 575 + 50 - 18);
-    EXPECT_EQ(m_text.texts[0].y, 4);
-    EXPECT_EQ(m_text.texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xffdcdcdcu});
-    EXPECT_EQ(m_text.texts[0].style.colors.background, PackedColor{0x80000000u});
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    const std::vector<DrawnQuad> icons = QuadsWith(quads, 0x12c);
-    ASSERT_EQ(icons.size(), 1U);
-    ExpectQuadAt(icons[0], 0x12c, 555.0f, 5.0f, 16.0f, 20.0f);
-    EXPECT_FLOAT_EQ(icons[0].first.u, 70.0f / 256.0f);
-    EXPECT_FLOAT_EQ(icons[0].first.v, 3.0f / 256.0f);
-    EXPECT_FLOAT_EQ(icons[0].third.u, 70.0f / 256.0f + 0.078125f);
-    // The bar: the filled part is 102 · 50 / 255 = 20, at (x + 2, 18).
-    const std::vector<DrawnQuad> bars = QuadsWith(quads, NoTexture);
-    ASSERT_FALSE(bars.empty());
-    ExpectQuadAt(bars.back(), NoTexture, 577.0f, 18.0f, 20.0f, 2.0f);
+    EXPECT_EQ(m_shown, std::vector<PetLayer>{PetLayer::Raven});
+    EXPECT_TRUE(m_view.ravenShown);
+    EXPECT_EQ(m_view.ravenName, "Ave");
+    EXPECT_EQ(m_view.ravenLeft, 575.0f);
+    EXPECT_EQ(m_view.ravenNameEnd, 625);
+    EXPECT_EQ(m_view.orderLeft, 555.0f);
+    EXPECT_EQ(m_view.orderU, 70.0f / 256.0f);
+    EXPECT_EQ(m_view.orderV, 3.0f / 256.0f);
+    EXPECT_EQ(m_view.gaugeFill, 20);
+    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffdcdcdcu});
+    EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{0x80000000u});
     ExpectRandoms(OwnRecordCloseRandoms);
 
-    m_sprites.Begin(Screen640);
-    m_text.texts.clear();
     Hero().pet.model = 0x1c37;
     ASSERT_TRUE(Draw().HasValue());
-    EXPECT_EQ(m_text.texts[0].x, 515 + 50 - 18);
-    ExpectQuadAt(QuadsWith(QuadsOf(m_sprites), 0x12c)[0], 0x12c, 495.0f, 5.0f, 16.0f, 20.0f);
+    EXPECT_EQ(m_view.ravenNameEnd, 565);
+    EXPECT_EQ(m_view.orderLeft, 495.0f);
 }
 
-// 0x41889a..0x418905: with the mouse over the icon (edges included, 12 × 20), the order's help (1219 + order) at
-// (_ftol(x), 25). With the inventory open, each world width draws two rand().
+// 0x41889a..0x418905: with the mouse over the icon (edges included, 12 × 20), the order's help (1219 + order). With the
+// inventory open, each world width draws two rand().
 TEST_P(GamePetWindowTest, TheRavenHudOrderHelpAndTheWorldWidth)
 {
     GiveTheRaven().order = 1;
     for (const auto& [x, y] : {std::pair{554, 10}, std::pair{568, 10}, std::pair{560, 4}, std::pair{560, 26}})
     {
         SCOPED_TRACE(testing::Message() << x << ", " << y);
-        m_text.texts.clear();
         ASSERT_TRUE(Draw(x, y).HasValue());
-        EXPECT_EQ(m_text.texts.size(), 1U);
+        EXPECT_FALSE(m_view.orderHelp.shown);
     }
-    m_text.texts.clear();
     ASSERT_TRUE(Draw(567, 25).HasValue());
-    ASSERT_EQ(m_text.texts.size(), 2U);
-    EXPECT_EQ(m_text.texts[1].text, "Junto");
-    EXPECT_EQ(m_text.texts[1].x, 555);
-    EXPECT_EQ(m_text.texts[1].y, 25);
-    EXPECT_EQ(m_world->Hud().dcFont, FontKind::Normal);
+    EXPECT_TRUE(m_view.orderHelp.shown);
+    EXPECT_EQ(m_view.orderHelp.text, "Junto");
+    EXPECT_EQ(m_view.orderLeft, 555.0f);
 
     // 0x5bb8d0 with the inventory alone: the NPC shop and the trade, two rand() each.
     m_random = CrtRandom(Seed);
@@ -617,13 +443,25 @@ TEST_P(GamePetWindowTest, TheCloseButtonShowsItsHelp)
     OpenTheWindow(0);
     Hero().pet.model = 0xffff;
     ASSERT_TRUE(Draw(0x104 + 25 + 23, 395).HasValue());
-    const auto* help = TextNamed("Cerrar");
-    ASSERT_NE(help, nullptr);
-    EXPECT_EQ(help->x, 0x104 + 25);
-    EXPECT_EQ(help->y, 382);
-    m_text.texts.clear();
+    EXPECT_TRUE(m_view.closeHelp.shown);
+    EXPECT_EQ(m_view.closeHelp.text, "Cerrar");
     ASSERT_TRUE(Draw(0x104 + 25 + 24, 395).HasValue());
-    EXPECT_EQ(TextNamed("Cerrar"), nullptr);
+    EXPECT_FALSE(m_view.closeHelp.shown);
+}
+
+// The turn leaves the batch as the ported window did, whatever blend and color it entered with.
+TEST_P(GamePetWindowTest, TheWindowLeavesTheBatchAlphaAndWhite)
+{
+    OpenTheWindow(0);
+    GiveTheHorse();
+    m_sprites.SetBlend(Client::Render::BlendMode::Opaque);
+    m_sprites.SetColor(Client::Render::Color{1.0f, 0.0f, 0.0f, 0.5f});
+
+    ASSERT_TRUE(Draw().HasValue());
+
+    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(m_sprites);
+    EXPECT_EQ(left.blend, Client::Render::BlendMode::Alpha);
+    EXPECT_EQ(left.color, (Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f}));
 }
 
 // Without Skill.bmd, the horse damage stops (0x414fd6); without a text, it stops with its address.
@@ -655,6 +493,30 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
     const auto noTexts = Client::Pets::DrawThePetWindow(context, panels, States().petWindow);
     ASSERT_FALSE(noTexts.HasValue());
     EXPECT_NE(noTexts.Error().find("0x424dfb"), std::string::npos) << noTexts.Error();
+}
+
+// The turn calls the label's port with the batch on RightTop, the screen's top edge (ADR 0031 decision 10). Where the
+// label's document lies is the scene's choice: test_character_family_scenes holds it.
+TEST_P(GamePetWindowTest, At75PercentTheLabelsPortIsCalledOnTheRightTopCanvas)
+{
+    const Client::Tests::ScopedInterfaceScale scale(75);
+    GiveTheRaven();
+    m_sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    std::vector<Client::Render::CanvasTransform> canvases;
+    States().petWindow.ports.show = [this, &canvases](PetLayer layer,
+                                                      const PetView&) -> std::optional<Client::Kernel::PetLayout>
+    {
+        if (layer == PetLayer::Raven)
+            canvases.push_back(m_sprites.ActiveCanvas());
+        return std::nullopt;
+    };
+    {
+        const Client::Render::CanvasScope right(m_sprites, Client::Render::Canvas::Right);
+        ASSERT_TRUE(Turn().HasValue());
+    }
+    ASSERT_EQ(canvases.size(), 1U);
+    EXPECT_EQ(canvases[0].canvas, Client::Render::Canvas::RightTop);
+    EXPECT_EQ(canvases[0].offsetY, 0);
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, GamePetWindowTest, ::testing::Values(Lorencia, Devias));

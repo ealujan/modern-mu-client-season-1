@@ -4,12 +4,15 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/ILogSink.h"
+#include "Core/PathText.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Protocol/Session/MainCheck.h"
+#include "Render/InterfaceScale.h"
 
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFile.h"
 #include "support/TemporaryFolder.h"
 
@@ -42,6 +45,7 @@ using Client::Core::Unexpected;
 using Client::FrontEnd::EnvironmentLookup;
 using Client::FrontEnd::ServerAddress;
 using Client::Tests::RecordingSink;
+using Client::Tests::ScopedInterfaceScale;
 using Client::Tests::TemporaryFolder;
 
 constexpr std::string_view Version = "9.9.9";
@@ -135,6 +139,23 @@ TEST(StartupTest, WithoutAHostItReadsOnlyTheConfig)
     EXPECT_TRUE(sink.lines.empty());
 }
 
+// [Video] InterfaceScale reaches the engine before the window is laid out (ADR 0031 decision 10).
+TEST(StartupTest, TheInterfaceScaleIsSetForTheLayouts)
+{
+    const TemporaryFolder folder("startup-interface-scale");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    const ScopedInterfaceScale restored(Client::Render::DefaultInterfaceScalePercent);
+    CommandLine commandLine;
+    commandLine.interfaceScale = 125;
+
+    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value());
+    EXPECT_EQ(Client::Render::InterfaceScalePercent(), 125);
+}
+
 // SDL could not give the executable's folder: a warning, and the config is looked up from the current one.
 TEST(StartupTest, WithoutTheExecutablesFolderItWarnsFirst)
 {
@@ -199,9 +220,67 @@ TEST_F(StartupWithDataTest, AHostReadsTheKeysAndTheMainCheckFile)
     EXPECT_EQ(startup->server->connectServer.port, 44405);
     EXPECT_FALSE(startup->server->credentials.has_value());
     EXPECT_EQ(startup->server->mainCheckFile,
-              std::filesystem::path(Client::Protocol::Session::MainCheckFileName("C:\\MU\\main.exe connect")));
+              Client::Core::PathFromUtf8(Client::Protocol::Session::MainCheckFileName("C:\\MU\\main.exe connect")));
     EXPECT_TRUE(asked.empty());
 }
+
+TEST_F(StartupWithDataTest, AMainCheckFileNameWithALetterOutsideAsciiStaysUtf8)
+{
+    const TemporaryFolder folder("startup-nombre-utf8");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"127.0.0.1", 44405};
+    commandLine.dataPath = m_dataRoot;
+
+    const auto startup =
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xC3\xBC.exe connect", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value());
+    ASSERT_TRUE(startup->server.has_value());
+    EXPECT_EQ(startup->server->mainCheckFile, Client::Core::PathFromUtf8("m\xC3\xBC.exe"));
+}
+
+#ifdef _WIN32
+// The arguments are UTF-8 on Windows (PathFromArgument), so a stray byte has no path.
+TEST_F(StartupWithDataTest, AMainCheckFileNameThatIsNotUtf8LeavesThePathEmpty)
+{
+    const TemporaryFolder folder("startup-nombre-roto");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"127.0.0.1", 44405};
+    commandLine.dataPath = m_dataRoot;
+
+    const auto startup =
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xFF.exe connect", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value());
+    ASSERT_TRUE(startup->server.has_value());
+    EXPECT_TRUE(startup->server->mainCheckFile.empty());
+}
+#else
+// Elsewhere the argument is the file system's bytes and the path keeps them.
+TEST_F(StartupWithDataTest, AMainCheckFileNameThatIsNotUtf8KeepsItsBytes)
+{
+    const TemporaryFolder folder("startup-nombre-bytes");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"127.0.0.1", 44405};
+    commandLine.dataPath = m_dataRoot;
+
+    const auto startup =
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xFF.exe connect", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value());
+    ASSERT_TRUE(startup->server.has_value());
+    EXPECT_EQ(startup->server->mainCheckFile, std::filesystem::path("m\xFF.exe"));
+}
+#endif
 
 TEST(StartupTest, AHostWithoutTheKeysSaysWhichAreMissing)
 {

@@ -1,15 +1,13 @@
 #include "FrontEnd/EscapeWindow.h"
 
 #include "Core/PixelSize.h"
+#include "FrontEnd/LoginViews.h"
+#include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
@@ -35,9 +33,8 @@ constexpr Render::TextureSlot TopSlot{0x72b};
 constexpr Render::TextureSlot BottomSlot{0x72c};
 constexpr Render::TextureSlot LeftSlot = Assets::TextureSlots::OptionsBack3;
 constexpr Render::TextureSlot RightSlot{0x72e};
-constexpr Render::TextureSlot ButtonSlot = Assets::TextureSlots::OptionsButtons;
 
-constexpr int FrameWidth = 213;
+constexpr int FrameWidth = EscapeFrameWidth;
 constexpr int TopHeight = 64;
 constexpr int BottomHeight = 43;
 constexpr int SideWidth = 5;
@@ -61,38 +58,34 @@ constexpr double SecondMs = 1000.0;
 // The label with 0x63c880 and the colors of 0x6478c0: normal and pressed in 0xffe2e2e2, hovered in
 // white, disabled in 0.
 constexpr std::array<std::size_t, 4> LabelTexts{381, 382, 385, 388};
-constexpr Ui::ButtonColors LabelColors{.normal = Render::PackedColor{0xffe2e2e2},
-                                       .pressed = Render::PackedColor{0xffe2e2e2},
-                                       .hover = Render::PackedColor{0xffffffff},
-                                       .checkedNormal = Render::PackedColor{0xffe2e2e2},
-                                       .checkedPressed = Render::PackedColor{0xffe2e2e2},
-                                       .checkedHover = Render::PackedColor{0xffffffff},
-                                       .disabled = Render::PackedColor{},
-                                       .checkedDisabled = Render::PackedColor{}};
 constexpr std::size_t ExitButton = 0;
 constexpr std::size_t ServerButton = 1;
 constexpr std::size_t OptionsButton = 2;
 constexpr std::size_t CloseButton = 3;
 
-// The base of 0x669c70 with slot −1: black with alpha 0x80.
-constexpr float BaseAlpha = 128.0f / 255.0f;
-
 Ui::Button MakeButton()
 {
-    return Ui::Button(ButtonSlot, ButtonWidth, ButtonHeight);
+    return Ui::Button(EscapeButtonSlot, ButtonWidth, ButtonHeight);
 }
 } // namespace
 
 EscapeWindowLayout LayoutEscapeWindow(Core::PixelSize screen, int lines, int lineHeight)
 {
-    EscapeWindowLayout layout;
     const int height = lineHeight * lines + TopHeight + BottomHeight;
-    layout.frame = Ui::Rect{
-        .x = (screen.width - FrameWidth) / 2, .y = (screen.height - height) / 2, .width = FrameWidth, .height = height};
-    const int x = (FrameWidth - ButtonWidth) / 2 + layout.frame.x;
+    return LayoutEscapeFrame(Ui::Rect{.x = (screen.width - FrameWidth) / 2,
+                                      .y = (screen.height - height) / 2,
+                                      .width = FrameWidth,
+                                      .height = height});
+}
+
+EscapeWindowLayout LayoutEscapeFrame(Ui::Rect frame)
+{
+    EscapeWindowLayout layout;
+    layout.frame = frame;
+    const int x = (FrameWidth - ButtonWidth) / 2 + frame.x;
     const int step = ButtonHeight + ButtonGap;
-    const int top = layout.frame.y + FirstButtonTop;
-    const int last = layout.frame.y + height - LastButtonFromBottom;
+    const int top = frame.y + FirstButtonTop;
+    const int last = frame.y + frame.height - LastButtonFromBottom;
     layout.buttons[ExitButton] = Ui::Rect{.x = x, .y = top, .width = ButtonWidth, .height = ButtonHeight};
     layout.buttons[ServerButton] = Ui::Rect{.x = x, .y = top + step, .width = ButtonWidth, .height = ButtonHeight};
     layout.buttons[OptionsButton] = Ui::Rect{.x = x, .y = last - step, .width = ButtonWidth, .height = ButtonHeight};
@@ -102,13 +95,7 @@ EscapeWindowLayout LayoutEscapeWindow(Core::PixelSize screen, int lines, int lin
 
 std::array<Render::UiImage, 5> EscapeFrameImages(Ui::Rect frame, const Ui::TextureSizes& sizes)
 {
-    return StoneFrameImages(frame, TopSlot, TopHeight, sizes);
-}
-
-std::array<Render::UiImage, 5> StoneFrameImages(Ui::Rect frame, Render::TextureSlot topSlot, int topHeight,
-                                                const Ui::TextureSizes& sizes)
-{
-    const int sideHeight = frame.height - topHeight - BottomHeight;
+    const int sideHeight = frame.height - TopHeight - BottomHeight;
     // The background and the sides follow 0x647370 (0x647260 with 1) and repeat their texture; the edges do not.
     Render::UiImage fill = Ui::PixelImage(StoneSlot,
                                           Ui::Rect{.x = frame.x + FillInset,
@@ -119,19 +106,19 @@ std::array<Render::UiImage, 5> StoneFrameImages(Ui::Rect frame, Render::TextureS
     fill.resizedWidth = true;
     fill.resizedHeight = true;
     const Render::UiImage top = Ui::PixelImage(
-        topSlot, Ui::Rect{.x = frame.x, .y = frame.y, .width = frame.width, .height = topHeight}, sizes(topSlot));
+        TopSlot, Ui::Rect{.x = frame.x, .y = frame.y, .width = frame.width, .height = TopHeight}, sizes(TopSlot));
     const Render::UiImage bottom = Ui::PixelImage(
         BottomSlot,
-        Ui::Rect{.x = frame.x, .y = frame.y + topHeight + sideHeight, .width = frame.width, .height = BottomHeight},
+        Ui::Rect{.x = frame.x, .y = frame.y + TopHeight + sideHeight, .width = frame.width, .height = BottomHeight},
         sizes(BottomSlot));
     Render::UiImage left = Ui::PixelImage(
-        LeftSlot, Ui::Rect{.x = frame.x, .y = frame.y + topHeight, .width = SideWidth, .height = sideHeight},
+        LeftSlot, Ui::Rect{.x = frame.x, .y = frame.y + TopHeight, .width = SideWidth, .height = sideHeight},
         sizes(LeftSlot));
     left.resizedHeight = true;
     Render::UiImage right = Ui::PixelImage(
         RightSlot,
         Ui::Rect{
-            .x = frame.x + frame.width - SideWidth, .y = frame.y + topHeight, .width = SideWidth, .height = sideHeight},
+            .x = frame.x + frame.width - SideWidth, .y = frame.y + TopHeight, .width = SideWidth, .height = sideHeight},
         sizes(RightSlot));
     right.resizedHeight = true;
     return {fill, top, bottom, left, right};
@@ -148,7 +135,7 @@ void EscapeWindow::Arm(Ui::NewUiMode mode)
     {
         m_buttons[i] = MakeButton();
         m_buttons[i].SetLabel(std::string(Ui::TextAt(m_texts, LabelTexts[i]).value_or(std::string_view{})),
-                              LabelColors);
+                              EscapeLabelColors);
     }
     const bool selection = mode == Ui::NewUiMode::Selection;
     m_buttons[ServerButton].SetEnabled(selection);
@@ -161,6 +148,7 @@ void EscapeWindow::Arm(Ui::NewUiMode mode)
 void EscapeWindow::Open()
 {
     m_open = true;
+    m_zones.Opened();
 }
 
 void EscapeWindow::Close()
@@ -259,37 +247,35 @@ std::optional<EscapeWindowEvent> EscapeWindow::Step(const Input::InputState& inp
     return std::nullopt;
 }
 
-void EscapeWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
+EscapeView EscapeWindow::View(Core::PixelSize screen) const
 {
-    if (!m_open)
+    const EscapeWindowLayout layout = LayoutEscapeWindow(screen, m_lines, m_sizes(LeftSlot).height);
+    EscapeView view;
+    view.left = layout.frame.x;
+    view.top = layout.frame.y;
+    view.height = layout.frame.height;
+    for (std::size_t i = 0; i < m_buttons.size(); ++i)
     {
-        return;
+        view.buttons[i] = m_buttons[i].View();
     }
-    Place(screen);
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    Ui::DarkenTheWholeScreen(sprites, BaseAlpha);
-    sprites.SetColor(Render::Color{});
-    for (const Render::UiImage& image : EscapeFrameImages(m_layout.frame, m_sizes))
-    {
-        sprites.Image(image);
-    }
-    for (const Ui::Button& button : m_buttons)
-    {
-        if (!button.Enabled())
-        {
-            continue;
-        }
-        sprites.Image(button.Image(m_sizes));
-        static_cast<void>(button.DrawLabel(text, screen));
-    }
+    view.anotherServer = m_buttons[ServerButton].Enabled();
+    m_zones.Drawn();
+    return view;
+}
+
+void EscapeWindow::SetZones(Ui::WindowZones zones)
+{
+    m_zones.Set(std::move(zones));
 }
 
 void EscapeWindow::Place(Core::PixelSize screen)
 {
-    m_layout = LayoutEscapeWindow(screen, m_lines, m_sizes(LeftSlot).height);
+    const EscapeWindowLayout original = LayoutEscapeWindow(screen, m_lines, m_sizes(LeftSlot).height);
+    m_layout.frame = Ui::ZoneOr(m_zones, "frame", -1, original.frame);
     for (std::size_t i = 0; i < m_buttons.size(); ++i)
     {
-        m_buttons[i].MoveTo(Ui::Point{m_layout.buttons[i].x, m_layout.buttons[i].y});
+        m_layout.buttons[i] = Ui::ZoneOr(m_zones, "button", static_cast<int>(i), original.buttons[i]);
+        m_buttons[i].SetArea(m_layout.buttons[i]);
     }
 }
 } // namespace Client::FrontEnd

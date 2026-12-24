@@ -17,11 +17,14 @@ concurrency:
   group: windows-build-${{ github.ref }}
   cancel-in-progress: true
 
+# The BugSplat secrets are Emanuel's: without them the symbols stay in the run's artifact and the upload is skipped.
 jobs:
   package:
     name: build.ps1 -Package -NoData (windows-2022)
     runs-on: windows-2022
     timeout-minutes: 150
+    env:
+      BUGSPLAT_DATABASE: ${{ secrets.BUGSPLAT_DATABASE }}
     steps:
       - uses: actions/checkout@v7
 
@@ -54,3 +57,27 @@ jobs:
           name: muret-client-windows-x64-no-data
           path: build/package/*-no-data.zip
           retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: muret-client-windows-x64-symbols
+          path: build/package/symbols
+          retention-days: 90
+
+      # The version is the one the crash reports carry: build.ps1 writes it, so both read the same text.
+      - name: Symbols to BugSplat
+        if: env.BUGSPLAT_DATABASE != ''
+        shell: pwsh
+        # The tool reads the client ID and secret from these two variables; only this step's processes see them.
+        env:
+          SYMBOL_UPLOAD_CLIENT_ID: ${{ secrets.SYMBOL_UPLOAD_CLIENT_ID }}
+          SYMBOL_UPLOAD_CLIENT_SECRET: ${{ secrets.SYMBOL_UPLOAD_CLIENT_SECRET }}
+        run: |
+          $version = (Get-Content -Raw build/package/symbols-version.txt).Trim()
+          npx --yes @bugsplat/symbol-upload@10.5.0 -b "$env:BUGSPLAT_DATABASE" -a MuRet -v "$version" -d build/package/symbols -f "**/*.{pdb,exe,dll}" --dumpSyms
+          if ($LASTEXITCODE -ne 0) { throw "symbol-upload failed with exit code $LASTEXITCODE" }
+
+      - name: Symbols to BugSplat (skipped)
+        if: env.BUGSPLAT_DATABASE == ''
+        shell: bash
+        run: echo "::notice::BUGSPLAT_DATABASE is not set, so the symbols were not uploaded to BugSplat"

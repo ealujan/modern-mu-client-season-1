@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
+#include "Diagnostics/Profiler.h"
 #include "Network/CloseReason.h"
 #include "Crypto/CryptoError.h"
 #include "Network/Delivery.h"
@@ -222,6 +223,7 @@ bool Connection::FlushQueue()
 // already in the batch: the Closed goes after.
 void Connection::ReadAvailable(std::vector<Event>& events)
 {
+    MU_PROFILE_ZONE("Connection::ReadAvailable");
     for (int read = 0; read < MaxReadsPerPoll; ++read)
     {
         const Core::Expected<std::size_t, SocketError> received = m_socket.Receive(m_receiveBuffer);

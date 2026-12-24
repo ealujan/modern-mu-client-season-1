@@ -141,14 +141,11 @@ cmake --build --preset linux-x64-debug
 ./build/linux-x64-debug/bin/main              # corre hasta que se cierre la ventana
 ./build/linux-x64-debug/bin/main --frames 60  # dibuja 60 frames y sale
 ./build/linux-x64-debug/bin/main --stats      # FPS y pasos por segundo cada 5 s
-./build/linux-x64-debug/bin/main --pacing smooth --stats  # 60 FPS (experimental)
 ```
 
-Al salir, `Main` imprime los frames y los pasos que corrió. Por defecto corre el ritmo original
-(`--pacing original`, VSync apagado y sin tope): 25 pasos y 21,33 dibujos por segundo, como el
-`main.exe`. Con `--pacing smooth` (60 FPS, experimental,
-[ADR 0030](../docs/adr/0030-sixty-fps-and-original-pace.md)), la lógica va a 60 pasos por segundo,
-con un dibujo por paso y VSync; en Linux con Xvfb (sin retrazo, así que VSync no frena), `--stats`
+Al salir, `Main` imprime los frames y los pasos que corrió. El cliente corre siempre a 60 FPS
+([ADR 0030](../docs/adr/0030-sixty-fps-and-original-pace.md), [ADR 0032](../docs/adr/0032-no-original-mode.md)):
+la lógica va a 60 pasos por segundo, con un dibujo por paso y VSync; en Linux con Xvfb (sin retrazo, así que VSync no frena), `--stats`
 da 60 FPS y 60 pasos por segundo. Con VSync apagado, `--max-fps` (o `[Video] MaxFps`) le pone un
 tope a los dibujos, como el `FpsCap` de MuMain, que tampoco topea por defecto y también va solo con
 VSync apagado; como cada dibujo sigue a un paso, no pasan de 60 por segundo. Con VSync el tope no se
@@ -175,6 +172,14 @@ remapped opcodes, what `FoxAnti.dll` does to the original). That layer is the CM
 tests are not built). The `.ini` has no key for it: `[Server] Obfuscation` is now an error that
 names the option.
 
+The interface's skins (`Client/assets/Interface/skins/`) are read from that folder in a development
+build, the default (`MU_SKIN_FOLDER` on). With `-DMU_SKIN_FOLDER=OFF`, which `build.ps1 -Package`
+passes, `Main` carries them inside instead: season1 and the skin the cache variable `MU_SKIN` names
+(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`). A development build reads
+the folder at the repository's path fixed when CMake configured it, so a copy of it run elsewhere,
+without that repository, finds no skin: it warns (`the skins have no folder skins/...`) and opens no
+options panel. Players get builds with `MU_SKIN_FOLDER` off ([ADR 0036](../docs/adr/0036-rmlui.md)).
+
 Los headers de la biblioteca estándar (y GoogleTest en los tests) se precompilan
 (`cmake/PrecompiledHeaders.cmake`): un build limpio usa como un cuarto menos de CPU. Para compilar
 como el job de Linux del CI, que verifica que cada archivo incluya lo que usa, configurá con
@@ -200,15 +205,19 @@ stderr with exit code 2.
 | Opción | Qué hace |
 | --- | --- |
 | `--help`, `--version` | the usage with every option, or the version, and exit 0 |
+| `--auto-enter` | enter the world with the first character as soon as the selection has its list, without clicks (it waits 120 steps first). It is for the crowd scene, `tools/crowd/README.md`; with `--auto-login` the client goes from the server list to the world by itself |
 | `--auto-login` | with a server, pick the first one in the list and log in with the account and password from the environment, without the UI (the section below). Without a server, from the command line or `[Server] Host`, it is an error |
 | `--host <host> --port <port>` | the ConnectServer, instead of `[Server] Host` and `Port`. The port goes from 1 to 65535, and the host from 1 to 255 bytes of visible ASCII: an IP or a name, which goes in punycode with accents (Q-C37). One without the other is an error |
 | `connect /u<host> /p<port>` | Windows only: the server, as the launcher passes it. `connect` is optional, the letters go in any case and order, and the value is attached to the letter, with the same limits as `--host` and `--port`. One without the other, a repeat, `/y`, `/z` or this form together with `--host` is an error (Q-C36). Linux ignores it |
 | `--config <ruta>` | lee esa config en vez de `muret-client.ini`; si no existe, es un error que la nombra |
 | `--data <ruta>` | la carpeta de datos del cliente original, en vez de `[Data] Path`; si no existe o no es una carpeta, es un error que la nombra (Q-C35) |
-| `--display-mode <modo>` | cómo cubre la pantalla, en vez de `[Video] DisplayMode`: `windowed` (por defecto, la ventana con marco), `borderless` (sin bordes sobre el escritorio, al tamaño del escritorio, sea cual sea `--resolution`) o `fullscreen` (la pantalla pasa al modo del monitor más cercano a `--resolution`) |
+| `--display-mode <modo>` | cómo cubre la pantalla, en vez de `[Video] DisplayMode`: `windowed` (por defecto, la ventana con marco), `borderless` (sin bordes sobre el escritorio, al tamaño del escritorio, sea cual sea `--resolution`; si el escritorio pasa del tope de 1920 × 1080, pantalla completa al tamaño que toma su lugar) o `fullscreen` (la pantalla pasa al modo del monitor más cercano a `--resolution`) |
 | `--resolution <W>x<H>` | el tamaño de la ventana, en vez de `[Video] Width` y `Height` (`1920x1080` o `1920×1080`); vale lo mismo que en la config |
-| `--max-fps <N>` | el tope de FPS de `--pacing smooth` con VSync apagado, en vez de `[Video] MaxFps`: 0 (sin tope), o de 25 a 1000. Después de dibujar, `Main` duerme hasta la meta del frame: 1 s / N después de la del anterior, o de donde terminó el anterior si se pasó. Así lo que corre entre frames no se suma, y el tope nunca da menos FPS que no tenerlo. Con VSync no se usa. Con `--pacing original`, un tope que no es 0 es un error que nombra `--pacing original` y `--max-fps`; `--max-fps 0` vale, y saca un `MaxFps` de la config |
-| `--pacing <modo>` | el ritmo, en vez de `[Video] Pacing`: `original` (por defecto: el del original, 25 pasos y 21,33 dibujos por segundo, VSync apagado) o `smooth` (60 FPS, experimental: la lógica a 60 pasos por segundo, un dibujo por paso y VSync encendido; [ADR 0030](../docs/adr/0030-sixty-fps-and-original-pace.md)). Los nombres viejos `faithful` y `decoupled` siguen valiendo. En el juego lo cambia la casilla `60 FPS (experimental)` de la ventana de opciones |
+| `--renderer <modo>` | con qué dibuja, en vez de `[Video] Renderer`: `opengl` (por defecto), `gpu` (SDL GPU, experimental) o `auto` (prueba SDL GPU y, si no abre, OpenGL). Para probar el experimental: `main --renderer gpu` |
+| `--max-fps <N>` | el tope de FPS con VSync apagado, en vez de `[Video] MaxFps`: 0 (sin tope), o de 25 a 1000. Después de dibujar, `Main` duerme hasta la meta del frame: 1 s / N después de la del anterior, o de donde terminó el anterior si se pasó. Así lo que corre entre frames no se suma, y el tope nunca da menos FPS que no tenerlo. Con VSync no se usa. |
+| `--render-scale <N>` | la parte de la ventana a la que se dibuja el 3D, en vez de `[Video] RenderScale`: de 50 a 100 (por defecto 100). Solo con SDL GPU: el mundo se dibuja más chico y se estira a la ventana, y la interfaz queda al tamaño de la ventana, como el RenderScale de MuMain. Con OpenGL se avisa en el log y se dibuja al 100 %. |
+| `--sharpness <N>` | cuánto afila FSR 1 (su RCAS) el 3D, en vez de `[Video] Sharpness`: de 0 (por defecto, sin afilar) a 100. Solo con SDL GPU, como el Sharpness de MuMain; también al 100 % de escala. Con OpenGL se avisa en el log y no se aplica. |
+| `--interface-scale <N>` | cuánto crece o se achica la interfaz, en vez de `[Video] InterfaceScale`: de 75 a 150 (por defecto 100), como el UIScalePercent de MuMain. Multiplica los techos: la barra y las ventanas del centro paran en 2×, las ventanas de los costados y las letras en 2,25×, y nunca pasan lo que entra en la pantalla (ADR 0031, decisión 10). A 1920 × 1080, con 115 o más la interfaz queda como antes del techo. |
 
 Las rutas de `--config` y `--data` se toman desde la carpeta actual, como cualquier argumento.
 En Windows llegan en UTF-8, como las de la config, así que andan aunque tengan letras que no están
@@ -382,60 +391,106 @@ capturas fuera de Git.
 `Main` lo busca junto al ejecutable (la carpeta que da `SDL_GetBasePath`), no en la carpeta
 actual. Si no está, usa los valores por defecto; con `--config`, el archivo tiene que existir. Una
 carpeta en su lugar, un archivo de más de 64 KiB o uno que no se puede leer son errores.
+El panel de opciones (Esc → Opciones, en el login, la selección y el juego) aplica lo que se cambió
+y lo guarda ahí, de una vez, solo al tocar Aceptar; Cancelar, Esc y la X lo descartan. La
+resolución, el modo de pantalla, el tamaño de la interfaz, la sincronía vertical, el tope de FPS, la
+escala de render y la nitidez (con SDL GPU), el brillo, el volumen y los dragones de la barra se
+aplican en el momento, con el juego andando, y los efectos y la música se apagan y se vuelven a
+encender en el momento si el juego arrancó con ellos; los que arrancaron apagados (no se cargó nada
+para ellos), al arrancar otra vez: entonces el panel dice «Se aplica al reiniciar el juego.». Si
+Aceptar cambió la resolución o el modo de pantalla y con eso la ventana cambió de tamaño o de modo,
+una ventana pregunta «¿Mantener esta resolución?» durante 15 s: Mantener o Enter guardan el ancho, el
+alto y el modo juntos, para que el próximo arranque abra esa pantalla; Volver, Esc, el tiempo, dejar
+la escena o cerrar el juego vuelven a la pantalla de antes, y la config se queda con la de antes. Sin
+bordes, la ventana cubre el escritorio con cualquier resolución: otra resolución no cambia nada en
+pantalla, no pregunta y se guarda en el momento. Una pantalla que la ventana no puede tomar (un modo
+que el monitor no tiene) no cambia nada ni se guarda, y el log dice por qué. La fila de resolución
+muestra la elegida en ventana y sin bordes; en pantalla completa la ventana toma el modo del monitor
+más cercano, que puede ser más grande, y la fila muestra el que quedó, también al arrancar ([ADR
+0031](../docs/adr/0031-screen-layouts.md), decisión 11). Si no se puede escribir, lo dice el log y el
+juego sigue.
 Todas las claves son opcionales:
 
 ```ini
 [Server]
 Host = 127.0.0.1         ; de 1 a 255 bytes, sin espacios
 Port = 44405             ; de 1 a 65535
+TextEncoding = windows-1252 ; la codificación de los textos del servidor (ver la tabla)
 
 [Data]
 Path = C:\MU\Data        ; la carpeta de datos del cliente original
+TextEncoding = windows-1252 ; la codificación de los textos de los archivos de datos (ver la tabla)
 
 [Video]
 Width = 640
 Height = 480
 DisplayMode = windowed   ; windowed, borderless o fullscreen
-VSync = off              ; on, adaptive u off (el ritmo original pide off)
-Pacing = original        ; original o smooth (60 FPS, experimental)
+VSync = on               ; on (por defecto), adaptive u off
 MaxFps = 0               ; tope de FPS con VSync off: 0 (sin tope), o de 25 a 1000
+RenderScale = 100        ; la parte de la ventana a la que se dibuja el 3D: de 50 a 100 (solo SDL GPU)
+Sharpness = 0            ; cuánto afila FSR 1 el 3D: de 0 a 100 (solo SDL GPU)
+InterfaceScale = 100     ; cuánto crece o se achica la interfaz: de 75 a 150
+ItemGlow = 4             ; cuánto brillan los ítems: de 0 a 4
 FontFile = letra.ttf     ; la fuente TrueType del texto
 BoldFontFile = negrita.ttf ; su negrita (sin darla, se ensancha la de FontFile)
 
 [Audio]
 SoundOnOff = 1           ; efectos: 1 encendidos, 0 apagados
 MusicOnOff = 1           ; música: 1 encendida, 0 apagada
+Volume = 5               ; el volumen de los efectos: de 0 a 9
+MasterVolume = 100       ; todo el sonido, de 0 a 100 (%)
+MusicVolume = 100        ; la música, de 0 a 100 (%)
+AmbienceVolume = 100     ; el ambiente (viento, pájaros, lluvia), de 0 a 100 (%)
+InterfaceVolume = 100    ; los sonidos de ventanas y botones, de 0 a 100 (%)
 
 [Login]
 ID = micuenta            ; la cuenta guardada con la que arranca el login
 
 [Log]
 Path = muret-client.log
+
+[Diagnostics]
+CrashReports = local     ; off (sin manejador), local (los reportes quedan en Crashes\<n>\) o send (también se suben)
+; CrashUploadUrl = https://midb.bugsplat.com/post/bp/crash/crashpad.php ; adónde sube send (https://); sin la línea, no se sube nada
 ```
 
 | Clave | Por defecto | Qué es |
 | --- | --- | --- |
 | `[Server] Host` | ninguno | el host del ConnectServer; lo pide la red (CL4) |
 | `[Server] Port` | 44405 | el puerto del ConnectServer, el compilado en el original (`0x6d5dc4`) |
+| `[Server] TextEncoding` | `windows-1252` | la codificación de los textos del servidor (nombres, chat). El servidor 1.02 usa `windows-1252`; uno en UTF-8 como OpenMU, `utf-8`. Valen `windows-1252`, `windows-1250`, `windows-1251`, `windows-1253`, `windows-1254`, `windows-1257` y `utf-8` (sin mirar mayúsculas); otro nombre es un error que dice cuáles valen. Todavía nada la lee |
 | `[Data] Path` | ninguna | la carpeta `Data\` de una instalación del cliente original |
-| `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que no cambia. Tiene que ser una de las cinco del original (640 × 480, 800 × 600, 1024 × 768, 1280 × 1024 y 1600 × 1200) o un modo del monitor de al menos 640 × 480, el del escritorio o uno de pantalla completa; si no, `Main` no abre la ventana y el log dice cuáles valen. En las cinco del original el 2D se estira como en el `main.exe`; en otro tamaño se ancla a los bordes con una sola escala y el mundo llega a toda la pantalla ([ADR 0031](../docs/adr/0031-screen-layouts.md)): las ventanas del juego a la derecha, la barra entera y centrada (con los dragones solo si llena el ancho, `[Video] BarDragons`), el chat a la izquierda, y el login, la selección, las pantallas de carga y los créditos en el centro, con la escena 3D del login y la selección a todo el ancho. El log dice el tamaño que quedó y el layout |
+| `[Data] TextEncoding` | `windows-1252` | la codificación de los textos de los archivos de datos del original (`Text.bmd` y los demás). Los mismos siete nombres que `[Server] TextEncoding`. Todavía nada la lee |
+| `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que el jugador no arrastra; las opciones lo cambian con el juego andando. Tiene que ser una resolución común (las cinco del original y las usuales de 16:9, 16:10 y 21:9, `Platform::CommonResolutions`) o un modo del monitor, el del escritorio o uno de pantalla completa, de 640 × 480 a 1920 × 1080; si no, `Main` no abre la ventana y el log dice cuáles valen. **Por ahora el tope es 1920 × 1080** (`Platform::MaxResolution`, 2026-12-10; las más grandes quedan para más adelante): un tamaño más grande no es un error, `Main` abre la ventana en la resolución válida más grande de la forma más parecida (2560 × 1440 y 3840 × 2160 quedan en 1920 × 1080, 2560 × 1600 en 1680 × 1050) y lo avisa en el log. En todos los tamaños el 2D se ancla a los bordes con una sola escala y el mundo llega a toda la pantalla ([ADR 0031](../docs/adr/0031-screen-layouts.md)): las ventanas del juego a la derecha, la barra entera y centrada (con los dragones solo si llena el ancho, `[Video] BarDragons`), el chat a la izquierda, y el login, la selección, las pantallas de carga y los créditos en el centro, con la escena 3D del login y la selección a todo el ancho. El log dice el modo, el tamaño que quedó y la escala (`window: modo ancho × alto, s = escala`) |
 | `[Video] DisplayMode` | `windowed` | como `--display-mode` |
-| `[Video] VSync` | `off` en el ritmo original, `on` en 60 FPS | como `--vsync`. Con `Pacing = original` (o `--pacing original`), `on` o `adaptive` es un error que nombra `Pacing` y `VSync` |
-| `[Video] Pacing` | `original` | como `--pacing` |
-| `[Video] MaxFps` | 0 (sin tope) | como `--max-fps`. Con `Pacing = original`, un tope que no es 0 es un error que nombra `Pacing` y `MaxFps` |
+| `[Video] VSync` | `on` | como `--vsync` |
+| `[Video] MaxFps` | 0 (sin tope) | como `--max-fps` |
+| `[Video] RenderScale` | 100 | como `--render-scale`: de 50 a 100, solo con SDL GPU |
+| `[Video] Sharpness` | 0 | como `--sharpness`: de 0 a 100, solo con SDL GPU |
+| `[Video] InterfaceScale` | 100 | como `--interface-scale`: de 75 a 150 |
+| `[Video] ItemGlow` | 4 | cuánto brillan los ítems, de 0 a 4: el brillo de las opciones, con el que arranca el juego |
+| `[Video] Renderer` | `opengl` | como `--renderer`: `opengl`, `gpu` (SDL GPU, experimental) o `auto` (SDL GPU y, si falla, OpenGL) |
+| `[Video] GpuDriver` | `auto` | el driver que usa SDL GPU: `auto` (lo elige SDL), `vulkan`, `direct3d12` o `metal`. Solo cuenta con `gpu` o `auto` |
 | `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error |
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
 | `[Audio] MusicOnOff` | 1 | música de fondo; `0` la apaga. Si música y efectos están apagados, no se abre el dispositivo de audio |
+| `[Audio] Volume` | 5 | el volumen de los efectos, de 0 a 9: el de las opciones, con el que arranca el juego (el original lo leía del registro, `VolumeLevel`) |
+| `[Audio] MasterVolume` | 100 | el volumen de todo el sonido, de 0 a 100 ([ADR 0037](../docs/adr/0037-audio-miniaudio.md)) |
+| `[Audio] MusicVolume` | 100 | el de la música, de 0 a 100 |
+| `[Audio] AmbienceVolume` | 100 | el del ambiente, de 0 a 100: los archivos con prefijo `a` (`aWind`, `aBird1`), `desert.wav` y los que dicen `ambi` sin prefijo (`RanAmbi1`, `aida_ambi`) |
+| `[Audio] InterfaceVolume` | 100 | el de la interfaz, de 0 a 100: los archivos con prefijo `i` (`iButtonClick`, `iDuelWindow`). El nivel de efectos del juego (0 a 9, en las opciones) sigue por debajo de estos |
 | `[Login] ID` | ninguna | la cuenta guardada, el valor `ID` del registro del original: el login arranca con ella en la cuenta y el foco en la clave. Hasta 10 bytes en la página de códigos (CP1252); la clave no se guarda nunca |
 | `[Log] Path` | `muret-client.log` junto al ejecutable | el archivo del log |
+| `[Diagnostics] CrashReports` | `local` | los reportes de caída ([ADR 0033](../docs/adr/0033-crash-reports.md)): `off` no arranca el manejador, `local` deja cada minidump en `Crashes\<n>\` junto al log y `send` además lo sube; no distingue mayúsculas |
+| `[Diagnostics] CrashUploadUrl` | ninguna | adónde sube `send`: tiene que empezar con `https://` (una URL de BugSplat, `https://<base>.bugsplat.com/post/bp/crash/crashpad.php`, da también la base). Sin ella, `send` se comporta como `local` y lo avisa una vez |
 
 Una ruta relativa de la config (`[Data] Path`, `[Log] Path` y las dos fuentes) se toma desde la
 carpeta del ejecutable, no desde la actual; que una fuente exista lo mira FreeType al abrirla. Un
 par de comillas dobles alrededor de una ruta o del host se saca (lo que da "Copiar como ruta" del
 Explorador). El archivo es UTF-8, con o sin BOM, y con fin de línea `\n` o `\r\n`.
 
-Las secciones, las claves y los valores de `VSync` y `Pacing` no distinguen
+Las secciones, las claves y los valores de `VSync` no distinguen
 mayúsculas. Un `;` al principio de la línea, o después de un espacio, empieza un comentario; `#`
 no. Son errores, y el mensaje dice el archivo y la línea (`muret-client.ini, línea 3: ...`):
 
@@ -443,8 +498,10 @@ no. Son errores, y el mensaje dice el archivo y la línea (`muret-client.ini, l�
 - una sección o una clave que no existen, una clave antes de la primera sección, repetida o sin
   valor;
 - un valor que no se puede leer (un puerto de 0, un `VSync = sometimes`, un `Width = 480px`);
-- una ruta que no es UTF-8 o que tiene caracteres de control, un host que no es ASCII visible, y
-  un `\r` sin `\n`.
+- una ruta que no es UTF-8 (el error termina con "guardalo como UTF-8") o que tiene caracteres de
+  control, un host que no es ASCII visible, y un `\r` sin `\n`;
+- un archivo guardado en UTF-16 (el "Unicode" del Bloc de notas, el `>` de PowerShell 5.1): se
+  rechaza y el error dice que lo guardes como UTF-8.
 
 ### El log
 
@@ -469,20 +526,28 @@ y los errores del arranque.
 
 ### Si se cae
 
-Como el original, `Main` instala antes que nada un manejador de caídas: si el cliente se cae (un
-acceso inválido, una instrucción inválida, una división por cero), escribe `MuError.dmp` en la
-carpeta actual, con el formato del original (la tabla de
-[02](docs/research/02-arranque-y-ciclo-de-vida.md#el-manejador-de-caídas)), y deja en el log
-`[error] Save DumpFile complete - MuError.dmp`. El archivo es binario: el sistema, el procesador,
-la memoria, el ejecutable, los módulos cargados, los registros, la excepción y la cadena de frames.
-Cada caída lo pisa. En Windows el proceso termina sin el diálogo del sistema, como el original; en
-Linux muere por la señal, como sin manejador.
+`Main` arranca, junto a sí mismo, `crashpad_handler` (el programa de Crashpad que viene al lado de `main`): si el
+cliente se cae, el manejador escribe un minidump estándar en `Crashes\<n>\`, en la carpeta del log, y la próxima vez que
+el cliente arranca el log dice `[warning] the last run crashed: its report is ...` con su ruta. Con
+`[Diagnostics] CrashReports = send` y una `CrashUploadUrl`, el minidump también se sube, con el log de la sesión y
+`Crashes\<n>\settings.txt` (los valores de `[Video]` y `[Diagnostics]`) y los campos propios de Crashpad; el log y el
+minidump pueden nombrar rutas del jugador (la de instalación, que suele llevar el usuario del sistema). Nunca se sube una caída en la escena
+del login, donde puede estar escrita la clave, ni la de una corrida con `--auto-login`, cuya clave viene del entorno:
+quedan solo en `Crashes\<n>\`. El reporte no lleva memoria a la que apunten los punteros de la pila, ni la cuenta. Si el
+manejador no arranca (falta o no se puede abrir la carpeta), sale un solo `[warning]` y el cliente sigue sin reportes
+([ADR 0033](../docs/adr/0033-crash-reports.md)).
+
+`<n>` es el número de carpeta: cada cliente toma la primera `Crashes\0`, `1`... (hasta `7`) que ningún otro cliente
+tiene bloqueada mientras corre, para que dos clientes a la vez no compartan la base de Crashpad ni suban los reportes
+del otro. Con las ocho tomadas, el cliente corre sin reportes y lo avisa una vez. Una caída la nombra el próximo
+cliente que toma esa misma carpeta.
 
 ## Tests
 
 Los death tests de Linux provocan fallos deliberados en procesos hijo. El helper de tests desactiva
-sus reportes al sistema para evitar avisos de systemd-coredump/DrKonqi; el dump propio de MuRet y
-las señales esperadas se siguen comprobando. El aislamiento no cambia la configuración del escritorio.
+sus reportes al sistema para evitar avisos de systemd-coredump/DrKonqi; las señales esperadas se siguen
+comprobando, y los tests de los reportes de caída (`test_crash_reports`) arrancan el `crashpad_handler` de
+vcpkg. El aislamiento no cambia la configuración del escritorio.
 
 ```bash
 ctest --preset linux-x64-debug     # en Windows: ctest --preset windows-x64-debug
@@ -627,10 +692,10 @@ Outside `src/`: `tests/` (GoogleTest), `tools/` (the architecture checks and `mu
 | `engine/Math` | 1 | the original's x87 math: Ftol, F32, Truncate, rotations, angles, retained math |
 | `engine/Crt` | 1 | what mimics the MSVC 6 runtime: rand, Msvc6Sort, sprintf |
 | `engine/Crypto` | 1 | SimpleModulus and its key file, Xor32, Xor3, K16 |
-| `engine/Diagnostics` | 2 | the crash handler: dump, report, logs, signals |
+| `engine/Diagnostics` | 1 | the crash reporter's port and settings; the profiler's zones |
 | `engine/Input` | 2 | keyboard and mouse per frame, without SDL |
 | `engine/Audio` | 2 | plays effects and music with 3D position; does not know which sounds MU has |
-| `engine/Audio/Sdl` | 3 | the SDL3_mixer backend of Audio (SdlAudio); the library Audio (ADR 0028) |
+| `engine/Audio/Miniaudio` | 3 | the miniaudio backend of Audio, played on SDL's device (MiniaudioAudio); the library Audio (ADR 0028, 0037) |
 | `engine/Network` | 2 | socket, packet framing, Connection, the obfuscation contract |
 | `engine/Data` | 2 | the Data formats: BMD, OZJ, OZT, JPEG, terrain, the table reader |
 | `engine/Platform` | 3 | the window's contracts without SDL: WindowState, Resolution, VSyncMode, IClipboard |
@@ -713,3 +778,5 @@ y la FTL pide decirlo así en la documentación:
 
 > Portions of this software are copyright © 2026 The FreeType Project (https://freetype.org). All
 > rights reserved.
+
+La interfaz de las skins usa [RmlUi](https://github.com/mikke89/RmlUi) 6.3, bajo la licencia MIT (ADR 0036).

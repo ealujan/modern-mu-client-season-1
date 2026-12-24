@@ -20,6 +20,7 @@
 
 #include <gtest/gtest.h>
 
+#include <utility>
 #include <vector>
 
 // A ServerSession over a FakeSocket, taken up to the accepted login without the login scene, for the tests of the
@@ -39,7 +40,7 @@ struct LoggedInSession
 
     // From Start to the accepted login: the CS hello and list, the choice, the address, the GS's Opened and hello, the
     // account and the result.
-    void LogIn()
+    void LogIn(FrontEnd::Credentials credentials = FrontEnd::Credentials{"user0001", "pass0002"})
     {
         session.Start();
         socket.reads = {Hello()};
@@ -52,7 +53,7 @@ struct LoggedInSession
         static_cast<void>(session.Poll());
         socket.reads = {GameHello(1, Protocol::Session::ClientVersion)};
         static_cast<void>(session.Poll());
-        session.SubmitCredentials(FrontEnd::Credentials{"user0001", "pass0002"});
+        session.SubmitCredentials(std::move(credentials));
         socket.reads = {LoginResult(1)};
         static_cast<void>(session.Poll());
         ASSERT_EQ(session.State(), FrontEnd::SessionState::LoggedIn);

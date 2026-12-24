@@ -1,6 +1,7 @@
 #include "Ui/TextField.h"
 
 #include "Core/Windows1252BestFit.h"
+#include "Core/Wipe.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -161,7 +162,7 @@ void TextField::Delete()
 
 void TextField::Clear()
 {
-    m_value.clear();
+    Core::Wipe(m_value);
     m_anchor = 0;
     m_cursor = 0;
     m_firstShown = 0;

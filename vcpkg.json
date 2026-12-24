@@ -6,6 +6,7 @@
   "builtin-baseline": "9a5dfef5d1a0438a7d24856a85bd60f309d355e9",
   "dependencies": [
     "cli11",
+    "crashpad",
     {
       "name": "freetype",
       "default-features": false
@@ -13,15 +14,10 @@
     "glm",
     "gtest",
     "libjpeg-turbo",
+    "miniaudio",
     "nlohmann-json",
     "picosha2",
-    {
-      "name": "sdl3-mixer",
-      "features": [
-        "mpg123",
-        "libvorbis"
-      ]
-    },
+    "rmlui",
     {
       "name": "sdl3",
       "default-features": false,
@@ -37,11 +33,34 @@
         {
           "name": "wayland",
           "platform": "linux"
-        }
+        },
+        "vulkan"
       ]
-    }
+    },
+    "stb"
   ],
   "features": {
+    "profiler": {
+      "description": "Tracy's client, for MURET_PROFILER",
+      "dependencies": [
+        {
+          "name": "tracy",
+          "default-features": false,
+          "features": [
+            "on-demand"
+          ]
+        }
+      ]
+    },
+    "shader-tools": {
+      "description": "DXC, to recompile the GPU shaders (MURET_COMPILE_SHADERS)",
+      "dependencies": [
+        {
+          "name": "directx-dxc",
+          "host": true
+        }
+      ]
+    },
     "editor": {
       "description": "Build the world editor's Qt window",
       "dependencies": [
@@ -80,10 +99,11 @@
     {
       "name": "picosha2",
       "version": "1.0.1"
-    },
-    {
-      "name": "sdl3-mixer",
-      "version": "3.2.4"
     }
-  ]
+  ],
+  "vcpkg-configuration": {
+    "overlay-ports": [
+      "./cmake/ports"
+    ]
+  }
 }

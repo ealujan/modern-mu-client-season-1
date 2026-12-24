@@ -29,6 +29,10 @@
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
 #include "Ui/Dialogs.h"
+#include "Ui/DialogView.h"
+#include "Ui/DialogZones.h"
+#include "Hud/ModuleStates.h"
+#include "Ui/Widget.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameUiState.h"
@@ -46,6 +50,7 @@
 #include "support/LetterMeasure.h"
 #include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
+#include "support/UiInput.h"
 #include "Chat/ChatRuntime.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
@@ -324,6 +329,8 @@ protected:
 
     Client::Ui::GameUiContext Context(std::int32_t x, std::int32_t y)
     {
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(input, x, y);
         return Client::Ui::GameUiContext{.world = shop->world,
                                          .random = random,
                                          .input = input,
@@ -1169,5 +1176,41 @@ TEST(ConfirmBoxTest, TheButtonsAnswerTheBox)
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_TRUE(world->Mouse().pendingClick);
     EXPECT_TRUE(sent.empty());
+}
+// R34: the yes and the no of a skin that puts one over the other: the press answers once, the yes.
+TEST(ConfirmBoxTest, OnePressOnAYesOverTheNoAnswersOnce)
+{
+    auto world = std::make_unique<Client::Kernel::WorldState>();
+    CrtRandom random{Seed};
+    Client::Input::InputState input;
+    std::vector<Sent> sent;
+    RecordingRequests requests{sent};
+    ASSERT_TRUE(Client::PersonalShop::OpenTheConfirmBox(world->States().social.confirmBox, world->Dialogs(),
+                                                        Client::PersonalShop::OpenShopConfirm, "abrir", 2));
+    Client::Ui::PushDialog(world->Dialogs(), 0x77);
+    Client::Ui::DialogZones zones;
+    zones.Set(
+        [](std::string_view zone, int) -> std::optional<Client::Ui::Rect>
+        {
+            if (zone == "boton")
+                return Client::Ui::Rect{.x = 200, .y = 100, .width = 200, .height = 100};
+            return std::nullopt;
+        });
+    zones.Seen(world->Dialogs().openings);
+    zones.Drawn();
+    Client::Ui::DialogPorts ports;
+    ports.zones = &zones;
+    Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(*world);
+    states.dialogs = &ports;
+    Client::Kernel::LatchTheLeftButton(world->Mouse(), true, true);
+
+    const auto stepped = Client::Hud::StepTheGameDialogs(
+        Client::Ui::GameUiContext{
+            .world = *world, .random = random, .input = input, .mouseX = 300, .mouseY = 150, .requests = &requests},
+        states);
+
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(world->Dialogs().current, 0x77) << "the dialog that was waiting, not answered again";
+    EXPECT_EQ(sent.size(), 1u) << "the open shop's packet";
 }
 } // namespace

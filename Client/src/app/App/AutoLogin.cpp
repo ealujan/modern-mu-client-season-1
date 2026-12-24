@@ -76,7 +76,8 @@ void AutoLogin::Submit()
     {
         m_log.Info("--auto-login manda la cuenta y la clave del entorno");
         m_round.submitted = true;
-        m_session.SubmitCredentials(m_credentials);
+        // A copy: the session wipes what it takes, and the next round needs the password again.
+        m_session.SubmitCredentials(FrontEnd::Credentials(m_credentials));
         return;
     }
     if (!m_round.warnedSubmit)

@@ -1,0 +1,21 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 1024dp;
+            height: 768dp;
+        }
+        mu-text {
+            display: block;
+            position: absolute;
+        }
+    </style>
+</head>
+<!-- Texts in area pixels: one at a pixel of the area, one at the 640 × 480 design, one centred in a box of 118
+     pixels (a balloon's line). An empty text draws nothing. -->
+<body data-model="textos">
+    <mu-text mode="alpha" data-attr-text="enPixeles" style="left: 240dp; top: 100dp;"></mu-text>
+    <mu-text mode="alpha" place="design" data-attr-text="enDiseno" style="left: 100dp; top: 50dp;"></mu-text>
+    <mu-text mode="alpha" font="other12" box="118" data-if="enCaja != ''" data-attr-text="enCaja" style="left: 300dp; top: 200dp;"></mu-text>
+</body>
+</rml>

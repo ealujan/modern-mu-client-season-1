@@ -5,7 +5,6 @@
 #include "Camera/GameCamera.h"
 #include "FrontEnd/SessionState.h"
 #include "Kernel/LoopTiming.h"
-#include "Kernel/PacingMode.h"
 #include "Kernel/StepTime.h"
 #include "Models/Animation.h"
 #include "Models/Cloth.h"
@@ -70,12 +69,11 @@ public:
         StartTheTime();
     }
 
-    // The pace from the current instant on, as the Options window's switch does.
+    // The rate from the current instant on: a new time base and a new step rate.
     void UsePace(Kernel::StepRate rate)
     {
         m_rate = rate;
-        m_pacing.mode = rate == Kernel::StepRate::Original ? Kernel::PacingMode::Original : Kernel::PacingMode::Smooth;
-        m_pacing.time = Kernel::StepTime(rate);
+        m_time = Kernel::StepTime(rate);
         m_origin = m_now;
         m_steps = 0;
         m_draws = 0;
@@ -98,7 +96,7 @@ public:
         SetTheClock(at);
         if (beforeEachStep)
             beforeEachStep();
-        m_pacing.time.Advance();
+        m_time.Advance();
         m_scene->Step(m_input);
         m_input.ConsumeEdges();
         ++m_steps;
@@ -207,7 +205,7 @@ private:
     {
         m_clock.Advance(m_start + at - m_clock.Now());
         Draw();
-        m_pacing.time.Drawn();
+        m_time.Drawn();
         // Only the last frame: a run of seconds would keep every vertex it drew.
         if (m_target.frames.size() > 1)
             m_target.frames.erase(m_target.frames.begin(), m_target.frames.end() - 1);

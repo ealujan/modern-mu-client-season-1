@@ -110,16 +110,21 @@ int AnchoredFontHeight(FontKind font, int textWidth)
 
 int FontStepFor(const ScreenLayout& layout)
 {
-    if (layout.Kind() == LayoutKind::Original)
-        return FontStepFor(layout.Screen().width);
     return AnchoredFontStep(layout.TextWidth());
 }
 
 int FontHeightFor(FontKind font, const ScreenLayout& layout)
 {
-    if (layout.Kind() == LayoutKind::Original)
-        return FontHeightFor(font, layout.Screen().width);
     return AnchoredFontHeight(font, layout.TextWidth());
+}
+
+float LetterGrowth(FontKind font, const ScreenLayout& layout)
+{
+    const int textWidth = layout.TextWidth();
+    if (textWidth <= StepWidth)
+        return 1.0f;
+    return static_cast<float>(AnchoredFontHeight(font, textWidth)) /
+           static_cast<float>(AnchoredFontHeight(font, StepWidth));
 }
 
 bool IsBold(FontKind font)

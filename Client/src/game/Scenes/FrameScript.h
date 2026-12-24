@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Diagnostics/Profiler.h"
 #include "Scenes/StageProfile.h"
 
 #include <cstdint>
@@ -83,6 +84,7 @@ template <class Frame>
     const std::pair<StageProfile*, Core::IClock*> timing = Detail::StageTimingOf(frame);
     for (const FrameStage<Frame>& stage : stages)
     {
+        MU_PROFILE_ZONE_TEXT(stage.name);
         const Detail::StageTimer timer(timing, {.name = stage.name, .address = stage.address});
         StageResult flow = stage.run(frame);
         if (!flow.HasValue())

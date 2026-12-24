@@ -45,6 +45,9 @@ struct NewUiTurn
     bool buttons = true;
     bool mouse = true;
     bool logic = true;
+    // MuRet's: whether the keyboard reaches it (what is typed, Enter and Esc); false for the login's account window
+    // while the options panel is open over it (ADR 0036).
+    bool keys = true;
     std::function<void()> buttonClicked{};
     // The canvas the windows are on (ADR 0031), whose area is their screen: the mouse is read there. Without one, on
     // the whole screen.

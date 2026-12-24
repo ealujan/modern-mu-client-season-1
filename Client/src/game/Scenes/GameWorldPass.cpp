@@ -362,10 +362,8 @@ StageResult SetTheCastleSiegeFog(GameFrame& frame)
 
 StageResult CastTheMouseRay(GameFrame& frame)
 {
-    const Render::Frame::SceneCanvas& canvas = *frame.canvas;
-    // 0x6374aa: 0x620480(x, y, &0x7d366c0, 1) with the mouse at 640 × 480 (0x7d3682c and 0x7d36828), which goes back to
-    // the screen pixels in integers (0x620486..0x6204b0).
-    const Core::PixelPoint pixel = Ui::MousePixelOverTheWorld(DrawInputOf(frame), canvas.Layout());
+    // 0x6374aa: 0x620480(x, y, &0x7d366c0, 1), through the screen pixel itself (ADR 0031).
+    const Core::PixelPoint pixel = Ui::MousePixelOverTheWorld(DrawInputOf(frame));
     const auto [origin, end] = frame.drawPass.RayThrough(static_cast<float>(pixel.x), static_cast<float>(pixel.y));
     frame.mouseRay = Terrain::TerrainPickingSegment{.origin = origin, .end = end};
     return FrameFlow::Next;
