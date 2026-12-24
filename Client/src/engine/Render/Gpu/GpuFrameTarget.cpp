@@ -160,6 +160,12 @@ void GpuFrameTarget::SetBackground(const glm::vec3& color)
     m_background = color;
 }
 
+void GpuFrameTarget::SetSceneScale(int renderScalePercent, int sharpnessPercent)
+{
+    m_chosenScale =
+        GpuSceneScaleOptions{.renderScalePercent = renderScalePercent, .sharpnessPercent = sharpnessPercent};
+}
+
 Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
 {
     const Core::PixelSize screen = m_screen();
@@ -168,6 +174,7 @@ Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
     m_text->FollowScreenLayout(screen);
     FollowTheDrawingArea(screen);
     FollowTheBackground();
+    FollowTheSceneScale();
     m_scale.FollowTheBackground(m_background);
     // A frame that never reached Present or Discard is dropped, as GL's next clear drops it.
     m_queue.Clear();
@@ -366,6 +373,18 @@ void GpuFrameTarget::FollowTheDrawingArea(Core::PixelSize area)
         return;
     }
     m_scale.Follow(area, m_background);
+}
+
+void GpuFrameTarget::FollowTheSceneScale()
+{
+    if (!m_chosenScale)
+    {
+        return;
+    }
+    // Without the frame's textures there is no area: FollowTheDrawingArea makes the scene's when it makes them.
+    m_scale.Choose(m_chosenScale->renderScalePercent, m_chosenScale->sharpnessPercent,
+                   HasTargets() ? m_area : Core::PixelSize{}, m_background);
+    m_chosenScale.reset();
 }
 
 void GpuFrameTarget::FollowTheBackground()

@@ -90,6 +90,9 @@ public:
     ~GpuFrameTarget() override;
 
     void SetBackground(const glm::vec3& color) override;
+    // Another render scale and sharpness than Create's, from the next BeginFrame: a frame already begun keeps the ones
+    // it began with.
+    void SetSceneScale(int renderScalePercent, int sharpnessPercent);
     Frame::SceneCanvas& BeginFrame(Core::Duration frameClock) override;
     // A swapchain texture that does not come (a minimized window) leaves the frame drawn but not shown. SDL's errors
     // are logged.
@@ -153,6 +156,8 @@ private:
     // failure fails the frame (GpuFrameFailures), which draws nothing.
     void FollowTheDrawingArea(Core::PixelSize area);
     void FollowTheBackground();
+    // SetSceneScale's choice, if any, into the scene's textures.
+    void FollowTheSceneScale();
     // Releases the scene's textures and RCAS's too.
     void ReleaseTargets();
     [[nodiscard]] bool HasTargets() const;
@@ -196,6 +201,8 @@ private:
     // After the pipelines and the meshes, which it reads.
     GpuPassRecorder m_recorder;
     GpuSceneScale m_scale;
+    // What SetSceneScale chose since the last frame began; its factory is not used.
+    std::optional<GpuSceneScaleOptions> m_chosenScale;
     // The frames begun so far, which tell GpuSkinnedMeshes when a mesh was last drawn.
     std::uint64_t m_frame = 0;
     // Whether a flush already had to expand its skinned draws on the CPU, which is logged once.

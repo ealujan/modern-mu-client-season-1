@@ -3,6 +3,7 @@
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
 #include "Diagnostics/CrashReporter.h"
+#include "Gui/OptionsSettings.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
 #include "Platform/DisplayMode.h"
@@ -63,10 +64,12 @@ enum class Key : std::uint8_t
     VideoRenderScale,
     VideoSharpness,
     VideoInterfaceScale,
+    VideoItemGlow,
     VideoFontFile,
     VideoBoldFontFile,
     AudioSoundOnOff,
     AudioMusicOnOff,
+    AudioVolume,
     LoginId,
     LogPath,
     MathTrigonometry,
@@ -98,10 +101,12 @@ constexpr std::array KnownKeys = {
     KnownKey{"Video", "RenderScale", Key::VideoRenderScale},
     KnownKey{"Video", "Sharpness", Key::VideoSharpness},
     KnownKey{"Video", "InterfaceScale", Key::VideoInterfaceScale},
+    KnownKey{"Video", "ItemGlow", Key::VideoItemGlow},
     KnownKey{"Video", "FontFile", Key::VideoFontFile},
     KnownKey{"Video", "BoldFontFile", Key::VideoBoldFontFile},
     KnownKey{"Audio", "SoundOnOff", Key::AudioSoundOnOff},
     KnownKey{"Audio", "MusicOnOff", Key::AudioMusicOnOff},
+    KnownKey{"Audio", "Volume", Key::AudioVolume},
     KnownKey{"Login", "ID", Key::LoginId},
     KnownKey{"Log", "Path", Key::LogPath},
     KnownKey{"Math", "Trigonometry", Key::MathTrigonometry},
@@ -265,6 +270,32 @@ Core::Expected<int, std::string> ParseInterfaceScale(std::string_view value)
             std::format("va de {} a {}", Render::MinInterfaceScalePercent, Render::MaxInterfaceScalePercent));
     }
     return percent;
+}
+
+// A whole number from 0 to `top`; as in ParseSize, the digits are checked first, for the message.
+Core::Expected<int, std::string> ParseUpTo(std::string_view value, int top)
+{
+    if (!std::ranges::all_of(value, IsDigit))
+    {
+        return Unexpected(std::string("tiene que ser un número"));
+    }
+    int number = 0;
+    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+    if (result.ec != std::errc{} || number > top)
+    {
+        return Unexpected(std::format("va de 0 a {}", top));
+    }
+    return number;
+}
+
+Core::Expected<int, std::string> ParseItemGlow(std::string_view value)
+{
+    return ParseUpTo(value, GameGui::GlowMax);
+}
+
+Core::Expected<int, std::string> ParseVolume(std::string_view value)
+{
+    return ParseUpTo(value, GameGui::VolumeMax);
 }
 
 Core::Expected<bool, std::string> ParseOnOff(std::string_view value)
@@ -524,6 +555,10 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, ParseSharpness, [&](int percent) { config.sharpness = percent; });
     case Key::VideoInterfaceScale:
         return StoreParsed(value, ParseInterfaceScale, [&](int percent) { config.interfaceScale = percent; });
+    case Key::VideoItemGlow:
+        return StoreParsed(value, ParseItemGlow, [&](int glow) { config.itemGlow = glow; });
+    case Key::AudioVolume:
+        return StoreParsed(value, ParseVolume, [&](int volume) { config.volume = volume; });
     case Key::VideoVSync:
         return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
     case Key::VideoRenderer:
@@ -692,7 +727,7 @@ std::optional<std::string> ReadKey(ConfigReading& reading, std::string_view line
 Core::Expected<ClientConfig, std::string> ReadTheConfig(const std::filesystem::path& exeFolder,
                                                         const CommandLine& commandLine)
 {
-    const std::filesystem::path configPath = commandLine.configPath.value_or(exeFolder / DefaultConfigFileName);
+    const std::filesystem::path configPath = ConfigPathOf(exeFolder, commandLine);
     const auto text = ReadConfigFile(configPath, commandLine.configPath.has_value());
     if (!text.HasValue())
     {
@@ -876,6 +911,11 @@ Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& e
         }
     }
     return config;
+}
+
+std::filesystem::path ConfigPathOf(const std::filesystem::path& exeFolder, const CommandLine& commandLine)
+{
+    return commandLine.configPath.value_or(exeFolder / DefaultConfigFileName);
 }
 
 bool HasServerHost(const ClientConfig& config)

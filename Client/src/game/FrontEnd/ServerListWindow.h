@@ -2,17 +2,20 @@
 
 #include "Core/PixelSize.h"
 #include "GameApi.h"
+#include "Render/TextureSlot.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/UiImage.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Assets/SceneTextures.h"
+#include "Assets/TextureSlots.h"
+#include "Ui/KitColors.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
+#include "FrontEnd/LoginViews.h"
 #include "FrontEnd/ServerListModel.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 
 #include <array>
 #include <cstddef>
@@ -46,6 +49,28 @@ inline constexpr std::size_t DescriptionLineBytes = 83;
 // With group 20 chosen, texts 565, 566 and 567 (0x6463b0).
 inline constexpr std::size_t FirstGroupTwentyText = 565;
 inline constexpr std::size_t GroupTwentyTextCount = 3;
+// The description box's side lines (server_ex02, slot 0x19).
+inline constexpr Render::TextureSlot DescriptionLineSlot{0x19};
+
+// The art the window's buttons and bar come from (0x6451d0), and the colors of their labels (0x645860), 0xAABBGGRR:
+// light gray, white with the mouse over it, and the light yellow of a server without PvP in all.
+inline constexpr Render::TextureSlot ServerGroupButtonSlot = Assets::TextureSlots::LoginCharacterButtons;
+inline constexpr Render::TextureSlot ServerButtonSlot = Assets::TextureSlots::LoginServerButtons;
+inline constexpr Render::TextureSlot ServerLoadBarSlot = Assets::TextureSlots::LoginServerLoadBar;
+inline constexpr Render::TextureSlot ServerFrameSlot = Assets::TextureSlots::LoginServerDeco;
+inline constexpr Render::PackedColor ServerLabelGray{0xffe2e2e2};
+inline constexpr Render::PackedColor ServerLabelWhite = Ui::KitColors::White;
+inline constexpr Render::PackedColor ServerNonPvpYellow{0xff79ffff};
+inline constexpr Ui::ButtonColors ServerGroupColors{.normal = ServerLabelGray,
+                                                    .pressed = ServerLabelGray,
+                                                    .hover = ServerLabelWhite,
+                                                    .checkedNormal = ServerLabelGray,
+                                                    .checkedPressed = ServerLabelGray,
+                                                    .checkedHover = ServerLabelWhite};
+inline constexpr Ui::ButtonColors ServerColors{
+    .normal = ServerLabelGray, .pressed = ServerLabelGray, .hover = ServerLabelWhite};
+inline constexpr Ui::ButtonColors ServerNonPvpColors{
+    .normal = ServerNonPvpYellow, .pressed = ServerNonPvpYellow, .hover = ServerNonPvpYellow};
 
 // 0x645e10
 struct ServerClick
@@ -107,11 +132,6 @@ struct ServerListFrame
                                                              std::optional<std::size_t> selected,
                                                              const Ui::TextureSizes& sizes);
 
-// The five images of 0x66a1c0's box in `box`, in 0x66a960's order: the server_ex03 fill at (3, 3), repeated; the top
-// and bottom edges from server_ex01; and the server_ex02 sides, the left one repeated and the right one stretched (06
-// § La lista de servidores).
-[[nodiscard]] GAME_API std::array<Render::UiImage, 5> DescriptionBoxImages(Ui::Rect box, const Ui::TextureSizes& sizes);
-
 class GAME_API ServerListWindow final : public Ui::NewUiWindow
 {
 public:
@@ -136,10 +156,14 @@ public:
     // The chosen group's description lines, empty without one.
     [[nodiscard]] const std::vector<std::string>& Description() const;
 
-    // 0x6463b0 with normal blending (the batch arrives with the arena's additive one, Q-C80): the box, the frame pieces
-    // with the description lines, the buttons with their labels, the bars and, with group 20, its three texts. It lays
-    // everything out for `screen` first, in case it changed.
-    void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);
+    // Where the window's document puts each place (window, group 0 to 20, server 0 to 19 and description), which the
+    // clicks and Bounds read; the original's boxes where it has none.
+    void SetZones(Ui::WindowZones zones);
+
+    // 0x6463b0's reads, without drawing: the box, the frame pieces with the description lines, the buttons with their
+    // labels' state, the bars and, with group 20, its three texts and the color of the last label (Q-C83). It writes
+    // nothing. The window is open.
+    [[nodiscard]] ServerListView View(Core::PixelSize screen) const;
 
 private:
     void Select(std::size_t group);
@@ -148,13 +172,11 @@ private:
     [[nodiscard]] const ServerGroup* SelectedGroup() const;
     // Whether the chosen group's name is group 20's text (0x6463b0's strcmp).
     [[nodiscard]] bool ShowsGroupTwentyTexts() const;
-    // 0x6463b0's steps: the box and, per line, the frame pieces and the description; the buttons and the bars, which
-    // give the last label's color, or `textColor` without any; and group 20's texts in that color.
-    void DrawBoxAndDescription(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
-                               Core::PixelSize screen) const;
-    [[nodiscard]] Render::PackedColor DrawButtons(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
-                                                  Core::PixelSize screen, Render::PackedColor textColor) const;
-    void DrawGroupTwentyTexts(Render::Frame::ITextDrawer& text, Render::PackedColor color) const;
+    // The chosen group's Windows-1252 text of group 20, or none: the three texts, the empty ones kept.
+    [[nodiscard]] std::vector<std::string> GroupTwentyTexts() const;
+    // The color the last label drawn left as the text color (Q-C83), or `textColor` with none.
+    [[nodiscard]] Render::PackedColor LastLabelColor(Core::PixelSize screen, Render::PackedColor textColor) const;
+    [[nodiscard]] std::vector<ServerFramePiece> FramePieces(const ServerListLayout& layout) const;
 
     Ui::TextureSizes m_sizes;
     const Tables::TextTable* m_texts;
@@ -165,5 +187,6 @@ private:
     std::vector<Ui::Button> m_serverButtons;
     std::vector<std::string> m_description;
     ServerListLayout m_layout;
+    Ui::OpenWindowZones m_zones;
 };
 } // namespace Client::FrontEnd

@@ -1,0 +1,25 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 1024dp;
+            height: 768dp;
+        }
+        mu-button {
+            display: block;
+            position: absolute;
+            left: 100dp;
+            top: 50dp;
+            width: 54dp;
+            height: 30dp;
+        }
+    </style>
+</head>
+<!-- A button of the new UI, its frame, its state and its label from the model; its colours by state, one dword each
+     (normal, presionado, encima, marcado, marcado-presionado, marcado-encima, desactivado, marcado-desactivado). -->
+<body data-model="boton">
+    <mu-button src="Data/Interface/b_connect.tga" mode="alpha" data-attr-frame="frame" data-attr-state="state"
+               data-attr-label="label"
+               colors="ff010203 ff020304 ff030405 ff040506 ff050607 ff060708 ff070809 ff08090a"></mu-button>
+</body>
+</rml>

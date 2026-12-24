@@ -1,4 +1,5 @@
 #include "Social/GameSocialSteps.h"
+#include "Social/DuelView.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -23,6 +24,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Client::Social
@@ -165,11 +167,16 @@ Core::Expected<void, std::string> StepTheTradeWindow(const Ui::GameUiContext& co
     return {};
 }
 
-Core::Expected<void, std::string> StepTheDuelRequest(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheDuelRequest(const Ui::GameUiContext& context, const DuelPorts* ports)
 {
     if (context.world.GameUi().field78abad9 == 0)
         return {};
-    if (InRange(context, DuelBoxLeft, DuelBoxRight, DuelBoxTop, DuelBoxBottom))
+    // The documents' zones, or today's rectangles without them.
+    const bool zones = ports != nullptr && ports->inZone;
+    const auto over =
+        [&](std::string_view zone, std::int32_t left, std::int32_t right, std::int32_t top, std::int32_t bottom)
+    { return zones ? ports->inZone(zone) : InRange(context, left, right, top, bottom); };
+    if (over("duelo", DuelBoxLeft, DuelBoxRight, DuelBoxTop, DuelBoxBottom))
         context.world.GameUi().mouseOnUi = 1;
     const Kernel::DuelState& duel = context.world.Duel();
     const auto answer = [&](std::uint8_t accepted, const char* where) -> Core::Expected<void, std::string>
@@ -181,14 +188,12 @@ Core::Expected<void, std::string> StepTheDuelRequest(const Ui::GameUiContext& co
         context.world.GameUi().field78abad9 = 0;
         return {};
     };
-    if (InRange(context, DuelYesLeft, DuelYesRight, DuelButtonTop, DuelButtonBottom) &&
-        context.world.Mouse().pendingClick)
+    if (over("si", DuelYesLeft, DuelYesRight, DuelButtonTop, DuelButtonBottom) && context.world.Mouse().pendingClick)
     {
         if (auto yes = answer(1, "0x5ebd3f"); !yes.HasValue())
             return yes;
     }
-    if (InRange(context, DuelNoLeft, DuelNoRight, DuelButtonTop, DuelButtonBottom) &&
-        context.world.Mouse().pendingClick)
+    if (over("no", DuelNoLeft, DuelNoRight, DuelButtonTop, DuelButtonBottom) && context.world.Mouse().pendingClick)
         return answer(0, "0x5ec55d");
     return {};
 }

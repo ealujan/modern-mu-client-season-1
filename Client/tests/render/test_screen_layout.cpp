@@ -365,6 +365,23 @@ TEST(ScreenLayout, At1440pAnd150PercentNothingIsCapped)
     EXPECT_EQ(layout.Transform(Canvas::Hud).offsetY, 0);
 }
 
+// What caches by the screen compares layouts: another interface size at the same size is another layout...
+TEST(ScreenLayout, AnotherInterfaceSizeIsAnotherLayout)
+{
+    EXPECT_NE(ScreenLayout::For(Screen1920x1080, 100), ScreenLayout::For(Screen1920x1080, 150));
+}
+
+// ...unless the screen's fit caps both alike: from 115 % 1080p lays everything out at the fit.
+TEST(ScreenLayout, InterfaceSizesTheFitCapsAlikeAreOneLayout)
+{
+    EXPECT_EQ(ScreenLayout::For(Screen1920x1080, 115), ScreenLayout::For(Screen1920x1080, 150));
+}
+
+TEST(ScreenLayout, AnotherSizeIsAnotherLayout)
+{
+    EXPECT_NE(ScreenLayout::For({1600, 900}, 100), ScreenLayout::For(Screen1920x1080, 100));
+}
+
 // Under the ceilings (s 1.5) every canvas lies as before them, the Hud as Center.
 TEST(ScreenLayout, BelowTheCeilingsNothingMoves)
 {

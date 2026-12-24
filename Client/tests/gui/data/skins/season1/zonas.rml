@@ -1,0 +1,21 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+        }
+        div {
+            display: block;
+            position: absolute;
+            left: 10dp;
+            top: 10dp;
+            width: 20dp;
+            height: 20dp;
+        }
+    </style>
+</head>
+<body data-model="zonas">
+    <div mu-zone="skill"></div>
+</body>
+</rml>

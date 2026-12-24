@@ -143,4 +143,16 @@ const std::string& GpuDevice::VSyncNote() const
 {
     return m_vsyncNote;
 }
+
+void GpuDevice::SetVSync(Platform::VSyncMode vsync, SwapchainParametersFunction setParameters)
+{
+    PresentModeChoice choice = PresentModeFor(vsync, SupportOf(m_device, m_window));
+    if (!setParameters(m_device, m_window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, choice.mode))
+    {
+        m_vsyncNote = std::string("SDL GPU no aceptó el modo de presentación: ") + SDL_GetError();
+        return;
+    }
+    m_vsync = VSyncOf(choice.mode);
+    m_vsyncNote = std::move(choice.note);
+}
 } // namespace Client::Render::Gpu

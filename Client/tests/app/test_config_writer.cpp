@@ -208,6 +208,19 @@ TEST(ConfigWriter, AFileThatCannotBeWrittenIsAnErrorAndStaysAsItWas)
     EXPECT_EQ(ReadText(folder.File()), original);
 }
 
+// A folder where the file should be is an error, not a read that throws.
+TEST(ConfigWriter, AFolderInPlaceOfTheFileIsAnError)
+{
+    const TempFolder folder;
+    std::filesystem::create_directory(folder.File());
+    const std::array changes{ConfigChange{"Video", "Width", "1024"}};
+
+    const auto result = WriteConfigChanges(folder.File(), changes);
+
+    EXPECT_FALSE(result.HasValue());
+    EXPECT_TRUE(std::filesystem::is_directory(folder.File()));
+}
+
 TEST(ConfigWriter, ASectionWrittenTwiceTakesTheKeyWhereItIs)
 {
     const TempFolder folder;

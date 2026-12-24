@@ -8,6 +8,7 @@
 #include "Platform/Sdl/GlLoader.h"
 #include "Platform/Sdl/SdlContext.h"
 #include "Platform/Sdl/Window.h"
+#include "Platform/VSyncMode.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "support/FakeClock.h"
@@ -124,6 +125,18 @@ TEST_F(GlBackendTest, ReadsTheWindowsVSyncNote)
 
     EXPECT_EQ(backend->VSync(), m_window->VSync());
     EXPECT_EQ(backend->VSyncNote(), m_window->VSyncError());
+}
+
+// The options panel's VSync reaches the window's context (Window::SetVSync), and the backend reads what it took.
+TEST_F(GlBackendTest, VSyncWhileRunningReachesTheWindow)
+{
+    const auto backend = OpenBackend();
+    ASSERT_NE(backend, nullptr);
+
+    backend->SetVSync(Client::Platform::VSyncMode::Off);
+
+    EXPECT_EQ(m_window->VSync(), Client::Platform::VSyncMode::Off);
+    EXPECT_EQ(backend->VSyncNote(), "");
 }
 
 TEST_F(GlBackendTest, OpensTheFramesOnce)
