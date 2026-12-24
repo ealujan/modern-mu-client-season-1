@@ -1,55 +1,35 @@
 #include "FrontEnd/CreditsWindow.h"
 
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
+#include "FrontEnd/LoginViews.h"
+#include "Ui/WindowZones.h"
 #include "Tables/Credits.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
-#include "Render/Text/TextLayout.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
-#include "Render/UiImage.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
-#include "Assets/TextureSlots.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace Client::FrontEnd
 {
 namespace
 {
-// 0x63f020 and 0x63fc50: the two halves of the illustration (0x6f8 and 0x6f9, 400 × 400 at (0, 126) and
-// (400, 126)), the ornament (deco.tga, 189 × 103, unscaled), the logo (cr_mu_lo.tga, 290 × 41, at
-// (241, 549)), the untextured bars (800 × 42 at (0, 42 · i)) and the button of message_close_b_all,
-// 54 × 30 with three frames.
-constexpr Render::TextureSlot FirstIllustrationSlot = Assets::TextureSlots::CreditIllustrations;
-constexpr Render::TextureSlot DecoSlot = Assets::TextureSlots::LoginDeco;
-constexpr Render::TextureSlot LogoSlot{0x1a};
-constexpr Render::TextureSlot CloseSlot{0x726};
-constexpr int IllustrationSize = 400;
-constexpr int IllustrationTop = 0x7e;
+// 0x63f020: the ornament (deco.tga, 189 × 103, unscaled) and the button of message_close_b_all, 54 × 30 with three
+// frames.
 constexpr int DecoWidth = 0xbd;
 constexpr int DecoHeight = 0x67;
-constexpr int LogoLeft = 0xf1;
-constexpr int LogoTop = 0x225;
-constexpr int LogoWidth = 0x122;
-constexpr int LogoHeight = 0x29;
-constexpr int BarWidth = 0x320;
-constexpr int BarHeight = 0x2a;
 constexpr int CloseWidth = 0x36;
 constexpr int CloseHeight = 0x1e;
 constexpr int CloseLeft = 0x7a;
@@ -74,39 +54,10 @@ constexpr int Staying = 2;
 constexpr int Leaving = 3;
 constexpr int Opaque = 0xff;
 
-// 0x63f6b0: the title and the role in 0xffe2e2e2, at 20 and 46, centered in the width; the names in
-// 0xffc1eeff, at 72, in columns (0x5542f0 with mode 2).
-constexpr int TitleTop = 0x14;
-constexpr int RoleTop = 0x2e;
-constexpr int NamesTop = 0x48;
-constexpr Render::Text::TextStyle TitleStyle{Render::Text::FontKind::Credits,
-                                             Render::Text::TextColors{.text = Render::PackedColor{0xffe2e2e2}}};
-constexpr Render::Text::TextStyle NameStyle{Render::Text::FontKind::Credits,
-                                            Render::Text::TextColors{.text = Render::PackedColor{0xffc1eeff}}};
-
 float ScaleOf(int side, float per)
 {
     // fild, fmul by the float and fstp to float: the product in double and rounded once.
     return static_cast<float>(static_cast<double>(side) * static_cast<double>(per));
-}
-
-float AlphaOf(std::uint8_t alpha)
-{
-    return static_cast<float>(alpha) / 255.0f;
-}
-
-// 0x5542f0 with mode 2: `line` centered in `width` pixels from the 640 × 480 x `designX`, like a
-// button's label (Button::DrawLabel). It does not draw an empty text.
-void DrawCentered(Render::Frame::ITextDrawer& text, int designX, int designY, int width, std::string_view line,
-                  const Render::Text::TextStyle& style, Core::PixelSize screen)
-{
-    if (line.empty())
-    {
-        return;
-    }
-    const Render::Text::TextExtent extent = text.Measure(style.font, line);
-    const auto left = static_cast<int>(Render::ScaleX(static_cast<float>(designX), screen));
-    text.Draw(Render::Text::DesignX(left + (width - extent.width) / 2, screen), designY, line, style);
 }
 } // namespace
 
@@ -140,6 +91,7 @@ void CreditsWindow::Arm()
 CreditsStep CreditsWindow::Open()
 {
     m_open = true;
+    m_zones.Opened();
     CreditsStep step;
     // 0x63fbf0.
     m_illustrationHold = 0.0;
@@ -178,8 +130,7 @@ CreditsStep CreditsWindow::Step(const Input::InputState& input, Core::PixelSize 
     {
         return step;
     }
-    m_layout = LayoutCredits(screen);
-    m_close.MoveTo(Ui::Point{m_layout.close.x, m_layout.close.y});
+    PlaceTheClose(screen);
     const bool clicked = m_close.Step(input, Ui::MouseOfTheTurn(turn, input, screen), turn.buttonClicked);
     if (!turn.logic)
     {
@@ -204,56 +155,41 @@ CreditsStep CreditsWindow::Step(const Input::InputState& input, Core::PixelSize 
     return step;
 }
 
-void CreditsWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
+void CreditsWindow::PlaceTheClose(Core::PixelSize screen)
 {
-    if (!m_open)
-    {
-        return;
-    }
     m_layout = LayoutCredits(screen);
-    m_close.MoveTo(Ui::Point{m_layout.close.x, m_layout.close.y});
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    // 0x66a050: the base of 0x669c70 with alpha at 0xff (0x63f13b).
-    Ui::DarkenTheWholeScreen(sprites, 1.0f);
-    sprites.SetColor(Render::Color{});
-    // 0x63f6c8: +0x40, +0xe8, +0x190 and +0x238 (0x647650).
-    for (std::uint16_t half = 0; half < 2; ++half)
-    {
-        const Render::TextureSlot slot{static_cast<std::uint16_t>(FirstIllustrationSlot.value + half)};
-        Render::UiImage image = Ui::PixelImage(slot,
-                                               Ui::Rect{.x = IllustrationSize * half,
-                                                        .y = IllustrationTop,
-                                                        .width = IllustrationSize,
-                                                        .height = IllustrationSize},
-                                               m_sizes(slot));
-        image.scaleX = m_layout.scaleX;
-        image.scaleY = m_layout.scaleY;
-        image.color.alpha = AlphaOf(m_illustrationAlpha);
-        sprites.Image(image);
-    }
-    sprites.Image(Ui::PixelImage(DecoSlot, m_layout.deco, m_sizes(DecoSlot)));
-    Render::UiImage logo = Ui::PixelImage(
-        LogoSlot, Ui::Rect{.x = LogoLeft, .y = LogoTop, .width = LogoWidth, .height = LogoHeight}, m_sizes(LogoSlot));
-    logo.scaleX = m_layout.scaleX;
-    logo.scaleY = m_layout.scaleY;
-    sprites.Image(logo);
-    DrawTexts(text, screen);
-    // 0x63f953: the three bars, black (+0x61..+0x63 at 0), with their alpha.
-    for (std::size_t row = 0; row < m_barAlphas.size(); ++row)
-    {
-        sprites.Image(Render::UiImage{
-            .slot = std::nullopt,
-            .x = 0,
-            .y = BarHeight * static_cast<int>(row),
-            .width = BarWidth,
-            .height = BarHeight,
-            .scaleX = m_layout.scaleX,
-            .scaleY = m_layout.scaleY,
-            .color = Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = AlphaOf(m_barAlphas[row])}});
-    }
-    sprites.SetColor(Render::Color{});
-    // 0x66a090
-    sprites.Image(m_close.Image(m_sizes));
+    m_layout.close = Ui::ZoneOr(m_zones, "close", -1, m_layout.close);
+    m_close.SetArea(m_layout.close);
+}
+
+void CreditsWindow::SetZones(Ui::WindowZones zones)
+{
+    m_zones.Set(std::move(zones));
+}
+
+std::string CreditsWindow::TextOf(std::size_t index) const
+{
+    return index < m_credits.size() ? Core::DecodeWindows1252(m_credits[index].text) : std::string{};
+}
+
+CreditsView CreditsWindow::View(Core::PixelSize screen)
+{
+    PlaceTheClose(screen);
+    const CreditsLayout original = LayoutCredits(screen);
+    CreditsView view;
+    view.scaleX = original.scaleX;
+    view.scaleY = original.scaleY;
+    view.decoLeft = original.deco.x;
+    view.decoTop = original.deco.y;
+    view.illustration = m_illustration;
+    view.illustrationAlpha = m_illustrationAlpha;
+    view.title = TextOf(m_title);
+    view.role = TextOf(m_role);
+    view.names = NamesIn(screen);
+    view.barAlphas = m_barAlphas;
+    view.close = m_close.View();
+    m_zones.Drawn();
+    return view;
 }
 
 const Ui::Button& CreditsWindow::CloseButton() const
@@ -462,13 +398,9 @@ std::uint8_t CreditsWindow::KindAt(std::size_t index) const
     return Tables::CreditKindAt(m_credits, index);
 }
 
-void CreditsWindow::DrawTexts(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
+std::vector<CreditsName> CreditsWindow::NamesIn(Core::PixelSize screen) const
 {
-    const auto textAt = [this](std::size_t index)
-    { return index < m_credits.size() ? std::string_view(m_credits[index].text) : std::string_view{}; };
     const int width = screen.width;
-    DrawCentered(text, 0, TitleTop, width, textAt(m_title), TitleStyle, screen);
-    DrawCentered(text, 0, RoleTop, width, textAt(m_role), TitleStyle, screen);
     // The 640 × 480 columns of each count, with the width in pixels: 1 across the whole width; 2 in the
     // second and third quarter; 3 in thirds (0, 213 and 426); 4 in quarters.
     struct Columns
@@ -492,11 +424,13 @@ void CreditsWindow::DrawTexts(Render::Frame::ITextDrawer& text, Core::PixelSize 
         columns = Columns{.lefts = {0, 0xa0, 0x140, 0x1e0}, .width = width / 4};
         break;
     default:
-        return;
+        return {};
     }
+    std::vector<CreditsName> names;
     for (std::size_t i = 0; i < m_nameCount; ++i)
     {
-        DrawCentered(text, columns.lefts[i], NamesTop, columns.width, textAt(m_names[i]), NameStyle, screen);
+        names.push_back(CreditsName{.left = columns.lefts[i], .width = columns.width, .text = TextOf(m_names[i])});
     }
+    return names;
 }
 } // namespace Client::FrontEnd

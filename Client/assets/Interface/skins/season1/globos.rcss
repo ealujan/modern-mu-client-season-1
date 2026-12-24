@@ -1,0 +1,21 @@
+/*
+ * season1's bubbles and shop signs (interface step 6, family 5): globos.rml and carteles.rml, windows of area pixels on
+ * the projected canvas, where one dp is one pixel of the screen. The game places every box and keeps the right clicks on
+ * what it measured, so the documents take no input. A skin restyles the boxes, and may move a whole bubble (`.globo`) or
+ * sign (`.cartel`) from where the game placed it, with `left` and `top` in dp; its right click stays on the game's box.
+ *
+ * The kinds are words the model gives, and their colours live in the documents (data-attr-text-color and the rest).
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-text, div {
+    position: absolute;
+    display: block;
+    left: 0dp;
+    top: 0dp;
+}

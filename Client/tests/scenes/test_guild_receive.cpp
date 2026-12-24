@@ -903,9 +903,9 @@ TEST_F(GuildReceiveTest, BreakingTheAllianceClearsItsName)
         {Client::Ui::SystemMessage, "alianza rota"},
         {Client::Ui::SystemMessage, "alianza rota"},
         {Client::Ui::SystemMessage, "resultado 20"},
-        // 0x45bb20 cuts from 30 bytes into two rows.
-        {Client::Ui::SystemMessage, "Invalid GuildRelationShipResul"},
-        {Client::Ui::SystemMessage, "t"}};
+        // A message wider than a row of the log is cut at its last space that fits (07 Q-C1846).
+        {Client::Ui::SystemMessage, "Invalid"},
+        {Client::Ui::SystemMessage, "GuildRelationShipResult"}};
     EXPECT_EQ(Messages(), expected);
 }
 

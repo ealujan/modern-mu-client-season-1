@@ -27,9 +27,10 @@ from mutools.core.formats.record_fields import (
 from mutools.core.json_types import VIEW_VERSION, JsonObject, JsonValue
 from mutools.core.pointer import list_index, parse_pointer
 from mutools.core.ports import CatalogFile, FieldInfo, Summary, ValueCheck
+from mutools.core.xp1252 import NAME as XP_1252
 
 COUNT_WORD: Final = Struct("<i")
-DEFAULT_ENCODING: Final = "cp1252"
+DEFAULT_ENCODING: Final = XP_1252
 RECORD_POINTER_TOKENS: Final = len(("records", "N"))
 
 

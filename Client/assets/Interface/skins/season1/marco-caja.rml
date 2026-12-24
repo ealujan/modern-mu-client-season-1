@@ -1,0 +1,19 @@
+<template name="s1-marco-caja" content="content">
+<head>
+    <style>
+        .marco-caja { left: 213dp; width: 213dp; }
+    </style>
+</head>
+<body>
+    <!-- 0x6310da..0x631202: the boxes' frame, the edge (Message_box2), the rows (Message_box1) and the edge again, each
+         where the model put it. -->
+    <div data-if="dialogOpen">
+        <div data-for="piece : dialogFrame">
+            <mu-img class="marco-caja" mode="opaque" uv="0 0 0.83203125 0.625"
+                    data-attr-src="piece.art == 'borde' ? 'Data/Interface/Message_box2.jpg' : 'Data/Interface/Message_box1.jpg'"
+                    data-style-top="piece.top + 'dp'" data-style-height="piece.height + 'dp'"/>
+        </div>
+    </div>
+    <div id="content"></div>
+</body>
+</template>

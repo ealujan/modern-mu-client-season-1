@@ -1,0 +1,317 @@
+<rml>
+<head>
+    <link type="text/rcss" href="opciones.rcss"/>
+</head>
+<body data-model="options">
+<div id="opciones">
+    <!-- A click on the frame closes an open list; the controls lie over it. -->
+    <div id="marco" data-event-click="dropdown('')">
+        <mu-img class="stone" src="Data/Interface/op1_stone.jpg" rect="0 0 354 259"/>
+        <mu-img class="side-left" src="Data/Interface/op1_back3.jpg" rect="0 0 5 157"/>
+        <mu-img class="side-right" src="Data/Interface/op1_back4.jpg" rect="0 0 5 157"/>
+        <mu-img class="top-left" src="Data/Interface/op2_back1.tga" rect="0 0 70 65"/>
+        <mu-img class="top-middle" src="Data/Interface/op2_back1.tga" rect="70 0 73 65"/>
+        <mu-img class="top-right" src="Data/Interface/op2_back1.tga" rect="143 0 70 65"/>
+        <mu-img class="bottom-left" src="Data/Interface/op1_back2.tga" rect="0 0 70 43"/>
+        <mu-img class="bottom-middle" src="Data/Interface/op1_back2.tga" rect="70 0 73 43"/>
+        <mu-img class="bottom-right" src="Data/Interface/op1_back2.tga" rect="143 0 70 43"/>
+    </div>
+    <mu-text id="titulo" text="Opciones" align="center"/>
+    <mu-img id="cerrar-marca" src="Data/Interface/exit_01.jpg" rect="0 0 24 24" data-event-click="cancel()"/>
+
+    <div id="tab-pantalla" class="button tab" data-class-on="tab == 0" data-event-click="tab(0)">
+        <mu-text text="Pantalla" align="center" data-attr-text-color="tab == 0 ? 'ff041828' : 'ffe2e2e2'"/>
+    </div>
+    <div id="tab-graficos" class="button tab" data-class-on="tab == 1" data-event-click="tab(1)">
+        <mu-text text="Gráficos" align="center" data-attr-text-color="tab == 1 ? 'ff041828' : 'ffe2e2e2'"/>
+    </div>
+    <div id="tab-sonido" class="button tab" data-class-on="tab == 2" data-event-click="tab(2)">
+        <mu-text text="Sonido" align="center" data-attr-text-color="tab == 2 ? 'ff041828' : 'ffe2e2e2'"/>
+    </div>
+    <div id="tab-juego" class="button tab" data-class-on="tab == 3" data-event-click="tab(3)">
+        <mu-text text="Juego" align="center" data-attr-text-color="tab == 3 ? 'ff041828' : 'ffe2e2e2'"/>
+    </div>
+    <mu-rect class="line line-dark" color="0.0314 0.0314 0.0314"/>
+    <mu-rect class="line line-light" color="0.3608 0.3608 0.3608"/>
+
+    <div id="pantalla" data-if="tab == 0">
+        <div class="row0">
+            <mu-text class="label" text="Resolución" text-color="ffe2e2e2"/>
+            <!-- 9 rows fit between the field and the frame's bottom border: the panel gives them back to the list
+                 as resolutionsShown. -->
+            <div class="field" data-event-click="dropdown(dropdown == 'resolution' ? '' : 'resolution', 9)">
+                <div data-for="name, i : resolutions">
+                    <mu-text data-if="i == resolution" data-attr-text="name"/>
+                </div>
+                <mu-rect class="arrow0" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow1" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow2" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow3" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow4" color="0.8784 0.698 0.3686"/>
+            </div>
+        </div>
+        <div class="row1">
+            <mu-text class="label" text="Modo de pantalla" text-color="ffe2e2e2"/>
+            <div class="field" data-event-click="dropdown(dropdown == 'displayMode' ? '' : 'displayMode')">
+                <mu-text data-attr-text="displayMode == 0 ? 'Ventana' : (displayMode == 1 ? 'Sin bordes' : 'Pantalla completa')"/>
+                <mu-rect class="arrow0" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow1" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow2" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow3" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow4" color="0.8784 0.698 0.3686"/>
+            </div>
+        </div>
+        <div class="row2">
+            <mu-text class="label" text="Tamaño de la interfaz" text-color="ffe2e2e2"/>
+            <div class="slider size">
+                <mu-img class="track-left" src="Data/Interface/op2_volume1.tga" rect="0 0 4 13"/>
+                <mu-img class="track-middle" src="Data/Interface/op2_volume1.tga" rect="4 0 90 13"/>
+                <mu-img class="track-right" src="Data/Interface/op2_volume1.tga" rect="94 0 4 13"/>
+                <mu-img class="fill" src="Data/Interface/op2_volume2.jpg"
+                        data-attr-rect="'0 0 ' + round(82 * (interfaceSize - 75) / 75) + ' 7'"
+                        data-style-width="round(82 * (interfaceSize - 75) / 75) * 5 / 6 + 'dp'"/>
+                <mu-img class="thumb" src="Data/Interface/op2_volume3.tga" rect="0 0 13 13"
+                        data-style-left="(round(82 * (interfaceSize - 75) / 75) > 3 ? round(82 * (interfaceSize - 75) / 75) - 3 : 0) * 5 / 6 + 'dp'"/>
+                <div class="mark" data-style-left="(3 + round(82 * (interfaceSizeTop - 75) / 75)) * 5 / 6 + 'dp'">
+                    <mu-rect class="mark0" color="0.8784 0.698 0.3686"/>
+                    <mu-rect class="mark1" color="0.8784 0.698 0.3686"/>
+                    <mu-rect class="mark2" color="0.8784 0.698 0.3686"/>
+                    <mu-rect class="mark3" color="0.8784 0.698 0.3686"/>
+                </div>
+                <input type="range" min="75" max="150" step="5" data-event-change="set('interfaceSize', ev.value)"/>
+            </div>
+            <mu-text class="value-percent" align="center" data-attr-text="interfaceSize + ' %'"/>
+        </div>
+        <div class="row3">
+            <mu-text class="label" text="Sincronía vertical" text-color="ffe2e2e2"/>
+            <div class="field" data-event-click="dropdown(dropdown == 'vsync' ? '' : 'vsync')">
+                <mu-text data-attr-text="vsync ? 'Activada' : 'Desactivada'"/>
+                <mu-rect class="arrow0" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow1" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow2" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow3" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow4" color="0.8784 0.698 0.3686"/>
+            </div>
+        </div>
+        <div class="row4">
+            <mu-text class="label" text="Límite de FPS" text-color="ffe2e2e2"/>
+            <div class="field" data-event-click="dropdown(dropdown == 'fpsLimit' ? '' : 'fpsLimit')">
+                <mu-text data-attr-text="fpsLimit == 0 ? 'Sin límite' : fpsLimit + ' FPS'"/>
+                <mu-rect class="arrow0" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow1" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow2" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow3" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow4" color="0.8784 0.698 0.3686"/>
+            </div>
+        </div>
+        <mu-text class="pista" align="center" text-color="ff96c4d6" data-if="interfaceSize > interfaceSizeTop"
+                 data-class-arriba="restartNeeded"
+                 data-attr-text="'En ' + screen + ' la interfaz no crece más allá de ' + interfaceSizeTop + ' %.'"/>
+    </div>
+
+    <div id="graficos" data-if="tab == 1">
+        <div class="row0">
+            <mu-text class="label" text="Escala del 3D" text-color="ffe2e2e2"/>
+            <div class="slider size">
+                <mu-img class="track-left" src="Data/Interface/op2_volume1.tga" rect="0 0 4 13"/>
+                <mu-img class="track-middle" src="Data/Interface/op2_volume1.tga" rect="4 0 90 13"/>
+                <mu-img class="track-right" src="Data/Interface/op2_volume1.tga" rect="94 0 4 13"/>
+                <mu-img class="fill" src="Data/Interface/op2_volume2.jpg"
+                        data-attr-rect="'0 0 ' + round(82 * (renderScale - 50) / 50) + ' 7'"
+                        data-style-width="round(82 * (renderScale - 50) / 50) * 5 / 6 + 'dp'"/>
+                <mu-img class="thumb" src="Data/Interface/op2_volume3.tga" rect="0 0 13 13"
+                        data-style-left="(round(82 * (renderScale - 50) / 50) > 3 ? round(82 * (renderScale - 50) / 50) - 3 : 0) * 5 / 6 + 'dp'"/>
+                <input type="range" min="50" max="100" step="1" data-event-change="set('renderScale', ev.value)"/>
+            </div>
+            <mu-text class="value-percent" align="center" data-attr-text="renderScale + ' %'"/>
+        </div>
+        <div class="row1">
+            <mu-text class="label" text="Nitidez" text-color="ffe2e2e2"/>
+            <div class="slider size">
+                <mu-img class="track-left" src="Data/Interface/op2_volume1.tga" rect="0 0 4 13"/>
+                <mu-img class="track-middle" src="Data/Interface/op2_volume1.tga" rect="4 0 90 13"/>
+                <mu-img class="track-right" src="Data/Interface/op2_volume1.tga" rect="94 0 4 13"/>
+                <mu-img class="fill" src="Data/Interface/op2_volume2.jpg"
+                        data-attr-rect="'0 0 ' + round(82 * sharpness / 100) + ' 7'"
+                        data-style-width="round(82 * sharpness / 100) * 5 / 6 + 'dp'"/>
+                <mu-img class="thumb" src="Data/Interface/op2_volume3.tga" rect="0 0 13 13"
+                        data-style-left="(round(82 * sharpness / 100) > 3 ? round(82 * sharpness / 100) - 3 : 0) * 5 / 6 + 'dp'"/>
+                <input type="range" min="0" max="100" step="1" data-event-change="set('sharpness', ev.value)"/>
+            </div>
+            <mu-text class="value-number" align="center" data-attr-text="sharpness"/>
+        </div>
+        <div class="row2">
+            <mu-text class="label" text="Brillo de ítems (+Cor)" text-color="ffe2e2e2"/>
+            <div class="button segment s0" data-class-on="itemGlow == 0" data-event-click="set('itemGlow', 0)">
+                <mu-text text="5" align="center" data-attr-text-color="itemGlow == 0 ? 'ff041828' : 'ffffffff'"/>
+            </div>
+            <div class="button segment s1" data-class-on="itemGlow == 1" data-event-click="set('itemGlow', 1)">
+                <mu-text text="7" align="center" data-attr-text-color="itemGlow == 1 ? 'ff041828' : 'ffffffff'"/>
+            </div>
+            <div class="button segment s2" data-class-on="itemGlow == 2" data-event-click="set('itemGlow', 2)">
+                <mu-text text="9" align="center" data-attr-text-color="itemGlow == 2 ? 'ff041828' : 'ffffffff'"/>
+            </div>
+            <div class="button segment s3" data-class-on="itemGlow == 3" data-event-click="set('itemGlow', 3)">
+                <mu-text text="11" align="center" data-attr-text-color="itemGlow == 3 ? 'ff041828' : 'ffffffff'"/>
+            </div>
+            <div class="button segment s4" data-class-on="itemGlow == 4" data-event-click="set('itemGlow', 4)">
+                <mu-text text="13" align="center" data-attr-text-color="itemGlow == 4 ? 'ff041828' : 'ffffffff'"/>
+            </div>
+        </div>
+    </div>
+
+    <div id="sonido" data-if="tab == 2">
+        <div class="row0">
+            <mu-text class="label" text="Volumen" text-color="ffe2e2e2"/>
+            <div class="slider size">
+                <mu-img class="track-left" src="Data/Interface/op2_volume1.tga" rect="0 0 4 13"/>
+                <mu-img class="track-middle" src="Data/Interface/op2_volume1.tga" rect="4 0 90 13"/>
+                <mu-img class="track-right" src="Data/Interface/op2_volume1.tga" rect="94 0 4 13"/>
+                <mu-img class="fill" src="Data/Interface/op2_volume2.jpg"
+                        data-attr-rect="'0 0 ' + round(82 * volume / 9) + ' 7'"
+                        data-style-width="round(82 * volume / 9) * 5 / 6 + 'dp'"/>
+                <mu-img class="thumb" src="Data/Interface/op2_volume3.tga" rect="0 0 13 13"
+                        data-style-left="(round(82 * volume / 9) > 3 ? round(82 * volume / 9) - 3 : 0) * 5 / 6 + 'dp'"/>
+                <input type="range" min="0" max="9" step="1" data-event-change="set('volume', ev.value)"/>
+            </div>
+            <mu-text class="value-digit" align="center" data-attr-text="volume"/>
+        </div>
+        <div class="row1">
+            <mu-text class="label" text="Efectos de sonido" text-color="ffe2e2e2"/>
+            <mu-img class="check" src="Data/Interface/op2_ch.tga" data-attr-rect="sounds ? '0 16 16 16' : '0 0 16 16'"
+                    data-event-click="set('sounds', !sounds)"/>
+        </div>
+        <div class="row2">
+            <mu-text class="label" text="Música" text-color="ffe2e2e2"/>
+            <mu-img class="check" src="Data/Interface/op2_ch.tga" data-attr-rect="music ? '0 16 16 16' : '0 0 16 16'"
+                    data-event-click="set('music', !music)"/>
+        </div>
+        <div class="row3">
+            <mu-text class="label" text="Aviso de mensaje privado" text-color="ffe2e2e2"/>
+            <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                    data-attr-rect="noticeSound ? '0 16 16 16' : '0 0 16 16'"
+                    data-event-click="set('noticeSound', !noticeSound)"/>
+        </div>
+    </div>
+
+    <div id="juego" data-if="tab == 3">
+        <div class="row0">
+            <mu-text class="label" text="Ataque automático" text-color="ffe2e2e2"/>
+            <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                    data-attr-rect="autoAttack ? '0 16 16 16' : '0 0 16 16'"
+                    data-event-click="set('autoAttack', !autoAttack)"/>
+        </div>
+        <div class="row1">
+            <mu-text class="label" text="Barra de ayuda" text-color="ffe2e2e2"/>
+            <mu-img class="check" src="Data/Interface/op2_ch.tga" data-attr-rect="helpBar ? '0 16 16 16' : '0 0 16 16'"
+                    data-event-click="set('helpBar', !helpBar)"/>
+        </div>
+        <div class="row2">
+            <mu-text class="label" text="Dragones de la barra" text-color="ffe2e2e2"/>
+            <div class="field" data-event-click="dropdown(dropdown == 'barDragons' ? '' : 'barDragons')">
+                <mu-text data-attr-text="barDragons == 0 ? 'Automático' : (barDragons == 1 ? 'Visibles' : 'Ocultos')"/>
+                <mu-rect class="arrow0" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow1" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow2" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow3" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow4" color="0.8784 0.698 0.3686"/>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sounds or music turned on that wait for the next start: shown before Aceptar, which closes the panel. -->
+    <mu-text id="reinicio" align="center" text-color="ff96c4d6" data-if="restartNeeded"
+             text="Se aplica al reiniciar el juego."/>
+
+    <div id="aceptar" class="button" data-event-click="accept()">
+        <mu-text text="Aceptar" align="center" text-color="ffe2e2e2"/>
+    </div>
+    <div id="cancelar" class="button" data-event-click="cancel()">
+        <mu-text text="Cancelar" align="center" text-color="ffe2e2e2"/>
+    </div>
+
+    <!-- The open list, over the rest. Choosing one sets its field and closes it (the panel's set). -->
+    <div id="lista-resolucion" class="list" data-if="dropdown == 'resolution'"
+         data-style-height="(resolutions.size < resolutionsShown ? resolutions.size : resolutionsShown) * 40 / 3 + 5 + 'dp'"
+         data-event-mousescroll="scroll(ev.wheel_delta_y)">
+        <div class="choice" data-for="name, i : resolutions"
+             data-if="i >= resolutionsFirst && i < resolutionsFirst + resolutionsShown"
+             data-style-top="(i - resolutionsFirst) * 40 / 3 + 2.5 + 'dp'" data-event-click="set('resolution', i)">
+            <mu-rect data-if="i == resolution" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text data-attr-text="name"/>
+        </div>
+        <!-- Where the rows shown lie in a longer list; the wheel moves them. -->
+        <div data-if="resolutions.size > resolutionsShown">
+            <mu-rect class="riel" color="0.2353 0.2353 0.2353" data-style-height="resolutionsShown * 40 / 3 + 'dp'"/>
+            <mu-rect class="barra" color="0.8784 0.698 0.3686"
+                     data-style-top="2.5 + resolutionsFirst * resolutionsShown * 40 / 3 / resolutions.size + 'dp'"
+                     data-style-height="resolutionsShown * resolutionsShown * 40 / 3 / resolutions.size + 'dp'"/>
+        </div>
+    </div>
+    <div id="lista-modo" class="list" data-if="dropdown == 'displayMode'">
+        <div class="choice c0" data-event-click="set('displayMode', 0)">
+            <mu-rect data-if="displayMode == 0" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="Ventana"/>
+        </div>
+        <div class="choice c1" data-event-click="set('displayMode', 1)">
+            <mu-rect data-if="displayMode == 1" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="Sin bordes"/>
+        </div>
+        <div class="choice c2" data-event-click="set('displayMode', 2)">
+            <mu-rect data-if="displayMode == 2" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="Pantalla completa"/>
+        </div>
+    </div>
+    <div id="lista-sincronia" class="list" data-if="dropdown == 'vsync'">
+        <div class="choice c0" data-event-click="set('vsync', true)">
+            <mu-rect data-if="vsync" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="Activada"/>
+        </div>
+        <div class="choice c1" data-event-click="set('vsync', false)">
+            <mu-rect data-if="!vsync" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="Desactivada"/>
+        </div>
+    </div>
+    <div id="lista-fps" class="list" data-if="dropdown == 'fpsLimit'">
+        <div class="choice c0" data-event-click="set('fpsLimit', 0)">
+            <mu-rect data-if="fpsLimit == 0" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="Sin límite"/>
+        </div>
+        <div class="choice c1" data-event-click="set('fpsLimit', 30)">
+            <mu-rect data-if="fpsLimit == 30" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="30 FPS"/>
+        </div>
+        <div class="choice c2" data-event-click="set('fpsLimit', 60)">
+            <mu-rect data-if="fpsLimit == 60" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="60 FPS"/>
+        </div>
+        <div class="choice c3" data-event-click="set('fpsLimit', 120)">
+            <mu-rect data-if="fpsLimit == 120" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="120 FPS"/>
+        </div>
+        <div class="choice c4" data-event-click="set('fpsLimit', 144)">
+            <mu-rect data-if="fpsLimit == 144" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="144 FPS"/>
+        </div>
+        <div class="choice c5" data-event-click="set('fpsLimit', 240)">
+            <mu-rect data-if="fpsLimit == 240" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="240 FPS"/>
+        </div>
+    </div>
+    <div id="lista-dragones" class="list" data-if="dropdown == 'barDragons'">
+        <div class="choice c0" data-event-click="set('barDragons', 0)">
+            <mu-rect data-if="barDragons == 0" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="Automático"/>
+        </div>
+        <div class="choice c1" data-event-click="set('barDragons', 1)">
+            <mu-rect data-if="barDragons == 1" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="Visibles"/>
+        </div>
+        <div class="choice c2" data-event-click="set('barDragons', 2)">
+            <mu-rect data-if="barDragons == 2" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text text="Ocultos"/>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

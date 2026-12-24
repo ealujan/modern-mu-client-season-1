@@ -1,0 +1,35 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+        }
+        button, mu-text {
+            display: block;
+            position: absolute;
+        }
+        #aceptar {
+            left: 70dp;
+            top: 15dp;
+            width: 20dp;
+            height: 20dp;
+        }
+        #elegir {
+            left: 100dp;
+            top: 15dp;
+            width: 20dp;
+            height: 20dp;
+        }
+        #vida {
+            left: 10dp;
+            top: 50dp;
+        }
+    </style>
+</head>
+<body data-model="prueba">
+    <button id="aceptar" data-event-click="aceptar()"></button>
+    <button id="elegir" data-event-click="elegir(2, 'dos', true, 0.5)"></button>
+    <mu-text id="vida" data-attr-text="vida"/>
+</body>
+</rml>

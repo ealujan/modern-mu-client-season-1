@@ -14,10 +14,12 @@
 #include "Render/Gpu/GpuFrameQueue.h"
 #include "Render/Gpu/GpuPassRecorder.h"
 #include "Render/Gpu/GpuFsr.h"
+#include "Render/Gpu/GpuGuiRenderer.h"
 #include "Render/Gpu/GpuPipelines.h"
 #include "Render/Gpu/GpuSceneScale.h"
 #include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuVertexRing.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/RenderScale.h"
 #include "Render/SpriteBatch.h"
@@ -88,6 +90,9 @@ public:
     ~GpuFrameTarget() override;
 
     void SetBackground(const glm::vec3& color) override;
+    // Another render scale and sharpness than Create's, from the next BeginFrame: a frame already begun keeps the ones
+    // it began with.
+    void SetSceneScale(int renderScalePercent, int sharpnessPercent);
     Frame::SceneCanvas& BeginFrame(Core::Duration frameClock) override;
     // A swapchain texture that does not come (a minimized window) leaves the frame drawn but not shown. SDL's errors
     // are logged.
@@ -131,6 +136,9 @@ private:
     void FlushSprites();
     // Adds the 3D pass batch to the queue and empties it, keeping the same pass.
     void FlushModels();
+    // Queues the GUI's commands at the window's size, over what was queued before them, and clears them (the meshes
+    // stay).
+    void FlushGui();
     // m_models itself, or its expansion if it holds skinned draws that PrepareSkinning cannot put on the GPU.
     [[nodiscard]] const ModelBatch& ModelsToDraw();
     // m_models' skinned pipelines, room for its palettes after the frame's, and its skinned meshes on the GPU.
@@ -148,6 +156,8 @@ private:
     // failure fails the frame (GpuFrameFailures), which draws nothing.
     void FollowTheDrawingArea(Core::PixelSize area);
     void FollowTheBackground();
+    // SetSceneScale's choice, if any, into the scene's textures.
+    void FollowTheSceneScale();
     // Releases the scene's textures and RCAS's too.
     void ReleaseTargets();
     [[nodiscard]] bool HasTargets() const;
@@ -186,11 +196,14 @@ private:
     GpuFrameFailures m_failures;
     GpuVertexRing m_spriteVertices;
     GpuVertexRing m_modelVertices;
+    GpuVertexRing m_guiVertices;
     GpuVertexRing m_paletteRows;
     GpuSkinnedMeshes m_skinnedMeshes;
     // After the pipelines and the meshes, which it reads.
     GpuPassRecorder m_recorder;
     GpuSceneScale m_scale;
+    // What SetSceneScale chose since the last frame began; its factory is not used.
+    std::optional<GpuSceneScaleOptions> m_chosenScale;
     // The frames begun so far, which tell GpuSkinnedMeshes when a mesh was last drawn.
     std::uint64_t m_frame = 0;
     // Whether a flush already had to expand its skinned draws on the CPU, which is logged once.
@@ -210,11 +223,13 @@ private:
     GpuFrameQueue m_queue;
     GpuTextureLookup m_spriteLookup;
     GpuTextureLookup m_modelLookup;
+    GpuGuiRenderer m_guiRenderer;
     GpuSkinnedMeshLookup m_meshLookup;
     std::set<std::uint16_t> m_warnedSpriteSlots;
     std::set<std::uint16_t> m_warnedModelSlots;
     SpriteBatch m_sprites;
     ModelBatch m_models;
+    GuiDrawList m_gui;
     // m_models with its skinned draws expanded into triangles, reused from frame to frame.
     ModelBatch m_expandedModels;
     // After the batch, which its drawer holds.

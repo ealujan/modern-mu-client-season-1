@@ -1,0 +1,45 @@
+<rml>
+<head>
+    <link type="text/rcss" href="avisos.rcss"/>
+</head>
+<!-- The hero's warnings, on the world's right edge and the screen's top edge. The arrows' and the bolts' count (0x5ab810),
+     the helper's and the summon's name and gauge (0x5ab210) and the durability rows (0x5aac20). The gauges are
+     0x5a6af0's: a shadow, a frame, a background and the fill, 50 x 2. -->
+<body data-model="heroNotices">
+<div data-for="count : ammo">
+    <mu-text font="normal" mode="alpha" data-attr-tint="ink" data-attr-text-color="textColor"
+             data-attr-background="textBackground" data-attr-text="count.text" data-style-left="count.left + 'dp'"
+             data-style-top="count.top + 'dp'"/>
+</div>
+<div data-if="helperShown">
+    <mu-text font="normal" mode="alpha" align="end" data-attr-tint="ink" data-attr-text-color="textColor"
+             data-attr-background="textBackground" data-attr-text="helperText" data-style-left="helperEnd + 'dp'"
+             data-style-top="helperTop + 'dp'"/>
+    <div class="gauge" data-style-left="helperGaugeLeft + 'dp'" data-style-top="helperGaugeTop + 'dp'">
+        <mu-rect class="gauge-shadow" mode="alpha" color="0 0 0 0.5"/>
+        <mu-rect class="gauge-frame" mode="additive" color="0 0.2 0.2 1"/>
+        <mu-rect class="gauge-back" mode="additive" color="0 0.19607843 0.19607843 1"/>
+        <mu-rect class="gauge-fill" mode="additive" color="0 0.78431374 0.19607843 1" data-style-width="helperFill + 'dp'"/>
+    </div>
+</div>
+<div data-if="summonShown">
+    <mu-text font="normal" mode="alpha" align="end" data-attr-tint="summonInk" data-attr-text-color="textColor"
+             data-attr-background="textBackground" data-attr-text="summonText" data-style-left="summonEnd + 'dp'"
+             data-style-top="summonTop + 'dp'"/>
+    <div class="gauge" data-style-left="summonGaugeLeft + 'dp'" data-style-top="summonGaugeTop + 'dp'">
+        <mu-rect class="gauge-shadow" mode="alpha" color="0 0 0 0.5"/>
+        <mu-rect class="gauge-frame" mode="additive" color="0 0.2 0.2 1"/>
+        <mu-rect class="gauge-back" mode="additive" color="0 0.19607843 0.19607843 1"/>
+        <mu-rect class="gauge-fill" mode="additive" color="0 0.78431374 0.19607843 1" data-style-width="summonFill + 'dp'"/>
+    </div>
+</div>
+<div data-if="durabilityShown">
+    <div data-for="row : durability">
+        <mu-text font="normal" mode="alpha" align="end" data-attr-text="row.text"
+                 data-attr-text-color="row.kind == 'rota' ? 'ffffffff' : (row.kind == 'casi-rota' ? 'ff0a0aff' : (row.kind == 'muy-gastada' ? 'ff009cff' : 'ff00e4ff'))"
+                 data-attr-background="row.kind == 'rota' ? '800a0aff' : '80000000'"
+                 data-style-left="durabilityLeft + 'dp'" data-style-top="row.top + 'dp'"/>
+    </div>
+</div>
+</body>
+</rml>

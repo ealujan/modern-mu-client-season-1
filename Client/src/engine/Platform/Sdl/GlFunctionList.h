@@ -63,6 +63,7 @@
     X(PFNGLVERTEXATTRIBPOINTERPROC, vertexAttribPointer, "glVertexAttribPointer")                                      \
     X(PFNGLENABLEVERTEXATTRIBARRAYPROC, enableVertexAttribArray, "glEnableVertexAttribArray")                          \
     X(PFNGLDRAWARRAYSPROC, drawArrays, "glDrawArrays")                                                                 \
+    X(PFNGLSCISSORPROC, scissor, "glScissor")                                                                          \
     X(PFNGLGENQUERIESPROC, genQueries, "glGenQueries")                                                                 \
     X(PFNGLDELETEQUERIESPROC, deleteQueries, "glDeleteQueries")                                                        \
     X(PFNGLBEGINQUERYPROC, beginQuery, "glBeginQuery")                                                                 \

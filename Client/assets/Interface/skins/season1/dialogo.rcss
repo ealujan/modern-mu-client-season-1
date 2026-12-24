@@ -1,0 +1,111 @@
+/*
+ * season1's dialogs (dialogo-menu.rml, the Esc menu; dialogo-aviso.rml, the notices; dialogo-caja.rml, the message
+ * boxes; dialogo-pregunta.rml, the questions; dialogo-mezcla.rml, the chaos box mode and the jewel mix), drawn at the
+ * dialogs' point of the frame on the Hud canvas, and dialogo-paneles.rml, the panels' dialog, drawn at its own point of
+ * the frame: one dp is a reference unit, and every place and size is the ported drawing's own number. The documents
+ * take no input: the game keeps every press.
+ *
+ * The kinds are words the model gives (contracts.md lists them). A button's `state` is `normal` or `encima` (the mouse
+ * over it). In the menu and the notices a text's kind is `normal` (white) or `rojo`: its colour is baked into its
+ * pixels, so the document sets it (`data-attr-text-color`), and a skin recolours it there. In the boxes and the
+ * questions the model gives the ink and the kind is a tint over it, which a skin changes with the rules at the end.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-edit, div {
+    position: absolute;
+    display: block;
+}
+
+/*
+ * dialogo-menu.rml: the five rows, one every 30 from y 60. The zones have the numbers of the game's two mouse tests: the
+ * light's x is open on both sides (259, 380), the press's is [260, 380).
+ */
+div.fila { left: 260dp; width: 120dp; height: 22dp; }
+mu-img.fila-art { left: 0dp; top: 0dp; width: 120dp; height: 22dp; }
+.fila .luz { left: -1dp; top: 0dp; width: 121dp; height: 22dp; }
+.fila .clic { left: 0dp; top: 0dp; width: 120dp; height: 22dp; }
+
+/*
+ * dialogo-aviso.rml: the frame and its buttons. The yes and the no of a question, and the number box's narrow ones. The
+ * light's edges are included (69 x 20 is a button of 70 x 21 to the pixel), the press's stop before them.
+ */
+#marco { left: 213dp; top: 60dp; width: 213dp; height: 64dp; }
+.boton { top: 98dp; width: 70dp; height: 21dp; }
+.boton.aceptar { left: 284dp; }
+.boton.cancelar { left: 334dp; }
+.boton .art { left: 0dp; top: 0dp; width: 70dp; height: 21dp; }
+.boton .luz { left: 0dp; top: 0dp; width: 69dp; height: 20dp; }
+.boton .clic { left: 0dp; top: 0dp; width: 70dp; height: 21dp; }
+.si-no .boton.aceptar { left: 234dp; }
+.numero .boton { width: 40dp; }
+.numero .boton.aceptar { left: 323dp; }
+.numero .boton.cancelar { left: 373dp; }
+.numero .boton .art, .numero .boton .clic { width: 40dp; }
+.numero .boton .luz { width: 39dp; }
+
+/*
+ * dialogo-caja.rml and dialogo-pregunta.rml: the buttons, the texts and 0x8c's arrows; their places come from the model.
+ * `objeto` is where the dialog's 3D item stands.
+ */
+#objeto { left: 245dp; top: 115dp; width: 40dp; height: 60dp; }
+/*
+ * A box's or a question's button: `.sitio` stands at the model's (x, y), written by the document, and holds one
+ * `.dentro`, which holds its art, its zone and 0xa8's text. A skin moves `.dentro`; only `left` and `top` in dp place it.
+ */
+.sitio .dentro, .sitio .pieza, .sitio .clic, .sitio .zona, .lista, .lista .dentro { left: 0dp; top: 0dp; }
+
+/*
+ * 0x8c's arrows. Each is a place with its art, the zone that lights it (`flecha`, without its edges) and the one that
+ * takes the press (`flecha-clic`, with them).
+ */
+.flecha-sitio { top: 210dp; }
+.flecha-sitio.izquierda { left: 253dp; }
+.flecha-sitio.derecha { left: 383dp; }
+.flecha { left: 0dp; top: 0dp; width: 25dp; height: 16dp; }
+.izquierda .luz { left: -5dp; top: -9dp; width: 17dp; height: 22dp; }
+.izquierda .clic { left: -4dp; top: -8dp; width: 15dp; height: 20dp; }
+.derecha .luz { left: -7dp; top: -9dp; width: 17dp; height: 22dp; }
+.derecha .clic { left: -6dp; top: -8dp; width: 15dp; height: 20dp; }
+
+/* 0x8d's answers: a row of 18 for each, from the model's top: the zone, and the text at its top. */
+.respuesta { left: 213dp; top: 0dp; width: 212dp; height: 18dp; }
+.respuesta-sitio mu-text { top: 0dp; }
+.flecha[state="tope"] { mu-tint: 0.2 0.2 0.2 1; }
+.flecha[state="encima"] { mu-tint: 0.7 0.7 0.7 1; }
+.flecha[state="apretada"] { mu-tint: 0.5 0.5 0.5 1; }
+
+/* 0x9a's yes without the item. */
+.pieza.sin-objeto { mu-tint: 1 0.3 0.3 1; }
+
+/* 0x62db60's glColor3f over the texts' ink. */
+mu-text[kind="rojo"] { mu-tint: 1 0 0 1; }
+mu-text[kind="amarillo"] { mu-tint: 1 1 0 1; }
+mu-text[kind="respuesta-encima"] { mu-tint: 1 0 0 1; }
+mu-text[kind="naranja"] { mu-tint: 1 0.7 0 1; }
+mu-text[kind="alerta"] { mu-tint: 1 0.1 0.1 1; }
+mu-text[kind="celeste"] { mu-tint: 0.9 0.9 1 1; }
+mu-text[kind="titulo"] { mu-tint: 0.5 1 0.5 1; }
+mu-text[kind="cabecera"] { mu-tint: 0.5 0.5 1 1; }
+mu-text[kind="propio"] { mu-tint: 0.9 0.9 0 1; }
+
+/*
+ * dialogo-mezcla.rml: the chaos box mode and the jewel mix. `tint` is the game's glColor3f, which the button sets and
+ * the texts after it keep; the bundle list's veil is white at half.
+ */
+mu-img[tint="apagado"], mu-text[tint="apagado"] { mu-tint: 0.7 0.7 0.7 1; }
+mu-img[tint="claro"], mu-text[tint="claro"] { mu-tint: 0.8 0.8 0.8 1; }
+mu-img[tint="gris"], mu-text[tint="gris"] { mu-tint: 0.5 0.5 0.5 1; }
+mu-img[tint="elegido"], mu-text[tint="elegido"] { mu-tint: 1 1 0.2 1; }
+.velo-fondo { left: 0dp; top: 0dp; height: 13dp; mu-tint: 1 1 1 0.5; }
+
+/* dialogo-paneles.rml: the panels' dialog. */
+.paneles-caja { left: 214dp; width: 213dp; }
+.paneles-fondo { height: 18dp; }
+#paneles-reloj-fondo { left: 245dp; width: 150dp; height: 12dp; }
+#paneles-reloj { left: 241dp; height: 12dp; }

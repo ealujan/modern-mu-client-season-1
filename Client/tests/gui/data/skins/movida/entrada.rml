@@ -1,0 +1,41 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/entrada.rcss"/>
+    <!-- This skin has its OK button 40 area pixels to the right of the game's; the rest is season1's. -->
+    <style>
+        body #login-ok { left: 190dp; }
+    </style>
+</head>
+<!-- The login window (0x6415c0, 0x641990), from the corner (left, top) its model gives. The password's text is its
+     asterisks: the game keeps the password itself. -->
+<body data-model="login">
+<div id="login-window" mu-zone="window" data-style-left="left + 'dp'" data-style-top="top + 'dp'">
+    <mu-img id="login-back" src="Data/Interface/login_back.tga" mode="alpha"/>
+    <mu-img id="login-account-field" mu-zone="account" src="Data/Interface/login_me.tga" mode="alpha"/>
+    <mu-img id="login-password-field" mu-zone="password" src="Data/Interface/login_me.tga" mode="alpha"/>
+    <mu-button id="login-ok" mu-zone="ok" src="Data/Interface/message_ok_b_all.tga" mode="alpha"
+               data-attr-frame="okFrame" data-attr-state="okState" data-attr-label="okLabel"/>
+    <mu-button id="login-cancel" mu-zone="cancel" src="Data/Interface/loding_cancel_b_all.tga" mode="alpha"
+               data-attr-frame="cancelFrame" data-attr-state="cancelState" data-attr-label="cancelLabel"/>
+    <mu-edit id="login-account-edit" class="login-edit" mode="alpha" text-color="ffd2e6ff" background="002d2d2d"
+                          data-attr-text="accountText" data-attr-masked="accountMasked" data-attr-multiline="accountMultiline"
+             data-attr-first-column="accountFirstColumn" data-attr-caret-row="accountCaretRow"
+             data-attr-caret-column="accountCaretColumn" data-attr-selection-start="accountSelectionStart"
+             data-attr-selection-end="accountSelectionEnd" data-attr-black-under="accountBlackUnder"
+             data-attr-row-height="accountRowHeight" data-attr-visible-lines="accountVisibleLines"
+             data-attr-line-count="accountLineCount" data-attr-measure-font="accountMeasureFont"/>
+    <mu-edit id="login-password-edit" class="login-edit" mode="alpha" text-color="ffd2e6ff" background="002d2d2d"
+                          data-attr-text="passwordText" data-attr-masked="passwordMasked" data-attr-multiline="passwordMultiline"
+             data-attr-first-column="passwordFirstColumn" data-attr-caret-row="passwordCaretRow"
+             data-attr-caret-column="passwordCaretColumn" data-attr-selection-start="passwordSelectionStart"
+             data-attr-selection-end="passwordSelectionEnd" data-attr-black-under="passwordBlackUnder"
+             data-attr-row-height="passwordRowHeight" data-attr-visible-lines="passwordVisibleLines"
+             data-attr-line-count="passwordLineCount" data-attr-measure-font="passwordMeasureFont"/>
+    <mu-text id="login-account-label" font="other12" text-color="ffffffff" mode="alpha-notest"
+             data-attr-text="accountLabel"/>
+    <mu-text id="login-password-label" font="other12" text-color="ffffffff" mode="alpha-notest"
+             data-attr-text="passwordLabel"/>
+    <mu-text id="login-title" font="other12" text-color="ffffffff" mode="alpha-notest" data-attr-text="title"/>
+</div>
+</body>
+</rml>

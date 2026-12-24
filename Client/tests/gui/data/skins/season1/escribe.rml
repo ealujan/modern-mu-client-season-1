@@ -1,0 +1,35 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+        }
+        button, input {
+            display: block;
+            position: absolute;
+            left: 10dp;
+            width: 100dp;
+            height: 20dp;
+        }
+        input {
+            width: 20dp;
+        }
+        #asigna {
+            top: 10dp;
+        }
+        #rango {
+            top: 40dp;
+        }
+        #marca {
+            top: 70dp;
+            width: 20dp;
+        }
+    </style>
+</head>
+<body data-model="prueba">
+    <button id="asigna" data-event-click="vida = 3"></button>
+    <input id="rango" type="checkbox" value="otro" data-value="nombre"/>
+    <input id="marca" type="checkbox" data-checked="activo"/>
+</body>
+</rml>

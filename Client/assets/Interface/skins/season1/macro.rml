@@ -1,0 +1,19 @@
+<rml>
+<head>
+    <link type="text/rcss" href="avisos.rcss"/>
+</head>
+<!-- 10. 0x5a736b: the macro brake's "Macro Time" at y = 392 and its bar at y = 404, centred in the world. -->
+<body data-model="heroNotices">
+<div data-if="macroShown">
+    <mu-text id="macro-text" font="normal" mode="alpha" text="Macro Time" data-attr-tint="macroInk"
+             data-attr-text-color="macroTextColor" data-attr-background="macroTextBackground"
+             data-style-left="macroTextLeft + 'dp'"/>
+    <div class="gauge" data-style-left="macroGaugeLeft + 'dp'" data-style-top="macroGaugeTop + 'dp'">
+        <mu-rect class="gauge-shadow" mode="alpha" color="0 0 0 0.5"/>
+        <mu-rect class="gauge-frame" mode="additive" color="0 0.2 0.2 1"/>
+        <mu-rect class="gauge-back" mode="additive" color="0 0.19607843 0.19607843 1"/>
+        <mu-rect class="gauge-fill" mode="additive" color="0 0.78431374 0.19607843 1" data-style-width="macroFill + 'dp'"/>
+    </div>
+</div>
+</body>
+</rml>

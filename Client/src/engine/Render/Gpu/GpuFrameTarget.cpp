@@ -137,7 +137,7 @@ GpuFrameTarget::GpuFrameTarget(GpuDevice& device, GpuTextureTable& textures, Gpu
                                const GpuSceneScaleOptions& scale)
     : m_device(device), m_textures(textures), m_pipelines(std::move(pipelines)), m_depthFormat(depthFormat),
       m_screen(std::move(screen)), m_clock(clock), m_log(log), m_failures(clock, log),
-      m_spriteVertices(device.Device()), m_modelVertices(device.Device()),
+      m_spriteVertices(device.Device()), m_modelVertices(device.Device()), m_guiVertices(device.Device()),
       m_paletteRows(device.Device(), GpuRingOptions{.usage = SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ,
                                                     .contents = "paletas de huesos",
                                                     .largestBytes = largestPaletteBytes}),
@@ -160,6 +160,12 @@ void GpuFrameTarget::SetBackground(const glm::vec3& color)
     m_background = color;
 }
 
+void GpuFrameTarget::SetSceneScale(int renderScalePercent, int sharpnessPercent)
+{
+    m_chosenScale =
+        GpuSceneScaleOptions{.renderScalePercent = renderScalePercent, .sharpnessPercent = sharpnessPercent};
+}
+
 Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
 {
     const Core::PixelSize screen = m_screen();
@@ -168,6 +174,7 @@ Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
     m_text->FollowScreenLayout(screen);
     FollowTheDrawingArea(screen);
     FollowTheBackground();
+    FollowTheSceneScale();
     m_scale.FollowTheBackground(m_background);
     // A frame that never reached Present or Discard is dropped, as GL's next clear drops it.
     m_queue.Clear();
@@ -180,8 +187,10 @@ Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
                                         .text = m_text->Drawer(),
                                         .world = m_world,
                                         .models = m_models,
+                                        .gui = m_gui,
                                         .flushSprites = [this] { FlushSprites(); },
                                         .flushModels = [this] { FlushModels(); },
+                                        .flushGui = [this] { FlushGui(); },
                                         .endScene = [this] { EndScene(); },
                                         .screen = screen,
                                         .frameClock = frameClock});
@@ -282,6 +291,13 @@ Core::Expected<void, std::string> GpuFrameTarget::MakeSkinnedPipelines()
     return {};
 }
 
+void GpuFrameTarget::FlushGui()
+{
+    MU_PROFILE_ZONE("FlushGui");
+    m_guiRenderer.Queue(m_queue, m_gui, m_spriteLookup, m_screen());
+    m_gui.ClearCommands();
+}
+
 void GpuFrameTarget::FlushModels()
 {
     MU_PROFILE_ZONE("FlushModels");
@@ -357,6 +373,18 @@ void GpuFrameTarget::FollowTheDrawingArea(Core::PixelSize area)
         return;
     }
     m_scale.Follow(area, m_background);
+}
+
+void GpuFrameTarget::FollowTheSceneScale()
+{
+    if (!m_chosenScale)
+    {
+        return;
+    }
+    // Without the frame's textures there is no area: FollowTheDrawingArea makes the scene's when it makes them.
+    m_scale.Choose(m_chosenScale->renderScalePercent, m_chosenScale->sharpnessPercent,
+                   HasTargets() ? m_area : Core::PixelSize{}, m_background);
+    m_chosenScale.reset();
 }
 
 void GpuFrameTarget::FollowTheBackground()
@@ -511,6 +539,12 @@ Core::Expected<GpuVertexBindings, std::string> GpuFrameTarget::UploadVertices(SD
         SDL_EndGPUCopyPass(copy);
         return Core::Unexpected(models.Error());
     }
+    auto gui = m_guiVertices.Upload(copy, m_queue.GuiVertexBytes());
+    if (!gui.HasValue())
+    {
+        SDL_EndGPUCopyPass(copy);
+        return Core::Unexpected(gui.Error());
+    }
     auto palettes = m_paletteRows.Upload(copy, m_queue.PaletteRowBytes());
     // Last, when nothing can fail any more: the copies leave GpuSkinnedMeshes for this command buffer.
     if (palettes.HasValue())
@@ -520,7 +554,8 @@ Core::Expected<GpuVertexBindings, std::string> GpuFrameTarget::UploadVertices(SD
     {
         return Core::Unexpected(palettes.Error());
     }
-    return GpuVertexBindings{.sprites = sprites.Value(), .models = models.Value(), .palettes = palettes.Value()};
+    return GpuVertexBindings{
+        .sprites = sprites.Value(), .models = models.Value(), .gui = gui.Value(), .palettes = palettes.Value()};
 }
 
 void GpuFrameTarget::RecordPass(SDL_GPUCommandBuffer* commands, const GpuQueuedPass& queued,

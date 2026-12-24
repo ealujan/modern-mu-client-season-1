@@ -39,7 +39,8 @@ struct DrawCommand
     // None for 0x621aa0's untextured quad, an image without a slot, or a quad that came with the texture off (Q-C75).
     std::optional<TextureSlot> texture;
     BlendMode blend = BlendMode::Alpha;
-    // The camera's glAlphaFunc(GL_GREATER, 0.25) (06 § Cámara): with it, alpha of 0.25 or less is not drawn.
+    // The camera's glAlphaFunc(GL_GREATER, 0.25) (06 § Cámara), Render/AlphaTest.h: with it, alpha of 0.25 or less is
+    // not drawn.
     bool alphaTest = true;
     std::size_t firstVertex = 0;
     // In sixes: two triangles per quad.
@@ -77,6 +78,10 @@ public:
     // text, after its untextured quads.
     void EnableTexture();
 
+    // The color of the following vertices, as the last SetColor, gauge or image left it: what a document that draws in
+    // the batch's place tints with.
+    [[nodiscard]] Color CurrentColor() const;
+
     // glColor4f: the color of the following vertices, clamped to [0, 1] as the fixed function uses it (06 § Primitivas
     // 2D).
     void SetColor(Color color);
@@ -100,6 +105,11 @@ public:
     // 1) and (1, 0) and the current color. The spinning repair cursor (0x5ac2d0).
     void RotatedQuad(TextureSlot slot, float x, float y, float width, float height, float degrees);
 
+    // The two triangles of `corners`, in `texture`'s range (if the texture is on) with the current blend and alpha
+    // test: the last step of every quad above, on its own for corners that are already the canvas's (a recorded
+    // drawing's, in the tests).
+    void Append(const QuadCorners& corners, const std::array<Color, 4>& colors, std::optional<TextureSlot> texture);
+
     // The screen the 2D lays out on: the active canvas's area, the window's pixels on Stretch.
     [[nodiscard]] Core::PixelSize Screen() const;
     // The window's pixels, whatever the canvas.
@@ -108,10 +118,6 @@ public:
     [[nodiscard]] std::span<const DrawCommand> Commands() const;
 
 private:
-    // The two triangles of `corners`, in `texture`'s range (if the texture is on) with the current blend and alpha
-    // test.
-    void Append(const QuadCorners& corners, const std::array<Color, 4>& colors, std::optional<TextureSlot> texture);
-
     Core::PixelSize m_screen;
     CanvasTransform m_canvas{.screen = Core::PixelSize{}, .area = Core::PixelSize{}};
     // What 0x620a00(1) with glColor4f(1, 1, 1, 1) leaves, as the login starts drawing (06 § «El login, el dibujo»):

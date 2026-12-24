@@ -1,5 +1,6 @@
 #include "Project/Project.h"
 
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Document/Document.h"
@@ -87,7 +88,7 @@ Core::Expected<std::filesystem::path, ProjectError> Absolute(const std::filesyst
     std::filesystem::path absolute = std::filesystem::absolute(path, error);
     if (error)
     {
-        return Core::Unexpected(MakeError(ProjectErrorKind::Io, path, error.message()));
+        return Core::Unexpected(MakeError(ProjectErrorKind::Io, path, Core::ErrorText(error)));
     }
     return absolute.lexically_normal();
 }

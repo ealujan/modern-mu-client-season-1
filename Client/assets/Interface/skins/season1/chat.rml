@@ -1,0 +1,125 @@
+<rml>
+<head>
+    <link type="text/rcss" href="chat.rcss"/>
+</head>
+<body data-model="chatLog">
+<!-- 17. 0x479080: the frame and the bar with the log in its window (0x45c460), from the corner the view gives. -->
+<div mu-zone="chatLog" style="width: 1dp; height: 1dp;" data-style-left="x + 'dp'" data-style-top="(frameY - height) + 'dp'" data-style-width="(width > 0 ? width : 1) + 'dp'"
+     data-style-height="(height > 0 ? height : 1) + 'dp'">
+    <div data-if="framed">
+        <mu-rect mode="alpha-notest" data-attr-color="'0 0 0 ' + backgroundAlpha" data-style-left="'0dp'"
+                 data-style-top="'0dp'" data-style-width="width + 'dp'" data-style-height="(height + 12) + 'dp'"/>
+        <mu-img src="Data/Interface/Message_box2.jpg" mode="opaque" uv="0 0 0.83203125 0.625"
+                style="left: 0dp; top: 0dp; height: 5dp;" data-style-width="width + 'dp'"/>
+        <div data-for="side : sideRows">
+            <div data-style-top="(5 + side.index * 40) + 'dp'">
+                <mu-img src="Data/Interface/nis_vframe.jpg" mode="opaque" uv="0 0 0.625 0.625"
+                        style="left: 0dp; top: 0dp; width: 5dp; height: 40dp;"/>
+                <mu-img src="Data/Interface/nis_vframe.jpg" mode="opaque" uv="0 0 0.625 0.625"
+                        style="top: 0dp; width: 5dp; height: 40dp;" data-style-left="(width - 5) + 'dp'"/>
+            </div>
+        </div>
+        <div data-style-top="(5 + sides * 40 - 22) + 'dp'">
+            <mu-img src="Data/Interface/nis_vframe.jpg" mode="opaque" uv="0 0 0.625 0.625"
+                    style="left: 0dp; top: 0dp; width: 5dp; height: 40dp;"/>
+            <mu-img src="Data/Interface/nis_vframe.jpg" mode="opaque" uv="0 0 0.625 0.625"
+                    style="top: 0dp; width: 5dp; height: 40dp;" data-style-left="(width - 5) + 'dp'"/>
+        </div>
+    </div>
+</div>
+<!-- The arrows (0x45d230), 21 from the right edge: the lower one is flipped, its height negative. -->
+<div mu-zone="upArrow" data-style-left="(x + width - 21) + 'dp'" data-style-top="(frameY - height + 8) + 'dp'"
+     style="width: 13dp; height: 13dp;">
+    <mu-img data-if="framed" src="Data/Interface/nis_btnarrow.jpg" mode="alpha" style="width: 13dp; height: 13dp;"
+            data-style-left="upArrow == 'apretado' ? '1dp' : '0dp'" data-style-top="upArrow == 'apretado' ? '1dp' : '0dp'"
+            data-attr-uv="upArrow == 'apretado' ? '0 0 0.75 0.75' : '0 0 0.8125 0.8125'"
+            data-attr-tint="upArrow == 'apretado' ? '0.8 0.8 0.8 0.6' : '1 1 1 0.6'"/>
+    <mu-rect data-if="framed &amp;&amp; upArrow == 'encima'" color="1 1 1 0.1" mode="alpha-notest"
+             style="left: 0dp; top: 0dp; width: 13dp; height: 13dp;"/>
+</div>
+<div mu-zone="downArrow" data-style-left="(x + width - 21) + 'dp'" data-style-top="(frameY - 21) + 'dp'"
+     style="width: 13dp; height: 13dp;">
+    <mu-img data-if="framed" src="Data/Interface/nis_btnarrow.jpg" style="width: 13dp; height: -13dp;"
+            data-attr-mode="upArrow == 'encima' ? 'alpha-notest' : 'alpha'"
+            data-style-left="downArrow == 'apretado' ? '1dp' : '0dp'" data-style-top="downArrow == 'apretado' ? '18dp' : '17dp'"
+            data-attr-uv="downArrow == 'apretado' ? '0 0.0625 0.75 0.75' : '0 0 0.8125 0.8125'"
+            data-attr-tint="downArrow == 'apretado' ? '0.8 0.8 0.8 0.6' : '1 1 1 0.6'"/>
+    <mu-rect data-if="framed &amp;&amp; downArrow == 'encima'" color="1 1 1 0.1" mode="alpha-notest"
+             style="left: 0dp; top: 17dp; width: 13dp; height: -13dp;"/>
+</div>
+<!-- The bar's column, 19 from the right edge: the track (0x640) and the thumb, or the thumb over the whole track when
+     everything fits. At the screen's top, so that the bar's float places are not summed with a corner's. -->
+<div mu-zone="track" data-style-left="(x + width - 19) + 'dp'" style="top: 0dp; width: 13dp; height: 480dp;">
+    <div data-if="framed">
+        <mu-img src="Data/Skill/SwordEff.jpg" uv="0 0 0.8125 0.8125" tint="1 1 1 0.6"
+                data-attr-mode="(upArrow == 'encima' || downArrow == 'encima') ? 'alpha-notest' : 'alpha'" data-style-left="(11 - thumbWidth) + 'dp'"
+                data-style-top="barTop + 'dp'" data-style-width="thumbWidth + 'dp'" data-style-height="trackHeight + 'dp'"/>
+        <mu-img src="Data/Interface/nis_bar.jpg" uv="0 0 0.6875 0.6875" tint="1 1 1 0.6"
+                data-attr-mode="(upArrow == 'encima' || downArrow == 'encima') ? 'alpha-notest' : 'alpha'" data-style-left="(12 - thumbWidth) + 'dp'"
+                data-style-top="(allFit ? barTop : thumbY) + 'dp'" data-style-width="(thumbWidth - 2) + 'dp'"
+                data-style-height="(allFit ? trackHeight : thumbHeight) + 'dp'"/>
+        <mu-rect data-if="thumb != 'normal'" mode="alpha-notest"
+                 data-attr-color="allFit ? (thumb == 'apretado' ? '0 0 0 0.1' : '1 1 1 0.1') : (thumb == 'arrastrado' ? '0 0 0 0.1' : '1 1 1 0.2')"
+                 data-style-left="(12 - thumbWidth) + 'dp'" data-style-top="(allFit ? barTop : thumbY) + 'dp'"
+                 data-style-width="(thumbWidth - 2) + 'dp'" data-style-height="(allFit ? trackHeight : thumbHeight) + 'dp'"/>
+    </div>
+</div>
+<!-- The top edge, which drags the log's size, with the grip over it. -->
+<div mu-zone="topEdge" data-style-left="x + 'dp'" data-style-top="(frameY - height) + 'dp'"
+     data-style-width="(width > 0 ? width : 1) + 'dp'" style="width: 1dp; height: 8dp;">
+    <mu-img data-if="framed" src="Data/Interface/nis_rsframe.tga" uv="0 0 0.6875 0.75"
+            data-attr-mode="(upArrow == 'encima' || downArrow == 'encima') || thumb != 'normal' ? 'alpha-notest' : 'alpha'"
+            data-attr-tint="gripPressed ? '0.7 0.7 0.7 1' : '1 1 1 1'" data-style-left="(width - 28) + 'dp'"
+            style="top: -4dp; width: 22dp; height: 12dp;"/>
+</div>
+<!-- Where the other rectangle of 0x45d760's resize is; nothing is drawn there. -->
+<div mu-zone="resize" data-style-left="(x + width - 30) + 'dp'" data-style-top="(frameY - 6) + 'dp'"
+     data-style-height="(height > 2 ? height - 2 : 1) + 'dp'" style="width: 33dp; height: 1dp;"></div>
+<!-- The filter's title, bold, with the log in its window or out of it. -->
+<mu-text data-if="filterTitle != ''" font="bold" mode="alpha" text-color="ffc8dce6" data-attr-text="filterTitle"
+         data-attr-background="framed ? '00000000' : '96000000'" data-style-left="(x + 10) + 'dp'"
+         data-style-top="frameY + 'dp'"/>
+<!-- 0x45cbb0: each row, its name at x + 10 and its text after it. With the log in its window, a black background is
+     not drawn; the selected name blinks by swapping its two colours (those that come as data, `heredado`, come swapped). The items read `row` one element below. -->
+<div data-for="row : rows">
+    <div>
+        <mu-text data-if="row.name != ''" font="normal" mode="alpha" data-attr-text="row.name"
+                 data-attr-text-color="row.blinking ? (row.nameKind == 'susurro' ? '9632c8ff' : row.nameKind == 'grupo' ? '96ffc800' : row.nameKind == 'gremio' ? 'c896ff00' : row.nameKind == 'aviso-gremio' ? 'c800c8c8' : row.nameKind == 'heredado' ? row.inheritedText : (framed ? '00000000' : '96000000')) : (row.nameKind == 'sistema' ? 'ffff9664' : row.nameKind == 'error' ? 'ff001eff' : row.nameKind == 'charla' ? 'ffefdccd' : row.nameKind == 'heredado' ? row.inheritedText : 'ff000000')"
+                 data-attr-background="row.blinking ? (row.nameKind == 'sistema' ? 'ffff9664' : row.nameKind == 'error' ? 'ff001eff' : row.nameKind == 'charla' ? 'ffefdccd' : row.nameKind == 'heredado' ? row.inheritedBackground : 'ff000000') : (row.nameKind == 'susurro' ? '9632c8ff' : row.nameKind == 'grupo' ? '96ffc800' : row.nameKind == 'gremio' ? 'c896ff00' : row.nameKind == 'aviso-gremio' ? 'c800c8c8' : row.nameKind == 'heredado' ? row.inheritedBackground : (framed ? '00000000' : '96000000'))"
+                 data-style-left="(x + 10) + 'dp'" data-style-top="row.top + 'dp'"/>
+        <mu-text data-if="row.text != ''" font="normal" mode="alpha" data-attr-text="row.text"
+                 data-attr-text-color="row.textKind == 'sistema' ? 'ffff9664' : row.textKind == 'error' ? 'ff001eff' : row.textKind == 'charla' ? 'ffc8dce6' : row.textKind == 'heredado' ? row.inheritedText : 'ff000000'"
+                 data-attr-background="row.textKind == 'susurro' ? '9632c8ff' : row.textKind == 'grupo' ? '96ffc800' : row.textKind == 'gremio' ? 'c896ff00' : row.textKind == 'aviso-gremio' ? 'c800c8c8' : row.textKind == 'heredado' ? row.inheritedBackground : (framed ? '00000000' : '96000000')"
+                 data-style-left="(x + 10 + row.nameWidth) + 'dp'" data-style-top="row.top + 'dp'"/>
+    </div>
+</div>
+<!-- 0x45d420: the F2, size and transparency buttons, and the help of the one under the mouse. -->
+<div id="buttons-area" mu-zone="buttonsArea"></div>
+    <div id="button-0" mu-zone="button" mu-zone-index="0">
+        <mu-img class="button-art" data-if="buttonsShown" src="Data/Interface/nis_btnchat.jpg"
+                mode="alpha"
+                data-style-left="(button0 == 'apretado' || button0 == 'apagado') ? '1dp' : '0dp'" data-style-top="(button0 == 'apretado' || button0 == 'apagado') ? '1dp' : '0dp'"
+                data-attr-uv="(button0 == 'apretado' || button0 == 'apagado') ? '0 0 0.9375 0.9375' : '0 0 1 1'"
+                data-attr-tint="(button0 == 'apagado' ? '0.7 0.7 0.7 ' : button0 == 'apretado' ? '0.8 0.8 0.8 ' : '1 1 1 ') + buttonsAlpha"/>
+        <mu-rect class="button-veil" data-if="buttonsShown &amp;&amp; button0 == 'encima'" color="1 1 1 0.1" mode="alpha-notest"/>
+    </div>
+    <div id="button-1" mu-zone="button" mu-zone-index="1">
+        <mu-img class="button-art" data-if="buttonsShown" src="Data/Interface/nis_btnsize.jpg"
+                data-attr-mode="button0 == 'encima' ? 'alpha-notest' : 'alpha'"
+                data-style-left="(button1 == 'apretado' || button1 == 'apagado') ? '1dp' : '0dp'" data-style-top="(button1 == 'apretado' || button1 == 'apagado') ? '1dp' : '0dp'"
+                data-attr-uv="(button1 == 'apretado' || button1 == 'apagado') ? '0 0 0.9375 0.9375' : '0 0 1 1'"
+                data-attr-tint="(button1 == 'apagado' ? '0.7 0.7 0.7 ' : button1 == 'apretado' ? '0.8 0.8 0.8 ' : '1 1 1 ') + buttonsAlpha"/>
+        <mu-rect class="button-veil" data-if="buttonsShown &amp;&amp; button1 == 'encima'" color="1 1 1 0.1" mode="alpha-notest"/>
+    </div>
+    <div id="button-2" mu-zone="button" mu-zone-index="2">
+        <mu-img class="button-art" data-if="buttonsShown" src="Data/Interface/nis_btnalpha.jpg"
+                data-attr-mode="button0 == 'encima' || button1 == 'encima' ? 'alpha-notest' : 'alpha'"
+                data-style-left="(button2 == 'apretado' || button2 == 'apagado') ? '1dp' : '0dp'" data-style-top="(button2 == 'apretado' || button2 == 'apagado') ? '1dp' : '0dp'"
+                data-attr-uv="(button2 == 'apretado' || button2 == 'apagado') ? '0 0 0.9375 0.9375' : '0 0 1 1'"
+                data-attr-tint="(button2 == 'apagado' ? '0.7 0.7 0.7 ' : button2 == 'apretado' ? '0.8 0.8 0.8 ' : '1 1 1 ') + buttonsAlpha"/>
+        <mu-rect class="button-veil" data-if="buttonsShown &amp;&amp; button2 == 'encima'" color="1 1 1 0.1" mode="alpha-notest"/>
+    </div>
+<mu-help data-if="helpShown" mode="alpha" data-attr-text="helpText" data-style-left="(279 + 18 * help) + 'dp'"
+         style="top: 407dp;"/>
+</body>
+</rml>

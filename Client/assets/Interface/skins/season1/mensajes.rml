@@ -1,0 +1,17 @@
+<rml>
+<head>
+    <link type="text/rcss" href="avisos.rcss"/>
+</head>
+<!-- The old message area (0x5554e0), from the screen's left top in the game and the left canvas at the front end: each
+     row at its top, with the colours its kind gives, swapped under the mouse. -->
+<body data-model="messages">
+<div data-if="areaShown">
+    <div data-for="line : area">
+        <mu-text font="normal" mode="alpha" data-attr-text="line.text"
+                 data-attr-text-color="line.swapped ? (line.kind == 'susurro' ? '9632c8ff' : (line.kind == 'grupo' ? '96ffc800' : (line.kind == 'gremio' ? 'c896ff00' : (line.kind == 'heredado' ? line.inheritedBackground : '96000000')))) : (line.kind == 'sistema' ? 'ffff9664' : (line.kind == 'error' ? 'ff001eff' : (line.kind == 'charla' ? 'ffc8dce6' : (line.kind == 'heredado' ? line.inheritedText : 'ff000000'))))"
+                 data-attr-background="line.swapped ? (line.kind == 'sistema' ? 'ffff9664' : (line.kind == 'error' ? 'ff001eff' : (line.kind == 'charla' ? 'ffc8dce6' : (line.kind == 'heredado' ? line.inheritedText : 'ff000000')))) : (line.kind == 'susurro' ? '9632c8ff' : (line.kind == 'grupo' ? '96ffc800' : (line.kind == 'gremio' ? 'c896ff00' : (line.kind == 'heredado' ? line.inheritedBackground : '96000000'))))"
+                 style="left: 0dp;" data-style-top="line.top + 'dp'"/>
+    </div>
+</div>
+</body>
+</rml>

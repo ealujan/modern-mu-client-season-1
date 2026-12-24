@@ -72,9 +72,8 @@ static_assert(LoadingImageSizes.size() == LoadingTextureSet.size());
 // The two cursors, OK and cancel, with their three states one above the other, the notice box, which is as big as
 // the window (0x6429b0), and the delete code box (0x642bf0). Then those of the Esc window, with what the table of
 // 0x6478c0 gives them: the stone, the two borders, the two sides of a line and the buttons of four 30-pixel frames.
-// The credits' close has three 30-pixel frames (0x63f202); the options', what 0x644120 and 0x646640 give them: the
-// top border of 65, the checkboxes of two 16-pixel frames, the knob, the fill and the bar.
-inline constexpr std::array<ImageSize, 18> WindowImageSizes{{
+// The credits' close has three 30-pixel frames (0x63f202).
+inline constexpr std::array<ImageSize, 13> WindowImageSizes{{
     {32, 32},
     {32, 32},
     {54, 90},
@@ -88,11 +87,6 @@ inline constexpr std::array<ImageSize, 18> WindowImageSizes{{
     {5, 8},
     {5, 8},
     {108, 120},
-    {213, 65},
-    {16, 32},
-    {13, 13},
-    {4, 7},
-    {98, 13},
 }};
 static_assert(WindowImageSizes.size() == WindowTextureSet.size());
 

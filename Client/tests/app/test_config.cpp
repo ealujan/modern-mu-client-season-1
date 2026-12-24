@@ -2,6 +2,7 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
+#include "Core/TextCodec.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
@@ -132,6 +133,42 @@ TEST(ConfigTest, RejectsAnInvalidAudioPreference)
     EXPECT_EQ(error.message, "[Audio] SoundOnOff: tiene que ser 0 o 1");
 }
 
+// [Audio] MasterVolume, MusicVolume, AmbienceVolume and InterfaceVolume, 0 to 100, 100 by default (ADR 0037).
+TEST(ConfigTest, TheVolumesDefaultTo100)
+{
+    const auto defaults = ParseConfig("");
+
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().volumes.master, 100);
+    EXPECT_EQ(defaults.Value().volumes.music, 100);
+    EXPECT_EQ(defaults.Value().volumes.ambience, 100);
+    EXPECT_EQ(defaults.Value().volumes.interfaceSounds, 100);
+}
+
+TEST(ConfigTest, ReadsTheVolumes)
+{
+    const auto config =
+        ParseConfig("[Audio]\nMasterVolume = 80\nMusicVolume = 0\nAmbienceVolume = 45\ninterfacevolume = 100\n");
+
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().volumes.master, 80);
+    EXPECT_EQ(config.Value().volumes.music, 0);
+    EXPECT_EQ(config.Value().volumes.ambience, 45);
+    EXPECT_EQ(config.Value().volumes.interfaceSounds, 100);
+}
+
+TEST(ConfigTest, RejectsAVolumePercentOutOfRange)
+{
+    for (const std::string_view volume : {"101", "256", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Audio]\nMusicVolume = " + std::string(volume) + "\n").message,
+                  "[Audio] MusicVolume: va de 0 a 100")
+            << volume;
+    }
+    EXPECT_EQ(ErrorOf("[Audio]\nMasterVolume = -1\n").message, "[Audio] MasterVolume: tiene que ser un número");
+    EXPECT_EQ(ErrorOf("[Audio]\nAmbienceVolume = 50%\n").message, "[Audio] AmbienceVolume: tiene que ser un número");
+}
+
 // [Login] ID is the registry's ID (0x4b928c): the saved account, as the bytes of the code page that the login's EDIT
 // gets (0x6415c0). Without the key, none.
 TEST(ConfigTest, ReadsTheSavedAccount)
@@ -166,7 +203,7 @@ TEST(ConfigTest, RejectsASavedAccountThatDoesNotFit)
 
     const ConfigError notUtf8 = ErrorOf("[Login]\nID = user\xff\n");
     EXPECT_EQ(notUtf8.line, 2u);
-    EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8");
+    EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8: save the file as UTF-8");
 }
 
 TEST(ConfigTest, ReportsTheLineOfAnError)
@@ -371,6 +408,39 @@ TEST(ConfigTest, ReadsEachBarDragonsValue)
     EXPECT_EQ(error.message, "[Video] BarDragons: tiene que ser auto, shown o hidden");
 }
 
+TEST(ConfigTest, TextEncodingsDefaultToWindows1252)
+{
+    const auto config = ParseConfig("[Video]\nWidth = 800\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().serverText, Client::Core::TextEncoding::Windows1252);
+    EXPECT_EQ(config.Value().dataText, Client::Core::TextEncoding::Windows1252);
+}
+
+TEST(ConfigTest, ReadsTheServerTextEncoding)
+{
+    const auto config = ParseConfig("[Server]\nTextEncoding = utf-8\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().serverText, Client::Core::TextEncoding::Utf8);
+    EXPECT_EQ(config.Value().dataText, Client::Core::TextEncoding::Windows1252);
+}
+
+TEST(ConfigTest, ReadsTheDataTextEncodingWithoutMindingTheCase)
+{
+    const auto config = ParseConfig("[data]\ntextencoding = WINDOWS-1251\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().dataText, Client::Core::TextEncoding::Windows1251);
+    EXPECT_EQ(config.Value().serverText, Client::Core::TextEncoding::Windows1252);
+}
+
+TEST(ConfigTest, RefusesAnUnknownTextEncodingNamingTheValidOnes)
+{
+    const ConfigError error = ErrorOf("[Server]\nHost = a\nTextEncoding = latin1\n");
+    EXPECT_EQ(error.line, 3u);
+    EXPECT_EQ(error.message,
+              "[Server] TextEncoding: tiene que ser windows-1252, windows-1250, windows-1251, windows-1253, "
+              "windows-1254, windows-1257 o utf-8");
+}
+
 TEST(ConfigTest, ReadsTheCrashReportSettings)
 {
     using Client::Diagnostics::CrashReportMode;
@@ -436,14 +506,41 @@ TEST(ConfigTest, RejectsAPathOrHostThatIsNotUtf8)
 {
     const ConfigError path = ErrorOf("[Data]\nPath = C:\\M\xDA\n");
     EXPECT_EQ(path.line, 2u);
-    EXPECT_EQ(path.message, "[Data] Path: no es UTF-8");
+    EXPECT_EQ(path.message, "[Data] Path: no es UTF-8: guardalo como UTF-8");
 
     // The host is not checked as UTF-8: it must be ASCII (ParseHost, test_server_address.cpp).
     EXPECT_EQ(ErrorOf("[Server]\nHost = \xDA\n").message,
               "[Server] Host: the host must be ASCII (a name with accents goes in punycode)");
     // An overlong form ("/" in two bytes) and a UTF-16 half (U+D800).
-    EXPECT_EQ(ErrorOf("[Log]\nPath = \xC0\xAF\n").message, "[Log] Path: no es UTF-8");
-    EXPECT_EQ(ErrorOf("[Log]\nPath = \xED\xA0\x80\n").message, "[Log] Path: no es UTF-8");
+    EXPECT_EQ(ErrorOf("[Log]\nPath = \xC0\xAF\n").message, "[Log] Path: no es UTF-8: guardalo como UTF-8");
+    EXPECT_EQ(ErrorOf("[Log]\nPath = \xED\xA0\x80\n").message, "[Log] Path: no es UTF-8: guardalo como UTF-8");
+}
+
+// Notepad's "Unicode" and PowerShell 5.1's `>` save UTF-16 with a BOM.
+TEST(ConfigTest, RejectsUtf16LittleEndianWithAHint)
+{
+    const ConfigError error = ErrorOf("\xFF\xFE[\0V\0i\0d\0e\0o\0]\0"sv);
+
+    EXPECT_EQ(error.line, 1u);
+    EXPECT_EQ(error.message, "el archivo está en UTF-16: guardalo como UTF-8");
+}
+
+TEST(ConfigTest, RejectsUtf16BigEndianWithAHint)
+{
+    const ConfigError error = ErrorOf("\xFE\xFF\0[\0V\0i\0d\0e\0o\0]"sv);
+
+    EXPECT_EQ(error.line, 1u);
+    EXPECT_EQ(error.message, "el archivo está en UTF-16: guardalo como UTF-8");
+}
+
+// Windows 7's Notepad saves as ANSI: 0xF1 is Windows-1252's "ñ".
+TEST(ConfigTest, AnAnsiPathSaysToSaveAsUtf8)
+{
+    const ConfigError error = ErrorOf("[Log]\nPath = C:\\Juegos\\Ca\xF1"
+                                      "ada\\mu.log\n");
+
+    EXPECT_EQ(error.line, 2u);
+    EXPECT_EQ(error.message, "[Log] Path: no es UTF-8: guardalo como UTF-8");
 }
 
 TEST(ConfigTest, RejectsControlCharacters)
@@ -1058,6 +1155,58 @@ TEST(ConfigTest, TheCommandLineInterfaceScaleWins)
     const auto resolved = Resolve(exeFolder.Path(), commandLine);
     ASSERT_TRUE(resolved.HasValue()) << resolved.Error();
     EXPECT_EQ(resolved.Value().interfaceScale, 90);
+}
+
+// [Audio] Volume and [Video] ItemGlow, which the options panel saves: without them the game starts as the original,
+// with the volume at 5 (0x7d3a118 when the registry has none) and the glow at 4 (0x6c9dcc).
+TEST(ConfigTest, TheVolumeDefaultsTo5)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().volume, 5);
+}
+
+TEST(ConfigTest, TheItemGlowDefaultsTo4)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().itemGlow, 4);
+}
+
+TEST(ConfigTest, ReadsTheVolume)
+{
+    for (const int volume : {0, 7, 9})
+    {
+        const auto config = ParseConfig("[Audio]\nVolume = " + std::to_string(volume) + "\n");
+        ASSERT_TRUE(config.HasValue()) << volume;
+        EXPECT_EQ(config.Value().volume, volume);
+    }
+}
+
+TEST(ConfigTest, ReadsTheItemGlow)
+{
+    for (const int glow : {0, 2, 4})
+    {
+        const auto config = ParseConfig("[Video]\nItemGlow = " + std::to_string(glow) + "\n");
+        ASSERT_TRUE(config.HasValue()) << glow;
+        EXPECT_EQ(config.Value().itemGlow, glow);
+    }
+}
+
+TEST(ConfigTest, RejectsAVolumeOutOfRange)
+{
+    for (const std::string_view volume : {"10", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Audio]\nVolume = " + std::string(volume) + "\n").message, "[Audio] Volume: va de 0 a 9")
+            << volume;
+    }
+    EXPECT_EQ(ErrorOf("[Audio]\nVolume = -1\n").message, "[Audio] Volume: tiene que ser un número");
+}
+
+TEST(ConfigTest, RejectsAnItemGlowOutOfRange)
+{
+    EXPECT_EQ(ErrorOf("[Video]\nItemGlow = 5\n").message, "[Video] ItemGlow: va de 0 a 4");
+    EXPECT_EQ(ErrorOf("[Video]\nItemGlow = alto\n").message, "[Video] ItemGlow: tiene que ser un número");
 }
 
 // Like MuMain's FpsCap: with VSync the swap already paces to the refresh.

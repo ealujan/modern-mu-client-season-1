@@ -38,7 +38,7 @@ public:
     {
         volume = level;
     }
-    void SetListener(glm::vec3) override {}
+    void SetListener(glm::vec3, glm::vec3) override {}
 
     std::vector<std::int32_t> sounds{};
     std::vector<std::optional<glm::vec3>> origins{};
