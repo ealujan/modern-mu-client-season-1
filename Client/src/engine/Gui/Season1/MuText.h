@@ -1,15 +1,14 @@
 #pragma once
 
-#include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Gui/Season1/BatchGeometry.h"
+#include "Gui/Season1/ElementTextDrawer.h"
 #include "Gui/Season1/SizedLetters.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Render/Text/TextCache.h"
 #include "Render/Text/TextStyle.h"
 
 #include <RmlUi/Config/Config.h>
@@ -80,8 +79,6 @@ private:
     void ReadStyle();
     void ReadAlign();
     void ReadBox();
-    // The drawer of `cache`, made again when the cache is another (the mode changed).
-    [[nodiscard]] Render::Frame::TextCacheDrawer& Drawer(Render::Text::TextCache& cache, Core::Log& log);
     // The text at (x, y) of the reference, as `align` and `box` place it.
     void DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y);
     // In the skin's letters, if the host has fonts at their size; false to draw the game's. True too, with nothing
@@ -101,9 +98,7 @@ private:
     // mu-letter-size; 0 or less for the game's letters.
     float m_letterSize = 0.0f;
     Render::SpriteBatch m_batch;
-    // Made with the host's cache the first time there is one: the caches live as long as the host.
-    std::optional<Render::Frame::TextCacheDrawer> m_drawer;
-    const Render::Text::TextCache* m_drawerCache = nullptr;
+    ElementTextDrawer m_drawer;
     SizedLetters m_letters;
     BatchGeometry m_geometry;
 };

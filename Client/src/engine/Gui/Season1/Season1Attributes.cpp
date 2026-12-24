@@ -1,6 +1,8 @@
 #include "Gui/Season1/Season1Attributes.h"
 
+#include "Core/Windows1252BestFit.h"
 #include "Gui/GuiContext.h"
+#include "Gui/GuiTextures.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -13,8 +15,12 @@
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Log.h>
 #include <RmlUi/Core/Property.h>
+#include <RmlUi/Core/RenderManager.h>
+#include <RmlUi/Core/Texture.h>
+#include <RmlUi/Core/Types.h>
 #include <RmlUi/Core/Unit.h>
 
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cstddef>
@@ -110,6 +116,11 @@ Render::CanvasTransform CanvasOf(const Rml::Element& element, const GuiContext& 
     return grown ? layout.Grown(*canvas) : layout.Transform(*canvas);
 }
 
+bool Changed(const Rml::ElementAttributes& changed, const char* name)
+{
+    return changed.find(name) != changed.end();
+}
+
 std::vector<float> NumbersOf(std::string_view text)
 {
     std::vector<float> numbers;
@@ -132,6 +143,54 @@ std::vector<float> NumbersOf(std::string_view text)
         at = next;
     }
     return numbers;
+}
+
+std::optional<float> NumberAfter(std::string_view text, std::string_view name)
+{
+    if (!text.starts_with(name) || text.size() <= name.size() || text[name.size()] != ' ')
+    {
+        return std::nullopt;
+    }
+    const std::vector<float> numbers = NumbersOf(text.substr(name.size() + 1));
+    if (numbers.size() != 1)
+    {
+        return std::nullopt;
+    }
+    return numbers.front();
+}
+
+std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml::String& utf8)
+{
+    std::optional<std::string> encoded = Core::EncodeWindows1252Xp(utf8);
+    if (!encoded.has_value())
+    {
+        Rml::Log::Message(Rml::Log::LT_WARNING, "%s text is not UTF-8, it is not drawn", element.GetTagName().c_str());
+        return std::nullopt;
+    }
+    // XP's fallback for a letter with neither a byte nor a best fit.
+    if (std::ranges::count(*encoded, '?') > std::ranges::count(utf8, '?'))
+    {
+        WarnAboutAttribute(element, "text", utf8, "a letter Windows-1252 does not have is drawn as '?'");
+    }
+    return encoded;
+}
+
+Rml::Texture ArtOf(const Rml::Element& element, Rml::RenderManager& render, Render::GuiBlend blend)
+{
+    const Rml::String source = element.GetAttribute<Rml::String>("src", "");
+    if (source.empty())
+    {
+        return {};
+    }
+    const Rml::ElementDocument* document = element.GetOwnerDocument();
+    const Rml::String path = blend == Render::GuiBlend::Premultiplied ? source : StraightSource(source);
+    return render.LoadTexture(path, document != nullptr ? document->GetSourceURL() : "");
+}
+
+bool HasSize(const Rml::Texture& texture)
+{
+    const Rml::Vector2i size = texture.GetDimensions();
+    return size.x > 0 && size.y > 0;
 }
 
 void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std::string_view value,

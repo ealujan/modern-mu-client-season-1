@@ -6,9 +6,15 @@
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteVertex.h"
 
+#include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
+#include <RmlUi/Core/RenderManager.h>
+#include <RmlUi/Core/Texture.h>
+#include <RmlUi/Core/Types.h>
 
+#include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -25,8 +31,27 @@ namespace Client::Gui
 // ScreenLayout::Grown's), or its window's. An unknown name is a warning, and its window's.
 [[nodiscard]] Render::CanvasTransform CanvasOf(const Rml::Element& element, const GuiContext& context);
 
-// The numbers of a list separated by spaces, up to the first that does not read.
+// Whether `name` is among the attributes OnAttributeChange gives.
+[[nodiscard]] bool Changed(const Rml::ElementAttributes& changed, const char* name);
+
+// The numbers of a list separated by spaces, up to the first that does not read. Each reads as std::from_chars reads a
+// float: exactly, and "nan" is NaN.
 [[nodiscard]] std::vector<float> NumbersOf(std::string_view text);
+
+// The one number after `name` and a space ("rotated 30" after "rotated"); none if `text` is not that.
+[[nodiscard]] std::optional<float> NumberAfter(std::string_view text, std::string_view name);
+
+// A text attribute's UTF-8, as RmlUi reads documents, in the game's Windows-1252, encoded as XP does
+// (Core::EncodeWindows1252Xp): a letter the code page does not have is a '?' and a warning. None, with a warning, for a
+// text that is not UTF-8.
+[[nodiscard]] std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml::String& utf8);
+
+// The element's `src` as the art `blend` draws (GuiTextures): premultiplied for Premultiplied, straight for the
+// others. No texture without `src`.
+[[nodiscard]] Rml::Texture ArtOf(const Rml::Element& element, Rml::RenderManager& render, Render::GuiBlend blend);
+
+// Whether art loaded: RmlUi loads it the first time it is asked, and a load that failed has no size.
+[[nodiscard]] bool HasSize(const Rml::Texture& texture);
 
 // A value the element cannot read, in RmlUi's log (the game's): "<tag> <name>="<value>": <expected>".
 void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std::string_view value,
