@@ -35,7 +35,11 @@ std::string_view PressGroupHeader(PressGroup group)
                "(support/DialogPress*.cpp). A line is a frame: the state after the step, the rand() after the draw "
                "with\n"
                "the texts it drew, the packets the GameServer got and the dialogs' probe, at 1024 x 768 and\n"
-               "1920 x 1080. Recorded with the Client/src of claude/lanes-meet (the ported dialogs).";
+               "1920 x 1080. Recorded with the Client/src of claude/lanes-meet (the ported dialogs). The lines with "
+               "the\n"
+               "options panel open (options=1) and the three after it closes are recorded again with the panel\n"
+               "holding the game as dialog 0x93 did: the mouse is the UI's, the world takes no press, and the\n"
+               "rand() goes on from there.";
     case PressGroup::Boxes:
         return "dialogs Task 2, the boxes (0x8a to 0x8d and the event boxes): each case opens a dialog in a game scene "
                "and presses it once\n"
