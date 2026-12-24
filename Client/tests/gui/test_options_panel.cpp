@@ -3,6 +3,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Gui/BarWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
@@ -936,7 +937,7 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-// The panel's model and the one of the question it asks after a new screen.
+// The panel's model, the one of the question it asks after a new screen and the bar's.
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -947,7 +948,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                           {.before = {1920, 1080}, .after = {1280, 720}, .beforeMode = 0, .afterMode = 0, .saved = {}},
                           m_target,
                           m_log};
-    const std::array<ModelContract, 2> models{{{m_model, OptionsActions}, {keepModel, KeepScreenActions}}};
+    BarModel bar;
+    const std::array<ModelContract, 3> models{
+        {{m_model, OptionsActions}, {keepModel, KeepScreenActions}, {bar.Model(), {}}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }
@@ -982,6 +985,29 @@ TEST(ContractsTextTest, ListsRecordListsAndZones)
                                "\n"
                                "- `skill`\n"
                                "- `skillList`\n"))
+        << text;
+}
+
+// A model without actions, as the bar's (its documents take no input), lists none.
+TEST(ContractsTextTest, LeavesOutTheActionsOfAModelWithNone)
+{
+    bool dragons = false;
+    Gui::GuiModel model{"bar"};
+    model.Bind("dragons", &dragons);
+    model.Zone("skill");
+    const std::array<ModelContract, 1> models{{{model, {}}}};
+
+    const std::string text = ContractsText(models);
+
+    EXPECT_TRUE(text.ends_with("\n## bar\n"
+                               "\n"
+                               "| Field | Kind |\n"
+                               "| --- | --- |\n"
+                               "| `dragons` | bool |\n"
+                               "\n"
+                               "Zones:\n"
+                               "\n"
+                               "- `skill`\n"))
         << text;
 }
 

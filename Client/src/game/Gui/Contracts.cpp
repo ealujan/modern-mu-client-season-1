@@ -71,8 +71,12 @@ void AddModel(std::string& text, const ModelContract& contract)
     {
         text += std::format("| `{}` | {} |\n", binding.field, std::visit(KindName{}, binding.pointer));
     }
-    text += "\nActions:\n\n";
-    for (const std::string& action : contract.model.Actions())
+    const std::vector<std::string> actions = contract.model.Actions();
+    if (!actions.empty())
+    {
+        text += "\nActions:\n\n";
+    }
+    for (const std::string& action : actions)
     {
         text += std::format("- `{}({})`\n", action, ArgumentsOf(action, contract.actions));
     }
