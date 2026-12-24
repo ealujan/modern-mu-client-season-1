@@ -2,6 +2,7 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
+#include "Audio/Volumes.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Gui/OptionsSettings.h"
 #include "Kernel/LoopTiming.h"
@@ -70,6 +71,10 @@ enum class Key : std::uint8_t
     AudioSoundOnOff,
     AudioMusicOnOff,
     AudioVolume,
+    AudioMasterVolume,
+    AudioMusicVolume,
+    AudioAmbienceVolume,
+    AudioInterfaceVolume,
     LoginId,
     LogPath,
     MathTrigonometry,
@@ -107,6 +112,10 @@ constexpr std::array KnownKeys = {
     KnownKey{"Audio", "SoundOnOff", Key::AudioSoundOnOff},
     KnownKey{"Audio", "MusicOnOff", Key::AudioMusicOnOff},
     KnownKey{"Audio", "Volume", Key::AudioVolume},
+    KnownKey{"Audio", "MasterVolume", Key::AudioMasterVolume},
+    KnownKey{"Audio", "MusicVolume", Key::AudioMusicVolume},
+    KnownKey{"Audio", "AmbienceVolume", Key::AudioAmbienceVolume},
+    KnownKey{"Audio", "InterfaceVolume", Key::AudioInterfaceVolume},
     KnownKey{"Login", "ID", Key::LoginId},
     KnownKey{"Log", "Path", Key::LogPath},
     KnownKey{"Math", "Trigonometry", Key::MathTrigonometry},
@@ -296,6 +305,16 @@ Core::Expected<int, std::string> ParseItemGlow(std::string_view value)
 Core::Expected<int, std::string> ParseVolume(std::string_view value)
 {
     return ParseUpTo(value, GameGui::VolumeMax);
+}
+
+Core::Expected<std::uint8_t, std::string> ParseVolumePercent(std::string_view value)
+{
+    auto percent = ParseUpTo(value, Audio::MaxVolumePercent);
+    if (!percent.HasValue())
+    {
+        return Unexpected(std::move(percent).Error());
+    }
+    return static_cast<std::uint8_t>(percent.Value());
 }
 
 Core::Expected<bool, std::string> ParseOnOff(std::string_view value)
@@ -502,6 +521,21 @@ std::optional<std::filesystem::path>& PathField(ClientConfig& config, Key key)
     }
 }
 
+std::uint8_t& VolumeField(ClientConfig& config, Key key)
+{
+    switch (key)
+    {
+    case Key::AudioMusicVolume:
+        return config.volumes.music;
+    case Key::AudioAmbienceVolume:
+        return config.volumes.ambience;
+    case Key::AudioInterfaceVolume:
+        return config.volumes.interfaceSounds;
+    default:
+        return config.volumes.master;
+    }
+}
+
 // Reads `value` with `parse` and hands what it read to `assign`; otherwise, why it cannot be read.
 template <class Parse, class Assign>
 std::optional<std::string> StoreParsed(std::string_view value, Parse parse, Assign assign)
@@ -558,6 +592,32 @@ std::optional<std::string> StoreVideo(ClientConfig& config, Key key, std::string
     }
 }
 
+// [Audio]'s keys: the effects and music switches, the effects' level and the volumes.
+std::optional<std::string> StoreAudio(ClientConfig& config, Key key, std::string_view value)
+{
+    if (key == Key::AudioSoundOnOff || key == Key::AudioMusicOnOff)
+    {
+        return StoreParsed(value, ParseOnOff, [&](bool enabled)
+                           { (key == Key::AudioSoundOnOff ? config.soundOnOff : config.musicOnOff) = enabled; });
+    }
+    if (key == Key::AudioVolume)
+    {
+        return StoreParsed(value, ParseVolume, [&](int volume) { config.volume = volume; });
+    }
+    return StoreParsed(value, ParseVolumePercent, [&](std::uint8_t percent) { VolumeField(config, key) = percent; });
+}
+
+// [Diagnostics]'s keys: the crash reports and where they are sent.
+std::optional<std::string> StoreDiagnostics(ClientConfig& config, Key key, std::string_view value)
+{
+    if (key == Key::DiagnosticsCrashReports)
+    {
+        return StoreParsed(value, ParseCrashReports,
+                           [&](Diagnostics::CrashReportMode mode) { config.crashReports = mode; });
+    }
+    return StoreParsed(value, ParseUploadUrl, [&](std::string url) { config.crashUploadUrl = std::move(url); });
+}
+
 // Returns why the value cannot be read, if it cannot.
 std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view value)
 {
@@ -588,8 +648,6 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
     case Key::VideoInterfaceScale:
     case Key::VideoItemGlow:
         return StoreVideo(config, key, value);
-    case Key::AudioVolume:
-        return StoreParsed(value, ParseVolume, [&](int volume) { config.volume = volume; });
     case Key::ServerTextEncoding:
     case Key::DataTextEncoding:
         return StoreParsed(value, ParseTextEncoding, [&](Core::TextEncoding encoding)
@@ -599,13 +657,15 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
                            [&](Math::TrigonometrySource source) { config.trigonometry = source; });
     case Key::AudioSoundOnOff:
     case Key::AudioMusicOnOff:
-        return StoreParsed(value, ParseOnOff, [&](bool enabled)
-                           { (key == Key::AudioSoundOnOff ? config.soundOnOff : config.musicOnOff) = enabled; });
+    case Key::AudioVolume:
+    case Key::AudioMasterVolume:
+    case Key::AudioMusicVolume:
+    case Key::AudioAmbienceVolume:
+    case Key::AudioInterfaceVolume:
+        return StoreAudio(config, key, value);
     case Key::DiagnosticsCrashReports:
-        return StoreParsed(value, ParseCrashReports,
-                           [&](Diagnostics::CrashReportMode mode) { config.crashReports = mode; });
     case Key::DiagnosticsCrashUploadUrl:
-        return StoreParsed(value, ParseUploadUrl, [&](std::string url) { config.crashUploadUrl = std::move(url); });
+        return StoreDiagnostics(config, key, value);
     case Key::LoginId:
         return StoreParsed(value, ParseSavedAccount,
                            [&](std::string account) { config.savedAccount = std::move(account); });

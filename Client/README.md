@@ -438,6 +438,10 @@ BoldFontFile = negrita.ttf ; su negrita (sin darla, se ensancha la de FontFile)
 SoundOnOff = 1           ; efectos: 1 encendidos, 0 apagados
 MusicOnOff = 1           ; música: 1 encendida, 0 apagada
 Volume = 5               ; el volumen de los efectos: de 0 a 9
+MasterVolume = 100       ; todo el sonido, de 0 a 100 (%)
+MusicVolume = 100        ; la música, de 0 a 100 (%)
+AmbienceVolume = 100     ; el ambiente (viento, pájaros, lluvia), de 0 a 100 (%)
+InterfaceVolume = 100    ; los sonidos de ventanas y botones, de 0 a 100 (%)
 
 [Login]
 ID = micuenta            ; la cuenta guardada con la que arranca el login
@@ -472,6 +476,10 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
 | `[Audio] MusicOnOff` | 1 | música de fondo; `0` la apaga. Si música y efectos están apagados, no se abre el dispositivo de audio |
 | `[Audio] Volume` | 5 | el volumen de los efectos, de 0 a 9: el de las opciones, con el que arranca el juego (el original lo leía del registro, `VolumeLevel`) |
+| `[Audio] MasterVolume` | 100 | el volumen de todo el sonido, de 0 a 100 ([ADR 0037](../docs/adr/0037-audio-miniaudio.md)) |
+| `[Audio] MusicVolume` | 100 | el de la música, de 0 a 100 |
+| `[Audio] AmbienceVolume` | 100 | el del ambiente, de 0 a 100: los archivos con prefijo `a` (`aWind`, `aBird1`), `desert.wav` y los que dicen `ambi` sin prefijo (`RanAmbi1`, `aida_ambi`) |
+| `[Audio] InterfaceVolume` | 100 | el de la interfaz, de 0 a 100: los archivos con prefijo `i` (`iButtonClick`, `iDuelWindow`). El nivel de efectos del juego (0 a 9, en las opciones) sigue por debajo de estos |
 | `[Login] ID` | ninguna | la cuenta guardada, el valor `ID` del registro del original: el login arranca con ella en la cuenta y el foco en la clave. Hasta 10 bytes en la página de códigos (CP1252); la clave no se guarda nunca |
 | `[Log] Path` | `muret-client.log` junto al ejecutable | el archivo del log |
 | `[Diagnostics] CrashReports` | `local` | los reportes de caída ([ADR 0033](../docs/adr/0033-crash-reports.md)): `off` no arranca el manejador, `local` deja cada minidump en `Crashes\<n>\` junto al log y `send` además lo sube; no distingue mayúsculas |
@@ -687,7 +695,7 @@ Outside `src/`: `tests/` (GoogleTest), `tools/` (the architecture checks and `mu
 | `engine/Diagnostics` | 1 | the crash reporter's port and settings; the profiler's zones |
 | `engine/Input` | 2 | keyboard and mouse per frame, without SDL |
 | `engine/Audio` | 2 | plays effects and music with 3D position; does not know which sounds MU has |
-| `engine/Audio/Sdl` | 3 | the SDL3_mixer backend of Audio (SdlAudio); the library Audio (ADR 0028) |
+| `engine/Audio/Miniaudio` | 3 | the miniaudio backend of Audio, played on SDL's device (MiniaudioAudio); the library Audio (ADR 0028, 0037) |
 | `engine/Network` | 2 | socket, packet framing, Connection, the obfuscation contract |
 | `engine/Data` | 2 | the Data formats: BMD, OZJ, OZT, JPEG, terrain, the table reader |
 | `engine/Platform` | 3 | the window's contracts without SDL: WindowState, Resolution, VSyncMode, IClipboard |

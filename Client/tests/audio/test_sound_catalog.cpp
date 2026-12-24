@@ -1,8 +1,11 @@
 #include "Audio/ISoundCatalog.h"
+#include "Audio/SoundDefinition.h"
 #include "Maps/MapId.h"
 #include "Sound/SoundCatalog.h"
 
 #include <gtest/gtest.h>
+
+#include <cstdint>
 
 namespace Client::Audio
 {
@@ -119,5 +122,28 @@ TEST(SoundCatalogTest, GameCatalogStartsTheNativeStartupSounds)
 
     EXPECT_EQ(sounds.data(), Sound::StartupSounds().data());
     EXPECT_EQ(sounds.size(), Sound::StartupSounds().size());
+}
+
+// ADR 0037: the group follows MU's file name prefixes.
+TEST(SoundCatalogTest, AmbienceAndInterfaceFollowTheFileName)
+{
+    const auto groupOf = [](std::int32_t id) { return Sound::FindSound(id).value().group; };
+
+    EXPECT_EQ(groupOf(0), SoundGroup::Ambience);     // aWind
+    EXPECT_EQ(groupOf(12), SoundGroup::Ambience);    // aBird1
+    EXPECT_EQ(groupOf(7), SoundGroup::Ambience);     // desert
+    EXPECT_EQ(groupOf(483), SoundGroup::Ambience);   // battlecastle/RanAmbi1
+    EXPECT_EQ(groupOf(582), SoundGroup::Ambience);   // w34/aida_ambi
+    EXPECT_EQ(groupOf(140), SoundGroup::Interface);  // iDuelWindow
+    EXPECT_EQ(groupOf(0x19), SoundGroup::Interface); // iButtonClick
+    EXPECT_EQ(groupOf(60), SoundGroup::Effects);     // eSwingWeapon1
+    EXPECT_EQ(groupOf(353), SoundGroup::Effects);    // iron1, a monster's without a prefix
+    EXPECT_EQ(groupOf(473), SoundGroup::Effects);    // mKundunAmbient1, a monster's
+}
+
+TEST(SoundCatalogTest, StartupSoundsCarryTheirGroup)
+{
+    // The startup sounds reach the playback through the span, not through Find.
+    EXPECT_EQ(Sound::StartupSounds().front().group, SoundGroup::Interface); // iDuelWindow
 }
 } // namespace Client::Audio

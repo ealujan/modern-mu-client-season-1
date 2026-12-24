@@ -2,6 +2,7 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
+#include "Audio/Volumes.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Math/X87Trigonometry.h"
 #include "Gui/OptionsSettings.h"
@@ -52,6 +53,10 @@
 //   SoundOnOff = 1              ; 1 for effects, 0 to turn them off
 //   MusicOnOff = 1              ; 1 for music, 0 to turn it off
 //   Volume = 5                  ; the effects' volume, 0 to 9
+//   MasterVolume = 100          ; the whole sound, 0 to 100 (%)
+//   MusicVolume = 100           ; the music, 0 to 100 (%)
+//   AmbienceVolume = 100        ; the wind, the birds, the rain and the rest of the ambience, 0 to 100 (%)
+//   InterfaceVolume = 100       ; the windows' and buttons' sounds, 0 to 100 (%)
 //   [Login]
 //   ID = cuenta                 ; the saved account the login starts with (the registry's ID, 0x4b928c)
 //   [Log]
@@ -146,6 +151,9 @@ struct ClientConfig
     // [Audio] Volume, 0 to VolumeMax: the effects' volume the game starts with, in place of the registry's VolumeLevel
     // that WinMain reads into 0x7d3a118; the options change it.
     int volume = GameGui::OptionsSettings{}.volume;
+    // [Audio] MasterVolume, MusicVolume, AmbienceVolume and InterfaceVolume, 0 to 100 (ADR 0037). The game's 0 to 9
+    // effects level goes on under them.
+    Audio::Volumes volumes;
     // [Login] ID, in the bytes of the code page (Core::EncodeWindows1252Xp): the 10 that fit, with their 0, in the 11
     // of 0x57630a0 (RegQueryValueExA with 0xb at 0x4b92cd). Nothing in main.exe writes the registry's value: the
     // launcher does (02). Empty: not given.
