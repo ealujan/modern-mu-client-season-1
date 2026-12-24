@@ -72,6 +72,14 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `duel` | `duelo-marcador`, `duelo` | el duelo |
 | `guild` | `guerra`, `gremio`, `gremio-crear`, `gremio-cargos` | el clan (guild) |
 | `oldWindows` | `marco`, `amigos`, `charla`, `carta-leer`, `carta-escribir`, `agregar-amigo`, `caja`, `lista-ventanas`, `amigos-barra` | los amigos, el chat y las cartas |
+| `chatLog`, `chatInput` | `chat`, `chat-entrada` | el chat: los mensajes y el renglón donde se escribe, una familia cada uno |
+| `messages` | `avisos-centro`, `mensajes` | los avisos del centro y los mensajes de arriba |
+| `heroNotices` | `estados`, `avisos-heroe`, `macro` | los íconos de estado, los avisos del héroe y el tiempo del macro |
+| `slides` | `marquesina` | la marquesina que pasa sobre la barra |
+| `bubbles`, `shopSigns` | `globos`, `carteles` | los globos y los carteles de tienda sobre las cabezas, una familia cada uno |
+| `dialogs` | `dialogo-menu`, `dialogo-aviso`, `dialogo-caja`, `dialogo-pregunta`, `dialogo-mezcla` | el menú de Esc, los avisos, las preguntas y las mezclas |
+| `panels` | `dialogo-paneles` | el diálogo sobre los paneles del clan, el castillo y el comercio |
+| `move` | `mover` | la ventana de `/move` |
 | `login`, `servers`, `loginBar`, `credits`, `menu`, `notice`, `loginTexts` | `entrada`, `servidores`, `barra-entrada`, `creditos`, `menu`, `aviso`, `entrada-textos` | la pantalla de entrada: una familia cada uno, en ese orden |
 | `selection`, `createBase`, `create`, `balloons` | `seleccion`, `crear-fondo`, `crear`, `globos-seleccion` | la elección de personaje: una familia cada uno, en ese orden |
 | `loading`, `worldLoading` | `cargando`, `cargando-mundo` | las pantallas de carga: una familia cada uno, en ese orden |
