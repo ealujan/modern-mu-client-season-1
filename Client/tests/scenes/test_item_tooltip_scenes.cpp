@@ -16,6 +16,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/ItemTooltipScenes.h"
+#include "support/LinesInPieces.h"
 #include "support/TooltipDocuments.h"
 #include "support/TooltipScenes.h"
 
@@ -29,7 +30,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <ios>
 #include <initializer_list>
 #include <optional>
@@ -370,41 +370,6 @@ ScenePress Away()
     return Hover(Canvas::Right, 100.0f, 100.0f, "away");
 }
 
-// The GUI's texts are read back from its textures, where a centred line that crosses a texture comes in two pieces: a
-// played line may have a "|" that the recorded one has not, and differs in nothing else.
-bool OnlyCutMore(std::string_view played, std::string_view recorded)
-{
-    std::size_t at = 0;
-    for (const char letter : played)
-    {
-        if (at < recorded.size() && letter == recorded[at])
-            ++at;
-        else if (letter != '|')
-            return false;
-    }
-    return at == recorded.size();
-}
-
-// `played` with each line that only cuts more than the recording's put as recorded.
-std::vector<std::string> Uncut(std::vector<std::string> played, const std::filesystem::path& recording)
-{
-    if (Client::Tests::RecordingGuiData())
-        return played;
-    std::ifstream file(recording, std::ios::binary);
-    std::size_t next = 0;
-    for (std::string line; next < played.size() && std::getline(file, line);)
-    {
-        if (line.ends_with('\r'))
-            line.pop_back();
-        if (line.starts_with('#'))
-            continue;
-        if (OnlyCutMore(played[next], line))
-            played[next] = line;
-        ++next;
-    }
-    return played;
-}
-
 // The game scene with the hero's items as a F3 10 leaves them: a sword (grid 0), a damaged one (2), two horses (4
 // and 6), a jewel (27) and a sword under it (43); an armor worn, damaged; and a sword in the personal
 // shop's grid.
@@ -718,7 +683,7 @@ TEST_F(ItemTooltipScenesTest, ThePressesDoWhatTheyDid)
     TheSaleWarning();
     const std::filesystem::path recording = DataOf("items-presses.txt");
     for (const std::string& differ :
-         Client::Tests::CompareOrRecord(recording, Uncut(m_played, recording), PressesHeader))
+         Client::Tests::CompareOrRecord(recording, Client::Tests::JoinedAsRecorded(recording, m_played), PressesHeader))
         ADD_FAILURE() << differ;
 }
 

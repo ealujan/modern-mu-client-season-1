@@ -18,9 +18,10 @@ namespace Client::Scenes
 {
 namespace
 {
-// The documents a caller of 0x5af090 has moved to. Each family's lane adds its own; the port takes no other box.
-constexpr std::array<GameGui::TooltipDocument, 3> ShownTooltips{
-    GameGui::TooltipDocument::Item, GameGui::TooltipDocument::Skill, GameGui::TooltipDocument::Set};
+// The documents a caller of 0x5af090 has moved to: every one.
+constexpr std::array<GameGui::TooltipDocument, 4> ShownTooltips{
+    GameGui::TooltipDocument::Item, GameGui::TooltipDocument::Skill, GameGui::TooltipDocument::Set,
+    GameGui::TooltipDocument::Helps};
 
 Ui::TooltipPorts TooltipPortsOf(GameFrame& frame, GameGui::TooltipWindows& windows)
 {

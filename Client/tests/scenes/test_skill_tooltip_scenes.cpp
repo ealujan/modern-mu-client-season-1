@@ -23,6 +23,7 @@
 #include "Ui/UiCanvas.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/LinesInPieces.h"
 #include "support/InventoryScenes.h"
 #include "support/SkillTooltipScenes.h"
 #include "support/SkinDocuments.h"
@@ -486,46 +487,6 @@ void SkillTooltipScenesTest::TheSetCommandsAndF1()
     EXPECT_EQ(LineOf(unused, "away hover").find("Hyperion"), std::string::npos) << LineOf(unused, "away hover");
 }
 
-constexpr std::string_view TextsStart = " texts=";
-constexpr std::string_view TextsEnd = " | ";
-
-// The texts of a line: from after " texts=" to the next " | ".
-std::pair<std::size_t, std::size_t> TextsOf(std::string_view line)
-{
-    const std::size_t found = line.find(TextsStart);
-    if (found == std::string_view::npos)
-        return {line.size(), 0};
-    const std::size_t first = found + TextsStart.size();
-    return {first, line.find(TextsEnd, first) - first};
-}
-
-// The GUI reads back a text wider than a text box (256 columns) as one per box; the recording, from the text drawer,
-// holds it whole. `played` with those pieces joined where `recorded` has the whole text.
-std::string Joined(const std::string& played, std::string_view recorded)
-{
-    const auto [first, count] = TextsOf(played);
-    const auto [from, length] = TextsOf(recorded);
-    if (first == played.size() || from == recorded.size() || !recorded.substr(from, length).ends_with('|'))
-        return played;
-    std::string_view pieces = std::string_view(played).substr(first, count);
-    std::string_view whole = recorded.substr(from, length);
-    std::string texts;
-    while (!pieces.empty())
-    {
-        const std::string_view wanted = whole.substr(0, whole.find('|'));
-        std::string text;
-        do
-        {
-            const std::size_t bar = pieces.find('|');
-            text += pieces.substr(0, bar);
-            pieces.remove_prefix(bar == std::string_view::npos ? pieces.size() : bar + 1);
-        } while (!pieces.empty() && text.size() < wanted.size() && wanted.starts_with(text));
-        texts += text + "|";
-        whole.remove_prefix(std::min(whole.size(), wanted.size() + 1));
-    }
-    return std::string(played).replace(first, count, texts.empty() ? std::string(played.substr(first, count)) : texts);
-}
-
 TEST_F(SkillTooltipScenesTest, ThePressesDoWhatTheyDid)
 {
     TheBarAndTheList();
@@ -534,11 +495,10 @@ TEST_F(SkillTooltipScenesTest, ThePressesDoWhatTheyDid)
     TheSiegesSkill();
     TheSets();
     TheSetCommandsAndF1();
-    const std::vector<std::string> recorded = Client::Tests::ReadLines(DataOf("skills-presses.txt"));
-    for (std::size_t i = 0; i < std::min(m_played.size(), recorded.size()); ++i)
-        m_played[i] = Joined(m_played[i], recorded[i]);
+    // F1's help and the tooltips are season1's documents.
+    const std::filesystem::path path = DataOf("skills-presses.txt");
     for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("skills-presses.txt"), m_played, PressesHeader))
+         Client::Tests::CompareOrRecord(path, Client::Tests::JoinedAsRecorded(path, m_played), PressesHeader))
         ADD_FAILURE() << differ;
 }
 

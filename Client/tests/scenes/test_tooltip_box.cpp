@@ -341,7 +341,7 @@ protected:
     }
 };
 
-// The port is there from Enter to Leave. An item's box is not taken: its document is not listed, so it draws as before.
+// The port is there from Enter to Leave. Outside a frame's draw it takes no box.
 TEST_F(TooltipSceneTest, TheSceneOpensAndClosesTheTooltips)
 {
     const Ui::TooltipPorts& port = m_scene->TooltipPort();
