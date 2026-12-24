@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Tables/TextTable.h"
-#include "Tooltips/TooltipBox.h"
 
 #include <cstdint>
 #include <string>

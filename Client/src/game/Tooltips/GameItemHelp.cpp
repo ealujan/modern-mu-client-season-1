@@ -13,7 +13,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/GameHudContext.h"
-#include "Tooltips/GameTooltips.h"
+#include "Tooltips/TooltipBox.h"
 #include "Items/HudItems.h"
 #include "Tooltips/ItemHelpLevels.h"
 #include "Tooltips/ItemTooltipParts.h"

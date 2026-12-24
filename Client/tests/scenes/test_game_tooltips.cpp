@@ -12,6 +12,7 @@
 #include "Render/PackedColor.h"
 #include "Ui/GameHudContext.h"
 #include "Player/ItemSetState.h"
+#include "Tooltips/TooltipBox.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
