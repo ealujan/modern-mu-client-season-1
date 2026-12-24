@@ -958,8 +958,8 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
 // The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the character's,
 // the pet's, the quest's, the party's, the commands', the duel's, the guild's and the old windows' (social), the
 // login's seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's
-// models), the two loading screens' (front end Task 8), the chat's two (chat Task 5), the messages' (chat Task 7) and
-// the notices' (chat Task 9) and the heads' (chat Task 11).
+// models), the two loading screens' (front end Task 8), the chat's two (chat Task 5), the messages' (chat Task 7), the
+// notices' (chat Task 9) and the heads' (chat Task 11).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
