@@ -285,11 +285,16 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
     // 0x448619..0x448633.
     if (x >= 1 && x < columns.width + 1 && y >= 1 && y < bottom + 1)
         world.GameUi().mouseOnUi = 1;
-    // Where the document put the rows and the close row, the original's boxes without it.
-    const auto boxOf = [&](std::string_view zone, int index, std::int32_t top)
+    // Whether the mouse is where the document put a row or the close row (the original's box without it). A skin may
+    // put one outside the window: the mouse on it is the window's too.
+    const auto mouseOn = [&](std::string_view zone, int index, std::int32_t top)
     {
-        return Ui::ZoneOfTheOpeningOr(ports != nullptr ? ports->zones : nullptr, world.Panels().moveOpenings, zone,
-                                      index, RowBox(columns.width, top, rowHeight));
+        const bool on = Ui::ZoneOfTheOpeningOr(ports != nullptr ? ports->zones : nullptr, world.Panels().moveOpenings,
+                                               zone, index, RowBox(columns.width, top, rowHeight))
+                            .Contains({x, y});
+        if (on)
+            world.GameUi().mouseOnUi = 1;
+        return on;
     };
     std::int32_t rowTop = rowHeight + FirstRowTop;
     int index = 0;
@@ -297,7 +302,8 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
     {
         const MoveCheck check = CheckTheMove(world, world.OwnRecordDepth(), context.random, move);
         // 0x44876c..0x4487a9.
-        if (check.allowed && boxOf("fila", index, rowTop).Contains({x, y}) && world.Mouse().leftHeld)
+        const bool onTheRow = mouseOn("fila", index, rowTop);
+        if (check.allowed && onTheRow && world.Mouse().leftHeld)
         {
             // 0x4487d7..0x4488d3: text 260, a space and the name of +4.
             if (context.chat == nullptr)
@@ -317,7 +323,7 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
         ++index;
     }
     // 0x448f43..0x448f81: the bottom row.
-    if (boxOf("cerrar", -1, bottom - rowHeight - 6).Contains({x, y}) && world.Mouse().leftHeld)
+    if (mouseOn("cerrar", -1, bottom - rowHeight - 6) && world.Mouse().leftHeld)
         CloseTheWindow(world);
     return {};
 }

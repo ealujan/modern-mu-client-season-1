@@ -1560,8 +1560,10 @@ TEST_F(DialogZonesTest, ThePanelsAndMoveZonesAreTheOriginalsAtEveryPixel)
     }
 }
 
-// A press and its release at (x, y) on the panels' dialog's step, with the game's zones: the reason it answers with.
-std::optional<std::uint32_t> PressThePanels(Kernel::WorldState& world, int x, int y)
+// A press at (x, y) on the panels' dialog's step and its release at `releaseX` (x without it), with the game's zones:
+// the reason it answers with.
+std::optional<std::uint32_t> PressThePanels(Kernel::WorldState& world, int x, int y,
+                                            std::optional<int> releaseX = std::nullopt)
 {
     std::optional<std::uint32_t> reason;
     const Ui::PanelDialogAnswer answer = [&reason](Ui::PanelDialogOwner, std::uint32_t given)
@@ -1575,7 +1577,8 @@ std::optional<std::uint32_t> PressThePanels(Kernel::WorldState& world, int x, in
     {
         world.Mouse().pendingClick = !release;
         world.Mouse().releasedClick = release;
-        const auto stepped = Ui::StepThePanelDialog(dialog, Ui::OldWindowGlobalsOf(world), x, y, 0, answer, zones);
+        const int at = release ? releaseX.value_or(x) : x;
+        const auto stepped = Ui::StepThePanelDialog(dialog, Ui::OldWindowGlobalsOf(world), at, y, 0, answer, zones);
         EXPECT_TRUE(stepped.HasValue()) << stepped.Error();
     }
     world.Mouse().releasedClick = false;
@@ -1665,6 +1668,80 @@ TEST_F(DialogZonesTest, APressUnderBothPanelsButtonsIsTheFirsts)
 
     EXPECT_EQ(PressThePanels(scene.world, 30, 405), Ui::PanelAnswerOk);
     EXPECT_EQ(scene.world.Panels().delegated.panelDialog.buttons[Ui::PanelNoButton].pressed, 0);
+}
+
+// A skin that puts the No partly under the Yes: a press where only the No lies is still the No's when it is released
+// on the part they share.
+TEST_F(DialogZonesTest, APanelsPressReleasedUnderTheFirstButtonIsStillTheSeconds)
+{
+    const auto state = std::ranges::find(Tests::DialogStates(), "panels-yes-no", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    Ui::DialogZones zones;
+    zones.Set([](std::string_view, int index) -> std::optional<Ui::Rect>
+              { return Ui::Rect{index == 0 ? 20 : 60, 400, 50, 18}; });
+    zones.Seen(scene.world.Panels().delegated.panelDialog.openings);
+    zones.Drawn();
+    scene.world.States().guild.dialogPorts.zones = &zones;
+
+    EXPECT_EQ(PressThePanels(scene.world, 90, 405, 65), Ui::PanelAnswerNo);
+}
+
+// What a step of the /move window does with the mouse at (x, y). Without the chat, a row that takes the press is an
+// error.
+struct MoveStep
+{
+    bool rowTaken = false;
+    bool closed = false;
+    int mouseOnUi = 0;
+};
+
+MoveStep StepTheMoveAt(DialogScene& scene, const Tables::GameData& data, const Ui::DialogZones& zones, Ui::Point at,
+                       bool held)
+{
+    const Input::InputState input;
+    Ui::GameUiContext context{.world = scene.world, .random = scene.random, .input = input};
+    context.texts = &*data.text;
+    context.mouseX = at.x;
+    context.mouseY = at.y;
+    context.screen = Xga;
+    const Hud::MovePorts ports{.show = {}, .zones = &zones};
+    scene.world.GameUi().mouseOnUi = 0;
+    scene.world.Mouse().leftHeld = held;
+    const auto overlay = scene.world.Panels().overlayMode;
+    const auto stepped = Hud::StepTheMoveWindow(context, scene.world.States().tables, &ports);
+    scene.world.Mouse().leftHeld = false;
+    return {.rowTaken = !stepped.HasValue(),
+            .closed = scene.world.Panels().overlayMode != overlay,
+            .mouseOnUi = scene.world.GameUi().mouseOnUi};
+}
+
+// The /move window open in `scene`, with `zones` holding `found` as its last draw left them.
+void OpenTheMoveWindow(DialogScene& scene, Ui::DialogZones& zones, Ui::WindowZones found)
+{
+    const auto state = std::ranges::find(Tests::DialogStates(), "move", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    zones.Set(std::move(found));
+    zones.Seen(scene.world.Panels().moveOpenings);
+    zones.Drawn();
+}
+
+// A skin that puts a row or the close row outside the window: the mouse on it is the window's, whether the destination
+// is allowed (the first) or not (the second), so a press there does not reach the world.
+TEST_F(DialogZonesTest, AMovedMoveRowOutsideTheWindowTakesTheMouse)
+{
+    for (const auto& [zone, index] : {std::pair{"fila", 0}, std::pair{"fila", 1}, std::pair{"cerrar", -1}})
+    {
+        SCOPED_TRACE(std::format("{} {}", zone, index));
+        DialogScene scene(m_data);
+        Ui::DialogZones zones;
+        OpenTheMoveWindow(scene, zones, Moved(zone, index));
+        EXPECT_EQ(StepTheMoveAt(scene, m_data, zones, {30, 430}, false).mouseOnUi, 1);
+    }
 }
 
 TEST_F(MovedDialogSceneTest, TheSceneTakesThePressWhereTheSkinPutTheButton)

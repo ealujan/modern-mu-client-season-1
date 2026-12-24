@@ -110,10 +110,12 @@ std::optional<std::uint32_t> ClickOneButton(PanelDialogState& dialog, const OldW
     {
         const PanelChoice& choice = choices[slot];
         const Rect box = PanelButtonBox(dialog, choice.button, static_cast<int>(slot), zones);
-        // A press belongs to one place: under the first button, the second is not tested (season1's are apart).
-        if (taken && taken->Contains({mouseX, mouseY}) && box.Contains({mouseX, mouseY}))
+        OldButton& button = dialog.buttons[choice.button];
+        // A press belongs to one place: under the first button, the second does not take one (season1's are apart).
+        // A button already pressed is still tested there, to take its release.
+        if (button.pressed != 1 && taken && taken->Contains({mouseX, mouseY}) && box.Contains({mouseX, mouseY}))
             continue;
-        if (ClickTheButtonIn(dialog.buttons[choice.button], box, globals, mouseX, mouseY))
+        if (ClickTheButtonIn(button, box, globals, mouseX, mouseY))
             return choice.reason;
         taken = box;
     }
