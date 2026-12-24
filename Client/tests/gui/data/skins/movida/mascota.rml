@@ -1,0 +1,122 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/mascota.rcss"/>
+    <!-- A skin that moves the close button ten units right: its art and the zone the game reads. Besides this
+         block and the stylesheet's path, the document is season1's. -->
+    <style>
+        body #close { left: 35dp; }
+        body #close-zone { left: 30dp; }
+    </style>
+</head>
+<body data-model="pet">
+<!-- 20. 0x424160: the pet button on the character window, then the window beside it, in the order they draw: the
+     order of the elements is the draw's. -->
+<div data-if="characterOpen">
+    <mu-img id="button" mode="alpha" uv="0 0 0.75 0.75"
+            data-attr-src="windowOpen ? 'Data/Interface/pet2.jpg' : 'Data/Interface/pet1.jpg'"/>
+    <mu-help id="button-help" data-if="buttonHelpShown" mode="alpha" data-attr-text="buttonHelpText"/>
+</div>
+<div id="window" mu-zone="mascota">
+    <div data-if="windowOpen">
+        <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+        <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+        <!-- The tabs: the one not chosen first, grayed, then the chosen one, taller. -->
+        <mu-img id="other-0" class="tab other" data-if="tab != 0" src="Data/Interface/win_button.tga" mode="alpha"
+                uv="0 0 0.765625 1"/>
+        <mu-img id="other-1" class="tab other" data-if="tab != 1" src="Data/Interface/win_button.tga" mode="alpha"
+                uv="0 0 0.765625 1"/>
+        <mu-img id="chosen-0" class="tab chosen" data-if="tab == 0" src="Data/Interface/win_button.tga" mode="alpha"
+                uv="0 0 0.765625 1"/>
+        <mu-img id="chosen-1" class="tab chosen" data-if="tab == 1" src="Data/Interface/win_button.tga" mode="alpha"
+                uv="0 0 0.765625 1"/>
+        <!-- The window's lines and the 1-point frame. -->
+        <mu-img id="line-top" class="line-art" src="Data/Interface/Trading_line.jpg" mode="alpha"
+                uv="0 0 0.7421875 0.625"/>
+        <mu-img id="line-bottom" class="line-art" src="Data/Interface/Trading_line.jpg" mode="alpha"
+                uv="0 0 0.7421875 0.625"/>
+        <mu-rect id="frame-top" class="frame" mode="alpha"/>
+        <mu-rect id="frame-bottom" class="frame" mode="alpha"/>
+        <mu-rect id="frame-left" class="frame" mode="alpha"/>
+        <mu-rect id="frame-right" class="frame" mode="alpha"/>
+        <mu-img id="close" src="Data/Interface/exit_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+        <mu-text id="title" font="bold" text-color="ffdcdcdc" background="00000000" box="120" mode="alpha"
+                 data-attr-text="title"/>
+        <mu-text id="horse-tab" class="tab-name" font="bold" text-color="ffdcdcdc" background="00000000" align="center"
+                 mode="alpha" data-attr-text="horseName"/>
+        <mu-text id="raven-tab" class="tab-name" font="bold" text-color="ffdcdcdc" background="00000000" align="center"
+                 mode="alpha" data-attr-text="title"/>
+        <!-- The tab's pet: the box behind its numbers (the raven has a second one, over the commands), its name, its
+             level and the column of lines, whose first one has the durability bar under it. -->
+        <div data-if="content == 'caballo' || content == 'cuervo'">
+            <mu-img id="stats-back-0" class="stats-back" src="Data/Interface/Level_box.jpg" mode="alpha"
+                    uv="0 0 0.5859375 0.65625"/>
+            <mu-img id="stats-back-1" class="stats-back" data-if="content == 'cuervo'"
+                    src="Data/Interface/Level_box.jpg" mode="alpha" uv="0 0 0.5859375 0.65625"/>
+            <mu-text id="horse-name" font="bold" text-color="ffdcdcdc" background="00000000" align="center" mode="alpha"
+                     data-if="content == 'caballo'" data-attr-text="name"/>
+            <mu-text id="raven-name" font="bold" text-color="ffdcdcdc" background="00000000" box="120" mode="alpha"
+                     data-if="content == 'cuervo'" data-attr-text="name"/>
+            <mu-text id="level" font="bold" text-color="ff67bfdf" background="00000000" box="70" mode="alpha"
+                     data-attr-text="level"/>
+            <div data-for="line : lines">
+                <!-- The items read `line` one element below their data-for. -->
+                <div>
+                    <mu-text class="line" font="bold" background="80000000" left-box="145" mode="alpha"
+                             data-attr-kind="line.lacking ? 'falta' : 'normal'" data-attr-text="line.text"
+                             data-style-top="line.top + 'dp'"/>
+                    <div data-if="it_index == 0">
+                        <div class="durability" data-style-top="durabilityTop + 'dp'">
+                            <mu-rect class="durability-back" mode="alpha"/>
+                            <mu-rect class="durability-fill" mode="alpha"
+                                     data-attr-shape="'fraction-width ' + durabilityWidth"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- The raven's commands, with the help of the one under the mouse. -->
+        <div data-if="commandsShown">
+            <mu-text id="commands-title" font="bold" text-color="ff67bfdf" background="0000000f" box="70" mode="alpha"
+                     data-attr-text="commandsTitle"/>
+            <div data-for="command : commands">
+                <div>
+                    <mu-img class="command" src="Data/Interface/command.jpg" mode="alpha"
+                            data-attr-uv="(it_index * 0.125) + ' 0 0.125 0.13671875'"
+                            data-style-top="command.top + 'dp'"/>
+                    <mu-text class="command-text" font="bold" text-color="ffe6e6e6" background="80000000" mode="alpha"
+                             data-attr-text="command.text" data-style-top="(command.top + 10) + 'dp'"/>
+                </div>
+            </div>
+            <mu-help class="command-help" id="command-help-0" data-if="commandHelp == 0" mode="alpha"
+                     data-attr-text="commandHelpText"/>
+            <mu-help class="command-help" id="command-help-1" data-if="commandHelp == 1" mode="alpha"
+                     data-attr-text="commandHelpText"/>
+            <mu-help class="command-help" id="command-help-2" data-if="commandHelp == 2" mode="alpha"
+                     data-attr-text="commandHelpText"/>
+            <mu-help class="command-help" id="command-help-3" data-if="commandHelp == 3" mode="alpha"
+                     data-attr-text="commandHelpText"/>
+        </div>
+        <!-- Without the tab's pet: its text twice, in black and on top of it. -->
+        <div data-if="content == 'sin-caballo' || content == 'sin-cuervo'">
+            <mu-text id="missing-shadow" font="bigbold" text-color="ff000000" background="00000000" align="center"
+                     mode="alpha" data-attr-text="missing"/>
+            <mu-text id="missing" font="bigbold" text-color="ff3c3cdc" background="00000000" align="center" mode="alpha"
+                     data-attr-text="missing"/>
+        </div>
+    </div>
+    <!-- Where the game clicks, from the window's corner: the two tabs (not chosen and chosen), the close button's
+         click (its art is 5 to its right) and the raven's commands. -->
+    <div id="tab-zone-0" class="tab-zone" mu-zone="pestana" mu-zone-index="0"></div>
+    <div id="tab-zone-1" class="tab-zone" mu-zone="pestana" mu-zone-index="1"></div>
+    <div id="chosen-zone-0" class="chosen-zone" mu-zone="pestana-elegida" mu-zone-index="0"></div>
+    <div id="chosen-zone-1" class="chosen-zone" mu-zone="pestana-elegida" mu-zone-index="1"></div>
+    <div id="close-zone" mu-zone="cerrar"></div>
+    <div id="command-zone-0" class="command-zone" mu-zone="orden" mu-zone-index="0"></div>
+    <div id="command-zone-1" class="command-zone" mu-zone="orden" mu-zone-index="1"></div>
+    <div id="command-zone-2" class="command-zone" mu-zone="orden" mu-zone-index="2"></div>
+    <div id="command-zone-3" class="command-zone" mu-zone="orden" mu-zone-index="3"></div>
+</div>
+<div id="button-zone" mu-zone="boton"></div>
+</body>
+</rml>
