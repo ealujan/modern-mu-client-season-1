@@ -29,6 +29,7 @@ inline constexpr std::string_view Sharpness = "--sharpness";
 inline constexpr std::string_view InterfaceScale = "--interface-scale";
 inline constexpr std::string_view Stats = "--stats";
 inline constexpr std::string_view Trigonometry = "--trigonometry";
+inline constexpr std::string_view Skin = "--skin";
 } // namespace OptionNames
 
 // What CLI11 collected, as typed.
@@ -48,6 +49,7 @@ struct OptionTexts
     std::optional<std::string> sharpness;
     std::optional<std::string> interfaceScale;
     std::optional<std::string> trigonometry;
+    std::optional<std::string> skin;
     bool autoLogin = false;
     bool autoEnter = false;
     bool stats = false;

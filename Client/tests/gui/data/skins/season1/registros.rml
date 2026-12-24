@@ -1,0 +1,16 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+        }
+        mu-text {
+            display: block;
+        }
+    </style>
+</head>
+<body data-model="prueba">
+    <div data-for="item : registros"><mu-text data-attr-text="item.nombre + ' ' + item.valor"/></div>
+</body>
+</rml>

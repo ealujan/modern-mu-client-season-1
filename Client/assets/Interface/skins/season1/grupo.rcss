@@ -1,0 +1,163 @@
+/*
+ * season1's party (grupo.rml, the open window at stage 18; grupo-lista.rml, the list on the world's right edge at stage
+ * 18 with the window closed; grupo-vida.rml, the life bars over the heads at stage 3), the commands (comandos.rml,
+ * stage 18) and the duel (duelo-marcador.rml, the score at stage 14; duelo.rml, the request) in one style sheet. The
+ * party, the commands and the request are on the Right canvas (the request and the score on the Hud one, the score's
+ * elements on the Hud's top): one dp is a reference unit, and every place and size is the ported drawing's own number
+ * from the window's corner (450, 0), or from the place the view gives a row, a bar, the card or the score's centre. The
+ * documents take no input: the game keeps every press, and reads the places it clicks from the zones (mu-zone):
+ * grupo.rml's `party` (the corner, width and height), `close` and `kick` (index = the member's slot), comandos.rml's
+ * `commands` (the corner), `close` and `command` (index 1 to 11) and duelo.rml's `duelo`, `si` and `no`.
+ *
+ * The kinds are words the model gives: a member is `lider` or `normal`; a list row's `state` is `normal` or `encima`
+ * (the mouse over it) and its `mark` is `normal`, `lejos` (not in the viewport) or `marcado`; a command's button is
+ * `elegido` (grey) or `normal` and its name `normal`, `elegido`, `encima` or `apretado` (with the click pending); the
+ * card's name is `listo` or `no-listo`. Each kind has its colour in `mu-tint`, as the ported drawing sets it. A skin
+ * recolours a kind here; the text colours that are baked into the pixels (a member's name, the score's names) live in
+ * the document (`data-attr-text-color`).
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, mu-rect, div {
+    position: absolute;
+    display: block;
+}
+
+/* grupo.rml: the window. */
+#window { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+#title { left: 35dp; top: 12dp; }
+#empty-0 { left: 20dp; top: 50dp; }
+#empty-1 { left: 20dp; top: 65dp; }
+#empty-2 { left: 20dp; top: 80dp; }
+#empty-3 { left: 20dp; top: 100dp; }
+#empty-4 { left: 20dp; top: 115dp; }
+#empty-5 { left: 20dp; top: 130dp; }
+#empty-6 { left: 20dp; top: 145dp; }
+#close, #close-zone { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+#close-help { left: 25dp; top: 382dp; }
+
+/* A member, from its row's top: its texts, its life bar (92 wide, the life inside it) and its kick button. */
+.member { left: 0dp; width: 190dp; height: 35dp; }
+.member-name { left: 20dp; top: 52dp; }
+.member-map { left: 20dp; top: 60dp; }
+.member-cell { left: 90dp; top: 60dp; }
+.member-bar { left: 19dp; top: 69dp; width: 92dp; height: 5dp; mu-tint: 0.2 0 0 1; }
+.member-life { left: 20dp; top: 70dp; width: 1dp; height: 3dp; mu-tint: 0.88235295 0.05882353 0 1; }
+.member-numbers { left: 56dp; top: 75dp; }
+.kick, .kick-zone { left: 140dp; top: 55dp; width: 24dp; height: 24dp; }
+.kick-help { left: 140dp; top: 42dp; }
+
+/* grupo-lista.rml: a row from its place, which is where its name goes; the background and the bar start before it. */
+.row { width: 50dp; height: 19dp; }
+.row-back { left: -3dp; top: 0dp; width: 50dp; height: 19dp; }
+.row-back[state="normal"] { mu-tint: 0.1 0.1 0.1 0.7; }
+.row-back[state="encima"] { mu-tint: 0.5 0.5 0.5 0.8; }
+.row-bar { left: -2dp; top: 12dp; width: 43dp; height: 4dp; mu-tint: 0.19607843 0.039215688 0 1; }
+.row-tenth { top: 13dp; width: 3dp; height: 2dp; mu-tint: 0.98039216 0.039215688 0 1; }
+.row-mark { left: -3dp; top: 0dp; width: 50dp; height: 19dp; }
+.row-mark[mark="lejos"] { mu-tint: 0.3 0 0 0.5; }
+.row-mark[mark="marcado"] { mu-tint: 0.2 1 0.2 0.2; }
+.row-name { left: 0dp; top: 2dp; }
+.tenth-0 { left: 0dp; }
+.tenth-1 { left: 4dp; }
+.tenth-2 { left: 8dp; }
+.tenth-3 { left: 12dp; }
+.tenth-4 { left: 16dp; }
+.tenth-5 { left: 20dp; }
+.tenth-6 { left: 24dp; }
+.tenth-7 { left: 28dp; }
+.tenth-8 { left: 32dp; }
+.tenth-9 { left: 36dp; }
+
+/* The list's frame, from the list's left: Message_box2 54 × 3 at the top (y 2) and at the rows' end, and the sides. */
+#list-edges { top: 0dp; }
+#edge-top { left: -5dp; top: 2dp; width: 54dp; height: 3dp; }
+#edge-end { left: -5dp; top: 0dp; width: 54dp; height: 3dp; }
+#list-sides { top: 0dp; }
+.side { top: 5dp; width: 1dp; mu-tint: 0.72156864 0.5921569 0.38039216 0.5; }
+#side-left { left: -4dp; }
+#side-right { left: 47dp; }
+
+/* grupo-vida.rml: a bar from its top left: the shadow one unit down and right, the edge, the 38 × 1 background and the
+   tenths every 4, added. */
+.bar-text { left: 0dp; top: -6dp; }
+.bar-shadow { left: 1dp; top: 1dp; width: 42dp; height: 5dp; mu-tint: 0 0 0 0.5; }
+.bar-edge { left: 0dp; top: 0dp; width: 42dp; height: 5dp; mu-tint: 0.2 0 0 1; }
+.bar-back { left: 2dp; top: 2dp; width: 38dp; height: 1dp; mu-tint: 0.19607843 0.039215688 0 1; }
+.bar-tenth { top: 2dp; width: 3dp; height: 2dp; mu-tint: 0.98039216 0.039215688 0 1; }
+.bar-tenth.tenth-0 { left: 2dp; }
+.bar-tenth.tenth-1 { left: 6dp; }
+.bar-tenth.tenth-2 { left: 10dp; }
+.bar-tenth.tenth-3 { left: 14dp; }
+.bar-tenth.tenth-4 { left: 18dp; }
+.bar-tenth.tenth-5 { left: 22dp; }
+.bar-tenth.tenth-6 { left: 26dp; }
+.bar-tenth.tenth-7 { left: 30dp; }
+.bar-tenth.tenth-8 { left: 34dp; }
+.bar-tenth.tenth-9 { left: 38dp; }
+
+/* comandos.rml: the window shares grupo.rml's rules; the card, the chosen name and the notice are outside it. */
+#window, #chosen, #notice-box { left: 450dp; top: 0dp; }
+#chosen, #notice-box { width: 190dp; height: 433dp; }
+.cmd-row, .zone-row { left: 0dp; width: 190dp; height: 28dp; }
+.button { left: 45dp; top: 0dp; width: 100dp; height: 25dp; }
+.button[kind="elegido"] { mu-tint: 0.5 0.5 0.5 1; }
+.button-zone { left: 45dp; top: 0dp; width: 108dp; height: 20dp; }
+.name { left: 95dp; top: 8dp; }
+.name[kind="elegido"], .name[kind="encima"] { mu-tint: 1 0.8 0.2 1; }
+.name[kind="apretado"] { mu-tint: 0.5 0.5 0.5 1; }
+.box { mu-tint: 0.57254905 0.5254902 0.4745098 1; }
+.box-top { left: 25dp; top: 8dp; width: 9dp; height: 1dp; }
+.box-bottom { left: 25dp; top: 16dp; width: 9dp; height: 1dp; }
+.box-left { left: 25dp; top: 8dp; width: 1dp; height: 9dp; }
+.box-right { left: 33dp; top: 8dp; width: 1dp; height: 9dp; }
+.check { left: 27dp; top: 10dp; width: 5dp; height: 5dp; }
+.card { width: 128dp; height: 32dp; }
+#card-back { left: 0dp; top: 0dp; width: 128dp; height: 32dp; }
+#card-name { left: 64dp; top: 7dp; }
+#card-name[kind="no-listo"] { mu-tint: 1 0.2 0.2 1; }
+#chosen-name { left: 35dp; top: 45dp; }
+#notice { left: 95dp; top: 68dp; }
+
+/* duelo-marcador.rml: from the score's centre (the world's middle, which the view gives), on the Hud's top. */
+#score { top: 0dp; }
+#score-band { left: -150dp; top: 20dp; width: 300dp; height: 40dp; mu-tint: 0 0 0 0.5; }
+.score-frame { mu-tint: 0.65 0.53 0.34 1; }
+#score-top { left: -150dp; top: 20dp; width: 300dp; height: 1dp; }
+#score-bottom { left: -150dp; top: 60dp; width: 300dp; height: 1dp; }
+#score-left { left: -150dp; top: 20dp; width: 1dp; height: 40dp; }
+#score-right { left: 150dp; top: 20dp; width: 1dp; height: 40dp; }
+#hero-shadow { left: -79dp; top: 31dp; }
+#hero-name { left: -80dp; top: 30dp; }
+#versus { left: 0dp; top: 30dp; }
+#rival-shadow { left: 81dp; top: 31dp; }
+#rival-name { left: 80dp; top: 30dp; }
+#hero-points { left: -80dp; top: 48dp; }
+#rival-points { left: 80dp; top: 48dp; }
+
+/* duelo.rml: the request's box and buttons on the Hud, and the places the game clicks. */
+.box-edge { left: 213dp; width: 213dp; height: 5dp; }
+.box-middle { left: 213dp; width: 213dp; height: 40dp; }
+#box-top { top: 110dp; }
+#box-0 { top: 115dp; }
+#box-1 { top: 155dp; }
+#box-2 { top: 195dp; }
+#box-3 { top: 235dp; }
+#box-bottom { top: 275dp; }
+#image { left: 256dp; top: 120dp; width: 128dp; height: 128dp; }
+#yes, #yes-lit, #yes-zone { left: 237dp; top: 250dp; width: 70dp; height: 21dp; }
+#no, #no-lit, #no-zone { left: 332dp; top: 250dp; width: 70dp; height: 21dp; }
+#box-zone { left: 213dp; top: 110dp; width: 213dp; height: 170dp; }
+#name-shadow { left: 320dp; top: 141dp; }
+#name { left: 319dp; top: 140dp; }
+#line-0-shadow { left: 320dp; top: 181dp; }
+#line-1-shadow { left: 320dp; top: 201dp; }
+#line-0 { left: 319dp; top: 180dp; }
+#line-1 { left: 319dp; top: 200dp; }

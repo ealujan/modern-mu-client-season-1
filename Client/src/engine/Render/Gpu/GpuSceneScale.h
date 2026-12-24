@@ -30,9 +30,9 @@ struct GpuSceneScaleOptions
 class GpuSceneScale
 {
 public:
-    // The device and the log outlive it. FSR's pipelines are made with the options' factory when the render scale is
-    // under MaxRenderScalePercent or the sharpness above MinSharpnessPercent; a failure is logged, and the scene is
-    // then stretched with a linear filter, unsharpened.
+    // The device and the log outlive it. FSR's pipelines are made with the options' factory the first time the render
+    // scale is under MaxRenderScalePercent or the sharpness above MinSharpnessPercent, here or in Choose; a failure is
+    // logged once, and the scene is then stretched with a linear filter, unsharpened.
     GpuSceneScale(GpuDevice& device, SDL_GPUTextureFormat depthFormat, Core::Log& log,
                   const GpuSceneScaleOptions& options);
     GpuSceneScale(const GpuSceneScale&) = delete;
@@ -48,6 +48,9 @@ public:
     // Makes the scene's color again when the background changed (D3D12 wants the texture's clear value to match).
     void FollowTheBackground(const glm::vec3& background);
     void Release();
+    // Another render scale and sharpness while running: the textures are made again for `area` (none for a 0 × 0
+    // one, which Follow makes later), as Follow makes them.
+    void Choose(int renderScalePercent, int sharpnessPercent, Core::PixelSize area, const glm::vec3& background);
 
     // Whether the scene is drawn smaller than the frame: its textures are there.
     [[nodiscard]] bool IsSmaller() const;
@@ -61,6 +64,7 @@ public:
     void Finish(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* frame, Core::PixelSize area);
 
 private:
+    void MakeTheFsrOnce();
     void MakeTheSceneTargets(Core::PixelSize area, const glm::vec3& background);
     void MakeTheSharpeningTarget(Core::PixelSize area, const glm::vec3& background);
     void ReleaseTheSceneTargets();
@@ -73,7 +77,10 @@ private:
     Core::Log& m_log;
     int m_renderScale;
     int m_sharpness;
-    // FSR 1's passes; none when nothing uses them or making them failed.
+    GpuFsrFactory m_makeFsr;
+    // Whether making FSR's passes was tried: a failure is not tried again.
+    bool m_fsrTried = false;
+    // FSR 1's passes; none until something uses them, or when making them failed.
     std::optional<GpuFsr> m_fsr;
     // ScaledSize of the frame's area at m_renderScale; null textures at 100 %, for a 0 × 0 area, or when making them
     // failed.

@@ -68,6 +68,12 @@ void GameLoop::SetDisplayInterval(std::optional<Core::Duration> interval)
     m_displayInterval = interval;
 }
 
+void GameLoop::SetMaxFps(int maxFps)
+{
+    m_minFrameTime = MinFrameTimeOf(maxFps);
+    m_frameDeadline.reset();
+}
+
 Core::Duration GameLoop::MeasureTheFrame(Core::Duration now)
 {
     const Core::Duration frameTime = m_lastNow ? now - *m_lastNow : Core::Duration::zero();

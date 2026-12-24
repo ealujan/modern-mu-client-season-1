@@ -19,6 +19,8 @@ class ENGINE_API ScreenLayout
 {
 public:
     [[nodiscard]] static ScreenLayout For(Core::PixelSize screen);
+    // At `interfacePercent` instead of the process's: what a size the player has not picked yet would give.
+    [[nodiscard]] static ScreenLayout For(Core::PixelSize screen, int interfacePercent);
 
     [[nodiscard]] Core::PixelSize Screen() const
     {
@@ -70,6 +72,10 @@ public:
     // A 3D picture inside a 2D piece (the items in a window): the rectangle through that piece's canvas.
     [[nodiscard]] glm::ivec4 PanelViewport(Canvas canvas, const ViewportRect& rect) const;
     [[nodiscard]] glm::ivec4 PanelViewport(const CanvasTransform& canvas, const ViewportRect& rect) const;
+
+    // The same size at the same scales: what a cache built for one layout (fonts, documents, letters) keeps while its
+    // screen and the interface size give an equal one. Two interface sizes that the screen's fit caps alike are one.
+    friend bool operator==(const ScreenLayout&, const ScreenLayout&) = default;
 
 private:
     ScreenLayout(Core::PixelSize screen, float fit, int interfacePercent);

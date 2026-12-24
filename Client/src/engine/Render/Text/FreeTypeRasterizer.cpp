@@ -133,6 +133,16 @@ CellMetrics CellOf(FT_Face face)
     return {static_cast<FT_Long>(face->ascender), -static_cast<FT_Long>(face->descender)};
 }
 
+// How a font's size is asked: its cell, CreateFontA's positive height, or its em, as a skin asks for its letters.
+struct FontSize
+{
+    int pixels = 0;
+    bool ofTheEm = false;
+};
+
+constexpr std::array AllFonts = {FontKind::Normal, FontKind::Bold, FontKind::BigBold, FontKind::OtherFace12,
+                                 FontKind::Credits};
+
 struct Font
 {
     FaceHandle face;
@@ -144,6 +154,12 @@ struct Font
     std::array<int, 256> advances{};
 };
 } // namespace
+
+struct FreeTypeRasterizer::FontSizes
+{
+    // By FontKind.
+    std::array<FontSize, AllFonts.size()> sizes{};
+};
 
 struct FreeTypeRasterizer::State
 {
@@ -190,11 +206,45 @@ int AdvanceInPixels(FT_GlyphSlot slot)
     return static_cast<int>((slot->advance.x + OnePixel / 2) / OnePixel);
 }
 
-// The font's face at its cell height, with the advances of the 256 bytes. Error if a glyph does not load or the font
-// gives no one-bit letters.
-Core::Expected<void, std::string> SetUp(Font& font, int height, bool syntheticBold, const std::string& name)
+// The face scaled so that `size.pixels` is its cell (ascent plus descent), as CreateFontA with a positive height, or
+// its em; and the cell's height and baseline in pixels.
+Core::Expected<void, std::string> Scale(Font& font, FontSize size, const std::string& name)
 {
-    font.height = height;
+    const CellMetrics cell = CellOf(font.face.get());
+    const FT_Long cellUnits = cell.ascent + cell.descent;
+    if (cellUnits <= 0)
+    {
+        return Unexpected(std::format("la fuente {} no dice el alto de su celda", name));
+    }
+    const auto emUnits = static_cast<FT_Long>(font.face->units_per_EM);
+    if (size.ofTheEm && emUnits <= 0)
+    {
+        return Unexpected(std::format("the font {} does not say its em", name));
+    }
+    // FT_SIZE_REQUEST_TYPE_SCALES: font units to 26.6 pixels, in 16.16.
+    const FT_Fixed scale = FT_DivFix(static_cast<FT_Long>(size.pixels) * OnePixel, size.ofTheEm ? emUnits : cellUnits);
+    FT_Size_RequestRec request{};
+    request.type = FT_SIZE_REQUEST_TYPE_SCALES;
+    request.width = scale;
+    request.height = scale;
+    const FT_Error error = FT_Request_Size(font.face.get(), &request);
+    if (error != 0)
+    {
+        return Unexpected(std::format("la fuente {} no toma el alto {}: {}", name, size.pixels, FreeTypeError(error)));
+    }
+    font.height = size.ofTheEm
+                      ? static_cast<int>(std::lround(static_cast<double>(size.pixels) * static_cast<double>(cellUnits) /
+                                                     static_cast<double>(emUnits)))
+                      : size.pixels;
+    font.baseline = static_cast<int>(std::lround(static_cast<double>(font.height) * static_cast<double>(cell.ascent) /
+                                                 static_cast<double>(cellUnits)));
+    return {};
+}
+
+// The font's face at its size, with the advances of the 256 bytes. Error if a glyph does not load or the font gives no
+// one-bit letters.
+Core::Expected<void, std::string> SetUp(Font& font, FontSize size, bool syntheticBold, const std::string& name)
+{
     font.syntheticBold = syntheticBold;
 
     FT_Error error = FT_Select_Charmap(font.face.get(), FT_ENCODING_UNICODE);
@@ -202,27 +252,10 @@ Core::Expected<void, std::string> SetUp(Font& font, int height, bool syntheticBo
     {
         return Unexpected(std::format("la fuente {} no tiene un mapa Unicode: {}", name, FreeTypeError(error)));
     }
-
-    const CellMetrics cell = CellOf(font.face.get());
-    const FT_Long cellUnits = cell.ascent + cell.descent;
-    if (cellUnits <= 0)
+    if (const auto scaled = Scale(font, size, name); !scaled.HasValue())
     {
-        return Unexpected(std::format("la fuente {} no dice el alto de su celda", name));
+        return Unexpected(scaled.Error());
     }
-    // FT_SIZE_REQUEST_TYPE_SCALES: font units to 26.6 pixels, in 16.16. The cell (ascent plus descent) is `height`
-    // pixels, as in CreateFontA with a positive height.
-    const FT_Fixed scale = FT_DivFix(static_cast<FT_Long>(height) * OnePixel, cellUnits);
-    FT_Size_RequestRec request{};
-    request.type = FT_SIZE_REQUEST_TYPE_SCALES;
-    request.width = scale;
-    request.height = scale;
-    error = FT_Request_Size(font.face.get(), &request);
-    if (error != 0)
-    {
-        return Unexpected(std::format("la fuente {} no toma el alto {}: {}", name, height, FreeTypeError(error)));
-    }
-    font.baseline = static_cast<int>(
-        std::lround(static_cast<double>(height) * static_cast<double>(cell.ascent) / static_cast<double>(cellUnits)));
 
     for (std::size_t byte = 0; byte < font.advances.size(); ++byte)
     {
@@ -281,11 +314,12 @@ const unsigned char* TopRow(const FT_Bitmap& bitmap)
 // DIB's edge.
 void CopyGlyph(const FT_Bitmap& bitmap, int left, int top, InkMask ink)
 {
+    const auto inkRows = static_cast<int>(ink.size() / TextBoxWidth);
     const unsigned char* row = TopRow(bitmap);
     for (unsigned int y = 0; y < bitmap.rows; ++y, row += bitmap.pitch)
     {
         const int inkRow = top + static_cast<int>(y);
-        if (inkRow < 0 || inkRow >= TextBoxHeight)
+        if (inkRow < 0 || inkRow >= inkRows)
         {
             continue;
         }
@@ -314,6 +348,27 @@ FreeTypeRasterizer::~FreeTypeRasterizer() = default;
 Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
 FreeTypeRasterizer::Open(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
                          const ScreenLayout& layout)
+{
+    FontSizes sizes;
+    for (const FontKind kind : AllFonts)
+    {
+        sizes.sizes[static_cast<std::size_t>(kind)] = FontSize{.pixels = FontHeightFor(kind, layout)};
+    }
+    return OpenSized(regular, bold, sizes);
+}
+
+Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
+FreeTypeRasterizer::OpenAtEm(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
+                             int pixelsPerEm)
+{
+    FontSizes sizes;
+    sizes.sizes.fill(FontSize{.pixels = pixelsPerEm, .ofTheEm = true});
+    return OpenSized(regular, bold, sizes);
+}
+
+Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
+FreeTypeRasterizer::OpenSized(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
+                              const FontSizes& sizes)
 {
     auto state = std::make_unique<State>();
     const std::string regularName = Core::PathText(regular);
@@ -351,9 +406,7 @@ FreeTypeRasterizer::Open(const std::filesystem::path& regular, const std::option
         return Unexpected(std::format("FreeType no tiene el intérprete v35: {}", FreeTypeError(error)));
     }
 
-    constexpr std::array Kinds = {FontKind::Normal, FontKind::Bold, FontKind::BigBold, FontKind::OtherFace12,
-                                  FontKind::Credits};
-    for (const FontKind kind : Kinds)
+    for (const FontKind kind : AllFonts)
     {
         const bool fromBoldFile = bold.has_value() && IsBold(kind);
         const std::string& name = fromBoldFile ? boldName : regularName;
@@ -364,7 +417,8 @@ FreeTypeRasterizer::Open(const std::filesystem::path& regular, const std::option
         }
         Font& font = state->fonts[static_cast<std::size_t>(kind)];
         font.face = std::move(face).Value();
-        const auto ready = SetUp(font, FontHeightFor(kind, layout), IsBold(kind) && !fromBoldFile, name);
+        const auto ready =
+            SetUp(font, sizes.sizes[static_cast<std::size_t>(kind)], IsBold(kind) && !fromBoldFile, name);
         if (!ready.HasValue())
         {
             return Unexpected(ready.Error());

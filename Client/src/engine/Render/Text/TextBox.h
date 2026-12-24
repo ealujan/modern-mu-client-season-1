@@ -22,10 +22,11 @@ inline constexpr int TextBoxHeight = 32;
 inline constexpr std::size_t TextBoxPixelCount = std::size_t{TextBoxWidth} * TextBoxHeight;
 inline constexpr std::size_t TextBoxBytes = TextBoxPixelCount * 4;
 
-// A box's ink, one byte per pixel, rows top to bottom: what TextOutA leaves in each DIB pixel's first byte. Without
-// antialiasing it is 0xff where there is a letter and 0 elsewhere; an antialiasing rasterizer would leave grays, which
-// 0x465a00 paints as background.
-using InkMask = std::span<std::uint8_t, TextBoxPixelCount>;
+// A box's ink, one byte per pixel, rows of TextBoxWidth top to bottom: what TextOutA leaves in each DIB pixel's first
+// byte. Without antialiasing it is 0xff where there is a letter and 0 elsewhere; an antialiasing rasterizer would leave
+// grays, which 0x465a00 paints as background. A box's has TextBoxHeight rows; letters taller than the box (a skin's, at
+// the size it asks for) get a mask with more.
+using InkMask = std::span<std::uint8_t>;
 
 // A box's RGBA, as 0x554000 uploads it.
 using TextBoxPixels = std::span<std::uint8_t, TextBoxBytes>;

@@ -10,9 +10,11 @@
 #include "Ui/KitColors.h"
 #include "Ui/Widget.h"
 
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 
 // A new-UI button (CL5.5): 0x63c330 builds it, 0x63c490 handles it and 0x63c710 draws its label (06 § Las ventanas de
 // la UI nueva). Its texture has the frames one below the other, each as tall as the button: frame k starts at row
@@ -25,6 +27,28 @@
 // the original shows frame 1 and MuRet frame 0. Handled in the step, not the frame (Q-C81).
 namespace Client::Ui
 {
+// What state a button is in, in ButtonColors' order: it picks the frame, the label's colour and the document's kind.
+enum class ButtonState : std::uint8_t
+{
+    Normal,
+    Pressed,
+    Hover,
+    Checked,
+    CheckedPressed,
+    CheckedHover,
+    Disabled,
+    CheckedDisabled
+};
+
+// A button as a window's view holds it (front end Task 3): the frame it shows, its state and its label in UTF-8 (the
+// game's Windows-1252, decoded). Where it stands and which art it has are the window's.
+struct ButtonView
+{
+    int frame = 0;
+    ButtonState state{};
+    std::string label;
+};
+
 // The label colors by state (the +0xd0 table, 0xAABBGGRR): [0] to [3] unchecked (normal, pressed, hover and disabled)
 // and [4] to [7] checked.
 struct ButtonColors
@@ -37,7 +61,20 @@ struct ButtonColors
     Render::PackedColor checkedHover = KitColors::White;
     Render::PackedColor disabled = KitColors::White;
     Render::PackedColor checkedDisabled = KitColors::White;
+
+    // The colour of `state` (the +0xd0 table's entry).
+    [[nodiscard]] GAME_API Render::PackedColor Of(ButtonState state) const;
 };
+
+// A button's image from what a view holds: frame `frame` of `slot`'s art stacked in `area`'s height, at `area`.
+[[nodiscard]] GAME_API Render::UiImage ButtonImageOf(Render::TextureSlot slot, const Rect& area, int frame,
+                                                     const TextureSizes& sizes);
+
+// 0x63c710 for a label of `area`: the one DrawLabel draws, from what a view holds. `label` in the game's bytes. Returns
+// the colour it drew with, or none without a label or a screen.
+GAME_API std::optional<Render::PackedColor> DrawTheButtonLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen,
+                                                               const Rect& area, std::string_view label, bool pressed,
+                                                               Render::PackedColor color);
 
 class GAME_API Button
 {
@@ -58,6 +95,8 @@ public:
 
     // 0x6472e0(x, y, 3): the top-left corner, in pixels.
     void MoveTo(Point topLeft);
+    // The whole rectangle the mouse tests run on: a window takes it from its document's zone (WindowZones).
+    void SetArea(Rect area);
     [[nodiscard]] Rect Area() const;
 
     // One step of 0x63c490: true on a click. `onClick` runs for that click after +0xaa is set to 1 and before the check
@@ -69,6 +108,10 @@ public:
 
     // The last step's frame.
     [[nodiscard]] int Frame() const;
+    // The frame, the state and the label, as a window's view holds them (front end Task 3).
+    [[nodiscard]] ButtonView View() const;
+    // The state the frame and the label's colour follow.
+    [[nodiscard]] ButtonState State() const;
     // Over and captured: frame 2, and the label one point lower.
     [[nodiscard]] bool Pressed() const;
 
@@ -85,6 +128,8 @@ public:
     // it did not draw: 0x63c710 leaves it as the text color (DAT_006c8e5c), and what is drawn next without setting
     // another comes out with it (Q-C83).
     std::optional<Render::PackedColor> DrawLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const;
+    // The colour DrawLabel leaves as the text colour (Q-C83), without drawing: none for an empty label or no screen.
+    [[nodiscard]] std::optional<Render::PackedColor> LabelColorLeft(Core::PixelSize screen) const;
 
 private:
     [[nodiscard]] Render::PackedColor LabelColor() const;

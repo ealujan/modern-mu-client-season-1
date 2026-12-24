@@ -1,0 +1,79 @@
+/*
+ * season1's bottom bar (0x5a9290, 0x5abcd0, 0x5a8cc0 and 0x5a9630) in its four documents, on the Hud canvas: one dp is a
+ * reference unit, and every place and size is the ported drawing's own whole number. The documents take no input: the
+ * game keeps every press, and where it compared the mouse with a rectangle it asks the zones (mu-zone) below.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-rect, mu-number, mu-help, div {
+    position: absolute;
+    display: block;
+}
+
+/* barra-fondo: the dragons, 108 × 45 over the bar's ends, and the bar's three pieces. */
+#dragon-left { left: 0dp; top: 387dp; width: 108dp; height: 45dp; }
+#dragon-right { left: 532dp; top: 387dp; width: 108dp; height: 45dp; }
+#bar-left { left: 0dp; top: 432dp; width: 256dp; height: 48dp; }
+#bar-middle { left: 256dp; top: 432dp; width: 128dp; height: 48dp; }
+#bar-right { left: 384dp; top: 432dp; width: 256dp; height: 48dp; }
+
+/* barra-medidores: the experience, 198 units at its fraction, and its phase; the AG, from 473 up, and its number. */
+#experience-fill { left: 221dp; top: 439dp; width: 198dp; height: 4dp; }
+#experience-phase { left: 425dp; top: 434dp; }
+#experience-help { left: 223dp; top: 424dp; }
+#ag-fill { left: 551dp; width: 15dp; }
+#ag-number { left: 571dp; top: 467dp; }
+#ag-help { left: 546dp; top: 419dp; }
+#experience-zone { left: 219dp; top: 439dp; width: 202dp; height: 6dp; }
+#ag-zone { left: 551dp; top: 437dp; width: 15dp; height: 36dp; }
+
+/* barra: the orbs, 53 × 48, and the party, character and inventory buttons, 24 × 24, each with its help above. */
+#life-orb, #poisoned-orb, #life-zone { left: 97dp; top: 432dp; width: 53dp; height: 48dp; }
+#mana-orb, #mana-zone { left: 489dp; top: 432dp; width: 53dp; height: 48dp; }
+#life-help { left: 103dp; top: 419dp; }
+#mana-help { left: 495dp; top: 419dp; }
+#party-open, #character-open, #inventory-open, #party-zone, #character-zone, #inventory-zone {
+    top: 452dp;
+    width: 24dp;
+    height: 24dp;
+}
+#party-help, #character-help, #inventory-help { top: 437dp; }
+#party-open, #party-help, #party-zone { left: 348dp; }
+#character-open, #character-help, #character-zone { left: 379dp; }
+#inventory-open, #inventory-help, #inventory-zone { left: 410dp; }
+
+/*
+ * barra-frente: the commands and guild buttons with their helps; the skill, 32 × 36 at 304, 444, and with the list open
+ * the list's rows of 20 and the raven's orders; the hero's cell, the life, the mana and the quick slots' counts.
+ */
+#commands-help { left: 6dp; top: 420dp; }
+#commands-open { left: 6dp; top: 435dp; width: 53dp; height: 19dp; }
+#guild-help { left: 582dp; top: 444dp; }
+#guild-open, #guild-zone { left: 582dp; top: 459dp; width: 52dp; height: 18dp; }
+#commands-zone { left: 6dp; top: 434dp; width: 53dp; height: 19dp; }
+#commands-help-zone { left: 6dp; top: 435dp; width: 53dp; height: 19dp; }
+#friends-zone { left: 582dp; top: 435dp; width: 52dp; height: 18dp; }
+#skill, #skill-zone { left: 304dp; top: 444dp; width: 32dp; height: 36dp; }
+.raven { top: 330dp; }
+/* A skill's icon, the delay over it from its bottom, and its number at 4, 26 of it. */
+.icon, .delay { left: 0dp; top: 0dp; width: 32dp; height: 36dp; }
+.key { left: 4dp; top: 26dp; }
+.list-zone { width: 32dp; height: 42dp; }
+.raven-zone { top: 330dp; width: 32dp; height: 36dp; }
+#cell-x { left: 24dp; top: 462dp; }
+#cell-y { left: 48dp; top: 462dp; }
+#life-number { left: 100dp; top: 467dp; }
+#mana-number { left: 540dp; top: 467dp; }
+#quick-slot-0, #quick-slot-1, #quick-slot-2 { top: 447dp; }
+#quick-slot-0 { left: 226dp; }
+#quick-slot-1 { left: 257dp; }
+#quick-slot-2 { left: 288dp; }
+#quick-slot-zone-0, #quick-slot-zone-1, #quick-slot-zone-2 { top: 452dp; width: 20dp; height: 20dp; }
+#quick-slot-zone-0 { left: 208dp; }
+#quick-slot-zone-1 { left: 239dp; }
+#quick-slot-zone-2 { left: 270dp; }
