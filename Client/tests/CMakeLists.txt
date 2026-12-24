@@ -84,6 +84,7 @@ target_link_libraries(EngineTestSupport PUBLIC Engine GTest::gtest)
 # vectors/jpeg, vectors/net, vectors/cloth y vectors/world55) están en el repo:
 # los tests los leen de acá. The GUI tests' documents (gui/data) too. La Data del original también (Client/assets/Data): es la carpeta
 # golden cuando MU_CLIENT_GOLDEN_DIR no está.
+cmake_path(SET mu_checkout_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 cmake_path(SET mu_repo_data_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../assets/Data")
 cmake_path(SET mu_repo_server_data_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../assets/ServerData")
 target_compile_definitions(EngineTestSupport PUBLIC
@@ -92,6 +93,7 @@ target_compile_definitions(EngineTestSupport PUBLIC
     MU_CLIENT_CLOTH_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vectors/cloth"
     MU_CLIENT_WORLD55_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vectors/world55"
     MU_CLIENT_GUI_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/gui/data"
+    MU_CLIENT_CHECKOUT_DIR="${mu_checkout_dir}"
     MU_CLIENT_REPO_DATA_DIR="${mu_repo_data_dir}"
     MU_CLIENT_REPO_SERVER_DATA_DIR="${mu_repo_server_data_dir}")
 mu_set_warnings(EngineTestSupport)

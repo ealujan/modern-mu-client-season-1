@@ -25,8 +25,8 @@ With -Package, leaves Client\assets\Data out: main.exe then looks for a Data fol
 
 .PARAMETER GraphicsTests
 Builds the tests that need a graphics card (CTest's labels gl and gpu, the graphics_tests target) and packages them,
-with their DLLs, the recorded scenes and run-graphics-tests.ps1, in build\package\<name>.zip, to run on a PC with a
-real card. Release only: Debug's Visual C++ runtime is not redistributable. The zip has no Data.
+with their DLLs, the folders of the repo they read and run-graphics-tests.ps1, in build\package\<name>.zip, to run on a
+PC with a real card. Release only: Debug's Visual C++ runtime is not redistributable. The zip has no Data.
 
 .PARAMETER Clean
 Deletes the preset's build folder first.
@@ -371,8 +371,22 @@ function New-Zip([string]$Dir, [string]$Zip) {
         [System.IO.Compression.CompressionLevel]::Optimal, $true)
 }
 
+# What the graphics tests read from the repo (RepoDir() of Client/tests/support/GoldenDir.h), in the same places under
+# repo\. Data is not there: run-graphics-tests.ps1 links the one it is given.
+function Copy-RepoFolders([string]$Dir) {
+    $recorded = @(Get-ChildItem -Directory (Join-Path $Repo 'Client\tests\data') |
+        ForEach-Object { "Client\tests\data\$($_.Name)" })
+    $folders = @('Client\assets\Interface', 'Client\src\engine\Render\Gpu\Shaders',
+        'Client\tests\characterization\scenes', 'Client\tests\gui\data') + $recorded
+    foreach ($folder in $folders) {
+        $parent = Join-Path $Dir (Split-Path -Parent $folder)
+        New-Item -ItemType Directory -Force $parent | Out-Null
+        Copy-Item -Recurse (Join-Path $Repo $folder) $parent
+    }
+}
+
 # The programs graphics_tests built (graphics-tests-<config>.txt, written by Client/tests/CMakeLists.txt), their DLLs,
-# the scenes test_run_parity plays and run-graphics-tests.ps1 with its .cmd. Each program lists its tests once in the
+# the folders of the repo they read and run-graphics-tests.ps1 with its .cmd. Each program lists its tests once in the
 # package, which fails if a DLL is missing there.
 function New-GraphicsTestsPackage {
     $list = Join-Path $BuildDir "graphics-tests-$Config.txt"
@@ -392,9 +406,7 @@ function New-GraphicsTestsPackage {
     New-Item -ItemType Directory -Force $dir | Out-Null
 
     Copy-WithImports $dir $programs
-    $characterization = Join-Path $dir 'characterization'
-    New-Item -ItemType Directory -Force $characterization | Out-Null
-    Copy-Item -Recurse (Join-Path $Repo 'Client\tests\characterization\scenes') $characterization
+    Copy-RepoFolders (Join-Path $dir 'repo')
     foreach ($script in 'run-graphics-tests.ps1', 'run-graphics-tests.cmd') {
         Copy-Item (Join-Path $PSScriptRoot $script) $dir
     }

@@ -46,7 +46,7 @@ constexpr Core::PixelSize FullHd{1920, 1080};
 
 std::filesystem::path PortedData()
 {
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "hud-notices" / "quads.txt";
+    return RecordedDataDir() / "hud-notices" / "quads.txt";
 }
 
 class HudNoticePixelsTest : public GoldenDataTest
