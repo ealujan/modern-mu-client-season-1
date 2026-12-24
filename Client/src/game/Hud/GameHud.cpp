@@ -88,6 +88,7 @@
 #include "Chat/ChatLogDraw.h"
 #include "Chat/ChatViews.h"
 #include "Ui/GameText.h"
+#include "Ui/TooltipView.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/LetterWindowsDraw.h"
@@ -537,7 +538,11 @@ Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame)
     const std::optional<StatusHelpView>& help = frame.notices.help;
     if (!help)
         return {};
-    return Tooltips::DrawTheTooltipBox(frame.context, help->x, help->y, help->lines, 0, 2, 1);
+    return Tooltips::PutTheTooltip(frame.context, {.source = Ui::TooltipSource::Status,
+                                                   .x = help->x,
+                                                   .y = help->y,
+                                                   .count = help->lines,
+                                                   .anchor = {.x = help->x, .top = help->y, .bottom = help->y}});
 }
 
 // The stage's point: the layer's document, if the scene has them, and the batch as the original left it here.
