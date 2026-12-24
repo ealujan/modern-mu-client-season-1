@@ -29,7 +29,7 @@ struct ModelContract
     std::span<const ActionContract> actions;
 };
 
-// For each model in turn, its name, each field with its kind in the order they were bound, and each of its actions
-// with its arguments.
+// For each model in turn, its name, each field with its kind in the order they were bound (a record list with its
+// items' fields), each of its actions with its arguments, and the zones its documents may name, if it has any.
 [[nodiscard]] GAME_API std::string ContractsText(std::span<const ModelContract> models);
 } // namespace Client::GameGui

@@ -952,6 +952,39 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }
 
+// A record list names the fields of its items, and the zones the documents may name come after the actions.
+TEST(ContractsTextTest, ListsRecordListsAndZones)
+{
+    float life = 0.0f;
+    std::vector<Gui::GuiRecord> skills;
+    Gui::GuiModel model{"bar"};
+    model.BindExact("life", &life);
+    model.Bind("skills", &skills, {"icon", "slot"});
+    model.Action("close");
+    model.Zone("skill");
+    model.Zone("skillList");
+    const std::array<ModelContract, 1> models{{{model, {}}}};
+
+    const std::string text = ContractsText(models);
+
+    EXPECT_TRUE(text.ends_with("\n## bar\n"
+                               "\n"
+                               "| Field | Kind |\n"
+                               "| --- | --- |\n"
+                               "| `life` | exact float |\n"
+                               "| `skills` | list of records (icon, slot) |\n"
+                               "\n"
+                               "Actions:\n"
+                               "\n"
+                               "- `close()`\n"
+                               "\n"
+                               "Zones:\n"
+                               "\n"
+                               "- `skill`\n"
+                               "- `skillList`\n"))
+        << text;
+}
+
 // 20 resolutions, the 16th chosen, and a document whose list has room for 5 of them.
 class LongResolutionList : public ::testing::Test
 {
