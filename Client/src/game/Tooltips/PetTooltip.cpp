@@ -26,6 +26,7 @@
 #include "Tables/TextIndex.h"
 #include "Tooltips/TooltipsTexts.h"
 #include "Tables/ItemCode.h"
+#include "Ui/TooltipView.h"
 
 #include <array>
 #include <cstddef>
@@ -77,9 +78,6 @@ constexpr std::int32_t LeadershipRequirementFactor = 15;
 constexpr std::int32_t HorseDefenseBase = 0x1e;
 constexpr std::int32_t HorseDefenseDivisor = 2;
 constexpr std::int32_t HorseSkillArgument = 2;
-// 0x423c3f..0x423c41: the centered mode of 0x467060 and the frame of 0x5af090.
-constexpr std::int32_t CenteredMode = 2;
-constexpr std::int32_t WithFrame = 1;
 
 using PetTable = std::array<Kernel::PetStats, Kernel::PetStatsCount>;
 
@@ -214,7 +212,11 @@ Core::Expected<void, std::string> DrawThePetBox(const ItemTooltipContext& contex
         static_cast<std::int32_t>(static_cast<std::uint32_t>(context.y) - static_cast<std::uint32_t>(*height));
     if (raised >= 0)
         top = raised;
-    return DrawTheTooltipBox(hud, context.x, top, count, 0, CenteredMode, WithFrame);
+    return PutTheTooltip(hud, {.source = Ui::TooltipSource::Pet,
+                               .x = context.x,
+                               .y = top,
+                               .count = count,
+                               .anchor = {.x = context.x, .top = context.y, .bottom = context.y}});
 }
 
 Core::Expected<void, std::string> WriteThePetPrice(Ui::GameHudContext& hud, TooltipWriter& lines,

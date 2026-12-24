@@ -1,4 +1,5 @@
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Input/Key.h"
 #include "Items/HudItems.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -9,12 +10,16 @@
 #include "Tooltips/TooltipLines.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/TooltipView.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/ItemTooltipScenes.h"
 #include "support/TooltipScenes.h"
 
 #include "Gui/TooltipWindows.h"
+#include "Kernel/ItemState.h"
+#include "Ui/Widget.h"
+#include <format>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -151,6 +156,139 @@ TEST(ItemTooltipStatesTest, TheStatesCoverTheKinds)
         }
     }
     EXPECT_EQ(kinds, (std::set<std::int32_t>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}));
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The view (tooltips Task 3)
+
+// A port that keeps each view and takes it, so that nothing is drawn.
+struct KeptViews
+{
+    std::vector<Ui::TooltipView> views;
+    Ui::TooltipPorts ports{.show = [this](const Ui::TooltipView& view, const Client::Render::CanvasTransform&)
+                           {
+                               views.push_back(view);
+                               return true;
+                           }};
+};
+
+const TooltipState& StateNamed(std::string_view name)
+{
+    const auto states = Client::Tests::ItemTooltipStates();
+    const auto found = std::ranges::find_if(states, [name](const TooltipState& state) { return state.name == name; });
+    EXPECT_NE(found, states.end()) << name;
+    return found != states.end() ? *found : states.front();
+}
+
+// The drawn lines of HudState::tooltip as a view holds them: up to the first empty one, without the gaps.
+std::vector<std::string> LinesOf(const Client::Tooltips::TooltipLines& lines)
+{
+    std::vector<std::string> drawn;
+    for (std::size_t i = 0; i < Client::Tooltips::TooltipLineCount && !lines.text[i].empty(); ++i)
+    {
+        if (lines.text[i] != "\n" && lines.text[i] != " ")
+            drawn.push_back(std::format("{}|{}|{}", Client::Core::DecodeWindows1252(lines.text[i]), lines.colors[i],
+                                        lines.bold[i] != 0));
+    }
+    return drawn;
+}
+
+std::vector<std::string> LinesOf(const Ui::TooltipView& view)
+{
+    std::vector<std::string> drawn;
+    for (const Ui::TooltipLineView& line : view.lines)
+        drawn.push_back(std::format("{}|{}|{}", line.text, static_cast<int>(line.kind), line.bold));
+    return drawn;
+}
+
+TEST(ItemTooltipViewTest, TheItemViewHoldsItsLines)
+{
+    constexpr std::array<std::pair<std::string_view, Ui::TooltipSource>, 6> States{
+        {{"arma-mas-9", Ui::TooltipSource::Item},
+         {"otra-clase", Ui::TooltipSource::Item},
+         {"propia-un-millon", Ui::TooltipSource::Item},
+         {"reparar-danada", Ui::TooltipSource::Repair},
+         {"caballo", Ui::TooltipSource::Pet},
+         {"cuervo", Ui::TooltipSource::Pet}}};
+    for (const auto& [name, source] : States)
+    {
+        SCOPED_TRACE(name);
+        const TooltipState& state = StateNamed(name);
+        KeptViews kept;
+        const TooltipDrawn drawn =
+            Client::Tests::DrawnTooltip(state, {1024, 768},
+                                        [&](Client::Tests::TooltipScene& scene)
+                                        {
+                                            scene.context.tooltips = &kept.ports;
+                                            state.draw(scene);
+                                            ASSERT_EQ(kept.views.size(), 1u);
+                                            EXPECT_EQ(kept.views.front().source, source);
+                                            EXPECT_FALSE(LinesOf(kept.views.front()).empty());
+                                            EXPECT_EQ(LinesOf(kept.views.front()), LinesOf(scene.world.Hud().tooltip));
+                                        });
+        EXPECT_EQ(kept.views.size(), 1u);
+        EXPECT_TRUE(drawn.quads.vertices.empty());
+    }
+}
+
+// The one view of `state`, with the anchor the hover wrote.
+Ui::TooltipView ViewOf(const TooltipState& state, Ui::Point& hovered)
+{
+    KeptViews kept;
+    static_cast<void>(Client::Tests::DrawnTooltip(state, {1024, 768},
+                                                  [&](Client::Tests::TooltipScene& scene)
+                                                  {
+                                                      hovered = {scene.world.GameUi().skillTooltipX,
+                                                                 scene.world.GameUi().skillTooltipY};
+                                                      scene.context.tooltips = &kept.ports;
+                                                      state.draw(scene);
+                                                  }));
+    EXPECT_EQ(kept.views.size(), 1u) << state.name;
+    return kept.views.empty() ? Ui::TooltipView{} : kept.views.front();
+}
+
+TEST(ItemTooltipViewTest, TheAnchorIsTheItemsRectangle)
+{
+    // A 2 × 3 armor in the top row of the NPC's grid, with no room above it.
+    const TooltipState armor = Client::Tests::ItemState(
+        "armadura-arriba",
+        [](Client::Tests::TooltipScene& scene)
+        {
+            const Kernel::ItemState item = Client::Tests::ItemOf(scene, {.type = Client::Tests::LeatherArmor});
+            const auto record = Tables::ItemRecordAt(Client::Tests::ItemTooltipData().items->table, item.id);
+            ASSERT_TRUE(record.has_value());
+            ASSERT_EQ(record->Width(), 2);
+            ASSERT_EQ(record->Height(), 3);
+            Client::Tests::PutInCell(scene.world.NpcGrids().grid, 2, 0, item);
+            Client::Tests::Hover(scene, Ui::HoveredItem::Place::NpcGridCell, 2, 0, 275, 50, item);
+        });
+    Ui::Point hovered{};
+    const Ui::TooltipView item = ViewOf(armor, hovered);
+    EXPECT_EQ(item.anchor, (Ui::TooltipAnchor{.x = hovered.x, .top = hovered.y, .bottom = hovered.y + 60}));
+    EXPECT_EQ(item.top, item.anchor.bottom);
+    const Ui::TooltipView repair = ViewOf(StateNamed("reparar-danada"), hovered);
+    const auto sword = Tables::ItemRecordAt(Client::Tests::ItemTooltipData().items->table, Client::Tests::ShortSword);
+    ASSERT_TRUE(sword.has_value());
+    EXPECT_EQ(repair.anchor,
+              (Ui::TooltipAnchor{.x = hovered.x, .top = hovered.y, .bottom = hovered.y + sword->Height() * 20}));
+    // The pets' box never goes below: with no room above it starts at the anchor.
+    const Ui::TooltipView pet = ViewOf(StateNamed("cuervo-sin-lugar-arriba"), hovered);
+    EXPECT_EQ(pet.anchor, (Ui::TooltipAnchor{.x = hovered.x, .top = hovered.y, .bottom = hovered.y}));
+    EXPECT_EQ(pet.top, pet.anchor.top);
+}
+
+TEST(ItemTooltipViewTest, TheFirstHoverOfAHorseShowsNothing)
+{
+    const TooltipState& state = StateNamed("caballo-primera-vez");
+    KeptViews kept;
+    static_cast<void>(Client::Tests::DrawnTooltip(state, {1024, 768},
+                                                  [&](Client::Tests::TooltipScene& scene)
+                                                  {
+                                                      scene.context.tooltips = &kept.ports;
+                                                      state.draw(scene);
+                                                      EXPECT_EQ(scene.packets.size(), 1u);
+                                                  }));
+    EXPECT_TRUE(kept.views.empty());
 }
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -540,13 +678,12 @@ TEST_F(ItemTooltipScenesTest, ThePressesDoWhatTheyDid)
         ADD_FAILURE() << differ;
 }
 
-// With the four documents open, no piece shows a box through the port yet: the hovered item's is the ported one.
-TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsStillThePortedOne)
+// With its document open, the hovered item's box of a real frame is the document's: the HUD's context gets the
+// tooltips' port.
+TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsTheDocuments)
 {
-    constexpr std::array<Client::GameGui::TooltipDocument, 4> All{
-        Client::GameGui::TooltipDocument::Item, Client::GameGui::TooltipDocument::Skill,
-        Client::GameGui::TooltipDocument::Set, Client::GameGui::TooltipDocument::Helps};
-    const auto opened = m_scene->OpenTheTooltips(All);
+    constexpr std::array<Client::GameGui::TooltipDocument, 1> Items{Client::GameGui::TooltipDocument::Item};
+    const auto opened = m_scene->OpenTheTooltips(Items);
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     m_world->Panels().inventory = 1;
     MoveTo(GridLeft + 10.0f, GridTop + 10.0f, Canvas::Right);
@@ -555,15 +692,15 @@ TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsStillThePortedOne)
     m_guiPoints.clear();
     Run("drawn");
     ASSERT_TRUE(m_world->GameUi().hoveredItem.place == Ui::HoveredItem::Place::InventoryCell);
-    EXPECT_GT(m_target.Texts().size(), before);
     std::string batch;
     for (std::size_t i = before; i < m_target.Texts().size(); ++i)
         batch += std::string(m_target.Texts()[i].text) + "|";
     const std::string name = m_world->Hud().tooltip.text[1];
     ASSERT_FALSE(name.empty());
-    EXPECT_NE(batch.find(name), std::string::npos) << batch;
-    for (const GuiPoint& point : m_guiPoints)
-        EXPECT_EQ(std::ranges::count(point.texts, name), 0);
+    EXPECT_EQ(batch.find(name), std::string::npos) << batch;
+    EXPECT_TRUE(std::ranges::any_of(m_guiPoints, [&name](const GuiPoint& point)
+                                    { return std::ranges::count(point.texts, name) == 1; }))
+        << name;
 }
 
 // The batch when the stage "tooltips" starts and when it ends.

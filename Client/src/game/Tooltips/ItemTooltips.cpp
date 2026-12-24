@@ -28,6 +28,7 @@
 #include "Kernel/ItemState.h"
 #include "Tables/TextIndex.h"
 #include "Tooltips/TooltipsTexts.h"
+#include "Ui/TooltipView.h"
 
 #include <algorithm>
 #include <array>
@@ -71,9 +72,6 @@ constexpr Tables::ItemCode LastQuestScroll = Codes::SoulShardOfWizard;
 constexpr Tables::ItemCode LuckyBox = Codes::BoxOfLuck;
 constexpr Tables::ItemCode EventTicket = Codes::RemedyOfLove;
 constexpr std::int32_t LastFreeTicketLevel = 5;
-
-// 0x5b808b: the centered mode of 0x467060 and the frame.
-constexpr std::int32_t CenteredMode = 2;
 
 // 0x5b8150: 238 with the price ("0" with nothing to repair, 0x6c9be8), 620 of the excellent ones, 71 of the
 // durability and its box's design height of 480.
@@ -223,6 +221,18 @@ Core::Expected<Items::RepairPrice, std::string> RepairTheWornItem(Ui::GameHudCon
     return Items::RepairPriceOf(price.Value(), item.durability, maximum, hud.itemsState->field78abb10);
 }
 
+// The box of the lines, centred over (x, top), hanging from the item's rectangle.
+Core::Expected<void, std::string> PutTheItemBox(const ItemTooltipContext& context, Tables::ItemRecord record,
+                                                Ui::TooltipSource source, std::int32_t top)
+{
+    const std::int32_t below = context.y + record.Height() * Ui::ItemCellPixels;
+    return PutTheTooltip(context.hud, {.source = source,
+                                       .x = context.x,
+                                       .y = top,
+                                       .count = context.hud.hud.tooltip.next,
+                                       .anchor = {.x = context.x, .top = context.y, .bottom = below}});
+}
+
 // 0x5b8ae1..0x5b8b6d: the repair box, with the height in unsigned integers: ((N − M) · cy + M · cy / 2) · 480 / H.
 Core::Expected<void, std::string> DrawTheRepairBox(const ItemTooltipContext& context, Tables::ItemRecord record)
 {
@@ -238,7 +248,7 @@ Core::Expected<void, std::string> DrawTheRepairBox(const ItemTooltipContext& con
     auto top = static_cast<std::int32_t>(static_cast<std::uint32_t>(context.y) - height);
     if (top < 0)
         top = context.y + record.Height() * Ui::ItemCellPixels;
-    return DrawTheTooltipBox(hud, context.x, top, lines.next, 0, CenteredMode, 1);
+    return PutTheItemBox(context, record, Ui::TooltipSource::Repair, top);
 }
 
 // 0x5b8020..0x5b8096: the box, above the item with the height that N and M count: (N − M) · cy + M · cy / 2 over ry,
@@ -259,7 +269,7 @@ Core::Expected<void, std::string> DrawTheItemBox(const ItemTooltipContext& conte
     // 0x5b8080..0x5b8088: with no room above, the box goes below the item, at its height times 20.
     if (top < 0)
         top = context.y + record.Height() * Ui::ItemCellPixels;
-    return DrawTheTooltipBox(hud, context.x, top, lines.next, 0, CenteredMode, 1);
+    return PutTheItemBox(context, record, Ui::TooltipSource::Item, top);
 }
 } // namespace
 
