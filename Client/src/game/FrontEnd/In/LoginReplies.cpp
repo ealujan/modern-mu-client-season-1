@@ -1,6 +1,7 @@
 #include "FrontEnd/In/LoginReplies.h"
 
 #include "Core/Expected.h"
+#include "Core/PathText.h"
 #include "FrontEnd/ISessionLink.h"
 #include "FrontEnd/LoginFlow.h"
 #include "FrontEnd/SessionWarnings.h"
@@ -365,7 +366,7 @@ void OnMainCheck(const Network::Packet& packet, LoginFlow&, ISessionLink& sessio
     else
     {
         session.Log().Warning("la suma del ejecutable (03) va en 0: no se abre \"{}\" (0x4aec28)",
-                              session.MainCheckFile().string());
+                              Core::PathText(session.MainCheckFile()));
     }
     session.Send(Protocol::Session::WriteMainCheckReply(sum));
     session.Log().Info("se contestó la suma del ejecutable (03)");

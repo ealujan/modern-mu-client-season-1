@@ -4,11 +4,12 @@ from dataclasses import dataclass
 from typing import Final, Literal
 
 from mutools.core.errors import ErrorCode, MutoolsError
+from mutools.core.xp1252 import NAME as XP_1252
 
 EMOTE_TABLE_HEADER: Final = "MuRet emotes 1"
 EMOTE_TABLE_FOLDER: Final = "MuRet"
 EMOTE_TABLE_NAME: Final = "Emotes.txt"
-CHAT_ENCODING: Final = "cp1252"
+CHAT_ENCODING: Final = XP_1252
 FIRST_ADDED_ACTION: Final = 205
 LAST_ACTION: Final = 255
 MOST_KEYS_PER_STEP: Final = 10.0

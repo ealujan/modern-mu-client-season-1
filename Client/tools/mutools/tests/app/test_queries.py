@@ -10,7 +10,7 @@ from tests.app.fake_store import FakeStore
 
 def test_info_summarizes_the_file(store: FakeStore) -> None:
     result = info(store, TEXT)
-    assert (result.format, result.encoding, result.cipher) == ("text", "cp1252", "XOR3")
+    assert (result.format, result.encoding, result.cipher) == ("text", "windows-1252-xp", "XOR3")
     assert (result.records, result.used_records, result.size) == (2048, 1645, 614_400)
     assert result.read_by_client
     assert not result.read_only
