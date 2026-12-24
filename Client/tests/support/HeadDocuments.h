@@ -8,6 +8,7 @@
 #include "Kernel/WorldState.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Frame/SceneText.h"
 #include "support/BarArt.h"
 #include "support/GuiParity.h"
 #include "support/GuiPieces.h"
@@ -30,9 +31,10 @@ inline constexpr std::array<std::uint16_t, 0> HeadArtSlots{};
 
 struct HeadDocuments
 {
-    // `files`, other skin files than the repository's.
-    explicit HeadDocuments(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr)
-        : documents(size, &SkinDocuments::FakeLetters, files)
+    // `files`, other skin files than the repository's; `letters`, other letters than the fake ones.
+    explicit HeadDocuments(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr,
+                           Render::Frame::RasterizerFactory letters = SkinDocuments::FakeLetters)
+        : documents(size, std::move(letters), files)
     {
         windows = documents.OpenWindows<GameGui::BubbleWindows>();
     }

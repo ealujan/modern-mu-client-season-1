@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Kernel/WindowLayouts.h"
+#include "Quests/QuestView.h"
 #include "Tables/QuestTable.h"
 
 #include <array>
@@ -65,5 +67,9 @@ struct QuestState
     // 0x6eeda8, outside the object: the A0 sets it to 0 and reaching an NPC (0x569593) to 1 if it is 0xe5. The quests'
     // dialog drawing (0x41ba20) reads it with class 3 or 4.
     std::uint8_t byte6eeda8 = 0;
+    // MuRet's, outside the original's object: the window's places, which its turn writes from its document and the
+    // step, its mouse tests and the 3D items read, and the document, if the scene has it.
+    Kernel::QuestLayout layout;
+    QuestPorts ports;
 };
 } // namespace Client::Quests

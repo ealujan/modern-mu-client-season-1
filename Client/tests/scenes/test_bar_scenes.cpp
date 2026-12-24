@@ -265,7 +265,7 @@ TEST_F(BarScenesTest, ThePressesDoWhatTheyDid)
 constexpr std::array<std::uint16_t, 5> BarPieces{0xe6, 0xe7, 0xe8, 0xea, 0xeb};
 
 // Bar Task 7: the documents draw the bar at its four points, each layer at a 2D end (the batch drawn before it), and
-// the batch draws none of the bar's pieces.
+// the batch draws none of the bar's pieces. The frame's other point is the raven label's (character Task 8).
 TEST_F(BarScenesTest, TheDocumentsDrawTheBarInPlaceOfThePortedQuads)
 {
     const std::size_t points = m_guiPoints.size();
@@ -278,7 +278,8 @@ TEST_F(BarScenesTest, TheDocumentsDrawTheBarInPlaceOfThePortedQuads)
     std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
                  std::back_inserter(drawn),
                  [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
-    ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size());
+    ASSERT_EQ(drawn.size(), 1 + Client::GameGui::BarDocuments.size());
+    EXPECT_NE(std::ranges::find(drawn.front().texts, "Corvo Negro"), drawn.front().texts.end());
     for (const GuiPoint& point : drawn)
     {
         ASSERT_GT(point.events, 0u);

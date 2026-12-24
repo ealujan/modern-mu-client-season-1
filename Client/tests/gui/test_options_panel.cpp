@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
+#include "Gui/CharacterWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/DuelWindows.h"
@@ -22,6 +23,8 @@
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/PetWindows.h"
+#include "Gui/QuestWindows.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
@@ -952,11 +955,11 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the party's, the
-// commands', the duel's, the guild's and the old windows' (social), the login's seven (front end Task 4), the
-// selection's four (front end Task 6; its menu and notice are the login's models), the two loading screens' (front
-// end Task 8), the chat's two (chat Task 5), the messages' (chat Task 7), the notices' (chat Task 9) and the heads'
-// (chat Task 11).
+// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the character's,
+// the pet's, the quest's, the party's, the commands', the duel's, the guild's and the old windows' (social), the
+// login's seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's
+// models), the two loading screens' (front end Task 8), the chat's two (chat Task 5), the messages' (chat Task 7) and
+// the notices' (chat Task 9) and the heads' (chat Task 11).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -969,6 +972,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                           m_log};
     BarModel bar;
     InventoryModel inventory;
+    CharacterModel character;
+    PetModel pet;
+    QuestModel quest;
     PartyModel party;
     CommandsModel commands;
     DuelModel duel;
@@ -988,10 +994,13 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(selection, nullptr);
     const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
     ASSERT_NE(loading, nullptr);
-    const std::array<ModelContract, 29> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 32> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}},
+                                                {character.Model(), {}, {}, CharacterContractNotes},
+                                                {pet.Model(), {}, {}, PetContractNotes},
+                                                {quest.Model(), {}, {}, QuestContractNotes},
                                                 {party.Model(), {}},
                                                 {commands.Model(), {}},
                                                 {duel.Model(), {}},

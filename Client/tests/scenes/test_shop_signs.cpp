@@ -10,7 +10,6 @@
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
-#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/GameProjection.h"
@@ -35,8 +34,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-using Client::Render::PackedColor;
 
 // The personal shops' signs (CL9 milestone 7, phase 6b; 06 § Lo social en pantalla, "Los carteles"): 0x451c20 with
 // 0x451d60, 0x452110, 0x451e40, 0x452a10 and 0x452e50, the measure (0x452540, 0x452f80 and 0x4531b0), the bubble's
