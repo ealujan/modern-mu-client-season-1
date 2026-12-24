@@ -34,7 +34,9 @@ inline constexpr std::string_view InventoryContractNotes =
     "or an\n"
     "  event's) it takes it in `npcClose`, which season1 has because the original's is 5 to the right of the button. A "
     "skin\n"
-    "  without `npcClose` takes it in `close` always.";
+    "  without `npcClose` takes it in `close` always. A skin copied from season1 that moves `close` must delete "
+    "`npcClose`\n"
+    "  (or move it too).";
 
 // The kind a document reads in `data-attr-mark`: the word a skin colours in its RCSS (`[mark=rechazada] { mu-tint: ...
 // }`). normal, gris, encima, rechazada, joya, gastada, muy-gastada, casi-rota and rota.

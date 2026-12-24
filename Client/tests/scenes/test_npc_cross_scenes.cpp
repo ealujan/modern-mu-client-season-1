@@ -10,9 +10,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 // The inventory's cross with an NPC's window beside it, in a game scene: whichever window it is, the click on the cross
 // closes the two of them, and it is where the skin puts it.
@@ -90,9 +92,19 @@ protected:
         ASSERT_TRUE(IsOpen(window));
     }
 
-    void ClickAt(float x, float y)
+    std::vector<std::string> ClickAt(float x, float y)
     {
-        (void)Play({Gesture::Left, Canvas::Right, {WindowLeft + x, y}, Client::Input::Key{}, "press"});
+        return Play({Gesture::Left, Canvas::Right, {WindowLeft + x, y}, Client::Input::Key{}, "press"});
+    }
+
+    // The event NPCs' cross sends the C1 03 31 of a closed panel (0x658a04), once. A frame's line ends with what was
+    // sent in it.
+    static void ExpectTheClosingPacket(const NpcWindow& window, const std::vector<std::string>& frames)
+    {
+        if ((window.panel & (Client::Ui::EventNpcPanel | Client::Ui::SecondEventNpcPanel)) == 0)
+            return;
+        const auto closing = [](const std::string& frame) { return frame.ends_with("| sent c10331"); };
+        EXPECT_EQ(std::ranges::count_if(frames, closing), 1) << ::testing::PrintToString(frames);
     }
 
     [[nodiscard]] bool IsOpen(const NpcWindow& window) const
@@ -113,15 +125,17 @@ TEST_P(NpcCrossScenesTest, TheCrossClosesTheNpcsWindowAndTheInventory)
     {
         SCOPED_TRACE(window.name);
         ASSERT_NO_FATAL_FAILURE(Talk(window));
-        ClickAt(cross.dead.x, cross.dead.y);
+        (void)ClickAt(cross.dead.x, cross.dead.y);
         EXPECT_TRUE(IsOpen(window)) << "the dead point";
 
-        ClickAt(cross.left + 0.5f, cross.top + 0.5f);
+        const std::vector<std::string> first = ClickAt(cross.left + 0.5f, cross.top + 0.5f);
         EXPECT_TRUE(AllIsClosed(window)) << "the first corner";
+        ExpectTheClosingPacket(window, first);
 
         ASSERT_NO_FATAL_FAILURE(Talk(window));
-        ClickAt(cross.left + cross.width - 0.5f, cross.top + cross.height - 0.5f);
+        const std::vector<std::string> last = ClickAt(cross.left + cross.width - 0.5f, cross.top + cross.height - 0.5f);
         EXPECT_TRUE(AllIsClosed(window)) << "the last corner";
+        ExpectTheClosingPacket(window, last);
     }
 }
 

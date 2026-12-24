@@ -7,13 +7,13 @@
 <!-- The open chats, over the bar: the chosen one, the ones that wait for an answer (their row fades in when the list
      shows) and a mark on the chats of more than two. A row is as high as the list over its rows, and each name is
      centered in its row's band, from the mark's place: every row has it, 5 under the row's top. The border starts 2
-     over the game's list, whose height is cut short of its rows'. A record's float comes as text: only - and / count with
-     it. -->
+     over the game's list, whose height is cut short of its rows', and the panel grows with it. A record's float comes
+     as text: only - and / count with it. -->
 <div>
     <template src="marco-ventana">
         <div data-if="listShown">
-            <div class="ventana" data-style-left="(listLeft - 10) + 'dp'" data-style-top="(listTop - 10) + 'dp'"
-                 data-style-width="(listWidth - 0 + 20) + 'dp'" data-style-height="(listHeight - 0 + 20) + 'dp'"></div>
+            <div class="ventana" data-style-left="(listLeft - 10) + 'dp'" data-style-top="(listTop - 12) + 'dp'"
+                 data-style-width="(listWidth - 0 + 20) + 'dp'" data-style-height="(listHeight - 0 + 22) + 'dp'"></div>
             <div data-for="row : listRows">
                 <div>
                     <div data-if="row.stripe" class="aviso" data-attr-kind="row.stripeKind" data-style-opacity="listBlink"

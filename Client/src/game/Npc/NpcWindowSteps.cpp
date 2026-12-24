@@ -64,9 +64,6 @@ constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
 // 0x6c8dcc: the maximum of MouseUpdateTime that the buttons leave.
 constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 constexpr std::int32_t ButtonSize = 0x18;
-// 0x5ee0cd..0x5ee0f3 and 0x5feb22..0x5feb48: the close button, in the corner of the inventory's foot.
-constexpr std::int32_t CloseButtonX = 0x19;
-constexpr std::int32_t CloseButtonY = 0x18b;
 // 0x5ed9b5..0x5eda97: the shop's three repair buttons, at y + 0x16d.
 constexpr std::int32_t RepairButtonsY = 0x16d;
 constexpr std::int32_t RepairCursorButtonX = 0x19;
@@ -158,6 +155,10 @@ constexpr std::int32_t Panel2000AcceptTop = 320;
 constexpr std::int32_t Panel2000BackTop = 350;
 constexpr std::int32_t Panel2000ButtonHeight = 24;
 constexpr std::int32_t Panel2000QuestionText = 0x1c0;
+// The panel's close button, in the corner of its window's foot: where the other NPC windows have theirs, which now
+// read it from their layouts.
+constexpr std::int32_t Panel2000CloseX = 0x19;
+constexpr std::int32_t Panel2000CloseY = 0x18b;
 
 bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t top, std::int32_t right,
             std::int32_t bottom)
@@ -725,7 +726,7 @@ Core::Expected<void, std::string> StepThePanel2000(const Ui::GameUiContext& cont
     }
     if (on(Panel2000BackTop))
         return LeaveThePanel2000(context, panels, false);
-    if (OnButton(context, x + CloseButtonX, y + CloseButtonY))
+    if (OnButton(context, x + Panel2000CloseX, y + Panel2000CloseY))
         return LeaveThePanel2000(context, panels, true);
     return {};
 }
