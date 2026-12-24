@@ -1,4 +1,5 @@
 #include "Chat/BubblesView.h"
+#include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Gui/BubbleWindows.h"
 #include "Gui/GuiModel.h"
@@ -10,8 +11,12 @@
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/TextBox.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
+#include "support/FakeGlyphRasterizer.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/HeadDocuments.h"
@@ -23,6 +28,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <memory>
 #include <cstdint>
 #include <filesystem>
 #include <format>
@@ -70,6 +76,53 @@ public:
 private:
     Gui::FolderSkinFiles m_files{Tests::RepoDataDir().parent_path() / "Interface"};
 };
+
+// The fake letters, a bold one a column wider: a box's pixels tell its font.
+class FontLetters final : public Render::Text::IGlyphRasterizer
+{
+public:
+    [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override
+    {
+        return m_letters.Measure(font, text);
+    }
+
+    void DrawInk(Render::Text::FontKind font, std::string_view text, int firstColumn,
+                 Render::Text::InkMask ink) const override
+    {
+        m_letters.DrawInk(font, text, firstColumn, ink);
+        if (Render::Text::IsBold(font))
+            m_letters.DrawInk(font, text, firstColumn - 1, ink);
+    }
+
+private:
+    Tests::FakeGlyphRasterizer m_letters;
+};
+
+Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+FontLettersFor(const Render::ScreenLayout& /*layout*/)
+{
+    return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<FontLetters>());
+}
+
+// Whether each box's letters are bold: its first letter inks a fourth column.
+std::vector<bool> BoldnessOfTheBoxes(const Tests::HeadDocuments& heads)
+{
+    constexpr std::size_t RgbaBytes = 4;
+    constexpr std::size_t FourthColumn = Tests::FakeGlyphRasterizer::InkWidth * RgbaBytes;
+    std::vector<bool> bold;
+    for (const Render::GuiDrawCommand& command : heads.documents.list.Commands())
+    {
+        const auto texture = command.texture ? heads.documents.store.Find(*command.texture) : std::nullopt;
+        if (!texture || texture->texture.pixels.size() < FourthColumn + RgbaBytes)
+        {
+            ADD_FAILURE() << "a box without its texture";
+            continue;
+        }
+        const auto first = texture->texture.pixels.begin();
+        bold.push_back(std::equal(first, first + RgbaBytes, first + FourthColumn));
+    }
+    return bold;
+}
 
 Chat::BubbleLineView LineAt(int top, const char* text)
 {
@@ -356,7 +409,8 @@ TEST_F(Season1HeadsTest, AMovedHeadIsDrawnAtItsNewPlace)
 }
 
 // The signs draw in the colour and the blend the frame reaches them with: after the macro's gauge, with no bubble, the
-// blend is off. No recorded state reaches them so.
+// blend is off. The colour here is not white, which the recorded state with a sign after the macro (sign-with-macro)
+// does not tell apart.
 TEST_F(Season1HeadsTest, TheSignsTakeTheBatchsBlendAndColour)
 {
     constexpr Core::PixelSize Screen{1024, 768};
@@ -387,6 +441,30 @@ TEST_F(Season1HeadsTest, TheSignsTakeTheBatchsBlendAndColour)
         }
     }
 }
+// A shop's header and title and a sign's bold row are bold; a said line and a sign's other rows are not.
+TEST_F(Season1HeadsTest, EachBoxIsWrittenInItsFont)
+{
+    constexpr Core::PixelSize Screen{1024, 768};
+    const Render::CanvasTransform on = Render::ScreenLayout::For(Screen).Transform(Render::Canvas::Projected);
+    Tests::HeadDocuments heads(Screen, nullptr, FontLettersFor);
+    ASSERT_TRUE(heads.Opened());
+
+    heads.windows->ShowTheBubbles({.bubbles = {ShopBubbleAt(10, 60)}}, on);
+    heads.documents.list.ClearCommands();
+    heads.windows->DrawTheBubbles(on, heads.documents.list);
+    EXPECT_EQ(BoldnessOfTheBoxes(heads), (std::vector<bool>{true, true, false, false}));
+
+    PersonalShop::ShopSignsView signs;
+    signs.signs.push_back(
+        {.rows = {{.left = 10, .top = 20, .width = 60, .rows = 14, .text = "Tienda", .bold = true, .kind = "cabecera"},
+                  {.left = 10, .top = 34, .width = 60, .rows = 14, .text = "Arcos", .bold = false, .kind = "linea"}},
+         .chosen = false});
+    heads.windows->ShowTheSigns(signs, Render::Color{}, Render::BlendMode::Alpha, on);
+    heads.documents.list.ClearCommands();
+    heads.windows->DrawTheSigns(on, heads.documents.list);
+    EXPECT_EQ(BoldnessOfTheBoxes(heads), (std::vector<bool>{true, false}));
+}
+
 // ---- the colours ------------------------------------------------------------------------------------------------
 
 // A colour as the game packs it (0xAABBGGRR) by the word the document gets.
