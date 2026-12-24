@@ -23,6 +23,7 @@
 #include "Gui/OldWindowDocuments.h"
 #include "Guild/GuildView.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/TooltipWindows.h"
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
 #include "Joints/EffectSpawner.h"
@@ -45,6 +46,7 @@
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainPickingSegment.h"
 #include "Terrain/TerrainPickingState.h"
+#include "Ui/TooltipView.h"
 #include "Render/ReferenceScreen.h"
 
 #include <cstdint>
@@ -162,6 +164,9 @@ struct GameFrame
     std::unique_ptr<GameGui::BubbleWindows> heads;
     std::unique_ptr<GameGui::CommandsWindows> commands;
     std::unique_ptr<GameGui::DuelWindows> duel;
+    // The tooltips' documents and their port from Enter to Leave, with a GUI host.
+    std::unique_ptr<GameGui::TooltipWindows> tooltips;
+    Ui::TooltipPorts tooltipPorts;
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.
     std::unique_ptr<GameGui::GuildWindows> guild;
     Guild::GuildPorts guildPorts;

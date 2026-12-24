@@ -273,9 +273,9 @@ Core::Expected<void, std::string> FillTheWindow(Ui::GameHudContext& context, Ui:
 // The mouse over a button's box at the corner the frame holds plus the layout's place.
 bool MouseOverTheButton(const Ui::GameHudContext& context, const Kernel::LayoutBox& box)
 {
-    return Ui::WindowDrawing::MouseInSquare(
-        context, F32(static_cast<double>(context.hud.inventoryX) + static_cast<double>(box.left)),
-        F32(static_cast<double>(context.hud.inventoryY) + static_cast<double>(box.top)), static_cast<float>(box.width));
+    return Ui::WindowDrawing::MouseInBox(
+        context.mouse, F32(static_cast<double>(context.hud.inventoryX) + static_cast<double>(box.left)),
+        F32(static_cast<double>(context.hud.inventoryY) + static_cast<double>(box.top)), box.width, box.height);
 }
 
 // A button's help with the mouse over it: the normal font, white on black, and 0x554340 leaves the text white.

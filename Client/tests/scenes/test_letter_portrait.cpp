@@ -6,7 +6,6 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
-#include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -16,9 +15,6 @@
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
-#include "Math/HalfLifeMath.h"
-#include "Models/Skeleton.h"
-#include "Models/ModelId.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -32,7 +28,6 @@
 #include "Kernel/ActorState.h"
 #include "Joints/EffectSpawner.h"
 #include "Chat/In/ChatReceive.h"
-#include "Pets/DarkHorse.h"
 #include "Actors/Drawing/GameCharacters.h"
 #include "Messenger/GameFriends.h"
 #include "Ui/GameHudContext.h"
@@ -64,6 +59,7 @@
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
+#include "support/PortraitModels.h"
 #include "support/RecordingSink.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -101,6 +97,7 @@ using Client::Kernel::NoItemModel;
 using Client::Messenger::LetterPortrait;
 using Client::Tables::PlayerSkeletonModel;
 using Client::Tests::AfterDraws;
+using Client::Tests::PortraitModels;
 
 constexpr std::uint32_t Seed = 0x1e77e5;
 // 0x4961d0 from scratch: the character's two entries (4 + 4), the hero's cell (4 + 4) and 0x511290 (28).
@@ -137,61 +134,6 @@ int DrawsBetween(CrtRandom from, const CrtRandom& to)
     }
     return -1;
 }
-
-// What the portrait draws: Player.bmd with one bone and one key per action, the dark horse (0xbf) with its seven
-// actions of 10 keys on one bone, and a triangle for the horse, the shadow (0x20b) and the Dark Knight's armor.
-class PortraitModels final : public Client::Models::IModelLibrary
-{
-public:
-    PortraitModels()
-    {
-        Client::Models::SkeletonBone body;
-        body.actions.assign(Client::Tests::PlayerActionCount, {Client::Models::BoneKey{}});
-        m_player.bones.push_back(body);
-        m_player.actions.assign(Client::Tests::PlayerActionCount, {.keyCount = 1});
-        constexpr std::size_t HorseActions = 7;
-        constexpr std::int16_t HorseKeys = 10;
-        Client::Models::SkeletonBone horse;
-        Client::Models::BoneKey still;
-        still.rotation = Client::Math::AngleQuaternion({0.0f, 0.0f, 0.0f});
-        horse.actions.assign(HorseActions,
-                             std::vector<Client::Models::BoneKey>(static_cast<std::size_t>(HorseKeys), still));
-        m_horse.bones.push_back(horse);
-        m_horse.actions.assign(HorseActions, {.repeats = true, .speed = 0.0f, .keyCount = HorseKeys});
-        Client::Data::Models::Mesh mesh;
-        mesh.vertices = {{0, {0, 0, 0}}, {0, {1, 0, 0}}, {0, {0, 1, 0}}};
-        mesh.normals = {{0, {0, 0, 1}, 0}};
-        mesh.texCoords = {{0, 0}};
-        mesh.triangles = {{3, {0, 1, 2, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
-        mesh.textureName = "retrato.jpg";
-        m_triangle.meshes.push_back(mesh);
-    }
-
-    [[nodiscard]] const Client::Data::Models::Model* Find(Client::Models::ModelId model) const override
-    {
-        const bool drawn = model == Client::Tables::ModelIdOf(Client::Pets::DarkHorseModel) ||
-                           model == Client::Tables::ModelIdOf(Client::Tables::PlayerShadowModel) ||
-                           model.Value() == ClassPartModel(BodyPart::Armor, DarkKnight);
-        return drawn ? &m_triangle : nullptr;
-    }
-    [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
-    {
-        if (model == Client::Tables::ModelIdOf(PlayerSkeletonModel))
-            return &m_player;
-        return model == Client::Tables::ModelIdOf(Client::Pets::DarkHorseModel) ? &m_horse : nullptr;
-    }
-    [[nodiscard]] std::span<const Client::Render::TextureSlot>
-    MeshTextures(Client::Models::ModelId /*model*/) const override
-    {
-        return m_textures;
-    }
-
-private:
-    Client::Models::Skeleton m_player;
-    Client::Models::Skeleton m_horse;
-    Client::Data::Models::Model m_triangle;
-    std::array<Client::Render::TextureSlot, 1> m_textures{Client::Render::TextureSlot{0x300}};
-};
 
 // The game's world, on the heap: WorldState weighs about 350 KB.
 struct Game

@@ -10,7 +10,7 @@
 #include "Render/SpriteBatch.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
-#include "Tooltips/GameTooltips.h"
+#include "Tooltips/TooltipBox.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Player/ItemSetOptionList.h"
 #include "Player/ItemSetState.h"

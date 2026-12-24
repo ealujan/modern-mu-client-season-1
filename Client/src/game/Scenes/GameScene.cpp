@@ -60,6 +60,7 @@
 #include <cstdint>
 #include <format>
 #include <memory>
+#include <span>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -150,6 +151,7 @@ GameScene::~GameScene()
     CloseTheDialogs(*m_frame);
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
+    CloseTheTooltips(*m_frame);
 }
 
 Core::Expected<void, std::string> GameScene::Enter()
@@ -208,7 +210,9 @@ Core::Expected<void, std::string> GameScene::Enter()
         return opened;
     if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
         return opened;
-    return OpenTheOldWindows(*m_frame);
+    if (auto opened = OpenTheOldWindows(*m_frame); !opened.HasValue())
+        return opened;
+    return Scenes::OpenTheTooltips(*m_frame);
 }
 
 const Hud::BarPorts* BarPortsOf(const GameFrame& frame)
@@ -455,6 +459,7 @@ void GameScene::Leave()
     CloseTheDialogs(*m_frame);
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
+    CloseTheTooltips(*m_frame);
     if (m_frame->context.states != nullptr)
     {
         LoadedFaunaModels(*m_frame).Bind(nullptr);
@@ -505,6 +510,16 @@ std::optional<std::string> GameScene::Failure() const
 const std::optional<Terrain::TerrainPickingSegment>& GameScene::MouseRay() const
 {
     return m_frame->mouseRay;
+}
+
+Core::Expected<void, std::string> GameScene::OpenTheTooltips(std::span<const GameGui::TooltipDocument> documents)
+{
+    return Scenes::OpenTheTooltips(*m_frame, documents);
+}
+
+const Ui::TooltipPorts& GameScene::TooltipPort() const
+{
+    return m_frame->tooltipPorts;
 }
 
 Camera::GameCamera& CameraState(GameFrame& frame)

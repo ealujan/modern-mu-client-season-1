@@ -1,0 +1,29 @@
+<template name="marco-ventana" content="contenido">
+<head></head>
+<body>
+    <!-- Every window of the friends: the panel, what the window holds, and over it the line around, the title with its
+         buttons and the corner that resizes it. -->
+    <div data-if="frameShadow" class="ventana" data-style-left="(frameLeft - 10) + 'dp'" data-style-top="(frameTop - 10) + 'dp'"
+         data-style-width="(frameWidth + 20) + 'dp'" data-style-height="(frameHeight + 20) + 'dp'"></div>
+    <div id="contenido"></div>
+    <div data-if="frameTitled">
+        <div class="letra ventana-titulo" data-class-atras="frameDim" data-style-left="(frameLeft + 8) + 'dp'"
+             data-style-top="(frameTop + 5) + 'dp'"
+             data-style-width="(frameWidth - (frameStretch ? 48 : (frameMinimize ? 37 : 26))) + 'dp'">{{titleText}}</div>
+        <img class="ventana-raya" data-class-atras="frameDim" src="raya.png" data-style-left="(frameLeft + 5) + 'dp'"
+             data-style-top="(frameTop + 20) + 'dp'" data-style-width="(frameWidth - 10) + 'dp'"/>
+        <img data-if="frameMinimize" class="ventana-boton" src="minimizar.png" data-attr-kind="minimizeKind"
+             data-style-left="(frameLeft + frameWidth - (frameStretch ? 38 : 27)) + 'dp'" data-style-top="(frameTop + 8) + 'dp'"/>
+        <img data-if="frameStretch && !frameStretched" class="ventana-boton" src="agrandar.png" data-attr-kind="stretchKind"
+             data-style-left="(frameLeft + frameWidth - 27) + 'dp'" data-style-top="(frameTop + 8) + 'dp'"/>
+        <img data-if="frameStretch && frameStretched" class="ventana-boton" src="achicar.png" data-attr-kind="stretchKind"
+             data-style-left="(frameLeft + frameWidth - 27) + 'dp'" data-style-top="(frameTop + 8) + 'dp'"/>
+        <img class="ventana-boton" src="cerrar.png" data-attr-kind="closeKind"
+             data-style-left="(frameLeft + frameWidth - 16) + 'dp'" data-style-top="(frameTop + 8) + 'dp'"/>
+    </div>
+    <img data-if="frameResizable" class="ventana-esquina" src="esquina.png"
+         data-style-left="(frameLeft + frameWidth - 10) + 'dp'" data-style-top="(frameTop + frameHeight - 10) + 'dp'"/>
+    <div data-if="frameBorder" class="ventana-borde" data-class-atras="frameDim" data-style-left="frameLeft + 'dp'"
+         data-style-top="frameTop + 'dp'" data-style-width="frameWidth + 'dp'" data-style-height="frameHeight + 'dp'"></div>
+</body>
+</template>

@@ -1,0 +1,23 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-ventana.rml"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- A message and its button or two. -->
+<div>
+    <template src="marco-ventana">
+        <!-- The game cuts the message in two rows wherever its own letters end; here it runs on and wraps by words. -->
+        <div class="mensaje" data-style-left="(frameLeft + 8) + 'dp'" data-style-top="(frameTop + 24) + 'dp'"
+             data-style-width="(frameWidth - 16) + 'dp'" data-style-height="(boxButton0Top - frameTop - 27) + 'dp'">
+            <p><span data-for="line : boxLines">{{line.text}}</span></p>
+        </div>
+        <div data-alias-button="boxButton0" data-style-left="boxButton0Left + 'dp'"
+             data-style-top="boxButton0Top + 'dp'"><template src="boton-ventana"/></div>
+        <div data-if="boxButtonCount > 1" data-alias-button="boxButton1" data-style-left="boxButton1Left + 'dp'"
+             data-style-top="boxButton1Top + 'dp'"><template src="boton-ventana"/></div>
+    </template>
+</div>
+</body>
+</rml>

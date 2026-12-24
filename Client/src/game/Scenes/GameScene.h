@@ -18,6 +18,7 @@
 #include "Kernel/SceneId.h"
 #include "Terrain/TerrainPickingSegment.h"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -27,6 +28,11 @@
 // but does not interrupt the phases after MoveHero. The poses are global across scenes. The services or families not
 // ported yet return their boundary after keeping the prefix. Contract: research 06, «La entrada al mundo», «El paso del
 // juego» and «El dibujo del juego».
+namespace Client::GameGui
+{
+enum class TooltipDocument : std::uint8_t;
+} // namespace Client::GameGui
+
 namespace Client::Models
 {
 class IModelLibrary;
@@ -36,6 +42,11 @@ namespace Client::Session
 {
 struct RuntimeStates;
 } // namespace Client::Session
+
+namespace Client::Ui
+{
+struct TooltipPorts;
+} // namespace Client::Ui
 
 namespace Client::Scenes
 {
@@ -106,6 +117,12 @@ public:
     // The mouse segment the last draw left (0x620480 into 0x7d366c0), for MoveHero's picking (CL7.4); empty before the
     // first.
     [[nodiscard]] const std::optional<Terrain::TerrainPickingSegment>& MouseRay() const;
+    // The tooltips' port the HUD gets: with a GUI host, from Enter to Leave.
+    [[nodiscard]] const Ui::TooltipPorts& TooltipPort() const;
+    // The tooltips' documents opened again with those of `documents`, for a test to draw through the port while no
+    // piece of the game shows a box yet.
+    [[nodiscard]] Core::Expected<void, std::string>
+    OpenTheTooltips(std::span<const GameGui::TooltipDocument> documents);
 
 private:
     std::unique_ptr<GameFrame> m_frame;

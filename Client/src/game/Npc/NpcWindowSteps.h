@@ -58,7 +58,7 @@ void OpenTheKeypad(Kernel::WorldState& world, Crt::CrtRandom& random, std::int32
 
 // 0x5ed960, with the shop open (IsOpen(0x10000), its rand()). With 0x78abb09: the two repair-mode buttons (x + 0x19 and
 // x + 0x55, y + 0x16d), the repair-all one (x + 0x73), which sends C1 05 34 FF 00 in C3 without spending the click, and
-// 0x5b1570. Always, the close button in the inventory's corner (x + 0x19, y + 0x18b), which closes the inventory.
+// 0x5b1570. Always, the inventory's close button (its layout's npcClose), which closes the inventory.
 [[nodiscard]] Core::Expected<void, std::string> StepTheNpcShop(const Ui::GameUiContext& context,
                                                                Ui::PanelRegistry& panels, NpcWindowState& npc,
                                                                const Items::ItemsState& items);
@@ -71,16 +71,17 @@ void OpenTheKeypad(Kernel::WorldState& world, Crt::CrtRandom& random, std::int32
 PriceTheRepairOfEverything(Kernel::WorldState& world, NpcWindowState& npc, const Items::ItemsState& items,
                            Crt::CrtRandom& random, const Tables::ItemTable* itemTable);
 
-// 0x5ea060, with the warehouse open: the first of the four buttons (x + 0x1a, 0x4c and 0x7e at y + 0x186, and x + 0xd7
-// at y + 0x18b, of 0x18 × 0x18) under the mouse; with the click, it spends it and 0x19 sounds. 0 and 1: dialog 0x73 to
+// 0x5ea060, with the warehouse open: the first of the four buttons (x + 0x1a, 0x4c and 0x7e at y + 0x186, of
+// 0x18 × 0x18, and the inventory's close button, its layout's npcClose, which the original writes as the warehouse's
+// x + 0xd7) under the mouse; with the click, it spends it and 0x19 sounds. 0 and 1: dialog 0x73 to
 // deposit or withdraw zen (0x78abacc), the text fields at 0 and the numeric field; 2: the shuffled keypad and
 // 0x78abb20 at 4, or 3 with the lock (0x6c932f); 3: close the warehouse.
 [[nodiscard]] Core::Expected<void, std::string> StepTheWarehouse(const Ui::GameUiContext& context,
                                                                  Ui::PanelRegistry& panels);
 
 // 0x5fe610, with the chaos box open: the mix button (x + 0x4b, y + 300, of 0x2c × 0x20) with 0x7d2dc80 at 0 uses the
-// mix kind (0x7d2dc98) that 0x5fd4f0 builds and its price (0x7d2dca0) from the drawing; the close button in the
-// inventory's corner closes the box.
+// mix kind (0x7d2dc98) that 0x5fd4f0 builds and its price (0x7d2dca0) from the drawing; the inventory's close
+// button (its layout's npcClose) closes the box.
 [[nodiscard]] Core::Expected<void, std::string> StepTheChaosBox(const Ui::GameUiContext& context,
                                                                 Ui::PanelRegistry& panels,
                                                                 const ChaosMix::ChaosMixState& mix,

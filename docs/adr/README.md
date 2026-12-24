@@ -134,3 +134,4 @@ Numbers 0023 to 0025 are taken by open branches (the refactor's module architect
 | [0035](0035-gpu-skinning.md) | GPU skinning: both backends skin animated models in their vertex shaders | accepted as the GPU skinning spec's design, approach A chosen by Emanuel (2026-12-11); builds on [0034](0034-sdl-gpu-backend.md) |
 | [0036](0036-rmlui.md) | RmlUi in the Engine library | accepted as the first step of the interface-as-data spec (2026-12-12); amends [0028](0028-shared-library-modules.md) |
 | [0037](0037-audio-miniaudio.md) | Audio with miniaudio, played through SDL's audio device | accepted, the route chosen by Emanuel (2026-12-12); replaces [0021](0021-audio-sdl3.md)'s library and amends [0028](0028-shared-library-modules.md) |
+| [0038](0038-skin-art-png.md) | A skin's art is PNG, through stb_image | accepted as step 5 of the interface-as-data spec (2026-12-14); amends [0028](0028-shared-library-modules.md) |

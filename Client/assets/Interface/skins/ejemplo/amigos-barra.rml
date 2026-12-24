@@ -1,0 +1,18 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+</head>
+<body data-model="oldWindows">
+<!-- What changes in the bar's button "Amigos" (barra-fondo.rml), between the bar's layers: its gold ring with the window
+     open, the button lit up while a chat waits (it blinks) and the envelope of a letter in its socket. -->
+<div data-if="iconsFriendsOpen || iconsManLit" data-style-left="iconsLeft + 'dp'" data-style-top="iconsTop + 'dp'">
+    <img data-if="!iconsManLit" class="barra-boton" src="boton-abierto.png"/>
+    <img data-if="iconsManLit" class="barra-boton" src="boton-avisa.png"/>
+    <img class="barra-carta" src="carta.png"/>
+    <div class="letra barra-nombre" data-class-espera="iconsManLit">Amigos</div>
+</div>
+<div data-if="iconsLetterShown" data-style-left="iconsLeft + 'dp'" data-style-top="iconsTop + 'dp'">
+    <img class="barra-carta" src="carta-nueva.png"/>
+</div>
+</body>
+</rml>

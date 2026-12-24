@@ -18,17 +18,20 @@
 #include "support/RecordingSink.h"
 #include "support/TemporaryFolder.h"
 
+#include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <ios>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <set>
@@ -111,6 +114,27 @@ body { width: 100dp; height: 100dp; }
 </style></head>
 <body><div id="stone"></div></body>
 </rml>)";
+
+constexpr std::string_view PngDocument = R"(<rml>
+<head><style>
+body { width: 100dp; height: 100dp; }
+#cuadro { display: block; width: 40dp; height: 10dp; }
+</style></head>
+<body><img id="cuadro" src="cuadro.png"/></body>
+</rml>)";
+
+// The picture with its width only.
+constexpr std::string_view WidthOnlyDocument = R"(<rml>
+<head><style>
+body { width: 100dp; height: 100dp; }
+#cuadro { display: block; width: 40dp; }
+</style></head>
+<body><img id="cuadro" src="cuadro.png"/></body>
+</rml>)";
+
+// estado's document with the test skin propia's picture, which the folder may not have.
+constexpr std::string_view Picture =
+    R"(<img src="cuadro.png" style="position: absolute; left: 130dp; top: 10dp; width: 40dp; height: 10dp;"/>)";
 
 // A window that links a template (a season1 template, as the guild's `s1-boton`) and draws a cyan square from it.
 constexpr std::string_view TemplateDocument = R"(<rml>
@@ -371,6 +395,25 @@ TEST_F(GuiDevToolsTest, SavingTheArtReloadsIt)
     EXPECT_TRUE(m_store.Find(*texture).has_value());
 }
 
+TEST_F(GuiDevToolsTest, SavingASkinsPngReloadsIt)
+{
+    WriteFile(m_skinsRoot.Path() / "skins/season1/png.rml", PngDocument);
+    std::filesystem::copy_file(std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins/propia/cuadro.png",
+                               m_skinsRoot.Path() / "skins/season1/cuadro.png");
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenDocument("skins/season1/png.rml");
+    Draw(window);
+    ASSERT_EQ(m_store.loadCalls, 1);
+    m_tools->Poll();
+
+    const std::filesystem::path art = m_skinsRoot.Path() / "skins/season1/cuadro.png";
+    std::filesystem::last_write_time(art, std::filesystem::last_write_time(art) + 1s);
+    PollASecondLater();
+    Draw(window);
+
+    EXPECT_EQ(m_store.loadCalls, 2);
+}
+
 TEST_F(GuiDevToolsTest, TheFilesAreLookedAtOnceASecond)
 {
     ASSERT_NO_FATAL_FAILURE(Start());
@@ -497,5 +540,347 @@ TEST_F(GuiDevToolsTest, AReopenedWindowKeepsTheDebuggerItShows)
     EXPECT_GT(shown, m_list.Commands().size());
 }
 
+// A skin "mia" whose estado shows its own cuadro.png.
+class GuiDevToolsPictureTest : public GuiDevToolsTest
+{
+protected:
+    void SetUp() override
+    {
+        GuiDevToolsTest::SetUp();
+        WriteFile(Mia() / "estado.rml", Estado(std::format("{}{}", NewBox, Picture)));
+        WriteFile(Mia() / "comun.rcss", Style("#ff0000"));
+    }
+
+    [[nodiscard]] std::filesystem::path Mia() const
+    {
+        return m_skinsRoot.Path() / "skins/mia";
+    }
+
+    static std::filesystem::path GoodPicture()
+    {
+        return std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins/propia/cuadro.png";
+    }
+
+    // Whether the window draws with the 4 x 1 picture.
+    bool DrawsThePicture(WindowId window)
+    {
+        return PictureSize(window).has_value();
+    }
+
+    // The width and height the window draws the 4 x 1 picture at; none if it does not draw it.
+    std::optional<glm::vec2> PictureSize(WindowId window)
+    {
+        Draw(window);
+        for (const Render::GuiDrawCommand& command : m_list.Commands())
+        {
+            const auto texture = command.texture.has_value() ? m_store.Find(*command.texture) : std::nullopt;
+            if (!texture.has_value() || texture->texture.textureWidth != 4 || texture->texture.textureHeight != 1)
+            {
+                continue;
+            }
+            glm::vec2 lowest(m_list.Vertices(command.mesh).front().position);
+            glm::vec2 highest = lowest;
+            for (const Render::GuiVertex& vertex : m_list.Vertices(command.mesh))
+            {
+                lowest = glm::min(lowest, glm::vec2(vertex.position));
+                highest = glm::max(highest, glm::vec2(vertex.position));
+            }
+            return highest - lowest;
+        }
+        return std::nullopt;
+    }
+};
+
+TEST_F(GuiDevToolsPictureTest, APictureAddedLaterIsReadOnCtrlR)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_FALSE(ColorsOf(window).contains(Added));
+    std::filesystem::copy_file(GoodPicture(), Mia() / "cuadro.png");
+
+    m_tools->ReloadAll();
+
+    EXPECT_TRUE(ColorsOf(window).contains(Added));
+    EXPECT_TRUE(DrawsThePicture(window));
+}
+
+TEST_F(GuiDevToolsPictureTest, APictureSavedBrokenAndThenWellComesBack)
+{
+    std::filesystem::copy_file(GoodPicture(), Mia() / "cuadro.png");
+    std::ifstream file(GoodPicture(), std::ios::binary);
+    const std::string good{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_TRUE(DrawsThePicture(window));
+    m_tools->Poll();
+
+    Save("skins/mia/cuadro.png", "half a picture");
+    PollASecondLater();
+    const bool broken = !DrawsThePicture(window);
+    Save("skins/mia/cuadro.png", good);
+    PollASecondLater();
+
+    EXPECT_TRUE(broken);
+    EXPECT_TRUE(DrawsThePicture(window));
+}
+
+TEST_F(GuiDevToolsPictureTest, APictureStillMissingOpensSeason1AgainAndSaysSo)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_EQ(LinesWith("skins/mia/estado.rml", Season1Estado), 1u);
+
+    m_tools->ReloadAll();
+
+    EXPECT_FALSE(ColorsOf(window).contains(Added));
+    EXPECT_EQ(LinesWith("skins/mia/estado.rml", Season1Estado), 2u);
+}
+
+TEST_F(GuiDevToolsPictureTest, APictureAddedLaterBringsTheSkinBack)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_FALSE(ColorsOf(window).contains(Added));
+    m_tools->Poll();
+
+    std::filesystem::copy_file(GoodPicture(), Mia() / "cuadro.png");
+    PollASecondLater();
+
+    EXPECT_TRUE(ColorsOf(window).contains(Added));
+    EXPECT_TRUE(DrawsThePicture(window));
+}
+
+// Two windows that lack the same picture: the engine keeps one owner of each source, the last that asked.
+TEST_F(GuiDevToolsPictureTest, APictureSeveralFallenWindowsLackBringsThemAllBack)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId first = OpenEstado();
+    const WindowId second = OpenEstado();
+    m_tools->Poll();
+
+    std::filesystem::copy_file(GoodPicture(), Mia() / "cuadro.png");
+    PollASecondLater();
+
+    EXPECT_TRUE(DrawsThePicture(first));
+    EXPECT_TRUE(DrawsThePicture(second));
+}
+
+TEST_F(GuiDevToolsPictureTest, APictureAClosedWindowAskedForLastStillBringsTheOtherBack)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId first = OpenEstado();
+    m_host->Close(OpenEstado());
+    m_tools->Poll();
+
+    std::filesystem::copy_file(GoodPicture(), Mia() / "cuadro.png");
+    PollASecondLater();
+
+    EXPECT_TRUE(DrawsThePicture(first));
+}
+
+// A window that stays open (a document opened by its path) with a picture that takes its height from the PNG.
+TEST_F(GuiDevToolsPictureTest, APictureAddedLaterTakesItsSizeFromThePng)
+{
+    WriteFile(m_skinsRoot.Path() / "skins/season1/png.rml", WidthOnlyDocument);
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenDocument("skins/season1/png.rml");
+    Draw(window);
+    m_tools->Poll();
+
+    std::filesystem::copy_file(GoodPicture(), m_skinsRoot.Path() / "skins/season1/cuadro.png");
+    PollASecondLater();
+
+    EXPECT_EQ(PictureSize(window), (glm::vec2{40.0f, 10.0f}));
+}
+
+TEST_F(GuiDevToolsPictureTest, AMendedPictureIsNotReadAgainByTheNextWindow)
+{
+    WriteFile(m_skinsRoot.Path() / "skins/season1/png.rml", PngDocument);
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenDocument("skins/season1/png.rml");
+    Draw(window);
+    m_tools->Poll();
+    std::filesystem::copy_file(GoodPicture(), m_skinsRoot.Path() / "skins/season1/cuadro.png");
+    PollASecondLater();
+    ASSERT_TRUE(DrawsThePicture(window));
+    const int loads = m_store.loadCalls;
+
+    static_cast<void>(OpenDocument(Season1Otra));
+
+    ASSERT_TRUE(DrawsThePicture(window));
+    EXPECT_EQ(m_store.loadCalls, loads);
+}
+
+// A capa document of the skin, its zone `top` dp down, that draws `picture` of its own folder.
+std::string CapaWithPicture(std::string_view picture, int top)
+{
+    return std::format(R"rml(<rml>
+<head><link type="text/rcss" href="capas.rcss"/></head>
+<body data-model="capas"><img src="{}"/><div style="left: 30dp; top: {}dp;" mu-zone="capa"></div></body>
+</rml>)rml",
+                       picture, top);
+}
+
+// A capa document with its zone `top` dp down, and no picture.
+std::string CapaWithZone(int top)
+{
+    return std::format(R"rml(<rml>
+<head><link type="text/rcss" href="capas.rcss"/></head>
+<body data-model="capas"><div style="left: 30dp; top: {}dp;" mu-zone="capa"></div></body>
+</rml>)rml",
+                       top);
+}
+
+// The test skins' capa windows (data/skins), a set of three that passes every press. rota's capa-1 is a syntax error,
+// so its set is season1's; parcial's capa-2 is at (30, 40) dp and season1's at (30, 10).
+class GuiDevToolsSetTest : public GuiDevToolsTest
+{
+protected:
+    static constexpr std::array<std::string_view, 3> Capas{"capa-1", "capa-2", "capa-3"};
+    static constexpr glm::vec2 Season1sCapa2{35.0f, 15.0f};
+    static constexpr glm::vec2 SkinsCapa2{35.0f, 45.0f};
+
+    void SetUp() override
+    {
+        GuiDevToolsTest::SetUp();
+        m_capas.Zone("capa");
+        std::filesystem::copy(std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins", m_skinsRoot.Path() / "skins",
+                              std::filesystem::copy_options::recursive | std::filesystem::copy_options::skip_existing);
+    }
+
+    std::vector<WindowId> OpenCapas()
+    {
+        auto set = m_host->OpenSet(Capas, m_capas, GuiInput::Passes);
+        EXPECT_TRUE(set.HasValue()) << (set.HasValue() ? "" : set.Error());
+        return set.HasValue() ? set.Value() : std::vector<WindowId>{};
+    }
+
+    // Whether the mouse at `pixel` is in the zone of the window.
+    bool InCapa(WindowId window, glm::vec2 pixel)
+    {
+        m_host->Update();
+        m_host->Render(window, Render::ScreenLayout::For(Render::ReferenceScreen).Transform(Render::Canvas::Center),
+                       m_list);
+        static_cast<void>(m_host->MouseMove(pixel));
+        return m_host->InZone(window, "capa");
+    }
+
+    GuiModel m_capas{"capas"};
+};
+
+TEST_F(GuiDevToolsSetTest, MendingAMemberBringsTheSetBack)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("rota"));
+    const std::vector<WindowId> set = OpenCapas();
+    ASSERT_EQ(set.size(), 3u);
+    ASSERT_TRUE(InCapa(set[1], Season1sCapa2));
+    m_tools->Poll();
+
+    Save("skins/rota/capa-1.rml",
+         std::string_view(R"(<rml><head><link type="text/rcss" href="capas.rcss"/></head>)"
+                          R"(<body data-model="capas"><div mu-zone="capa"></div></body></rml>)"));
+    PollASecondLater();
+
+    EXPECT_TRUE(InCapa(set[1], SkinsCapa2));
+    EXPECT_FALSE(InCapa(set[1], Season1sCapa2));
+}
+
+// The set stops at its first member that fails, so the next member's picture is first asked for in a reopen: a look
+// between the two pictures still has to see the second one arrive.
+TEST_F(GuiDevToolsSetTest, APictureAddedAfterTheOthersBringsTheSetBack)
+{
+    const std::filesystem::path mia = m_skinsRoot.Path() / "skins/mia";
+    std::filesystem::copy(m_skinsRoot.Path() / "skins/parcial", mia, std::filesystem::copy_options::recursive);
+    WriteFile(mia / "capa-1.rml", CapaWithPicture("a.png", 10));
+    WriteFile(mia / "capa-2.rml", CapaWithPicture("b.png", 40));
+    const std::filesystem::path picture = std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins/propia/cuadro.png";
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const std::vector<WindowId> set = OpenCapas();
+    ASSERT_EQ(set.size(), 3u);
+    ASSERT_TRUE(InCapa(set[1], Season1sCapa2));
+    m_tools->Poll();
+
+    std::filesystem::copy_file(picture, mia / "a.png");
+    PollASecondLater();
+    ASSERT_TRUE(InCapa(set[1], Season1sCapa2));
+    std::filesystem::copy_file(picture, mia / "b.png");
+    PollASecondLater();
+
+    EXPECT_TRUE(InCapa(set[1], SkinsCapa2));
+    const std::size_t reopens = LinesWith("changed", "reopens");
+    PollASecondLater();
+    EXPECT_EQ(LinesWith("changed", "reopens"), reopens) << "a set that is back does not reopen again";
+}
+
+// A set that falls back warns once each time it loads, so the warnings count its loads. Every member reopens for
+// Ctrl+R, and Reopen of one opens them all.
+TEST_F(GuiDevToolsSetTest, CtrlRLoadsASetOnce)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("rota"));
+    ASSERT_EQ(OpenCapas().size(), 3u);
+    ASSERT_EQ(LinesWith("open instead of skin", "rota"), 1u);
+
+    m_tools->ReloadAll();
+
+    EXPECT_EQ(LinesWith("open instead of skin", "rota"), 2u);
+    m_tools->ReloadAll();
+    EXPECT_EQ(LinesWith("open instead of skin", "rota"), 3u) << "and once more the next time";
+}
+
+// Every member reads the style sheet.
+TEST_F(GuiDevToolsSetTest, ASavedFileOfTheWholeSetLoadsItOnce)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("rota"));
+    ASSERT_EQ(OpenCapas().size(), 3u);
+    m_tools->Poll();
+
+    Save("skins/season1/capas.rcss", "body { width: 200dp; height: 100dp; }\n"
+                                     "div { display: block; position: absolute; width: 10dp; height: 10dp; }\n");
+    PollASecondLater();
+
+    EXPECT_EQ(LinesWith("open instead of skin", "rota"), 2u);
+}
+
+// The set stops at its first member that fails, so the next member's document is first read in a reopen: mended before
+// the next look, it still has to be seen as changed.
+TEST_F(GuiDevToolsSetTest, ADocumentMendedBeforeTheNextLookBringsTheSetBack)
+{
+    const std::filesystem::path mia = m_skinsRoot.Path() / "skins/mia";
+    std::filesystem::copy(m_skinsRoot.Path() / "skins/parcial", mia, std::filesystem::copy_options::recursive);
+    WriteFile(mia / "capa-1.rml", BrokenDocument);
+    WriteFile(mia / "capa-2.rml", BrokenDocument);
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const std::vector<WindowId> set = OpenCapas();
+    ASSERT_EQ(set.size(), 3u);
+    m_tools->Poll();
+    Save("skins/mia/capa-1.rml", CapaWithZone(10));
+    PollASecondLater();
+    ASSERT_TRUE(InCapa(set[1], Season1sCapa2));
+
+    Save("skins/mia/capa-2.rml", CapaWithZone(40));
+    PollASecondLater();
+
+    EXPECT_TRUE(InCapa(set[1], SkinsCapa2));
+}
+
+TEST_F(GuiDevToolsSetTest, AStyleThatLetsTheMouseInTakesTheSetToSeason1)
+{
+    const std::filesystem::path skins = m_skinsRoot.Path() / "skins";
+    std::filesystem::copy(skins / "parcial", skins / "mia", std::filesystem::copy_options::recursive);
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const std::vector<WindowId> set = OpenCapas();
+    ASSERT_EQ(set.size(), 3u);
+    ASSERT_TRUE(InCapa(set[1], SkinsCapa2));
+    m_tools->Poll();
+
+    Save("skins/mia/capas.rcss", "body { width: 200dp; height: 100dp; pointer-events: none; }\n"
+                                 "div { display: block; position: absolute; width: 10dp; height: 10dp; }\n"
+                                 "div { pointer-events: auto; }\n");
+    PollASecondLater();
+
+    EXPECT_TRUE(InCapa(set[1], Season1sCapa2));
+    EXPECT_FALSE(InCapa(set[1], SkinsCapa2));
+    EXPECT_EQ(LinesWith("skins/mia/capas.rcss", "pointer-events"), 1u);
+}
 } // namespace
 } // namespace Client::Gui
