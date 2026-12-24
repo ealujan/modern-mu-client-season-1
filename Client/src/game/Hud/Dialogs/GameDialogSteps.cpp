@@ -607,7 +607,8 @@ bool OverTheWarningButton(const Ui::GameUiContext& context, const ModuleStates& 
 }
 
 // 0x6282dc..0x62843f: the two yes/no buttons. Each starts at its state (1 and 3) and, hovered, adds 1 and, with the
-// click, stays chosen. In 0xa8, the third (0x7d36908, stateless) with the mouse and the click sets the first to 2
+// click, stays chosen. The first button that holds the press takes it, so a skin that puts two over each other answers
+// once. In 0xa8, the third (0x7d36908, stateless) with the mouse and the click sets the first to 2
 // (0x6283a1..0x628409). Then the click and the button down at 0 and, with Esc, the second at 1 (at 2 in 0xa8,
 // 0x62841e). It returns each one's choice: 0 the yes, 1 the no, 2 0xa8's third and −1 nothing.
 std::array<std::int32_t, 2> StepTheWarningButtons(const Ui::GameUiContext& context, const ModuleStates& states,
@@ -617,19 +618,20 @@ std::array<std::int32_t, 2> StepTheWarningButtons(const Ui::GameUiContext& conte
     const std::int32_t id = context.world.Dialogs().current;
     const std::int32_t top = id == Ui::ServerTimeDialog ? ServerTimeButtonsY : WarningButtonsY;
     std::array<std::int32_t, 2> chosen{-1, -1};
+    bool press = context.world.Mouse().pendingClick;
     for (std::size_t index = 0; index < chosen.size(); ++index)
     {
         Ui::DialogButton& button = box.buttons[index];
         button.state = static_cast<std::int32_t>(1 + 2 * index);
         if (!OverTheWarningButton(context, states, static_cast<int>(index), button, top))
             continue;
-        if (context.world.Mouse().pendingClick)
+        if (press)
             chosen[index] = static_cast<std::int32_t>(index);
+        press = false;
         ++button.state;
     }
-    if (id == Ui::ItemNameWithLuckDialog &&
-        OverTheWarningButton(context, states, Ui::LuckThirdZone, box.thirdButton, top) &&
-        context.world.Mouse().pendingClick)
+    if (press && id == Ui::ItemNameWithLuckDialog &&
+        OverTheWarningButton(context, states, Ui::LuckThirdZone, box.thirdButton, top))
         chosen[0] = ThirdChoice;
     context.world.Mouse().pendingClick = false;
     context.world.Mouse().leftHeld = false;
