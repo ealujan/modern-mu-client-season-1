@@ -1,19 +1,9 @@
 name: World editor
 
 on:
+  # Every PR: main requires this workflow's Linux check, so a PR of documents alone needs it too. What it changes decides
+  # whether it builds (the step "What builds this PR").
   pull_request:
-    paths:
-      - 'Client/src/editor/**'
-      - 'Client/src/engine/**'
-      - 'Client/src/game/**'
-      - 'Client/tests/editor/**'
-      - 'Client/CMakeLists.txt'
-      - 'Client/tests/CMakeLists.txt'
-      - 'CMakeLists.txt'
-      - 'CMakePresets.json'
-      - 'cmake/**'
-      - 'vcpkg.json'
-      - '.github/workflows/editor.yml'
   push:
     branches: [main]
     paths:
@@ -65,7 +55,8 @@ jobs:
       - uses: actions/checkout@v7
 
       # As in ci.yml: a PR with another open PR stacked on it does not build, the top of the stack builds its code. The
-      # job still ends green, so the required check reports. A stacked PR labeled full-ci builds anyway.
+      # job still ends green, so the required check reports. A stacked PR labeled full-ci builds anyway. Neither does a PR
+      # that changes nothing the editor is made of.
       - name: What builds this PR
         id: scope
         shell: bash
@@ -87,6 +78,19 @@ jobs:
               fi
             else
               echo "::warning::Could not read the PRs stacked on this one, so this one builds"
+            fi
+          fi
+          # The paths of `push`, above. A PR of more than 3000 files has more than the API lists: it builds.
+          if [ "$build" = true ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            editor='^(Client/(src/(editor|engine|game)|tests/editor)/|cmake/|(Client/(tests/)?)?CMakeLists\.txt$|CMakePresets\.json$|vcpkg\.json$|\.github/workflows/editor\.yml$)'
+            if files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100" \
+              --jq '.[] | .filename, (.previous_filename // empty)')"; then
+              if [ "$(wc -l <<< "$files")" -lt 3000 ] && ! grep -qE "$editor" <<< "$files"; then
+                build=false
+                echo "No file of the editor's or of what it links changes"
+              fi
+            else
+              echo "::warning::Could not read this PR's files, so it builds"
             fi
           fi
           echo "build=$build" | tee -a "$GITHUB_OUTPUT"
