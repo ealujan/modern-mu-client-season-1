@@ -556,6 +556,21 @@ inline std::vector<WindowSet> WindowSets()
     family(DuelDocuments);
     family(GuildDocuments);
     family(OldWindowDocumentNames);
+    family(ChatLogDocuments);
+    family(ChatInputDocuments);
+    // The messages' two, each a set of its own.
+    for (std::size_t at = 0; at < MessageDocuments.size(); ++at)
+        family(std::span(MessageDocuments).subspan(at, 1));
+    family(HeroNoticeDocuments);
+    family(SlidesDocuments);
+    // The bubbles and the shop signs stand over the heads, in the area's pixels.
+    sets.push_back({.documents = {BubblesDocuments.front()}, .units = Gui::GuiUnits::AreaPixels});
+    sets.push_back({.documents = {ShopSignsDocuments.front()}, .units = Gui::GuiUnits::AreaPixels});
+    // The HUD's dialogs are one set; the panels' dialog and the /move window open apart (DialogWindows::Open).
+    constexpr auto PanelDocument = static_cast<std::size_t>(Ui::DialogLayer::Panels);
+    family(std::span(DialogDocumentNames).first(PanelDocument));
+    family(std::span(DialogDocumentNames).subspan(PanelDocument, 1));
+    sets.push_back({.documents = {MoveDocumentName}});
     // The front end's: one document a window (LoginWindows, SelectionWindows, LoadingWindows).
     for (const std::string_view document : {"entrada", "servidores", "barra-entrada", "creditos", "menu", "aviso",
                                             "seleccion", "crear-fondo", "crear", "globos-seleccion"})
