@@ -1,0 +1,13 @@
+<rml>
+<head>
+    <link type="text/rcss" href="barra.rcss"/>
+</head>
+<body data-model="bar">
+<!-- 20. 0x5a9290: the two dragons with the alpha blend, the right one mirrored, then the bar's three pieces with none. -->
+<mu-img id="dragon-left" data-if="dragons" src="Data/Interface/Menu04.tga" mode="alpha" rect="0 0 108 45"/>
+<mu-img id="dragon-right" data-if="dragons" src="Data/Interface/Menu04.tga" mode="alpha" rect="108 0 -108 45"/>
+<mu-img id="bar-left" src="Data/Interface/Menu01_new.jpg" mode="opaque" rect="0 0 256 48"/>
+<mu-img id="bar-middle" src="Data/Interface/Menu02.jpg" mode="opaque" rect="0 0 128 48"/>
+<mu-img id="bar-right" src="Data/Interface/Menu03_new.jpg" mode="opaque" rect="0 0 256 48"/>
+</body>
+</rml>

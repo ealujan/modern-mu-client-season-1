@@ -40,11 +40,15 @@ namespace Client::Hud
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheCommandsWindow(const Ui::GameUiContext& context,
                                                                                const ModuleStates& states);
 
+// The window's corner and layout come from `ports` (the documents' place, asked once the title and buttons are
+// filled), or are today's. The fill keeps the ported reads and writes in their order, hands the view to `ports->show`
+// where the document draws it (comandos.rml).
 // 0x40a650, from 0x5f7440 (0x5f75fa): with +4 at 1, the corner at (0x1c2, 0), the background (0x5ee220), the title
 // (text 938), the eleven buttons (Message_box, the chosen one in gray), the close button with its help (text 927 with
 // "D"), the commands' names centered with their checkbox (0x463090), the big font, the chosen player's card with their
 // name (0x40aa80..0x40abd8), the chosen command's notice by its state and the blend without alpha at the end.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& context,
+                                                                               const CommandsPorts* ports = nullptr);
 
 // 0x573f85..0x574bd5 (/guild outside Chaos Castle, CL9 milestone 8): with a guild, notice 255; otherwise, the chosen
 // one or the one in front (Social::TheOneToAsk) and, with the world loaded, 0x78aba40 with their key, the C1 05 50

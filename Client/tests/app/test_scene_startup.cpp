@@ -27,6 +27,7 @@ using Client::App::ClientConfig;
 using Client::App::FontFactory;
 using Client::App::FontFiles;
 using Client::App::ReadSceneStartup;
+using Client::App::SizedFontFactory;
 using Client::App::SystemFontSearch;
 using Client::Core::Log;
 using Client::Core::LogLevel;
@@ -65,6 +66,19 @@ TEST(SceneStartupTest, TheFactorysErrorNamesTheConfigsFile)
     const auto factory = FontFactory(config, FontFiles{.regular = "no-esta-la-fuente.ttf", .bold = std::nullopt});
 
     const auto opened = factory(Client::Render::ScreenLayout::For({640, 480}));
+
+    ASSERT_FALSE(opened.HasValue());
+    EXPECT_NE(opened.Error().find("no-esta-la-fuente.ttf"), std::string::npos) << opened.Error();
+}
+
+// mu-letter-size's fonts are the same files: one that does not open names the file the player gave too.
+TEST(SceneStartupTest, TheSizedFactorysErrorNamesTheConfigsFile)
+{
+    ClientConfig config;
+    config.fontFile = "no-esta-la-fuente.ttf";
+    const auto factory = SizedFontFactory(config, FontFiles{.regular = "no-esta-la-fuente.ttf", .bold = std::nullopt});
+
+    const auto opened = factory(21);
 
     ASSERT_FALSE(opened.HasValue());
     EXPECT_NE(opened.Error().find("no-esta-la-fuente.ttf"), std::string::npos) << opened.Error();

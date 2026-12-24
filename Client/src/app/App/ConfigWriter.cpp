@@ -269,7 +269,12 @@ Core::Expected<std::string, std::string> ReadWhole(const std::filesystem::path& 
     {
         return std::string();
     }
-    std::ifstream in(file, std::ios::binary);
+    // A folder opens as a stream on some systems, and reading it throws.
+    std::ifstream in;
+    if (std::filesystem::is_regular_file(file, error))
+    {
+        in.open(file, std::ios::binary);
+    }
     if (!in.is_open())
     {
         return Unexpected(std::format("cannot read {}", Core::PathText(file)));

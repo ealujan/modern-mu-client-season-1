@@ -2,14 +2,15 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "FrontEnd/LoadingViews.h"
+#include "Gui/LoadingWindows.h"
 #include "Input/InputState.h"
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Movement/GameMovementState.h"
-#include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
-#include "Render/TextureSlot.h"
+#include "Render/ScreenLayout.h"
 #include "Render/UiImage.h"
 #include "Assets/SceneTextures.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -19,31 +20,14 @@
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 
-#include <array>
-#include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace Client::Scenes
 {
 namespace
 {
-// 0x640c10's mosaic in 800 × 600: LSBg01 top left (400 × 512), 02 top right, 03 bottom left (400 × 88, at y = 512)
-// and 04 bottom right.
-struct Tile
-{
-    std::uint16_t slot = 0;
-    int x = 0;
-    int y = 0;
-    int width = 0;
-    int height = 0;
-};
-constexpr std::array<Tile, 4> Tiles = {{
-    {0x71e, 0, 0, 400, 512},
-    {0x71f, 400, 0, 400, 512},
-    {0x720, 0, 512, 400, 88},
-    {0x721, 400, 512, 400, 88},
-}};
 constexpr int MosaicWidth = 800;
 constexpr int MosaicHeight = 600;
 } // namespace
@@ -80,7 +64,20 @@ Core::Expected<void, std::string> WorldLoadingScene::Enter()
     }
     // 0x635980, before the textures.
     m_context.world->LoadingOnceFlag() = 1;
-    return m_textures.Load(m_context.dataRoot);
+    // The set stays loaded for the original's texture slots and the characterization `state` column; the document
+    // draws from the GUI's own copy of the art.
+    auto loaded = m_textures.Load(m_context.dataRoot);
+    if (!loaded.HasValue())
+        return loaded;
+    if (m_context.gui != nullptr)
+    {
+        auto opened = GameGui::LoadingWindows::OpenWorldLoading(*m_context.gui);
+        if (opened.HasValue())
+            m_window = std::move(opened).Value();
+        else
+            m_context.log.Warning("el documento de la carga del mundo no abre: {}", opened.Error());
+    }
+    return loaded;
 }
 
 void WorldLoadingScene::Step(const Input::InputState& /*input*/)
@@ -88,30 +85,33 @@ void WorldLoadingScene::Step(const Input::InputState& /*input*/)
     m_done = m_drawn;
 }
 
-// The 800 × 600 design on the center canvas, with black beside it (ADR 0031).
+FrontEnd::WorldLoadingView WorldLoadingScene::View(Core::PixelSize screen) const
+{
+    return FrontEnd::WorldLoadingView{.scaleX = Render::DesignScale(screen.width, MosaicWidth),
+                                      .scaleY = Render::DesignScale(screen.height, MosaicHeight)};
+}
+
+// The 800 × 600 design on the center canvas, with black beside it (ADR 0031): the document draws it between two
+// flushes.
 void WorldLoadingScene::Render(Render::Frame::SceneCanvas& canvas)
 {
-    const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
-    const Core::PixelSize screen = canvas.sprites.Screen();
-    canvas.sprites.SetBlend(Render::BlendMode::Alpha);
-    for (const Tile& tile : Tiles)
+    if (m_window != nullptr)
     {
-        const Assets::TextureBufferSize buffer = m_textures.BufferSize(Render::TextureSlot{tile.slot});
-        canvas.sprites.Image(Render::UiImage{.slot = Render::TextureSlot{tile.slot},
-                                             .x = tile.x,
-                                             .y = tile.y,
-                                             .width = tile.width,
-                                             .height = tile.height,
-                                             .textureWidth = static_cast<float>(buffer.width),
-                                             .textureHeight = static_cast<float>(buffer.height),
-                                             .scaleX = Render::DesignScale(screen.width, MosaicWidth),
-                                             .scaleY = Render::DesignScale(screen.height, MosaicHeight)});
+        const Render::CanvasTransform center =
+            Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Center);
+        m_window->Show(View(center.area), center);
+        canvas.flushSprites();
+        m_window->Draw(center, canvas.gui);
+        canvas.flushGui();
+        // What the ported drawing left for the next piece: the normal blend (0x620a00(1)).
+        canvas.sprites.SetBlend(Render::BlendMode::Alpha);
     }
     m_drawn = true;
 }
 
 void WorldLoadingScene::Leave()
 {
+    m_window.reset();
     m_textures.Release();
 }
 

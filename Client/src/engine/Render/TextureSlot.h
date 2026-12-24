@@ -48,8 +48,14 @@ inline constexpr TextureSlot FirstGuildSwatchTextureSlot{
 inline constexpr std::size_t GuildUnionMarkTextureSlotCount = 6;
 inline constexpr TextureSlot FirstGuildUnionMarkTextureSlot{static_cast<std::uint16_t>(
     OriginalTextureSlotCount + TextTextureSlotCount + GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount)};
+// The side of the squares the game paints into the three ranges above (marks, colors and alliance marks): 8 × 8
+// pixels, which engine/Gui reports as the size of a "game:<n>" source.
+inline constexpr std::int32_t GamePaintedTextureSide = 8;
+// The slots the game paints and a document may draw, "game:<n>": the guild marks up to the last alliance mark.
+inline constexpr std::size_t GamePaintedTextureSlotCount =
+    GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount + GuildUnionMarkTextureSlotCount;
 // The GUI's (engine/Gui), after the alliance marks: the images of the skins' documents, then the pages of mu-text's
-// cache, each in its own slot like the other ranges.
+// cache, each in its own slot like the other ranges, its premultiplied boxes and then its straight ones.
 inline constexpr std::size_t GuiImageTextureSlotCount = 1024;
 inline constexpr TextureSlot FirstGuiImageTextureSlot{
     static_cast<std::uint16_t>(OriginalTextureSlotCount + TextTextureSlotCount + GuildMarkTextureSlotCount +
@@ -57,8 +63,13 @@ inline constexpr TextureSlot FirstGuiImageTextureSlot{
 inline constexpr std::size_t GuiTextTextureSlotCount = 256;
 inline constexpr TextureSlot FirstGuiTextTextureSlot{
     static_cast<std::uint16_t>(FirstGuiImageTextureSlot.value + GuiImageTextureSlotCount)};
-inline constexpr std::size_t TextureSlotCount =
-    OriginalTextureSlotCount + TextTextureSlotCount + GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount +
-    GuildUnionMarkTextureSlotCount + GuiImageTextureSlotCount + GuiTextTextureSlotCount;
+// The same text boxes in straight colors, for a mu-text drawn with one of the ported 2D's blends.
+inline constexpr std::size_t GuiStraightTextTextureSlotCount = 256;
+inline constexpr TextureSlot FirstGuiStraightTextTextureSlot{
+    static_cast<std::uint16_t>(FirstGuiTextTextureSlot.value + GuiTextTextureSlotCount)};
+inline constexpr std::size_t TextureSlotCount = OriginalTextureSlotCount + TextTextureSlotCount +
+                                                GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount +
+                                                GuildUnionMarkTextureSlotCount + GuiImageTextureSlotCount +
+                                                GuiTextTextureSlotCount + GuiStraightTextTextureSlotCount;
 static_assert(TextureSlotCount < UnboundModelTextureSlot.value, "a slot number fits a TextureSlot");
 } // namespace Client::Render

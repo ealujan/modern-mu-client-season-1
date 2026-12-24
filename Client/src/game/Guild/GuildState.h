@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Kernel/GuildDirectory.h"
+#include "Kernel/WindowLayouts.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 
@@ -16,6 +17,64 @@
 // lists (phases 4 and 5), is in Guild/GuildWindow and Guild/GuildWindowTabs.
 namespace Client::Guild
 {
+struct GuildPorts;
+
+// The places of the guild window from its corner, in reference units (interface step 6, social Task 5): the step adds
+// them to the corner the last draw left and the draw writes the old controls' bases from them, so a skin that moves a
+// button moves its click. The defaults are the original's. A list's `top` is its base's y, its bottom edge (rectMode
+// 2). The tabs are where the step looks (every 0x34 from 0xf), not where the art stands (every 0x36).
+struct GuildLayout
+{
+    std::int32_t width = 0xbe;
+    std::int32_t height = 0x1b1;
+    Kernel::LayoutBox close{0x19, 0x18b, 0x18, 0x18};
+    std::array<Kernel::LayoutBox, 3> tabs{
+        {{0xf, 0x4b, 0x34, 0x10}, {0x43, 0x4b, 0x34, 0x10}, {0x77, 0x4b, 0x34, 0x10}}};
+    Kernel::LayoutBox memberList{0x10, 0x159, 0x9d, 0xeb};
+    // Assign, dismiss and kick.
+    std::array<Kernel::LayoutBox, 3> memberButtons{
+        {{0x12, 0x15e, 0x32, 0x12}, {0x46, 0x15e, 0x32, 0x12}, {0x7a, 0x15e, 0x32, 0x12}}};
+    // Written by tab 0's draw (0x6502a1) and tab 2's (Q-C1293: the union list hangs from the notice list's height).
+    Kernel::LayoutBox noticeList{0x1c, 0x154, 0x88, 0x50};
+    Kernel::LayoutBox unionList{0xf, 0x6e, 0xa0, 0x50};
+    // Leave, union leave and union kick.
+    std::array<Kernel::LayoutBox, 3> tabButtons{
+        {{0x46, 0x16a, 0x32, 0x12}, {0x46, 0x15e, 0x32, 0x12}, {0x46, 0xdc, 0x32, 0x12}}};
+
+    friend bool operator==(const GuildLayout&, const GuildLayout&) = default;
+};
+
+// Guild window 2's places from its corner.
+struct SecondGuildLayout
+{
+    std::int32_t width = 0xbe;
+    std::int32_t height = 0x1b1;
+    Kernel::LayoutBox close{0x19, 0x18b, 0x18, 0x18};
+    // 8 x 8 cells of 15 and 2 x 8 of 20.
+    Kernel::LayoutBox grid{50, 100, 120, 120};
+    Kernel::LayoutBox palette{15, 260, 160, 40};
+    Kernel::LayoutBox create{45, 90, 100, 20};
+    Kernel::LayoutBox mark{45, 114, 100, 20};
+    Kernel::LayoutBox next{97, 360, 50, 18};
+    Kernel::LayoutBox back{45, 360, 50, 18};
+    Kernel::LayoutBox nameField{0x3f, 0x3c, 0x46, 0xe};
+
+    friend bool operator==(const SecondGuildLayout&, const SecondGuildLayout&) = default;
+};
+
+// The positions window's places from its corner (the step looks at y + 0x29 where the draw paints y + 0x27).
+struct GuildPositionsLayout
+{
+    std::int32_t width = 0xd5;
+    std::int32_t height = 0xfa;
+    Kernel::LayoutBox assistant{0x14, 0x13, 0xaa, 0x14};
+    Kernel::LayoutBox battleMaster{0x14, 0x29, 0xaa, 0x14};
+    Kernel::LayoutBox ok{0x37, 0x75, 0x32, 0x12};
+    Kernel::LayoutBox cancel{0x6e, 0x75, 0x32, 0x12};
+
+    friend bool operator==(const GuildPositionsLayout&, const GuildPositionsLayout&) = default;
+};
+
 // A 0x14-byte element of the member list's deque (0x46c930): the click on its row flips +0 (0x46d3a0) and +4..+0x11
 // is the member's slot.
 struct GuildMemberRow
@@ -178,6 +237,7 @@ struct GuildWindowState
     std::array<Ui::OldButton, GuildTabButtonCount> tabButtons = GuildTabButtons();
     // +0x428: the panels' dialog it opened (what 0x6600d0 gave).
     std::uint32_t dialog = 0;
+    GuildLayout layout{};
 };
 
 // 0x654900: window 2's buttons (0x45ad80), in the order of their offsets, with the command and the Text.bmd text the
@@ -239,6 +299,7 @@ struct SecondGuildWindowState
     // +0x2a0 and +0x2a4: the panels' dialogs it opened (0x654f50 cancels them when it closes).
     std::uint32_t dialog2a0 = 0;
     std::uint32_t dialog2a4 = 0;
+    SecondGuildLayout layout{};
 };
 
 // The positions window (0x64e600 and 0x64f1c0, the hooks 0x6602b0 sets in the panels' dialog): its two 0x32 × 0x12
@@ -278,6 +339,7 @@ struct GuildPositionsState
     std::int32_t choice = AssistantChoice;
     // 0x7d535b8 and 0x7d53640. MuRet copies the texts (0x45b150) the first time it draws them.
     std::array<Ui::OldButton, GuildPositionsButtonCount> buttons = GuildPositionsButtons();
+    GuildPositionsLayout layout{};
 };
 
 // The table, the members, the war and the hero's guild are Kernel::GuildDirectory, which the drawing, the chat and the
@@ -317,5 +379,8 @@ struct GuildState : Kernel::GuildDirectory
     GuildWindowState window{};
     SecondGuildWindowState secondWindow{};
     GuildPositionsState positions{};
+
+    // What the guild's documents answer (GuildView.h). Without them, nullptr, the windows keep today's places.
+    const GuildPorts* ports = nullptr;
 };
 } // namespace Client::Guild

@@ -24,12 +24,17 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <bit>
+#include <charconv>
+#include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <limits>
 #include <memory>
 #include <ostream>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -59,6 +64,29 @@ constexpr int Letter = 6;
 constexpr glm::vec2 Asigna{60.0f, 20.0f};
 constexpr glm::vec2 Rango{20.0f, 50.0f};
 constexpr glm::vec2 Marca{20.0f, 80.0f};
+
+// A float a little over 0.1, which three decimals cannot tell from it.
+const float AfterTenth = std::nextafter(0.1f, 1.0f);
+
+// The bits of the float after `prefix` in a text a document shows.
+std::uint32_t BitsAfter(std::string_view text, std::string_view prefix)
+{
+    if (!text.starts_with(prefix))
+    {
+        ADD_FAILURE() << text << " does not start with " << prefix;
+        return 0;
+    }
+    text.remove_prefix(prefix.size());
+    float value = 0.0f;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    EXPECT_TRUE(error == std::errc{} && end == text.data() + text.size()) << text;
+    return std::bit_cast<std::uint32_t>(value);
+}
+
+GuiRecord RecordOf(std::string nombre, GuiValue valor)
+{
+    return GuiRecord{.fields = {{"nombre", std::move(nombre)}, {"valor", std::move(valor)}}};
+}
 
 // How wide the list's quads are on the screen: a mu-text's is its text's measure.
 float DrawnWidth(const Render::GuiDrawList& list)
@@ -165,6 +193,10 @@ protected:
     bool m_activo = false;
     std::string m_nombre = "uno";
     std::vector<std::string> m_lista{"uno", "dos"};
+    float m_exacto = 0.1f;
+    float m_siguiente = AfterTenth;
+    float m_redondo = AfterTenth;
+    std::vector<GuiRecord> m_registros;
     GuiModel m_model{"prueba"};
     Render::GuiDrawList m_list;
     Render::GuiDrawList m_otherList;
@@ -268,6 +300,78 @@ TEST_F(GuiModelTest, AListFieldShowsAndRefreshesAfterChanged)
     EXPECT_EQ(m_texts, std::vector<std::string>{"tres"});
 }
 
+// exacto.rml shows 'v ' + each exact field and 'r ' + Bind's: BindExact's float reads back with all its bits, Bind's
+// has RmlUi's three decimals.
+TEST_F(GuiModelTest, AnExactFloatReadsBackWithAllItsBits)
+{
+    m_model.BindExact("exacto", &m_exacto);
+    m_model.BindExact("siguiente", &m_siguiente);
+    m_model.Bind("redondo", &m_redondo);
+    const auto window = m_host->Open("exacto", m_model);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    m_texts.clear();
+
+    DrawOn(window.Value(), m_otherList);
+
+    ASSERT_EQ(m_texts.size(), 3u);
+    EXPECT_EQ(BitsAfter(m_texts[0], "v "), std::bit_cast<std::uint32_t>(0.1f));
+    EXPECT_EQ(BitsAfter(m_texts[1], "v "), std::bit_cast<std::uint32_t>(AfterTenth));
+    EXPECT_EQ(m_texts[2], "r 0.1");
+}
+
+// registros.rml shows each record's `item.nombre + ' ' + item.valor`.
+TEST_F(GuiModelTest, RecordsListTheirItems)
+{
+    m_registros = {RecordOf("uno", 1), RecordOf("dos", AfterTenth), RecordOf("tres", std::string("tres"))};
+    m_model.Bind("registros", &m_registros, {"nombre", "valor"});
+    const auto window = m_host->Open("registros", m_model);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    m_texts.clear();
+    DrawOn(window.Value(), m_otherList);
+    ASSERT_EQ(m_texts.size(), 3u);
+    EXPECT_EQ(m_texts[0], "uno 1");
+    EXPECT_EQ(BitsAfter(m_texts[1], "dos "), std::bit_cast<std::uint32_t>(AfterTenth));
+    EXPECT_EQ(m_texts[2], "tres tres");
+
+    m_registros.push_back(RecordOf("cuatro", true));
+    m_model.Changed("registros");
+    m_texts.clear();
+    m_host->Update();
+    DrawOn(window.Value(), m_otherList);
+
+    EXPECT_EQ(m_texts, std::vector<std::string>{"cuatro 1"});
+}
+
+// A window filled at its draw point: its own update shows the field, with no other window's.
+TEST_F(GuiModelTest, UpdateShowsTheFieldsBeforeRender)
+{
+    m_vida = 25;
+    m_model.Changed("vida");
+
+    m_host->Update(m_window);
+    DrawOn(m_window, m_list);
+
+    EXPECT_EQ(m_texts, (std::vector<std::string>{"10", "25"}));
+}
+
+// The bar's four documents share one model, each updated at its own draw point: the first takes the model's changes,
+// and the others still show them at theirs.
+TEST_F(GuiModelTest, EachWindowsOwnUpdateShowsTheChangesOfTheirModel)
+{
+    const auto other = m_host->Open("prueba", m_model);
+    ASSERT_TRUE(other.HasValue()) << other.Error();
+
+    m_vida = 12345;
+    m_model.Changed("vida");
+    m_host->Update(m_window);
+    DrawOn(m_window, m_list);
+    m_host->Update(other.Value());
+    DrawOn(other.Value(), m_otherList);
+
+    EXPECT_EQ(DrawnWidth(m_list), static_cast<float>(5 * Letter));
+    EXPECT_EQ(DrawnWidth(m_otherList), static_cast<float>(5 * Letter));
+}
+
 TEST(GuiModelNamesTest, FieldsAndActionsAreListedInTheOrderBound)
 {
     bool sounds = true;
@@ -283,6 +387,16 @@ TEST(GuiModelNamesTest, FieldsAndActionsAreListedInTheOrderBound)
 
     EXPECT_EQ(model.Fields(), (std::vector<std::string>{"sounds", "resolutions", "sharpness"}));
     EXPECT_EQ(model.Actions(), (std::vector<std::string>{"set", "close"}));
+}
+
+TEST(GuiModelNamesTest, ZonesAreListedInTheOrderNamed)
+{
+    GuiModel model("barra");
+
+    model.Zone("skill");
+    model.Zone("commands");
+
+    EXPECT_EQ(model.Zones(), (std::vector<std::string>{"skill", "commands"}));
 }
 
 TEST(GuiModelNamesTest, EachChangedFieldIsTakenOnce)

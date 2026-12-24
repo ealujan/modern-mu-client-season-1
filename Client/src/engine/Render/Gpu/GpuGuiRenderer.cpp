@@ -6,6 +6,8 @@
 #include "Render/Gpu/GpuViewport.h"
 #include "Render/GuiDrawList.h"
 
+#include <glm/ext/matrix_clip_space.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
 
 #include <cstddef>
@@ -40,6 +42,8 @@ void GpuGuiRenderer::Queue(GpuFrameQueue& queue, const GuiDrawList& list, const 
 {
     const GpuViewport viewport{.x = 0, .y = 0, .width = screen.width, .height = screen.height};
     const glm::vec2 size{static_cast<float>(screen.width), static_cast<float>(screen.height)};
+    // GlRenderer::Upload's, as the sprites' (GpuFrameQueue::AddSprites): gluOrtho2D(0, W, 0, H).
+    const glm::mat4 projection = glm::ortho(0.0f, size.x, 0.0f, size.y);
     for (const GuiDrawCommand& command : list.Commands())
     {
         std::shared_ptr<const GpuTexture> texture;
@@ -58,7 +62,13 @@ void GpuGuiRenderer::Queue(GpuFrameQueue& queue, const GuiDrawList& list, const 
             continue;
         }
         GpuQueuedDraw draw;
-        draw.gui = GpuGuiUniforms{.screen = size, .translation = command.translation, .textured = texture != nullptr};
+        draw.guiBlend = command.blend;
+        draw.gui = GpuGuiUniforms{.screen = size,
+                                  .translation = command.translation,
+                                  .projection = projection,
+                                  .spriteSpace = UsesSpriteSpace(command.blend),
+                                  .textured = texture != nullptr,
+                                  .alphaReference = AlphaReferenceOf(command.blend)};
         draw.texture = std::move(texture);
         draw.scissor = command.scissor;
         draw.viewport = viewport;
