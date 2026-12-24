@@ -7,6 +7,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/ILogSink.h"
+#include "Core/PathText.h"
 #include "Network/IdentityObfuscation.h"
 #include "Network/LinkState.h"
 #include "Network/Packet.h"
@@ -790,6 +791,23 @@ TEST(ServerSessionTest, WithoutTheExecutableTheMainCheckSumIsZero)
         ASSERT_EQ(tested.Warnings().size(), 1U);
         EXPECT_NE(tested.Warnings().front().find("la suma del ejecutable (03) va en 0"), std::string::npos);
     }
+}
+
+// The path is shown as UTF-8 on every system: .string() would give the ANSI page on Windows.
+TEST(ServerSessionTest, TheMainCheckWarningNamesTheFileInUtf8)
+{
+    Client::Tests::TemporaryFolder folder("main-check-utf8");
+    SessionSettings settings = Settings();
+    settings.mainCheckFile = folder.Path() / Client::Core::PathFromUtf8("m\xC3\xBC.exe").value();
+    const auto world = std::make_unique<DataWorld>();
+    Harness tested(IdentityObfuscation::Shared(), settings, &world->resources);
+    ASSERT_NO_FATAL_FAILURE(ReachInWorld(tested));
+
+    tested.socket.reads = {MainCheckKey(TableZeroKey)};
+    ASSERT_TRUE(tested.session.Poll().HasValue());
+
+    ASSERT_EQ(tested.Warnings().size(), 1U);
+    EXPECT_NE(tested.Warnings().front().find("m\xC3\xBC.exe"), std::string::npos);
 }
 
 // A 03 without the key is ignored with a warning and gets no answer.

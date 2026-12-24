@@ -1,6 +1,7 @@
 #include "Data/Textures/TextureSet.h"
 
 #include "Core/Ascii.h"
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Data/DataError.h"
 #include "Data/DataFile.h"
@@ -135,7 +136,7 @@ std::string Describe(const TextureSetError& error)
     case TextureSetErrorKind::Missing:
         if (error.system)
         {
-            return std::format("no se pudo buscar la textura {}: {}", error.path, error.system.message());
+            return std::format("no se pudo buscar la textura {}: {}", error.path, Core::ErrorText(error.system));
         }
         return std::format("falta la textura {}", error.path);
     case TextureSetErrorKind::Unreadable:
@@ -143,7 +144,7 @@ std::string Describe(const TextureSetError& error)
         {
             return std::format("no se pudo leer la textura {}: {}", error.path, DescribeDataError(*error.data));
         }
-        return std::format("no se pudo leer la textura {}: {}", error.path, error.system.message());
+        return std::format("no se pudo leer la textura {}: {}", error.path, Core::ErrorText(error.system));
     }
     return std::format("la textura {} dio un error sin nombre", error.path);
 }

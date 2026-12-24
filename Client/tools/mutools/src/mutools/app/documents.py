@@ -58,7 +58,7 @@ class EditResult:
 def check_encoding(encoding: str) -> str:
     if not is_text_encoding(encoding):
         raise MutoolsError(
-            ErrorCode.INVALID_VALUE, f"{encoding!r} is not a text encoding", suggestion="--encoding cp1252"
+            ErrorCode.INVALID_VALUE, f"{encoding!r} is not a text encoding", suggestion="--encoding windows-1252-xp"
         )
     return encoding
 

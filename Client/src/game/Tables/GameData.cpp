@@ -1,5 +1,6 @@
 #include "Tables/GameData.h"
 
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Data/DataFile.h"
@@ -54,8 +55,8 @@ Core::Expected<GateTable, std::string> LoadGates(const std::filesystem::path& da
     const auto path = Data::ResolveDataPath(dataRoot, GateTableFile, error);
     if (error)
     {
-        return Core::Unexpected(
-            std::format("no se pudo buscar {} en {}: {}", GateTableFile, Core::PathText(dataRoot), error.message()));
+        return Core::Unexpected(std::format("no se pudo buscar {} en {}: {}", GateTableFile, Core::PathText(dataRoot),
+                                            Core::ErrorText(error)));
     }
     if (!path)
     {
@@ -65,7 +66,7 @@ Core::Expected<GateTable, std::string> LoadGates(const std::filesystem::path& da
     const auto file = Data::ReadDataFilePrefix(*path, GateTableSize);
     if (!file.HasValue())
     {
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", GateTableFile, file.Error().message()));
+        return Core::Unexpected(std::format("no se pudo leer {}: {}", GateTableFile, Core::ErrorText(file.Error())));
     }
     auto table = LoadGateTable(std::as_bytes(std::span(file.Value())));
     if (!table.HasValue())
@@ -82,8 +83,8 @@ Core::Expected<LoadedItemTable, std::string> LoadItems(const std::filesystem::pa
     const auto path = Data::ResolveDataPath(dataRoot, ItemTableFile, error);
     if (error)
     {
-        return Core::Unexpected(
-            std::format("no se pudo buscar {} en {}: {}", ItemTableFile, Core::PathText(dataRoot), error.message()));
+        return Core::Unexpected(std::format("no se pudo buscar {} en {}: {}", ItemTableFile, Core::PathText(dataRoot),
+                                            Core::ErrorText(error)));
     }
     if (!path)
     {
@@ -92,7 +93,7 @@ Core::Expected<LoadedItemTable, std::string> LoadItems(const std::filesystem::pa
     const auto file = Data::ReadDataFilePrefix(*path, ItemTableSize + sizeof(std::uint32_t));
     if (!file.HasValue())
     {
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", ItemTableFile, file.Error().message()));
+        return Core::Unexpected(std::format("no se pudo leer {}: {}", ItemTableFile, Core::ErrorText(file.Error())));
     }
     auto table = LoadItemTable(std::as_bytes(std::span(file.Value())));
     if (!table.HasValue())
@@ -112,7 +113,7 @@ Core::Expected<Table, std::string> LoadCheckedTable(const std::filesystem::path&
     if (error)
     {
         return Core::Unexpected(
-            std::format("no se pudo buscar {} en {}: {}", name, Core::PathText(dataRoot), error.message()));
+            std::format("no se pudo buscar {} en {}: {}", name, Core::PathText(dataRoot), Core::ErrorText(error)));
     }
     if (!path)
     {
@@ -121,7 +122,7 @@ Core::Expected<Table, std::string> LoadCheckedTable(const std::filesystem::path&
     const auto file = Data::ReadDataFilePrefix(*path, recordsSize + sizeof(std::uint32_t));
     if (!file.HasValue())
     {
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", name, file.Error().message()));
+        return Core::Unexpected(std::format("no se pudo leer {}: {}", name, Core::ErrorText(file.Error())));
     }
     auto table = load(std::as_bytes(std::span(file.Value())));
     if (!table.HasValue())
@@ -158,7 +159,7 @@ Core::Expected<std::vector<std::string>, std::string> LoadFilter(const std::file
     if (error)
     {
         return Core::Unexpected(
-            std::format("no se pudo buscar {} en {}: {}", name, Core::PathText(dataRoot), error.message()));
+            std::format("no se pudo buscar {} en {}: {}", name, Core::PathText(dataRoot), Core::ErrorText(error)));
     }
     if (!path)
     {
@@ -167,7 +168,7 @@ Core::Expected<std::vector<std::string>, std::string> LoadFilter(const std::file
     const auto file = Data::ReadDataFile(*path, MaxFilterFileBytes);
     if (!file.HasValue())
     {
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", name, file.Error().message()));
+        return Core::Unexpected(std::format("no se pudo leer {}: {}", name, Core::ErrorText(file.Error())));
     }
     auto words = LoadFilterWords(std::as_bytes(std::span(file.Value())), checksumKey);
     if (!words.HasValue())
@@ -185,8 +186,8 @@ Core::Expected<std::vector<CreditEntry>, std::string> LoadCreditsFile(const std:
     const auto path = Data::ResolveDataPath(dataRoot, CreditsFile, error);
     if (error)
     {
-        return Core::Unexpected(
-            std::format("no se pudo buscar {} en {}: {}", CreditsFile, Core::PathText(dataRoot), error.message()));
+        return Core::Unexpected(std::format("no se pudo buscar {} en {}: {}", CreditsFile, Core::PathText(dataRoot),
+                                            Core::ErrorText(error)));
     }
     if (!path)
     {
@@ -195,7 +196,7 @@ Core::Expected<std::vector<CreditEntry>, std::string> LoadCreditsFile(const std:
     const auto file = Data::ReadDataFile(*path, MaxFilterFileBytes);
     if (!file.HasValue())
     {
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", CreditsFile, file.Error().message()));
+        return Core::Unexpected(std::format("no se pudo leer {}: {}", CreditsFile, Core::ErrorText(file.Error())));
     }
     auto credits = LoadCredits(std::as_bytes(std::span(file.Value())));
     if (!credits.HasValue())
@@ -226,13 +227,13 @@ Core::Expected<std::vector<AddedEmote>, std::string> LoadAddedEmotes(const std::
     std::error_code error;
     const auto path = Data::ResolveDataPath(dataRoot, AddedEmotesFile, error);
     if (error)
-        return Core::Unexpected(
-            std::format("could not look for {} in {}: {}", AddedEmotesFile, Core::PathText(dataRoot), error.message()));
+        return Core::Unexpected(std::format("could not look for {} in {}: {}", AddedEmotesFile,
+                                            Core::PathText(dataRoot), Core::ErrorText(error)));
     if (!path)
         return std::vector<AddedEmote>{};
     const auto file = Data::ReadDataFile(*path, MaxAddedEmotesFileBytes);
     if (!file.HasValue())
-        return Core::Unexpected(std::format("could not read {}: {}", AddedEmotesFile, file.Error().message()));
+        return Core::Unexpected(std::format("could not read {}: {}", AddedEmotesFile, Core::ErrorText(file.Error())));
     auto emotes = ReadAddedEmotes(std::as_bytes(std::span(file.Value())));
     if (!emotes.HasValue())
         return Core::Unexpected(std::format("{}: {}", AddedEmotesFile, emotes.Error()));
@@ -246,14 +247,14 @@ Core::Expected<std::optional<SlideTable>, std::string> LoadSlides(const std::fil
     const auto path = Data::ResolveDataPath(dataRoot, SlideTableFile, error);
     if (error)
     {
-        return Core::Unexpected(
-            std::format("no se pudo buscar {} en {}: {}", SlideTableFile, Core::PathText(dataRoot), error.message()));
+        return Core::Unexpected(std::format("no se pudo buscar {} en {}: {}", SlideTableFile, Core::PathText(dataRoot),
+                                            Core::ErrorText(error)));
     }
     if (!path)
         return std::optional<SlideTable>{};
     const auto file = Data::ReadDataFilePrefix(*path, SlideTableSize);
     if (!file.HasValue())
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", SlideTableFile, file.Error().message()));
+        return Core::Unexpected(std::format("no se pudo leer {}: {}", SlideTableFile, Core::ErrorText(file.Error())));
     auto table = LoadSlideTable(std::as_bytes(std::span(file.Value())));
     if (!table.HasValue())
         return Core::Unexpected(std::format("{}: {}", SlideTableFile, Data::DescribeDataError(table.Error())));
@@ -269,13 +270,13 @@ Core::Expected<Table, std::string> LoadFixedTable(const std::filesystem::path& d
     if (error)
     {
         return Core::Unexpected(
-            std::format("no se pudo buscar {} en {}: {}", name, Core::PathText(dataRoot), error.message()));
+            std::format("no se pudo buscar {} en {}: {}", name, Core::PathText(dataRoot), Core::ErrorText(error)));
     }
     if (!path)
         return empty;
     const auto file = Data::ReadDataFilePrefix(*path, size);
     if (!file.HasValue())
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", name, file.Error().message()));
+        return Core::Unexpected(std::format("no se pudo leer {}: {}", name, Core::ErrorText(file.Error())));
     auto table = load(std::as_bytes(std::span(file.Value())));
     if (!table.HasValue())
         return Core::Unexpected(std::format("{}: {}", name, Data::DescribeDataError(table.Error())));
@@ -293,13 +294,14 @@ Core::Expected<std::vector<MoveRequirement>, std::string> LoadMoves(const std::f
     if (error)
     {
         return Core::Unexpected(std::format("no se pudo buscar {} en {}: {}", MoveRequirementsFile,
-                                            Core::PathText(dataRoot), error.message()));
+                                            Core::PathText(dataRoot), Core::ErrorText(error)));
     }
     if (!path)
         return std::vector<MoveRequirement>{};
     const auto file = Data::ReadDataFilePrefix(*path, MaxMoveRequirementsBytes);
     if (!file.HasValue())
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", MoveRequirementsFile, file.Error().message()));
+        return Core::Unexpected(
+            std::format("no se pudo leer {}: {}", MoveRequirementsFile, Core::ErrorText(file.Error())));
     auto moves = LoadMoveRequirements(std::as_bytes(std::span(file.Value())));
     if (!moves.HasValue())
         return Core::Unexpected(std::format("{}: {}", MoveRequirementsFile, Data::DescribeDataError(moves.Error())));
@@ -316,13 +318,14 @@ Core::Expected<MonsterSkillTable, std::string> LoadMonsterSkills(const std::file
     if (error)
     {
         return Core::Unexpected(std::format("no se pudo buscar {} en {}: {}", MonsterSkillTableFile,
-                                            Core::PathText(dataRoot), error.message()));
+                                            Core::PathText(dataRoot), Core::ErrorText(error)));
     }
     if (!path)
         return MonsterSkillTable{};
     const auto file = Data::ReadDataFilePrefix(*path, MaxMonsterSkillBytes);
     if (!file.HasValue())
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", MonsterSkillTableFile, file.Error().message()));
+        return Core::Unexpected(
+            std::format("no se pudo leer {}: {}", MonsterSkillTableFile, Core::ErrorText(file.Error())));
     auto table = LoadMonsterSkillTable(std::as_bytes(std::span(file.Value())));
     if (!table.HasValue())
         return Core::Unexpected(std::format("{}: {}", MonsterSkillTableFile, Data::DescribeDataError(table.Error())));
@@ -339,14 +342,14 @@ Core::Expected<std::vector<NpcNameRecord>, std::string> LoadNpcNameFile(const st
     const auto path = Data::ResolveDataPath(dataRoot, NpcNameFile, error);
     if (error)
     {
-        return Core::Unexpected(
-            std::format("no se pudo buscar {} en {}: {}", NpcNameFile, Core::PathText(dataRoot), error.message()));
+        return Core::Unexpected(std::format("no se pudo buscar {} en {}: {}", NpcNameFile, Core::PathText(dataRoot),
+                                            Core::ErrorText(error)));
     }
     if (!path)
         return std::vector<NpcNameRecord>{};
     const auto file = Data::ReadDataFile(*path, MaxNpcNameFileBytes);
     if (!file.HasValue())
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", NpcNameFile, file.Error().message()));
+        return Core::Unexpected(std::format("no se pudo leer {}: {}", NpcNameFile, Core::ErrorText(file.Error())));
     auto names = LoadNpcNames(std::as_bytes(std::span(file.Value())));
     if (!names.HasValue())
         return Core::Unexpected(std::format("{}: {}", NpcNameFile, Data::DescribeDataError(names.Error())));
@@ -358,8 +361,8 @@ Core::Expected<void, std::string> LoadTheTexts(const std::filesystem::path& data
     const auto path = Data::ResolveDataPath(dataRoot, TextTableFile, error);
     if (error)
     {
-        return Core::Unexpected(
-            std::format("no se pudo buscar {} en {}: {}", TextTableFile, Core::PathText(dataRoot), error.message()));
+        return Core::Unexpected(std::format("no se pudo buscar {} en {}: {}", TextTableFile, Core::PathText(dataRoot),
+                                            Core::ErrorText(error)));
     }
     if (!path)
     {
@@ -368,7 +371,7 @@ Core::Expected<void, std::string> LoadTheTexts(const std::filesystem::path& data
     const auto file = Data::ReadDataFile(*path, MaxTextTableFileBytes);
     if (!file.HasValue())
     {
-        return Core::Unexpected(std::format("no se pudo leer {}: {}", TextTableFile, file.Error().message()));
+        return Core::Unexpected(std::format("no se pudo leer {}: {}", TextTableFile, Core::ErrorText(file.Error())));
     }
     auto table = LoadTextTable(std::as_bytes(std::span(file.Value())));
     if (!table.HasValue())
@@ -499,7 +502,7 @@ Core::Expected<void, std::string> WriteMacroFile(const std::filesystem::path& da
     std::optional<std::filesystem::path> path = Data::ResolveDataPath(dataRoot, MacroFile, error);
     if (error)
         return Core::Unexpected(
-            std::format("no se pudo buscar {} en {}: {}", MacroFile, Core::PathText(dataRoot), error.message()));
+            std::format("no se pudo buscar {} en {}: {}", MacroFile, Core::PathText(dataRoot), Core::ErrorText(error)));
     if (!path)
         path = dataRoot / MacroFile;
     std::ofstream file(*path, std::ios::binary | std::ios::trunc);

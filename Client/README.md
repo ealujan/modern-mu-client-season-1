@@ -415,9 +415,11 @@ Todas las claves son opcionales:
 [Server]
 Host = 127.0.0.1         ; de 1 a 255 bytes, sin espacios
 Port = 44405             ; de 1 a 65535
+TextEncoding = windows-1252 ; la codificación de los textos del servidor (ver la tabla)
 
 [Data]
 Path = C:\MU\Data        ; la carpeta de datos del cliente original
+TextEncoding = windows-1252 ; la codificación de los textos de los archivos de datos (ver la tabla)
 
 [Video]
 Width = 640
@@ -456,7 +458,9 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | --- | --- | --- |
 | `[Server] Host` | ninguno | el host del ConnectServer; lo pide la red (CL4) |
 | `[Server] Port` | 44405 | el puerto del ConnectServer, el compilado en el original (`0x6d5dc4`) |
+| `[Server] TextEncoding` | `windows-1252` | la codificación de los textos del servidor (nombres, chat). El servidor 1.02 usa `windows-1252`; uno en UTF-8 como OpenMU, `utf-8`. Valen `windows-1252`, `windows-1250`, `windows-1251`, `windows-1253`, `windows-1254`, `windows-1257` y `utf-8` (sin mirar mayúsculas); otro nombre es un error que dice cuáles valen. Todavía nada la lee |
 | `[Data] Path` | ninguna | la carpeta `Data\` de una instalación del cliente original |
+| `[Data] TextEncoding` | `windows-1252` | la codificación de los textos de los archivos de datos del original (`Text.bmd` y los demás). Los mismos siete nombres que `[Server] TextEncoding`. Todavía nada la lee |
 | `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que el jugador no arrastra; las opciones lo cambian con el juego andando. Tiene que ser una resolución común (las cinco del original y las usuales de 16:9, 16:10 y 21:9, `Platform::CommonResolutions`) o un modo del monitor, el del escritorio o uno de pantalla completa, de 640 × 480 a 1920 × 1080; si no, `Main` no abre la ventana y el log dice cuáles valen. **Por ahora el tope es 1920 × 1080** (`Platform::MaxResolution`, 2026-12-10; las más grandes quedan para más adelante): un tamaño más grande no es un error, `Main` abre la ventana en la resolución válida más grande de la forma más parecida (2560 × 1440 y 3840 × 2160 quedan en 1920 × 1080, 2560 × 1600 en 1680 × 1050) y lo avisa en el log. En todos los tamaños el 2D se ancla a los bordes con una sola escala y el mundo llega a toda la pantalla ([ADR 0031](../docs/adr/0031-screen-layouts.md)): las ventanas del juego a la derecha, la barra entera y centrada (con los dragones solo si llena el ancho, `[Video] BarDragons`), el chat a la izquierda, y el login, la selección, las pantallas de carga y los créditos en el centro, con la escena 3D del login y la selección a todo el ancho. El log dice el modo, el tamaño que quedó y la escala (`window: modo ancho × alto, s = escala`) |
 | `[Video] DisplayMode` | `windowed` | como `--display-mode` |
 | `[Video] VSync` | `on` | como `--vsync` |
@@ -494,8 +498,10 @@ no. Son errores, y el mensaje dice el archivo y la línea (`muret-client.ini, l�
 - una sección o una clave que no existen, una clave antes de la primera sección, repetida o sin
   valor;
 - un valor que no se puede leer (un puerto de 0, un `VSync = sometimes`, un `Width = 480px`);
-- una ruta que no es UTF-8 o que tiene caracteres de control, un host que no es ASCII visible, y
-  un `\r` sin `\n`.
+- una ruta que no es UTF-8 (el error termina con "guardalo como UTF-8") o que tiene caracteres de
+  control, un host que no es ASCII visible, y un `\r` sin `\n`;
+- un archivo guardado en UTF-16 (el "Unicode" del Bloc de notas, el `>` de PowerShell 5.1): se
+  rechaza y el error dice que lo guardes como UTF-8.
 
 ### El log
 

@@ -16,8 +16,10 @@
 #include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 #include "Core/Ascii.h"
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
+#include "Core/TextCodec.h"
 #include "Core/Windows1252BestFit.h"
 
 #include <algorithm>
@@ -48,8 +50,10 @@ constexpr std::string_view Utf8Bom = "\xEF\xBB\xBF";
 enum class Key : std::uint8_t
 {
     DataPath,
+    DataTextEncoding,
     ServerHost,
     ServerPort,
+    ServerTextEncoding,
     VideoWidth,
     VideoHeight,
     VideoDisplayMode,
@@ -87,8 +91,10 @@ struct KnownKey
 
 constexpr std::array KnownKeys = {
     KnownKey{"Data", "Path", Key::DataPath},
+    KnownKey{"Data", "TextEncoding", Key::DataTextEncoding},
     KnownKey{"Server", "Host", Key::ServerHost},
     KnownKey{"Server", "Port", Key::ServerPort},
+    KnownKey{"Server", "TextEncoding", Key::ServerTextEncoding},
     KnownKey{"Video", "Width", Key::VideoWidth},
     KnownKey{"Video", "Height", Key::VideoHeight},
     KnownKey{"Video", "DisplayMode", Key::VideoDisplayMode},
@@ -398,6 +404,34 @@ Core::Expected<Ui::BarDragons, std::string> ParseBarDragons(std::string_view val
     return Unexpected(std::string("tiene que ser auto, shown o hidden"));
 }
 
+std::string TextEncodingChoices()
+{
+    constexpr std::array<Core::TextEncoding, 7> encodings = {
+        Core::TextEncoding::Windows1252, Core::TextEncoding::Windows1250, Core::TextEncoding::Windows1251,
+        Core::TextEncoding::Windows1253, Core::TextEncoding::Windows1254, Core::TextEncoding::Windows1257,
+        Core::TextEncoding::Utf8,
+    };
+    std::string choices;
+    for (std::size_t index = 0; index < encodings.size(); ++index)
+    {
+        if (index > 0)
+        {
+            choices += index + 1 == encodings.size() ? " o " : ", ";
+        }
+        choices += Core::NameOf(encodings[index]);
+    }
+    return choices;
+}
+
+Core::Expected<Core::TextEncoding, std::string> ParseTextEncoding(std::string_view value)
+{
+    if (const auto encoding = Core::TextEncodingNamed(value))
+    {
+        return *encoding;
+    }
+    return Unexpected("tiene que ser " + TextEncodingChoices());
+}
+
 Core::Expected<Diagnostics::CrashReportMode, std::string> ParseCrashReports(std::string_view value)
 {
     if (EqualsIgnoringAsciiCase(value, "off"))
@@ -448,7 +482,7 @@ Core::Expected<std::filesystem::path, std::string> ParsePath(std::string_view va
     auto path = Core::PathFromUtf8(text);
     if (!path)
     {
-        return Unexpected(std::string("no es UTF-8"));
+        return Unexpected(std::string("no es UTF-8: guardalo como UTF-8"));
     }
     return std::move(*path);
 }
@@ -463,7 +497,7 @@ Core::Expected<std::string, std::string> ParseSavedAccount(std::string_view valu
     auto account = Core::EncodeWindows1252Xp(value);
     if (!account)
     {
-        return Unexpected(std::string("it is not UTF-8"));
+        return Unexpected(std::string("it is not UTF-8: save the file as UTF-8"));
     }
     if (account->size() > FrontEnd::MaxCredentialBytes)
     {
@@ -524,6 +558,40 @@ FrontEnd::ServerAddress& ServerOf(ClientConfig& config)
     return *config.server;
 }
 
+// Store for the [Video] keys but the font files, which Store reads as paths.
+std::optional<std::string> StoreVideo(ClientConfig& config, Key key, std::string_view value)
+{
+    switch (key)
+    {
+    case Key::VideoWidth:
+    case Key::VideoHeight:
+        return StoreParsed(value, ParseSize,
+                           [&](int size) { (key == Key::VideoWidth ? config.width : config.height) = size; });
+    case Key::VideoDisplayMode:
+        return StoreParsed(value, ParseDisplayMode, [&](Platform::DisplayMode mode) { config.displayMode = mode; });
+    case Key::VideoMaxFps:
+        return StoreParsed(value, ParseMaxFps, [&](int maxFps) { config.maxFps = maxFps; });
+    case Key::VideoRenderScale:
+        return StoreParsed(value, ParseRenderScale, [&](int percent) { config.renderScale = percent; });
+    case Key::VideoSharpness:
+        return StoreParsed(value, ParseSharpness, [&](int percent) { config.sharpness = percent; });
+    case Key::VideoInterfaceScale:
+        return StoreParsed(value, ParseInterfaceScale, [&](int percent) { config.interfaceScale = percent; });
+    case Key::VideoItemGlow:
+        return StoreParsed(value, ParseItemGlow, [&](int glow) { config.itemGlow = glow; });
+    case Key::VideoVSync:
+        return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
+    case Key::VideoRenderer:
+        return StoreParsed(value, ParseRenderer, [&](Render::RendererKind kind) { config.renderer = kind; });
+    case Key::VideoGpuDriver:
+        return StoreParsed(value, ParseGpuDriver, [&](Render::GpuDriver driver) { config.gpuDriver = driver; });
+    case Key::VideoBarDragons:
+        return StoreParsed(value, ParseBarDragons, [&](Ui::BarDragons dragons) { config.barDragons = dragons; });
+    default:
+        return std::nullopt;
+    }
+}
+
 // [Audio]'s keys: the effects and music switches, the effects' level and the volumes.
 std::optional<std::string> StoreAudio(ClientConfig& config, Key key, std::string_view value)
 {
@@ -569,28 +637,21 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, FrontEnd::ParsePort, [&](std::uint16_t port) { ServerOf(config).port = port; });
     case Key::VideoWidth:
     case Key::VideoHeight:
-        return StoreParsed(value, ParseSize,
-                           [&](int size) { (key == Key::VideoWidth ? config.width : config.height) = size; });
     case Key::VideoDisplayMode:
-        return StoreParsed(value, ParseDisplayMode, [&](Platform::DisplayMode mode) { config.displayMode = mode; });
-    case Key::VideoMaxFps:
-        return StoreParsed(value, ParseMaxFps, [&](int maxFps) { config.maxFps = maxFps; });
-    case Key::VideoRenderScale:
-        return StoreParsed(value, ParseRenderScale, [&](int percent) { config.renderScale = percent; });
-    case Key::VideoSharpness:
-        return StoreParsed(value, ParseSharpness, [&](int percent) { config.sharpness = percent; });
-    case Key::VideoInterfaceScale:
-        return StoreParsed(value, ParseInterfaceScale, [&](int percent) { config.interfaceScale = percent; });
-    case Key::VideoItemGlow:
-        return StoreParsed(value, ParseItemGlow, [&](int glow) { config.itemGlow = glow; });
     case Key::VideoVSync:
-        return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
     case Key::VideoRenderer:
-        return StoreParsed(value, ParseRenderer, [&](Render::RendererKind kind) { config.renderer = kind; });
     case Key::VideoGpuDriver:
-        return StoreParsed(value, ParseGpuDriver, [&](Render::GpuDriver driver) { config.gpuDriver = driver; });
     case Key::VideoBarDragons:
-        return StoreParsed(value, ParseBarDragons, [&](Ui::BarDragons dragons) { config.barDragons = dragons; });
+    case Key::VideoMaxFps:
+    case Key::VideoRenderScale:
+    case Key::VideoSharpness:
+    case Key::VideoInterfaceScale:
+    case Key::VideoItemGlow:
+        return StoreVideo(config, key, value);
+    case Key::ServerTextEncoding:
+    case Key::DataTextEncoding:
+        return StoreParsed(value, ParseTextEncoding, [&](Core::TextEncoding encoding)
+                           { (key == Key::ServerTextEncoding ? config.serverText : config.dataText) = encoding; });
     case Key::MathTrigonometry:
         return StoreParsed(value, ParseTrigonometry,
                            [&](Math::TrigonometrySource source) { config.trigonometry = source; });
@@ -639,7 +700,8 @@ Core::Expected<std::optional<std::string>, std::string> ReadConfigFile(const std
     }
     if (error)
     {
-        return Unexpected(std::format("no se pudo leer la config {}: {}", Core::PathText(path), error.message()));
+        return Unexpected(
+            std::format("no se pudo leer la config {}: {}", Core::PathText(path), Core::ErrorText(error)));
     }
     if (!std::filesystem::is_regular_file(status))
     {
@@ -648,7 +710,8 @@ Core::Expected<std::optional<std::string>, std::string> ReadConfigFile(const std
     const std::uintmax_t size = std::filesystem::file_size(path, error);
     if (error)
     {
-        return Unexpected(std::format("no se pudo leer la config {}: {}", Core::PathText(path), error.message()));
+        return Unexpected(
+            std::format("no se pudo leer la config {}: {}", Core::PathText(path), Core::ErrorText(error)));
     }
     if (size > MaxConfigBytes)
     {
@@ -837,7 +900,7 @@ std::optional<std::string> CheckTheDataFolder(const std::filesystem::path& dataP
     }
     if (error)
     {
-        return std::format("no se pudo leer la carpeta de datos {}: {}", folder, error.message());
+        return std::format("no se pudo leer la carpeta de datos {}: {}", folder, Core::ErrorText(error));
     }
     if (!std::filesystem::is_directory(status))
     {
@@ -849,6 +912,10 @@ std::optional<std::string> CheckTheDataFolder(const std::filesystem::path& dataP
 
 Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text)
 {
+    if (StartsWithUtf16Bom(text))
+    {
+        return Unexpected(ErrorAt(1, std::string(Utf16ConfigError)));
+    }
     if (text.starts_with(Utf8Bom))
     {
         text.remove_prefix(Utf8Bom.size());

@@ -1,6 +1,8 @@
 #include "App/ConfigWriter.h"
 
+#include "App/Config.h"
 #include "Core/Ascii.h"
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 
@@ -29,6 +31,11 @@ namespace
 constexpr std::string_view Utf8Bom = "\xEF\xBB\xBF";
 constexpr std::string_view LineFeed = "\n";
 constexpr std::string_view CarriageReturnLineFeed = "\r\n";
+#ifdef _WIN32
+constexpr std::string_view NativeLineEnd = CarriageReturnLineFeed;
+#else
+constexpr std::string_view NativeLineEnd = LineFeed;
+#endif
 
 // One line without its end. `end` is empty only for the last line of a file that does not finish with a newline.
 struct Line
@@ -91,7 +98,11 @@ std::vector<Line> SplitLines(std::string_view text)
 std::string_view LineEndOf(const std::vector<Line>& lines)
 {
     const auto ended = std::ranges::find_if(lines, [](const Line& line) { return !line.end.empty(); });
-    return ended != lines.end() && ended->end == CarriageReturnLineFeed ? CarriageReturnLineFeed : LineFeed;
+    if (ended == lines.end())
+    {
+        return NativeLineEnd;
+    }
+    return ended->end == CarriageReturnLineFeed ? CarriageReturnLineFeed : LineFeed;
 }
 
 // The line as the reader sees it: the BOM of the first line is not part of it.
@@ -297,7 +308,7 @@ Core::Expected<void, std::string> ReplaceFile(const std::filesystem::path& file,
     {
         std::error_code ignored;
         std::filesystem::remove(temporary, ignored);
-        return Unexpected(std::format("cannot replace {}: {}", Core::PathText(file), error.message()));
+        return Unexpected(std::format("cannot replace {}: {}", Core::PathText(file), Core::ErrorText(error)));
     }
     return {};
 }
@@ -317,6 +328,10 @@ Core::Expected<void, std::string> WriteConfigChanges(const std::filesystem::path
     if (!original.HasValue())
     {
         return Unexpected(original.Error());
+    }
+    if (StartsWithUtf16Bom(original.Value()))
+    {
+        return Unexpected(std::string(Utf16ConfigError));
     }
     std::vector<Line> lines = SplitLines(original.Value());
     const std::string lineEnd(LineEndOf(lines));
