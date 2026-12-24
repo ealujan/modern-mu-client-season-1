@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Gui/DocumentLayers.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Hud/BarView.h"
@@ -9,8 +10,8 @@
 #include "Render/GuiDrawList.h"
 
 #include <array>
-#include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -77,16 +78,15 @@ public:
     // Whether the mouse is in that zone of any of the four (`index` -1 for a zone that is not one of a list, or for any
     // of its items).
     [[nodiscard]] bool InZone(std::string_view zone, int index = -1) const;
+    // The box of that zone, in the bar's canvas units, from the first of the four that has it; none if no document
+    // shows it.
+    [[nodiscard]] std::optional<Gui::GuiBox> ZoneBox(std::string_view zone, int index = -1) const;
 
 private:
-    static constexpr std::size_t LayerCount = 4;
+    BarWindows();
 
-    explicit BarWindows(Gui::GuiHost& host);
-
-    Gui::GuiHost& m_host;
-    // Before the windows, which read it.
+    // Before the layers, which read it.
     BarModel m_model;
-    std::array<Gui::WindowId, LayerCount> m_windows{};
-    std::size_t m_open = 0;
+    std::unique_ptr<DocumentLayers> m_layers;
 };
 } // namespace Client::GameGui

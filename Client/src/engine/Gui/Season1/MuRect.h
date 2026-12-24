@@ -12,7 +12,7 @@
 
 // season1's <mu-rect color="r g b a" mode="premultiplied|alpha|alpha-notest|opaque|additive" canvas="..." shape="...">:
 // 0x621aa0's untextured rectangle at the element's left, top, width and height in reference units (as <mu-img>'s), in
-// glColor4f's color, built by the ported Render::SpriteBatch.
+// glColor4f's color (or the RCSS property `mu-tint`, which wins), built by the ported Render::SpriteBatch.
 //
 // `shape` takes the bar's arithmetic on that box, its number read exactly (std::from_chars):
 // - "fraction-width <fraction>": the width is F32(double(fraction) × width), as 0x5abcd0 draws the experience.

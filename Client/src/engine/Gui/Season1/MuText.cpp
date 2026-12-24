@@ -177,7 +177,7 @@ void MuText::OnRender()
     m_batch.Begin(canvas.screen);
     m_batch.SetCanvas(canvas);
     SetBatchBlend(m_batch, blend);
-    m_batch.SetColor(m_tint);
+    m_batch.SetColor(TintOf(*this).value_or(m_tint));
     const auto x = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Left)));
     const auto y = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Top)));
     DrawPlaced(m_drawer.On(*cache, m_batch, season1.Log()), x, y);
@@ -238,7 +238,7 @@ bool MuText::DrawInLetters(const GuiContext& context, Render::GuiBlend blend)
     m_batch.Begin(drawn.screen);
     m_batch.SetCanvas(drawn);
     SetBatchBlend(m_batch, blend);
-    m_batch.SetColor(m_tint);
+    m_batch.SetColor(TintOf(*this).value_or(m_tint));
     m_batch.Quad(Render::OriginalQuad{.x = static_cast<float>(std::lround(placed.left)),
                                       .y = static_cast<float>(std::lround(y)),
                                       .width = static_cast<float>(shown.columns),

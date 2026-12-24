@@ -62,6 +62,14 @@ void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std:
 // "r g b a" as glColor4f takes them; a missing alpha is 1, and no text is white.
 [[nodiscard]] Render::Color ColorOf(std::string_view text);
 
+// The RCSS property `mu-tint: <colour>` (not inherited), which a skin gives a kind (`[mark=rechazada] { mu-tint: ...;
+// }`): when set, it is the colour of a mu-img, mu-rect or mu-text, over its `tint` or `color` attribute. Registers it
+// with RmlUi, which gives it its id again after each Initialise.
+void RegisterTintProperty();
+
+// The element's mu-tint as glColor4f's floats (each byte over 255); none when no rule sets it.
+[[nodiscard]] std::optional<Render::Color> TintOf(Rml::Element& element);
+
 // The element's `mode="premultiplied|alpha|alpha-notest|opaque|additive"`: the blend it draws with. Without one,
 // Premultiplied, RmlUi's. Another value is a warning, once for each tag and mode, and is Premultiplied.
 [[nodiscard]] Render::GuiBlend BlendOf(const Rml::Element& element, Season1Services& season1);

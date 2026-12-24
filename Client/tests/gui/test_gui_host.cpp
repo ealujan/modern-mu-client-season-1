@@ -527,6 +527,62 @@ TEST_F(GuiHostTest, AZoneNotShownIsNeverIn)
     EXPECT_FALSE(m_host->InZone(window, "oculta"));
 }
 
+// borde.rml's zone as a box, in the reference units of the canvas: where the game's rectangle is.
+constexpr GuiBox SkillBox{.left = 304.0f, .top = 444.0f, .right = 336.0f, .bottom = 480.0f};
+
+TEST_F(GuiHostTest, AZoneBoxIsItsReferenceBox)
+{
+    m_host->Resize(Xga);
+    const WindowId window = OpenOn("borde.rml", CenterOf(Xga));
+    m_host->Update(window);
+
+    EXPECT_EQ(m_host->ZoneBox(window, "skill"), SkillBox);
+}
+
+TEST_F(GuiHostTest, AZoneBoxFollowsPlaceAndResize)
+{
+    m_host->Resize(Xga);
+    const WindowId window = OpenOn("borde.rml", CenterOf(Xga));
+    m_host->Update(window);
+    m_host->Place(window, HudOf(Xga));
+    EXPECT_EQ(m_host->ZoneBox(window, "skill"), SkillBox);
+
+    m_host->Resize({1600, 900});
+    EXPECT_EQ(m_host->ZoneBox(window, "skill"), SkillBox);
+
+    const Tests::ScopedInterfaceScale larger(150);
+    m_host->Resize({1600, 900});
+    EXPECT_EQ(m_host->ZoneBox(window, "skill"), SkillBox);
+}
+
+TEST_F(GuiHostTest, AHiddenOrUnknownZoneHasNoBox)
+{
+    const WindowId window = OpenAndDraw("solapadas.rml");
+
+    EXPECT_EQ(m_host->ZoneBox(window, "oculta"), std::nullopt);
+    EXPECT_EQ(m_host->ZoneBox(window, "nada"), std::nullopt);
+    EXPECT_EQ(m_host->ZoneBox(window, "b", 1), std::nullopt);
+    EXPECT_EQ(m_host->ZoneBox(WindowId{999}, "a"), std::nullopt);
+    EXPECT_TRUE(m_host->ZoneBox(window, "a").has_value());
+}
+
+// zonas-indices.rml: one 20 × 10 zone `skill` for each item of `lista`, index it_index, at (10, 5 + 20 × index).
+TEST_F(GuiHostTest, AZoneBoxOfAListItemByIndex)
+{
+    std::vector<std::string> lista{"uno", "dos", "tres"};
+    m_zonas.Zone("skill");
+    m_zonas.Bind("lista", &lista);
+    const auto window = m_host->Open("zonas-indices", m_zonas);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    m_host->Update(window.Value());
+
+    EXPECT_EQ(m_host->ZoneBox(window.Value(), "skill", 2),
+              (GuiBox{.left = 10.0f, .top = 45.0f, .right = 30.0f, .bottom = 55.0f}));
+    EXPECT_EQ(m_host->ZoneBox(window.Value(), "skill"),
+              (GuiBox{.left = 10.0f, .top = 5.0f, .right = 30.0f, .bottom = 15.0f}));
+    EXPECT_EQ(m_host->ZoneBox(window.Value(), "skill", 3), std::nullopt);
+}
+
 // At 1.6 pixels a unit (1024 × 768) RmlUi lays the zone out from pixel 486 or 487, for 304 dp is 486.4 pixels; at 2.25
 // (1920 × 1080) every edge is a whole pixel. Either way the zone is where the game's mouse is, the reference point of
 // the pixel, from 304 included to 336 left out.

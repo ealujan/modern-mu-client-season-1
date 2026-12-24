@@ -230,6 +230,10 @@ MuImage::Uvs MuImage::UvsNow() const
 
 Render::Color MuImage::ColorNow()
 {
+    if (const std::optional<Render::Color> kind = TintOf(*this); kind.has_value())
+    {
+        return *kind;
+    }
     if (m_tint.has_value())
     {
         return *m_tint;

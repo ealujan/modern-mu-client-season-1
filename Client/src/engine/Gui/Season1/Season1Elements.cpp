@@ -5,6 +5,7 @@
 #include "Gui/Season1/MuNumber.h"
 #include "Gui/Season1/MuRect.h"
 #include "Gui/Season1/MuText.h"
+#include "Gui/Season1/Season1Attributes.h"
 
 #include <RmlUi/Core/ElementInstancer.h>
 #include <RmlUi/Core/Factory.h>
@@ -24,5 +25,6 @@ void RegisterSeason1Elements()
     Rml::Factory::RegisterElementInstancer("mu-number", &numbers);
     Rml::Factory::RegisterElementInstancer("mu-help", &helps);
     RegisterLetterSizeProperty();
+    RegisterTintProperty();
 }
 } // namespace Client::Gui
