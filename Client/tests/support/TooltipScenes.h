@@ -239,6 +239,18 @@ inline std::vector<BoxLine> PlainLines()
             {"x", Tooltips::TooltipRed, 0}};
 }
 
+// The stage as most real frames reach it: the last piece's bold font in the DC, which measures a box's top, or the
+// last tooltip's bolds in the lines, which the rows no builder writes keep.
+inline void EnterInBold(TooltipScene& scene)
+{
+    scene.world.Hud().dcFont = Render::Text::FontKind::Bold;
+}
+
+inline void LeaveOldBolds(TooltipScene& scene)
+{
+    scene.world.Hud().tooltip.bold.fill(1);
+}
+
 inline void TheBoxAsToday(TooltipScene& scene)
 {
     const BoxCall& box = scene.box;
