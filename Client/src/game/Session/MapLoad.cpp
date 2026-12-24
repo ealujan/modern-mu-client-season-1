@@ -1,7 +1,9 @@
 #include "Session/MapLoad.h"
 #include "Kernel/HelperTable.h"
 
+#include "Sound/MapEnvironment.h"
 #include "Sound/SoundCatalog.h"
+#include "Audio/Playback.h"
 #include "Audio/SoundDefinition.h"
 
 #include "Core/Expected.h"
@@ -354,6 +356,16 @@ Core::Expected<void, std::string> CreateTheKalimaWorld(Kernel::WorldMap& loaded,
     }
     return {};
 }
+// The map's echo or muffle (ADR 0037, MuRet's) and its sounds (0x616ec0's branches).
+void PrepareTheMapsAudio(Kernel::WorldState& world, Maps::MapId map)
+{
+    Audio::IPlayback* audio = world.AudioPlayback();
+    if (audio == nullptr)
+        return;
+    audio->SetEnvironment(Sound::MapEnvironment(map));
+    for (const Audio::SoundDefinition& sound : Sound::WorldSoundsForMap(map))
+        audio->RegisterSound(sound.id, sound.path);
+}
 } // namespace
 
 Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoadContext& context)
@@ -367,9 +379,7 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
     }
     context.world.CurrentMap() = Maps::MapAtWorldLoadStart(Maps::MapId{argumentMap}, context.world.CurrentMap());
     const Maps::MapId map = context.world.CurrentMap();
-    if (context.world.AudioPlayback() != nullptr)
-        for (const Audio::SoundDefinition& sound : Sound::WorldSoundsForMap(map))
-            context.world.AudioPlayback()->RegisterSound(sound.id, sound.path);
+    PrepareTheMapsAudio(context.world, map);
     const std::uint8_t crywolfState = context.world.Crywolf().state;
     const bool reusePreviousPaths = map == CrywolfMap && crywolfState > Protocol::Events::CrywolfWarState;
     Kernel::WorldMap& loaded = context.world.Map();

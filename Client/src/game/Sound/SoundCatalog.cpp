@@ -18,8 +18,10 @@ namespace
 
 // 0x41eac0: 0x61ccb0 starts two records, calls 0x61b350 at 7/10 and does thirteen more.
 constexpr std::size_t StartupSoundCount = 150;
+using CatalogRecords = std::array<Audio::SoundDefinition, 557>;
+
 // The PE's 557 records, in order: startup, map branches, NPCs and monsters.
-constexpr std::array<Audio::SoundDefinition, 557> Catalog{{
+constexpr CatalogRecords NativeCatalog{{
     {140, "sound/iDuelWindow.wav", 1, false},
     {141, "sound/iDuelStart.wav", 1, false},
     {0, "sound/aWind.wav", 1, false},
@@ -578,6 +580,42 @@ constexpr std::array<Audio::SoundDefinition, 557> Catalog{{
     {445, "sound/battlecastle/m_SpearMercAttack.wav", 2, true},
     {446, "sound/battlecastle/m_SpearMercDeath.wav", 2, true},
 }};
+
+[[nodiscard]] constexpr bool IsLowerLetter(char character)
+{
+    return character >= 'a' && character <= 'z';
+}
+
+[[nodiscard]] constexpr bool IsUpperLetter(char character)
+{
+    return character >= 'A' && character <= 'Z';
+}
+
+// MuRet's (ADR 0037): a file's volume group by MU's prefixes, a small letter before a capital: `a` for the ambience
+// (aWind, aBird1) and `i` for the interface (iDuelWindow); any other prefix is an effect (mKundunAmbient1 is a
+// monster's). Without a prefix, the ambience has "ambi" in its name (RanAmbi1, aida_ambi) or is desert.wav.
+[[nodiscard]] constexpr Audio::SoundGroup GroupOfFile(std::string_view path)
+{
+    const std::string_view name = path.substr(path.find_last_of("/\\") + 1);
+    if (name.size() >= 2 && IsLowerLetter(name[0]) && IsUpperLetter(name[1]))
+    {
+        if (name[0] == 'a')
+            return Audio::SoundGroup::Ambience;
+        return name[0] == 'i' ? Audio::SoundGroup::Interface : Audio::SoundGroup::Effects;
+    }
+    const bool ambient = name.find("ambi") != std::string_view::npos || name.find("Ambi") != std::string_view::npos ||
+                         name == "desert.wav";
+    return ambient ? Audio::SoundGroup::Ambience : Audio::SoundGroup::Effects;
+}
+
+[[nodiscard]] constexpr CatalogRecords GroupedByFileName(CatalogRecords records)
+{
+    for (Audio::SoundDefinition& record : records)
+        record.group = GroupOfFile(record.path);
+    return records;
+}
+
+constexpr CatalogRecords Catalog = GroupedByFileName(NativeCatalog);
 
 struct WorldSoundSet
 {
