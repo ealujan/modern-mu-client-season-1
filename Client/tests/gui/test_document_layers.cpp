@@ -169,8 +169,8 @@ TEST_F(DocumentLayersTest, ShowingADocumentLeavesTheOthersOnTheirCanvas)
     EXPECT_TRUE(m_layers->InZone("dos"));
 }
 
-// ajena has capa-uno.rml and lacks capa-dos.rml: the second is season1's.
-TEST_F(DocumentLayersTest, AMissingDocumentFallsBackToSeason1)
+// ajena has capa-uno.rml and lacks capa-dos.rml: the family is ajena's, and the second draws nothing and names no zone.
+TEST_F(DocumentLayersTest, ASkinBringsTheFamilyWhole)
 {
     UseSkin("ajena");
     OpenLayers();
@@ -178,7 +178,9 @@ TEST_F(DocumentLayersTest, AMissingDocumentFallsBackToSeason1)
     m_layers->Show(1, Canvas());
 
     EXPECT_EQ(m_layers->ZoneBox("uno"), AjenaUnoBox);
-    EXPECT_EQ(m_layers->ZoneBox("dos"), DosBox);
+    EXPECT_EQ(m_layers->ZoneBox("dos"), std::nullopt);
+    EXPECT_FALSE(Drawn(0).empty());
+    EXPECT_TRUE(Drawn(1).empty());
 }
 
 TEST_F(DocumentLayersTest, ADocumentThatDoesNotOpenIsTheError)

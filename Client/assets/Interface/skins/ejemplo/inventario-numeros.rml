@@ -1,0 +1,14 @@
+<rml>
+<head>
+    <link type="text/rcss" href="inventario.rcss"/>
+</head>
+<body data-model="inventory">
+<!-- Over the grid's 3D items, from its top left, which the game gives: how many potions, or jewels in a bundle, at the
+     foot of their cell. -->
+<div id="numeros" data-style-left="gridLeft + 'dp'" data-style-top="gridTop + 'dp'">
+    <div data-for="item : counts">
+        <div class="cuantos" data-style-left="(item.column * 20) + 'dp'" data-style-top="(item.row * 20) + 'dp'">{{item.value}}</div>
+    </div>
+</div>
+</body>
+</rml>

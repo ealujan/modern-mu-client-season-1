@@ -285,7 +285,7 @@ private:
 class GAME_API GuildWindows
 {
 public:
-    // The skin's four guild documents (season1's where it lacks one) bound to one model "guild". `host` and `log`
+    // The four guild documents of one skin (DocumentLayers::Open) bound to one model "guild". `host` and `log`
     // outlive them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<GuildWindows>, std::string> Open(Gui::GuiHost& host,
                                                                                          Core::Log& log);

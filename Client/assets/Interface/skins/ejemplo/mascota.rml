@@ -1,0 +1,92 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mascota.rcss"/>
+</head>
+<body data-model="pet">
+<!-- The pet window, beside the character's, and the button that opens it, in that window's foot. The order of the
+     elements is the draw's, and each thing that takes the mouse is its own zone. -->
+<div id="ventana" mu-zone="mascota">
+    <div data-if="windowOpen">
+        <div id="panel"></div>
+        <div class="letra" id="titulo">{{title}}</div>
+        <img id="titulo-raya" src="raya.png"/>
+    </div>
+    <div id="cerrar" mu-zone="cerrar"><img data-if="windowOpen" data-class-encima="closeHelpShown" src="cerrar.png"/></div>
+    <!-- The two tabs. The game gives no name for the raven's, only the title: with the raven out, it has the raven's. -->
+    <div data-if="windowOpen">
+        <div class="letra pestana" id="pestana-0" data-class-elegida="tab == 0">{{horseName}}</div>
+        <div class="letra pestana" id="pestana-1" data-class-elegida="tab == 1">{{ravenShown ? ravenName : title}}</div>
+        <img class="pestana-raya" id="raya-0" data-if="tab == 0" src="pestana-raya.png"/>
+        <img class="pestana-raya" id="raya-1" data-if="tab == 1" src="pestana-raya.png"/>
+    </div>
+    <div class="zona-pestana" id="zona-0" mu-zone="pestana" mu-zone-index="0"></div>
+    <div class="zona-pestana" id="zona-1" mu-zone="pestana" mu-zone-index="1"></div>
+    <div class="zona-pestana" id="elegida-0" mu-zone="pestana-elegida" mu-zone-index="0"></div>
+    <div class="zona-pestana" id="elegida-1" mu-zone="pestana-elegida" mu-zone-index="1"></div>
+    <!-- The tab's pet: its portrait, larger for the horse, which has no orders under its numbers; its name and level; its
+         life, the first of the lines, over its gauge; and the other lines, in their order. -->
+    <div data-if="content == 'caballo' || content == 'cuervo'">
+        <div id="retrato" data-class-alto="content == 'caballo'">
+            <div id="retrato-luz"></div>
+            <img id="caballo" data-if="content == 'caballo'" src="mascota-caballo.png"/>
+            <img id="cuervo" data-if="content == 'cuervo'" src="mascota-cuervo.png"/>
+        </div>
+        <div id="datos" data-class-abajo="content == 'caballo'">
+            <div class="letra" id="nombre">{{name}}</div>
+            <div class="letra" id="nivel">{{level}}</div>
+            <div id="vida"></div>
+            <img id="vida-relleno" data-style-width="(durabilityWidth * 162 / 143) + 'dp'" src="relleno-vida.png"/>
+            <div id="lineas">
+                <div class="fila" data-for="line : lines">
+                    <div class="letra linea" data-class-vida="it_index == 0" data-attr-kind="line.lacking ? 'falta' : 'normal'">{{line.text}}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- The raven's orders, with the icons that the bar's list has, each row at its `top`, from which `mu-img` takes its
+         place. The one it follows now is lit, and the mouse over one says what it does. They are given from the bar, so
+         a click here does nothing. -->
+    <div data-if="commandsShown">
+        <div class="corte" id="corte-ordenes"></div>
+        <div class="letra rotulo" id="ordenes">{{commandsTitle}}</div>
+        <div id="lista-ordenes">
+            <div class="orden" data-for="command : commands">
+                <div class="orden-fila" data-style-top="(it_index * 41) + 'dp'" data-class-encima="commandHelp == it_index"
+                     data-class-actual="ravenShown && orderV < 0.1 && orderU > it_index * 0.125 && orderU < it_index * 0.125 + 0.125">
+                    <div class="placa"></div>
+                    <mu-img class="dibujo" src="Data/Interface/command.jpg" rect="6 3 20 28" data-attr-cell="it_index + ' 8 32 36'"/>
+                    <div class="letra orden-nombre">{{command.text}}</div>
+                    <div class="letra orden-ayuda" data-if="commandHelp == it_index">{{commandHelpText}}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="zona-orden" id="orden-0" mu-zone="orden" mu-zone-index="0"></div>
+    <div class="zona-orden" id="orden-1" mu-zone="orden" mu-zone-index="1"></div>
+    <div class="zona-orden" id="orden-2" mu-zone="orden" mu-zone-index="2"></div>
+    <div class="zona-orden" id="orden-3" mu-zone="orden" mu-zone-index="3"></div>
+    <!-- Without the tab's pet: its portrait, grey and faint, and what the game says. -->
+    <div data-if="content == 'sin-caballo' || content == 'sin-cuervo'">
+        <div id="hueco">
+            <img id="falta-caballo" data-if="content == 'sin-caballo'" src="mascota-sin-caballo.png"/>
+            <img id="falta-cuervo" data-if="content == 'sin-cuervo'" src="mascota-sin-cuervo.png"/>
+            <p id="falta">{{missing}}</p>
+        </div>
+    </div>
+    <div data-if="windowOpen">
+        <div id="borde"></div>
+        <div id="ayuda-cerrar" data-if="closeHelpShown"><div class="ayuda">{{closeHelpText}}</div></div>
+    </div>
+</div>
+<!-- The button: a place of the screen, not of this window. -->
+<div id="boton" mu-zone="boton">
+    <div data-if="characterOpen">
+        <div class="boton-fondo" data-class-encima="buttonHelpShown"></div>
+        <div class="boton-luz" data-if="windowOpen"></div>
+        <div class="boton-nombre" data-class-encima="windowOpen || buttonHelpShown"><img src="mascota-boton.png"/><div>Mascota</div></div>
+        <div id="ayuda-boton" data-if="buttonHelpShown"><div class="ayuda">{{buttonHelpText}}</div></div>
+        <img id="punta-boton" data-if="buttonHelpShown" src="punta.png"/>
+    </div>
+</div>
+</body>
+</rml>

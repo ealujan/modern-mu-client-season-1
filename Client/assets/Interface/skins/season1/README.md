@@ -1,5 +1,7 @@
 # season1
 
+The guide to changing a window, in Spanish, is [`../../README.md`](../../README.md); season1 is not edited.
+
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for

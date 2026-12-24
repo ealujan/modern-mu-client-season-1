@@ -1,0 +1,13 @@
+body {
+    width: 200dp;
+    height: 100dp;
+    pointer-events: none;
+}
+div {
+    display: block;
+    position: absolute;
+    width: 10dp;
+    height: 10dp;
+    background-color: #c8a050;
+}
+.toma { pointer-events: auto; }

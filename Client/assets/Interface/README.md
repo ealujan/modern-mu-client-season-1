@@ -1,0 +1,327 @@
+# Cómo cambiar una ventana
+
+Una **piel** es una carpeta de `skins/` con los archivos que dibujan la interfaz. `skins/season1` es el aspecto del
+original. Todo lo que tu piel no trae, o trae roto, sale de season1. Por eso **season1 no se edita**: es la vuelta
+atrás de todas las ventanas.
+
+Cada ventana se escribe en dos tipos de archivo. El `.rml` dice qué hay en la ventana (parecido a HTML). El `.rcss`
+dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de interfaz del cliente.
+
+## Tu piel
+
+Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
+rediseña seis familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de mascota y el
+inventario. La que no quieras cambiar, borrala entera de tu copia (la tabla de
+[más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1. Las del personaje, de misiones y de
+mascota van juntas: dejalas o borralas las tres, porque los botones de las dos últimas están donde la del ejemplo les
+deja lugar.
+
+```bat
+xcopy /E /I Client\assets\Interface\skins\ejemplo Client\assets\Interface\skins\mia
+```
+
+```bash
+cp -r Client/assets/Interface/skins/ejemplo Client/assets/Interface/skins/mia
+```
+
+Después armá el **build de desarrollo** (el normal, sin `-Package`) y arrancalo con `--skin mia`. Lee las pieles
+directo de esta carpeta del repositorio. La barra se ve recién dentro del juego, así que hace falta tu servidor.
+
+En Windows, desde la raíz del repo. El `.ini` lo deja `build.cmd` con la carpeta `Data` y la letra del juego:
+
+```bat
+Client\tools\windows\build.cmd
+build\windows-x64-ninja-release\bin\main.exe --config build\windows-x64-ninja-release\muret-client.ini ^
+    --host <servidor> --port <puerto> --skin mia
+```
+
+En Linux (antes, lo de [Compilar y correr](../../README.md#compilar-y-correr)). Creá un archivo `mu.ini` en la raíz
+del repo, que es desde donde corrés los comandos. Poné ahí la letra del juego: una sección `[Video]` con
+`FontFile = "/ruta/a/una/letra.ttf"`.
+
+```bash
+cmake --preset linux-x64-fastdebug
+cmake --build --preset linux-x64-fastdebug
+./build/linux-x64-fastdebug/bin/main --config mu.ini --data Client/assets/Data \
+    --host <servidor> --port <puerto> --skin mia
+```
+
+Para confirmar que arrancó con tu piel, buscá esta línea en la consola o en `muret-client.log`, al lado de `main`:
+
+```text
+[info] the interface's windows come from the skin mia
+```
+
+Si abajo dice `the skins have no folder skins/mia`, el nombre está mal escrito.
+
+## Qué archivo es cada ventana
+
+Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
+
+| Familia (en `contracts.md`) | Archivos | Ventana |
+| --- | --- | --- |
+| `options` | `opciones` | el panel de opciones |
+| `keepScreen` | `mantener` | la pregunta después de cambiar la pantalla |
+| `bar` | `barra-fondo`, `barra-medidores`, `barra`, `barra-frente` | la barra de abajo |
+| `inventory` | `inventario`, `inventario-numeros` | el inventario |
+| `character` | `personaje` | el personaje, con sus puntos |
+| `pet` | `mascota`, `mascota-cuervo` | la mascota y el cartel del cuervo |
+| `quest` | `misiones` | las misiones |
+| `party` | `grupo`, `grupo-lista`, `grupo-vida` | el grupo (party) |
+| `commands` | `comandos` | los comandos |
+| `duel` | `duelo-marcador`, `duelo` | el duelo |
+| `guild` | `guerra`, `gremio`, `gremio-crear`, `gremio-cargos` | el clan (guild) |
+| `oldWindows` | `marco`, `amigos`, `charla`, `carta-leer`, `carta-escribir`, `agregar-amigo`, `caja`, `lista-ventanas`, `amigos-barra` | los amigos, el chat y las cartas |
+| `chatLog`, `chatInput` | `chat`, `chat-entrada` | el chat: los mensajes y el renglón donde se escribe, una familia cada uno |
+| `messages` | `avisos-centro`, `mensajes` | los avisos del centro y los mensajes de arriba |
+| `heroNotices` | `estados`, `avisos-heroe`, `macro` | los íconos de estado, los avisos del héroe y el tiempo del macro |
+| `slides` | `marquesina` | la marquesina que pasa sobre la barra |
+| `bubbles`, `shopSigns` | `globos`, `carteles` | los globos y los carteles de tienda sobre las cabezas, una familia cada uno |
+| `dialogs` | `dialogo-menu`, `dialogo-aviso`, `dialogo-caja`, `dialogo-pregunta`, `dialogo-mezcla` | el menú de Esc, los avisos, las preguntas y las mezclas |
+| `panels` | `dialogo-paneles` | el diálogo sobre los paneles del clan, el castillo y el comercio |
+| `move` | `mover` | la ventana de `/move` |
+| `login`, `servers`, `loginBar`, `credits`, `menu`, `notice`, `loginTexts` | `entrada`, `servidores`, `barra-entrada`, `creditos`, `menu`, `aviso`, `entrada-textos` | la pantalla de entrada: una familia cada uno, en ese orden |
+| `selection`, `createBase`, `create`, `balloons` | `seleccion`, `crear-fondo`, `crear`, `globos-seleccion` | la elección de personaje: una familia cada uno, en ese orden |
+| `loading`, `worldLoading` | `cargando`, `cargando-mundo` | las pantallas de carga: una familia cada uno, en ese orden |
+
+**Una familia se trae entera.** Si tu piel trae un archivo de la familia, los que faltan no dibujan nada y no tienen
+clic: no salen de season1. La excepción es `oldWindows`: ahí el lugar de cada botón lo decide el juego, así que una
+ventana sin su archivo no se ve, pero sigue tomando el clic. Y si uno no carga, la familia entera sale de season1. Así
+una ventana nunca queda mitad de una piel y mitad de otra. Lo más fácil es copiar todos sus archivos desde `season1` y
+cambiarlos de a uno.
+
+Un `.rml` con otro nombre no se lee nunca, y el test de pieles lo marca como error. La excepción son los moldes, los
+`.rml` con un `<template>` que otro `.rml` nombra en un `<link>`. Los `.rcss`, los PNG y las letras pueden llamarse
+como quieras: cada `.rml` dice cuáles usa.
+
+Para cambiar una ventana, copiá a tu carpeta desde `season1` los `.rml` de la familia y todo lo que nombran sus líneas
+`<link>` (los `.rcss` y los moldes), y editá las copias. Por ejemplo, `opciones.rml` usa `opciones.rcss`, y
+`mantener.rml` usa dos: `mantener.rcss` y `opciones.rcss`.
+
+## Lo que la ventana te da
+
+Cada ventana recibe datos del juego (**campos**), puede pedirle cosas (**acciones**) y le puede decir dónde están sus
+botones (**zonas**). [`contracts.md`](contracts.md) lista los campos, acciones y zonas de cada familia.
+
+El `<body>` dice qué datos quiere, con `data-model`:
+
+```xml
+<body data-model="bar">
+```
+
+Un campo se muestra o se usa así:
+
+```xml
+<!-- El valor, como texto. -->
+<div>{{lifeValue}} / {{lifeMaximum}}</div>
+<!-- El elemento existe solo si la condición se cumple. -->
+<div data-if="experienceShown">...</div>
+<!-- Un atributo que sale de un campo. -->
+<mu-img data-attr-src="'Data/Interface/' + skillArt + '.jpg'"/>
+<!-- Una clase que se pone y se saca: en el .rcss la pintás. -->
+<div data-class-encima="partyHelpShown">...</div>
+<!-- Una medida que sale de un campo. -->
+<img src="relleno-xp.png" data-style-width="(experienceFraction * 554) + 'dp'"/>
+<!-- Una copia por cada cosa de una lista; sus campos son item.<campo>. -->
+<div data-for="item : skillList">
+    <div data-if="item.numbered">{{item.number}}</div>
+</div>
+```
+
+El clic llega de tres formas, y cada ventana usa una sola. En `opciones` y `mantener` los botones usan **acciones**.
+En casi todas las demás, la barra incluida, usan **zonas**: ahí un botón cambia de lugar si movés su dibujo y su zona,
+como los `+` y la cruz de la ventana del personaje del ejemplo (`personaje.rcss`). En los amigos, el chat y las
+cartas no hay ni acciones ni zonas: el lugar de cada botón lo decide el juego y te lo da en campos (`frameLeft`,
+`tabButtonTop0`), así que ahí cambiás cómo se ve cada cosa, no dónde está. El ejemplo trae esa familia rediseñada
+(`amigos.rcss` y sus `.rml`).
+
+Una acción se llama al hacer clic:
+
+```xml
+<div data-event-click="tab(1)">Gráficos</div>
+```
+
+Una zona marca dónde pregunta el juego por el mouse. En la barra, es el lugar donde se puede hacer clic o donde sale
+la ayuda:
+
+```xml
+<div id="zona-vida" mu-zone="life"></div>
+<div mu-zone="quickSlot" mu-zone-index="0"></div>
+```
+
+El `.rcss` le da su `left`, `top`, `width` y `height`, **en `dp`**. El juego no lee `right` ni `bottom`, y una medida
+en otra unidad (`px`, `%`) vale 0, sin aviso. Lo mismo pasa con los elementos `mu-*` de más abajo.
+
+Si pedís un campo o una zona que el contrato no tiene, la ventana vuelve a season1 y el log dice qué archivo y por
+qué. Hay dos errores que no se notan al abrir. Una acción mal escrita: el botón no hace nada y el log avisa al hacer
+clic. Un `item.<campo>` mal escrito: la ventana queda abierta y el log avisa cuando la lista se llena. El test de
+pieles encuentra los dos antes.
+
+## La barra
+
+La barra son cuatro `.rml` porque el juego dibuja otras cosas en el medio. De atrás para adelante:
+
+1. `barra-fondo.rml`
+2. (el juego dibuja, entre otras cosas, el renglón para escribir en el chat)
+3. `barra-medidores.rml`
+4. (las pociones en 3D)
+5. `barra.rml`
+6. (los íconos de amigos y de cartas)
+7. `barra-frente.rml`
+
+Las cuatro son una familia: salen de la misma piel.
+
+En la barra, el dibujo, la zona y el cartel de ayuda son elementos separados: si movés un botón, mové los tres. El
+clic sigue a la zona. Un botón sin zona no se puede clickear.
+
+Poné **lo que cambia** en `barra-frente.rml`. En las capas de atrás, algunos campos se ven con un cuadro de atraso.
+
+La barra ocupa la franja de **y 432 a 480**. Más arriba empieza el mundo: un botón ahí arriba no frena el clic y el
+personaje camina. Las ayudas y la lista de habilidades sí pueden salir por arriba.
+
+Estos lugares no se mueven, porque el juego dibuja ahí cosas suyas. Dejalos donde los tiene el ejemplo:
+
+- los tres casilleros de pociones (Q, W, E);
+- el botón de amigos, con el de clan al lado;
+- el botón de la habilidad y las celdas de la lista de habilidades.
+
+La barra no recibe el mouse: cada `.rcss` de la barra necesita esto, y ningún elemento puede pedir
+`pointer-events: auto`. Si no, la barra vuelve a season1.
+
+```css
+body { pointer-events: none; }
+```
+
+Por eso **no hay `:hover`** en la barra. Para marcar el botón que tiene el mouse encima, usá su campo de ayuda:
+
+```xml
+<img data-if="partyOpen || partyHelpShown" src="grupo.png"/>
+```
+
+## El inventario
+
+Cada zona de `inventario.rml` es una caja, un botón o la grilla. Si movés una, su clic y sus objetos en 3D van con ella:
+el ejemplo tiene los anillos y las alas en otro lugar que season1. La cruz toma el clic en `close` también con la
+ventana de un NPC abierta. season1 le agrega la zona `npcClose` porque en el original ese clic cae 5 `dp` a la derecha
+del dibujo: tu piel no la necesita. Si copiaste `inventario.rml` de season1 y
+movés la cruz, borrá la zona `npcClose` (o movela también). Tres cosas no cambian:
+
+- la ventana mide 190 × 433 `dp`, y sus zonas van adentro;
+- las doce cajas van arriba de la grilla, y las opciones del set, en los primeros 40 `dp`;
+- la grilla mide 160 × 160 `dp`: 8 × 8 celdas de 20.
+
+El tamaño de un objeto en 3D lo pone el juego. Con una caja más chica, el objeto se sale: unas alas miden casi 90 `dp`.
+
+## Medidas, letras y dibujos
+
+**Medidas.** Un `dp` es una unidad de una pantalla de 640 × 480. El juego la agranda hasta tu pantalla. La opción
+"Tamaño de la interfaz" (75 a 150 %) agranda también tu piel, hasta donde entre.
+
+**Tus dibujos** son PNG, al lado del `.rml`: `<img src="panel.png"/>`. El tamaño en pantalla se lo das en el `.rcss`.
+El ejemplo los hace con 4 píxeles por dp, para que no se vean borrosos al agrandar. Si una caja cambia de tamaño, un
+`ninepatch` estira el medio del dibujo y deja las esquinas como están: mirá `ventana` y `boton` en `amigos.rcss`.
+
+**Los dibujos del juego** se piden como `Data/Interface/…`: `<img src="Data/Interface/Menu02.jpg"/>`.
+
+**Las letras** se declaran en el `.rcss`, con el `.ttf` al lado y sin carpeta en `src`:
+
+```css
+@font-face {
+    font-family: "MiLetra";
+    src: "letra.ttf";
+}
+body { font-family: MiLetra; font-size: 8dp; }
+```
+
+**Lo demás** son los elementos comunes de RmlUi: imágenes, cajas, texto y transiciones. La referencia está en inglés:
+[RML](https://mikke89.github.io/RmlUiDoc/pages/rml.html),
+[RCSS](https://mikke89.github.io/RmlUiDoc/pages/rcss.html) y
+[los `data-*`](https://mikke89.github.io/RmlUiDoc/pages/data_bindings.html). El cliente no dibuja `box-shadow`,
+degradados (`linear-gradient` y parecidos), `filter` ni `transform`: las sombras y los degradados van pintados
+dentro del PNG. El test de pieles falla con un degradado o un `filter`, porque RmlUi avisa al dibujarlos.
+`box-shadow` y `transform` se ignoran sin aviso.
+
+**Los elementos de season1** repiten las cuentas del original. En una piel nueva usalos solo para los atlas del
+juego (un atlas es una imagen con muchos íconos en grilla), como los íconos de habilidades.
+
+| Elemento | Qué dibuja | Atributos |
+| --- | --- | --- |
+| `mu-img` | una imagen, o una celda de un atlas | `src`, `rect` o `uv`, `cell`, `shape`, `tint`, `mode`, `canvas` |
+| `mu-rect` | un rectángulo de un color | `color`, `shape`, `mode`, `canvas` |
+| `mu-text` | un texto con la letra del juego | `text`, `font`, `text-color`, `background`, `align`, `box`, `tint`, `mode`, `canvas` |
+| `mu-number` | un número con los dígitos del juego | `value`, `size`, `src`, `tint`, `mode`, `canvas` |
+| `mu-help` | el cartel de ayuda del original | `text`, `mode`, `canvas` |
+| `mu-edit` | un renglón donde el jugador escribe, con el cursor y la selección, con la letra del juego | los que te da el modelo (los `…Text`, `…CaretRow` y demás de `contracts.md`), `text-color`, `background` |
+
+La propiedad `mu-letter-size` del `.rcss` cambia el tamaño de la letra de un `mu-text`. Qué valores toma cada
+atributo está en los `.h` de [`engine/Gui/Season1/`](../../src/engine/Gui/Season1/).
+
+## Ver los cambios
+
+Con el juego abierto, **guardá el archivo**. En un segundo se ve:
+
+- un `.rcss`: cambia el aspecto y la ventana queda como estaba (la pestaña abierta, por ejemplo);
+- un `.rml`: la ventana se abre de nuevo;
+- un PNG, nuevo o arreglado: se vuelve a leer. Si a la ventana le faltaba ese PNG o había vuelto a season1, se abre
+  de nuevo.
+
+El juego mira solo los archivos que las ventanas abiertas leyeron o pidieron. Si agregás un archivo que ninguna pidió
+(un `.rml` nuevo, por ejemplo), apretá **Ctrl+R**: lee todo de nuevo.
+
+**F12** muestra y esconde el depurador de RmlUi sobre la ventana de más adelante: ahí ves cada elemento, su estilo y
+su caja. Mientras está abierto, esa ventana recibe el mouse.
+
+Una letra es la excepción: si cambiás el `.ttf`, cerrá el juego y abrilo de nuevo.
+
+## Si algo se rompe
+
+El juego sigue andando: la familia de esa ventana sale entera de season1. El log dice qué falló. Por
+ejemplo, si en `barra-frente.rml` a `<img id="marcas-xp" src="marcas-xp.png"/>` le falta el `>` del final:
+
+```text
+[warning] season1's barra-fondo, barra-medidores, barra and barra-frente open instead of skin mia's:
+skins/mia/barra-frente.rml: XML parse error on line 9 of skins/mia/barra-frente.rml.
+```
+
+Arreglá el archivo y guardá: vuelve tu piel. No todos los `>` que faltan rompen el archivo: algunos RmlUi los deja
+pasar, y la ventana se abre igual.
+
+Un PNG que falta o con el nombre mal escrito también es una falla si la ventana lo necesita al abrirse. Si es de algo
+que aparece después (una ayuda, por ejemplo), solo ese dibujo no se ve. En los dos casos el log lo nombra.
+
+Agregá el PNG o corregilo. En un segundo la ventana se abre de nuevo, con tu dibujo. Si lo que estaba mal era el
+nombre en el `.rml`, corregilo y guardá.
+
+## Llevarla al juego
+
+Primero corré el **test de pieles**. Abre todas las ventanas de todas las pieles y falla si alguna no carga, si un
+`.rml` tiene un nombre que no es de ninguna ventana, si llama una acción que no existe o si lee algo de otra piel.
+
+En Windows, `-Tests` corre todos los tests, este incluido:
+
+```bat
+Client\tools\windows\build.cmd -Tests
+```
+
+En Linux, solo este:
+
+```bash
+cmake --build --preset linux-x64-fastdebug --target test_skins
+ctest --test-dir build/linux-x64-fastdebug -R "^Skins"
+```
+
+Después armá el paquete para jugadores, con el nombre de tu piel:
+
+```bat
+Client\tools\windows\build.cmd -Package -Define MU_SKIN=mia
+```
+
+El `main.exe` queda en `build\package\<nombre del paquete>\`, con su zip al lado. Lleva season1 y tu piel adentro:
+no lee ninguna carpeta de pieles (la carpeta `Data` sí la lee), rechaza `--skin` y no tiene recarga ni depurador. Un
+aspecto nuevo es una versión nueva del cliente.
+
+Para seguir editando tu piel, corré `build.cmd` de nuevo, sin `-Package`: el paquete y el build de desarrollo usan el
+mismo `main.exe`.
+
+CMake se acuerda de `MU_SKIN`: los builds siguientes en esa carpeta siguen con `mia`, también el de desarrollo cuando
+no le pasás `--skin`. Para volver, pasá `-Define MU_SKIN=season1` una vez.

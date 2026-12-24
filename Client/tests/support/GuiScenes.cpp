@@ -91,11 +91,19 @@ void GuiSkins::Append(std::string file, std::string text)
     m_text = std::move(text);
 }
 
+std::string GuiSkins::Season1sOf(std::string_view path)
+{
+    constexpr std::string_view Moved = "skins/movida/";
+    return path.starts_with(Moved) ? std::format("skins/season1/{}", path.substr(Moved.size())) : std::string(path);
+}
+
 std::optional<std::string> GuiSkins::Read(std::string_view path) const
 {
     std::optional<std::string> read = m_files.Read(path);
     if (!read)
         read = m_tests.Read(path);
+    if (!read)
+        read = m_files.Read(Season1sOf(path));
     if (read && !m_file.empty() && path.ends_with(m_file))
         *read += m_text;
     return read;
@@ -103,8 +111,10 @@ std::optional<std::string> GuiSkins::Read(std::string_view path) const
 
 std::optional<std::int64_t> GuiSkins::Stamp(std::string_view path) const
 {
-    const std::optional<std::int64_t> stamp = m_files.Stamp(path);
-    return stamp ? stamp : m_tests.Stamp(path);
+    if (const std::optional<std::int64_t> stamp = m_files.Stamp(path))
+        return stamp;
+    const std::optional<std::int64_t> ofTheTests = m_tests.Stamp(path);
+    return ofTheTests ? ofTheTests : m_files.Stamp(Season1sOf(path));
 }
 
 bool GuiSkins::HasFolder(std::string_view path) const
