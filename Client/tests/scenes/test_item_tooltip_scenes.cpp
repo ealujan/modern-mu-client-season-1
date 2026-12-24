@@ -64,14 +64,12 @@ constexpr std::string_view PressesHeader =
     "texts it drew, the packets the GameServer got, and TooltipProbe.";
 
 constexpr std::string_view HandOffHeader =
-    "tooltips Task 2, Step 2: the batch's hand-off around the stage \"tooltips\" at 1920 x 1080. \"in\" is read from "
-    "a\n"
-    "real frame when the options panel, the stage right before, draws. \"out\" is derived, because no later stage of\n"
-    "the frame has a seam that shows the batch's colour: the stage run alone, from a batch with the \"in\" state, on "
-    "a\n"
-    "new TooltipScene with a sword like the frame's (not over that frame's world). It is the \"leaves\" line that "
-    "every\n"
-    "case of items-quads.txt holds, so it adds no check of its own.";
+    "tooltips Task 2, Step 2: the batch's hand-off around the stage \"tooltips\" at 1920 x 1080. \"in\" is read from\n"
+    "a real frame when the options panel, the stage right before, draws; the open panel holds the game, so no item\n"
+    "of that frame is under the mouse. \"out\" is derived, because no later stage of the frame has a seam that shows\n"
+    "the batch's colour: the stage run alone, from a batch with the \"in\" state, on a new TooltipScene with a sword\n"
+    "in the inventory. It is the \"leaves\" line that every case of items-quads.txt holds, so it adds no check of\n"
+    "its own.";
 
 std::vector<TooltipDrawn> Everywhere()
 {
@@ -572,14 +570,11 @@ TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsStillThePortedOne)
 TEST_F(ItemTooltipScenesTest, TheTooltipsStartAndEndAsInARealFrame)
 {
     m_world->Panels().inventory = 1;
-    MoveTo(GridLeft + 10.0f, GridTop + 10.0f, Canvas::Right);
-    Run("hovered");
     m_world->GameUi().optionsRequested = true;
     Run("opened");
     ASSERT_TRUE(DocumentOpen("opciones"));
     m_guiPoints.clear();
     Run("drawn");
-    ASSERT_TRUE(m_world->GameUi().hoveredItem.place == Ui::HoveredItem::Place::InventoryCell);
     const auto options = std::ranges::find_if(m_guiPoints.rbegin(), m_guiPoints.rend(),
                                               [](const GuiPoint& point) { return point.drew; });
     ASSERT_NE(options, m_guiPoints.rend());

@@ -1,5 +1,7 @@
 #include "Core/PixelSize.h"
 #include "Hud/GameHud.h"
+#include "Hud/HeroNoticesView.h"
+#include "Hud/ModuleStates.h"
 #include "Input/Key.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WindowLayouts.h"
@@ -499,8 +501,9 @@ constexpr std::string_view HandOffHeader =
     "label's boxes at 1920 x 1080. \"skill-in\" (the set window's too: the same stage) is read from a real frame when\n"
     "the options panel, the stage right before \"tooltips\", draws. The others are derived, and the test reads no\n"
     "other seam of a real frame: the \"out\"s are the stage or the box run alone from their \"in\" on a new\n"
-    "TooltipScene; \"status-in\" and \"siege-in\" are the state of the last quad before the box in a HUD drawn on\n"
-    "a new TooltipScene (which starts Opaque); \"label-in\" is what the stages between the options panel and the label "
+    "TooltipScene; \"status-in\" is the state when the icons' document is shown, right before the box, and\n"
+    "\"siege-in\" that of the last quad before the box, each in a HUD drawn on a new TooltipScene (which starts\n"
+    "Opaque); \"label-in\" is what the stages between the options panel and the label "
     "(tooltips, messages, overlays) leave\n"
     "from \"skill-in\" (the messages' with no notice sets Alpha and white: Ui/MessageArea.cpp,\n"
     "DrawTheNotices). The set label's next stage, the cursor, sets its own blend and colour before it draws.";
@@ -576,6 +579,28 @@ BeforeTheBox ReadBeforeTheBox(std::string_view name, Client::Core::PixelSize scr
     return result;
 }
 
+// The batch's state where the icons' document of the HUD state `name` is shown, right before their help's box, and the
+// lines the box left.
+BeforeTheBox ReadWhereTheIconsShow(std::string_view name, Client::Core::PixelSize screen)
+{
+    Client::Tests::TooltipScene scene(screen);
+    StateNamed(name).prepare(scene);
+    BeforeTheBox result{};
+    Client::Hud::HeroNoticesPorts documents;
+    documents.show = [&](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView&)
+    {
+        if (layer == Client::Hud::HeroNoticeLayer::Icons)
+            result.in = Client::Tests::HandOffOf(scene.sprites);
+    };
+    Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(scene.world);
+    states.heroNotices = &documents;
+    const Ui::HudCanvasScope scope(scene.context, scene.canvas);
+    const auto drawn = Client::Hud::DrawTheHud(scene.context, states);
+    EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+    result.lines = scene.world.Hud().tooltip;
+    return result;
+}
+
 TEST_F(SkillTooltipScenesTest, TheSkillTooltipsStartAndEndAsInARealFrame)
 {
     MoveTo(BarX, BarY);
@@ -598,7 +623,7 @@ TEST_F(SkillTooltipScenesTest, TheSkillTooltipsStartAndEndAsInARealFrame)
     const auto set = [](Client::Tests::TooltipScene& scene) { StateNamed("conjunto-uno").prepare(scene); };
     const BatchHandOff setOut = LeftBy(set, Client::Tests::DrawTheTooltipsStage, in, Canvas::Right, screen);
 
-    const BeforeTheBox status = ReadBeforeTheBox("estado-cc", screen);
+    const BeforeTheBox status = ReadWhereTheIconsShow("estado-cc", screen);
     const BatchHandOff statusOut =
         LeftBy([&status](Client::Tests::TooltipScene& scene) { scene.world.Hud().tooltip = status.lines; },
                [](Client::Tests::TooltipScene& scene)

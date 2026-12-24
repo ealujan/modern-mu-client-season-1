@@ -1,6 +1,6 @@
 # tooltips Task 7, Step 2: the batch's hand-off around the helps at 1920 x 1080.
-# Overlays: "overlays-in" is read from a real frame with a server notice: the colour, blend and alpha test of the
-# notice's letters, the last thing the stage "messages" (right before) draws; the stage changes none after them.
+# Overlays: "overlays-in" is read from a real frame with a server notice when the notices' document draws, the
+# last thing the stage "messages" (right before) does.
 # No later stage has a seam that shows what the helps leave (the set label draws nothing and the cursor sets its
 # own blend and colour before it draws), so "overlays-out-N" (the set label's "in") is derived by drawing mode
 # N's help from "overlays-in" on a new TooltipScene, and "cursor-in-N" by running DrawTheSetLabel after it.

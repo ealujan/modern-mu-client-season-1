@@ -18,7 +18,6 @@
 #include "support/GuiScenes.h"
 #include "support/HelpScenes.h"
 #include "support/ItemTooltipScenes.h"
-#include "support/RecordingFrameTarget.h"
 #include "support/TooltipScenes.h"
 
 #include <gtest/gtest.h>
@@ -74,13 +73,13 @@ constexpr std::string_view AfterHeader =
 constexpr std::string_view PressesHeader =
     "tooltips Task 7, Step 3: each frame of the presses that show and hide the helps (test_help_scenes.cpp) at\n"
     "1920 x 1080, recorded before any help moved: the state after the step, the rand() after the draw with the texts\n"
-    "it drew, the packets the GameServer got, and HelpProbe.";
+    "it drew, the packets the GameServer got, and HelpProbe. The letters' lines were recorded again when the chat log\n"
+    "began to cut its lines at spaces (chat Task 12): only the log's texts changed.";
 
 constexpr std::string_view HandOffHeader =
     "tooltips Task 7, Step 2: the batch's hand-off around the helps at 1920 x 1080.\n"
-    "Overlays: \"overlays-in\" is read from a real frame with a server notice: the colour, blend and alpha test of "
-    "the\n"
-    "notice's letters, the last thing the stage \"messages\" (right before) draws; the stage changes none after them.\n"
+    "Overlays: \"overlays-in\" is read from a real frame with a server notice when the notices' document draws, the\n"
+    "last thing the stage \"messages\" (right before) does.\n"
     "No later stage has a seam that shows what the helps leave (the set label draws nothing and the cursor sets its\n"
     "own blend and colour before it draws), so \"overlays-out-N\" (the set label's \"in\") is derived by drawing mode\n"
     "N's help from \"overlays-in\" on a new TooltipScene, and \"cursor-in-N\" by running DrawTheSetLabel after it.\n"
@@ -497,32 +496,22 @@ std::vector<std::byte> NoticePacket(std::string_view text)
     return packet;
 }
 
-// The batch state of the letters of `text` in the frame: what the drawer's marker quad went out with.
-std::optional<BatchHandOff> StateOfTheText(const Client::Tests::RecordedFrame& frame, std::string_view text)
-{
-    for (const Client::Tests::FrameEvent& event : frame.events)
-    {
-        if (event.kind != Client::Tests::FrameEvent::Kind::Text || event.text.text != text)
-            continue;
-        return BatchHandOff{.color = event.vertices.front().color, .blend = event.blend, .alphaTest = event.alphaTest};
-    }
-    return std::nullopt;
-}
-
 TEST_F(HelpScenesTest, TheHelpsStartAndEndAsInARealFrame)
 {
     constexpr std::string_view Notice = "Aviso del servidor";
     Server(NoticePacket(Notice));
     m_world->Panels().overlayMode = Ui::FirstHelpMode;
+    m_guiPoints.clear();
     Run("drawn");
-    const std::optional<BatchHandOff> in = StateOfTheText(m_target.frames.back(), Notice);
-    ASSERT_TRUE(in.has_value());
-    std::vector<RecordedCase> handOffs{HandOffCase("overlays-in", Screen(), *in)};
+    const BatchHandOff* shown = HandOffWhereShown(m_guiPoints, Notice);
+    ASSERT_NE(shown, nullptr);
+    const BatchHandOff in = *shown;
+    std::vector<RecordedCase> handOffs{HandOffCase("overlays-in", Screen(), in)};
     for (const std::int32_t mode : {Ui::FirstHelpMode, Ui::SecondHelpMode, Ui::ItemHelpMode})
     {
         Client::Tests::TooltipScene scene(Screen());
         Client::Tests::TheHelpHero(scene);
-        SetTheHandOff(scene, *in);
+        SetTheHandOff(scene, in);
         const std::string number = std::to_string(mode);
         const Ui::HudCanvasScope hud(scene.context, Canvas::Hud);
         scene.world.Panels().overlayMode = mode;
