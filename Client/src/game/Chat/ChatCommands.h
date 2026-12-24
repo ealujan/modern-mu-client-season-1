@@ -111,6 +111,8 @@ struct ChatCommandContext
     std::array<std::string, Tables::MacroCount>& macros;
     // 0x77f3b08: /move sets it to 4, an item's help to 3 and a set's name to 0.
     std::int32_t& overlayMode;
+    // MuRet's count of the /move window's openings (Ui::PanelState::moveOpenings); without it, not counted.
+    std::uint32_t* moveOpenings = nullptr;
     // 0x77f3b0c
     std::int32_t& helpItem;
     // [0x6eed3c] + 0x9305, the set's label (0x40ebd0, and 0x5ae360 turns it off); without it, it does not write it.

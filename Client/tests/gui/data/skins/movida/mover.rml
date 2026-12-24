@@ -1,0 +1,72 @@
+<rml>
+<!-- The tests' own skin: season1's /move window with one line of its own, the last rule of its `style`: the rows 10
+     units lower. The rest is season1's document. -->
+<head>
+    <style>
+        body { width: 640dp; height: 480dp; pointer-events: none; }
+        div, mu-rect, mu-text { position: absolute; display: block; }
+        /* 0x448fa3 and 0x44906e..0x449121: the background and the red bar of the close row; 0x44955b: the highlight. */
+        #mover-fondo { left: 1dp; top: 1dp; mu-tint: 0 0 0 0.8; }
+        /*
+         * A row, and the close row: a place at the game's top with one `.dentro`, which holds its art, its zone and its
+         * letters. A skin moves `.fila .dentro` or `.cierre .dentro`; only `left` and `top` in dp place them.
+         */
+        .fila, .cierre, .dentro { left: 0dp; top: 0dp; }
+        .zona { left: 3dp; top: 0dp; }
+        .mover-cierre { left: 3dp; top: 0dp; mu-tint: 0.6 0 0 1; }
+        .mover-encima { left: 3dp; top: 0dp; mu-tint: 0.8 0.8 0.1 0.6; }
+        /* A row's letters stand 1 under its top, the close row's 1 under its bar's. */
+        .letra { top: 1dp; }
+        .fila .dentro { top: 10dp; }
+    </style>
+</head>
+<body data-model="move">
+<!-- The /move window, 0x448fa0, on the Left canvas: the game keeps every press, on the zones `fila` (one for each
+     destination) and `cerrar`. The texts are centred on the model's columns; their colors are by kind
+     (contracts.md). -->
+<div data-if="moveOpen">
+    <mu-rect id="mover-fondo" mode="alpha" data-style-width="moveWidth + 'dp'" data-style-height="moveHeight + 'dp'"/>
+    <div class="cierre" data-style-top="moveCloseBarTop + 'dp'">
+        <div class="dentro">
+            <mu-rect class="mover-cierre" mode="alpha" data-style-width="moveBarWidth + 'dp'"
+                     data-style-height="moveRowHeight + 'dp'"/>
+            <div class="zona" mu-zone="cerrar" data-style-width="moveBarWidth + 'dp'"
+                 data-style-height="moveRowHeight + 'dp'"></div>
+        </div>
+    </div>
+    <mu-text data-if="moveTitle != ''" mode="alpha" align="center" font="bold" text-color="ff1accff"
+             background="00000000" style="top: 5dp;" data-style-left="moveMiddle + 'dp'" data-attr-text="moveTitle"/>
+    <mu-text data-if="moveNameColumn != ''" mode="alpha" align="center" text-color="ffffb27f" background="00000000"
+             style="top: 25dp;" data-style-left="moveNameX + 'dp'" data-attr-text="moveNameColumn"/>
+    <mu-text data-if="moveLevelColumn != ''" mode="alpha" align="center" text-color="ffffb27f" background="00000000"
+             style="top: 25dp;" data-style-left="moveLevelX + 'dp'" data-attr-text="moveLevelColumn"/>
+    <mu-text data-if="moveZenColumn != ''" mode="alpha" align="center" text-color="ffffb27f" background="00000000"
+             style="top: 25dp;" data-style-left="moveZenX + 'dp'" data-attr-text="moveZenColumn"/>
+    <div data-for="row, i : moveRows">
+        <div class="fila" data-style-top="row.highlightY + 'dp'">
+            <div class="dentro">
+                <mu-rect class="mover-encima" data-if="row.highlighted" mode="alpha"
+                         data-style-width="moveBarWidth + 'dp'" data-style-height="moveRowHeight + 'dp'"/>
+                <mu-text class="letra" data-if="row.name != ''" mode="alpha" align="center" background="00000000"
+                         data-style-left="moveNameX + 'dp'" data-attr-text="row.name"
+                         data-attr-text-color="row.nameKind == 'permitido' ? 'ffffffff' : (row.nameKind == 'denegado' ? 'ff1127a4' : 'ff1a33ff')"/>
+                <mu-text class="letra" data-if="row.level != ''" mode="alpha" align="center" background="00000000"
+                         data-style-left="moveLevelX + 'dp'" data-attr-text="row.level"
+                         data-attr-text-color="row.levelKind == 'permitido' ? 'ffffffff' : (row.levelKind == 'denegado' ? 'ff1127a4' : 'ff1a33ff')"/>
+                <mu-text class="letra" data-if="row.zen != ''" mode="alpha" align="center" background="00000000"
+                         data-style-left="moveZenX + 'dp'" data-attr-text="row.zen"
+                         data-attr-text-color="row.zenKind == 'permitido' ? 'ffffffff' : (row.zenKind == 'denegado' ? 'ff1127a4' : 'ff1a33ff')"/>
+                <div class="zona" mu-zone="fila" data-attr-mu-zone-index="i" data-style-width="moveBarWidth + 'dp'"
+                     data-style-height="moveRowHeight + 'dp'"></div>
+            </div>
+        </div>
+    </div>
+    <div class="cierre" data-style-top="moveCloseBarTop + 'dp'">
+        <div class="dentro">
+            <mu-text class="letra" data-if="moveClose != ''" mode="alpha" align="center" text-color="ffffffff"
+                     background="00000000" data-style-left="moveMiddle + 'dp'" data-attr-text="moveClose"/>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

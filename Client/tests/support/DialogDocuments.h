@@ -72,9 +72,11 @@ struct DialogDocuments
         if (piece == DialogPiece::PanelDialog)
         {
             scene.world.States().guild.dialogPorts = ports;
+            scene.world.States().guild.dialogPorts.zones = &windows->PanelZones();
             return Guild::DrawThePanelDialog(context, scene.world.Panels().delegated.panelDialog,
                                              scene.world.States().guild);
         }
+        movePorts.zones = &windows->MoveZones();
         movePorts.show = [this](const Hud::MoveWindowView& view)
         {
             windows->ShowTheMoveWindow(view);

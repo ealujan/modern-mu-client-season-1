@@ -1,3 +1,5 @@
+#include "Render/ReferenceScreen.h"
+#include "Render/Text/FontSet.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Render/CanvasTransform.h"
@@ -1425,6 +1427,111 @@ TEST(DialogSkinPresses, AMovedJewelMovesItsClick)
                                              .reach = {.open = 0xa2, .line = "jewel=0/1/255/"}}));
         scene.End();
     }
+}
+
+// The skin `movida`'s first button of the panels' dialog (the Yes, the Confirm) stands 20 units to the right: it
+// answers there, with the same reason and chat-room bytes, and not where only the original lay.
+std::vector<Client::Tests::PressCase> MovedPanelsButtonCases()
+{
+    using Client::Tests::BoxOfSize;
+    using Client::Tests::Opener;
+    using Client::Tests::OpenState;
+    using Client::Tests::PressCase;
+    using Client::Tests::Reach;
+    const auto open = [](std::string state) -> Opener
+    {
+        return [state = std::move(state)](Client::Tests::DialogPressScene& scene)
+        {
+            scene.WatchTheChatRooms();
+            scene.OpenTheState(state);
+        };
+    };
+    // A point of the button's row, at x.
+    const auto at = [](std::size_t button, int x) -> Client::Tests::BoxOfTheScene
+    {
+        return [button, x](Client::Tests::DialogPressScene& scene)
+        {
+            const auto& base = scene.World().Panels().delegated.panelDialog.buttons[button].base;
+            return BoxOfSize(x, base.y + 9, 1, 1);
+        };
+    };
+    const Reach nothing{.nothing = true};
+    const Reach yes{.open = 0, .noPacket = true, .line = "panel=0x0/"};
+    const Reach confirmed{.open = 0, .sent = {"c108e60000010000"}, .line = "panel=0x0/"};
+    const auto press = [&open, &at](std::string name, std::string state, std::size_t button, int x, Reach reach)
+    {
+        return PressCase{.name = std::move(name),
+                         .open = open(std::move(state)),
+                         .press = {},
+                         .reach = std::move(reach),
+                         .aim = at(button, x),
+                         .side = "middle"};
+    };
+    return {press("old yes", "panels-yes-no", Client::Ui::PanelOkButton, 265, nothing),
+            press("moved yes", "panels-yes-no", Client::Ui::PanelOkButton, 315, yes),
+            press("old confirm", "panels-confirm-cancel", Client::Ui::PanelConfirmButton, 265, nothing),
+            press("moved confirm", "panels-confirm-cancel", Client::Ui::PanelConfirmButton, 315, confirmed)};
+}
+
+// The skin `movida`'s rows of /move stand 10 units lower: the first destination, the allowed one, says the command
+// where its row lies now, and not above it, where only the original lay.
+std::vector<Client::Tests::PressCase> MovedMoveRowCases(Client::Core::PixelSize screen)
+{
+    using Client::Tests::OpenState;
+    using Client::Tests::PressCase;
+    using Client::Tests::Reach;
+    // `below` units under the original first row's top, on the Left canvas, whose mouse the window reads.
+    const auto at = [screen](int below) -> Client::Tests::BoxOfTheScene
+    {
+        return [screen, below](Client::Tests::DialogPressScene&)
+        {
+            const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(screen);
+            const auto step = static_cast<std::uint32_t>(Client::Render::Text::FontStepFor(layout));
+            const int row = static_cast<int>(Client::Render::ReferenceFromPixelsX(
+                                step, layout.CanvasArea(Client::Render::Canvas::Left))) +
+                            2;
+            Client::Tests::Box box = Client::Tests::BoxOfSize(20, row + 0x1a + below, 1, 1);
+            box.canvas = Client::Render::Canvas::Left;
+            return box;
+        };
+    };
+    const auto press = [&at](std::string name, int below, Reach reach)
+    {
+        return PressCase{.name = std::move(name),
+                         .open = OpenState("move"),
+                         .press = {},
+                         .reach = std::move(reach),
+                         .aim = at(below),
+                         .side = "middle"};
+    };
+    return {press("old row", 4, Reach{.noPacket = true, .line = "overlay=4"}),
+            press("moved row", 14, Reach{.sent = {"43616d706f"}, .line = "overlay=0"})};
+}
+
+void PlayOnTheMovedSkin(Client::Core::PixelSize screen, const std::vector<Client::Tests::PressCase>& cases)
+{
+    SCOPED_TRACE(std::format("{} x {}", screen.width, screen.height));
+    Client::Tests::DialogPressScene scene(screen, "movida");
+    scene.Begin();
+    ASSERT_FALSE(testing::Test::HasFatalFailure());
+    for (const Client::Tests::PressCase& pressCase : cases)
+    {
+        SCOPED_TRACE(pressCase.name);
+        static_cast<void>(scene.PlayTheCase(pressCase));
+    }
+    scene.End();
+}
+
+TEST(DialogSkinPresses, AMovedPanelsButtonMovesItsClick)
+{
+    for (const Client::Core::PixelSize screen : Client::Tests::PressScreens)
+        PlayOnTheMovedSkin(screen, MovedPanelsButtonCases());
+}
+
+TEST(DialogSkinPresses, AMovedMoveRowMovesItsClick)
+{
+    for (const Client::Core::PixelSize screen : Client::Tests::PressScreens)
+        PlayOnTheMovedSkin(screen, MovedMoveRowCases(screen));
 }
 
 // The game scene opens the panels' dialog's and the /move window's documents and draws each on its canvas: the box's

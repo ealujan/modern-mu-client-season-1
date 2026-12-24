@@ -18,7 +18,12 @@ inline constexpr std::string_view MoveModelName = "move";
 inline constexpr std::string_view MoveContractNotes =
     "- The /move window: a destination's `nameKind`, `levelKind` and `zenKind` are `permitido`, `denegado` (the hero\n"
     "  cannot go) or `falta` (this is what is missing); a row with `highlighted` is the one under the mouse, its bar\n"
-    "  at `highlightY`. The colors of the three titles are written in the skin.";
+    "  at `highlightY`. The colors of the three titles are written in the skin.\n"
+    "- The /move window's zones are `fila` (index one for each destination), where a row lights and takes the press, "
+    "and\n"
+    "  `cerrar`, the close row. A skin moves a row with `.fila .dentro` and the close row with `.cierre .dentro`; "
+    "only\n"
+    "  `left` and `top` in dp place them. The window uses the game's boxes until its first draw.";
 
 struct MoveRowFields
 {

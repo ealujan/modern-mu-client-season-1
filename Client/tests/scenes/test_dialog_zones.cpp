@@ -1,6 +1,17 @@
+#include "Ui/OldWindowBase.h"
+#include "Kernel/ActorState.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Crt/CrtRandom.h"
+#include "support/DialogPresses.h"
+#include "support/DialogPressScripts.h"
+#include "Session/RuntimeStates.h"
+#include "Ui/PanelRegistry.h"
+#include "Ui/PanelDialog.h"
+#include "Ui/OldWindowRuntime.h"
+#include "Hud/GameMoveWindow.h"
+#include "Guild/GuildState.h"
 #include "Gui/SkinFiles.h"
 #include "Render/GuiDrawList.h"
 #include "Hud/ModuleStates.h"
@@ -1428,6 +1439,232 @@ TEST_F(DialogZonesTest, AMovedItemZoneMovesTheThreeD)
     ASSERT_NE(expected, original);
     // The documents' port, after the document's draw.
     EXPECT_EQ(originsWith(&windows.ports), expected);
+}
+
+// The panels' dialog's and /move's clicks come from their documents too: `movida` puts the panels' first button 20
+// units to the right and /move's rows 10 lower.
+
+// The buttons' boxes as the flags place them (0x660bc8: 0x127 alone, 0x104 and 0x14a in two), 0x32 x 0x12.
+std::vector<Zone> ZonesOfThePanelsDialog(const Ui::PanelDialogState& dialog)
+{
+    const auto button = [&dialog](int slot, std::size_t index, int left)
+    {
+        return Zone{.name = "boton",
+                    .index = slot,
+                    .box = {.x = left, .y = dialog.buttons[index].base.y, .width = 0x32, .height = 0x12}};
+    };
+    if ((dialog.flags & Ui::PanelDialogOk) != 0)
+        return {button(0, Ui::PanelOkButton, 0x127)};
+    if ((dialog.flags & Ui::PanelDialogYesNo) != 0)
+        return {button(0, Ui::PanelOkButton, 0x104), button(1, Ui::PanelNoButton, 0x14a)};
+    return {button(0, Ui::PanelConfirmButton, 0x104), button(1, Ui::PanelCancelButton, 0x14a)};
+}
+
+// /move's rows, one for each destination from a row and 0x1a down, and its close row, 6 and a row above the bottom; all
+// from 3 to 2 short of the width of the screen's design (0x448fbd), a row of the font's step and 2 high.
+std::vector<Zone> ZonesOfTheMoveWindow(std::size_t destinations, Core::PixelSize screen)
+{
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    const Core::PixelSize switched = layout.SwitchScreen(Render::Canvas::Left);
+    const int design = Render::DesignWidthFor(switched.width);
+    const int designed = design == 640 ? 0xbe : design == 800 ? 0xaa : design == 1024 ? 0x96 : 0x82;
+    const int width = Render::AtPixelSizeOf(designed, design, switched);
+    const auto step = static_cast<std::uint32_t>(Render::Text::FontStepFor(layout));
+    const int row = static_cast<int>(Render::ReferenceFromPixelsX(step, layout.CanvasArea(Render::Canvas::Left))) + 2;
+    const int count = static_cast<int>(destinations);
+    std::vector<Zone> zones;
+    for (int index = 0; index < count; ++index)
+        zones.push_back({.name = "fila",
+                         .index = index,
+                         .box = {.x = 3, .y = row * (index + 1) + 0x1a, .width = width - 5, .height = row}});
+    zones.push_back(
+        {.name = "cerrar", .box = {.x = 3, .y = count * row + 0x3c - row - 6, .width = width - 5, .height = row}});
+    return zones;
+}
+
+// Every recorded state of the panels' dialog and of /move shown on `windows`' screen: each zone is the original's box.
+// The number of zones checked.
+std::size_t ExpectThePanelAndMoveZonesOn(DialogDocuments& windows, const Tables::GameData& data)
+{
+    std::size_t checked = 0;
+    for (const Tests::DialogState* state : Tests::PanelAndMoveStates(windows.screen))
+    {
+        SCOPED_TRACE(std::format("{} on {} x {}", state->name, windows.screen.width, windows.screen.height));
+        DialogScene scene(data);
+        scene.sprites.Begin(windows.screen);
+        scene.Open(*state);
+        windows.documents.list.ClearCommands();
+        const auto drawn = windows.DrawThePiece(scene, state->piece);
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        const bool move = state->piece == Tests::DialogPiece::Move;
+        const Ui::PanelDialogState& dialog = scene.world.Panels().delegated.panelDialog;
+        const Ui::DialogZones& zones = move ? windows.windows->MoveZones() : windows.windows->PanelZones();
+        const std::uint32_t openings = move ? scene.world.Panels().moveOpenings : dialog.openings;
+        for (const Zone& zone : move ? ZonesOfTheMoveWindow(scene.world.States().tables.moves.size(), windows.screen)
+                                     : ZonesOfThePanelsDialog(dialog))
+        {
+            const Ui::Rect found = Ui::ZoneOfTheOpeningOr(&zones, openings, zone.name, zone.index, {});
+            EXPECT_EQ(found.x, zone.box.x) << zone.name << ' ' << zone.index;
+            EXPECT_EQ(found.y, zone.box.y) << zone.name << ' ' << zone.index;
+            EXPECT_EQ(found.width, zone.box.width) << zone.name << ' ' << zone.index;
+            EXPECT_EQ(found.height, zone.box.height) << zone.name << ' ' << zone.index;
+            ++checked;
+        }
+    }
+    return checked;
+}
+
+TEST_F(DialogZonesTest, ThePanelsAndMoveZonesAreTheOriginalsAtEveryPixel)
+{
+    std::vector<Core::PixelSize> screens;
+    for (const Tests::DialogState& state : Tests::DialogStates())
+    {
+        if (state.piece != Tests::DialogPiece::PanelDialog && state.piece != Tests::DialogPiece::Move)
+            continue;
+        for (const Core::PixelSize screen : Tests::DialogScreensOf(state))
+        {
+            if (std::ranges::find(screens, screen) == screens.end())
+                screens.push_back(screen);
+        }
+    }
+    ASSERT_GE(screens.size(), 4u);
+    for (const int percent : {100, 150})
+    {
+        const Tests::ScopedInterfaceScale scale(percent);
+        for (const Core::PixelSize screen : screens)
+        {
+            DialogDocuments windows(screen);
+            ASSERT_TRUE(windows.Opened());
+            EXPECT_GT(ExpectThePanelAndMoveZonesOn(windows, m_data), 0u);
+        }
+        DialogDocuments resized(Xga);
+        ASSERT_TRUE(resized.Opened());
+        resized.documents.host->Resize(Hd900);
+        resized.screen = Hd900;
+        // The states of every screen, on the resized one.
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Hd900);
+        const auto move = std::ranges::find(Tests::DialogStates(), "move", &Tests::DialogState::name);
+        ASSERT_NE(move, Tests::DialogStates().end());
+        scene.Open(*move);
+        ASSERT_TRUE(resized.DrawThePiece(scene, move->piece).HasValue());
+        for (const Zone& zone : ZonesOfTheMoveWindow(scene.world.States().tables.moves.size(), Hd900))
+        {
+            const Ui::Rect found = Ui::ZoneOfTheOpeningOr(&resized.windows->MoveZones(),
+                                                          scene.world.Panels().moveOpenings, zone.name, zone.index, {});
+            EXPECT_EQ(found.x, zone.box.x) << zone.name << ' ' << zone.index;
+            EXPECT_EQ(found.y, zone.box.y) << zone.name << ' ' << zone.index;
+            EXPECT_EQ(found.width, zone.box.width) << zone.name << ' ' << zone.index;
+            EXPECT_EQ(found.height, zone.box.height) << zone.name << ' ' << zone.index;
+        }
+    }
+}
+
+// A press and its release at (x, y) on the panels' dialog's step, with the game's zones: the reason it answers with.
+std::optional<std::uint32_t> PressThePanels(Kernel::WorldState& world, int x, int y)
+{
+    std::optional<std::uint32_t> reason;
+    const Ui::PanelDialogAnswer answer = [&reason](Ui::PanelDialogOwner, std::uint32_t given)
+    {
+        reason = given;
+        return Core::Expected<bool, std::string>(false);
+    };
+    Ui::PanelDialogState& dialog = world.Panels().delegated.panelDialog;
+    const Ui::DialogZones* zones = world.States().guild.dialogPorts.zones;
+    for (const bool release : {false, true})
+    {
+        world.Mouse().pendingClick = !release;
+        world.Mouse().releasedClick = release;
+        const auto stepped = Ui::StepThePanelDialog(dialog, Ui::OldWindowGlobalsOf(world), x, y, 0, answer, zones);
+        EXPECT_TRUE(stepped.HasValue()) << stepped.Error();
+    }
+    world.Mouse().releasedClick = false;
+    return reason;
+}
+
+// The 50 with the key 0x0456 (the hero's here, the one player the scene can draw) asking to join the guild: the
+// panels' dialog with Confirm and Cancel. The packet is taken at once, without a frame.
+void SendTheJoinRequest(Tests::DialogPressScene& scene)
+{
+    scene.World().Hero().key = 0x0456;
+    scene.Packet(Tests::BytesOf({0xc1, 0x05, 0x50, 0x04, 0x56}));
+}
+
+TEST(DialogZonesSceneTest, AJustOpenedPanelsDialogClicksTheOriginalBox)
+{
+    Tests::DialogPressScene scene(Xga, "movida");
+    scene.Begin();
+    ASSERT_FALSE(testing::Test::HasFatalFailure());
+    scene.ResetTheWorld();
+    SendTheJoinRequest(scene);
+    static_cast<void>(scene.Frame("drawn"));
+    Ui::PanelDialogState& dialog = scene.World().Panels().delegated.panelDialog;
+    const int y = dialog.buttons[Ui::PanelConfirmButton].base.y + 9;
+    // The drawn dialog's Confirm is the moved one, 280 to 330.
+    EXPECT_EQ(PressThePanels(scene.World(), 265, y), std::nullopt);
+    EXPECT_EQ(PressThePanels(scene.World(), 315, y), Ui::PanelAnswerConfirm);
+    dialog.opened = 0;
+    SendTheJoinRequest(scene);
+    // Before the first draw: the original, 260 to 310.
+    EXPECT_EQ(PressThePanels(scene.World(), 315, y), std::nullopt);
+    EXPECT_EQ(PressThePanels(scene.World(), 265, y), Ui::PanelAnswerConfirm);
+    scene.End();
+}
+
+// M twice between two frames closes and opens the window: its rows are the original's until the next draw.
+TEST(DialogZonesSceneTest, AReopenedMoveWindowStartsFromTheOriginalRows)
+{
+    Tests::DialogPressScene scene(Xga, "movida");
+    scene.Begin();
+    ASSERT_FALSE(testing::Test::HasFatalFailure());
+    scene.ResetTheWorld();
+    scene.OpenTheState("move");
+    static_cast<void>(scene.Frame("drawn"));
+    Kernel::WorldState& world = scene.World();
+    Crt::CrtRandom random;
+    const Input::InputState input;
+    const Ui::DialogZones* zones = world.States().movePorts.zones;
+    ASSERT_NE(zones, nullptr);
+    const auto rowOf = [&] { return Ui::ZoneOfTheOpeningOr(zones, world.Panels().moveOpenings, "fila", 0, {}); };
+    const Ui::Rect moved = rowOf();
+    ASSERT_GT(moved.height, 0);
+    // Where only the original row lies, above the moved one; without the chat, a press that the row takes is an error.
+    const auto press = [&]
+    {
+        Ui::GameUiContext context{.world = world, .random = random, .input = input};
+        context.texts = &*scene.Data().text;
+        context.mouseX = 20;
+        context.mouseY = moved.y - 5;
+        context.screen = Xga;
+        world.Mouse().leftHeld = true;
+        const auto stepped = Hud::StepTheMoveWindow(context, world.States().tables, &world.States().movePorts);
+        world.Mouse().leftHeld = false;
+        return !stepped.HasValue();
+    };
+    EXPECT_FALSE(press());
+    Ui::PanelRegistry panels(world, random);
+    ASSERT_TRUE(panels.Close(Ui::MovePanel).HasValue());
+    ASSERT_TRUE(panels.Open(Ui::MovePanel).HasValue());
+    EXPECT_TRUE(press());
+    scene.End();
+}
+
+// A skin that puts the panels' two buttons on one place: the press is the first's alone.
+TEST_F(DialogZonesTest, APressUnderBothPanelsButtonsIsTheFirsts)
+{
+    const auto state = std::ranges::find(Tests::DialogStates(), "panels-yes-no", &Tests::DialogState::name);
+    ASSERT_NE(state, Tests::DialogStates().end());
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Xga);
+    scene.Open(*state);
+    Ui::DialogZones zones;
+    zones.Set([](std::string_view, int) -> std::optional<Ui::Rect> { return Ui::Rect{20, 400, 50, 18}; });
+    zones.Seen(scene.world.Panels().delegated.panelDialog.openings);
+    zones.Drawn();
+    scene.world.States().guild.dialogPorts.zones = &zones;
+
+    EXPECT_EQ(PressThePanels(scene.world, 30, 405), Ui::PanelAnswerOk);
+    EXPECT_EQ(scene.world.Panels().delegated.panelDialog.buttons[Ui::PanelNoButton].pressed, 0);
 }
 
 TEST_F(MovedDialogSceneTest, TheSceneTakesThePressWhereTheSkinPutTheButton)

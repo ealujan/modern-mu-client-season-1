@@ -1102,12 +1102,19 @@ Notes:
 | `panelsLeft1` | exact float |
 | `panelsTop1` | exact float |
 
+Zones:
+
+- `boton`
+
 Notes:
 
 - The panels' dialog: `panelsFrame` holds its box, `borde` or `fila`, each with its `top`, `height` and `uv` (the
   last row is what is left of the height). A button's `kind` is `normal`, `encima`, `apretado` or
   `deshabilitado` and `over` is `si` with the mouse on it; a skin places it with `.sitio .dentro`. There are two:
   `panelsButton0` and `panelsButton1`, at `panelsLeft0`, `panelsTop0` and so on.
+- The panels' dialog's zone `boton` (index 0 the OK, Yes or Confirm; 1 the No or Cancel) is where a button lights
+  and takes the press, so a skin that moves it inside `.dentro` moves the click. Only `left` and `top` in dp place
+  it. The dialog uses the game's boxes until its first draw.
 
 ## move
 
@@ -1131,11 +1138,19 @@ Notes:
 | `moveClose` | string |
 | `moveRows` | list of records (name, level, zen, nameKind, levelKind, zenKind, highlighted, y, highlightY) |
 
+Zones:
+
+- `fila`
+- `cerrar`
+
 Notes:
 
 - The /move window: a destination's `nameKind`, `levelKind` and `zenKind` are `permitido`, `denegado` (the hero
   cannot go) or `falta` (this is what is missing); a row with `highlighted` is the one under the mouse, its bar
   at `highlightY`. The colors of the three titles are written in the skin.
+- The /move window's zones are `fila` (index one for each destination), where a row lights and takes the press, and
+  `cerrar`, the close row. A skin moves a row with `.fila .dentro` and the close row with `.cierre .dentro`; only
+  `left` and `top` in dp place them. The window uses the game's boxes until its first draw.
 
 ## login
 

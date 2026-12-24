@@ -5,6 +5,11 @@
 #include <string>
 #include <vector>
 
+namespace Client::Ui
+{
+class DialogZones;
+} // namespace Client::Ui
+
 // The /move window (0x448fa0) as a view (interface step 6, family 7): what the frame's fill works out of the
 // destinations and the own record, as plain data that a season1 document shows.
 namespace Client::Hud
@@ -25,6 +30,7 @@ struct MoveRow
 struct MoveWindowView
 {
     bool open = false;
+    std::uint32_t openings = 0; // Ui::PanelState::moveOpenings of the window filled
     // ColumnsOf and RowOf, as the game computes them: the window's size, a row's step, the centres of the three columns
     // and of the window, the top of the first row's text and of the close row.
     std::int32_t width = 0;
@@ -48,5 +54,6 @@ struct MoveWindowView
 struct MovePorts
 {
     std::function<void(const MoveWindowView& view)> show; // at the overlays
+    const Ui::DialogZones* zones = nullptr;               // where the document put the rows; null: the original's
 };
 } // namespace Client::Hud

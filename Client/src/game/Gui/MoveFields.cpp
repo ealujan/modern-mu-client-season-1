@@ -94,6 +94,8 @@ MoveModel::MoveModel()
 {
     FieldBinder bind(m_model);
     EachField(m_shown, bind);
+    m_model.Zone("fila");
+    m_model.Zone("cerrar");
 }
 
 Gui::GuiModel& MoveModel::Model()

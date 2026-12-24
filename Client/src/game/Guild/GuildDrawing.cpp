@@ -568,13 +568,19 @@ void FillTheTimer(const Ui::GameHudContext& context, Ui::PanelDialogState& dialo
 }
 
 // 0x45b2e0's look of each button of the dialog's flags, with what it leaves of 0x6c8e5c.
-void FillTheDialogButtons(Ui::GameHudContext& context, const Ui::PanelDialogState& dialog, Ui::DialogView& view)
+void FillTheDialogButtons(Ui::GameHudContext& context, const Ui::PanelDialogState& dialog, const Ui::DialogZones* zones,
+                          Ui::DialogView& view)
 {
     const Ui::OldWindowDrawContext drawing = PanelDrawContextOf(context);
     const Ui::OldWindowDrawView mouse{.mouseX = context.mouse.x, .mouseY = context.mouse.y};
     const auto add = [&](std::size_t index)
     {
-        const Ui::OldButtonView shown = Ui::FillTheButton(dialog.buttons[index], drawing, mouse);
+        Ui::OldButtonView shown = Ui::FillTheButton(dialog.buttons[index], drawing, mouse);
+        // The mouse lights the button where the document put it.
+        const Ui::Rect box = Ui::PanelButtonBox(dialog, index, static_cast<int>(view.buttons.size()), zones);
+        shown.mouseOver = box.Contains({context.mouse.x, context.mouse.y});
+        if (shown.kind == "normal" || shown.kind == "encima")
+            shown.kind = shown.mouseOver ? "encima" : "normal";
         view.buttons.push_back({.art = "ventana",
                                 .state = shown.kind,
                                 .x = static_cast<float>(shown.left),
@@ -664,7 +670,7 @@ void LeaveTheBatchAsThePanelView(Render::SpriteBatch& sprites, const Ui::DialogV
 } // namespace
 
 Core::Expected<Ui::DialogView, std::string> FillThePanelDialog(Ui::GameHudContext& context,
-                                                               Ui::PanelDialogState& dialog, GuildState& /*guild*/)
+                                                               Ui::PanelDialogState& dialog, GuildState& guild)
 {
     Ui::DialogView view;
     if (Ui::PanelDialogHandle(dialog) == 0 || dialog.hooks == Ui::PanelDialogHooks::GuildPositions)
@@ -676,6 +682,7 @@ Core::Expected<Ui::DialogView, std::string> FillThePanelDialog(Ui::GameHudContex
     view.open = true;
     view.layer = Ui::DialogLayer::Panels;
     view.kind = "paneles";
+    view.openings = dialog.openings;
     FillThePanelBox(view, dialog.height, corner.y);
     SelectFont(context, FontKind::Normal);
     context.hud.textColors = DialogColors;
@@ -688,7 +695,7 @@ Core::Expected<Ui::DialogView, std::string> FillThePanelDialog(Ui::GameHudContex
         y = FillTheTextField(context, dialog, y, view);
     if ((dialog.flags & Ui::PanelDialogTimed) != 0)
         FillTheTimer(context, dialog, y, view);
-    FillTheDialogButtons(context, dialog, view);
+    FillTheDialogButtons(context, dialog, guild.dialogPorts.zones, view);
     return view;
 }
 
