@@ -75,6 +75,8 @@ target_compile_definitions(test_tooltip_box PRIVATE MU_CLIENT_TEST_DATA_DIR="${C
 # The item, repair, pet and sale tooltips' recorded data (tests/data/tooltips/, tooltips Task 2): items-quads.txt,
 # items-after.txt, items-handoff.txt and items-presses.txt.
 target_compile_definitions(test_item_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# support/TooltipDocuments.h also holds the pixel fixture of render_parity, whose header names GL 1.x functions.
+target_compile_definitions(test_item_tooltip_scenes PRIVATE SDL_OPENGL_1_FUNCTION_TYPEDEFS)
 
 # The help overlays' recorded data (tests/data/tooltips/, tooltips Task 7): helps-quads.txt, helps-after.txt,
 # helps-handoff.txt and helps-presses.txt.

@@ -5,6 +5,8 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Monsters/NpcNames.h"
 #include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
+#include "Gui/SkinFiles.h"
 #include "Scenes/GameScene.h"
 #include "Tables/ItemRecord.h"
 #include "Tooltips/TooltipLines.h"
@@ -14,9 +16,9 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/ItemTooltipScenes.h"
+#include "support/TooltipDocuments.h"
 #include "support/TooltipScenes.h"
 
-#include "Gui/TooltipWindows.h"
 #include "Kernel/ItemState.h"
 #include "Ui/Widget.h"
 #include <format>
@@ -27,7 +29,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <ios>
 #include <initializer_list>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -365,6 +370,41 @@ ScenePress Away()
     return Hover(Canvas::Right, 100.0f, 100.0f, "away");
 }
 
+// The GUI's texts are read back from its textures, where a centred line that crosses a texture comes in two pieces: a
+// played line may have a "|" that the recorded one has not, and differs in nothing else.
+bool OnlyCutMore(std::string_view played, std::string_view recorded)
+{
+    std::size_t at = 0;
+    for (const char letter : played)
+    {
+        if (at < recorded.size() && letter == recorded[at])
+            ++at;
+        else if (letter != '|')
+            return false;
+    }
+    return at == recorded.size();
+}
+
+// `played` with each line that only cuts more than the recording's put as recorded.
+std::vector<std::string> Uncut(std::vector<std::string> played, const std::filesystem::path& recording)
+{
+    if (Client::Tests::RecordingGuiData())
+        return played;
+    std::ifstream file(recording, std::ios::binary);
+    std::size_t next = 0;
+    for (std::string line; next < played.size() && std::getline(file, line);)
+    {
+        if (line.ends_with('\r'))
+            line.pop_back();
+        if (line.starts_with('#'))
+            continue;
+        if (OnlyCutMore(played[next], line))
+            played[next] = line;
+        ++next;
+    }
+    return played;
+}
+
 // The game scene with the hero's items as a F3 10 leaves them: a sword (grid 0), a damaged one (2), two horses (4
 // and 6), a jewel (27) and a sword under it (43); an armor worn, damaged; and a sword in the personal
 // shop's grid.
@@ -448,10 +488,13 @@ protected:
     [[nodiscard]] static std::string LineOf(const std::vector<std::string>& lines, std::string_view note)
     {
         const std::string label = std::string(note) + " hover ";
-        for (const std::string& line : lines)
+        for (std::string line : lines)
         {
-            if (line.starts_with(label))
-                return line;
+            if (!line.starts_with(label))
+                continue;
+            // Without the separators, which may cut a name (OnlyCutMore).
+            std::erase(line, '|');
+            return line;
         }
         ADD_FAILURE() << "no frame " << label;
         return {};
@@ -673,18 +716,16 @@ TEST_F(ItemTooltipScenesTest, ThePressesDoWhatTheyDid)
     TheTrade();
     ThePersonalShops();
     TheSaleWarning();
+    const std::filesystem::path recording = DataOf("items-presses.txt");
     for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("items-presses.txt"), m_played, PressesHeader))
+         Client::Tests::CompareOrRecord(recording, Uncut(m_played, recording), PressesHeader))
         ADD_FAILURE() << differ;
 }
 
-// With its document open, the hovered item's box of a real frame is the document's: the HUD's context gets the
-// tooltips' port.
+// The scene opens the item's document at Enter: the hovered item's box of a real frame is the document's, because the
+// HUD's context gets the tooltips' port.
 TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsTheDocuments)
 {
-    constexpr std::array<Client::GameGui::TooltipDocument, 1> Items{Client::GameGui::TooltipDocument::Item};
-    const auto opened = m_scene->OpenTheTooltips(Items);
-    ASSERT_TRUE(opened.HasValue()) << opened.Error();
     m_world->Panels().inventory = 1;
     MoveTo(GridLeft + 10.0f, GridTop + 10.0f, Canvas::Right);
     Run("hovered");
@@ -701,6 +742,147 @@ TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsTheDocuments)
     EXPECT_TRUE(std::ranges::any_of(m_guiPoints, [&name](const GuiPoint& point)
                                     { return std::ranges::count(point.texts, name) == 1; }))
         << name;
+}
+
+// The document leaves the batch as 0x5af090 did: in a real frame the messages' notice, drawn after the tooltips,
+// starts as after the ported box.
+TEST_F(ItemTooltipScenesTest, TheNextPortedPieceGetsTheSameState)
+{
+    constexpr std::string_view Notice = "Aviso del servidor";
+    constexpr std::size_t TextAt = 13;
+    std::vector<std::byte> packet(TextAt + Notice.size() + 1);
+    packet[0] = B(0xc1);
+    packet[1] = B(static_cast<std::uint32_t>(packet.size()));
+    packet[2] = B(0x0d);
+    std::ranges::transform(Notice, packet.begin() + TextAt, [](char letter) { return static_cast<std::byte>(letter); });
+    Server(packet, false);
+    m_world->Panels().inventory = 1;
+    MoveTo(GridLeft + 10.0f, GridTop + 10.0f, Canvas::Right);
+    Run("hovered");
+    const auto shows = [](std::string_view text)
+    { return [text](const GuiPoint& point) { return std::ranges::count(point.texts, text) == 1; }; };
+    const auto handOffAtTheNotice = [&]() -> std::optional<Client::Tests::BatchHandOff>
+    {
+        m_guiPoints.clear();
+        Run("drawn");
+        const auto found = std::ranges::find_if(m_guiPoints, shows(Notice));
+        if (found == m_guiPoints.end())
+            return std::nullopt;
+        return found->handOff;
+    };
+    const auto documents = handOffAtTheNotice();
+    const std::string name = m_world->Hud().tooltip.text[1];
+    ASSERT_TRUE(std::ranges::any_of(m_guiPoints, shows(name))) << name;
+    // With no document open, the ported box.
+    const auto closed = m_scene->OpenTheTooltips({});
+    ASSERT_TRUE(closed.HasValue()) << closed.Error();
+    const auto ported = handOffAtTheNotice();
+    ASSERT_FALSE(std::ranges::any_of(m_guiPoints, shows(name))) << name;
+    ASSERT_TRUE(documents.has_value() && ported.has_value());
+    EXPECT_EQ(*documents, *ported);
+}
+
+// The stage "tooltips" with the document, from the recorded "in", ends in the recorded "out".
+TEST(ItemTooltipDocumentTest, TheStageLeavesTheRecordedBatch)
+{
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("items-handoff.txt"));
+    const auto in = std::ranges::find(recorded, std::string("in"), &RecordedCase::name);
+    const auto out = std::ranges::find(recorded, std::string("out"), &RecordedCase::name);
+    ASSERT_TRUE(in != recorded.end() && out != recorded.end());
+    Client::Tests::TooltipHost host({1920, 1080});
+    Client::Tests::TooltipScene scene({1920, 1080});
+    scene.sprites.SetColor(in->handOff.color);
+    scene.sprites.SetBlend(in->handOff.blend);
+    if (!in->handOff.alphaTest)
+        scene.sprites.SetBlendWithoutAlphaTest();
+    Client::Tests::TheTooltipHero(scene);
+    Client::Tests::InInventory(scene, {.type = Sword}, 0, 0);
+    scene.context.tooltips = &host.ports;
+    Client::Tests::DrawTheStage(scene);
+    EXPECT_FALSE(host.drawn.empty());
+    EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), out->handOff);
+}
+
+// Every recorded state's box, drawn by the documents, vertex by vertex.
+TEST(ItemTooltipDocumentTest, TheDocumentDrawsTheRecordedItemTooltips)
+{
+    const std::vector<RecordedCase> ported = Client::Tests::ReadRecordedCases(DataOf("items-quads.txt"));
+    for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
+    {
+        Client::Tests::TooltipHost host(screen);
+        ASSERT_NE(host.windows, nullptr);
+        for (const TooltipState& state : Client::Tests::ItemTooltipStates())
+        {
+            SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
+            const auto recorded = std::ranges::find_if(ported, [&](const RecordedCase& one)
+                                                       { return one.name == state.name && one.screen == screen; });
+            ASSERT_NE(recorded, ported.end());
+            Client::Tests::ExpectTheSameVertices(Client::Tests::DrawnByTheDocuments(host, state, screen, state.draw),
+                                                 recorded->vertices);
+        }
+    }
+}
+
+// Where the hovered sword's box starts in a scene of `skin`: the first vertex the GUI draws of it, and its anchor.
+class HoveredBox : public ItemTooltipScenesTest
+{
+public:
+    struct Place
+    {
+        float x = 0.0f, y = 0.0f;
+        Ui::Point anchor{};
+    };
+
+    HoveredBox(std::string skin, float gridTop) : m_skin(std::move(skin)), m_gridTop(gridTop) {}
+
+    void TestBody() override {}
+
+    Place Measure()
+    {
+        SetUp();
+        m_world->Panels().inventory = 1;
+        MoveTo(GridLeft + 10.0f, m_gridTop + 10.0f, Canvas::Right);
+        Run("hovered");
+        m_guiPoints.clear();
+        Run("drawn");
+        const std::string name = m_world->Hud().tooltip.text[1];
+        Place place{.anchor = {m_world->GameUi().skillTooltipX, m_world->GameUi().skillTooltipY}};
+        const auto box = std::ranges::find_if(m_guiPoints, [&name](const GuiPoint& point)
+                                              { return std::ranges::count(point.texts, name) == 1; });
+        EXPECT_NE(box, m_guiPoints.end()) << m_skin << ": " << name;
+        if (box != m_guiPoints.end())
+        {
+            place.x = box->firstX;
+            place.y = box->firstY;
+        }
+        TearDown();
+        return place;
+    }
+
+protected:
+    std::string SkinName() const override
+    {
+        return m_skin;
+    }
+
+private:
+    std::string m_skin;
+    float m_gridTop = 0.0f;
+};
+
+// The skin `movida` has the grid 10 units lower, and its ayuda-objeto the box 30 units to the right: the same cell's
+// tooltip hangs 10 lower, and is drawn there and 30 to the right.
+TEST(ItemTooltipDocumentTest, AMovedGridMovesItsTooltip)
+{
+    const HoveredBox::Place plain = HoveredBox(std::string(Client::Gui::Season1Skin), GridTop).Measure();
+    const HoveredBox::Place moved = HoveredBox("movida", GridTop + 10.0f).Measure();
+    EXPECT_EQ(moved.anchor.x, plain.anchor.x);
+    EXPECT_EQ(moved.anchor.y, plain.anchor.y + 10);
+    const Client::Render::CanvasTransform right =
+        Client::Render::ScreenLayout::For({1920, 1080}).Transform(Canvas::Right);
+    EXPECT_NEAR(moved.x - plain.x, right.Width(30.0f), 1.0f);
+    // The recorded y grows upwards.
+    EXPECT_NEAR(plain.y - moved.y, right.Height(10.0f), 1.0f);
 }
 
 // The batch when the stage "tooltips" starts and when it ends.
