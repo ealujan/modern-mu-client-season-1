@@ -74,6 +74,9 @@ struct HudState : HudModules
     // 0). Its step (0x5e4510) and its close button (0x5f74b4) read them, CL8 milestone 5.
     std::int32_t characterX = 0;
     std::int32_t characterY = 0;
+    // The character window's places: the corner its drawing writes and its buttons from it (the original's by
+    // default). Its document's zones replace them at its turn; the step and the next turn's mouse tests read them.
+    CharacterLayout characterLayout;
     // 0x78aadcc..0x78aadd4 (.bss, at 0): the angles 0x5e0720 poses each UI item with. It writes them on each item and
     // they last to the next item and the next frame: the 0x1e1e with a step other than 0, 1 or 2 poses with the
     // previous one's (Q-C478).

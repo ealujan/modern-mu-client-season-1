@@ -205,6 +205,19 @@ Camera::GameCameraInput& CameraInputState(GameFrame& frame);
 // (GameSceneInventory.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheInventory(GameFrame& frame);
 void CloseTheInventory(GameFrame& frame);
+// The character window's document and its port in RuntimeStates, opened at Enter and closed at Leave
+// (GameSceneCharacter.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheCharacter(GameFrame& frame);
+void CloseTheCharacter(GameFrame& frame);
+// The pet window's and the raven label's documents and their port in PetWindowState, opened at Enter and closed at
+// Leave (GameScenePet.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenThePet(GameFrame& frame);
+void CloseThePet(GameFrame& frame);
+
+// The quest window's document and its port in QuestState, opened at Enter and closed at Leave (GameSceneQuest.cpp);
+// none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheQuests(GameFrame& frame);
+void CloseTheQuests(GameFrame& frame);
 // The party's, the commands' and the duel's documents and their ports in RuntimeStates, opened at Enter and closed at
 // Leave (GameSceneParty.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheParty(GameFrame& frame);
