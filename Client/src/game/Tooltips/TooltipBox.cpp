@@ -326,6 +326,8 @@ void DrawTheView(Ui::GameHudContext& context, const Ui::TooltipView& view)
         Render::DrawTooltipFrame(context.sprites, view.left, view.top, view.width, view.height);
     for (const Ui::TooltipLineView& line : view.lines)
         DrawTheViewLine(context, line);
+    // The cells are frameless boxes of their own in the original: each sets its blend again.
+    context.sprites.SetBlend(BlendMode::Alpha);
     for (const Ui::TooltipLineView& cell : view.cells)
         DrawTheViewLine(context, cell);
 }
