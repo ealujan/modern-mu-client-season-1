@@ -2,7 +2,9 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
+#include "Hud/CommandsView.h"
 #include "Hud/ModuleStates.h"
+#include "Core/Windows1252.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
@@ -20,6 +22,7 @@
 #include "Models/LogicalAccess.h"
 #include "Actors/ActionSend.h"
 #include "Kernel/MouseState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Chat/In/ChatReceive.h"
@@ -40,7 +43,6 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
-#include "Ui/KitColors.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/DuelState.h"
@@ -66,74 +68,20 @@ using Render::BlendMode;
 using Render::Color;
 using Render::Text::FontKind;
 
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr Color Black{0.0f, 0.0f, 0.0f, 1.0f};
-// The chosen one's button (0x40a726) and the name with the click (0x40a967).
-constexpr Color Gray{0.5f, 0.5f, 0.5f, 1.0f};
-// 0x40ab9a: the name next to the mouse without the command ready for it.
-constexpr Color NotReady{1.0f, 0.2f, 0.2f, 1.0f};
-// 0x40aad6..0x40ab19: Interface\CursorID_Wnd.jpg (0x65b), 128 × 32 at the mouse + 5 (0x6b87f8).
-constexpr std::uint16_t NameCardSlot = 0x65b;
+// 0x40aad6..0x40ab19: the card with the name, at the mouse + 5 (0x6b87f8).
 constexpr double NameCardOffset = 5.0;
-constexpr float NameCardWidth = 128.0f;
-constexpr float NameCardHeight = 32.0f;
-// 0x40ab2e..0x40ab6b and 0x40abab..0x40abd3: the colors and the places of the two names.
-constexpr Render::PackedColor ChosenNameColor = Ui::KitColors::PaleGold;
-constexpr Render::PackedColor NameCardBack{0x00141414u};
-constexpr std::int32_t ChosenNameTop = 0x2d;
-constexpr std::int32_t NameNextToMouseX = 0x45;
-constexpr std::int32_t NameNextToMouseY = 0xc;
-// The chosen or hovered name, without the click (0x40a978).
-constexpr Color Highlight{1.0f, 0.8f, 0.2f, 1.0f};
-// 0x491960(0, 1): the checkbox frame (0x4630a5).
-constexpr Color CheckboxFrame{static_cast<float>(0x92) / 255.0f, static_cast<float>(0x86) / 255.0f,
-                              static_cast<float>(0x79) / 255.0f, 1.0f};
 
 // 0x40a668..0x40a676: the corner the drawing sets.
 constexpr std::int32_t WindowLeft = 0x1c2;
 constexpr std::int32_t WindowTop = 0;
-// 0x40a463..0x40a48f: the mouse over the window, 0xbe × 0x1b1 from the corner.
-constexpr std::int32_t WindowWidth = 0xbe;
-constexpr std::int32_t WindowHeight = 0x1b1;
-// 0x40a51f..0x40a548: the close button, 0x18 × 0x18 at (0x19, 0x18b) from the corner.
-constexpr std::int32_t CloseLeft = 0x19;
-constexpr std::int32_t CloseTop = 0x18b;
-constexpr std::int32_t CloseSize = 0x18;
 // 0x40a573..0x40a57d.
 constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 // 0x40a553..0x40a56b
 constexpr Audio::SoundId FirstCloseSound = Sound::ButtonClickSound;
 constexpr Audio::SoundId SecondCloseSound = Sound::CreateWindowSound;
 
-// The buttons: x + 95 (0x6b87e4) − 50 (0x6b86b0) and y + 53 (0x6b87e0), every 28 (0x6b880c). The step hits them
-// between the edges, with 108 (0x6c) × 20 (0x14); the drawing paints them 100 × 25 and checks their mouse with 108
-// (0x6b87fc) × 20 (0x6b86d0).
-constexpr double ButtonsRight = 95.0;
-constexpr double ButtonsBack = 50.0;
-constexpr double ButtonsTop = 53.0;
-constexpr std::int32_t ButtonStep = 0x1c;
-constexpr float ButtonStepF = 28.0f;
-constexpr std::int32_t ButtonHitWidth = 0x6c;
-constexpr std::int32_t ButtonHitHeight = 0x14;
-constexpr float ButtonHoverWidth = 108.0f;
-constexpr float ButtonHoverHeight = 20.0f;
-// 0x40a74f..0x40a774: Interface\Message_box.jpg (0xf0), 100 × 25 with du = 0.83203125.
-constexpr std::uint16_t ButtonSlot = 0xf0;
-constexpr float ButtonWidth = 100.0f;
-constexpr float ButtonHeight = 25.0f;
-constexpr float ButtonDu = 0.83203125f;
-// 0x40aa0f and 0x40aa06: the name, centered at _ftol(x) + 0x32 and at _ftol(y) + 8; 0x40aa3a: the checkbox at
-// _ftol(x) − 0x14.
-constexpr std::int32_t NameCenter = 0x32;
-constexpr std::int32_t NameTop = 8;
-constexpr std::int32_t CheckboxBack = 0x14;
-// 0x463090: the 9 × 9 checkbox and the mark, Interface\win_check.tga (0x64a), 5 × 5 at (x + 2, y + 2).
-constexpr float CheckboxSize = 9.0f;
-constexpr std::int32_t CheckboxFar = 8;
-constexpr std::uint16_t CheckSlot = 0x64a;
-constexpr std::int32_t CheckInset = 2;
-constexpr float CheckSize = 5.0f;
-constexpr float CheckUv = 0.625f;
+// The layout holds a button for each command (the steps and the hover index it).
+static_assert(Kernel::CommandButtonCount == Ui::CommandCount);
 
 // Text.bmd texts: (the address − 0x76bd1dc) / 300.
 constexpr std::size_t TitleText = 938;
@@ -144,19 +92,6 @@ constexpr std::array<std::size_t, Ui::CommandCount - 1> CommandTexts{943,  1124,
 // 0x40a853: the "D" (0x6c6358) that sprintf puts in text 927, in a 100-byte stack buffer (EBP − 0x6c).
 constexpr std::string_view CloseKey = "D";
 constexpr std::size_t HelpBufferSize = 100;
-// 0x40a6c9..0x40a6f2: the title at (x + 0x23, y + 0xc).
-constexpr std::int32_t TitleLeft = 0x23;
-constexpr std::int32_t TitleTop = 0xc;
-// 0x40ac60..0x40ac7b: the notice centered at (x + 0x5f, y + 0x44).
-constexpr std::int32_t NoticeCenter = 0x5f;
-constexpr std::int32_t NoticeTop = 0x44;
-
-// 0x6c8e5c and 0x6c8e64 of the title (0x40a6b5) and of the names (0x40a89f).
-constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffffffffu},
-                                               .background = Render::PackedColor{0xff141414u}};
-constexpr Render::Text::TextColors NameColors{.text = Render::PackedColor{0xffffffffu},
-                                              .background = Render::PackedColor{0x00141414u}};
-
 // 0x40abdb..0x40ac2e's notice: with the chosen one's state at 0, the text of command 5, 6, 10 or 3; with 0xff or
 // 0xfe, those of these states.
 constexpr std::uint8_t RefusedState = 0;
@@ -171,12 +106,6 @@ Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& c
 
 using Math::F32;
 using Math::Truncate;
-
-// 0x40a4ad and 0x40a705: fild of the corner, fadd of 95 and fsub of 50.
-double ButtonsLeftOf(std::int32_t x)
-{
-    return static_cast<double>(x) + ButtonsRight - ButtonsBack;
-}
 
 // 0x4061b7 and 0x4061c3: the states 0x406050 sets per command before the click.
 constexpr std::size_t PartyCommand = 3;
@@ -608,27 +537,6 @@ Core::Expected<void, std::string> RunTheCommand(const Ui::GameUiContext& context
     return DispatchTheCommand(context, states, *context.chat, command, target);
 }
 
-// 0x463090(x, y, checked): the checkbox frame with four untextured rectangles, without blend, and the mark with the
-// normal blend. It leaves the color white, the texture on and the normal blend.
-void DrawTheCheckbox(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y, bool checked)
-{
-    sprites.SetBlend(BlendMode::Opaque);
-    sprites.SetColor(CheckboxFrame);
-    const auto left = static_cast<float>(x);
-    const auto top = static_cast<float>(y);
-    sprites.ColorQuad(left, top, CheckboxSize, 1.0f);
-    sprites.ColorQuad(left, static_cast<float>(y + CheckboxFar), CheckboxSize, 1.0f);
-    sprites.ColorQuad(left, top, 1.0f, CheckboxSize);
-    sprites.ColorQuad(static_cast<float>(x + CheckboxFar), top, 1.0f, CheckboxSize);
-    // 0x459ec0
-    sprites.SetColor(White);
-    sprites.EnableTexture();
-    sprites.SetBlend(BlendMode::Alpha);
-    if (checked)
-        Ui::WindowDrawing::Quad(sprites, CheckSlot, static_cast<float>(x + CheckInset),
-                                static_cast<float>(y + CheckInset), CheckSize, CheckSize, CheckUv, CheckUv);
-}
-
 // 0x40a840..0x40a875: sprintf(buffer, text 927, "D"). MuRet does not use the text as the format: without '%' and
 // under 100 bytes, sprintf copies it as is; with a '%' or longer, it stops (Q-C650).
 Core::Expected<std::string_view, std::string> CloseHelpOf(const Ui::GameHudContext& context)
@@ -683,28 +591,30 @@ Core::Expected<void, std::string> StepTheCommandsWindow(const Ui::GameUiContext&
     Kernel::MouseState& mouse = context.world.Mouse();
     const std::int32_t x = context.world.Hud().commandsX;
     const std::int32_t y = context.world.Hud().commandsY;
+    const Kernel::CommandsLayout& layout = context.world.Hud().commandsLayout;
     const std::int32_t mouseX = context.mouseX;
     const std::int32_t mouseY = context.mouseY;
-    if (mouseX >= x && mouseX < x + WindowWidth && mouseY >= y && mouseY < y + WindowHeight)
+    if (mouseX >= x && mouseX < x + layout.width && mouseY >= y && mouseY < y + layout.height)
         context.world.GameUi().mouseOnUi = 1;
     if (auto commanded = RunTheCommand(context, states); !commanded.HasValue())
         return commanded;
     // 0x40a49e..0x40a51d: 0 is not chosen; the click is spent on the first that takes it.
-    const std::int32_t left = Truncate(ButtonsLeftOf(x));
-    std::int32_t top = Truncate(static_cast<double>(y) + ButtonsTop);
-    for (std::int32_t command = 0; command < static_cast<std::int32_t>(Ui::CommandCount); ++command)
+    for (std::size_t command = 1; command < Ui::CommandCount; ++command)
     {
-        if (command != 0 && mouseX > left && mouseX < left + ButtonHitWidth && mouseY > top &&
-            mouseY < top + ButtonHitHeight && mouse.pendingClick)
+        const Kernel::LayoutBox& box = layout.buttons[command];
+        const std::int32_t left = x + box.left;
+        const std::int32_t top = y + box.top;
+        if (mouseX > left && mouseX < left + box.width && mouseY > top && mouseY < top + box.height &&
+            mouse.pendingClick)
         {
             mouse.pendingClick = false;
             mouse.leftHeld = false;
-            delegated.commandsWindow.chosen = command;
+            delegated.commandsWindow.chosen = static_cast<std::int32_t>(command);
         }
-        top += ButtonStep;
     }
-    if (mouseX < x + CloseLeft || mouseX >= x + CloseLeft + CloseSize || mouseY < y + CloseTop ||
-        mouseY >= y + CloseTop + CloseSize || !mouse.pendingClick)
+    const Kernel::LayoutBox& close = layout.close;
+    if (mouseX < x + close.left || mouseX >= x + close.left + close.width || mouseY < y + close.top ||
+        mouseY >= y + close.top + close.height || !mouse.pendingClick)
         return {};
     mouse.pendingClick = false;
     context.world.RequestSound(FirstCloseSound);
@@ -717,62 +627,48 @@ Core::Expected<void, std::string> StepTheCommandsWindow(const Ui::GameUiContext&
 
 namespace
 {
-// 0x40a6f9..0x40a78c: the eleven buttons, the y added in float also for 0.
-void DrawTheCommandButtons(Render::SpriteBatch& sprites, const Ui::CommandsWindowState& window, std::int32_t x,
-                           std::int32_t y)
+// 0x40a89f..0x40aa56: one name, with the font of the chosen or hovered one (the mouse strictly inside its button's box
+// from the layout), measured in it.
+Core::Expected<void, std::string> FillTheName(Ui::GameHudContext& context, const Ui::CommandsWindowState& window,
+                                              std::size_t command, CommandsView& view)
 {
-    const auto buttonsLeft = static_cast<float>(ButtonsLeftOf(x));
-    auto top = static_cast<float>(static_cast<double>(y) + ButtonsTop);
-    for (std::int32_t command = 0; command < static_cast<std::int32_t>(Ui::CommandCount); ++command)
+    const Kernel::LayoutBox& box = context.hud.commandsLayout.buttons[command];
+    const auto left = F32(static_cast<double>(context.hud.commandsX) + static_cast<double>(box.left));
+    const auto top = F32(static_cast<double>(context.hud.commandsY) + static_cast<double>(box.top));
+    const auto mouseX = static_cast<double>(context.mouse.x);
+    const auto mouseY = static_cast<double>(context.mouse.y);
+    const bool hovered = mouseX > static_cast<double>(left) && mouseX < static_cast<double>(left) + box.width &&
+                         mouseY > static_cast<double>(top) && mouseY < static_cast<double>(top) + box.height;
+    const bool chosen = window.chosen == static_cast<std::int32_t>(command);
+    CommandsName& name = view.names[command];
+    name.kind = "normal";
+    if (!chosen && !hovered)
     {
-        if (command != 0)
-        {
-            sprites.SetColor(window.chosen == command ? Gray : White);
-            Ui::WindowDrawing::Quad(sprites, ButtonSlot, buttonsLeft, top, ButtonWidth, ButtonHeight, ButtonDu, 1.0f);
-        }
-        top = static_cast<float>(static_cast<double>(top) + static_cast<double>(ButtonStepF));
+        Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     }
+    else
+    {
+        Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+        name.kind = chosen ? "elegido" : "encima";
+        name.pressed = context.world.Mouse().pendingClick;
+    }
+    auto text = TextOf(context, CommandTexts[command - 1], "0x40a9f6");
+    if (!text.HasValue())
+        return Core::Unexpected(std::move(text).Error());
+    Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
+    name.text = Core::DecodeWindows1252(text.Value());
+    name.checked = chosen;
+    return {};
 }
 
-// 0x40a89f..0x40aa56: the names, with the font and color of the chosen or hovered one, and the checkbox.
-Core::Expected<void, std::string>
-DrawTheCommandNames(Ui::GameHudContext& context, const Ui::CommandsWindowState& window, std::int32_t x, std::int32_t y)
+Core::Expected<void, std::string> FillTheNames(Ui::GameHudContext& context, const Ui::CommandsWindowState& window,
+                                               CommandsView& view)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    context.hud.textColors = NameColors;
-    const auto buttonsLeft = static_cast<float>(ButtonsLeftOf(x));
-    auto top = static_cast<float>(static_cast<double>(y) + ButtonsTop);
-    const Ui::Point mouse = context.mouse;
-    const bool click = context.world.Mouse().pendingClick;
-    for (std::int32_t command = 0; command < static_cast<std::int32_t>(Ui::CommandCount); ++command)
+    context.hud.textColors = CommandsText::Names;
+    for (std::size_t command = 1; command < Ui::CommandCount; ++command)
     {
-        if (command != 0)
-        {
-            const auto mouseX = static_cast<double>(mouse.x);
-            const auto mouseY = static_cast<double>(mouse.y);
-            const bool hovered = mouseX > static_cast<double>(buttonsLeft) &&
-                                 mouseX < static_cast<double>(buttonsLeft) + static_cast<double>(ButtonHoverWidth) &&
-                                 mouseY > static_cast<double>(top) &&
-                                 mouseY < static_cast<double>(top) + static_cast<double>(ButtonHoverHeight);
-            if (window.chosen != command && !hovered)
-            {
-                Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-                sprites.SetColor(White);
-            }
-            else
-            {
-                Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-                sprites.SetColor(click ? Gray : Highlight);
-            }
-            auto name = TextOf(context, CommandTexts[static_cast<std::size_t>(command - 1)], "0x40a9f6");
-            if (!name.HasValue())
-                return Core::Unexpected(std::move(name).Error());
-            const std::int32_t left = Truncate(static_cast<double>(buttonsLeft));
-            const std::int32_t row = Truncate(static_cast<double>(top));
-            Ui::WindowDrawing::DrawCenteredText(context, left + NameCenter, row + NameTop, name.Value());
-            DrawTheCheckbox(sprites, left - CheckboxBack, row + NameTop, window.chosen == command);
-        }
-        top = static_cast<float>(static_cast<double>(top) + static_cast<double>(ButtonStepF));
+        if (auto filled = FillTheName(context, window, command, view); !filled.HasValue())
+            return filled;
     }
     return {};
 }
@@ -782,7 +678,8 @@ DrawTheCommandNames(Ui::GameHudContext& context, const Ui::CommandsWindowState& 
 // mouse + 5, the normal blend and their name (+0x1d9) in the title box at (x + 0x23, y + 0x2d), in 0xff67bfdf over
 // 0x141414; and again centered at (mouse x + 0x45, mouse y + 0xc), in white over 0x141414, with white glColor if the
 // chosen command is for them (+8) and ready, or (1; 0.2; 0.2).
-Core::Expected<void, std::string> DrawTheChosenName(Ui::GameHudContext& context, const Ui::CommandsWindowState& window)
+Core::Expected<void, std::string> FillTheChosenName(Ui::GameHudContext& context, const Ui::CommandsWindowState& window,
+                                                    CommandsView& view)
 {
     const std::int32_t chosen = context.world.SelectedTargets()[2];
     if (chosen < 0)
@@ -791,16 +688,14 @@ Core::Expected<void, std::string> DrawTheChosenName(Ui::GameHudContext& context,
         return Core::Unexpected(std::format("0x40aa8d: el elegido {} lee fuera de los personajes", chosen));
     if (!Social::CanBeAsked(context.world, static_cast<std::size_t>(chosen)))
         return {};
-    Render::SpriteBatch& sprites = context.sprites;
     const Ui::Point mouse = context.mouse;
-    Ui::WindowDrawing::Quad(sprites, NameCardSlot, F32(static_cast<double>(mouse.x) + NameCardOffset),
-                            F32(static_cast<double>(mouse.y) + NameCardOffset), NameCardWidth, NameCardHeight, 1.0f,
-                            1.0f);
-    sprites.SetBlend(BlendMode::Alpha);
+    CommandsCard& card = view.card;
+    card.shown = true;
+    card.left = F32(static_cast<double>(mouse.x) + NameCardOffset);
+    card.top = F32(static_cast<double>(mouse.y) + NameCardOffset);
     const std::string name = Actors::ChatNameOf(context.world.Actors()[static_cast<std::size_t>(chosen)]);
-    context.hud.textColors = Render::Text::TextColors{.text = ChosenNameColor, .background = NameCardBack};
-    Ui::WindowDrawing::DrawTitle(context, context.hud.commandsX + TitleLeft, context.hud.commandsY + ChosenNameTop,
-                                 name);
+    context.hud.textColors = CommandsText::ChosenName;
+    Ui::WindowDrawing::KeepTheTitleMeasure(context, name);
     bool ready = false;
     if (window.target == chosen && window.chosen != -1)
     {
@@ -809,16 +704,17 @@ Core::Expected<void, std::string> DrawTheChosenName(Ui::GameHudContext& context,
                 std::format("0x40ab87: el comando {} lee fuera de los doce estados", window.chosen));
         ready = window.states[static_cast<std::size_t>(window.chosen)] == Ui::CommandReady;
     }
-    sprites.SetColor(ready ? White : NotReady);
-    context.hud.textColors =
-        Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}, .background = NameCardBack};
-    Ui::WindowDrawing::DrawCenteredText(context, mouse.x + NameNextToMouseX, mouse.y + NameNextToMouseY, name);
+    card.kind = ready ? "listo" : "no-listo";
+    context.hud.textColors = CommandsText::NextToTheMouse;
+    Ui::WindowDrawing::KeepTheMeasure(context, name, 0);
+    view.chosenName = Core::DecodeWindows1252(name);
+    card.name = view.chosenName;
     return {};
 }
 
 // The chosen command's notice, in black.
-Core::Expected<void, std::string> DrawTheCommandNotice(Ui::GameHudContext& context,
-                                                       const Ui::CommandsWindowState& window)
+Core::Expected<void, std::string> FillTheCommandNotice(Ui::GameHudContext& context,
+                                                       const Ui::CommandsWindowState& window, CommandsView& view)
 {
     std::size_t notice = 0;
     if (window.chosen != -1)
@@ -828,7 +724,6 @@ Core::Expected<void, std::string> DrawTheCommandNotice(Ui::GameHudContext& conte
                 std::format("0x40abe5: el comando {} lee fuera de los doce estados", window.chosen));
         notice = NoticeOf(window);
     }
-    context.sprites.SetColor(Black);
     if (notice == 0)
         return {};
     auto text = TextOf(context, notice, "0x40ac6c");
@@ -836,51 +731,89 @@ Core::Expected<void, std::string> DrawTheCommandNotice(Ui::GameHudContext& conte
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     context.hud.textColors.background = Render::PackedColor{};
-    Ui::WindowDrawing::DrawCenteredText(context, context.hud.commandsX + NoticeCenter,
-                                        context.hud.commandsY + NoticeTop, text.Value());
+    Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
+    view.noticeShown = true;
+    view.notice = Core::DecodeWindows1252(text.Value());
+    return {};
+}
+
+// 0x40a6ed..0x40a78c, before the window's place: the title, which measures in the bold font, and the chosen button.
+Core::Expected<void, std::string> FillTheTitleAndButtons(Ui::GameHudContext& context,
+                                                         const Ui::CommandsWindowState& window, CommandsView& view)
+{
+    auto title = TextOf(context, TitleText, "0x40a6ed");
+    if (!title.HasValue())
+        return Core::Unexpected(std::move(title).Error());
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+    context.hud.textColors = CommandsText::Title;
+    Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
+    view.title = Core::DecodeWindows1252(title.Value());
+    for (std::size_t command = 1; command < Ui::CommandCount; ++command)
+        view.buttons[command].chosen = window.chosen == static_cast<std::int32_t>(command);
+    return {};
+}
+
+// The window's corner and layout: the documents' place, or today's corner and the default layout.
+void PlaceTheWindow(Kernel::HudState& hud, const CommandsPorts* ports, const CommandsView& view)
+{
+    CommandsPlace place;
+    place.x = WindowLeft;
+    place.y = WindowTop;
+    if (ports != nullptr && ports->place)
+    {
+        if (const std::optional<CommandsPlace> placed = ports->place(view))
+            place = *placed;
+    }
+    hud.commandsX = place.x;
+    hud.commandsY = place.y;
+    hud.commandsLayout = place.layout;
+}
+
+// 0x40a78e..0x40a840: the close button's help with the mouse over it, where the layout puts it.
+Core::Expected<void, std::string> FillTheCloseHelp(Ui::GameHudContext& context, CommandsView& view)
+{
+    const Kernel::HudState& hud = context.hud;
+    const Kernel::LayoutBox& box = hud.commandsLayout.close;
+    if (!Ui::WindowDrawing::MouseInSquare(context, F32(static_cast<double>(hud.commandsX) + box.left),
+                                          F32(static_cast<double>(hud.commandsY) + box.top),
+                                          static_cast<float>(box.width)))
+        return {};
+    auto help = CloseHelpOf(context);
+    if (!help.HasValue())
+        return Core::Unexpected(std::move(help).Error());
+    view.closeHelp = CommandsHelp{.shown = true, .text = Core::DecodeWindows1252(help.Value())};
+    Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& context, const CommandsPorts* ports)
 {
     const Ui::DelegatedPanels& delegated = context.world.Panels().delegated;
     if (delegated.commands == 0)
         return {};
     const Ui::CommandsWindowState& window = delegated.commandsWindow;
-    Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
     hud.commandsX = WindowLeft;
     hud.commandsY = WindowTop;
-    const std::int32_t x = hud.commandsX;
-    const std::int32_t y = hud.commandsY;
-    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(White);
-    auto title = TextOf(context, TitleText, "0x40a6ed");
-    if (!title.HasValue())
-        return Core::Unexpected(std::move(title).Error());
-    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-    hud.textColors = TitleColors;
-    Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
-    DrawTheCommandButtons(sprites, window, x, y);
-    if (Ui::WindowDrawing::DrawTheCloseButton(context, x, y))
-    {
-        auto help = CloseHelpOf(context);
-        if (!help.HasValue())
-            return Core::Unexpected(std::move(help).Error());
-        Ui::WindowDrawing::DrawTheCloseHelp(context, x, y, help.Value());
-    }
-    if (auto names = DrawTheCommandNames(context, window, x, y); !names.HasValue())
+    CommandsView view;
+    if (auto filled = FillTheTitleAndButtons(context, window, view); !filled.HasValue())
+        return filled;
+    PlaceTheWindow(hud, ports, view);
+    if (auto helped = FillTheCloseHelp(context, view); !helped.HasValue())
+        return helped;
+    if (auto names = FillTheNames(context, window, view); !names.HasValue())
         return names;
-    sprites.SetColor(White);
     Ui::WindowDrawing::SelectFont(context, FontKind::BigBold);
-    if (auto chosen = DrawTheChosenName(context, window); !chosen.HasValue())
+    if (auto chosen = FillTheChosenName(context, window, view); !chosen.HasValue())
         return chosen;
-    if (auto notice = DrawTheCommandNotice(context, window); !notice.HasValue())
+    if (auto notice = FillTheCommandNotice(context, window, view); !notice.HasValue())
         return notice;
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Opaque);
+    // 0x40ac95: the window leaves the batch without blend and white.
+    context.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+    context.sprites.SetBlend(Render::BlendMode::Opaque);
+    if (ports != nullptr && ports->show)
+        ports->show(view);
     return {};
 }
 

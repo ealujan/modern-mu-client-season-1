@@ -6,6 +6,7 @@
 #include "Data/Textures/TextureSet.h"
 #include "Gui/GuiRenderInterface.h"
 #include "Render/Frame/SceneText.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ITextureStore.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -20,9 +21,9 @@
 #include <span>
 #include <string>
 
-// What a host's season1 elements share: mu-text's cache, in the GUI text slots on the fonts of the screen's layout
-// (as Render::Frame::SceneText follows it), the fonts at the sizes skins ask for, and a log where each warning goes
-// once.
+// What a host's season1 elements share: mu-text's caches on the fonts of the screen's layout (as
+// Render::Frame::SceneText follows it), one with premultiplied boxes in the GUI text slots and one with straight boxes
+// in the straight ones, the fonts at the sizes skins ask for, and a log where each warning goes once.
 namespace Client::Gui
 {
 class Season1Services
@@ -38,12 +39,16 @@ public:
     Season1Services(Season1Services&&) = delete;
     Season1Services& operator=(Season1Services&&) = delete;
 
-    // Between frames: if the screen's layout changed (its size or the interface size), the layout's fonts and an empty
-    // cache. If they do not open, the old ones stay and the log says why. The sized fonts go: the sizes are another
+    // Between frames: if the screen's layout changed (its size or the interface size), the layout's fonts and empty
+    // caches. If they do not open, the old ones stay and the log says why. The sized fonts go: the sizes are another
     // layout's.
     void Follow(Core::PixelSize screen);
-    // None until fonts open.
-    [[nodiscard]] Render::Text::TextCache* Text();
+    // New, empty caches that give their slots from the first, the old ones' slots released: between frames, when no
+    // window is left that drew a box. The fonts stay.
+    void ForgetTheTexts();
+    // The cache whose boxes `blend` draws: premultiplied for Premultiplied, straight for the ported 2D's blends. None
+    // until fonts open.
+    [[nodiscard]] Render::Text::TextCache* Text(Render::GuiBlend blend);
     // The fonts at `pixelsPerEm`, opened the first time a text asks for them on this screen. None without letters or if
     // they do not open, which the log says once.
     [[nodiscard]] const Render::Text::IGlyphRasterizer* Letters(int pixelsPerEm);
@@ -53,6 +58,8 @@ public:
     void WarnOnce(const std::string& warning);
 
 private:
+    void MakeTheCaches(const Render::Text::IGlyphRasterizer& rasterizer);
+
     // The game's store with each box's colors multiplied by its alpha, as the GUI blends.
     class PremultipliedStore final : public Render::ITextureStore
     {
@@ -68,6 +75,8 @@ private:
     };
 
     PremultipliedStore m_store;
+    // The game's store as it is, for the straight boxes.
+    Render::ITextureStore& m_straightStore;
     GuiRenderInterface& m_render;
     Render::Frame::RasterizerFactory m_fonts;
     Render::Text::SizedRasterizerFactory m_letters;
@@ -76,8 +85,9 @@ private:
     Core::Log& m_log;
     std::optional<Render::ScreenLayout> m_layout;
     std::unique_ptr<Render::Text::IGlyphRasterizer> m_rasterizer;
-    // Made once, when the first fonts open; their changes keep it.
+    // Made once, when the first fonts open; their changes keep them.
     std::unique_ptr<Render::Text::TextCache> m_cache;
+    std::unique_ptr<Render::Text::TextCache> m_straightCache;
     std::set<std::string> m_warned;
 };
 } // namespace Client::Gui

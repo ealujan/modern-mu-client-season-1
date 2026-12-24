@@ -8,6 +8,7 @@
 #include "Gui/GuiRenderInterface.h"
 #include "Gui/GuiTextures.h"
 #include "Render/Frame/SceneText.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ITextureStore.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -48,7 +49,8 @@ void Season1Services::PremultipliedStore::Release(Render::TextureSlot slot)
 Season1Services::Season1Services(Render::ITextureStore& store, GuiRenderInterface& render,
                                  Render::Frame::RasterizerFactory fonts, Render::Text::SizedRasterizerFactory letters,
                                  Core::Log& log)
-    : m_store(store), m_render(render), m_fonts(std::move(fonts)), m_letters(std::move(letters)), m_log(log)
+    : m_store(store), m_straightStore(store), m_render(render), m_fonts(std::move(fonts)),
+      m_letters(std::move(letters)), m_log(log)
 {
 }
 
@@ -68,23 +70,44 @@ void Season1Services::Follow(Core::PixelSize screen)
                     layout.WindowsScale(), opened.Error());
         return;
     }
-    // The cache drops the old rasterizer before it is destroyed.
+    // The caches drop the old rasterizer before it is destroyed.
     std::unique_ptr<Render::Text::IGlyphRasterizer> next = std::move(opened).Value();
     if (m_cache != nullptr)
     {
         m_cache->ChangeRasterizer(*next);
+        m_straightCache->ChangeRasterizer(*next);
     }
     else
     {
-        m_cache = std::make_unique<Render::Text::TextCache>(*next, m_store, Render::FirstGuiTextTextureSlot,
-                                                            Render::GuiTextTextureSlotCount);
+        MakeTheCaches(*next);
     }
     m_rasterizer = std::move(next);
 }
 
-Render::Text::TextCache* Season1Services::Text()
+void Season1Services::MakeTheCaches(const Render::Text::IGlyphRasterizer& rasterizer)
 {
-    return m_cache.get();
+    m_cache = std::make_unique<Render::Text::TextCache>(rasterizer, m_store, Render::FirstGuiTextTextureSlot,
+                                                        Render::GuiTextTextureSlotCount);
+    m_straightCache = std::make_unique<Render::Text::TextCache>(
+        rasterizer, m_straightStore, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount);
+}
+
+void Season1Services::ForgetTheTexts()
+{
+    if (m_cache == nullptr)
+    {
+        return;
+    }
+    // New caches, not Clear: a cache gives its slots back in the order it released them, and a new one gives them from
+    // the first.
+    m_cache.reset();
+    m_straightCache.reset();
+    MakeTheCaches(*m_rasterizer);
+}
+
+Render::Text::TextCache* Season1Services::Text(Render::GuiBlend blend)
+{
+    return blend == Render::GuiBlend::Premultiplied ? m_cache.get() : m_straightCache.get();
 }
 
 const Render::Text::IGlyphRasterizer* Season1Services::Letters(int pixelsPerEm)

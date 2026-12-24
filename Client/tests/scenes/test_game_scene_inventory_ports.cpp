@@ -1,0 +1,70 @@
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
+#include "Hud/InventoryView.h"
+#include "Kernel/WorldState.h"
+#include "Models/Cloth.h"
+#include "Scenes/GameScene.h"
+#include "Scenes/SceneContext.h"
+#include "Session/ModuleStates.h"
+#include "Session/RuntimeStates.h"
+#include "support/FakeTextureStore.h"
+#include "support/GoldenDir.h"
+#include "support/RecordingSink.h"
+
+#include <gtest/gtest.h>
+
+#include <optional>
+
+// The inventory's ports live in the world's runtime states (inventory Task 4), which outlive the scene: the scene must
+// not leave them holding a window or a frame that is gone.
+namespace
+{
+Client::Hud::InventoryPorts SomePorts()
+{
+    return Client::Hud::InventoryPorts{.place = [](const Client::Hud::InventoryView&)
+                                       { return std::optional<Client::Hud::InventoryPlace>{}; },
+                                       .show = [](Client::Hud::InventoryLayer, const Client::Hud::InventoryView&) {}};
+}
+
+class GameSceneInventoryPortsTest : public ::testing::Test
+{
+protected:
+    Client::Scenes::SceneContext Context()
+    {
+        return Client::Scenes::SceneContext{.dataRoot = Client::Tests::RepoDataDir(),
+                                            .textures = m_store,
+                                            .log = m_log,
+                                            .cloth = &m_cloth,
+                                            .world = &m_world,
+                                            .states = &m_states};
+    }
+
+    Client::Tests::RecordingSink m_sink;
+    Client::Core::Log m_log{m_sink, Client::Core::LogLevel::Debug};
+    Client::Tests::FakeTextureStore m_store;
+    Client::Models::ClothWorld m_cloth;
+    Client::Kernel::WorldState m_world;
+    Client::Session::ModuleStates m_states;
+};
+
+// Enter with no GUI returns before opening anything: the ports an earlier visit left must not stay.
+TEST_F(GameSceneInventoryPortsTest, EnteringWithoutAGuiClearsThePortsOfAnEarlierVisit)
+{
+    Client::Scenes::GameScene scene(Context(), nullptr);
+    m_world.States().inventoryPorts = SomePorts();
+    (void)scene.Enter();
+    EXPECT_FALSE(m_world.States().inventoryPorts.place);
+    EXPECT_FALSE(m_world.States().inventoryPorts.show);
+}
+
+// The world outlives the scene: destroying it with its ports still set (no Leave) must not leave them behind.
+TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsThePorts)
+{
+    {
+        Client::Scenes::GameScene scene(Context(), nullptr);
+        m_world.States().inventoryPorts = SomePorts();
+    }
+    EXPECT_FALSE(m_world.States().inventoryPorts.place);
+    EXPECT_FALSE(m_world.States().inventoryPorts.show);
+}
+} // namespace

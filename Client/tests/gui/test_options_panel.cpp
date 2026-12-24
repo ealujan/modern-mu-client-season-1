@@ -3,11 +3,24 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Gui/BarWindows.h"
+#include "Gui/CharacterWindows.h"
+#include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
+#include "Gui/DuelWindows.h"
+#include "Gui/GuildWindows.h"
+#include "Gui/LoadingWindows.h"
+#include "Gui/LoginWindows.h"
+#include "Gui/OldWindowDocuments.h"
+#include "Gui/SelectionWindows.h"
 #include "Gui/GuiModel.h"
+#include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/PartyWindows.h"
+#include "Gui/PetWindows.h"
+#include "Gui/QuestWindows.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
@@ -16,12 +29,14 @@
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 
+#include "support/SkinDocuments.h"
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
 #include <filesystem>
 #include <format>
+#include <memory>
 #include <optional>
 #include <ostream>
 #include <string>
@@ -936,7 +951,10 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-// The panel's model and the one of the question it asks after a new screen.
+// The panel's model, the one of the question it asks after a new screen, the bar's, the inventory's, the character's,
+// the pet's, the quest's, the party's, the commands', the duel's, the guild's and the old windows' (social), the
+// login's seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's models)
+// and the two loading screens' (front end Task 8).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -947,9 +965,151 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                           {.before = {1920, 1080}, .after = {1280, 720}, .beforeMode = 0, .afterMode = 0, .saved = {}},
                           m_target,
                           m_log};
-    const std::array<ModelContract, 2> models{{{m_model, OptionsActions}, {keepModel, KeepScreenActions}}};
+    BarModel bar;
+    InventoryModel inventory;
+    CharacterModel character;
+    PetModel pet;
+    QuestModel quest;
+    PartyModel party;
+    CommandsModel commands;
+    DuelModel duel;
+    GuildModel guild;
+    OldWindowsModel oldWindows;
+    Tests::SkinDocuments documents({1024, 768});
+    const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
+    ASSERT_NE(login, nullptr);
+    const std::unique_ptr<SelectionWindows> selection = documents.OpenWindows<SelectionWindows>();
+    ASSERT_NE(selection, nullptr);
+    const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
+    ASSERT_NE(loading, nullptr);
+    const std::array<ModelContract, 25> models{{{m_model, OptionsActions},
+                                                {keepModel, KeepScreenActions},
+                                                {bar.Model(), {}},
+                                                {inventory.Model(), {}},
+                                                {character.Model(), {}, {}, CharacterContractNotes},
+                                                {pet.Model(), {}, {}, PetContractNotes},
+                                                {quest.Model(), {}, {}, QuestContractNotes},
+                                                {party.Model(), {}},
+                                                {commands.Model(), {}},
+                                                {duel.Model(), {}},
+                                                {guild.Model(), {}, {}, GuildContractNotes},
+                                                {oldWindows.Model(), {}, {}, OldWindowsContractNotes},
+                                                {login->login->Model(), {}},
+                                                {login->servers->Model(), {}},
+                                                {login->bar->Model(), {}},
+                                                {login->credits->Model(), {}},
+                                                {login->menu->Model(),
+                                                 {},
+                                                 "season1's document does not read `anotherServer`: the other-server "
+                                                 "button is hidden while `serverState` says it is disabled."},
+                                                {login->notice->Model(), {}},
+                                                {login->texts->Model(), {}},
+                                                {selection->bar->Model(), {}},
+                                                {selection->createBase->Model(), {}},
+                                                {selection->create->Model(), {}},
+                                                {selection->balloons->Model(), {}},
+                                                {loading->loading->Model(), {}},
+                                                {loading->worldLoading->Model(), {}}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
+}
+
+// A record list names the fields of its items, and the zones the documents may name come after the actions.
+TEST(ContractsTextTest, ListsRecordListsAndZones)
+{
+    float life = 0.0f;
+    std::vector<Gui::GuiRecord> skills;
+    Gui::GuiModel model{"bar"};
+    model.BindExact("life", &life);
+    model.Bind("skills", &skills, {"icon", "slot"});
+    model.Action("close");
+    model.Zone("skill");
+    model.Zone("skillList");
+    const std::array<ModelContract, 1> models{{{model, {}}}};
+
+    const std::string text = ContractsText(models);
+
+    EXPECT_TRUE(text.ends_with("\n## bar\n"
+                               "\n"
+                               "| Field | Kind |\n"
+                               "| --- | --- |\n"
+                               "| `life` | exact float |\n"
+                               "| `skills` | list of records (icon, slot) |\n"
+                               "\n"
+                               "Actions:\n"
+                               "\n"
+                               "- `close()`\n"
+                               "\n"
+                               "Zones:\n"
+                               "\n"
+                               "- `skill`\n"
+                               "- `skillList`\n"))
+        << text;
+}
+
+// A model's note comes after its fields, before its zones and actions.
+TEST(ContractsTextTest, PutsAModelsNoteAfterItsFields)
+{
+    bool dragons = false;
+    Gui::GuiModel model{"bar"};
+    model.Bind("dragons", &dragons);
+    model.Zone("skill");
+    const std::array<ModelContract, 1> models{{{model, {}, "season1 does not read `dragons`."}}};
+
+    const std::string text = ContractsText(models);
+
+    EXPECT_TRUE(text.ends_with("| `dragons` | bool |\n"
+                               "\n"
+                               "season1 does not read `dragons`.\n"
+                               "\n"
+                               "Zones:\n"
+                               "\n"
+                               "- `skill`\n"))
+        << text;
+}
+
+// A model without actions, as the bar's (its documents take no input), lists none.
+TEST(ContractsTextTest, LeavesOutTheActionsOfAModelWithNone)
+{
+    bool dragons = false;
+    Gui::GuiModel model{"bar"};
+    model.Bind("dragons", &dragons);
+    model.Zone("skill");
+    const std::array<ModelContract, 1> models{{{model, {}}}};
+
+    const std::string text = ContractsText(models);
+
+    EXPECT_TRUE(text.ends_with("\n## bar\n"
+                               "\n"
+                               "| Field | Kind |\n"
+                               "| --- | --- |\n"
+                               "| `dragons` | bool |\n"
+                               "\n"
+                               "Zones:\n"
+                               "\n"
+                               "- `skill`\n"))
+        << text;
+}
+
+// What no field says goes after the zones, as a paragraph under "Notes".
+TEST(ContractsTextTest, ListsTheNotesOfAModelAfterItsZones)
+{
+    bool shown = false;
+    Gui::GuiModel model{"guild"};
+    model.Bind("shown", &shown);
+    model.Zone("close");
+    const std::array<ModelContract, 1> models{{{model, {}, {}, "- A chosen row has a band."}}};
+
+    const std::string text = ContractsText(models);
+
+    EXPECT_TRUE(text.ends_with("Zones:\n"
+                               "\n"
+                               "- `close`\n"
+                               "\n"
+                               "Notes:\n"
+                               "\n"
+                               "- A chosen row has a band.\n"))
+        << text;
 }
 
 // 20 resolutions, the 16th chosen, and a document whose list has room for 5 of them.

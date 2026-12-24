@@ -3,6 +3,7 @@
 #include "Camera/GameCamera.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Hud/BarView.h"
 #include "Maps/MapId.h"
 #include "Npc/NpcWindows.h"
 #include "Pathfinding/PathCell.h"
@@ -198,5 +199,34 @@ Camera::GameCamera& CameraState(GameFrame& frame);
 // attributes.
 [[nodiscard]] std::function<double(float, float)> TerrainHeightOf(GameFrame& frame);
 Camera::GameCameraInput& CameraInputState(GameFrame& frame);
+// The bar's documents for the HUD's step and draw (Hud::ModuleStates::bar); none without them.
+[[nodiscard]] const Hud::BarPorts* BarPortsOf(const GameFrame& frame);
+// The inventory's documents and their ports in RuntimeStates, opened at Enter and closed at Leave
+// (GameSceneInventory.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheInventory(GameFrame& frame);
+void CloseTheInventory(GameFrame& frame);
+// The character window's document and its port in RuntimeStates, opened at Enter and closed at Leave
+// (GameSceneCharacter.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheCharacter(GameFrame& frame);
+void CloseTheCharacter(GameFrame& frame);
+// The pet window's and the raven label's documents and their port in PetWindowState, opened at Enter and closed at
+// Leave (GameScenePet.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenThePet(GameFrame& frame);
+void CloseThePet(GameFrame& frame);
+
+// The quest window's document and its port in QuestState, opened at Enter and closed at Leave (GameSceneQuest.cpp);
+// none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheQuests(GameFrame& frame);
+void CloseTheQuests(GameFrame& frame);
+// The party's, the commands' and the duel's documents and their ports in RuntimeStates, opened at Enter and closed at
+// Leave (GameSceneParty.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheParty(GameFrame& frame);
+void CloseTheParty(GameFrame& frame);
+// The guild's documents, with their ports in GuildState::ports.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheGuild(GameFrame& frame);
+void CloseTheGuild(GameFrame& frame);
+// The old windows' documents (GameSceneFriends.cpp), opened at Enter and closed at Leave; none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheOldWindows(GameFrame& frame);
+void CloseTheOldWindows(GameFrame& frame);
 
 } // namespace Client::Scenes

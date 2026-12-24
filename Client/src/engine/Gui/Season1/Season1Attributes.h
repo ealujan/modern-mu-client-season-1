@@ -3,11 +3,20 @@
 #include "Gui/GuiContext.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
+#include "Render/Text/FontSet.h"
 
+#include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
+#include <RmlUi/Core/RenderManager.h>
+#include <RmlUi/Core/Texture.h>
+#include <RmlUi/Core/Types.h>
 
+#include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -24,17 +33,72 @@ namespace Client::Gui
 // ScreenLayout::Grown's), or its window's. An unknown name is a warning, and its window's.
 [[nodiscard]] Render::CanvasTransform CanvasOf(const Rml::Element& element, const GuiContext& context);
 
-// The numbers of a list separated by spaces, up to the first that does not read.
+// Whether `name` is among the attributes OnAttributeChange gives.
+[[nodiscard]] bool Changed(const Rml::ElementAttributes& changed, const char* name);
+
+// The numbers of a list separated by spaces, up to the first that does not read. Each reads as std::from_chars reads a
+// float: exactly, and "nan" is NaN.
 [[nodiscard]] std::vector<float> NumbersOf(std::string_view text);
+
+// The one number after `name` and a space ("rotated 30" after "rotated"); none if `text` is not that.
+[[nodiscard]] std::optional<float> NumberAfter(std::string_view text, std::string_view name);
+
+// A text attribute's UTF-8, as RmlUi reads documents, in the game's Windows-1252, encoded as XP does
+// (Core::EncodeWindows1252Xp): a letter the code page does not have is a '?' and a warning. None, with a warning, for a
+// text that is not UTF-8.
+[[nodiscard]] std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml::String& utf8);
+
+// The element's `src` as the art `blend` draws (GuiTextures): premultiplied for Premultiplied, straight for the
+// others. An empty texture without `src`; none at all, with a warning, for a `src` with the straight: prefix, which
+// the element refuses: it draws nothing, as for art that did not load.
+[[nodiscard]] std::optional<Rml::Texture> ArtOf(const Rml::Element& element, Rml::RenderManager& render,
+                                                Render::GuiBlend blend);
+
+// Whether art loaded: RmlUi loads it the first time it is asked, and a load that failed has no size.
+[[nodiscard]] bool HasSize(const Rml::Texture& texture);
 
 // A value the element cannot read, in RmlUi's log (the game's): "<tag> <name>="<value>": <expected>".
 void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std::string_view value,
                         std::string_view expected);
 
+// The font a `font` attribute names ("normal", "bold", "bigbold", "other12", "credits"); none for another name.
+[[nodiscard]] std::optional<Render::Text::FontKind> FontNamed(std::string_view name);
+
 // "r g b a" as glColor4f takes them; a missing alpha is 1, and no text is white.
 [[nodiscard]] Render::Color ColorOf(std::string_view text);
 
-// The element's `mode`: "alpha", the default, is what the GUI's draw list draws. It has no blend mode yet, so any other
-// is a warning, once for each tag and mode, and is drawn as alpha.
-void WarnIfNotAlpha(const Rml::Element& element, Season1Services& season1);
+// A color attribute: the 0xAABBGGRR dword in hex (Render::PackedColor), without a prefix. None for text that is not.
+[[nodiscard]] std::optional<Render::PackedColor> PackedColorOf(std::string_view hex);
+
+// The RCSS property `mu-tint: <colour>` or `mu-tint: r g b [a]` (not inherited), which a skin gives a kind
+// (`[mark=rechazada] { mu-tint: ...; }`). The colour is bytes (#rrggbbaa); the floats are glColor4f's, read exactly,
+// for a colour no byte holds (0.7 is between 178 and 179 over 255). When set, it is the colour of a mu-img, mu-rect or
+// mu-text, over its `tint` or `color` attribute. Registers it with RmlUi, which gives it its id again after each
+// Initialise. The floats are stored with RmlUi's `Unit::UNKNOWN` (its "no value" sentinel) and a VECTOR4 value, so a
+// floats tint cannot be animated or transitioned; a skin changes it by the kind's rule, not over time.
+void RegisterTintProperty();
+
+// The RCSS properties `mu-text-color: <colour>` and `mu-background: <colour>` (not inherited), which a skin gives a
+// kind of text (`[kind=sumado] { mu-text-color: #ff9664ff; }`). The colour is bytes (#rrggbbaa), packed as the game
+// packs them (Render::PackedColor, 0xAABBGGRR). When set, they win over a mu-text's `text-color` and `background`
+// attributes, as `mu-tint` does for the tint. Registers them with RmlUi, which gives them their ids again after each
+// Initialise.
+void RegisterTextColorProperties();
+
+// The element's mu-text-color and mu-background; none when no rule sets them.
+[[nodiscard]] std::optional<Render::PackedColor> TextColorOf(Rml::Element& element);
+[[nodiscard]] std::optional<Render::PackedColor> BackgroundOf(Rml::Element& element);
+
+// Whether `changed` holds either of those properties.
+[[nodiscard]] bool ChangesTextColors(const Rml::PropertyIdSet& changed);
+
+// An RmlUi colour as glColor4f's floats, each byte over 255.
+[[nodiscard]] Render::Color ColorOfBytes(const Rml::Colourb& color);
+
+// The element's mu-tint as glColor4f's floats (each byte over 255); none when no rule sets it.
+[[nodiscard]] std::optional<Render::Color> TintOf(Rml::Element& element);
+
+// The element's `mode="premultiplied|alpha|alpha-notest|opaque|additive"`: the blend it draws with. Without one,
+// Premultiplied, RmlUi's. Another value is a warning, once for each tag and mode, and is Premultiplied.
+[[nodiscard]] Render::GuiBlend BlendOf(const Rml::Element& element, Season1Services& season1);
 } // namespace Client::Gui

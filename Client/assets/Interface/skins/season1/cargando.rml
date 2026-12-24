@@ -1,0 +1,23 @@
+<rml>
+<head>
+    <link type="text/rcss" href="cargando.rcss"/>
+</head>
+<!-- The loading screen (0x65f200, 0x6407e0): the five images and the bar, which grows with the advance (`barWidth`,
+     656 · advance / 10 from the game). The art is drawn as the ported drawing drew it: the normal blend with the alpha
+     test. 0x647370 sets the bar's width, so its right edge is its width over the buffer and its bottom the 15 texels. -->
+<body data-model="loading">
+<mu-img id="back-left" src="Data/Interface/lo_back_01.jpg" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+<mu-img id="back-right" src="Data/Interface/lo_back_02.jpg" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+<mu-img id="logo" src="Data/Interface/lo_mu_logo.tga" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+<mu-img id="age" src="Data/Interface/lo_121518.tga" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+<mu-img id="maker" src="Data/Interface/lo_webzen_logo.tga" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+<mu-img id="bar" src="Data/Interface/lo_lo.jpg" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY + ' resized-width resized-height'"
+        data-style-width="barWidth + 'dp'"/>
+</body>
+</rml>

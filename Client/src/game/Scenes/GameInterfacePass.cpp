@@ -10,9 +10,11 @@
 #include "Chat/GameChat.h"
 #include "Chat/GameMessages.h"
 #include "Core/Expected.h"
+#include "Gui/OldWindowDocuments.h"
 #include "Guild/GuildDrawing.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/GameHover.h"
+#include "Hud/FriendIconsPorts.h"
 #include "Hud/GameHud.h"
 #include "Hud/GameInventoryHud.h"
 #include "Hud/GameUi.h"
@@ -25,6 +27,8 @@
 #include "Kernel/GameProjection.h"
 #include "Kernel/MouseState.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Frame/SceneCanvas.h"
+#include "Render/ScreenLayout.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Math/HalfLifeMath.h"
@@ -44,8 +48,10 @@
 #include "Ui/GameKeys.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameUiState.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldEditInput.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
@@ -341,6 +347,20 @@ PortraitDrawer PortraitDrawerOf(const GameFrame& frame,
     };
 }
 
+// Each old window at its turn: its document where it has one, between the batch's flushes (the ported 2D before it,
+// and what follows after it). Without documents (a scene without a skin) nothing is shown.
+std::function<void(const Ui::OldWindowView&)> ShowTheOldWindow(GameFrame& frame)
+{
+    return [&frame](const Ui::OldWindowView& view)
+    {
+        if (frame.oldWindows == nullptr)
+            return;
+        Render::Frame::SceneCanvas& canvas = *frame.canvas;
+        const Render::CanvasTransform hud = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
+        frame.oldWindows->Present(view, hud, canvas.gui, canvas.sprites, canvas.flushSprites, canvas.flushGui);
+    };
+}
+
 StageResult DrawTheOldWindows(GameInterface& ui)
 {
     GameFrame& frame = ui.frame;
@@ -383,15 +403,16 @@ StageResult DrawTheOldWindows(GameInterface& ui)
                                            .portrait = drawThePortrait,
                                            .globals = &drawGlobals,
                                            .stepView = &drawStep};
-    if (auto windows = Ui::DrawTheOldWindows(oldWindows, windowContext, windowView); !windows.HasValue())
+    const std::function<void(const Ui::OldWindowView&)> show = ShowTheOldWindow(frame);
+    if (auto windows = Ui::WalkTheOldWindows(oldWindows, windowContext, windowView, show); !windows.HasValue())
         return Core::Unexpected(windows.Error());
-    return Then(Ui::DrawTheWindowList(oldWindows, windowContext, windowView));
+    return Then(Ui::WalkTheWindowList(oldWindows, windowContext, windowView, show));
 }
 
 StageResult DrawTheDuelRequest(GameInterface& ui)
 {
     // 0x637683: 0x5f37f0, the duel request, with 0x78abad9, which the AC sets.
-    return Then(Social::DrawTheDuelRequest(ui.hud));
+    return Then(Social::DrawTheDuelRequest(ui.hud, &ui.hud.world.States().social.duelPorts));
 }
 
 StageResult DrawTheDialogs(GameInterface& ui)
@@ -522,7 +543,25 @@ StageResult DrawThe2D(GameFrame& frame)
         hud.send = WorldSendOf(frame.session);
     // 0x637646: 0x6219b0 starts the 2D (gluOrtho2D and identity MODELVIEW, with push): SceneCanvas's batch. 0x6376e6:
     // 0x621a90 and 0x620fc0 close it: whoever presents the frame draws the batch.
-    const Hud::ModuleStates states = Session::HudModuleStatesOf(*frame.context.world);
+    Hud::ModuleStates states = Session::HudModuleStatesOf(*frame.context.world);
+    states.bar = BarPortsOf(frame);
+    // 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud
+    // canvas (the batch is the bar's, in alpha); without documents nothing is shown.
+    const Hud::FriendIconsPorts friendIcons{
+        .show = [&frame, &canvas](const Ui::FriendIconsView& icons)
+        {
+            if (frame.oldWindows == nullptr)
+                return;
+            const Render::CanvasTransform barCanvas =
+                Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
+            frame.oldWindows->ShowTheIcons(icons, barCanvas);
+            frame.oldWindows->DrawTheIcons(barCanvas, canvas.gui);
+            if (canvas.gui.Commands().empty())
+                return;
+            canvas.flushSprites();
+            canvas.flushGui();
+        }};
+    states.friendIcons = &friendIcons;
     GameInterface ui{.frame = frame, .hud = hud, .states = states, .itemContext = itemContext, .projection = projected};
     return Then(RunTheStages(GameInterfaceStages(), ui));
 }

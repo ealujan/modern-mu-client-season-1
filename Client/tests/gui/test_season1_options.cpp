@@ -6,11 +6,28 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
+#include "Gui/BarWindows.h"
+#include "Gui/CharacterWindows.h"
+#include "Gui/CommandsWindows.h"
+#include "Gui/DuelWindows.h"
+#include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
+#include "Gui/InventoryWindows.h"
+#include "Gui/FrontEndFields.h"
+#include "FrontEnd/LoadingViews.h"
+#include "FrontEnd/LoginViews.h"
+#include "FrontEnd/SelectionViews.h"
+#include "Ui/MenuBar.h"
+#include "Ui/NoticeWindow.h"
 #include "Gui/GuiHost.h"
+#include "Gui/GuildWindows.h"
+#include "Gui/OldWindowDocuments.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/PartyWindows.h"
+#include "Gui/PetWindows.h"
+#include "Gui/QuestWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Input/Key.h"
 #include "Platform/Resolution.h"
@@ -34,9 +51,11 @@
 #include "support/FakeTextureStore.h"
 #include "support/GlTestContext.h"
 #include "support/GoldenDir.h"
+#include "support/GuiColors.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
+#include "Gui/ViewFields.h"
 
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_surface.h>
@@ -1029,13 +1048,99 @@ struct WindowModel
 {
     explicit WindowModel(std::string name) : model(std::move(name)) {}
 
+    // The model the window's documents bind: the bar's own, or `model`.
+    Gui::GuiModel& Bound()
+    {
+        if (inventory.has_value())
+            return inventory->Model();
+        if (party.has_value())
+            return party->Model();
+        if (commands.has_value())
+            return commands->Model();
+        if (duel.has_value())
+            return duel->Model();
+        if (guild.has_value())
+            return guild->Model();
+        if (character.has_value())
+            return character->Model();
+        if (pet.has_value())
+            return pet->Model();
+        if (quest.has_value())
+            return quest->Model();
+        if (oldWindows.has_value())
+            return oldWindows->Model();
+        return bar.has_value() ? bar->Model() : model;
+    }
+
+    // The front end's window models hold their fields and lists here, which the model points into.
+    std::shared_ptr<void> fields;
+
     Gui::GuiModel model;
     std::optional<OptionsPanel> options;
     std::optional<KeepScreen> keep;
+    std::optional<BarModel> bar;
+    std::optional<InventoryModel> inventory;
+    std::optional<CharacterModel> character;
+    std::optional<PetModel> pet;
+    std::optional<QuestModel> quest;
+    std::optional<PartyModel> party;
+    std::optional<CommandsModel> commands;
+    std::optional<DuelModel> duel;
+    std::optional<GuildModel> guild;
+    std::optional<OldWindowsModel> oldWindows;
 };
+
+// The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
+// FrontEndWindow binds them.
+template <typename View, typename Fill = void (*)(typename GameGui::FrontEndFields<View>::Fields&)>
+std::unique_ptr<WindowModel> FrontEndModel(std::string_view name, Fill fill = [](auto&) {})
+{
+    using Traits = GameGui::FrontEndFields<View>;
+    struct Held
+    {
+        typename Traits::Fields shown;
+        typename Traits::Lists lists;
+    };
+    auto opened = std::make_unique<WindowModel>(std::string(name));
+    auto held = std::make_shared<Held>();
+    GameGui::FieldBinder bind(opened->model);
+    Traits::Each(held->shown, held->shown, held->lists, bind);
+    for (const std::string_view zone : Traits::Zones())
+        opened->model.Zone(std::string(zone));
+    // A window with a size of its view the document sets a zone to (a zone of no size warns).
+    fill(held->shown);
+    opened->fields = std::move(held);
+    return opened;
+}
 
 std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& target, Core::Log& log)
 {
+    if (window == "entrada")
+        return FrontEndModel<FrontEnd::LoginView>("login");
+    if (window == "servidores")
+        return FrontEndModel<FrontEnd::ServerListView>("servers");
+    if (window == "barra-entrada")
+        return FrontEndModel<Ui::MenuBarView>("loginBar", [](auto& fields) { fields.width = 100; });
+    if (window == "creditos")
+        return FrontEndModel<FrontEnd::CreditsView>("credits");
+    if (window == "menu")
+        return FrontEndModel<FrontEnd::EscapeView>("menu", [](auto& fields) { fields.height = 100; });
+    if (window == "aviso")
+        return FrontEndModel<Ui::NoticeView>("notice");
+    if (window == "entrada-textos")
+        return FrontEndModel<FrontEnd::LoginTextsView>("loginTexts");
+    if (window == "seleccion")
+        return FrontEndModel<FrontEnd::SelectionBarView>("selection", [](auto& fields) { fields.width = 100; });
+    if (window == "crear-fondo")
+        return FrontEndModel<FrontEnd::CreateBaseView>("createBase");
+    if (window == "crear")
+        return FrontEndModel<FrontEnd::CreateView>("create");
+    if (window == "globos-seleccion")
+        return FrontEndModel<FrontEnd::BalloonsView>("balloons");
+    if (window == "cargando")
+        return FrontEndModel<FrontEnd::LoadingView>("loading");
+    if (window == "cargando-mundo")
+        return FrontEndModel<FrontEnd::WorldLoadingView>("worldLoading");
     if (window == OptionsWindow)
     {
         auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));
@@ -1046,6 +1151,66 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     {
         auto opened = std::make_unique<WindowModel>(std::string(KeepScreenModelName));
         opened->keep.emplace(opened->model, ToSixteenByNine(), target, log);
+        return opened;
+    }
+    if (std::ranges::find(BarDocuments, window) != BarDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(BarModelName));
+        opened->bar.emplace();
+        return opened;
+    }
+    if (std::ranges::find(InventoryDocuments, window) != InventoryDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(InventoryModelName));
+        opened->inventory.emplace();
+        return opened;
+    }
+    if (std::ranges::find(CharacterDocuments, window) != CharacterDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(CharacterModelName));
+        opened->character.emplace();
+        return opened;
+    }
+    if (std::ranges::find(PetDocuments, window) != PetDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(PetModelName));
+        opened->pet.emplace();
+        return opened;
+    }
+    if (std::ranges::find(QuestDocuments, window) != QuestDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(QuestModelName));
+        opened->quest.emplace();
+        return opened;
+    }
+    if (std::ranges::find(PartyDocuments, window) != PartyDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(PartyModelName));
+        opened->party.emplace();
+        return opened;
+    }
+    if (std::ranges::find(CommandsDocuments, window) != CommandsDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(CommandsModelName));
+        opened->commands.emplace();
+        return opened;
+    }
+    if (std::ranges::find(DuelDocuments, window) != DuelDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(DuelModelName));
+        opened->duel.emplace();
+        return opened;
+    }
+    if (std::ranges::find(GuildDocuments, window) != GuildDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(GuildModelName));
+        opened->guild.emplace();
+        return opened;
+    }
+    if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
+        opened->oldWindows.emplace();
         return opened;
     }
     return nullptr;
@@ -1060,7 +1225,7 @@ void ExpectLoadsWithItsModel(std::string_view skin, std::string_view window, con
     const std::unique_ptr<WindowModel> model = ModelFor(window, target, log);
     ASSERT_NE(model, nullptr) << rml << ": no model for the window " << window;
     const DocumentEvents events = EventsOf(FileText(rml));
-    const std::vector<std::string> actions = model->model.Actions();
+    const std::vector<std::string> actions = model->Bound().Actions();
     for (const std::string& action : events.actions)
     {
         EXPECT_NE(std::ranges::find(actions, action), actions.end())
@@ -1083,7 +1248,7 @@ void ExpectLoadsWithItsModel(std::string_view skin, std::string_view window, con
                                                       .letters = RecordingSizedFonts(texts, ems)},
                                      FullHd);
     ASSERT_TRUE(host.HasValue()) << host.Error();
-    const auto opened = host.Value()->Open(window, model->model);
+    const auto opened = host.Value()->Open(window, model->Bound());
     ASSERT_TRUE(opened.HasValue()) << rml << ": " << opened.Error();
     host.Value()->Update();
     host.Value()->Render(opened.Value(), Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud), list);
@@ -1314,6 +1479,12 @@ TEST(Season1OptionsSkins, TheQuestionNamesTheDisplayModesAsThePanelDoes)
     EXPECT_NE(document.find(shown), std::string::npos);
 }
 
+// A file of templates (`s1-boton`, `s1-caja`, `s1-barra-lista`) is not a window: a document links it.
+bool DefinesTemplates(const std::filesystem::path& rml)
+{
+    return FileText(rml).find("<template ") != std::string::npos;
+}
+
 // At each interface size.
 class Season1SkinsAtEachSize : public ::testing::TestWithParam<int>
 {
@@ -1328,7 +1499,7 @@ TEST_P(Season1SkinsAtEachSize, EveryDocumentLoadsWithItsModel)
     {
         for (const std::filesystem::directory_entry& file : std::filesystem::directory_iterator(skin.path()))
         {
-            if (file.path().extension() != ".rml")
+            if (file.path().extension() != ".rml" || DefinesTemplates(file.path()))
                 continue;
             ++documents;
             const std::string name = skin.path().filename().string();
@@ -1598,7 +1769,7 @@ protected:
         for (const Render::GuiDrawCommand& command : m_list.Commands())
         {
             const std::span<const Render::GuiVertex> vertices = m_list.Vertices(command.mesh);
-            if (!command.texture && !vertices.empty() && wanted(vertices.front().premultipliedRgba))
+            if (!command.texture && !vertices.empty() && wanted(Tests::PackedBytesOf(vertices.front().color)))
                 found.push_back(SpanOf(command));
         }
         return found;

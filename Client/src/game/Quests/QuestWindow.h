@@ -2,6 +2,9 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Render/PackedColor.h"
+#include "Render/Text/TextStyle.h"
+#include "Ui/KitColors.h"
 
 #include <string>
 
@@ -30,11 +33,32 @@ namespace Client::Quests
 {
 struct QuestState;
 
+// The colors of 0x6c8e5c (the text) and 0x6c8e64 (the background), which the window writes in the DC. Its document
+// draws with its own, in misiones.rml and misiones.rcss.
+namespace QuestColors
+{
+inline constexpr Render::PackedColor Body{0xffd2e6ffu};
+inline constexpr Render::PackedColor Answer = Ui::KitColors::PaleGold;
+inline constexpr Render::PackedColor HoveredAnswer = Ui::KitColors::Red;
+inline constexpr Render::PackedColor MissingItem{0xff1e1effu};
+inline constexpr Render::PackedColor QuestName{0xffffdcc8u};
+inline constexpr Render::PackedColor NpcName{0xfff0ff96u};
+// A list tab that is not chosen.
+inline constexpr Render::PackedColor ListTab{0xffffffffu};
+inline constexpr Render::Text::TextColors Zen{.text = Render::PackedColor{0xff96dcffu},
+                                              .background = Render::PackedColor{0xff282828u}};
+inline constexpr Render::Text::TextColors TabTitle{.text = Render::PackedColor{0xffe6e6e6u},
+                                                   .background = Render::PackedColor{0xff141414u}};
+} // namespace QuestColors
+
 // 0x41b5a0, from 0x5ee140 (0x5ee20d), after the commands: the window's corner at +0x21390 and +0x21394, (0x104, 0)
 // with the character open and (0x1c2, 0) otherwise. With the character open, the click on the quest button
 // ([0x1f9, 0x211) × [0x18b, 0x1a3)) spends it, sets 0x77f3b10 to 0 and 0x6c8dcc to 6 and closes (Close(8)) or opens
 // (Open(8), the list) the quests. Then, with the window at 1, 0x41a9e0; with 2, 0x41b170. The UI mouse is compared
 // with the corner just set.
+//
+// The corners, the quest button, the tabs, the finish and the close are those of quest.layout, which the window's
+// document writes; the answers keep their rows and columns (Q-C870, Q-C871).
 //
 // 0x41a9e0: the mouse over the window (0xbe × 0x1b1) belongs to the UI; the answers (0x419bd0); with 0x419b10 (the
 // current quest with its items), the click on the finish button ([x + 0x23, + 0x78) × [0x163, 0x17b)) sends the C3 A2
@@ -73,14 +97,19 @@ struct QuestState;
 // close button with its help (text 927 with "T") and the chosen tab: tab 0 (0x41c2a0) with "Quest", the name of the
 // highest, the dialog's text without answers and the state (930 to 932); tabs 1 and 2 (0x41c420 and 0x41c4a0) are not
 // reached (only tab 0 is chosen) and go as in the original.
+//
+// The turn reads the game into a QuestView (Quests/QuestView.h), its mouse tests on quest.layout (the finish button's
+// click spent on release among them), and shows it to its document (quest.ports), leaving the batch as the ported
+// window did.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheQuestWindow(Ui::GameHudContext& context,
                                                                             Ui::PanelRegistry& panels,
-                                                                            const QuestState& quest,
+                                                                            QuestState& quest,
                                                                             const Tables::TablesState& tables);
 
 // 0x41b9e0, the first thing of the UI's 3D (0x5ac120, 0x5ac1c7): with the window at 1, the requested items of the
-// current quest with state 1 (0x41b810(1, 0)), each with 0x5e1480 at (480, 235 + 25 · i) of 20 × 20 with the level
-// << 3; with the list and +0x21380 (which nobody turns on), those of state 1 or 2 by +0x21381.
+// current quest with state 1 (0x41b810(1, 0)), each with 0x5e1480 at (480, 235 + 25 · i) of 20 × 20
+// (quest.layout.items) with the level << 3; with the list and +0x21380 (which nobody turns on), those of state 1 or 2
+// by +0x21381.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawTheQuestItems(Ui::GameHudContext& context, const QuestState& quest, const Tables::TablesState& tables);
 } // namespace Client::Quests

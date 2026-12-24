@@ -14,6 +14,7 @@
 #include "Kernel/GuildBattle.h"
 #include "Ui/GameHudContext.h"
 #include "Guild/GuildMarks.h"
+#include "Guild/GuildView.h"
 #include "Guild/GuildState.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/BattleScores.h"
@@ -26,8 +27,6 @@
 #include "Maps/MapId.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingTextDrawer.h"
-#include "Render/CanvasScope.h"
-#include "Render/CanvasTransform.h"
 #include "support/SceneDataFiles.h"
 
 #include <gtest/gtest.h>
@@ -195,6 +194,22 @@ protected:
                                               m_world->States().events.battleScores);
     }
 
+    // Score() with a port that keeps the war score's view (what the score writes its document, without drawing it).
+    Client::Core::Expected<void, std::string> ScoreAndKeepTheView()
+    {
+        Client::Guild::GuildPorts ports;
+        ports.show = [this](Client::Guild::GuildLayer layer, const Client::Guild::GuildViews& views)
+        {
+            if (layer == Client::Guild::GuildLayer::War && views.war != nullptr)
+                m_view = *views.war;
+        };
+        m_view.reset();
+        States().guild.ports = &ports;
+        auto scored = Score();
+        States().guild.ports = nullptr;
+        return scored;
+    }
+
     Client::Core::Expected<void, std::string> EventSummary()
     {
         auto& runtime = States();
@@ -254,6 +269,7 @@ protected:
     CrtRandom m_random{Seed};
     Client::Tables::TextTable m_texts = ButtonTexts();
     std::vector<std::string> m_lines;
+    std::optional<Client::Guild::WarScoreView> m_view;
     std::optional<Client::Audio::SoundId> m_sound{};
     SpriteBatch m_sprites;
     Client::Tests::RecordingTextDrawer m_text;
@@ -326,88 +342,10 @@ TEST_P(GuildDrawingTest, WithoutAWarOnlyTheStateChanges)
     States().guild.warOn = 1;
     Hero().word1f2 = 0xffff;
     ASSERT_TRUE(Score().HasValue());
-    EXPECT_TRUE(QuadsOf(m_sprites).empty());
-    EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{0x80000000u});
     EXPECT_EQ(m_store.loadCalls, 0);
     EXPECT_EQ(Draws(m_random), 0);
-}
-
-// With the war: x = 640 · 0.5 − 20 = 300; the hero's mark at (300, 4) and the rival's at (300, 19), 8 × 8 and blended;
-// the scores at 313 and the names at 330, in bold, the hero's red and the rival's orange without a team. Without the
-// inventory, 0x5bb8d0 queries nothing.
-TEST_P(GuildDrawingTest, TheScoreDrawsBothMarksScoresAndNames)
-{
-    States().guild.warOn = 1;
-    Hero().word1f2 = HeroGuild;
-    ASSERT_TRUE(Score().HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 6u);
-    ExpectQuadAt(quads[0], MarkSlot(HeroGuild), 300.0f, 4.0f, 8.0f, 8.0f);
-    EXPECT_EQ(quads[0].blend, BlendMode::Alpha);
-    EXPECT_FLOAT_EQ(quads[0].first.u, 0.0f);
-    EXPECT_FLOAT_EQ(quads[0].third.u, 1.0f);
-    ExpectQuadAt(quads[3], MarkSlot(RivalGuild), 300.0f, 19.0f, 8.0f, 8.0f);
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 4u);
-    const std::array<std::string_view, 4> expected{"3", "Horneros", "12", "Teros"};
-    const std::array<int, 4> xs{313, 330, 313, 330};
-    const std::array<int, 4> ys{4, 4, 19, 19};
-    const std::array<PackedColor, 4> colors{PackedColor{0xff003cffu}, PackedColor{0xff003cffu},
-                                            PackedColor{0xffff9600u}, PackedColor{0xffff9600u}};
-    for (std::size_t at = 0; at < texts.size(); ++at)
-    {
-        SCOPED_TRACE(at);
-        EXPECT_EQ(texts[at].text, expected[at]);
-        EXPECT_EQ(texts[at].x, xs[at]);
-        EXPECT_EQ(texts[at].y, ys[at]);
-        EXPECT_EQ(texts[at].style.colors.text, colors[at]);
-        EXPECT_EQ(texts[at].style.colors.background, PackedColor{0x80000000u});
-        EXPECT_EQ(texts[at].style.font, Client::Render::Text::FontKind::Bold);
-    }
-    // Both marks, uploaded with the clear background: the hero's red (4) and the rival's blue (12).
-    const auto ours = m_store.Find(Client::Render::TextureSlot{static_cast<std::uint16_t>(MarkSlot(HeroGuild))});
-    const auto theirs = m_store.Find(Client::Render::TextureSlot{static_cast<std::uint16_t>(MarkSlot(RivalGuild))});
-    ASSERT_TRUE(ours.has_value());
-    ASSERT_TRUE(theirs.has_value());
-    EXPECT_EQ(ours->texture.pixels[0], 0xff);
-    EXPECT_EQ(theirs->texture.pixels[2], 0xff);
-    EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffff9600u});
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Alpha);
-    EXPECT_EQ(Draws(m_random), 0);
-}
-
-// With the team (0x576796e) the colors swap; a rival not in the table draws entry 0's mark (0x5a78ba); an empty name
-// is not drawn. With the inventory open, the 450 world leaves x at 205 and the only call to 0x5bb8d0 queries the shop
-// and the trade: 2 rand().
-TEST_P(GuildDrawingTest, TheTeamSwapsTheColorsAndAnUnknownRivalShowsTheFirstMark)
-{
-    Client::Guild::GuildState& guild = States().guild;
-    guild.warOn = 1;
-    guild.warTeam = 1;
-    Fill(guild.rival, "Benteveo");
-    Hero().word1f2 = HeroGuild;
-    m_world->Panels().inventory = 1;
-    ASSERT_TRUE(Score().HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 6u);
-    ExpectQuadAt(quads[0], MarkSlot(HeroGuild), 205.0f, 4.0f, 8.0f, 8.0f);
-    ExpectQuadAt(quads[3], MarkSlot(0), 205.0f, 19.0f, 8.0f, 8.0f);
-    ASSERT_EQ(m_text.texts.size(), 4u);
-    EXPECT_EQ(m_text.texts[0].x, 218);
-    EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xffff9600u});
-    EXPECT_EQ(m_text.texts[3].text, "Benteveo");
-    EXPECT_EQ(m_text.texts[3].style.colors.text, PackedColor{0xff003cffu});
-    EXPECT_EQ(Draws(m_random), 2);
-
-    m_sprites.Begin(Screen640);
-    m_text.texts.clear();
-    guild.table[HeroGuild].guildName = {};
-    ASSERT_TRUE(Score().HasValue());
-    ASSERT_EQ(m_text.texts.size(), 3u);
-    EXPECT_EQ(m_text.texts[1].text, "12");
 }
 
 // Without the marks table, the war stops; without the war, it is not needed.
@@ -423,7 +361,7 @@ TEST_P(GuildDrawingTest, WithoutTheMarksTheWarIsCut)
 
 // 0x5a7a01..0x5a7cbd: the F3 23 needs neither the own guild nor the war. The names look up the first 1999 entries,
 // even if tableCount is lower; the second name that does not exist uses mark 0.
-TEST_P(GuildDrawingTest, SoccerDrawsTheReceivedTeamsWithoutTheHeroGuild)
+TEST_P(GuildDrawingTest, SoccerShowsTheReceivedTeamsWithoutTheHeroGuild)
 {
     auto& soccer = m_world->GuildBattle().soccer;
     soccer.active = true;
@@ -433,25 +371,23 @@ TEST_P(GuildDrawingTest, SoccerDrawsTheReceivedTeamsWithoutTheHeroGuild)
     States().events.battleScores.ours = 27;
     States().events.battleScores.theirs = 4;
     m_world->Panels().inventory = 1;
-    ASSERT_TRUE(Score().HasValue());
-    const auto quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 6u);
-    ExpectQuadAt(quads[0], MarkSlot(RivalGuild), 205, 4, 8, 8);
-    ExpectQuadAt(quads[3], MarkSlot(0), 205, 19, 8, 8);
-    ASSERT_EQ(m_text.texts.size(), 4u);
-    const std::array<std::string_view, 4> expected{"27", "Teros", "4", "Ausente"};
-    for (std::size_t index = 0; index < expected.size(); ++index)
-    {
-        EXPECT_EQ(m_text.texts[index].text, expected[index]);
-        EXPECT_EQ(m_text.texts[index].x, index % 2 == 0 ? 218 : 235);
-        EXPECT_EQ(m_text.texts[index].y, index < 2 ? 4 : 19);
-        EXPECT_EQ(m_text.texts[index].style.colors.text,
-                  index < 2 ? PackedColor{0xff003cffu} : PackedColor{0xffff9600u});
-        EXPECT_EQ(m_text.texts[index].style.font, Client::Render::Text::FontKind::Bold);
-    }
+    ASSERT_TRUE(ScoreAndKeepTheView().HasValue());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_FALSE(m_view->shown);
+    EXPECT_TRUE(m_view->secondScore);
+    EXPECT_EQ(m_view->soccerLeft, 205);
+    EXPECT_EQ(m_view->soccer[0].markSource.value, MarkSlot(RivalGuild));
+    EXPECT_EQ(m_view->soccer[1].markSource.value, MarkSlot(0));
+    EXPECT_EQ(m_view->soccer[0].score, "27");
+    EXPECT_EQ(m_view->soccer[0].name, "Teros");
+    EXPECT_EQ(m_view->soccer[0].kind, "otro");
+    EXPECT_EQ(m_view->soccer[1].score, "4");
+    EXPECT_EQ(m_view->soccer[1].name, "Ausente");
+    EXPECT_EQ(m_view->soccer[1].kind, "equipo");
     EXPECT_EQ(Draws(m_random), 2);
 }
 
+// With the war the soccer follows it, and the last entry of the table is not searched (0x5a7870 stops at 1998).
 TEST_P(GuildDrawingTest, SoccerFollowsTheWarAndDoesNotSearchTheLastGuild)
 {
     States().guild.warOn = 1;
@@ -462,11 +398,12 @@ TEST_P(GuildDrawingTest, SoccerFollowsTheWarAndDoesNotSearchTheLastGuild)
     Fill(soccer.secondName, "Horneros");
     Fill(States().guild.table.back().guildName, "Ultimo");
     m_world->Panels().inventory = 1;
-    ASSERT_TRUE(Score().HasValue());
-    const auto quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 12u);
-    ExpectQuadAt(quads[6], MarkSlot(0), 205, 4, 8, 8);
-    ExpectQuadAt(quads[9], MarkSlot(HeroGuild), 205, 19, 8, 8);
+    ASSERT_TRUE(ScoreAndKeepTheView().HasValue());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_TRUE(m_view->shown);
+    EXPECT_TRUE(m_view->secondScore);
+    EXPECT_EQ(m_view->soccer[0].markSource.value, MarkSlot(0));
+    EXPECT_EQ(m_view->soccer[1].markSource.value, MarkSlot(HeroGuild));
     EXPECT_EQ(Draws(m_random), 4);
 }
 
@@ -576,24 +513,6 @@ TEST_P(GuildDrawingTest, ThePanelTimerDrawsItsNativeProgressAndUpdatesElapsedSec
     ExpectQuadAt(*full, 0x668, 241, 132, 225, 12);
     EXPECT_EQ(PanelDialog().elapsedSeconds, 7u);
     EXPECT_EQ(m_random.State(), CrtRandom(Seed).State());
-}
-
-// ADR 0031 decision 10: at 1080p the scoreboard keeps its first mark on row 4 from the screen's top (GL's y from the
-// bottom), though the Hud it is centered on lies on the bottom.
-TEST_P(GuildDrawingTest, At1080pTheScoreStaysOnTheScreensTop)
-{
-    auto& soccer = m_world->GuildBattle().soccer;
-    soccer.active = true;
-    Fill(soccer.firstName, "Teros");
-    Fill(soccer.secondName, "Ausente");
-    m_sprites.Begin(Client::Core::PixelSize{1920, 1080});
-    {
-        const Client::Render::CanvasScope hud(m_sprites, Client::Render::Canvas::Hud);
-        ASSERT_TRUE(Score().HasValue());
-    }
-    const auto quads = QuadsOf(m_sprites);
-    ASSERT_FALSE(quads.empty());
-    EXPECT_FLOAT_EQ(quads[0].first.y, 1080.0f - 2.0f * 4.0f);
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, GuildDrawingTest, ::testing::Values(0, 2, 6));

@@ -4,6 +4,7 @@
 #include "GpuApi.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/Gpu/GpuShaders.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/SpriteBatch.h"
 
@@ -46,7 +47,7 @@ struct GpuSkinnedMakers
 };
 
 // The shaders and the pipelines made from them, for a frame whose color and depth targets have the given formats: one
-// per BlendMode for the 2D and one for the GUI (premultiplied blend, no depth), made at Create, and two per
+// per BlendMode for the 2D and one per GuiBlend for the GUI (no depth), made at Create, and two per
 // ModelPipelineKey for the 3D, the model's and the skinned model's (SkinnedModel.vert.hlsl with the model's fragment
 // shader), each made the first time a draw asks for it. The sprite pipelines draw in the model's render pass, so they
 // declare the depth target and ignore it.
@@ -68,8 +69,9 @@ public:
     ~GpuPipelines();
 
     [[nodiscard]] SDL_GPUGraphicsPipeline* Sprite(BlendMode blend) const;
-    // GlGuiRenderer's state: blended with (ONE, ONE_MINUS_SRC_ALPHA), for a GuiVertex.
-    [[nodiscard]] SDL_GPUGraphicsPipeline* Gui() const;
+    // GlGuiRenderer's state for a GuiVertex with `blend`: (ONE, ONE_MINUS_SRC_ALPHA) for Premultiplied, the 2D's for
+    // the others (Alpha and AlphaNoTest blend alike: the test is a uniform).
+    [[nodiscard]] SDL_GPUGraphicsPipeline* Gui(GuiBlend blend) const;
     // The pipeline of the key: made on the first ask, the same one after. The error names the key and SDL's reason.
     [[nodiscard]] Core::Expected<SDL_GPUGraphicsPipeline*, std::string> Model(const ModelPipelineKey& key);
     // The same for a skinned draw, whose vertices are a mesh's rest corners (Render::SkinnedCorner).
@@ -93,6 +95,8 @@ private:
                  GpuShader modelFragment, Core::Expected<GpuShader, std::string> skinnedModelVertex,
                  GpuPipelineMaker makeSkinnedPipeline);
     void ReleasePipelines();
+    // The GUI's pipelines, one per GuiBlend. The error names the blend and SDL's reason.
+    [[nodiscard]] Core::Expected<void, std::string> CreateGuiPipelines(const GpuDevice& device);
     // The model's pipeline of `key`, or the skinned model's.
     [[nodiscard]] Core::Expected<SDL_GPUGraphicsPipeline*, std::string> ModelPipeline(const ModelPipelineKey& key,
                                                                                       bool skinned);
@@ -110,7 +114,7 @@ private:
     Core::Expected<GpuShader, std::string> m_skinnedModelVertex;
     GpuPipelineMaker m_makeSkinnedPipeline;
     std::array<SDL_GPUGraphicsPipeline*, SpriteBlendCount> m_sprites{};
-    SDL_GPUGraphicsPipeline* m_gui = nullptr;
+    std::array<SDL_GPUGraphicsPipeline*, GuiBlendCount> m_guis{};
     std::array<SDL_GPUGraphicsPipeline*, ModelPipelineCount> m_models{};
     std::array<SDL_GPUGraphicsPipeline*, ModelPipelineCount> m_skinnedModels{};
 };

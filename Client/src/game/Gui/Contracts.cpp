@@ -23,25 +23,33 @@ constexpr std::string_view Introduction =
 
 struct KindName
 {
-    std::string_view operator()(const bool*) const
+    std::string operator()(const bool*) const
     {
         return "bool";
     }
-    std::string_view operator()(const int*) const
+    std::string operator()(const int*) const
     {
         return "int";
     }
-    std::string_view operator()(const float*) const
+    std::string operator()(const float*) const
     {
         return "float";
     }
-    std::string_view operator()(const std::string*) const
+    std::string operator()(const std::string*) const
     {
         return "string";
     }
-    std::string_view operator()(const std::vector<std::string>*) const
+    std::string operator()(const std::vector<std::string>*) const
     {
         return "list of strings";
+    }
+    std::string operator()(const Gui::GuiExactFloat&) const
+    {
+        return "exact float";
+    }
+    std::string operator()(const Gui::GuiRecordList& list) const
+    {
+        return std::format("list of records ({})", Gui::JoinedNames(list.itemFields));
     }
 };
 
@@ -58,10 +66,31 @@ void AddModel(std::string& text, const ModelContract& contract)
     {
         text += std::format("| `{}` | {} |\n", binding.field, std::visit(KindName{}, binding.pointer));
     }
-    text += "\nActions:\n\n";
-    for (const std::string& action : contract.model.Actions())
+    if (!contract.note.empty())
+    {
+        text += std::format("\n{}\n", contract.note);
+    }
+    const std::vector<std::string> actions = contract.model.Actions();
+    if (!actions.empty())
+    {
+        text += "\nActions:\n\n";
+    }
+    for (const std::string& action : actions)
     {
         text += std::format("- `{}({})`\n", action, ArgumentsOf(action, contract.actions));
+    }
+    const std::vector<std::string> zones = contract.model.Zones();
+    if (!zones.empty())
+    {
+        text += "\nZones:\n\n";
+        for (const std::string& zone : zones)
+        {
+            text += std::format("- `{}`\n", zone);
+        }
+    }
+    if (!contract.notes.empty())
+    {
+        text += std::format("\nNotes:\n\n{}\n", contract.notes);
     }
 }
 } // namespace

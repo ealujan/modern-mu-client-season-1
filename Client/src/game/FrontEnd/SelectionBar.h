@@ -1,14 +1,14 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "FrontEnd/SelectionViews.h"
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 
 #include <cstdint>
 #include <optional>
@@ -35,6 +35,8 @@ struct SelectionBarLayout
 // 0x65f4b0 with 0x63e9e0: x = 22 and y = −ftol(H · −0.945f) − 54, with the product on the x87; the
 // 54 × 30 buttons at (22, y), (77, y), (W − 131, y) and (W − 76, y).
 [[nodiscard]] GAME_API SelectionBarLayout LayoutSelectionBar(Core::PixelSize screen);
+// The same from the bar's corner and width, which is all the original's rule decides.
+[[nodiscard]] GAME_API SelectionBarLayout LayoutSelectionBarAt(int left, int top, int width);
 
 // The click 0x63eb90 handles, one per step, in this order.
 enum class SelectionBarClick : std::uint8_t
@@ -71,10 +73,12 @@ public:
     std::optional<SelectionBarClick> Step(const Input::InputState& input, Core::PixelSize screen,
                                           Ui::NewUiTurn turn = {});
 
-    // The ornament and the strip, the server notice (+0x511, `serverNotice`), text 1710, 436
-    // and 437 with the account blocked and the four buttons, with the normal blend.
-    void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen,
-              std::string_view serverNotice = {});
+    // Where the window's document puts the bar and its four buttons, which the clicks and Bounds read; the original's
+    // boxes where it has none.
+    void SetZones(Ui::WindowZones zones);
+    // 0x63ec00's reads, without drawing: the bar's corner, the four buttons, the server notice (+0x511,
+    // `serverNotice`, in the game's bytes), text 1710 and 436 and 437 with the account blocked. The bar is open.
+    [[nodiscard]] SelectionBarView View(std::string_view serverNotice, Core::PixelSize screen) const;
 
     [[nodiscard]] const Ui::Button& CreateButton() const;
     [[nodiscard]] const Ui::Button& ConnectButton() const;
@@ -91,6 +95,6 @@ private:
     Ui::Button m_menu;
     Ui::Button m_connect;
     Ui::Button m_delete;
-    SelectionBarLayout m_layout;
+    Ui::OpenWindowZones m_zones;
 };
 } // namespace Client::FrontEnd

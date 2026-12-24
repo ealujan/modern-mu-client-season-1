@@ -11,8 +11,9 @@ namespace Client::Render::Gpu
 {
 // GlGuiRenderer on SDL GPU. The GUI's commands are queued as draws, in order, where the frame's flushGui is called, and
 // replayed with the rest of the frame (GpuPassRecorder), over everything queued before them: pixel positions from the
-// top left plus the command's translation, premultiplied vertex color times its texture (or times white), blended with
-// (ONE, ONE_MINUS_SRC_ALPHA) without depth, cut by the command's scissor (Gui.vert.hlsl, Gui.frag.hlsl).
+// top left plus the command's translation, vertex color times its texture (or times white), with the pipeline of the
+// command's blend (GpuPipelines::Gui) and its alpha reference, without depth, cut by the command's scissor
+// (Gui.vert.hlsl, Gui.frag.hlsl).
 class GPU_API GpuGuiRenderer
 {
 public:
