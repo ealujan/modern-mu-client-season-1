@@ -17,6 +17,7 @@
 #include "Crt/CrtRandom.h"
 #include "Input/Key.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/ScreenLayout.h"
 #include "Scenes/CharacterSelectScene.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Chat/GameMessages.h"
@@ -167,12 +168,15 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .savedAccount = m_options.savedAccount,
                 .autoEnter = m_options.autoEnter,
                 .stageProfile = devices.stageProfile,
-                .gui = devices.gui},
+                .gui = devices.gui,
+                .settings = devices.settings},
       m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock, *this, devices.log)
 {
     m_world.LendEffectSpawner(m_effectSpawner);
     m_world.LendStepTime(m_time);
     m_world.GameUi().barDragons = m_options.barDragons;
+    m_world.GameUi().volume = m_options.volume;
+    m_world.GameUi().glowDetail = m_options.itemGlow;
     AttachTheAudio();
     KeepTheTables(data);
     // 0x4bada2..0x4bade0: the angle table, once, with WinMain's CRT.
@@ -382,23 +386,24 @@ void GameClient::BeforeSceneFrame(Core::Duration now)
     StepTheInterface();
 }
 
-void GameClient::FollowTheWindowSize()
+void GameClient::FollowTheScreenLayout()
 {
     if (m_devices.gui == nullptr || !m_devices.screen)
     {
         return;
     }
     const Core::PixelSize screen = m_devices.screen();
-    if (screen != m_guiScreen)
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    if (layout != m_guiLayout)
     {
-        m_guiScreen = screen;
+        m_guiLayout = layout;
         m_devices.gui->Resize(screen);
     }
 }
 
 void GameClient::StepTheInterface()
 {
-    FollowTheWindowSize();
+    FollowTheScreenLayout();
     if (m_devices.gui != nullptr)
     {
         m_devices.gui->Update();
@@ -443,8 +448,8 @@ void GameClient::AfterSceneFrame(Core::Duration now)
 void GameClient::BeforeSceneStep()
 {
     m_time.Advance();
-    // Before the step reads the mouse: the windows already on the new size.
-    FollowTheWindowSize();
+    // Before the step reads the mouse: the windows already on the new layout.
+    FollowTheScreenLayout();
     StepTheSkinKeys();
 }
 

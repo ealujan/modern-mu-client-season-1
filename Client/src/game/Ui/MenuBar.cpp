@@ -2,12 +2,12 @@
 
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
 #include "Assets/TextureSlots.h"
+#include "Ui/WindowZones.h"
 
 #include <bit>
 #include <cstdint>
@@ -22,7 +22,6 @@ namespace
 // (0x12), 189 × 103 with its point at (105, 59).
 constexpr Render::TextureSlot MenuSlot = Assets::TextureSlots::LoginMenuButton;
 constexpr Render::TextureSlot CreditSlot = Assets::TextureSlots::LoginCreditButton;
-constexpr Render::TextureSlot OrnamentSlot = Assets::TextureSlots::LoginDeco;
 constexpr int ButtonWidth = 54;
 constexpr int ButtonHeight = 30;
 constexpr int OrnamentWidth = 189;
@@ -46,12 +45,17 @@ int HeightTerm(int height)
 
 MenuBarLayout LayoutMenuBar(Core::PixelSize screen)
 {
-    MenuBarLayout layout;
     const int y = BarBottomOffset - HeightTerm(screen.height) - ButtonHeight;
-    layout.bar = Rect{.x = BarLeft, .y = y, .width = screen.width - 2 * BarLeft, .height = ButtonHeight};
-    layout.menu = Rect{.x = BarLeft, .y = y, .width = ButtonWidth, .height = ButtonHeight};
-    layout.credit =
-        Rect{.x = layout.bar.x + layout.bar.width - ButtonWidth, .y = y, .width = ButtonWidth, .height = ButtonHeight};
+    return LayoutMenuBarAt(BarLeft, y, screen.width - 2 * BarLeft);
+}
+
+MenuBarLayout LayoutMenuBarAt(int left, int top, int width)
+{
+    MenuBarLayout layout;
+    layout.bar = Rect{.x = left, .y = top, .width = width, .height = ButtonHeight};
+    layout.menu = Rect{.x = left, .y = top, .width = ButtonWidth, .height = ButtonHeight};
+    layout.credit = Rect{
+        .x = layout.bar.x + layout.bar.width - ButtonWidth, .y = top, .width = ButtonWidth, .height = ButtonHeight};
     layout.ornament = Rect{.x = layout.credit.x - OrnamentPoint.x,
                            .y = layout.credit.y - OrnamentPoint.y,
                            .width = OrnamentWidth,
@@ -72,6 +76,7 @@ void MenuBar::Open()
         return;
     }
     m_open = true;
+    m_zones.Opened();
     m_menu = Button(MenuSlot, ButtonWidth, ButtonHeight);
     m_credit = Button(CreditSlot, ButtonWidth, ButtonHeight);
 }
@@ -86,9 +91,14 @@ bool MenuBar::IsOpen() const
     return m_open;
 }
 
+void MenuBar::SetZones(WindowZones zones)
+{
+    m_zones.Set(std::move(zones));
+}
+
 Rect MenuBar::Bounds(Core::PixelSize screen) const
 {
-    return LayoutMenuBar(screen).bar;
+    return ZoneOr(m_zones, "bar", -1, LayoutMenuBar(screen).bar);
 }
 
 std::optional<MenuBarClick> MenuBar::Step(const Input::InputState& input, Core::PixelSize screen, NewUiTurn turn)
@@ -116,23 +126,22 @@ std::optional<MenuBarClick> MenuBar::Step(const Input::InputState& input, Core::
     return std::nullopt;
 }
 
-void MenuBar::Draw(Render::SpriteBatch& sprites, Core::PixelSize screen)
+MenuBarView MenuBar::View(Core::PixelSize screen) const
 {
-    if (!m_open)
-    {
-        return;
-    }
-    Place(screen);
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.Image(PixelImage(OrnamentSlot, m_layout.ornament, m_sizes(OrnamentSlot)));
-    sprites.Image(m_menu.Image(m_sizes));
-    sprites.Image(m_credit.Image(m_sizes));
+    const Rect bar = LayoutMenuBar(screen).bar;
+    m_zones.Drawn();
+    return MenuBarView{
+        .left = bar.x, .top = bar.y, .width = bar.width, .menu = m_menu.View(), .credit = m_credit.View()};
 }
 
 void MenuBar::Place(Core::PixelSize screen)
 {
-    m_layout = LayoutMenuBar(screen);
-    m_menu.MoveTo(Point{m_layout.menu.x, m_layout.menu.y});
-    m_credit.MoveTo(Point{m_layout.credit.x, m_layout.credit.y});
+    const MenuBarLayout original = LayoutMenuBar(screen);
+    m_layout = MenuBarLayout{.bar = ZoneOr(m_zones, "bar", -1, original.bar),
+                             .menu = ZoneOr(m_zones, "menu", -1, original.menu),
+                             .credit = ZoneOr(m_zones, "credit", -1, original.credit),
+                             .ornament = original.ornament};
+    m_menu.SetArea(m_layout.menu);
+    m_credit.SetArea(m_layout.credit);
 }
 } // namespace Client::Ui

@@ -443,10 +443,10 @@ inline constexpr std::array<Data::Textures::TextureSetEntry, 18> LoginTextureSet
 // the delete code box, without filter and without repeat (0x2600 and 0x2900). The original uploads them with the game
 // data, at load, and does not release them; here each scene uploads them with its own and releases them on leaving. The
 // other cursors, 4 to 0xa, are the HUD's (HudTextureSet). Also close (0x726), which the credits use
-// (UI/CreditsWindow.h); the six of the Esc window (UI/EscapeWindow.h), the frame of 0x66a1c0 (the stone, op1_back3 and
-// op1_back4 repeated) and the buttons; and the five of the options (UI/OptionsWindow.h), the top border, the checkboxes
-// and the slider, with the fill repeated.
-inline constexpr std::array<Data::Textures::TextureSetEntry, 18> WindowTextureSet{{
+// (UI/CreditsWindow.h); and the six of the Esc window (UI/EscapeWindow.h), the frame of 0x66a1c0 (the stone, op1_back3
+// and op1_back4 repeated) and the buttons. The options' five (op2_*) went with their window: the options panel draws
+// its own skin (ADR 0036).
+inline constexpr std::array<Data::Textures::TextureSetEntry, 13> WindowTextureSet{{
     {"Interface\\Cursor.tga", 0x02, TextureSetsDetail::LinearClamp},
     {"Interface\\CursorPush.tga", 0x03, TextureSetsDetail::LinearClamp},
     {"Interface\\message_ok_b_all.tga", 0x724, TextureSetsDetail::NearestClamp},
@@ -460,11 +460,6 @@ inline constexpr std::array<Data::Textures::TextureSetEntry, 18> WindowTextureSe
     {"Interface\\op1_back3.jpg", 0x72d, TextureSetsDetail::NearestRepeat},
     {"Interface\\op1_back4.jpg", 0x72e, TextureSetsDetail::NearestRepeat},
     {"Interface\\op1_b_all.tga", 0x72f, TextureSetsDetail::NearestClamp},
-    {"Interface\\op2_back1.tga", 0x730, TextureSetsDetail::NearestClamp},
-    {"Interface\\op2_ch.tga", 0x731, TextureSetsDetail::NearestClamp},
-    {"Interface\\op2_volume3.tga", 0x732, TextureSetsDetail::NearestClamp},
-    {"Interface\\op2_volume2.jpg", 0x733, TextureSetsDetail::NearestRepeat},
-    {"Interface\\op2_volume1.tga", 0x734, TextureSetsDetail::NearestClamp},
 }};
 
 // The credits illustrations (0x63fc50; UI/CreditsWindow.h): the +0x5c8 pair at 0x6f8 and 0x6f9, with filter and without

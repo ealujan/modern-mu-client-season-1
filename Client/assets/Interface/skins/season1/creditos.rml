@@ -1,0 +1,39 @@
+<rml>
+<head>
+    <link type="text/rcss" href="entrada.rcss"/>
+</head>
+<!-- The credits (0x63f020, 0x63f6b0), on the center canvas: the screen darkened, the two halves of the illustration, the
+     ornament, the logo, the texts, the three black bars that fade and the button that closes it. -->
+<body data-model="credits">
+<mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0 0 0 1" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
+<mu-img id="illustration-0" class="illustration" mode="alpha" style="left: 0dp;"
+        data-attr-src="'Data/Interface/im' + (illustration + 1) + '_1.jpg'"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"
+        data-attr-tint="'1 1 1 ' + illustrationOpacity"/>
+<mu-img id="illustration-1" class="illustration" mode="alpha"
+        data-attr-src="'Data/Interface/im' + (illustration + 1) + '_2.jpg'"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"
+        data-attr-tint="'1 1 1 ' + illustrationOpacity"/>
+<mu-img id="credits-deco" src="Data/Interface/deco.tga" mode="alpha"
+        data-style-left="decoLeft + 'dp'" data-style-top="decoTop + 'dp'"/>
+<mu-img id="credits-logo" src="Data/Interface/cr_mu_lo.tga" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+<mu-text data-if="title != ''" font="credits" text-color="ffe2e2e2" align="label" place="design" box="area" mode="alpha"
+         style="left: 0dp; top: 20dp;" data-attr-text="title"/>
+<mu-text data-if="role != ''" font="credits" text-color="ffe2e2e2" align="label" place="design" box="area" mode="alpha"
+         style="left: 0dp; top: 46dp;" data-attr-text="role"/>
+<div data-for="item : names" class="origin">
+    <mu-text font="credits" text-color="ffc1eeff" align="label" place="design" mode="alpha" style="top: 72dp;"
+             data-attr-text="item.text" data-attr-box="item.width" data-style-left="item.left + 'dp'"/>
+</div>
+<mu-img id="bar-0" class="bar" mode="alpha" data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"
+        data-attr-tint="'0 0 0 ' + bar0Opacity"/>
+<mu-img id="bar-1" class="bar" mode="alpha" data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"
+        data-attr-tint="'0 0 0 ' + bar1Opacity"/>
+<mu-img id="bar-2" class="bar" mode="alpha" data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"
+        data-attr-tint="'0 0 0 ' + bar2Opacity"/>
+<mu-button id="credits-close" mu-zone="close" src="Data/Interface/message_close_b_all.tga" mode="alpha"
+           data-attr-frame="closeFrame" data-attr-state="closeState" data-attr-label="closeLabel"
+           data-style-left="(decoLeft + 122) + 'dp'" data-style-top="(decoTop + 63) + 'dp'"/>
+</body>
+</rml>

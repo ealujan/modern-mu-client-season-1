@@ -33,13 +33,18 @@ using Data::Textures::Sampling;
 using Data::Textures::Wrap;
 
 constexpr std::string_view DataPrefix = "Data/";
+constexpr std::string_view StraightPrefix = "straight:";
 constexpr std::string_view SlotPrefix = "slot:";
+constexpr std::string_view GamePrefix = "game:";
 constexpr std::uint32_t MaxChannel = 255;
 // The original's interface art, texel for texel (its table loads it with GL_NEAREST); repeating, so a decorator's
 // `repeat` tiles it.
 constexpr Sampling ArtSampling{Filter::Nearest, Wrap::Repeat};
-// RmlUi's font pages, drawn at the pixels they were rasterized for.
-constexpr Sampling GeneratedSampling{Filter::Linear, Wrap::Clamp};
+// As game/Assets/TextureSets.h loads the Interface entries the ported 2D draws the bar with (NearestClamp), for the art
+// the game's sampling does not know.
+constexpr Sampling StraightArtSampling{Filter::Nearest, Wrap::Clamp};
+// RmlUi's font pages and mu-text's letters are drawn at the pixels they were rasterized for.
+constexpr Wrap GeneratedWrap = Wrap::Clamp;
 
 std::uint8_t Premultiplied(std::uint8_t channel, std::uint8_t alpha)
 {
@@ -51,31 +56,86 @@ Render::TextureSlot SlotAt(std::size_t index)
     return Render::TextureSlot{static_cast<std::uint16_t>(Render::FirstGuiImageTextureSlot.value + index)};
 }
 
-// "slot:<n>"'s n, if it is a GUI text slot.
+bool InRange(std::uint16_t slot, Render::TextureSlot first, std::size_t count)
+{
+    return slot >= first.value && slot < first.value + count;
+}
+
+// `source`'s number after its prefix, if it is a whole one.
+std::optional<std::uint16_t> NumberAfter(std::string_view source, std::string_view prefix)
+{
+    const std::string_view number = source.substr(prefix.size());
+    std::uint16_t value = 0;
+    const auto [end, error] = std::from_chars(number.data(), number.data() + number.size(), value);
+    if (error != std::errc{} || end != number.data() + number.size())
+    {
+        return std::nullopt;
+    }
+    return value;
+}
+
+// "slot:<n>"'s n, if it is a GUI text slot, premultiplied or straight.
 std::optional<Render::TextureSlot> TextSlotOf(std::string_view source)
 {
-    const std::string_view number = source.substr(SlotPrefix.size());
-    std::uint16_t slot = 0;
-    const auto [end, error] = std::from_chars(number.data(), number.data() + number.size(), slot);
-    const bool whole = error == std::errc{} && end == number.data() + number.size();
-    if (!whole || slot < Render::FirstGuiTextTextureSlot.value ||
-        slot >= Render::FirstGuiTextTextureSlot.value + Render::GuiTextTextureSlotCount)
+    const std::optional<std::uint16_t> number = NumberAfter(source, SlotPrefix);
+    if (!number.has_value())
+    {
+        return std::nullopt;
+    }
+    const std::uint16_t slot = *number;
+    if (!(InRange(slot, Render::FirstGuiTextTextureSlot, Render::GuiTextTextureSlotCount) ||
+          InRange(slot, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount)))
     {
         return std::nullopt;
     }
     return Render::TextureSlot{slot};
 }
+
+// "game:<n>"'s n, if it is a slot the game paints.
+std::optional<Render::TextureSlot> GameSlotOf(std::string_view source)
+{
+    const std::optional<std::uint16_t> number = NumberAfter(source, GamePrefix);
+    if (!number.has_value() ||
+        !InRange(*number, Render::FirstGuildMarkTextureSlot, Render::GamePaintedTextureSlotCount))
+    {
+        return std::nullopt;
+    }
+    return Render::TextureSlot{*number};
+}
+
+// The source without "straight:".
+std::string_view WithoutStraight(std::string_view source)
+{
+    return source.starts_with(StraightPrefix) ? source.substr(StraightPrefix.size()) : source;
+}
 } // namespace
 
 bool IsDataSource(std::string_view source)
 {
-    return source.size() > DataPrefix.size() &&
-           Core::EqualsIgnoringAsciiCase(source.substr(0, DataPrefix.size()), DataPrefix);
+    const std::string_view data = WithoutStraight(source);
+    return data.size() > DataPrefix.size() &&
+           Core::EqualsIgnoringAsciiCase(data.substr(0, DataPrefix.size()), DataPrefix);
+}
+
+bool IsStraightSource(std::string_view source)
+{
+    return source.size() >= StraightPrefix.size() &&
+           Core::EqualsIgnoringAsciiCase(source.substr(0, StraightPrefix.size()), StraightPrefix);
+}
+
+std::string StraightSource(std::string_view source)
+{
+    return std::string(StraightPrefix) + std::string(source);
 }
 
 std::string SlotSource(Render::TextureSlot slot)
 {
     return std::string(SlotPrefix) + std::to_string(slot.value);
+}
+
+std::string GameSource(Render::TextureSlot slot)
+{
+    return std::string(GamePrefix) + std::to_string(slot.value);
 }
 
 void Premultiply(Data::Textures::Texture& texture)
@@ -91,8 +151,10 @@ void Premultiply(Data::Textures::Texture& texture)
     }
 }
 
-GuiTextures::GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, Core::Log& log)
-    : m_store(store), m_dataRoot(std::move(dataRoot)), m_log(log), m_used(Render::GuiImageTextureSlotCount, false)
+GuiTextures::GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, Core::Log& log,
+                         ArtSamplingOf artSampling)
+    : m_store(store), m_dataRoot(std::move(dataRoot)), m_log(log), m_artSampling(std::move(artSampling)),
+      m_used(Render::GuiImageTextureSlotCount, false)
 {
 }
 
@@ -107,18 +169,31 @@ GuiTextures::~GuiTextures()
     }
 }
 
+Data::Textures::Sampling GuiTextures::StraightSampling(std::string_view path) const
+{
+    const std::optional<Data::Textures::Sampling> known = m_artSampling ? m_artSampling(path) : std::nullopt;
+    return known.value_or(StraightArtSampling);
+}
+
 std::optional<GuiTexture> GuiTextures::Load(std::string_view source)
 {
     if (source.starts_with(SlotPrefix))
     {
         return TextSlot(source);
     }
+    if (WithoutStraight(source).starts_with(GamePrefix))
+    {
+        return GameSlot(WithoutStraight(source));
+    }
     if (!IsDataSource(source))
     {
         m_log.Error("GUI texture {}: only the Data folder's art is read", source);
         return std::nullopt;
     }
-    const Data::Textures::TextureSetEntry entry{.path = source.substr(DataPrefix.size()), .sampling = ArtSampling};
+    const bool straight = source.starts_with(StraightPrefix);
+    const std::string_view path = WithoutStraight(source).substr(DataPrefix.size());
+    const Data::Textures::TextureSetEntry entry{.path = path,
+                                                .sampling = straight ? StraightSampling(path) : ArtSampling};
     Core::Expected<std::vector<Data::Textures::LoadedTexture>, Data::Textures::TextureSetError> loaded =
         Data::Textures::LoadTextureSet(m_dataRoot, std::span(&entry, 1));
     if (!loaded.HasValue())
@@ -127,14 +202,15 @@ std::optional<GuiTexture> GuiTextures::Load(std::string_view source)
         return std::nullopt;
     }
     Data::Textures::LoadedTexture texture = std::move(loaded.Value().front());
-    if (texture.texture.format == Data::Textures::PixelFormat::Rgba)
+    if (!straight && texture.texture.format == Data::Textures::PixelFormat::Rgba)
     {
         Premultiply(texture.texture);
     }
     return Upload(std::move(texture), source);
 }
 
-std::optional<GuiTexture> GuiTextures::Generate(std::span<const std::uint8_t> rgba, Core::PixelSize size)
+std::optional<GuiTexture> GuiTextures::Generate(std::span<const std::uint8_t> rgba, Core::PixelSize size,
+                                                Data::Textures::Filter filter)
 {
     Data::Textures::Texture texture{.width = size.width,
                                     .height = size.height,
@@ -142,7 +218,7 @@ std::optional<GuiTexture> GuiTextures::Generate(std::span<const std::uint8_t> rg
                                     .textureHeight = size.height,
                                     .format = Data::Textures::PixelFormat::Rgba,
                                     .pixels = std::vector<std::uint8_t>(rgba.begin(), rgba.end())};
-    return Upload(Data::Textures::LoadedTexture{.sampling = GeneratedSampling, .texture = std::move(texture)},
+    return Upload(Data::Textures::LoadedTexture{.sampling = {filter, GeneratedWrap}, .texture = std::move(texture)},
                   "generated by RmlUi");
 }
 
@@ -167,7 +243,7 @@ std::optional<std::int64_t> GuiTextures::Stamp(std::string_view source) const
     {
         return std::nullopt;
     }
-    const std::string_view path = source.substr(DataPrefix.size());
+    const std::string_view path = WithoutStraight(source).substr(DataPrefix.size());
     const std::optional<Data::Textures::TextureLoader> loader = Data::Textures::TextureLoaderOf(path);
     if (!loader.has_value())
     {
@@ -188,12 +264,25 @@ std::optional<std::int64_t> GuiTextures::Stamp(std::string_view source) const
     return written.time_since_epoch().count();
 }
 
+std::optional<GuiTexture> GuiTextures::GameSlot(std::string_view source)
+{
+    const std::optional<Render::TextureSlot> slot = GameSlotOf(source);
+    if (!slot.has_value())
+    {
+        m_log.Error("GUI texture {}: not one of the {} slots the game paints", source,
+                    Render::GamePaintedTextureSlotCount);
+        return std::nullopt;
+    }
+    return GuiTexture{.slot = *slot, .size = {Render::GamePaintedTextureSide, Render::GamePaintedTextureSide}};
+}
+
 std::optional<GuiTexture> GuiTextures::TextSlot(std::string_view source)
 {
     const std::optional<Render::TextureSlot> slot = TextSlotOf(source);
     if (!slot.has_value())
     {
-        m_log.Error("GUI texture {}: not one of the {} GUI text slots", source, Render::GuiTextTextureSlotCount);
+        m_log.Error("GUI texture {}: not one of the {} GUI text slots", source,
+                    Render::GuiTextTextureSlotCount + Render::GuiStraightTextTextureSlotCount);
         return std::nullopt;
     }
     return GuiTexture{.slot = *slot, .size = {Render::Text::TextBoxWidth, Render::Text::TextBoxHeight}};

@@ -17,6 +17,7 @@
 #include "Kernel/SceneId.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
+#include "Ui/GameUiState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
@@ -31,6 +32,7 @@
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingMusicStream.h"
 #include "support/RecordingSink.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/ScenePrinters.h"
 #include "support/TemporaryFolder.h"
 
@@ -54,6 +56,7 @@ namespace Client::App
 namespace
 {
 constexpr Core::PixelSize Screen{.width = 640, .height = 480};
+constexpr Core::PixelSize FullHd{.width = 1920, .height = 1080};
 
 TEST(GameExitTest, NothingToReportKeepsTheLoopRunning)
 {
@@ -317,6 +320,33 @@ TEST_F(GameClientTest, SendingFollowsTheScene)
 
 // 0x4b32be: a map the original does not survive sends WM_DESTROY in the middle of the frame (0x5f91bb, Q-C180), which
 // blocks the music for good (0x4acfd3); the frame jumps over the ambience and the music (0x6381ac).
+// [Audio] Volume and [Video] ItemGlow, which the options panel saves, are what the game's UI starts with.
+TEST_F(GameClientTest, TheGameStartsWithTheConfigsVolume)
+{
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .volume = 7,
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; }},
+                      std::nullopt);
+
+    EXPECT_EQ(client.World().GameUi().volume, 7);
+}
+
+TEST_F(GameClientTest, TheGameStartsWithTheConfigsItemGlow)
+{
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .itemGlow = 1,
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; }},
+                      std::nullopt);
+
+    EXPECT_EQ(client.World().GameUi().glowDetail, 1);
+}
+
 TEST_F(GameClientTest, ADataErrorBlocksTheMusic)
 {
     Tests::RecordingMusicStream stream;
@@ -380,6 +410,37 @@ TEST_F(GameClientTest, F12AndCtrlRGoToTheSkinToolsBeforeTheScene)
     EXPECT_FALSE(Ui::KeyEdge(client.World().GameUi(), m_input, Ui::Letter('R')));
     EXPECT_TRUE(std::ranges::any_of(m_sink.lines, [](const std::string& line)
                                     { return line.find("read again") != std::string::npos; }));
+}
+
+// A new interface size at the same window size lays the GUI's windows out again before the next step reads the mouse,
+// as a new size does. At 150 % the Hud of 1920 × 1080 grows from 1,280 × 960 at (320, 120) to 1,440 × 1,080 at (240,
+// 0): (300, 60) is on the document only then.
+TEST_F(GameClientTest, TheGuiFollowsANewInterfaceSize)
+{
+    m_devices.screen = [] { return FullHd; };
+    const Gui::FolderSkinFiles skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    auto host = Gui::GuiHost::Create(
+        Gui::GuiServices{
+            .textures = m_textures, .clock = m_clock, .log = m_log, .dataRoot = m_dataRoot, .skins = skins},
+        FullHd);
+    ASSERT_TRUE(host.HasValue()) << host.Error();
+    m_devices.gui = host.Value().get();
+    GameClient client(
+        *m_data, m_devices,
+        GameClientOptions{
+            .dataRoot = m_dataRoot, .version = "0.0.0", .crtSeed = 1, .loginSeed = [] { return std::uint32_t{1}; }},
+        std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    RunFrame(client);
+    const auto window = host.Value()->OpenDocument("plain.rml");
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    host.Value()->Place(window.Value(), Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud));
+    ASSERT_FALSE(host.Value()->MouseMove({300.0f, 60.0f}));
+    const Tests::ScopedInterfaceScale larger(150);
+
+    RunFrame(client);
+
+    EXPECT_TRUE(host.Value()->MouseButton(Input::MouseButton::Left, true));
 }
 } // namespace
 } // namespace Client::App

@@ -21,8 +21,8 @@ public:
     GuiSystemInterface(Core::IClock& clock, Core::Log& log);
 
     double GetElapsedTime() override;
-    // "Data/..." stays as it is (GuiTextures reads it from the game's Data folder); any other path is the document's
-    // folder's, as RmlUi joins it.
+    // "Data/..." and "straight:Data/..." stay as they are (GuiTextures reads them from the game's Data folder); any
+    // other path is the document's folder's, as RmlUi joins it.
     void JoinPath(Rml::String& translatedPath, const Rml::String& documentPath, const Rml::String& path) override;
     bool LogMessage(Rml::Log::Type type, const Rml::String& message) override;
 

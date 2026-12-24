@@ -1,0 +1,17 @@
+<rml>
+<head>
+    <link type="text/rcss" href="cargando.rcss"/>
+</head>
+<!-- The world loading screen (0x6356f0, 0x640c10): LSBg01 to 04 in four tiles of the 800 x 600 design, drawn with the
+     normal blend and the alpha test. -->
+<body data-model="worldLoading">
+<mu-img id="tile-0" src="Data/Interface/LSBg01.JPG" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+<mu-img id="tile-1" src="Data/Interface/LSBg02.JPG" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+<mu-img id="tile-2" src="Data/Interface/LSBg03.JPG" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+<mu-img id="tile-3" src="Data/Interface/LSBg04.JPG" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+</body>
+</rml>

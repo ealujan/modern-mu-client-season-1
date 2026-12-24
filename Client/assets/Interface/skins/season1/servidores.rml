@@ -1,0 +1,68 @@
+<rml>
+<head>
+    <link type="text/rcss" href="entrada.rcss"/>
+</head>
+<!-- The server list (0x6451d0, 0x66a1c0): the groups' buttons in two columns of ten and the one below, the chosen
+     group's servers with their load, and the box with the group's description. -->
+<body data-model="servers">
+<div id="servers-window" mu-zone="window" data-style-left="left + 'dp'" data-style-top="top + 'dp'"
+     data-style-height="(452 + descriptionHeight) + 'dp'">
+    <div data-if="descriptionShown" class="origin">
+        <div id="box-zone" mu-zone="description" data-style-height="descriptionHeight + 'dp'"/>
+        <mu-img id="box-fill" src="Data/Interface/server_ex03.tga" mode="alpha" shape="ui-image resized-width resized-height"
+                data-style-height="(descriptionHeight - 6) + 'dp'"/>
+        <mu-img id="box-top" src="Data/Interface/server_ex01.tga" mode="alpha"/>
+        <mu-img id="box-bottom" src="Data/Interface/server_ex01.tga" mode="alpha" shape="ui-image frame 0 6"
+                data-style-top="(446 + descriptionHeight) + 'dp'"/>
+        <mu-img id="box-left" src="Data/Interface/server_ex02.jpg" mode="alpha" shape="ui-image resized-height"
+                data-style-height="(descriptionHeight - 12) + 'dp'"/>
+        <mu-img id="box-right" src="Data/Interface/server_ex02.jpg" mode="alpha" shape="ui-image frame 3 0 uv-height 4"
+                data-style-height="(descriptionHeight - 12) + 'dp'"/>
+    </div>
+    <div data-for="item : frame" class="origin">
+        <mu-img data-if="item.line == 0" src="Data/Interface/server_deco_all.tga" mode="alpha"
+                data-attr-shape="(item.u == 0 && item.v == 0) ? 'ui-image' : ('ui-image frame ' + item.u + ' ' + item.v)"
+                data-style-left="(item.left - left) + 'dp'" data-style-top="(item.top - top) + 'dp'"
+                data-style-width="item.width + 'dp'" data-style-height="item.height + 'dp'"/>
+    </div>
+    <mu-text id="description-0" class="description-line" data-if="description0 != ''" font="other12"
+             text-color="ffffffff" mode="alpha-notest" data-attr-text="description0"/>
+    <div data-for="item : frame" class="origin">
+        <mu-img data-if="item.line == 1" src="Data/Interface/server_deco_all.tga" mode="alpha"
+                data-attr-shape="(item.u == 0 && item.v == 0) ? 'ui-image' : ('ui-image frame ' + item.u + ' ' + item.v)"
+                data-style-left="(item.left - left) + 'dp'" data-style-top="(item.top - top) + 'dp'"
+                data-style-width="item.width + 'dp'" data-style-height="item.height + 'dp'"/>
+    </div>
+    <mu-text id="description-1" class="description-line" data-if="description1 != ''" font="other12"
+             text-color="ffffffff" mode="alpha-notest" data-attr-text="description1"/>
+    <div data-for="item : groups" class="origin">
+        <mu-button class="group" mu-zone="group" data-attr-mu-zone-index="item.index"
+                   src="Data/Interface/cha_bt.tga" mode="alpha" colors="ffe2e2e2 ffe2e2e2 ffffffff ffe2e2e2 ffe2e2e2 ffffffff ffffffff ffffffff"
+                   data-attr-frame="item.frame" data-attr-state="item.state" data-attr-label="item.label"
+                   data-style-left="(item.column == 0 ? 0 : (item.column == 1 ? 357 : 178)) + 'dp'"
+                   data-style-top="(item.column == 2 ? 421 : 156 + item.row * 26) + 'dp'"/>
+    </div>
+    <div data-for="item : servers" class="origin">
+        <mu-button class="server" data-if="!item.nonPvp" mu-zone="server" data-attr-mu-zone-index="item.index"
+                   src="Data/Interface/server_b2_all.tga" mode="alpha" colors="ffe2e2e2 ffe2e2e2 ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff"
+                   data-attr-frame="item.frame" data-attr-state="item.state" data-attr-label="item.label"
+                   data-style-top="(serversTop + item.row * 26) + 'dp'"/>
+        <mu-button class="server" data-if="item.nonPvp" mu-zone="server" data-attr-mu-zone-index="item.index"
+                   src="Data/Interface/server_b2_all.tga" mode="alpha" colors="ff79ffff ff79ffff ff79ffff ffffffff ffffffff ffffffff ffffffff ffffffff"
+                   data-attr-frame="item.frame" data-attr-state="item.state" data-attr-label="item.label"
+                   data-style-top="(serversTop + item.row * 26) + 'dp'"/>
+    </div>
+    <div data-for="item : servers" class="origin">
+        <mu-img class="load" src="Data/Interface/server_b2_loding.jpg" mode="alpha" shape="ui-image resized-width"
+                data-style-top="(serversTop + item.row * 26 + 19) + 'dp'" data-style-width="item.loadWidth + 'dp'"/>
+    </div>
+</div>
+<!-- With group 20, its three texts, in the last label's colour, in the 640 x 480 design. -->
+<mu-text data-if="groupTwenty0 != ''" font="other12" place="design" mode="alpha" style="left: 90dp; top: 104dp;"
+         data-attr-text="groupTwenty0" data-attr-text-color="groupTwentyColor"/>
+<mu-text data-if="groupTwenty1 != ''" font="other12" place="design" mode="alpha" style="left: 90dp; top: 119dp;"
+         data-attr-text="groupTwenty1" data-attr-text-color="groupTwentyColor"/>
+<mu-text data-if="groupTwenty2 != ''" font="other12" place="design" mode="alpha" style="left: 90dp; top: 134dp;"
+         data-attr-text="groupTwenty2" data-attr-text-color="groupTwentyColor"/>
+</body>
+</rml>

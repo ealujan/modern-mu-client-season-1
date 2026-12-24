@@ -17,13 +17,17 @@
 #include "Render/RenderScale.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/GpuTestContext.h"
+#include "support/GuiBlendCases.h"
 #include "support/RecordingSink.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
+#include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -72,15 +76,18 @@ constexpr std::size_t RgbBytes = 3;
 constexpr auto FrameClock = std::chrono::milliseconds{40};
 constexpr TextureSlot WhiteSlot{0x1};
 constexpr TextureSlot QuadrantsSlot = FirstGuiImageTextureSlot;
+// Two past the quadrants: the slot right after them stays empty for the missing texture's case.
+constexpr TextureSlot AlphaColumnsSlot{static_cast<std::uint16_t>(QuadrantsSlot.value + 2)};
 
-// r in the lowest byte, as GuiVertex says.
-constexpr std::uint32_t Pack(std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha)
+// A vertex color from its bytes, over 255 as the GUI read them before its colors were floats.
+constexpr glm::vec4 Pack(std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha)
 {
-    return static_cast<std::uint32_t>(red) | (static_cast<std::uint32_t>(green) << 8) |
-           (static_cast<std::uint32_t>(blue) << 16) | (static_cast<std::uint32_t>(alpha) << 24);
+    constexpr float MaxByte = 255.0f;
+    return {static_cast<float>(red) / MaxByte, static_cast<float>(green) / MaxByte, static_cast<float>(blue) / MaxByte,
+            static_cast<float>(alpha) / MaxByte};
 }
 
-constexpr std::uint32_t PremultipliedRed = Pack(255, 0, 0, 255);
+constexpr glm::vec4 PremultipliedRed = Pack(255, 0, 0, 255);
 
 LoadedTexture WhitePixel()
 {
@@ -110,7 +117,7 @@ LoadedTexture Quadrants()
 }
 
 // Two triangles covering [left, right) x [top, bottom), in pixels from the top left.
-GuiMeshId AddRectangle(GuiDrawList& list, float left, float top, float right, float bottom, std::uint32_t color)
+GuiMeshId AddRectangle(GuiDrawList& list, float left, float top, float right, float bottom, glm::vec4 color)
 {
     return list.AddMesh({{{left, top}, color, {0, 0}},
                          {{right, top}, color, {1, 0}},
@@ -166,7 +173,7 @@ protected:
         Core::Expected<std::unique_ptr<GpuTextureTable>, std::string> table = GpuTextureTable::Create(*m_device);
         ASSERT_TRUE(table.HasValue()) << table.Error();
         m_textures = std::move(table).Value();
-        const std::array loaded{WhitePixel(), Quadrants()};
+        const std::array loaded{WhitePixel(), Quadrants(), Tests::AlphaColumns(AlphaColumnsSlot)};
         const Core::Expected<void, std::string> result = m_textures->Load(loaded);
         ASSERT_TRUE(result.HasValue()) << result.Error();
         MakeTarget(MaxRenderScalePercent);
@@ -210,6 +217,18 @@ protected:
         Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
         fill(canvas.gui);
         canvas.flushGui();
+        m_target->Present();
+        return ReadPixels();
+    }
+
+    // A frame whose only drawing is `quad` in the sprites, with the blend of `blend`.
+    std::vector<std::uint8_t> DrawSprite(const Tests::GuiBlendCase& blend, const OriginalQuad& quad)
+    {
+        Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+        Tests::SetSpriteBlend(canvas.sprites, blend);
+        canvas.sprites.SetColor(Color{});
+        canvas.sprites.Quad(quad);
+        canvas.flushSprites();
         m_target->Present();
         return ReadPixels();
     }
@@ -333,6 +352,52 @@ TEST_F(GpuGuiRendererTest, ACommandWhoseTextureIsMissingDrawsNothing)
         });
 
     EXPECT_EQ(PixelAt(pixels, 30, 30), Black);
+}
+
+// The same picture, pixel for pixel; else how many bytes differ and the first.
+void ExpectSamePixels(const std::vector<std::uint8_t>& actual, const std::vector<std::uint8_t>& expected)
+{
+    ASSERT_EQ(actual.size(), expected.size());
+    std::size_t differing = 0;
+    std::optional<std::size_t> first;
+    for (std::size_t byte = 0; byte < actual.size(); ++byte)
+    {
+        if (actual[byte] != expected[byte])
+        {
+            ++differing;
+            first = first.value_or(byte);
+        }
+    }
+    EXPECT_EQ(differing, 0u) << "the first at byte " << first.value_or(0) << ": " << int{actual[first.value_or(0)]}
+                             << " contra " << int{expected[first.value_or(0)]};
+}
+
+// GlGuiRendererTest's case: each blend the ported 2D has, over gray, gives the pixels of the SpriteBatch quad with that
+// blend and alpha test, the same texels in straight colors.
+TEST_F(GpuGuiRendererTest, TheGuiDrawsEachBlendAsTheSpriteBatch)
+{
+    constexpr float Gray = 0.5f;
+    m_target->SetBackground(glm::vec3{Gray});
+    const std::vector<std::uint8_t> gray = DrawList([](GuiDrawList& /*list*/) {});
+    for (const Tests::GuiBlendCase& blend : Tests::SpriteBlendCases)
+    {
+        SCOPED_TRACE(blend.name);
+        const std::vector<std::uint8_t> gui = DrawList(
+            [&blend](GuiDrawList& list)
+            {
+                // A ported blend's mesh holds the batch's y up negated: the screen's rows from -Side to 0.
+                GuiDrawCommand command = Command(AddRectangle(list, 0, -Side, Side, 0, Pack(255, 255, 255, 255)));
+                command.texture = AlphaColumnsSlot;
+                command.blend = blend.gui;
+                list.Draw(command);
+            });
+
+        const std::vector<std::uint8_t> sprite =
+            DrawSprite(blend, OriginalQuad{.slot = AlphaColumnsSlot, .width = Side, .height = Side});
+
+        ExpectSamePixels(gui, sprite);
+        EXPECT_FALSE(gui == gray) << "the quad left the gray as it was";
+    }
 }
 } // namespace
 } // namespace Client::Render::Gpu

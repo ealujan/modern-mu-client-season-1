@@ -12,8 +12,6 @@ inline constexpr std::int32_t EscapeMenuDialog = 0x6e;
 inline constexpr std::int32_t DisconnectDialog = 0x70;
 // 0x6236f0: forced even with another one open.
 inline constexpr std::int32_t ForcedDialog = 0x78;
-// 0x623f4d: Esc closes it like the menu.
-inline constexpr std::int32_t OptionsDialog = 0x93;
 // 0x659860 and 0x6599a0: the only dialog with which a panel can be opened.
 inline constexpr std::int32_t PanelFriendlyDialog = 0x8a;
 // 0x6236f0: with the 0x9a open, the 0x7f does not get in.

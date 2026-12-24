@@ -5,14 +5,18 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
+#include "Gui/GuiRenderInterface.h"
 #include "Gui/GuiTextures.h"
 #include "Render/Frame/SceneText.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ITextureStore.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/SizedRasterizerFactory.h"
 #include "Render/Text/TextCache.h"
 #include "Render/TextureSlot.h"
 
+#include <format>
 #include <memory>
 #include <span>
 #include <string>
@@ -42,46 +46,101 @@ void Season1Services::PremultipliedStore::Release(Render::TextureSlot slot)
     m_store.Release(slot);
 }
 
-Season1Services::Season1Services(Render::ITextureStore& store, Render::Frame::RasterizerFactory fonts, Core::Log& log)
-    : m_store(store), m_fonts(std::move(fonts)), m_log(log)
+Season1Services::Season1Services(Render::ITextureStore& store, GuiRenderInterface& render,
+                                 Render::Frame::RasterizerFactory fonts, Render::Text::SizedRasterizerFactory letters,
+                                 Core::Log& log)
+    : m_store(store), m_straightStore(store), m_render(render), m_fonts(std::move(fonts)),
+      m_letters(std::move(letters)), m_log(log)
 {
 }
 
 void Season1Services::Follow(Core::PixelSize screen)
 {
-    if (!m_fonts || m_screen == screen)
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    if (!m_fonts || m_layout == layout)
     {
         return;
     }
-    m_screen = screen;
-    auto opened = m_fonts(Render::ScreenLayout::For(screen));
+    m_layout = layout;
+    m_sized.clear();
+    auto opened = m_fonts(layout);
     if (!opened.HasValue())
     {
-        m_log.Error("season1's fonts for {} × {} do not open: {}", screen.width, screen.height, opened.Error());
+        m_log.Error("season1's fonts for {} × {} at a letter scale of {} do not open: {}", screen.width, screen.height,
+                    layout.WindowsScale(), opened.Error());
         return;
     }
-    // The cache drops the old rasterizer before it is destroyed.
+    // The caches drop the old rasterizer before it is destroyed.
     std::unique_ptr<Render::Text::IGlyphRasterizer> next = std::move(opened).Value();
     if (m_cache != nullptr)
     {
         m_cache->ChangeRasterizer(*next);
+        m_straightCache->ChangeRasterizer(*next);
     }
     else
     {
-        m_cache = std::make_unique<Render::Text::TextCache>(*next, m_store, Render::FirstGuiTextTextureSlot,
-                                                            Render::GuiTextTextureSlotCount);
+        MakeTheCaches(*next);
     }
     m_rasterizer = std::move(next);
 }
 
-Render::Text::TextCache* Season1Services::Text()
+void Season1Services::MakeTheCaches(const Render::Text::IGlyphRasterizer& rasterizer)
 {
-    return m_cache.get();
+    m_cache = std::make_unique<Render::Text::TextCache>(rasterizer, m_store, Render::FirstGuiTextTextureSlot,
+                                                        Render::GuiTextTextureSlotCount);
+    m_straightCache = std::make_unique<Render::Text::TextCache>(
+        rasterizer, m_straightStore, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount);
+}
+
+void Season1Services::ForgetTheTexts()
+{
+    if (m_cache == nullptr)
+    {
+        return;
+    }
+    // New caches, not Clear: a cache gives its slots back in the order it released them, and a new one gives them from
+    // the first.
+    m_cache.reset();
+    m_straightCache.reset();
+    MakeTheCaches(*m_rasterizer);
+}
+
+Render::Text::TextCache* Season1Services::Text(Render::GuiBlend blend)
+{
+    return blend == Render::GuiBlend::Premultiplied ? m_cache.get() : m_straightCache.get();
+}
+
+const Render::Text::IGlyphRasterizer* Season1Services::Letters(int pixelsPerEm)
+{
+    if (const auto opened = m_sized.find(pixelsPerEm); opened != m_sized.end())
+    {
+        return opened->second.get();
+    }
+    std::unique_ptr<Render::Text::IGlyphRasterizer>& sized = m_sized[pixelsPerEm];
+    if (!m_letters)
+    {
+        WarnOnce("mu-text: the host has no fonts at the size mu-letter-size asks for, drawn in the game's letters");
+        return nullptr;
+    }
+    auto opened = m_letters(pixelsPerEm);
+    if (!opened.HasValue())
+    {
+        WarnOnce(std::format("mu-text: the fonts at {} pixels per em do not open, drawn in the game's letters: {}",
+                             pixelsPerEm, opened.Error()));
+        return nullptr;
+    }
+    sized = std::move(opened).Value();
+    return sized.get();
 }
 
 Core::Log& Season1Services::Log() const
 {
     return m_log;
+}
+
+GuiRenderInterface& Season1Services::Render() const
+{
+    return m_render;
 }
 
 void Season1Services::WarnOnce(const std::string& warning)

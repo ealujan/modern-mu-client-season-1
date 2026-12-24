@@ -64,10 +64,41 @@ Blend SpriteBlend(BlendMode blend)
     return {};
 }
 
-// GlGuiRenderer's glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA): the vertex color is premultiplied.
-Blend PremultipliedBlend()
+// GlGuiRenderer's glBlendFunc: (GL_ONE, GL_ONE_MINUS_SRC_ALPHA) for the premultiplied vertex color, the 2D's for the
+// others.
+Blend PipelineBlendOfGuiBlend(GuiBlend blend)
 {
-    return {true, SDL_GPU_BLENDFACTOR_ONE, SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA};
+    switch (blend)
+    {
+    case GuiBlend::Premultiplied:
+        return {true, SDL_GPU_BLENDFACTOR_ONE, SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA};
+    case GuiBlend::Alpha:
+    case GuiBlend::AlphaNoTest:
+        return SpriteBlend(BlendMode::Alpha);
+    case GuiBlend::Opaque:
+        return SpriteBlend(BlendMode::Opaque);
+    case GuiBlend::Additive:
+        return SpriteBlend(BlendMode::Additive);
+    }
+    return {};
+}
+
+std::string_view GuiBlendName(GuiBlend blend)
+{
+    switch (blend)
+    {
+    case GuiBlend::Premultiplied:
+        return "Premultiplied";
+    case GuiBlend::Alpha:
+        return "Alpha";
+    case GuiBlend::AlphaNoTest:
+        return "AlphaNoTest";
+    case GuiBlend::Opaque:
+        return "Opaque";
+    case GuiBlend::Additive:
+        return "Additive";
+    }
+    return "unknown";
 }
 
 std::string_view SpriteBlendName(BlendMode blend)
@@ -147,16 +178,14 @@ VertexLayout SpriteLayout()
                                         {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(SpriteVertex, color)}}}};
 }
 
-// GlGuiRenderer's attributes: the pixel position, the four color bytes read normalized (r first, as the little-endian
-// uint32 holds them) and the uv.
+// GlGuiRenderer's attributes: the pixel position, the four color floats and the uv.
 VertexLayout GuiLayout()
 {
-    static_assert(sizeof(GuiVertex) == 20);
-    return VertexLayout{
-        .pitch = sizeof(GuiVertex),
-        .attributes = {{{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GuiVertex, position)},
-                        {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, offsetof(GuiVertex, premultipliedRgba)},
-                        {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GuiVertex, uv)}}}};
+    static_assert(sizeof(GuiVertex) == 32);
+    return VertexLayout{.pitch = sizeof(GuiVertex),
+                        .attributes = {{{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GuiVertex, position)},
+                                        {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GuiVertex, color)},
+                                        {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GuiVertex, uv)}}}};
 }
 
 VertexLayout ModelLayout()
@@ -279,7 +308,7 @@ GpuPipelines::GpuPipelines(GpuPipelines&& other) noexcept
       m_modelVertex(std::move(other.m_modelVertex)), m_modelFragment(std::move(other.m_modelFragment)),
       m_skinnedModelVertex(std::move(other.m_skinnedModelVertex)),
       m_makeSkinnedPipeline(std::move(other.m_makeSkinnedPipeline)), m_sprites(std::exchange(other.m_sprites, {})),
-      m_gui(std::exchange(other.m_gui, nullptr)), m_models(std::exchange(other.m_models, {})),
+      m_guis(std::exchange(other.m_guis, {})), m_models(std::exchange(other.m_models, {})),
       m_skinnedModels(std::exchange(other.m_skinnedModels, {}))
 {
 }
@@ -294,8 +323,9 @@ void GpuPipelines::ReleasePipelines()
     for (SDL_GPUGraphicsPipeline* pipeline : m_sprites)
         if (pipeline != nullptr)
             SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
-    if (m_gui != nullptr)
-        SDL_ReleaseGPUGraphicsPipeline(m_device, m_gui);
+    for (SDL_GPUGraphicsPipeline* pipeline : m_guis)
+        if (pipeline != nullptr)
+            SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
     for (SDL_GPUGraphicsPipeline* pipeline : m_models)
         if (pipeline != nullptr)
             SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
@@ -330,19 +360,31 @@ Core::Expected<GpuPipelines, std::string> GpuPipelines::Create(const GpuDevice& 
             return Core::Unexpected(
                 Reason("no se pudo armar el pipeline del 2D (mezcla " + std::string(SpriteBlendName(blend)) + ")"));
     }
-    const PipelineShape gui{.vertex = pipelines.m_guiVertex.Get(),
-                            .fragment = pipelines.m_guiFragment.Get(),
-                            .layout = GuiLayout(),
-                            .blend = PremultipliedBlend()};
-    pipelines.m_gui = CreatePipeline(SDL_CreateGPUGraphicsPipeline, device.Device(), color, depth, gui);
-    if (pipelines.m_gui == nullptr)
-        return Core::Unexpected(Reason("no se pudo armar el pipeline del GUI"));
+    if (Core::Expected<void, std::string> gui = pipelines.CreateGuiPipelines(device); !gui.HasValue())
+        return Core::Unexpected(gui.Error());
     return pipelines;
 }
 
-SDL_GPUGraphicsPipeline* GpuPipelines::Gui() const
+Core::Expected<void, std::string> GpuPipelines::CreateGuiPipelines(const GpuDevice& device)
 {
-    return m_gui;
+    for (std::size_t index = 0; index < GuiBlendCount; ++index)
+    {
+        const auto blend = static_cast<GuiBlend>(index);
+        const PipelineShape shape{.vertex = m_guiVertex.Get(),
+                                  .fragment = m_guiFragment.Get(),
+                                  .layout = GuiLayout(),
+                                  .blend = PipelineBlendOfGuiBlend(blend)};
+        m_guis[index] = CreatePipeline(SDL_CreateGPUGraphicsPipeline, device.Device(), m_color, m_depth, shape);
+        if (m_guis[index] == nullptr)
+            return Core::Unexpected(
+                Reason("no se pudo armar el pipeline del GUI (mezcla " + std::string(GuiBlendName(blend)) + ")"));
+    }
+    return {};
+}
+
+SDL_GPUGraphicsPipeline* GpuPipelines::Gui(GuiBlend blend) const
+{
+    return m_guis[static_cast<std::size_t>(blend)];
 }
 
 SDL_GPUGraphicsPipeline* GpuPipelines::Sprite(BlendMode blend) const
