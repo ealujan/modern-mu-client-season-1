@@ -19,6 +19,7 @@
 #include "Ui/UiCanvas.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/LinesInPieces.h"
 #include "support/InventoryScenes.h"
 #include "support/SkillTooltipScenes.h"
 #include "support/TooltipScenes.h"
@@ -486,8 +487,10 @@ TEST_F(SkillTooltipScenesTest, ThePressesDoWhatTheyDid)
     TheSiegesSkill();
     TheSets();
     TheSetCommandsAndF1();
+    // F1's help is season1's document.
+    const std::filesystem::path path = DataOf("skills-presses.txt");
     for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("skills-presses.txt"), m_played, PressesHeader))
+         Client::Tests::CompareOrRecord(path, Client::Tests::JoinedAsRecorded(path, m_played), PressesHeader))
         ADD_FAILURE() << differ;
 }
 

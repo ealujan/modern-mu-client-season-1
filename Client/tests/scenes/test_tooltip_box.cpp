@@ -341,7 +341,7 @@ protected:
     }
 };
 
-// The port is there from Enter to Leave. With no document listed yet it takes no box, so frames draw as before.
+// The port is there from Enter to Leave. It takes no box of a document it has not opened, so its frames draw as before.
 TEST_F(TooltipSceneTest, TheSceneOpensAndClosesTheTooltips)
 {
     const Ui::TooltipPorts& port = m_scene->TooltipPort();
