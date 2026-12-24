@@ -28,6 +28,8 @@ constexpr Render::PackedColor Ink{0xffffffffU};
 constexpr Render::PackedColor Background{0xff141414U};
 // An ink under the decoder's alpha threshold.
 constexpr Render::PackedColor FaintInk{0x40ffffffU};
+// The ink of a chat name's blink: its letters are holes in the background.
+constexpr Render::PackedColor HoleInk{0x00000000U};
 
 class DocumentTextsTest : public ::testing::Test
 {
@@ -127,6 +129,13 @@ TEST_F(DocumentTextsTest, AFullTileGoesOnWithTheNext)
     Add(256.0f, line, 44, Render::Text::TextBoxWidth);
 
     EXPECT_EQ(Texts(), (std::vector<std::string>{line}));
+}
+
+TEST_F(DocumentTextsTest, LettersCutOutOfTheirBackgroundAreAText)
+{
+    Add(0.0f, "Ana", 60, 0, HoleInk);
+
+    EXPECT_EQ(Texts(), (std::vector<std::string>{"Ana"}));
 }
 
 TEST_F(DocumentTextsTest, AFaintTextIsLeftOut)

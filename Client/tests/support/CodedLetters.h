@@ -66,8 +66,9 @@ CodedLettersFor(const Render::ScreenLayout& /*layout*/)
 
 // The bytes CodedLetters drew into a text box's RGBA texture: the letters with their mark, from the first mark of
 // row 0 up to the first letter without one. The box's last row, which no letter reaches, tells each column's
-// background: a pixel is ink when it is not of it, so on an opaque background another color or a hole (a chat name's
-// blink writes its letters transparent), and on none an alpha from 128.
+// background: a pixel is ink when it is not of it, so on an opaque background another color or a hole of alpha 0 (a
+// chat name's blink writes its letters transparent), and on none an alpha from 128. An alpha between is a faint text's,
+// no ink.
 [[nodiscard]] inline std::string DecodedText(const Data::Textures::Texture& texture,
                                              int letterWidth = CodedLetters::LetterWidth)
 {
@@ -87,9 +88,11 @@ CodedLettersFor(const Render::ScreenLayout& /*layout*/)
         const std::size_t floor = pixelAt(CodedLetters::Height - 1, column);
         if (!opaque(floor))
             return opaque(pixel);
-        return !opaque(pixel) || !std::equal(texture.pixels.begin() + static_cast<std::ptrdiff_t>(pixel),
-                                             texture.pixels.begin() + static_cast<std::ptrdiff_t>(pixel + ColorBytes),
-                                             texture.pixels.begin() + static_cast<std::ptrdiff_t>(floor));
+        if (!opaque(pixel))
+            return texture.pixels[pixel + 3] == 0;
+        return !std::equal(texture.pixels.begin() + static_cast<std::ptrdiff_t>(pixel),
+                           texture.pixels.begin() + static_cast<std::ptrdiff_t>(pixel + ColorBytes),
+                           texture.pixels.begin() + static_cast<std::ptrdiff_t>(floor));
     };
     int column = 0;
     while (column < texture.width && !inked(0, column))
