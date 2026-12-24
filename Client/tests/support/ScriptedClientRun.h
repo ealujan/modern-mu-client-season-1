@@ -8,6 +8,9 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Gui/GuiHost.h"
+#include "Gui/SkinFiles.h"
+#include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Kernel/SceneId.h"
 #include "Network/PacketSerials.h"
@@ -26,6 +29,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -119,8 +123,8 @@ private:
 };
 
 // The client of App::GameClient, with doubles for the socket, the clock, the text measure and the audio, fixed seeds
-// and a fixed local time, and AutoLogin choosing the first server and sending the account, as with --auto-login. No
-// clipboard or friend chat rooms. It draws through the devices it is given.
+// and a fixed local time, a season1 GUI host, and AutoLogin choosing the first server and sending the account, as with
+// --auto-login. No clipboard or friend chat rooms. It draws through the devices it is given.
 class ScriptedClientRun
 {
 public:
@@ -161,6 +165,10 @@ public:
     [[nodiscard]] std::string Trace();
 
 private:
+    // An input event as Main routes it (Platform::Sdl::PumpEvents with the host's offer): the game gets it unless a
+    // window took it, and then it gets a message.
+    void Send(const Input::InputEvent& event);
+
     // The state that FrameDigest hashes, in words.
     [[nodiscard]] std::string WorldTrace();
 
@@ -171,6 +179,10 @@ private:
     Input::InputState m_input;
     FakeSocket m_socket;
     RecordingPlayback m_audio;
+    // The season1 GUI host as Main builds it, over the repository's skins, so that the game scene opens the bar's
+    // documents. Every scripted event is offered to it first, as Main does; no scene puts the mouse on the bar.
+    Gui::FolderSkinFiles m_skins;
+    std::unique_ptr<Gui::GuiHost> m_gui;
     AfterTheDraw m_afterTheDraw;
     AfterTheDrawTarget m_target;
     App::GameClient m_client;
