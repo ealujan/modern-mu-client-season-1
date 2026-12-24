@@ -20,6 +20,8 @@
 //   --host HOST --port PORT  the ConnectServer, instead of [Server] Host and Port; one needs the other
 //   --auto-login             with a server, pick the first one and log in with the account and password from the
 //                            environment, without the UI (App/AutoLogin.h); without a server it is an error (Resolve)
+//   --auto-enter             enter the world with the first character as soon as the selection has its list, without
+//                            clicks (the crowd scene's measurement, Client/tools/crowd)
 //   --config PATH            read this config instead of muret-client.ini next to the executable
 //   --data PATH              the data folder, instead of [Data] Path
 //   --frames N               draw N frames and exit
@@ -28,9 +30,15 @@
 //   --vsync MODE             on (the default), adaptive or off
 //   --renderer MODE          opengl (the default), gpu or auto, instead of [Video] Renderer
 //   --max-fps N              the FPS cap with VSync off: 0 (none) or MinFpsLimit to MaxFpsLimit
+//   --render-scale N         the share of the window the 3D is drawn at, 50 to 100 (SDL GPU), instead of
+//                            [Video] RenderScale
+//   --sharpness N            how much FSR 1 sharpens the 3D, 0 to 100 (SDL GPU), instead of [Video] Sharpness
+//   --interface-scale N      how much the interface grows or shrinks, 75 to 150, instead of [Video] InterfaceScale
 //   --stats                  print the FPS and the steps per second every StatsInterval (App/FrameRateMeter.h)
 //   --trigonometry MODE      x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact
 //                            ones, the same on every CPU), instead of [Math] Trigonometry
+//   --skin NAME              the skin of Client/assets/Interface/skins the interface's windows come from, instead of
+//                            the build's (MU_SKIN); only a development build has it (App/SkinBuild.h)
 //
 // Linux takes only these, as --name value or --name=value, and ignores what is not an option. Windows also takes
 // /name value and /name:value, in any case, /? and the launcher's connect /u<host> /p<port> (Q-C36). -- ends the
@@ -45,13 +53,19 @@ struct CommandLine
     std::optional<Platform::VSyncMode> vsync;
     std::optional<Render::RendererKind> renderer;
     std::optional<int> maxFps;
+    std::optional<int> renderScale;
+    std::optional<int> sharpness;
+    std::optional<int> interfaceScale;
     std::optional<Math::TrigonometrySource> trigonometry;
     bool stats = false;
     bool autoLogin = false;
+    bool autoEnter = false;
     std::optional<FrontEnd::ServerAddress> connect;
     // Relative to the current folder: they belong to whoever starts the client.
     std::optional<std::filesystem::path> configPath;
     std::optional<std::filesystem::path> dataPath;
+    // --skin, in a development build.
+    std::optional<std::string> skin;
 };
 
 inline constexpr int UsageErrorExitCode = 2;

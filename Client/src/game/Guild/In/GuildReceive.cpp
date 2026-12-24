@@ -8,6 +8,7 @@
 #include "Protocol/Guild/Guild.h"
 #include "Protocol/Movement/Movement.h"
 #include "Protocol/Outgoing.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Actors/ActionSend.h"
@@ -937,7 +938,7 @@ Core::Expected<void, std::string> AddTheNoticeToTheGuildWindow(Kernel::WorldStat
                                                                Core::PixelSize screen, std::string_view text)
 {
     // The guild window is drawn on the right canvas (ADR 0031): the notice wraps on its area.
-    return AddTheGuildNotice(guild.window, measure, world.Hud().dcFont, Render::ScreenLayout::For(screen).CanvasArea(),
-                             text);
+    return AddTheGuildNotice(guild.window, measure, world.Hud().dcFont,
+                             Render::ScreenLayout::For(screen).CanvasArea(Render::Canvas::Right), text);
 }
 } // namespace Client::Guild::In

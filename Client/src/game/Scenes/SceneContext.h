@@ -41,6 +41,16 @@ namespace Client::Kernel
 struct WorldEntryResources;
 } // namespace Client::Kernel
 
+namespace Client::Gui
+{
+class GuiHost;
+} // namespace Client::Gui
+
+namespace Client::GameGui
+{
+class IClientSettings;
+} // namespace Client::GameGui
+
 // What the scenes share. main.cpp builds it and it outlives the SceneManager; the tests, with a FakeTextureStore
 // (support/). What was read before the first scene goes apart, in GameData.h.
 namespace Client::Scenes
@@ -91,7 +101,15 @@ struct SceneContext
     // 0x57630a0: the saved account WinMain's options reader leaves (the registry's ID, 0x4b928c) and the login's build
     // writes in its EDIT (0x6415c0), in the bytes of the code page. MuRet's comes from the config. Empty: none.
     std::string savedAccount{};
+    // --auto-enter: the selection enters with its first character once it has the list, without clicks.
+    bool autoEnter = false;
     // --stats: where the stages of the scenes' tables add their time (FrameScript.h). nullptr: not timed.
     StageProfile* stageProfile = nullptr;
+    // The interface's host (ADR 0036), where the scenes open the skins' windows; main updates it each frame. nullptr in
+    // the tests that do not look at it: no window opens.
+    Gui::GuiHost* gui = nullptr;
+    // The client's settings the options panel shows and saves (app/'s, over the config file). nullptr in the tests that
+    // do not look at them: the panel offers only the screen's size and saves nothing.
+    GameGui::IClientSettings* settings = nullptr;
 };
 } // namespace Client::Scenes

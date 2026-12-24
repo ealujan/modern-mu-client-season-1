@@ -35,11 +35,12 @@ constexpr ExpectedStage LoginWorldRows[] = {
     {"joints", 0x634d1d},  {"particles", 0x634d22}, {"routes", 0x634d27},
 };
 
-// 06, "El login, el dibujo", steps 1 to 8: 0x549510 (0x635226) goes in the 3D pass, before the leaves.
+// 06, "El login, el dibujo", steps 1 to 8: 0x549510 (0x635226) goes in the 3D pass, before the leaves. The scene's
+// end (the render scale's mark) is MuRet's.
 constexpr ExpectedStage LoginDrawRows[] = {
     {"camera", 0x635101},   {"backgrounds", 0x635127}, {"trapezoid", 0x6351b7}, {"world pass", 0x6351e8},
-    {"eye pass", 0x635231}, {"sands", 0x6352cd},       {"texts", 0x6353e1},     {"messages", 0x63552a},
-    {"windows", 0x63555b},  {"cursor", 0x635560},
+    {"eye pass", 0x635231}, {"sands", 0x6352cd},       {"scene end", 0},        {"texts", 0x6353e1},
+    {"messages", 0x63552a}, {"windows", 0x63555b},     {"cursor", 0x635560},
 };
 
 constexpr ExpectedStage LoginWorldPassRows[] = {
@@ -64,13 +65,15 @@ constexpr ExpectedStage SelectionCharacterRows[] = {
     {"particles", 0x634315},  {"animations", 0},
 };
 
-// 06, "La selección de personaje": the wait for the list and the characters the handlers rebuilt are MuRet's.
+// 06, "La selección de personaje": the wait for the list, the characters the handlers rebuilt and the scene's end
+// are MuRet's.
 constexpr ExpectedStage SelectionDrawRows[] = {
     {"list", 0},
     {"characters sync", 0},
     {"camera", 0x6346ca},
     {"backgrounds", 0x634702},
     {"world pass", 0x634785},
+    {"scene end", 0},
     {"messages", 0x634949},
     {"windows", 0x63497b},
     {"cursor", 0x634980},

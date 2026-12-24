@@ -43,16 +43,23 @@
 #include "Ui/NewUi.h"
 #include "Ui/NoticeWindow.h"
 #include "Ui/Notices.h"
-#include "FrontEnd/OptionsWindow.h"
+#include "Gui/MessageWindows.h"
+#include "Gui/OptionsPanelWindow.h"
+#include "Gui/SelectionWindows.h"
+#include "Gui/OptionsSettings.h"
+#include "Gui/OptionsTarget.h"
 #include "FrontEnd/SelectionBar.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/TerrainCulling.h"
 #include "Render/ReferenceScreen.h"
+#include "Ui/BarDragons.h"
+#include "FrontEnd/SelectionViews.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -94,6 +101,7 @@ public:
                          Session::ServerSession* session);
     CharacterSelectScene(const SceneContext& context, const Tables::GameData& data, Assets::GameModels& models,
                          Session::ServerSession* session, const Models::ModelTextureSlots* gameSlots);
+    ~CharacterSelectScene() override;
 
     // Like 0x633f20: its texture set and its models (0x61ca30: Logo05 and the preview's NewFace, SelectionModels), the
     // windows' one, none chosen, and the F3 00 (ServerSession::RequestCharacterList).
@@ -121,6 +129,20 @@ public:
     // 0x5fb570's error in the draw (ADR 0009), with the address; empty while it does not stop.
     [[nodiscard]] std::optional<std::string> Failure() const override;
     [[nodiscard]] const Kernel::ActorState& PreviewActor() const;
+
+    // The windows and the slot under the mouse as the last step left them, read by the tests' probes.
+    struct Windows
+    {
+        const Ui::NewUi& ui;
+        const FrontEnd::SelectionBar& bar;
+        const FrontEnd::CreateCharacterWindow& create;
+        const Ui::NoticeWindow& notice;
+        const FrontEnd::EscapeWindow& escape;
+        std::optional<std::uint8_t> hovered;
+        bool waitingForTheDeletion = false;
+        bool waitingForTheCreation = false;
+    };
+    [[nodiscard]] Windows WindowsNow() const;
 
     // The step and the draw as tables of stages (Scenes/FrameScript.h), in the original's order. Their frames are
     // defined in CharacterSelectScene.cpp.
@@ -178,6 +200,7 @@ private:
     StageResult LightTheTerrain(StepFrame& step);
     StageResult StepTheCharacters(StepFrame& step);
     StageResult TakeTheReplies(StepFrame& step);
+    bool AutoEnter();
     StageResult EnterOrEscape(StepFrame& step);
     StageResult FollowTheMouse(StepFrame& step);
     StageResult StepThePresentation(StepFrame& step);
@@ -199,18 +222,18 @@ private:
     void OpenTheCreateWindow();
     void OpenNotice(Ui::NoticeId notice, std::string_view argument = {});
     void OpenTheEscapeWindow();
-    // 0x647e75: 0x65f690 with the options.
+    // 0x647e75: 0x65f690 with the options; the panel in their place.
     void OpenTheOptions();
+    // The panel, before the windows: Esc closes it with sound 0x19 (0x41ed10, from CL10) and takes the press, an open
+    // list of it first and without sound; its accept() and cancel() close it without sound, as the old close button
+    // did.
+    void StepTheOptions(const Input::InputState& input);
     // 0x65fc30 at the start of the step, like 0x637700 before 0x6342c0: each window with its turn.
     void StepTheWindows(const Input::InputState& input);
-    // Where the windows lie (ADR 0031): the center canvas of the last frame's screen.
+    // Where the windows lie (ADR 0031): the scene canvas of the last frame's screen.
     [[nodiscard]] Render::CanvasTransform WindowCanvas() const;
     // 0x647d40: what happened in the Esc one.
     void OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event);
-    // The options globals (Hud/OptionsSettings.h), or the scene's without the world.
-    [[nodiscard]] FrontEnd::OptionsSettings CurrentOptions() const;
-    // 0x644730: what changed in the options, to the globals.
-    void OnOptionsEvent(const FrontEnd::OptionsEvent& event);
     // 0x647ef0: 380 with what is left, to the messages.
     void AddTheCountdown(int seconds);
     // The Esc one's 1 (0x647e08): the C3 F1 02 02 with its two rand() calls, and it and the bar close.
@@ -221,11 +244,14 @@ private:
     // advance: with a notice on top it only advances from 0x508ea0.
     void StepThePreview();
     void DrawTheCreateWindow(Render::Frame::SceneCanvas& canvas);
+    void DrawThePreview(Render::Frame::SceneCanvas& canvas, const Render::CanvasTransform& windows);
     // 0x505820 with a character being drawn (Actors/FullSetScan.h), on WorldState: it reads the effects tail's full
     // set.
     Actors::FullSetScan ScanTheCharacter(const Kernel::CharacterAppearance& appearance);
-    // 0x635ae0 (0x6346ca) and 0x5fbb00 (0x63475c), one after the other. With a trapezoid error it leaves m_failure.
-    [[nodiscard]] Render::Camera3D StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input);
+    // 0x635ae0 (0x6346ca) and 0x5fbb00 (0x63475c), one after the other, the trapezoid sized by `cullingWidth`. With a
+    // trapezoid error it leaves m_failure.
+    [[nodiscard]] Render::Camera3D StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input,
+                                                                std::int32_t cullingWidth);
     // Whether world 54 runs: with WorldState, the cloth, the selection initialized and map 54 current.
     [[nodiscard]] bool HasTheWorld() const;
     // The world's time base, or the original's without the world.
@@ -237,6 +263,7 @@ private:
     StageResult PlaceTheCamera(DrawFrame& draw);
     StageResult DrawTheBackgrounds(DrawFrame& draw);
     StageResult DrawTheWorldPass(DrawFrame& draw);
+    StageResult EndTheScene(DrawFrame& draw);
     StageResult DrawTheNotices(DrawFrame& draw);
     StageResult DrawTheWindows(DrawFrame& draw);
     StageResult FinishWithTheCursor(DrawFrame& draw);
@@ -271,6 +298,15 @@ private:
                      const Actors::Drawing::ItemDrawContext& itemContext, const Actors::FullSetScan& scan);
     // The game cursor (0x5ac2d0) at the end of the UI, also with the notice before the list.
     void DrawTheCursor(Render::Frame::SceneCanvas& canvas) const;
+    // The windows' documents (front end Task 6, CharacterSelectSceneGui.cpp): the notice, the Esc window and the bar
+    // filled from their views and drawn at their turn of the frame. With no GUI host or a document that does not open,
+    // none is drawn and each window keeps the original's boxes.
+    void OpenTheDocuments();
+    // The windows back to their original boxes, before the documents whose zones they read go.
+    void CloseTheDocuments();
+    void DrawTheNotice(Render::Frame::SceneCanvas& canvas);
+    void DrawTheBar(Render::Frame::SceneCanvas& canvas, std::string_view serverNotice);
+    void DrawTheEscapeWindow(Render::Frame::SceneCanvas& canvas);
     // 0x634949..0x63495f: the notices and the old area, before the UI.
     void DrawTheMessages(Render::Frame::SceneCanvas& canvas);
     // The pool's five records as 0x63cc60 reads them. MuRet removes the deleted slot from the session's list without
@@ -333,9 +369,16 @@ private:
     Ui::NameFilters m_nameFilters;
     FrontEnd::CreateCharacterWindow m_create;
     FrontEnd::EscapeWindow m_escape;
-    // The options (+0x7e8), and what they keep when the scene has no world (the tests).
-    FrontEnd::OptionsWindow m_options;
-    FrontEnd::OptionsSettings m_localOptions;
+    // The selection's season1 documents: none without a GUI host, and then nothing of the windows is drawn.
+    std::unique_ptr<GameGui::SelectionWindows> m_documents;
+    // The message area's and the centred notices' documents.
+    std::unique_ptr<GameGui::MessageWindows> m_messages;
+    // What the options keep when the scene has no world (the tests), and the panel in place of the options (+0x7e8)
+    // with what it changes, which outlives its window.
+    GameGui::OptionsSettings m_localOptions;
+    Ui::BarDragons m_localDragons = Ui::BarDragons::Auto;
+    std::unique_ptr<GameGui::OptionsTarget> m_optionsTarget;
+    GameGui::OptionsPanelWindow m_options;
     // The new UI's manager (CL8, milestone 8): the order, the focus and the mouse of the windows.
     Ui::NewUi m_ui;
     // Whether the bar was already opened with the list (0x65f4b0).
@@ -349,6 +392,9 @@ private:
     Input::DoubleClick m_doubleClick;
     std::vector<Character> m_characters;
     bool m_tookTheList = false;
+    // --auto-enter: the steps since the list arrived, and whether it already entered.
+    int m_autoEnterSteps = 0;
+    bool m_autoEntered = false;
     // From when the F3 02 (or the F3 01) was sent until its reply.
     bool m_waitingForTheDeletion = false;
     bool m_waitingForTheCreation = false;

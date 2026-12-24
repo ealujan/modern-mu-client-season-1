@@ -15,6 +15,7 @@
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/IRenderBackend.h"
 #include "Render/ITextureStore.h"
+#include "Render/RenderScale.h"
 
 #include <SDL3/SDL_video.h>
 #include <glm/ext/vector_float3.hpp>
@@ -22,6 +23,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -33,10 +35,11 @@ class GPU_API GpuBackend final : public IRenderBackend
 {
 public:
     // Fails, naming it, when the device or the texture table cannot be made. `pixelSize` is the drawing area the frame
-    // follows.
+    // follows; `renderScalePercent` and `sharpnessPercent`, [Video] RenderScale and Sharpness, go to the frame target.
     [[nodiscard]] static Core::Expected<std::unique_ptr<GpuBackend>, std::string>
     Create(SDL_Window* window, const GpuDeviceOptions& options, std::function<Core::PixelSize()> pixelSize,
-           Core::IClock& clock, Core::Log& log);
+           Core::IClock& clock, Core::Log& log, int renderScalePercent = MaxRenderScalePercent,
+           int sharpnessPercent = MinSharpnessPercent);
 
     GpuBackend(const GpuBackend&) = delete;
     GpuBackend& operator=(const GpuBackend&) = delete;
@@ -48,6 +51,9 @@ public:
     [[nodiscard]] std::vector<std::string> Describe() const override;
     [[nodiscard]] Platform::VSyncMode VSync() const override;
     [[nodiscard]] const std::string& VSyncNote() const override;
+    void SetVSync(Platform::VSyncMode vsync) override;
+    // Before OpenFrames, the frame target is made with them; after it, the frame target takes them.
+    void SetSceneScale(int renderScalePercent, int sharpnessPercent) override;
     // Does nothing: the frame follows the pixelSize that Create got.
     void Resize(Core::PixelSize size) override;
     // Clears the swapchain texture to the color and presents it. SDL's errors are logged.
@@ -57,6 +63,8 @@ public:
     [[nodiscard]] Frame::IScreenReader& ScreenReader() override;
     [[nodiscard]] Core::Expected<FrameDevices, std::string> OpenFrames(Frame::RasterizerFactory fonts) override;
     [[nodiscard]] Frame::FrameCounts TakeCounts() override;
+    // The frame target's GpuFrameFailures::Lost; none before OpenFrames.
+    [[nodiscard]] std::optional<std::string> Failure() const override;
 
 private:
     // The screen reader before the frame target exists.
@@ -72,6 +80,8 @@ private:
     std::function<Core::PixelSize()> m_pixelSize;
     Core::IClock& m_clock;
     Core::Log& m_log;
+    int m_renderScale = MaxRenderScalePercent;
+    int m_sharpness = MinSharpnessPercent;
     // In the reverse order of their destruction: the screen reader goes first, then the frame target, which holds the
     // table's textures (and their samplers), then the table, and the device last.
     std::unique_ptr<GpuDevice> m_device;

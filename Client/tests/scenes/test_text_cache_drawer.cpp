@@ -3,6 +3,9 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextCache.h"
@@ -15,6 +18,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <string>
 
 using Client::Render::PackedColor;
@@ -24,6 +28,9 @@ namespace
 using Client::Core::Log;
 using Client::Core::LogLevel;
 using Client::Core::PixelSize;
+using Client::Render::Canvas;
+using Client::Render::CanvasScope;
+using Client::Render::ScreenLayout;
 using Client::Render::SpriteBatch;
 using Client::Render::TextureSlot;
 using Client::Render::Frame::TextCacheDrawer;
@@ -131,5 +138,36 @@ TEST(TextCacheDrawerTest, DrawsAWindowOfColumnsInBoxesOf256)
     EXPECT_TRUE(tested.batch.Vertices().empty());
     ASSERT_EQ(tested.sink.lines.size(), 1u);
     EXPECT_NE(tested.sink.lines[0].find("0x4671cf"), std::string::npos) << tested.sink.lines[0];
+}
+// On a grown canvas (1,920 × 1,080's center, laid out as 1,024 × 768) the letters keep their pixels: the measure
+// shrinks by the growth, and the text lands where the center canvas at its drawn size puts it, with the columns grown.
+TEST(TextCacheDrawerTest, OnAGrownCanvasTheLettersKeepTheirPixels)
+{
+    constexpr PixelSize Wide{1920, 1080};
+    const ScreenLayout layout = ScreenLayout::For(Wide);
+    Harness grown;
+    grown.batch.Begin(Wide);
+    const CanvasScope windows(grown.batch, layout.Grown(Canvas::Center));
+    const auto extent = grown.drawer.Measure(FontKind::Normal, Synthetic);
+    EXPECT_EQ(extent.width, 64);
+    EXPECT_EQ(extent.height, 9);
+    grown.drawer.Draw(10, 20, Synthetic, Login);
+    grown.drawer.DrawColumns(10, 40, Synthetic, Login, -75, 213);
+    EXPECT_EQ(grown.batch.ActiveCanvas(), layout.Grown(Canvas::Center));
+
+    Harness plain;
+    plain.batch.Begin(Wide);
+    const CanvasScope center(plain.batch, Canvas::Center);
+    plain.drawer.Draw(10, 20, Synthetic, Login);
+    plain.drawer.DrawColumns(10, 40, Synthetic, Login, -105, 300);
+
+    ASSERT_EQ(grown.batch.Vertices().size(), plain.batch.Vertices().size());
+    for (std::size_t k = 0; k < plain.batch.Vertices().size(); ++k)
+    {
+        SCOPED_TRACE(k);
+        EXPECT_EQ(grown.batch.Vertices()[k].x, plain.batch.Vertices()[k].x);
+        EXPECT_EQ(grown.batch.Vertices()[k].y, plain.batch.Vertices()[k].y);
+        EXPECT_EQ(grown.batch.Vertices()[k].u, plain.batch.Vertices()[k].u);
+    }
 }
 } // namespace

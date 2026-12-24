@@ -2,12 +2,16 @@
 #
 # The engine (src/engine/) builds as five libraries, cut by what the code sees (ADR 0028, 0034): Engine sees neither
 # SDL nor OpenGL, Platform sees SDL (Platform/Sdl/), OpenGL sees OpenGL (Render/Gl/), Gpu sees SDL's GPU API
-# (Render/Gpu/) and Audio sees SDL3_mixer (Audio/Sdl/). Game is the game (src/game/), the sixth library, ClientLib is
-# the app, static until AR5, and Main is the executable (main.exe).
+# (Render/Gpu/) and Audio sees miniaudio and SDL's audio (Audio/Miniaudio/). Game is the game (src/game/), the sixth
+# library, ClientLib is the app, static until AR5, and Main is the executable (main.exe).
 # The tests are in tests/, one executable per file as in sven-n/MuMain (tests/CMakeLists.txt).
 
 find_package(SDL3 CONFIG REQUIRED)
-find_package(SDL3_mixer CONFIG REQUIRED)
+# miniaudio and stb_vorbis (vcpkg.json, ADR 0037): single-file libraries, compiled by one source of Audio
+# (Audio/Miniaudio/MiniaudioImplementation.cpp). vcpkg gives only their files; miniaudio's port is ours (cmake/ports/).
+find_path(MINIAUDIO_INCLUDE_DIR miniaudio.h REQUIRED)
+find_path(STB_VORBIS_INCLUDE_DIR stb_vorbis.c REQUIRED)
+find_package(Threads REQUIRED)
 # La libjpeg de libjpeg-turbo, para los OZJ (JpegImage.cpp). Se pide la de libjpeg-turbo y no
 # cualquier libjpeg (find_package(JPEG)): es la que se comparó con la 6b del original.
 find_package(libjpeg-turbo CONFIG REQUIRED)
@@ -19,6 +23,9 @@ find_package(glm CONFIG REQUIRED)
 # (pregunta 7 de la CL5). Es el FindFreetype de CMake, que el puerto de vcpkg envuelve, y en Linux
 # sin vcpkg encuentra el del sistema (libfreetype-dev).
 find_package(Freetype REQUIRED)
+# RmlUi (vcpkg.json, ADR 0036): the skins' documents, only in src/engine/Gui/. Its freetype feature is the same FreeType
+# port as above, so Render/Text and RmlUi share one build.
+find_package(RmlUi CONFIG REQUIRED)
 # CLI11 (vcpkg.json, AR1.3): the command line's options, header only, used only by App/CommandLine.cpp.
 find_package(CLI11 CONFIG REQUIRED)
 # Crashpad (vcpkg.json, ADR 0033): the crash reports of app/CrashReports/. The handler it ships is a program of its own:
@@ -51,7 +58,7 @@ mu_add_std_pch()
 # Los fuentes se juntan solos, como en MuMain: un .cpp nuevo entra al reconfigurar (CONFIGURE_DEPENDS lo mira en
 # cada build). Each folder of a backend is its library's, and the rest of src/engine/ is Engine's.
 set(engine_dir "${CMAKE_CURRENT_SOURCE_DIR}/src/engine")
-set(backend_folders "/src/engine/(Platform/Sdl|Audio/Sdl|Render/Gl|Render/Gpu)/")
+set(backend_folders "/src/engine/(Platform/Sdl|Audio/Miniaudio|Render/Gl|Render/Gpu)/")
 file(GLOB_RECURSE engine_sources CONFIGURE_DEPENDS "${engine_dir}/*.cpp")
 file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${engine_dir}/*.h")
 list(FILTER engine_sources EXCLUDE REGEX "${backend_folders}")
@@ -91,6 +98,9 @@ if(MURET_PROFILER)
 endif()
 # Sus headers quedan en FreeTypeRasterizer.cpp: nadie más los ve.
 target_link_libraries(Engine PRIVATE Freetype::Freetype)
+# RmlUi's headers stay in src/engine/Gui/: PRIVATE, so nobody that links Engine sees them (ADR 0028, 0036). On Windows
+# rmlui.dll goes beside Engine.dll like the other vcpkg DLLs.
+target_link_libraries(Engine PRIVATE RmlUi::RmlUi)
 # PUBLIC: los headers de Models/ usan sus tipos (pregunta 4 del plan de la CL6). Sin
 # GLM_FORCE_* ni GLM_ENABLE_EXPERIMENTAL, así el precompiled header no cambia.
 target_link_libraries(Engine PUBLIC glm::glm-header-only)
@@ -155,18 +165,33 @@ if(MURET_COMPILE_SHADERS)
     mu_add_gpu_shader_targets(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/tools/shaders/compile_gpu_shaders.py")
 endif()
 
-# Audio: the SDL3_mixer backend of the sound's contracts, which stay in Engine. It opens SDL's audio itself and
-# does not need the window.
-file(GLOB_RECURSE audio_sources CONFIGURE_DEPENDS "${engine_dir}/Audio/Sdl/*.cpp")
-file(GLOB_RECURSE audio_headers CONFIGURE_DEPENDS "${engine_dir}/Audio/Sdl/*.h")
+# Audio: the miniaudio backend of the sound's contracts, which stay in Engine (ADR 0037). miniaudio mixes and SDL plays
+# the mix on its default device: Audio opens SDL's audio itself and does not need the window.
+file(GLOB_RECURSE audio_sources CONFIGURE_DEPENDS "${engine_dir}/Audio/Miniaudio/*.cpp")
+file(GLOB_RECURSE audio_headers CONFIGURE_DEPENDS "${engine_dir}/Audio/Miniaudio/*.h")
 mu_add_library(Audio SOURCES ${audio_sources} HEADERS ${audio_headers} LINK Engine)
-target_link_libraries(Audio PRIVATE SDL3::SDL3
-    $<IF:$<TARGET_EXISTS:SDL3_mixer::SDL3_mixer>,SDL3_mixer::SDL3_mixer,SDL3_mixer::SDL3_mixer-static>)
+# miniaudio's threads and its dlopen, which glibc 2.34 and later keep in the libc itself.
+target_link_libraries(Audio PRIVATE SDL3::SDL3 Threads::Threads ${CMAKE_DL_LIBS})
+# SYSTEM: the code of both libraries is not ours, so our warnings do not reach it.
+target_include_directories(Audio SYSTEM PRIVATE "${MINIAUDIO_INCLUDE_DIR}" "${STB_VORBIS_INCLUDE_DIR}")
+# SDL opens the device, so miniaudio leaves out its own device code, and the game encodes no sound. Every source of
+# Audio sees the same definitions: they change the layout of ma_engine.
+target_compile_definitions(Audio PRIVATE MA_NO_DEVICE_IO MA_NO_ENCODING)
+# miniaudio's implementation sets the system's feature macros before its first system header, which the
+# standard-library precompiled header would otherwise include first.
+set_source_files_properties("${engine_dir}/Audio/Miniaudio/MiniaudioImplementation.cpp"
+    PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
 # Game: the game, src/game/, linking only Engine (ADR 0028).
 file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp")
 file(GLOB_RECURSE game_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.h")
 mu_add_library(Game SOURCES ${game_sources} HEADERS ${game_headers} LINK Engine BASE_DIR src/game)
+
+# The interface's skins (spec 2026-12-12, § 5 and § 6). A development build, the default, reads them from
+# assets/Interface/skins and has the skin tools (reload, the debugger, --skin). A player's package (build.ps1 -Package)
+# turns it off: main then carries season1 and MU_SKIN inside it (cmake/EmbedSkins.cmake), and reads no folder.
+option(MU_SKIN_FOLDER "Read the interface's skins from the repository's folder, with the skin tools" ON)
+set(MU_SKIN "season1" CACHE STRING "The skin main carries besides season1 when MU_SKIN_FOLDER is off")
 
 # ClientLib: the app, src/app/. main.cpp and src/app/Main/, what needs SDL or OpenGL, are Main's.
 file(GLOB_RECURSE client_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.cpp")
@@ -187,6 +212,8 @@ target_include_directories(ClientLib PUBLIC src/app)
 target_compile_features(ClientLib PUBLIC cxx_std_20)
 target_link_libraries(ClientLib PUBLIC Game Engine)
 target_link_libraries(ClientLib PRIVATE CLI11::CLI11)
+# App/SkinBuild.h: --skin only in a development build. PUBLIC, so the app's tests know which build they test.
+target_compile_definitions(ClientLib PUBLIC MU_SKIN_FOLDER=$<BOOL:${MU_SKIN_FOLDER}>)
 mu_set_warnings(ClientLib)
 mu_set_fidelity_flags(ClientLib)
 mu_precompile_headers(ClientLib)
@@ -271,6 +298,14 @@ target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Gpu Platfo
 if(MU_XOR_REMAP)
     target_link_libraries(Main PRIVATE XorRemap)
 endif()
+# The skin main starts with: --skin's default in a development build, which reads the skins' folder in the repository
+# (Main/InterfaceHost.cpp); the one main carries otherwise.
+target_compile_definitions(Main PRIVATE MU_SKIN="${MU_SKIN}")
+if(MU_SKIN_FOLDER)
+    target_compile_definitions(Main PRIVATE MU_SKIN_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/assets/Interface")
+else()
+    mu_embed_skins(Main "${CMAKE_CURRENT_SOURCE_DIR}/assets/Interface/skins" ${MU_SKIN})
+endif()
 # La versión que muestra el login (el texto 456 de Text.bmd, CL5.4): la del proyecto.
 target_compile_definitions(Main PRIVATE MU_VERSION="${PROJECT_VERSION}")
 mu_set_warnings(Main)
@@ -284,6 +319,13 @@ endif()
 add_custom_command(TARGET Main POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MU_CRASHPAD_HANDLER_FILES} "$<TARGET_FILE_DIR:Main>"
     VERBATIM)
+
+# The crowd scene's server (tools/crowd/README.md): Lorencia with 150 monsters around the hero, to measure frame costs.
+# POSIX sockets: Linux only.
+option(MURET_CROWD_SERVER "Build CrowdServer, the crowd scene's fake ConnectServer and GameServer (Linux)" OFF)
+if(MURET_CROWD_SERVER)
+    add_subdirectory(tools/crowd)
+endif()
 
 if(MU_BUILD_TESTS)
     add_subdirectory(tests)

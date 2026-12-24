@@ -12,6 +12,7 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,11 @@ public:
     // What the window's VSync ended up as, and (VSyncNote) why it is not what was asked; empty if it is.
     [[nodiscard]] virtual Platform::VSyncMode VSync() const = 0;
     [[nodiscard]] virtual const std::string& VSyncNote() const = 0;
+    // Asks for another VSync while running (the options panel's); VSync() and VSyncNote() then tell what stuck.
+    virtual void SetVSync(Platform::VSyncMode vsync) = 0;
+    // [Video] RenderScale and Sharpness while running (the options panel's), from the next frame. OpenGL draws the
+    // scene at the window's size, unsharpened, and ignores both.
+    virtual void SetSceneScale(int renderScalePercent, int sharpnessPercent) = 0;
 
     // The drawing area follows the window.
     virtual void Resize(Core::PixelSize size) = 0;
@@ -51,5 +57,8 @@ public:
 
     // The counts so far; the next ones start from zero.
     [[nodiscard]] virtual Frame::FrameCounts TakeCounts() = 0;
+    // Why the frames can no longer be drawn (a lost device), once that lasts; none while they are, or may be again.
+    // The client stops on it: a backend is never switched mid-game.
+    [[nodiscard]] virtual std::optional<std::string> Failure() const = 0;
 };
 } // namespace Client::Render

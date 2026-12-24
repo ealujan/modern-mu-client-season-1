@@ -126,6 +126,8 @@ public:
     [[nodiscard]] std::optional<Models::TextureMetadata> TextureMetadataOf(std::uint32_t selector) const override;
     [[nodiscard]] std::optional<Render::TextureSlot> TextureSlotOf(std::uint32_t selector) const override;
     [[nodiscard]] std::optional<glm::vec2> TextureSize(Render::TextureSlot slot) const override;
+    // An own model's, stamped at its load and 0 once released, or the borrowed library's.
+    [[nodiscard]] std::uint64_t SerialOf(Models::ModelId model) const override;
     [[nodiscard]] std::span<const FaunaResourceSound> SoundFiles() const;
     // +0xaa..+0xbc of the model: what 0x612c80 wrote, or the zeros of 0x60dbe0 (also without the model: the original's
     // record at 0).
@@ -147,6 +149,8 @@ private:
         // +0xaa: 0x60dbe0 leaves the array at 0 (0x60dc80) and only 0x612c80 writes it.
         std::array<std::int16_t, 10> sounds{};
         std::map<std::uint8_t, std::uint8_t> bytes;
+        // The load's (LoadedModel::serial); 0 without a model.
+        std::uint64_t serial = 0;
     };
     // The model with actions or meshes, here or in the borrowed library: what the guards of 0x612d90 and 0x612270
     // check.

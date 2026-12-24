@@ -1,5 +1,9 @@
 #include "Terrain/TerrainCulling.h"
 
+#include "Core/PixelSize.h"
+#include "Math/X87.h"
+#include "Render/Pass3D.h"
+
 #include <gtest/gtest.h>
 
 #include <glm/ext/vector_int4.hpp>
@@ -49,5 +53,19 @@ TEST(CullingWidth, TwoWindowsAt21x9)
 TEST(CullingWidth, AnEmptyViewportKeepsTheWorldWidth)
 {
     EXPECT_EQ(CullingWidthOf(640, glm::ivec4(0, 0, 1920, 0), GameRows), 640);
+}
+
+TEST(CullingWidth, APassLeavesOutTheRowsItExtendsBelow)
+{
+    const Client::Render::Pass3D pass{.screen = Client::Core::PixelSize{.width = 1920, .height = 1080},
+                                      .viewport = glm::ivec4(0, 0, 1920, 1080),
+                                      .extendedBelow = 108};
+    EXPECT_EQ(CullingWidthOf(640, pass, GameRows), 853);
+}
+
+TEST(CullingWidth, TheWidthFactorIsOneAt640)
+{
+    EXPECT_EQ(Client::Terrain::WidthFactorOf(640), 1.0f);
+    EXPECT_EQ(Client::Terrain::WidthFactorOf(853), Client::Math::F32(853.0 * static_cast<double>(1.0f / 640.0f)));
 }
 } // namespace

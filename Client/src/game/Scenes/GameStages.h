@@ -3,6 +3,7 @@
 #include "Camera/GameCamera.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Hud/BarView.h"
 #include "Maps/MapId.h"
 #include "Npc/NpcWindows.h"
 #include "Pathfinding/PathCell.h"
@@ -95,6 +96,8 @@ namespace Client::Scenes
 // 0x638640..0x638699 (Q-C70): with the GameServer connection closed, dialog 0x70 again on every step; the first
 // time, the log line (0x7d3a148) and, if the server closed it (FD_CLOSE, 0x4b321a), text 3 as a system message.
 [[nodiscard]] Core::Expected<void, std::string> FollowTheLostConnection(GameFrame& frame);
+// MuRet: the options panel at the dialogs' step point, before them, so its Esc is read first (GameSceneUi.cpp).
+[[nodiscard]] Core::Expected<void, std::string> StepTheOptionsPanel(GameFrame& frame);
 // The WndProc's mouse buttons and 0x623e70, the dialogs, before the scene's logic (GameSceneUi.cpp).
 [[nodiscard]] Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame);
 // 0x636ded..0x63705b: the step's UI block.
@@ -196,5 +199,50 @@ Camera::GameCamera& CameraState(GameFrame& frame);
 // attributes.
 [[nodiscard]] std::function<double(float, float)> TerrainHeightOf(GameFrame& frame);
 Camera::GameCameraInput& CameraInputState(GameFrame& frame);
+// The bar's documents for the HUD's step and draw (Hud::ModuleStates::bar); none without them.
+[[nodiscard]] const Hud::BarPorts* BarPortsOf(const GameFrame& frame);
+// The inventory's documents and their ports in RuntimeStates, opened at Enter and closed at Leave
+// (GameSceneInventory.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheInventory(GameFrame& frame);
+void CloseTheInventory(GameFrame& frame);
+// The character window's document and its port in RuntimeStates, opened at Enter and closed at Leave
+// (GameSceneCharacter.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheCharacter(GameFrame& frame);
+void CloseTheCharacter(GameFrame& frame);
+// The pet window's and the raven label's documents and their port in PetWindowState, opened at Enter and closed at
+// Leave (GameScenePet.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenThePet(GameFrame& frame);
+void CloseThePet(GameFrame& frame);
+
+// The quest window's document and its port in QuestState, opened at Enter and closed at Leave (GameSceneQuest.cpp);
+// none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheQuests(GameFrame& frame);
+void CloseTheQuests(GameFrame& frame);
+// The party's, the commands' and the duel's documents and their ports in RuntimeStates, opened at Enter and closed at
+// Leave (GameSceneParty.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheParty(GameFrame& frame);
+void CloseTheParty(GameFrame& frame);
+// The chat's documents and their ports, opened and closed like the party's.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheChat(GameFrame& frame);
+void CloseTheChat(GameFrame& frame);
+// The messages' documents (GameSceneMessages.cpp), opened at Enter and closed at Leave; none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheMessages(GameFrame& frame);
+void CloseTheMessages(GameFrame& frame);
+// The HUD's notices' and the banner's documents (GameSceneHudNotices.cpp), opened and closed like the messages'.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheHudNotices(GameFrame& frame);
+void CloseTheHudNotices(GameFrame& frame);
+[[nodiscard]] Core::Expected<void, std::string> OpenTheHeads(GameFrame& frame);
+void CloseTheHeads(GameFrame& frame);
+// The guild's documents, with their ports in GuildState::ports.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheGuild(GameFrame& frame);
+void CloseTheGuild(GameFrame& frame);
+// The old windows' documents (GameSceneFriends.cpp), opened at Enter and closed at Leave; none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheOldWindows(GameFrame& frame);
+void CloseTheOldWindows(GameFrame& frame);
+
+// The dialogs' documents and their ports in RuntimeStates, opened at Enter and closed at Leave; in a draw the open
+// dialog's document is drawn where the ported dialog was.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheDialogs(GameFrame& frame);
+void CloseTheDialogs(GameFrame& frame);
 
 } // namespace Client::Scenes

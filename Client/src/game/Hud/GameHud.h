@@ -43,6 +43,6 @@ namespace Client::Hud
                                                                            const ModuleStates& states);
 
 // [Video] BarDragons (ADR 0031): whether the bottom bar draws its two dragons on `layout`. Auto draws them while the
-// bar fills the width: while the center canvas starts at the screen's left edge (4:3 or narrower).
+// bar fills the width: while the Hud canvas starts at the screen's left edge (4:3 or narrower).
 [[nodiscard]] GAME_API bool BarDragonsShown(const Render::ScreenLayout& layout, Ui::BarDragons dragons);
 } // namespace Client::Hud

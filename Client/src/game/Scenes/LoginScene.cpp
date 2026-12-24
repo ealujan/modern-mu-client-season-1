@@ -1,4 +1,6 @@
 #include "Scenes/LoginScene.h"
+#include "Scenes/SceneMessages.h"
+#include "FrontEnd/LoginViews.h"
 #include "Crt/CrtRandom.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/IModelLibrary.h"
@@ -21,6 +23,7 @@
 #include "Session/ModuleStates.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
@@ -44,7 +47,6 @@
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ModelBatch.h"
-#include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
@@ -52,7 +54,6 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorAppearance.h"
@@ -79,7 +80,6 @@
 #include "Session/ItemCreators.h"
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/LoginActor.h"
-#include "Hud/OptionsSettings.h"
 #include "Camera/SceneCameras.h"
 #include "Camera/GameCamera.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -101,6 +101,7 @@
 #include "Effects/WizardEffects.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Kernel/WorldMap.h"
+#include "Core/Windows1252.h"
 #include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
@@ -113,10 +114,10 @@
 #include "Ui/Notices.h"
 #include "Ui/OldEditInput.h"
 #include "Ui/OldWindowDraw.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "Ui/PanelRegistry.h"
 #include "FrontEnd/ServerListModel.h"
 #include "FrontEnd/ServerListWindow.h"
+#include "Gui/WorldOptions.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainHeight.h"
@@ -136,6 +137,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Effects/WizardModelEffects.h"
 #include "WorldObjects/WorldObjects.h"
+#include "Terrain/FrontEndSides.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/GroundMarks.h"
 #include "Assets/ModelTextureTable.h"
@@ -151,6 +153,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -191,14 +194,25 @@ std::string ObjectCreationFailureMessage(const WorldObjects::WorldObjectCreation
     return "Objeto del mundo, registro " + std::to_string(failure.recordIndex) + ": " + reason;
 }
 
+// ADR 0031 decision 9: MuRet's own objects past the 4:3 sides of `map`, which go after the file's; their draw takes a
+// rand() of its own.
+Core::Expected<std::vector<Kernel::WorldObject>, std::string> CreateTheAddedObjects(std::uint8_t map)
+{
+    auto added = WorldObjects::CreateWorldObjects(Terrain::AddedObjectsOf(Maps::MapId{map}), map,
+                                                  WorldObjects::ObjectScene::Login);
+    if (added.failure.has_value())
+        return Core::Unexpected(ObjectCreationFailureMessage(*added.failure));
+    for (Kernel::WorldObject& object : added.objects)
+        object.addedByMuRet = true;
+    return std::move(added.objects);
+}
+
 // What 0x620a00(1) leaves with the white, before the backgrounds.
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 // glColor4f(1, 1, 1, 0.5) with the normal blend, before switching to the additive one: nothing is drawn with it.
 constexpr Render::Color HalfWhite{1.0f, 1.0f, 1.0f, 0.5f};
-// glColor3f(0.25, 0.1, 0.1), the sand's (0x3e800000 and 0x3dcccccd), and glColor3f(0.8, 0.7, 0.6), the texts'
-// (0x3f4ccccd, 0x3f333333 and 0x3f19999a). glColor3f leaves alpha at 1.
+// glColor3f(0.25, 0.1, 0.1), the sand's (0x3e800000 and 0x3dcccccd). glColor3f leaves alpha at 1.
 constexpr Render::Color SandColor{0.25f, 0.1f, 0.1f, 1.0f};
-constexpr Render::Color TextColor{0.8f, 0.7f, 0.6f, 1.0f};
 
 // A background: 0x621b60(slot, x, 25, 320, 320, 0, 0, 1, 1, 1, 1, 0).
 Render::OriginalQuad Background(std::uint16_t slot, float x)
@@ -238,10 +252,6 @@ Render::OriginalSkewedQuad SandQuad(const Sand& sand, Core::Duration frameClock)
         .dv = sand.dv};
 }
 
-// The font DAT_05763554, the text in white (DAT_006c8e5c) and the background at 0x80000000 (DAT_006c8e64).
-constexpr Render::Text::TextStyle LoginTextStyle{
-    Render::Text::FontKind::Normal,
-    Render::Text::TextColors{Render::PackedColor{0xffffffff}, Render::PackedColor{0x80000000}}};
 // Where they rest: the bottom y, and the x where the 454 ends and the 455 starts (0x14f).
 constexpr int TextBottom = 479;
 constexpr int TextSplit = 335;
@@ -271,6 +281,20 @@ constexpr int NoSlot = -1;
     return std::ranges::any_of(Assets::CreditIllustrationSets.front(),
                                [slot](const Data::Textures::TextureSetEntry& entry)
                                { return entry.slot == slot.value; });
+}
+
+// The center canvas's rows from its own place down to the left one's, where the version rests: none but on a screen
+// that caps the windows' scale, where Left lies on the bottom and Center in the middle (ADR 0031 decision 10). Both
+// have the windows' area.
+[[nodiscard]] int RowsDownToTheVersion(Core::PixelSize screen)
+{
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    const Render::CanvasTransform center = layout.Transform(Render::Canvas::Center);
+    if (center.area.height <= 0)
+        return 0;
+    const std::int32_t pixels = layout.Transform(Render::Canvas::Left).offsetY - center.offsetY;
+    return static_cast<int>(
+        std::lround(static_cast<double>(pixels) * Render::ReferenceHeight / static_cast<double>(center.area.height)));
 }
 
 // The connect's two states; the connect is blocking in the original (Q-C85).
@@ -405,7 +429,7 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
       m_login([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
       m_notice([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
       m_escape([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
-      m_options([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
+      m_options(context.gui, context.settings, context.log),
       m_credits([this](Render::TextureSlot slot) { return BufferSize(slot); }, data.credits),
       m_characterDrawHooks(&States().monsters)
 {
@@ -424,6 +448,7 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
 
 LoginScene::~LoginScene()
 {
+    CloseTheDocuments();
     DetachTheDragonOwner();
 }
 
@@ -543,13 +568,14 @@ StageResult LoginScene::ArmTheWindows(EnterFrame& /*entry*/)
     m_login.Arm(m_context.savedAccount);
     m_notice.Close();
     m_escape.Arm(Ui::NewUiMode::Login);
-    // 0x644120 with the globals (0x6446e0) and 0x63f020, which reads credit.bmd (in MuRet, GameData).
-    m_options.Arm(Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat));
+    // 0x63f020, which reads credit.bmd (in MuRet, GameData). The options panel takes the globals when it opens.
+    m_options.Close();
     m_credits.Arm();
     ReleaseTheIllustrations();
-    // 0x65f300: each one at the head, in this order: the notice, the Esc one, the options, the bar, the list, the
-    // account and the credits.
-    const std::array<Ui::NewUiWindow*, 7> uiWindows{&m_notice,     &m_escape, &m_options, &m_menuBar,
+    OpenTheDocuments();
+    // 0x65f300: each one at the head, in this order: the notice, the Esc one, the bar, the list, the account and the
+    // credits; the options (+0x7e8), which went after the Esc one, are the panel's now.
+    const std::array<Ui::NewUiWindow*, 6> uiWindows{&m_notice,     &m_escape, &m_menuBar,
                                                     &m_serverList, &m_login,  &m_credits};
     m_ui.Build(Ui::NewUiMode::Login, uiWindows);
     m_seen.reset();
@@ -630,6 +656,9 @@ void LoginScene::LoadTheTerrain()
 {
     std::vector<std::string> skipped;
     auto loaded = m_terrain.Load(m_context.dataRoot, m_world->map, skipped);
+    // ADR 0031 decision 9: the water and the shore a wide screen shows right of the 4:3 edge.
+    if (loaded.HasValue())
+        Terrain::OpenTheLoginShore(*m_terrain.Terrain(), Maps::MapId{m_world->map});
     if (m_context.selection != nullptr)
     {
         m_context.selection->BorrowTerrain(Maps::MapId{m_world->map}, m_terrain.Terrain());
@@ -777,6 +806,10 @@ StageResult LoginScene::PlaceTheModels(EnterFrame& /*entry*/)
         return Core::Unexpected(ObjectCreationFailureMessage(*fromTheFile.failure));
     }
     m_objects.insert(m_objects.end(), fromTheFile.objects.begin(), fromTheFile.objects.end());
+    auto added = CreateTheAddedObjects(map);
+    if (!added.HasValue())
+        return Core::Unexpected(added.Error());
+    m_objects.insert(m_objects.end(), added.Value().begin(), added.Value().end());
     m_logoIndex = m_objects.size();
     m_objects.push_back(LogoWorldObject());
     m_objectEffectRandoms.assign(m_objects.size(), std::nullopt);
@@ -946,6 +979,7 @@ StageResult LoginScene::StepTheNewUi(StepFrame& step)
 {
     if (m_session == nullptr)
         return FrameFlow::Next;
+    StepTheOptions(step.input);
     StepTheWindows(step.input);
     if (m_failure)
         return Core::Unexpected(*m_failure);
@@ -1617,9 +1651,32 @@ void LoginScene::OpenTheEscapeWindow()
 
 void LoginScene::OpenTheOptions()
 {
-    // 0x647e75: 0x65f690 with the options (0x644640 with 1).
-    m_options.Open();
-    m_ui.Raise(m_options);
+    // 0x647e75: 0x65f690 with the options (0x644640 with 1), and 0x6446e0's globals: the panel in their place.
+    Kernel::WorldState& world = CharacterWorld();
+    Chat::ChatRuntime& chat = world.States().chat;
+    if (m_optionsTarget == nullptr)
+        m_optionsTarget = std::make_unique<GameGui::WorldOptionsTarget>(world, chat, m_context.settings);
+    m_options.Open(GameGui::GameOptionsView(GameGui::OptionsSettingsOf(world, chat), world.GameUi().barDragons),
+                   *m_optionsTarget, m_screen);
+}
+
+void LoginScene::StepTheOptions(const Input::InputState& input)
+{
+    if (!m_options.IsOpen())
+        return;
+    if (input.TakePress(Input::Key::Escape))
+    {
+        if (m_options.Escape())
+            CharacterWorld().RequestSound(ButtonClickSound);
+        return;
+    }
+    if (m_options.IsAsking() && input.TakePress(Input::Key::Enter))
+    {
+        if (m_options.Enter())
+            CharacterWorld().RequestSound(ButtonClickSound);
+        return;
+    }
+    static_cast<void>(m_options.Step(m_screen, CharacterWorld().Time().Length())); // 0x65fc30
 }
 
 void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, const Input::InputState& input)
@@ -1642,14 +1699,6 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
             OnEscapeEvent(*event);
         }
     }
-    else if (&window == &m_options)
-    {
-        if (const std::optional<FrontEnd::OptionsEvent> event = m_options.Step(
-                input, screen, stepMs, Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat), turn))
-        {
-            OnOptionsEvent(*event);
-        }
-    }
     else if (&window == &m_menuBar)
     {
         if (const std::optional<Ui::MenuBarClick> click = m_menuBar.Step(input, screen, turn))
@@ -1666,6 +1715,7 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     }
     else if (&window == &m_login)
     {
+        turn.keys = !m_options.IsOpen();
         if (std::optional<FrontEnd::LoginRequest> request = m_login.Step(input, screen, turn, m_context.clipboard))
         {
             OnLoginRequest(*request);
@@ -1673,7 +1723,8 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     }
     else if (&window == &m_credits)
     {
-        FollowTheCredits(m_credits.Step(input, screen, stepMs, turn));
+        turn.canvas = CreditsCanvas();
+        FollowTheCredits(m_credits.Step(input, turn.canvas->area, stepMs, turn));
     }
 }
 
@@ -1684,17 +1735,15 @@ void LoginScene::StepTheWindows(const Input::InputState& input)
         [&] { CharacterWorld().RequestSound(ButtonClickSound); });
 }
 
+// The windows grow with the letters past 1,024 × 768 (ScreenLayout::Grown), as MuMain's login does.
 Render::CanvasTransform LoginScene::WindowCanvas() const
 {
-    return Render::ScreenLayout::For(m_screen).Transform(Render::Canvas::Center);
+    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Scene);
 }
 
-void LoginScene::OnOptionsEvent(const FrontEnd::OptionsEvent& event)
+Render::CanvasTransform LoginScene::CreditsCanvas() const
 {
-    // The close button (without sound) and Esc (with the 0x19) already closed them.
-    Hud::ApplyOption(CharacterWorld(), CharacterWorld().States().chat, event);
-    if (event.kind == FrontEnd::OptionsEvent::Kind::Volume)
-        CharacterWorld().SetSoundVolume(static_cast<std::uint8_t>(event.value));
+    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Center);
 }
 
 void LoginScene::OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event)
@@ -1771,6 +1820,8 @@ struct LoginScene::DrawFrame
     Render::Frame::SceneCanvas& canvas;
     // The camera's 3D pass, in the viewport of 0x620db0(0, 25, 640, 430).
     Render::Pass3D pass{};
+    // 0x5fbb00's first argument this frame, widened with the pass's picture (ADR 0031): 1 at 4:3.
+    float cullingWidthFactor = 1.0f;
     // The global pose buffer the models publish to (0x68b181c).
     Kernel::PoseBuffer* carry = nullptr;
     Actors::Drawing::DrawnCharacter character{};
@@ -1788,13 +1839,14 @@ void LoginScene::Render(Render::Frame::SceneCanvas& canvas)
 
 std::span<const FrameStage<LoginScene::DrawFrame>> LoginScene::DrawStages()
 {
-    static constexpr std::array<FrameStage<DrawFrame>, 10> Stages{{
+    static constexpr std::array<FrameStage<DrawFrame>, 11> Stages{{
         {"camera", 0x635101, &OnTheScene<&LoginScene::PlaceTheCamera>},
         {"backgrounds", 0x635127, &OnTheScene<&LoginScene::DrawTheBackgrounds>},
         {"trapezoid", 0x6351b7, &OnTheScene<&LoginScene::CutTheTrapezoid>},
         {"world pass", 0x6351e8, &OnTheScene<&LoginScene::DrawTheWorldPass>},
         {"eye pass", 0x635231, &OnTheScene<&LoginScene::DrawTheEyePass>},
         {"sands", 0x6352cd, &OnTheScene<&LoginScene::DrawTheSands>},
+        {"scene end", 0, &OnTheScene<&LoginScene::EndTheScene>},
         {"texts", 0x6353e1, &OnTheScene<&LoginScene::DrawTheTexts>},
         {"messages", 0x63552a, &OnTheScene<&LoginScene::DrawTheNotices>},
         {"windows", 0x63555b, &OnTheScene<&LoginScene::DrawTheWindows>},
@@ -1861,10 +1913,15 @@ StageResult LoginScene::DrawTheBackgrounds(DrawFrame& draw)
 StageResult LoginScene::CutTheTrapezoid(DrawFrame& draw)
 {
     const Camera::GameCameraInput& cameraInput = CameraInputState();
-    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, m_drawnCamera);
+    // ADR 0031: the culling widens with the aspect of the pass's picture, so the sides a wide screen shows draw and
+    // take their light; at 4:3 it is 0x5bb8d0's 640.
+    const std::int32_t cullingWidth =
+        Terrain::CullingWidthOf(Render::ReferenceWidth, draw.pass, Camera::WorldViewport.height);
+    draw.cullingWidthFactor = Terrain::WidthFactorOf(cullingWidth);
+    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, m_drawnCamera, draw.cullingWidthFactor);
     DynamicLight().PublishRange(m_terrainRange);
     SharedTerrainPolygon() = Terrain::TerrainPolygonOf(Terrain::CullingScene::Login, cameraInput.map, cameraInput.hero,
-                                                       m_drawnCamera.angles.z);
+                                                       m_drawnCamera.angles.z, cullingWidth);
     return FrameFlow::Next;
 }
 
@@ -1914,11 +1971,17 @@ StageResult LoginScene::DrawTheSands(DrawFrame& draw)
     return FrameFlow::Next;
 }
 
+// MuRet's: the sky, the world and the sands are the scene the render scale draws smaller; the rest is the interface.
+StageResult LoginScene::EndTheScene(DrawFrame& draw)
+{
+    draw.canvas.endScene();
+    return FrameFlow::Next;
+}
+
 // 6: the texts, with the additive blend that remained (0x554000 does not change it).
 StageResult LoginScene::DrawTheTexts(DrawFrame& draw)
 {
-    draw.canvas.sprites.SetColor(TextColor);
-    DrawTexts(draw.canvas);
+    DrawTheTextsOn(draw.canvas);
     return FrameFlow::Next;
 }
 
@@ -1931,52 +1994,11 @@ StageResult LoginScene::DrawTheNotices(DrawFrame& draw)
     return FrameFlow::Next;
 }
 
-// 8: the UI (0x65fe00), each window with its image and its color, from the tail to the head: the last one opened or
-// pressed on top (Q-C84).
+// 8: the UI (0x65fe00), each window with its document, from the tail to the head: the last one opened or pressed on
+// top (Q-C84).
 StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
 {
-    Render::Frame::SceneCanvas& canvas = draw.canvas;
-    Render::SpriteBatch& sprites = canvas.sprites;
-    const Render::CanvasScope center(sprites, Render::Canvas::Center);
-    const Core::PixelSize screen = sprites.Screen();
-    for (Ui::NewUiWindow* window : m_ui.DrawOrder())
-    {
-        if (window == &m_serverList)
-        {
-            m_serverList.Draw(sprites, canvas.text, screen);
-        }
-        else if (window == &m_menuBar)
-        {
-            m_menuBar.Draw(sprites, screen);
-        }
-        else if (window == &m_login)
-        {
-            m_login.Draw(Ui::OldWindowDrawContext{.sprites = sprites,
-                                                  .text = canvas.text,
-                                                  .dcFont = draw.hud->dcFont,
-                                                  .textColors = draw.hud->textColors,
-                                                  .arrowHeld = m_context.input != nullptr &&
-                                                               Ui::AnArrowIsDown(*m_context.input)},
-                         screen);
-        }
-        else if (window == &m_notice)
-        {
-            m_notice.Draw(sprites, canvas.text, screen);
-        }
-        else if (window == &m_escape)
-        {
-            m_escape.Draw(sprites, canvas.text, screen);
-        }
-        else if (window == &m_options)
-        {
-            m_options.Draw(sprites, canvas.text, screen,
-                           Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat));
-        }
-        else if (window == &m_credits)
-        {
-            m_credits.Draw(sprites, canvas.text, screen);
-        }
-    }
+    DrawTheWindowsOn(draw.canvas, *draw.hud);
     return FrameFlow::Next;
 }
 
@@ -2114,6 +2136,7 @@ StageResult LoginScene::DrawTheObjects(DrawFrame& draw)
         draw.canvas.models, objects, m_objects, SharedTerrainPolygon(), &DynamicLight().Lighting(),
         m_world ? m_world->map : 0, draw.canvas.frameClock,
         WorldObjects::ObjectFrameEffects{.random = m_context.cloth != nullptr ? &m_context.cloth->random : nullptr,
+                                         .addedRandom = &m_addedRandom,
                                          .sprites = &m_sprites,
                                          .particles = &CharacterWorld().Particles(),
                                          .posedBefore = posed,
@@ -2156,7 +2179,8 @@ StageResult LoginScene::DrawTheModelEffects(DrawFrame& draw)
     Render::Frame::SceneCanvas& canvas = draw.canvas;
     Kernel::PoseBuffer& carry = *draw.carry;
     const LoginEffectModels effectModels(m_worldModels, m_models);
-    const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(canvas.models.Pass().view, m_drawnCamera);
+    const Terrain::SphereFrustum frustum =
+        Terrain::SphereFrustumOf(canvas.models.Pass().view, m_drawnCamera, draw.cullingWidthFactor);
     const std::span<Effects::ModelEffect> table = CharacterWorld().Map().effects.Effects();
     const Terrain::TerrainLighting* lighting = &DynamicLight().Lighting();
     const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
@@ -2242,7 +2266,7 @@ void LoginScene::ReportParticleFailure(const Particles::ParticleDrawingFailure& 
     const std::error_code& backend = failure.error.backendError;
     m_context.log.Error("el dibujo de las partículas (0x548550) se corta en el lugar {}: error {}, fase {}{}{}",
                         failure.slot, static_cast<int>(failure.error.reason), static_cast<int>(failure.error.phase),
-                        backend ? ", " : "", backend ? backend.message() : std::string{});
+                        backend ? ", " : "", backend ? Core::ErrorText(backend) : std::string{});
 }
 
 // 0x50ba30 with the login's, at 0x50c91e: a 0x20a with +0x7c and +0x3e4 at 0 (0x517270). With class 4 it does not
@@ -2403,40 +2427,46 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
                                 ? Ui::MouseInReferenceUnits(*m_context.input, Render::ScreenLayout::For(canvas.screen),
                                                             Render::Canvas::Left)
                                 : Ui::Point{};
+    const ScopedMessagePorts documents(m_context.world->States().chat, m_messages.get(), canvas);
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
                           false);
 }
 
-// The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one.
-void LoginScene::DrawTexts(Render::Frame::SceneCanvas& canvas) const
+// The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one. The two rest
+// on the version's row. The texts are measured with the batch's active canvas (the stage's default, whose magnification
+// is 1 like Center's and Left's): a grown or magnified texts canvas would need the measuring inside its scope.
+FrontEnd::LoginTextsView LoginScene::TextsView(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
 {
-    Render::Frame::ITextDrawer& text = canvas.text;
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    const Core::PixelSize center = layout.Transform(Render::Canvas::Center).area;
+    const int down = RowsDownToTheVersion(screen);
+    FrontEnd::LoginTextsView view;
+    if (m_left)
     {
-        const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
-        const Core::PixelSize screen = canvas.sprites.Screen();
-        if (m_left)
-        {
-            const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_left);
-            text.Draw(Render::Text::RightAlignedAt(TextSplit, extent, screen),
-                      Render::Text::BottomAlignedAt(TextBottom, extent, screen), *m_left, LoginTextStyle);
-        }
-        if (m_right)
-        {
-            const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_right);
-            text.Draw(TextSplit, Render::Text::BottomAlignedAt(TextBottom, extent, screen), *m_right, LoginTextStyle);
-        }
+        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_left);
+        view.left = Core::DecodeWindows1252(*m_left);
+        view.leftX = Render::Text::RightAlignedAt(TextSplit, extent, center);
+        view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
+    }
+    if (m_right)
+    {
+        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_right);
+        view.right = Core::DecodeWindows1252(*m_right);
+        view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_version)
     {
-        const Render::CanvasScope left(canvas.sprites, Render::Canvas::Left);
-        const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_version);
-        text.Draw(0, Render::Text::BottomAlignedAt(TextBottom, extent, canvas.sprites.Screen()), *m_version,
-                  LoginTextStyle);
+        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_version);
+        view.version = Core::DecodeWindows1252(*m_version);
+        view.versionTop =
+            Render::Text::BottomAlignedAt(TextBottom, extent, layout.Transform(Render::Canvas::Left).area);
     }
+    return view;
 }
 
 void LoginScene::Leave()
 {
+    CloseTheDocuments();
     m_serverList.Close();
     m_menuBar.Close();
     m_login.Close();
@@ -2511,5 +2541,10 @@ const Kernel::CharacterHead& LoginScene::Head() const
 std::optional<std::string> LoginScene::Failure() const
 {
     return m_failure;
+}
+
+LoginScene::Windows LoginScene::WindowsNow() const
+{
+    return Windows{m_ui, m_serverList, m_menuBar, m_login, m_notice, m_escape, m_credits};
 }
 } // namespace Client::Scenes

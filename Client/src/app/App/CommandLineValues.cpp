@@ -3,12 +3,15 @@
 #include "App/CommandLine.h"
 #include "App/CommandLineSystem.h"
 #include "App/Config.h"
+#include "App/SkinBuild.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/InterfaceScale.h"
+#include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 #include "Core/Expected.h"
 
@@ -56,6 +59,48 @@ std::optional<int> ParseMaxFps(std::string_view text)
     // More than MaxFpsLimit stops before the cast: it need not fit in an int.
     if (error != std::errc() || end != last || value > static_cast<unsigned>(Client::Kernel::MaxFpsLimit) ||
         !Client::Kernel::IsValidMaxFps(static_cast<int>(value)))
+    {
+        return std::nullopt;
+    }
+    return static_cast<int>(value);
+}
+
+// MinRenderScalePercent to MaxRenderScalePercent, with no sign and nothing after it.
+std::optional<int> ParseRenderScale(std::string_view text)
+{
+    unsigned value = 0;
+    const char* const last = text.data() + text.size();
+    const auto [end, error] = std::from_chars(text.data(), last, value);
+    if (error != std::errc() || end != last || value > static_cast<unsigned>(Client::Render::MaxRenderScalePercent) ||
+        !Client::Render::IsValidRenderScale(static_cast<int>(value)))
+    {
+        return std::nullopt;
+    }
+    return static_cast<int>(value);
+}
+
+// MinSharpnessPercent to MaxSharpnessPercent, with no sign and nothing after it.
+std::optional<int> ParseSharpness(std::string_view text)
+{
+    unsigned value = 0;
+    const char* const last = text.data() + text.size();
+    const auto [end, error] = std::from_chars(text.data(), last, value);
+    if (error != std::errc() || end != last || value > static_cast<unsigned>(Client::Render::MaxSharpnessPercent))
+    {
+        return std::nullopt;
+    }
+    return static_cast<int>(value);
+}
+
+// MinInterfaceScalePercent to MaxInterfaceScalePercent, with no sign and nothing after it.
+std::optional<int> ParseInterfaceScale(std::string_view text)
+{
+    unsigned value = 0;
+    const char* const last = text.data() + text.size();
+    const auto [end, error] = std::from_chars(text.data(), last, value);
+    if (error != std::errc() || end != last ||
+        value > static_cast<unsigned>(Client::Render::MaxInterfaceScalePercent) ||
+        !Client::Render::IsValidInterfaceScale(static_cast<int>(value)))
     {
         return std::nullopt;
     }
@@ -195,6 +240,26 @@ std::optional<std::string> ReadPath(std::string_view option, const std::optional
     return std::nullopt;
 }
 
+// A folder's name, not a path: "skins/<name>" stays a folder of the skins.
+std::optional<std::string> ParseSkinName(std::string_view text)
+{
+    const bool path = text.empty() || text == "." || text.find_first_of("/\\") != std::string_view::npos ||
+                      text.find("..") != std::string_view::npos;
+    return path ? std::nullopt : std::optional<std::string>(text);
+}
+
+// --skin names a folder of the skins, which only a development build reads.
+std::optional<std::string> ReadSkin(const std::optional<std::string>& text, std::optional<std::string>& skin)
+{
+    if (text && !Client::App::SkinFolderBuild)
+    {
+        return std::format(
+            "{} reads a skin's folder, and this build carries its skins inside it (MU_SKIN_FOLDER is off)",
+            OptionNames::Skin);
+    }
+    return ReadValue(OptionNames::Skin, text, ParseSkinName, R"(a skin's folder name, without /, \ or ..)", skin);
+}
+
 std::optional<ServerTexts> OptionServer(const OptionTexts& texts)
 {
     if (!texts.host && !texts.port)
@@ -238,12 +303,38 @@ std::optional<std::string> ReadOptions(const OptionTexts& texts, CommandLine& co
 {
     commandLine.stats = texts.stats;
     commandLine.autoLogin = texts.autoLogin;
+    commandLine.autoEnter = texts.autoEnter;
     if (auto error = ReadTiming(texts, commandLine))
     {
         return error;
     }
     if (auto error = ReadValue(OptionNames::Trigonometry, texts.trigonometry, ParseTrigonometry, "x87 or model",
                                commandLine.trigonometry))
+    {
+        return error;
+    }
+    const std::string renderScale = std::format("a number from {} to {}", Client::Render::MinRenderScalePercent,
+                                                Client::Render::MaxRenderScalePercent);
+    if (auto error = ReadValue(OptionNames::RenderScale, texts.renderScale, ParseRenderScale, renderScale,
+                               commandLine.renderScale))
+    {
+        return error;
+    }
+    const std::string sharpness =
+        std::format("a number from {} to {}", Client::Render::MinSharpnessPercent, Client::Render::MaxSharpnessPercent);
+    if (auto error =
+            ReadValue(OptionNames::Sharpness, texts.sharpness, ParseSharpness, sharpness, commandLine.sharpness))
+    {
+        return error;
+    }
+    const std::string interfaceScale = std::format("a number from {} to {}", Client::Render::MinInterfaceScalePercent,
+                                                   Client::Render::MaxInterfaceScalePercent);
+    if (auto error = ReadValue(OptionNames::InterfaceScale, texts.interfaceScale, ParseInterfaceScale, interfaceScale,
+                               commandLine.interfaceScale))
+    {
+        return error;
+    }
+    if (auto error = ReadSkin(texts.skin, commandLine.skin))
     {
         return error;
     }

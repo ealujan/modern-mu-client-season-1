@@ -11,9 +11,15 @@ namespace Client::Render
 class CanvasScope
 {
 public:
-    CanvasScope(SpriteBatch& sprites, Canvas canvas) : m_sprites(sprites), m_previous(sprites.ActiveCanvas())
+    CanvasScope(SpriteBatch& sprites, Canvas canvas)
+        : CanvasScope(sprites, ScreenLayout::For(sprites.PixelScreen()).Transform(canvas))
     {
-        m_sprites.SetCanvas(ScreenLayout::For(sprites.PixelScreen()).Transform(canvas));
+    }
+    // A canvas ScreenLayout built for it, such as a grown one.
+    CanvasScope(SpriteBatch& sprites, const CanvasTransform& canvas)
+        : m_sprites(sprites), m_previous(sprites.ActiveCanvas())
+    {
+        m_sprites.SetCanvas(canvas);
     }
     ~CanvasScope()
     {

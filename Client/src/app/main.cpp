@@ -16,6 +16,7 @@
 #include "Platform/Sdl/BasePath.h"
 #include "Platform/Sdl/SdlClock.h"
 #include "Platform/Sdl/Window.h"
+#include "Render/Frame/SceneText.h"
 #include "Render/IRenderBackend.h"
 
 #include <cstddef>
@@ -46,6 +47,17 @@ namespace Platform = Client::Platform;
 #error "MU_VERSION la define el CMake de Main"
 #endif
 constexpr std::string_view Version = MU_VERSION;
+
+// The game's fonts, so that a GPU whose text fails falls back to OpenGL too; the test scene draws no text.
+std::optional<Client::Render::Frame::RasterizerFactory> GameFonts(const App::ClientConfig& config,
+                                                                  const std::optional<App::SceneStartup>& scenes)
+{
+    if (!scenes)
+    {
+        return std::nullopt;
+    }
+    return App::FontFactory(config, scenes->fonts);
+}
 } // namespace
 
 // With SDL_main.h, on Windows SDL provides the real main and calls this one (which becomes SDL_main) with the
@@ -94,7 +106,8 @@ int main(int argc, char* argv[])
     // 0x4b90a0, 0x4b8ff0, 0x4b8e10: the options, the video mode, the window and its backend (the graphics API behind
     // it). The backend closes before the window.
     Platform::Sdl::SdlClock clock;
-    const std::optional<Client::Main::Graphics> graphics = Client::Main::OpenGraphics(startup->config, clock, log);
+    const std::optional<Client::Main::Graphics> graphics =
+        Client::Main::OpenGraphics(startup->config, GameFonts(startup->config, scenes), clock, log);
     if (!graphics)
     {
         return EXIT_FAILURE;
@@ -104,7 +117,7 @@ int main(int argc, char* argv[])
     // The loop and its frame (0x63945d, 0x637700): the game with a data folder, the CL3.2 test scene without it.
     if (scenes)
     {
-        return Client::Main::RunScenes(*startup, *scenes, window, backend, clock, log, crashReports.get());
+        return Client::Main::RunScenes(*startup, *scenes, *graphics->window, backend, clock, log, crashReports.get());
     }
     return Client::Main::RunTheTestScene(*startup, window, backend, clock, log);
 }

@@ -1,4 +1,5 @@
 #include "Social/GameSocialDrawing.h"
+#include "Social/DuelView.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -6,7 +7,6 @@
 #include "Maps/MapId.h"
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
@@ -18,6 +18,8 @@
 #include "Audio/SoundId.h"
 #include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "support/SceneDataFiles.h"
 #include "Kernel/DuelState.h"
 
@@ -41,58 +43,11 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
 using Client::Render::BlendMode;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
-using Client::Render::SpriteVertex;
 using Client::Ui::GameHudContext;
 
 constexpr std::uint32_t Seed = 7;
 constexpr Client::Core::PixelSize Screen640{640, 480};
-constexpr int NoTexture = -1;
-constexpr int Marker = -2;
-
-struct DrawnQuad
-{
-    int slot = NoTexture;
-    BlendMode blend = BlendMode::Alpha;
-    Color color{};
-    SpriteVertex first{};
-    SpriteVertex third{};
-};
-
-std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        int slot = NoTexture;
-        if (command.texture == Client::Tests::TextMarkerSlot)
-            slot = Marker;
-        else if (command.texture)
-            slot = command.texture->value;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            quads.push_back(DrawnQuad{.slot = slot,
-                                      .blend = command.blend,
-                                      .color = vertices[first].color,
-                                      .first = vertices[first],
-                                      .third = vertices[first + 2]});
-        }
-    }
-    return quads;
-}
-
-void ExpectQuadAt(const DrawnQuad& quad, int slot, float x, float y, float width, float height)
-{
-    constexpr float Tolerance = 1e-3f;
-    EXPECT_EQ(quad.slot, slot);
-    EXPECT_NEAR(quad.first.x, x, Tolerance);
-    EXPECT_NEAR(quad.first.y, 480.0f - y, Tolerance);
-    EXPECT_NEAR(quad.third.x, x + width, Tolerance);
-    EXPECT_NEAR(quad.third.y, 480.0f - y - height, Tolerance);
-}
 
 template <std::size_t Size> void Write(std::array<std::byte, Size>& name, std::string_view text)
 {
@@ -141,15 +96,23 @@ protected:
     {
         GameHudContext context = Context();
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        Client::Social::DrawTheDuelScore(context, panels);
+        m_view.reset();
+        Client::Social::DrawTheDuelScore(context, panels, &m_ports);
     }
 
     Client::Core::Expected<void, std::string> Request(std::int32_t x, std::int32_t y)
     {
         GameHudContext context = Context(x, y);
-        return Client::Social::DrawTheDuelRequest(context);
+        m_view.reset();
+        return Client::Social::DrawTheDuelRequest(context, &m_ports);
     }
 
+    // The fills hand their view to the documents' port, which here keeps it (the documents' drawing is season1's,
+    // tested in test_season1_party against the recorded quads); the request's hover takes the step's rectangles.
+    std::optional<Client::Social::DuelView> m_view;
+    Client::Social::DuelPorts m_ports{.inZone = {},
+                                      .show = [this](Client::Social::DuelLayer, const Client::Social::DuelView& view)
+                                      { m_view = view; }};
     std::unique_ptr<WorldState> m_world = std::make_unique<WorldState>();
     CrtRandom m_random{Seed};
     std::optional<Client::Audio::SoundId> m_sound{};
@@ -162,12 +125,14 @@ TEST_P(GameSocialDrawingTest, WithoutADuelTheScoreDrawsNothing)
 {
     m_world->Panels().inventory = 1;
     Score();
-    EXPECT_TRUE(QuadsOf(m_sprites).empty());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_FALSE(m_view->score.shown);
+    EXPECT_TRUE(m_sprites.Vertices().empty());
     EXPECT_EQ(Draws(m_random), 0);
 }
 
-// 0x5a6cc0 with the whole world (640): the band and its frame from 170. Without the inventory, 0x5bb8d0 queries
-// nothing.
+// 0x5a6cc0 with the whole world (640): the center 320 for the band and the texts, the names, the points. Without the
+// inventory, 0x5bb8d0 queries nothing.
 TEST_P(GameSocialDrawingTest, TheScoreDrawsTheBandTheNamesAndThePoints)
 {
     Client::Kernel::DuelState& duel = m_world->Duel();
@@ -175,35 +140,16 @@ TEST_P(GameSocialDrawingTest, TheScoreDrawsTheBandTheNamesAndThePoints)
     duel.ownScore = 3;
     duel.rivalScore = 12;
     Score();
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 5u + 7u);
-    ExpectQuadAt(quads[0], NoTexture, 170.0f, 20.0f, 300.0f, 40.0f);
-    EXPECT_EQ(quads[0].color.alpha, 0.5f);
-    ExpectQuadAt(quads[1], NoTexture, 170.0f, 20.0f, 300.0f, 1.0f);
-    ExpectQuadAt(quads[2], NoTexture, 170.0f, 60.0f, 300.0f, 1.0f);
-    ExpectQuadAt(quads[3], NoTexture, 170.0f, 20.0f, 1.0f, 40.0f);
-    ExpectQuadAt(quads[4], NoTexture, 470.0f, 20.0f, 1.0f, 40.0f);
-    EXPECT_EQ(quads[4].color.red, 0.65f);
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 7u);
-    // 0x623690: x − width / 2 (six columns per letter).
-    const std::vector<std::string> expected{"Tejon", "Tejon", "vs", "Brezal", "Brezal", "3", "12"};
-    const std::vector<int> xs{241 - 15, 240 - 15, 320 - 6, 401 - 18, 400 - 18, 240 - 3, 400 - 6};
-    const std::vector<int> ys{0x1f, 0x1e, 0x1e, 0x1f, 0x1e, 0x30, 0x30};
-    const std::vector<PackedColor> colors{PackedColor{0xff000000u}, PackedColor{0xffff9600u}, PackedColor{0xff0096ffu},
-                                          PackedColor{0xff000000u}, PackedColor{0xff1919ffu}, PackedColor{0xffff9600u},
-                                          PackedColor{0xff1919ffu}};
-    for (std::size_t at = 0; at < texts.size(); ++at)
-    {
-        SCOPED_TRACE(at);
-        EXPECT_EQ(texts[at].text, expected[at]);
-        EXPECT_EQ(texts[at].x, xs[at]);
-        EXPECT_EQ(texts[at].y, ys[at]);
-        EXPECT_EQ(texts[at].style.colors.text, colors[at]);
-        EXPECT_EQ(texts[at].style.colors.background, PackedColor{});
-        EXPECT_EQ(texts[at].style.font,
-                  at < 5 ? Client::Render::Text::FontKind::BigBold : Client::Render::Text::FontKind::Normal);
-    }
+    ASSERT_TRUE(m_view.has_value());
+    const Client::Social::DuelScoreView& score = m_view->score;
+    EXPECT_TRUE(score.shown);
+    EXPECT_FLOAT_EQ(score.center, 320.0f);
+    EXPECT_EQ(score.heroName, "Tejon");
+    EXPECT_EQ(score.rivalName, "Brezal");
+    EXPECT_EQ(score.heroScore, 3);
+    EXPECT_EQ(score.rivalScore, 12);
+    EXPECT_TRUE(m_sprites.Vertices().empty());
+    EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Normal);
     EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xff1919ffu});
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
@@ -217,44 +163,30 @@ TEST_P(GameSocialDrawingTest, EachWorldWidthOfTheScoreDrawsItsQueries)
     m_world->Duel().active = 1;
     m_world->Panels().inventory = 1;
     Score();
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_FALSE(quads.empty());
-    ExpectQuadAt(quads[0], NoTexture, 75.0f, 20.0f, 300.0f, 40.0f);
-    EXPECT_EQ(m_text.texts[2].x, 225 - 6);
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_FLOAT_EQ(m_view->score.center, 225.0f);
     EXPECT_EQ(Draws(m_random), 8 * 2);
 }
 
-// 0x5f37f0: without the request, nothing; with it, the box, the additive image, the buttons and the texts.
+// 0x5f37f0: without the request, nothing; with it, the name, the two lines and the buttons' hover.
 TEST_P(GameSocialDrawingTest, TheRequestDrawsTheBoxTheImageAndTheButtons)
 {
     ASSERT_TRUE(Request(0, 0).HasValue());
-    EXPECT_TRUE(QuadsOf(m_sprites).empty());
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_FALSE(m_view->request.shown);
 
     m_world->GameUi().field78abad9 = 1;
     ASSERT_TRUE(Request(0xed, 0xfa).HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 6u + 1u + 2u + 6u);
-    ExpectQuadAt(quads[0], 0xfc, 213.0f, 110.0f, 213.0f, 5.0f);
-    ExpectQuadAt(quads[1], 0xfb, 213.0f, 115.0f, 213.0f, 40.0f);
-    ExpectQuadAt(quads[4], 0xfb, 213.0f, 235.0f, 213.0f, 40.0f);
-    ExpectQuadAt(quads[5], 0xfc, 213.0f, 275.0f, 213.0f, 5.0f);
-    ExpectQuadAt(quads[6], 0x650, 256.0f, 120.0f, 128.0f, 128.0f);
-    EXPECT_EQ(quads[6].blend, BlendMode::Additive);
-    ExpectQuadAt(quads[7], 0xf2, 237.0f, 250.0f, 70.0f, 21.0f);
-    EXPECT_EQ(quads[7].blend, BlendMode::Opaque);
-    ExpectQuadAt(quads[8], 0xf3, 332.0f, 250.0f, 70.0f, 21.0f);
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 6u);
-    EXPECT_EQ(texts[0].text, "[Brezal]");
-    EXPECT_EQ(texts[0].y, 0x8d);
-    EXPECT_EQ(texts[1].style.colors.text, PackedColor{0xff18cfffu});
-    EXPECT_EQ(texts[1].style.font, Client::Render::Text::FontKind::BigBold);
-    EXPECT_EQ(texts[2].text, "quiere un duelo");
-    EXPECT_EQ(texts[3].text, "acepta o no");
-    EXPECT_EQ(texts[3].y, 0xc9);
-    EXPECT_EQ(texts[4].style.colors.text, PackedColor{0xffdcdcdcu});
-    EXPECT_EQ(texts[5].y, 0xc8);
-    EXPECT_EQ(texts[5].style.font, Client::Render::Text::FontKind::Bold);
+    ASSERT_TRUE(m_view.has_value());
+    const Client::Social::DuelRequestView& request = m_view->request;
+    EXPECT_TRUE(request.shown);
+    EXPECT_EQ(request.name, "[Brezal]");
+    EXPECT_EQ(request.lines[0], "quiere un duelo");
+    EXPECT_EQ(request.lines[1], "acepta o no");
+    EXPECT_TRUE(request.yesHovered);
+    EXPECT_FALSE(request.noHovered);
+    EXPECT_TRUE(m_sprites.Vertices().empty());
+    EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Bold);
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Draws(m_random), 0);
@@ -265,15 +197,28 @@ TEST_P(GameSocialDrawingTest, TheNoButtonLightsAndMissingTextsCut)
 {
     m_world->GameUi().field78abad9 = 1;
     ASSERT_TRUE(Request(0x191, 0x10e).HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_GE(quads.size(), 9u);
-    EXPECT_EQ(quads[7].slot, 0xf1);
-    EXPECT_EQ(quads[8].slot, 0xf4);
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_TRUE(m_view->request.noHovered);
+    EXPECT_FALSE(m_view->request.yesHovered);
     GameHudContext context = Context();
     context.texts = nullptr;
     const auto cut = Client::Social::DrawTheDuelRequest(context);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("910"), std::string::npos) << cut.Error();
+}
+
+// ADR 0031 decision 10: the score's center is in the reference's units whatever the screen: at 1080p it stays the
+// world's half (the document is laid out on the Hud canvas from it).
+TEST_P(GameSocialDrawingTest, At1080pTheScoreStaysOnTheScreensTop)
+{
+    m_world->Duel().active = 1;
+    m_sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    {
+        const Client::Render::CanvasScope hud(m_sprites, Client::Render::Canvas::Hud);
+        Score();
+    }
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_FLOAT_EQ(m_view->score.center, 320.0f);
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, GameSocialDrawingTest, ::testing::Values(0, 2));

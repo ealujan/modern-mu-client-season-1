@@ -49,7 +49,7 @@ GameFrame::GameFrame(const SceneContext& sceneContext, Session::ServerSession* s
       windowTextures(sceneContext.textures, Assets::WindowTextureSet),
       sandTextures(sceneContext.textures, Assets::SandTextureSet), guildMarks(sceneContext.textures),
       characterDrawHooks(sceneContext.states != nullptr ? &sceneContext.states->monsters : nullptr),
-      tiles(sceneContext.textures)
+      tiles(sceneContext.textures), options(sceneContext.gui, sceneContext.settings, sceneContext.log)
 {
 }
 

@@ -1,5 +1,6 @@
 #include "App/CommandLine.h"
 
+#include "App/SkinBuild.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
@@ -12,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <format>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -45,6 +47,7 @@ TEST(CommandLineTest, NoArgumentsSetNothing)
     EXPECT_FALSE(commandLine.maxFps.has_value());
     EXPECT_FALSE(commandLine.stats);
     EXPECT_FALSE(commandLine.autoLogin);
+    EXPECT_FALSE(commandLine.autoEnter);
     EXPECT_FALSE(commandLine.connect.has_value());
     EXPECT_FALSE(commandLine.configPath.has_value());
     EXPECT_FALSE(commandLine.dataPath.has_value());
@@ -154,12 +157,69 @@ TEST(CommandLineTest, RejectsABadMaxFps)
     }
 }
 
+TEST(CommandLineTest, ParsesRenderScale)
+{
+    for (const auto& [text, renderScale] : {std::pair{"50", 50}, std::pair{"75", 75}, std::pair{"100", 100}})
+    {
+        EXPECT_EQ(Parsed({"--render-scale", text}).renderScale, renderScale);
+    }
+}
+
+TEST(CommandLineTest, RejectsABadRenderScale)
+{
+    for (const std::string_view text : {"49", "101", "0", "-1", "+75", "75%", "", "4294967296"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--render-scale", text}),
+                  "Main: --render-scale needs a number from 50 to 100, not \"" + std::string(text) + "\"");
+    }
+}
+
+TEST(CommandLineTest, ParsesSharpness)
+{
+    for (const auto& [text, sharpness] : {std::pair{"0", 0}, std::pair{"50", 50}, std::pair{"100", 100}})
+    {
+        EXPECT_EQ(Parsed({"--sharpness", text}).sharpness, sharpness);
+    }
+}
+
+TEST(CommandLineTest, RejectsABadSharpness)
+{
+    for (const std::string_view text : {"101", "-1", "+50", "50%", "", "4294967296"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--sharpness", text}),
+                  "Main: --sharpness needs a number from 0 to 100, not \"" + std::string(text) + "\"");
+    }
+}
+
+TEST(CommandLineTest, OverridesTheInterfaceScale)
+{
+    for (const auto& [text, interfaceScale] : {std::pair{"75", 75}, std::pair{"90", 90}, std::pair{"150", 150}})
+    {
+        EXPECT_EQ(Parsed({"--interface-scale", text}).interfaceScale, interfaceScale);
+    }
+}
+
+TEST(CommandLineTest, RejectsABadInterfaceScale)
+{
+    for (const std::string_view text : {"74", "151", "0", "-1", "+90", "90%", "", "4294967296"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--interface-scale", text}),
+                  "Main: --interface-scale needs a number from 75 to 150, not \"" + std::string(text) + "\"");
+    }
+}
+
 TEST(CommandLineTest, ParsesTheFlags)
 {
     const CommandLine commandLine = Parsed({"--stats", "--auto-login", "--host", "10.0.0.1", "--port", "44405"});
 
     EXPECT_TRUE(commandLine.stats);
     EXPECT_TRUE(commandLine.autoLogin);
+}
+
+TEST(CommandLineTest, ReadsAutoEnter)
+{
+    EXPECT_FALSE(Parsed({}).autoEnter);
+    EXPECT_TRUE(Parsed({"--auto-enter"}).autoEnter);
 }
 
 TEST(CommandLineTest, AFlagTakesNoValue)
@@ -306,6 +366,34 @@ TEST(CommandLineTest, AUsageErrorShowsTheUsageAfterItsLine)
     EXPECT_EQ(earlyExit.exitCode, UsageErrorExitCode);
     EXPECT_TRUE(Contains(earlyExit.text, "\nUsage: Main [OPTIONS]")) << earlyExit.text;
     EXPECT_TRUE(Contains(earlyExit.text, "--max-fps N")) << earlyExit.text;
+}
+
+TEST(CommandLineTest, TheSkinFlagNamesTheFolder)
+{
+    if (Client::App::SkinFolderBuild)
+    {
+        EXPECT_EQ(Parsed({"--skin", "mi-piel"}).skin, "mi-piel");
+        EXPECT_FALSE(Parsed({}).skin.has_value());
+    }
+    else
+    {
+        EXPECT_EQ(UsageErrorLine({"--skin", "mi-piel"}),
+                  "Main: --skin reads a skin's folder, and this build carries its skins inside it (MU_SKIN_FOLDER is "
+                  "off)");
+    }
+}
+
+TEST(CommandLineTest, TheSkinFlagTakesAFolderNameAndNotAPath)
+{
+    if (!Client::App::SkinFolderBuild)
+    {
+        GTEST_SKIP() << "without MU_SKIN_FOLDER every --skin is a command line error (TheSkinFlagNamesTheFolder)";
+    }
+    for (const std::string_view name : {"", ".", "..", "../season1", "mia/otra", "mia\\otra", "mia/"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--skin", name}),
+                  std::format(R"(Main: --skin needs a skin's folder name, without /, \ or .., not "{}")", name));
+    }
 }
 
 TEST(CommandLineTest, HostAndPortGoInAnyOrder)

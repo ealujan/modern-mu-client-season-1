@@ -15,6 +15,7 @@ namespace OptionNames
 inline constexpr std::string_view Host = "--host";
 inline constexpr std::string_view Port = "--port";
 inline constexpr std::string_view AutoLogin = "--auto-login";
+inline constexpr std::string_view AutoEnter = "--auto-enter";
 inline constexpr std::string_view Config = "--config";
 inline constexpr std::string_view Data = "--data";
 inline constexpr std::string_view Frames = "--frames";
@@ -23,8 +24,12 @@ inline constexpr std::string_view DisplayMode = "--display-mode";
 inline constexpr std::string_view VSync = "--vsync";
 inline constexpr std::string_view Renderer = "--renderer";
 inline constexpr std::string_view MaxFps = "--max-fps";
+inline constexpr std::string_view RenderScale = "--render-scale";
+inline constexpr std::string_view Sharpness = "--sharpness";
+inline constexpr std::string_view InterfaceScale = "--interface-scale";
 inline constexpr std::string_view Stats = "--stats";
 inline constexpr std::string_view Trigonometry = "--trigonometry";
+inline constexpr std::string_view Skin = "--skin";
 } // namespace OptionNames
 
 // What CLI11 collected, as typed.
@@ -40,8 +45,13 @@ struct OptionTexts
     std::optional<std::string> vsync;
     std::optional<std::string> renderer;
     std::optional<std::string> maxFps;
+    std::optional<std::string> renderScale;
+    std::optional<std::string> sharpness;
+    std::optional<std::string> interfaceScale;
     std::optional<std::string> trigonometry;
+    std::optional<std::string> skin;
     bool autoLogin = false;
+    bool autoEnter = false;
     bool stats = false;
 };
 

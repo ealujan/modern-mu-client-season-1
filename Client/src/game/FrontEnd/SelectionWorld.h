@@ -110,6 +110,8 @@ struct SelectionWorldFrame
     const Terrain::TerrainRange& range;
     Core::Duration frameClock;
     float fixedHeight = Terrain::FixedCornerHeight;
+    // 0x5fbb00's first argument, for the model effects' planes: 1 at 4:3, wider on a wide screen (ADR 0031).
+    float widthFactor = 1.0f;
     std::function<void()> flushModels{};
 };
 
@@ -204,6 +206,8 @@ private:
     Particles::FrameSprites m_sprites;
     // What each joint's own step left for the draw, for the 60 FPS steps up to the next mark (Joints/JointPace.h).
     Joints::JointEmissions m_jointEmissions;
+    // The rand() of MuRet's own objects' draw (Kernel::WorldObject::addedByMuRet).
+    Crt::CrtRandom m_addedRandom;
     Kernel::WorldState* m_world = nullptr;
     WorldObjects::WorldObjectsState* m_objects = nullptr;
     Terrain::TerrainLighting* m_dynamicLighting = nullptr;

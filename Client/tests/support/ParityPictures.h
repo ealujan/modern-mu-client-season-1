@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Core/StderrSink.h"
+#include "Core/TeeSink.h"
 #include "Data/Textures/TextureSet.h"
 #include "Platform/Sdl/SdlClock.h"
 #include "Platform/Sdl/SdlContext.h"
@@ -16,15 +17,13 @@
 #include "Render/Gpu/GpuBackend.h"
 #include "Render/IRenderBackend.h"
 #include "support/GpuTestContext.h"
+#include "support/RecordingSink.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
-#include <limits>
 #include <memory>
 #include <optional>
-#include <ostream>
 #include <span>
 #include <string>
 #include <vector>
@@ -33,39 +32,19 @@
 // what each drew compared pixel by pixel. On CI, OpenGL is Mesa's llvmpipe and SDL GPU Mesa's lavapipe.
 namespace Client::Tests
 {
-// How far apart two pictures are: how many pixels differ in some channel, and by how much the worst channel does.
-struct PictureDifference
-{
-    std::size_t differingPixels = 0;
-    int largestChannelDifference = 0;
-
-    friend bool operator==(const PictureDifference&, const PictureDifference&) = default;
-};
-
-// For GoogleTest's messages.
-void PrintTo(const PictureDifference& difference, std::ostream* out);
-
-// Two pictures as IScreenReader gives them, three bytes a pixel. A pixel that only the longer one has differs by the
-// whole channel range.
-[[nodiscard]] PictureDifference ComparePictures(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b);
-
-// Whether `difference` is no larger than `tolerance` in both fields: the pixels that differ and the worst channel.
-[[nodiscard]] bool IsWithin(const PictureDifference& difference, const PictureDifference& tolerance);
-
-// How far apart OpenGL and SDL GPU may draw: any number of pixels, each channel by at most one level. With OpenGL on
-// Vulkan's conventions (Render/Gl/GlConventions.h), Mesa (llvmpipe's OpenGL against lavapipe's Vulkan) measures one
-// cause, not in Render/Gpu: llvmpipe's GL fuses the interpolated fog distance into fogEnd - distance (0x416FFFFF
-// against SDL GPU's 0x41700000), 99 px by 1 level in FogAndTextureAdd. A backend bug (blend, texture, viewport, depth)
-// shows far above one level. ADR 0034 has the measurements.
-inline constexpr PictureDifference ParityTolerance{.differingPixels = std::numeric_limits<std::size_t>::max(),
-                                                   .largestChannelDifference = 1};
-
 // Where a difference leaves both pictures as PNG files, if set: a folder, made when missing.
 inline constexpr const char* ParityOutputVariable = "MU_PARITY_OUTPUT";
 
 // The frames' fonts: support/'s minimal TrueType font (TinyTrueTypeFont.h), written into `folder`, which must outlive
 // the frames, since the fonts read their file until they close.
 [[nodiscard]] Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder);
+
+// The frames' fonts from a real TrueType file (a picture a person reads needs real letters, not TinyFonts' squares).
+[[nodiscard]] Render::Frame::RasterizerFactory FontsFromFile(const std::filesystem::path& font);
+
+// A picture as a PNG file: `picture` is RGB rows from the bottom one, as ParityPictures holds them. A picture whose
+// size is not `size` writes nothing.
+void WritePicturePng(const std::filesystem::path& file, std::span<const std::uint8_t> picture, Core::PixelSize size);
 
 // What each backend drew, as its IScreenReader read it: RGB rows from the bottom one.
 struct ParityPictures
@@ -75,7 +54,8 @@ struct ParityPictures
 };
 
 // One SDL, a window with OpenGL and GlBackend, and a window without graphics with GpuBackend, both of one size, each
-// with its frames open. SDL GPU's warnings and errors are kept from the constructor on (GpuMessages).
+// with its frames open. SDL GPU's warnings and errors are kept from the constructor on (GpuMessages), and so are the
+// backends' own (BackendWarnings).
 class ParityTargets
 {
 public:
@@ -122,6 +102,9 @@ public:
     // error since the constructor (GpuWindowTest::TearDown's check). A skipped test keeps its skip.
     void Close();
 
+    // The warnings and errors both backends logged since the constructor, through the log they share (stderr too).
+    [[nodiscard]] std::span<const std::string> BackendWarnings() const;
+
 private:
     // One side's frame: drawn, ended, read and presented.
     [[nodiscard]] std::vector<std::uint8_t> DrawOn(Render::IRenderBackend& backend, Render::Frame::IFrameTarget& target,
@@ -133,7 +116,9 @@ private:
     // Declared first, so it is destroyed last and sees the messages of everything below.
     GpuMessages m_messages;
     Core::PixelSize m_size;
-    Core::StderrSink m_sink;
+    Core::StderrSink m_stderr;
+    RecordingSink m_warnings;
+    Core::TeeSink m_sink{m_stderr, m_warnings};
     Core::Log m_log{m_sink, Core::LogLevel::Warning};
     Platform::Sdl::SdlClock m_clock;
     std::unique_ptr<Platform::Sdl::SdlContext> m_sdl;

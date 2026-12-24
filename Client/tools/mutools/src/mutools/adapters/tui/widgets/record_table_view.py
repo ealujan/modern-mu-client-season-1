@@ -11,6 +11,7 @@ from mutools.app.rows import row_label
 from mutools.core.checks.text_checks import PRINTF_PATTERN
 from mutools.core.json_types import JsonValue
 from mutools.core.leaves import leaf_text
+from mutools.core.xp1252 import NAME as XP_1252
 
 TEXT_WIDTH_FLOOR = 20
 INDEX_WIDTH = 6
@@ -34,7 +35,7 @@ class RecordTableView(DataTable[Text]):
         super().__init__(cursor_type="row")
         self._values: list[JsonValue] = []
         self._original: list[JsonValue] = []
-        self._encoding = "cp1252"
+        self._encoding = XP_1252
         self._layout = RowLayout("text", leaf_rows=True, section_size=None)
         self._accent = "yellow"
         self._mark = "red"

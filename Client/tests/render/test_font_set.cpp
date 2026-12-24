@@ -1,12 +1,12 @@
 #include "Render/Text/FontSet.h"
 
-#include "Platform/Resolution.h"
 #include "Render/ScreenLayout.h"
+
+#include "support/ScopedInterfaceScale.h"
 
 #include <gtest/gtest.h>
 
 #include <array>
-#include <cstddef>
 
 // The four fonts of WinMain (0x4ba6af..0x4ba813) and the letter step by screen width (question 10 of the CL5 plan,
 // Q-C59).
@@ -20,6 +20,7 @@ using Client::Render::Text::FontKind;
 using Client::Render::Text::FontStepFor;
 using Client::Render::Text::IsBold;
 using Client::Render::Text::LetterGrowth;
+using Client::Tests::ScopedInterfaceScale;
 
 // The four widths of WinMain's table, and the step for the rest: the step of the largest of the four that does not
 // exceed the width, and 12 below 800. With 1600 the original leaves the step at 0 and the letters at -1 and -2
@@ -40,14 +41,16 @@ TEST(FontSetTest, TheStepFollowsTheWidth)
     EXPECT_EQ(FontStepFor(1920), 15);
 }
 
-// The valid resolutions (Platform::IsValidResolution) are the original's five or a monitor mode, of any width: the
-// five with their step, and some of today's monitor modes.
+// A valid resolution (Platform::ValidResolutions) can have any width: the original's five keep their step, and some of
+// today's monitor modes get one.
 TEST(FontSetTest, EveryValidResolutionHasAStep)
 {
-    constexpr std::array<int, 5> OriginalSteps = {12, 13, 14, 15, 15};
-    for (std::size_t i = 0; i < Client::Platform::OriginalResolutions.size(); ++i)
+    // The widths of the registry's five (02 § La resolución) and their steps.
+    constexpr std::array<std::array<int, 2>, 5> OriginalSteps{
+        {{640, 12}, {800, 13}, {1024, 14}, {1280, 15}, {1600, 15}}};
+    for (const auto [width, step] : OriginalSteps)
     {
-        EXPECT_EQ(FontStepFor(Client::Platform::OriginalResolutions[i].width), OriginalSteps[i]) << i;
+        EXPECT_EQ(FontStepFor(width), step) << width;
     }
 
     EXPECT_EQ(FontStepFor(1152), 14);
@@ -129,11 +132,20 @@ TEST(FontSetTest, AnchoredCreditsBelow1280)
 
 // ADR 0032: 1,600 × 1,200 anchors like any size, so its letters grow with the canvas: lround(14 · 1600 / 1024) = 22 and
 // the credits' 24 · 1600 / 1280 = 30, not the real width's 15 and 10.
+// 1,600 × 1,200 fits 2.5×: past the windows' 2.25× at 100 % (ADR 0031 decision 10), below it from 115 %.
 TEST(FontSetTest, TheFormerOriginalSizesGrowTheirLettersToo)
 {
+    const ScopedInterfaceScale larger(115);
     const ScreenLayout layout = ScreenLayout::For({1600, 1200});
     EXPECT_EQ(FontStepFor(layout), 22);
     EXPECT_EQ(FontHeightFor(FontKind::Credits, layout), 30);
+}
+
+TEST(FontSetTest, PastTheCeilingTheLettersStayAt1080p)
+{
+    const ScreenLayout layout = ScreenLayout::For({1600, 1200});
+    EXPECT_EQ(FontStepFor(layout), 20);
+    EXPECT_EQ(FontHeightFor(FontKind::Credits, layout), 27);
 }
 
 TEST(FontSetTest, AnchoredLayoutUsesItsTextWidth)

@@ -53,6 +53,8 @@ public:
     // selector. It is what 0x620780 binds for the particles.
     [[nodiscard]] std::optional<Render::TextureSlot> TextureSlotOf(std::uint32_t selector) const override;
     [[nodiscard]] std::optional<glm::vec2> TextureSize(Render::TextureSlot slot) const override;
+    // Each Load stamps every model it reads with a new serial.
+    [[nodiscard]] std::uint64_t SerialOf(Models::ModelId model) const override;
     // Hands the temporary texture to the selection, which becomes the owner of the physical slot.
     [[nodiscard]] std::optional<Models::TextureMetadata> TakeStartupSelectionTexture(Render::ITextureStore& store);
 

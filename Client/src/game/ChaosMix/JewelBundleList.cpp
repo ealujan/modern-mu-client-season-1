@@ -1,16 +1,22 @@
 #include "ChaosMix/JewelBundleList.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252.h"
+#include "Core/Windows1252BestFit.h"
+#include "Ui/DialogView.h"
+#include "Ui/DialogZones.h"
+#include "Ui/Dialogs.h"
+#include "Ui/OldControlViews.h"
+#include "Ui/OldControls.h"
+#include "Ui/OldWindowDrawParts.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Math/X87.h"
-#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/TextureSlot.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -69,27 +75,9 @@ constexpr std::int32_t RowsBottom = 10;
 constexpr std::int32_t RowRise = 3;
 // 0x46f0f4..0x46f163: the text at x + 4 + 2.
 constexpr std::int32_t RowTextX = 6;
-// 0x46ebe0: the background, 0x491960(7, 0.4) (0x3ecccccd) one point bigger; the track's lines with the 2.
+// 0x46ebe0: the background, 0x491960(7, 0.4) (0x3ecccccd).
 constexpr std::int32_t FramePalette = 7;
 constexpr float FrameAlpha = 0.4f;
-constexpr std::int32_t TrackPalette = 2;
-// win_scrollbar.jpg: the arrows, 13 wide, 12 from the right edge, the top one a point above the top edge and the
-// bottom one 12 above the bottom edge; flipped while clicked.
-constexpr std::uint16_t ScrollbarSlot = 0x649;
-constexpr float ArrowQuad = 13.0f;
-constexpr float ArrowRight = 12.0f;
-constexpr std::int32_t ArrowHitRight = 0xc;
-constexpr float ArrowUv = 0.8125f;
-constexpr float ArrowDv = 0.40625f;
-constexpr float UpArrowV = 0.09375f;
-constexpr float UpArrowPressedV = 0.90625f;
-constexpr float DownArrowV = 0.5f;
-// The thumb, 2 further in and 2 narrower (0x6b8818), with top and bottom edges of one point.
-constexpr double ThumbInset = 2.0;
-constexpr float ThumbDu = 0.6875f;
-constexpr float ThumbDv = 0.03125f;
-constexpr float ThumbV = 0.03125f;
-constexpr float ThumbBottomV = 0.0625f;
 // 0x46f020: the chosen one with a white veil of 0.5 and the text in black; the others in 0xffc8dce6.
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr Color ChosenVeil{1.0f, 1.0f, 1.0f, 0.5f};
@@ -309,112 +297,53 @@ HoverTheRows(const Ui::GameUiContext& context, ChaosMix::JewelBundleList& list, 
     return asked;
 }
 
-// 0x621b60(win_scrollbar, x, y, w, h, u, v, du, dv, 1, 1, 0): scaled, with whatever color is set.
-void Quad(Render::SpriteBatch& sprites, float x, float y, float width, float height, float u, float v, float du,
-          float dv)
+// 0x46f020, vtable + 0x80: row `row` from the first visible one and its text, with 0x465950 in the DC's font; the
+// chosen one in black, and RowKindOf's kind for its veil.
+Core::Expected<void, std::string> AddTheRow(Ui::GameHudContext& context, const Ui::OldList& old,
+                                            const ChaosMix::JewelBundleList& list, std::int32_t row, std::uint8_t kind,
+                                            Ui::DialogView& view)
 {
-    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{ScrollbarSlot}, x, y, width, height, u, v, du, dv));
-}
-
-// 0x491960(index, alpha).
-void Palette(Render::SpriteBatch& sprites, std::int32_t index, float alpha)
-{
-    if (const std::optional<Color> color = Ui::OldWindowPalette(index, alpha))
-        sprites.SetColor(*color);
-}
-
-// 0x459ec0: glColor4f(1, 1, 1, 1) and glEnable(GL_TEXTURE_2D).
-void WhiteWithTexture(Render::SpriteBatch& sprites)
-{
-    sprites.SetColor(White);
-    sprites.EnableTexture();
-}
-
-// 0x46ebe0, vtable + 0x7c: the background, the bar (0x484490, which it saves for the step), the arrows (flipped while
-// clicked, 0x7d366d4) and the track with the thumb; with fewer rows than visible, the thumb fills the track.
-void DrawTheFrame(Render::SpriteBatch& sprites, ChaosMix::JewelBundleList& list, bool click, Ui::Point mouse)
-{
-    const auto in = [&](std::int32_t x, std::int32_t y)
-    { return Ui::MouseInRect(mouse.x, mouse.y, x, y, ArrowSize, ArrowSize, TopLeftRect); };
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    Palette(sprites, FramePalette, FrameAlpha);
-    sprites.ColorQuad(F32(list.x - 1), F32(list.y - list.height - 1), F32(list.width + 1), F32(list.height + 2));
-    WhiteWithTexture(sprites);
-    const Ui::OldListBar bar =
-        Ui::PlaceTheListBar(list.y, list.height, list.barMode, list.shownRows, Count(list), list.scroll);
-    list.barTop = bar.barTop;
-    list.barBottom = bar.barBottom;
-    list.thumbY = bar.thumbY;
-    list.thumbHeight = bar.thumbHeight;
-
-    const std::int32_t right = list.width + list.x;
-    const float arrowX = F32(right - static_cast<std::int32_t>(ArrowRight));
-    if (click && in(right - ArrowHitRight, list.y - list.height - 1))
-        Quad(sprites, arrowX, F32(list.y - list.height - 1), ArrowQuad, ArrowQuad, ArrowUv, UpArrowPressedV, -ArrowUv,
-             -ArrowDv);
-    else
-        Quad(sprites, arrowX, F32(list.y - list.height - 1), ArrowQuad, ArrowQuad, 0.0f, UpArrowV, ArrowUv, ArrowDv);
-    const float downY = F32(list.y - static_cast<std::int32_t>(ArrowRight));
-    if (click && in(right - ArrowHitRight, list.y - ArrowHitRight))
-        Quad(sprites, arrowX, downY, ArrowQuad, ArrowQuad, ArrowUv, DownArrowV, -ArrowUv, -ArrowDv);
-    else
-        Quad(sprites, arrowX, downY, ArrowQuad, ArrowQuad, 0.0f, DownArrowV, ArrowUv, ArrowDv);
-
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    Palette(sprites, TrackPalette, 1.0f);
-    const float trackHeight = F32(static_cast<double>(list.barBottom) - static_cast<double>(list.barTop));
-    sprites.ColorQuad(F32(static_cast<double>(right) - static_cast<double>(list.thumbWidth) + 1.0), list.barTop, 1.0f,
-                      trackHeight);
-    sprites.ColorQuad(F32(right), list.barTop, 1.0f, trackHeight);
-    WhiteWithTexture(sprites);
-
-    const float thumbX = F32(static_cast<double>(right) - static_cast<double>(list.thumbWidth) + ThumbInset);
-    const float thumbWidth = F32(static_cast<double>(list.thumbWidth) - ThumbInset);
-    float top = list.thumbY;
-    float height = list.thumbHeight;
-    if (Count(list) < list.shownRows)
-    {
-        top = list.barTop;
-        height = trackHeight;
-    }
-    Quad(sprites, thumbX, top, thumbWidth, height, 0.0f, ThumbV, ThumbDu, ThumbDv);
-    Quad(sprites, thumbX, top, thumbWidth, 1.0f, 0.0f, 0.0f, ThumbDu, ThumbDv);
-    Quad(sprites, thumbX, F32(static_cast<double>(list.thumbHeight) + static_cast<double>(top) - 1.0), thumbWidth, 1.0f,
-         0.0f, ThumbBottomV, ThumbDu, ThumbDv);
-}
-
-// 0x46f020, vtable + 0x80: row `row` from the first visible one, with the chosen one's veil, and its text with
-// 0x465950 in the DC's font. Leaves blending off (0x620980).
-Core::Expected<void, std::string> DrawTheRow(Ui::GameHudContext& context, const ChaosMix::JewelBundleList& list,
-                                             std::int32_t row, const ChaosMix::JewelBundleList::Row& entry,
-                                             std::uint8_t kind)
-{
-    Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    if (list.selection == list.scroll + 1 + row)
-    {
-        sprites.SetColor(ChosenVeil);
-        sprites.ColorQuad(F32(list.x), F32(RowY(list, row) - RowRise), F32(RowWidth(list)), F32(RowHeight));
-        sprites.SetColor(White);
-        hud.textColors.text = ChosenTextColor;
-    }
-    else
-        hud.textColors.text = RowTextColor;
-    sprites.EnableTexture();
+    const ChaosMix::JewelBundleList::Row& entry = list.rows[static_cast<std::size_t>(list.scroll + row)];
+    const std::string chosen = Ui::RowKindOf(old, row, context.world.GameUi().focusedList);
+    hud.textColors.text = chosen.empty() ? RowTextColor : ChosenTextColor;
     hud.textColors.background = Render::PackedColor{};
     const std::size_t index = kind == 0 ? BlessName : SoulName;
     const std::optional<std::string_view> name = Ui::TextAt(context.texts, index);
     if (!name)
         return Core::Unexpected(std::format("0x46f152: sin el texto {} de Text.bmd", index));
-    std::string text = std::format("{},  {}", *name, (static_cast<std::int8_t>(entry.level) + 1) * JewelsPerLevel);
+    const std::string text =
+        std::format("{},  {}", *name, (static_cast<std::int8_t>(entry.level) + 1) * JewelsPerLevel);
     if (text.size() >= RowRoom)
         return Core::Unexpected(std::format("0x46f152: el sprintf escribe {} bytes en un buffer de {} y pisa la pila",
                                             text.size() + 1, RowRoom));
-    context.text.Draw(list.x + RowTextX, RowY(list, row), text,
-                      Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors});
-    sprites.SetBlend(Render::BlendMode::Opaque);
+    view.listRows.push_back({.text = Core::DecodeWindows1252(text),
+                             .x = list.x + RowTextX,
+                             .y = RowY(list, row),
+                             .font = "normal",
+                             .kind = chosen,
+                             .color = hud.textColors.text,
+                             .background = hud.textColors.background,
+                             .tint = "normal"});
     return {};
+}
+
+// 0x46ebe0, vtable + 0x7c: the bar (0x484490, which it saves for the step), the arrows (flipped while clicked,
+// 0x7d366d4) and the track with the thumb, which FrameOfTheList works out on the list as an old one.
+Ui::OldList AsOldList(const ChaosMix::JewelBundleList& list)
+{
+    Ui::OldList old;
+    old.base.id = list.id;
+    old.base.x = list.x;
+    old.base.y = list.y;
+    old.base.width = list.width;
+    old.base.height = list.height;
+    old.selection = list.selection;
+    old.scroll = list.scroll;
+    old.rows = list.shownRows;
+    old.thumbWidth = list.thumbWidth;
+    old.barMode = list.barMode;
+    return old;
 }
 } // namespace
 
@@ -509,30 +438,97 @@ BundleListStep StepTheBundleList(const Ui::GameUiContext& context, ChaosMix::Jew
         }
         ui.mouseOnUi = 1;
     }
-    BundleListStep result{};
+    BundleListStep result{.over = over};
     result.asked = HoverTheRows(context, list, click, ui.doubleClick);
     ui.capture = 0;
     return result;
 }
 
-Core::Expected<void, std::string> DrawTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels,
-                                                    std::int32_t x, std::int32_t y)
+Core::Expected<void, std::string> FillTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels,
+                                                    std::int32_t x, std::int32_t y, const Ui::DialogPorts* ports,
+                                                    Ui::DialogView& view)
 {
     ChaosMix::JewelBundleList& list = jewels.bundles;
     // 0x45a9d0(x, y).
     list.x = x;
     list.y = y;
-    Render::SpriteBatch& sprites = context.sprites;
-    DrawTheFrame(sprites, list, context.world.Mouse().pendingClick, context.mouse);
-    // 0x4832ef..0x483312: glColor3f(1, 1, 1) and the normal font in the DC.
-    sprites.SetColor(White);
+    Ui::OldList old = AsOldList(list);
+    const Ui::Point shift = BundleListShift(ports, context.world.Dialogs(), list);
+    view.list = Ui::FrameOfTheList(old, list.rows.size(),
+                                   {.mouseX = context.mouse.x - shift.x,
+                                    .mouseY = context.mouse.y - shift.y,
+                                    .leftClick = context.world.Mouse().pendingClick});
+    view.listShown = true;
+    list.barTop = old.barTop;
+    list.barBottom = old.barBottom;
+    list.thumbY = old.thumbY;
+    list.thumbHeight = old.thumbHeight;
+    // 0x4832ef..0x483312: the normal font in the DC.
     context.hud.dcFont = Render::Text::FontKind::Normal;
-    auto at = static_cast<std::size_t>(list.scroll);
-    for (std::int32_t row = 0; row < list.shownRows && at < list.rows.size(); ++row, ++at)
+    for (std::int32_t row = 0; row < list.shownRows && static_cast<std::size_t>(list.scroll + row) < list.rows.size();
+         ++row)
     {
-        if (auto drawn = DrawTheRow(context, list, row, list.rows[at], jewels.kind); !drawn.HasValue())
-            return drawn;
+        if (auto added = AddTheRow(context, old, list, row, jewels.kind, view); !added.HasValue())
+            return added;
     }
     return {};
+}
+
+Ui::Point BundleListShift(const Ui::DialogPorts* ports, const Ui::DialogState& dialogs,
+                          const ChaosMix::JewelBundleList& list)
+{
+    const Ui::Rect frame{.x = list.x, .y = list.y - list.height, .width = list.width, .height = list.height};
+    const Ui::Rect put = Ui::DialogZoneOr(ports, dialogs, "lista", -1, frame);
+    return {.x = put.x - frame.x, .y = put.y - frame.y};
+}
+
+BundleVeil BundleVeilOf(const Ui::OldListFrame& frame, std::int32_t rowY)
+{
+    return {.left = F32(frame.left),
+            .top = F32(rowY - RowRise),
+            .width = F32(static_cast<double>(frame.width) - static_cast<double>(frame.thumbWidth) + 1.0),
+            .height = F32(RowHeight)};
+}
+
+void DrawTheBundleView(Ui::GameHudContext& context, const Ui::DialogView& view)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    const Ui::OldListFrame& frame = view.list;
+    // 0x46ebe0: the background, one point bigger.
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    if (const std::optional<Color> color = Ui::OldWindowPalette(FramePalette, FrameAlpha))
+        sprites.SetColor(*color);
+    sprites.ColorQuad(F32(frame.left - 1), F32(frame.top - 1), F32(frame.width + 1), F32(frame.height + 2));
+    // 0x459ec0 and 0x4832ef..0x483312: white, with the texture.
+    sprites.SetColor(White);
+    sprites.EnableTexture();
+    Ui::OldDraw::DrawTheListFrame(sprites, frame);
+    sprites.SetColor(White);
+    for (const Ui::DialogRowView& row : view.listRows)
+    {
+        sprites.SetBlend(Render::BlendMode::Alpha);
+        if (!row.kind.empty())
+        {
+            sprites.SetColor(ChosenVeil);
+            const BundleVeil veil = BundleVeilOf(frame, row.y);
+            sprites.ColorQuad(veil.left, veil.top, veil.width, veil.height);
+            sprites.SetColor(White);
+        }
+        sprites.EnableTexture();
+        const std::string bytes = Core::EncodeWindows1252Xp(row.text).value_or(std::string());
+        context.text.Draw(row.x, row.y, bytes,
+                          Render::Text::TextStyle{.font = Render::Text::FontKind::Normal,
+                                                  .colors = {.text = row.color, .background = row.background}});
+        sprites.SetBlend(Render::BlendMode::Opaque);
+    }
+}
+
+Core::Expected<void, std::string> DrawTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels,
+                                                    std::int32_t x, std::int32_t y)
+{
+    Ui::DialogView view;
+    const auto filled = FillTheBundleList(context, jewels, x, y, nullptr, view);
+    DrawTheBundleView(context, view);
+    return filled;
 }
 } // namespace Client::ChaosMix

@@ -2,10 +2,12 @@
 
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
+#include "Platform/WindowPlan.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Platform/Sdl/ScreenChange.h"
 #include "Platform/Sdl/SdlContext.h"
 #include "Platform/Sdl/SwapInterval.h"
 
@@ -23,53 +25,6 @@
 
 namespace Client::Platform::Sdl
 {
-namespace
-{
-// The display's own refresh rate, for SDL_GetClosestFullscreenDisplayMode.
-constexpr float DesktopRefreshRate = 0.0f;
-
-// The mode Fullscreen switches the display to: the closest it has to the size asked, as MuMain's.
-Core::Expected<SDL_DisplayMode, std::string> ClosestMode(SDL_Window* window, const WindowOptions& options)
-{
-    SDL_DisplayMode mode{};
-    if (!SDL_GetClosestFullscreenDisplayMode(SDL_GetDisplayForWindow(window), options.width, options.height,
-                                             DesktopRefreshRate, false, &mode))
-    {
-        return Core::Unexpected(std::string("the display has no mode for fullscreen: ") + SDL_GetError());
-    }
-    return mode;
-}
-
-// Borderless: over the desktop at its mode (a null mode). Fullscreen: the display's closest mode. Then it waits for
-// the window manager, so the first frame reads the size the window got.
-Core::Expected<void, std::string> CoverTheDisplay(SDL_Window* window, const WindowOptions& options)
-{
-    if (options.mode == DisplayMode::Windowed)
-    {
-        return {};
-    }
-    std::optional<SDL_DisplayMode> exclusive;
-    if (options.mode == DisplayMode::Fullscreen)
-    {
-        auto closest = ClosestMode(window, options);
-        if (!closest.HasValue())
-        {
-            return Core::Unexpected(closest.Error());
-        }
-        exclusive = closest.Value();
-    }
-    if (!SDL_SetWindowFullscreenMode(window, exclusive ? &*exclusive : nullptr) ||
-        !SDL_SetWindowFullscreen(window, true))
-    {
-        return Core::Unexpected(std::string("the window could not go ") + std::string(DisplayModeName(options.mode)) +
-                                ": " + SDL_GetError());
-    }
-    // False only when the window manager takes too long: the frame still reads the size each time.
-    static_cast<void>(SDL_SyncWindow(window));
-    return {};
-}
-} // namespace
-
 void WindowDeleter::operator()(SDL_Window* window) const
 {
     SDL_DestroyWindow(window);
@@ -104,9 +59,13 @@ Core::Expected<Window, std::string> Window::Create(const SdlContext& /*sdl*/, co
     {
         return Core::Unexpected(std::string("no se pudo crear la ventana: ") + SDL_GetError());
     }
-    if (auto covered = CoverTheDisplay(window.get(), options); !covered.HasValue())
+    if (options.mode != DisplayMode::Windowed)
     {
-        return Core::Unexpected(covered.Error());
+        const WindowPlan plan{.mode = options.mode, .size = {options.width, options.height}, .aboveTheMaximum = {}};
+        if (auto covered = ChangeScreenOf(window.get(), plan); !covered.HasValue())
+        {
+            return Core::Unexpected(covered.Error());
+        }
     }
     if (!openGl)
     {
@@ -154,6 +113,11 @@ Core::PixelSize Window::PixelSize() const
     return size;
 }
 
+Core::Expected<void, std::string> Window::ChangeScreen(const WindowPlan& plan)
+{
+    return ChangeScreenOf(m_window.get(), plan);
+}
+
 SDL_WindowID Window::Id() const
 {
     return SDL_GetWindowID(m_window.get());
@@ -180,6 +144,11 @@ VSyncMode Window::VSync() const
 const std::string& Window::VSyncError() const
 {
     return m_vsync.error;
+}
+
+void Window::SetVSync(VSyncMode vsync)
+{
+    m_vsync = m_context ? ApplySwapInterval(vsync) : SwapIntervalResult{.mode = vsync, .error = {}};
 }
 
 const GlFunctions* Window::Gl() const

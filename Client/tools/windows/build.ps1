@@ -17,7 +17,8 @@ Builds every target and runs the tests with CTest. Without it, only main.exe is 
 Copies main.exe, its DLLs, crashpad_handler.exe, a muret-client.ini and the Data folder to build\package\<name>\ and zips it.
 Builds with debug information (MU_PACKAGE_SYMBOLS) and the commit (MU_BUILD_COMMIT), and leaves the binaries with their
 PDBs in build\package\symbols\ and the crash reports' version in build\package\symbols-version.txt: the PDBs stay out of
-the zip, and CI uploads them to BugSplat under that version.
+the zip, and CI uploads them to BugSplat under that version. The interface's skins go inside main.exe (MU_SKIN_FOLDER
+off), with no skin tools.
 
 .PARAMETER NoData
 With -Package, leaves Client\assets\Data out: main.exe then looks for a Data folder beside it.
@@ -428,13 +429,13 @@ $env:VCPKG_ROOT = Initialize-Vcpkg
 $env:VCPKG_DISABLE_METRICS = '1'
 
 $configureArgs = @('--preset', $Preset) + @($Define | ForEach-Object { "-D$_" })
-# Both are sticky cache entries: set them either way, so a build after a -Package one in the same folder does not
-# keep the packaged build's version.
+# They are sticky cache entries: set them either way, so a build after a -Package one in the same folder does not
+# keep the packaged build's version or its skins.
 if ($Package) {
     $commit = (& git -C $Repo rev-parse HEAD).Trim()
-    $configureArgs += @('-DMU_PACKAGE_SYMBOLS=ON', "-DMU_BUILD_COMMIT=$commit")
+    $configureArgs += @('-DMU_PACKAGE_SYMBOLS=ON', "-DMU_BUILD_COMMIT=$commit", '-DMU_SKIN_FOLDER=OFF')
 } else {
-    $configureArgs += @('-DMU_PACKAGE_SYMBOLS=OFF', '-DMU_BUILD_COMMIT=local')
+    $configureArgs += @('-DMU_PACKAGE_SYMBOLS=OFF', '-DMU_BUILD_COMMIT=local', '-DMU_SKIN_FOLDER=ON')
 }
 $buildArgs = @('--build', '--preset', $Preset)
 if (-not $Tests) {

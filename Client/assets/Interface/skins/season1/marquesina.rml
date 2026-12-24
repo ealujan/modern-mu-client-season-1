@@ -1,0 +1,22 @@
+<rml>
+<head>
+    <link type="text/rcss" href="avisos.rcss"/>
+</head>
+<!-- 15. 0x46b090: the Slide.bmd banner, over the bar and as wide as it: each queue's three black strips and its text,
+     clipped at the screen's left (0x467060's mode 6), in the notice's colour and after the strips, with no alpha test. -->
+<body data-model="slides">
+<div data-for="queue : queues">
+    <div>
+        <mu-rect mode="alpha" data-attr-color="queue.aboveColor" data-style-top="queue.aboveTop + 'dp'"
+                 data-style-width="queue.aboveWidth + 'dp'" data-style-height="queue.aboveHeight + 'dp'"/>
+        <mu-rect mode="alpha" data-attr-color="queue.belowColor" data-style-top="queue.belowTop + 'dp'"
+                 data-style-width="queue.belowWidth + 'dp'" data-style-height="queue.belowHeight + 'dp'"/>
+        <mu-rect mode="alpha" data-attr-color="queue.bandColor" data-style-top="queue.bandTop + 'dp'"
+                 data-style-width="queue.bandWidth + 'dp'" data-style-height="queue.bandHeight + 'dp'"/>
+        <mu-text mode="alpha-notest" data-if="queue.textShown" data-attr-font="queue.font" data-attr-text="queue.text"
+                 data-attr-text-color="queue.color" data-attr-clip-left="queue.clipLeft"
+                 data-style-left="queue.left + 'dp'" data-style-top="queue.top + 'dp'"/>
+    </div>
+</div>
+</body>
+</rml>

@@ -27,8 +27,11 @@ TEST_F(GpuShadersTest, EveryProgramLoadsOnLavapipe)
         return;
     }
 
-    constexpr std::array programs{GpuProgram::SpriteVertex, GpuProgram::SpriteFragment, GpuProgram::ModelVertex,
-                                  GpuProgram::ModelFragment};
+    constexpr std::array programs{GpuProgram::SpriteVertex,       GpuProgram::SpriteFragment,
+                                  GpuProgram::GuiVertex,          GpuProgram::GuiFragment,
+                                  GpuProgram::ModelVertex,        GpuProgram::ModelFragment,
+                                  GpuProgram::SkinnedModelVertex, GpuProgram::FullscreenVertex,
+                                  GpuProgram::FsrEasuFragment,    GpuProgram::FsrRcasFragment};
     for (const GpuProgram program : programs)
     {
         Core::Expected<GpuShader, std::string> shader = CreateGpuShader(*device, program);

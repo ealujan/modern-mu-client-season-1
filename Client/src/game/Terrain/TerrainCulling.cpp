@@ -7,6 +7,7 @@
 #include "Render/ModelBatch.h"
 #include "Math/OriginalRotation.h"
 #include "Render/Pass3D.h"
+#include "Render/ReferenceScreen.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/SphereFrustum.h"
 
@@ -221,6 +222,18 @@ std::int32_t CullingWidthOf(std::int32_t worldWidth, const glm::ivec4& viewport,
     const double aspect = static_cast<double>(viewport.z) / static_cast<double>(viewport.w);
     const auto widened = static_cast<std::int32_t>(std::lround(static_cast<double>(referenceHeight) * aspect));
     return std::max(worldWidth, widened);
+}
+
+std::int32_t CullingWidthOf(std::int32_t worldWidth, const Render::Pass3D& pass, std::int32_t referenceHeight)
+{
+    const glm::ivec4 picture{pass.viewport.x, pass.viewport.y + pass.extendedBelow, pass.viewport.z,
+                             pass.viewport.w - pass.extendedBelow};
+    return CullingWidthOf(worldWidth, picture, referenceHeight);
+}
+
+float WidthFactorOf(std::int32_t cullingWidth)
+{
+    return Math::F32(static_cast<double>(cullingWidth) * static_cast<double>(Render::InverseOfReferenceWidth));
 }
 
 TerrainRange TerrainRangeOf(const glm::mat4& view, const Render::Camera3D& camera, float widthFactor)

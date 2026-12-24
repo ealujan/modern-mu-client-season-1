@@ -1,7 +1,9 @@
 #include "Session/MapLoad.h"
 #include "Kernel/HelperTable.h"
 
+#include "Sound/MapEnvironment.h"
 #include "Sound/SoundCatalog.h"
+#include "Audio/Playback.h"
 #include "Audio/SoundDefinition.h"
 
 #include "Core/Expected.h"
@@ -30,6 +32,7 @@
 #include "Particles/Particles.h"
 #include "Kernel/WorldObject.h"
 #include "WorldObjects/WorldObjects.h"
+#include "Terrain/FrontEndSides.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/TerrainState.h"
 #include "Assets/FaunaModels.h"
@@ -132,11 +135,11 @@ WorldObjects::ObjectScene ObjectSceneOf(Kernel::SceneId scene)
     }
 }
 
+// `random` is the CRT's rand(), or a generator of their own for objects the original does not create.
 Core::Expected<void, std::string> CreateTheObjects(std::span<const Data::Terrain::TerrainObject> records,
                                                    const char* source, Kernel::WorldMap& loaded, Maps::MapId map,
-                                                   const MapLoadContext& context)
+                                                   const MapLoadContext& context, Crt::CrtRandom& random)
 {
-    Crt::CrtRandom& random = context.random;
     WorldObjects::MapModelEffectServices services(loaded.effects, random);
     // 0x4294b0 reads byte 0x7239ec in each object of map 30 (0x42b480); no packet runs during the load.
     const std::uint8_t siegeState = context.world.CastleFlags().siegeActive ? 1 : 0;
@@ -191,7 +194,7 @@ Core::Expected<void, std::string> PrepareTheCastleSiege(Kernel::WorldMap& loaded
     std::vector<Data::Terrain::TerrainObject> spearmen;
     for (const float x : SpearmanX)
         spearmen.push_back(Data::Terrain::TerrainObject{SpearmanModel, {x, SpearmanY, SpearmanZ}, {}, 1.0f});
-    return CreateTheObjects(spearmen, "los lanceros de 0x42a760", loaded, map, context);
+    return CreateTheObjects(spearmen, "los lanceros de 0x42a760", loaded, map, context, context.random);
 }
 
 // The .att and the light the load asks for (0x61a6d0..0x61a74d and 0x61a8c0..0x61a910): the world's, except on 34 with
@@ -221,9 +224,18 @@ Core::Expected<void, std::string> LoadTheFiles(const MapLoadContext& context, Ke
         return Core::Unexpected(records.Error());
     }
     loaded.objectRecords = std::move(records).Value();
-    if (auto created = CreateTheObjects(loaded.objectRecords, "EncTerrain.obj", loaded, map, context);
+    if (auto created = CreateTheObjects(loaded.objectRecords, "EncTerrain.obj", loaded, map, context, context.random);
         !created.HasValue())
         return created;
+    // ADR 0031 decision 9: MuRet's own objects past the 4:3 sides, after the file's, with a rand() of their own so the
+    // CRT's sequence stays the original's.
+    const std::size_t firstAdded = loaded.objects.size();
+    Crt::CrtRandom addedRandom;
+    if (auto added = CreateTheObjects(Terrain::AddedObjectsOf(map), "MuRet", loaded, map, context, addedRandom);
+        !added.HasValue())
+        return added;
+    for (std::size_t index = firstAdded; index < loaded.objects.size(); ++index)
+        loaded.objects[index].addedByMuRet = true;
     return Terrain::LoadWorldTerrainSurface(context.dataRoot, folderMap, context.terrain.current, fatalMessage,
                                             names.lightName, names.reusePreviousPaths);
 }
@@ -344,6 +356,16 @@ Core::Expected<void, std::string> CreateTheKalimaWorld(Kernel::WorldMap& loaded,
     }
     return {};
 }
+// The map's echo or muffle (ADR 0037, MuRet's) and its sounds (0x616ec0's branches).
+void PrepareTheMapsAudio(Kernel::WorldState& world, Maps::MapId map)
+{
+    Audio::IPlayback* audio = world.AudioPlayback();
+    if (audio == nullptr)
+        return;
+    audio->SetEnvironment(Sound::MapEnvironment(map));
+    for (const Audio::SoundDefinition& sound : Sound::WorldSoundsForMap(map))
+        audio->RegisterSound(sound.id, sound.path);
+}
 } // namespace
 
 Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoadContext& context)
@@ -357,9 +379,7 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
     }
     context.world.CurrentMap() = Maps::MapAtWorldLoadStart(Maps::MapId{argumentMap}, context.world.CurrentMap());
     const Maps::MapId map = context.world.CurrentMap();
-    if (context.world.AudioPlayback() != nullptr)
-        for (const Audio::SoundDefinition& sound : Sound::WorldSoundsForMap(map))
-            context.world.AudioPlayback()->RegisterSound(sound.id, sound.path);
+    PrepareTheMapsAudio(context.world, map);
     const std::uint8_t crywolfState = context.world.Crywolf().state;
     const bool reusePreviousPaths = map == CrywolfMap && crywolfState > Protocol::Events::CrywolfWarState;
     Kernel::WorldMap& loaded = context.world.Map();
@@ -385,7 +405,7 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
     if (auto models = LoadTheObjectModels(map, context); !models.HasValue())
         return models;
     const std::vector<Data::Terrain::TerrainObject> specials = SpecialObjectsOf(map);
-    if (auto created = CreateTheObjects(specials, "los especiales de 0x616ec0", loaded, map, context);
+    if (auto created = CreateTheObjects(specials, "los especiales de 0x616ec0", loaded, map, context, context.random);
         !created.HasValue())
     {
         return created;

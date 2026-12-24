@@ -1,4 +1,5 @@
 #include "Events/EventsState.h"
+#include "Chat/BubblesView.h"
 #include "Network/Xor32Packet.h"
 #include "Models/IModelLibrary.h"
 #include "Scenes/GameScene.h"
@@ -90,7 +91,6 @@
 #include "support/PlayerActors.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
-#include "support/RecordingTextDrawer.h"
 #include "support/RegisteredPanel.h"
 #include "support/ScenePrinters.h"
 #include "support/SameBytes.h"
@@ -106,6 +106,7 @@
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/geometric.hpp>
 
 #include <gtest/gtest.h>
 
@@ -1028,7 +1029,7 @@ public:
     void PlaySound(std::int32_t, std::optional<glm::vec3>, bool) override {}
     void StopSound(std::int32_t, bool) override {}
     void SetEffectsVolume(std::uint8_t) override {}
-    void SetListener(glm::vec3) override {}
+    void SetListener(glm::vec3, glm::vec3) override {}
     void RegisterSound(std::int32_t id, std::string_view path) override
     {
         if (id != 0x1bd && id != 0x1be)
@@ -1063,6 +1064,54 @@ TEST_F(GameSceneDrawTest, TheCastleSpearmanReservesItsSoundsBeforePublishingTheA
     scene.Render(target.BeginFrame(std::chrono::milliseconds{1040}));
     target.Present();
     EXPECT_EQ(audio.registrations, expected);
+}
+
+// ADR 0037: where the player hears from.
+class ListenerPlayback final : public Client::Audio::IPlayback
+{
+public:
+    void PlaySound(std::int32_t, std::optional<glm::vec3>, bool) override {}
+    void StopSound(std::int32_t, bool) override {}
+    void SetEffectsVolume(std::uint8_t) override {}
+    void SetListener(glm::vec3 position, glm::vec3 forward) override
+    {
+        listeners.emplace_back(position, forward);
+    }
+    std::vector<std::pair<glm::vec3, glm::vec3>> listeners;
+};
+
+// MuRet's (the original's 3D sound was off): each draw puts the listener on the point the camera follows, here the
+// hero, facing the camera's way on the ground.
+TEST_F(GameSceneDrawTest, EachDrawPutsTheListenerOnTheHeroFacingTheCameraOnTheGround)
+{
+    constexpr std::uint8_t CellX = 96;
+    constexpr std::uint8_t CellY = 126;
+    ASSERT_NO_FATAL_FAILURE(Prepare(0, CellX, CellY));
+    ListenerPlayback audio;
+    world.AudioPlayback() = &audio;
+    GameScene scene = Scene();
+    ASSERT_TRUE(scene.Enter().HasValue());
+    Client::Tests::RecordingFrameTarget target;
+
+    for (const std::chrono::milliseconds at : {std::chrono::milliseconds{1000}, std::chrono::milliseconds{1040}})
+    {
+        scene.PrepareFrame();
+        ASSERT_FALSE(scene.HoldsTheLastFrame());
+        scene.Render(target.BeginFrame(at));
+        target.Present();
+        ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
+    }
+
+    ASSERT_EQ(audio.listeners.size(), 2U);
+    for (const auto& [position, forward] : audio.listeners)
+    {
+        EXPECT_FLOAT_EQ(position.x, (static_cast<float>(CellX) * 100.0f) + 50.0f);
+        EXPECT_FLOAT_EQ(position.y, (static_cast<float>(CellY) * 100.0f) + 50.0f);
+        EXPECT_FLOAT_EQ(forward.z, 0.0f);
+        EXPECT_NEAR(glm::length(forward), 1.0f, 1e-5f);
+    }
+    scene.Leave();
+    world.AudioPlayback() = nullptr;
 }
 
 // The first model batch holds terrain, grass and objects; the tail can add other batches.
@@ -1603,6 +1652,10 @@ TEST_F(GameSceneDrawTest, TheFrameDrawsTheChatBubblesWithTheWorldProjection)
     bubble.nameTime = 100;
     bubble.owner = HeroSlot;
     Client::Tests::RecordingFrameTarget target;
+    // Without a GUI host the scene has no document of its own to set: this port stands for it while the frame draws,
+    // and gets what the HUD hands to the bubbles' document.
+    std::vector<Client::Chat::BubbleView> shown;
+    world.States().chat.bubblePorts.show = [&shown](const Client::Chat::BubblesView& view) { shown = view.bubbles; };
 
     scene.PrepareFrame();
     scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
@@ -1612,12 +1665,11 @@ TEST_F(GameSceneDrawTest, TheFrameDrawsTheChatBubblesWithTheWorldProjection)
     // Above the hero, whom the camera leaves near the centre.
     EXPECT_GT(bubble.x, 0);
     EXPECT_GT(bubble.y, 0);
-    const std::vector<Client::Tests::RecordedText>& texts = target.Texts();
-    const auto named = std::ranges::find(texts, std::string("Tero"), &Client::Tests::RecordedText::text);
-    ASSERT_NE(named, texts.end());
-    ASSERT_TRUE(named->box.has_value());
-    EXPECT_EQ(named->x, bubble.x);
-    EXPECT_EQ(named->y, bubble.y);
+    const auto named = std::ranges::find_if(shown, [](const Client::Chat::BubbleView& one)
+                                            { return !one.lines.empty() && one.lines.front().text == "Tero"; });
+    ASSERT_NE(named, shown.end());
+    EXPECT_EQ(named->left, bubble.x);
+    EXPECT_EQ(named->lines.front().top, bubble.y);
     scene.Leave();
 }
 

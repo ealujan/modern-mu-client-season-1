@@ -47,6 +47,12 @@ enum class CullingScene : std::uint8_t
 // size, always widens to 640.
 [[nodiscard]] GAME_API std::int32_t CullingWidthOf(std::int32_t worldWidth, const glm::ivec4& viewport,
                                                    std::int32_t referenceHeight);
+// The same with the picture of `pass`: its viewport without the rows it extends below.
+[[nodiscard]] GAME_API std::int32_t CullingWidthOf(std::int32_t worldWidth, const Render::Pass3D& pass,
+                                                   std::int32_t referenceHeight);
+
+// The first argument of 0x5fbb00 for a culling width: w times 0x6ba070 (0.0015625f), 1 at 640.
+[[nodiscard]] GAME_API float WidthFactorOf(std::int32_t cullingWidth);
 
 // The trapezoid of 0x5fb570 in cells: far left, far right, near right, near left. The original's global (0x78ecbf0
 // and 0x78ecc00) is Camera::CameraState::trapezoid; the default value, the zeros of the .bss.

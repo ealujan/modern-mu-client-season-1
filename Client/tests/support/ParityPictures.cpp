@@ -22,6 +22,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "support/GlTestContext.h"
 #include "support/GpuTestContext.h"
+#include "support/PictureDifference.h"
 #include "support/TinyTrueTypeFont.h"
 
 #include <gtest/gtest.h>
@@ -31,7 +32,6 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -39,7 +39,6 @@
 #include <ios>
 #include <memory>
 #include <optional>
-#include <ostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -52,7 +51,6 @@ namespace Client::Tests
 namespace
 {
 constexpr std::size_t RgbBytes = 3;
-constexpr int ChannelRange = 255;
 // The frames' clock: any, as long as both get the same.
 constexpr auto ParityFrameClock = std::chrono::milliseconds{40};
 
@@ -76,20 +74,6 @@ constexpr unsigned AdlerHighShift = 16;
 constexpr unsigned ByteBits = 8;
 constexpr unsigned HighestByteShift = 24;
 constexpr std::uint32_t ByteMask = 0xff;
-
-// The difference of one byte of both pictures; a byte only one of them has differs by the whole range.
-int ChannelDifference(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b, std::size_t byte)
-{
-    if (byte >= a.size() && byte >= b.size())
-    {
-        return 0;
-    }
-    if (byte >= a.size() || byte >= b.size())
-    {
-        return ChannelRange;
-    }
-    return std::abs(int{a[byte]} - int{b[byte]});
-}
 
 // Skips the calling test, or fails it with the reason when `required`.
 void SkipOrFail(bool required, const char* variable, const std::string& reason)
@@ -220,38 +204,6 @@ std::string TestFileName()
 }
 } // namespace
 
-void PrintTo(const PictureDifference& difference, std::ostream* out)
-{
-    *out << difference.differingPixels << " píxeles distintos, hasta " << difference.largestChannelDifference
-         << " en un canal";
-}
-
-PictureDifference ComparePictures(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b)
-{
-    const std::size_t pixels = (std::max(a.size(), b.size()) + RgbBytes - 1) / RgbBytes;
-    PictureDifference difference;
-    for (std::size_t pixel = 0; pixel < pixels; ++pixel)
-    {
-        int largest = 0;
-        for (std::size_t byte = pixel * RgbBytes; byte < (pixel + 1) * RgbBytes; ++byte)
-        {
-            largest = std::max(largest, ChannelDifference(a, b, byte));
-        }
-        if (largest > 0)
-        {
-            ++difference.differingPixels;
-            difference.largestChannelDifference = std::max(difference.largestChannelDifference, largest);
-        }
-    }
-    return difference;
-}
-
-bool IsWithin(const PictureDifference& difference, const PictureDifference& tolerance)
-{
-    return difference.differingPixels <= tolerance.differingPixels &&
-           difference.largestChannelDifference <= tolerance.largestChannelDifference;
-}
-
 Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder)
 {
     std::filesystem::path font = folder / "minima.ttf";
@@ -260,7 +212,12 @@ Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder)
         std::ofstream file(font, std::ios::binary);
         file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     }
-    return [font = std::move(font)](const Render::ScreenLayout& layout)
+    return FontsFromFile(font);
+}
+
+Render::Frame::RasterizerFactory FontsFromFile(const std::filesystem::path& font)
+{
+    return [font](const Render::ScreenLayout& layout)
                -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
     {
         auto opened = Render::Text::FreeTypeRasterizer::Open(font, std::nullopt, layout);
@@ -270,6 +227,11 @@ Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder)
         }
         return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
     };
+}
+
+void WritePicturePng(const std::filesystem::path& file, std::span<const std::uint8_t> picture, Core::PixelSize size)
+{
+    WritePng(file, picture, size);
 }
 
 ParityTargets::ParityTargets(Core::PixelSize size) : m_size(size) {}
@@ -472,5 +434,10 @@ void ParityTargets::Close()
         }
         ADD_FAILURE() << "SDL registró mensajes de GPU (advertencias o errores):" << joined;
     }
+}
+
+std::span<const std::string> ParityTargets::BackendWarnings() const
+{
+    return m_warnings.lines;
 }
 } // namespace Client::Tests

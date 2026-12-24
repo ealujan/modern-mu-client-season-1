@@ -1,0 +1,74 @@
+# dialogs Task 1: where the dialog's 3D item stands in each state of the item's piece, at both sizes: the origin of
+# each triangle it drew (the float bits) and the rand() and the angles after it.
+case item-94-kind-1 1024x768
+origin be60cdd7 3ec1da50 c30c0000
+after rand=2d1a10c5 angles 43340000 43870000 41700000
+case item-94-kind-1 1920x1080
+origin be602709 3ec0e018 c30c0000
+after rand=2d1a10c5 angles 43340000 43870000 41700000
+case item-94-kind-5 1024x768
+origin be859448 3ea96ae5 c30c0000
+origin be859448 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-94-kind-5 1920x1080
+origin be84ed79 3ea96ae5 c30c0000
+origin be84ed79 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-96-kind-1 1024x768
+origin be859448 3ea96ae5 c30c0000
+origin be859448 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-96-kind-1 1920x1080
+origin be84ed79 3ea96ae5 c30c0000
+origin be84ed79 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-96-kind-5 1024x768
+origin be859448 3ea96ae5 c30c0000
+origin be859448 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-96-kind-5 1920x1080
+origin be84ed79 3ea96ae5 c30c0000
+origin be84ed79 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-98-kind-1 1024x768
+origin be60cdd7 3ec1da50 c30c0000
+after rand=2d1a10c5 angles 43340000 43870000 41700000
+case item-98-kind-1 1920x1080
+origin be602709 3ec0e018 c30c0000
+after rand=2d1a10c5 angles 43340000 43870000 41700000
+case item-98-kind-5 1024x768
+after rand=2d1a10c5 angles 00000000 00000000 00000000
+case item-98-kind-5 1920x1080
+after rand=2d1a10c5 angles 00000000 00000000 00000000
+case item-99-kind-1 1024x768
+origin be859448 3ea96ae5 c30c0000
+origin be859448 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-99-kind-1 1920x1080
+origin be84ed79 3ea96ae5 c30c0000
+origin be84ed79 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-99-kind-5 1024x768
+origin be859448 3ea96ae5 c30c0000
+origin be859448 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-99-kind-5 1920x1080
+origin be84ed79 3ea96ae5 c30c0000
+origin be84ed79 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-a8-kind-1 1024x768
+origin be859448 3ea96ae5 c30c0000
+origin be859448 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-a8-kind-1 1920x1080
+origin be84ed79 3ea96ae5 c30c0000
+origin be84ed79 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-a8-kind-5 1024x768
+origin be859448 3ea96ae5 c30c0000
+origin be859448 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000
+case item-a8-kind-5 1920x1080
+origin be84ed79 3ea96ae5 c30c0000
+origin be84ed79 3ea96ae5 c30c0000
+after rand=2d1a10c5 angles 43870000 c1200000 00000000

@@ -81,6 +81,17 @@ TEST(WidgetTest, OnACanvasTheMouseIsReadFromItsCorner)
     EXPECT_EQ(MouseInPixels(input, center), (Point{1439, 5}));
 }
 
+// On a grown canvas the mouse is a pixel of its smaller area: 1,024 × 768's at 1,920 × 1,080.
+TEST(WidgetTest, OnAGrownCanvasTheMouseIsAPixelOfItsArea)
+{
+    const CanvasTransform grown = ScreenLayout::For({1920, 1080}).Grown(Canvas::Center);
+    InputState input;
+    Client::Tests::MoveMouse(input, 330, 45);
+    EXPECT_EQ(MouseInPixels(input, grown), (Point{64, 32}));
+    Client::Tests::MoveMouse(input, 1900, 1079);
+    EXPECT_EQ(MouseInPixels(input, grown), (Point{1023, 767}));
+}
+
 // On the whole screen, the canvas reads as the screen does.
 TEST(WidgetTest, OnTheWholeScreenTheCanvasMouseIsTheScreens)
 {

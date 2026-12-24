@@ -54,6 +54,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <chrono>
@@ -84,9 +85,10 @@ struct PolygonOffsets
 // k = 1 for the culling width 640: the world width (0x5bb8d0) without windows, which 4:3 viewports keep.
 constexpr PolygonOffsets WorldWidthPolygon{.x = {-17.40896797f, -0.57982755f, 8.57013416f, 0.93338096f},
                                            .y = {0.57982755f, 17.40896797f, -0.93338096f, -8.57013416f}};
-// ADR 0031: 1920 x 1080 is anchored, so the culling width is lround(432 · 1920 / 972) = 853.
-constexpr PolygonOffsets WidenedPolygon{.x = {-20.20944281f, 2.22064670f, 9.84093744f, -0.33742251f},
-                                        .y = {-2.22064670f, 20.20944281f, 0.33742251f, -9.84093744f}};
+// ADR 0031: 1920 x 1080 is anchored, and its Hud stops at 2× (decision 10): the picture is 984 rows from the screen's
+// top, so the culling width is lround(432 · 1920 / 984) = 843.
+constexpr PolygonOffsets WidenedPolygon{.x = {-20.07796560f, 2.08916908f, 9.78127552f, -0.27776038f},
+                                        .y = {-2.08916908f, 20.07796560f, 0.27776038f, -9.78127552f}};
 
 struct ViewportProbe
 {
@@ -126,13 +128,13 @@ constexpr std::array<ViewportProbe, 3> Viewports{{
      77,
      "1024x768"},
     {{1920, 1080},
-     {0, 108, 1920, 972},
+     {0, 96, 1920, 984},
      1445.25f,
      244.6875f,
-     1.60561987f,
-     {-777.67115f, 1667.63582f, -1063.93672f},
+     1.62544234f,
+     {-783.08973f, 1662.20117f, -1063.94956f},
      WidenedPolygon,
-     108,
+     96,
      "1920x1080"},
 }};
 
@@ -483,6 +485,42 @@ TEST_P(GameSceneViewportTest, TheInventoryItemsGoInTheUiPassAfterTheWorld)
         EXPECT_GT(vertex.position.z, -205.0f);
         EXPECT_LT(vertex.position.z, -195.0f);
     }
+}
+
+// The render scale's mark: the world pass is the scene; the HUD and the inventory's 3D items come after it, in the
+// interface, at the window's size (MuMain's EndSceneGeometry).
+TEST_P(GameSceneViewportTest, TheGameMarksTheSceneBetweenTheWorldAndTheInterface)
+{
+    const auto& [viewport, steps, entry] = GetParam();
+    static_cast<void>(viewport);
+    static_cast<void>(entry);
+    ASSERT_NO_FATAL_FAILURE(EnterWorld());
+    ASSERT_NO_FATAL_FAILURE(StartGame());
+    ASSERT_NO_FATAL_FAILURE(RunSteps(steps));
+    m_world.Panels().inventory = 1;
+    Client::Kernel::ItemState& weapon = m_world.OwnCharacter().equipment[0];
+    weapon.id = 0x0000;
+    weapon.occupied = 1;
+
+    m_manager->Render();
+
+    ASSERT_NO_FATAL_FAILURE(ExpectCompleteFrame());
+    ASSERT_EQ(m_target.frames.size(), 1u);
+    const Client::Tests::RecordedFrame& frame = m_target.frames.front();
+    ASSERT_TRUE(frame.sceneEnd.has_value());
+    using Kind = Client::Tests::FrameEvent::Kind;
+    const auto marked = static_cast<std::ptrdiff_t>(*frame.sceneEnd);
+    const auto firstOnTop = frame.events.begin() + marked;
+    EXPECT_TRUE(std::ranges::any_of(frame.events.begin(), firstOnTop,
+                                    [](const auto& event) { return event.kind == Kind::Models; }));
+    EXPECT_TRUE(std::ranges::none_of(frame.events.begin(), firstOnTop,
+                                     [](const auto& event) { return event.kind == Kind::Text; }));
+    EXPECT_TRUE(std::ranges::none_of(firstOnTop, frame.events.end(),
+                                     [](const auto& event) { return event.kind == Kind::World; }));
+    EXPECT_TRUE(std::ranges::any_of(firstOnTop, frame.events.end(),
+                                    [](const auto& event) { return event.kind == Kind::Quad; }));
+    EXPECT_TRUE(std::ranges::any_of(firstOnTop, frame.events.end(),
+                                    [](const auto& event) { return event.kind == Kind::Models; }));
 }
 
 TEST_P(GameSceneViewportTest, TheWaitRetainsThePresentedFrameUntilTheCounterReachesThirty)

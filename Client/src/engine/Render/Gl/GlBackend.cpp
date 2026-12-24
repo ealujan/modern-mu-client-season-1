@@ -18,6 +18,7 @@
 
 #include <format>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -58,6 +59,13 @@ const std::string& GlBackend::VSyncNote() const
 {
     return m_window.VSyncError();
 }
+
+void GlBackend::SetVSync(Platform::VSyncMode vsync)
+{
+    m_window.SetVSync(vsync);
+}
+
+void GlBackend::SetSceneScale(int /*renderScalePercent*/, int /*sharpnessPercent*/) {}
 
 void GlBackend::Resize(Core::PixelSize size)
 {
@@ -107,5 +115,10 @@ Frame::FrameCounts GlBackend::TakeCounts()
     Frame::FrameCounts counts = m_frame ? m_frame->TakeCounts() : Frame::FrameCounts{};
     counts.presentTime = std::exchange(m_presentTime, Core::Duration::zero());
     return counts;
+}
+
+std::optional<std::string> GlBackend::Failure() const
+{
+    return std::nullopt;
 }
 } // namespace Client::Render::Gl

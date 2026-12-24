@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "FrontEnd/CreateCharacterWindow.h"
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelFiles.h"
 #include "Data/Textures/Sampling.h"
@@ -64,8 +65,8 @@ constexpr glm::vec3 CameraOffset{10.0f, -500.0f, 48.0f};
 constexpr glm::vec3 CameraAngles{-90.0f, 0.0f, 0.0f};
 constexpr float PreviewFieldOfView = 10.0f;
 // 410 × 335 of 640 × 480 from the box's corner.
-constexpr int PreviewWidth = 410;
-constexpr int PreviewHeight = 335;
+constexpr int PreviewWidth = CreatePreviewWidth;
+constexpr int PreviewHeight = CreatePreviewHeight;
 
 // What 0x63e460 has per class: the angles (+0x1c), the scale (+0xc) and the offset it adds to the
 // position (0x6b8bf0 in x with class 2 and 0x6b8bf8 in z with class 3).
@@ -293,8 +294,12 @@ Render::Camera3D PreviewCamera(const CreatePreview& preview)
 
 Render::ViewportRect PreviewViewport(const Ui::Rect& box, Core::PixelSize screen)
 {
-    return Render::ViewportRect{Render::Text::DesignX(box.x, screen), Render::Text::DesignY(box.y, screen),
-                                Render::Text::DesignX(PreviewWidth, screen),
-                                Render::Text::DesignY(PreviewHeight, screen)};
+    return PreviewViewportOf(Ui::Rect{.x = box.x, .y = box.y, .width = PreviewWidth, .height = PreviewHeight}, screen);
+}
+
+Render::ViewportRect PreviewViewportOf(const Ui::Rect& view, Core::PixelSize screen)
+{
+    return Render::ViewportRect{Render::Text::DesignX(view.x, screen), Render::Text::DesignY(view.y, screen),
+                                Render::Text::DesignX(view.width, screen), Render::Text::DesignY(view.height, screen)};
 }
 } // namespace Client::FrontEnd

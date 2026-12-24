@@ -1,0 +1,30 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 640dp;
+            height: 480dp;
+        }
+        mu-rect, mu-img, mu-text {
+            display: block;
+            position: absolute;
+            left: 100dp;
+            top: 50dp;
+            width: 64dp;
+            height: 48dp;
+        }
+        [mark=rechazada] {
+            mu-tint: #ff3319ff;
+        }
+        [mark=joya] {
+            mu-tint: #3399ff80;
+        }
+    </style>
+</head>
+<body data-model="marcas">
+    <mu-rect color="0 1 0 1" data-attr-mark="marca"/>
+    <mu-img src="Data/Interface/op1_stone.jpg" tint="0 1 0 1" data-attr-mark="marca"/>
+    <mu-text text="Hola" tint="0 1 0 1" data-attr-mark="marca"/>
+    <mu-text text="Hola" tint="0 1 0 1" data-attr-mark="marca" style="left: 200dp; mu-letter-size: 12;"/>
+</body>
+</rml>

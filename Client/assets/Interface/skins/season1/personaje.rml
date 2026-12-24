@@ -1,0 +1,79 @@
+<rml>
+<head>
+    <link type="text/rcss" href="personaje.rcss"/>
+</head>
+<body data-model="character">
+<!-- 18. 0x5ee2e0 and the close button of 0x5f7440, from the window's corner, in the order they draw: the order of the
+     elements is the draw's. -->
+<div id="window" mu-zone="personaje">
+    <!-- The two backgrounds, without blend. -->
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="opaque" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="opaque" uv="0 0 0.7421875 0.69140625"/>
+    <!-- The name in the colour of its PK level, then the class and the server in the same place, fading into each
+         other: their alphas come whole from the game and may pass 1. -->
+    <mu-text id="name" font="bold" background="ff141414" box="120" mode="alpha" data-attr-kind="pkLevel" data-attr-text="name"/>
+    <mu-text id="class" font="bold" background="ff141414" box="150" mode="alpha" data-attr-kind="pkLevel" data-attr-text="className"
+             data-attr-tint="'1 1 1 ' + classAlpha"/>
+    <mu-text id="server" font="bold" background="ff141414" box="150" mode="alpha" data-attr-kind="pkLevel" data-attr-text="server"
+             data-attr-tint="'1 1 1 ' + serverAlpha"/>
+    <!-- The stats' backgrounds, every 60; the sixth, the Dark Lord's. -->
+    <mu-img id="stat-back-0" class="stat-back" src="Data/Interface/Level_box.jpg" mode="alpha"
+            uv="0 0 0.5859375 0.65625"/>
+    <mu-img id="stat-back-1" class="stat-back" src="Data/Interface/Level_box.jpg" mode="alpha"
+            uv="0 0 0.5859375 0.65625"/>
+    <mu-img id="stat-back-2" class="stat-back" src="Data/Interface/Level_box.jpg" mode="alpha"
+            uv="0 0 0.5859375 0.65625"/>
+    <mu-img id="stat-back-3" class="stat-back" src="Data/Interface/Level_box.jpg" mode="alpha"
+            uv="0 0 0.5859375 0.65625"/>
+    <mu-img id="stat-back-4" class="stat-back" src="Data/Interface/Level_box.jpg" mode="alpha"
+            uv="0 0 0.5859375 0.65625"/>
+    <mu-img id="stat-back-5" class="stat-back" data-if="darkLord" src="Data/Interface/Level_box.jpg" mode="alpha"
+            uv="0 0 0.5859375 0.65625"/>
+    <!-- The level, the experience and the points line. -->
+    <mu-text id="level" font="bold" text-color="ffe6e6e6" background="00000000" box="82" mode="alpha" data-attr-text="level"/>
+    <mu-text id="experience" font="normal" text-color="ffffffff" background="80000000" left-box="145" mode="alpha" data-attr-text="experience"/>
+    <mu-text id="points-line" font="bold" text-color="ffff9664" background="80000000" left-box="130" mode="alpha" data-attr-text="pointsLine"/>
+    <!-- Strength, agility and their lines. -->
+    <mu-text class="stat" id="strength" font="bold" background="00000000" box="70" mode="alpha" data-attr-kind="stat0Kind" data-attr-text="stat0"/>
+    <mu-text class="line" id="damage" font="normal" background="80000000" left-box="130" mode="alpha" data-attr-kind="damageKind" data-attr-text="damage"/>
+    <mu-text class="stat" id="agility" font="bold" background="00000000" box="70" mode="alpha" data-attr-kind="stat1Kind" data-attr-text="stat1"/>
+    <mu-text class="line" id="defense" font="normal" text-color="ffffffff" background="80000000" left-box="130" mode="alpha" data-attr-text="defense"/>
+    <mu-text class="line" id="speed" font="normal" text-color="ffffffff" background="80000000" left-box="130" mode="alpha" data-attr-text="speed"/>
+    <!-- Vitality, energy and their lines; the magic and the skill damage, only with a text. -->
+    <mu-text class="stat" id="vitality" font="bold" background="00000000" box="70" mode="alpha" data-attr-kind="stat2Kind" data-attr-text="stat2"/>
+    <mu-text class="line" id="life" font="normal" text-color="ffffffff" background="80000000" left-box="130" mode="alpha" data-attr-text="life"/>
+    <mu-text class="stat" id="energy" font="bold" background="00000000" box="70" mode="alpha" data-attr-kind="stat3Kind" data-attr-text="stat3"/>
+    <mu-text class="line" id="mana" font="normal" text-color="ffffffff" background="80000000" left-box="130" mode="alpha" data-attr-text="mana"/>
+    <mu-text class="line" id="magic" font="normal" text-color="ffffffff" background="80000000" left-box="130" mode="alpha" data-attr-text="magic" data-if="magic != ''"/>
+    <mu-text class="line" id="skill-damage" font="normal" text-color="ffffffff" background="80000000" left-box="130" mode="alpha" data-attr-text="skillDamage" data-if="skillDamage != ''"
+             data-class-lower="skillDamageLower"/>
+    <!-- With points to distribute: the banner and a button by stat, the pressed one in its other art. -->
+    <mu-text id="points" font="bold" text-color="ff000000" background="ffc86e1e" box="80" mode="alpha" data-if="pointsShown" data-attr-text="points"/>
+    <div id="points-buttons" data-if="pointsShown">
+        <mu-img id="point-0" class="point" mode="alpha" uv="0 0 0.75 0.75"
+                data-attr-src="pressed0 == 'apretado' ? 'Data/Interface/level_02.jpg' : 'Data/Interface/level_01.jpg'"/>
+        <mu-img id="point-1" class="point" mode="alpha" uv="0 0 0.75 0.75"
+                data-attr-src="pressed1 == 'apretado' ? 'Data/Interface/level_02.jpg' : 'Data/Interface/level_01.jpg'"/>
+        <mu-img id="point-2" class="point" mode="alpha" uv="0 0 0.75 0.75"
+                data-attr-src="pressed2 == 'apretado' ? 'Data/Interface/level_02.jpg' : 'Data/Interface/level_01.jpg'"/>
+        <mu-img id="point-3" class="point" mode="alpha" uv="0 0 0.75 0.75"
+                data-attr-src="pressed3 == 'apretado' ? 'Data/Interface/level_02.jpg' : 'Data/Interface/level_01.jpg'"/>
+        <mu-img id="point-4" class="point" data-if="darkLord" mode="alpha" uv="0 0 0.75 0.75"
+                data-attr-src="pressed4 == 'apretado' ? 'Data/Interface/level_02.jpg' : 'Data/Interface/level_01.jpg'"/>
+    </div>
+    <!-- The bars' letters and the Dark Lord's command. -->
+    <mu-text id="letters" font="normal" text-color="ffff9664" background="80000000" box="84" mode="alpha" data-attr-text="letters"/>
+    <mu-text class="stat" id="command" font="bold" background="00000000" box="70" mode="alpha" data-if="darkLord" data-attr-kind="stat4Kind" data-attr-text="stat4"/>
+    <!-- The close button, with its help over it. -->
+    <mu-img id="close" src="Data/Interface/exit_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+    <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+    <!-- Where the game clicks, from the window's corner: the five stat buttons and the close button. -->
+    <div id="point-zone-0" mu-zone="punto" mu-zone-index="0"></div>
+    <div id="point-zone-1" mu-zone="punto" mu-zone-index="1"></div>
+    <div id="point-zone-2" mu-zone="punto" mu-zone-index="2"></div>
+    <div id="point-zone-3" mu-zone="punto" mu-zone-index="3"></div>
+    <div id="point-zone-4" mu-zone="punto" mu-zone-index="4"></div>
+    <div id="close-zone" mu-zone="cerrar"></div>
+</div>
+</body>
+</rml>

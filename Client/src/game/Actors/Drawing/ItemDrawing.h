@@ -38,6 +38,7 @@ struct ClothWorld;
 namespace Client::Actors::Drawing
 {
 class CharacterCloth;
+class PosePalette;
 
 // 0x60b3d0: body and options on the bones and meshes the caller published, without posing again.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
@@ -68,6 +69,8 @@ struct ItemPartOwner
     Models::ClothWorld* clothWorld = nullptr;
     // Whose share of the five steps each part's cloth frame takes (ADR 0030); without it, the original's.
     const Kernel::StepTime* time = nullptr;
+    // The palette of `bones` that the parts drawn as skinned draws share; without it, each part adds its own.
+    PosePalette* palette = nullptr;
 };
 
 struct ItemPart

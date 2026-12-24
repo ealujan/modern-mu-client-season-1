@@ -10,10 +10,14 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
 #include "Diagnostics/CrashReporter.h"
+#include "Gui/GuiDevTools.h"
+#include "Gui/GuiHost.h"
 #include "Crt/CrtRandom.h"
 #include "Input/Key.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/ScreenLayout.h"
 #include "Scenes/CharacterSelectScene.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Chat/GameMessages.h"
@@ -38,6 +42,7 @@
 #include "Tables/TablesState.h"
 #include "Ui/SlideBanner.h"
 #include "Ui/ChatInput.h"
+#include "Ui/GameKeys.h"
 #include "Quests/QuestState.h"
 #include "Ui/GameUiState.h"
 
@@ -161,12 +166,17 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .clipboard = devices.clipboard,
                 .states = &m_states,
                 .savedAccount = m_options.savedAccount,
-                .stageProfile = devices.stageProfile},
+                .autoEnter = m_options.autoEnter,
+                .stageProfile = devices.stageProfile,
+                .gui = devices.gui,
+                .settings = devices.settings},
       m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock, *this, devices.log)
 {
     m_world.LendEffectSpawner(m_effectSpawner);
     m_world.LendStepTime(m_time);
     m_world.GameUi().barDragons = m_options.barDragons;
+    m_world.GameUi().volume = m_options.volume;
+    m_world.GameUi().glowDetail = m_options.itemGlow;
     AttachTheAudio();
     KeepTheTables(data);
     // 0x4bada2..0x4bade0: the angle table, once, with WinMain's CRT.
@@ -373,6 +383,53 @@ void GameClient::BeforeSceneFrame(Core::Duration now)
 {
     const float worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(now).count());
     Actors::Drawing::UpdateGameItemGlowPulse(m_world.States().itemRender, worldClock);
+    StepTheInterface();
+}
+
+void GameClient::FollowTheScreenLayout()
+{
+    if (m_devices.gui == nullptr || !m_devices.screen)
+    {
+        return;
+    }
+    const Core::PixelSize screen = m_devices.screen();
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    if (layout != m_guiLayout)
+    {
+        m_guiLayout = layout;
+        m_devices.gui->Resize(screen);
+    }
+}
+
+void GameClient::StepTheInterface()
+{
+    FollowTheScreenLayout();
+    if (m_devices.gui != nullptr)
+    {
+        m_devices.gui->Update();
+    }
+    if (m_devices.guiTools != nullptr)
+    {
+        m_devices.guiTools->Poll();
+    }
+}
+
+void GameClient::StepTheSkinKeys()
+{
+    if (m_devices.guiTools == nullptr)
+    {
+        return;
+    }
+    const Input::InputState& input = m_devices.input;
+    if (input.TakePress(Input::Key::F12))
+    {
+        m_devices.guiTools->ToggleDebugger();
+    }
+    // R's latch (0x553520), so the repair key, R alone (GameUi), does not see this press.
+    if (input.IsDown(Input::Key::Ctrl) && Ui::KeyEdge(m_world.GameUi(), input, Ui::Letter('R')))
+    {
+        m_devices.guiTools->ReloadAll();
+    }
 }
 
 void GameClient::AfterSceneFrame(Core::Duration now)
@@ -391,6 +448,9 @@ void GameClient::AfterSceneFrame(Core::Duration now)
 void GameClient::BeforeSceneStep()
 {
     m_time.Advance();
+    // Before the step reads the mouse: the windows already on the new layout.
+    FollowTheScreenLayout();
+    StepTheSkinKeys();
 }
 
 // 0x637cf3 and 0x637cf8: the message clocks, and 0x637cfd: Print Screen, after the step of every scene.

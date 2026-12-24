@@ -2,10 +2,14 @@
 
 #include "Core/Expected.h"
 #include "Core/Log.h"
+#include "Math/HalfLifeMath.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/Gl/GlBonePalettes.h"
 #include "Render/Gl/GlConventions.h"
 #include "Render/Gl/GlName.h"
 #include "Render/Gl/GlShader.h"
+#include "Render/Gl/GlSkinnedMeshes.h"
+#include "Render/Gl/GlSkinnedModelProgram.h"
 #include "Render/Gl/GlTexture.h"
 #include "Render/Gl/Shaders.h"
 #include "Render/Gl/TextureTable.h"
@@ -14,14 +18,17 @@
 #include "Render/ModelFog.h"
 #include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/PaletteRows.h"
 #include "Render/TextureEnvMode.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float3.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 #include <cstddef>
 #include <initializer_list>
 #include <optional>
+#include <span>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -53,16 +60,36 @@ void DescribeVertices(const Platform::Sdl::GlFunctions& gl)
                            BufferOffset(offsetof(Render::ModelVertex, color)));
     gl.enableVertexAttribArray(ModelColorLocation);
 }
+
+// The matrix and the eye depth of a coordinate space. Q-C391: eye |z| also in orthographic, where clip.w is always 1.
+// GLM indexes column/row; the Eye pass already has the view applied to its vertices.
+GlModelDrawUniforms ViewOf(const Pass3D& pass, ModelCoordinateSpace space)
+{
+    GlModelDrawUniforms view;
+    if (space == ModelCoordinateSpace::Eye)
+    {
+        view.viewProjection = pass.projection;
+        view.eyeDepthAxis = {0.0f, 0.0f, 1.0f};
+        view.eyeDepthOffset = 0.0f;
+        return view;
+    }
+    view.viewProjection = pass.projection * pass.view;
+    view.eyeDepthAxis = {pass.view[0][2], pass.view[1][2], pass.view[2][2]};
+    view.eyeDepthOffset = pass.view[3][2];
+    return view;
+}
 } // namespace
 
 GlModelRenderer::GlModelRenderer(const Platform::Sdl::GlFunctions& gl, GlShader shader, GlName vertexArray,
-                                 GlName vertexBuffer, Uniforms uniforms)
+                                 GlName vertexBuffer, Uniforms uniforms,
+                                 Core::Expected<GlSkinnedModelProgram, std::string> skinned)
     : m_gl(&gl), m_shader(std::move(shader)), m_vertexArray(std::move(vertexArray)),
-      m_vertexBuffer(std::move(vertexBuffer)), m_uniforms(uniforms)
+      m_vertexBuffer(std::move(vertexBuffer)), m_uniforms(uniforms), m_skinned(std::move(skinned))
 {
 }
 
-Core::Expected<GlModelRenderer, std::string> GlModelRenderer::Create(const Platform::Sdl::GlFunctions& gl)
+Core::Expected<GlModelRenderer, std::string> GlModelRenderer::Create(const Platform::Sdl::GlFunctions& gl,
+                                                                     const GlSkinnedProgramMaker& makeSkinned)
 {
     Core::Expected<GlShader, std::string> shader = CreateDrawingProgram(gl, ModelVertexShader, ModelFragmentShader);
     if (!shader.HasValue())
@@ -95,13 +122,25 @@ Core::Expected<GlModelRenderer, std::string> GlModelRenderer::Create(const Platf
         }
     }
 
+    Core::Expected<GlSkinnedModelProgram, std::string> skinned = makeSkinned(gl);
     GlName vertexArray = GenVertexArray(gl);
     GlName vertexBuffer = GenBuffer(gl);
     gl.bindVertexArray(vertexArray.Get());
     gl.bindBuffer(GL_ARRAY_BUFFER, vertexBuffer.Get());
     DescribeVertices(gl);
     gl.bindVertexArray(0);
-    return GlModelRenderer(gl, std::move(shader).Value(), std::move(vertexArray), std::move(vertexBuffer), uniforms);
+    return GlModelRenderer(gl, std::move(shader).Value(), std::move(vertexArray), std::move(vertexBuffer), uniforms,
+                           std::move(skinned));
+}
+
+bool GlModelRenderer::CanSkin() const
+{
+    return m_skinned.HasValue();
+}
+
+const std::string& GlModelRenderer::SkinnedProgramError() const
+{
+    return m_skinned.Error();
 }
 
 const GlTexture* GlModelRenderer::FindTheTexture(const ModelDrawState& state, const TextureTable& textures,
@@ -129,10 +168,31 @@ void GlModelRenderer::BindTheTexture(bool texture2d, const GlTexture* texture) c
 
 void GlModelRenderer::Draw(const ModelBatch& batch, const TextureTable& textures, Core::Log& log)
 {
+    DrawCommands(batch, textures, nullptr, log);
+}
+
+void GlModelRenderer::Draw(const ModelBatch& batch, const TextureTable& textures, const GlSkinnedMeshes& meshes,
+                           const GlBonePalettes& palettes, Core::Log& log)
+{
+    const SkinnedSources sources{.meshes = &meshes, .palettes = &palettes};
+    DrawCommands(batch, textures, &sources, log);
+}
+
+void GlModelRenderer::DrawCommands(const ModelBatch& batch, const TextureTable& textures, const SkinnedSources* sources,
+                                   Core::Log& log)
+{
     BeginPass(batch);
     auto space = ModelCoordinateSpace::World;
     for (const ModelDrawCommand& command : batch.Commands())
     {
+        // Its corners are not in the batch: never read as vertices, it is skinned or left out.
+        if (command.skinned.has_value())
+        {
+            if (sources != nullptr && CanSkin())
+                DrawSkinned(batch, command, textures, *sources, log);
+            continue;
+        }
+        UseModelProgram();
         if (command.operation == ModelStateOperation::Fog)
         {
             SetFog(command.fog);
@@ -167,6 +227,45 @@ void GlModelRenderer::Draw(const ModelBatch& batch, const TextureTable& textures
         m_gl->drawArrays(GL_TRIANGLES, static_cast<GLint>(command.firstVertex),
                          static_cast<GLsizei>(command.vertexCount));
     }
+    UseModelProgram();
+}
+
+// The model program's state for the draw, as the loop above sets it, given to the skinned program instead. Only the
+// GL state (blend, culling, depth, the bound texture) is shared by both programs.
+void GlModelRenderer::DrawSkinned(const ModelBatch& batch, const ModelDrawCommand& command,
+                                  const TextureTable& textures, const SkinnedSources& sources, Core::Log& log)
+{
+    const SkinnedDraw& draw = *command.skinned;
+    const GLuint vertexArray = sources.meshes->VertexArray(draw.key);
+    const std::optional<std::size_t> bonesNeeded = sources.meshes->BonesNeeded(draw.key);
+    const std::span<const Math::BoneTransform> palette = batch.Palette(draw.palette);
+    if (vertexArray == 0 || !bonesNeeded.has_value() || palette.empty() || palette.size() < *bonesNeeded)
+        return;
+    const GlTexture* texture = FindTheTexture(command.state, textures, log);
+    const ModelDrawSwitches switches = SwitchesOf(command);
+    SetDrawState(command.state.blend, switches);
+    if (texture != nullptr)
+        m_gl->bindTexture(GL_TEXTURE_2D, texture->Name());
+    if (!m_skinnedProgramCurrent)
+    {
+        m_skinned.Value().Use(*sources.palettes);
+        m_skinnedProgramCurrent = true;
+    }
+    GlModelDrawUniforms model = ViewOf(batch.Pass(), command.state.space);
+    model.textured = texture != nullptr && switches.texture2d;
+    model.alphaTest = switches.alphaTest;
+    model.textureAdd = switches.textureAdd;
+    model.fog = command.fog;
+    m_skinned.Value().Draw(model, draw, FirstPaletteRow(batch, palette), vertexArray, command.vertexCount);
+}
+
+void GlModelRenderer::UseModelProgram()
+{
+    if (!m_skinnedProgramCurrent)
+        return;
+    m_gl->useProgram(m_shader.Program());
+    m_gl->bindVertexArray(m_vertexArray.Get());
+    m_skinnedProgramCurrent = false;
 }
 
 // Matrices/VBO of each batch. Only the 620db0 pass resets the material; 6213e0 and the flushes do not.
@@ -199,20 +298,12 @@ void GlModelRenderer::BeginPass(const ModelBatch& batch) const
 
 void GlModelRenderer::SetViewProjection(const ModelBatch& batch, ModelCoordinateSpace space) const
 {
-    const Pass3D& pass = batch.Pass();
-    const glm::mat4 matrix = space == ModelCoordinateSpace::Eye ? pass.projection : pass.projection * pass.view;
+    const GlModelDrawUniforms view = ViewOf(batch.Pass(), space);
     // GL_FALSE: GLM is column-major. The space belongs to the command, even in World/Eye/World.
-    m_gl->uniformMatrix4fv(m_uniforms.viewProjection, 1, GL_FALSE, glm::value_ptr(matrix));
-    // Q-C391: eye |z| also in orthographic, where clip.w is always 1.
-    // GLM indexes column/row; the Eye pass already has the view applied to its vertices.
-    if (space == ModelCoordinateSpace::Eye)
-    {
-        m_gl->uniform3f(m_uniforms.eyeDepthAxis, 0.0f, 0.0f, 1.0f);
-        m_gl->uniform1f(m_uniforms.eyeDepthOffset, 0.0f);
-        return;
-    }
-    m_gl->uniform3f(m_uniforms.eyeDepthAxis, pass.view[0][2], pass.view[1][2], pass.view[2][2]);
-    m_gl->uniform1f(m_uniforms.eyeDepthOffset, pass.view[3][2]);
+    m_gl->uniformMatrix4fv(m_uniforms.viewProjection, 1, GL_FALSE, glm::value_ptr(view.viewProjection));
+    const glm::vec3& axis = view.eyeDepthAxis;
+    m_gl->uniform3f(m_uniforms.eyeDepthAxis, axis.x, axis.y, axis.z);
+    m_gl->uniform1f(m_uniforms.eyeDepthOffset, view.eyeDepthOffset);
 }
 
 // glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE) and glFog (0x42b0a0) or glDisable(GL_FOG): the command carries both,

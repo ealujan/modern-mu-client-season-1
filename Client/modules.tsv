@@ -6,7 +6,7 @@ engine/Crypto	engine	1	engine/Crypto/**	*layer<1	SimpleModulus and its key file,
 engine/Diagnostics	engine	1	engine/Diagnostics/**	*layer<1	the crash reporter's port and settings (the Crashpad adapter is app/CrashReports); the profiler's zones, which Network and Render also use
 engine/Input	engine	2	engine/Input/**	*layer<2	keyboard and mouse per frame, without SDL
 engine/Audio	engine	2	engine/Audio/**	*layer<2	plays effects and music with 3D position; does not know which sounds MU has
-engine/Audio/Sdl	engine	3	engine/Audio/Sdl/**	*layer<3	the SDL3_mixer backend of Audio (SdlAudio); the library Audio (ADR 0028)
+engine/Audio/Miniaudio	engine	3	engine/Audio/Miniaudio/**	*layer<3	the miniaudio backend of Audio, played on SDL's device (MiniaudioAudio); the library Audio (ADR 0028, 0037)
 engine/Network	engine	2	engine/Network/**	*layer<2	socket, packet framing, Connection, the obfuscation contract
 engine/Data	engine	2	engine/Data/**	*layer<2	the Data formats: BMD, OZJ, OZT, JPEG, terrain, the table reader
 engine/Platform	engine	3	engine/Platform/**	*layer<3	the window's contracts without SDL: WindowState, Resolution, VSyncMode, IClipboard
@@ -17,6 +17,7 @@ engine/Render	engine	4	engine/Render/**	*layer<4	SpriteBatch, ModelBatch, text, 
 engine/Render/Gl	engine	5	engine/Render/Gl/**	*layer<5	the OpenGL backend of Render; the library OpenGL (ADR 0028)
 engine/Render/Gpu	engine	5	engine/Render/Gpu/**	*layer<5	SDL3's GPU API: the GPU backend of Render; the library Gpu (ADR 0034)
 engine/Models	engine	5	engine/Models/**	*layer<5	skeleton, pose, animation, skinning, cloth, IModelLibrary
+engine/Gui	engine	5	engine/Gui/**	*layer<5	RmlUi: the skins' documents, their drawing and input; private to Engine (ADR 0036)
 game/Protocol	game	6	Protocol/**	*layer<6	packet layouts and writers, per module
 game/Tables	game	6	game/Tables/**	*layer<6	MU's tables: items, sets, skills, quests, gates, texts, NPC names; the item groups, codes and models
 game/Maps	game	6	game/Maps/**	*layer<6	named map ids and predicates, each map folder
@@ -70,6 +71,7 @@ game/Effects	game	9		*layer<9;game/Actors;game/Particles	model effects
 game/Hud	game	9		*layer<9;game/Actors;game/CastleSiege;game/ChaosMix;game/Chat;game/Combat;game/Events;game/Events/Crywolf;game/FrontEnd;game/Guild;game/Items;game/Messenger;game/Movement;game/Npc;game/Party;game/PersonalShop;game/Pets;game/PetTrainer;game/Player;game/Quests;game/Social;game/Tooltips;game/Warehouse	the HUD and its dialogs
 game/FrontEnd	game	9		*layer<9;game/Actors;game/ChaosMix;game/Combat;game/Effects;game/Events;game/Guild;game/Joints;game/Particles;game/Pets;game/WorldObjects	login, server list, character selection and creation
 game/Session	game	10		*layer<10	connection to the servers, keepalive, the opcode table and routing
+game/Gui	game	10		*layer<10	view models and intents bound to skin documents (game side of engine/Gui)
 game/Scenes	game	11		*layer<11	the frame scripts: Login, Selection, Loading, Game; SceneManager
 app	app	12	app/**	*layer<12	main.cpp and App: config, command line, loop, the composition root
 editor/Document	editor	12	editor/Document/**	*layer<12;editor/ServerData	the install being edited: worlds, spawns, gates; commands and undo

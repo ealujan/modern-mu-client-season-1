@@ -151,7 +151,8 @@ protected:
         Draw();
         ASSERT_EQ(m_target.frames.size(), before + 1);
         EXPECT_TRUE(m_target.frames[before].presented);
-        EXPECT_EQ(m_target.frames[before].events.size(), 4u); // Real mosaic just emitted.
+        // The mosaic is the world loading document's (test_loading_views); this scene has no host.
+        EXPECT_TRUE(m_target.frames[before].events.empty());
         Step();
         ASSERT_EQ(m_manager->Current(), Client::Kernel::SceneId::Game);
         Step(); // GameScene asks for F303 from its first step, with the wait still active.

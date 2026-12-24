@@ -6,11 +6,15 @@
 #include "Diagnostics/Profiler.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/Gl/GlBonePalettes.h"
+#include "Render/Gl/GlGuiRenderer.h"
 #include "Render/Gl/GlModelRenderer.h"
+#include "Render/Gl/GlSkinnedMeshes.h"
 #include "Render/Gl/GlSpriteRenderer.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/SkinnedDraws.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Frame/FrameCounts.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -31,23 +35,32 @@ namespace Client::Render::Gl
 {
 Core::Expected<std::unique_ptr<GlFrameTarget>, std::string>
 GlFrameTarget::Create(const Platform::Sdl::GlFunctions& gl, TextureTable& textures, Frame::RasterizerFactory fonts,
-                      std::function<Core::PixelSize()> screen, std::function<void()> present, Core::Log& log)
+                      std::function<Core::PixelSize()> screen, std::function<void()> present, Core::Log& log,
+                      const GlSkinningOptions& skinning)
 {
     auto renderer = GlSpriteRenderer::Create(gl);
     if (!renderer.HasValue())
     {
         return Core::Unexpected(renderer.Error());
     }
-    auto models = GlModelRenderer::Create(gl);
+    auto gui = GlGuiRenderer::Create(gl);
+    if (!gui.HasValue())
+    {
+        return Core::Unexpected(gui.Error());
+    }
+    auto models = GlModelRenderer::Create(gl, skinning.makeProgram);
     if (!models.HasValue())
     {
         return Core::Unexpected(models.Error());
     }
+    if (!models.Value().CanSkin())
+        log.Warning("OpenGL dibuja los modelos animados expandidos en la CPU: {}",
+                    models.Value().SkinnedProgramError());
     const Core::PixelSize first = screen();
     // The constructor is private: make_unique cannot reach it.
-    std::unique_ptr<GlFrameTarget> target(new GlFrameTarget(gl, textures, std::move(renderer).Value(),
-                                                            std::move(models).Value(), std::move(screen),
-                                                            std::move(present), log));
+    std::unique_ptr<GlFrameTarget> target(
+        new GlFrameTarget(gl, textures, std::move(renderer).Value(), std::move(gui).Value(), std::move(models).Value(),
+                          std::move(screen), std::move(present), log, skinning.largestPaletteBytes));
     auto text = Frame::SceneText::Create(textures, target->m_sprites, std::move(fonts), first, log);
     if (!text.HasValue())
     {
@@ -58,9 +71,10 @@ GlFrameTarget::Create(const Platform::Sdl::GlFunctions& gl, TextureTable& textur
 }
 
 GlFrameTarget::GlFrameTarget(const Platform::Sdl::GlFunctions& gl, TextureTable& textures, GlSpriteRenderer renderer,
-                             GlModelRenderer models, std::function<Core::PixelSize()> screen,
-                             std::function<void()> present, Core::Log& log)
-    : m_gl(&gl), m_textures(textures), m_renderer(std::move(renderer)), m_modelRenderer(std::move(models)),
+                             GlGuiRenderer gui, GlModelRenderer models, std::function<Core::PixelSize()> screen,
+                             std::function<void()> present, Core::Log& log, std::size_t largestPaletteBytes)
+    : m_gl(&gl), m_textures(textures), m_renderer(std::move(renderer)), m_guiRenderer(std::move(gui)),
+      m_modelRenderer(std::move(models)), m_skinnedMeshes(gl), m_palettes(gl, largestPaletteBytes),
       m_screen(std::move(screen)), m_present(std::move(present)), m_log(log)
 {
 }
@@ -83,6 +97,8 @@ Frame::SceneCanvas& GlFrameTarget::BeginFrame(Core::Duration frameClock)
     // A frame that never reached Present or Discard is dropped, not left open.
     EndGpuQuery(false);
     BeginGpuQuery();
+    ++m_frame;
+    m_skinnedMeshes.DropUnused(m_frame);
     const Core::PixelSize screen = m_screen();
     m_text->FollowScreenLayout(screen);
     m_gl->clearColor(m_background.x, m_background.y, m_background.z, 1.0f);
@@ -97,8 +113,11 @@ Frame::SceneCanvas& GlFrameTarget::BeginFrame(Core::Duration frameClock)
                                         .text = m_text->Drawer(),
                                         .world = m_world,
                                         .models = m_models,
+                                        .gui = m_gui,
                                         .flushSprites = [this] { FlushSprites(); },
                                         .flushModels = [this] { FlushModels(); },
+                                        .flushGui = [this] { FlushGui(); },
+                                        .endScene = [] {},
                                         .screen = screen,
                                         .frameClock = frameClock});
     return *m_canvas;
@@ -144,6 +163,11 @@ Frame::FrameCounts GlFrameTarget::TakeCounts()
 {
     m_presented = Frame::FrameCounts{};
     return std::exchange(m_counts, Frame::FrameCounts{});
+}
+
+const GlSkinnedMeshes& GlFrameTarget::SkinnedMeshes() const
+{
+    return m_skinnedMeshes;
 }
 
 void GlFrameTarget::BeginGpuQuery()
@@ -219,16 +243,50 @@ void GlFrameTarget::FlushSprites()
     m_sprites.Restart();
 }
 
+// Without the skinned program, which Create logged, every flush expands its skinned draws.
+const ModelBatch& GlFrameTarget::ModelsToDraw()
+{
+    if (m_models.SkinnedDrawCount() == 0)
+        return m_models;
+    if (m_modelRenderer.CanSkin())
+    {
+        auto prepared = PrepareSkinning();
+        if (prepared.HasValue())
+            return m_models;
+        if (!std::exchange(m_expandedOnTheCpu, true))
+            m_log.Warning("los modelos animados que no entran en OpenGL se dibujan expandidos en la CPU: {}",
+                          prepared.Error());
+    }
+    ExpandSkinnedDraws(m_models, m_expandedModels);
+    return m_expandedModels;
+}
+
+Core::Expected<void, std::string> GlFrameTarget::PrepareSkinning()
+{
+    if (auto sent = m_palettes.Upload(m_models.PaletteBones()); !sent.HasValue())
+        return sent;
+    return m_skinnedMeshes.Prepare(m_models, m_frame);
+}
+
+void GlFrameTarget::FlushGui()
+{
+    m_guiRenderer.Draw(m_gui, m_textures, m_screen());
+    m_gui.ClearCommands();
+}
+
 void GlFrameTarget::FlushModels()
 {
     MU_PROFILE_ZONE("FlushModels");
     if (m_models.InitializesMaterial() || !m_models.Commands().empty())
     {
-        m_modelRenderer.Draw(m_models, m_textures, m_log);
+        const ModelBatch& drawn = ModelsToDraw();
+        m_modelRenderer.Draw(drawn, m_textures, m_skinnedMeshes, m_palettes, m_log);
         ++m_counts.modelFlushes;
-        m_counts.modelVertices += m_models.Vertices().size();
+        m_counts.modelVertices += drawn.Vertices().size();
         m_counts.modelDraws += static_cast<std::uint64_t>(
-            std::ranges::count(m_models.Commands(), ModelStateOperation::Draw, &ModelDrawCommand::operation));
+            std::ranges::count(drawn.Commands(), ModelStateOperation::Draw, &ModelDrawCommand::operation));
+        m_counts.skinnedDraws += m_models.SkinnedDrawCount();
+        m_counts.paletteBytes += m_models.PaletteBones().size_bytes();
     }
     const auto state = m_models.State();
     m_models.Begin(m_models.Pass(), false);

@@ -59,16 +59,16 @@ TEST(ExtendedProjection, TheRectangleOverloadIsTheOriginalPass)
     EXPECT_EQ(scaled.extendedBelow, 0);
 }
 
-// A point on row 500 of the 972 the original pass draws lands on row 500 of the 1080 the extended one draws, and on
-// the same column.
+// A point on row 500 of the 984 the pass on the 1080p Hud draws (2x, from the screen's top: decision 10) lands on row
+// 500 of the 1080 the extended one draws, and on the same column.
 TEST(ExtendedProjection, TheTopRowsKeepTheirPicture)
 {
     const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide1920);
-    const Pass3D original = Client::Render::MakePass3D(Wide1920, glm::ivec4(0, 108, 1920, 972), 0, LorenciaCamera());
+    const Pass3D original = Client::Render::MakePass3D(Wide1920, glm::ivec4(0, 96, 1920, 984), 0, LorenciaCamera());
     const Pass3D extended = Client::Render::MakePass3D(Wide1920, layout.WorldViewport(GameWorld),
                                                        layout.WorldExtensionBelow(GameWorld), LorenciaCamera());
     ASSERT_EQ(extended.viewport, glm::ivec4(0, 0, 1920, 1080));
-    ASSERT_EQ(extended.extendedBelow, 108);
+    ASSERT_EQ(extended.extendedBelow, 96);
     const auto [origin, end] = original.RayThrough(700.0f, 540.0f);
     const glm::vec3 point = origin + ((end - origin) * 0.3f);
     const std::optional<glm::vec2> before = original.Project(point);
@@ -83,11 +83,11 @@ TEST(ExtendedProjection, TheTopRowsKeepTheirPicture)
 TEST(ExtendedProjection, TheRayThroughThePictureCenterIsTheOriginals)
 {
     const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide1920);
-    const Pass3D original = Client::Render::MakePass3D(Wide1920, glm::ivec4(0, 108, 1920, 972), 0, LorenciaCamera());
+    const Pass3D original = Client::Render::MakePass3D(Wide1920, glm::ivec4(0, 96, 1920, 984), 0, LorenciaCamera());
     const Pass3D extended = Client::Render::MakePass3D(Wide1920, layout.WorldViewport(GameWorld),
                                                        layout.WorldExtensionBelow(GameWorld), LorenciaCamera());
-    const auto [originBefore, endBefore] = original.RayThrough(960.0f, 486.0f);
-    const auto [originAfter, endAfter] = extended.RayThrough(960.0f, 486.0f);
+    const auto [originBefore, endBefore] = original.RayThrough(960.0f, 492.0f);
+    const auto [originAfter, endAfter] = extended.RayThrough(960.0f, 492.0f);
     EXPECT_NEAR(endAfter.x, endBefore.x, 0.05f);
     EXPECT_NEAR(endAfter.y, endBefore.y, 0.05f);
     EXPECT_NEAR(endAfter.z, endBefore.z, 0.05f);

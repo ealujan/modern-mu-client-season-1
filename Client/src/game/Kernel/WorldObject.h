@@ -97,6 +97,9 @@ struct WorldObject
     Models::Box pickBox{};
     // +0x16c: seen in the last draw; 0x606560 only advances those that have it.
     bool seen = false;
+    // MuRet's own, not the .obj's (ADR 0031 decision 9): its draw takes its rand() from a generator of its own, so the
+    // CRT's sequence stays the original's.
+    bool addedByMuRet = false;
     // +8 of its sector (0x7d325d4 + 0x10 · (x · 16 + y), .bss 0): the sector passed the last draw's trapezoid
     // (0x60470b). 0x606560 does the collapse (0x5ff960) with the live ones of a sector that did not pass and clears
     // +0x16c.

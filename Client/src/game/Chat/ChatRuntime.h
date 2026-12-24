@@ -1,9 +1,12 @@
 #pragma once
 
+#include "Chat/BubblesView.h"
 #include "Chat/ChatBubbles.h"
+#include "Chat/ChatViews.h"
 #include "Ui/ChatLog.h"
 #include "Chat/WhisperSenders.h"
 #include "Ui/MessageArea.h"
+#include "Ui/MessageViews.h"
 
 #include <optional>
 #include <string>
@@ -37,5 +40,11 @@ struct ChatRuntime
     std::optional<std::string> selectionNotice{};
     // 0x6c7a8c (.data 1): Slide.bmd's banners on. The F3 30's bit 0x10 turns it off (0x4dd7fa).
     bool slidesOn = true;
+    // The chat log's and the chat input's documents, if the scene has them (chat Task 3).
+    ChatPorts ports{};
+    // The message area's and the notices' documents, if the scene has them (chat Task 6).
+    Ui::MessagePorts messagePorts{};
+    // The bubbles' document, if the scene has it (chat Task 10).
+    BubblePorts bubblePorts{};
 };
 } // namespace Client::Chat

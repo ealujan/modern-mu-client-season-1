@@ -43,6 +43,7 @@
 #include "Monsters/Drawing/MonsterBody.h"
 #include "Monsters/Drawing/MonsterBodyPasses.h"
 #include "Actors/Drawing/MonsterCloth.h"
+#include "Actors/Drawing/SkinnedMeshDraws.h"
 #include "Monsters/Drawing/MonsterHelpers.h"
 #include "Kernel/WorldMap.h"
 #include "Actors/Drawing/VertexEffects.h"
@@ -409,7 +410,8 @@ Result DrawTheBodyOutline(MonsterFrame& frame, const Actors::Drawing::DrawnObjec
 
 // 0x600436..0x602e7d: the cases by type and by map, the body and what goes after it (MonsterBody.h).
 Result DrawTheBodyCases(MonsterFrame& frame, const Actors::Drawing::DrawnObject& object,
-                        std::span<Models::SkinnedMesh> meshes, std::uint16_t special, PoseMode mode)
+                        std::span<Models::SkinnedMesh> meshes, std::uint16_t special, PoseMode mode,
+                        const Actors::Drawing::MeshSkin* skin)
 {
     MonsterBodyModel model{.batch = frame.batch,
                            .models = frame.fauna,
@@ -417,7 +419,9 @@ Result DrawTheBodyCases(MonsterFrame& frame, const Actors::Drawing::DrawnObject&
                            .meshes = meshes,
                            .frameClock = frame.pass.frameClock,
                            .worldClock = frame.worldClock,
-                           .boneScale = BoneScaleOf(mode)};
+                           .boneScale = BoneScaleOf(mode),
+                           .skin = skin,
+                           .leftUnskinnedBy = skin};
     MonsterBodyFrame body{.model = model,
                           .actor = frame.actor,
                           .bones = frame.buffers.bones,
@@ -436,6 +440,44 @@ Result DrawTheBodyCases(MonsterFrame& frame, const Actors::Drawing::DrawnObject&
                           .joints = frame.world.DrawTail().joints,
                           .time = &frame.world.Time()};
     return DrawMonsterBody(body);
+}
+
+// Whether DrawTheDecorations draws over the posed body again: the phoenix's shine, the shines of MonsterShines and the
+// chains' of 0x49 and 0x4b. Their passes go on the CPU, and the body with them.
+bool DecorationsPassOverTheBody(std::uint16_t monster)
+{
+    constexpr std::uint16_t Phoenix = 0x4d;
+    constexpr std::array<std::uint16_t, 2> Chains{0x49, 0x4b};
+    return monster == Phoenix || MonsterShines(monster) || OneOf(monster, Chains);
+}
+
+// Whether the body goes as skinned draws: not when a cloth writes over its meshes, a decoration draws over them again
+// or +0x58 at −2 draws nothing (0x6002e0).
+bool DrawsTheBodySkinned(const Kernel::ActorState& actor)
+{
+    return !Actors::Drawing::WearsClothOnTheMesh(actor.word376) && actor.dword58 != -2 &&
+           !DecorationsPassOverTheBody(actor.word376);
+}
+
+// 0x600177: the last 0x4ebc80 of 0x5ffdf0, with the 0x6c881c scale of the mode, leaves the meshes in 0x5786f9c, on the
+// pose PoseTheBody stored. A body drawn skinned gets its skin in `skin`, which leaves the meshes it takes unskinned on
+// the CPU until a reader asks.
+std::span<Models::SkinnedMesh> SkinTheBody(MonsterFrame& frame, const Actors::Drawing::DrawnObject& object,
+                                           PoseMode mode, Actors::Drawing::PosePalette& palette,
+                                           std::optional<Actors::Drawing::MeshSkin>& skin)
+{
+    const Kernel::ActorState& actor = frame.actor;
+    const Models::ObjectTransform& transform = object.transform;
+    const std::span<Models::SkinnedMesh> meshes =
+        Actors::Drawing::ModelMeshesIn(frame.buffers.meshes, frame.fauna, object.model);
+    if (DrawsTheBodySkinned(actor))
+        skin.emplace(frame.fauna, object.model, meshes, palette,
+                     Actors::Drawing::AroundBonesRecipe(transform, BoneScaleOf(mode)));
+    Actors::Drawing::SkinObjectMeshesInto(meshes, frame.fauna, object, actor.bodyPose, BoneScaleOf(mode),
+                                          skin ? &*skin : nullptr);
+    frame.lastSkin = {
+        .meshes = meshes, .position = transform.position, .scale = transform.scale, .boneScale = BoneScaleOf(mode)};
+    return meshes;
 }
 
 // 0x602e90(object, 1, mode, special): 0x5ffdf0 (with its 0x5ffce0) and 0x6002e0: the pose on its own bones, the outline
@@ -468,12 +510,9 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
         if (auto outlined = DrawTheBodyOutline(frame, object); !outlined.HasValue())
             return outlined;
     }
-    // 0x600177: the last 0x4ebc80 of 0x5ffdf0, with the 0x6c881c scale of the mode, leaves the meshes in 0x5786f9c.
-    // PoseTheBody stored the pose it posed.
-    const std::span<Models::SkinnedMesh> meshes = Actors::Drawing::SkinObjectMeshesInto(
-        frame.buffers.meshes, frame.fauna, object, actor.bodyPose, BoneScaleOf(mode));
-    frame.lastSkin = {
-        .meshes = meshes, .position = transform.position, .scale = transform.scale, .boneScale = BoneScaleOf(mode)};
+    Actors::Drawing::PosePalette palette(actor.bodyPose);
+    std::optional<Actors::Drawing::MeshSkin> skin;
+    const std::span<Models::SkinnedMesh> meshes = SkinTheBody(frame, object, mode, palette, skin);
     if (!(actor.alpha < DrawnAlpha))
         PublishMonsterPickingBox(frame, transform.position);
     if (cloth)
@@ -487,7 +526,11 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
     // 0x6002e0: with +0x58 at −2 (without the editor mode, 0x77f3b18) it draws nothing.
     if (actor.dword58 == -2)
         return {};
-    return DrawTheBodyCases(frame, object, meshes, special, mode);
+    Result drawn = DrawTheBodyCases(frame, object, meshes, special, mode, skin ? &*skin : nullptr);
+    // Meshes nobody read stay unskinned: the shadow and the shines that read 0x5786f9c skin their own (SkinOnThePose).
+    if (skin && skin->LeftAnyUnskinned())
+        frame.lastSkin = {};
+    return drawn;
 }
 
 // 0x50bed8..0x50bf3e: the 0x61e decal of +0x376 at 0xe8 and 0xe9, additive (0x620a90), with v = sin(T · 0.0015f) ·

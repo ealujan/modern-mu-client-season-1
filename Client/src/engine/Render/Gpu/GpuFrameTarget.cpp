@@ -10,21 +10,24 @@
 #include "Render/Frame/SceneText.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/Gpu/GpuFrameQueue.h"
+#include "Render/Gpu/GpuFrameTextures.h"
+#include "Render/Gpu/GpuFsr.h"
+#include "Render/Gpu/GpuPassRecorder.h"
 #include "Render/Gpu/GpuPipelines.h"
+#include "Render/Gpu/GpuSceneScale.h"
+#include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuTextureTable.h"
+#include "Render/Gpu/GpuVertexRing.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/SkinnedDraws.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
 
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
-#include <SDL3/SDL_pixels.h>
-#include <SDL3/SDL_properties.h>
-#include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -41,163 +44,10 @@ namespace Client::Render::Gpu
 {
 namespace
 {
-constexpr SDL_GPUTextureFormat ColorFormat = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
-// glClear's depth: GL's default glClearDepth.
-constexpr float FarDepth = 1.0f;
-constexpr float OpaqueAlpha = 1.0f;
-// The programs have one vertex buffer, one uniform buffer per stage and one sampler, each in the first slot
-// (Shaders/*.hlsl).
-constexpr std::uint32_t FirstSlot = 0;
 // Direct3D 12 copies texture rows 256 bytes apart (D3D12_TEXTURE_DATA_PITCH_ALIGNMENT); SDL warns on any other pitch.
 constexpr std::uint32_t RowPitchAlignment = 256;
 constexpr std::uint32_t RgbaBytes = 4;
 constexpr std::size_t RgbBytes = 3;
-
-// The cbuffers of Shaders/*.hlsl, byte for byte. Vulkan 1.0's uniform layout puts a float3 on 16 bytes, so no float3
-// straddles a 16-byte boundary here.
-struct SpriteVertexUniforms
-{
-    glm::mat4 projection{1.0f};
-};
-static_assert(sizeof(SpriteVertexUniforms) == 64);
-
-struct SpriteFragmentUniforms
-{
-    std::int32_t textured = 0;
-    std::int32_t alphaTest = 0;
-    std::int32_t unused0 = 0;
-    std::int32_t unused1 = 0;
-};
-static_assert(sizeof(SpriteFragmentUniforms) == 16);
-
-struct ModelVertexUniforms
-{
-    glm::mat4 viewProjection{1.0f};
-    glm::vec3 eyeDepthAxis{0.0f, 0.0f, 1.0f};
-    float eyeDepthOffset = 0.0f;
-};
-static_assert(sizeof(ModelVertexUniforms) == 80);
-static_assert(offsetof(ModelVertexUniforms, eyeDepthAxis) == 64);
-
-struct ModelFragmentUniforms
-{
-    std::int32_t textured = 0;
-    std::int32_t alphaTest = 0;
-    std::int32_t textureAdd = 0;
-    std::int32_t fog = 0;
-    glm::vec3 fogColor{0.0f};
-    float fogStart = 0.0f;
-    float fogEnd = 0.0f;
-    float unused0 = 0.0f;
-    float unused1 = 0.0f;
-    float unused2 = 0.0f;
-};
-static_assert(sizeof(ModelFragmentUniforms) == 48);
-static_assert(offsetof(ModelFragmentUniforms, fogColor) == 16);
-static_assert(offsetof(ModelFragmentUniforms, fogEnd) == 32);
-
-std::int32_t Flag(bool value)
-{
-    return value ? 1 : 0;
-}
-
-void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuSpriteUniforms& uniforms)
-{
-    const SpriteVertexUniforms vertex{.projection = uniforms.projection};
-    const SpriteFragmentUniforms fragment{.textured = Flag(uniforms.textured), .alphaTest = Flag(uniforms.alphaTest)};
-    SDL_PushGPUVertexUniformData(commands, FirstSlot, &vertex, sizeof(vertex));
-    SDL_PushGPUFragmentUniformData(commands, FirstSlot, &fragment, sizeof(fragment));
-}
-
-void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuModelUniforms& uniforms)
-{
-    const ModelVertexUniforms vertex{.viewProjection = uniforms.viewProjection,
-                                     .eyeDepthAxis = uniforms.eyeDepthAxis,
-                                     .eyeDepthOffset = uniforms.eyeDepthOffset};
-    ModelFragmentUniforms fragment{.textured = Flag(uniforms.textured),
-                                   .alphaTest = Flag(uniforms.alphaTest),
-                                   .textureAdd = Flag(uniforms.textureAdd)};
-    if (uniforms.fog.has_value())
-    {
-        fragment.fog = Flag(true);
-        fragment.fogColor = uniforms.fog->color;
-        fragment.fogStart = uniforms.fog->start;
-        fragment.fogEnd = uniforms.fog->end;
-    }
-    SDL_PushGPUVertexUniformData(commands, FirstSlot, &vertex, sizeof(vertex));
-    SDL_PushGPUFragmentUniformData(commands, FirstSlot, &fragment, sizeof(fragment));
-}
-
-bool SameUniforms(const GpuQueuedDraw& a, const GpuQueuedDraw& b)
-{
-    if (a.kind != b.kind)
-        return false;
-    return a.kind == GpuDrawKind::Sprite ? a.sprite == b.sprite : a.model == b.model;
-}
-
-// GL's viewport counts y from the bottom of the target, SDL GPU's from the top.
-SDL_GPUViewport ViewportFromGl(const GpuViewport& viewport, int targetHeight)
-{
-    return SDL_GPUViewport{.x = static_cast<float>(viewport.x),
-                           .y = static_cast<float>(targetHeight - (viewport.y + viewport.height)),
-                           .w = static_cast<float>(viewport.width),
-                           .h = static_cast<float>(viewport.height),
-                           .min_depth = 0.0f,
-                           .max_depth = 1.0f};
-}
-
-// OpenGL's window asks for 24 bits of depth (Platform::Sdl::GlDepthBits), and nearly coplanar surfaces resolve alike
-// only at the same precision (the parity test pins it). So the frame takes 24 bits where the device can use them as a
-// depth target, else 32-bit float.
-SDL_GPUTextureFormat DepthFormatOf(const GpuDevice& device)
-{
-    const bool d24 = SDL_GPUTextureSupportsFormat(device.Device(), SDL_GPU_TEXTUREFORMAT_D24_UNORM,
-                                                  SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET);
-    return d24 ? SDL_GPU_TEXTUREFORMAT_D24_UNORM : SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
-}
-
-// D3D12 warns (and clears slower) when a render target clears to a value other than the one it was created with, and
-// SDL gives every target an optimized clear value of 0. The properties are ignored on the other backends.
-SDL_GPUTexture* CreateTarget(SDL_GPUDevice* device, SDL_GPUTextureFormat format, SDL_GPUTextureUsageFlags usage,
-                             Core::PixelSize area, SDL_PropertiesID clearValues)
-{
-    SDL_GPUTextureCreateInfo info{};
-    info.type = SDL_GPU_TEXTURETYPE_2D;
-    info.format = format;
-    info.usage = usage;
-    info.width = static_cast<std::uint32_t>(area.width);
-    info.height = static_cast<std::uint32_t>(area.height);
-    info.layer_count_or_depth = 1;
-    info.num_levels = 1;
-    info.sample_count = SDL_GPU_SAMPLECOUNT_1;
-    info.props = clearValues;
-    return SDL_CreateGPUTexture(device, &info);
-}
-
-// The color texture, made to clear to `background` at alpha 1: what RecordPass clears it to.
-SDL_GPUTexture* CreateColorTarget(SDL_GPUDevice* device, Core::PixelSize area, const glm::vec3& background)
-{
-    const SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_R_FLOAT, background.x);
-    SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_G_FLOAT, background.y);
-    SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_B_FLOAT, background.z);
-    SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_A_FLOAT, OpaqueAlpha);
-    // The color is the blit's source too, which samples it.
-    SDL_GPUTexture* texture = CreateTarget(
-        device, ColorFormat, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, area, props);
-    SDL_DestroyProperties(props);
-    return texture;
-}
-
-// The depth texture, made to clear to the far plane: what RecordPass clears it to.
-SDL_GPUTexture* CreateDepthTarget(SDL_GPUDevice* device, Core::PixelSize area, SDL_GPUTextureFormat format)
-{
-    const SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_DEPTH_FLOAT, FarDepth);
-    SDL_GPUTexture* texture = CreateTarget(device, format, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, area, props);
-    SDL_DestroyProperties(props);
-    return texture;
-}
 
 bool IsEmpty(Core::PixelSize size)
 {
@@ -229,11 +79,6 @@ std::vector<std::uint8_t> RgbFromTheBottom(const std::uint8_t* rows, std::uint32
     return pixels;
 }
 
-std::string SdlFailure(const char* step)
-{
-    return std::format("no se pudo {} en SDL GPU: {}", step, SDL_GetError());
-}
-
 struct TransferBufferRelease
 {
     SDL_GPUDevice* device;
@@ -255,33 +100,28 @@ struct FenceRelease
 };
 } // namespace
 
-struct GpuFrameTarget::PassState
-{
-    SDL_GPUCommandBuffer* commands = nullptr;
-    SDL_GPURenderPass* pass = nullptr;
-    VertexBindings vertices;
-    SDL_GPUGraphicsPipeline* pipeline = nullptr;
-    std::optional<GpuViewport> viewport{};
-    std::optional<GpuDrawKind> boundVertices{};
-    const GpuTexture* texture = nullptr;
-    // The draw whose uniforms were pushed last.
-    const GpuQueuedDraw* uniforms = nullptr;
-};
-
 Core::Expected<std::unique_ptr<GpuFrameTarget>, std::string>
 GpuFrameTarget::Create(GpuDevice& device, GpuTextureTable& textures, Frame::RasterizerFactory fonts,
-                       std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log)
+                       std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log,
+                       int renderScalePercent, int sharpnessPercent, const GpuFsrFactory& fsr,
+                       const GpuSkinningOptions& skinning)
 {
     const SDL_GPUTextureFormat depthFormat = DepthFormatOf(device);
-    auto pipelines = GpuPipelines::Create(device, ColorFormat, depthFormat);
+    auto pipelines = GpuPipelines::Create(device, ColorFormat, depthFormat, skinning.makers);
     if (!pipelines.HasValue())
     {
         return Core::Unexpected(pipelines.Error());
     }
+    if (!pipelines.Value().CanSkin())
+        log.Warning("SDL GPU dibuja los modelos animados expandidos en la CPU: {}",
+                    pipelines.Value().SkinnedShaderError());
     const Core::PixelSize first = screen();
     // The constructor is private: make_unique cannot reach it.
-    std::unique_ptr<GpuFrameTarget> target(
-        new GpuFrameTarget(device, textures, std::move(pipelines).Value(), depthFormat, std::move(screen), clock, log));
+    std::unique_ptr<GpuFrameTarget> target(new GpuFrameTarget(
+        device, textures, std::move(pipelines).Value(), depthFormat, std::move(screen), clock, log,
+        skinning.largestPaletteBytes,
+        GpuSceneScaleOptions{
+            .renderScalePercent = renderScalePercent, .sharpnessPercent = sharpnessPercent, .fsr = fsr}));
     auto text = Frame::SceneText::Create(textures, target->m_sprites, std::move(fonts), first, log);
     if (!text.HasValue())
     {
@@ -293,11 +133,19 @@ GpuFrameTarget::Create(GpuDevice& device, GpuTextureTable& textures, Frame::Rast
 
 GpuFrameTarget::GpuFrameTarget(GpuDevice& device, GpuTextureTable& textures, GpuPipelines pipelines,
                                SDL_GPUTextureFormat depthFormat, std::function<Core::PixelSize()> screen,
-                               Core::IClock& clock, Core::Log& log)
+                               Core::IClock& clock, Core::Log& log, std::size_t largestPaletteBytes,
+                               const GpuSceneScaleOptions& scale)
     : m_device(device), m_textures(textures), m_pipelines(std::move(pipelines)), m_depthFormat(depthFormat),
-      m_screen(std::move(screen)), m_clock(clock), m_log(log), m_spriteVertices(device.Device()),
-      m_modelVertices(device.Device()), m_spriteLookup([this](TextureSlot slot) { return FindSpriteTexture(slot); }),
-      m_modelLookup([this](TextureSlot slot) { return FindModelTexture(slot); })
+      m_screen(std::move(screen)), m_clock(clock), m_log(log), m_failures(clock, log),
+      m_spriteVertices(device.Device()), m_modelVertices(device.Device()), m_guiVertices(device.Device()),
+      m_paletteRows(device.Device(), GpuRingOptions{.usage = SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ,
+                                                    .contents = "paletas de huesos",
+                                                    .largestBytes = largestPaletteBytes}),
+      m_skinnedMeshes(device.Device()), m_recorder(m_pipelines, textures, m_skinnedMeshes, log),
+      m_scale(device, depthFormat, log, scale),
+      m_spriteLookup([this](TextureSlot slot) { return FindSpriteTexture(slot); }),
+      m_modelLookup([this](TextureSlot slot) { return FindModelTexture(slot); }),
+      m_meshLookup([this](MeshKey key) { return m_skinnedMeshes.BonesNeeded(key); })
 {
 }
 
@@ -312,15 +160,26 @@ void GpuFrameTarget::SetBackground(const glm::vec3& color)
     m_background = color;
 }
 
+void GpuFrameTarget::SetSceneScale(int renderScalePercent, int sharpnessPercent)
+{
+    m_chosenScale =
+        GpuSceneScaleOptions{.renderScalePercent = renderScalePercent, .sharpnessPercent = sharpnessPercent};
+}
+
 Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
 {
     const Core::PixelSize screen = m_screen();
+    ++m_frame;
+    m_skinnedMeshes.DropUnused(m_frame);
     m_text->FollowScreenLayout(screen);
     FollowTheDrawingArea(screen);
     FollowTheBackground();
+    FollowTheSceneScale();
+    m_scale.FollowTheBackground(m_background);
     // A frame that never reached Present or Discard is dropped, as GL's next clear drops it.
     m_queue.Clear();
     m_cleared = false;
+    m_sceneState = SceneState::Open;
     m_frameBackground = m_background;
     m_sprites.Begin(screen);
     m_models.Begin(Render::Pass3D{}, false);
@@ -328,8 +187,11 @@ Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
                                         .text = m_text->Drawer(),
                                         .world = m_world,
                                         .models = m_models,
+                                        .gui = m_gui,
                                         .flushSprites = [this] { FlushSprites(); },
                                         .flushModels = [this] { FlushModels(); },
+                                        .flushGui = [this] { FlushGui(); },
+                                        .endScene = [this] { EndScene(); },
                                         .screen = screen,
                                         .frameClock = frameClock});
     return *m_canvas;
@@ -345,6 +207,10 @@ void GpuFrameTarget::Present()
     {
         DrawToTheWindow();
     }
+    else if (IsEmpty(m_area))
+    {
+        m_failures.Skipped();
+    }
     m_queue.Clear();
     ++m_counts.frames;
 }
@@ -352,6 +218,7 @@ void GpuFrameTarget::Present()
 void GpuFrameTarget::Discard()
 {
     m_queue.Clear();
+    m_sceneState = SceneState::Open;
     m_sprites.Begin(m_sprites.PixelScreen());
     m_models.Begin(Render::Pass3D{}, false);
     m_canvas.reset();
@@ -381,20 +248,84 @@ void GpuFrameTarget::FlushSprites()
     m_sprites.Restart();
 }
 
+// Without the skinned shader, which Create logged, every flush expands its skinned draws.
+const ModelBatch& GpuFrameTarget::ModelsToDraw()
+{
+    if (m_models.SkinnedDrawCount() == 0)
+        return m_models;
+    if (m_pipelines.CanSkin())
+    {
+        auto prepared = PrepareSkinning();
+        if (prepared.HasValue())
+            return m_models;
+        if (!std::exchange(m_expandedOnTheCpu, true))
+            m_log.Warning("los modelos animados que la GPU no puede dibujar se dibujan expandidos en la CPU: {}",
+                          prepared.Error());
+    }
+    ExpandSkinnedDraws(m_models, m_expandedModels);
+    return m_expandedModels;
+}
+
+// A bone's three palette rows take the bytes of its Math::BoneTransform (Render/Skin/PaletteRows.h).
+Core::Expected<void, std::string> GpuFrameTarget::PrepareSkinning()
+{
+    if (auto made = MakeSkinnedPipelines(); !made.HasValue())
+        return made;
+    const std::size_t paletteBytes = m_queue.PaletteRowBytes().size() + m_models.PaletteBones().size_bytes();
+    if (auto reserved = m_paletteRows.Reserve(paletteBytes); !reserved.HasValue())
+        return reserved;
+    return m_skinnedMeshes.Prepare(m_models, m_frame);
+}
+
+// Made at the flush, so that a pipeline SDL cannot make sends the flush to the expansion; at Present its draws would be
+// lost. A later flush finds them in GpuPipelines.
+Core::Expected<void, std::string> GpuFrameTarget::MakeSkinnedPipelines()
+{
+    for (const ModelDrawCommand& command : m_models.Commands())
+    {
+        if (!command.skinned.has_value())
+            continue;
+        if (auto pipeline = m_pipelines.SkinnedModel(PipelineKeyOf(command)); !pipeline.HasValue())
+            return Core::Unexpected(pipeline.Error());
+    }
+    return {};
+}
+
+void GpuFrameTarget::FlushGui()
+{
+    MU_PROFILE_ZONE("FlushGui");
+    m_guiRenderer.Queue(m_queue, m_gui, m_spriteLookup, m_screen());
+    m_gui.ClearCommands();
+}
+
 void GpuFrameTarget::FlushModels()
 {
     MU_PROFILE_ZONE("FlushModels");
     if (m_models.InitializesMaterial() || !m_models.Commands().empty())
     {
         const std::size_t before = m_queue.DrawCount();
-        m_queue.AddModels(m_models, m_modelLookup);
+        const ModelBatch& drawn = ModelsToDraw();
+        m_queue.AddModels(drawn, m_modelLookup, m_meshLookup);
         ++m_counts.modelFlushes;
-        m_counts.modelVertices += m_models.Vertices().size();
+        m_counts.modelVertices += drawn.Vertices().size();
+        m_counts.skinnedDraws += m_models.SkinnedDrawCount();
+        m_counts.paletteBytes += m_models.PaletteBones().size_bytes();
         m_counts.modelDraws += m_queue.DrawCount() - before;
     }
     const auto state = m_models.State();
     m_models.Begin(m_models.Pass(), false);
     m_models.SetState(state);
+}
+
+void GpuFrameTarget::EndScene()
+{
+    if (!m_scale.EndsTheScene() || m_sceneState != SceneState::Open)
+    {
+        return;
+    }
+    FlushModels();
+    FlushSprites();
+    m_queue.EndScene();
 }
 
 std::shared_ptr<const GpuTexture> GpuFrameTarget::FindSpriteTexture(TextureSlot slot)
@@ -420,7 +351,7 @@ std::shared_ptr<const GpuTexture> GpuFrameTarget::FindModelTexture(TextureSlot s
 
 void GpuFrameTarget::FollowTheDrawingArea(Core::PixelSize area)
 {
-    if (area == m_area)
+    if (area == m_area && (HasTargets() || IsEmpty(area)))
     {
         return;
     }
@@ -436,10 +367,24 @@ void GpuFrameTarget::FollowTheDrawingArea(Core::PixelSize area)
     m_depth = CreateDepthTarget(gpu, area, m_depthFormat);
     if (!HasTargets())
     {
-        m_log.Error("no se pudo crear el área de dibujo de {} × {} en SDL GPU: {}", area.width, area.height,
-                    SDL_GetError());
+        m_failures.Failed(std::format("no se pudo crear el área de dibujo de {} × {} en SDL GPU: {}", area.width,
+                                      area.height, SDL_GetError()));
         ReleaseTargets();
+        return;
     }
+    m_scale.Follow(area, m_background);
+}
+
+void GpuFrameTarget::FollowTheSceneScale()
+{
+    if (!m_chosenScale)
+    {
+        return;
+    }
+    // Without the frame's textures there is no area: FollowTheDrawingArea makes the scene's when it makes them.
+    m_scale.Choose(m_chosenScale->renderScalePercent, m_chosenScale->sharpnessPercent,
+                   HasTargets() ? m_area : Core::PixelSize{}, m_background);
+    m_chosenScale.reset();
 }
 
 void GpuFrameTarget::FollowTheBackground()
@@ -454,13 +399,15 @@ void GpuFrameTarget::FollowTheBackground()
     m_colorBackground = m_background;
     if (m_color == nullptr)
     {
-        m_log.Error("no se pudo recrear la textura de color con el fondo nuevo en SDL GPU: {}", SDL_GetError());
+        m_failures.Failed(
+            std::format("no se pudo recrear la textura de color con el fondo nuevo en SDL GPU: {}", SDL_GetError()));
         ReleaseTargets();
     }
 }
 
 void GpuFrameTarget::ReleaseTargets()
 {
+    m_scale.Release();
     SDL_GPUDevice* gpu = m_device.Device();
     if (m_color != nullptr)
     {
@@ -482,12 +429,12 @@ void GpuFrameTarget::DrawToTheWindow()
     SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(m_device.Device());
     if (commands == nullptr)
     {
-        m_log.Error("{}", SdlFailure("pedir el command buffer del frame"));
+        m_failures.Failed(SdlFailure("pedir el command buffer del frame"));
         return;
     }
     if (auto replayed = Replay(commands); !replayed.HasValue())
     {
-        m_log.Error("{}", replayed.Error());
+        m_failures.Failed(replayed.Error());
         SDL_CancelGPUCommandBuffer(commands);
         return;
     }
@@ -495,9 +442,11 @@ void GpuFrameTarget::DrawToTheWindow()
     SDL_GPUTexture* swapchain = nullptr;
     std::uint32_t width = 0;
     std::uint32_t height = 0;
-    if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, m_device.Window(), &swapchain, &width, &height))
+    const bool acquired =
+        SDL_WaitAndAcquireGPUSwapchainTexture(commands, m_device.Window(), &swapchain, &width, &height);
+    if (!acquired)
     {
-        m_log.Error("{}", SdlFailure("tomar la textura de la ventana"));
+        m_failures.Failed(SdlFailure("tomar la textura de la ventana"));
     }
     const Core::Duration waited = m_clock.Now() - waitStart;
     if (swapchain != nullptr)
@@ -505,11 +454,20 @@ void GpuFrameTarget::DrawToTheWindow()
         Blit(commands, swapchain, width, height);
     }
     const Core::Duration submitStart = m_clock.Now();
-    if (!SDL_SubmitGPUCommandBuffer(commands))
+    const bool submitted = SDL_SubmitGPUCommandBuffer(commands);
+    if (!submitted)
     {
-        m_log.Error("{}", SdlFailure("mandar el frame"));
+        m_failures.Failed(SdlFailure("mandar el frame"));
     }
     m_counts.presentTime += waited + (m_clock.Now() - submitStart);
+    if (!acquired || !submitted)
+    {
+        return;
+    }
+    if (swapchain != nullptr)
+        m_failures.Drew();
+    else
+        m_failures.Skipped();
 }
 
 // The whole frame onto the whole window: the same size unless the window changed during the frame.
@@ -535,6 +493,16 @@ Core::Expected<void, std::string> GpuFrameTarget::Replay(SDL_GPUCommandBuffer* c
     {
         return Core::Unexpected(vertices.Error());
     }
+    const std::optional<std::size_t> sceneEnd = m_queue.SceneEnd();
+    if (m_sceneState == SceneState::Open && sceneEnd.has_value())
+    {
+        ReplayScaled(commands, vertices.Value(), *sceneEnd);
+        return {};
+    }
+    if (m_sceneState == SceneState::Open)
+    {
+        m_sceneState = SceneState::Unscaled;
+    }
     const std::span<const GpuQueuedPass> passes = m_queue.Passes();
     if (passes.empty() && !m_cleared)
     {
@@ -547,8 +515,7 @@ Core::Expected<void, std::string> GpuFrameTarget::Replay(SDL_GPUCommandBuffer* c
     return {};
 }
 
-Core::Expected<GpuFrameTarget::VertexBindings, std::string>
-GpuFrameTarget::UploadVertices(SDL_GPUCommandBuffer* commands)
+Core::Expected<GpuVertexBindings, std::string> GpuFrameTarget::UploadVertices(SDL_GPUCommandBuffer* commands)
 {
     SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(commands);
     if (copy == nullptr)
@@ -562,106 +529,82 @@ GpuFrameTarget::UploadVertices(SDL_GPUCommandBuffer* commands)
         return Core::Unexpected(sprites.Error());
     }
     auto models = m_modelVertices.Upload(copy, m_queue.ModelVertexBytes());
-    SDL_EndGPUCopyPass(copy);
     if (!models.HasValue())
     {
+        SDL_EndGPUCopyPass(copy);
         return Core::Unexpected(models.Error());
     }
-    return VertexBindings{.sprites = sprites.Value(), .models = models.Value()};
+    auto gui = m_guiVertices.Upload(copy, m_queue.GuiVertexBytes());
+    if (!gui.HasValue())
+    {
+        SDL_EndGPUCopyPass(copy);
+        return Core::Unexpected(gui.Error());
+    }
+    auto palettes = m_paletteRows.Upload(copy, m_queue.PaletteRowBytes());
+    // Last, when nothing can fail any more: the copies leave GpuSkinnedMeshes for this command buffer.
+    if (palettes.HasValue())
+        m_skinnedMeshes.Upload(copy);
+    SDL_EndGPUCopyPass(copy);
+    if (!palettes.HasValue())
+    {
+        return Core::Unexpected(palettes.Error());
+    }
+    return GpuVertexBindings{
+        .sprites = sprites.Value(), .models = models.Value(), .gui = gui.Value(), .palettes = palettes.Value()};
 }
 
 void GpuFrameTarget::RecordPass(SDL_GPUCommandBuffer* commands, const GpuQueuedPass& queued,
-                                const VertexBindings& vertices)
+                                const GpuVertexBindings& vertices)
 {
-    SDL_GPUColorTargetInfo color{};
-    color.texture = m_color;
-    color.clear_color = SDL_FColor{m_frameBackground.x, m_frameBackground.y, m_frameBackground.z, OpaqueAlpha};
-    color.load_op = m_cleared ? SDL_GPU_LOADOP_LOAD : SDL_GPU_LOADOP_CLEAR;
-    color.store_op = SDL_GPU_STOREOP_STORE;
-    SDL_GPUDepthStencilTargetInfo depth{};
-    depth.texture = m_depth;
-    depth.clear_depth = FarDepth;
-    depth.load_op = m_cleared && !queued.clearDepth ? SDL_GPU_LOADOP_LOAD : SDL_GPU_LOADOP_CLEAR;
-    depth.store_op = SDL_GPU_STOREOP_STORE;
-    depth.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
-    depth.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
-    SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(commands, &color, 1, &depth);
-    if (pass == nullptr)
+    const GpuPassTarget frame{
+        .color = m_color, .depth = m_depth, .area = m_area, .loadColor = m_cleared, .clearDepth = !m_cleared};
+    if (m_recorder.Record(commands, queued, vertices, frame, m_area, m_frameBackground))
     {
-        m_log.Error("{}", SdlFailure("empezar un render pass del frame"));
-        return;
+        m_cleared = true;
     }
+}
+
+void GpuFrameTarget::ReplayScaled(SDL_GPUCommandBuffer* commands, const GpuVertexBindings& vertices,
+                                  std::size_t sceneEnd)
+{
+    const std::span<const GpuQueuedPass> passes = m_queue.Passes();
+    const bool smaller = m_scale.IsSmaller();
+    const GpuPassTarget scene =
+        smaller ? m_scale.SceneTarget()
+                : GpuPassTarget{.color = m_color, .depth = m_depth, .area = m_area, .clearDepth = true};
+    RecordPasses(commands, passes.first(sceneEnd), vertices, scene);
+    m_scale.Finish(commands, m_color, m_area);
+    RecordPasses(
+        commands, passes.subspan(sceneEnd), vertices,
+        GpuPassTarget{.color = m_color, .depth = m_depth, .area = m_area, .loadColor = true, .clearDepth = smaller});
     m_cleared = true;
-    PassState state{.commands = commands, .pass = pass, .vertices = vertices};
-    for (const GpuQueuedDraw& draw : queued.draws)
-    {
-        RecordDraw(draw, state);
-    }
-    SDL_EndGPURenderPass(pass);
+    m_sceneState = SceneState::Stretched;
 }
 
-// A viewport without area draws nothing, as in GL; SDL GPU does not take one.
-void GpuFrameTarget::RecordDraw(const GpuQueuedDraw& draw, PassState& state)
+void GpuFrameTarget::RecordPasses(SDL_GPUCommandBuffer* commands, std::span<const GpuQueuedPass> passes,
+                                  const GpuVertexBindings& vertices, GpuPassTarget target)
 {
-    if (draw.viewport.width <= 0 || draw.viewport.height <= 0)
+    if (passes.empty())
+    {
+        m_recorder.Record(commands, GpuQueuedPass{}, vertices, target, m_area, m_frameBackground);
         return;
-    SDL_GPUGraphicsPipeline* pipeline = PipelineOf(draw);
-    if (pipeline == nullptr)
-        return;
-    if (pipeline != state.pipeline)
-    {
-        SDL_BindGPUGraphicsPipeline(state.pass, pipeline);
-        state.pipeline = pipeline;
     }
-    if (state.viewport != draw.viewport)
+    for (const GpuQueuedPass& pass : passes)
     {
-        const SDL_GPUViewport viewport = ViewportFromGl(draw.viewport, m_area.height);
-        SDL_SetGPUViewport(state.pass, &viewport);
-        state.viewport = draw.viewport;
+        m_recorder.Record(commands, pass, vertices, target, m_area, m_frameBackground);
+        target.loadColor = true;
+        target.clearDepth = false;
     }
-    if (state.boundVertices != draw.kind)
-    {
-        const SDL_GPUBufferBinding& binding =
-            draw.kind == GpuDrawKind::Sprite ? state.vertices.sprites : state.vertices.models;
-        SDL_BindGPUVertexBuffers(state.pass, FirstSlot, &binding, 1);
-        state.boundVertices = draw.kind;
-    }
-    const GpuTexture* texture = draw.texture != nullptr ? draw.texture.get() : m_textures.White().get();
-    if (texture != state.texture)
-    {
-        const SDL_GPUTextureSamplerBinding binding = texture->Binding();
-        SDL_BindGPUFragmentSamplers(state.pass, FirstSlot, &binding, 1);
-        state.texture = texture;
-    }
-    if (state.uniforms == nullptr || !SameUniforms(*state.uniforms, draw))
-    {
-        if (draw.kind == GpuDrawKind::Sprite)
-            PushUniforms(state.commands, draw.sprite);
-        else
-            PushUniforms(state.commands, draw.model);
-        state.uniforms = &draw;
-    }
-    SDL_DrawGPUPrimitives(state.pass, static_cast<std::uint32_t>(draw.vertexCount), 1,
-                          static_cast<std::uint32_t>(draw.firstVertex), 0);
 }
 
-SDL_GPUGraphicsPipeline* GpuFrameTarget::PipelineOf(const GpuQueuedDraw& draw)
+const GpuSkinnedMeshes& GpuFrameTarget::SkinnedMeshes() const
 {
-    if (draw.kind == GpuDrawKind::Sprite)
-    {
-        return m_pipelines.Sprite(draw.spriteBlend);
-    }
-    auto pipeline = m_pipelines.Model(draw.modelPipeline);
-    if (pipeline.HasValue())
-    {
-        return pipeline.Value();
-    }
-    if (std::ranges::find(m_failedModelPipelines, draw.modelPipeline) == m_failedModelPipelines.end())
-    {
-        m_failedModelPipelines.push_back(draw.modelPipeline);
-        m_log.Error("{}", pipeline.Error());
-    }
-    return nullptr;
+    return m_skinnedMeshes;
+}
+
+std::optional<std::string> GpuFrameTarget::Failure() const
+{
+    return m_failures.Lost();
 }
 
 Core::Expected<std::vector<std::uint8_t>, std::string> GpuFrameTarget::ReadBack(Core::PixelSize screen)

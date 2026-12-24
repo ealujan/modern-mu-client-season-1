@@ -3,6 +3,7 @@
 #include "Assets/LorenciaModelFiles.h"
 #include "Assets/WorldModels.h"
 #include "Core/Ascii.h"
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Data/DataFile.h"
@@ -233,7 +234,8 @@ Core::Expected<std::optional<std::string>, ProjectError> FindOriginal(const Orig
     const std::optional<std::filesystem::path> found = Resolve(folder, Document::OriginalName(file), error);
     if (error)
     {
-        return Core::Unexpected(MakeError(ProjectErrorKind::Io, folder, "cannot read the folder: " + error.message()));
+        return Core::Unexpected(
+            MakeError(ProjectErrorKind::Io, folder, "cannot read the folder: " + Core::ErrorText(error)));
     }
     if (!found)
     {
@@ -247,7 +249,7 @@ Core::Expected<std::optional<std::string>, ProjectError> FindOriginal(const Orig
         if (error)
         {
             return Core::Unexpected(
-                MakeError(ProjectErrorKind::Io, current, "cannot read the folder: " + error.message()));
+                MakeError(ProjectErrorKind::Io, current, "cannot read the folder: " + Core::ErrorText(error)));
         }
         if (!entry)
         {
@@ -294,8 +296,8 @@ Core::Expected<std::vector<std::byte>, ProjectError> ReadBytes(const std::filesy
     auto read = Data::ReadDataFile(file, MaxFileBytes);
     if (!read.HasValue())
     {
-        return Core::Unexpected(MakeError(ProjectErrorKind::Io, file,
-                                          "cannot read " + Core::PathText(file) + ": " + read.Error().message()));
+        return Core::Unexpected(MakeError(
+            ProjectErrorKind::Io, file, "cannot read " + Core::PathText(file) + ": " + Core::ErrorText(read.Error())));
     }
     const std::vector<char>& chars = read.Value();
     std::vector<std::byte> bytes(chars.size());
@@ -311,7 +313,7 @@ Core::Expected<void, ProjectError> WriteBytes(const std::filesystem::path& file,
     {
         return Core::Unexpected(
             MakeError(ProjectErrorKind::Io, file.parent_path(),
-                      "cannot create " + Core::PathText(file.parent_path()) + ": " + error.message()));
+                      "cannot create " + Core::PathText(file.parent_path()) + ": " + Core::ErrorText(error)));
     }
     std::filesystem::path temporary = file;
     temporary += ".muworld-new";
@@ -331,8 +333,8 @@ Core::Expected<void, ProjectError> WriteBytes(const std::filesystem::path& file,
     {
         std::error_code ignored;
         std::filesystem::remove(temporary, ignored);
-        return Core::Unexpected(
-            MakeError(ProjectErrorKind::Io, file, "cannot replace " + Core::PathText(file) + ": " + error.message()));
+        return Core::Unexpected(MakeError(ProjectErrorKind::Io, file,
+                                          "cannot replace " + Core::PathText(file) + ": " + Core::ErrorText(error)));
     }
     return {};
 }

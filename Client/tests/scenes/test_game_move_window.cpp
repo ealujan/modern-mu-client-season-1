@@ -425,8 +425,9 @@ TEST_F(GameMoveWindowTest, From1024UpItIsLaidOutAs1024)
     EXPECT_TRUE(Said("/mover Campo"));
 }
 
-// The background is 150 units wide whatever the size (1024's design): 300 pixels at 1280 × 1024 and 375 at 1600 × 1200
-// on their canvas, and on a wide screen the 1440 pixels wide left canvas's 337.5 pixels, from the screen's left edge.
+// The background is 150 units wide whatever the size (1024's design): 300 pixels at 1280 × 1024 on its canvas, 337.5 at
+// 1600 × 1200, whose windows stop at 2.25× (ADR 0031 decision 10), and on a wide screen the 1440 pixels wide left
+// canvas's 337.5 pixels, from the screen's left edge.
 TEST_F(GameMoveWindowTest, TheBackgroundIsLaidOutAs1024)
 {
     UseScreen(Screen1280);
@@ -439,7 +440,7 @@ TEST_F(GameMoveWindowTest, TheBackgroundIsLaidOutAs1024)
     ASSERT_TRUE(Draw(0, 0).HasValue());
     quads = ColorQuadsOf(m_sprites);
     ASSERT_FALSE(quads.empty());
-    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 375.0f, 1e-3f);
+    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 337.5f, 1e-3f);
 
     UseScreen(Screen1920);
     {

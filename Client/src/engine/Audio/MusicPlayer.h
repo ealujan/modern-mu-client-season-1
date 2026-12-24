@@ -16,8 +16,10 @@ public:
     {
         m_stream = stream;
     }
-    // 0x4acfd0
+    // 0x4acfd0, repeating the track at its end (ADR 0037): a map's music.
     void Play(std::string_view relativePath);
+    // 0x4acfd0 as the original played: once, for what waits for its end (ReachedTheEnd).
+    void PlayOnce(std::string_view relativePath);
     // 0x4acf60
     void Stop(std::string_view relativePath);
     // 0x4ad060
@@ -36,6 +38,8 @@ public:
     }
 
 private:
+    void Start(std::string_view relativePath, MusicRepeat repeat);
+
     IMusicStream* m_stream = nullptr;
     bool m_enabled = true;
     bool m_blocked = false;

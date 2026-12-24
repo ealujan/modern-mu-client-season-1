@@ -4,6 +4,7 @@
 #include "EngineApi.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/Pose.h"
+#include "Render/Skin/SkinRecipe.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -69,6 +70,12 @@ private:
 [[nodiscard]] ENGINE_API bool SkinMeshAroundBones(const Data::Models::Mesh& mesh,
                                                   std::span<const Math::BoneTransform> bones,
                                                   const ObjectTransform& object, float boneScale, SkinnedMesh& out);
+
+// The skin `recipe` names (Render::SkinRecipe), which SkinMesh, SkinMeshInWorld and SkinMeshAroundBones each make from
+// their arguments: the same vertices and normals as they give. Returns false like them if a vertex or a normal names a
+// missing bone.
+[[nodiscard]] ENGINE_API bool SkinMeshWith(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones,
+                                           const Render::SkinRecipe& recipe, SkinnedMesh& out);
 
 // The per-vertex light of 0x4ebc80, with model +0x44 (the copy of object +0xe8): for each normal rotated by its bone,
 // unnormalized, max(0.2; 0.8 · L·n + 0.4), with L = (1.3; 0; 2). It is the DAT_006c8818 branch, which is 1 from .data

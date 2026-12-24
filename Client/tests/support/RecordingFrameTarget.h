@@ -3,9 +3,11 @@
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "Render/Frame/SceneWorld.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/SkinnedDraws.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -34,6 +36,15 @@
 // their end, fail the test.
 namespace Client::Tests
 {
+// One command of the GUI's draw list with the mesh it draws, copied before the list is cleared: the vertices keep their
+// float bits.
+struct RecordedGuiCommand
+{
+    Render::GuiDrawCommand command;
+    std::vector<Render::GuiVertex> vertices;
+    std::vector<std::uint32_t> indices;
+};
+
 struct FrameEvent
 {
     enum class Kind : std::uint8_t
@@ -43,6 +54,7 @@ struct FrameEvent
         Flush,
         World,
         Models,
+        GuiFlush,
     };
     Kind kind = Kind::Quad;
     // Quad and Text: the run's state and the quad's six vertices.
@@ -59,7 +71,25 @@ struct FrameEvent
     // Models: the batch's runs and vertices.
     std::vector<Render::ModelDrawCommand> modelCommands;
     std::vector<Render::ModelVertex> modelVertices;
+    // GuiFlush: the draw list's commands, in order.
+    std::vector<RecordedGuiCommand> guiCommands;
 };
+
+// The GuiFlush event of `list`'s commands, with the meshes they draw. The mesh ids are left out: they only count up.
+inline FrameEvent RecordedGuiFlush(const Render::GuiDrawList& list)
+{
+    FrameEvent event;
+    event.kind = FrameEvent::Kind::GuiFlush;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        const auto vertices = list.Vertices(command.mesh);
+        const auto indices = list.Indices(command.mesh);
+        event.guiCommands.push_back(RecordedGuiCommand{.command = command,
+                                                       .vertices = {vertices.begin(), vertices.end()},
+                                                       .indices = {indices.begin(), indices.end()}});
+    }
+    return event;
+}
 
 struct RecordedFrame
 {
@@ -69,6 +99,8 @@ struct RecordedFrame
     bool presented = false;
     bool discarded = false;
     std::vector<FrameEvent> events;
+    // The events before the render scale's mark (SceneCanvas::endScene); empty without one. FrameDigest leaves it out.
+    std::optional<std::size_t> sceneEnd;
 };
 
 class RecordingFrameTarget final : public Render::Frame::IFrameTarget
@@ -105,8 +137,11 @@ public:
                                                     .text = m_text,
                                                     .world = m_world,
                                                     .models = m_models,
+                                                    .gui = m_gui,
                                                     .flushSprites = [this] { Flush(); },
                                                     .flushModels = [this] { FlushModels(); },
+                                                    .flushGui = [this] { FlushGui(); },
+                                                    .endScene = [this] { MarkTheSceneEnd(); },
                                                     .screen = m_screen,
                                                     .frameClock = frameClock});
         return *m_canvas;
@@ -120,7 +155,7 @@ public:
             return;
         }
         Sync();
-        if (!m_models.Vertices().empty())
+        if (!m_models.Vertices().empty() || m_models.SkinnedDrawCount() > 0)
         {
             ADD_FAILURE() << "Present con modelos sin flushModels";
         }
@@ -143,10 +178,20 @@ public:
         return !frames.empty() && !frames.back().presented && !frames.back().discarded;
     }
 
+    // The frame's batch, as the scene left it now (for a test that reads what a piece hands to the next).
+    [[nodiscard]] const Render::SpriteBatch& Sprites() const
+    {
+        return m_sprites;
+    }
+
     // The drawing area of the following frames, as when the window changes.
     void SetScreen(Core::PixelSize screen)
     {
         m_screen = screen;
+    }
+    [[nodiscard]] Core::PixelSize Screen() const
+    {
+        return m_screen;
     }
 
     // The texts the scenes asked for, in order, from all frames.
@@ -156,6 +201,22 @@ public:
     }
 
     std::vector<RecordedFrame> frames;
+    // Shown the GUI's commands at each of its points of the frame (flushGui), before they are cleared.
+    std::function<void(const Render::GuiDrawList&)> onGui;
+    // Shown the batch at each end of the 2D (flushSprites), with its state, before it is emptied.
+    std::function<void(const Render::SpriteBatch&)> onFlush;
+    // The same at each end of the models' pass (flushModels): the batch there is the 2D's, untouched by the pass.
+    std::function<void(const Render::SpriteBatch&)> onFlushModels;
+
+    // Off, a models pass is recorded without its commands and vertices: for a replay that reads none of them, where the
+    // world's triangles are a good part of the time.
+    bool keepModels = true;
+
+    // The text drawer the scenes draw through.
+    [[nodiscard]] RecordingTextDrawer& TextDrawer()
+    {
+        return m_text;
+    }
 
 private:
     // A world that calls `draw`.
@@ -216,12 +277,51 @@ private:
             ADD_FAILURE() << "flushSprites sin frame";
             return;
         }
+        if (onFlush)
+            onFlush(m_sprites);
         Sync();
         FrameEvent flush;
         flush.kind = FrameEvent::Kind::Flush;
         frames.back().events.push_back(flush);
         m_sprites.Restart();
         m_synced = 0;
+    }
+
+    // The GUI's point: its commands are recorded (after the batch quads before them), drawn and cleared; the meshes
+    // stay.
+    void FlushGui()
+    {
+        if (onGui)
+        {
+            onGui(m_gui);
+        }
+        if (!m_gui.Commands().empty())
+        {
+            if (!FrameOpen())
+            {
+                ADD_FAILURE() << "flushGui sin frame";
+                return;
+            }
+            Sync();
+            frames.back().events.push_back(RecordedGuiFlush(m_gui));
+        }
+        m_gui.ClearCommands();
+    }
+
+    // The render scale's mark: where it came, once per frame, after the batch quads before it.
+    void MarkTheSceneEnd()
+    {
+        if (!FrameOpen())
+        {
+            ADD_FAILURE() << "endScene sin frame";
+            return;
+        }
+        Sync();
+        RecordedFrame& frame = frames.back();
+        if (!frame.sceneEnd)
+        {
+            frame.sceneEnd = frame.events.size();
+        }
     }
 
     // The end of the models pass: the batch is recorded and left empty, with the same pass.
@@ -232,16 +332,31 @@ private:
             ADD_FAILURE() << "flushModels sin frame";
             return;
         }
+        if (onFlushModels)
+            onFlushModels(m_sprites);
         Sync();
         FrameEvent event;
         event.kind = FrameEvent::Kind::Models;
         event.pass = m_models.Pass();
-        event.modelCommands.assign(m_models.Commands().begin(), m_models.Commands().end());
-        event.modelVertices.assign(m_models.Vertices().begin(), m_models.Vertices().end());
+        if (keepModels)
+            CopyTheModels(event);
         frames.back().events.push_back(std::move(event));
         const auto state = m_models.State();
         m_models.Begin(m_models.Pass(), false);
         m_models.SetState(state);
+    }
+
+    // The skinned draws as the triangles they stand for, as a backend without skinning draws them.
+    void CopyTheModels(FrameEvent& event)
+    {
+        const Render::ModelBatch* recorded = &m_models;
+        if (m_models.SkinnedDrawCount() > 0)
+        {
+            Render::ExpandSkinnedDraws(m_models, m_expandedModels);
+            recorded = &m_expandedModels;
+        }
+        event.modelCommands.assign(recorded->Commands().begin(), recorded->Commands().end());
+        event.modelVertices.assign(recorded->Vertices().begin(), recorded->Vertices().end());
     }
 
     void RecordWorld(Render::Frame::SceneWorld world, const Render::Pass3D& pass)
@@ -263,6 +378,8 @@ private:
     glm::vec3 m_background{0.0f, 0.0f, 0.0f};
     Render::SpriteBatch m_sprites;
     Render::ModelBatch m_models;
+    Render::GuiDrawList m_gui;
+    Render::ModelBatch m_expandedModels;
     RecordingTextDrawer m_text;
     WorldRecorder m_world;
     std::optional<Render::Frame::SceneCanvas> m_canvas;

@@ -128,6 +128,11 @@ const Data::Models::Model* PartCloth::ModelOf(std::uint16_t model) const
     return m_state && m_state->written && m_state->writtenModel == model ? &*m_state->written : nullptr;
 }
 
+bool PartCloth::LeavesTheMeshes(std::uint16_t model) const
+{
+    return !Cloth() && !PutsAClothOnThePart(Tables::ModelSlot{model}) && ModelOf(model) == nullptr;
+}
+
 void PartCloth::Release()
 {
     if (!m_state)

@@ -37,6 +37,8 @@ inline constexpr std::int32_t MoneyTextDialog = 0x99;
 inline constexpr std::int32_t ServerTimeDialog = 0xa3;
 inline constexpr std::int32_t ItemNameDialog = 0x96;
 inline constexpr std::int32_t ItemNameWithLuckDialog = 0xa8;
+// 0xa8's third button's zone `boton`, after the yes and the no.
+inline constexpr int LuckThirdZone = 2;
 // 0x4da1b9: the question the F3 40 opens (0x4da070, milestone 11) with text 2020 and +5 at 0, with its yes and no.
 inline constexpr std::int32_t NoticeQuestionDialog = 0xaa;
 // 0x632f70: the Dialog.bmd dialog with answers (the NPCs' one, CL9 milestone 2).
@@ -156,17 +158,31 @@ OpenTheChaosCastleDialog(DialogBoxState& box, DialogState& dialogs, std::span<co
                                                                               const Tables::TextTable* texts,
                                                                               std::int32_t index);
 
-// 0x62d756..0x62d7e9: the two buttons. With state 1 or more, the mouse in [x + 0xd5, x + w + 0xd5] × [y + 0x3c, y +
-// h + 0x3c] (edges included) sets it to 2 and, with the click (0x7d366d4), clears the click and the button down
-// (0x7d36874) and picks it; outside, 1. Returns the last one picked, or −1.
+// A button of 0x7d368b8 as 0x62d756 tests it: [x + 0xd5, x + w + 0xd5] × [y + 0x3c, y + h + 0x3c], edges included.
+[[nodiscard]] GAME_API Rect BoxButtonBoxOf(const DialogButton& button);
+
+// 0x62d756..0x62d7e9: the two buttons. With state 1 or more, the mouse in its box of `boxes` (edges included) sets it
+// to 2 and, with the click (0x7d366d4), clears the click and the button down (0x7d36874) and picks it; outside, 1.
+// Returns the last one picked, or −1. The boxes are the buttons' own, or where the dialog's document put them.
+[[nodiscard]] GAME_API std::int32_t StepTheDialogButtons(DialogBoxState& box, std::span<const Rect, 2> boxes,
+                                                         Point mouse, bool& click, bool& leftHeld);
+// The same on the buttons' own boxes.
 [[nodiscard]] GAME_API std::int32_t StepTheDialogButtons(DialogBoxState& box, Point mouse, bool& click, bool& leftHeld);
 
-// 0x62d7eb..0x62d8fb: the 0x8c's arrows, with the click and without clearing it. The left one ([0xf9, 0x108] × [0xca,
-// 0xde]) goes back a page without going below 0; the right one ([0x179, 0x188] × [0xca, 0xde]) goes forward one
-// without passing the last. With either, the rows are those of text pageText + page (0x632c90). Before, 0x620a00(1),
-// which draws nothing in the step (*inferred*, 08).
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-StepTheDialogPages(DialogBoxState& box, const Tables::TextTable* texts, Point mouse, bool click);
+// 0x8c's arrows as 0x62d7eb tests them, edges included: [0xf9, 0x108] and [0x179, 0x188] × [0xca, 0xde].
+struct DialogArrowBoxes
+{
+    Rect previous{.x = 0xf9, .y = 0xca, .width = 0xf, .height = 0x14};
+    Rect next{.x = 0x179, .y = 0xca, .width = 0xf, .height = 0x14};
+};
+
+// 0x62d7eb..0x62d8fb: the 0x8c's arrows, with the click and without clearing it. The left one goes back a page without
+// going below 0; the right one goes forward one without passing the last. With either, the rows are those of text
+// pageText + page (0x632c90). Before, 0x620a00(1), which draws nothing in the step (*inferred*, 08).
+[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheDialogPages(DialogBoxState& box,
+                                                                            const Tables::TextTable* texts, Point mouse,
+                                                                            bool click,
+                                                                            const DialogArrowBoxes& arrows = {});
 
 // 0x62d92f, 0x632501 and 0x6325ee: for the boxes' text rows and answer rows.
 inline constexpr std::int32_t DialogLineStep = 0x12;
@@ -175,6 +191,16 @@ inline constexpr std::int32_t AnswersDialogTopMinimum = 0x46;
 // 0x62d96a..0x62d979 and 0x632573..0x632582: the mouse is over the answers within 0x6a of x = 0x13f.
 inline constexpr std::int32_t AnswersCenterX = 0x13f;
 inline constexpr std::int32_t AnswersHalfWidth = 0x6a;
+
+// 0x62d956..0x62d9a9: an answer's row from the top of the answers: x within 0x6a of 0x13f, edges included, and y in
+// its 0x12, the last one out.
+[[nodiscard]] constexpr Rect AnswerBoxOf(std::int32_t answersTop, std::int32_t answer)
+{
+    return {.x = AnswersCenterX - AnswersHalfWidth,
+            .y = answersTop + answer * DialogLineStep,
+            .width = 2 * AnswersHalfWidth,
+            .height = DialogLineStep};
+}
 
 // 0x632472..0x6324a6 (and 0x62d91d..0x62d943 in the step): the y of the first text row of the 0x8a, 0x8c and 0x8d,
 // ((7 − [0x7d3a0fc] − rows) · 0x12) / 2 + 0x4c (signed division, toward zero); with the 0x8d, no less than 0x46. The

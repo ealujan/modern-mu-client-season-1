@@ -470,6 +470,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawObjects(Kernel::WorldState
         static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(frame.frameClock).count());
     const Kernel::GameObjectPass pass{.map = map,
                                       .random = &FrameRandom(),
+                                      .addedRandom = &m_addedRandom,
                                       .worldClock = clock,
                                       .particles = &FrameParticles(),
                                       .onPose = [&](const Actors::Drawing::DrawnObject& drawn)
@@ -524,7 +525,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
     resources.dynamicLighting = &FrameLighting();
     resources.random = &FrameRandom();
     resources.time = &world.Time();
-    const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(frame.batch.Pass().view, camera);
+    const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(frame.batch.Pass().view, camera, frame.widthFactor);
     if (auto drawn = Effects::DrawGameModelEffects(frame.batch, m_models, FrameEffects().Effects(), frustum,
                                                    &FrameLighting(), frame.frameClock, resources, 0);
         !drawn.HasValue())

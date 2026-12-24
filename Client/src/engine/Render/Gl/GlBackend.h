@@ -20,6 +20,7 @@
 #include <glm/ext/vector_float3.hpp>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -43,12 +44,16 @@ public:
     [[nodiscard]] std::vector<std::string> Describe() const override;
     [[nodiscard]] Platform::VSyncMode VSync() const override;
     [[nodiscard]] const std::string& VSyncNote() const override;
+    void SetVSync(Platform::VSyncMode vsync) override;
+    void SetSceneScale(int renderScalePercent, int sharpnessPercent) override;
     void Resize(Core::PixelSize size) override;
     void PresentColor(const glm::vec3& color) override;
     [[nodiscard]] ITextureStore& Textures() override;
     [[nodiscard]] Frame::IScreenReader& ScreenReader() override;
     [[nodiscard]] Core::Expected<FrameDevices, std::string> OpenFrames(Frame::RasterizerFactory fonts) override;
     [[nodiscard]] Frame::FrameCounts TakeCounts() override;
+    // None: OpenGL's errors are its frame target's to log.
+    [[nodiscard]] std::optional<std::string> Failure() const override;
 
 private:
     GlBackend(Platform::Sdl::Window& window, const Platform::Sdl::GlFunctions& gl, Core::IClock& clock, Core::Log& log);
