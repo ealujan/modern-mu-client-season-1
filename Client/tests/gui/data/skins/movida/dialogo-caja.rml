@@ -1,0 +1,72 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/dialogo.rcss"/>
+    <link type="text/template" href="../season1/marco-caja.rml"/>
+    <!-- This skin's own lines are the rules of its `style`: the message box's OK 20 units to the right of the game's,
+         the paged box's right arrow 10 units lower and an NPC's answers 20 units to the right and 5 lower. The rest is
+         season1's document. -->
+    <style>
+        .flecha-sitio.derecha { top: 220dp; }
+        .mensaje .sitio.aceptar .dentro { left: 20dp; }
+        .respuesta-sitio .dentro { left: 20dp; top: 5dp; }
+    </style>
+</head>
+<body data-model="dialogs">
+<!-- The message boxes (0x8a), the paged help (0x8c), an NPC's answers (0x8d) and the event boxes. -->
+<template src="s1-marco-caja">
+<div data-if="dialogOpen" data-class-mensaje="dialogKind == 'mensaje'">
+    <!-- ok and ok2, cancel and cancel2, at the game's own places. Each button is a place: move it and its art and the
+         zone `boton`, where the mouse lights it and takes it, go with it. The press's box is one unit taller than the
+         art (the box's button is drawn one short; `- 0` makes a number of the record's text). -->
+    <div data-for="button : dialogButtons">
+        <div class="sitio" data-if="button.art == 'aceptar' || button.art == 'cancelar'"
+             data-class-aceptar="button.art == 'aceptar'" data-class-cancelar="button.art == 'cancelar'"
+             data-style-left="button.x + 'dp'"
+             data-style-top="button.y + 'dp'">
+            <div class="dentro">
+                <mu-img class="pieza" mode="opaque" data-class-sin-objeto="button.noItem"
+                        data-attr-src="button.art == 'aceptar' ? (button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg') : (button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg')"
+                        data-attr-uv="button.uv" data-style-width="button.width + 'dp'"
+                        data-style-height="button.height + 'dp'"/>
+                <div class="clic" mu-zone="boton" data-attr-mu-zone-index="button.zone"
+                     data-style-width="button.width + 'dp'" data-style-height="(button.height - 0 + 1) + 'dp'"></div>
+            </div>
+        </div>
+    </div>
+    <!-- 0x631297..0x6313fa: 0x8c's arrows, CursorSitDown turned; their state is their tint. -->
+    <div class="flecha-sitio izquierda" data-if="dialogLeftArrow != ''">
+        <mu-img class="flecha" src="Data/Interface/CursorSitDown.tga" mode="alpha" shape="rotated 270"
+                data-attr-state="dialogLeftArrow"/>
+        <div class="luz" mu-zone="flecha" mu-zone-index="0"></div>
+        <div class="clic" mu-zone="flecha-clic" mu-zone-index="0"></div>
+    </div>
+    <div class="flecha-sitio derecha" data-if="dialogRightArrow != ''">
+        <mu-img class="flecha" src="Data/Interface/CursorSitDown.tga" mode="alpha" shape="rotated 90"
+                data-attr-state="dialogRightArrow"/>
+        <div class="luz" mu-zone="flecha" mu-zone-index="1"></div>
+        <div class="clic" mu-zone="flecha-clic" mu-zone-index="1"></div>
+    </div>
+    <!-- 0x63140b: the texts, in their ink (`color` on `background`) and the tint of their kind (dialogo.rcss). -->
+    <div data-for="row : dialogRows">
+        <mu-text data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.text"
+                 data-attr-font="row.font" data-attr-align="row.centered ? 'center' : 'left'"
+                 data-attr-text-color="row.color" data-attr-background="row.background" data-attr-kind="row.kind"
+                 mode="alpha"/>
+    </div>
+    <!-- 0x8d's answers, below the lines: each a place (`sitio`, at the model's top) with one `dentro`, which holds its
+         zone `respuesta` and its text: a skin moves that one. -->
+    <div data-for="answer, k : dialogAnswers">
+        <div class="sitio respuesta-sitio" data-style-top="answer.top + 'dp'">
+            <div class="dentro">
+                <div class="respuesta" mu-zone="respuesta" data-attr-mu-zone-index="k"></div>
+                <mu-text data-if="answer.text != ''" data-style-left="answer.textX + 'dp'" data-attr-text="answer.text"
+                         data-attr-font="answer.font" data-attr-align="answer.centered ? 'center' : 'left'"
+                         data-attr-text-color="answer.color" data-attr-background="answer.background"
+                         data-attr-kind="answer.kind" mode="alpha"/>
+            </div>
+        </div>
+    </div>
+</div>
+</template>
+</body>
+</rml>

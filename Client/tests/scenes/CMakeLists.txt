@@ -58,6 +58,11 @@ target_compile_definitions(test_hud_notice_views PRIVATE MU_CLIENT_TEST_DATA_DIR
 target_compile_definitions(test_head_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_head_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_hud_notice_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The dialogs' recorded data (tests/data/dialogs/, dialogs Task 1): quads.txt and handoff.txt (the dialogs', the panels'
+# dialog's and the /move window's drawings at their sizes), after.txt (what they leave: the rand(), the globals, the DC)
+# and items.txt (where the dialog's 3D item stands).
+target_compile_definitions(test_dialog_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+target_compile_definitions(test_dialog_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # The character, pet and quest windows' recorded data (tests/data/character/, pet/ and quest/, character Task 2): quads.txt and
 # handoff.txt (the drawings at two sizes), after.txt (what they leave in the DC), items.txt (the quest's asked items in 3D)
 # and presses.txt (the behavior scripts).

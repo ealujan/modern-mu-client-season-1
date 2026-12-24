@@ -37,3 +37,5 @@ target_compile_definitions(test_message_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="
 target_compile_definitions(test_hud_notice_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_head_pixels reads the heads' recorded quads (data/heads, chat Task 11).
 target_compile_definitions(test_head_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_dialog_pixels does the same with the dialogs' recorded quads (data/dialogs).
+target_compile_definitions(test_dialog_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

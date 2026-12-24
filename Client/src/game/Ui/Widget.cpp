@@ -39,6 +39,11 @@ bool Rect::Contains(Point point) const
     return point.x >= x && point.x < x + width && point.y >= y && point.y < y + height;
 }
 
+bool Rect::ContainsClosed(Point point) const
+{
+    return x <= point.x && point.x <= x + width && y <= point.y && point.y <= y + height;
+}
+
 Point MouseInPixels(const Input::InputState& input, Core::PixelSize screen)
 {
     return Point{ClampToPixel(input.MouseX(), screen.width), ClampToPixel(input.MouseY(), screen.height)};

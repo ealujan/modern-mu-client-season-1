@@ -80,6 +80,7 @@
 #include "Ui/SlidesView.h"
 #include "Ui/EditView.h"
 #include "Ui/OldWindowBase.h"
+#include "Ui/Dialogs.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
@@ -2109,7 +2110,7 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, c
     if (panels.IsOpen(Ui::MovePanel))
     {
         const Ui::HudCanvasScope left(context, Canvas::Left);
-        return DrawTheMoveWindow(context, states.tables);
+        return ShowTheMoveWindow(context, states.tables, states.move);
     }
     return {};
 }
@@ -2211,7 +2212,7 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context,
     const std::int32_t frameIndex = Truncate(static_cast<double>(context.worldClock) * static_cast<double>(0.01f)) % 6;
     const float u = frameIndex == 1 || frameIndex == 3 || frameIndex == 5 ? 0.5f : 0.0f;
     const float v = frameIndex == 2 || frameIndex == 3 || frameIndex == 4 ? 0.5f : 0.0f;
-    if (world.GameUi().field78abb20 != 0 || world.Dialogs().current != 0)
+    if (world.GameUi().field78abb20 != 0 || Ui::DialogOpen(world.Dialogs()))
     {
         DrawTheCursor(context, 2);
         return {};

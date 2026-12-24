@@ -1639,6 +1639,20 @@ TEST_F(GameHudTest, TheCursorPicksItsSlot)
     EXPECT_EQ(slotOf(), 2);
 }
 
+// MuRet: with the options panel open, the plain cursor, as with dialog 0x93 it replaces: an NPC or a monster behind
+// the panel does not change it.
+TEST_F(GameHudTest, TheOptionsPanelKeepsThePlainCursor)
+{
+    mouse = {100, 200};
+    world.SelectedTargets()[1] = 4;
+    world.Dialogs().optionsPanel = true;
+    sprites.Begin(Screen640);
+    ASSERT_TRUE(Cursor().HasValue());
+    const std::vector<DrawnQuad> quads = QuadsOf(sprites);
+    ASSERT_EQ(quads.size(), 1u);
+    EXPECT_EQ(quads[0].slot, 2);
+}
+
 // The talk one (6) animates its quarters with ftol(T · 0.01) % 6: u at 0.5 with 1, 3 and 5; v at 0.5 with 2, 3 and 4.
 // The 0.01 is a float (0x6b88d4) a bit below 0.01, so with T = 100 it is still frame 0.
 TEST_F(GameHudTest, TheTalkCursorWalksItsQuarters)

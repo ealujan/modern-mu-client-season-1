@@ -36,6 +36,7 @@ struct ChatRuntime;
 
 namespace Client::Ui
 {
+struct DialogPorts;
 struct GameUiContext;
 } // namespace Client::Ui
 
@@ -73,8 +74,9 @@ GAME_API void OpenTheShopDialog(Kernel::WorldState& world, std::int32_t mode);
 // cancel was pressed, without reading the EDIT; without Enter or a button, nothing. Then, 0x6c932e at 1 with the OK and
 // a non-empty title or a price above 0 (signed), and at 2 otherwise; the text fields emptied (0x553570(0)), the chat
 // field closed, the focus to the game's window and the pending dialog open. No rand().
-[[nodiscard]] Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& context,
-                                                                  Chat::ChatRuntime& chat);
+// The OK and the cancel where the dialog's document put them (zones `aceptar` and `cancelar`), with `ports`.
+[[nodiscard]] Core::Expected<void, std::string>
+StepTheShopDialog(const Ui::GameUiContext& context, Chat::ChatRuntime& chat, const Ui::DialogPorts* ports);
 
 // 0x4716e0(id, text, type) on 0x575d9d0: with the 0x9c open (0x7d3a10c), false. Otherwise, the 0x9c through 0x6236f0
 // (with another open, waiting) and, with the type outside 1..2, false with the dialog already requested. Otherwise,
@@ -88,8 +90,9 @@ GAME_API void OpenTheShopDialog(Kernel::WorldState& world, std::int32_t mode);
 // the edges (h: the rows times the letter step (0x7758568) + 2, compared in the x87). With two buttons, the one with x
 // from 0xff to 0x133 answers 1 and the one from 0x14a to 0x17e answers 2; with one, the one from 0x127 to 0x15b answers
 // 1. Each spends the click and calls 0x623750 with the box's id.
-[[nodiscard]] Core::Expected<void, std::string> StepTheConfirmBox(const Ui::GameUiContext& context,
-                                                                  const Social::ConfirmBoxState& box);
+// The buttons where the dialog's document put them (zone `boton`), with `ports`.
+[[nodiscard]] Core::Expected<void, std::string>
+StepTheConfirmBox(const Ui::GameUiContext& context, const Social::ConfirmBoxState& box, const Ui::DialogPorts* ports);
 
 // 0x623750(id, answer): with the 1000 and the 1, the C1 28 3F 02 with the title (0x78aba64) in C3, all panels closed
 // (0x657a90) and the pending dialog open (0x7d3a110 to 0x7d3a10c); with the 1000 and the 2, only the latter. With

@@ -1,4 +1,7 @@
 #include "Gui/ChatWindows.h"
+#include "Gui/DialogPanelFields.h"
+#include "Gui/DialogWindows.h"
+#include "Gui/MoveFields.h"
 #include "Gui/OptionsPanel.h"
 
 #include "Core/ILogSink.h"
@@ -987,6 +990,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     SlidesModel slides;
     BubblesModel bubbles;
     ShopSignsModel shopSigns;
+    DialogModel dialogs;
+    PanelDialogModel panels;
+    MoveModel move;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -994,7 +1000,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(selection, nullptr);
     const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
     ASSERT_NE(loading, nullptr);
-    const std::array<ModelContract, 32> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 35> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}},
@@ -1006,6 +1012,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {duel.Model(), {}},
                                                 {guild.Model(), {}, {}, GuildContractNotes},
                                                 {oldWindows.Model(), {}, {}, OldWindowsContractNotes},
+                                                {dialogs.Model(), {}, {}, DialogContractNotes},
+                                                {panels.Model(), {}, {}, PanelDialogContractNotes},
+                                                {move.Model(), {}, {}, MoveContractNotes},
                                                 {login->login->Model(), {}},
                                                 {login->servers->Model(), {}},
                                                 {login->bar->Model(), {}},

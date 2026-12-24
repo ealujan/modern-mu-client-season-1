@@ -1,0 +1,44 @@
+<rml>
+<head>
+    <style>
+        body { width: 640dp; height: 480dp; pointer-events: none; }
+        div, mu-rect, mu-text { position: absolute; display: block; }
+        /* 0x448fa3 and 0x44906e..0x449121: the background and the red bar of the close row; 0x44955b: the highlight. */
+        #mover-fondo { left: 1dp; top: 1dp; mu-tint: 0 0 0 0.8; }
+        #mover-cierre { left: 3dp; mu-tint: 0.6 0 0 1; }
+        .mover-encima { left: 3dp; mu-tint: 0.8 0.8 0.1 0.6; }
+    </style>
+</head>
+<body data-model="move">
+<!-- The /move window, 0x448fa0, on the Left canvas: the game keeps every press. The texts are centred on the model's
+     columns; their colors are by kind (contracts.md). -->
+<div data-if="moveOpen">
+    <mu-rect id="mover-fondo" mode="alpha" data-style-width="moveWidth + 'dp'" data-style-height="moveHeight + 'dp'"/>
+    <mu-rect id="mover-cierre" mode="alpha" data-style-top="moveCloseBarTop + 'dp'"
+             data-style-width="moveBarWidth + 'dp'" data-style-height="moveRowHeight + 'dp'"/>
+    <mu-text data-if="moveTitle != ''" mode="alpha" align="center" font="bold" text-color="ff1accff"
+             background="00000000" style="top: 5dp;" data-style-left="moveMiddle + 'dp'" data-attr-text="moveTitle"/>
+    <mu-text data-if="moveNameColumn != ''" mode="alpha" align="center" text-color="ffffb27f" background="00000000"
+             style="top: 25dp;" data-style-left="moveNameX + 'dp'" data-attr-text="moveNameColumn"/>
+    <mu-text data-if="moveLevelColumn != ''" mode="alpha" align="center" text-color="ffffb27f" background="00000000"
+             style="top: 25dp;" data-style-left="moveLevelX + 'dp'" data-attr-text="moveLevelColumn"/>
+    <mu-text data-if="moveZenColumn != ''" mode="alpha" align="center" text-color="ffffb27f" background="00000000"
+             style="top: 25dp;" data-style-left="moveZenX + 'dp'" data-attr-text="moveZenColumn"/>
+    <div data-for="row : moveRows">
+        <mu-rect class="mover-encima" data-if="row.highlighted" mode="alpha" data-style-top="row.highlightY + 'dp'"
+                 data-style-width="moveBarWidth + 'dp'" data-style-height="moveRowHeight + 'dp'"/>
+        <mu-text data-if="row.name != ''" mode="alpha" align="center" background="00000000"
+                 data-style-left="moveNameX + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.name"
+                 data-attr-text-color="row.nameKind == 'permitido' ? 'ffffffff' : (row.nameKind == 'denegado' ? 'ff1127a4' : 'ff1a33ff')"/>
+        <mu-text data-if="row.level != ''" mode="alpha" align="center" background="00000000"
+                 data-style-left="moveLevelX + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.level"
+                 data-attr-text-color="row.levelKind == 'permitido' ? 'ffffffff' : (row.levelKind == 'denegado' ? 'ff1127a4' : 'ff1a33ff')"/>
+        <mu-text data-if="row.zen != ''" mode="alpha" align="center" background="00000000"
+                 data-style-left="moveZenX + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.zen"
+                 data-attr-text-color="row.zenKind == 'permitido' ? 'ffffffff' : (row.zenKind == 'denegado' ? 'ff1127a4' : 'ff1a33ff')"/>
+    </div>
+    <mu-text data-if="moveClose != ''" mode="alpha" align="center" text-color="ffffffff" background="00000000"
+             data-style-left="moveMiddle + 'dp'" data-style-top="moveCloseTextTop + 'dp'" data-attr-text="moveClose"/>
+</div>
+</body>
+</rml>
