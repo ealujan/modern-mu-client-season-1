@@ -1,5 +1,6 @@
 #include "Gui/BarWindows.h"
 #include "gui/support/ExampleArt.h"
+#include "gui/support/ExampleSkin.h"
 #include "gui/support/SkinWindows.h"
 
 #include "Core/ILogSink.h"
@@ -18,11 +19,13 @@
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/GuiPieces.h"
 #include "support/OriginalBarZones.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
+#include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
 
 #include <gtest/gtest.h>
@@ -30,7 +33,9 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <format>
+#include <functional>
 #include <limits>
 #include <map>
 #include <memory>
@@ -54,6 +59,8 @@ constexpr Core::PixelSize Hd{1600, 900};
 // The art of season1's bar, which the example draws none of.
 constexpr std::array<std::string_view, 7> Season1BarArt{
     "Menu01_new.jpg", "Menu02.jpg", "Menu03_new.jpg", "Menu_Red.jpg", "Menu_Green.jpg", "Menu_Blue.jpg", "Menu04.tga"};
+// The game's atlases of skill icons, which the example draws none of either.
+constexpr std::array<std::string_view, 3> GameSkillArt{"Skill.jpg", "skill2.jpg", "command.jpg"};
 // Reference y from which the band of the bar starts.
 constexpr float BandY = 432.0f;
 
@@ -288,7 +295,7 @@ TEST_F(ExampleBarTest, TheExampleDrawsWithItsOwnArtAndLetters)
         const DrawnTextures drawn = TexturesOf(documents.list, documents.store, own);
         EXPECT_GT(drawn.skinArt, 0u);
         EXPECT_GT(drawn.pages, 0u);
-        EXPECT_EQ(drawn.gameArt > 0, layer == Hud::BarLayer::Frente) << "only the skill icons are the game's";
+        EXPECT_EQ(drawn.gameArt, 0u) << "the skill icons are the skin's own";
     }
     const std::set<std::string> art = ArtOf(*documents.host);
     EXPECT_TRUE(art.contains("skins/ejemplo/panel.png"));
@@ -296,6 +303,8 @@ TEST_F(ExampleBarTest, TheExampleDrawsWithItsOwnArtAndLetters)
     {
         for (const std::string_view bar : Season1BarArt)
             EXPECT_EQ(source.find(bar), std::string::npos) << source;
+        for (const std::string_view icons : GameSkillArt)
+            EXPECT_EQ(source.find(icons), std::string::npos) << source;
     }
     std::vector<std::string> files = FilesOf(*documents.host, "barra-fondo");
     const std::vector<std::string> front = FilesOf(*documents.host, "barra-frente");
@@ -371,6 +380,229 @@ TEST_F(ExampleBarTest, TheClosedBarLiesInItsBand)
         for (const Render::GuiVertex& vertex : documents.list.Vertices(command.mesh))
             EXPECT_GE(vertex.position.y + command.translation.y, top - 0.5f);
     }
+}
+// The example's atlases of skill icons (atlas-habilidades.py): eight cells of 80 x 112 texels a row. One cell of each.
+struct SkillAtlas
+{
+    std::string_view art;
+    std::string_view file;
+    int rows = 0;
+    int cell = 0;
+};
+
+constexpr int AtlasColumns = 8;
+constexpr int CellWidth = 80;
+constexpr int CellHeight = 112;
+constexpr std::array<SkillAtlas, 3> SkillAtlases{{
+    {Hud::SkillArt, "habilidades.png", 7, 41},
+    {Hud::Skill2Art, "habilidades-2.png", 3, 9},
+    {Hud::CommandArt, "habilidades-ordenes.png", 1, 4},
+}};
+constexpr std::string_view KeyShade = "sombra-tecla.png";
+
+// `view` with one skill of `art` in each of the three places: the hero's at 304, 444, the list's one cell at 304, 370
+// and a raven's order at 320, 330.
+Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, bool numbered)
+{
+    Hud::BarSkill skill{.art = std::string(art), .cell = cell, .number = 7, .numbered = numbered};
+    view.skillShown = true;
+    view.skill = skill;
+    view.skillListOpen = true;
+    view.skillListWidth = 1;
+    view.skillList = {skill};
+    skill.column = 2;
+    view.ravenOrders = {skill};
+    return view;
+}
+
+// The icons' places (20 x 28 inside their cell) and, below, the shade's (16 x 14 at 6, 18 of the cell): the hero's,
+// the list's and the raven's order's.
+constexpr std::array<Box, 3> IconPlaces{
+    {{310.0f, 448.0f, 330.0f, 476.0f}, {310.0f, 374.0f, 330.0f, 402.0f}, {326.0f, 334.0f, 346.0f, 362.0f}}};
+constexpr std::array<Box, 3> ShadePlaces{
+    {{310.0f, 462.0f, 326.0f, 476.0f}, {310.0f, 388.0f, 326.0f, 402.0f}, {326.0f, 348.0f, 342.0f, 362.0f}}};
+
+// Where a piece of the bar was drawn, its place in the draw order and, of an art, the UVs it takes.
+struct SkinPiece
+{
+    std::size_t order = 0;
+    Box box;
+    glm::vec2 from{0.0f};
+    glm::vec2 to{0.0f};
+};
+
+// The pieces of `documents`' list drawn with a texture that `matches`, in draw order.
+std::vector<SkinPiece> PiecesWith(const Tests::SkinDocuments& documents,
+                                  const std::function<bool(const Data::Textures::LoadedTexture&)>& matches)
+{
+    const Render::CanvasTransform hud = Tests::HudOf(Xga);
+    const std::vector<Tests::GuiPiece> drawn = Tests::PiecesOf(documents.list);
+    std::vector<SkinPiece> found;
+    for (std::size_t order = 0; order < drawn.size(); ++order)
+    {
+        const Tests::GuiPiece& piece = drawn[order];
+        const auto texture = piece.command.texture ? documents.store.Find(*piece.command.texture) : std::nullopt;
+        if (!texture || piece.vertices.empty() || !matches(*texture))
+            continue;
+        SkinPiece skin{
+            .order = order, .box = PieceOn(piece, hud, Xga).box, .from = glm::vec2(1.0e9f), .to = glm::vec2(-1.0e9f)};
+        for (const Render::GuiVertex& vertex : piece.vertices)
+        {
+            skin.from = glm::min(skin.from, vertex.uv);
+            skin.to = glm::max(skin.to, vertex.uv);
+        }
+        found.push_back(skin);
+    }
+    return found;
+}
+
+std::vector<SkinPiece> PiecesOfTheSkins(const Tests::SkinDocuments& documents, std::string_view file)
+{
+    const auto png = ExampleArtOf(ExampleRoot() / file);
+    if (!png)
+        return {};
+    return PiecesWith(documents, [&png](const Data::Textures::LoadedTexture& texture)
+                      { return IsOneOf(std::span(&*png, 1), texture.texture); });
+}
+
+// The game's art samples Nearest.
+std::vector<SkinPiece> PiecesOfTheGames(const Tests::SkinDocuments& documents)
+{
+    return PiecesWith(documents, [](const Data::Textures::LoadedTexture& texture)
+                      { return texture.sampling.filter == Data::Textures::Filter::Nearest; });
+}
+
+// The atlas's cell in the icons' three places.
+void ExpectTheCells(const std::vector<SkinPiece>& icons, const SkillAtlas& atlas)
+{
+    ASSERT_EQ(icons.size(), IconPlaces.size());
+    const glm::vec2 size(AtlasColumns * CellWidth, atlas.rows * CellHeight);
+    const glm::vec2 corner((atlas.cell % AtlasColumns) * CellWidth, (atlas.cell / AtlasColumns) * CellHeight);
+    const glm::vec2 from = corner / size;
+    const glm::vec2 to = (corner + glm::vec2(CellWidth, CellHeight)) / size;
+    for (std::size_t place = 0; place < icons.size(); ++place)
+    {
+        SCOPED_TRACE(place);
+        EXPECT_TRUE(AreNear(icons[place].box, IconPlaces[place], 0.01f)) << testing::PrintToString(icons[place].box);
+        EXPECT_NEAR(icons[place].from.x, from.x, 1.0e-5f);
+        EXPECT_NEAR(icons[place].from.y, from.y, 1.0e-5f);
+        EXPECT_NEAR(icons[place].to.x, to.x, 1.0e-5f);
+        EXPECT_NEAR(icons[place].to.y, to.y, 1.0e-5f);
+    }
+}
+
+TEST_F(ExampleBarTest, TheSkillsAreDrawnFromTheSkinsAtlases)
+{
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+
+    for (const SkillAtlas& atlas : SkillAtlases)
+    {
+        SCOPED_TRACE(atlas.art);
+        DrawTheBar(documents, *windows, WithThreeSkills(m_view, atlas.art, atlas.cell, true), Xga);
+        ExpectTheCells(PiecesOfTheSkins(documents, atlas.file), atlas);
+        EXPECT_TRUE(PiecesOfTheGames(documents).empty());
+    }
+    ExpectNoProblem(documents.sink);
+}
+
+TEST_F(ExampleBarTest, ASkillWithoutAKnownAtlasDrawsNoIconAndWarnsNothing)
+{
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+
+    DrawTheBar(documents, *windows, WithThreeSkills(m_view, "otro", 0, true), Xga);
+
+    for (const SkillAtlas& atlas : SkillAtlases)
+        EXPECT_TRUE(PiecesOfTheSkins(documents, atlas.file).empty()) << atlas.file;
+    EXPECT_TRUE(PiecesOfTheGames(documents).empty());
+    ExpectNoProblem(documents.sink);
+}
+
+// The number's letters are drawn after the shade and over it: the pages of the skin's letters, which are neither the
+// skin's PNGs nor the game's art.
+TEST_F(ExampleBarTest, ANumberedSkillHasAShadeUnderItsNumber)
+{
+    const std::vector<Data::Textures::Texture> own = ExampleArt();
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    const float pixel = 2.0f * HalfAPixelOn(Tests::HudOf(Xga));
+
+    DrawTheBar(documents, *windows, WithThreeSkills(m_view, Hud::SkillArt, 0, true), Xga);
+    const std::vector<SkinPiece> shades = PiecesOfTheSkins(documents, KeyShade);
+    const std::vector<SkinPiece> icons = PiecesOfTheSkins(documents, SkillAtlases.front().file);
+    const std::vector<SkinPiece> letters = PiecesWith(
+        documents, [&own](const Data::Textures::LoadedTexture& texture)
+        { return texture.sampling.filter != Data::Textures::Filter::Nearest && !IsOneOf(own, texture.texture); });
+
+    ASSERT_EQ(shades.size(), ShadePlaces.size());
+    ASSERT_EQ(icons.size(), ShadePlaces.size());
+    for (std::size_t place = 0; place < shades.size(); ++place)
+    {
+        SCOPED_TRACE(place);
+        const SkinPiece& shade = shades[place];
+        EXPECT_TRUE(AreNear(shade.box, ShadePlaces[place], pixel)) << testing::PrintToString(shade.box);
+        EXPECT_LT(icons[place].order, shade.order);
+        EXPECT_TRUE(std::ranges::any_of(letters, [&shade](const SkinPiece& text)
+                                        { return text.order > shade.order && Overlap(text.box, shade.box); }));
+    }
+    ExpectNoProblem(documents.sink);
+}
+
+TEST_F(ExampleBarTest, ASkillWithoutANumberHasNoShade)
+{
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+
+    DrawTheBar(documents, *windows, WithThreeSkills(m_view, Hud::SkillArt, 0, false), Xga);
+
+    EXPECT_EQ(PiecesOfTheSkins(documents, SkillAtlases.front().file).size(), IconPlaces.size());
+    EXPECT_TRUE(PiecesOfTheSkins(documents, KeyShade).empty());
+    ExpectNoProblem(documents.sink);
+}
+
+// Whether the atlas's cell at `corner` is painted all over or transparent all over.
+bool IsWholeOrEmpty(const Data::Textures::Texture& atlas, int left, int top)
+{
+    constexpr std::size_t Channels = 4;
+    const auto alphaAt = [&atlas](int x, int y)
+    { return atlas.pixels[(static_cast<std::size_t>(y * atlas.width + x) * Channels) + Channels - 1]; };
+    const std::uint8_t first = alphaAt(left, top);
+    for (int y = top; y < top + CellHeight; ++y)
+    {
+        for (int x = left; x < left + CellWidth; ++x)
+        {
+            if (alphaAt(x, y) != first)
+                return false;
+        }
+    }
+    return first == 0 || first == 255;
+}
+
+// A wrong atlas fails here and not in the game: the size its cells need, each cell painted or transparent.
+TEST(ExampleSkillArtTest, TheAtlasesHoldTheirCells)
+{
+    for (const SkillAtlas& atlas : SkillAtlases)
+    {
+        SCOPED_TRACE(atlas.file);
+        const auto png = ExampleArtOf(ExampleRoot() / atlas.file);
+        ASSERT_TRUE(png.has_value());
+        ASSERT_EQ(png->width, AtlasColumns * CellWidth);
+        ASSERT_EQ(png->height, atlas.rows * CellHeight);
+        for (int cell = 0; cell < atlas.rows * AtlasColumns; ++cell)
+        {
+            EXPECT_TRUE(IsWholeOrEmpty(*png, (cell % AtlasColumns) * CellWidth, (cell / AtlasColumns) * CellHeight))
+                << cell;
+        }
+    }
+    const auto shade = ExampleArtOf(ExampleRoot() / KeyShade);
+    ASSERT_TRUE(shade.has_value());
+    EXPECT_EQ(shade->width, 64);
+    EXPECT_EQ(shade->height, 56);
 }
 } // namespace
 } // namespace Client::GameGui

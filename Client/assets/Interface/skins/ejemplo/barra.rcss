@@ -122,8 +122,8 @@ div, img, mu-img {
 #clan-abierto { left: 577dp; top: 454dp; width: 62dp; height: 28dp; }
 .nombre.dorado { color: #f0d38a; }
 
-/* The skill: 32 × 36, its icon's 20 × 28 of the game's atlases inside its plate, its delay from the bottom and its
-   number. The list's cells are the same, at season1's places. */
+/* The skill: 32 × 36, its icon of 20 × 28 (the skin's atlases) inside its plate, its delay from the bottom and its
+   number, with a dark corner under it. The list's cells are the same, at season1's places. */
 .habilidad { width: 32dp; height: 36dp; }
 #habilidad { left: 304dp; top: 444dp; }
 .placa { left: 3dp; top: 1dp; width: 26dp; height: 34dp; }
@@ -132,6 +132,7 @@ div, img, mu-img {
 .demora { left: 6dp; width: 20dp; background-color: #d6463a73; }
 /* A skill that can't be used: its icon, tinted red, lit up by an orange red over it. */
 .roja { left: 6dp; top: 4dp; width: 20dp; height: 28dp; background-color: #f0502060; }
+.sombra { left: 6dp; top: 18dp; width: 16dp; height: 14dp; }
 .tecla-habilidad { left: 7dp; top: 26dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; }
 .cuervo { top: 330dp; }
 

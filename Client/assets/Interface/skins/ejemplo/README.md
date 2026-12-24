@@ -19,6 +19,14 @@ Las ventanas de misiones (`misiones.rml` y `misiones.rcss`) y de mascota (`masco
 el diálogo de una misión la cruz está abajo, porque ahí el juego toma para las respuestas cualquier clic que caiga más
 arriba de la última. Sus PNG salen de `export-mision.js` y `export-mascota.js`.
 
+Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
+fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
+`habilidades-2.png` (57 a 80, celda = número − 57) y `habilidades-ordenes.png` (las órdenes 120 a 123 en las celdas 0 a
+3 y la habilidad 76 en la 4). Una celda sin pintar es transparente. `sombra-tecla.png` es la sombra de la esquina donde
+va el número de la tecla. Tu piel puede cambiar esos dibujos si les dejás el tamaño. Los hace
+`docs/superpowers/mockups/skin-ejemplo/atlas-habilidades.py`; las pinturas las hizo un modelo de imágenes abierto
+(ver `LICENSE.txt`).
+
 Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
 Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:

@@ -242,8 +242,8 @@ degradados (`linear-gradient` y parecidos), `filter` ni `transform`: las sombras
 dentro del PNG. El test de pieles falla con un degradado o un `filter`, porque RmlUi avisa al dibujarlos.
 `box-shadow` y `transform` se ignoran sin aviso.
 
-**Los elementos de season1** repiten las cuentas del original. En una piel nueva usalos solo para los atlas del
-juego (un atlas es una imagen con muchos íconos en grilla), como los íconos de habilidades.
+**Los elementos de season1** repiten las cuentas del original. En una piel nueva usalos solo para sacar una celda de un
+atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo dibuja así sus íconos de habilidades.
 
 | Elemento | Qué dibuja | Atributos |
 | --- | --- | --- |

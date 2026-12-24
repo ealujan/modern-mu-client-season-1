@@ -314,3 +314,16 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-----------------------------------------------------------
+-----------------------------------------------------------
+---    Skill icons                                      ---
+---                                                     ---
+---    habilidades.png                                  ---
+---    habilidades-2.png                                ---
+---    habilidades-ordenes.png                          ---
+-----------------------------------------------------------
+-----------------------------------------------------------
+
+The paintings in these files were made for this skin with FLUX.2 klein 4B (Black Forest Labs, Apache License 2.0).
+They carry no third party's art.
