@@ -158,16 +158,6 @@ TEST_F(ChatScenesTest, TheChatIsDrawnAtItsPoints)
 
     Run("drawn");
 
-    const auto& events = m_target.frames.back().events;
-    const auto spriteTextAt = [&events](std::string_view text) -> std::optional<std::size_t>
-    {
-        for (std::size_t index = 0; index < events.size(); ++index)
-        {
-            if (events[index].kind == Client::Tests::FrameEvent::Kind::Text && events[index].text.text == text)
-                return index;
-        }
-        return std::nullopt;
-    };
     const auto pointWith = [this, points](std::string_view text) -> std::optional<std::size_t>
     {
         for (std::size_t point = points; point < m_guiPoints.size(); ++point)
@@ -182,10 +172,11 @@ TEST_F(ChatScenesTest, TheChatIsDrawnAtItsPoints)
     const auto input = pointWith("entrada");
     // The slide banner's document (stage 15).
     const auto slides = pointWith("SlideSlide");
-    const auto window = spriteTextAt("(Dark Wizard)");
+    // The character window's document.
+    const auto window = pointWith("(Dark Wizard)");
     ASSERT_TRUE(log && input && slides && window);
     EXPECT_GT(m_guiPoints[*log].events, m_guiPoints[*slides].events);
-    EXPECT_LE(m_guiPoints[*log].events, *window);
+    EXPECT_LT(m_guiPoints[*log].events, m_guiPoints[*window].events);
     // The bar's documents around the input are test_game_hud's TheBarIsDrawnAtItsFourPoints.
     EXPECT_GT(*input, *log);
 }
