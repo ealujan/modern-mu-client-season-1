@@ -9,6 +9,9 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
+#include "Hud/BarDrawing.h"
+#include "Hud/BarView.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ModelSlot.h"
@@ -120,11 +123,6 @@ using Render::Canvas;
 using Render::Color;
 
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-// The unusable skill's tint (0x5a5860), and the color of its bar (0x5a9f4e) and its numbers (0x5a61ea).
-constexpr Color SkillTint{1.0f, 0.5f, 0.5f, 1.0f};
-constexpr Color SkillColor{1.0f, 0.9f, 0.8f, 1.0f};
-// The AG and the numbers of life, mana and the slots (0x5a8d2a, 0x5aa780).
-constexpr Color NumberColor{1.0f, 0.95f, 0.75f, 1.0f};
 
 // Text.bmd texts by index: (the address − 0x76bd1dc) / 300.
 using Maps::CastleSiegeMap;
@@ -140,7 +138,7 @@ constexpr std::size_t DinorantText = 354;
 constexpr std::size_t UniriaText = 355;
 constexpr std::size_t SummonText = 356;
 constexpr std::size_t LifeHelpText = Tables::Texts::LifeAndMaximumText;
-constexpr std::size_t ManaHelpText = 359;
+constexpr std::size_t ManaHelpText = Tables::Texts::ManaAndMaximumText;
 constexpr std::size_t PartyHelpText = 361;
 constexpr std::size_t CharacterHelpText = 362;
 constexpr std::size_t InventoryHelpText = 363;
@@ -162,6 +160,8 @@ constexpr std::size_t HelperSlot = 8;
 
 // 0x6b8940: the icons' texel.
 constexpr double Texel = 0.00390625;
+// The height 0x5a5860 gets for the skill icons, on the bar, in the list and for the raven's orders.
+constexpr float SkillIconHeight = 36.0f;
 
 // 0x5a736b..0x5a7452: the macro brake, its text (0x6c9310) at y = 0x188 and its bar at y = 404, 50 × 2.
 constexpr std::string_view MacroTimeText = "Macro Time";
@@ -889,58 +889,88 @@ Core::Expected<void, std::string> DrawTheWindows(Frame& frame)
 // ---------------------------------------------------------------------------------------------------------------
 // 20. The bottom bar (0x5a9290).
 
-void DrawTheBottomBar(Frame& frame)
+// What 0x5a9290 reads: whether its dragons are drawn and the own record it opens and closes. It turns the durability
+// warning off and leaves white on black.
+void FillTheBottomBar(Frame& frame, BarView& bar)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    sprites.SetBlend(BlendMode::Alpha);
     frame.context.hud.durabilityWarning = 0;
     frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
                                                             .background = Render::PackedColor{0xff000000u}};
-    if (BarDragonsShown(Render::ScreenLayout::For(sprites.PixelScreen()), frame.context.world.GameUi().barDragons))
-    {
-        Quad(sprites, 0xe9, 0.0f, 387.0f, 108.0f, 45.0f, 0.0f, 0.0f, 0.84375f, 0.703125f);
-        Quad(sprites, 0xe9, 532.0f, 387.0f, 108.0f, 45.0f, 0.84375f, 0.0f, -0.84375f, 0.703125f);
-    }
-    sprites.SetBlend(BlendMode::Opaque);
-    Quad(sprites, 0xe6, 0.0f, 432.0f, 256.0f, 48.0f, 0.0f, 0.0f, 1.0f, 0.75f);
+    bar.dragons = BarDragonsShown(Render::ScreenLayout::For(frame.context.sprites.PixelScreen()),
+                                  frame.context.world.GameUi().barDragons);
     {
         // 0x5a93b5..0x5a9455: opens and closes the own record without reading anything that changes the drawing.
         const auto own = OwnAccess(frame);
     }
-    Quad(sprites, 0xe7, 256.0f, 432.0f, 128.0f, 48.0f, 0.0f, 0.0f, 1.0f, 0.75f);
-    Quad(sprites, 0xe8, 384.0f, 432.0f, 256.0f, 48.0f, 0.0f, 0.0f, 1.0f, 0.75f);
-    sprites.SetBlend(BlendMode::Opaque);
+}
+
+// A help the mouse is over, as the game composes it, in UTF-8 for the bar's view. 0x554340 leaves the text white
+// (0x6c8e5c at −1).
+void ShowTheHelp(Frame& frame, BarHelp& help, std::string_view text)
+{
+    help.shown = true;
+    help.text = Core::DecodeWindows1252(text);
+    frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
+}
+
+Core::Expected<void, std::string> HelpWithText(Frame& frame, BarHelp& help, std::size_t index, std::string_view where)
+{
+    auto text = TextOf(frame, index, where);
+    if (!text.HasValue())
+        return Core::Unexpected(text.Error());
+    ShowTheHelp(frame, help, text.Value());
+    return {};
+}
+
+Core::Expected<void, std::string> HelpWithValues(Frame& frame, BarHelp& help, std::size_t index, std::uint32_t first,
+                                                 std::uint32_t second, std::string_view where)
+{
+    auto format = TextOf(frame, index, where);
+    if (!format.HasValue())
+        return Core::Unexpected(format.Error());
+    const std::string one = std::to_string(first);
+    const std::string two = std::to_string(second);
+    const std::array<std::string_view, 2> arguments{one, two};
+    ShowTheHelp(frame, help, Ui::PlaceArguments(format.Value(), arguments));
+    return {};
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // 23. The experience (0x5abcd0).
 
-Core::Expected<void, std::string> DrawTheExperience(Frame& frame)
+// 0x5abe3b..0x5abebd: the done part of the level's experience over what it needs, times 10; 0 if the experience does
+// not reach the level's base.
+float TheExperienceFill(const Kernel::OwnCharacterRecord& record)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
+    // 0x5abe3b..0x5abe74: the level's experience, in 32 bits.
+    const std::uint32_t steps = static_cast<std::uint32_t>(record.level) - 1u;
+    std::uint32_t base = 0;
+    if (static_cast<std::int32_t>(steps) > 0)
+    {
+        base = (steps + 9u) * steps * steps * 10u;
+        if (steps > 0xffu)
+        {
+            const std::uint32_t more = steps - 0xffu;
+            base += (more + 9u) * more * more * 1000u;
+        }
+    }
+    // 0x5abe77..0x5abebd: fild qword of the two unsigned differences.
+    const auto needed = static_cast<double>(record.nextExperience - base);
+    const double done = record.experience < base ? 0.0 : static_cast<double>(record.experience - base);
+    if (done > 0.0)
+        return F32(done / needed * 10.0);
+    return 0.0f;
+}
+
+// What 0x5abcd0 reads: with a level, the fill's phase and the fraction of its bar; and its help.
+Core::Expected<void, std::string> FillTheExperience(Frame& frame, BarView& bar)
+{
     const auto own = OwnAccess(frame);
     const Kernel::OwnCharacterRecord& record = frame.own;
-    if (record.level != 0)
+    bar.experienceShown = record.level != 0;
+    if (bar.experienceShown)
     {
-        // 0x5abe3b..0x5abe74: the level's experience, in 32 bits.
-        const std::uint32_t steps = static_cast<std::uint32_t>(record.level) - 1u;
-        std::uint32_t base = 0;
-        if (static_cast<std::int32_t>(steps) > 0)
-        {
-            base = (steps + 9u) * steps * steps * 10u;
-            if (steps > 0xffu)
-            {
-                const std::uint32_t more = steps - 0xffu;
-                base += (more + 9u) * more * more * 1000u;
-            }
-        }
-        // 0x5abe77..0x5abebd: fild qword of the two unsigned differences; the done part is 0 if the experience does not
-        // reach the base.
-        const auto needed = static_cast<double>(record.nextExperience - base);
-        const double done = record.experience < base ? 0.0 : static_cast<double>(record.experience - base);
-        float fill = 0.0f;
-        if (done > 0.0)
-            fill = F32(done / needed * 10.0);
+        const float fill = TheExperienceFill(record);
         // 0x5abef0..0x5abf1d: subtracts 1 in the x87 while it is above 1. Infinity (no experience for the next level)
         // does not end.
         double fraction = fill;
@@ -951,35 +981,21 @@ Core::Expected<void, std::string> DrawTheExperience(Frame& frame)
                     "0x5abf0a: sin experiencia entre el nivel y el que sigue, la barra del original no termina"));
             fraction = static_cast<double>(fill) - std::ceil(static_cast<double>(fill) - 1.0);
         }
-        const float barFraction = F32(fraction);
-        sprites.SetColor(Color{0.92f, 0.8f, 0.34f, 1.0f});
-        sprites.ColorQuad(221.0f, 439.0f, F32(static_cast<double>(barFraction) * 198.0), 4.0f);
-        sprites.SetBlend(BlendMode::Alpha);
-        sprites.SetColor(Color{0.91f, 0.81f, 0.6f, 1.0f});
-        Ui::DrawNumber(sprites, 425.0f, 434.0f, Truncate(fill), 9.0f, 10.0f);
-        sprites.SetBlend(BlendMode::Opaque);
-        sprites.SetColor(White);
+        bar.experienceFraction = F32(fraction);
+        bar.experiencePhase = Truncate(fill);
     }
     if (MouseIn(frame, 219, 439, 421, 445))
-    {
-        auto format = TextOf(frame, ExperienceHelpText, "0x5ac007");
-        if (!format.HasValue())
-            return Core::Unexpected(format.Error());
-        const std::string experience = std::to_string(record.experience);
-        const std::string next = std::to_string(record.nextExperience);
-        const std::array<std::string_view, 2> arguments{experience, next};
-        DrawHelp(frame, 223, 424, Ui::PlaceArguments(format.Value(), arguments));
-    }
+        return HelpWithValues(frame, bar.experienceHelp, ExperienceHelpText, record.experience, record.nextExperience,
+                              "0x5ac007");
     return {};
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // 24. The AG (0x5a8cc0).
 
-Core::Expected<void, std::string> DrawTheAg(Frame& frame)
+// What 0x5a8cc0 reads: the AG clamped to its maximum (1 at 0), the fill's height in 36, and its help.
+Core::Expected<void, std::string> FillTheAg(Frame& frame, BarView& bar)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    sprites.SetBlend(BlendMode::Alpha);
     std::uint16_t maximum = 1;
     std::uint16_t current = 0;
     {
@@ -988,23 +1004,19 @@ Core::Expected<void, std::string> DrawTheAg(Frame& frame)
             maximum = frame.own.maxBp;
         current = frame.own.bp < maximum ? frame.own.bp : maximum;
     }
-    const std::int32_t height = static_cast<std::int32_t>(current) * 36 / static_cast<std::int32_t>(maximum);
-    const auto fill = static_cast<float>(height);
-    sprites.SetColor(NumberColor);
-    Quad(sprites, 0x101, 551.0f, F32(473.0 - static_cast<double>(fill)), 15.0f, fill, 0.0f, 0.0f, 0.9375f,
-         F32(static_cast<double>(fill) * 0.015625));
-    Ui::DrawNumber(sprites, 571.0f, 467.0f, current, 9.0f, 10.0f);
+    bar.ag = current;
+    bar.agMaximum = maximum;
+    bar.agHeight = static_cast<std::int32_t>(current) * 36 / static_cast<std::int32_t>(maximum);
     if (MouseIn(frame, 551, 437, 566, 473))
-    {
-        auto format = TextOf(frame, AgHelpText, "0x5a8e7e");
-        if (!format.HasValue())
-            return Core::Unexpected(format.Error());
-        const std::string first = std::to_string(current);
-        const std::string second = std::to_string(maximum);
-        const std::array<std::string_view, 2> arguments{first, second};
-        DrawHelp(frame, 546, 419, Ui::PlaceArguments(format.Value(), arguments));
-    }
+        return HelpWithValues(frame, bar.agHelp, AgHelpText, current, maximum, "0x5a8e7e");
     return {};
+}
+
+Core::Expected<void, std::string> FillTheMeters(Frame& frame, BarView& bar)
+{
+    if (auto experience = FillTheExperience(frame, bar); !experience.HasValue())
+        return experience;
+    return FillTheAg(frame, bar);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1149,18 +1161,16 @@ Core::Expected<bool, std::string> CannotUseTheSkill(Frame& frame, std::uint32_t 
     return energy < static_cast<std::int32_t>(required);
 }
 
-// 0x5531d0(index, x, y, w, h): the skill's delay (+0x76c of the own record), which covers the icon from the bottom up
-// with half red. Nobody writes it until CL9.2.
-Core::Expected<void, std::string> DrawTheSkillDelay(Frame& frame, std::uint32_t index, int x, int y, int width,
-                                                    int height)
+// What 0x5531d0(index, x, y, w, h) reads: the skill's delay (+0x76c of the own record) over its Skill.bmd total, as the
+// part of the icon's height it covers from the bottom up; 0 without a delay. Nobody writes it until CL9.2.
+Core::Expected<float, std::string> TheSkillDelay(Frame& frame, std::uint32_t index)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
     const auto own = OwnAccess(frame);
     if (index >= frame.own.skillDelays.size())
         return Core::Unexpected(std::format("0x5531f9: la espera {} pasa del equipo del registro propio", index));
     const std::int32_t delay = frame.own.skillDelays[index];
     if (delay <= 0)
-        return {};
+        return 0.0f;
     const std::optional<std::uint8_t> skill = frame.own.SkillAt(index);
     if (!skill)
         return Core::Unexpected(
@@ -1173,25 +1183,7 @@ Core::Expected<void, std::string> DrawTheSkillDelay(Frame& frame, std::uint32_t 
         const auto entry = SkillAccess(frame, *skill);
         total = static_cast<std::int32_t>(LittleEndianAt(record.Value(), 0x28, 4));
     }
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(Color{1.0f, 0.5f, 0.5f, 0.5f});
-    const float fill =
-        F32(static_cast<double>(delay) / static_cast<double>(total) * static_cast<double>(static_cast<float>(height)));
-    sprites.ColorQuad(static_cast<float>(x),
-                      F32(static_cast<double>(static_cast<float>(y)) + static_cast<double>(static_cast<float>(height)) -
-                          static_cast<double>(fill)),
-                      static_cast<float>(width), fill);
-    sprites.SetBlend(BlendMode::Opaque);
-    return {};
-}
-
-// Icon `index` of an 8-column atlas of w × h texels (0x5a6140..0x5a61b4).
-void DrawSkillQuad(Frame& frame, std::uint16_t slot, std::int32_t index, int x, int y, int width, int height)
-{
-    Quad(frame.context.sprites, slot, static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
-         static_cast<float>(height), F32(static_cast<double>((index % 8) * width) * Texel),
-         F32(static_cast<double>((index / 8) * height) * Texel), F32(static_cast<double>(width) * Texel),
-         F32((static_cast<double>(height) - 1.0) * Texel));
+    return F32(static_cast<double>(delay) / static_cast<double>(total) * static_cast<double>(SkillIconHeight));
 }
 
 bool TintedByThePetOrTheMap(Frame& frame, std::uint32_t skill, std::uint8_t kind)
@@ -1269,42 +1261,33 @@ Core::Expected<bool, std::string> IsTheSkillTinted(Frame& frame, std::uint32_t s
     return tinted;
 }
 
-struct IconPlace
+// The skill's icon in the view: its atlas and its cell (0x5a6140..0x5a61b4, and 0x4c's at 0x5a6178); true for the
+// command skills, which carry their number instead of a key (0x5a61e7).
+bool PutTheIcon(std::uint32_t skill, BarSkill& icon)
 {
-    int x = 0;
-    int y = 0;
-    int width = 0;
-    int height = 0;
-};
-
-// The skill's icon; true for the command skills, which carry their number.
-bool DrawTheIcon(Frame& frame, std::uint32_t skill, const IconPlace& place)
-{
-    const auto [x, y, width, height] = place;
     if (skill >= 0x78 && skill <= 0x7c)
     {
-        DrawSkillQuad(frame, 300, static_cast<std::int32_t>(skill) - 0x78, x, y, width, height);
+        icon.art = CommandArt;
+        icon.cell = static_cast<int>(skill) - 0x78;
         return true;
     }
     if (skill == 0x4c)
     {
-        Quad(frame.context.sprites, 300, static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
-             static_cast<float>(height), F32(static_cast<double>(width * 4) * Texel), 0.0f,
-             F32(static_cast<double>(width) * Texel), F32((static_cast<double>(height) - 1.0) * Texel));
+        icon.art = CommandArt;
+        icon.cell = 4;
         return false;
     }
     const bool first = skill < 0x39;
-    DrawSkillQuad(frame, first ? 0x12a : 299, static_cast<std::int32_t>(skill) - (first ? 1 : 0x39), x, y, width,
-                  height);
+    icon.art = first ? SkillArt : Skill2Art;
+    icon.cell = static_cast<int>(skill) - (first ? 1 : 0x39);
     return skill > 0x71;
 }
 
-// 0x5a5860(index, x, y, w, h): skill `index` of the own record (+0x6c + index; from 0x78 on, the index is the
-// skill), tinted red if it cannot be used, with its delay and its number.
-Core::Expected<void, std::string> DrawTheSkillIcon(Frame& frame, std::uint32_t index, int x, int y, int width,
-                                                   int height)
+// What 0x5a5860(index, x, y, w, h) reads: skill `index` of the own record (+0x6c + index; from 0x78 on, the index is
+// the skill), whether it can be used, its delay and its number. Skill 0 leaves the icon without art.
+Core::Expected<void, std::string> FillTheSkillIcon(Frame& frame, std::uint32_t index, BarSkill& icon)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
+    icon.slot = static_cast<int>(index);
     std::uint8_t key = 0xff;
     {
         const auto own = OwnAccess(frame);
@@ -1322,20 +1305,18 @@ Core::Expected<void, std::string> DrawTheSkillIcon(Frame& frame, std::uint32_t i
         auto tinted = IsTheSkillTinted(frame, skill);
         if (!tinted.HasValue())
             return Core::Unexpected(std::move(tinted).Error());
-        if (tinted.Value())
-            sprites.SetColor(SkillTint);
-        if (DrawTheIcon(frame, skill, IconPlace{.x = x, .y = y, .width = width, .height = height}))
+        icon.unusable = tinted.Value();
+        if (PutTheIcon(skill, icon))
         {
             // 0x5a61e7: the command skill's number, from 1.
-            sprites.SetColor(SkillColor);
-            Ui::DrawNumber(sprites, F32(static_cast<double>(static_cast<float>(x)) + 4.0),
-                           F32(static_cast<double>(static_cast<float>(y)) + 26.0), static_cast<int>(skill) - 0x77, 9.0f,
-                           10.0f);
+            icon.number = static_cast<int>(skill) - 0x77;
+            icon.numbered = true;
             return {};
         }
-        if (auto delay = DrawTheSkillDelay(frame, index, x, y, width, height); !delay.HasValue())
-            return delay;
-        sprites.SetBlend(BlendMode::Alpha);
+        auto delay = TheSkillDelay(frame, index);
+        if (!delay.HasValue())
+            return Core::Unexpected(std::move(delay).Error());
+        icon.delay = delay.Value();
         // 0x5a630b..0x5a6325: read the key before the own close; the number goes after (0x5a6374..0x5a63b6).
         const std::size_t place = frame.context.chosenSlot.value_or(0);
         if (place < frame.own.skillKeys.size() && index < Kernel::OwnSkillKeyBytes)
@@ -1343,40 +1324,39 @@ Core::Expected<void, std::string> DrawTheSkillIcon(Frame& frame, std::uint32_t i
     }
     if (key != 0xff)
     {
-        sprites.SetColor(SkillColor);
-        Ui::DrawNumber(sprites, F32(static_cast<double>(x) + 4.0), F32(static_cast<double>(y) + 26.0), key, 9.0f,
-                       10.0f);
+        icon.number = key;
+        icon.numbered = true;
     }
     return {};
 }
 
-// 0x421b90: the four orders only with the raven, with no other class gate. Each icon can change the color.
-Core::Expected<void, std::string> DrawTheRavenCommands(Frame& frame)
+// 0x421b90: the four orders only with the raven, with no other class gate.
+Core::Expected<void, std::string> FillTheRavenOrders(Frame& frame, BarView& bar)
 {
     if (!frame.hero.darkSpirit)
         return {};
-    constexpr Color Unselected{0.6f, 0.7f, 0.8f, 1.0f};
     for (std::uint32_t order = 0; order < 4; ++order)
     {
         const std::uint32_t slot = 0x78 + order;
-        frame.context.sprites.SetColor(slot == frame.hero.skillIndex ? SkillColor : Unselected);
-        if (auto drawn = DrawTheSkillIcon(frame, slot, 256 + static_cast<int>(order) * 32, 330, 32, 36);
-            !drawn.HasValue())
-            return drawn;
+        BarSkill icon;
+        icon.chosen = slot == frame.hero.skillIndex;
+        icon.column = static_cast<int>(order);
+        if (auto filled = FillTheSkillIcon(frame, slot, icon); !filled.HasValue())
+            return filled;
+        bar.ravenOrders.push_back(std::move(icon));
     }
     return {};
 }
 
 // 0x5a9f9a..0x5aa356: the 64 slots with the outer own access open. The drawing goes down 46 only once; the native
 // hitboxes go down 52 (0x5a083c), so they are kept independent. There is no third row or paging.
-Core::Expected<void, std::string> DrawTheSkillList(Frame& frame)
+Core::Expected<void, std::string> FillTheSkillList(Frame& frame, BarView& bar)
 {
-    constexpr int RowSize = 20, IconWidth = 32, IconHeight = 36, RowStep = 46;
-    constexpr Color Unselected{0.6f, 0.7f, 0.8f, 1.0f};
-    const int width = std::min(static_cast<int>(frame.own.byte6a) - static_cast<int>(frame.own.byte6b), RowSize);
+    constexpr int RowSize = 20;
+    bar.skillListWidth = std::min(static_cast<int>(frame.own.byte6a) - static_cast<int>(frame.own.byte6b), RowSize);
     int shown = 0;
     int column = 0;
-    int y = 370;
+    int row = 0;
     for (std::uint32_t slot = 0; slot < 64; ++slot)
     {
         const std::uint8_t skill = frame.own.SkillAt(slot).value_or(0);
@@ -1394,56 +1374,28 @@ Core::Expected<void, std::string> DrawTheSkillList(Frame& frame)
             continue;
         if (shown == RowSize)
         {
-            y -= RowStep;
+            ++row;
             column = 0;
         }
-        // The operands (bytes and up to 64 columns) keep all these integers exact also in float/ftol.
-        const int x = column * IconWidth + 320 - width * 16;
+        BarSkill icon;
+        icon.chosen = slot == frame.hero.skillIndex;
+        icon.column = column;
+        icon.row = row;
         ++shown;
         ++column;
-        frame.context.sprites.SetColor(slot == frame.hero.skillIndex ? SkillColor : Unselected);
-        if (auto drawn = DrawTheSkillIcon(frame, slot, x, y, IconWidth, IconHeight); !drawn.HasValue())
-            return drawn;
+        if (auto filled = FillTheSkillIcon(frame, slot, icon); !filled.HasValue())
+            return filled;
+        bar.skillList.push_back(std::move(icon));
     }
-    return DrawTheRavenCommands(frame);
+    return FillTheRavenOrders(frame, bar);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // 29. The main bar (0x5a9630).
 
-// An orb: the slot at (x, 432 + missing · 48, 53, 48 − missing · 48 / 64), with v at missing · 48 / 64. The height
-// subtracts the v and not the pixels, like the original (0x5a9840).
-void DrawOrb(Frame& frame, std::uint16_t slot, float x, float missing)
-{
-    const double pixels = static_cast<double>(missing) * 48.0;
-    const float v = F32(pixels * 0.015625);
-    Quad(frame.context.sprites, slot, x, F32(pixels + 432.0), 53.0f, F32(48.0 - static_cast<double>(v)), 0.0f, v,
-         0.828125f, 0.75f);
-}
-
-Core::Expected<void, std::string> HelpWithText(Frame& frame, int x, int y, std::size_t index, std::string_view where)
-{
-    auto text = TextOf(frame, index, where);
-    if (!text.HasValue())
-        return Core::Unexpected(text.Error());
-    DrawHelp(frame, x, y, text.Value());
-    return {};
-}
-
-Core::Expected<void, std::string> HelpWithValues(Frame& frame, int x, int y, std::size_t index, std::uint32_t first,
-                                                 std::uint32_t second, std::string_view where)
-{
-    auto format = TextOf(frame, index, where);
-    if (!format.HasValue())
-        return Core::Unexpected(format.Error());
-    const std::string one = std::to_string(first);
-    const std::string two = std::to_string(second);
-    const std::array<std::string_view, 2> arguments{one, two};
-    DrawHelp(frame, x, y, Ui::PlaceArguments(format.Value(), arguments));
-    return {};
-}
-
-Core::Expected<void, std::string> DrawTheOrbs(Frame& frame)
+// What the orbs read (0x5a9796..0x5a9934): life and mana clamped to their maximums, the missing part over the maximum
+// (fidiv: with a maximum of 0, NaN), the poison, the low life's sound and their helps.
+Core::Expected<void, std::string> FillTheOrbs(Frame& frame, BarView& bar)
 {
     std::uint16_t maxLife = 0;
     std::uint16_t life = 0;
@@ -1456,96 +1408,111 @@ Core::Expected<void, std::string> DrawTheOrbs(Frame& frame)
         maxMana = frame.own.maxMana;
         mana = frame.own.mana < maxMana ? frame.own.mana : maxMana;
     }
-    // 0x5a9796..0x5a97b8: the missing part over the maximum (fidiv: with a maximum of 0, NaN).
-    const float missingLife = F32(static_cast<double>(maxLife - life) / static_cast<double>(maxLife));
-    const float missingMana = F32(static_cast<double>(maxMana - mana) / static_cast<double>(maxMana));
+    bar.life.value = life;
+    bar.life.maximum = maxLife;
+    bar.life.missing = F32(static_cast<double>(maxLife - life) / static_cast<double>(maxLife));
+    bar.mana.value = mana;
+    bar.mana.maximum = maxMana;
+    bar.mana.missing = F32(static_cast<double>(maxMana - mana) / static_cast<double>(maxMana));
     if (life != 0 && static_cast<double>(life) / static_cast<double>(maxLife) < static_cast<double>(0.2f))
         frame.context.RequestSound(Audio::SoundId{0x22});
     // 0x5a97fb: the green orb with poison (+0x78 & 1).
-    DrawOrb(frame, (frame.hero.flags78 & 1u) == 1u ? 0xf7 : 0xea, 97.0f, missingLife);
+    bar.poisoned = (frame.hero.flags78 & 1u) == 1u;
     if (MouseIn(frame, 97, 432, 150, 480))
     {
-        if (auto help = HelpWithValues(frame, 103, 419, LifeHelpText, life, maxLife, "0x5a9881"); !help.HasValue())
+        if (auto help = HelpWithValues(frame, bar.life.help, LifeHelpText, life, maxLife, "0x5a9881"); !help.HasValue())
             return help;
     }
-    DrawOrb(frame, 0xeb, 489.0f, missingMana);
     if (MouseIn(frame, 489, 432, 542, 480))
-        return HelpWithValues(frame, 495, 419, ManaHelpText, mana, maxMana, "0x5a9934");
+        return HelpWithValues(frame, bar.mana.help, ManaHelpText, mana, maxMana, "0x5a9934");
     return {};
 }
 
-// The party, character and inventory buttons: their help and, open, their pressed look.
-Core::Expected<void, std::string> DrawTheBarButtons(Frame& frame)
+// The party, character and inventory buttons: their help and whether they are open, pressed.
+Core::Expected<void, std::string> FillTheBarButtons(Frame& frame, BarView& bar)
 {
     struct Button
     {
         int left = 0;
         std::size_t help = 0;
         Ui::PanelId panel = 0;
-        std::uint16_t slot = 0;
+        BarHelp& shownHelp;
+        bool& open;
     };
-    constexpr std::array<Button, 3> Buttons{{{348, PartyHelpText, Ui::PartyPanel, 0xec},
-                                             {379, CharacterHelpText, Ui::CharacterPanel, 0xed},
-                                             {410, InventoryHelpText, Ui::InventoryPanel, 0xee}}};
-    for (const Button& button : Buttons)
+    const std::array<Button, 3> buttons{
+        {{348, PartyHelpText, Ui::PartyPanel, bar.partyHelp, bar.partyOpen},
+         {379, CharacterHelpText, Ui::CharacterPanel, bar.characterHelp, bar.characterOpen},
+         {410, InventoryHelpText, Ui::InventoryPanel, bar.inventoryHelp, bar.inventoryOpen}}};
+    for (const Button& button : buttons)
     {
         if (MouseIn(frame, button.left, 452, button.left + 24, 476))
         {
-            if (auto help = HelpWithText(frame, button.left, 437, button.help, "0x5a99a0"); !help.HasValue())
+            if (auto help = HelpWithText(frame, button.shownHelp, button.help, "0x5a99a0"); !help.HasValue())
                 return help;
         }
-        if (frame.panels.IsOpen(button.panel))
-            Quad(frame.context.sprites, button.slot, static_cast<float>(button.left), 452.0f, 24.0f, 24.0f, 0.0f, 0.0f,
-                 0.75f, 0.75f);
+        button.open = frame.panels.IsOpen(button.panel);
     }
     return {};
+}
+
+Core::Expected<void, std::string> FillTheBarUnderTheIcons(Frame& frame, BarView& bar)
+{
+    if (auto orbs = FillTheOrbs(frame, bar); !orbs.HasValue())
+        return orbs;
+    return FillTheBarButtons(frame, bar);
 }
 
 // 0x5a9de6: 0x40a5b0, the commands button; and the guild's.
-Core::Expected<void, std::string> DrawTheCommandsAndGuildButtons(Frame& frame)
+Core::Expected<void, std::string> FillTheCommandsAndGuildButtons(Frame& frame, BarView& bar)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
     if (MouseIn(frame, 6, 435, 59, 454))
     {
-        if (auto help = HelpWithText(frame, 6, 420, CommandsHelpText, "0x40a5f6"); !help.HasValue())
+        if (auto help = HelpWithText(frame, bar.commandsHelp, CommandsHelpText, "0x40a5f6"); !help.HasValue())
             return help;
     }
-    if (frame.context.world.Panels().delegated.commands != 0)
-        Quad(sprites, 0x65c, 6.0f, 435.0f, 53.0f, 19.0f, 0.0f, 0.0f, 0.828125f, 0.59375f);
+    bar.commandsOpen = frame.context.world.Panels().delegated.commands != 0;
     if (MouseIn(frame, 582, 459, 634, 477))
     {
-        if (auto help = HelpWithText(frame, 582, 444, GuildHelpText, "0x5a9cb2"); !help.HasValue())
+        if (auto help = HelpWithText(frame, bar.guildHelp, GuildHelpText, "0x5a9cb2"); !help.HasValue())
             return help;
     }
-    if (frame.panels.IsOpen(Ui::GuildPanel))
-        Quad(sprites, 0xfa, 582.0f, 459.0f, 52.0f, 18.0f, 0.0f, 0.0f, 0.8125f, 0.5625f);
+    bar.guildOpen = frame.panels.IsOpen(Ui::GuildPanel);
     return {};
 }
 
-// The hero's cell, the life and the mana, and the quick slots' counts.
-Core::Expected<void, std::string> DrawTheBarNumbers(Frame& frame)
+// With skills (+0x6a), the hero's one and, open, the list, with the own record open around them.
+Core::Expected<void, std::string> FillTheSkills(Frame& frame, BarView& bar)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(Color{0.6f, 0.6f, 0.6f, 1.0f});
-    std::uint8_t cell = 0;
+    const auto own = OwnAccess(frame);
+    bar.skillShown = frame.own.byte6a != 0;
+    if (!bar.skillShown)
+        return {};
+    bar.skill.chosen = true;
+    if (auto icon = FillTheSkillIcon(frame, frame.hero.skillIndex, bar.skill); !icon.HasValue())
+        return icon;
+    bar.skillListOpen = frame.context.world.GameUi().skillListOpen != 0;
+    if (!bar.skillListOpen)
+        return {};
+    return FillTheSkillList(frame, bar);
+}
+
+// The hero's cell, the life and the mana, and the quick slots' counts.
+Core::Expected<void, std::string> FillTheBarNumbers(Frame& frame, BarView& bar)
+{
     {
         const Models::LogicalAccess access(frame.context.cellXDepth, frame.context.random,
                                            Models::SmallLogicalCloseRandoms);
-        cell = frame.hero.cellX;
+        bar.cellX = frame.hero.cellX;
     }
-    Ui::DrawNumber(sprites, 24.0f, 462.0f, cell, 8.0f, 9.0f);
     {
         const Models::LogicalAccess access(frame.context.cellYDepth, frame.context.random,
                                            Models::SmallLogicalCloseRandoms);
-        cell = frame.hero.cellY;
+        bar.cellY = frame.hero.cellY;
     }
-    Ui::DrawNumber(sprites, 48.0f, 462.0f, cell, 8.0f, 9.0f);
-    sprites.SetColor(NumberColor);
     {
         const auto own = OwnAccess(frame);
-        Ui::DrawNumber(sprites, 100.0f, 467.0f, frame.own.life, 9.0f, 10.0f);
-        Ui::DrawNumber(sprites, 540.0f, 467.0f, frame.own.mana, 9.0f, 10.0f);
+        bar.lifeNumber = frame.own.life;
+        bar.manaNumber = frame.own.mana;
     }
     const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(frame.context.world.Inventory().cells);
     for (int slot = 0; slot < 3; ++slot)
@@ -1553,44 +1520,45 @@ Core::Expected<void, std::string> DrawTheBarNumbers(Frame& frame)
         auto count = Items::CountQuickSlotItems(frame.context.hud.quickSlots, cells, slot);
         if (!count.HasValue())
             return Core::Unexpected(count.Error());
-        if (count.Value() > 0)
-            Ui::DrawNumber(sprites, F32(static_cast<double>(slot) * 31.0 + 226.0), 447.0f, count.Value(), 9.0f, 10.0f);
+        bar.quickSlotCounts[static_cast<std::size_t>(slot)] = count.Value();
     }
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
+Core::Expected<void, std::string> FillTheBarOverTheIcons(Frame& frame, BarView& bar)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(White);
-    if (auto orbs = DrawTheOrbs(frame); !orbs.HasValue())
-        return orbs;
-    if (auto buttons = DrawTheBarButtons(frame); !buttons.HasValue())
+    if (auto buttons = FillTheCommandsAndGuildButtons(frame, bar); !buttons.HasValue())
         return buttons;
+    if (auto skills = FillTheSkills(frame, bar); !skills.HasValue())
+        return skills;
+    return FillTheBarNumbers(frame, bar);
+}
+
+// The layer at its point of the frame, to the bar's documents if the scene has them.
+void ShowTheLayer(const Frame& frame, BarLayer layer, const BarView& bar)
+{
+    const BarPorts* ports = frame.states.bar;
+    if (ports != nullptr && ports->show)
+        ports->show(layer, bar);
+}
+
+// 0x5a9630: what the bar draws under the friends' and letters' icons, the icons, and what it draws over them.
+Core::Expected<void, std::string> DrawTheMainBar(Frame& frame, BarView& bar)
+{
+    Ui::GameHudContext& context = frame.context;
+    if (auto under = FillTheBarUnderTheIcons(frame, bar); !under.HasValue())
+        return under;
+    ShowTheLayer(frame, BarLayer::Barra, bar);
+    DrawTheBarUnderTheIcons(bar, context.sprites, context.text);
     // 0x5a9c98..0x5a9dd3: with the mouse over the friends button, the three-line help (texts 1043 to 1045) that
     // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
     // come out with the blend and color it leaves (P-C63). 0x5a9ddb: 0x4a5120, the friends and letters icons of the old
     // UI (CL9 milestone 10), with the world's window list.
-    Ui::DrawTheFriendBarIcons(frame.context.world.OldWindows(), sprites);
-    if (auto buttons = DrawTheCommandsAndGuildButtons(frame); !buttons.HasValue())
-        return buttons;
-    {
-        const auto own = OwnAccess(frame);
-        if (frame.own.byte6a != 0)
-        {
-            sprites.SetColor(SkillColor);
-            if (auto icon = DrawTheSkillIcon(frame, frame.hero.skillIndex, 304, 444, 32, 36); !icon.HasValue())
-                return icon;
-            if (frame.context.world.GameUi().skillListOpen != 0)
-            {
-                if (auto list = DrawTheSkillList(frame); !list.HasValue())
-                    return list;
-            }
-        }
-    }
-    if (auto numbers = DrawTheBarNumbers(frame); !numbers.HasValue())
-        return numbers;
+    Ui::DrawTheFriendBarIcons(context.world.OldWindows(), context.sprites);
+    if (auto over = FillTheBarOverTheIcons(frame, bar); !over.HasValue())
+        return over;
+    ShowTheLayer(frame, BarLayer::Frente, bar);
+    DrawTheBarOverTheIcons(bar, context.sprites, context.text);
     // 0x5aa980: 0x621a90, the pops of the 2D matrices, which MuRet sets up per pass.
     return {};
 }
@@ -1837,6 +1805,53 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     return {};
 }
 
+// 19. to 24.: the map's banner, the bar's back, the Crywolf interface, the chat input and the meters.
+Core::Expected<void, std::string> DrawUpToTheMeters(Frame& frame, BarView& bar)
+{
+    Ui::GameHudContext& context = frame.context;
+    // 19. 0x65dd70: the banner with the map's name ([0x5763534]).
+    DrawTheMapBanner(frame);
+    // 20. 0x5a9290.
+    FillTheBottomBar(frame, bar);
+    ShowTheLayer(frame, BarLayer::Fondo, bar);
+    DrawTheBottomBar(bar, context.sprites);
+    // 21. 0x4365c0: the Crywolf interface (Events/Crywolf/CrywolfInterfaceDrawing), which always starts with
+    // 0x620a00(1); the trace shows it before the experience.
+    if (auto crywolf = Events::Crywolf::DrawTheCrywolfInterface(context); !crywolf.HasValue())
+        return crywolf;
+    // 22. 0x5aa9a0.
+    DrawTheChatInput(frame);
+    // 23. and 24. 0x5abcd0 and 0x5a8cc0.
+    if (auto meters = FillTheMeters(frame, bar); !meters.HasValue())
+        return meters;
+    ShowTheLayer(frame, BarLayer::Medidores, bar);
+    DrawTheMeters(bar, context.sprites, context.text);
+    return {};
+}
+
+// 25. to 29.: the siege's battle skill, the Crywolf contract, the UI's 3D, the grids and the main bar.
+Core::Expected<void, std::string> DrawUpToTheMainBar(Frame& frame, BarView& bar)
+{
+    Ui::GameHudContext& context = frame.context;
+    // 25. 0x652c90.
+    if (auto siege = CastleSiege::DrawTheBattleSkill(context, frame.states.castle, Tooltips::DrawTheSkillTooltip);
+        !siege.HasValue())
+        return siege;
+    // 26. 0x436240: the text color and the window of the Crywolf contract (Events/Crywolf/CrywolfInterfaceDrawing).
+    if (auto contract = Events::Crywolf::DrawTheCrywolfContract(context); !contract.HasValue())
+        return contract;
+    // 27. and 28. 0x5ac120 and 0x5f7840.
+    if (auto ui3D = DrawTheUi3D(frame); !ui3D.HasValue())
+        return ui3D;
+    {
+        const Ui::HudCanvasScope right(context, Canvas::Right);
+        if (auto grids = DrawTheGrids(frame); !grids.HasValue())
+            return grids;
+    }
+    // 29. 0x5a9630.
+    return DrawTheMainBar(frame, bar);
+}
+
 // 0x4125b0: the siege's battle panel, at x 489 against the right edge.
 Core::Expected<void, std::string> DrawTheSiegePanel(Frame& frame)
 {
@@ -1866,39 +1881,12 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
         if (auto windows = DrawTheWindows(frame); !windows.HasValue())
             return windows;
     }
-    // 19. 0x65dd70: the banner with the map's name ([0x5763534]).
-    DrawTheMapBanner(frame);
-    // 20. 0x5a9290.
-    DrawTheBottomBar(frame);
-    // 21. 0x4365c0: the Crywolf interface (Events/Crywolf/CrywolfInterfaceDrawing), which always starts with
-    // 0x620a00(1); the trace shows it before the experience.
-    if (auto crywolf = Events::Crywolf::DrawTheCrywolfInterface(context); !crywolf.HasValue())
-        return crywolf;
-    // 22. 0x5aa9a0.
-    DrawTheChatInput(frame);
-    // 23. and 24. 0x5abcd0 and 0x5a8cc0.
-    if (auto experience = DrawTheExperience(frame); !experience.HasValue())
-        return experience;
-    if (auto ag = DrawTheAg(frame); !ag.HasValue())
-        return ag;
-    // 25. 0x652c90.
-    if (auto siege = CastleSiege::DrawTheBattleSkill(context, states.castle, Tooltips::DrawTheSkillTooltip);
-        !siege.HasValue())
-        return siege;
-    // 26. 0x436240: the text color and the window of the Crywolf contract (Events/Crywolf/CrywolfInterfaceDrawing).
-    if (auto contract = Events::Crywolf::DrawTheCrywolfContract(context); !contract.HasValue())
-        return contract;
-    // 27. and 28. 0x5ac120 and 0x5f7840.
-    if (auto ui3D = DrawTheUi3D(frame); !ui3D.HasValue())
-        return ui3D;
-    {
-        const Ui::HudCanvasScope right(context, Canvas::Right);
-        if (auto grids = DrawTheGrids(frame); !grids.HasValue())
-            return grids;
-    }
-    // 29. 0x5a9630.
-    if (auto bar = DrawTheMainBar(frame); !bar.HasValue())
-        return bar;
+    // 19. to 29., with the bar's view that its four points fill in turn.
+    BarView bar;
+    if (auto meters = DrawUpToTheMeters(frame, bar); !meters.HasValue())
+        return meters;
+    if (auto mainBar = DrawUpToTheMainBar(frame, bar); !mainBar.HasValue())
+        return mainBar;
     // 30. 0x5e9b10, which starts with the keypad's mode (0x78abb20).
     if (auto keypad = Warehouse::DrawTheKeypad(frame.context, states.npcWindows); !keypad.HasValue())
         return keypad;

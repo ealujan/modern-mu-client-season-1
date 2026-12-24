@@ -20,6 +20,7 @@ inline constexpr std::size_t CancelText = 229;
 inline constexpr std::size_t RepairText = 233;
 inline constexpr std::size_t AlreadyInAPartyText = 257;
 inline constexpr std::size_t LifeAndMaximumText = 358;
+inline constexpr std::size_t ManaAndMaximumText = 359;
 inline constexpr std::size_t LevelText = 368;
 inline constexpr std::size_t InventoryFullText = 375;
 inline constexpr std::size_t OptionsText = 385;

@@ -62,6 +62,8 @@ struct TablesState;
 
 namespace Client::Hud
 {
+struct BarPorts;
+
 // The other modules' states that the HUD steps and draws.
 struct ModuleStates
 {
@@ -77,5 +79,7 @@ struct ModuleStates
     Pets::PetWindowState& petWindow;
     Movement::GameMovementState& movement;
     const Tables::TablesState& tables;
+    // The bar's documents, if the scene has them.
+    const BarPorts* bar = nullptr;
 };
 } // namespace Client::Hud
