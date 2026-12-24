@@ -9,15 +9,17 @@
 #include <cstdint>
 #include <string>
 
-// The programs of the GPU backend: Render/Gl/Shaders.h in HLSL, the skinned models' vertex program and FSR 1's
-// (Render/Gpu/Shaders/), compiled to SPIR-V and DXIL at the build's request (tools/shaders/compile_gpu_shaders.py) and
-// kept as bytes in GpuShaderBlobs.h.
+// The programs of the GPU backend: Render/Gl/Shaders.h in HLSL (the 2D's, the GUI's and the 3D's), the skinned models'
+// vertex program and FSR 1's (Render/Gpu/Shaders/), compiled to SPIR-V and DXIL at the build's request
+// (tools/shaders/compile_gpu_shaders.py) and kept as bytes in GpuShaderBlobs.h.
 namespace Client::Render::Gpu
 {
 enum class GpuProgram : std::uint8_t
 {
     SpriteVertex,
     SpriteFragment,
+    GuiVertex,
+    GuiFragment,
     ModelVertex,
     ModelFragment,
     SkinnedModelVertex,

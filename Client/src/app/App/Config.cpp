@@ -4,6 +4,7 @@
 #include "App/ConfigError.h"
 #include "Audio/Volumes.h"
 #include "Diagnostics/CrashReporter.h"
+#include "Gui/OptionsSettings.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
 #include "Platform/DisplayMode.h"
@@ -60,10 +61,12 @@ enum class Key : std::uint8_t
     VideoRenderScale,
     VideoSharpness,
     VideoInterfaceScale,
+    VideoItemGlow,
     VideoFontFile,
     VideoBoldFontFile,
     AudioSoundOnOff,
     AudioMusicOnOff,
+    AudioVolume,
     AudioMasterVolume,
     AudioMusicVolume,
     AudioAmbienceVolume,
@@ -97,10 +100,12 @@ constexpr std::array KnownKeys = {
     KnownKey{"Video", "RenderScale", Key::VideoRenderScale},
     KnownKey{"Video", "Sharpness", Key::VideoSharpness},
     KnownKey{"Video", "InterfaceScale", Key::VideoInterfaceScale},
+    KnownKey{"Video", "ItemGlow", Key::VideoItemGlow},
     KnownKey{"Video", "FontFile", Key::VideoFontFile},
     KnownKey{"Video", "BoldFontFile", Key::VideoBoldFontFile},
     KnownKey{"Audio", "SoundOnOff", Key::AudioSoundOnOff},
     KnownKey{"Audio", "MusicOnOff", Key::AudioMusicOnOff},
+    KnownKey{"Audio", "Volume", Key::AudioVolume},
     KnownKey{"Audio", "MasterVolume", Key::AudioMasterVolume},
     KnownKey{"Audio", "MusicVolume", Key::AudioMusicVolume},
     KnownKey{"Audio", "AmbienceVolume", Key::AudioAmbienceVolume},
@@ -270,19 +275,40 @@ Core::Expected<int, std::string> ParseInterfaceScale(std::string_view value)
     return percent;
 }
 
-Core::Expected<std::uint8_t, std::string> ParseVolume(std::string_view value)
+// A whole number from 0 to `top`; as in ParseSize, the digits are checked first, for the message.
+Core::Expected<int, std::string> ParseUpTo(std::string_view value, int top)
 {
     if (!std::ranges::all_of(value, IsDigit))
     {
         return Unexpected(std::string("tiene que ser un número"));
     }
-    int percent = 0;
-    const auto result = std::from_chars(value.data(), value.data() + value.size(), percent);
-    if (result.ec != std::errc{} || percent > Audio::MaxVolumePercent)
+    int number = 0;
+    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+    if (result.ec != std::errc{} || number > top)
     {
-        return Unexpected(std::format("va de 0 a {}", Audio::MaxVolumePercent));
+        return Unexpected(std::format("va de 0 a {}", top));
     }
-    return static_cast<std::uint8_t>(percent);
+    return number;
+}
+
+Core::Expected<int, std::string> ParseItemGlow(std::string_view value)
+{
+    return ParseUpTo(value, GameGui::GlowMax);
+}
+
+Core::Expected<int, std::string> ParseVolume(std::string_view value)
+{
+    return ParseUpTo(value, GameGui::VolumeMax);
+}
+
+Core::Expected<std::uint8_t, std::string> ParseVolumePercent(std::string_view value)
+{
+    auto percent = ParseUpTo(value, Audio::MaxVolumePercent);
+    if (!percent.HasValue())
+    {
+        return Unexpected(std::move(percent).Error());
+    }
+    return static_cast<std::uint8_t>(percent.Value());
 }
 
 Core::Expected<bool, std::string> ParseOnOff(std::string_view value)
@@ -498,7 +524,7 @@ FrontEnd::ServerAddress& ServerOf(ClientConfig& config)
     return *config.server;
 }
 
-// [Audio]'s keys: the effects and music switches and the volumes.
+// [Audio]'s keys: the effects and music switches, the effects' level and the volumes.
 std::optional<std::string> StoreAudio(ClientConfig& config, Key key, std::string_view value)
 {
     if (key == Key::AudioSoundOnOff || key == Key::AudioMusicOnOff)
@@ -506,7 +532,22 @@ std::optional<std::string> StoreAudio(ClientConfig& config, Key key, std::string
         return StoreParsed(value, ParseOnOff, [&](bool enabled)
                            { (key == Key::AudioSoundOnOff ? config.soundOnOff : config.musicOnOff) = enabled; });
     }
-    return StoreParsed(value, ParseVolume, [&](std::uint8_t percent) { VolumeField(config, key) = percent; });
+    if (key == Key::AudioVolume)
+    {
+        return StoreParsed(value, ParseVolume, [&](int volume) { config.volume = volume; });
+    }
+    return StoreParsed(value, ParseVolumePercent, [&](std::uint8_t percent) { VolumeField(config, key) = percent; });
+}
+
+// [Diagnostics]'s keys: the crash reports and where they are sent.
+std::optional<std::string> StoreDiagnostics(ClientConfig& config, Key key, std::string_view value)
+{
+    if (key == Key::DiagnosticsCrashReports)
+    {
+        return StoreParsed(value, ParseCrashReports,
+                           [&](Diagnostics::CrashReportMode mode) { config.crashReports = mode; });
+    }
+    return StoreParsed(value, ParseUploadUrl, [&](std::string url) { config.crashUploadUrl = std::move(url); });
 }
 
 // Returns why the value cannot be read, if it cannot.
@@ -540,6 +581,8 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, ParseSharpness, [&](int percent) { config.sharpness = percent; });
     case Key::VideoInterfaceScale:
         return StoreParsed(value, ParseInterfaceScale, [&](int percent) { config.interfaceScale = percent; });
+    case Key::VideoItemGlow:
+        return StoreParsed(value, ParseItemGlow, [&](int glow) { config.itemGlow = glow; });
     case Key::VideoVSync:
         return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
     case Key::VideoRenderer:
@@ -553,16 +596,15 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
                            [&](Math::TrigonometrySource source) { config.trigonometry = source; });
     case Key::AudioSoundOnOff:
     case Key::AudioMusicOnOff:
+    case Key::AudioVolume:
     case Key::AudioMasterVolume:
     case Key::AudioMusicVolume:
     case Key::AudioAmbienceVolume:
     case Key::AudioInterfaceVolume:
         return StoreAudio(config, key, value);
     case Key::DiagnosticsCrashReports:
-        return StoreParsed(value, ParseCrashReports,
-                           [&](Diagnostics::CrashReportMode mode) { config.crashReports = mode; });
     case Key::DiagnosticsCrashUploadUrl:
-        return StoreParsed(value, ParseUploadUrl, [&](std::string url) { config.crashUploadUrl = std::move(url); });
+        return StoreDiagnostics(config, key, value);
     case Key::LoginId:
         return StoreParsed(value, ParseSavedAccount,
                            [&](std::string account) { config.savedAccount = std::move(account); });
@@ -705,7 +747,7 @@ std::optional<std::string> ReadKey(ConfigReading& reading, std::string_view line
 Core::Expected<ClientConfig, std::string> ReadTheConfig(const std::filesystem::path& exeFolder,
                                                         const CommandLine& commandLine)
 {
-    const std::filesystem::path configPath = commandLine.configPath.value_or(exeFolder / DefaultConfigFileName);
+    const std::filesystem::path configPath = ConfigPathOf(exeFolder, commandLine);
     const auto text = ReadConfigFile(configPath, commandLine.configPath.has_value());
     if (!text.HasValue())
     {
@@ -885,6 +927,11 @@ Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& e
         }
     }
     return config;
+}
+
+std::filesystem::path ConfigPathOf(const std::filesystem::path& exeFolder, const CommandLine& commandLine)
+{
+    return commandLine.configPath.value_or(exeFolder / DefaultConfigFileName);
 }
 
 bool HasServerHost(const ClientConfig& config)

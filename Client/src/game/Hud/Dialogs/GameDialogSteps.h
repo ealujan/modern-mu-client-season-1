@@ -13,7 +13,7 @@
 
 // The game dialogs in the step (06 § HUD y ventanas, "Los diálogos del juego", CL8 milestone 6): what 0x623e70 does
 // with the open dialog (0x7d3a10c) after Esc, from 0x623f78. Each id goes through its range of the dispatch table: the
-// Esc menu, the options, the boxes with buttons, the generic OK, or its wave's stop with the range's address.
+// Esc menu, the boxes with buttons, the generic OK, or its wave's stop with the range's address.
 namespace Client::Chat
 {
 struct ChatRuntime;
@@ -41,8 +41,6 @@ enum class DialogStep : std::uint8_t
 {
     // 0x623f90 (0x6e)
     EscapeMenu,
-    // 0x62556f (0x93)
-    Options,
     // 0x62d756: 0x7d368b8's two buttons (and 0x8c's arrows, and 0x8d's answers).
     Buttons,
     // 0x6263df: Enter or the button (0x11c, 0x62, 0x46, 0x15) close it.
@@ -70,6 +68,10 @@ enum class DialogStep : std::uint8_t
     // A range of another wave: it stops with `address` and `wave`.
     Cut,
 };
+
+// What the dialogs' buttons leave: MouseUpdateTime (0x77f3b10) at 0, its max at 6 and sound 0x19 (0x41ed10). The
+// options panel's close leaves it too, as dialog 0x93's close row did (0x6258e7).
+GAME_API void PressTheDialogButton(Kernel::WorldState& world);
 
 struct DialogRoute
 {

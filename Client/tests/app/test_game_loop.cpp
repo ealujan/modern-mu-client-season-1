@@ -474,6 +474,40 @@ TEST(GameLoopTest, TheFpsCapCountsTheStepsToo)
     EXPECT_EQ(sleeps[1], 15ms);
 }
 
+// The options panel sets the cap while the game runs: from the next frame, 50 (20 ms) as if the loop had started with
+// it.
+TEST(GameLoopTest, ACapSetWhileRunningSleepsFromTheNextFrame)
+{
+    FakeClock clock;
+    RecordingClient client{clock};
+    GameLoop loop{clock, client};
+    InputState input;
+    client.stepCost = 5ms;
+    EXPECT_EQ(loop.RunFrame(WindowState{}, input), 0);
+
+    loop.SetMaxFps(50);
+    EXPECT_EQ(loop.RunFrame(WindowState{}, input), 1);
+
+    const auto sleeps = clock.Sleeps();
+    ASSERT_EQ(sleeps.size(), 2u);
+    EXPECT_EQ(sleeps[1], 15ms);
+}
+
+TEST(GameLoopTest, ACapTakenAwayWhileRunningStopsTheSleeps)
+{
+    FakeClock clock;
+    RecordingClient client{clock};
+    GameLoop loop{clock, client, 50};
+    InputState input;
+    client.stepCost = 5ms;
+    EXPECT_EQ(loop.RunFrame(WindowState{}, input), 0);
+
+    loop.SetMaxFps(0);
+    EXPECT_EQ(loop.RunFrame(WindowState{}, input), 1);
+
+    EXPECT_EQ(clock.Sleeps().size(), 1u);
+}
+
 // A frame that already took longer than the cap does not sleep, and neither does one without a cap (0, the
 // default). Only the first, which runs no step, waits for one.
 TEST(GameLoopTest, AFrameLongerThanTheFpsCapDoesNotSleep)

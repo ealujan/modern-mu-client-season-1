@@ -1,0 +1,44 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+        }
+        div {
+            display: block;
+            position: absolute;
+            left: 10dp;
+            top: 10dp;
+            height: 10dp;
+        }
+        #vacia {
+            width: 0dp;
+        }
+        #porcentaje {
+            width: 50%;
+        }
+        #en-px {
+            width: 20px;
+        }
+        #sin-ancho {
+            width: auto;
+        }
+        #baja {
+            width: 10dp;
+            height: 0dp;
+        }
+        #buena {
+            width: 10dp;
+        }
+    </style>
+</head>
+<body>
+    <div id="vacia" mu-zone="vacia"></div>
+    <div id="porcentaje" mu-zone="porcentaje"></div>
+    <div id="en-px" mu-zone="en-px"></div>
+    <div id="sin-ancho" mu-zone="sin-ancho"></div>
+    <div id="baja" mu-zone="baja" mu-zone-index="3"></div>
+    <div id="buena" mu-zone="buena"></div>
+</body>
+</rml>

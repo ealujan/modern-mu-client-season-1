@@ -39,6 +39,12 @@ public:
     Open(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
          const ScreenLayout& layout);
 
+    // Every font at `pixelsPerEm` pixels per em, as a skin asks for its letters (Gui::MuText): the em, as CSS and the
+    // mockups size letters, rather than CreateFontA's cell, which is then the font's ascent and descent at that scale.
+    // The bold and the errors are Open's.
+    [[nodiscard]] static Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
+    OpenAtEm(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold, int pixelsPerEm);
+
     ~FreeTypeRasterizer() override;
     FreeTypeRasterizer(const FreeTypeRasterizer&) = delete;
     FreeTypeRasterizer& operator=(const FreeTypeRasterizer&) = delete;
@@ -57,7 +63,13 @@ public:
 
 private:
     struct State;
+    // Each font's size, its cell or its em.
+    struct FontSizes;
     explicit FreeTypeRasterizer(std::unique_ptr<State> state);
+
+    [[nodiscard]] static Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
+    OpenSized(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
+              const FontSizes& sizes);
 
     std::unique_ptr<State> m_state;
 };

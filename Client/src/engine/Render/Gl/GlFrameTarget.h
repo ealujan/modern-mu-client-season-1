@@ -7,11 +7,13 @@
 #include "OpenGLApi.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Render/Gl/GlBonePalettes.h"
+#include "Render/Gl/GlGuiRenderer.h"
 #include "Render/Gl/GlModelRenderer.h"
 #include "Render/Gl/GlSkinnedMeshes.h"
 #include "Render/Gl/GlSkinnedModelProgram.h"
 #include "Render/Gl/GlSpriteRenderer.h"
 #include "Render/Gl/TextureTable.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -81,13 +83,15 @@ public:
 
 private:
     GlFrameTarget(const Platform::Sdl::GlFunctions& gl, TextureTable& textures, GlSpriteRenderer renderer,
-                  GlModelRenderer models, std::function<Core::PixelSize()> screen, std::function<void()> present,
-                  Core::Log& log, std::size_t largestPaletteBytes);
+                  GlGuiRenderer gui, GlModelRenderer models, std::function<Core::PixelSize()> screen,
+                  std::function<void()> present, Core::Log& log, std::size_t largestPaletteBytes);
 
     // Draws the batch to the framebuffer and empties it, keeping its state.
     void FlushSprites();
     // Draws the 3D pass batch to the framebuffer and empties it, keeping the same pass.
     void FlushModels();
+    // Draws the GUI's commands at the window's size and clears them (the meshes stay).
+    void FlushGui();
     // m_models itself, or its expansion if it holds skinned draws that PrepareSkinning cannot put in GL.
     [[nodiscard]] const ModelBatch& ModelsToDraw();
     // m_models' palettes in their texture, then its skinned meshes in their VBOs.
@@ -106,6 +110,7 @@ private:
     const Platform::Sdl::GlFunctions* m_gl;
     TextureTable& m_textures;
     GlSpriteRenderer m_renderer;
+    GlGuiRenderer m_guiRenderer;
     GlModelRenderer m_modelRenderer;
     GlSkinnedMeshes m_skinnedMeshes;
     GlBonePalettes m_palettes;
@@ -119,6 +124,7 @@ private:
     Core::Log& m_log;
     SpriteBatch m_sprites;
     ModelBatch m_models;
+    GuiDrawList m_gui;
     // m_models with its skinned draws expanded into triangles, reused from frame to frame.
     ModelBatch m_expandedModels;
     // After the batch, which its drawer holds. Not before the table, which belongs to main.cpp.

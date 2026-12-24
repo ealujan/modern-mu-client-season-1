@@ -5,6 +5,7 @@
 #include "Audio/Volumes.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Math/X87Trigonometry.h"
+#include "Gui/OptionsSettings.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
@@ -40,11 +41,13 @@
 //   RenderScale = 100          ; the share of the window the 3D is drawn at, 50 to 100 (SDL GPU only)
 //   Sharpness = 0              ; how much FSR 1 sharpens the 3D, 0 to 100 (SDL GPU only)
 //   InterfaceScale = 100       ; how much the interface grows or shrinks, 75 to 150 (MuMain's UIScalePercent)
+//   ItemGlow = 4               ; how much the items glow, 0 to 4 (the options' +Cor)
 //   FontFile = letra.ttf       ; the TrueType font of the text (CL5.3)
 //   BoldFontFile = negrita.ttf ; its bold; if not given, FontFile's is widened
 //   [Audio]
 //   SoundOnOff = 1              ; 1 for effects, 0 to turn them off
 //   MusicOnOff = 1              ; 1 for music, 0 to turn it off
+//   Volume = 5                  ; the effects' volume, 0 to 9
 //   MasterVolume = 100          ; the whole sound, 0 to 100 (%)
 //   MusicVolume = 100           ; the music, 0 to 100 (%)
 //   AmbienceVolume = 100        ; the wind, the birds, the rain and the rest of the ambience, 0 to 100 (%)
@@ -117,6 +120,8 @@ struct ClientConfig
     // [Video] InterfaceScale, MinInterfaceScalePercent to MaxInterfaceScalePercent: how much the player grows or
     // shrinks the interface past MuMain's ceilings (MuMain's [UI] UIScalePercent, ADR 0031 decision 10).
     int interfaceScale = Render::DefaultInterfaceScalePercent;
+    // [Video] ItemGlow, 0 to GlowMax: the items' glow detail the game starts with (0x6c9dcc); the options change it.
+    int itemGlow = GameGui::OptionsSettings{}.glowDetail;
     // [Video] FontFile and BoldFontFile: the TrueType fonts of the text (question 8 of the CL5 plan). Empty: not given.
     // Without BoldFontFile, the bold is FontFile's widened.
     std::optional<std::filesystem::path> fontFile;
@@ -124,6 +129,9 @@ struct ClientConfig
     // [Audio] SoundOnOff and MusicOnOff. The official launcher starts them on.
     bool soundOnOff = true;
     bool musicOnOff = true;
+    // [Audio] Volume, 0 to VolumeMax: the effects' volume the game starts with, in place of the registry's VolumeLevel
+    // that WinMain reads into 0x7d3a118; the options change it.
+    int volume = GameGui::OptionsSettings{}.volume;
     // [Audio] MasterVolume, MusicVolume, AmbienceVolume and InterfaceVolume, 0 to 100 (ADR 0037). The game's 0 to 9
     // effects level goes on under them.
     Audio::Volumes volumes;
@@ -157,6 +165,11 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text);
 // Without --auto-login, an empty host is not an error here: Main goes on without network.
 Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& exeFolder,
                                                   const CommandLine& commandLine);
+
+// The config file Resolve reads: the --config one, or DefaultConfigFileName in exeFolder. The options panel saves
+// there.
+[[nodiscard]] std::filesystem::path ConfigPathOf(const std::filesystem::path& exeFolder,
+                                                 const CommandLine& commandLine);
 
 // A host that is not empty. A [Server] with only the port is not enough, and Main goes on without network (the CL4
 // plan, CL4.4).

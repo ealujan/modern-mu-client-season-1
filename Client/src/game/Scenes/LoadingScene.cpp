@@ -2,12 +2,13 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "FrontEnd/LoadingViews.h"
 #include "Crt/CrtRandom.h"
+#include "Gui/LoadingWindows.h"
 #include "Input/InputState.h"
-#include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
-#include "Render/TextureSlot.h"
+#include "Render/ScreenLayout.h"
 #include "Render/UiImage.h"
 #include "Assets/FaunaModels.h"
 #include "Assets/GameModels.h"
@@ -19,10 +20,10 @@
 #include "Kernel/WorldState.h"
 #include "Session/ModuleStates.h"
 
-#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace Client::Scenes
 {
@@ -31,42 +32,8 @@ namespace
 // The size the loading UI is designed in: the inverses of 0x6ba884 and 0x6ba880.
 constexpr int DesignWidth = 800;
 constexpr int DesignHeight = 600;
-
-// An image of 0x65eeb0: the slot, 0x647050's size and 0x6472e0's position, in 800 × 600.
-struct LoadingImage
-{
-    std::uint16_t slot = 0;
-    int x = 0;
-    int y = 0;
-    int width = 0;
-    int height = 0;
-};
-
-// In the order 0x65f200 draws them (the 0xa8-byte objects from +0x8dd4).
-constexpr std::array<LoadingImage, 5> Images = {{
-    {.slot = 0x71e, .x = 0, .y = 60, .width = 512, .height = 478},
-    {.slot = 0x71f, .x = 512, .y = 60, .width = 288, .height = 478},
-    {.slot = 0x720, .x = 3, .y = 80, .width = 93, .height = 48},
-    {.slot = 0x721, .x = 544, .y = 60, .width = 256, .height = 206},
-    {.slot = 0x722, .x = 307, .y = 225, .width = 187, .height = 151},
-}};
-
-// The bar (0x6402d0 and 0x6404b0), which 0x6407e0 draws after the five.
-constexpr LoadingImage Bar{.slot = 0x723, .x = 72, .y = 482, .width = 656, .height = 15};
-
-Render::UiImage ImageOf(const LoadingImage& image, const Assets::SceneTextures& textures, Core::PixelSize screen)
-{
-    const Assets::TextureBufferSize buffer = textures.BufferSize(Render::TextureSlot{image.slot});
-    return Render::UiImage{.slot = Render::TextureSlot{image.slot},
-                           .x = image.x,
-                           .y = image.y,
-                           .width = image.width,
-                           .height = image.height,
-                           .textureWidth = static_cast<float>(buffer.width),
-                           .textureHeight = static_cast<float>(buffer.height),
-                           .scaleX = Render::DesignScale(screen.width, DesignWidth),
-                           .scaleY = Render::DesignScale(screen.height, DesignHeight)};
-}
+// The bar's width (0x6404b0), the one 0x640580 scales.
+constexpr std::uint32_t BarWidth = 656;
 } // namespace
 
 LoadingScene::LoadingScene(const SceneContext& context, Assets::GameModels* models)
@@ -76,7 +43,20 @@ LoadingScene::LoadingScene(const SceneContext& context, Assets::GameModels* mode
 
 Core::Expected<void, std::string> LoadingScene::Enter()
 {
-    return m_textures.Load(m_context.dataRoot);
+    // The set stays loaded for the original's texture slots and the characterization `state` column; the document
+    // draws from the GUI's own copy of the art.
+    auto loaded = m_textures.Load(m_context.dataRoot);
+    if (!loaded.HasValue())
+        return loaded;
+    if (m_context.gui != nullptr)
+    {
+        auto opened = GameGui::LoadingWindows::OpenLoading(*m_context.gui);
+        if (opened.HasValue())
+            m_window = std::move(opened).Value();
+        else
+            m_context.log.Warning("el documento de la carga no abre: {}", opened.Error());
+    }
+    return loaded;
 }
 
 void LoadingScene::Step(const Input::InputState& /*input*/)
@@ -120,28 +100,33 @@ Core::Expected<void, std::string> LoadingScene::LoadModels()
     return m_models->Load(m_context.dataRoot, m_context.textures, m_context.log);
 }
 
-// The 800 × 600 design on the center canvas, with black beside it (ADR 0031).
+FrontEnd::LoadingView LoadingScene::View(Core::PixelSize screen) const
+{
+    // 0x640580(actual, 10): 656 · actual / 10, in unsigned integers (with actual from 0 to 10, the same as signed).
+    return FrontEnd::LoadingView{
+        .scaleX = Render::DesignScale(screen.width, DesignWidth),
+        .scaleY = Render::DesignScale(screen.height, DesignHeight),
+        .barWidth = static_cast<std::int32_t>(BarWidth * static_cast<std::uint32_t>(m_progress) / LoadingAdvances)};
+}
+
+// The 800 × 600 design on the center canvas, with black beside it (ADR 0031): the document draws it between two
+// flushes.
 void LoadingScene::Render(Render::Frame::SceneCanvas& canvas)
 {
-    const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
-    const Core::PixelSize screen = canvas.sprites.Screen();
+    if (m_window == nullptr)
+        return;
+    const Render::CanvasTransform center = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Center);
+    m_window->Show(View(center.area), center);
+    canvas.flushSprites();
+    m_window->Draw(center, canvas.gui);
+    canvas.flushGui();
+    // What the ported drawing left for the next piece: the normal blend (0x620a00(1)).
     canvas.sprites.SetBlend(Render::BlendMode::Alpha);
-    for (const LoadingImage& image : Images)
-    {
-        canvas.sprites.Image(ImageOf(image, m_textures, screen));
-    }
-    // 0x640580(actual, 10): the width is 656 · actual / 10, in unsigned integers (with actual from 0 to 10, the same as
-    // signed), and 0x647370(width, 0, 1) sets it: the right u reaches the width, without half a texel. The bottom v
-    // already reached 15 / th: 0x6402d0 builds it 4 wide and calls 0x647370(0, 15, 2).
-    Render::UiImage bar = ImageOf(Bar, m_textures, screen);
-    bar.width = Bar.width * m_progress / LoadingAdvances;
-    bar.resizedWidth = true;
-    bar.resizedHeight = true;
-    canvas.sprites.Image(bar);
 }
 
 void LoadingScene::Leave()
 {
+    m_window.reset();
     m_textures.Release();
 }
 

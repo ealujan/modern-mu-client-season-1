@@ -1,6 +1,8 @@
 #include "Main/Window.h"
 
 #include "App/Config.h"
+#include "App/IScreen.h"
+#include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Platform/DisplayMode.h"
@@ -24,25 +26,33 @@ namespace Client::Main
 {
 namespace
 {
+// What the display offers, read the same way at the start and when the options change the screen.
+// The warning about the monitor's modes is for the start: the options read the display again at each screen change and
+// would repeat it.
+App::DisplayOffer ReadTheDisplay(const Platform::Sdl::SdlContext& sdl, Core::Log* warnings)
+{
+    App::DisplayOffer offer;
+    if (auto modes = Platform::Sdl::MonitorResolutions(sdl); modes.HasValue())
+    {
+        offer.monitorModes = std::move(modes).Value();
+    }
+    else if (warnings != nullptr)
+    {
+        warnings->Warning("{}: valen solo las resoluciones comunes", modes.Error());
+    }
+    if (auto desktop = Platform::Sdl::DesktopResolution(sdl); desktop.HasValue())
+    {
+        offer.desktop = desktop.Value();
+    }
+    return offer;
+}
+
 std::optional<Platform::WindowPlan> PlanTheWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
                                                   Core::Log& log)
 {
-    std::vector<Platform::Resolution> monitorModes;
-    auto modes = Platform::Sdl::MonitorResolutions(sdl);
-    if (modes.HasValue())
-    {
-        monitorModes = std::move(modes).Value();
-    }
-    else
-    {
-        log.Warning("{}: valen solo las resoluciones comunes", modes.Error());
-    }
-    std::optional<Platform::Resolution> desktop;
-    if (auto read = Platform::Sdl::DesktopResolution(sdl); read.HasValue())
-    {
-        desktop = read.Value();
-    }
-    auto plan = Platform::WindowPlanFor(config.displayMode, {config.width, config.height}, desktop, monitorModes);
+    const App::DisplayOffer offer = ReadTheDisplay(sdl, &log);
+    auto plan =
+        Platform::WindowPlanFor(config.displayMode, {config.width, config.height}, offer.desktop, offer.monitorModes);
     if (!plan.HasValue())
     {
         log.Error("[Video] {}", plan.Error());
@@ -119,13 +129,43 @@ std::unique_ptr<GameWindow> GameWindow::Open(const App::ClientConfig& config, Pl
 }
 
 GameWindow::GameWindow(std::unique_ptr<Platform::Sdl::SdlContext> sdl, Core::Log& log)
-    : m_sdl(std::move(sdl)), m_sdlLog(log)
+    : m_sdl(std::move(sdl)), m_log(log), m_sdlLog(log)
 {
 }
 
 Platform::Sdl::Window& GameWindow::Window()
 {
     return *m_window;
+}
+
+App::DisplayOffer GameWindow::ReadDisplay() const
+{
+    return ReadTheDisplay(*m_sdl, nullptr);
+}
+
+Core::Status GameWindow::ChangeScreen(const Platform::WindowPlan& plan)
+{
+    auto changed = m_window->ChangeScreen(plan);
+    if (changed.HasValue())
+    {
+        LogTheScreen(*m_window, plan.mode, m_log);
+    }
+    return changed;
+}
+
+Core::PixelSize GameWindow::PixelSize() const
+{
+    return m_window->PixelSize();
+}
+
+std::vector<Platform::Resolution> GameWindow::Resolutions() const
+{
+    std::vector<Platform::Resolution> monitorModes;
+    if (auto modes = Platform::Sdl::MonitorResolutions(*m_sdl); modes.HasValue())
+    {
+        monitorModes = std::move(modes).Value();
+    }
+    return Platform::ValidResolutions(monitorModes);
 }
 
 int LoopMaxFps(const App::ClientConfig& config, Platform::VSyncMode vsync, Core::Log& log)

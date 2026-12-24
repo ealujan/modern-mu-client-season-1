@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Audio/IAudioSwitches.h"
 #include "Audio/IMusicStream.h"
 #include "Audio/ISoundCatalog.h"
 #include "Audio/Playback.h"
@@ -20,7 +21,7 @@
 namespace Client::Audio::Miniaudio
 {
 // miniaudio mixes the effects and the music, and SDL plays the mix on its default device (ADR 0037).
-class AUDIO_API MiniaudioAudio final : public Audio::IPlayback, public Audio::IMusicStream
+class AUDIO_API MiniaudioAudio final : public Audio::IPlayback, public Audio::IMusicStream, public Audio::IAudioSwitches
 {
 public:
     // The catalog must outlive the playback: RegisterSound looks sounds up in it.
@@ -46,6 +47,12 @@ public:
     void Play(std::string_view relativePath) override;
     void Stop() override;
     [[nodiscard]] int ProgressPercent() const override;
+    // Off mutes them: the effects keep playing silent, and the music its track, so they are heard where they are when
+    // turned on again.
+    [[nodiscard]] bool SetEffectsOn(bool on) override;
+    [[nodiscard]] bool SetMusicOn(bool on) override;
+    [[nodiscard]] bool TakesEffectsNow(bool on) const override;
+    [[nodiscard]] bool TakesMusicNow(bool on) const override;
 
 private:
     struct Impl;

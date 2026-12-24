@@ -1,8 +1,8 @@
 #include "Ui/HudPrimitives.h"
 
-#include "Math/FloatConstants.h"
 #include "Math/X87.h"
-#include "Render/OriginalQuad.h"
+#include "Render/DigitQuads.h"
+#include "Render/HelpBox.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
@@ -12,19 +12,12 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
 
-#include <string>
 #include <string_view>
 
 namespace Client::Ui
 {
 namespace
 {
-// 0x6218f0's constants: 0.5 (0x6b882c), 0.7 as float (0x6b8a5c) and 1/16 (0x6b8850).
-constexpr double Half = Math::HalfAsDouble;
-constexpr float DigitAdvance = 0.7f;
-constexpr float DigitU = 0.0625f;
-constexpr float DigitV = 0.5f;
-
 using Math::F32;
 
 // The small gauges' glColor3f: the bytes of 0x5a6af0 (0x3e4ccccd, 0x3e48c8c9, 0x3d20a0a1 and 0x3f48c8c9).
@@ -41,34 +34,7 @@ constexpr float FrameBack = 5.0f;
 
 float DrawNumber(Render::SpriteBatch& sprites, float x, float y, int number, float width, float height)
 {
-    const std::string digits = std::to_string(number);
-    const auto length = static_cast<int>(digits.size());
-    // 0x62191e..0x62192f: fild len, fmul w, fmul 0.5, fsubr x and fstp.
-    float at = F32(static_cast<double>(x) - static_cast<double>(length) * static_cast<double>(width) * Half);
-    if (length <= 0)
-    {
-        return at;
-    }
-    // 0x621934..0x621941: w · 0.7 as float, once.
-    const float advance = F32(static_cast<double>(width) * static_cast<double>(DigitAdvance));
-    for (const char digit : digits)
-    {
-        const int index = static_cast<int>(digit) - static_cast<int>('0');
-        sprites.Quad(Render::OriginalQuad{.slot = DigitsSlot,
-                                          .x = at,
-                                          .y = y,
-                                          .width = width,
-                                          .height = height,
-                                          .u = F32(static_cast<double>(index) * static_cast<double>(DigitU)),
-                                          .v = 0.0f,
-                                          .du = DigitU,
-                                          .dv = DigitV,
-                                          .scaleSize = true,
-                                          .scalePosition = true,
-                                          .alpha = 0.0f});
-        at = F32(static_cast<double>(advance) + static_cast<double>(at));
-    }
-    return at;
+    return Render::DrawDigits(sprites, DigitsSlot, x, y, number, width, height);
 }
 
 void DrawGauge(Render::SpriteBatch& sprites, float x, float y, float width, float height, float fill, bool red,
@@ -117,25 +83,7 @@ void DrawHelp(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, in
     const double textHeight =
         static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(sprites.Screen()));
     const Render::BlendMode before = sprites.Blend();
-
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.SetColor(Render::Color{0.0f, 0.0f, 0.0f, 1.0f});
-    // 0x5543a3..0x5543c7: fy − 3 and fx − 2 (0x6b86b8 and 0x6b8818), stored as float.
-    const auto fx = static_cast<float>(x);
-    const auto fy = static_cast<float>(y);
-    const float top = F32(static_cast<double>(fy) - 3.0);
-    const float left = F32(static_cast<double>(fx) - 2.0);
-    const float frameWidth = F32(textWidth + 4.0);
-    const float frameHeight = F32(textHeight + 4.0);
-    sprites.ColorQuad(left, top, frameWidth, 1.0f);
-    sprites.ColorQuad(left, top, 1.0f, frameHeight);
-    sprites.ColorQuad(F32(textWidth + static_cast<double>(left) + 3.0), top, 1.0f, frameHeight);
-    sprites.ColorQuad(left, F32(textHeight + static_cast<double>(top) + 3.0), frameWidth, 1.0f);
-
-    sprites.SetColor(Render::Color{0.0f, 0.0f, 0.0f, 0.8f});
-    sprites.ColorQuad(F32(static_cast<double>(fx) - 1.0), F32(static_cast<double>(fy) - 2.0), F32(textWidth + 2.0),
-                      F32(textHeight + 2.0));
-
+    Render::DrawHelpBox(sprites, x, y, textWidth, textHeight);
     sprites.SetColor(Render::Color{});
     sprites.EnableTexture();
     // 0x55450f..0x554523: background 0 and white text, and 0x465950(x, y, text, 0, 0, 1, 0, 0x280).

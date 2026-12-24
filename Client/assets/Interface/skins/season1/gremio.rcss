@@ -1,0 +1,187 @@
+/*
+ * season1's guild (gremio.rml, the guild window with its three tabs; gremio-crear.rml, the guild master's window with its
+ * mark editor; gremio-cargos.rml, the positions window; guerra.rml, the war score). The window, the guild master's and the
+ * positions are laid out from the corner the game keeps: the zones `guild`, `guildMaster` and `positions` are the corner
+ * and the size, and their art stands at the corner the model gives (`x` and `y`), which the game keeps in step with the
+ * zone. The old windows' controls (the lists, the buttons) stay where the game puts them; their zones are the places its
+ * steps read. The documents take no input.
+ *
+ * The kinds are words the model gives: a button's `kind` is `normal`, `encima`, `apretado` or `deshabilitado` and its
+ * `over` is `si` or `no` (the mouse over it); a row's `kind` is `elegida`, `elegida-con-teclas` or empty; a union-tab line's `kind` is `resaltada` or empty; a member's
+ * `rank` is `maestro`, `asistente`, `maestro-de-batalla` or empty; a war side's `kind` is `equipo` (blue) or `otro` (red).
+ * A skin recolours a kind with `mu-tint`; the colours baked into the pixels of a text live in the document.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, mu-rect, mu-edit, div {
+    position: absolute;
+    display: block;
+}
+
+/* guerra.rml: a side from its top (4 and 19), the mark 8 × 8, the score 13 units on and the name 30. */
+.war-side { left: 0dp; width: 1dp; height: 8dp; }
+.war-mark { left: 0dp; top: 0dp; width: 8dp; height: 8dp; }
+.war-score { left: 13dp; top: 0dp; }
+.war-name { left: 30dp; top: 0dp; }
+
+/* gremio-cargos.rml: the places the game clicks, from the corner (214, 55), and the art, from the model's. */
+#positions { left: 214dp; top: 55dp; width: 213dp; height: 250dp; }
+#assistant { left: 20dp; top: 19dp; width: 170dp; height: 20dp; }
+#battle-master { left: 20dp; top: 41dp; width: 170dp; height: 20dp; }
+#ok { left: 55dp; top: 117dp; width: 50dp; height: 18dp; }
+#cancel { left: 110dp; top: 117dp; width: 50dp; height: 18dp; }
+.at-positions { width: 213dp; height: 150dp; }
+.box-edge { left: 0dp; width: 213dp; height: 5dp; }
+.box-row { left: 0dp; width: 213dp; height: 40dp; }
+#box-top { top: 0dp; }
+#box-0 { top: 5dp; }
+#box-1 { top: 45dp; }
+#box-2 { top: 85dp; }
+#box-rest { left: 0dp; top: 125dp; width: 213dp; height: 20dp; }
+#box-bottom { top: 145dp; }
+.choice-fill { left: 20dp; width: 170dp; height: 20dp; mu-tint: #92908dc8; }
+#assistant-fill { top: 19dp; }
+#battle-master-fill { top: 39dp; }
+#assistant-frame { left: 20dp; top: 19dp; }
+#battle-master-frame { left: 20dp; top: 39dp; }
+#positions-text-0 { left: 20dp; top: 24dp; }
+#positions-text-1 { left: 20dp; top: 46dp; }
+#positions-text-2 { left: 20dp; top: 75dp; }
+#positions-text-3 { left: 20dp; top: 93dp; }
+#ok-art { left: 55dp; top: 117dp; width: 50dp; height: 18dp; }
+#cancel-art { left: 110dp; top: 117dp; width: 50dp; height: 18dp; }
+
+/* The old frame (caja-vieja.rml) in its sizes. */
+.c170x20 .caja-arriba { left: 0dp; top: 0dp; width: 170dp; height: 2dp; }
+.c170x20 .caja-abajo { left: 0dp; top: 20dp; width: 171dp; height: 2dp; }
+.c170x20 .caja-izquierda { left: 0dp; top: 0dp; width: 2dp; height: 20dp; }
+.c170x20 .caja-derecha { left: 170dp; top: 0dp; width: 2dp; height: 20dp; }
+
+/* gremio.rml: the places the game clicks, from the corner (450, 0), and the art, from the model's corner. */
+#guild { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#close-zone { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+.tab-zone { top: 75dp; width: 52dp; height: 16dp; }
+#tab-zone-0 { left: 15dp; }
+#tab-zone-1 { left: 67dp; }
+#tab-zone-2 { left: 119dp; }
+#members-zone { left: 16dp; top: 345dp; width: 157dp; height: 235dp; }
+#notice-zone { left: 28dp; top: 340dp; width: 136dp; height: 80dp; }
+#unions-zone { left: 15dp; top: 110dp; width: 160dp; height: 80dp; }
+.member-button-zone { top: 350dp; width: 50dp; height: 18dp; }
+#member-button-zone-0 { left: 18dp; }
+#member-button-zone-1 { left: 70dp; }
+#member-button-zone-2 { left: 122dp; }
+#leave-zone { left: 70dp; top: 362dp; width: 50dp; height: 18dp; }
+#union-leave-zone { left: 70dp; top: 350dp; width: 50dp; height: 18dp; }
+#union-kick-zone { left: 70dp; top: 220dp; width: 50dp; height: 18dp; }
+.corner { left: 0dp; top: 0dp; width: 190dp; height: 433dp; }
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+#title { left: 35dp; top: 12dp; }
+#guild-line { left: 35dp; top: 53dp; }
+#no-guild-0 { left: 20dp; top: 50dp; }
+#no-guild-1 { left: 20dp; top: 65dp; }
+#no-guild-2 { left: 20dp; top: 80dp; }
+#close { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+#close-help { left: 25dp; top: 382dp; }
+.tab-line { top: 91dp; width: 54dp; height: 1dp; mu-tint: #92908dff; }
+#tab-line-0 { left: 15dp; }
+#tab-line-1 { left: 69dp; }
+#tab-line-2 { left: 123dp; }
+.tab { width: 52dp; }
+#tab-0, #tab-text-0 { left: 15dp; }
+#tab-1, #tab-text-1 { left: 69dp; }
+#tab-2, #tab-text-2 { left: 123dp; }
+#mark-frame { left: 69dp; top: 104dp; }
+#mark { left: 72dp; top: 107dp; width: 48dp; height: 48dp; }
+#info-frame { left: 25dp; top: 170dp; }
+.info { left: 30dp; }
+#info-0 { top: 178dp; }
+#info-1 { top: 191dp; }
+#info-2 { top: 204dp; }
+#info-3 { top: 217dp; }
+#notice-title { left: 30dp; top: 250dp; }
+#notice-frame { left: 25dp; top: 246dp; }
+#leave-art { left: 70dp; top: 362dp; width: 50dp; height: 18dp; }
+#assign-art { left: 18dp; top: 350dp; width: 50dp; height: 18dp; }
+#dismiss-art { left: 70dp; top: 350dp; width: 50dp; height: 18dp; }
+#kick-art { left: 122dp; top: 350dp; width: 50dp; height: 18dp; }
+#union-leave-art { left: 70dp; top: 350dp; width: 50dp; height: 18dp; }
+#union-kick-art { left: 70dp; top: 220dp; width: 50dp; height: 18dp; }
+.no-union { left: 25dp; }
+
+/* The rows, from the place the game gives them: the band 3 units above and its chosen colour, the texts after it. */
+.row { width: 1dp; height: 13dp; }
+.row-band { left: 0dp; top: -3dp; height: 13dp; mu-tint: 1 1 1 0.5; }
+.rank-band[rank="maestro"] { mu-tint: #ff64327f; }
+.rank-band[rank="asistente"] { mu-tint: #ff96507f; }
+.rank-band[rank="maestro-de-batalla"] { mu-tint: #ffc8647f; }
+.row-text { left: 4dp; top: 0dp; }
+.member-name { left: 8dp; top: 0dp; }
+.member-rank { left: 53dp; top: 0dp; }
+.member-server { top: 0dp; }
+.union-mark { left: 4dp; top: 0dp; width: 8dp; height: 8dp; }
+.union-name { left: 16dp; top: 0dp; }
+
+
+/* The frames' sizes (caja-vieja.rml). */
+.c53x53 .caja-arriba { left: 0dp; top: 0dp; width: 53dp; height: 2dp; }
+.c53x53 .caja-abajo { left: 0dp; top: 53dp; width: 54dp; height: 2dp; }
+.c53x53 .caja-izquierda { left: 0dp; top: 0dp; width: 2dp; height: 53dp; }
+.c53x53 .caja-derecha { left: 53dp; top: 0dp; width: 2dp; height: 53dp; }
+.c140x62 .caja-arriba { left: 0dp; top: 0dp; width: 140dp; height: 2dp; }
+.c140x62 .caja-abajo { left: 0dp; top: 62dp; width: 141dp; height: 2dp; }
+.c140x62 .caja-izquierda { left: 0dp; top: 0dp; width: 2dp; height: 62dp; }
+.c140x62 .caja-derecha { left: 140dp; top: 0dp; width: 2dp; height: 62dp; }
+.c140x95 .caja-arriba { left: 0dp; top: 0dp; width: 140dp; height: 2dp; }
+.c140x95 .caja-abajo { left: 0dp; top: 95dp; width: 141dp; height: 2dp; }
+.c140x95 .caja-izquierda { left: 0dp; top: 0dp; width: 2dp; height: 95dp; }
+.c140x95 .caja-derecha { left: 140dp; top: 0dp; width: 2dp; height: 95dp; }
+
+/* gremio-crear.rml: the places the game clicks, from the corner (450, 0), and the art, from the model's corner. The grid
+   and the palette share their place with their zones (the squares' frames start at it); a skin that moves one moves the
+   other in both rules. */
+#master { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#master-close-zone { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+#master-create-zone { left: 45dp; top: 90dp; width: 100dp; height: 20dp; }
+#master-mark-zone { left: 45dp; top: 114dp; width: 100dp; height: 20dp; }
+#master-next-zone { left: 97dp; top: 360dp; width: 50dp; height: 18dp; }
+#master-back-zone { left: 45dp; top: 360dp; width: 50dp; height: 18dp; }
+#master-name-field-zone { left: 63dp; top: 60dp; width: 70dp; height: 14dp; }
+#master-grid-zone, #cells { left: 50dp; top: 100dp; width: 120dp; height: 120dp; }
+#master-palette-zone, #palette-cells { left: 15dp; top: 260dp; width: 160dp; height: 40dp; }
+.page-text { left: 25dp; top: 60dp; }
+#create-art { left: 45dp; top: 90dp; width: 100dp; height: 20dp; }
+#mark-art { left: 45dp; top: 114dp; width: 100dp; height: 20dp; }
+#back-art { left: 45dp; top: 360dp; width: 50dp; height: 18dp; }
+#next-art { left: 97dp; top: 360dp; width: 50dp; height: 18dp; }
+#name-box { left: 58dp; top: 56dp; width: 110dp; height: 18dp; }
+#name-field { left: 63dp; top: 60dp; width: 70dp; height: 14dp; }
+#first-row { left: 50dp; top: 230dp; }
+#second-row { left: 50dp; top: 245dp; }
+#name-frame { left: 25dp; top: 65dp; }
+#confirm-name { left: 25dp; top: 71dp; }
+#new-mark-frame { left: 69dp; top: 104dp; }
+#new-mark { left: 72dp; top: 107dp; width: 48dp; height: 48dp; }
+
+/* The editor's squares: each in a cell of its frame's size (the frame, then the colour a unit in), in rows of 8. */
+
+.c15 { width: 15dp; height: 15dp; }
+.c20 { width: 20dp; height: 20dp; }
+.c15 .swatch-frame { left: 0dp; top: 0dp; width: 15dp; height: 15dp; }
+.c15 .swatch { left: 1dp; top: 1dp; width: 13dp; height: 13dp; }
+.c20 .swatch-frame { left: 0dp; top: 0dp; width: 20dp; height: 20dp; }
+.c20 .swatch { left: 1dp; top: 1dp; width: 18dp; height: 18dp; }
+#chosen { left: 15dp; top: 230dp; width: 25dp; height: 25dp; }
+#chosen .swatch-frame { left: 0dp; top: 0dp; width: 25dp; height: 25dp; }
+#chosen .swatch { left: 1dp; top: 1dp; width: 23dp; height: 23dp; }
+
+.c140x20 .caja-arriba { left: 0dp; top: 0dp; width: 140dp; height: 2dp; }
+.c140x20 .caja-abajo { left: 0dp; top: 20dp; width: 141dp; height: 2dp; }
+.c140x20 .caja-izquierda { left: 0dp; top: 0dp; width: 2dp; height: 20dp; }
+.c140x20 .caja-derecha { left: 140dp; top: 0dp; width: 2dp; height: 20dp; }

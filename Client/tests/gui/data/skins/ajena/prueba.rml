@@ -1,0 +1,13 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+        }
+    </style>
+</head>
+<body data-model="prueba">
+    <div>{{nada}}</div>
+</body>
+</rml>

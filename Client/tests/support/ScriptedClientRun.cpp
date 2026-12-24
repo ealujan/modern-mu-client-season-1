@@ -1,12 +1,16 @@
 #include "support/ScriptedClientRun.h"
 
 #include "App/GameClient.h"
+#include "Assets/ArtSampling.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/LocalTime.h"
+#include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
+#include "Gui/GuiHost.h"
+#include "Gui/SkinFiles.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
@@ -26,6 +30,8 @@
 #include "Ui/ChatLog.h"
 #include "Ui/PanelRegistry.h"
 #include "support/AppPrinters.h"
+#include "support/CodedLetters.h"
+#include "support/GoldenDir.h"
 #include "support/ScenePrinters.h"
 #include "support/TestGameServer.h"
 
@@ -41,6 +47,7 @@
 #include <format>
 #include <fstream>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
 #include <sstream>
@@ -160,6 +167,26 @@ std::string HexOf(std::span<const std::byte> bytes)
 std::string PositionOf(glm::vec3 position)
 {
     return std::format("{} {} {}", position.x, position.y, position.z);
+}
+
+// The GUI host as Main makes it (without the dev tools), or none, with the failure reported.
+std::unique_ptr<Gui::GuiHost> OpenTheGui(const Gui::ISkinFiles& skins, const ScriptedClientDevices& devices,
+                                         Core::IClock& clock, Core::Log& log, const std::filesystem::path& dataRoot)
+{
+    auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = devices.textures,
+                                                      .clock = clock,
+                                                      .log = log,
+                                                      .dataRoot = dataRoot,
+                                                      .skins = skins,
+                                                      .fonts = CodedLettersFor,
+                                                      .artSampling = Assets::SamplingOfArt},
+                                     devices.screen);
+    if (!host.HasValue())
+    {
+        ADD_FAILURE() << host.Error();
+        return nullptr;
+    }
+    return std::move(host).Value();
 }
 } // namespace
 
@@ -309,7 +336,8 @@ void AfterTheDrawTarget::Discard()
 ScriptedClientRun::ScriptedClientRun(const std::filesystem::path& dataRoot, const Tables::GameData& data,
                                      const ScriptedClientDevices& devices, AfterTheDraw afterTheDraw,
                                      const std::filesystem::path& screenshotFolder)
-    : m_afterTheDraw(std::move(afterTheDraw)), m_target(devices.frame,
+    : m_skins(RepoDataDir().parent_path() / "Interface"), m_gui(OpenTheGui(m_skins, devices, m_clock, m_log, dataRoot)),
+      m_afterTheDraw(std::move(afterTheDraw)), m_target(devices.frame,
                                                         [this](Render::Frame::SceneCanvas& canvas)
                                                         {
                                                             if (m_afterTheDraw)
@@ -329,7 +357,8 @@ ScriptedClientRun::ScriptedClientRun(const std::filesystem::path& dataRoot, cons
                                       .localTime = []() -> Core::Expected<Core::LocalTime, std::string>
                                       { return FixedLocalTime; },
                                       .playback = &m_audio,
-                                      .music = &m_audio},
+                                      .music = &m_audio,
+                                      .gui = m_gui.get()},
                App::GameClientOptions{.dataRoot = dataRoot,
                                       .version = std::string(Version),
                                       .stepRate = Kernel::StepRate::Original,
@@ -349,6 +378,12 @@ ScriptedClientRun::ScriptedClientRun(const std::filesystem::path& dataRoot, cons
 Core::Expected<void, std::string> ScriptedClientRun::Start()
 {
     return m_client.Start();
+}
+
+void ScriptedClientRun::Send(const Input::InputEvent& event)
+{
+    const bool taken = m_gui != nullptr && m_gui->Offer(event, m_input);
+    m_input.Apply(taken ? Input::InputEvent{.kind = Input::InputEvent::Kind::Message} : event);
 }
 
 Core::Expected<void, std::string> ScriptedClientRun::Apply(const ScriptRow& row)
@@ -371,9 +406,9 @@ Core::Expected<void, std::string> ScriptedClientRun::Apply(const ScriptRow& row)
         {
             return Core::Unexpected(std::format("unknown key {}", row.value));
         }
-        m_input.Apply(Input::InputEvent{.kind = row.event == "key-down" ? Input::InputEvent::Kind::KeyDown
-                                                                        : Input::InputEvent::Kind::KeyUp,
-                                        .key = *key});
+        Send(Input::InputEvent{.kind = row.event == "key-down" ? Input::InputEvent::Kind::KeyDown
+                                                               : Input::InputEvent::Kind::KeyUp,
+                               .key = *key});
         return {};
     }
     if (row.event == "button-down" || row.event == "button-up")
@@ -383,9 +418,9 @@ Core::Expected<void, std::string> ScriptedClientRun::Apply(const ScriptRow& row)
         {
             return Core::Unexpected(std::format("unknown button {}", row.value));
         }
-        m_input.Apply(Input::InputEvent{.kind = row.event == "button-down" ? Input::InputEvent::Kind::ButtonDown
-                                                                           : Input::InputEvent::Kind::ButtonUp,
-                                        .button = *button});
+        Send(Input::InputEvent{.kind = row.event == "button-down" ? Input::InputEvent::Kind::ButtonDown
+                                                                  : Input::InputEvent::Kind::ButtonUp,
+                               .button = *button});
         return {};
     }
     if (row.event == "mouse")
@@ -393,14 +428,14 @@ Core::Expected<void, std::string> ScriptedClientRun::Apply(const ScriptRow& row)
         float x = 0.0f;
         float y = 0.0f;
         std::istringstream(row.value) >> x >> y;
-        m_input.Apply(Input::InputEvent{.kind = Input::InputEvent::Kind::Motion, .x = x, .y = y});
+        Send(Input::InputEvent{.kind = Input::InputEvent::Kind::Motion, .x = x, .y = y});
         return {};
     }
     if (row.event == "text")
     {
         Input::InputEvent event{.kind = Input::InputEvent::Kind::Text};
         event.text = row.value;
-        m_input.Apply(event);
+        Send(event);
         return {};
     }
     if (row.event == "end")
