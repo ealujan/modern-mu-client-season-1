@@ -4,7 +4,8 @@ import pytest
 
 from mutools.core.catalog import identify
 from mutools.core.checks.text_checks import check_text_table
-from mutools.core.documents.text_table import TEXT_RECORD_COUNT, TextTable
+from mutools.core.ciphers.xor3 import xor3
+from mutools.core.documents.text_table import TEXT_RECORD_COUNT, TEXT_RECORD_SIZE, TextTable
 from mutools.core.errors import ErrorCode, MutoolsError
 from mutools.core.formats.text_format import TextFormat
 from mutools.core.ports import CatalogFile
@@ -34,11 +35,19 @@ def test_reads_the_real_texts(reference_data: Path) -> None:
     assert sum(1 for index in range(TEXT_RECORD_COUNT) if table.text(index)) == 1645
 
 
+def test_a_file_with_no_encoding_decodes_like_the_client() -> None:
+    data = xor3(b"\x81\x8d".ljust(TEXT_RECORD_SIZE, b"\0") * TEXT_RECORD_COUNT)
+
+    table = CODEC.decode(data, CatalogFile("Other.bmd", None, read_by_client=True))
+
+    assert table.text(0) == "\x81\x8d"
+
+
 def test_the_view_holds_every_record(reference_data: Path) -> None:
     view = CODEC.to_view(decode(reference_data, "Text.bmd"))
     assert view["format_version"] == 1
     assert view["format"] == "text"
-    assert view["encoding"] == "cp1252"
+    assert view["encoding"] == "windows-1252-xp"
     texts = view["texts"]
     assert isinstance(texts, list)
     assert len(texts) == TEXT_RECORD_COUNT

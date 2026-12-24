@@ -1,5 +1,6 @@
 #include "Core/StderrSink.h"
 
+#include "Core/ConsoleText.h"
 #include "Core/ILogSink.h"
 
 #include <cstdio>
@@ -16,6 +17,6 @@ void StderrSink::Write(LogLevel /*level*/, std::string_view line)
     std::string text(line);
     text += '\n';
     const std::scoped_lock lock(m_mutex);
-    std::fwrite(text.data(), 1, text.size(), m_output);
+    WriteText(m_output, text);
 }
 } // namespace Client::Core

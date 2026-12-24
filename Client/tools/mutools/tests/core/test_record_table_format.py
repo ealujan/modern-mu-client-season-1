@@ -40,6 +40,13 @@ def counted_file(count: int, records: int) -> bytes:
     return count.to_bytes(4, "little", signed=True) + body
 
 
+def test_a_file_with_no_encoding_decodes_like_the_client() -> None:
+    data = xor3(b"\x81\x8d\0\0" + bytes(4)) * 2
+    document = FIXED.decode(data, CatalogFile("pairs.bmd", None, read_by_client=True))
+
+    assert FIXED.to_view(document)["records"] == [{"name": "\x81\x8d", "value": 0}] * 2
+
+
 def test_a_counted_table_reads_as_many_records_as_its_count() -> None:
     data = counted_file(2, 3)
     document = COUNTED.decode(data, FILE)
