@@ -7,6 +7,12 @@ the bytes the client sent, the CRT `rand()` state and a summary of the world (th
 mana and zen, the open panels and the chat lines). Every call the client makes to the audio device must match
 `golden/<scene>.audio.tsv`, in order ([The audio](#the-audio)).
 
+The runs have a season1 GUI host, as Main makes it (the repository's skins), so the game scene opens the bar's
+documents; the scripted keys, buttons and mouse are offered to the host first, as Main routes them, and the game gets
+what no window took. No scene puts the mouse over the bar (every scripted mouse y is at most 353, the bar starts at y
+432 in reference units), so no golden covers the bar's zones or presses on it; `draw` includes the GUI draw list (each flush's commands and
+meshes, as float bits), so a change to the bar moves it.
+
 A refactor PR never changes a golden: a difference is a refactor bug. A port PR that changes behavior on purpose
 writes the golden again and says so in its description.
 
@@ -56,7 +62,8 @@ because the view moves; and the client takes some packets only encrypted (`0x16`
 ## The audio
 
 `golden/<scene>.audio.tsv` has one row per call to `Audio::IPlayback` and `Audio::IMusicStream`, with the columns
-`frame` (`start` before the first frame: the volume the client sets when it is built), `event` and `value`:
+`frame` (`start` before the first frame: the volume the client sets when it is built), `event` and `value`. The
+listener, which follows the hero every drawn frame (ADR 0037, not the original's: its 3D was off), has no row:
 
 | Event | Value |
 | --- | --- |
@@ -65,7 +72,6 @@ because the view moves; and the client takes some packets only encrypted (`0x16`
 | `play-sound` | the sound id in hex, `loop` if asked, and `at x y z` if it has an origin |
 | `stop-sound` | the sound id in hex, and `rewind` if asked |
 | `volume` | the effects' level |
-| `listener` | `x y z` |
 | `register` | the sound id in hex and its file |
 | `release` | nothing: the world's sounds are freed |
 
@@ -83,6 +89,6 @@ presses Print Screen in the login scene and expects one read of the screen and t
   `--auto-login`: it chooses the first server and sends the account.
 - A fake clock, the recording frame target instead of GL, a fake texture store, a 6 × 13 text measure instead of
   FreeType and a screen reader of black pixels that counts its reads.
-- A recording audio device instead of SDL3_mixer (`RecordingPlayback`, both the effects and the music stream), which
+- A recording audio device instead of miniaudio (`RecordingPlayback`, both the effects and the music stream), which
   only writes down each call.
 - No clipboard or friend chat rooms. SDL's typed-text switch stays in `main.cpp`.

@@ -12,7 +12,7 @@ game/Effects/HighModelEffects.cpp	StepHighModelEffect	the high effects' step, by
 game/Effects/WizardModelEffects.cpp	CreateCase	the wizard effects' creation, by type
 game/Effects/WizardModelEffects.cpp	StepCase	the wizard effects' step, by type
 game/Events/Crywolf/CameraTour.cpp	TheBarrier	the camera tour's steps of 0x403e30
-game/Hud/Dialogs/GameDialogDrawing.cpp	TheMixTitle	the mix title of 0x632683..0x632877, by kind
+game/Hud/Dialogs/GameDialogQuestionFill.cpp	TheMixTitle	the mix title of 0x632683..0x632877, by kind
 game/Items/UiItemDrawing.cpp	AnchorFactorsOf	the table of 0x5e14ef..0x5e1d4f by type
 game/Items/UiItemDrawing.cpp	ScaleOf	the scale by model of 0x5e0ef8..0x5e13be
 game/Joints/LightningJoints.cpp	CreateLightningJoint	the lightning joints' creation, by subtype

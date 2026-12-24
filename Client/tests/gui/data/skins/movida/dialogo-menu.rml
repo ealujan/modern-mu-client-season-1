@@ -1,0 +1,26 @@
+<rml>
+<!-- The tests' own skin: season1's Esc menu with its second row 10 units lower. -->
+<head>
+    <link type="text/rcss" href="../season1/dialogo.rcss"/>
+</head>
+<body data-model="dialogs">
+<!-- 0x62dc2c: each row's button, the hovered one drawn again in additive with its colour, and its text. -->
+<div data-if="dialogOpen">
+    <!-- Each row is a place: move it and its art, the zone that lights it (`fila`, open on both sides in x, so one
+         unit wider to the left) and the `-clic` zone that takes the press go with it. -->
+    <div class="fila" data-for="button, i : dialogButtons" data-style-top="(60 + 30 * i + (i == 1 ? 10 : 0)) + 'dp'">
+        <mu-img class="fila-art" src="Data/Interface/Message_box.jpg" mode="opaque" uv="0 0 0.83203125 1"/>
+        <mu-img class="fila-art" data-if="button.state == 'encima'" src="Data/Interface/Message_box.jpg"
+                mode="additive" tint="0.8 0.6 0.4 1" uv="0 0 0.83203125 1"/>
+        <div class="luz" mu-zone="fila" data-attr-mu-zone-index="i"></div>
+        <div class="clic" mu-zone="fila-clic" data-attr-mu-zone-index="i"></div>
+    </div>
+    <div data-for="row : dialogRows">
+        <mu-text data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.text"
+                 data-attr-font="row.font" data-attr-align="row.centered ? 'center' : 'left'"
+                 data-attr-text-color="row.kind == 'rojo' ? 'ff0000ff' : 'ffffffff'" background="00000000"
+                 mode="alpha"/>
+    </div>
+</div>
+</body>
+</rml>

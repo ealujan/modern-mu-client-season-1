@@ -1,0 +1,55 @@
+<rml>
+<!-- The tests' own skin: season1's notices with a notice's OK 20 units to the right. -->
+<head>
+    <link type="text/rcss" href="../season1/dialogo.rcss"/>
+    <style>
+        .generico .boton.aceptar { left: 304dp; }
+        .si-no .boton.aceptar { left: 254dp; }
+        .si-no .boton.cancelar { left: 354dp; }
+    </style>
+</head>
+<body data-model="dialogs">
+<div data-if="dialogOpen" data-class-generico="dialogKind == 'aceptar'" data-class-si-no="dialogKind == 'si-no'" data-class-numero="dialogKind == 'numero'">
+    <!-- 0x630818: the notices' frame. -->
+    <mu-img id="marco" src="Data/Interface/Message_box.jpg" mode="opaque" uv="0 0 0.83203125 1"/>
+    <!-- The number box's EDIT ([0x5763508], in the normal blend) or the money box's ([0x5763504]). -->
+    <mu-edit data-if="dialogFieldShown" data-attr-mode="dialogKind == 'numero' ? 'alpha' : 'opaque'"
+             data-style-left="dialogFieldX + 'dp'" data-style-top="dialogFieldY + 'dp'"
+             data-style-width="dialogFieldWidth + 'dp'" data-style-height="dialogFieldHeight + 'dp'"
+             data-attr-text-color="dialogFieldColor" data-attr-background="dialogFieldBackground"
+             data-attr-text="dialogFieldText" data-attr-masked="dialogFieldMasked"
+             data-attr-multiline="dialogFieldMultiline" data-attr-first-column="dialogFieldFirstColumn"
+             data-attr-caret-row="dialogFieldCaretRow" data-attr-caret-column="dialogFieldCaretColumn"
+             data-attr-selection-start="dialogFieldSelectionStart" data-attr-selection-end="dialogFieldSelectionEnd"
+             data-attr-black-under="dialogFieldBlackUnder" data-attr-row-height="dialogFieldRowHeight"
+             data-attr-visible-lines="dialogFieldVisibleLines" data-attr-line-count="dialogFieldLineCount"
+             data-attr-measure-font="dialogFieldMeasureFont"/>
+    <!-- The OK and the no: ok and ok2, cancel and cancel2. Each button is a place: move it and its art, the zone that
+         lights it and the `-clic` zone that takes the press go with it. A notice's OK is `aceptar`; a question's and a
+         number box's buttons are `si` and `no`. -->
+    <div data-for="button : dialogButtons">
+        <div class="boton aceptar" data-if="button.art == 'aceptar'">
+            <mu-img class="art" mode="opaque" uv="0 0 0.546875 0.65625"
+                    data-attr-src="button.state == 'encima' ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg'"/>
+            <div class="luz" data-if="dialogKind == 'aceptar'" mu-zone="aceptar"></div>
+            <div class="clic" data-if="dialogKind == 'aceptar'" mu-zone="aceptar-clic"></div>
+            <div class="luz" data-if="dialogKind != 'aceptar'" mu-zone="si"></div>
+            <div class="clic" data-if="dialogKind != 'aceptar'" mu-zone="si-clic"></div>
+        </div>
+        <div class="boton cancelar" data-if="button.art == 'cancelar'">
+            <mu-img class="art" mode="opaque" uv="0 0 0.546875 0.65625"
+                    data-attr-src="button.state == 'encima' ? 'Data/Interface/cancel2.jpg' : 'Data/Interface/cancel.jpg'"/>
+            <div class="luz" mu-zone="no"></div>
+            <div class="clic" mu-zone="no-clic"></div>
+        </div>
+    </div>
+    <!-- 0x63140b: the texts, in the normal blend, those that start at the middle centred (0x623690). -->
+    <div data-for="row : dialogRows">
+        <mu-text data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.text"
+                 data-attr-font="row.font" data-attr-align="row.centered ? 'center' : 'left'"
+                 data-attr-text-color="row.kind == 'rojo' ? 'ff0000ff' : 'ffffffff'" background="00000000"
+                 mode="alpha"/>
+    </div>
+</div>
+</body>
+</rml>

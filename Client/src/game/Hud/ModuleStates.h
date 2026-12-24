@@ -40,6 +40,11 @@ namespace Client::Npc
 struct NpcWindowState;
 } // namespace Client::Npc
 
+namespace Client::PersonalShop
+{
+struct ShopSignsPorts;
+} // namespace Client::PersonalShop
+
 namespace Client::Pets
 {
 struct PetWindowState;
@@ -49,6 +54,11 @@ namespace Client::Quests
 {
 struct QuestState;
 } // namespace Client::Quests
+
+namespace Client::Party
+{
+struct PartyWindowState;
+} // namespace Client::Party
 
 namespace Client::Social
 {
@@ -60,8 +70,22 @@ namespace Client::Tables
 struct TablesState;
 } // namespace Client::Tables
 
+namespace Client::Ui
+{
+struct SlidesPorts;
+struct DialogPorts;
+} // namespace Client::Ui
+
 namespace Client::Hud
 {
+struct BarPorts;
+struct CharacterPorts;
+struct CommandsPorts;
+struct FriendIconsPorts;
+struct HeroNoticesPorts;
+struct InventoryPorts;
+struct MovePorts;
+
 // The other modules' states that the HUD steps and draws.
 struct ModuleStates
 {
@@ -77,5 +101,28 @@ struct ModuleStates
     Pets::PetWindowState& petWindow;
     Movement::GameMovementState& movement;
     const Tables::TablesState& tables;
+    // The party's documents (stage 3's life bars): the same state the party's panel holds.
+    Party::PartyWindowState& partyWindow;
+    // The bar's documents, if the scene has them: the steps and the helps ask their zones, and each stage of the bar
+    // shows them its layer.
+    const BarPorts* bar = nullptr;
+    // The inventory's documents, if the scene has them: they place the window and see its view at stages 18 and 28.
+    const InventoryPorts* inventory = nullptr;
+    // The commands' document, if the scene has it: it places the window and sees its view at stage 18.
+    const CommandsPorts* commands = nullptr;
+    // The character window's document, if the scene has it: it sees the window's view and gives back its layout.
+    const CharacterPorts* character = nullptr;
+    // The bar's friends icons' document, if the scene has it: it sees their view at stage 29.
+    const FriendIconsPorts* friendIcons = nullptr;
+    // The notices' documents, if the scene has them: stages 6 to 10 show them their views.
+    const HeroNoticesPorts* heroNotices = nullptr;
+    // The banner's document, if the scene has it: stage 15 shows it its view.
+    const Ui::SlidesPorts* slides = nullptr;
+    // The shop signs' document, if the scene has it: stage 13 shows it its view.
+    const PersonalShop::ShopSignsPorts* shopSigns = nullptr;
+    // The dialogs' documents, if the scene has them: they see the dialog's view at stage "dialogs".
+    const Ui::DialogPorts* dialogs = nullptr;
+    // The /move window's document, if the scene has it: it sees the window's view at the overlays.
+    const MovePorts* move = nullptr;
 };
 } // namespace Client::Hud

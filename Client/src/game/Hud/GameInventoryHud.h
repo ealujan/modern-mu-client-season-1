@@ -31,18 +31,24 @@ struct UiItemBox;
 
 namespace Client::Ui
 {
+struct DialogPorts;
 struct GameHudContext;
 } // namespace Client::Ui
 
 namespace Client::Hud
 {
+struct InventoryPorts;
 
 // 0x5f2340: with the inventory open, the window at (0x1c2, 0), or at (0x104, 0) with the character or the party open:
-// the background, the equipment slots in their warning color, the 8 × 8 grid, the title, the zen, the close, repair and
-// personal shop buttons with their help, and the set label. Takes 3848 rand() per close of the own record that leaves
-// it with no accesses (the slots, the zen and the level) and one per trade and shop query.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context,
-                                                                          Ui::PanelRegistry& panels);
+// the equipment slots, the 8 × 8 grid, the title, the zen, the close, repair and personal shop buttons with their help,
+// and the set label. Takes 3848 rand() per close of the own record that leaves it with no accesses (the slots, the zen
+// and the level) and one per trade and shop query.
+//
+// This fills the view (InventoryView, the reads in their order), writes the corner and the layout, and hands the view
+// to `ports`, the inventory's documents if the scene has them; they place and draw the window. Without ports it draws
+// nothing.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawTheInventory(Ui::GameHudContext& context, Ui::PanelRegistry& panels, const InventoryPorts* ports = nullptr);
 
 // 0x5f3b40: with the trade open (IsOpen(0x20), its rand()), the window at (0x104, 0) (0x78a5a1c and 0x78a5a18): the
 // background with the line (0x5ee220 with 1), the boxes of the two grids (0x5e3660: the other's at y + 70, the own at
@@ -71,9 +77,10 @@ DrawTheTradeWindow(Ui::GameHudContext& context, const Guild::GuildState& guild, 
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context,
                                                                           Ui::PanelRegistry& panels);
 
-// 0x5f7840: the grids' numbers (0x5e3760 with 1): potions with more than 1 and the jewel bundles.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context,
-                                                                            Ui::PanelRegistry& panels);
+// 0x5f7840: the grids' numbers (0x5e3760 with 1): potions with more than 1 and the jewel bundles. The inventory's go
+// through its view, from the corner the frame holds plus its grid's place.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawTheGridNumbers(Ui::GameHudContext& context, Ui::PanelRegistry& panels, const InventoryPorts* ports = nullptr);
 
 // 0x5f7b10: the cursor item (0x7879f80), at Item.bmd's size and centered on the mouse, with 0x5e1480's last argument
 // at 1.
@@ -94,6 +101,8 @@ enum class DialogItemSource : std::uint8_t
 // item, without looking at 0x7879fbc, with its own pass (the projection of 1°, W / H, 20 and `farPlane`, this frame's
 // world far at 0x6d5d44, and the view at identity) and 0x5e1480(245, 115, 40, 60, type, +4, D+0x1b, D+0x1c, 1): the
 // box is fixed, not Item.bmd's. The rand() are 0x5e0720's. Without the UI resources, only the rand().
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawTheDialogItem(Ui::GameHudContext& context, const Items::ItemsState& items, float farPlane);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context,
+                                                                           const Items::ItemsState& items,
+                                                                           float farPlane,
+                                                                           const Ui::DialogPorts* ports = nullptr);
 } // namespace Client::Hud

@@ -1,0 +1,42 @@
+/*
+ * season1's chat (interface step 6, family 5): chat.rml, the chat log at stage 17 (LeftTop out of its window, Left in
+ * it), and chat-entrada.rml, the input at stage 22 (Hud). One dp is a reference unit, and every place and size is the
+ * ported drawing's own number. The documents take no input: the game keeps every press, and reads the places it clicks
+ * from the zones (mu-zone): chat.rml's `chatLog` (the frame's box, which the game does not click), `upArrow`, `downArrow`, `track` (the bar's column),
+ * `topEdge`, `resize`, `buttonsArea` and `button` (index 0 to 2), and chat-entrada.rml's `messageField` and
+ * `whisperField`, which are the two EDITs' rectangles.
+ *
+ * The kinds are words the model gives: a row's `nameKind` and `textKind` are `susurro`, `sistema`, `error`, `charla`,
+ * `grupo`, `gremio`, `aviso-gremio` or `heredado` (the row carries its colours), and an arrow, the thumb and the buttons
+ * are `normal`, `encima`, `apretado`, `arrastrado` (the thumb) or `apagado` (the first button, F2 off). The colours of a
+ * kind are baked into the pixels, so they live in chat.rml (`data-attr-text-color`, `data-attr-background`).
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, mu-rect, mu-edit, div {
+    position: absolute;
+    display: block;
+}
+
+/* chat.rml: the buttons, fixed on the log's canvas, and the area that counts as over them. */
+#buttons-area { left: 160dp; top: 436dp; width: 320dp; height: 50dp; }
+#button-0 { left: 295dp; top: 417dp; width: 16dp; height: 16dp; }
+#button-1 { left: 313dp; top: 417dp; width: 16dp; height: 16dp; }
+#button-2 { left: 331dp; top: 417dp; width: 16dp; height: 16dp; }
+.button-art, .button-veil { width: 16dp; height: 16dp; }
+.button-veil { left: 0dp; top: 0dp; }
+
+/* chat-entrada.rml: the box's two halves, the EDITs where the game clicks them, and the F3 indicator. */
+#box-left { left: 186dp; top: 415dp; width: 134dp; height: 29dp; }
+#box-right { left: 320dp; top: 415dp; width: 134dp; height: 29dp; }
+#message-field { left: 193dp; top: 422dp; width: 180dp; height: 14dp; }
+#message-edit { left: 0dp; top: 0dp; width: 180dp; height: 14dp; }
+#whisper-field { left: 376dp; top: 422dp; width: 50dp; height: 14dp; }
+#whisper-edit { left: 0dp; top: 0dp; width: 50dp; height: 14dp; }
+.whisper-name { left: 376dp; }
+#whisper-mode { left: 432dp; top: 420dp; width: 15dp; height: 16dp; }

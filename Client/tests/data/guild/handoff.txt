@@ -1,0 +1,189 @@
+# social Task 5, Step 1: the batch's state after each case of quads.txt, as the ported drawing left it.
+layer 1024x768 no-guild window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 no-guild window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 no-guild-close-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 no-guild-close-help window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 notice-member window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-member window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-master window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-master window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-no-rows window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-no-rows window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-leave-hover window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-leave-hover window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-leave-pressed window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-leave-pressed window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 notice-close-help window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 notice-close-help window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 members window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 members window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 members-empty window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1920x1080 members-empty window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 members-end window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 members-end window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 members-end-keys window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 members-end-keys window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 members-master window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 members-master window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 members-master-kick-hover window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 members-master-kick-hover window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 members-master-kick-pressed window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 members-master-kick-pressed window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 members-master-assign-hover window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 members-master-assign-hover window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 union-none window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1920x1080 union-none window
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 union-before-tab-0 window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 union-before-tab-0 window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 union-after-tab-0 window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 union-after-tab-0 window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 union-master-of-another window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 union-master-of-another window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 union-master-of-it window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 union-master-of-it window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 union-kick-hover window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 union-kick-hover window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 union-kick-pressed window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 union-kick-pressed window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 union-leave-hover window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 union-leave-hover window
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 page-question-no-guild second
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 page-question-no-guild second
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 page-question-guild second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 page-question-guild second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 page-question-close-help second
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 page-question-close-help second
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 page-question-create-hover second
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 page-question-create-hover second
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 page-name-empty second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 page-name-empty second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 page-name-typed-caret-on second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 page-name-typed-caret-on second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 page-name-typed-caret-off second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 page-name-typed-caret-off second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 page-name-four-colors second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 page-name-four-colors second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 page-mark second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 page-mark second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 page-mark-next-hover second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 page-mark-next-hover second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 page-mark-next-pressed second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 page-mark-next-pressed second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 page-confirm second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 page-confirm second
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 positions-assistant positions
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 positions-assistant positions
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 positions-battle-master positions
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 positions-battle-master positions
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 positions-ok-hover positions
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 positions-ok-hover positions
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 positions-cancel-pressed positions
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 positions-cancel-pressed positions
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 war-blue war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 war-blue war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 war-red war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 war-red war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 war-unknown-rival war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 war-unknown-rival war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 war-with-inventory war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 war-with-inventory war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 no-war war
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 no-war war
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 second-score war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 second-score war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 war-and-second-score war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 war-and-second-score war
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

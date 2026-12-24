@@ -11,6 +11,7 @@
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/FilterWords.h"
+#include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Network/Packet.h"
@@ -69,8 +70,8 @@
 #include "Data/Textures/TextureSet.h"
 #include "FrontEnd/CreateCharacterWindow.h"
 #include "FrontEnd/EscapeWindow.h"
+#include "Gui/GuiHost.h"
 #include "Ui/MessageArea.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "FrontEnd/SelectionBar.h"
 #include "Ui/Widget.h"
 #include "Camera/GameCamera.h"
@@ -83,12 +84,19 @@
 #include "support/CharacterPackets.h"
 #include "support/EffectTextures.h"
 #include "support/FakeClock.h"
+#include "support/DocumentBar.h"
 #include "support/FakeTextureStore.h"
 #include "support/GateFiles.h"
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
 #include "support/GoldenDir.h"
+#include "support/GuiParity.h"
+#include "support/CodedLetters.h"
+#include "support/GuiFlushQuads.h"
+#include "support/SkinDocuments.h"
 #include "support/LetterMeasure.h"
+#include "support/LiveScreenSettings.h"
+#include "support/OptionsPanelHost.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/PlayerActors.h"
@@ -101,12 +109,14 @@
 #include "support/TestGameServer.h"
 #include "support/TemporaryFolder.h"
 #include "support/UiInput.h"
+#include "support/BarArt.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/TradeState.h"
+#include "Render/GuiDrawList.h"
 
 #include <gtest/gtest.h>
 
@@ -147,6 +157,7 @@ using Client::Data::Models::Model;
 using Client::FrontEnd::CharacterSlotHeight;
 using Client::FrontEnd::CharacterSlots;
 using Client::FrontEnd::SessionState;
+using Client::Input::InputEvent;
 using Client::Input::InputState;
 using Client::Input::Key;
 using Client::Kernel::SceneId;
@@ -361,13 +372,28 @@ std::vector<Client::Render::ModelVertex> WingVertices(const std::vector<FrameEve
 
 using Client::Tests::LetterMeasure;
 
+// The process has one GUI host: the harnesses alive at once share the documents' one.
+std::shared_ptr<Client::Tests::SkinDocuments> TheDocuments()
+{
+    static std::weak_ptr<Client::Tests::SkinDocuments> alive;
+    std::shared_ptr<Client::Tests::SkinDocuments> documents = alive.lock();
+    if (documents == nullptr)
+    {
+        documents = std::make_shared<Client::Tests::SkinDocuments>(Client::Core::PixelSize{640, 480},
+                                                                   Client::Tests::CodedLettersFor);
+        alive = documents;
+    }
+    return documents;
+}
+
 struct Harness
 {
     explicit Harness(bool withSession = true, bool withWings = false, bool withTheMouse = false,
                      Client::FrontEnd::SelectionState* selectionState = nullptr,
                      Client::Kernel::WorldState* worldState = nullptr,
                      Client::Models::ClothWorld* sharedCloth = nullptr, bool withItemTable = true,
-                     const Client::Kernel::WorldEntryResources* worldEntry = nullptr)
+                     const Client::Kernel::WorldEntryResources* worldEntry = nullptr,
+                     Client::Gui::GuiHost* gui = nullptr, Client::GameGui::IClientSettings* settings = nullptr)
         : log(sink, Client::Core::LogLevel::Debug), models(withWings),
           online(SessionWorld(selectionState, worldState, sharedCloth, worldEntry)), selection(selectionState),
           sharedRandom(sharedCloth)
@@ -413,6 +439,9 @@ struct Harness
         {
             data.items.reset();
         }
+        // One GUI host to the process: the one a test brings, or the documents' own.
+        if (gui == nullptr)
+            documents = TheDocuments();
         scene.emplace(
             SceneContext{.dataRoot = selection != nullptr ? Client::Tests::RepoDataDir() : folder.Path(),
                          .textures = store,
@@ -426,7 +455,9 @@ struct Harness
                          .world = worldState,
                          .textMeasure = &letters,
                          .worldEntry = worldEntry,
-                         .states = &states},
+                         .states = &states,
+                         .gui = gui != nullptr ? gui : documents->host.get(),
+                         .settings = settings},
             data, models, withSession ? &online.session : nullptr);
     }
 
@@ -555,12 +586,28 @@ struct Harness
         return &*sessionWorld;
     }
 
+    // The frame's events, with the selection's documents' flushes read as the quads and texts the ported windows drew.
     std::vector<FrameEvent> Frame()
     {
+        if (documents && documents->host != nullptr)
+            documents->host->Resize(target.Screen());
         auto& canvas = target.BeginFrame(std::chrono::milliseconds{40} * steps);
         scene->Render(canvas);
         target.Present();
-        return target.frames.back().events;
+        if (!documents)
+            return target.frames.back().events;
+        std::vector<FrameEvent> events =
+            Client::Tests::GuiFlushesAsQuads(target.frames.back().events, documents->store, art);
+        // A document's flush marks where the sprites went out for the GUI; the ported windows did not flush.
+        bool afterTheModels = false;
+        std::erase_if(events,
+                      [&afterTheModels](const FrameEvent& e)
+                      {
+                          const bool drop = afterTheModels && e.kind == Kind::Flush;
+                          afterTheModels = afterTheModels || e.kind == Kind::Models;
+                          return drop;
+                      });
+        return events;
     }
 
     // Where the chest of the character in slot `slot` lands on screen, with the last frame's pass.
@@ -611,6 +658,10 @@ struct Harness
     InputState input;
     std::int64_t steps = 0;
     Client::Session::ModuleStates states;
+    // The selection's documents (front end Task 6), whose flushes the frames read as the quads of the ported windows.
+    // They go after the scene's inputs and before the scene, which closes them.
+    std::shared_ptr<Client::Tests::SkinDocuments> documents;
+    Client::Tests::BarArt art = Client::Tests::SelectionDocumentsArt();
     std::optional<CharacterSelectScene> scene;
 };
 
@@ -2788,9 +2839,12 @@ TEST(CharacterSelectSceneTest, TheWindowDrawsThePreviewInItsOwnPass)
         { return event.kind == Kind::Models && !event.modelVertices.empty() && event.pass->viewport.z == 410; });
     const auto back = std::ranges::find(events, std::optional<TextureSlot>{TextureSlot{0xc}}, &FrameEvent::texture);
     // The base: the full-screen black, untextured (0x669c70(W, H, −1, 0)).
-    const auto base = std::ranges::find_if(
-        events, [](const FrameEvent& event)
-        { return event.kind == Kind::Quad && !event.texture && event.vertices[0].color.alpha == 128.0f / 255.0f; });
+    const auto base = std::ranges::find_if(events,
+                                           [](const FrameEvent& event)
+                                           {
+                                               return event.kind == Kind::Quad && !event.texture &&
+                                                      std::abs(event.vertices[0].color.alpha - 128.0f / 255.0f) < 1e-3f;
+                                           });
     ASSERT_NE(preview, events.end());
     ASSERT_NE(base, events.end());
     EXPECT_LT(base, preview);
@@ -2839,9 +2893,12 @@ TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
         passes[1].pass->viewport,
         layout.PanelViewport(windows, Client::FrontEnd::PreviewViewport(
                                           Client::FrontEnd::LayoutCreateWindow(windows.area, 1).box, windows.area)));
-    const auto base = std::ranges::find_if(
-        events, [](const FrameEvent& event)
-        { return event.kind == Kind::Quad && !event.texture && event.vertices[0].color.alpha == 128.0f / 255.0f; });
+    const auto base = std::ranges::find_if(events,
+                                           [](const FrameEvent& event)
+                                           {
+                                               return event.kind == Kind::Quad && !event.texture &&
+                                                      std::abs(event.vertices[0].color.alpha - 128.0f / 255.0f) < 1e-3f;
+                                           });
     ASSERT_NE(base, events.end());
     EXPECT_EQ(std::ranges::min(base->vertices, {}, &Client::Render::SpriteVertex::x).x, 0.0f);
     EXPECT_EQ(std::ranges::max(base->vertices, {}, &Client::Render::SpriteVertex::x).x, 1920.0f);
@@ -3476,44 +3533,196 @@ TEST(CharacterSelectSceneTest, AtSixtyTheExitCountdownLastsFiveSeconds)
     EXPECT_TRUE(tested.scene->WantsToQuit()) << "5.5 s";
 }
 
-// The selection's options (0x647e75, in mode 4 between the Esc window and the bar): the Esc window's 2 opens them on
-// top. With them open, Enter does not enter (0x634341, +0x7f4). The volume rises with a click to the right of its
-// knob (0x6447d9), and Esc closes them without opening the Esc window again.
-TEST(CharacterSelectSceneTest, TheOptionsOpenFromTheEscapeWindow)
+// The selection's options (in mode 4 between the Esc window and the bar), with the world: the Esc window's 2 opens the
+// options panel over a chosen character.
+struct SelectionWithThePanel
+{
+    SelectionWithThePanel() : tested(true, false, false, nullptr, &world, nullptr, true, nullptr, gui.host.get(), &live)
+    {
+    }
+
+    // The panel's Aceptar over 800 x 600 in place of 640 x 480: the question for the new screen is open.
+    void AcceptANewResolution()
+    {
+        ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+        ClickOnThePanel(393.3f, 153.2f);
+        ClickOnThePanel(393.3f, 183.6f);
+        ClickOnThePanel(275.8f, 281.1f);
+        ASSERT_TRUE(gui.KeepScreenOpen());
+    }
+
+    void OpenThePanel()
+    {
+        ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+        tested.ClickAt(tested.OnScreen(3));
+        ASSERT_NE(tested.online.session.ChosenCharacter(), nullptr);
+        const auto line = tested.store.Find(TextureSlot{0x72d});
+        ASSERT_TRUE(line.has_value());
+        const Client::FrontEnd::EscapeWindowLayout escape =
+            Client::FrontEnd::LayoutEscapeWindow(PixelSize{640, 480}, 10, line->texture.textureHeight);
+        tested.Tap(Key::Escape);
+        const Client::Ui::Rect button = escape.buttons[2];
+        tested.ClickAt({static_cast<float>(button.x + 5), static_cast<float>(button.y + 5)});
+    }
+
+    // A click on the panel at (x, y) of the Hud canvas, offered to the GUI host first as Main does, a step for the
+    // press and one for the release.
+    void ClickOnThePanel(float x, float y)
+    {
+        gui.host->Update();
+        tested.Step();
+        Offer({.kind = InputEvent::Kind::Motion, .x = x, .y = y});
+        gui.host->Update();
+        tested.Step();
+        Offer({.kind = InputEvent::Kind::ButtonDown, .button = Client::Input::MouseButton::Left});
+        gui.host->Update();
+        tested.Step();
+        Offer({.kind = InputEvent::Kind::ButtonUp, .button = Client::Input::MouseButton::Left});
+        gui.host->Update();
+        tested.Step();
+    }
+
+    void Offer(const InputEvent& event)
+    {
+        if (!gui.host->Offer(event, tested.input))
+            tested.input.Apply(event);
+    }
+
+    Client::Tests::OptionsPanelHost gui{PixelSize{640, 480}};
+    Client::Tests::LiveScreenSettings live;
+    Client::Kernel::WorldState world;
+    Harness tested;
+};
+
+TEST(CharacterSelectSceneTest, TheEscapeWindowsOptionsOpenThePanel)
+{
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.OpenThePanel());
+
+    EXPECT_TRUE(selection.gui.PanelOpen());
+}
+
+// 0x634341, +0x7f4: with the options open, Enter does not enter.
+TEST(CharacterSelectSceneTest, EnterDoesNotEnterWithThePanelOpen)
+{
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.OpenThePanel());
+
+    selection.tested.Tap(Key::Enter);
+
+    EXPECT_EQ(selection.tested.scene->Next(), std::nullopt);
+}
+
+// The Enter that keeps a new screen is the question's: it does not enter the game.
+TEST(CharacterSelectSceneTest, EnterKeepsTheNewScreenAndDoesNotEnterTheGame)
+{
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.AcceptANewResolution());
+    const std::size_t sentBefore = selection.tested.online.socket.sent.size();
+
+    selection.tested.Tap(Key::Enter);
+
+    EXPECT_FALSE(selection.gui.KeepScreenOpen());
+    EXPECT_EQ(selection.live.screens, std::vector<std::string>{std::string(Client::Tests::NewScreen)});
+    EXPECT_EQ(selection.tested.scene->Next(), std::nullopt);
+    EXPECT_EQ(selection.tested.online.socket.sent.size(), sentBefore);
+}
+
+// A press and its release inside one frame is still the Enter, as in the game (Q-C630).
+TEST(CharacterSelectSceneTest, AnEnterPressedAndReleasedInOneFrameKeepsTheNewScreen)
+{
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.AcceptANewResolution());
+
+    selection.Offer({.kind = InputEvent::Kind::KeyDown, .key = Key::Enter});
+    selection.Offer({.kind = InputEvent::Kind::KeyUp, .key = Key::Enter});
+    selection.gui.host->Update();
+    selection.tested.Step();
+
+    EXPECT_FALSE(selection.gui.KeepScreenOpen());
+    EXPECT_EQ(selection.live.screens, std::vector<std::string>{std::string(Client::Tests::NewScreen)});
+}
+
+// Esc closes the panel and does not open the Esc window again with the same press.
+TEST(CharacterSelectSceneTest, EscClosesThePanelAndNotTheEscapeWindow)
 {
     static constexpr TextureSlot EscapeButtons{0x72f};
-    static constexpr TextureSlot Checks{0x731};
-    Client::Kernel::WorldState world;
-    Harness tested(true, false, false, nullptr, &world);
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
-    tested.ClickAt(tested.OnScreen(3));
-    ASSERT_NE(tested.online.session.ChosenCharacter(), nullptr);
-    const auto line = tested.store.Find(TextureSlot{0x72d});
-    ASSERT_TRUE(line.has_value());
-    const int lineHeight = line->texture.textureHeight;
-    const Client::FrontEnd::EscapeWindowLayout escape =
-        Client::FrontEnd::LayoutEscapeWindow(PixelSize{640, 480}, 10, lineHeight);
-    const Client::FrontEnd::OptionsWindowLayout options =
-        Client::FrontEnd::LayoutOptionsWindow(PixelSize{640, 480}, lineHeight);
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.OpenThePanel());
 
-    tested.Tap(Key::Escape);
-    const Client::Ui::Rect button = escape.buttons[2];
-    tested.ClickAt({static_cast<float>(button.x + 5), static_cast<float>(button.y + 5)});
-    // The three checkboxes and the close button, from op1_b_all like the Esc window's, which are no longer drawn.
-    std::vector<FrameEvent> frame = tested.Frame();
-    EXPECT_EQ(std::ranges::count(frame, std::optional<TextureSlot>{Checks}, &FrameEvent::texture), 3);
-    EXPECT_EQ(std::ranges::count(frame, std::optional<TextureSlot>{EscapeButtons}, &FrameEvent::texture), 1);
-    tested.Tap(Key::Enter);
-    EXPECT_EQ(tested.scene->Next(), std::nullopt);
+    selection.tested.Tap(Key::Escape);
 
-    ASSERT_EQ(world.GameUi().volume, 5);
-    const Client::Ui::Point volume = options.sliders[0];
-    tested.ClickAt({static_cast<float>(volume.x + 90), static_cast<float>(volume.y + 5)});
-    EXPECT_EQ(world.GameUi().volume, 6);
+    EXPECT_FALSE(selection.gui.PanelOpen());
+    EXPECT_FALSE(DrawsTheSlot(selection.tested.Frame(), EscapeButtons));
+}
+// With a list of the panel open (the resolution's, on Pantalla), Esc closes the list and the panel stays.
+TEST(CharacterSelectSceneTest, EscWithAListOpenKeepsThePanel)
+{
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.OpenThePanel());
+    selection.ClickOnThePanel(393.3f, 153.2f);
 
-    tested.Tap(Key::Escape);
-    frame = tested.Frame();
-    EXPECT_FALSE(DrawsTheSlot(frame, Checks));
-    EXPECT_FALSE(DrawsTheSlot(frame, EscapeButtons));
+    selection.tested.Tap(Key::Escape);
+
+    EXPECT_TRUE(selection.gui.PanelOpen());
+}
+// What a frame's GUI flushes found in the batch and the texts each one drew.
+struct GuiFlushes
+{
+    std::vector<Client::Tests::BatchHandOff> handOffs;
+    std::vector<std::vector<std::string>> texts;
+};
+
+GuiFlushes HandOffsAtTheGuiFlushes(Harness& tested)
+{
+    GuiFlushes atEachFlush;
+    tested.target.onGui = [&tested, &atEachFlush](const Client::Render::GuiDrawList& list)
+    {
+        atEachFlush.handOffs.push_back(Client::Tests::HandOffOf(tested.target.Sprites()));
+        atEachFlush.texts.push_back(Client::Tests::DecodedGuiTexts(list, tested.documents->store));
+    };
+    static_cast<void>(tested.Frame());
+    tested.target.onGui = {};
+    return atEachFlush;
+}
+
+// 0x63ca20: the balloons draw right after the messages (flushes 0 and 1, the notices and the area) with the blend the
+// messages' fill leaves, with a message or a notice on screen or with none, as the ported drawing left it (the front
+// end's final review, Minor 1).
+TEST(CharacterSelectSceneTest, TheSelectionBalloonsGetAlphaAfterTheMessages)
+{
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
+    Client::Ui::MessageAreaState& area = with.world.States().chat.area;
+    const auto expectAlpha = [&tested](std::string_view when)
+    {
+        SCOPED_TRACE(when);
+        const std::vector<Client::Tests::BatchHandOff> atEachFlush = HandOffsAtTheGuiFlushes(tested).handOffs;
+        constexpr std::size_t Balloons = 2;
+        ASSERT_GT(atEachFlush.size(), Balloons);
+        const Client::Tests::BatchHandOff& in = atEachFlush[Balloons];
+        EXPECT_EQ(in.blend, Client::Render::BlendMode::Alpha);
+        EXPECT_TRUE(in.alphaTest);
+        EXPECT_EQ(in.color.red, 1.0f);
+        EXPECT_EQ(in.color.alpha, 1.0f);
+    };
+
+    area = {};
+    expectAlpha("no message");
+    area.notices[0] = Client::Ui::NoticeRow{.text = "aviso", .highlighted = 1};
+    area.noticeCount = 1;
+    expectAlpha("a notice");
+    area.rows[static_cast<std::size_t>(area.firstShown)] =
+        Client::Ui::MessageAreaRow{.name = "Zorzal", .text = "hola", .type = Client::Ui::ChatMessage};
+    area.count = 120;
+    expectAlpha("a notice and a row");
+    // The scene's own draw: the notice in the first flush and the row in the second, read as drawn.
+    const std::vector<std::vector<std::string>> texts = HandOffsAtTheGuiFlushes(tested).texts;
+    ASSERT_GT(texts.size(), 1u);
+    EXPECT_NE(std::ranges::find(texts[0], "aviso"), texts[0].end()) << testing::PrintToString(texts[0]);
+    EXPECT_NE(std::ranges::find(texts[1], "Zorzal: hola"), texts[1].end()) << testing::PrintToString(texts[1]);
+    area = {};
+    expectAlpha("the messages gone");
 }
 } // namespace

@@ -1,0 +1,31 @@
+<rml>
+<head>
+    <link type="text/rcss" href="barra.rcss"/>
+</head>
+<body data-model="bar">
+<!-- 29. 0x5a9630 up to the friends' icons: each orb (0x5a9840, the life's green with the poison) and its help, then the
+     party, character and inventory buttons, each its help and, with its window open, its pressed look. -->
+<mu-img id="life-orb" data-if="!poisoned" src="Data/Interface/Menu_Red.jpg" mode="alpha" rect="0 0 53 48"
+        data-attr-shape="'orb ' + lifeMissing"/>
+<mu-img id="poisoned-orb" data-if="poisoned" src="Data/Interface/Menu_Green.jpg" mode="alpha" rect="0 0 53 48"
+        data-attr-shape="'orb ' + lifeMissing"/>
+<mu-help id="life-help" data-if="lifeHelpShown" mode="alpha" data-attr-text="lifeHelpText"/>
+<mu-img id="mana-orb" src="Data/Interface/Menu_Blue.jpg" mode="alpha" rect="0 0 53 48"
+        data-attr-shape="'orb ' + manaMissing"/>
+<mu-help id="mana-help" data-if="manaHelpShown" mode="alpha" data-attr-text="manaHelpText"/>
+<mu-help id="party-help" data-if="partyHelpShown" mode="alpha" data-attr-text="partyHelpText"/>
+<mu-img id="party-open" data-if="partyOpen" src="Data/Interface/Menu_Party.jpg" mode="alpha" rect="0 0 24 24"/>
+<mu-help id="character-help" data-if="characterHelpShown" mode="alpha" data-attr-text="characterHelpText"/>
+<mu-img id="character-open" data-if="characterOpen" src="Data/Interface/Menu_Character.jpg" mode="alpha"
+        rect="0 0 24 24"/>
+<mu-help id="inventory-help" data-if="inventoryHelpShown" mode="alpha" data-attr-text="inventoryHelpText"/>
+<mu-img id="inventory-open" data-if="inventoryOpen" src="Data/Interface/Menu_Inventory.jpg" mode="alpha"
+        rect="0 0 24 24"/>
+<!-- Where their helps show, and the buttons' clicks. -->
+<div id="life-zone" mu-zone="life"></div>
+<div id="mana-zone" mu-zone="mana"></div>
+<div id="party-zone" mu-zone="party"></div>
+<div id="character-zone" mu-zone="character"></div>
+<div id="inventory-zone" mu-zone="inventory"></div>
+</body>
+</rml>

@@ -1,5 +1,6 @@
 #include "Platform/Sdl/SdlLog.h"
 
+#include "Core/ConsoleText.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 
@@ -48,9 +49,14 @@ void SDLCALL WriteToLog(void* userdata, int /*category*/, SDL_LogPriority priori
     }
     if (s_writing)
     {
-        std::fputs("SDL: ", stderr);
-        std::fputs(message, stderr);
-        std::fputc('\n', stderr);
+        try
+        {
+            Core::WriteText(stderr, std::string("SDL: ") + message + '\n');
+        }
+        catch (...)
+        {
+            // Out of memory building the line: this message is dropped, and nothing may escape into SDL.
+        }
         return;
     }
     s_writing = true;
@@ -60,8 +66,8 @@ void SDLCALL WriteToLog(void* userdata, int /*category*/, SDL_LogPriority priori
     }
     catch (...)
     {
-        // The message is lost; the notice on stderr remains, which does not throw.
-        std::fputs("[error] no se pudo escribir un mensaje de SDL en el log\n", stderr);
+        // The message is lost; the notice on stderr remains (WriteText does not throw).
+        Core::WriteText(stderr, "[error] no se pudo escribir un mensaje de SDL en el log\n");
     }
     s_writing = false;
 }

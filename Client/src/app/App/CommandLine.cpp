@@ -3,6 +3,7 @@
 #include "App/CommandLineSystem.h"
 #include "App/CommandLineValues.h"
 #include "App/FrameRateMeter.h"
+#include "App/SkinBuild.h"
 #include "Kernel/LoopTiming.h"
 #include "Render/InterfaceScale.h"
 #include "Render/RenderScale.h"
@@ -46,11 +47,12 @@ template <typename Text> std::span<const Text> UpToDoubleDash(std::span<const Te
 }
 
 // Not add_option(name, text): CLI11 2.7 turns "" into nullopt, and "" must stay a wrong value.
-void AddValue(CLI::App& app, std::string_view name, std::optional<std::string>& text, std::string_view typeName,
-              const std::string& help)
+CLI::Option* AddValue(CLI::App& app, std::string_view name, std::optional<std::string>& text, std::string_view typeName,
+                      const std::string& help)
 {
-    app.add_option_function<std::string>(
-           std::string(name), [&text](const std::string& value) { text = value; }, help)
+    return app
+        .add_option_function<std::string>(
+            std::string(name), [&text](const std::string& value) { text = value; }, help)
         ->type_name(std::string(typeName));
 }
 
@@ -97,6 +99,14 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
     AddValue(app, OptionNames::Trigonometry, texts.trigonometry, "MODE",
              "x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact ones, the same on "
              "every CPU), instead of [Math] Trigonometry");
+    CLI::Option* const skin =
+        AddValue(app, OptionNames::Skin, texts.skin, "NAME",
+                 "The skin of Client/assets/Interface/skins the interface's windows come from, instead of the build's");
+    // A player's build reads no skin folder: --skin is not in its help, and ReadOptions turns it down.
+    if (!Client::App::SkinFolderBuild)
+    {
+        skin->group("");
+    }
     AddFlag(app, OptionNames::Stats, texts.stats,
             std::format("Print the FPS and the steps per second every {} s",
                         std::chrono::duration_cast<std::chrono::seconds>(Client::App::StatsInterval).count()));

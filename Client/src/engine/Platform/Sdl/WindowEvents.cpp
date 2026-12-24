@@ -55,14 +55,16 @@ std::optional<WindowEvent> WindowEventFor(const SDL_Event& event, SDL_WindowID w
     }
 }
 
-void PumpEvents(WindowState& state, Input::InputState& input, SDL_WindowID windowId, float pixelDensity)
+void PumpEvents(WindowState& state, Input::InputState& input, SDL_WindowID windowId, float pixelDensity,
+                const InputOffer& offer)
 {
     SDL_Event event;
     while (SDL_PollEvent(&event))
     {
         if (const std::optional<Input::InputEvent> inputEvent = InputEventFor(event, pixelDensity))
         {
-            input.Apply(*inputEvent);
+            const bool taken = offer && offer(*inputEvent);
+            input.Apply(taken ? Input::InputEvent{.kind = Input::InputEvent::Kind::Message} : *inputEvent);
         }
         else
             input.Apply(Input::InputEvent{.kind = Input::InputEvent::Kind::Message});

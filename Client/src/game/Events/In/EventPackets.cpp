@@ -492,6 +492,7 @@ private:
     {
         m_world.DialogBox().buttons = {};
         m_world.DialogBox().buttons[0] = button;
+        Ui::RewriteTheDialog(m_world.Dialogs());
     }
 
     // The rep movs of `count` 24-byte records from pkt[5] to +0x2c. With fewer bytes in the packet (the original reads

@@ -172,6 +172,14 @@ remapped opcodes, what `FoxAnti.dll` does to the original). That layer is the CM
 tests are not built). The `.ini` has no key for it: `[Server] Obfuscation` is now an error that
 names the option.
 
+The interface's skins (`Client/assets/Interface/skins/`) are read from that folder in a development
+build, the default (`MU_SKIN_FOLDER` on). With `-DMU_SKIN_FOLDER=OFF`, which `build.ps1 -Package`
+passes, `Main` carries them inside instead: season1 and the skin the cache variable `MU_SKIN` names
+(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`). A development build reads
+the folder at the repository's path fixed when CMake configured it, so a copy of it run elsewhere,
+without that repository, finds no skin: it warns (`the skins have no folder skins/...`) and opens no
+options panel. Players get builds with `MU_SKIN_FOLDER` off ([ADR 0036](../docs/adr/0036-rmlui.md)).
+
 Los headers de la biblioteca estándar (y GoogleTest en los tests) se precompilan
 (`cmake/PrecompiledHeaders.cmake`): un build limpio usa como un cuarto menos de CPU. Para compilar
 como el job de Linux del CI, que verifica que cada archivo incluya lo que usa, configurá con
@@ -383,15 +391,35 @@ capturas fuera de Git.
 `Main` lo busca junto al ejecutable (la carpeta que da `SDL_GetBasePath`), no en la carpeta
 actual. Si no está, usa los valores por defecto; con `--config`, el archivo tiene que existir. Una
 carpeta en su lugar, un archivo de más de 64 KiB o uno que no se puede leer son errores.
+El panel de opciones (Esc → Opciones, en el login, la selección y el juego) aplica lo que se cambió
+y lo guarda ahí, de una vez, solo al tocar Aceptar; Cancelar, Esc y la X lo descartan. La
+resolución, el modo de pantalla, el tamaño de la interfaz, la sincronía vertical, el tope de FPS, la
+escala de render y la nitidez (con SDL GPU), el brillo, el volumen y los dragones de la barra se
+aplican en el momento, con el juego andando, y los efectos y la música se apagan y se vuelven a
+encender en el momento si el juego arrancó con ellos; los que arrancaron apagados (no se cargó nada
+para ellos), al arrancar otra vez: entonces el panel dice «Se aplica al reiniciar el juego.». Si
+Aceptar cambió la resolución o el modo de pantalla y con eso la ventana cambió de tamaño o de modo,
+una ventana pregunta «¿Mantener esta resolución?» durante 15 s: Mantener o Enter guardan el ancho, el
+alto y el modo juntos, para que el próximo arranque abra esa pantalla; Volver, Esc, el tiempo, dejar
+la escena o cerrar el juego vuelven a la pantalla de antes, y la config se queda con la de antes. Sin
+bordes, la ventana cubre el escritorio con cualquier resolución: otra resolución no cambia nada en
+pantalla, no pregunta y se guarda en el momento. Una pantalla que la ventana no puede tomar (un modo
+que el monitor no tiene) no cambia nada ni se guarda, y el log dice por qué. La fila de resolución
+muestra la elegida en ventana y sin bordes; en pantalla completa la ventana toma el modo del monitor
+más cercano, que puede ser más grande, y la fila muestra el que quedó, también al arrancar ([ADR
+0031](../docs/adr/0031-screen-layouts.md), decisión 11). Si no se puede escribir, lo dice el log y el
+juego sigue.
 Todas las claves son opcionales:
 
 ```ini
 [Server]
 Host = 127.0.0.1         ; de 1 a 255 bytes, sin espacios
 Port = 44405             ; de 1 a 65535
+TextEncoding = windows-1252 ; la codificación de los textos del servidor (ver la tabla)
 
 [Data]
 Path = C:\MU\Data        ; la carpeta de datos del cliente original
+TextEncoding = windows-1252 ; la codificación de los textos de los archivos de datos (ver la tabla)
 
 [Video]
 Width = 640
@@ -402,12 +430,18 @@ MaxFps = 0               ; tope de FPS con VSync off: 0 (sin tope), o de 25 a 10
 RenderScale = 100        ; la parte de la ventana a la que se dibuja el 3D: de 50 a 100 (solo SDL GPU)
 Sharpness = 0            ; cuánto afila FSR 1 el 3D: de 0 a 100 (solo SDL GPU)
 InterfaceScale = 100     ; cuánto crece o se achica la interfaz: de 75 a 150
+ItemGlow = 4             ; cuánto brillan los ítems: de 0 a 4
 FontFile = letra.ttf     ; la fuente TrueType del texto
 BoldFontFile = negrita.ttf ; su negrita (sin darla, se ensancha la de FontFile)
 
 [Audio]
 SoundOnOff = 1           ; efectos: 1 encendidos, 0 apagados
 MusicOnOff = 1           ; música: 1 encendida, 0 apagada
+Volume = 5               ; el volumen de los efectos: de 0 a 9
+MasterVolume = 100       ; todo el sonido, de 0 a 100 (%)
+MusicVolume = 100        ; la música, de 0 a 100 (%)
+AmbienceVolume = 100     ; el ambiente (viento, pájaros, lluvia), de 0 a 100 (%)
+InterfaceVolume = 100    ; los sonidos de ventanas y botones, de 0 a 100 (%)
 
 [Login]
 ID = micuenta            ; la cuenta guardada con la que arranca el login
@@ -424,20 +458,28 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | --- | --- | --- |
 | `[Server] Host` | ninguno | el host del ConnectServer; lo pide la red (CL4) |
 | `[Server] Port` | 44405 | el puerto del ConnectServer, el compilado en el original (`0x6d5dc4`) |
+| `[Server] TextEncoding` | `windows-1252` | la codificación de los textos del servidor (nombres, chat). El servidor 1.02 usa `windows-1252`; uno en UTF-8 como OpenMU, `utf-8`. Valen `windows-1252`, `windows-1250`, `windows-1251`, `windows-1253`, `windows-1254`, `windows-1257` y `utf-8` (sin mirar mayúsculas); otro nombre es un error que dice cuáles valen. Todavía nada la lee |
 | `[Data] Path` | ninguna | la carpeta `Data\` de una instalación del cliente original |
-| `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que no cambia. Tiene que ser una resolución común (las cinco del original y las usuales de 16:9, 16:10 y 21:9, `Platform::CommonResolutions`) o un modo del monitor, el del escritorio o uno de pantalla completa, de 640 × 480 a 1920 × 1080; si no, `Main` no abre la ventana y el log dice cuáles valen. **Por ahora el tope es 1920 × 1080** (`Platform::MaxResolution`, 2026-12-10; las más grandes quedan para más adelante): un tamaño más grande no es un error, `Main` abre la ventana en la resolución válida más grande de la forma más parecida (2560 × 1440 y 3840 × 2160 quedan en 1920 × 1080, 2560 × 1600 en 1680 × 1050) y lo avisa en el log. En todos los tamaños el 2D se ancla a los bordes con una sola escala y el mundo llega a toda la pantalla ([ADR 0031](../docs/adr/0031-screen-layouts.md)): las ventanas del juego a la derecha, la barra entera y centrada (con los dragones solo si llena el ancho, `[Video] BarDragons`), el chat a la izquierda, y el login, la selección, las pantallas de carga y los créditos en el centro, con la escena 3D del login y la selección a todo el ancho. El log dice el modo, el tamaño que quedó y la escala (`window: modo ancho × alto, s = escala`) |
+| `[Data] TextEncoding` | `windows-1252` | la codificación de los textos de los archivos de datos del original (`Text.bmd` y los demás). Los mismos siete nombres que `[Server] TextEncoding`. Todavía nada la lee |
+| `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que el jugador no arrastra; las opciones lo cambian con el juego andando. Tiene que ser una resolución común (las cinco del original y las usuales de 16:9, 16:10 y 21:9, `Platform::CommonResolutions`) o un modo del monitor, el del escritorio o uno de pantalla completa, de 640 × 480 a 1920 × 1080; si no, `Main` no abre la ventana y el log dice cuáles valen. **Por ahora el tope es 1920 × 1080** (`Platform::MaxResolution`, 2026-12-10; las más grandes quedan para más adelante): un tamaño más grande no es un error, `Main` abre la ventana en la resolución válida más grande de la forma más parecida (2560 × 1440 y 3840 × 2160 quedan en 1920 × 1080, 2560 × 1600 en 1680 × 1050) y lo avisa en el log. En todos los tamaños el 2D se ancla a los bordes con una sola escala y el mundo llega a toda la pantalla ([ADR 0031](../docs/adr/0031-screen-layouts.md)): las ventanas del juego a la derecha, la barra entera y centrada (con los dragones solo si llena el ancho, `[Video] BarDragons`), el chat a la izquierda, y el login, la selección, las pantallas de carga y los créditos en el centro, con la escena 3D del login y la selección a todo el ancho. El log dice el modo, el tamaño que quedó y la escala (`window: modo ancho × alto, s = escala`) |
 | `[Video] DisplayMode` | `windowed` | como `--display-mode` |
 | `[Video] VSync` | `on` | como `--vsync` |
 | `[Video] MaxFps` | 0 (sin tope) | como `--max-fps` |
 | `[Video] RenderScale` | 100 | como `--render-scale`: de 50 a 100, solo con SDL GPU |
 | `[Video] Sharpness` | 0 | como `--sharpness`: de 0 a 100, solo con SDL GPU |
 | `[Video] InterfaceScale` | 100 | como `--interface-scale`: de 75 a 150 |
+| `[Video] ItemGlow` | 4 | cuánto brillan los ítems, de 0 a 4: el brillo de las opciones, con el que arranca el juego |
 | `[Video] Renderer` | `auto` | como `--renderer`: `auto` (SDL GPU y, si no arranca, OpenGL), `gpu` (solo SDL GPU) u `opengl` |
 | `[Video] GpuDriver` | `auto` | el driver que usa SDL GPU: `auto` (en Windows prueba Vulkan y, si no abre, el que elija SDL, que es Direct3D 12; en el resto lo elige SDL), `vulkan`, `direct3d12` o `metal`. Solo cuenta con `gpu` o `auto` |
 | `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error |
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
 | `[Audio] MusicOnOff` | 1 | música de fondo; `0` la apaga. Si música y efectos están apagados, no se abre el dispositivo de audio |
+| `[Audio] Volume` | 5 | el volumen de los efectos, de 0 a 9: el de las opciones, con el que arranca el juego (el original lo leía del registro, `VolumeLevel`) |
+| `[Audio] MasterVolume` | 100 | el volumen de todo el sonido, de 0 a 100 ([ADR 0037](../docs/adr/0037-audio-miniaudio.md)) |
+| `[Audio] MusicVolume` | 100 | el de la música, de 0 a 100 |
+| `[Audio] AmbienceVolume` | 100 | el del ambiente, de 0 a 100: los archivos con prefijo `a` (`aWind`, `aBird1`), `desert.wav` y los que dicen `ambi` sin prefijo (`RanAmbi1`, `aida_ambi`) |
+| `[Audio] InterfaceVolume` | 100 | el de la interfaz, de 0 a 100: los archivos con prefijo `i` (`iButtonClick`, `iDuelWindow`). El nivel de efectos del juego (0 a 9, en las opciones) sigue por debajo de estos |
 | `[Login] ID` | ninguna | la cuenta guardada, el valor `ID` del registro del original: el login arranca con ella en la cuenta y el foco en la clave. Hasta 10 bytes en la página de códigos (CP1252); la clave no se guarda nunca |
 | `[Log] Path` | `muret-client.log` junto al ejecutable | el archivo del log |
 | `[Diagnostics] CrashReports` | `local` | los reportes de caída ([ADR 0033](../docs/adr/0033-crash-reports.md)): `off` no arranca el manejador, `local` deja cada minidump en `Crashes\<n>\` junto al log y `send` además lo sube; no distingue mayúsculas |
@@ -456,8 +498,10 @@ no. Son errores, y el mensaje dice el archivo y la línea (`muret-client.ini, l�
 - una sección o una clave que no existen, una clave antes de la primera sección, repetida o sin
   valor;
 - un valor que no se puede leer (un puerto de 0, un `VSync = sometimes`, un `Width = 480px`);
-- una ruta que no es UTF-8 o que tiene caracteres de control, un host que no es ASCII visible, y
-  un `\r` sin `\n`.
+- una ruta que no es UTF-8 (el error termina con "guardalo como UTF-8") o que tiene caracteres de
+  control, un host que no es ASCII visible, y un `\r` sin `\n`;
+- un archivo guardado en UTF-16 (el "Unicode" del Bloc de notas, el `>` de PowerShell 5.1): se
+  rechaza y el error dice que lo guardes como UTF-8.
 
 ### El log
 
@@ -651,7 +695,7 @@ Outside `src/`: `tests/` (GoogleTest), `tools/` (the architecture checks and `mu
 | `engine/Diagnostics` | 1 | the crash reporter's port and settings; the profiler's zones |
 | `engine/Input` | 2 | keyboard and mouse per frame, without SDL |
 | `engine/Audio` | 2 | plays effects and music with 3D position; does not know which sounds MU has |
-| `engine/Audio/Sdl` | 3 | the SDL3_mixer backend of Audio (SdlAudio); the library Audio (ADR 0028) |
+| `engine/Audio/Miniaudio` | 3 | the miniaudio backend of Audio, played on SDL's device (MiniaudioAudio); the library Audio (ADR 0028, 0037) |
 | `engine/Network` | 2 | socket, packet framing, Connection, the obfuscation contract |
 | `engine/Data` | 2 | the Data formats: BMD, OZJ, OZT, JPEG, terrain, the table reader |
 | `engine/Platform` | 3 | the window's contracts without SDL: WindowState, Resolution, VSyncMode, IClipboard |
@@ -734,3 +778,5 @@ y la FTL pide decirlo así en la documentación:
 
 > Portions of this software are copyright © 2026 The FreeType Project (https://freetype.org). All
 > rights reserved.
+
+La interfaz de las skins usa [RmlUi](https://github.com/mikke89/RmlUi) 6.3, bajo la licencia MIT (ADR 0036).

@@ -1,0 +1,45 @@
+<rml>
+<head>
+    <link type="text/rcss" href="grupo.rcss"/>
+</head>
+<body data-model="party">
+<!-- 18, closed. 0x5f130a: the list on the world's right edge, a row every 19 from the top, where the view puts them. -->
+<div data-if="listShown">
+    <!-- The items read `row` one element below their data-for. -->
+    <div data-for="row : list">
+        <div class="row" data-style-left="row.left + 'dp'" data-style-top="row.top + 'dp'">
+            <!-- A member in the viewport has its background, lit with the mouse over it. -->
+            <mu-rect class="row-back" data-if="row.backShown" mode="alpha"
+                     data-attr-state="row.hovered ? 'encima' : 'normal'"/>
+            <mu-rect class="row-bar" mode="alpha"/>
+            <!-- The life's tenths, up to ten, every 4. -->
+            <mu-rect class="row-tenth tenth-0" data-if="row.tenths > 0" mode="alpha"/>
+            <mu-rect class="row-tenth tenth-1" data-if="row.tenths > 1" mode="alpha"/>
+            <mu-rect class="row-tenth tenth-2" data-if="row.tenths > 2" mode="alpha"/>
+            <mu-rect class="row-tenth tenth-3" data-if="row.tenths > 3" mode="alpha"/>
+            <mu-rect class="row-tenth tenth-4" data-if="row.tenths > 4" mode="alpha"/>
+            <mu-rect class="row-tenth tenth-5" data-if="row.tenths > 5" mode="alpha"/>
+            <mu-rect class="row-tenth tenth-6" data-if="row.tenths > 6" mode="alpha"/>
+            <mu-rect class="row-tenth tenth-7" data-if="row.tenths > 7" mode="alpha"/>
+            <mu-rect class="row-tenth tenth-8" data-if="row.tenths > 8" mode="alpha"/>
+            <mu-rect class="row-tenth tenth-9" data-if="row.tenths > 9" mode="alpha"/>
+            <!-- Over the row: a member out of the viewport in dark red, a flagged one in green. -->
+            <mu-rect class="row-mark" data-if="row.mark != 'normal'" mode="alpha" data-attr-mark="row.mark"/>
+            <mu-text class="row-name" font="normal" text-color="ffffffff" background="00000000" mode="alpha"
+                     data-attr-text="row.name"/>
+        </div>
+    </div>
+    <!-- The frame: Message_box2 at the top and at the end of the rows, and the two sides. -->
+    <div id="list-edges" data-style-left="listLeft + 'dp'">
+        <mu-img id="edge-top" src="Data/Interface/Message_box2.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    </div>
+    <div id="list-edges-end" data-style-left="listLeft + 'dp'" data-style-top="listEnd + 'dp'">
+        <mu-img id="edge-end" src="Data/Interface/Message_box2.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    </div>
+    <div id="list-sides" data-style-left="listLeft + 'dp'">
+        <mu-rect id="side-left" class="side" mode="alpha" data-style-height="listSides + 'dp'"/>
+        <mu-rect id="side-right" class="side" mode="alpha" data-style-height="listSides + 'dp'"/>
+    </div>
+</div>
+</body>
+</rml>

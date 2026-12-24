@@ -1,0 +1,18 @@
+<rml>
+<head>
+    <link type="text/rcss" href="entrada.rcss"/>
+</head>
+<!-- The login's bar (0x641000): the menu button at its left, the credits button at its right and the ornament over
+     the credits button, along the bar that (left, top, width) give. -->
+<body data-model="loginBar">
+<div id="bar" mu-zone="bar" data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'">
+    <mu-img id="bar-ornament" src="Data/Interface/deco.tga" mode="alpha"
+            data-style-left="(width - 159) + 'dp'"/>
+    <mu-button id="bar-menu" mu-zone="menu" src="Data/Interface/server_menu_b_all.tga" mode="alpha"
+               data-attr-frame="menuFrame" data-attr-state="menuState" data-attr-label="menuLabel"/>
+    <mu-button id="bar-credit" mu-zone="credit" src="Data/Interface/server_credit_b_all.tga" mode="alpha"
+               data-attr-frame="creditFrame" data-attr-state="creditState" data-attr-label="creditLabel"
+               data-style-left="(width - 54) + 'dp'"/>
+</div>
+</body>
+</rml>

@@ -1,0 +1,28 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+        }
+        #frame {
+            display: block;
+            position: absolute;
+            left: 20dp;
+            top: 10dp;
+            width: 100dp;
+            height: 40dp;
+            overflow: hidden;
+        }
+        #content {
+            display: block;
+            width: 150dp;
+            height: 80dp;
+            background-color: #c8a050;
+        }
+    </style>
+</head>
+<body>
+    <div id="frame"><div id="content"></div></div>
+</body>
+</rml>

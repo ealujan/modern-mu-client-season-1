@@ -1,0 +1,30 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-viejo.rml"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+    <link type="text/template" href="barra-vieja.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- 0x499d60, the letter being read: the body's bar and rows, the black of the buttons' row (with a line on the portrait's side) and of the header's row with the sender, the date and the time, and the five buttons. The portrait stays 3D: the scene draws it right after this window. -->
+<div id="marco">
+    <template src="s1-marco">
+        <div data-alias-bar="readBodyBar" data-if="1 == 1"><template src="s1-barra-vieja"/></div>
+        <div data-for="line : readBody">
+            <mu-text data-if="line.text != ''" mode="alpha" data-attr-font="line.font" data-attr-text-color="line.color" data-attr-background="line.background" data-attr-text="line.text" data-style-left="line.left + 'dp'" data-style-top="line.top + 'dp'"/>
+        </div>
+        <mu-rect data-if="readPortraitSide" class="sobre t2" data-attr-mode="readMode" data-style-left="readPortraitLineLeft + 'dp'" data-style-top="readButtonsBarTop + 'dp'" style="width: 1dp; height: 19dp;"/>
+        <mu-rect class="sobre t2" data-attr-mode="readMode" data-style-left="readLeft + 'dp'" data-style-top="readButtonsLineTop + 'dp'" data-style-width="readButtonsWidth + 'dp'" style="height: 1dp;"/>
+        <mu-rect class="sobre t7" data-attr-mode="readMode" data-style-left="readLeft + 'dp'" data-style-top="readButtonsBarTop + 'dp'" data-style-width="readButtonsWidth + 'dp'" style="height: 18dp;"/>
+        <mu-rect class="sobre t2" data-attr-mode="readMode" data-style-left="readLeft + 'dp'" data-style-top="readHeaderLineTop + 'dp'" data-style-width="readWidth + 'dp'" style="height: 1dp;"/>
+        <mu-rect class="sobre t7" data-attr-mode="readMode" data-style-left="readLeft + 'dp'" data-style-top="readHeaderBarTop + 'dp'" data-style-width="readWidth + 'dp'" style="height: 14dp;"/>
+        <mu-text data-if="readHeaderText != ''" data-attr-mode="readMode" data-attr-font="readHeaderFont" data-attr-text-color="readHeaderColor" data-attr-background="readHeaderBackground" data-attr-text="readHeaderText" data-style-left="readHeaderLeft + 'dp'" data-style-top="readHeaderTop + 'dp'"/>
+        <div data-if="readButtonCount > 0" data-alias-button="readButton0" data-style-left="readButtonLeft0 + 'dp'" data-style-top="readButtonTop0 + 'dp'"><template src="s1-boton"/></div>
+        <div data-if="readButtonCount > 1" data-alias-button="readButton1" data-style-left="readButtonLeft1 + 'dp'" data-style-top="readButtonTop1 + 'dp'"><template src="s1-boton"/></div>
+        <div data-if="readButtonCount > 2" data-alias-button="readButton2" data-style-left="readButtonLeft2 + 'dp'" data-style-top="readButtonTop2 + 'dp'"><template src="s1-boton"/></div>
+        <div data-if="readButtonCount > 3" data-alias-button="readButton3" data-style-left="readButtonLeft3 + 'dp'" data-style-top="readButtonTop3 + 'dp'"><template src="s1-boton"/></div>
+        <div data-if="readButtonCount > 4" data-alias-button="readButton4" data-style-left="readButtonLeft4 + 'dp'" data-style-top="readButtonTop4 + 'dp'"><template src="s1-boton"/></div>
+    </template>
+</div>
+</body>
+</rml>

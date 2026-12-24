@@ -1,0 +1,9 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/entrada.rcss"/>
+</head>
+<!-- A login document that does not open (its tags do not match): the windows keep the original's boxes (F20). -->
+<body data-model="login">
+    <div id="login-window"></span>
+</body>
+</rml>

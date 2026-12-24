@@ -4,6 +4,7 @@
 #include "Render/PackedColor.h"
 #include "Tables/MacroFile.h"
 #include "Ui/OldControls.h"
+#include "Ui/Widget.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/TextField.h"
 
@@ -114,6 +115,10 @@ struct ChatHistory
     std::string typing;
 };
 
+// The EDITs' fixed rectangles (0x4691e0, in 640 x 480): the original's boxes, which the input's document may move.
+inline constexpr Ui::Rect ChatMessageBox{193, 422, 180, 14};
+inline constexpr Ui::Rect ChatWhisperBox{376, 422, 50, 14};
+
 // 0x4691e0: two instances of 0x4674c0/0x467fe0, without a filter or a parent, in their fixed rectangles.
 [[nodiscard]] inline Ui::OldEdit ChatFieldEdit(bool whisper)
 {
@@ -121,10 +126,11 @@ struct ChatHistory
     edit.base.id = whisper ? ChatWhisperEditId : ChatMessageEditId;
     edit.text =
         Ui::TextField{whisper ? ChatWhisperLimit : ChatMessageLimit, false, Ui::TextField::Charset::Windows1252Xp};
-    edit.base.x = whisper ? 376 : 193;
-    edit.base.y = 422;
-    edit.base.width = whisper ? 50 : 180;
-    edit.base.height = 14;
+    const Ui::Rect box = whisper ? ChatWhisperBox : ChatMessageBox;
+    edit.base.x = box.x;
+    edit.base.y = box.y;
+    edit.base.width = box.width;
+    edit.base.height = box.height;
     edit.base.state = Ui::HiddenWindow;
     edit.textColor = Render::PackedColor{whisper ? 0xffc8c8c8u : 0xffd2e6ffu};
     edit.backgroundColor = Render::PackedColor{whisper ? 0x00191919u : 0xff000000u};
@@ -196,6 +202,13 @@ GAME_API void ResetTheTextBuffers(ChatInputState& input, bool second);
 
 // 0x469420: SetText(0) in the two EDITs.
 GAME_API void ClearTheChatFields(ChatInputState& input);
+
+// The two EDITs' rectangles to the original's (what the input's document moved is undone), with the other places
+// of the base untouched.
+GAME_API void PutTheChatFieldsInTheirBoxes(ChatInputState& input);
+
+// The two EDITs' rectangles to `message` and `whisper`.
+GAME_API void PlaceTheChatFields(ChatInputState& input, Rect message, Rect whisper);
 
 // 0x469370(field): with the EDITs in view, the focus to the whisper one (odd) or to the message one, with everything
 // selected (EM_SETSEL(0, −1)).

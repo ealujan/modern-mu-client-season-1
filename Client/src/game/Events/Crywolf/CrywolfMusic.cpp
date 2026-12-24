@@ -26,10 +26,10 @@ constexpr std::int32_t FailureBanner = 0xa;
 constexpr std::int32_t WinSound = 0x244;
 constexpr std::int32_t LoseSound = 0x245;
 
-// The progress is read after the play, as the original's frame does.
+// The progress is read after the play, as the original's frame does. Once: a repeated track never reaches its end.
 void PlayToItsEnd(Audio::MusicPlayer& music, Music::Track track)
 {
-    Music::Play(music, track);
+    Music::PlayOnce(music, track);
     if (music.ReachedTheEnd())
         Music::Stop(music, track);
 }

@@ -4,10 +4,12 @@
 #include "Core/PixelSize.h"
 #include "Render/Gpu/GpuFrameQueue.h"
 #include "Render/Gpu/GpuPipelines.h"
+#include "Render/GuiDrawList.h"
 
 #include <SDL3/SDL_gpu.h>
 #include <glm/ext/vector_float3.hpp>
 
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -22,6 +24,7 @@ struct GpuVertexBindings
 {
     SDL_GPUBufferBinding sprites{};
     SDL_GPUBufferBinding models{};
+    SDL_GPUBufferBinding gui{};
     SDL_GPUBufferBinding palettes{};
 };
 
@@ -35,8 +38,9 @@ struct GpuPassTarget
     bool clearDepth = false;
 };
 
-// Records queued passes: each draw sets only the pipeline, viewport, vertices, texture and uniforms that changed since
-// the draw before it. A model pipeline that cannot be made is logged once per key, and its draws are left out.
+// Records queued passes: each draw sets only the pipeline, viewport, scissor, vertices, texture and uniforms that
+// changed since the draw before it. A model pipeline that cannot be made is logged once per key, and its draws are left
+// out.
 class GpuPassRecorder
 {
 public:
@@ -57,6 +61,8 @@ private:
     void RecordDraw(const GpuQueuedDraw& draw, PassState& state);
     // Binds the draw's vertices (and a skinned draw's palettes); false, binding nothing, when they are not there.
     bool BindVertices(const GpuQueuedDraw& draw, PassState& state) const;
+    // Sets the pass's scissor to `scissor`, or back to the whole target for none, when it is not already.
+    static void SetScissor(const std::optional<GuiScissor>& scissor, PassState& state);
     void PushDrawUniforms(const GpuQueuedDraw& draw, PassState& state) const;
     // Null after logging, once per key, that the pipeline could not be made.
     [[nodiscard]] SDL_GPUGraphicsPipeline* PipelineOf(const GpuQueuedDraw& draw);

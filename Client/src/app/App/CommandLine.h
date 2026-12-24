@@ -37,6 +37,8 @@
 //   --stats                  print the FPS and the steps per second every StatsInterval (App/FrameRateMeter.h)
 //   --trigonometry MODE      x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact
 //                            ones, the same on every CPU), instead of [Math] Trigonometry
+//   --skin NAME              the skin of Client/assets/Interface/skins the interface's windows come from, instead of
+//                            the build's (MU_SKIN); only a development build has it (App/SkinBuild.h)
 //
 // Linux takes only these, as --name value or --name=value, and ignores what is not an option. Windows also takes
 // /name value and /name:value, in any case, /? and the launcher's connect /u<host> /p<port> (Q-C36). -- ends the
@@ -62,6 +64,8 @@ struct CommandLine
     // Relative to the current folder: they belong to whoever starts the client.
     std::optional<std::filesystem::path> configPath;
     std::optional<std::filesystem::path> dataPath;
+    // --skin, in a development build.
+    std::optional<std::string> skin;
 };
 
 inline constexpr int UsageErrorExitCode = 2;

@@ -124,7 +124,13 @@ Hud::ModuleStates HudModuleStatesOf(Kernel::WorldState& world)
                              .quest = runtime.quest,
                              .petWindow = runtime.petWindow,
                              .movement = runtime.movement,
-                             .tables = runtime.tables};
+                             .tables = runtime.tables,
+                             .partyWindow = runtime.partyWindow,
+                             .inventory = &runtime.inventoryPorts,
+                             .commands = &runtime.commandsPorts,
+                             .character = &runtime.characterPorts,
+                             .dialogs = &runtime.dialogPorts,
+                             .move = &runtime.movePorts};
 }
 
 CastleSiege::CastleReceiveContext CastleContextOf(const Kernel::WorldEntryResources& resources,

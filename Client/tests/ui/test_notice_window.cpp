@@ -3,19 +3,17 @@
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Render/SpriteBatch.h"
-#include "Render/Text/FontSet.h"
-#include "Render/TextureSlot.h"
 #include "Render/PackedColor.h"
 #include "Ui/Notices.h"
 #include "Ui/Widget.h"
-#include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/UiInput.h"
 
 #include <gtest/gtest.h>
 
 #include <optional>
+#include <string>
+#include <vector>
 
 using Client::Render::PackedColor;
 
@@ -106,59 +104,18 @@ TEST(NoticeWindowTest, OnlyItsOkClosesIt)
     EXPECT_TRUE(window.IsOpen());
 }
 
-// 0x6429b0: the base is an untextured image (slot -1) of the whole screen, black with alpha 0x80; then the box
-// (message_back, slot 0x727) and the OK (0x724). The batch arrives with the additive blend (Q-C80): the window sets
-// the normal one.
-TEST(NoticeWindowTest, TheBaseDarkensTheScreen)
-{
-    NoticeWindow window(LabSizes(), nullptr);
-    window.Open(0x70);
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    batch.SetBlend(Client::Render::BlendMode::Additive);
-    Client::Tests::RecordingTextDrawer text(batch);
-
-    window.Draw(batch, text, Screen640);
-
-    const auto commands = batch.Commands();
-    ASSERT_GE(commands.size(), 3u);
-    EXPECT_EQ(commands[0].texture, std::nullopt);
-    EXPECT_EQ(commands[0].blend, Client::Render::BlendMode::Alpha);
-    EXPECT_EQ(commands[1].texture, Client::Render::TextureSlot{0x727});
-    EXPECT_EQ(commands[2].texture, Client::Render::TextureSlot{0x724});
-    const auto base = batch.Vertices().first(6);
-    EXPECT_EQ(base[0].x, 0.0f);
-    EXPECT_EQ(base[0].y, 480.0f);
-    EXPECT_EQ(base[2].x, 640.0f);
-    EXPECT_EQ(base[2].y, 0.0f);
-    EXPECT_EQ(base[0].color.red, 0.0f);
-    EXPECT_FLOAT_EQ(base[0].color.alpha, 128.0f / 255.0f);
-}
-
-// 0x642bf0: one line goes centered in the box's width, at y + 38, with font DAT_05763560 in white: 0x642f00 passes it
-// in mode 2, in a 352-wide box from the box's x. "Synthetic" measures 9 · 6 = 54: the text goes at column
-// (352 − 54) / 2 = 149.
+// 0x642bf0: one line, which the document centers in the box's width (352).
 TEST(NoticeWindowTest, OneLineIsCentered)
 {
     const auto texts = Client::Tests::MakeTextTable({{402, "Synthetic"}});
     NoticeWindow window(LabSizes(), &texts);
     window.Open(0x70);
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
+    const Client::Ui::NoticeView view = window.View(Screen640);
 
-    window.Draw(batch, text, Screen640);
-
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].text, "Synthetic");
-    EXPECT_EQ(text.texts[0].x, 144);
-    EXPECT_EQ(text.texts[0].y, 183 + 38);
-    EXPECT_TRUE(text.texts[0].windowed);
-    EXPECT_EQ(text.texts[0].firstColumn, -149);
-    EXPECT_EQ(text.texts[0].columns, 352);
-    EXPECT_EQ(text.texts[0].style.font, Client::Render::Text::FontKind::OtherFace12);
-    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{});
+    // The document centers it in the 352-wide box at (x, y + 38).
+    EXPECT_EQ(view.lines, (std::vector<std::string>{"Synthetic"}));
+    EXPECT_EQ(view.left, 144);
+    EXPECT_EQ(view.top, 183);
 }
 
 // The 0x6f, the version: 405 and 406, at (+25, +32) and (+25, +51).
@@ -167,19 +124,9 @@ TEST(NoticeWindowTest, TwoLinesGoOnTheLeft)
     const auto texts = Client::Tests::MakeTextTable({{405, "First"}, {406, "Second"}});
     NoticeWindow window(LabSizes(), &texts);
     window.Open(0x6f);
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
+    const Client::Ui::NoticeView view = window.View(Screen640);
 
-    window.Draw(batch, text, Screen640);
-
-    ASSERT_EQ(text.texts.size(), 2u);
-    EXPECT_EQ(text.texts[0].text, "First");
-    EXPECT_EQ(text.texts[0].x, 169);
-    EXPECT_EQ(text.texts[0].y, 215);
-    EXPECT_EQ(text.texts[1].text, "Second");
-    EXPECT_EQ(text.texts[1].x, 169);
-    EXPECT_EQ(text.texts[1].y, 234);
+    EXPECT_EQ(view.lines, (std::vector<std::string>{"First", "Second"}));
 }
 
 // Type 0 (the 0x5d, "Aguarde por favor..."): no buttons; Enter and Esc do not close it.
@@ -262,16 +209,9 @@ TEST(NoticeWindowTest, TheCodeIsDrawnMasked)
     InputState input;
     Client::Tests::TypeText(input, "123");
     StepOnce(window, input);
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
+    const Client::Ui::NoticeView view = window.View(Screen640);
 
-    window.Draw(batch, text, Screen640);
-
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].text, "***");
-    EXPECT_EQ(text.texts[0].x, 144 + 42);
-    EXPECT_EQ(text.texts[0].y, 183 + 84);
+    EXPECT_EQ(view.code, "***");
 }
 
 // 0x643100 splits a lone text into two lines shorter than 52 bytes (0x632c90): the 1654 goes in two, on the left.
@@ -280,18 +220,9 @@ TEST(NoticeWindowTest, ALongTextSplitsInTwo)
     const auto texts = Client::Tests::MakeTextTable({{1654, "Voce nao pode apagar o personagem que pertence a Guild"}});
     NoticeWindow window(LabSizes(), &texts);
     window.Open(0x92);
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
+    const Client::Ui::NoticeView view = window.View(Screen640);
 
-    window.Draw(batch, text, Screen640);
-
-    ASSERT_EQ(text.texts.size(), 2u);
-    EXPECT_EQ(text.texts[0].text, "Voce nao pode apagar o personagem que pertence a ");
-    EXPECT_EQ(text.texts[0].x, 169);
-    EXPECT_EQ(text.texts[0].y, 215);
-    EXPECT_EQ(text.texts[1].text, "Guild");
-    EXPECT_EQ(text.texts[1].y, 234);
+    EXPECT_EQ(view.lines, (std::vector<std::string>{"Voce nao pode apagar o personagem que pertence a ", "Guild"}));
 }
 
 // The 0x5e builds its text with the chosen one's name (sprintf of the 1712).
@@ -300,14 +231,9 @@ TEST(NoticeWindowTest, TheConfirmationPlacesTheName)
     const auto texts = Client::Tests::MakeTextTable({{1712, "Delete %s?"}});
     NoticeWindow window(LabSizes(), &texts);
     window.Open(0x5e, "char0001");
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
+    const Client::Ui::NoticeView view = window.View(Screen640);
 
-    window.Draw(batch, text, Screen640);
-
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].text, "Delete char0001?");
+    EXPECT_EQ(view.lines, (std::vector<std::string>{"Delete char0001?"}));
 }
 
 // The code does not stay in the window: cancel erases it, and TakeCode returns and erases it (0x643740 empties the
@@ -338,13 +264,8 @@ TEST(NoticeWindowTest, OnlyTheConfirmationIsAFormat)
     const auto texts = Client::Tests::MakeTextTable({{1654, "Guild %s 100%"}});
     NoticeWindow window(LabSizes(), &texts);
     window.Open(0x92, "char0001");
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
+    const Client::Ui::NoticeView view = window.View(Screen640);
 
-    window.Draw(batch, text, Screen640);
-
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].text, "Guild %s 100%");
+    EXPECT_EQ(view.lines, (std::vector<std::string>{"Guild %s 100%"}));
 }
 } // namespace

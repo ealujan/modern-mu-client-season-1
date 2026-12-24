@@ -2,6 +2,11 @@
 
 #include <gtest/gtest.h>
 
+#ifdef _WIN32
+#include <filesystem>
+#include <optional>
+#endif
+
 // Windows' font list (HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts) names a value after its faces,
 // separated by " & " in a collection, with its type in parentheses; bold is the face with " Bold". The faces in these
 // tests are invented.
@@ -32,6 +37,22 @@ TEST(SystemFontsTest, TheCaseDoesNotMatter)
 {
     EXPECT_TRUE(FontEntryNamesFace("CARA (TrueType)", "cara", false));
     EXPECT_TRUE(FontEntryNamesFace("cara bold (OpenType)", "Cara", true));
+}
+
+// The registry's names are UTF-8 here whatever the system code page; only ASCII letters fold.
+TEST(SystemFontsTest, AFaceWithFullwidthLettersMatchesItself)
+{
+    EXPECT_TRUE(FontEntryNamesFace("ＭＳ ゴシック & MS UI Gothic (TrueType)", "ＭＳ ゴシック", false));
+}
+
+TEST(SystemFontsTest, AnAsciiFaceNextToFullwidthOnesFoldsItsCase)
+{
+    EXPECT_TRUE(FontEntryNamesFace("ＭＳ ゴシック & MS UI Gothic (TrueType)", "ms ui gothic", false));
+}
+
+TEST(SystemFontsTest, APrefixOfAFullwidthFaceIsAnotherFace)
+{
+    EXPECT_FALSE(FontEntryNamesFace("ＭＳ ゴシック & MS UI Gothic (TrueType)", "ＭＳ", false));
 }
 
 TEST(SystemFontsTest, APrefixIsAnotherFace)
@@ -70,6 +91,13 @@ TEST(SystemFontsTest, OutsideWindowsThereIsNoList)
 TEST(SystemFontsTest, WindowsHasTheList)
 {
     EXPECT_TRUE(HasSystemFontList());
+}
+
+TEST(SystemFontsTest, WindowsFindsArialsFile)
+{
+    const std::optional<std::filesystem::path> file = FindSystemFontFile("Arial", false);
+    ASSERT_TRUE(file.has_value());
+    EXPECT_TRUE(std::filesystem::exists(*file));
 }
 #endif
 } // namespace

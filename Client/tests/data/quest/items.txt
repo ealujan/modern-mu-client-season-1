@@ -1,0 +1,247 @@
+# character Task 2, Step 1: the 3D items the quest dialog asks for, at 1024 x 768 and 1920 x 1080 (the Right
+# canvas's pass): the origins of the triangles in the order they are drawn, as bits, and the rand() and the angles
+# after them, as the ported code of ca8a9f39 drew them.
+case solo-en-curso-completa 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-completa 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-falta-uno 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-falta-uno 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-pedidos-1 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-pedidos-1 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-pedidos-2 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-pedidos-2 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-pedidos-3 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+origin 3f9e3f47 bee663a7 c3480000
+origin 3f9e3f47 bee663a7 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-pedidos-3 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+origin 3f9e0a52 bee606fa c3480000
+origin 3f9e0a52 bee606fa c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-pedidos-4 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+origin 3f9e3f47 bee663a7 c3480000
+origin 3f9e3f47 bee663a7 c3480000
+origin 3f9e3f47 bf21bce8 c3480000
+origin 3f9e3f47 bf21bce8 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-pedidos-4 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+origin 3f9e0a52 bee606fa c3480000
+origin 3f9e0a52 bee606fa c3480000
+origin 3f9e0a52 bf21599d c3480000
+origin 3f9e0a52 bf21599d c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-terminar-apretado 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-terminar-apretado 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-terminar-soltado 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-terminar-soltado 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-terminar-apretado-faltando 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-terminar-apretado-faltando 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-sin-empezar 1024x768
+after rand=2b4d6f81 angles 00000000 00000000 00000000
+case solo-sin-empezar 1920x1080
+after rand=2b4d6f81 angles 00000000 00000000 00000000
+case solo-en-curso-respuestas-3x1 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-respuestas-3x1 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-respuestas-3x2 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-respuestas-3x2 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-respuestas-3x3 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-respuestas-3x3 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-respuesta-1-encima 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-en-curso-respuesta-1-encima 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case solo-lista-1 1024x768
+after rand=2b4d6f81 angles 00000000 00000000 00000000
+case solo-lista-1 1920x1080
+after rand=2b4d6f81 angles 00000000 00000000 00000000
+case junto-en-curso-completa 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-completa 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-falta-uno 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-falta-uno 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-pedidos-1 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-pedidos-1 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-pedidos-2 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-pedidos-2 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-pedidos-3 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+origin 3f9e3f47 bee663a7 c3480000
+origin 3f9e3f47 bee663a7 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-pedidos-3 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+origin 3f9e0a52 bee606fa c3480000
+origin 3f9e0a52 bee606fa c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-pedidos-4 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+origin 3f9e3f47 bee663a7 c3480000
+origin 3f9e3f47 bee663a7 c3480000
+origin 3f9e3f47 bf21bce8 c3480000
+origin 3f9e3f47 bf21bce8 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-pedidos-4 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+origin 3f9e0a52 bee606fa c3480000
+origin 3f9e0a52 bee606fa c3480000
+origin 3f9e0a52 bf21599d c3480000
+origin 3f9e0a52 bf21599d c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-terminar-apretado 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-terminar-apretado 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-terminar-soltado 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-terminar-soltado 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-terminar-apretado-faltando 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-terminar-apretado-faltando 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-sin-empezar 1024x768
+after rand=2b4d6f81 angles 00000000 00000000 00000000
+case junto-sin-empezar 1920x1080
+after rand=2b4d6f81 angles 00000000 00000000 00000000
+case junto-en-curso-respuestas-3x1 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-respuestas-3x1 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-respuestas-3x2 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-respuestas-3x2 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-respuestas-3x3 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-respuestas-3x3 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-respuesta-1-encima 1024x768
+origin 3f9e3f47 bdba2c53 c3480000
+origin 3f9e3f47 be8ba13f c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-en-curso-respuesta-1-encima 1920x1080
+origin 3f9e0a52 bdbff717 c3480000
+origin 3f9e0a52 be8caa06 c3480000
+after rand=2b4d6f81 angles 43870000 c1200000 00000000
+case junto-lista-1 1024x768
+after rand=2b4d6f81 angles 00000000 00000000 00000000
+case junto-lista-1 1920x1080
+after rand=2b4d6f81 angles 00000000 00000000 00000000

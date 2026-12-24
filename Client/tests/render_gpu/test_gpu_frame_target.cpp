@@ -182,6 +182,14 @@ void AddStripes(SpriteBatch& sprites, int width, int height)
                   RgbBytes];
 }
 
+// DrawAGrayStep's two columns by the step, in the middle row: how much darker the right one is.
+[[nodiscard]] int StepAcrossTheEdge(const std::vector<std::uint8_t>& pixels)
+{
+    constexpr int Row = Side / 2;
+    constexpr int Edge = Side / 2;
+    return int{RedAt(pixels, Side, Edge - 1, Row)} - int{RedAt(pixels, Side, Edge, Row)};
+}
+
 // The stripes as drawn at the window's size: every pixel 255 or 0, by its column.
 void ExpectSharpStripes(const std::vector<std::uint8_t>& pixels, Core::PixelSize size)
 {
@@ -341,6 +349,31 @@ protected:
     [[nodiscard]] bool LoggedAnError() const
     {
         return std::ranges::find(m_sink.levels, Core::LogLevel::Error) != m_sink.levels.end();
+    }
+
+    // A frame whose scene is the stripes, read back.
+    [[nodiscard]] std::vector<std::uint8_t> DrawStripedScene()
+    {
+        Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+        AddStripes(canvas.sprites, m_screen.width, m_screen.height);
+        canvas.endScene();
+        m_target->Present();
+        return ReadPixels();
+    }
+
+    // A frame whose scene steps from light gray on the left half to dark gray on the right, read back.
+    [[nodiscard]] std::vector<std::uint8_t> DrawAGrayStep()
+    {
+        constexpr Color LightGray{.red = 0.5f, .green = 0.5f, .blue = 0.5f};
+        constexpr Color DarkGray{.red = 0.25f, .green = 0.25f, .blue = 0.25f};
+        Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+        canvas.sprites.SetColor(LightGray);
+        canvas.sprites.Quad(PixelQuad(WhiteSlot, 0, 0, Half, SideF));
+        canvas.sprites.SetColor(DarkGray);
+        canvas.sprites.Quad(PixelQuad(WhiteSlot, Half, 0, SideF, SideF));
+        canvas.endScene();
+        m_target->Present();
+        return ReadPixels();
     }
 
     std::unique_ptr<GpuDevice> m_device;
@@ -964,33 +997,15 @@ TEST_F(GpuFrameTargetTest, RcasKeepsAFlatColor)
 // A step from light to dark gray: RCAS makes the two columns by the step differ more, and leaves the rest as it was.
 TEST_F(GpuFrameTargetTest, RcasSharpensAnEdge)
 {
-    constexpr Color LightGray{.red = 0.5f, .green = 0.5f, .blue = 0.5f};
-    constexpr Color DarkGray{.red = 0.25f, .green = 0.25f, .blue = 0.25f};
-    const auto drawStep = [this, LightGray, DarkGray]
-    {
-        Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
-        canvas.sprites.SetColor(LightGray);
-        canvas.sprites.Quad(PixelQuad(WhiteSlot, 0, 0, Half, SideF));
-        canvas.sprites.SetColor(DarkGray);
-        canvas.sprites.Quad(PixelQuad(WhiteSlot, Half, 0, SideF, SideF));
-        canvas.endScene();
-        m_target->Present();
-        return ReadPixels();
-    };
-    constexpr int Row = Side / 2;
-    constexpr int Edge = Side / 2;
-    const auto stepAt = [](const std::vector<std::uint8_t>& pixels)
-    { return int{RedAt(pixels, Side, Edge - 1, Row)} - int{RedAt(pixels, Side, Edge, Row)}; };
-
-    const std::vector<std::uint8_t> soft = drawStep();
+    const std::vector<std::uint8_t> soft = DrawAGrayStep();
     MakeTarget(MaxRenderScalePercent, MaxSharpnessPercent);
-    const std::vector<std::uint8_t> sharp = drawStep();
+    const std::vector<std::uint8_t> sharp = DrawAGrayStep();
 
     ASSERT_FALSE(soft.empty());
     ASSERT_FALSE(sharp.empty());
-    EXPECT_GT(stepAt(sharp), stepAt(soft));
-    EXPECT_EQ(RedAt(sharp, Side, 0, Row), RedAt(soft, Side, 0, Row));
-    EXPECT_EQ(RedAt(sharp, Side, Side - 1, Row), RedAt(soft, Side, Side - 1, Row));
+    EXPECT_GT(StepAcrossTheEdge(sharp), StepAcrossTheEdge(soft));
+    EXPECT_EQ(RedAt(sharp, Side, 0, Side / 2), RedAt(soft, Side, 0, Side / 2));
+    EXPECT_EQ(RedAt(sharp, Side, Side - 1, Side / 2), RedAt(soft, Side, Side - 1, Side / 2));
 }
 
 // RCAS runs where the scene ends: a frame without the mark is drawn as it is.
@@ -1011,6 +1026,78 @@ TEST_F(GpuFrameTargetTest, AnUnmarkedFrameIsNotSharpened)
 
     ASSERT_FALSE(plain.empty());
     EXPECT_EQ(unmarked, plain);
+}
+
+// The options panel's render scale and sharpness while the game runs: the next frame takes them.
+TEST_F(GpuFrameTargetTest, ARenderScaleSetWhileRunningDrawsTheNextSceneAtIt)
+{
+    ExpectSharpStripes(DrawStripedScene(), m_screen);
+
+    m_target->SetSceneScale(MinRenderScalePercent, MinSharpnessPercent);
+
+    ExpectBlurredStripes(DrawStripedScene(), m_screen);
+}
+
+TEST_F(GpuFrameTargetScaledTest, TheFullScaleSetWhileRunningDrawsTheNextSceneWhole)
+{
+    ExpectBlurredStripes(DrawStripedScene(), m_screen);
+
+    m_target->SetSceneScale(MaxRenderScalePercent, MinSharpnessPercent);
+
+    ExpectSharpStripes(DrawStripedScene(), m_screen);
+}
+
+TEST_F(GpuFrameTargetTest, ASceneScaleSetDuringAFrameWaitsForTheNextOne)
+{
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    m_target->SetSceneScale(MinRenderScalePercent, MinSharpnessPercent);
+    AddStripes(canvas.sprites, Side, Side);
+    canvas.endScene();
+    m_target->Present();
+
+    ExpectSharpStripes(ReadPixels(), m_screen);
+}
+
+// Made at 100 % and 0, the target had no FSR: the sharpness asks for it.
+TEST_F(GpuFrameTargetTest, ASharpnessSetWhileRunningSharpensTheNextScene)
+{
+    const std::vector<std::uint8_t> soft = DrawAGrayStep();
+
+    m_target->SetSceneScale(MaxRenderScalePercent, MaxSharpnessPercent);
+    const std::vector<std::uint8_t> sharp = DrawAGrayStep();
+
+    ASSERT_FALSE(soft.empty());
+    ASSERT_FALSE(sharp.empty());
+    EXPECT_GT(StepAcrossTheEdge(sharp), StepAcrossTheEdge(soft));
+}
+
+TEST_F(GpuFrameTargetTest, ASharpnessTakenAwayWhileRunningLeavesTheNextSceneAsDrawn)
+{
+    const std::vector<std::uint8_t> soft = DrawAGrayStep();
+    MakeTarget(MaxRenderScalePercent, MaxSharpnessPercent);
+
+    m_target->SetSceneScale(MaxRenderScalePercent, MinSharpnessPercent);
+
+    ASSERT_FALSE(soft.empty());
+    EXPECT_EQ(DrawAGrayStep(), soft);
+}
+
+// FSR is made the first time a change needs it; if that fails, it is logged once and not tried again.
+TEST_F(GpuFrameTargetTest, AnFsrThatFailsWhileRunningFallsBackToTheBlitOnce)
+{
+    MakeTarget(MaxRenderScalePercent, MinSharpnessPercent, NoFsr);
+
+    m_target->SetSceneScale(MinRenderScalePercent, MaxSharpnessPercent);
+    static_cast<void>(DrawStripedScene());
+    m_target->SetSceneScale(MinRenderScalePercent, MinSharpnessPercent);
+    static_cast<void>(DrawStripedScene());
+    m_target->SetSceneScale(MinRenderScalePercent, MaxSharpnessPercent);
+
+    ExpectLinearStripes(DrawStripedScene(), m_screen);
+    EXPECT_EQ(std::ranges::count(m_sink.lines,
+                                 "[error] no se pudo armar FSR 1: sin FSR; la escena se estira con un filtro lineal, "
+                                 "sin afilar"),
+              1);
 }
 
 // At 100 % nothing changed size: after RCAS the interface keeps the world's depth, so the red at 5 stays over the green

@@ -2,6 +2,7 @@
 
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
+#include "Ui/Widget.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -46,6 +47,14 @@ void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font);
 // text is not drawn but is measured all the same: its size in 640 × 480 stays in 0x77f31b8 and 0x77f31bc.
 void DrawText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text);
 
+// What 0x554180 and 0x5542f0 leave in 0x77f31b8 and 0x77f31bc after drawing `text` (limit 0: no box): the measure
+// in the DC's font, the width clipped to `limit` if positive and smaller, scaled to 640 × 480. The fills keep it
+// without drawing.
+void KeepTheMeasure(Ui::GameHudContext& context, std::string_view text, std::int32_t limit);
+
+// KeepTheMeasure with DrawTitle's box.
+void KeepTheTitleMeasure(Ui::GameHudContext& context, std::string_view text);
+
 // The width of a 0x554180 box in pixels: W · k / 640, the unsigned division of 0x5f0cd6..0x5f0cef.
 [[nodiscard]] std::int32_t BoxWidth(const Ui::GameHudContext& context, std::uint32_t designWidth);
 
@@ -84,6 +93,9 @@ void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
 // du = dv = 0.75. Returns whether the mouse is inside (x87: left ≤ mouse < left + 24).
 [[nodiscard]] bool DrawTheCloseButton(Ui::GameHudContext& context, std::int32_t x, std::int32_t y);
 
+// What DrawTheCloseHelp leaves in the DC: the normal font and the text white on a transparent background.
+void LeaveTheCloseHelp(Ui::GameHudContext& context);
+
 // What follows with the mouse over the close button: the normal font, the colors −1 and 0xff000000 and the help
 // (0x554340) at (_ftol(x + 25), _ftol(y + 395) − 13), which leaves the normal font and the colors −1 and 0.
 void DrawTheCloseHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view help);
@@ -98,4 +110,8 @@ void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<
 
 // The mouse's FILD against the float box: left ≤ x < left + size and top ≤ y < top + size, with the sums on the x87.
 [[nodiscard]] bool MouseInSquare(const Ui::GameHudContext& context, float left, float top, float size);
+
+// The same against a box with a whole width and height (a layout's): left ≤ x < left + width and top ≤ y < top +
+// height.
+[[nodiscard]] bool MouseInBox(Ui::Point mouse, float left, float top, std::int32_t width, std::int32_t height);
 } // namespace Client::Ui::WindowDrawing

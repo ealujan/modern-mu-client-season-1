@@ -8,11 +8,13 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 // The chat log (0x576350c), the old area (0x77d9868) and its entry point 0x555190 (CL8 milestone 3; 06 § El chat).
 // The texts are invented; the arithmetic is the ASM's: 0x45bb20, 0x459c70, 0x45bfe0, 0x47a050, 0x45d8c0, 0x45dc40,
@@ -91,16 +93,113 @@ TEST_F(ChatLogTest, AShortMessageGoesInFrontWithItsTypeAndNoAge)
     EXPECT_EQ(m_log.scroll, 0);
 }
 
-// 0x459c70: 40 letters measure 240 > 180; 180 / 6 = 30 letters, which measure 180 (within ±4). The second half,
-// without the name, goes before the first.
-TEST_F(ChatLogTest, ALongMessageIsCutInTwoAt180AndTheSecondHalfLosesTheName)
+// The log cuts a long message at the last space that fits (chat Task 12, Ui::WrapAtWords) and keeps all of it: spaces
+// at 4, 9, 14, 19, 24, 29 and 34, and a line of 180 (30 letters of 6) ends before the one at 29.
+TEST_F(ChatLogTest, ALongMessageIsCutAtTheLastSpaceThatFits)
 {
-    const std::string text(40, 'a');
-    Add("Ana", text, 0);
+    Add("Ana", "aaaa bbbb cccc dddd eeee ffff gggg hhhh", 0);
 
     ASSERT_EQ(m_log.entries.size(), 2u);
-    EXPECT_EQ(m_log.entries[0], Entry("", std::string(10, 'a'), 0));
-    EXPECT_EQ(m_log.entries[1], Entry("Ana", std::string(30, 'a'), 0));
+    EXPECT_EQ(m_log.entries[1], Entry("Ana", "aaaa bbbb cccc dddd eeee ffff", 0));
+    EXPECT_EQ(m_log.entries[0], Entry("", "gggg hhhh", 0));
+}
+
+// 0x459c70: a word wider than a line is cut where it stops fitting, as before; the third line is no longer lost.
+TEST_F(ChatLogTest, ALongWordIsCutAsBefore)
+{
+    Add("Ana", std::string(40, 'a'), 0);
+    Add("Beto", std::string(70, 'w'), 0);
+
+    ASSERT_EQ(m_log.entries.size(), 5u);
+    EXPECT_EQ(m_log.entries[4], Entry("Ana", std::string(30, 'a'), 0));
+    EXPECT_EQ(m_log.entries[3], Entry("", std::string(10, 'a'), 0));
+    EXPECT_EQ(m_log.entries[2], Entry("Beto", std::string(30, 'w'), 0));
+    EXPECT_EQ(m_log.entries[1], Entry("", std::string(30, 'w'), 0));
+    EXPECT_EQ(m_log.entries[0], Entry("", std::string(10, 'w'), 0));
+}
+
+// 256 bytes of words of 1 to 9 letters: every cut falls on a space, and only those spaces go.
+std::string LongText()
+{
+    std::string text;
+    for (std::size_t word = 0; text.size() < 256; ++word)
+        text += std::string(word % 9 + 1, static_cast<char>('a' + word % 26)) + ' ';
+    text.resize(255);
+    text += 'z';
+    return text;
+}
+
+TEST_F(ChatLogTest, NothingOfAMessageIsLost)
+{
+    const std::string text = LongText();
+    Add("Ana", text, 0);
+
+    ASSERT_GT(m_log.entries.size(), 2u);
+    std::string joined;
+    for (auto entry = m_log.entries.rbegin(); entry != m_log.entries.rend(); ++entry)
+        joined += (joined.empty() ? "" : " ") + entry->text;
+    EXPECT_EQ(joined, text);
+}
+
+TEST_F(ChatLogTest, TheNameGoesOnTheFirstLineOnly)
+{
+    Add("Ana", LongText(), 3);
+
+    ASSERT_GT(m_log.entries.size(), 2u);
+    EXPECT_EQ(m_log.entries.back().name, "Ana");
+    for (std::size_t at = 0; at + 1 < m_log.entries.size(); ++at)
+    {
+        EXPECT_EQ(m_log.entries[at].name, "") << at;
+        EXPECT_EQ(m_log.entries[at].type, 3) << at;
+    }
+}
+
+// The entries are newest first, and the newest is drawn at the bottom: the message reads downwards.
+TEST_F(ChatLogTest, TheLastLineIsTheNewestRow)
+{
+    Add("Ana", "primera", 0);
+    Add("Beto", std::string(30, 'a') + " " + std::string(30, 'b') + " fin", 0);
+
+    ASSERT_EQ(m_log.entries.size(), 4u);
+    EXPECT_EQ(m_log.entries[0].text, "fin");
+    EXPECT_EQ(m_log.entries[1].text, std::string(30, 'b'));
+    EXPECT_EQ(m_log.entries[2].text, std::string(30, 'a'));
+    EXPECT_EQ(m_log.entries[3].text, "primera");
+}
+
+// Ruling R4: a scrolled log moves one step for each message, not for each of its lines.
+TEST_F(ChatLogTest, TheScrollMovesOnceAMessage)
+{
+    for (int at = 0; at < 20; ++at)
+        Add("Ana", "hola", 0);
+    m_log.scroll = 3;
+
+    Add("Ana", LongText(), 0);
+
+    ASSERT_GT(m_log.entries.size(), 22u);
+    EXPECT_EQ(m_log.scroll, 4);
+}
+
+// Ruling R4: the lines after the first do not take the name's room: they are 180 wide, as the second one was.
+TEST_F(ChatLogTest, TheLinesAfterTheFirstStay180Wide)
+{
+    Add("Abcdefghij", LongText(), 0);
+
+    ASSERT_GT(m_log.entries.size(), 2u);
+    for (std::size_t at = 0; at + 1 < m_log.entries.size(); ++at)
+    {
+        const std::string& line = m_log.entries[at].text;
+        EXPECT_LE(m_letters.Measure(FontKind::Normal, line).width, Client::Ui::ChatWrapWidth) << line;
+    }
+}
+
+// 0x45db70 compares with the newest entries: a long message's last line.
+TEST_F(ChatLogTest, SaidRecentlyStillLooksAtTheNewestLine)
+{
+    Add("Ana", std::string(30, 'a') + " " + std::string(20, 'b'), 0);
+
+    EXPECT_TRUE(Client::Ui::SaidRecently(m_log, std::string(16, 'b'), 1));
+    EXPECT_FALSE(Client::Ui::SaidRecently(m_log, std::string(16, 'a'), 1));
 }
 
 // ~len(name) + ~len(text) − 2 < 0x14: 19 bytes go in whole even if they measure more than 180.
@@ -291,5 +390,166 @@ TEST(MessageLogTest, TheClockAddsAnEmptyMessageEvery151Steps)
     EXPECT_EQ(log.entries[0].age, 1u);
     EXPECT_EQ(area.count, 1);
     EXPECT_EQ(area.clock, Client::Ui::MessageClockSteps);
+}
+
+// The word wrap (chat Task 4), which the log cuts with (chat Task 12): letters of 6 columns on a 640 screen make a
+// 180-column line 30 bytes, so the first byte that does not fit is the one at index 30.
+std::vector<std::string> WordLinesWith(const ITextMeasure& letters, std::string_view text)
+{
+    auto wrapped = Client::Ui::WrapAtWords(text, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth);
+    EXPECT_TRUE(wrapped.HasValue()) << (wrapped.HasValue() ? "" : wrapped.Error());
+    return wrapped.HasValue() ? wrapped.Value() : std::vector<std::string>{};
+}
+
+std::vector<std::string> WordLines(std::string_view text)
+{
+    const SettableLetterMeasure letters;
+    return WordLinesWith(letters, text);
+}
+
+TEST(WrapAtWordsTest, WrapAtWordsCutsAtTheLastSpaceThatFits)
+{
+    // Spaces at 4, 9, 14, 19, 24, 29 and 34; the line of 30 bytes ends before the one at 29.
+    const std::vector<std::string> lines = WordLines("aaaa bbbb cccc dddd eeee ffff gggg hhhh");
+
+    EXPECT_EQ(lines, (std::vector<std::string>{"aaaa bbbb cccc dddd eeee ffff", "gggg hhhh"}));
+}
+
+TEST(WrapAtWordsTest, TheSpaceAtTheCutGoesInNeitherLine)
+{
+    const std::vector<std::string> lines = WordLines("aaaa bbbb cccc dddd eeee ffff gggg hhhh");
+
+    ASSERT_EQ(lines.size(), 2u);
+    EXPECT_NE(lines[0].back(), ' ');
+    EXPECT_NE(lines[1].front(), ' ');
+    EXPECT_EQ(lines[0].size() + 1 + lines[1].size(),
+              std::string_view("aaaa bbbb cccc dddd eeee ffff gggg hhhh").size());
+}
+
+// The first byte that did not fit (index 30) is a space: the line keeps all 30 bytes and the next starts after it.
+TEST(WrapAtWordsTest, ASpaceRightAfterTheLineKeepsAllItsBytes)
+{
+    const std::vector<std::string> lines = WordLines(std::string(30, 'a') + " bbb");
+
+    EXPECT_EQ(lines, (std::vector<std::string>{std::string(30, 'a'), "bbb"}));
+}
+
+TEST(WrapAtWordsTest, AWordWiderThanALineIsCutWhereWrapByWidthCutsIt)
+{
+    const SettableLetterMeasure letters;
+    const std::string text(70, 'w');
+    const auto today =
+        Client::Ui::WrapByWidth(text, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth, 3, 0);
+    ASSERT_TRUE(today.HasValue());
+
+    EXPECT_EQ(WordLines(text), today.Value().lines);
+    EXPECT_EQ(WordLines(text),
+              (std::vector<std::string>{std::string(30, 'w'), std::string(30, 'w'), std::string(10, 'w')}));
+}
+
+// A space at index 0 is not in [1, count]: it is not a cut.
+TEST(WrapAtWordsTest, ALeadingSpaceIsNotACut)
+{
+    const std::vector<std::string> lines = WordLines(" " + std::string(45, 'w'));
+
+    EXPECT_EQ(lines, (std::vector<std::string>{" " + std::string(29, 'w'), std::string(16, 'w')}));
+}
+
+// A space with only spaces before it in its line is not a cut either: it would leave a row with no letters.
+TEST(WrapAtWordsTest, TwoSpacesAtTheStartAreNotACut)
+{
+    const std::vector<std::string> lines = WordLines("  " + std::string(60, 'w'));
+
+    EXPECT_EQ(lines, (std::vector<std::string>{"  " + std::string(28, 'w'), std::string(30, 'w'), "ww"}));
+}
+
+// Five spaces across the cut: the three that start the next line stay with the long word after them.
+TEST(WrapAtWordsTest, SeveralSpacesAtACutLeaveNoRowWithoutLetters)
+{
+    const std::vector<std::string> lines = WordLines(std::string(29, 'a') + "     " + std::string(40, 'w'));
+
+    // The first line keeps one space, the one at the cut goes and three start the second.
+    EXPECT_EQ(lines, (std::vector<std::string>{std::string(29, 'a') + " ", "   " + std::string(27, 'w'),
+                                               std::string(13, 'w')}));
+}
+
+TEST(WrapAtWordsTest, ATextThatFitsIsOneLine)
+{
+    EXPECT_EQ(WordLines("hola mundo"), (std::vector<std::string>{"hola mundo"}));
+    EXPECT_EQ(WordLines(std::string(30, 'a')), (std::vector<std::string>{std::string(30, 'a')}));
+}
+
+// Letters of two widths (spaces and 'i' narrow, the rest wide), so the first guess of the halving is wrong and its
+// ±4 slack and the move back to a space both matter.
+class TwoWidthMeasure final : public ITextMeasure
+{
+public:
+    [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
+    {
+        int width = 0;
+        for (const char letter : text)
+            width += letter == ' ' || letter == 'i' ? 3 : 8;
+        return {width, 13};
+    }
+};
+
+// Every line is at most what WrapByWidth cuts from the same rest, and measures at most 180 + 4.
+TEST(WrapAtWordsTest, NoLineMeasuresMoreThanWrapByWidthsCut)
+{
+    const TwoWidthMeasure letters;
+    const std::string text = "iiii palabras wwww de la linea iiiiiiii larga con espacios y mas palabras de otra "
+                             "manera iiii hasta pasar de tres lineas, quedando bien lejos del final de la linea";
+    const auto wrapped = Client::Ui::WrapAtWords(text, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth);
+    ASSERT_TRUE(wrapped.HasValue()) << wrapped.Error();
+    const std::vector<std::string>& lines = wrapped.Value();
+
+    ASSERT_GT(lines.size(), 3u);
+    std::size_t start = 0;
+    for (const std::string& line : lines)
+    {
+        const std::string_view rest = std::string_view(text).substr(start);
+        const auto today =
+            Client::Ui::WrapByWidth(rest, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth, 1, 0);
+        ASSERT_TRUE(today.HasValue());
+        EXPECT_LE(line.size(), today.Value().lines[0].size()) << line;
+        EXPECT_LE(letters.Measure(FontKind::Normal, line).width, Client::Ui::ChatWrapWidth + 4) << line;
+        start += line.size() + 1;
+    }
+}
+
+// A letter wider than the line leaves a count of 0: the cut takes one byte, so the text ends instead of looping.
+TEST(WrapAtWordsTest, ALetterWiderThanTheLineTakesOneByteEach)
+{
+    const SettableLetterMeasure wide(200);
+
+    EXPECT_EQ(WordLinesWith(wide, "ab"), (std::vector<std::string>{"a", "b"}));
+}
+
+// "mañana" in Windows-1252 is six bytes: with the 30 bytes up to its end the line keeps it, and a count in UTF-8 (seven
+// bytes) would have pushed it to the next line.
+TEST(WrapAtWordsTest, AnAccentedLetterIsOneByteOfTheCut)
+{
+    const std::string text = std::string(23, 'a') + " ma\xF1"
+                                                    "ana x";
+
+    const std::vector<std::string> lines = WordLines(text);
+
+    EXPECT_EQ(lines, (std::vector<std::string>{std::string(23, 'a') + " ma\xF1"
+                                                                      "ana",
+                                               "x"}));
+}
+
+TEST(WrapAtWordsTest, TheErrorIsWrapByWidths)
+{
+    const FixedMeasure narrow;
+    const std::string text(300, 'a');
+    const auto today =
+        Client::Ui::WrapByWidth(text, narrow, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth, 2, 0);
+    ASSERT_FALSE(today.HasValue());
+
+    const auto wrapped = Client::Ui::WrapAtWords(text, narrow, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth);
+
+    ASSERT_FALSE(wrapped.HasValue());
+    EXPECT_EQ(wrapped.Error(), today.Error());
 }
 } // namespace

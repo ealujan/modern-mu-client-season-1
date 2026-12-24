@@ -10,6 +10,9 @@
 #include "Chat/ChatRuntime.h"
 #include "Events/EventsState.h"
 #include "Guild/GuildState.h"
+#include "Hud/CharacterView.h"
+#include "Hud/CommandsView.h"
+#include "Hud/InventoryView.h"
 #include "Items/ItemsState.h"
 #include "Kernel/CameraTour.h"
 #include "Kernel/CastleSiegeFlags.h"
@@ -26,6 +29,7 @@
 #include "Kernel/NpcGrids.h"
 #include "Kernel/ObjectCollapse.h"
 #include "Kernel/PartyMembers.h"
+#include "Party/PartyView.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/PetStats.h"
 #include "Kernel/QueuedHealthBar.h"
@@ -42,6 +46,8 @@
 #include "Skills/SkillsState.h"
 #include "Social/SocialState.h"
 #include "Tables/TablesState.h"
+#include "Hud/MoveWindowView.h"
+#include "Ui/DialogView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
@@ -102,6 +108,18 @@ struct RuntimeStates
     SessionGlobals session{};
     std::optional<std::string> fatalDataMessage{};
     Kernel::HudState hud{};
+    // What the inventory's documents answer the HUD: a scene that shows them fills it (the panels are built before
+    // the scene, with their pointer to it); empty, the HUD draws no inventory window and only the ported place falls
+    // back.
+    Hud::InventoryPorts inventoryPorts{};
+    // The party's documents (its window, list and life bars) and the commands' window's: the same, for their stages.
+    Party::PartyWindowState partyWindow{};
+    Hud::CommandsPorts commandsPorts{};
+    // The dialogs' documents: the same, for the dialogs' stage.
+    Ui::DialogPorts dialogPorts{};
+    Hud::MovePorts movePorts{};
+    // The character window's document: empty, nothing draws the window.
+    Hud::CharacterPorts characterPorts{};
     Kernel::MouseState mouse{};
     std::array<std::int32_t, 5> selectedTargets{-1, -1, -1, -1, -1};
     Kernel::ChosenNpc chosenNpc{};
