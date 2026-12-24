@@ -264,8 +264,7 @@ void ParityTargets::Open(Render::Frame::RasterizerFactory fonts)
 }
 
 // Hidden, and without VSync so that a frame does not wait for the display. Shown at the size of the monitor, AMD's
-// OpenGL took it for fullscreen and switched the display, and D3D12 lost its device or presented in the wrong state
-// (an RX 6800 at 1920 x 1080, 2026-12-11).
+// OpenGL took it for fullscreen and switched the display (an RX 6800 at 1920 x 1080, 2026-12-11).
 void ParityTargets::OpenGlSide()
 {
     Platform::Sdl::WindowOptions options;
