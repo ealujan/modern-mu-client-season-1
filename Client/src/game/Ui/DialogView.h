@@ -72,10 +72,12 @@ struct DialogPlace
 struct DialogButtonView
 {
     // "aceptar" (ok/ok2), "cancelar" (cancel/cancel2), "menu", "suerte" (0x646), and the mix's "caja", "caja-clara" and
-    // "caja-blanca" (0xf0, tinted by MixTintOf).
+    // "caja-blanca" (0xf0, tinted by MixTintOf), and the panels' "ventana".
     std::string art{};
-    std::string state{}; // "normal" or "encima"; the mix's, also "elegido", "no-elegido" and "gris"
-    float x = 0.0f;      // exact, as drawn
+    // "normal" or "encima"; the mix's, also "elegido", "no-elegido" and "gris"; the panels', also "apretado" and
+    // "deshabilitado"
+    std::string state{};
+    float x = 0.0f; // exact, as drawn
     float y = 0.0f;
     float width = 0.0f;
     float height = 0.0f;

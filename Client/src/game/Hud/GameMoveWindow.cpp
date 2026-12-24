@@ -360,9 +360,4 @@ Core::Expected<void, std::string> ShowTheMoveWindow(Ui::GameHudContext& context,
     Dialogs::DrawTheMoveView(context, view.Value());
     return {};
 }
-
-Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables)
-{
-    return ShowTheMoveWindow(context, tables, nullptr);
-}
 } // namespace Client::Hud
