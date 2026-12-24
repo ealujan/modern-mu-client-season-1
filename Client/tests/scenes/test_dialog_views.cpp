@@ -34,6 +34,7 @@
 #include "Ui/DialogView.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/KitColors.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
@@ -899,6 +900,7 @@ TEST_F(DialogViewsTest, ThePanelsDialogPlacesAndLabelsItsButtonsInTheFill)
         EXPECT_EQ(shown.zone, static_cast<int>(index));
         EXPECT_FALSE(shown.label.empty());
         EXPECT_EQ(shown.labelRow.text, shown.label);
+        EXPECT_EQ(shown.labelRow.color, Client::Ui::KitColors::Pearl) << "the ink the drawing paints it in";
     }
 }
 
@@ -939,6 +941,83 @@ TEST_F(DialogViewsTest, AClosedOrHookedPanelsDialogFillsNothing)
     const auto hooked = Client::Guild::FillThePanelDialog(context, dialog, scene.world.States().guild);
     ASSERT_TRUE(hooked.HasValue()) << hooked.Error();
     EXPECT_FALSE(hooked.Value().open);
+}
+
+// The castle siege's: a timer and no button. The port leaves the batch as the drawing does.
+TEST_F(DialogViewsTest, ATimedDialogWithoutButtonsLeavesTheSameBatchThroughAPort)
+{
+    const DialogState* state = StateNamed("panels-timer-2500ms");
+    ASSERT_NE(state, nullptr);
+    const auto handOff = [&](bool throughAPort)
+    {
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        scene.Open(*state);
+        scene.world.Panels().delegated.panelDialog.flags = Client::Ui::PanelDialogTimed;
+        if (throughAPort)
+            scene.world.States().guild.dialogPorts.show = [](const Client::Ui::DialogView& view)
+            { EXPECT_TRUE(view.buttons.empty()); };
+        scene.sprites.SetColor(Client::Render::Color{.red = 0.5f});
+        scene.sprites.SetBlend(Client::Render::BlendMode::Additive);
+        EXPECT_TRUE(Client::Tests::DrawTheDialogPiece(scene, *state).HasValue());
+        EXPECT_EQ(scene.sprites.Vertices().empty(), throughAPort);
+        return Client::Tests::HandOffOf(scene.sprites);
+    };
+
+    const auto drawn = handOff(false);
+
+    EXPECT_EQ(drawn.blend, Client::Render::BlendMode::Opaque);
+    EXPECT_EQ(handOff(true), drawn);
+}
+
+// The panels' lines are Windows-1252: the view holds them in UTF-8, the drawing gets the bytes back, and an empty line
+// draws nothing and keeps its place.
+TEST_F(DialogViewsTest, ThePanelsLinesKeepTheirAccentsAndTheEmptyOnesTheirPlace)
+{
+    const DialogState* state = StateNamed("panels-ok");
+    ASSERT_NE(state, nullptr);
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    scene.Open(*state);
+    Client::Ui::PanelDialogState& dialog = scene.world.Panels().delegated.panelDialog;
+    dialog.lines[0] = "\xd1"
+                      "and\xfa";
+    dialog.lines[1].clear();
+    dialog.lines[2] = "tercera";
+    Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+    const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+
+    const auto view = Client::Guild::FillThePanelDialog(context, dialog, scene.world.States().guild);
+
+    ASSERT_TRUE(view.HasValue()) << view.Error();
+    ASSERT_EQ(view.Value().rows.size(), 2u);
+    EXPECT_EQ(view.Value().rows[0].text, "\xc3\x91"
+                                         "and\xc3\xba");
+    EXPECT_EQ(view.Value().rows[1].text, "tercera");
+    EXPECT_EQ(view.Value().rows[1].y - view.Value().rows[0].y, 2 * 15);
+    Client::Guild::DrawThePanelView(context, view.Value());
+    EXPECT_NE(std::ranges::find(scene.tap.drawn, "d1616e64fa"), scene.tap.drawn.end());
+}
+
+TEST_F(DialogViewsTest, AMoveDestinationKeepsItsAccents)
+{
+    const DialogState* state = StateNamed("move");
+    ASSERT_NE(state, nullptr);
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    scene.Open(*state);
+    scene.world.States().tables.moves[0].name = "\xd1"
+                                                "and\xfa";
+    Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+    const Client::Ui::HudCanvasScope left(context, Client::Render::Canvas::Left);
+
+    const auto view = Client::Hud::FillTheMoveWindow(context, scene.world.States().tables);
+
+    ASSERT_TRUE(view.HasValue()) << view.Error();
+    EXPECT_EQ(view.Value().rows[0].name, "\xc3\x91"
+                                         "and\xc3\xba");
+    Dialogs::DrawTheMoveView(context, view.Value());
+    EXPECT_NE(std::ranges::find(scene.tap.drawn, "d1616e64fa"), scene.tap.drawn.end());
 }
 
 // 0x448fa0's fill leaves what the drawing left in the game, and drawing its view gives the recorded quads.

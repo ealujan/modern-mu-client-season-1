@@ -586,7 +586,8 @@ void FillTheDialogButtons(Ui::GameHudContext& context, const Ui::PanelDialogStat
                                              .x = shown.labelLeft,
                                              .y = shown.labelTop,
                                              .font = std::string(Ui::FontNameOf(context.hud.dcFont)),
-                                             .kind = "normal"},
+                                             .kind = "normal",
+                                             .color = context.hud.textColors.text},
                                 .zone = static_cast<int>(index),
                                 .mouseOver = shown.mouseOver});
     };
