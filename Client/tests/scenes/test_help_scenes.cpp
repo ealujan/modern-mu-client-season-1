@@ -1,10 +1,12 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
+#include "Ui/TooltipView.h"
 #include "Input/Key.h"
 #include "Items/HudItems.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Protocol/Messenger/Letters.h"
 #include "Render/CanvasTransform.h"
+#include "Render/TextureSlot.h"
 #include "Scenes/GameScene.h"
 #include "Session/CharacterStepHooks.h"
 #include "Tables/ItemCode.h"
@@ -14,12 +16,14 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
-#include "Ui/TooltipView.h"
 #include "Ui/UiCanvas.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/HelpScenes.h"
+#include "support/InventoryScenes.h"
 #include "support/ItemTooltipScenes.h"
+#include "support/LinesInPieces.h"
+#include "support/TooltipDocuments.h"
 #include "support/TooltipScenes.h"
 
 #include <gtest/gtest.h>
@@ -29,8 +33,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <functional>
 #include <initializer_list>
+#include <map>
+#include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -113,6 +121,14 @@ std::vector<HelpCase> Cases()
             cases.push_back({state, screen});
     }
     return cases;
+}
+
+// An after line without the texts drawn through the game's text drawer, which the document's do not go through.
+std::string WithoutTexts(const std::string& line)
+{
+    const std::size_t from = line.find(" texts=");
+    const std::size_t to = line.find(" item=");
+    return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
 }
 
 TooltipDrawn Drawn(const HelpCase& one)
@@ -346,6 +362,137 @@ TEST(HelpViewTest, AnArrowsHelpShowsNothing)
 }
 
 // ------------------------------------------------------------------------------------------------------------------
+// season1's document (tooltips Task 8)
+
+// A case drawn with season1's document behind the HUD's port: each box's vertices after those of the ported 2D before
+// it (a portrait's icon), and what the piece left.
+struct DocumentDrawn
+{
+    std::vector<Client::Tests::DrawnVertex> vertices;
+    std::vector<std::string> sprites; // the textures of what the batch kept
+    TooltipDrawn drawn;
+    std::size_t shows = 0;
+};
+
+DocumentDrawn DrawnByTheDocument(Client::Tests::TooltipHost& host, const HelpCase& one)
+{
+    DocumentDrawn result;
+    host.drawn.clear();
+    Client::Tests::TooltipScene* under = nullptr;
+    std::size_t kept = 0;
+    // What the batch drew since the last box.
+    const auto takeTheSprites = [&]()
+    {
+        const auto all =
+            Client::Tests::VerticesOf(under->sprites, [under](std::optional<Client::Render::TextureSlot> slot)
+                                      { return Client::Tests::InventoryTextureName(under->store, slot); });
+        for (; kept < all.size(); ++kept)
+        {
+            result.vertices.push_back(all[kept]);
+            result.sprites.push_back(all[kept].texture);
+        }
+    };
+    const Ui::TooltipPorts ports{.show = [&](const Ui::TooltipView& view, const Client::Render::CanvasTransform& on)
+                                 {
+                                     takeTheSprites();
+                                     host.drawn.clear();
+                                     const bool taken = host.ports.show(view, on);
+                                     result.vertices.insert(result.vertices.end(), host.drawn.begin(),
+                                                            host.drawn.end());
+                                     ++result.shows;
+                                     return taken;
+                                 }};
+    std::string table;
+    result.drawn = Client::Tests::DrawnTooltip(one.state, one.screen,
+                                               [&](Client::Tests::TooltipScene& scene)
+                                               {
+                                                   under = &scene;
+                                                   scene.context.tooltips = &ports;
+                                                   one.state.draw(scene);
+                                                   takeTheSprites();
+                                                   table = Client::Tests::HelpTableOf(scene.world);
+                                               });
+    result.drawn.after += " " + table;
+    return result;
+}
+
+// The recorded ported case of each help case, in Cases()'s order.
+std::vector<RecordedCase> RecordedHelps()
+{
+    return Client::Tests::ReadRecordedCases(DataOf("helps-quads.txt"));
+}
+
+template <typename Check> void ForEachCaseOnTheDocument(Check check)
+{
+    const std::vector<HelpCase> cases = Cases();
+    const std::vector<RecordedCase> recorded = RecordedHelps();
+    ASSERT_EQ(recorded.size(), cases.size());
+    // One host at a time (RmlUi has one state per process), made again for another screen.
+    std::unique_ptr<Client::Tests::TooltipHost> host;
+    PixelSize hosted{};
+    for (std::size_t i = 0; i < cases.size(); ++i)
+    {
+        SCOPED_TRACE(std::format("{} at {}", cases[i].state.name, cases[i].screen.width));
+        ASSERT_EQ(recorded[i].name, cases[i].state.name);
+        ASSERT_EQ(recorded[i].screen, cases[i].screen);
+        if (host == nullptr || hosted != cases[i].screen)
+        {
+            host.reset();
+            hosted = cases[i].screen;
+            host = std::make_unique<Client::Tests::TooltipHost>(hosted);
+        }
+        ASSERT_NE(host->windows, nullptr);
+        check(*host, cases[i], recorded[i]);
+    }
+}
+
+TEST(HelpDocumentTest, TheDocumentDrawsTheRecordedHelps)
+{
+    ForEachCaseOnTheDocument(
+        [](Client::Tests::TooltipHost& host, const HelpCase& one, const RecordedCase& recorded)
+        {
+            const DocumentDrawn drawn = DrawnByTheDocument(host, one);
+            for (const std::string& texture : drawn.sprites)
+                EXPECT_FALSE(texture.empty() || texture.starts_with("text ")) << "the ported drawing drew the box";
+            Client::Tests::ExpectTheSameVertices(drawn.vertices, recorded.vertices);
+        });
+}
+
+// What the set label and the next old window get: the batch, the DC, the flags, the table and the rand().
+TEST(HelpDocumentTest, TheNextPortedPieceGetsTheSameState)
+{
+    std::vector<std::string> after = Client::Tests::ReadLines(DataOf("helps-after.txt"));
+    std::erase_if(after, [](const std::string& line) { return line.empty() || line.starts_with("#"); });
+    std::size_t next = 0;
+    ForEachCaseOnTheDocument(
+        [&](Client::Tests::TooltipHost& host, const HelpCase& one, const RecordedCase& recorded)
+        {
+            const DocumentDrawn drawn = DrawnByTheDocument(host, one);
+            EXPECT_EQ(drawn.drawn.quads.handOff, recorded.handOff);
+            ASSERT_LT(next, after.size());
+            EXPECT_EQ(WithoutTexts(drawn.drawn.after), WithoutTexts(after[next++]));
+        });
+}
+
+TEST(HelpDocumentTest, TwoLettersShowTheirHelps)
+{
+    for (const PixelSize screen : Client::Tests::TooltipScreens)
+    {
+        SCOPED_TRACE(screen.width);
+        Client::Tests::TooltipHost host(screen);
+        ASSERT_NE(host.windows, nullptr);
+        const DocumentDrawn drawn = DrawnByTheDocument(host, {HelpStateNamed("dos-retratos"), screen});
+        EXPECT_EQ(drawn.shows, 2u);
+        const std::vector<RecordedCase> recorded = RecordedHelps();
+        const auto ported = std::ranges::find_if(recorded, [&](const RecordedCase& one)
+                                                 { return one.name == "dos-retratos" && one.screen == screen; });
+        ASSERT_NE(ported, recorded.end());
+        Client::Tests::ExpectTheSameVertices(drawn.vertices, ported->vertices);
+        Client::Tests::ExpectNoWarning(host.documents.sink);
+    }
+}
+
+// ------------------------------------------------------------------------------------------------------------------
 // The presses
 
 std::byte B(std::uint32_t value)
@@ -573,8 +720,9 @@ TEST_F(HelpScenesTest, ThePressesDoWhatTheyDid)
     TheFunctionKey();
     TheTypedHelps();
     TheLetters();
+    const std::filesystem::path path = DataOf("helps-presses.txt");
     for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("helps-presses.txt"), m_played, PressesHeader))
+         Client::Tests::CompareOrRecord(path, Client::Tests::JoinedAsRecorded(path, m_played), PressesHeader))
         ADD_FAILURE() << differ;
 }
 

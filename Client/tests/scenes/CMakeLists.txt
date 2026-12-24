@@ -79,6 +79,8 @@ target_compile_definitions(test_item_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA_
 # The help overlays' recorded data (tests/data/tooltips/, tooltips Task 7): helps-quads.txt, helps-after.txt,
 # helps-handoff.txt and helps-presses.txt.
 target_compile_definitions(test_help_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# support/TooltipDocuments.h also holds the pixel fixture of render_parity, whose header names GL 1.x functions.
+target_compile_definitions(test_help_scenes PRIVATE SDL_OPENGL_1_FUNCTION_TYPEDEFS)
 # The skill, status and set tooltips' recorded data (tests/data/tooltips/, tooltips Task 4): skills-quads.txt,
 # skills-after.txt, skills-handoff.txt and skills-presses.txt.
 target_compile_definitions(test_skill_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

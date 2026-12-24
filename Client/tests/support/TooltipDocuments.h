@@ -107,6 +107,9 @@ struct TooltipHost
                                    return false;
                                documents.list.ClearCommands();
                                windows->Draw(view.source, canvas, documents.list);
+                               // Copied now: the document's next show releases these meshes.
+                               const std::vector<GuiPiece> shown = PiecesOf(documents.list);
+                               pieces.insert(pieces.end(), shown.begin(), shown.end());
                                const std::vector<DrawnVertex> box = TooltipVertices(documents.list, documents.store);
                                drawn.insert(drawn.end(), box.begin(), box.end());
                                return true;
@@ -114,6 +117,7 @@ struct TooltipHost
     SkinDocuments documents;
     std::unique_ptr<GameGui::TooltipWindows> windows;
     std::vector<DrawnVertex> drawn{}; // every box the port took since it was last emptied
+    std::vector<GuiPiece> pieces{};   // and their GUI commands
 };
 
 // A box state's lines, put by 0x5af090's replacement as the box of `source`.
@@ -141,6 +145,7 @@ inline std::vector<DrawnVertex> DrawnByTheDocuments(TooltipHost& host, const Too
 {
     host.documents.list.ClearCommands();
     host.drawn.clear();
+    host.pieces.clear();
     const TooltipDrawn drawn = DrawnTooltip(state, screen,
                                             [&host, &draw](TooltipScene& scene)
                                             {
@@ -234,11 +239,12 @@ private:
 
     void ExpectTheSameFrames(ParityTargets& targets, TooltipHost& host, const RecordedCase& ported)
     {
-        const std::vector<GuiPiece> pieces = PiecesOf(host.documents.list);
+        const std::vector<GuiPiece>& pieces = host.pieces;
         std::map<std::string, Render::TextureSlot> texts;
         std::vector<Data::Textures::LoadedTexture> textures;
-        for (const Render::GuiDrawCommand& command : host.documents.list.Commands())
+        for (const GuiPiece& piece : pieces)
         {
+            const Render::GuiDrawCommand& command = piece.command;
             if (!command.texture.has_value())
                 continue;
             Data::Textures::LoadedTexture text = *host.documents.store.Find(*command.texture);
