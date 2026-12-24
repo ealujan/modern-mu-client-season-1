@@ -1,12 +1,13 @@
 #include "Core/Windows1252BestFit.h"
 
-#include "Core/Utf8.h"
+#include "Core/TextCodec.h"
 #include "Core/Windows1252.h"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -144,26 +145,16 @@ std::uint8_t Windows1252XpCodeUnit(char16_t codeUnit)
 
 std::optional<std::string> EncodeWindows1252Xp(std::string_view utf8)
 {
-    std::string encoded;
-    std::size_t offset = 0;
-    while (offset < utf8.size())
+    const auto encoded = Encode(TextEncoding::Windows1252, utf8, std::numeric_limits<std::size_t>::max());
+    if (!encoded.HasValue())
     {
-        const auto codePoint = ReadUtf8CodePoint(utf8, offset);
-        if (!codePoint.has_value())
-        {
-            return std::nullopt;
-        }
-        if (*codePoint <= 0xffff)
-        {
-            encoded.push_back(static_cast<char>(Windows1252XpCodeUnit(static_cast<char16_t>(*codePoint))));
-            continue;
-        }
-        const char32_t supplementary = *codePoint - 0x10000;
-        const char16_t highSurrogate = static_cast<char16_t>(0xd800 + (supplementary >> 10));
-        const char16_t lowSurrogate = static_cast<char16_t>(0xdc00 + (supplementary & 0x3ff));
-        encoded.push_back(static_cast<char>(Windows1252XpCodeUnit(highSurrogate)));
-        encoded.push_back(static_cast<char>(Windows1252XpCodeUnit(lowSurrogate)));
+        return std::nullopt;
     }
-    return encoded;
+    std::string bytes;
+    for (const std::byte byte : encoded.Value().bytes)
+    {
+        bytes.push_back(static_cast<char>(std::to_integer<unsigned char>(byte)));
+    }
+    return bytes;
 }
 } // namespace Client::Core

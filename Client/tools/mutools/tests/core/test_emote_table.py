@@ -2,6 +2,7 @@ import pytest
 
 from mutools.core.errors import ErrorCode, MutoolsError
 from mutools.core.formats.emote_table import (
+    CHAT_ENCODING,
     MOST_TABLE_BYTES,
     AddedEmote,
     checked_emote,
@@ -91,6 +92,13 @@ def test_text_the_encoding_cannot_read_is_corrupt() -> None:
     assert refused(read_emote_table, b"MuRet emotes 1\n205\t205\t0.32\tloop\t\x81\n", "cp1252").code is (
         ErrorCode.CORRUPT_FILE
     )
+
+
+def test_the_chat_default_reads_the_bytes_python_leaves_undefined() -> None:
+    row = b"MuRet emotes 1\n205\t205\t0.32\tloop\t\x81\x8d\n"
+
+    assert read_emote_table(row, CHAT_ENCODING)[0].triggers == ("\x81\x8d",)
+    assert emote_table_bytes(read_emote_table(row, CHAT_ENCODING), CHAT_ENCODING) == row
 
 
 @pytest.mark.parametrize(

@@ -19,6 +19,8 @@
 #endif
 #include <windows.h>
 
+#include "Core/WideText.h"
+
 #include <vector>
 #endif
 
@@ -84,14 +86,14 @@ bool FontEntryNamesFace(std::string_view entryName, std::string_view face, bool 
 #ifdef _WIN32
 namespace
 {
-constexpr const char* FontsKey = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts";
+constexpr const wchar_t* FontsKey = L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts";
 
 class RegistryKey
 {
 public:
     explicit RegistryKey(HKEY root)
     {
-        if (RegOpenKeyExA(root, FontsKey, 0, KEY_QUERY_VALUE, &m_key) != ERROR_SUCCESS)
+        if (RegOpenKeyExW(root, FontsKey, 0, KEY_QUERY_VALUE, &m_key) != ERROR_SUCCESS)
         {
             m_key = nullptr;
         }
@@ -120,17 +122,32 @@ private:
 // Windows' Fonts folder, where the files the HKLM list names without a path are.
 std::filesystem::path FontsFolder()
 {
-    std::array<char, MAX_PATH + 1> windows{};
-    const UINT length = GetWindowsDirectoryA(windows.data(), static_cast<UINT>(windows.size()));
+    std::array<wchar_t, MAX_PATH + 1> windows{};
+    const UINT length = GetWindowsDirectoryW(windows.data(), static_cast<UINT>(windows.size()));
     if (length == 0 || length >= windows.size())
     {
-        return std::filesystem::path("C:\\Windows\\Fonts");
+        return std::filesystem::path(L"C:\\Windows\\Fonts");
     }
-    return std::filesystem::path(std::string(windows.data(), length)) / "Fonts";
+    return std::filesystem::path(std::wstring(windows.data(), length)) / L"Fonts";
 }
 
-// With the registry's A functions, as CreateFontA receives the face: names and paths in the system code page, which
-// std::filesystem::path uses with MSVC for a std::string.
+// The file a list entry names: its data is UTF-16 and may or may not carry its trailing 0.
+std::filesystem::path FontFilePath(const wchar_t* data, DWORD dataBytes)
+{
+    std::wstring file(data, dataBytes / sizeof(wchar_t));
+    while (!file.empty() && file.back() == L'\0')
+    {
+        file.pop_back();
+    }
+    std::filesystem::path path(file);
+    if (!file.empty() && path.is_relative())
+    {
+        path = FontsFolder() / path;
+    }
+    return path;
+}
+
+// Names and paths stay UTF-16 from the registry to the path; only the match runs on UTF-8.
 std::optional<std::filesystem::path> SearchList(HKEY root, std::string_view face, bool bold)
 {
     const RegistryKey key(root);
@@ -139,44 +156,36 @@ std::optional<std::filesystem::path> SearchList(HKEY root, std::string_view face
         return std::nullopt;
     }
     DWORD count = 0;
-    DWORD maxNameLength = 0;
+    DWORD maxNameChars = 0;
     DWORD maxDataBytes = 0;
-    if (RegQueryInfoKeyA(key.Get(), nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &count, &maxNameLength,
+    if (RegQueryInfoKeyW(key.Get(), nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &count, &maxNameChars,
                          &maxDataBytes, nullptr, nullptr) != ERROR_SUCCESS)
     {
         return std::nullopt;
     }
-    std::vector<char> name(static_cast<std::size_t>(maxNameLength) + 1);
-    std::vector<BYTE> data(static_cast<std::size_t>(maxDataBytes) + 1);
+    // RegEnumValueW counts the name in characters and the data in bytes.
+    std::vector<wchar_t> name(static_cast<std::size_t>(maxNameChars) + 1);
+    std::vector<wchar_t> data(static_cast<std::size_t>(maxDataBytes) / sizeof(wchar_t) + 2);
     for (DWORD index = 0; index < count; ++index)
     {
-        auto nameLength = static_cast<DWORD>(name.size());
-        auto dataBytes = static_cast<DWORD>(data.size() - 1);
+        auto nameChars = static_cast<DWORD>(name.size());
+        auto dataBytes = static_cast<DWORD>((data.size() - 1) * sizeof(wchar_t));
         DWORD type = 0;
-        if (RegEnumValueA(key.Get(), index, name.data(), &nameLength, nullptr, &type, data.data(), &dataBytes) !=
-                ERROR_SUCCESS ||
+        if (RegEnumValueW(key.Get(), index, name.data(), &nameChars, nullptr, &type,
+                          reinterpret_cast<LPBYTE>(data.data()), &dataBytes) != ERROR_SUCCESS ||
             (type != REG_SZ && type != REG_EXPAND_SZ))
         {
             continue;
         }
-        if (!FontEntryNamesFace(std::string_view(name.data(), nameLength), face, bold))
+        const std::optional<std::string> entryName = Core::Utf8FromUtf16(std::wstring_view(name.data(), nameChars));
+        if (!entryName || !FontEntryNamesFace(*entryName, face, bold))
         {
             continue;
         }
-        // REG_SZ may or may not carry its trailing 0.
-        std::string file(reinterpret_cast<const char*>(data.data()), dataBytes);
-        while (!file.empty() && file.back() == '\0')
-        {
-            file.pop_back();
-        }
-        if (file.empty())
+        std::filesystem::path path = FontFilePath(data.data(), dataBytes);
+        if (path.empty())
         {
             continue;
-        }
-        std::filesystem::path path(file);
-        if (path.is_relative())
-        {
-            path = FontsFolder() / path;
         }
         return path;
     }
