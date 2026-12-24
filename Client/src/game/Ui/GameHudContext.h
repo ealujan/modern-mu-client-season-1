@@ -47,6 +47,8 @@ struct HudState;
 // What the HUD's children and the windows they draw read and write in a frame (06 § HUD y ventanas, CL8 milestone 2).
 namespace Client::Ui
 {
+struct TooltipPorts;
+
 struct GameHudContext
 {
     Kernel::WorldState& world;
@@ -118,5 +120,7 @@ struct GameHudContext
     // The session's send(), for the A9 that asks for the pets' tooltip (0x423c87..0x42403d). Without it (a scene
     // without a session, like the tests'), the request does not go out.
     std::function<void(Protocol::Outgoing)> send{};
+    // Where the tooltips' boxes go (Tooltips::ShowTheTooltip). Without it, they draw as 0x5af090 draws.
+    const TooltipPorts* tooltips = nullptr;
 };
 } // namespace Client::Ui

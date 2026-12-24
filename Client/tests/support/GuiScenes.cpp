@@ -159,6 +159,8 @@ void GuiScene::EnterTheGame()
     Scenes::SceneContext context = Context();
     context.textMeasure = &m_letters;
     context.gui = m_gui.get();
+    if (LendsTheWorldEntry())
+        context.worldEntry = &*m_resources;
     m_ownedScene = std::make_unique<Scenes::GameScene>(context, &m_online->session, m_models.get(),
                                                        &m_data->items->table, &m_models->TextureSlots(),
                                                        &*m_data->gates, &*m_data->skills, &*m_data->text, ChatTables());
@@ -282,6 +284,7 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .textsBefore = m_target.Texts().size(),
                                    .texts = DecodedGuiTexts(list, m_guiTextures),
                                    .art = {}});
+    m_guiPoints.back().handOff = HandOffOf(m_target.Sprites());
     const auto nameOf = [this](std::optional<Render::TextureSlot> slot)
     {
         if (!slot.has_value())

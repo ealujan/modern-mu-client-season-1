@@ -11,6 +11,7 @@
 #include "Ui/GameHudContext.h"
 #include "Tooltips/GameTooltips.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "Tooltips/TooltipBox.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"

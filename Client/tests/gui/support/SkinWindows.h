@@ -33,6 +33,7 @@
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
 #include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
+#include "Gui/TooltipWindows.h"
 #include "Gui/ViewFields.h"
 #include "Platform/Resolution.h"
 #include "Render/Frame/SceneText.h"
@@ -313,6 +314,8 @@ struct WindowModel
             return panels->Model();
         if (move.has_value())
             return move->Model();
+        if (tooltip.has_value())
+            return tooltip->Model();
         return bar.has_value() ? bar->Model() : model;
     }
 
@@ -342,6 +345,7 @@ struct WindowModel
     std::optional<DialogModel> dialogs;
     std::optional<PanelDialogModel> panels;
     std::optional<MoveModel> move;
+    std::optional<TooltipModel> tooltip;
 };
 
 // The model of a front-end window (front end Task 4): the fields of its view and the zones its document names, as
@@ -521,6 +525,13 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->move.emplace();
         return opened;
     }
+    if (const auto at = std::ranges::find(TooltipDocuments, window); at != TooltipDocuments.end())
+    {
+        const auto document = static_cast<std::size_t>(at - TooltipDocuments.begin());
+        auto opened = std::make_unique<WindowModel>(std::string(TooltipModelNames.at(document)));
+        opened->tooltip.emplace(static_cast<TooltipDocument>(document));
+        return opened;
+    }
     if (std::ranges::find(DialogDocumentNames, window) != DialogDocumentNames.end())
     {
         auto opened = std::make_unique<WindowModel>(std::string(DialogModelName));
@@ -571,6 +582,9 @@ inline std::vector<WindowSet> WindowSets()
     family(std::span(DialogDocumentNames).first(PanelDocument));
     family(std::span(DialogDocumentNames).subspan(PanelDocument, 1));
     sets.push_back({.documents = {MoveDocumentName}});
+    // The tooltips' and the helps', each document with its own model.
+    for (std::size_t at = 0; at < TooltipDocuments.size(); ++at)
+        family(std::span(TooltipDocuments).subspan(at, 1));
     // The front end's: one document a window (LoginWindows, SelectionWindows, LoadingWindows).
     for (const std::string_view document : {"entrada", "servidores", "barra-entrada", "creditos", "menu", "aviso",
                                             "seleccion", "crear-fondo", "crear", "globos-seleccion"})

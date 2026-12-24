@@ -35,7 +35,7 @@
 #include "Pets/DarkSpirit.h"
 #include "Actors/Drawing/GameCharacters.h"
 #include "Ui/GameHudContext.h"
-#include "Tooltips/GameTooltips.h"
+#include "Tooltips/TooltipBox.h"
 #include "Pets/HelperTable.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/SceneId.h"

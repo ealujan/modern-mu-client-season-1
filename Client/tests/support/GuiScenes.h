@@ -17,6 +17,7 @@
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/GuiParity.h"
 #include "support/RecordingSink.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -135,6 +136,10 @@ public:
 
     // The panels' bits that PanelRegistry finds open, asked with a rand() of its own.
     [[nodiscard]] std::uint32_t OpenPanels() const;
+    [[nodiscard]] const Kernel::WorldState& World() const
+    {
+        return *m_world;
+    }
     // Whether a window of the host shows that skin document.
     [[nodiscard]] bool DocumentOpen(std::string_view document) const;
     [[nodiscard]] Core::PixelSize Screen() const
@@ -156,6 +161,12 @@ protected:
     virtual Scenes::GameChatTables ChatTables()
     {
         return {};
+    }
+
+    // Whether the scene gets the world entry's resources, which the letters' portrait is built from; not by default.
+    virtual bool LendsTheWorldEntry() const
+    {
+        return false;
     }
 
     // The scene entered with the host, before its first step.
@@ -191,6 +202,8 @@ protected:
         // How many vertices it drew, and where (in screen pixels) the first is.
         std::size_t vertices = 0;
         float firstX = 0.0f;
+        // What the frame's batch hands to a quad when the GUI draws.
+        BatchHandOff handOff{};
         float firstY = 0.0f;
         // The colour of each vertex it drew with a texture (its texts, where it draws no art).
         std::vector<std::array<std::uint32_t, 4>> textColors{};
