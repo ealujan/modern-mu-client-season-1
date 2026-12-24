@@ -26,6 +26,7 @@
 #include "support/RecordingSink.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
@@ -78,14 +79,15 @@ constexpr TextureSlot QuadrantsSlot = FirstGuiImageTextureSlot;
 // Two past the quadrants: the slot right after them stays empty for the missing texture's case.
 constexpr TextureSlot AlphaColumnsSlot{static_cast<std::uint16_t>(QuadrantsSlot.value + 2)};
 
-// r in the lowest byte, as GuiVertex says.
-constexpr std::uint32_t Pack(std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha)
+// A vertex color from its bytes, over 255 as the GUI read them before its colors were floats.
+constexpr glm::vec4 Pack(std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha)
 {
-    return static_cast<std::uint32_t>(red) | (static_cast<std::uint32_t>(green) << 8) |
-           (static_cast<std::uint32_t>(blue) << 16) | (static_cast<std::uint32_t>(alpha) << 24);
+    constexpr float MaxByte = 255.0f;
+    return {static_cast<float>(red) / MaxByte, static_cast<float>(green) / MaxByte, static_cast<float>(blue) / MaxByte,
+            static_cast<float>(alpha) / MaxByte};
 }
 
-constexpr std::uint32_t PremultipliedRed = Pack(255, 0, 0, 255);
+constexpr glm::vec4 PremultipliedRed = Pack(255, 0, 0, 255);
 
 LoadedTexture WhitePixel()
 {
@@ -115,7 +117,7 @@ LoadedTexture Quadrants()
 }
 
 // Two triangles covering [left, right) x [top, bottom), in pixels from the top left.
-GuiMeshId AddRectangle(GuiDrawList& list, float left, float top, float right, float bottom, std::uint32_t color)
+GuiMeshId AddRectangle(GuiDrawList& list, float left, float top, float right, float bottom, glm::vec4 color)
 {
     return list.AddMesh({{{left, top}, color, {0, 0}},
                          {{right, top}, color, {1, 0}},
@@ -382,7 +384,8 @@ TEST_F(GpuGuiRendererTest, TheGuiDrawsEachBlendAsTheSpriteBatch)
         const std::vector<std::uint8_t> gui = DrawList(
             [&blend](GuiDrawList& list)
             {
-                GuiDrawCommand command = Command(AddRectangle(list, 0, 0, Side, Side, Pack(255, 255, 255, 255)));
+                // A ported blend's mesh holds the batch's y up negated: the screen's rows from -Side to 0.
+                GuiDrawCommand command = Command(AddRectangle(list, 0, -Side, Side, 0, Pack(255, 255, 255, 255)));
                 command.texture = AlphaColumnsSlot;
                 command.blend = blend.gui;
                 list.Draw(command);

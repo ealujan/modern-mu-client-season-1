@@ -81,9 +81,23 @@ Render::CanvasTransform HudCanvasOf(const GameFrame& frame)
     return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
 }
 
+// A layer of the bar at its point of the frame: the view shown on the Hud canvas and, in a draw, its document drawn
+// there, after the batch with the ported 2D before it and before what follows.
+void ShowTheBarLayer(const GameFrame& frame, GameGui::BarWindows& bar, Hud::BarLayer layer, const Hud::BarView& view)
+{
+    const Render::CanvasTransform hud = HudCanvasOf(frame);
+    bar.Show(layer, view, hud);
+    if (frame.canvas == nullptr)
+        return;
+    Render::Frame::SceneCanvas& canvas = *frame.canvas;
+    canvas.flushSprites();
+    bar.Draw(layer, hud, canvas.gui);
+    canvas.flushGui();
+}
+
 // The bar's documents on the scene's GUI host, if it has one, and the HUD's ports on them: their zones, asked on the
-// Hud canvas where the ported steps and helps compared the mouse with their rectangles, and each layer shown on it
-// (nothing draws them yet).
+// Hud canvas where the ported steps and helps compared the mouse with their rectangles, and each layer shown and drawn
+// on it at its point of the frame (bar Task 7).
 Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
 {
     frame.bar.reset();
@@ -100,7 +114,7 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
         return bar.InZone(zone, index);
     };
     auto show = [&frame, &bar](Hud::BarLayer layer, const Hud::BarView& view)
-    { bar.Show(layer, view, HudCanvasOf(frame)); };
+    { ShowTheBarLayer(frame, bar, layer, view); };
     frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .show = std::move(show)};
     return {};
 }
