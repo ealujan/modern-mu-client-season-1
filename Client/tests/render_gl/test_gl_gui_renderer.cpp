@@ -235,6 +235,7 @@ TEST_F(GlGuiRendererTest, ATexturedQuadSamplesItsTopLeftTexelAtTheTopLeft)
     ExpectNear(PixelAt(pixels, 12, 36), Rgba8{50, 50, 50, 255});
     ExpectNear(PixelAt(pixels, 36, 36), Rgba8{125, 250, 12, 255});
 }
+
 // Each blend the ported 2D has, over gray: the GUI's quad gives the pixels GlSpriteRenderer gives the SpriteBatch quad
 // with that blend and alpha test, the same texels in straight colors, alpha included.
 TEST_F(GlGuiRendererTest, TheGuiDrawsEachBlendAsTheSpriteBatch)

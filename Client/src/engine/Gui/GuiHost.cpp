@@ -301,9 +301,12 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
     system.KeepProblems();
     render.Enter(id);
     Rml::ElementDocument* document = context->LoadDocument(path);
+    GuiZones zones;
     if (document != nullptr && model != nullptr)
     {
-        WarnAboutUnknownZones(*document, model->Zones(), model->Name());
+        // A zone named outright is checked now, so the window does not open; one in a data-for, when its copy appears.
+        zones.Know(model->Name(), model->Zones());
+        zones.CheckNames(*document);
     }
     render.Leave();
     const std::vector<std::string> problems = system.TakeProblems();
@@ -324,7 +327,7 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
                   .handle = handle,
                   .binding = std::move(binding),
                   .files = {},
-                  .zones = {}};
+                  .zones = std::move(zones)};
     // Show lays the document out, and a texture loaded then is the window's too; the context's update readies it for
     // the mouse, as its first frame's would.
     render.Enter(id);

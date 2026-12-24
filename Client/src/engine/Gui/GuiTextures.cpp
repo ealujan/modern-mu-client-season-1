@@ -39,7 +39,8 @@ constexpr std::uint32_t MaxChannel = 255;
 // The original's interface art, texel for texel (its table loads it with GL_NEAREST); repeating, so a decorator's
 // `repeat` tiles it.
 constexpr Sampling ArtSampling{Filter::Nearest, Wrap::Repeat};
-// As game/Assets/TextureSets.h loads every Interface entry.
+// As game/Assets/TextureSets.h loads the Interface entries the ported 2D draws the bar with (NearestClamp; other
+// entries, such as the cursors, are LinearClamp, and "straight:" does not read them).
 constexpr Sampling StraightArtSampling{Filter::Nearest, Wrap::Clamp};
 // RmlUi's font pages and mu-text's letters are drawn at the pixels they were rasterized for.
 constexpr Wrap GeneratedWrap = Wrap::Clamp;
@@ -86,6 +87,12 @@ bool IsDataSource(std::string_view source)
     const std::string_view data = WithoutStraight(source);
     return data.size() > DataPrefix.size() &&
            Core::EqualsIgnoringAsciiCase(data.substr(0, DataPrefix.size()), DataPrefix);
+}
+
+bool IsStraightSource(std::string_view source)
+{
+    return source.size() >= StraightPrefix.size() &&
+           Core::EqualsIgnoringAsciiCase(source.substr(0, StraightPrefix.size()), StraightPrefix);
 }
 
 std::string StraightSource(std::string_view source)

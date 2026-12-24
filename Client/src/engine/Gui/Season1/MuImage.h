@@ -103,6 +103,8 @@ private:
 
     Rml::Texture m_texture;
     bool m_textureDirty = true;
+    // `src` was refused (ArtOf): nothing is drawn.
+    bool m_artRefused = false;
     std::optional<std::array<float, 4>> m_rect;
     std::optional<Uvs> m_uv;
     std::optional<Cell> m_cell;

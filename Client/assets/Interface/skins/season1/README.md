@@ -3,11 +3,10 @@
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`), and the style sheets, fonts and art its
-documents name. A skin may bring only
-some windows: the others, and any that fails to load, come from season1, the original's look, drawn with its own
-elements (`mu-img`, `mu-text`, `mu-rect`, and the bar's `mu-number` and `mu-help`) and the art of the game's
-`Data/Interface`. A player's build carries season1
-and its chosen skin inside the executable, without these notes.
+documents name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the
+original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, and the bar's `mu-number` and `mu-help`)
+and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the
+executable, without these notes.
 
 A `mu-text` draws the game's letters at the original's size. The style property `mu-letter-size: <number>` asks for
 larger or smaller ones: the game's font ([Video] FontFile) rasterized at that em, in reference units that grow with the
@@ -17,7 +16,18 @@ Where the game asks whether the mouse is over a place of a window (a button of t
 document names it: an element with `mu-zone="<name>"`, and `mu-zone-index="<n>"` for one of a list, is that place, at
 its `left` and `top` (plus its parents') and its `width` and `height` in dp, while it is shown and whatever its
 `pointer-events`. Moving it moves the click. `contracts.md` lists the zones each window may name, and the fields of its
-record lists, which a `data-for` reads as `item.<name>`.
+record lists, which a `data-for` reads as `item.<name>`. A zone whose width or height is 0 or not in dp is warned about
+once: it counts as empty. A zone the model does not list is warned about once for its name, and a window that names one
+outright does not open; one inside a `data-for` is found when its copy first appears.
+
+In a `data-for` list, read `item.*` one element below the element that carries the `data-for` (a `div` with the
+`data-for`, and the `mu-text` that reads `item.name` inside it): RmlUi updates the views of one depth in no set order,
+so a list that shrinks, read at the element's own depth, logs "Data array index out of bounds".
+
+An element's `src` names the art by its path (`Data/Interface/...`); `mode` chooses how the art is read. Do not write
+GuiTextures' own `straight:` prefix in a `src`: season1's elements (`mu-img`, `mu-number`) refuse it, in any case of
+the letters, and warn; the element draws nothing, as for art that did not load. (RmlUi's own `<img>` and decorators
+still accept `straight:`.)
 
 The bottom bar's four documents take no input (`pointer-events: none`): the game keeps every press and its hover
 effects, and asks the documents whether the mouse is in a zone where its steps and helps once compared it with a
