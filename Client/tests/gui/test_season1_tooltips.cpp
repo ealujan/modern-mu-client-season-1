@@ -2,19 +2,19 @@
 
 #include "Core/PixelSize.h"
 #include "Gui/GuiHost.h"
-#include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
 #include "Tooltips/TooltipBox.h"
 #include "Ui/TooltipView.h"
-#include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/GuiScenes.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 #include "support/TooltipDocuments.h"
 #include "support/TooltipScenes.h"
 
+#include <glm/ext/vector_float2.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -24,7 +24,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -179,30 +178,6 @@ Ui::TooltipView ViewAt(std::int32_t left, std::int32_t top)
             .lines = {LineAt("a line", left + 1, top)}};
 }
 
-// The repository's skins, and the GUI tests' own (gui/data/skins: movida) for what they lack.
-class WithTestSkins final : public Gui::ISkinFiles
-{
-public:
-    [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
-    {
-        std::optional<std::string> text = m_repository.Read(path);
-        return text.has_value() ? text : m_tests.Read(path);
-    }
-    [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override
-    {
-        const std::optional<std::int64_t> stamp = m_repository.Stamp(path);
-        return stamp.has_value() ? stamp : m_tests.Stamp(path);
-    }
-    [[nodiscard]] bool HasFolder(std::string_view path) const override
-    {
-        return m_repository.HasFolder(path) || m_tests.HasFolder(path);
-    }
-
-private:
-    Gui::FolderSkinFiles m_repository{Tests::RepoDataDir().parent_path() / "Interface"};
-    Gui::FolderSkinFiles m_tests{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
-};
-
 // The vertices of `view` drawn by today's drawing from the view, on `canvas`.
 std::vector<DrawnVertex> PortedView(const Ui::TooltipView& view, Render::Canvas canvas, Core::PixelSize screen)
 {
@@ -251,21 +226,40 @@ TEST(Season1TooltipsTest, TheSameDocumentServesTwoTooltipsInAFrame)
     ASSERT_NE(host.windows, nullptr);
     const std::array<std::pair<Ui::TooltipView, Render::Canvas>, 2> boxes{
         {{ViewAt(10, 10), Render::Canvas::Hud}, {ViewAt(200, 100), Render::Canvas::LeftTop}}};
-    // Each box is read and flushed before the next one, as the port does: the document's meshes are the last shown.
-    std::vector<DrawnVertex> drawn;
     std::vector<DrawnVertex> ported;
     for (const auto& [view, canvas] : boxes)
     {
-        const Render::CanvasTransform on = Render::ScreenLayout::For(Wide).Transform(canvas);
-        ASSERT_TRUE(host.windows->Show(view, on));
-        host.documents.list.ClearCommands();
-        host.windows->Draw(view.source, on, host.documents.list);
-        const std::vector<DrawnVertex> shown = Tests::TooltipVertices(host.documents.list, host.documents.store);
-        drawn.insert(drawn.end(), shown.begin(), shown.end());
+        ASSERT_TRUE(host.ports.show(view, Render::ScreenLayout::For(Wide).Transform(canvas)));
         const std::vector<DrawnVertex> one = PortedView(view, canvas, Wide);
         ported.insert(ported.end(), one.begin(), one.end());
     }
-    Tests::ExpectTheSameVertices(drawn, ported);
+    Tests::ExpectTheSameVertices(host.drawn, ported);
+}
+
+// The documents take no mouse: a click over a tooltip is the game's.
+TEST(Season1TooltipsTest, ATooltipTakesNoMouse)
+{
+    TooltipHost host(FullHd);
+    ASSERT_NE(host.windows, nullptr);
+    const Render::CanvasTransform hud = Tests::HudOf(FullHd);
+    for (const Ui::TooltipSource source : {Ui::TooltipSource::Item, Ui::TooltipSource::Skill,
+                                           Ui::TooltipSource::SetWindow, Ui::TooltipSource::FunctionHelp})
+    {
+        Ui::TooltipView view = ViewAt(10, 10);
+        view.source = source;
+        ASSERT_TRUE(host.ports.show(view, hud));
+    }
+    // Every point of a grid over the box and around it, 5 units apart: ToReference backwards.
+    const glm::vec2 origin = hud.ToReference({0.0f, 0.0f});
+    const glm::vec2 unit = hud.ToReference({1.0f, 1.0f}) - origin;
+    for (int x = 0; x <= 120; x += 5)
+    {
+        for (int y = 0; y <= 70; y += 5)
+        {
+            const glm::vec2 point{static_cast<float>(x), static_cast<float>(y)};
+            EXPECT_FALSE(host.documents.host->MouseMove((point - origin) / unit)) << x << "," << y;
+        }
+    }
 }
 
 // The lines' columns are the area's pixels: after a resize or another interface size, the view is the new frame's and
@@ -298,7 +292,7 @@ TEST(Season1TooltipsTest, TheBoxFollowsAResizeAndAnInterfaceSize)
 
 TEST(Season1TooltipsTest, AMovedTooltipIsDrawnWhereTheSkinPutsIt)
 {
-    const WithTestSkins files;
+    const Tests::GuiSkins files;
     TooltipHost host(FullHd, Tests::AllTooltipDocuments, &files, "movida");
     ASSERT_NE(host.windows, nullptr);
     const Ui::TooltipView view = ViewAt(10, 10);

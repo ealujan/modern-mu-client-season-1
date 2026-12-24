@@ -99,16 +99,21 @@ struct TooltipHost
         windows = std::move(opened).Value();
     }
 
-    // The port the scene's HUD gets: the box shown and drawn into the list.
+    // The port the scene's HUD gets: the box shown and drawn into the list, which is then collected into `drawn` and
+    // left for the next, as the scene's port flushes it: the list holds the last box.
     Ui::TooltipPorts ports{.show = [this](const Ui::TooltipView& view, const Render::CanvasTransform& canvas)
                            {
                                if (windows == nullptr || !windows->Show(view, canvas))
                                    return false;
+                               documents.list.ClearCommands();
                                windows->Draw(view.source, canvas, documents.list);
+                               const std::vector<DrawnVertex> box = TooltipVertices(documents.list, documents.store);
+                               drawn.insert(drawn.end(), box.begin(), box.end());
                                return true;
                            }};
     SkinDocuments documents;
     std::unique_ptr<GameGui::TooltipWindows> windows;
+    std::vector<DrawnVertex> drawn{}; // every box the port took since it was last emptied
 };
 
 // A box state's lines, put by 0x5af090's replacement as the box of `source`.
@@ -135,6 +140,7 @@ inline std::vector<DrawnVertex> DrawnByTheDocuments(TooltipHost& host, const Too
                                                     const std::function<void(TooltipScene&)>& draw)
 {
     host.documents.list.ClearCommands();
+    host.drawn.clear();
     const TooltipDrawn drawn = DrawnTooltip(state, screen,
                                             [&host, &draw](TooltipScene& scene)
                                             {
@@ -142,11 +148,12 @@ inline std::vector<DrawnVertex> DrawnByTheDocuments(TooltipHost& host, const Too
                                                 draw(scene);
                                             });
     EXPECT_TRUE(drawn.quads.vertices.empty()) << "the ported drawing drew the box";
-    return TooltipVertices(host.documents.list, host.documents.store);
+    return host.drawn;
 }
 
 // The documents draw the recorded ported boxes, pixel for pixel: the recorded quads go through SpriteBatch on one
-// frame and the documents through the GUI on another, over black, on OpenGL and on SDL GPU.
+// frame and the documents through the GUI on another, over an opaque colour (over black a black frame would not be
+// seen), on OpenGL and on SDL GPU.
 class TooltipPixels : public ::testing::Test
 {
 protected:
@@ -200,7 +207,21 @@ private:
             ADD_FAILURE() << "a blend the box has not";
     }
 
-    // Whether a letter of the box is on the screen: a black frame over the black world shows nothing. The recorded y
+    // An opaque colour over the whole screen, under both pictures.
+    static void DrawTheGround(Render::SpriteBatch& sprites, Core::PixelSize screen)
+    {
+        const auto width = static_cast<float>(screen.width);
+        const auto height = static_cast<float>(screen.height);
+        const Render::Color color{.red = 0.75f, .green = 0.5f, .blue = 0.25f, .alpha = 1.0f};
+        sprites.SetBlend(Render::BlendMode::Opaque);
+        sprites.Append({Render::QuadCorner{.x = 0.0f, .y = 0.0f, .u = 0.0f, .v = 0.0f},
+                        Render::QuadCorner{.x = 0.0f, .y = height, .u = 0.0f, .v = 0.0f},
+                        Render::QuadCorner{.x = width, .y = height, .u = 0.0f, .v = 0.0f},
+                        Render::QuadCorner{.x = width, .y = 0.0f, .u = 0.0f, .v = 0.0f}},
+                       {color, color, color, color}, std::nullopt);
+    }
+
+    // Whether a letter of the box is on the screen: The recorded y
     // grows upwards from the screen's bottom.
     static bool ShowsLetters(const RecordedCase& ported)
     {
@@ -233,9 +254,13 @@ private:
         for (Data::Textures::LoadedTexture& texture : UploadedTo(host.documents.store))
             textures.push_back(std::move(texture));
         ASSERT_TRUE(targets.Load(textures).HasValue());
+        const Core::PixelSize screen = ported.screen;
+        const ParityPictures ground =
+            targets.Draw([screen](Render::Frame::SceneCanvas& canvas) { DrawTheGround(canvas.sprites, screen); });
         const ParityPictures drawnPorted = targets.Draw(
             [&](Render::Frame::SceneCanvas& canvas)
             {
+                DrawTheGround(canvas.sprites, screen);
                 const std::vector<DrawnVertex>& vertices = ported.vertices;
                 for (std::size_t first = 0; first + 6 <= vertices.size(); first += 6)
                 {
@@ -256,15 +281,18 @@ private:
                                           {color, color, color, color}, slot);
                 }
             });
-        const ParityPictures drawn =
-            targets.Draw([&pieces](Render::Frame::SceneCanvas& canvas) { DrawAtTheGuisPoint(pieces, canvas); });
+        const ParityPictures drawn = targets.Draw(
+            [&pieces, screen](Render::Frame::SceneCanvas& canvas)
+            {
+                DrawTheGround(canvas.sprites, screen);
+                canvas.flushSprites();
+                DrawAtTheGuisPoint(pieces, canvas);
+            });
         if (ShowsLetters(ported))
         {
-            // The letters are on both pictures: a black one would be "identical" too.
-            EXPECT_NE(std::ranges::count(drawnPorted.openGl, std::uint8_t{0}),
-                      static_cast<std::ptrdiff_t>(drawnPorted.openGl.size()));
-            EXPECT_NE(std::ranges::count(drawnPorted.sdlGpu, std::uint8_t{0}),
-                      static_cast<std::ptrdiff_t>(drawnPorted.sdlGpu.size()));
+            // The letters are on both pictures: two of the ground alone would be "identical" too.
+            EXPECT_NE(ComparePictures(drawnPorted.openGl, ground.openGl), PictureDifference{});
+            EXPECT_NE(ComparePictures(drawnPorted.sdlGpu, ground.sdlGpu), PictureDifference{});
         }
         EXPECT_EQ(ComparePictures(drawn.openGl, drawnPorted.openGl), PictureDifference{}) << "OpenGL";
         EXPECT_EQ(ComparePictures(drawn.sdlGpu, drawnPorted.sdlGpu), PictureDifference{}) << "SDL GPU";

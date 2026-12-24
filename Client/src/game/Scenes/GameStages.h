@@ -9,6 +9,7 @@
 #include "Pathfinding/PathCell.h"
 #include "Protocol/Outgoing.h"
 #include "Scenes/FrameScript.h"
+#include "Gui/TooltipWindows.h"
 #include "Scenes/GameFrame.h"
 
 #include <cstdint>
@@ -212,6 +213,9 @@ void CloseTheParty(GameFrame& frame);
 // The tooltips' documents and their port, opened at Enter and closed at Leave (GameSceneTooltips.cpp); none without a
 // GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheTooltips(GameFrame& frame);
+// The same with the documents of `documents` (GameScene::OpenTheTooltips).
+[[nodiscard]] Core::Expected<void, std::string> OpenTheTooltips(GameFrame& frame,
+                                                                std::span<const GameGui::TooltipDocument> documents);
 void CloseTheTooltips(GameFrame& frame);
 // The guild's documents, with their ports in GuildState::ports.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheGuild(GameFrame& frame);

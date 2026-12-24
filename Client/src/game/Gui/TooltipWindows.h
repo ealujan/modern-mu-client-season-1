@@ -12,6 +12,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -33,24 +34,8 @@ inline constexpr std::array<std::string_view, 4> TooltipDocuments{"ayuda-objeto"
                                                                   "ayudas"};
 inline constexpr std::array<std::string_view, 4> TooltipModelNames{"itemTooltip", "skillTooltip", "setTooltip",
                                                                    "helps"};
-// What the models' documents must know that no field says (contracts.md).
-inline constexpr std::string_view TooltipContractNotes =
-    "The box of a tooltip or of a help, as the game measured and placed it, in reference units of the canvas it is "
-    "drawn on. `source` says which piece filled it: objeto (an item's, and the sale's warning), reparar (the repair "
-    "mode's), mascota (the horse's or the raven's), habilidad (a skill's), orden (a raven's order), estado (a status "
-    "icon's help), conjunto (the set window), cartel (the set's label), teclas (F1's helps), ayuda-objeto (F1's item "
-    "help) and retrato (the letter portrait's help). `framed` says whether the box has its frame and background. "
-    "`left`, `top`, `width` and `height` are the box's; `anchorX`, `anchorTop` and `anchorBottom` are what it hangs "
-    "from (its middle and the item's top and bottom), which season1 does not read. Each item of `lines` is a drawn "
-    "line: its `text`, its `kind`, `bold`, its `left` and `top`, its `columns` as mu-text reads them and its `gap`, "
-    "the half rows the game left above it (the ones after the last line are only in `height`), which season1 does not "
-    "read. The kinds, one per color of the original: normal (white), opcion (light blue: options, bonuses, a skill's "
-    "name, a help's title), falta (red: a requirement not met, no trade, not enough zen, ten million or more), dorado "
-    "(gold: +7 or more, jewels, quest items, a set's title, a million or more), excelente (green: an excellent item, "
-    "a hundred thousand or more), aviso (white on dark red: a warning, or a class it is not for), arcangel (magenta: "
-    "the Archangel's weapons), nota (white on dark blue: how to use it), tu-fila (white on ochre: the hero's or the "
-    "item's row in a table of levels), conjunto (green on blue: the name of a set's piece) and apagado (grey: a set "
-    "option that is not active). `cells`, in `helps` alone, are the item help's columns, drawn after the lines.";
+// What a model's documents must know that no field says (contracts.md).
+[[nodiscard]] GAME_API std::string TooltipContractNotesOf(TooltipDocument document);
 
 [[nodiscard]] GAME_API TooltipDocument DocumentOf(Ui::TooltipSource source);
 [[nodiscard]] GAME_API std::string_view WordOf(Ui::TooltipKind kind);
@@ -101,7 +86,8 @@ public:
 private:
     TooltipDocument m_document;
     Gui::GuiModel m_model;
-    // What the document shows.
+    // The view filled last, and what the document shows.
+    std::optional<Ui::TooltipView> m_filled;
     TooltipFields m_shown;
     std::vector<Gui::GuiRecord> m_lines;
     std::vector<Gui::GuiRecord> m_cells;

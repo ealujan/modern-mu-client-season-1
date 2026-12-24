@@ -7,6 +7,13 @@ body {
     pointer-events: none;
 }
 
+/* Around the whole box, whose places come from the game: a skin moves it from here. */
+.ayuda-caja {
+    position: absolute;
+    left: 0dp;
+    top: 0dp;
+}
+
 .ayuda-marco,
 .ayuda-renglon {
     position: absolute;

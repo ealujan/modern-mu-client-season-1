@@ -8,6 +8,7 @@
 
 #include <array>
 #include <memory>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -38,11 +39,16 @@ Ui::TooltipPorts TooltipPortsOf(GameFrame& frame, GameGui::TooltipWindows& windo
 
 Core::Expected<void, std::string> OpenTheTooltips(GameFrame& frame)
 {
+    return OpenTheTooltips(frame, ShownTooltips);
+}
+
+Core::Expected<void, std::string> OpenTheTooltips(GameFrame& frame, std::span<const GameGui::TooltipDocument> documents)
+{
     // The port captures the windows: it goes before them.
     CloseTheTooltips(frame);
     if (frame.context.gui == nullptr)
         return {};
-    auto tooltips = GameGui::TooltipWindows::Open(*frame.context.gui, ShownTooltips);
+    auto tooltips = GameGui::TooltipWindows::Open(*frame.context.gui, documents);
     if (!tooltips.HasValue())
         return Core::Unexpected("las ayudas no abren: " + tooltips.Error());
     frame.tooltips = std::move(tooltips).Value();
