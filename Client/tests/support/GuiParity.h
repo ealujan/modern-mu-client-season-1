@@ -86,6 +86,10 @@ void PrintTo(const BatchHandOff& handOff, std::ostream* out);
 // What the batch gives a quad drawn now, read from a probe quad on a copy of it.
 [[nodiscard]] BatchHandOff HandOffOf(const Render::SpriteBatch& batch);
 
+// A hand-off as a line of handoff.txt holds it: the color's four channels (the bits), the blend, the alpha test and
+// the texture switch.
+[[nodiscard]] std::string HandOffText(const BatchHandOff& handOff);
+
 // A ported piece recorded: its name (a state and a layer), the screen it was drawn on, its vertices as the documents
 // must give them and the hand-off it left.
 struct RecordedCase

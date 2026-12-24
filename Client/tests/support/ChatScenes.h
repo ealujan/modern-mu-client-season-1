@@ -240,10 +240,6 @@ public:
     }
 };
 
-// A batch's state as a line of handoff.txt: the color's four channels (the bits), the blend, the alpha test and the
-// texture switch.
-[[nodiscard]] std::string HandOffText(const BatchHandOff& handOff);
-
 struct HudSeam
 {
     bool seen = false;
