@@ -1,5 +1,7 @@
 #include "Main/InterfaceHost.h"
 
+#include "Assets/ArtSampling.h"
+
 #include "App/SceneStartup.h"
 #include "App/SkinBuild.h"
 #include "App/Startup.h"
@@ -64,7 +66,8 @@ std::optional<InterfaceHost> OpenInterfaceHost(const App::Startup& startup, cons
                                                       .skins = *gui.skins,
                                                       .skin = std::move(skin),
                                                       .fonts = App::FontFactory(startup.config, scenes.fonts),
-                                                      .letters = App::SizedFontFactory(startup.config, scenes.fonts)},
+                                                      .letters = App::SizedFontFactory(startup.config, scenes.fonts),
+                                                      .artSampling = Assets::SamplingOfArt},
                                      screen);
     if (!host.HasValue())
     {

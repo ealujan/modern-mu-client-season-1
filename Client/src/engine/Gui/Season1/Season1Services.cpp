@@ -79,12 +79,30 @@ void Season1Services::Follow(Core::PixelSize screen)
     }
     else
     {
-        m_cache = std::make_unique<Render::Text::TextCache>(*next, m_store, Render::FirstGuiTextTextureSlot,
-                                                            Render::GuiTextTextureSlotCount);
-        m_straightCache = std::make_unique<Render::Text::TextCache>(
-            *next, m_straightStore, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount);
+        MakeTheCaches(*next);
     }
     m_rasterizer = std::move(next);
+}
+
+void Season1Services::MakeTheCaches(const Render::Text::IGlyphRasterizer& rasterizer)
+{
+    m_cache = std::make_unique<Render::Text::TextCache>(rasterizer, m_store, Render::FirstGuiTextTextureSlot,
+                                                        Render::GuiTextTextureSlotCount);
+    m_straightCache = std::make_unique<Render::Text::TextCache>(
+        rasterizer, m_straightStore, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount);
+}
+
+void Season1Services::ForgetTheTexts()
+{
+    if (m_cache == nullptr)
+    {
+        return;
+    }
+    // New caches, not Clear: a cache gives its slots back in the order it released them, and a new one gives them from
+    // the first.
+    m_cache.reset();
+    m_straightCache.reset();
+    MakeTheCaches(*m_rasterizer);
 }
 
 Render::Text::TextCache* Season1Services::Text(Render::GuiBlend blend)

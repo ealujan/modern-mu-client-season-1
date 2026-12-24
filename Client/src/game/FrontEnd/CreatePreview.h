@@ -126,4 +126,7 @@ GAME_API void StepPreview(CreatePreview& preview, const Models::IModelLibrary& m
 // 0x620db0(ftol(x / rx), ftol(y / ry), ftol(410 / rx), ftol(335 / ry)), with (x, y) the window box's
 // corner in pixels.
 [[nodiscard]] GAME_API Render::ViewportRect PreviewViewport(const Ui::Rect& box, Core::PixelSize screen);
+// The same for the preview's own box, corner and size (the document's `vista`): PreviewViewport is this one with 410 ×
+// 335 from the window's corner.
+[[nodiscard]] GAME_API Render::ViewportRect PreviewViewportOf(const Ui::Rect& view, Core::PixelSize screen);
 } // namespace Client::FrontEnd

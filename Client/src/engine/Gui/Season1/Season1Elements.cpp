@@ -1,5 +1,7 @@
 #include "Gui/Season1/Season1Elements.h"
 
+#include "Gui/Season1/MuButton.h"
+#include "Gui/Season1/MuEdit.h"
 #include "Gui/Season1/MuHelp.h"
 #include "Gui/Season1/MuImage.h"
 #include "Gui/Season1/MuNumber.h"
@@ -19,12 +21,17 @@ void RegisterSeason1Elements()
     static Rml::ElementInstancerGeneric<MuRect> rects;
     static Rml::ElementInstancerGeneric<MuNumber> numbers;
     static Rml::ElementInstancerGeneric<MuHelp> helps;
+    static Rml::ElementInstancerGeneric<MuButton> buttons;
+    static Rml::ElementInstancerGeneric<MuEdit> edits;
     Rml::Factory::RegisterElementInstancer("mu-img", &images);
     Rml::Factory::RegisterElementInstancer("mu-text", &texts);
     Rml::Factory::RegisterElementInstancer("mu-rect", &rects);
     Rml::Factory::RegisterElementInstancer("mu-number", &numbers);
     Rml::Factory::RegisterElementInstancer("mu-help", &helps);
+    Rml::Factory::RegisterElementInstancer("mu-button", &buttons);
+    Rml::Factory::RegisterElementInstancer("mu-edit", &edits);
     RegisterLetterSizeProperty();
     RegisterTintProperty();
+    RegisterTextColorProperties();
 }
 } // namespace Client::Gui

@@ -4,7 +4,9 @@
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
+#include "Render/Text/FontSet.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
@@ -59,13 +61,39 @@ namespace Client::Gui
 void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std::string_view value,
                         std::string_view expected);
 
+// The font a `font` attribute names ("normal", "bold", "bigbold", "other12", "credits"); none for another name.
+[[nodiscard]] std::optional<Render::Text::FontKind> FontNamed(std::string_view name);
+
 // "r g b a" as glColor4f takes them; a missing alpha is 1, and no text is white.
 [[nodiscard]] Render::Color ColorOf(std::string_view text);
 
-// The RCSS property `mu-tint: <colour>` (not inherited), which a skin gives a kind (`[mark=rechazada] { mu-tint: ...;
-// }`): when set, it is the colour of a mu-img, mu-rect or mu-text, over its `tint` or `color` attribute. Registers it
-// with RmlUi, which gives it its id again after each Initialise.
+// A color attribute: the 0xAABBGGRR dword in hex (Render::PackedColor), without a prefix. None for text that is not.
+[[nodiscard]] std::optional<Render::PackedColor> PackedColorOf(std::string_view hex);
+
+// The RCSS property `mu-tint: <colour>` or `mu-tint: r g b [a]` (not inherited), which a skin gives a kind
+// (`[mark=rechazada] { mu-tint: ...; }`). The colour is bytes (#rrggbbaa); the floats are glColor4f's, read exactly,
+// for a colour no byte holds (0.7 is between 178 and 179 over 255). When set, it is the colour of a mu-img, mu-rect or
+// mu-text, over its `tint` or `color` attribute. Registers it with RmlUi, which gives it its id again after each
+// Initialise. The floats are stored with RmlUi's `Unit::UNKNOWN` (its "no value" sentinel) and a VECTOR4 value, so a
+// floats tint cannot be animated or transitioned; a skin changes it by the kind's rule, not over time.
 void RegisterTintProperty();
+
+// The RCSS properties `mu-text-color: <colour>` and `mu-background: <colour>` (not inherited), which a skin gives a
+// kind of text (`[kind=sumado] { mu-text-color: #ff9664ff; }`). The colour is bytes (#rrggbbaa), packed as the game
+// packs them (Render::PackedColor, 0xAABBGGRR). When set, they win over a mu-text's `text-color` and `background`
+// attributes, as `mu-tint` does for the tint. Registers them with RmlUi, which gives them their ids again after each
+// Initialise.
+void RegisterTextColorProperties();
+
+// The element's mu-text-color and mu-background; none when no rule sets them.
+[[nodiscard]] std::optional<Render::PackedColor> TextColorOf(Rml::Element& element);
+[[nodiscard]] std::optional<Render::PackedColor> BackgroundOf(Rml::Element& element);
+
+// Whether `changed` holds either of those properties.
+[[nodiscard]] bool ChangesTextColors(const Rml::PropertyIdSet& changed);
+
+// An RmlUi colour as glColor4f's floats, each byte over 255.
+[[nodiscard]] Render::Color ColorOfBytes(const Rml::Colourb& color);
 
 // The element's mu-tint as glColor4f's floats (each byte over 255); none when no rule sets it.
 [[nodiscard]] std::optional<Render::Color> TintOf(Rml::Element& element);

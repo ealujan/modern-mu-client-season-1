@@ -3,13 +3,16 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Hud/BarView.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -26,6 +29,11 @@ inline constexpr std::string_view BarModelName = "bar";
 // The bar's windows, one for each Hud::BarLayer in its order.
 inline constexpr std::array<std::string_view, 4> BarDocuments{"barra-fondo", "barra-medidores", "barra",
                                                               "barra-frente"};
+
+// A zone's box as whole units, truncated as the original's integers are, with the corner taken off its left and top
+// (the corner 0, 0 for the zone's own place). The one rule every window that reads a zone as a layout box uses.
+[[nodiscard]] GAME_API Kernel::LayoutBox WholeUnitsBox(const Gui::GuiBox& box, std::int32_t cornerX = 0,
+                                                       std::int32_t cornerY = 0);
 
 // The model "bar": each field of a Hud::BarView under its name, a member's member joined in camel case
 // (life.help.shown is lifeHelpShown, skill.art is skillArt) and quickSlotCounts[i] as quickSlotCount<i>. Its floats

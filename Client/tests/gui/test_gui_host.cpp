@@ -3,7 +3,9 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiUnits.h"
 #include "Gui/SkinFiles.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
@@ -131,6 +133,7 @@ protected:
                                     Render::ReferenceScreen);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
+        m_pixeles.Zone("zona");
     }
 
     // The host again, with `skin`'s documents first.
@@ -216,6 +219,7 @@ protected:
     // Before the host, so they outlive it: the host releases its meshes from the list, and a window keeps its model.
     Render::GuiDrawList m_list;
     GuiModel m_zonas{"zonas"};
+    GuiModel m_pixeles{"pixeles"};
     std::unique_ptr<GuiHost> m_host;
 };
 
@@ -748,6 +752,114 @@ TEST_F(GuiHostTest, EachWindowListsTheFilesItReadAndItsArtTheLastDrawnFirst)
     EXPECT_EQ(files[1].window, plain);
     EXPECT_EQ(files[1].skinFiles, std::vector<std::string>{"plain.rml"});
     EXPECT_TRUE(files[1].art.empty());
+}
+
+// pixeles.rml's zone `zona` and its picture: the login window's 329 × 245 pixels at (347, 348), in the area pixels of
+// the new UI's canvas, whatever the screen draws them at.
+constexpr GuiBox ZoneInPixels{.left = 347.0f, .top = 348.0f, .right = 676.0f, .bottom = 593.0f};
+constexpr int ZoneLeft = 347;
+constexpr float ZoneWidth = 329.0f;
+
+Render::CanvasTransform SceneOf(Core::PixelSize screen)
+{
+    return Render::ScreenLayout::For(screen).Grown(Render::Canvas::Scene);
+}
+
+// The area pixel the game's mouse is in when it is at a screen pixel: its whole pixel over the magnification
+// (Ui::MouseInPixels).
+int AreaPixelOf(const Render::CanvasTransform& canvas, int screenPixel)
+{
+    return static_cast<int>(
+        std::floor((static_cast<float>(screenPixel) - static_cast<float>(canvas.offsetX)) / canvas.magnification));
+}
+
+// The first screen pixel column that is area pixel `area`.
+int FirstScreenPixelOf(const Render::CanvasTransform& canvas, int area)
+{
+    int pixel = canvas.offsetX;
+    while (AreaPixelOf(canvas, pixel) < area)
+        ++pixel;
+    return pixel;
+}
+
+class GuiHostPixelsTest : public GuiHostTest
+{
+protected:
+    // pixeles.rml opened in area pixels on Grown(Scene) of `screen`, laid out there and updated.
+    WindowId OpenInPixels(Core::PixelSize screen)
+    {
+        m_host->Resize(screen);
+        auto window = m_host->Open("pixeles", m_pixeles, GuiUnits::AreaPixels);
+        EXPECT_TRUE(window.HasValue()) << (window.HasValue() ? "" : window.Error());
+        const WindowId id = window.HasValue() ? window.Value() : WindowId{};
+        m_host->Place(id, SceneOf(screen));
+        m_host->Update(id);
+        return id;
+    }
+};
+
+TEST_F(GuiHostPixelsTest, AnAreaPixelWindowLaysOutInItsCanvasPixels)
+{
+    const WindowId window = OpenInPixels(FullHd);
+    const Render::CanvasTransform scene = SceneOf(FullHd);
+    ASSERT_GT(scene.magnification, 1.0f);
+
+    EXPECT_EQ(m_host->ZoneBox(window, "zona"), ZoneInPixels);
+
+    // Its RmlUi box is that many pixels times the magnification on the screen.
+    m_host->Render(window, scene, m_list);
+    const float left = ZoneInPixels.left * scene.magnification;
+    const float top = ZoneInPixels.top * scene.magnification;
+    ExpectBounds(DrawnBounds(m_list), {left, top},
+                 {left + ZoneWidth * scene.magnification, ZoneInPixels.bottom * scene.magnification}, PixelSnap);
+}
+
+TEST_F(GuiHostPixelsTest, AnAreaPixelZoneAnswersItsAreaPixel)
+{
+    for (const Core::PixelSize screen : {Xga, FullHd})
+    {
+        const WindowId window = OpenInPixels(screen);
+        const Render::CanvasTransform scene = SceneOf(screen);
+        const int first = FirstScreenPixelOf(scene, ZoneLeft);
+        const float row = static_cast<float>(scene.offsetY) + 500.0f * scene.magnification;
+        ASSERT_EQ(AreaPixelOf(scene, first), ZoneLeft);
+        ASSERT_EQ(AreaPixelOf(scene, first - 1), ZoneLeft - 1);
+
+        static_cast<void>(m_host->MouseMove({static_cast<float>(first), row}));
+        EXPECT_TRUE(m_host->InZone(window, "zona")) << screen.width;
+        static_cast<void>(m_host->MouseMove({static_cast<float>(first - 1), row}));
+        EXPECT_FALSE(m_host->InZone(window, "zona")) << screen.width;
+        // The right edge: area pixel 675 is in, 676 is out.
+        const int past = FirstScreenPixelOf(scene, static_cast<int>(ZoneInPixels.right));
+        static_cast<void>(m_host->MouseMove({static_cast<float>(past - 1), row}));
+        EXPECT_TRUE(m_host->InZone(window, "zona")) << screen.width;
+        static_cast<void>(m_host->MouseMove({static_cast<float>(past), row}));
+        EXPECT_FALSE(m_host->InZone(window, "zona")) << screen.width;
+        m_host->Close(window);
+    }
+}
+
+TEST_F(GuiHostPixelsTest, AreaPixelUnitsFollowAResize)
+{
+    const WindowId window = OpenInPixels(FullHd);
+    ASSERT_EQ(m_host->ZoneBox(window, "zona"), ZoneInPixels);
+
+    m_host->Resize({1600, 900});
+    EXPECT_EQ(m_host->ZoneBox(window, "zona"), ZoneInPixels);
+    EXPECT_EQ(m_host->CanvasOf(window), SceneOf({1600, 900}));
+
+    const Tests::ScopedInterfaceScale larger(150);
+    m_host->Resize({1600, 900});
+    EXPECT_EQ(m_host->ZoneBox(window, "zona"), ZoneInPixels);
+    EXPECT_EQ(m_host->CanvasOf(window), SceneOf({1600, 900}));
+
+    // The mouse still finds area pixel 347 at the new magnification.
+    const Render::CanvasTransform scene = SceneOf({1600, 900});
+    const int first = FirstScreenPixelOf(scene, ZoneLeft);
+    static_cast<void>(m_host->MouseMove({static_cast<float>(first), static_cast<float>(scene.offsetY) + 500.0f}));
+    EXPECT_TRUE(m_host->InZone(window, "zona"));
+    static_cast<void>(m_host->MouseMove({static_cast<float>(first - 1), static_cast<float>(scene.offsetY) + 500.0f}));
+    EXPECT_FALSE(m_host->InZone(window, "zona"));
 }
 
 TEST_F(GuiHostTest, ASecondHostIsRefused)

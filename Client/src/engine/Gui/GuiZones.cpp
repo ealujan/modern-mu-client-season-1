@@ -1,6 +1,6 @@
 #include "Gui/GuiZones.h"
 
-#include "Gui/GuiHost.h"
+#include "Gui/GuiBox.h"
 #include "Gui/Season1/Season1Attributes.h"
 
 #include <RmlUi/Config/Config.h>

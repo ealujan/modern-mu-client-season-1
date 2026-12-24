@@ -1,6 +1,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/TextureSet.h"
+#include "Gui/BarWindows.h"
 #include "Hud/BarView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -10,11 +11,12 @@
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "support/BarArt.h"
-#include "support/BarDocuments.h"
+#include "support/SkinDocuments.h"
 #include "support/BarScenes.h"
 #include "support/GuiPieces.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
+#include "support/GuiParity.h"
 #include "support/PortedBar.h"
 #include "support/TemporaryFolder.h"
 
@@ -48,7 +50,7 @@ constexpr std::array<Hud::BarLayer, 4> Layers{Hud::BarLayer::Fondo, Hud::BarLaye
 
 std::filesystem::path PortedData()
 {
-    return std::filesystem::path(MU_CLIENT_BAR_DATA_DIR) / "ported-layers.txt";
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "ported-layers.txt";
 }
 
 Render::Color ColorOf(const std::array<std::uint32_t, 4>& bits)
@@ -170,17 +172,18 @@ protected:
     {
         const std::vector<ShownLayer> shown = LayersOf(state);
         ASSERT_EQ(shown.size(), Layers.size());
-        BarDocuments documents(screen);
-        ASSERT_NE(documents.windows, nullptr);
+        SkinDocuments documents(screen);
+        const auto windows = documents.OpenWindows<GameGui::BarWindows>();
+        ASSERT_NE(windows, nullptr);
         const Render::CanvasTransform hud = HudOf(screen);
         std::vector<std::vector<GuiPiece>> pieces;
         std::map<std::string, Render::TextureSlot> texts;
         std::vector<Data::Textures::LoadedTexture> textures;
         for (const ShownLayer& layer : shown)
         {
-            documents.windows->Show(layer.layer, layer.view, hud);
+            windows->Show(layer.layer, layer.view, hud);
             documents.list.ClearCommands();
-            documents.windows->Draw(layer.layer, hud, documents.list);
+            windows->Draw(layer.layer, hud, documents.list);
             pieces.push_back(PiecesOf(documents.list));
             KeepTheTexts(documents, texts, textures);
         }
@@ -206,7 +209,7 @@ protected:
     }
 
     // The texts the layer drew, each as a texture of the ported side under its name, in the game's text slots.
-    void KeepTheTexts(const BarDocuments& documents, std::map<std::string, Render::TextureSlot>& texts,
+    void KeepTheTexts(const SkinDocuments& documents, std::map<std::string, Render::TextureSlot>& texts,
                       std::vector<Data::Textures::LoadedTexture>& textures) const
     {
         for (const Render::GuiDrawCommand& command : documents.list.Commands())

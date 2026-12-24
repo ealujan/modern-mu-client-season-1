@@ -21,7 +21,9 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "support/BarScenes.h"
+#include "Ui/GameText.h"
 #include "support/DocumentBar.h"
+#include "support/GuiParity.h"
 #include "support/OriginalBarZones.h"
 #include "support/PortedBar.h"
 #include "support/RecordingTextDrawer.h"
@@ -130,17 +132,17 @@ constexpr std::array<SplitCase, 13> SplitCases{{
 
 std::filesystem::path SplitData()
 {
-    return std::filesystem::path(MU_CLIENT_BAR_DATA_DIR) / "split-before.txt";
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "split-before.txt";
 }
 
 std::filesystem::path SplitLayersData()
 {
-    return std::filesystem::path(MU_CLIENT_BAR_DATA_DIR) / "split-layers.txt";
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "split-layers.txt";
 }
 
 std::filesystem::path PortedData()
 {
-    return std::filesystem::path(MU_CLIENT_BAR_DATA_DIR) / "ported-layers.txt";
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "ported-layers.txt";
 }
 
 // Where a layer of the bar lay in a recorded frame: its batch vertices and its texts.
@@ -319,36 +321,265 @@ bool InTheBar(std::size_t index, std::span<const LayerRange> bar, std::size_t La
 
 // The drawing's vertices, each with its range's state, without the bar's layers: how the batch splits them into ranges
 // depends on what lies between them.
-std::vector<StatedVertex> StatedVerticesOf(const HudDrawing& drawing, std::span<const LayerRange> bar)
+// The inventory window of the recorded "pressed-640" (data/bar/split-before.txt), which the documents draw now
+// (test_season1_inventory): its 81 quads and the 5 markers of its texts (86 quads), from the first background at the
+// corner 260. They are in a row in the batch.
+constexpr std::size_t InventoryWindowVertices = 86 * 6;
+constexpr std::uint16_t InventoryBackSlot = 0x104;
+constexpr float InventoryBesideCorner = 260.0f;
+
+// And its numbers (stage 28), four digits of the potions, where the first one's top left was: the digit's quad.
+constexpr std::size_t InventoryNumbersVertices = 4 * 6;
+constexpr float InventoryDigitX = 283.5f;
+constexpr float InventoryDigitY = 280.0f;
+
+// The first vertex of the inventory's numbers in the recorded frame, or the frame's size if it has none.
+std::size_t InventoryNumbersAt(const HudDrawing& drawing)
+{
+    for (std::size_t at = 0; at < drawing.vertices.size(); at += 6)
+    {
+        if (drawing.vertices[at].x == InventoryDigitX && drawing.vertices[at].y == InventoryDigitY)
+            return at;
+    }
+    return drawing.vertices.size();
+}
+
+// The first vertex of the inventory window in the recorded frame, or the frame's size if it has none.
+std::size_t InventoryWindowAt(const HudDrawing& drawing)
+{
+    for (const DrawCommand& command : drawing.commands)
+    {
+        if (!command.texture.has_value() || command.texture->value != InventoryBackSlot)
+            continue;
+        for (std::size_t at = command.firstVertex; at < command.firstVertex + command.vertexCount; at += 6)
+        {
+            if (drawing.vertices.at(at).x == InventoryBesideCorner ||
+                drawing.vertices.at(at + 2).x == InventoryBesideCorner)
+                return at;
+        }
+    }
+    return drawing.vertices.size();
+}
+
+// The party's window (empty, in these states) and the commands' window, which their documents draw now
+// (test_season1_party): the party's 11 quads (the two backgrounds, the 8 markers of its texts and the close button) and
+// the commands' 70, each from its first background (the window is told by what follows it). They are in a row in the
+// batch.
+constexpr std::size_t PartyWindowVertices = 11 * 6;
+constexpr std::size_t CommandsWindowVertices = 70 * 6;
+constexpr std::uint16_t CommandButtonSlot = 0xf0;
+constexpr std::uint16_t CloseButtonSlot = 0x118;
+// The party's texts (title and seven lines) and the commands' (title and eleven names).
+constexpr std::size_t PartyWindowTexts = 8;
+constexpr std::size_t CommandsWindowTexts = 12;
+// The guild window with a guild (their documents draw it now, social Task 6): its 13 quads (the two backgrounds, the
+// title's and the score's markers, the close button, the two lines under the tabs and the three tabs with their
+// markers) and its 5 texts (the title, the score and the three tabs).
+constexpr std::size_t GuildWindowVertices = 13 * 6;
+constexpr std::size_t GuildWindowTexts = 5;
+constexpr std::size_t GuildTitleText = 180;
+
+// The texture of the command the recorded vertex `at` went out in.
+std::optional<std::uint16_t> SlotAt(const HudDrawing& drawing, std::size_t at)
+{
+    for (const DrawCommand& command : drawing.commands)
+    {
+        if (at >= command.firstVertex && at < command.firstVertex + command.vertexCount)
+            return command.texture.has_value() ? std::optional<std::uint16_t>{command.texture->value} : std::nullopt;
+    }
+    return std::nullopt;
+}
+
+// The character window (its document draws it: test_season1_character): its 25 quads, the markers of its 17 texts
+// among them, from its first background at the corner 450.
+constexpr std::size_t CharacterWindowVertices = 25 * 6;
+constexpr std::size_t CharacterWindowTexts = 17;
+constexpr float CharacterCorner = 450.0f;
+constexpr std::uint16_t StatBoxSlot = 0xf5;
+
+// Whether the window at the vertex `at` has the stats' boxes (the party's and the commands' stand at 450 too).
+bool HasTheStatBoxes(const HudDrawing& drawing, std::size_t at)
+{
+    for (std::size_t quad = at; quad < at + CharacterWindowVertices && quad < drawing.vertices.size(); quad += 6)
+    {
+        if (SlotAt(drawing, quad) == StatBoxSlot)
+            return true;
+    }
+    return false;
+}
+
+std::size_t CharacterWindowAt(const HudDrawing& drawing)
+{
+    for (const DrawCommand& command : drawing.commands)
+    {
+        if (!command.texture.has_value() || command.texture->value != InventoryBackSlot)
+            continue;
+        for (std::size_t at = command.firstVertex; at < command.firstVertex + command.vertexCount; at += 6)
+        {
+            const bool atTheCorner =
+                drawing.vertices.at(at).x == CharacterCorner || drawing.vertices.at(at + 2).x == CharacterCorner;
+            if (atTheCorner && HasTheStatBoxes(drawing, at))
+                return at;
+        }
+    }
+    return drawing.vertices.size();
+}
+
+// The raven's label (its document draws it: test_season1_pet): its gauge's four quads, its name's marker and its
+// order's icon, 16 x 20 on the 640 x 480 design, and its name.
+constexpr std::uint16_t OrderIconSlot = 0x12c;
+constexpr std::size_t RavenGaugeVertices = 5 * 6;
+constexpr std::size_t RavenLabelVertices = RavenGaugeVertices + 6;
+constexpr std::size_t RavenLabelTexts = 1;
+constexpr const char* RavenName = "Corvo Negro";
+// The pet button, one quad (its document draws it too).
+constexpr std::uint16_t PetButtonSlot = 0x65d;
+// The character window's quest button, one quad (its document draws it too).
+constexpr std::uint16_t QuestButtonClosedSlot = 0x102;
+constexpr std::uint16_t QuestButtonOpenSlot = 0x103;
+
+std::size_t QuestButtonAt(const HudDrawing& drawing)
+{
+    for (std::size_t at = 0; at + 6 <= drawing.vertices.size(); at += 6)
+    {
+        const std::optional<std::uint16_t> slot = SlotAt(drawing, at);
+        if (slot == QuestButtonClosedSlot || slot == QuestButtonOpenSlot)
+            return at;
+    }
+    return drawing.vertices.size();
+}
+
+std::size_t PetButtonAt(const HudDrawing& drawing)
+{
+    for (std::size_t at = 0; at + 6 <= drawing.vertices.size(); at += 6)
+    {
+        if (SlotAt(drawing, at) == PetButtonSlot)
+            return at;
+    }
+    return drawing.vertices.size();
+}
+
+std::size_t RavenLabelAt(const HudDrawing& drawing)
+{
+    for (std::size_t at = RavenGaugeVertices; at + 6 <= drawing.vertices.size(); at += 6)
+    {
+        const float width = drawing.vertices.at(at + 2).x - drawing.vertices.at(at).x;
+        const float height = drawing.vertices.at(at).y - drawing.vertices.at(at + 2).y;
+        if (SlotAt(drawing, at) == OrderIconSlot && std::abs(width * 20.0f - height * 16.0f) < 0.01f)
+            return at - RavenGaugeVertices;
+    }
+    return drawing.vertices.size();
+}
+
+// Whether the window at the vertex `at` is the empty party's: the title's and the seven lines' markers between the
+// backgrounds and the close button (the window at 450 that has two markers is another one).
+bool IsThePartyWindow(const HudDrawing& drawing, std::size_t at)
+{
+    constexpr std::size_t Texts = 8;
+    constexpr std::size_t Quad = 6;
+    const std::optional<std::uint16_t> marker = Client::Tests::TextMarkerSlot.value;
+    return SlotAt(drawing, at + 2 * Quad) == marker && SlotAt(drawing, at + (1 + Texts) * Quad) == marker &&
+           SlotAt(drawing, at + (2 + Texts) * Quad) == CloseButtonSlot;
+}
+
+// Whether the window at the vertex `at` is the guild's, with a guild: two markers and the close button after its
+// backgrounds, and the lines under the tabs, which have no texture, after them.
+bool IsTheGuildWindow(const HudDrawing& drawing, std::size_t at)
+{
+    constexpr std::size_t Quad = 6;
+    const std::optional<std::uint16_t> marker = Client::Tests::TextMarkerSlot.value;
+    return SlotAt(drawing, at + 2 * Quad) == marker && SlotAt(drawing, at + 3 * Quad) == marker &&
+           SlotAt(drawing, at + 4 * Quad) == CloseButtonSlot && !SlotAt(drawing, at + 5 * Quad).has_value();
+}
+
+// A run of vertices of a recorded frame that a document draws now.
+struct VertexRange
+{
+    std::size_t first = 0;
+    std::size_t count = 0;
+};
+
+// The recorded frame's windows that the documents draw now: the character's, the pet and quest buttons, the raven's
+// label, the inventory's window and numbers, the party's, the commands' and the guild's.
+std::vector<VertexRange> DocumentWindowsOf(const HudDrawing& drawing)
+{
+    std::vector<VertexRange> ranges{{InventoryWindowAt(drawing), InventoryWindowVertices},
+                                    {InventoryNumbersAt(drawing), InventoryNumbersVertices}};
+    if (const std::size_t character = CharacterWindowAt(drawing); character < drawing.vertices.size())
+        ranges.push_back({character, CharacterWindowVertices});
+    if (const std::size_t pet = PetButtonAt(drawing); pet < drawing.vertices.size())
+        ranges.push_back({pet, 6});
+    if (const std::size_t quest = QuestButtonAt(drawing); quest < drawing.vertices.size())
+        ranges.push_back({quest, 6});
+    if (const std::size_t raven = RavenLabelAt(drawing); raven < drawing.vertices.size())
+        ranges.push_back({raven, RavenLabelVertices});
+    for (const DrawCommand& command : drawing.commands)
+    {
+        if (!command.texture.has_value() || command.texture->value != InventoryBackSlot)
+            continue;
+        for (std::size_t at = command.firstVertex; at < command.firstVertex + command.vertexCount; at += 6)
+        {
+            if (SlotAt(drawing, at + 3 * 6) == CommandButtonSlot)
+                ranges.push_back({at, CommandsWindowVertices});
+            else if (IsThePartyWindow(drawing, at))
+                ranges.push_back({at, PartyWindowVertices});
+            else if (IsTheGuildWindow(drawing, at))
+                ranges.push_back({at, GuildWindowVertices});
+        }
+    }
+    return ranges;
+}
+
+std::vector<StatedVertex> StatedVerticesOf(const HudDrawing& drawing, std::span<const LayerRange> bar,
+                                           std::span<const VertexRange> documents)
 {
     std::vector<StatedVertex> stated;
     for (const DrawCommand& command : drawing.commands)
     {
         for (std::size_t at = command.firstVertex; at < command.firstVertex + command.vertexCount; ++at)
         {
-            if (!InTheBar(at, bar, &LayerRange::firstVertex, &LayerRange::vertices))
+            const bool inTheWindow =
+                std::ranges::any_of(documents, [at](const VertexRange& range)
+                                    { return at >= range.first && at < range.first + range.count; });
+            if (!inTheWindow && !InTheBar(at, bar, &LayerRange::firstVertex, &LayerRange::vertices))
                 stated.push_back(StatedVertex{.vertex = drawing.vertices.at(at), .state = command});
         }
     }
     return stated;
 }
 
-std::vector<DrawnText> TextsOf(const HudDrawing& drawing, std::span<const LayerRange> bar)
+// The five texts of the inventory window that start with its `title`, which its documents draw now.
+constexpr std::size_t InventoryWindowTexts = 5;
+
+// The texts of the recording without the bar's and the windows' that the documents draw now: each run of `count` texts
+// that starts with the text in `titles`.
+std::vector<DrawnText> TextsOf(const HudDrawing& drawing, std::span<const LayerRange> bar,
+                               std::span<const std::pair<std::string, std::size_t>> windows)
 {
+    std::vector<VertexRange> inTheWindows;
+    for (const auto& [title, count] : windows)
+    {
+        const auto window = std::ranges::find(drawing.texts, title, &DrawnText::text);
+        if (window != drawing.texts.end())
+            inTheWindows.push_back({static_cast<std::size_t>(window - drawing.texts.begin()), count});
+    }
     std::vector<DrawnText> texts;
     for (std::size_t at = 0; at < drawing.texts.size(); ++at)
     {
-        if (!InTheBar(at, bar, &LayerRange::firstText, &LayerRange::texts))
+        const bool inTheWindow = std::ranges::any_of(inTheWindows, [at](const VertexRange& range)
+                                                     { return at >= range.first && at < range.first + range.count; });
+        if (!inTheWindow && !InTheBar(at, bar, &LayerRange::firstText, &LayerRange::texts))
             texts.push_back(drawing.texts[at]);
     }
     return texts;
 }
 
 // `drawn` against `recorded` without the bar's layers: the same vertices in the same states, texts, rand() and sound.
-void ExpectTheSameDrawing(const HudDrawing& drawn, const HudDrawing& recorded, std::span<const LayerRange> bar)
+void ExpectTheSameDrawing(const HudDrawing& drawn, const HudDrawing& recorded, std::span<const LayerRange> bar,
+                          std::span<const std::pair<std::string, std::size_t>> windows)
 {
-    const std::vector<StatedVertex> drawnVertices = StatedVerticesOf(drawn, {});
-    const std::vector<StatedVertex> recordedVertices = StatedVerticesOf(recorded, bar);
+    const std::vector<StatedVertex> drawnVertices = StatedVerticesOf(drawn, {}, {});
+    const std::vector<StatedVertex> recordedVertices = StatedVerticesOf(recorded, bar, DocumentWindowsOf(recorded));
     ASSERT_EQ(drawnVertices.size(), recordedVertices.size());
     for (std::size_t i = 0; i < drawnVertices.size(); ++i)
     {
@@ -358,7 +589,7 @@ void ExpectTheSameDrawing(const HudDrawing& drawn, const HudDrawing& recorded, s
         EXPECT_EQ(drawnVertices[i].state.blend, recordedVertices[i].state.blend);
         EXPECT_EQ(drawnVertices[i].state.alphaTest, recordedVertices[i].state.alphaTest);
     }
-    EXPECT_EQ(drawn.texts, TextsOf(recorded, bar));
+    EXPECT_EQ(drawn.texts, TextsOf(recorded, bar, windows));
     EXPECT_EQ(drawn.random, recorded.random);
     EXPECT_EQ(drawn.sound, recorded.sound);
 }
@@ -383,7 +614,13 @@ TEST_F(BarViewTest, OutsideTheBarTheFrameDrawsAsBeforeTheSplit)
         scene->mouse = split.mouse;
         const auto drawn = Hud(*scene);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        ExpectTheSameDrawing(DrawingOf(*scene), found->second, bar->second);
+        const auto titleOf = [this](std::size_t text)
+        { return std::string(Client::Ui::TextAt(&*m_data.text, text).value_or("?")); };
+        const std::vector<std::pair<std::string, std::size_t>> windows{
+            {titleOf(223), InventoryWindowTexts},  {titleOf(190), PartyWindowTexts},
+            {titleOf(938), CommandsWindowTexts},   {titleOf(GuildTitleText), GuildWindowTexts},
+            {std::string(), CharacterWindowTexts}, {RavenName, RavenLabelTexts}};
+        ExpectTheSameDrawing(DrawingOf(*scene), found->second, bar->second, windows);
     }
 }
 
@@ -400,12 +637,12 @@ TEST_F(BarViewTest, TheNextPortedPieceGetsTheSameState)
         state.setUp(*scene);
         scene->mouse = state.mouse;
         Client::Tests::OriginalBarPorts zones(scene->mouse);
-        std::vector<std::pair<BarLayer, Client::Tests::LeftState>> left;
+        std::vector<std::pair<BarLayer, Client::Tests::BatchHandOff>> left;
         const BarPorts ports{.inZone = zones.Ports()->inZone,
                              .show = [&](BarLayer layer, const BarView& view)
                              {
                                  zones.Ports()->show(layer, view);
-                                 left.emplace_back(layer, Client::Tests::StateOf(scene->sprites));
+                                 left.emplace_back(layer, Client::Tests::HandOffOf(scene->sprites));
                              }};
 
         const auto drawn = Hud(*scene, &ports);
@@ -416,7 +653,7 @@ TEST_F(BarViewTest, TheNextPortedPieceGetsTheSameState)
         {
             const auto recorded = ported.find(Client::Tests::PortedLayerKey(Screen1024, state.name, layer));
             ASSERT_NE(recorded, ported.end());
-            EXPECT_EQ(leaves, recorded->second.leaves) << static_cast<int>(layer);
+            EXPECT_EQ(leaves, recorded->second.handOff) << static_cast<int>(layer);
         }
     }
 }

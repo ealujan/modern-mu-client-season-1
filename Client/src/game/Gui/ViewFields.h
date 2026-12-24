@@ -1,12 +1,14 @@
 #pragma once
 
 #include "Gui/GuiModel.h"
+#include "Render/PackedColor.h"
 
 #include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -20,11 +22,17 @@
 //   float through GuiModel::BindExact, as the original's exact places need);
 // - its Changed marks: a FieldFiller copies each field from a view and marks the ones that differ.
 // A member that is a struct is visited member by member, its names joined in camel case (life.help.shown is
-// lifeHelpShown); a std::array is visited as <name><index> (EachArrayField); a list of records is a FieldList, and
-// `each` visits one item's fields (`each(shownItem, viewItem, visit)`, the item's names as the document reads them,
-// `item.<name>`).
+// lifeHelpShown); a std::array is visited as <name><index> (ArrayFieldNames and EachArrayField); a list of records is a
+// FieldList, and `each` visits one item's fields (`each(shownItem, viewItem, visit)`, the item's names as the document
+// reads them, `item.<name>`).
 namespace Client::GameGui
 {
+// A packed color's eight hex digits, the dword (0xAABBGGRR) the documents' `colors` and `text-color` read.
+[[nodiscard]] inline std::string HexOf(Render::PackedColor color)
+{
+    return std::format("{:08x}", Render::BitsOf(color));
+}
+
 // The same value: a float by its bits, so a NaN that stays is no change.
 template <typename T> [[nodiscard]] bool SameValue(const T& a, const T& b)
 {
@@ -71,12 +79,22 @@ template <typename Item, typename EachItemField>
     return names;
 }
 
-// An array's elements, each as <name><index>.
+// The names of an array's elements, <name><index>: built once by the family, so a fill does not build them again.
+template <std::size_t Count> [[nodiscard]] std::array<std::string, Count> ArrayFieldNames(std::string_view name)
+{
+    std::array<std::string, Count> names;
+    for (std::size_t index = 0; index < Count; ++index)
+        names[index] = std::string(name) + std::to_string(index);
+    return names;
+}
+
+// An array's elements, each under its name from ArrayFieldNames.
 template <typename T, std::size_t Count, typename Visit>
-void EachArrayField(std::string_view name, std::array<T, Count>& shown, const std::array<T, Count>& view, Visit& visit)
+void EachArrayField(const std::array<std::string, Count>& names, std::array<T, Count>& shown,
+                    const std::array<T, Count>& view, Visit& visit)
 {
     for (std::size_t index = 0; index < Count; ++index)
-        visit(std::string(name) + std::to_string(index), shown[index], view[index]);
+        visit(names[index], shown[index], view[index]);
 }
 
 // Binds each field it visits to the variable the documents show.

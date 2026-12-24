@@ -9,5 +9,30 @@ mu_add_test(NAME test_season1_on_gl SOURCES test_season1_on_gl.cpp LINK_LIBS GlT
 # test_skin_files reads data/skins from the folder and from its own executable, as main carries its skins with
 # MU_SKIN_FOLDER off (cmake/EmbedSkins.cmake).
 mu_embed_skins(test_skin_files "${CMAKE_CURRENT_SOURCE_DIR}/data/skins" rota ajena)
-# The bar's ported layers recorded before its drawing was deleted (bar Task 7), which test_season1_bar reads.
-target_compile_definitions(test_season1_bar PRIVATE MU_CLIENT_BAR_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data/bar")
+# The families' recorded data (tests/data/<family>/): the bar's ported layers, recorded before its drawing was deleted
+# (bar Task 7), which test_season1_bar reads.
+target_compile_definitions(test_season1_bar PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_inventory: the inventory's ported quads (data/inventory/quads.txt), recorded before its drawing was deleted
+# (inventory Task 4).
+target_compile_definitions(test_season1_inventory PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_login: the front end's recorded quads (data/front-end/quads.txt), recorded before the login's ported drawing
+# was deleted (front end Task 4).
+target_compile_definitions(test_season1_login PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_selection: the same recorded quads, for the selection's windows (front end Task 6).
+target_compile_definitions(test_season1_selection PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_character: the character window's recorded quads (data/character/), recorded before its drawing was
+# deleted (character Task 7).
+target_compile_definitions(test_season1_character PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_party: the party's, the commands' and the duel's ported quads (data/party/quads.txt and handoff.txt),
+# recorded before their drawings were deleted (social Task 3).
+target_compile_definitions(test_season1_party PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_pet does what the party's does with the pet window's and the raven label's (data/pet).
+target_compile_definitions(test_season1_pet PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_quest does what the party's does with the quest window's (data/quest).
+target_compile_definitions(test_season1_quest PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_guild: the guild's ported quads (data/guild/quads.txt and handoff.txt), recorded before its drawing was
+# deleted (social Task 5), which test_season1_guild reads.
+target_compile_definitions(test_season1_guild PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_friends: the old windows' ported quads (data/friends/quads.txt and handoff.txt), recorded before their drawing
+# was deleted (social Task 7), which it reads.
+target_compile_definitions(test_season1_friends PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

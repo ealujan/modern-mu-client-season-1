@@ -1,4 +1,5 @@
 #include "Scenes/LoginScene.h"
+#include "FrontEnd/LoginViews.h"
 #include "Crt/CrtRandom.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/IModelLibrary.h"
@@ -44,7 +45,6 @@
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ModelBatch.h"
-#include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
@@ -52,7 +52,6 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorAppearance.h"
@@ -100,6 +99,7 @@
 #include "Effects/WizardEffects.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Kernel/WorldMap.h"
+#include "Core/Windows1252.h"
 #include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
@@ -209,10 +209,8 @@ Core::Expected<std::vector<Kernel::WorldObject>, std::string> CreateTheAddedObje
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 // glColor4f(1, 1, 1, 0.5) with the normal blend, before switching to the additive one: nothing is drawn with it.
 constexpr Render::Color HalfWhite{1.0f, 1.0f, 1.0f, 0.5f};
-// glColor3f(0.25, 0.1, 0.1), the sand's (0x3e800000 and 0x3dcccccd), and glColor3f(0.8, 0.7, 0.6), the texts'
-// (0x3f4ccccd, 0x3f333333 and 0x3f19999a). glColor3f leaves alpha at 1.
+// glColor3f(0.25, 0.1, 0.1), the sand's (0x3e800000 and 0x3dcccccd). glColor3f leaves alpha at 1.
 constexpr Render::Color SandColor{0.25f, 0.1f, 0.1f, 1.0f};
-constexpr Render::Color TextColor{0.8f, 0.7f, 0.6f, 1.0f};
 
 // A background: 0x621b60(slot, x, 25, 320, 320, 0, 0, 1, 1, 1, 1, 0).
 Render::OriginalQuad Background(std::uint16_t slot, float x)
@@ -252,10 +250,6 @@ Render::OriginalSkewedQuad SandQuad(const Sand& sand, Core::Duration frameClock)
         .dv = sand.dv};
 }
 
-// The font DAT_05763554, the text in white (DAT_006c8e5c) and the background at 0x80000000 (DAT_006c8e64).
-constexpr Render::Text::TextStyle LoginTextStyle{
-    Render::Text::FontKind::Normal,
-    Render::Text::TextColors{Render::PackedColor{0xffffffff}, Render::PackedColor{0x80000000}}};
 // Where they rest: the bottom y, and the x where the 454 ends and the 455 starts (0x14f).
 constexpr int TextBottom = 479;
 constexpr int TextSplit = 335;
@@ -452,6 +446,7 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
 
 LoginScene::~LoginScene()
 {
+    CloseTheDocuments();
     DetachTheDragonOwner();
 }
 
@@ -575,6 +570,7 @@ StageResult LoginScene::ArmTheWindows(EnterFrame& /*entry*/)
     m_options.Close();
     m_credits.Arm();
     ReleaseTheIllustrations();
+    OpenTheDocuments();
     // 0x65f300: each one at the head, in this order: the notice, the Esc one, the bar, the list, the account and the
     // credits; the options (+0x7e8), which went after the Esc one, are the panel's now.
     const std::array<Ui::NewUiWindow*, 6> uiWindows{&m_notice,     &m_escape, &m_menuBar,
@@ -1983,8 +1979,7 @@ StageResult LoginScene::EndTheScene(DrawFrame& draw)
 // 6: the texts, with the additive blend that remained (0x554000 does not change it).
 StageResult LoginScene::DrawTheTexts(DrawFrame& draw)
 {
-    draw.canvas.sprites.SetColor(TextColor);
-    DrawTexts(draw.canvas);
+    DrawTheTextsOn(draw.canvas);
     return FrameFlow::Next;
 }
 
@@ -1997,55 +1992,11 @@ StageResult LoginScene::DrawTheNotices(DrawFrame& draw)
     return FrameFlow::Next;
 }
 
-// 8: the UI (0x65fe00), each window with its image and its color, from the tail to the head: the last one opened or
-// pressed on top (Q-C84).
+// 8: the UI (0x65fe00), each window with its document, from the tail to the head: the last one opened or pressed on
+// top (Q-C84).
 StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
 {
-    Render::Frame::SceneCanvas& canvas = draw.canvas;
-    Render::SpriteBatch& sprites = canvas.sprites;
-    const Render::CanvasScope center(sprites, WindowCanvas());
-    const Core::PixelSize screen = sprites.Screen();
-    for (Ui::NewUiWindow* window : m_ui.DrawOrder())
-    {
-        if (window == &m_serverList)
-        {
-            m_serverList.Draw(sprites, canvas.text, screen);
-        }
-        else if (window == &m_menuBar)
-        {
-            m_menuBar.Draw(sprites, screen);
-        }
-        else if (window == &m_login)
-        {
-            m_login.Draw(Ui::OldWindowDrawContext{.sprites = sprites,
-                                                  .text = canvas.text,
-                                                  .dcFont = draw.hud->dcFont,
-                                                  .textColors = draw.hud->textColors,
-                                                  .arrowHeld = m_context.input != nullptr &&
-                                                               Ui::AnArrowIsDown(*m_context.input)},
-                         screen);
-        }
-        else if (window == &m_notice)
-        {
-            m_notice.Draw(sprites, canvas.text, screen);
-        }
-        else if (window == &m_escape)
-        {
-            m_escape.Draw(sprites, canvas.text, screen);
-        }
-        else if (window == &m_credits)
-        {
-            const Render::CanvasScope credits(sprites, CreditsCanvas());
-            m_credits.Draw(sprites, canvas.text, sprites.Screen());
-        }
-    }
-    // The options panel over them, under the cursor.
-    if (m_options.IsOpen())
-    {
-        canvas.flushSprites();
-        m_options.Render(canvas.gui, canvas.screen);
-        canvas.flushGui();
-    }
+    DrawTheWindowsOn(draw.canvas, *draw.hud);
     return FrameFlow::Next;
 }
 
@@ -2479,38 +2430,40 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
 }
 
 // The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one. The two rest
-// on the version's row.
-void LoginScene::DrawTexts(Render::Frame::SceneCanvas& canvas) const
+// on the version's row. The texts are measured with the batch's active canvas (the stage's default, whose magnification
+// is 1 like Center's and Left's): a grown or magnified texts canvas would need the measuring inside its scope.
+FrontEnd::LoginTextsView LoginScene::TextsView(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
 {
-    Render::Frame::ITextDrawer& text = canvas.text;
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    const Core::PixelSize center = layout.Transform(Render::Canvas::Center).area;
+    const int down = RowsDownToTheVersion(screen);
+    FrontEnd::LoginTextsView view;
+    if (m_left)
     {
-        const int down = RowsDownToTheVersion(canvas.screen);
-        const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
-        const Core::PixelSize screen = canvas.sprites.Screen();
-        if (m_left)
-        {
-            const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_left);
-            text.Draw(Render::Text::RightAlignedAt(TextSplit, extent, screen),
-                      Render::Text::BottomAlignedAt(TextBottom, extent, screen) + down, *m_left, LoginTextStyle);
-        }
-        if (m_right)
-        {
-            const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_right);
-            text.Draw(TextSplit, Render::Text::BottomAlignedAt(TextBottom, extent, screen) + down, *m_right,
-                      LoginTextStyle);
-        }
+        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_left);
+        view.left = Core::DecodeWindows1252(*m_left);
+        view.leftX = Render::Text::RightAlignedAt(TextSplit, extent, center);
+        view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
+    }
+    if (m_right)
+    {
+        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_right);
+        view.right = Core::DecodeWindows1252(*m_right);
+        view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_version)
     {
-        const Render::CanvasScope left(canvas.sprites, Render::Canvas::Left);
-        const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_version);
-        text.Draw(0, Render::Text::BottomAlignedAt(TextBottom, extent, canvas.sprites.Screen()), *m_version,
-                  LoginTextStyle);
+        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_version);
+        view.version = Core::DecodeWindows1252(*m_version);
+        view.versionTop =
+            Render::Text::BottomAlignedAt(TextBottom, extent, layout.Transform(Render::Canvas::Left).area);
     }
+    return view;
 }
 
 void LoginScene::Leave()
 {
+    CloseTheDocuments();
     m_serverList.Close();
     m_menuBar.Close();
     m_login.Close();
@@ -2585,5 +2538,10 @@ const Kernel::CharacterHead& LoginScene::Head() const
 std::optional<std::string> LoginScene::Failure() const
 {
     return m_failure;
+}
+
+LoginScene::Windows LoginScene::WindowsNow() const
+{
+    return Windows{m_ui, m_serverList, m_menuBar, m_login, m_notice, m_escape, m_credits};
 }
 } // namespace Client::Scenes
