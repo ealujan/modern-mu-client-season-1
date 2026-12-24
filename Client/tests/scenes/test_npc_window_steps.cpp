@@ -345,7 +345,8 @@ protected:
     // inventory's cross close the NPC's window with the inventory, and the others nothing.
     void ExpectTheCross(std::span<const Press> presses)
     {
-        for (std::uint8_t Client::Ui::PanelState::*const window :
+        using Window = std::uint8_t Client::Ui::PanelState::*;
+        for (const Window window :
              {&Client::Ui::PanelState::npcShop, &Client::Ui::PanelState::warehouse, &Client::Ui::PanelState::chaosBox})
         {
             for (const Press& press : presses)
