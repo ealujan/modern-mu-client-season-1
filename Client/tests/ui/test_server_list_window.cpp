@@ -4,7 +4,6 @@
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Protocol/Session/ServerList.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
@@ -13,9 +12,9 @@
 #include "Assets/SceneTextures.h"
 #include "FrontEnd/ServerListModel.h"
 #include "Ui/Widget.h"
-#include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/UiInput.h"
+#include "FrontEnd/LoginViews.h"
 
 #include <gtest/gtest.h>
 
@@ -35,7 +34,6 @@ using Client::Render::PackedColor;
 namespace
 {
 using Client::Core::PixelSize;
-using Client::FrontEnd::DescriptionBoxImages;
 using Client::FrontEnd::DescriptionHeight;
 using Client::FrontEnd::GroupServers;
 using Client::FrontEnd::LayoutServerList;
@@ -107,41 +105,6 @@ Rect Area(const UiImage& image)
     return Rect{.x = image.x, .y = image.y, .width = image.width, .height = image.height};
 }
 
-// A command groups the consecutive quads of the same texture.
-std::vector<std::uint16_t> QuadSlots(const Client::Render::SpriteBatch& batch)
-{
-    std::vector<std::uint16_t> slots;
-    for (const auto& command : batch.Commands())
-    {
-        const std::uint16_t slot = command.texture ? command.texture->value : std::uint16_t{0xffff};
-        slots.insert(slots.end(), command.vertexCount / 6, slot);
-    }
-    return slots;
-}
-
-// What the window draws in a batch of `screen`, with the tests' ITextDrawer.
-struct DrawnList
-{
-    Client::Render::SpriteBatch batch;
-    std::vector<Client::Tests::RecordedText> texts;
-};
-
-DrawnList DrawList(ServerListWindow& window, PixelSize screen = Screen640)
-{
-    DrawnList drawn;
-    drawn.batch.Begin(screen);
-    Client::Tests::RecordingTextDrawer text(drawn.batch);
-    window.Draw(drawn.batch, text, screen);
-    drawn.texts = text.texts;
-    return drawn;
-}
-
-// 380 is number 1 of group 19, at slot 10: non-PvP, in light yellow. 400 and 401 are in group 20, at slot 4, where
-// all have PvP.
-constexpr PackedColor Gray{0xffe2e2e2};
-constexpr PackedColor White{0xffffffff};
-constexpr PackedColor Yellow{0xff79ffff};
-
 // 0x6451d0: the box height is 10 times the buffer height of slot 0x19 plus 12.
 TEST(ServerListWindowTest, TheDescriptionIsTenLinesOfItsTexture)
 {
@@ -210,14 +173,10 @@ TEST(ServerListWindowTest, ShowsTheTwentyServersOfAGroup)
 
     window.Open(GroupServers(list));
     ClickOn(window, MiddleX(layout.groupButtons[0]), MiddleY(layout.groupButtons[0]), Screen1024);
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen1024);
-    Client::Tests::RecordingTextDrawer text(batch);
-    window.Draw(batch, text, Screen1024);
     std::size_t serverLabels = 0;
-    for (const auto& drawn : text.texts)
+    for (const Client::FrontEnd::ServerButtonView& server : window.View(Screen1024).servers)
     {
-        if (drawn.text.starts_with("Twenty-"))
+        if (server.button.label.starts_with("Twenty-"))
         {
             ++serverLabels;
         }
@@ -332,67 +291,14 @@ TEST(ServerListWindowTest, AGroupOfOneHasOneButton)
     const ServerListLayout layout = LayoutServerList(Screen640, Description, 1);
     ClickOn(window, MiddleX(layout.groupButtons[0]), MiddleY(layout.groupButtons[0]));
 
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
-    window.Draw(batch, text, Screen640);
-
+    const Client::FrontEnd::ServerListView view = window.View(Screen640);
     std::vector<std::string> labels;
-    for (const auto& drawn : text.texts)
-    {
-        labels.push_back(drawn.text);
-    }
+    for (const Client::Ui::ButtonView& group : view.groups)
+        labels.push_back(group.label);
+    for (const Client::FrontEnd::ServerButtonView& server : view.servers)
+        labels.push_back(server.button.label);
     // 380 is number 1 of group 19, at slot 10: non-PvP.
     EXPECT_EQ(labels, (std::vector<std::string>{"Nineteen", "Nineteen(Non-PVP) Busy"}));
-}
-
-// The batch arrives with the arena's additive blending (Q-C80): the window sets the normal one before drawing, and
-// the chosen group comes out with the checked frame.
-TEST(ServerListWindowTest, ItDrawsWithTheNormalBlend)
-{
-    const auto texts = ListTexts();
-    ServerListWindow window(LabSizes(), &texts);
-    window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}, {380, 0}}));
-    const ServerListLayout layout = LayoutServerList(Screen640, Description, 1);
-    ClickOn(window, MiddleX(layout.groupButtons[1]), MiddleY(layout.groupButtons[1]));
-
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    batch.SetBlend(Client::Render::BlendMode::Additive);
-    Client::Tests::RecordingTextDrawer text(batch);
-    window.Draw(batch, text, Screen640);
-
-    ASSERT_FALSE(batch.Commands().empty());
-    for (const auto& command : batch.Commands())
-    {
-        EXPECT_EQ(command.blend, Client::Render::BlendMode::Alpha);
-    }
-    // The box's five, the left piece and the mark (6 vertices each); then each group button, its image and its label,
-    // the server one with its label, and the bar. The second group one, checked: its top v is that of frame 3.
-    const auto vertices = batch.Vertices();
-    ASSERT_EQ(vertices.size(), 14u * 6u);
-    EXPECT_FLOAT_EQ(vertices[7u * 6u].v, 0.5f / 128.0f);
-    EXPECT_FLOAT_EQ(vertices[9u * 6u].v, (3.0f * 26.0f + 0.5f) / 128.0f);
-}
-
-// 0x6463b0: the box; per line, its column's piece, the mark and the line; the buttons with their labels, and the bars
-// at the end, after the last label.
-TEST(ServerListWindowTest, ItDrawsInTheOrderOfTheOriginal)
-{
-    auto texts =
-        Client::Tests::MakeTextTable({{1829, "Twenty"}, {552, "Nineteen"}, {562, "Free"}, {1723, "The nineteen"}});
-    ServerListWindow window(LabSizes(), &texts);
-    window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}, {380, 0}}));
-    const ServerListLayout layout = LayoutServerList(Screen640, Description, 1);
-    ClickOn(window, MiddleX(layout.groupButtons[1]), MiddleY(layout.groupButtons[1]));
-
-    const DrawnList drawn = DrawList(window);
-    constexpr std::uint16_t T = Client::Tests::TextMarkerSlot.value;
-    EXPECT_EQ(QuadSlots(drawn.batch),
-              (std::vector<std::uint16_t>{0x17, 0x18, 0x18, 0x19, 0x19, 0xf, 0xf, T, 0xc, T, 0xc, T, 0xd, T, 0xe}));
-    ASSERT_EQ(drawn.texts.size(), 4u);
-    EXPECT_EQ(drawn.texts[0].text, "The nineteen");
-    EXPECT_EQ(drawn.texts[3].text, "Nineteen(Non-PVP) Free");
 }
 
 // 0x645679..0x6456a7: the box goes at (x − (512 − 465) / 2, y + 504 − 52), 23 to the left of the window and at the
@@ -451,52 +357,6 @@ TEST(ServerListWindowTest, SomePiecesDependOnTheGroups)
     EXPECT_FALSE(twenty.markers[0] || twenty.markers[1]);
 }
 
-// 0x66a1c0, 0x66a3d0 and 0x66a4e0, at 640 × 480: the server_ex03 fill at (67, 443), 506 × 46 and repeated; the
-// server_ex01 edges, the bottom one with frame (0, 6); and the server_ex02 sides, 3 × 40, the left one repeated and
-// the right one from (3, 0), with the UVs of the height 0x6451d0 builds it with (4), stretched.
-TEST(ServerListWindowTest, TheDescriptionBoxHasFiveImages)
-{
-    const std::array<UiImage, 5> box = DescriptionBoxImages(Box640, LabSizes());
-    const auto& [fill, top, bottom, left, right] = box;
-    EXPECT_EQ(fill.slot, TextureSlot{0x17});
-    EXPECT_EQ(Area(fill), (Rect{.x = 67, .y = 443, .width = 506, .height = 46}));
-    EXPECT_TRUE(fill.resizedWidth);
-    EXPECT_TRUE(fill.resizedHeight);
-
-    EXPECT_EQ(top.slot, TextureSlot{0x18});
-    EXPECT_EQ(Area(top), (Rect{.x = 64, .y = 440, .width = 512, .height = 6}));
-    EXPECT_EQ(top.frameTop, std::nullopt);
-    EXPECT_EQ(bottom.slot, TextureSlot{0x18});
-    EXPECT_EQ(Area(bottom), (Rect{.x = 64, .y = 486, .width = 512, .height = 6}));
-    EXPECT_EQ(bottom.frameTop, 6);
-    EXPECT_EQ(bottom.frameLeft, 0);
-
-    EXPECT_EQ(left.slot, TextureSlot{0x19});
-    EXPECT_EQ(Area(left), (Rect{.x = 64, .y = 446, .width = 3, .height = 40}));
-    EXPECT_FALSE(left.resizedWidth);
-    EXPECT_TRUE(left.resizedHeight);
-    EXPECT_EQ(right.slot, TextureSlot{0x19});
-    EXPECT_EQ(Area(right), (Rect{.x = 573, .y = 446, .width = 3, .height = 40}));
-    EXPECT_EQ(right.frameLeft, 3);
-    EXPECT_EQ(right.frameTop, 0);
-    EXPECT_EQ(right.uvHeight, 4);
-    EXPECT_FALSE(right.resizedHeight);
-}
-
-// The right side's 4 is that of 0x6451d0's table (3 × 4 from (3, 0)), not the buffer's: with an 8 × 8 one the box is
-// 92 and the sides 80, and the right UVs stay on 4 rows.
-TEST(ServerListWindowTest, TheRightSideKeepsTheHeightOfItsTable)
-{
-    const auto sizes = Client::Tests::FakeTextureSizes({{0x17, {4, 4}}, {0x18, {512, 16}}, {0x19, {8, 8}}});
-    const std::array<UiImage, 5> box = DescriptionBoxImages(Rect{.x = 64, .y = 420, .width = 512, .height = 92}, sizes);
-    const UiImage& left = box[3];
-    const UiImage& right = box[4];
-    EXPECT_EQ(Area(left), (Rect{.x = 64, .y = 426, .width = 3, .height = 80}));
-    EXPECT_EQ(Area(right), (Rect{.x = 573, .y = 426, .width = 3, .height = 80}));
-    EXPECT_EQ(right.textureHeight, 8.0f);
-    EXPECT_EQ(right.uvHeight, 4);
-}
-
 // 0x645860: on choosing group k, text 1717 + k in two lines of 83 bytes; 0x6463b0 draws them at (+11, +12) and
 // (+11, +32) of the box, converted to 640 × 480, in white and with no background. A new list builds it again for the
 // group that stays chosen (+0x3138).
@@ -512,29 +372,13 @@ TEST(ServerListWindowTest, ItDrawsTheDescriptionOfTheChosenGroup)
     ClickOn(window, MiddleX(small.groupButtons[0]), MiddleY(small.groupButtons[0]));
     EXPECT_EQ(window.Description(), (std::vector<std::string>{first, second}));
 
-    const TextStyle style{FontKind::OtherFace12, TextColors{White, PackedColor{}}};
-    const DrawnList at640 = DrawList(window);
-    ASSERT_EQ(at640.texts.size(), 4u);
-    EXPECT_EQ(at640.texts[0].text, first);
-    EXPECT_EQ(at640.texts[0].x, 75);
-    EXPECT_EQ(at640.texts[0].y, 452);
-    EXPECT_EQ(at640.texts[0].style, style);
-    EXPECT_EQ(at640.texts[1].text, second);
-    EXPECT_EQ(at640.texts[1].x, 75);
-    EXPECT_EQ(at640.texts[1].y, 472);
-    EXPECT_EQ(at640.texts[1].style, style);
-
-    // At 1024 × 768 the box goes at (256, 584), and the lines, from (267, 596) converted to 640 × 480 with the ratios
-    // in float (1.6 and 1.6000001): 166, 372 and, the one at 616, 384.
-    const DrawnList at1024 = DrawList(window, Screen1024);
-    ASSERT_EQ(at1024.texts.size(), 4u);
-    EXPECT_EQ(at1024.texts[0].x, 166);
-    EXPECT_EQ(at1024.texts[0].y, 372);
-    EXPECT_EQ(at1024.texts[1].y, 384);
-
+    // What the view gives the document: the two lines, at its own box.
+    const Client::FrontEnd::ServerListView view = window.View(Screen640);
+    EXPECT_EQ(view.description, (std::vector<std::string>{first, second}));
+    EXPECT_TRUE(view.descriptionShown);
     window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}}));
     EXPECT_EQ(window.Description(), (std::vector<std::string>{first, second}));
-    EXPECT_EQ(DrawList(window).texts.size(), 4u);
+    EXPECT_EQ(window.View(Screen640).description.size(), 2u);
 }
 
 // In the original button k is slot 4 + k, and 1717 + k is that slot's description. MuRet shows the groups of every
@@ -562,76 +406,6 @@ TEST(ServerListWindowTest, TheDescriptionIsTheOneOfTheSlot)
     EXPECT_EQ(window.Description(), (std::vector<std::string>{"Slot four"}));
 }
 
-// Q-C83: with group 20 chosen (its name is text 1829), texts 565 to 567 go at (90, 104), (90, 119) and (90, 134) of
-// 640 × 480 in the last label's color: gray, a server's without the mouse over it, or white, with the mouse over it.
-// With another group they do not.
-TEST(ServerListWindowTest, TheGroupTwentyTextsTakeTheLastLabelColor)
-{
-    auto texts = Client::Tests::MakeTextTable(
-        {{1829, "Twenty"}, {552, "Nineteen"}, {562, "Free"}, {565, "One"}, {566, "Two"}, {567, "Three"}});
-    ServerListWindow window(LabSizes(), &texts);
-    window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}, {401, 20}, {380, 0}}));
-    const ServerListLayout layout = LayoutServerList(Screen640, Description, 2);
-    ClickOn(window, MiddleX(layout.groupButtons[0]), MiddleY(layout.groupButtons[0]));
-
-    // Group 20's label comes out white, with the mouse over it, and 401's, the last, gray.
-    const DrawnList gray = DrawList(window);
-    ASSERT_EQ(gray.texts.size(), 7u);
-    EXPECT_EQ(gray.texts[0].style.colors.text, White);
-    EXPECT_EQ(gray.texts[3].text, "Twenty-2 Free");
-    EXPECT_EQ(gray.texts[3].style.colors.text, Gray);
-    const std::array<std::string, 3> lines{"One", "Two", "Three"};
-    for (std::size_t k = 0; k < lines.size(); ++k)
-    {
-        const Client::Tests::RecordedText& drawn = gray.texts[4 + k];
-        EXPECT_EQ(drawn.text, lines[k]);
-        EXPECT_EQ(drawn.x, 90);
-        EXPECT_EQ(drawn.y, 104 + 15 * static_cast<int>(k));
-        EXPECT_EQ(drawn.style, (TextStyle{FontKind::OtherFace12, TextColors{Gray, PackedColor{}}}));
-    }
-
-    // With the mouse over the last one, its label and the three texts go white.
-    InputState hover;
-    Client::Tests::MoveMouse(hover, MiddleX(layout.serverButtons[1]), MiddleY(layout.serverButtons[1]));
-    window.Step(hover, Screen640);
-    const DrawnList white = DrawList(window);
-    ASSERT_EQ(white.texts.size(), 7u);
-    EXPECT_EQ(white.texts[3].style.colors.text, White);
-    EXPECT_EQ(white.texts[6].style.colors.text, White);
-
-    // Group 19 does not have them.
-    ClickOn(window, MiddleX(layout.groupButtons[1]), MiddleY(layout.groupButtons[1]));
-    const DrawnList nineteen = DrawList(window);
-    for (const auto& drawn : nineteen.texts)
-    {
-        EXPECT_NE(drawn.text, "One");
-    }
-    EXPECT_EQ(nineteen.texts.size(), 3u);
-}
-
-// 0x6463b0's strcmp compares texts: a group named like 20 (19, with text 552 equal to 1829) also has the three
-// texts, on button 1. Its server, 380, is non-PvP: the last label is light yellow, and so are the three texts
-// (Q-C83).
-TEST(ServerListWindowTest, AGroupNamedLikeTheTwentyShowsTheTextsWithItsColor)
-{
-    auto texts = Client::Tests::MakeTextTable(
-        {{1829, "Twenty"}, {552, "Twenty"}, {562, "Free"}, {565, "One"}, {566, "Two"}, {567, "Three"}});
-    ServerListWindow window(LabSizes(), &texts);
-    window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}, {380, 0}}));
-    const ServerListLayout layout = LayoutServerList(Screen640, Description, 1);
-    ClickOn(window, MiddleX(layout.groupButtons[1]), MiddleY(layout.groupButtons[1]));
-
-    const DrawnList drawn = DrawList(window);
-    ASSERT_EQ(drawn.texts.size(), 6u);
-    EXPECT_EQ(drawn.texts[2].text, "Twenty(Non-PVP) Free");
-    EXPECT_EQ(drawn.texts[2].style.colors.text, Yellow);
-    EXPECT_EQ(drawn.texts[3].text, "One");
-    for (std::size_t k = 3; k < drawn.texts.size(); ++k)
-    {
-        EXPECT_EQ(drawn.texts[k].style.colors.text, Yellow);
-    }
-}
-
 TEST(ServerListWindowTest, AClosedWindowDoesNothing)
 {
     ServerListWindow window(LabSizes(), nullptr);
@@ -639,10 +413,6 @@ TEST(ServerListWindowTest, AClosedWindowDoesNothing)
 
     EXPECT_FALSE(window.IsOpen());
     EXPECT_EQ(ClickOn(window, MiddleX(layout.groupButtons[0]), MiddleY(layout.groupButtons[0])), std::nullopt);
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
-    window.Draw(batch, text, Screen640);
-    EXPECT_TRUE(batch.Vertices().empty());
+    EXPECT_TRUE(window.View(Screen640).groups.empty());
 }
 } // namespace

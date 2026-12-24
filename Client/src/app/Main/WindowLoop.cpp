@@ -63,7 +63,8 @@ App::FrameStats RunWindowLoop(Platform::Sdl::Window& window, Render::IRenderBack
                               App::GameLoop& loop, Input::InputState& input, const App::CommandLine& commandLine,
                               Core::Log& log, const std::function<bool()>& stop,
                               const std::function<void()>& afterFrame,
-                              const std::function<void(const App::FrameStats&)>& afterStats)
+                              const std::function<void(const App::FrameStats&)>& afterStats,
+                              const Platform::Sdl::InputOffer& offer)
 {
     Platform::WindowState state;
     state.pixelSize = window.PixelSize();
@@ -77,7 +78,7 @@ App::FrameStats RunWindowLoop(Platform::Sdl::Window& window, Render::IRenderBack
     while (!commandLine.maxFrames || loop.Stats().frames < *commandLine.maxFrames)
     {
         // The mouse in framebuffer pixels (CL5.5): the login UI uses them.
-        Platform::Sdl::PumpEvents(state, input, window.Id(), window.PixelDensity());
+        Platform::Sdl::PumpEvents(state, input, window.Id(), window.PixelDensity(), offer);
         if (!state.running)
         {
             break;

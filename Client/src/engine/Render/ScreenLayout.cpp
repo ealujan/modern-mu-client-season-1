@@ -73,7 +73,12 @@ ScreenLayout::ScreenLayout(Core::PixelSize screen, float fit, int interfacePerce
 
 ScreenLayout ScreenLayout::For(Core::PixelSize screen)
 {
-    return ScreenLayout(screen, FitOf(screen), InterfaceScalePercent());
+    return For(screen, InterfaceScalePercent());
+}
+
+ScreenLayout ScreenLayout::For(Core::PixelSize screen, int interfacePercent)
+{
+    return ScreenLayout(screen, FitOf(screen), interfacePercent);
 }
 
 CanvasTransform ScreenLayout::Transform(Canvas canvas) const

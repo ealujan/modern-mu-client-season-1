@@ -1,0 +1,66 @@
+<rml>
+<head>
+    <link type="text/rcss" href="grupo.rcss"/>
+</head>
+<body data-model="commands">
+<!-- 18. 0x40a650, from the window's corner. -->
+<div id="window" mu-zone="commands">
+    <!-- 0x5ee220: the two backgrounds. -->
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+    <mu-text id="title" font="bold" text-color="ffffffff" background="ff141414" box="120" mode="alpha"
+             data-attr-text="title"/>
+    <!-- 0x40a6f9: the eleven buttons, Message_box 100 × 25 every 28; the chosen one's grey. The items read `item` one
+         element below their data-for. -->
+    <div data-for="item : commands">
+        <div class="cmd-row" data-style-top="(item.command * 28 + 53) + 'dp'">
+            <mu-img class="button" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"
+                    data-attr-kind="item.chosen ? 'elegido' : 'normal'"/>
+        </div>
+    </div>
+    <!-- 0x40a78e: the close button, with its help over it. -->
+    <mu-img id="close" src="Data/Interface/exit_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+    <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+    <!-- 0x40a89f..0x40aa56: the names, centered in the button and in the bold font and the colour of their kind with the
+         command chosen or under the mouse, and the checkbox at their left, with its mark for the chosen one. -->
+    <div data-for="item : commands">
+        <div class="cmd-row" data-style-top="(item.command * 28 + 53) + 'dp'">
+            <mu-text class="name" mode="alpha" text-color="ffffffff" background="00141414" align="center"
+                     data-attr-text="item.text" data-attr-kind="item.kind"
+                     data-attr-font="item.kind == 'normal' ? 'normal' : 'bold'"/>
+            <mu-rect class="box box-top" mode="opaque"/>
+            <mu-rect class="box box-bottom" mode="opaque"/>
+            <mu-rect class="box box-left" mode="opaque"/>
+            <mu-rect class="box box-right" mode="opaque"/>
+            <mu-img class="check" data-if="item.checked" src="Data/Interface/win_check.tga" mode="alpha"
+                    uv="0 0 0.625 0.625"/>
+        </div>
+    </div>
+    <!-- Where the game clicks and picks: each button (108 × 20, the art is 100 × 25 inside it) and the close button. -->
+    <div data-for="item : commands">
+        <div class="zone-row" data-style-top="(item.command * 28 + 53) + 'dp'">
+            <div class="button-zone" mu-zone="command" data-attr-mu-zone-index="item.command"></div>
+        </div>
+    </div>
+    <div id="close-zone" mu-zone="close"></div>
+</div>
+<!-- 0x40aa80: the card at the mouse (128 × 32, where the view puts it) with the chosen player's name over the window's
+     title box and next to the mouse; the name next to the mouse is white, or red if the command is not ready. -->
+<div class="card" data-if="cardShown" data-style-left="cardLeft + 'dp'" data-style-top="cardTop + 'dp'">
+    <mu-img id="card-back" src="Data/Interface/CursorID_Wnd.jpg" mode="alpha" uv="0 0 1 1"/>
+</div>
+<div id="chosen" data-if="cardShown">
+    <mu-text id="chosen-name" font="bigbold" text-color="ff67bfdf" background="00141414" box="120" mode="alpha"
+             data-attr-text="chosenName"/>
+</div>
+<div class="card" data-if="cardShown" data-style-left="cardLeft + 'dp'" data-style-top="cardTop + 'dp'">
+    <mu-text id="card-name" font="bigbold" text-color="ffffffff" background="00141414" align="center" mode="alpha"
+             data-attr-text="cardName" data-attr-kind="cardKind"/>
+</div>
+<!-- 0x40ac60: the chosen command's notice, in black, centered. -->
+<div id="notice-box" data-if="noticeShown">
+    <mu-text id="notice" font="bold" text-color="ffffffff" background="00000000" align="center" mode="alpha"
+             tint="0 0 0 1" data-attr-text="notice"/>
+</div>
+</body>
+</rml>

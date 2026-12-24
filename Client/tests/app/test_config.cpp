@@ -156,7 +156,7 @@ TEST(ConfigTest, ReadsTheVolumes)
     EXPECT_EQ(config.Value().volumes.interfaceSounds, 100);
 }
 
-TEST(ConfigTest, RejectsAVolumeOutOfRange)
+TEST(ConfigTest, RejectsAVolumePercentOutOfRange)
 {
     for (const std::string_view volume : {"101", "256", "99999999999"})
     {
@@ -1094,6 +1094,58 @@ TEST(ConfigTest, TheCommandLineInterfaceScaleWins)
     const auto resolved = Resolve(exeFolder.Path(), commandLine);
     ASSERT_TRUE(resolved.HasValue()) << resolved.Error();
     EXPECT_EQ(resolved.Value().interfaceScale, 90);
+}
+
+// [Audio] Volume and [Video] ItemGlow, which the options panel saves: without them the game starts as the original,
+// with the volume at 5 (0x7d3a118 when the registry has none) and the glow at 4 (0x6c9dcc).
+TEST(ConfigTest, TheVolumeDefaultsTo5)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().volume, 5);
+}
+
+TEST(ConfigTest, TheItemGlowDefaultsTo4)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().itemGlow, 4);
+}
+
+TEST(ConfigTest, ReadsTheVolume)
+{
+    for (const int volume : {0, 7, 9})
+    {
+        const auto config = ParseConfig("[Audio]\nVolume = " + std::to_string(volume) + "\n");
+        ASSERT_TRUE(config.HasValue()) << volume;
+        EXPECT_EQ(config.Value().volume, volume);
+    }
+}
+
+TEST(ConfigTest, ReadsTheItemGlow)
+{
+    for (const int glow : {0, 2, 4})
+    {
+        const auto config = ParseConfig("[Video]\nItemGlow = " + std::to_string(glow) + "\n");
+        ASSERT_TRUE(config.HasValue()) << glow;
+        EXPECT_EQ(config.Value().itemGlow, glow);
+    }
+}
+
+TEST(ConfigTest, RejectsAVolumeOutOfRange)
+{
+    for (const std::string_view volume : {"10", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Audio]\nVolume = " + std::string(volume) + "\n").message, "[Audio] Volume: va de 0 a 9")
+            << volume;
+    }
+    EXPECT_EQ(ErrorOf("[Audio]\nVolume = -1\n").message, "[Audio] Volume: tiene que ser un número");
+}
+
+TEST(ConfigTest, RejectsAnItemGlowOutOfRange)
+{
+    EXPECT_EQ(ErrorOf("[Video]\nItemGlow = 5\n").message, "[Video] ItemGlow: va de 0 a 4");
+    EXPECT_EQ(ErrorOf("[Video]\nItemGlow = alto\n").message, "[Video] ItemGlow: tiene que ser un número");
 }
 
 // Like MuMain's FpsCap: with VSync the swap already paces to the refresh.

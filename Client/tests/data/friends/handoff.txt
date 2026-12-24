@@ -1,0 +1,769 @@
+# social Task 7, Step 1: the batch's state after each case of quads.txt, as the ported drawing left it.
+layer 1024x768 box-modal-question windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 box-modal-question windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 box-modal-notice windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 box-modal-notice windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 box-question-hover windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 box-question-hover windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 box-notice-pressed windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 box-notice-pressed windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-12 windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-12 windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-12-checked-hover-tab windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-12-checked-hover-tab windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-2 windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-2 windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-0 windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-0 windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-12-scrolled-keys windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-12-scrolled-keys windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-12-mouse-over-name windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-12-mouse-over-name windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-dragged windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-dragged windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-resized windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-resized windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-behind-a-box windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-behind-a-box windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-windows-tab windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-windows-tab windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-letters-tab windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-letters-tab windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-letters-sorted-hover windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-letters-sorted-hover windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 friends-and-a-chat windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 friends-and-a-chat windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 add-box-typed windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 add-box-typed windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 add-box-hover-ok windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 add-box-hover-ok windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 add-box-pressed-cancel windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 add-box-pressed-cancel windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 chat-two-members windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 chat-two-members windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 chat-invites windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 chat-invites windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 chat-three windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 chat-three windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 chats-two windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 chats-two windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-read windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-read windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-read windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-read windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-read-hover windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-read-hover windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-read-hover windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-read-hover windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-read-pressed-new windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-read-pressed-new windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-read-pressed-new windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-read-pressed-new windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-read-dragged windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-read-dragged windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-read-dragged windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-read-dragged windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-read-under-a-chat windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-read-under-a-chat windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-read-under-a-chat windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-read-under-a-chat windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-write windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-write windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-write windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-write windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-write-scrolled windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-write-scrolled windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-write-scrolled windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-write-scrolled windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-write-hover windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-write-hover windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-write-hover windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-write-hover windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-write-dragged windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letter-write-dragged windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-write-dragged windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letter-write-dragged windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letters-and-tab windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 letters-and-tab windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 letters-and-tab windows part 2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letters-and-tab windows part 0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 letters-and-tab windows part 1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1920x1080 letters-and-tab windows part 2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 window-list-three-chats windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 window-list-three-chats windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 window-list-hidden windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 window-list-hidden windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 window-list-minimized-one windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 window-list-minimized-one windows
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 icons-plain-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-plain-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-plain-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-unread-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-unread-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-new-letter-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-new-letter-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-waiting-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-waiting-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-waiting-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-waiting-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-00 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-01 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-02 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-03 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-04 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-05 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-06 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-07 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-08 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-09 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-10 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-11 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-12 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-13 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-14 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-15 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-16 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-17 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-18 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-19 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-20 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-21 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-22 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 icons-friends-open-new-letter-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 icons-friends-open-new-letter-23 icons
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
