@@ -152,8 +152,9 @@ void PushTheLines(ChatLogState& log, ChatEntry entry, const std::vector<std::str
     }
 }
 
-// The last space at an index in [1, count] of `rest` with a letter before it: where the line ends, so that no line is
-// left without letters. None, if there is no such space.
+// The last space at an index in [1, count] of `rest` with a letter before it: where the line ends. A space with only
+// spaces before it is no cut, though spaces at a message's end can still make a row, as in the original. None, if there
+// is no such space.
 std::optional<std::size_t> LastSpaceThatFits(std::string_view rest, std::size_t count)
 {
     const std::size_t firstLetter = rest.find_first_not_of(' ');
