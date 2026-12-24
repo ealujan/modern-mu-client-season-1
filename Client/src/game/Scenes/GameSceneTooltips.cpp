@@ -19,7 +19,7 @@ namespace Client::Scenes
 namespace
 {
 // The documents a caller of 0x5af090 has moved to. Each family's lane adds its own; with none, the port takes no box.
-constexpr std::array<GameGui::TooltipDocument, 0> ShownTooltips{};
+constexpr std::array<GameGui::TooltipDocument, 1> ShownTooltips{GameGui::TooltipDocument::Item};
 
 Ui::TooltipPorts TooltipPortsOf(GameFrame& frame, GameGui::TooltipWindows& windows)
 {
