@@ -567,18 +567,6 @@ inline std::vector<TooltipState> SetStates()
     };
 }
 
-// The stage as real frames can reach it (Task 2's review): the bold font in the DC, which measures the top of a skill's
-// and an order's box, or the last tooltip's bolds in the lines, which the rows no builder writes keep.
-inline void EnterInBold(TooltipScene& scene)
-{
-    scene.world.Hud().dcFont = Render::Text::FontKind::Bold;
-}
-
-inline void LeaveOldBolds(TooltipScene& scene)
-{
-    scene.world.Hud().tooltip.bold.fill(1);
-}
-
 // The state of `name` with `before` done after its own preparation.
 inline TooltipState Entering(std::string_view name, const TooltipState& state,
                              const std::function<void(TooltipScene&)>& before, std::string_view sameAs = {})
