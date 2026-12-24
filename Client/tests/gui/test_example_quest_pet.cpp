@@ -869,8 +869,26 @@ bool IsGrey(const Data::Textures::Texture& picture)
     return true;
 }
 
-// The horse's tab has the horse and the raven's the raven, in their own colors; without the pet, the same one is grey
-// and faint. None is stretched, nor under a text.
+// A silhouette as the ones of the inventory's empty boxes: most of its solid part is of one dark tone, which is the
+// darkest, and its edge is much lighter.
+bool IsFlatWithALighterEdge(const Data::Textures::Texture& picture)
+{
+    std::vector<int> solid;
+    for (std::size_t pixel = 0; pixel < picture.pixels.size(); pixel += Channels)
+    {
+        if (picture.pixels[pixel + Alpha] == Most)
+            solid.push_back(picture.pixels[pixel]);
+    }
+    if (solid.empty())
+        return false;
+    const auto [dark, light] = std::ranges::minmax(solid);
+    const auto darkOnes = static_cast<std::size_t>(std::ranges::count(solid, dark));
+    constexpr int MuchLighter = 60;
+    return darkOnes * 2 > solid.size() && light - dark > MuchLighter;
+}
+
+// The horse's tab has the horse and the raven's the raven, in their own colors; without the pet, its flat outline,
+// tinted as what an empty box of the inventory waits for. None is stretched, nor under a text.
 TEST_F(ExampleQuestPetTest, ThePortraitIsTheTabsPet)
 {
     struct Portrait
@@ -910,11 +928,11 @@ TEST_F(ExampleQuestPetTest, ThePortraitIsTheTabsPet)
 
         const Data::Textures::Texture picture = PictureOf(file);
         EXPECT_EQ(IsGrey(picture), missing);
+        EXPECT_EQ(IsFlatWithALighterEdge(picture), missing);
         if (missing)
-            EXPECT_LT(portrait.color.a, 0.5f);
+            EXPECT_NEAR(portrait.color.a, static_cast<float>(0xb0) / static_cast<float>(Most), 0.01f);
         else
             EXPECT_EQ(portrait.color, glm::vec4(1.0f));
-        EXPECT_GT(portrait.color.a, 0.25f);
         EXPECT_NEAR(portrait.box.Width(), static_cast<float>(picture.width) / PixelsAUnit, HalfAPixel);
         EXPECT_NEAR(portrait.box.Height(), static_cast<float>(picture.height) / PixelsAUnit, HalfAPixel);
         const Box window = BoxOf(m_pet.window);

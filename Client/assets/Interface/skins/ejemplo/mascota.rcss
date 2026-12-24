@@ -109,10 +109,10 @@ div, img, mu-img {
 #orden-2 { top: 335dp; }
 #orden-3 { top: 376dp; }
 
-/* No pet: its portrait in grey, faint as what an empty box of the inventory waits for. */
+/* No pet: its flat outline, tinted as what an empty box of the inventory waits for. */
 #hueco { left: 11dp; top: 51dp; width: 168dp; height: 370dp; decorator: ninepatch(pozo, pozo-medio); }
-#falta-caballo { left: 30dp; top: 78dp; width: 108dp; height: 116dp; image-color: #b9a67c59; }
-#falta-cuervo { left: 9dp; top: 128dp; width: 150dp; height: 64dp; image-color: #b9a67c59; }
+#falta-caballo { left: 30dp; top: 78dp; width: 108dp; height: 116dp; image-color: #6b5f42b0; }
+#falta-cuervo { left: 9dp; top: 128dp; width: 150dp; height: 64dp; image-color: #6b5f42b0; }
 #falta { display: block; position: absolute; left: 10dp; top: 206dp; width: 148dp; line-height: 12dp; font-size: 8.6dp; font-weight: bold; text-align: center; color: #a9a291; }
 
 /* The character window's button: the right one of the two in its foot, from 97 of its corner (450, 0). */

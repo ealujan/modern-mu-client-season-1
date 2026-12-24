@@ -1,6 +1,6 @@
 'use strict';
 // node retratos-mascota.js DATA_DIR THREE_DIR OUT_DIR: the portraits of the example skin's pet window (mascota.rcss),
-// the game's own Dark Horse and Dark Raven, at 4 px a dp, and the grey ones that show when the pet is missing.
+// the game's own Dark Horse and Dark Raven, at 4 px a dp, and their flat outlines that show when the pet is missing.
 // DATA_DIR is Client/assets/Data and THREE_DIR the folder with nicegui's three.js bundle (nicegui/elements/scene/dist);
 // `mutools` comes from `pip install Client/tools/mutools[web,gltf]`. Copy OUT_DIR's PNGs to the skin.
 const { execFileSync } = require('child_process');
@@ -19,14 +19,14 @@ const portraits = [
     lights: [['#fff1dc', 4.6, -35, 40], ['#ffdca6', 2.6, 150, 40], ['#ffffff', 0.8, 45, 5]],
     chrome: 12, // the mesh over which the client adds Chrome01, in gold (DrawDarkHorse)
     dark: 0.4,
-    pictures: [{ name: 'mascota-caballo', size: [140, 150] }, { name: 'mascota-sin-caballo', size: [108, 116], grey: true }],
+    pictures: [{ name: 'mascota-caballo', size: [140, 150] }, { name: 'mascota-sin-caballo', size: [108, 116], flat: true }],
   },
   {
     model: 'darkspirit', action: 0, at: 0, side: 30, up: 41, lens: 32, sky: ['#e2e8ff', '#767c98', 8],
     lights: [['#eaf0ff', 8.5, -35, 45], ['#ffeed2', 3.5, 160, 35], ['#dfe6ff', 3, 45, 5]],
     meshes: [2, 3], // the only ones that the client draws (DrawDarkSpirit)
     dark: 0,
-    pictures: [{ name: 'mascota-cuervo', size: [150, 64] }, { name: 'mascota-sin-cuervo', size: [150, 64], grey: true }],
+    pictures: [{ name: 'mascota-cuervo', size: [150, 64] }, { name: 'mascota-sin-cuervo', size: [150, 64], flat: true }],
   },
 ];
 
@@ -104,11 +104,37 @@ async function draw(portrait) {
   });
   const width = seen.right - seen.left, height = seen.bottom - seen.top;
 
-  return portrait.pictures.map(({ name, size, grey }) => {
+  // As the outlines of the inventory's empty boxes: the shape in one dark tone, with a lighter edge (the mockup tints it).
+  // A pixel is of the edge as far as its alpha is over the least alpha around it.
+  const outline = (picture, w, h) => {
+    const pixels = picture.getImageData(0, 0, w, h);
+    const alpha = pixels.data.filter((value, index) => index % 4 === 3);
+    for (let at = 0; at < alpha.length; at++) {
+      const x = at % w, y = Math.floor(at / w);
+      let inner = 255;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const inside = x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < h;
+          inner = Math.min(inner, inside ? alpha[at + dy * w + dx] : 0);
+        }
+      }
+      const tone = Math.round(255 * Math.min(1, 0.42 + 0.58 * ((alpha[at] - inner) / 255)) / 4) * 4;
+      pixels.data.fill(tone, at * 4, at * 4 + 3);
+    }
+    picture.putImageData(pixels, 0, 0);
+  };
+
+  return portrait.pictures.map(({ name, size, flat }) => {
     const [w, h] = size.map((dp) => dp * 4);
-    const scale = Math.min(w / width, h / height);
+    // An outline's edge needs a clear pixel around it.
+    const inset = flat ? 4 : 0;
+    const scale = Math.min((w - 2 * inset) / width, (h - 2 * inset) / height);
     const picture = canvas(w, h);
     picture.drawImage(whole.canvas, seen.left, seen.top, width, height, (w - width * scale) / 2, (h - height * scale) / 2, width * scale, height * scale);
+    if (flat) {
+      outline(picture, w, h);
+      return { name, trimmed: width / height, png: picture.canvas.toDataURL('image/png').split(',')[1] };
+    }
     // Darker toward the feet, as the well is.
     const shade = picture.createLinearGradient(0, h * 0.45, 0, h);
     shade.addColorStop(0, 'transparent');
@@ -120,8 +146,7 @@ async function draw(portrait) {
     const pixels = picture.getImageData(0, 0, w, h);
     for (let at = 0; at < pixels.data.length; at += 4) {
       const [red, green, blue] = pixels.data.subarray(at, at + 3);
-      const light = 255 * ((0.299 * red + 0.587 * green + 0.114 * blue) / 255) ** 0.7;
-      [red, green, blue].forEach((value, part) => { pixels.data[at + part] = Math.round((grey ? light : value) / 4) * 4; });
+      [red, green, blue].forEach((value, part) => { pixels.data[at + part] = Math.round(value / 4) * 4; });
     }
     picture.putImageData(pixels, 0, 0);
     return { name, trimmed: width / height, png: picture.canvas.toDataURL('image/png').split(',')[1] };

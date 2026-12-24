@@ -3,6 +3,7 @@
 Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
 (`amigos.rcss`), el inventario (`inventario.rcss`) y las ventanas del personaje (`personaje.rcss`), de misiones
 (`misiones.rcss`) y de mascota (`mascota.rcss`). Las demás ventanas salen de season1.
+Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
 
@@ -24,5 +25,6 @@ Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventari
 es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.
 Los retratos de la mascota tampoco son dibujos: son el Caballo Oscuro y el Cuervo Oscuro del juego
 (`Data/skill/DarkHorse.bmd` y `darkspirit.bmd`), con sus texturas. `mascota-caballo.png` y `mascota-cuervo.png` van en
-color; `mascota-sin-caballo.png` y `mascota-sin-cuervo.png`, en gris, para cuando falta la mascota. Los cuatro salen de
+color; `mascota-sin-caballo.png` y `mascota-sin-cuervo.png` son su silueta, como las de las cajas vacías, para cuando falta la
+mascota. Los cuatro salen de
 `docs/superpowers/mockups/skin-ejemplo/retratos-mascota.js`, que dice al principio cómo volver a hacerlos.
