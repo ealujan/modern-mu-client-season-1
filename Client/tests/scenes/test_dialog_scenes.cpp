@@ -1031,6 +1031,11 @@ protected:
         if (DrawnByADocument(harness, *found))
         {
             EXPECT_TRUE(real.empty()) << "the ported dialog is drawn beside its document";
+            // Both sides empty would compare equal: only /move has no art.
+            if (found->piece != DialogPiece::Move)
+            {
+                ASSERT_FALSE(artVertices.empty()) << "nothing was recorded";
+            }
             ExpectTheSameArtInTheDocuments(with, without, artVertices);
         }
         else if (found->piece != DialogPiece::Item)

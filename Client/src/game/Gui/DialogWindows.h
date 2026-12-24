@@ -9,6 +9,7 @@
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/MoveFields.h"
+#include "Hud/MoveWindowView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Ui/Widget.h"
@@ -29,11 +30,8 @@
 // mix, with its bundle list), bound to one model "dialogs" that holds a Ui::DialogView. dialogo-paneles.rml (the
 // panels' dialog, model "panels") and mover.rml (the /move window, model "move") are shown at their own points, each on
 // its own model, so that two shown in one frame do not write each other's rows again.
-// The documents take no input: the game keeps every press, on the boxes of the documents' zones.
-namespace Client::Hud
-{
-struct MoveWindowView;
-} // namespace Client::Hud
+// The documents take no input: the game keeps every press, the dialogs' on the boxes of their documents' zones; the
+// panels' and /move's documents have no zones.
 
 namespace Client::GameGui
 {

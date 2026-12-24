@@ -1,8 +1,9 @@
 /*
  * season1's dialogs (dialogo-menu.rml, the Esc menu; dialogo-aviso.rml, the notices; dialogo-caja.rml, the message
- * boxes; dialogo-pregunta.rml, the questions), drawn at the dialogs' point of the
- * frame on the Hud canvas: one dp is a reference unit, and every place and size is the ported drawing's own number. The
- * documents take no input: the game keeps every press.
+ * boxes; dialogo-pregunta.rml, the questions; dialogo-mezcla.rml, the chaos box mode and the jewel mix), drawn at the
+ * dialogs' point of the frame on the Hud canvas, and dialogo-paneles.rml, the panels' dialog, drawn at its own point of
+ * the frame: one dp is a reference unit, and every place and size is the ported drawing's own number. The documents
+ * take no input: the game keeps every press.
  *
  * The kinds are words the model gives (contracts.md lists them). A button's `state` is `normal` or `encima` (the mouse
  * over it). In the menu and the notices a text's kind is `normal` (white) or `rojo`: its colour is baked into its
