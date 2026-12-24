@@ -80,6 +80,7 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `dialogs` | `dialogo-menu`, `dialogo-aviso`, `dialogo-caja`, `dialogo-pregunta`, `dialogo-mezcla` | el menú de Esc, los avisos, las preguntas y las mezclas |
 | `panels` | `dialogo-paneles` | el diálogo sobre los paneles del clan, el castillo y el comercio |
 | `move` | `mover` | la ventana de `/move` |
+| `itemTooltip`, `skillTooltip`, `setTooltip`, `helps` | `ayuda-objeto`, `ayuda-habilidad`, `ayuda-conjunto`, `ayudas` | los carteles de objetos, habilidades y conjuntos, y las ayudas: una familia cada uno, en ese orden. El juego todavía no los usa |
 | `login`, `servers`, `loginBar`, `credits`, `menu`, `notice`, `loginTexts` | `entrada`, `servidores`, `barra-entrada`, `creditos`, `menu`, `aviso`, `entrada-textos` | la pantalla de entrada: una familia cada uno, en ese orden |
 | `selection`, `createBase`, `create`, `balloons` | `seleccion`, `crear-fondo`, `crear`, `globos-seleccion` | la elección de personaje: una familia cada uno, en ese orden |
 | `loading`, `worldLoading` | `cargando`, `cargando-mundo` | las pantallas de carga: una familia cada uno, en ese orden |
