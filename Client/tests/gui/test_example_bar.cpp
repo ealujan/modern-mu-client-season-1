@@ -326,8 +326,10 @@ TEST_F(ExampleBarTest, TheExampleTakesEdgeValuesWithoutWarnings)
     const auto windows = documents.OpenWindows<BarWindows>();
     ASSERT_NE(windows, nullptr);
     DrawTheBar(documents, *windows, AtTheEdges(m_view), Xga);
-    using Member = Hud::BarHelp Hud::BarView::*;
-    for (const Member help :
+    // Each type has a name: MSVC does not read them written in the for.
+    using Help = Hud::BarHelp Hud::BarView::*;
+    using Orb = Hud::BarOrb Hud::BarView::*;
+    for (const Help help :
          {&Hud::BarView::experienceHelp, &Hud::BarView::agHelp, &Hud::BarView::partyHelp, &Hud::BarView::characterHelp,
           &Hud::BarView::inventoryHelp, &Hud::BarView::commandsHelp, &Hud::BarView::guildHelp})
     {
@@ -335,7 +337,7 @@ TEST_F(ExampleBarTest, TheExampleTakesEdgeValuesWithoutWarnings)
         view.*help = {.shown = true, .text = "Exp : 4294967295/4294967295"};
         DrawTheBar(documents, *windows, view, Xga);
     }
-    for (Hud::BarOrb Hud::BarView::*orb : {&Hud::BarView::life, &Hud::BarView::mana})
+    for (const Orb orb : {&Hud::BarView::life, &Hud::BarView::mana})
     {
         Hud::BarView view = AtTheEdges(m_view);
         (view.*orb).help = {.shown = true, .text = "Vida: 0/0"};

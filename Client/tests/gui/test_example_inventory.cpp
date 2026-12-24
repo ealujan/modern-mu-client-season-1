@@ -486,10 +486,13 @@ float ContrastOf(glm::vec3 one, glm::vec3 other)
 // One of the two buttons at the foot: its place and the view's fields that say its state.
 struct ButtonFields
 {
+    using Flag = bool Hud::InventoryView::*;
+    using Help = Hud::InventoryHelp Hud::InventoryView::*;
+
     LayoutBox zone;
-    bool Hud::InventoryView::*shown = nullptr;
-    Hud::InventoryHelp Hud::InventoryView::*help = nullptr;
-    bool Hud::InventoryView::*on = nullptr;
+    Flag shown = nullptr;
+    Help help = nullptr;
+    Flag on = nullptr;
 };
 
 // The word over the light of a button that is on: WCAG's enhanced contrast, 7 to 1, against the light's middle.
