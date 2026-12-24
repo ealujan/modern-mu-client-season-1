@@ -6,6 +6,20 @@
 #include "Camera/GameCamera.h"
 #include "Core/PixelSize.h"
 #include "Guild/GuildMarks.h"
+#include "Hud/BarView.h"
+#include "Gui/BarWindows.h"
+#include "Gui/CommandsWindows.h"
+#include "Gui/DuelWindows.h"
+#include "Gui/CharacterWindows.h"
+#include "Gui/InventoryWindows.h"
+#include "Gui/OptionsPanelWindow.h"
+#include "Gui/OptionsTarget.h"
+#include "Gui/GuildWindows.h"
+#include "Gui/OldWindowDocuments.h"
+#include "Guild/GuildView.h"
+#include "Gui/PartyWindows.h"
+#include "Gui/PetWindows.h"
+#include "Gui/QuestWindows.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/JointPace.h"
 #include "Maps/MapId.h"
@@ -29,6 +43,7 @@
 #include "Render/ReferenceScreen.h"
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -112,5 +127,33 @@ struct GameFrame
     // What one draw stage leaves for the next: the trapezoid (0x5fbb00) and the world pass (0x620db0).
     Terrain::TerrainPolygon drawPolygon;
     Render::Pass3D drawPass;
+    // The options panel the Esc menu opens in place of dialog 0x93, and what it changes, which outlives its window.
+    std::unique_ptr<GameGui::OptionsTarget> optionsTarget;
+    GameGui::OptionsPanelWindow options;
+    // The bar's documents from Enter to Leave, with a GUI host, and the HUD's ports on them (BarPortsOf).
+    std::unique_ptr<GameGui::BarWindows> bar;
+    Hud::BarPorts barPorts;
+    // The character window's document from Enter to Leave, with a GUI host; its port is RuntimeStates::characterPorts.
+    std::unique_ptr<GameGui::CharacterWindows> character;
+    // The pet window's and the raven label's documents from Enter to Leave, with a GUI host; their port is
+    // PetWindowState::ports.
+    std::unique_ptr<GameGui::PetWindows> pet;
+    // The quest window's document from Enter to Leave, with a GUI host; its port is QuestState::ports.
+    std::unique_ptr<GameGui::QuestWindows> quests;
+    // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
+    std::unique_ptr<GameGui::InventoryWindows> inventory;
+    // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are
+    // PartyWindowState::ports, RuntimeStates::commandsPorts and SocialState::duelPorts.
+    std::unique_ptr<GameGui::PartyWindows> party;
+    std::unique_ptr<GameGui::CommandsWindows> commands;
+    std::unique_ptr<GameGui::DuelWindows> duel;
+    // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.
+    std::unique_ptr<GameGui::GuildWindows> guild;
+    Guild::GuildPorts guildPorts;
+    // The old windows' documents from Enter to Leave, with a GUI host: the stage "old windows" shows each window in
+    // its turn.
+    std::unique_ptr<GameGui::OldWindowDocuments> oldWindows;
+    // The step's Enter kept a new screen in the options' question: the chat does not read it.
+    bool enterTaken = false;
 };
 } // namespace Client::Scenes

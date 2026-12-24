@@ -1,4 +1,5 @@
 #include "Party/GamePartyWindow.h"
+#include "Party/PartyView.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -15,7 +16,6 @@
 #include "Protocol/Actors/Viewport.h"
 #include "Models/Cloth.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Kernel/GameProjection.h"
@@ -65,15 +65,12 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::ActorState;
 using Client::Render::BlendMode;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
 using Client::Tables::PlayerSkeletonModel;
 using Client::Tests::ViewportPlayerRecord;
 
 constexpr std::uint32_t Seed = 0x5eed;
 constexpr std::uint16_t HeroKey = 33;
-constexpr int NoTexture = -1;
-constexpr int Marker = -2;
 
 std::uint8_t Byte(int value)
 {
@@ -140,44 +137,6 @@ Client::Kernel::GameProjection TestProjection()
         .centerY = 240,
         .screenWidth = 640,
         .screenHeight = 480};
-}
-
-struct DrawnQuad
-{
-    int slot = NoTexture;
-    BlendMode blend = BlendMode::Alpha;
-    Color color{};
-    float x = 0.0f;
-    float y = 0.0f;
-    float width = 0.0f;
-    float height = 0.0f;
-};
-
-std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        int slot = NoTexture;
-        if (command.texture == Client::Tests::TextMarkerSlot)
-            slot = Marker;
-        else if (command.texture)
-            slot = command.texture->value;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const auto& first = vertices[command.firstVertex + quad * 6];
-            const auto& third = vertices[command.firstVertex + quad * 6 + 2];
-            quads.push_back(DrawnQuad{.slot = slot,
-                                      .blend = command.blend,
-                                      .color = first.color,
-                                      .x = first.x,
-                                      .y = 480.0f - first.y,
-                                      .width = third.x - first.x,
-                                      .height = first.y - third.y});
-        }
-    }
-    return quads;
 }
 
 class PartyLifeTest : public Client::Tests::GoldenDataTest, public ::testing::WithParamInterface<std::uint8_t>
@@ -281,9 +240,16 @@ protected:
                                            .sprites = m_sprites,
                                            .text = m_text,
                                            .mouse = m_mouse};
-        return Client::Party::DrawThePartyLife(context);
+        m_view.reset();
+        return Client::Party::DrawThePartyLife(context, &m_ports);
     }
 
+    // The bars hand their view to the documents' port, which here keeps it (the documents' drawing is season1's, tested
+    // in test_season1_party against the recorded quads).
+    std::optional<Client::Party::PartyView> m_view;
+    Client::Party::PartyPorts m_ports{.place = {},
+                                      .show = [this](Client::Party::PartyLayer, const Client::Party::PartyView& view)
+                                      { m_view = view; }};
     std::unique_ptr<Game> game;
     CrtRandom m_random{Seed};
     std::optional<Client::Audio::SoundId> m_sound{};
@@ -309,28 +275,22 @@ TEST_P(PartyLifeTest, TheMembersInTheViewportShowTheirLifeOverTheirHeads)
     ASSERT_TRUE(DrawTheLife().HasValue());
     EXPECT_EQ(m_random.State(), before.State());
 
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    // Zorzal (7 tenths) and Brezal (10 of 0xa): shadow, border, background and the tenths.
-    ASSERT_EQ(quads.size(), (3U + 7U) + (3U + 10U));
+    // Zorzal (7 tenths) and Brezal (10 of 0xa), one bar each over their heads.
+    ASSERT_TRUE(m_view.has_value());
+    ASSERT_TRUE(m_view->lifeShown);
+    ASSERT_EQ(m_view->life.size(), 2U);
     const ActorState& zorzal = game->world.Actors()[2];
     const auto above = Client::Kernel::ProjectGamePoint(
         TestProjection(), {zorzal.position.x, zorzal.position.y, zorzal.boundsTop + zorzal.position.z + 100.0f});
     ASSERT_TRUE(above.HasValue());
-    const auto x = static_cast<float>(above.Value().x - 19);
-    const auto y = static_cast<float>(above.Value().y);
-    EXPECT_EQ(quads[0].blend, BlendMode::Alpha);
-    EXPECT_EQ(quads[0].color, (Color{0.0f, 0.0f, 0.0f, 0.5f}));
-    EXPECT_EQ(quads[0].x, x + 1.0f);
-    EXPECT_NEAR(quads[0].y, y + 1.0f, 1e-3f);
-    EXPECT_EQ(quads[0].width, 42.0f);
-    EXPECT_EQ(quads[1].blend, BlendMode::Additive);
-    EXPECT_EQ(quads[1].color, (Color{0.2f, 0.0f, 0.0f, 1.0f}));
-    EXPECT_EQ(quads[1].x, x);
-    EXPECT_EQ(quads[2].width, 38.0f);
-    EXPECT_EQ(quads[2].height, 1.0f);
-    EXPECT_EQ(quads[9].x, x + 2.0f + 6.0f * 4.0f);
-    EXPECT_NEAR(quads[9].y, y + 2.0f, 1e-3f);
+    EXPECT_EQ(m_view->life[0].left, static_cast<float>(above.Value().x - 19));
+    EXPECT_EQ(m_view->life[0].top, static_cast<float>(above.Value().y));
+    EXPECT_EQ(m_view->life[0].tenths, 7);
+    EXPECT_FALSE(m_view->life[0].hovered);
+    EXPECT_TRUE(m_view->life[0].text.empty());
+    EXPECT_EQ(m_view->life[1].tenths, 10);
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
+    EXPECT_TRUE(m_sprites.Vertices().empty());
     EXPECT_TRUE(m_text.texts.empty());
 }
 
@@ -348,16 +308,19 @@ TEST_P(PartyLifeTest, TheMouseOverABarShowsTheTenths)
     const int y = above.Value().y;
     m_mouse = {.x = x + 37, .y = y + 5};
     ASSERT_TRUE(DrawTheLife().HasValue());
-    ASSERT_EQ(m_text.texts.size(), 1U);
-    EXPECT_EQ(m_text.texts[0].text, "HP : 100%");
-    EXPECT_EQ(m_text.texts[0].x, x);
-    EXPECT_EQ(m_text.texts[0].y, y - 6);
+    ASSERT_TRUE(m_view.has_value());
+    ASSERT_EQ(m_view->life.size(), 2U);
+    EXPECT_TRUE(m_view->life[1].hovered);
+    EXPECT_EQ(m_view->life[1].text, "HP : 100%");
+    EXPECT_EQ(m_view->life[1].left, static_cast<float>(x));
+    EXPECT_EQ(m_view->life[1].top, static_cast<float>(y));
+    EXPECT_FALSE(m_view->life[0].hovered);
 
     m_sprites.Begin(Client::Core::PixelSize{640, 480});
-    m_text.texts.clear();
     m_mouse = {.x = x + 38, .y = y + 5};
     ASSERT_TRUE(DrawTheLife().HasValue());
-    EXPECT_TRUE(m_text.texts.empty());
+    EXPECT_FALSE(m_view->life[1].hovered);
+    EXPECT_TRUE(m_view->life[1].text.empty());
 }
 
 // Without the world pass's projection, a member with a character fails; with none, nothing.
@@ -367,7 +330,7 @@ TEST_P(PartyLifeTest, WithoutTheProjectionAMemberInViewCuts)
     Pick();
     m_projection.reset();
     ASSERT_TRUE(DrawTheLife().HasValue());
-    EXPECT_TRUE(QuadsOf(m_sprites).empty());
+    EXPECT_TRUE(m_view.has_value() && m_view->life.empty());
     TwoPlayersArrive();
     Pick();
     const auto cut = DrawTheLife();

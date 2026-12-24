@@ -73,6 +73,7 @@ include(CompilerWarnings)
 include(PrecompiledHeaders)
 include(AddLibrary)
 include(GpuShaders)
+include(EmbedSkins)
 
 # Los tests se registran con add_test() o gtest_discover_tests() y los corre CTest
 # (ctest --preset <preset>).

@@ -1,15 +1,13 @@
 #include "FrontEnd/CharacterBalloons.h"
+#include "FrontEnd/SelectionViews.h"
 
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/PackedColor.h"
 #include "Ui/Widget.h"
 
 #include "support/ExpectedError.h"
-#include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/UiInput.h"
 
@@ -23,7 +21,6 @@
 #include <span>
 #include <string>
 #include <utility>
-#include <vector>
 
 using Client::Render::PackedColor;
 
@@ -34,6 +31,7 @@ namespace
 using Client::Core::PixelSize;
 using Client::FrontEnd::BalloonCount;
 using Client::FrontEnd::BalloonHead;
+using Client::FrontEnd::BalloonNameKind;
 using Client::FrontEnd::BalloonRecord;
 using Client::FrontEnd::CharacterBalloons;
 using Client::Render::Text::FontKind;
@@ -41,7 +39,6 @@ using Client::Ui::Point;
 
 constexpr PixelSize Screen640{640, 480};
 constexpr std::uint16_t BalloonSlot = 0x13;
-const std::uint16_t Marker = Client::Tests::TextMarkerSlot.value;
 
 using Records = std::array<BalloonRecord, BalloonCount>;
 using Heads = std::array<std::optional<BalloonHead>, BalloonCount>;
@@ -80,42 +77,17 @@ BalloonRecord Alive(std::string name, std::uint8_t controlCode = 0)
                          .guildStatus = 0xff};
 }
 
-std::vector<std::uint16_t> QuadSlots(const Client::Render::SpriteBatch& batch)
-{
-    std::vector<std::uint16_t> slots;
-    for (const auto& command : batch.Commands())
-    {
-        const std::uint16_t slot = command.texture ? command.texture->value : std::uint16_t{0xffff};
-        slots.insert(slots.end(), command.vertexCount / 6, slot);
-    }
-    return slots;
-}
-
-// Top left, with y from the top.
-Point FirstQuadCorner(const Client::Render::SpriteBatch& batch, PixelSize screen)
-{
-    const auto vertices = batch.Vertices();
-    const auto quad = vertices.first(6);
-    const auto left = std::ranges::min(quad, {}, &Client::Render::SpriteVertex::x).x;
-    const auto top = std::ranges::max(quad, {}, &Client::Render::SpriteVertex::y).y;
-    return Point{static_cast<int>(left), screen.height - static_cast<int>(top)};
-}
-
-struct Frame
-{
-    Client::Render::SpriteBatch batch;
-    std::vector<Client::Tests::RecordedText> texts;
-    std::optional<std::string> error;
-};
+// What a draw would draw: the view, up to where the draw stops.
+using Frame = Client::FrontEnd::BalloonsView;
 
 Frame DrawOnce(CharacterBalloons& balloons, PixelSize screen, const Heads& heads)
 {
-    Frame frame;
-    frame.batch.Begin(screen);
-    Client::Tests::RecordingTextDrawer text(frame.batch);
-    frame.error = Client::Tests::ErrorOf(balloons.Draw(frame.batch, text, screen, heads));
-    frame.texts = text.texts;
-    return frame;
+    return balloons.ViewUpToTheCut(heads, screen);
+}
+
+bool NoneIsShown(const Frame& frame)
+{
+    return std::ranges::none_of(frame.balloons, [](const Client::FrontEnd::BalloonView& one) { return one.shown; });
 }
 
 // 0x63ce70 → 0x63c9a0: five 118 × 54 boxes of character_ex.tga at (0, 0), hidden, without color and without texts.
@@ -144,47 +116,44 @@ TEST(CharacterBalloonsTest, BuildingLeavesFiveHiddenBoxesAtTheOrigin)
         EXPECT_EQ(balloon.image.height, 54);
         EXPECT_FLOAT_EQ(balloon.image.textureWidth, 128.0f);
         EXPECT_FLOAT_EQ(balloon.image.textureHeight, 64.0f);
-        EXPECT_EQ(balloon.nameColor, PackedColor{});
+        EXPECT_EQ(balloon.nameKind, BalloonNameKind::Plain);
         EXPECT_TRUE(balloon.name.empty());
     }
     const Frame hidden = DrawOnce(balloons, Screen640, Heads{});
-    EXPECT_FALSE(hidden.error);
-    EXPECT_TRUE(hidden.texts.empty());
-    EXPECT_TRUE(hidden.batch.Commands().empty());
+    EXPECT_FALSE(hidden.cut);
+    EXPECT_TRUE(NoneIsShown(hidden));
 
     balloons.Release();
     EXPECT_FALSE(balloons.IsBuilt());
     const Frame released = DrawOnce(balloons, Screen640, Heads{});
-    EXPECT_FALSE(released.error);
-    EXPECT_TRUE(released.batch.Commands().empty());
+    EXPECT_FALSE(released.cut);
+    EXPECT_TRUE(NoneIsShown(released));
 }
 
-// 0x63cc60: the name color by the CtlCode, in the order of its tests: 1 yellow, 0x12 orange, 4 white before looking
-// at 8 and 0x20, which go red, and white with nothing.
-TEST(CharacterBalloonsTest, TheNameColorFollowsTheControlCode)
+// 0x63cc60: the name colour by the CtlCode, in the order of its tests: 1 first, 0x12 second, 4 before looking at 8 and
+// 0x20, and plain with nothing (the document colours each kind).
+TEST(CharacterBalloonsTest, TheNameKindFollowsTheControlCode)
 {
     const auto texts = LabTexts();
     CharacterBalloons balloons(LabSizes(), &texts);
     balloons.Build();
-    const auto colorsOf = [&balloons](std::array<std::uint8_t, BalloonCount> codes)
+    const auto kindsOf = [&balloons](std::array<std::uint8_t, BalloonCount> codes)
     {
         Records records{};
         for (std::size_t index = 0; index < BalloonCount; ++index)
             records[index] = Alive("uno", codes[index]);
         EXPECT_FALSE(Client::Tests::ErrorOf(balloons.Update(records)));
-        std::array<PackedColor, BalloonCount> colors{};
+        std::array<BalloonNameKind, BalloonCount> kinds{};
         for (std::size_t index = 0; index < BalloonCount; ++index)
-            colors[index] = balloons.Balloons()[index].nameColor;
-        return colors;
+            kinds[index] = balloons.Balloons()[index].nameKind;
+        return kinds;
     };
-    EXPECT_EQ(colorsOf({0x01, 0x02, 0x10, 0x04, 0x00}),
-              (std::array<PackedColor, BalloonCount>{PackedColor{0xffffff00u}, PackedColor{0xff27d9ffu},
-                                                     PackedColor{0xff27d9ffu}, PackedColor{0xffffffffu},
-                                                     PackedColor{0xffffffffu}}));
-    EXPECT_EQ(colorsOf({0x08, 0x20, 0x0c, 0x13, 0x80}),
-              (std::array<PackedColor, BalloonCount>{PackedColor{0xff0000ffu}, PackedColor{0xff0000ffu},
-                                                     PackedColor{0xffffffffu}, PackedColor{0xffffff00u},
-                                                     PackedColor{0xffffffffu}}));
+    using Kind = BalloonNameKind;
+    EXPECT_EQ(kindsOf({0x01, 0x02, 0x10, 0x04, 0x00}),
+              (std::array<Kind, BalloonCount>{Kind::Ctl01, Kind::Ctl12, Kind::Ctl12, Kind::Ctl04, Kind::Plain}));
+    EXPECT_EQ(
+        kindsOf({0x08, 0x20, 0x0c, 0x13, 0x80}),
+        (std::array<Kind, BalloonCount>{Kind::Ctl08Or20, Kind::Ctl08Or20, Kind::Ctl04, Kind::Ctl01, Kind::Plain}));
 }
 
 // 0x63cd0d..0x63cdba: "(%s)" with the guild rank and "%s %d" with the class (20 + (c >> 3) · 5 + (c & 7)) and the
@@ -289,7 +258,7 @@ TEST(CharacterBalloonsTest, ADeadRecordOnlyHidesItsBalloon)
     ASSERT_FALSE(Client::Tests::ErrorOf(balloons.Update(records)));
     EXPECT_FALSE(balloons.IsShown(3));
     EXPECT_EQ(balloons.Balloons()[3].name, "cuatro");
-    EXPECT_EQ(balloons.Balloons()[3].nameColor, PackedColor{0xffffff00u});
+    EXPECT_EQ(balloons.Balloons()[3].nameKind, BalloonNameKind::Ctl01);
     EXPECT_EQ(balloons.Balloons()[3].classAndLevel, "Mago 1");
 }
 
@@ -308,43 +277,35 @@ TEST(CharacterBalloonsTest, TheBoxLagsOneFrameAndTheLinesFollowTheHead)
     heads[1] = BalloonHead{.point = Point{320, 200}};
 
     const Frame first = DrawOnce(balloons, Screen640, heads);
-    ASSERT_FALSE(first.error) << *first.error;
-    EXPECT_EQ(QuadSlots(first.batch), (std::vector<std::uint16_t>{BalloonSlot, Marker, Marker, Marker}));
-    EXPECT_EQ(FirstQuadCorner(first.batch, Screen640), (Point{0, 0}));
+    ASSERT_FALSE(first.cut) << *first.cut;
+    const Client::FrontEnd::BalloonView& one = first.balloons[1];
+    EXPECT_TRUE(one.shown);
+    EXPECT_EQ(one.boxLeft, 0);
+    EXPECT_EQ(one.boxTop, 0);
+    EXPECT_EQ(one.left, 261);
+    EXPECT_EQ(one.top, 146);
     EXPECT_EQ(balloons.Balloons()[1].image.x, 261);
     EXPECT_EQ(balloons.Balloons()[1].image.y, 146);
-    ASSERT_EQ(first.texts.size(), 3u);
-    const std::array<std::string, 3> lines{"dos", "(Sin gremio)", "Mago 1"};
-    const std::array<int, 3> rows{153, 169, 185};
-    const std::array<PackedColor, 3> colors{PackedColor{0xff0000ffu}, PackedColor{0xffffffffu},
-                                            PackedColor{0xff27d9ffu}};
-    for (std::size_t line = 0; line < 3; ++line)
-    {
-        const auto& drawn = first.texts[line];
-        EXPECT_EQ(drawn.text, lines[line]);
-        EXPECT_EQ(drawn.x, 261);
-        EXPECT_EQ(drawn.y, rows[line]);
-        EXPECT_EQ(drawn.style.font, FontKind::OtherFace12);
-        EXPECT_EQ(drawn.style.colors.text, colors[line]);
-        EXPECT_EQ(drawn.style.colors.background, PackedColor{});
-        EXPECT_TRUE(drawn.windowed);
-        // (118 − 6 · letters) / 2 with C division.
-        const int column = (118 - 6 * static_cast<int>(lines[line].size())) / 2;
-        EXPECT_EQ(drawn.firstColumn, -column);
-        EXPECT_EQ(drawn.columns, 6 * static_cast<int>(lines[line].size()) + 2 * column);
-    }
+    EXPECT_EQ(one.name, "dos");
+    EXPECT_EQ(one.nameKind, Client::FrontEnd::BalloonNameKind::Ctl08Or20);
+    EXPECT_EQ(one.guild, "(Sin gremio)");
+    EXPECT_EQ(one.classAndLevel, "Mago 1");
+    EXPECT_FALSE(one.extraLines);
 
     const Frame second = DrawOnce(balloons, Screen640, heads);
-    ASSERT_FALSE(second.error) << *second.error;
-    EXPECT_EQ(FirstQuadCorner(second.batch, Screen640), (Point{261, 146}));
+    ASSERT_FALSE(second.cut) << *second.cut;
+    EXPECT_EQ(second.balloons[1].boxLeft, 261);
+    EXPECT_EQ(second.balloons[1].boxTop, 146);
 
     heads[1]->point = Point{100, 50};
     const Frame moved = DrawOnce(balloons, Screen640, heads);
-    ASSERT_FALSE(moved.error) << *moved.error;
-    EXPECT_EQ(FirstQuadCorner(moved.batch, Screen640), (Point{261, 146}));
+    ASSERT_FALSE(moved.cut) << *moved.cut;
+    EXPECT_EQ(moved.balloons[1].boxLeft, 261);
+    EXPECT_EQ(moved.balloons[1].boxTop, 146);
     EXPECT_EQ(balloons.Balloons()[1].image.x, 41);
     EXPECT_EQ(balloons.Balloons()[1].image.y, -4);
-    EXPECT_EQ(moved.texts[0].y, 3);
+    EXPECT_EQ(moved.balloons[1].left, 41);
+    EXPECT_EQ(moved.balloons[1].top, -4);
 }
 
 // At 800 × 600 and 1024 × 768, the 640 × 480 point goes to pixels (fild, fmul by rx or ry and _ftol), the box is
@@ -371,15 +332,11 @@ TEST(CharacterBalloonsTest, OtherResolutionsScaleThePointAndTheLines)
                            Case{PixelSize{1024, 768}, Point{453, 266}, 283, {170, 180, 190}}})
     {
         const Frame frame = DrawOnce(balloons, at.screen, heads);
-        ASSERT_FALSE(frame.error) << *frame.error;
+        ASSERT_FALSE(frame.cut) << *frame.cut;
         EXPECT_EQ(balloons.Balloons()[0].image.x, at.corner.x) << at.screen.width;
         EXPECT_EQ(balloons.Balloons()[0].image.y, at.corner.y) << at.screen.width;
-        ASSERT_EQ(frame.texts.size(), 3u);
-        for (std::size_t line = 0; line < 3; ++line)
-        {
-            EXPECT_EQ(frame.texts[line].x, at.x) << at.screen.width;
-            EXPECT_EQ(frame.texts[line].y, at.rows[line]) << at.screen.width;
-        }
+        EXPECT_EQ(frame.balloons[0].left, at.corner.x) << at.screen.width;
+        EXPECT_EQ(frame.balloons[0].top, at.corner.y) << at.screen.width;
     }
 }
 
@@ -395,25 +352,14 @@ TEST(CharacterBalloonsTest, TheLiveControlCodeAddsThreeLinesAbove)
     ASSERT_FALSE(Client::Tests::ErrorOf(balloons.Update(records)));
     Heads heads{};
     heads[4] = BalloonHead{.point = Point{320, 200}};
-    EXPECT_EQ(DrawOnce(balloons, Screen640, heads).texts.size(), 3u);
+    EXPECT_FALSE(DrawOnce(balloons, Screen640, heads).balloons[4].extraLines);
 
     heads[4]->controlCode = 0x80;
     const Frame frame = DrawOnce(balloons, Screen640, heads);
-    ASSERT_FALSE(frame.error) << *frame.error;
-    ASSERT_EQ(frame.texts.size(), 6u);
-    const std::array<std::string, 3> lines{"Primero", "Segundo", "Tercero"};
-    const std::array<int, 3> rows{100, 116, 132};
-    const std::array<FontKind, 3> fonts{FontKind::Bold, FontKind::Normal, FontKind::Normal};
-    for (std::size_t line = 0; line < 3; ++line)
-    {
-        const auto& drawn = frame.texts[3 + line];
-        EXPECT_EQ(drawn.text, lines[line]);
-        EXPECT_EQ(drawn.x, 261);
-        EXPECT_EQ(drawn.y, rows[line]);
-        EXPECT_EQ(drawn.style.font, fonts[line]);
-        EXPECT_EQ(drawn.style.colors.text, PackedColor{0xffb4c8ffu});
-        EXPECT_EQ(drawn.style.colors.background, PackedColor{});
-    }
+    ASSERT_FALSE(frame.cut) << *frame.cut;
+    const Client::FrontEnd::BalloonView& five = frame.balloons[4];
+    EXPECT_TRUE(five.extraLines);
+    EXPECT_EQ(five.extra, (std::array<std::string, 3>{"Primero", "Segundo", "Tercero"}));
 }
 
 // 0x63ca76: a balloon shown without its character projected stops, after its box; a hidden one does not ask for it.
@@ -426,9 +372,11 @@ TEST(CharacterBalloonsTest, AShownBalloonWithoutItsHeadCuts)
     records[2] = Alive("tres");
     ASSERT_FALSE(Client::Tests::ErrorOf(balloons.Update(records)));
     const Frame frame = DrawOnce(balloons, Screen640, Heads{});
-    ASSERT_TRUE(frame.error);
-    EXPECT_NE(frame.error->find("0x63ca76"), std::string::npos) << *frame.error;
-    EXPECT_EQ(QuadSlots(frame.batch), (std::vector<std::uint16_t>{BalloonSlot}));
-    EXPECT_TRUE(frame.texts.empty());
+    ASSERT_TRUE(frame.cut);
+    EXPECT_NE(frame.cut->find("0x63ca76"), std::string::npos) << *frame.cut;
+    // Only its box.
+    EXPECT_TRUE(frame.balloons[2].shown);
+    EXPECT_TRUE(frame.balloons[2].name.empty());
+    EXPECT_TRUE(frame.balloons[2].guild.empty());
 }
 } // namespace

@@ -1,0 +1,45 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/template" href="marco-viejo.rml"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+    <link type="text/template" href="barra-vieja.rml"/>
+</head>
+<body data-model="oldWindows">
+<!-- 0x498480, the letter being written: the black of the two rows with their lines and of the buttons' row, the two labels, the three EDITs (the body's with its bar) and the buttons. -->
+<div id="marco">
+    <template src="s1-marco">
+        <mu-rect class="sobre t7" mode="alpha" data-style-left="writeLeft + 'dp'" data-style-top="writeHeaderTop + 'dp'" data-style-width="writeWidth + 'dp'" style="height: 29dp;"/>
+        <mu-rect class="sobre t2" mode="alpha" data-style-left="writeLeft + 'dp'" data-style-top="writeHeaderLine1Top + 'dp'" data-style-width="writeWidth + 'dp'" style="height: 1dp;"/>
+        <mu-rect class="sobre t2" mode="alpha" data-style-left="writeLeft + 'dp'" data-style-top="writeHeaderLine2Top + 'dp'" data-style-width="writeWidth + 'dp'" style="height: 1dp;"/>
+        <mu-rect class="sobre t7" mode="alpha" data-style-left="writeLeft + 'dp'" data-style-top="writeBottomTop + 'dp'" data-style-width="writeWidth + 'dp'" style="height: 19dp;"/>
+        <mu-rect class="sobre t2" mode="alpha" data-style-left="writeLeft + 'dp'" data-style-top="writeBottomTop + 'dp'" data-style-width="writeWidth + 'dp'" style="height: 1dp;"/>
+        <mu-text data-if="writeToLabelDrawn" data-attr-mode="writeMode" data-attr-font="writeToLabelFont" data-attr-text-color="writeToLabelColor" data-attr-background="writeToLabelBackground" data-attr-text="writeToLabelText" data-attr-columns="writeToLabelColumns" data-style-left="writeToLabelLeft + 'dp'" data-style-top="writeToLabelTop + 'dp'"/>
+        <mu-text data-if="writeSubjectLabelDrawn" data-attr-mode="writeMode" data-attr-font="writeSubjectLabelFont" data-attr-text-color="writeSubjectLabelColor" data-attr-background="writeSubjectLabelBackground" data-attr-text="writeSubjectLabelText" data-attr-columns="writeSubjectLabelColumns" data-style-left="writeSubjectLabelLeft + 'dp'" data-style-top="writeSubjectLabelTop + 'dp'"/>
+        <mu-edit data-if="writeToShown" data-attr-mode="writeMode" text-color="ffffffff" background="00000000"
+                 data-attr-text="writeToText" data-attr-masked="writeToMasked" data-attr-multiline="writeToMultiline" data-attr-first-column="writeToFirstColumn"
+                 data-attr-caret-row="writeToCaretRow" data-attr-caret-column="writeToCaretColumn" data-attr-selection-start="writeToSelectionStart"
+                 data-attr-selection-end="writeToSelectionEnd" data-attr-black-under="writeToBlackUnder" data-attr-row-height="writeToRowHeight"
+                 data-attr-visible-lines="writeToVisibleLines" data-attr-line-count="writeToLineCount"
+                 data-style-left="writeToLeft + 'dp'" data-style-top="writeToTop + 'dp'" data-style-width="writeToWidth + 'dp'" data-style-height="writeToHeight + 'dp'"/>
+        <mu-edit data-if="writeSubjectShown" data-attr-mode="writeMode" text-color="ffffffff" background="00000000"
+                 data-attr-text="writeSubjectText" data-attr-masked="writeSubjectMasked" data-attr-multiline="writeSubjectMultiline" data-attr-first-column="writeSubjectFirstColumn"
+                 data-attr-caret-row="writeSubjectCaretRow" data-attr-caret-column="writeSubjectCaretColumn" data-attr-selection-start="writeSubjectSelectionStart"
+                 data-attr-selection-end="writeSubjectSelectionEnd" data-attr-black-under="writeSubjectBlackUnder" data-attr-row-height="writeSubjectRowHeight"
+                 data-attr-visible-lines="writeSubjectVisibleLines" data-attr-line-count="writeSubjectLineCount"
+                 data-style-left="writeSubjectLeft + 'dp'" data-style-top="writeSubjectTop + 'dp'" data-style-width="writeSubjectWidth + 'dp'" data-style-height="writeSubjectHeight + 'dp'"/>
+        <mu-edit data-if="writeBodyShown" data-attr-mode="writeMode" text-color="ffffffff" background="00000000"
+                 data-attr-text="writeBodyText" data-attr-masked="writeBodyMasked" data-attr-multiline="writeBodyMultiline" data-attr-first-column="writeBodyFirstColumn"
+                 data-attr-caret-row="writeBodyCaretRow" data-attr-caret-column="writeBodyCaretColumn" data-attr-selection-start="writeBodySelectionStart"
+                 data-attr-selection-end="writeBodySelectionEnd" data-attr-black-under="writeBodyBlackUnder" data-attr-row-height="writeBodyRowHeight"
+                 data-attr-visible-lines="writeBodyVisibleLines" data-attr-line-count="writeBodyLineCount"
+                 data-style-left="writeBodyLeft + 'dp'" data-style-top="writeBodyTop + 'dp'" data-style-width="writeBodyWidth + 'dp'" data-style-height="writeBodyHeight + 'dp'"/>
+        <div data-alias-bar="writeBodyBar" data-if="1 == 1"><template src="s1-barra-vieja"/></div>
+        <div data-if="writeButtonCount > 0" data-alias-button="writeButton0" data-style-left="writeButtonLeft0 + 'dp'" data-style-top="writeButtonTop0 + 'dp'"><template src="s1-boton"/></div>
+        <div data-if="writeButtonCount > 1" data-alias-button="writeButton1" data-style-left="writeButtonLeft1 + 'dp'" data-style-top="writeButtonTop1 + 'dp'"><template src="s1-boton"/></div>
+        <div data-if="writeButtonCount > 2" data-alias-button="writeButton2" data-style-left="writeButtonLeft2 + 'dp'" data-style-top="writeButtonTop2 + 'dp'"><template src="s1-boton"/></div>
+        <div data-if="writeButtonCount > 3" data-alias-button="writeButton3" data-style-left="writeButtonLeft3 + 'dp'" data-style-top="writeButtonTop3 + 'dp'"><template src="s1-boton"/></div>
+    </template>
+</div>
+</body>
+</rml>

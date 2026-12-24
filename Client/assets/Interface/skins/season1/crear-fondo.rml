@@ -1,0 +1,9 @@
+<rml>
+<head>
+    <link type="text/rcss" href="seleccion.rcss"/>
+</head>
+<!-- The create window's base (0x66a050): the whole screen darkened. The preview's 3D goes between it and crear.rml. -->
+<body data-model="createBase">
+<mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0 0 0 0.501960814" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
+</body>
+</rml>

@@ -22,6 +22,7 @@
 #include "Messenger/GameFriends.h"
 #include "Messenger/In/FriendReplies.h"
 #include "Hud/GameUi.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Kernel/SceneId.h"
 #include "Session/RuntimeStates.h"
@@ -40,6 +41,7 @@
 #include "Audio/SoundId.h"
 
 #include "Maps/MapId.h"
+#include "support/OldWindowViews.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
@@ -47,6 +49,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -1073,30 +1076,25 @@ TEST_P(GameLettersMapsTest, TheChatAndItsRowInTheWindowListAreDrawnInEveryMap)
         .sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
     const Client::Ui::OldWindowDrawView view{
         .friendsOpen = true, .texts = &m_oldTexts, .chatPlacement = m_world->GameUi().chatModes.placement};
-    const auto windows = Client::Ui::DrawTheOldWindows(Manager(), context, view);
-    ASSERT_TRUE(windows.HasValue()) << windows.Error();
-    const auto list = Client::Ui::DrawTheWindowList(Manager(), context, view);
-    ASSERT_TRUE(list.HasValue()) << list.Error();
+    Client::Tests::WalkedViews walked;
+    const auto walkedAll = Client::Tests::WalkTheViews(Manager(), context, view, walked);
+    ASSERT_TRUE(walkedAll.HasValue()) << walkedAll.Error();
 
-    const auto drawn = [&](std::string_view what)
-    {
-        for (const Client::Tests::RecordedText& recorded : text.texts)
-        {
-            if (recorded.text == what)
-                return &recorded;
-        }
-        return static_cast<const Client::Tests::RecordedText*>(nullptr);
-    };
     const OldWindow& chat = Manager().windows.at(chatId);
-    const Client::Tests::RecordedText* line = drawn("se fue todo el mundo");
-    ASSERT_NE(line, nullptr);
-    EXPECT_EQ(line->x, chat.chat.lines.base.x + 8);
-    // The F5 row is the last text: the friend at the list's x + 2, 3 lower than (row + 4) · 1 above its bottom edge.
-    ASSERT_FALSE(text.texts.empty());
+    const auto* chatView = walked.First<Client::Ui::ChatWindowView>();
+    ASSERT_NE(chatView, nullptr);
+    const auto line = std::ranges::find_if(chatView->lines, [](const Client::Ui::ChatLineView& shown)
+                                           { return shown.text.text == "se fue todo el mundo"; });
+    ASSERT_NE(line, chatView->lines.end());
+    EXPECT_EQ(line->text.left, chat.chat.lines.base.x + 8);
+    // The F5 row is the last view's: the friend at the list's x + 2, 3 lower than (row + 4) * 1 above its bottom edge.
+    const auto* listView = walked.First<Client::Ui::WindowListView>();
+    ASSERT_NE(listView, nullptr);
+    ASSERT_FALSE(listView->rows.empty());
     const OldWindow& windowList = Manager().windowList;
-    EXPECT_EQ(text.texts.back().text, "Tordo");
-    EXPECT_EQ(text.texts.back().x, windowList.base.x + 2);
-    EXPECT_EQ(text.texts.back().y, windowList.list.bottom - 17 + 3);
+    EXPECT_EQ(listView->rows.back().text.text, "Tordo");
+    EXPECT_EQ(listView->rows.back().text.left, windowList.base.x + 2);
+    EXPECT_EQ(listView->rows.back().text.top, windowList.list.bottom - 17 + 3);
     EXPECT_EQ(m_random.State(), After(0));
 }
 
@@ -1140,28 +1138,26 @@ TEST_P(GameLettersMapsTest, TheLongLinesOfAChatAndOfALetterAreWrappedInEveryMap)
         .sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
     const Client::Ui::OldWindowDrawView drawView{
         .friendsOpen = true, .texts = &m_oldTexts, .chatPlacement = m_world->GameUi().chatModes.placement};
-    const auto windows = Client::Ui::DrawTheOldWindows(Manager(), context, drawView);
-    ASSERT_TRUE(windows.HasValue()) << windows.Error();
-    const auto drawn = [&](std::string_view what)
+    Client::Tests::WalkedViews walked;
+    const auto walkedAll = Client::Tests::WalkTheViews(Manager(), context, drawView, walked);
+    ASSERT_TRUE(walkedAll.HasValue()) << walkedAll.Error();
+    const auto* chatView = walked.First<Client::Ui::ChatWindowView>();
+    ASSERT_NE(chatView, nullptr);
+    const auto lineWith = [&](std::string_view what)
     {
-        for (const Client::Tests::RecordedText& recorded : text.texts)
-        {
-            if (recorded.text == what)
-                return &recorded;
-        }
-        return static_cast<const Client::Tests::RecordedText*>(nullptr);
+        return std::ranges::find_if(chatView->lines, [what](const Client::Ui::ChatLineView& shown)
+                                    { return shown.text.text == what || shown.name.text == what; });
     };
-    const Client::Tests::RecordedText* first = drawn(Said.substr(0, 97));
-    const Client::Tests::RecordedText* second = drawn("he!");
-    const Client::Tests::RecordedText* name = drawn("Tordo: ");
-    ASSERT_NE(first, nullptr);
-    ASSERT_NE(second, nullptr);
-    ASSERT_NE(name, nullptr);
-    EXPECT_EQ(second->x, chat.chat.lines.base.x + 8);
-    EXPECT_EQ(first->y, second->y - 13);
-    EXPECT_EQ(name->y, first->y);
-    // The draw measures "Tordo: " with its text (6 per letter), not with the packet's measure.
-    EXPECT_EQ(first->x, chat.chat.lines.base.x + 8 + 42);
+    const auto first = lineWith(Said.substr(0, 97));
+    const auto second = lineWith("he!");
+    ASSERT_NE(first, chatView->lines.end());
+    ASSERT_NE(second, chatView->lines.end());
+    EXPECT_EQ(first->name.text, "Tordo: ");
+    EXPECT_EQ(second->text.left, chat.chat.lines.base.x + 8);
+    EXPECT_EQ(first->text.top, second->text.top - 13);
+    EXPECT_EQ(first->name.top, first->text.top);
+    // The view measures "Tordo: " with its text (6 per letter), not with the packet's measure.
+    EXPECT_EQ(first->text.left, chat.chat.lines.base.x + 8 + 42);
 
     auto view = View();
     auto globals = Globals();
@@ -1189,14 +1185,15 @@ TEST_P(GameLettersMapsTest, TheLongLinesOfAChatAndOfALetterAreWrappedInEveryMap)
               (std::deque<std::string>{std::string(Long.substr(105)), std::string(Long.substr(0, 105)), "Hola"}));
     EXPECT_EQ(read.letter.lines.fixedCountValue, 3);
 
-    text.texts.clear();
-    ASSERT_TRUE(Client::Ui::DrawTheReadWindow(Manager(), read, context, drawView).HasValue());
-    ASSERT_GE(text.texts.size(), 3u);
-    EXPECT_EQ(text.texts[0].text, Long.substr(105));
-    EXPECT_EQ(text.texts[1].text, Long.substr(0, 105));
-    EXPECT_EQ(text.texts[2].text, "Hola");
-    EXPECT_EQ(text.texts[1].y, text.texts[0].y - 13);
-    EXPECT_EQ(text.texts[2].y, text.texts[1].y - 13);
+    const auto filled = Client::Ui::FillTheReadWindow(Manager(), read, context, drawView);
+    ASSERT_TRUE(filled.HasValue()) << filled.Error();
+    const auto& body = filled.Value().body;
+    ASSERT_GE(body.size(), 3u);
+    EXPECT_EQ(body[0].text, Long.substr(105));
+    EXPECT_EQ(body[1].text, Long.substr(0, 105));
+    EXPECT_EQ(body[2].text, "Hola");
+    EXPECT_EQ(body[1].top, body[0].top - 13);
+    EXPECT_EQ(body[2].top, body[1].top - 13);
     EXPECT_EQ(m_random.State(), After(0));
 }
 

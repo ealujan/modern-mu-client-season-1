@@ -1,0 +1,41 @@
+<template name="s1-barra-vieja" content="content">
+<head>
+    <style>
+        .vieja-pieza { position: absolute; display: block; }
+        .vieja-flecha { width: 13dp; height: 13dp; }
+        .vieja-borde { width: 1dp; mu-tint: #6a6158ff; }
+    </style>
+</head>
+<body>
+    <!-- 0x461890 as the old windows draw it (no box under it): the two arrows, the track's two edges and the thumb with
+         its two tips, at the exact places the game worked out, each in the blend the batch had when it drew them
+         (`mode` for the arrows, `edgeMode` for the track, `thumbMode` for the thumb). The item is `bar`'s one record. -->
+    <div data-for="item : bar">
+        <div>
+            <mu-img class="vieja-pieza vieja-flecha" src="Data/Interface/win_scrollbar.jpg" data-attr-mode="item.mode"
+                    data-attr-uv="item.upPressed ? '0.8125 0.90625 -0.8125 -0.40625' : '0 0.09375 0.8125 0.40625'"
+                    data-style-left="item.arrowX + 'dp'" data-style-top="item.upY + 'dp'"/>
+            <mu-img class="vieja-pieza vieja-flecha" src="Data/Interface/win_scrollbar.jpg" data-attr-mode="item.mode"
+                    data-attr-uv="item.downPressed ? '0.8125 0.5 -0.8125 -0.40625' : '0 0.5 0.8125 0.40625'"
+                    data-style-left="item.arrowX + 'dp'" data-style-top="item.downY + 'dp'"/>
+            <mu-rect class="vieja-pieza vieja-borde" data-attr-mode="item.edgeMode" data-style-left="item.trackX1 + 'dp'"
+                     data-style-top="item.trackTop + 'dp'" data-style-height="item.track + 'dp'"/>
+            <mu-rect class="vieja-pieza vieja-borde" data-attr-mode="item.edgeMode" data-style-left="item.trackX2 + 'dp'"
+                     data-style-top="item.trackTop + 'dp'" data-style-height="item.track + 'dp'"/>
+            <mu-img class="vieja-pieza" src="Data/Interface/win_scrollbar.jpg" data-attr-mode="item.thumbMode"
+                    uv="0 0.03125 0.6875 0.03125" data-style-left="item.thumbX + 'dp'"
+                    data-style-top="item.thumbTop + 'dp'" data-style-width="item.thumbWidth + 'dp'"
+                    data-style-height="item.thumbHeight + 'dp'"/>
+            <mu-img class="vieja-pieza" src="Data/Interface/win_scrollbar.jpg" data-attr-mode="item.thumbMode"
+                    uv="0 0 0.6875 0.03125" data-style-left="item.thumbX + 'dp'"
+                    data-style-top="item.thumbTop + 'dp'" data-style-width="item.thumbWidth + 'dp'"
+                    style="height: 1dp;"/>
+            <mu-img class="vieja-pieza" src="Data/Interface/win_scrollbar.jpg" data-attr-mode="item.thumbMode"
+                    uv="0 0.0625 0.6875 0.03125" data-style-left="item.thumbX + 'dp'"
+                    data-style-top="item.tipY + 'dp'" data-style-width="item.thumbWidth + 'dp'"
+                    style="height: 1dp;"/>
+        </div>
+    </div>
+    <div id="content"></div>
+</body>
+</template>

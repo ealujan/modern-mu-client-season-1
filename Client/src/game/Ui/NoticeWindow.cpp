@@ -1,17 +1,13 @@
 #include "Ui/NoticeWindow.h"
 
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
+#include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/TextLayout.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
 #include "Ui/Notices.h"
@@ -34,10 +30,8 @@ namespace
 // 0x6429b0: the box (message_back, slot 0x727), the OK (message_ok_b_all, 0x724) and the cancel (loding_cancel_b_all,
 // 0x725), of three frames, and the code box (delete_secret_number, 0x728); all four uploaded by 0x61ccb0, the whole
 // game's load.
-constexpr Render::TextureSlot BoxSlot{0x727};
 constexpr Render::TextureSlot OkSlot = Assets::TextureSlots::OkButton;
 constexpr Render::TextureSlot CancelSlot = Assets::TextureSlots::CancelButton;
-constexpr Render::TextureSlot CodeBoxSlot{0x728};
 constexpr int BoxWidth = 352;
 constexpr int BoxHeight = 113;
 constexpr int ButtonWidth = 54;
@@ -49,27 +43,15 @@ constexpr int OkCancelOkLeft = 98;
 constexpr int OkCancelCancelLeft = 200;
 constexpr int CodeOkLeft = 209;
 constexpr int CodeCancelLeft = 264;
-// The 171 × 23 code box at (+32, +76), and 0x6436c0's EDIT at (+42, +84): ES_PASSWORD, digits only, EM_LIMITTEXT(7).
+// The 171 × 23 code box at (+32, +76), and 0x6436c0's EDIT: ES_PASSWORD, digits only, EM_LIMITTEXT(7).
 constexpr int CodeBoxLeft = 32;
 constexpr int CodeBoxTop = 76;
 constexpr int CodeBoxWidth = 171;
 constexpr int CodeBoxHeight = 23;
-constexpr int CodeLeft = 42;
-constexpr int CodeTop = 84;
 constexpr std::size_t CodeDigits = 7;
-// 0x6429b0's base, with slot -1: black with alpha 0x80.
-constexpr float BaseAlpha = 128.0f / 255.0f;
-// 0x642bf0: one line centered in the box, at y + 38 (0x467060's mode 2); two, on the left, at (+25, +32) and (+25,
-// +51). With DAT_05763560 in white, no background. 0x643100 splits a single text into two rows under 52 bytes
-// (0x632c90).
-constexpr int OneLineTop = 38;
-constexpr int TwoLinesLeft = 25;
-constexpr int FirstLineTop = 32;
-constexpr int SecondLineTop = 51;
+// 0x643100 splits a single text into two rows under 52 bytes (0x632c90).
 constexpr std::size_t LineBytes = 52;
 constexpr std::size_t MaxLines = 2;
-constexpr Render::Text::TextStyle NoticeStyle{Render::Text::FontKind::OtherFace12,
-                                              Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};
 
 Rect ButtonAt(const Rect& box, int left)
 {
@@ -80,34 +62,6 @@ Rect ButtonAt(const Rect& box, int left)
 bool IsDigit(char byte)
 {
     return byte >= '0' && byte <= '9';
-}
-// One text, in one row or split into two.
-void DrawOneText(Render::Frame::ITextDrawer& text, const Rect& box, std::string_view placed, Core::PixelSize screen)
-{
-    const std::vector<std::string> lines = SplitIntoLines(placed, MaxLines, LineBytes);
-    if (lines.size() == 1)
-    {
-        // 0x642f44..0x642f95: 0x467060 in mode 2, the 352 box from the box's x in 640 × 480, with the text at
-        // (352 − cx) / 2 in pixels.
-        const Render::Text::CenteredInBox centered =
-            Render::Text::CenterInBox(text, NoticeStyle.font, lines[0], BoxWidth);
-        text.DrawColumns(Render::Text::DesignX(box.x, screen), Render::Text::DesignY(box.y + OneLineTop, screen),
-                         lines[0], NoticeStyle, -centered.textColumn, centered.width);
-        return;
-    }
-    const int x = Render::Text::DesignX(box.x + TwoLinesLeft, screen);
-    text.Draw(x, Render::Text::DesignY(box.y + FirstLineTop, screen), lines[0], NoticeStyle);
-    text.Draw(x, Render::Text::DesignY(box.y + SecondLineTop, screen), lines[1], NoticeStyle);
-}
-
-void DrawTwoTexts(Render::Frame::ITextDrawer& text, const Rect& box, std::optional<std::string_view> first,
-                  std::optional<std::string_view> second, Core::PixelSize screen)
-{
-    const int x = Render::Text::DesignX(box.x + TwoLinesLeft, screen);
-    if (first && !first->empty())
-        text.Draw(x, Render::Text::DesignY(box.y + FirstLineTop, screen), *first, NoticeStyle);
-    if (second && !second->empty())
-        text.Draw(x, Render::Text::DesignY(box.y + SecondLineTop, screen), *second, NoticeStyle);
 }
 } // namespace
 
@@ -127,6 +81,7 @@ NoticeWindow::NoticeWindow(TextureSizes sizes, const Tables::TextTable* texts)
 
 void NoticeWindow::Open(NoticeId notice, std::string_view argument)
 {
+    m_zones.Opened();
     m_notice = notice;
     m_argument = argument;
     m_ok = Button(OkSlot, ButtonWidth, ButtonHeight);
@@ -236,84 +191,105 @@ bool NoticeWindow::WantsTextInput() const
     return m_notice && KindOf(*m_notice) == NoticeKind::Code;
 }
 
-void NoticeWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)
+void NoticeWindow::SetZones(WindowZones zones)
 {
-    if (!m_notice)
+    m_zones.Set(std::move(zones));
+}
+
+namespace
+{
+// The rows of the notice's text: one centered, two on the left, or none.
+std::vector<std::string> RowsOf(const Tables::TextTable* texts, NoticeId notice, std::string_view argument)
+{
+    std::vector<std::string> rows;
+    const std::optional<NoticeTexts> noticeTexts = TextsOf(notice);
+    if (!noticeTexts)
     {
-        return;
+        return rows;
     }
+    const std::optional<std::string_view> first = TextAt(texts, noticeTexts->first);
+    if (noticeTexts->second)
+    {
+        const std::optional<std::string_view> second = TextAt(texts, *noticeTexts->second);
+        rows.push_back(Core::DecodeWindows1252(first.value_or(std::string_view{})));
+        rows.push_back(Core::DecodeWindows1252(second.value_or(std::string_view{})));
+    }
+    else if (first && !first->empty())
+    {
+        // Only the 0x5e is a format, with the chosen one's name (sprintf in 0x6431b0).
+        const std::string_view name = argument;
+        const std::string placed =
+            notice == ConfirmDeletionNotice ? PlaceArguments(*first, std::span(&name, 1)) : std::string(*first);
+        for (const std::string& line : SplitIntoLines(placed, MaxLines, LineBytes))
+        {
+            rows.push_back(Core::DecodeWindows1252(line));
+        }
+    }
+    return rows;
+}
+} // namespace
+
+NoticeView NoticeWindow::View(Core::PixelSize screen)
+{
     Place(screen);
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    DarkenTheWholeScreen(sprites, BaseAlpha);
-    const Rect& box = m_layout.box;
-    sprites.Image(PixelImage(BoxSlot, box, m_sizes(BoxSlot)));
-    // 0x642f00: the box, the rows, the code box and its field, and the buttons.
-    if (const std::optional<NoticeTexts> texts = TextsOf(*m_notice))
+    const NoticeLayout layout = LayoutNotice(screen);
+    NoticeView view;
+    view.left = layout.box.x;
+    view.top = layout.box.y;
+    view.kind = KindOf(*m_notice);
+    view.lines = RowsOf(m_texts, *m_notice, m_argument);
+    view.code = m_code.Shown();
+    view.ok = m_ok.View();
+    view.cancel = m_cancel.View();
+    m_zones.Drawn();
+    return view;
+}
+
+NoticeControls NoticeControlsOf(NoticeKind kind, const Rect& box)
+{
+    NoticeControls controls{.box = box, .ok = std::nullopt, .cancel = std::nullopt, .codeBox = std::nullopt};
+    switch (kind)
     {
-        const std::optional<std::string_view> first = TextAt(m_texts, texts->first);
-        if (texts->second)
-            DrawTwoTexts(text, box, first, TextAt(m_texts, *texts->second), screen);
-        else if (first && !first->empty())
-        {
-            // Only the 0x5e is a format, with the chosen one's name (sprintf in 0x6431b0).
-            const std::string_view argument = m_argument;
-            const std::string placed = *m_notice == ConfirmDeletionNotice
-                                           ? PlaceArguments(*first, std::span(&argument, 1))
-                                           : std::string(*first);
-            DrawOneText(text, box, placed, screen);
-        }
+    case NoticeKind::NoButton:
+        break;
+    case NoticeKind::Ok:
+        controls.ok = ButtonAt(box, OkLeft);
+        break;
+    case NoticeKind::OkCancel:
+        controls.ok = ButtonAt(box, OkCancelOkLeft);
+        controls.cancel = ButtonAt(box, OkCancelCancelLeft);
+        break;
+    case NoticeKind::Code:
+        controls.ok = ButtonAt(box, CodeOkLeft);
+        controls.cancel = ButtonAt(box, CodeCancelLeft);
+        controls.codeBox =
+            Rect{.x = box.x + CodeBoxLeft, .y = box.y + CodeBoxTop, .width = CodeBoxWidth, .height = CodeBoxHeight};
+        break;
     }
-    if (m_layout.codeBox)
-    {
-        sprites.Image(PixelImage(CodeBoxSlot, *m_layout.codeBox, m_sizes(CodeBoxSlot)));
-        const std::string shown = m_code.Shown();
-        if (!shown.empty())
-        {
-            text.Draw(Render::Text::DesignX(box.x + CodeLeft, screen), Render::Text::DesignY(box.y + CodeTop, screen),
-                      shown, NoticeStyle);
-        }
-    }
-    if (m_layout.ok)
-    {
-        sprites.Image(m_ok.Image(m_sizes));
-    }
-    if (m_layout.cancel)
-    {
-        sprites.Image(m_cancel.Image(m_sizes));
-    }
+    return controls;
 }
 
 void NoticeWindow::Place(Core::PixelSize screen)
 {
     const NoticeLayout layout = LayoutNotice(screen);
-    m_layout = NoticeControls{.box = layout.box, .ok = std::nullopt, .cancel = std::nullopt, .codeBox = std::nullopt};
-    switch (m_notice ? KindOf(*m_notice) : NoticeKind::Ok)
+    const NoticeControls original = NoticeControlsOf(m_notice ? KindOf(*m_notice) : NoticeKind::Ok, layout.box);
+    m_layout = NoticeControls{.box = ZoneOr(m_zones, "box", -1, layout.box),
+                              .ok = std::nullopt,
+                              .cancel = std::nullopt,
+                              .codeBox = std::nullopt};
+    if (original.ok)
     {
-    case NoticeKind::NoButton:
-        break;
-    case NoticeKind::Ok:
-        m_layout.ok = ButtonAt(layout.box, OkLeft);
-        break;
-    case NoticeKind::OkCancel:
-        m_layout.ok = ButtonAt(layout.box, OkCancelOkLeft);
-        m_layout.cancel = ButtonAt(layout.box, OkCancelCancelLeft);
-        break;
-    case NoticeKind::Code:
-        m_layout.ok = ButtonAt(layout.box, CodeOkLeft);
-        m_layout.cancel = ButtonAt(layout.box, CodeCancelLeft);
-        m_layout.codeBox = Rect{.x = layout.box.x + CodeBoxLeft,
-                                .y = layout.box.y + CodeBoxTop,
-                                .width = CodeBoxWidth,
-                                .height = CodeBoxHeight};
-        break;
+        m_layout.ok = ZoneOr(m_zones, "ok", -1, *original.ok);
+        m_ok.SetArea(*m_layout.ok);
     }
-    if (m_layout.ok)
+    if (original.cancel)
     {
-        m_ok.MoveTo(Point{m_layout.ok->x, m_layout.ok->y});
+        m_layout.cancel = ZoneOr(m_zones, "cancel", -1, *original.cancel);
+        m_cancel.SetArea(*m_layout.cancel);
     }
-    if (m_layout.cancel)
+    if (original.codeBox)
     {
-        m_cancel.MoveTo(Point{m_layout.cancel->x, m_layout.cancel->y});
+        m_layout.codeBox = ZoneOr(m_zones, "code", -1, *original.codeBox);
     }
 }
 } // namespace Client::Ui

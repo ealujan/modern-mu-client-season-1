@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/Gpu/GpuShaders.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelDrawSwitches.h"
 #include "Render/ModelVertex.h"
@@ -61,6 +62,43 @@ Blend SpriteBlend(BlendMode blend)
         break;
     }
     return {};
+}
+
+// GlGuiRenderer's glBlendFunc: (GL_ONE, GL_ONE_MINUS_SRC_ALPHA) for the premultiplied vertex color, the 2D's for the
+// others.
+Blend PipelineBlendOfGuiBlend(GuiBlend blend)
+{
+    switch (blend)
+    {
+    case GuiBlend::Premultiplied:
+        return {true, SDL_GPU_BLENDFACTOR_ONE, SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA};
+    case GuiBlend::Alpha:
+    case GuiBlend::AlphaNoTest:
+        return SpriteBlend(BlendMode::Alpha);
+    case GuiBlend::Opaque:
+        return SpriteBlend(BlendMode::Opaque);
+    case GuiBlend::Additive:
+        return SpriteBlend(BlendMode::Additive);
+    }
+    return {};
+}
+
+std::string_view GuiBlendName(GuiBlend blend)
+{
+    switch (blend)
+    {
+    case GuiBlend::Premultiplied:
+        return "Premultiplied";
+    case GuiBlend::Alpha:
+        return "Alpha";
+    case GuiBlend::AlphaNoTest:
+        return "AlphaNoTest";
+    case GuiBlend::Opaque:
+        return "Opaque";
+    case GuiBlend::Additive:
+        return "Additive";
+    }
+    return "unknown";
 }
 
 std::string_view SpriteBlendName(BlendMode blend)
@@ -138,6 +176,16 @@ VertexLayout SpriteLayout()
                         .attributes = {{{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(SpriteVertex, x)},
                                         {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(SpriteVertex, u)},
                                         {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(SpriteVertex, color)}}}};
+}
+
+// GlGuiRenderer's attributes: the pixel position, the four color floats and the uv.
+VertexLayout GuiLayout()
+{
+    static_assert(sizeof(GuiVertex) == 32);
+    return VertexLayout{.pitch = sizeof(GuiVertex),
+                        .attributes = {{{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GuiVertex, position)},
+                                        {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GuiVertex, color)},
+                                        {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(GuiVertex, uv)}}}};
 }
 
 VertexLayout ModelLayout()
@@ -241,11 +289,13 @@ ModelPipelineKey PipelineKeyOf(const ModelDrawCommand& command)
 }
 
 GpuPipelines::GpuPipelines(SDL_GPUDevice* device, SDL_GPUTextureFormat color, SDL_GPUTextureFormat depth,
-                           GpuShader spriteVertex, GpuShader spriteFragment, GpuShader modelVertex,
-                           GpuShader modelFragment, Core::Expected<GpuShader, std::string> skinnedModelVertex,
+                           GpuShader spriteVertex, GpuShader spriteFragment, GpuShader guiVertex, GpuShader guiFragment,
+                           GpuShader modelVertex, GpuShader modelFragment,
+                           Core::Expected<GpuShader, std::string> skinnedModelVertex,
                            GpuPipelineMaker makeSkinnedPipeline)
     : m_device(device), m_color(color), m_depth(depth), m_spriteVertex(std::move(spriteVertex)),
-      m_spriteFragment(std::move(spriteFragment)), m_modelVertex(std::move(modelVertex)),
+      m_spriteFragment(std::move(spriteFragment)), m_guiVertex(std::move(guiVertex)),
+      m_guiFragment(std::move(guiFragment)), m_modelVertex(std::move(modelVertex)),
       m_modelFragment(std::move(modelFragment)), m_skinnedModelVertex(std::move(skinnedModelVertex)),
       m_makeSkinnedPipeline(std::move(makeSkinnedPipeline))
 {
@@ -254,10 +304,12 @@ GpuPipelines::GpuPipelines(SDL_GPUDevice* device, SDL_GPUTextureFormat color, SD
 GpuPipelines::GpuPipelines(GpuPipelines&& other) noexcept
     : m_device(other.m_device), m_color(other.m_color), m_depth(other.m_depth),
       m_spriteVertex(std::move(other.m_spriteVertex)), m_spriteFragment(std::move(other.m_spriteFragment)),
+      m_guiVertex(std::move(other.m_guiVertex)), m_guiFragment(std::move(other.m_guiFragment)),
       m_modelVertex(std::move(other.m_modelVertex)), m_modelFragment(std::move(other.m_modelFragment)),
       m_skinnedModelVertex(std::move(other.m_skinnedModelVertex)),
       m_makeSkinnedPipeline(std::move(other.m_makeSkinnedPipeline)), m_sprites(std::exchange(other.m_sprites, {})),
-      m_models(std::exchange(other.m_models, {})), m_skinnedModels(std::exchange(other.m_skinnedModels, {}))
+      m_guis(std::exchange(other.m_guis, {})), m_models(std::exchange(other.m_models, {})),
+      m_skinnedModels(std::exchange(other.m_skinnedModels, {}))
 {
 }
 
@@ -271,6 +323,9 @@ void GpuPipelines::ReleasePipelines()
     for (SDL_GPUGraphicsPipeline* pipeline : m_sprites)
         if (pipeline != nullptr)
             SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
+    for (SDL_GPUGraphicsPipeline* pipeline : m_guis)
+        if (pipeline != nullptr)
+            SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
     for (SDL_GPUGraphicsPipeline* pipeline : m_models)
         if (pipeline != nullptr)
             SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
@@ -282,15 +337,17 @@ void GpuPipelines::ReleasePipelines()
 Core::Expected<GpuPipelines, std::string> GpuPipelines::Create(const GpuDevice& device, SDL_GPUTextureFormat color,
                                                                SDL_GPUTextureFormat depth, GpuSkinnedMakers skinned)
 {
-    std::array<Core::Expected<GpuShader, std::string>, 4> shaders{
+    std::array<Core::Expected<GpuShader, std::string>, 6> shaders{
         CreateGpuShader(device, GpuProgram::SpriteVertex), CreateGpuShader(device, GpuProgram::SpriteFragment),
-        CreateGpuShader(device, GpuProgram::ModelVertex), CreateGpuShader(device, GpuProgram::ModelFragment)};
+        CreateGpuShader(device, GpuProgram::GuiVertex),    CreateGpuShader(device, GpuProgram::GuiFragment),
+        CreateGpuShader(device, GpuProgram::ModelVertex),  CreateGpuShader(device, GpuProgram::ModelFragment)};
     for (const Core::Expected<GpuShader, std::string>& shader : shaders)
         if (!shader.HasValue())
             return Core::Unexpected(shader.Error());
     GpuPipelines pipelines(device.Device(), color, depth, std::move(shaders[0]).Value(), std::move(shaders[1]).Value(),
-                           std::move(shaders[2]).Value(), std::move(shaders[3]).Value(),
-                           skinned.shader(device, GpuProgram::SkinnedModelVertex), std::move(skinned.pipeline));
+                           std::move(shaders[2]).Value(), std::move(shaders[3]).Value(), std::move(shaders[4]).Value(),
+                           std::move(shaders[5]).Value(), skinned.shader(device, GpuProgram::SkinnedModelVertex),
+                           std::move(skinned.pipeline));
     for (const BlendMode blend : {BlendMode::Alpha, BlendMode::Additive, BlendMode::Opaque})
     {
         const PipelineShape shape{.vertex = pipelines.m_spriteVertex.Get(),
@@ -303,7 +360,31 @@ Core::Expected<GpuPipelines, std::string> GpuPipelines::Create(const GpuDevice& 
             return Core::Unexpected(
                 Reason("no se pudo armar el pipeline del 2D (mezcla " + std::string(SpriteBlendName(blend)) + ")"));
     }
+    if (Core::Expected<void, std::string> gui = pipelines.CreateGuiPipelines(device); !gui.HasValue())
+        return Core::Unexpected(gui.Error());
     return pipelines;
+}
+
+Core::Expected<void, std::string> GpuPipelines::CreateGuiPipelines(const GpuDevice& device)
+{
+    for (std::size_t index = 0; index < GuiBlendCount; ++index)
+    {
+        const auto blend = static_cast<GuiBlend>(index);
+        const PipelineShape shape{.vertex = m_guiVertex.Get(),
+                                  .fragment = m_guiFragment.Get(),
+                                  .layout = GuiLayout(),
+                                  .blend = PipelineBlendOfGuiBlend(blend)};
+        m_guis[index] = CreatePipeline(SDL_CreateGPUGraphicsPipeline, device.Device(), m_color, m_depth, shape);
+        if (m_guis[index] == nullptr)
+            return Core::Unexpected(
+                Reason("no se pudo armar el pipeline del GUI (mezcla " + std::string(GuiBlendName(blend)) + ")"));
+    }
+    return {};
+}
+
+SDL_GPUGraphicsPipeline* GpuPipelines::Gui(GuiBlend blend) const
+{
+    return m_guis[static_cast<std::size_t>(blend)];
 }
 
 SDL_GPUGraphicsPipeline* GpuPipelines::Sprite(BlendMode blend) const

@@ -5,6 +5,7 @@
 #include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Diagnostics/CrashReporter.h"
+#include "Main/Window.h"
 #include "Platform/Sdl/Window.h"
 #include "Render/IRenderBackend.h"
 
@@ -16,7 +17,9 @@ namespace Client::Main
 // for it. An error before the loop, or a scene that cannot enter, closes with EXIT_FAILURE and the error in the log;
 // the OK of a notice that closes the game (Q-C69) and the GameServer's order (Q-C106) close with EXIT_SUCCESS, at the
 // end of the frame they arrive in. `crashReporter`, if any, is told when a crash may be uploaded (GameClientOptions).
-[[nodiscard]] int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Platform::Sdl::Window& window,
+// The options offer `window`'s resolutions and change its screen; what they save goes to the config the game started
+// with.
+[[nodiscard]] int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, GameWindow& window,
                             Render::IRenderBackend& backend, Core::IClock& clock, Core::Log& log,
                             Diagnostics::ICrashReporter* crashReporter);
 

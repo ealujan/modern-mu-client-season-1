@@ -45,6 +45,10 @@ ProgramBlobs BlobsOf(GpuProgram program)
         return {"SpriteVertex", SDL_GPU_SHADERSTAGE_VERTEX, Blobs::SpriteVertexSpirv, Blobs::SpriteVertexDxil};
     case GpuProgram::SpriteFragment:
         return {"SpriteFragment", SDL_GPU_SHADERSTAGE_FRAGMENT, Blobs::SpriteFragmentSpirv, Blobs::SpriteFragmentDxil};
+    case GpuProgram::GuiVertex:
+        return {"GuiVertex", SDL_GPU_SHADERSTAGE_VERTEX, Blobs::GuiVertexSpirv, Blobs::GuiVertexDxil};
+    case GpuProgram::GuiFragment:
+        return {"GuiFragment", SDL_GPU_SHADERSTAGE_FRAGMENT, Blobs::GuiFragmentSpirv, Blobs::GuiFragmentDxil};
     case GpuProgram::ModelVertex:
         return {"ModelVertex", SDL_GPU_SHADERSTAGE_VERTEX, Blobs::ModelVertexSpirv, Blobs::ModelVertexDxil};
     case GpuProgram::ModelFragment:

@@ -1,0 +1,30 @@
+<rml>
+<head>
+    <link type="text/rcss" href="opciones.rcss"/>
+    <link type="text/rcss" href="mantener.rcss"/>
+</head>
+<body data-model="keepScreen">
+<!-- After an Aceptar that changed the screen: keep it, or back to the one before when the seconds run out. -->
+<div id="mantener">
+    <mu-img class="stone" src="Data/Interface/op1_stone.jpg" rect="0 0 244 134"/>
+    <mu-img class="side-left" src="Data/Interface/op1_back3.jpg" rect="0 0 5 32"/>
+    <mu-img class="side-right" src="Data/Interface/op1_back4.jpg" rect="0 0 5 32"/>
+    <mu-img class="top-left" src="Data/Interface/op2_back1.tga" rect="0 0 70 65"/>
+    <mu-img class="top-middle" src="Data/Interface/op2_back1.tga" rect="70 0 73 65"/>
+    <mu-img class="top-right" src="Data/Interface/op2_back1.tga" rect="143 0 70 65"/>
+    <mu-img class="bottom-left" src="Data/Interface/op1_back2.tga" rect="0 0 70 43"/>
+    <mu-img class="bottom-middle" src="Data/Interface/op1_back2.tga" rect="70 0 73 43"/>
+    <mu-img class="bottom-right" src="Data/Interface/op1_back2.tga" rect="143 0 70 43"/>
+    <mu-text id="titulo-mantener" text="Pantalla" align="center"/>
+    <mu-text id="pregunta" text="¿Mantener esta resolución?" align="center"/>
+    <mu-text id="cuenta" align="center" text-color="ff96c4d6"
+             data-attr-text="'Vuelve a ' + keepBefore + ' en ' + keepSecondsLeft + ' s.'"/>
+    <div id="boton-mantener" class="button" data-event-click="keep()">
+        <mu-text text="Mantener" align="center" text-color="ffe2e2e2"/>
+    </div>
+    <div id="boton-volver" class="button" data-event-click="revert()">
+        <mu-text text="Volver" align="center" text-color="ffe2e2e2"/>
+    </div>
+</div>
+</body>
+</rml>
