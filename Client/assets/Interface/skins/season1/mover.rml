@@ -11,7 +11,7 @@
          */
         .fila, .cierre, .dentro { left: 0dp; top: 0dp; }
         .zona { left: 3dp; top: 0dp; }
-        .mover-cierre { left: 3dp; top: 0dp; mu-tint: 0.6 0 0 1; }
+        #mover-cierre { left: 3dp; top: 0dp; mu-tint: 0.6 0 0 1; }
         .mover-encima { left: 3dp; top: 0dp; mu-tint: 0.8 0.8 0.1 0.6; }
         /* A row's letters stand 1 under its top, the close row's 1 under its bar's. */
         .letra { top: 1dp; }
@@ -25,7 +25,7 @@
     <mu-rect id="mover-fondo" mode="alpha" data-style-width="moveWidth + 'dp'" data-style-height="moveHeight + 'dp'"/>
     <div class="cierre" data-style-top="moveCloseBarTop + 'dp'">
         <div class="dentro">
-            <mu-rect class="mover-cierre" mode="alpha" data-style-width="moveBarWidth + 'dp'"
+            <mu-rect id="mover-cierre" mode="alpha" data-style-width="moveBarWidth + 'dp'"
                      data-style-height="moveRowHeight + 'dp'"/>
             <div class="zona" mu-zone="cerrar" data-style-width="moveBarWidth + 'dp'"
                  data-style-height="moveRowHeight + 'dp'"></div>
