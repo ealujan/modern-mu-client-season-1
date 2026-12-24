@@ -70,7 +70,8 @@ constexpr std::string_view PressesHeader =
     "chat Task 9: the texts= column only was re-recorded once the slide banner's document drew its text: its letters "
     "are read back in the tiles the document draws, the ones on the screen, instead of the text drawer's one whole "
     "string. Nothing else of any line changed, and texts= only in the banner's segments.\n"
-    "chat Task 12: one line's texts= gained an empty text in front (request-yes's second \"yes move\"): the banner's last "
+    "chat Task 12: one line's texts= gained an empty text in front (request-yes's second \"yes move\"): the banner's "
+    "last "
     "letter has crossed the screen's left there and its document still draws the empty strip after it, which the "
     "documents' reader counts since character Task 7.";
 
