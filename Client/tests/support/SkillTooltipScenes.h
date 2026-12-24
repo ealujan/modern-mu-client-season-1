@@ -14,6 +14,7 @@
 #include "Tables/GameData.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/SkillTable.h"
+#include "Tables/TextTable.h"
 #include "Tooltips/GameTooltips.h"
 #include "Tooltips/TooltipLines.h"
 #include "Ui/GameUiState.h"
@@ -21,6 +22,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
 #include "support/TooltipScenes.h"
 
@@ -32,6 +34,7 @@
 #include <cstdint>
 #include <format>
 #include <functional>
+#include <map>
 #include <span>
 #include <string>
 #include <string_view>
@@ -88,6 +91,25 @@ inline const Tables::SkillTable& PatchedSkillTable()
         plain[std::size_t{GivenSkill} * Record + 0x32] = std::byte{0x07};
         const std::vector<std::byte> encrypted = EncryptRecords(plain, Record);
         return Tables::SkillTable(std::span<const std::byte>(encrypted));
+    }();
+    return Table;
+}
+
+// The golden texts with the two notes of 0x4c (1926 and 1927), which the golden table leaves empty.
+inline const Tables::TextTable& NotedSkillTexts()
+{
+    static const Tables::TextTable Table = []
+    {
+        std::map<std::size_t, std::string> texts;
+        for (std::size_t index = 0; index < Tables::TextCount; ++index)
+        {
+            const std::string_view text = Tables::TextOr(*SkillTooltipData().text, index);
+            if (!text.empty())
+                texts.emplace(index, text.substr(0, Tables::TextRecordSize - 1));
+        }
+        texts[1926] = "El da\xf1o sube con la fuerza";
+        texts[1927] = "y con la energ\xeda";
+        return MakeTextTable(texts);
     }();
     return Table;
 }
@@ -310,10 +332,14 @@ inline std::vector<TooltipState> ClassSkillStates()
                  }),
         // The skill the Dark Horse gives: the text about the pet instead of the damage.
         OfTheBar("senor-de-la-mascota", TooltipLord, 0x3e),
+        // 0x4c writes its two notes, but the golden table has them empty, so this one draws none
+        // ("mago-rayo-notas-escritas" does); and "sin-dano" draws its damage line at 0~0.
         OfTheBar("mago-rayo-con-notas", TooltipWizard, 0x4c),
         OfTheBar("sin-dano", TooltipWizard, 0x06),
         OfTheBar("dada-por-otra", TooltipKnight, GivenSkill,
                  [](TooltipScene& scene) { scene.context.skills = &PatchedSkillTable(); }),
+        OfTheBar("mago-rayo-notas-escritas", TooltipWizard, 0x4c,
+                 [](TooltipScene& scene) { scene.context.texts = &NotedSkillTexts(); }),
     };
 }
 

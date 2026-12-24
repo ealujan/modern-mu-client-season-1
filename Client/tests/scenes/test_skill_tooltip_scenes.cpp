@@ -384,8 +384,8 @@ void SkillTooltipScenesTest::TheStatusIcons()
     for (const Status& status : Icons)
     {
         SCOPED_TRACE(status.icon);
-        // 07 does not set 0x800 nor 0x2000 (their skill replies do), and 0x400's flare and 0x1000's aura need hooks
-        // this scene lacks (0x4e670f, 0x530860): those four flags are written by hand.
+        // These four flags are written by hand: the help reads only the bit. The skill replies 0x35 (0x400), 0x40
+        // (0x800) and 0x45 (0x2000) set them, and so does 07 for 0x1000 in a scene that lends an effectSpawner.
         const bool byHand = status.bit == 0x400 || status.bit == 0x800 || status.bit == 0x1000 || status.bit == 0x2000;
         if (byHand)
             Hero().flags78 |= status.bit;
@@ -497,12 +497,12 @@ using Client::Tests::BatchHandOff;
 constexpr std::string_view HandOffHeader =
     "tooltips Task 4, Step 2: the batch's hand-off around the skill's, set window's, status help's, siege's and set\n"
     "label's boxes at 1920 x 1080. \"skill-in\" (the set window's too: the same stage) is read from a real frame when\n"
-    "the options panel, the stage right before \"tooltips\", draws. The others are derived, because no seam of a real\n"
-    "frame shows the batch there: the \"out\"s are the stage or the box run alone from their \"in\" on a new\n"
+    "the options panel, the stage right before \"tooltips\", draws. The others are derived, and the test reads no\n"
+    "other seam of a real frame: the \"out\"s are the stage or the box run alone from their \"in\" on a new\n"
     "TooltipScene; \"status-in\" and \"siege-in\" are the state of the last quad before the box in a HUD drawn on\n"
     "a new TooltipScene (which starts Opaque); \"label-in\" is what the stages between the options panel and the label "
     "(tooltips, messages, overlays) leave\n"
-    "from \"skill-in\" (the messages' with no notice sets Alpha and a zero colour: Ui/MessageArea.cpp,\n"
+    "from \"skill-in\" (the messages' with no notice sets Alpha and white: Ui/MessageArea.cpp,\n"
     "DrawTheNotices). The set label's next stage, the cursor, sets its own blend and colour before it draws.";
 
 void Enter(Client::Tests::TooltipScene& scene, const BatchHandOff& in)
