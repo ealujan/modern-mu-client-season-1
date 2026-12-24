@@ -9,9 +9,11 @@
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/TextureSlot.h"
 #include "Scenes/GameScene.h"
 #include "Session/GamePanelSet.h"
 #include "scenes/test_game_t16_support.h"
+#include "support/GuiParity.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
@@ -19,11 +21,13 @@
 
 #include <glm/ext/vector_float2.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -184,15 +188,37 @@ protected:
         bool drew = false;
         std::size_t textsBefore = 0;
         std::vector<std::string> texts;
-        // How many vertices it drew, and the x (in screen pixels) of the first.
+        // How many vertices it drew, and where (in screen pixels) the first is.
         std::size_t vertices = 0;
         float firstX = 0.0f;
+        float firstY = 0.0f;
+        // The colour of each vertex it drew with a texture (its texts, where it draws no art).
+        std::vector<std::array<std::uint32_t, 4>> textColors{};
+        // And each one's blend.
+        std::vector<Render::GuiBlend> textBlends{};
+        // FNV-1a over the bits of every vertex it drew (place, uv, color, blend) and what it drew from (the art's slot,
+        // a text's pixels: ok and ok2 lie on the same vertices), so that two frames' GUI draws can be told apart
+        // without keeping them.
+        std::uint32_t vertexHash = 0x811c9dc5u;
+        // The vertices it drew from the art, their texture empty: what a piece's ported quads of art are compared with.
+        // Kept only with `m_keepTheArt`.
+        std::vector<DrawnVertex> art;
     };
     std::vector<GuiPoint> m_guiPoints;
+    // A test that reads GuiPoint::art sets it: a long replay would otherwise keep every frame's vertices.
+    bool m_keepTheArt = false;
+    // A GUI text's name by its slot, with the pixels it was hashed from: most frames draw the same texts.
+    struct NamedText
+    {
+        std::vector<std::uint8_t> pixels;
+        std::string name;
+    };
+    std::map<std::uint16_t, NamedText> m_textNames;
     std::size_t m_guiTexts = 0;
 
 private:
     void RecordTheGui(const Render::GuiDrawList& list);
+    [[nodiscard]] const std::string& NameOfText(Render::TextureSlot slot);
     [[nodiscard]] std::string StepState(std::uint32_t before, std::uint32_t stepped) const;
     [[nodiscard]] std::string Keys() const;
     std::string NewTexts();

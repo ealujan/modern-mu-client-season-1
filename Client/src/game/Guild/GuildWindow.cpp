@@ -406,7 +406,7 @@ Core::Expected<HeroGuildNames, std::string> HeroGuildNamesOf(Kernel::WorldState&
 // [0x7d3a0a4]) and 0x77f31c0 (its marks) belong to the input without an EDIT, which MuRet does not have.
 void OpenTheNumberDialog(Kernel::WorldState& world)
 {
-    world.Dialogs().current = NumberDialog;
+    Ui::SetTheOpenDialog(world.Dialogs(), NumberDialog);
     Ui::ResetTheTextBuffers(world.ChatInput(), false);
     world.GameUi().chatOpen = false;
     world.ChatInput().fieldCount = NumberDialogFields;

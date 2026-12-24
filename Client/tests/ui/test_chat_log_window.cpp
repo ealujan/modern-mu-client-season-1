@@ -128,6 +128,19 @@ TEST_F(ChatLogWindowTest, TheUpArrowScrollsOnceAndRepeatsAfter16Steps)
     EXPECT_EQ(m_log.arrowRepeat, 0);
 }
 
+// The top edge is clicked only where it crosses the resize rectangle's column: the original's boxes stay so.
+TEST_F(ChatLogWindowTest, TheTopEdgeLeftOfTheColumnIsNotClicked)
+{
+    Fill(40);
+    m_modes.placement = 1;
+    m_leftClick = true;
+
+    const ChatLogStepResult result = Step(200, m_frame.y - m_frame.height + 3);
+
+    EXPECT_FALSE(result.handled);
+    EXPECT_EQ(m_log.state, 0);
+}
+
 // 0x45d760: the right click on the selected one sends it to the whisper field; the selection goes back to 0 on every
 // step.
 TEST_F(ChatLogWindowTest, TheRightClickOnTheSelectedRowWhispersToItsName)

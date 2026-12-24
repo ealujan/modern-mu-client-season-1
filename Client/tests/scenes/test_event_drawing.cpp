@@ -1,4 +1,5 @@
 #include "Events/EventDrawing.h"
+#include "Ui/DialogView.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -55,6 +56,7 @@ using Client::Render::SpriteBatch;
 using Client::Render::Text::FontKind;
 using Client::Tests::RecordedText;
 using Client::Tests::RecordingTextDrawer;
+using Client::Ui::DialogRowView;
 using Client::Ui::GameHudContext;
 
 constexpr std::uint32_t Seed = 0x13579bdfu;
@@ -518,8 +520,10 @@ TEST_F(EventDrawingTest, TheDevilSquareRankingDrawsTheTitlesAndTheRows)
     PutRecord(event, 1, "Primerito", 900, 80, 9);
     PutRecord(event, 2, "Segundon01", 700, 70, 8);
     GameHudContext context = Context();
-    const auto drawn = Client::Events::DrawTheEventBoxText(context, event);
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    std::vector<DialogRowView> rows;
+    const auto filled = Client::Events::FillTheEventBoxRows(context, event, rows);
+    ASSERT_TRUE(filled.HasValue()) << filled.Error();
+    EXPECT_TRUE(text.texts.empty()) << "the fill draws nothing";
 
     struct Expected
     {
@@ -553,25 +557,17 @@ TEST_F(EventDrawingTest, TheDevilSquareRankingDrawsTheTitlesAndTheRows)
         {0x159, 0x12e, "    60", PackedColor{0xffd2ffd2u}},
         {0x17f, 0x12e, "     7", PackedColor{0xffd2d2ffu}},
     };
-    ASSERT_EQ(text.texts.size(), expected.size());
+    ASSERT_EQ(rows.size(), expected.size());
     for (std::size_t at = 0; at < expected.size(); ++at)
     {
         SCOPED_TRACE(at);
-        EXPECT_EQ(text.texts[at].x, expected[at].x);
-        EXPECT_EQ(text.texts[at].y, expected[at].y);
-        EXPECT_EQ(text.texts[at].text, expected[at].text);
-        EXPECT_EQ(text.texts[at].style.colors.text, expected[at].color);
-    }
-    // glColor3f: (0.5, 1, 0.5) the titles, (0.5, 0.5, 1) the columns, white the rows and (0.9, 0.9, 0) the hero's own.
-    const std::vector<Color> colors = MarkerColors(sprites);
-    ASSERT_EQ(colors.size(), expected.size());
-    const Color title{0.5f, 1.0f, 0.5f, 1.0f};
-    const Color header{0.5f, 0.5f, 1.0f, 1.0f};
-    const Color own{0.9f, 0.9f, 0.0f, 1.0f};
-    for (std::size_t at = 0; at < colors.size(); ++at)
-    {
-        SCOPED_TRACE(at);
-        ExpectColor(colors[at], at < 2 ? title : at < 6 ? header : at < 16 ? White : own);
+        EXPECT_EQ(rows[at].x, expected[at].x);
+        EXPECT_EQ(rows[at].y, expected[at].y);
+        EXPECT_FALSE(rows[at].centered);
+        EXPECT_EQ(rows[at].text, expected[at].text);
+        EXPECT_EQ(rows[at].color, expected[at].color);
+        // glColor3f: the titles, the columns, the rows (white) and the hero's own.
+        EXPECT_EQ(rows[at].kind, at < 2 ? "titulo" : at < 6 ? "cabecera" : at < 16 ? "normal" : "propio");
     }
 }
 
@@ -582,7 +578,8 @@ TEST_F(EventDrawingTest, ADevilSquareRankingPastItsRecordsCuts)
     event.kind = EventMapKind::DevilSquare;
     event.field24 = 12;
     GameHudContext context = Context();
-    const auto drawn = Client::Events::DrawTheEventBoxText(context, event);
+    std::vector<DialogRowView> rows;
+    const auto drawn = Client::Events::FillTheEventBoxRows(context, event, rows);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x40bf1b"), std::string::npos) << drawn.Error();
 }
@@ -602,8 +599,9 @@ TEST_F(EventDrawingTest, TheBloodCastleResultDrawsWonAndLost)
         event.field2c[(0x3c - 0x2c) / 4] = 4500;
         event.field2c[(0x40 - 0x2c) / 4] = 20000;
         GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheEventBoxText(context, event);
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        std::vector<DialogRowView> rows;
+        const auto filled = Client::Events::FillTheEventBoxRows(context, event, rows);
+        ASSERT_TRUE(filled.HasValue()) << filled.Error();
 
         struct Expected
         {
@@ -619,18 +617,17 @@ TEST_F(EventDrawingTest, TheBloodCastleResultDrawsWonAndLost)
         if (won)
             expected.push_back({0x82, "zen 20000", FontKind::Bold, PackedColor{0xffd2d2ffu}});
         expected.push_back({won ? 0x9a : 0x82, "puntos 321", FontKind::Bold, PackedColor{0xffffd2d2u}});
-        ASSERT_EQ(text.texts.size(), expected.size());
-        const std::vector<Color> colors = MarkerColors(sprites);
-        ASSERT_EQ(colors.size(), expected.size());
+        ASSERT_EQ(rows.size(), expected.size());
         for (std::size_t at = 0; at < expected.size(); ++at)
         {
             SCOPED_TRACE(at);
-            EXPECT_EQ(text.texts[at].x, Centered(0x140, expected[at].text));
-            EXPECT_EQ(text.texts[at].y, expected[at].y);
-            EXPECT_EQ(text.texts[at].text, expected[at].text);
-            EXPECT_EQ(text.texts[at].style.font, expected[at].font);
-            EXPECT_EQ(text.texts[at].style.colors.text, expected[at].color);
-            ExpectColor(colors[at], at < 2 ? Color{0.5f, 1.0f, 0.5f, 1.0f} : White);
+            EXPECT_EQ(rows[at].x, 0x140);
+            EXPECT_TRUE(rows[at].centered);
+            EXPECT_EQ(rows[at].y, expected[at].y);
+            EXPECT_EQ(rows[at].text, expected[at].text);
+            EXPECT_EQ(rows[at].font, expected[at].font == FontKind::Bold ? "bold" : "normal");
+            EXPECT_EQ(rows[at].color, expected[at].color);
+            EXPECT_EQ(rows[at].kind, at < 2 ? "titulo" : "normal");
         }
     }
 }
@@ -650,24 +647,26 @@ TEST_F(EventDrawingTest, TheChaosCastleResultDrawsWonAndLost)
         event.field2c[(0x3c - 0x2c) / 4] = 9000;
         event.field2c[(0x40 - 0x2c) / 4] = 4;
         GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheEventBoxText(context, event);
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        std::vector<DialogRowView> rows;
+        const auto filled = Client::Events::FillTheEventBoxRows(context, event, rows);
+        ASSERT_TRUE(filled.HasValue()) << filled.Error();
 
         const std::vector<std::string_view> lines =
             won ? std::vector<std::string_view>{"el guardia descansa", "la mision mision cumplida", "exp 9000",
                                                 "monstruos 33", "jugadores 4"}
                 : std::vector<std::string_view>{"la mision mision sin cumplir", "otra vez sera", "exp 9000",
                                                 "monstruos 33", "jugadores 4"};
-        const std::array<int, 5> rows{0x50, 0x60, 0x7e, 0x92, 0xa6};
-        ASSERT_EQ(text.texts.size(), lines.size());
+        const std::array<int, 5> tops{0x50, 0x60, 0x7e, 0x92, 0xa6};
+        ASSERT_EQ(rows.size(), lines.size());
         for (std::size_t at = 0; at < lines.size(); ++at)
         {
             SCOPED_TRACE(at);
-            EXPECT_EQ(text.texts[at].text, lines[at]);
-            EXPECT_EQ(text.texts[at].x, Centered(0x140, lines[at]));
-            EXPECT_EQ(text.texts[at].y, rows[at]);
-            EXPECT_EQ(text.texts[at].style.font, at < 2 ? FontKind::Normal : FontKind::Bold);
-            EXPECT_EQ(text.texts[at].style.colors.text, at < 2 ? WhiteText : PackedColor{0xffd2ffd2u});
+            EXPECT_EQ(rows[at].text, lines[at]);
+            EXPECT_EQ(rows[at].x, 0x140);
+            EXPECT_TRUE(rows[at].centered);
+            EXPECT_EQ(rows[at].y, tops[at]);
+            EXPECT_EQ(rows[at].font, at < 2 ? "normal" : "bold");
+            EXPECT_EQ(rows[at].color, at < 2 ? WhiteText : PackedColor{0xffd2ffd2u});
         }
     }
 }

@@ -201,8 +201,7 @@ Items::InventoryMoveContext MovesOf(const Ui::GameUiContext& context, Items::Ite
 // 0x62da70 and its copies: the waiting one becomes open.
 void CloseTheDialog(Ui::DialogState& dialogs)
 {
-    dialogs.current = dialogs.pending;
-    dialogs.pending = 0;
+    Ui::OpenTheWaitingDialog(dialogs);
 }
 
 // 0x5b17f2..0x5b1856: what repair all does not count.

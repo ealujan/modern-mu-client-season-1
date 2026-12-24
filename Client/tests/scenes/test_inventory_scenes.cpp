@@ -764,7 +764,11 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnAtItsTwoPoints)
     std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
                  std::back_inserter(drawn),
                  [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
-    // The bar's four layers and the inventory's two: the window (stage 18) is the first of the frame and the numbers
+    // The hero's warnings (stage 9) flush first, with the worn armour's row.
+    ASSERT_FALSE(drawn.empty());
+    ASSERT_EQ(drawn.front().texts, std::vector<std::string>{"Legendary Armor (20/42)"});
+    drawn.erase(drawn.begin());
+    // Then the bar's four layers and the inventory's two: the window (stage 18) is the first of them and the numbers
     // (stage 28) the last.
     ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size());
     for (const GuiPoint& point : {drawn.front(), drawn.back()})

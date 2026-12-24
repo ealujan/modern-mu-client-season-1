@@ -12,6 +12,8 @@
 #include "Core/Windows1252.h"
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
+#include "Hud/HeroNoticesBatch.h"
+#include "Hud/HeroNoticesView.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ModelSlot.h"
@@ -28,6 +30,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
+#include "Chat/BubblesView.h"
 #include "Chat/ChatBubbleDraw.h"
 #include "Ui/GameCursor.h"
 #include "CastleSiege/CastleWindows.h"
@@ -62,6 +65,7 @@
 #include "Guild/SecondGuildWindow.h"
 #include "Quests/QuestWindow.h"
 #include "PersonalShop/ShopSigns.h"
+#include "PersonalShop/ShopSignsView.h"
 #include "Tooltips/TooltipLines.h"
 #include "Items/UiItemDrawing.h"
 #include "Ui/BarDragons.h"
@@ -73,11 +77,16 @@
 #include "Kernel/WorldObjectPicking.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "Ui/ChatInput.h"
+#include "Ui/SlidesView.h"
+#include "Ui/EditView.h"
+#include "Ui/OldWindowBase.h"
+#include "Ui/Dialogs.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/ChatLog.h"
 #include "Chat/ChatLogDraw.h"
+#include "Chat/ChatViews.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/LetterWindowViews.h"
@@ -162,30 +171,18 @@ constexpr Tables::ItemCode ArrowsType = Codes::Arrow;
 constexpr Tables::ItemCode BoltsType = Codes::Bolt;
 constexpr std::size_t HelperSlot = 8;
 
-// 0x6b8940: the icons' texel.
-constexpr double Texel = 0.00390625;
+// 0x42a735: the status help's y.
+constexpr int StatusHelpTop = 0x1d;
+// 0x5ab810: the arrows' texts' y.
+constexpr int AmmoTop = 4;
 // The height 0x5a5860 gets for the skill icons, on the bar, in the list and for the raven's orders.
 constexpr float SkillIconHeight = 36.0f;
 
-// 0x5a736b..0x5a7452: the macro brake, its text (0x6c9310) at y = 0x188 and its bar at y = 404, 50 × 2.
+// 0x5a736b..0x5a7452: the macro brake's text (0x6c9310), which the fill measures (its document draws it).
 constexpr std::string_view MacroTimeText = "Macro Time";
-constexpr int MacroTimeTextTop = 0x188;
-constexpr float MacroTimeBarTop = 404.0f;
-constexpr float MacroTimeBarWidth = 50.0f;
-constexpr float MacroTimeBarHeight = 2.0f;
-// 0x5aa9a0: the chat input's box (slots 0xf8 and 0xf9, dialogue1 and dialogue2), the F3 indicator (0xef,
-// dialogue2_1) and the whisper names of the other places, every 15 from (0x178, 0x1a6).
-constexpr std::uint16_t ChatBoxLeftSlot = 0xf8;
-constexpr std::uint16_t ChatBoxRightSlot = 0xf9;
-constexpr std::uint16_t WhisperModeSlot = 0xef;
-constexpr int WhisperNamesLeft = 0x178;
+// 0x5aa9a0: the whisper names of the other places, every 15 from (0x178, 0x1a6).
 constexpr int WhisperNamesTop = 0x1a6;
 constexpr int WhisperNamesStep = 0xf;
-// 0x5aaa77 and 0x5aaa7f: the colors it leaves for the names.
-constexpr Render::Text::TextColors WhisperNamesColors{.text = Render::PackedColor{0xffc8c8c8u},
-                                                      .background = Render::PackedColor{0x64000000u}};
-// 0x4691e0: the EDITs' text color (the vtable + 0x40) and the whisper one's background (+ 0x44), with the bytes in
-// TextColors' order. The two EDITs' corner (0x45a9d0 in 0x4691e0).
 
 using Math::F32;
 using Math::Truncate;
@@ -197,6 +194,8 @@ struct Frame
     Kernel::OwnCharacterRecord& own;
     Kernel::ActorState& hero;
     Ui::PanelRegistry& panels;
+    // What stages 6 to 10 fill in turn.
+    HeroNoticesView notices{};
 };
 
 // An access to the own record ([0x7681eb4]): opens without spending and, if it leaves it at 0, closes with 3848
@@ -256,16 +255,11 @@ std::uint32_t LittleEndianAt(std::span<const std::byte, Tables::SkillRecordSize>
     return value;
 }
 
-// 0x465950 with the normal font (0x5763554) and the colors of 0x6c8e5c and 0x6c8e64: mode 1, which starts at x, or
-// 4, which ends at x (0x467060, Render::Text::EndingAt).
-void DrawHudText(Frame& frame, int x, int y, std::string_view text, bool endingAtX)
+// 0x465950 with the normal font (0x5763554) and the colors of 0x6c8e5c and 0x6c8e64: mode 1, which starts at x.
+void DrawHudText(Frame& frame, int x, int y, std::string_view text)
 {
     const Render::Text::TextStyle style{.font = Render::Text::FontKind::Normal, .colors = frame.context.hud.textColors};
-    int at = x;
-    if (endingAtX)
-        at = Render::Text::EndingAt(x, frame.context.text.Measure(Render::Text::FontKind::Normal, text),
-                                    frame.context.sprites.Screen());
-    frame.context.text.Draw(at, y, text, style);
+    frame.context.text.Draw(x, y, text, style);
 }
 
 // 0x554340 leaves the text white on a transparent background (0x6c8e5c at −1 and 0x6c8e64 at 0).
@@ -398,36 +392,35 @@ void DrawTheSands(Frame& frame)
 
 // 0x5a63d0(icon, x, y, w, h): the icon in its 8-column atlas of 32 × 36 texels: those above 0xca in StatusIcon
 // (0x68e), 0x78 to 0x7c in command (300), above 0x38 in Skill2 (299) and the rest in Skill (0x12a), from 1.
-void DrawStatusIcon(Frame& frame, std::int32_t icon, int x, int y, int width, int height)
+StatusIconView ViewOfStatusIcon(std::int32_t icon, int left)
 {
-    std::uint16_t slot = 0x12a;
+    const char* atlas = SkillAtlas;
     std::int32_t index = icon - 1;
     if (icon > 0xca)
     {
-        slot = 0x68e;
+        atlas = StatusAtlas;
         index = icon - 0xcb;
     }
     else if (icon >= 0x78 && icon <= 0x7c)
     {
-        slot = 300;
+        atlas = CommandAtlas;
         index = icon - 0x78;
     }
     else if (icon > 0x38)
     {
-        slot = 299;
+        atlas = Skill2Atlas;
         index = icon - 0x39;
     }
-    Quad(frame.context.sprites, slot, static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
-         static_cast<float>(height), F32(static_cast<double>((index % 8) * 32) * Texel),
-         F32(static_cast<double>((index / 8) * 36) * Texel), 0.125f, 0.13671875f);
+    return StatusIconView{.left = left, .atlas = atlas, .cell = index, .hovered = false};
 }
 
 // 0x5a6600(x, y, icon), from 0x42a735 with the mouse over the icon: its help in the tooltip box (0x5af090, with mode
 // 2 and the frame). With the own record open around it, the name of Skill.bmd entry `icon` (0x551c70, with the
 // entry's access: 60 rand() when closing it at 0) goes in blue and bold on line 1, between two "\n", and the icon's
 // text (the table at 0x5a69fc), in white on line 3; 0xcc has three, lines 3 to 5. It does not clear the lines: an
-// icon without text leaves the line 3 that was there, and 0xcc, the colors and bolds of lines 3 and 4 (Q-C597).
-Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame, std::int32_t x, std::int32_t y, std::int32_t icon)
+// icon without text leaves the line 3 that was there, and 0xcc, the colors and bolds of lines 3 and 4 (Q-C597). The
+// fill writes the lines and gives their count; the box is drawn with it.
+Core::Expected<std::int32_t, std::string> WriteTheStatusHelp(Frame& frame, std::int32_t icon)
 {
     struct HelpText
     {
@@ -470,7 +463,7 @@ Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame, std::int32_t x
             for (std::size_t i = 0; i < ThreeLines.size(); ++i)
             {
                 if (auto written = write(3 + i, ThreeLines[i]); !written.HasValue())
-                    return written;
+                    return Core::Unexpected(std::move(written).Error());
             }
             last = 5;
         }
@@ -479,17 +472,32 @@ Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame, std::int32_t x
             if (help.icon != icon)
                 continue;
             if (auto written = write(3, help.text); !written.HasValue())
-                return written;
+                return Core::Unexpected(std::move(written).Error());
         }
         lines.colors[last] = Tooltips::TooltipWhite;
         lines.bold[last] = 0;
         lines.text[last + 1] = "\n";
     }
-    return Tooltips::DrawTheTooltipBox(frame.context, x, y, static_cast<std::int32_t>(last + 2), 0, 2, 1);
+    return static_cast<std::int32_t>(last + 2);
 }
 
-Core::Expected<void, std::string> DrawTheStatusIcons(Frame& frame)
+// 0x42a735: the mouse strictly inside the icon's box, the document's of `slot` or, before it has one, the original's.
+bool IsOverTheIcon(const Frame& frame, int slot, int left)
 {
+    const HeroNoticesPorts* ports = frame.states.heroNotices;
+    std::optional<StatusIconBox> box;
+    if (ports != nullptr && ports->iconBox)
+        box = ports->iconBox(slot);
+    const StatusIconBox at = box.value_or(StatusIconBox{
+        .left = static_cast<float>(left), .top = 1.0f, .right = static_cast<float>(left + 20), .bottom = 25.0f});
+    const auto x = static_cast<float>(frame.context.mouse.x);
+    const auto y = static_cast<float>(frame.context.mouse.y);
+    return at.left < x && x < at.right && at.top < y && y < at.bottom;
+}
+
+Core::Expected<void, std::string> FillTheStatusIcons(Frame& frame)
+{
+    HeroNoticesView& view = frame.notices;
     struct StatusIcon
     {
         std::uint32_t bit = 0;
@@ -509,16 +517,45 @@ Core::Expected<void, std::string> DrawTheStatusIcons(Frame& frame)
         if ((frame.hero.flags78 & icon.bit) != icon.bit)
             continue;
         const int x = shown * 25 + 180;
-        DrawStatusIcon(frame, icon.icon, x, 1, 20, 24);
-        const Ui::Point mouse = frame.context.mouse;
-        if (x < mouse.x && mouse.x < x + 20 && 1 < mouse.y && mouse.y < 25)
+        StatusIconView& drawn = view.icons.emplace_back(ViewOfStatusIcon(icon.icon, x));
+        if (IsOverTheIcon(frame, shown, x))
         {
-            if (auto help = DrawTheStatusHelp(frame, x + 10, 0x1d, icon.icon); !help.HasValue())
-                return help;
+            auto lines = WriteTheStatusHelp(frame, icon.icon);
+            if (!lines.HasValue())
+                return Core::Unexpected(std::move(lines).Error());
+            drawn.hovered = true;
+            view.help = StatusHelpView{.x = x + 10, .y = StatusHelpTop, .lines = lines.Value()};
         }
         shown = static_cast<std::uint8_t>(shown + 1);
     }
     return {};
+}
+
+// The help box of the hovered icon (0x5af090, with mode 2 and the frame).
+Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame)
+{
+    const std::optional<StatusHelpView>& help = frame.notices.help;
+    if (!help)
+        return {};
+    return Tooltips::DrawTheTooltipBox(frame.context, help->x, help->y, help->lines, 0, 2, 1);
+}
+
+// The stage's point: the layer's document, if the scene has them, and the batch as the original left it here.
+void ShowTheNotices(Frame& frame, HeroNoticeLayer layer)
+{
+    const HeroNoticesPorts* ports = frame.states.heroNotices;
+    if (ports != nullptr && ports->show)
+        ports->show(layer, frame.notices);
+    LeaveTheNoticesBatch(layer, frame.notices, frame.context.sprites);
+}
+
+// 6. The icons with their view, and then the hovered one's help, over the icons' document, which it does not overlap.
+Core::Expected<void, std::string> DrawTheStatusIcons(Frame& frame)
+{
+    if (auto filled = FillTheStatusIcons(frame); !filled.HasValue())
+        return filled;
+    ShowTheNotices(frame, HeroNoticeLayer::Icons);
+    return DrawTheStatusHelp(frame);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -532,94 +569,130 @@ float PartyOffset(Frame& frame)
     return frame.panels.IsOpen(Ui::PartyPanel) ? 10.0f : 60.0f;
 }
 
-// An arrows text: with the normal blend, at (x, 4) in mode 1, and its size in 0x77f31b8 and 0x77f31bc
-// (GetTextExtentPoint scaled to 640 × 480 with _ftol). An empty text is neither drawn nor measured.
-void DrawAmmoText(Frame& frame, float x, std::string_view text)
+// An arrows text's size in 0x77f31b8 and 0x77f31bc (GetTextExtentPoint scaled to 640 × 480 with _ftol). An empty
+// text is neither drawn nor measured.
+void MeasureTheHudText(Frame& frame, std::string_view text)
 {
-    frame.context.sprites.SetBlend(BlendMode::Alpha);
     if (text.empty())
         return;
-    DrawHudText(frame, Truncate(x), 4, text, false);
     const Render::Text::TextExtent extent = frame.context.text.Measure(Render::Text::FontKind::Normal, text);
     frame.context.hud.arrowsTextWidth = Render::Text::DesignX(extent.width, frame.context.sprites.Screen());
     frame.context.hud.arrowsTextHeight = Render::Text::DesignY(extent.height, frame.context.sprites.Screen());
 }
 
+InheritedColours ColoursSoFar(const Frame& frame)
+{
+    const Render::Text::TextColors& colors = frame.context.hud.textColors;
+    return InheritedColours{.text = Render::BitsOf(colors.text), .background = Render::BitsOf(colors.background)};
+}
+
 // 10. 0x5a736b..0x5a7452: with the macro brake (0x77f3b74), "Macro Time" centered on the world width (0x5bb8d0, with
 // its queries) and the bar (0x5a6af0) with the brake / 2, in green and inside the screen. The text leaves its size
 // in 0x77f31b8 and 0x77f31bc.
-void DrawTheMacroTime(Frame& frame)
+void FillTheMacroTime(Frame& frame)
 {
-    Kernel::HudState& hud = frame.context.hud;
-    const std::int32_t time = hud.macroTime;
+    const std::int32_t time = frame.context.hud.macroTime;
     if (time <= 0)
         return;
     const std::int32_t worldWidth = frame.panels.WorldWidth();
-    const float x = F32((static_cast<double>(worldWidth) - 50.0) * 0.5);
-    const std::int32_t fill = time * 50 / 100;
-    frame.context.sprites.SetBlend(BlendMode::Alpha);
-    DrawHudText(frame, Truncate(x), MacroTimeTextTop, MacroTimeText, false);
-    const Render::Text::TextExtent extent = frame.context.text.Measure(Render::Text::FontKind::Normal, MacroTimeText);
-    hud.arrowsTextWidth = Render::Text::DesignX(extent.width, frame.context.sprites.Screen());
-    hud.arrowsTextHeight = Render::Text::DesignY(extent.height, frame.context.sprites.Screen());
-    Ui::DrawGauge(frame.context.sprites, x, MacroTimeBarTop, MacroTimeBarWidth, MacroTimeBarHeight,
-                  static_cast<float>(fill), false, true);
+    frame.notices.macro = MacroView{.shown = true,
+                                    .left = F32((static_cast<double>(worldWidth) - 50.0) * 0.5),
+                                    .fill = time * 50 / 100,
+                                    .colours = ColoursSoFar(frame)};
+    MeasureTheHudText(frame, MacroTimeText);
 }
 
-// 0x469350: both EDITs use the same vtable +0x14 (0x468320) as friends, letters and dialogs.
-void DrawTheChatEdit(Frame& frame, Ui::OldEdit& edit, bool focused)
+// 0x469350: both EDITs use the same vtable +0x14 (0x468320) as friends, letters and dialogs. Their views, in their
+// order, without drawing them.
+void FillTheChatEdit(Frame& frame, Ui::OldEdit& edit, bool focused, Ui::EditView& view)
+{
+    if (edit.base.state == Ui::HiddenWindow)
+        return;
+    Ui::GameHudContext& context = frame.context;
+    view = Ui::ViewOfTheEdit(edit, focused,
+                             Ui::OldWindowDrawContext{.sprites = context.sprites,
+                                                      .text = context.text,
+                                                      .dcFont = context.hud.dcFont,
+                                                      .textColors = context.hud.textColors,
+                                                      .arrowHeld = context.arrowHeld});
+}
+
+// 0x5aaa77 and 0x5aaa7f: the colours the input leaves for the whisper names.
+constexpr Render::Text::TextColors WhisperNamesColors{.text = Render::PackedColor{0xffc8c8c8u},
+                                                      .background = Render::PackedColor{0x64000000u}};
+
+// The other places' whisper names, each leaving its size in 0x77f31b8 and 0x77f31bc, the empty ones too.
+void FillTheWhisperNames(Frame& frame, Chat::ChatInputView& view)
 {
     Ui::GameHudContext& context = frame.context;
-    Ui::OldDraw::DrawTheOldEdit(Ui::OldWindowDrawContext{.sprites = context.sprites,
-                                                         .text = context.text,
-                                                         .dcFont = context.hud.dcFont,
-                                                         .textColors = context.hud.textColors,
-                                                         .arrowHeld = context.arrowHeld},
-                                edit, focused);
+    Kernel::HudState& hud = context.hud;
+    const Ui::ChatInputState& input = context.world.ChatInput();
+    hud.textColors = WhisperNamesColors;
+    if (input.field % 2 != Ui::WhisperField)
+        return;
+    for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(Ui::WhisperNameSlots); ++slot)
+    {
+        if (slot == input.whisperNameAt)
+            continue;
+        const std::string_view name = Ui::CStringOf(input.whisperNames[static_cast<std::size_t>(slot)]);
+        view.whisperNames.emplace_back((slot - input.whisperNameAt) * WhisperNamesStep + WhisperNamesTop,
+                                       Core::DecodeWindows1252(name));
+        const Render::Text::TextExtent extent = context.text.Measure(Render::Text::FontKind::Normal, name);
+        hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
+        hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
+    }
 }
 
 // 22. 0x5aa9a0: with the chat field open (or 0x77f3b69), the box without blend, the two EDITs (0x469350), with the
 // whisper field chosen the names of the other places (each leaves its size in 0x77f31b8 and 0x77f31bc, the empty ones
-// too), and with the whisper mode (F3) its indicator.
-void DrawTheChatInput(Frame& frame)
+// too), and with the whisper mode (F3) its indicator. The fill reads and writes what the original did, in its order;
+// the input's document draws it.
+Chat::ChatInputView FillTheChatInput(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    Kernel::HudState& hud = context.hud;
-    const Ui::ChatInputState& input = frame.context.world.ChatInput();
-    context.sprites.SetColor(White);
-    hud.dcFont = Render::Text::FontKind::Normal;
-    if (!frame.context.world.GameUi().chatOpen && !input.otherInput)
-        return;
-    context.sprites.SetBlend(BlendMode::Opaque);
-    Quad(context.sprites, ChatBoxLeftSlot, 186.0f, 415.0f, 134.0f, 29.0f, 0.0f, 0.0f, 0.51953125f, 0.90625f);
-    Quad(context.sprites, ChatBoxRightSlot, 320.0f, 415.0f, 134.0f, 29.0f, 0.0f, 0.0f, 0.51953125f, 0.90625f);
-    context.sprites.SetBlend(BlendMode::Alpha);
+    Chat::ChatInputView view;
+    Ui::ChatInputState& input = context.world.ChatInput();
+    context.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+    context.hud.dcFont = Render::Text::FontKind::Normal;
+    view.boxShown = context.world.GameUi().chatOpen || input.otherInput;
+    if (!view.boxShown)
+        return view;
     if (input.shown)
     {
-        DrawTheChatEdit(frame, frame.context.world.ChatInput().message, input.focus == Ui::ChatFocus::Message);
-        DrawTheChatEdit(frame, frame.context.world.ChatInput().whisper, input.focus == Ui::ChatFocus::Whisper);
+        view.fieldsShown = true;
+        FillTheChatEdit(frame, input.message, input.focus == Ui::ChatFocus::Message, view.message);
+        FillTheChatEdit(frame, input.whisper, input.focus == Ui::ChatFocus::Whisper, view.whisper);
     }
-    hud.textColors = WhisperNamesColors;
-    if (input.field % 2 == Ui::WhisperField)
-    {
-        for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(Ui::WhisperNameSlots); ++slot)
-        {
-            if (slot == input.whisperNameAt)
-                continue;
-            const std::string_view name = Ui::CStringOf(input.whisperNames[static_cast<std::size_t>(slot)]);
-            if (!name.empty())
-                DrawHudText(frame, WhisperNamesLeft, (slot - input.whisperNameAt) * WhisperNamesStep + WhisperNamesTop,
-                            name, false);
-            const Render::Text::TextExtent extent = context.text.Measure(Render::Text::FontKind::Normal, name);
-            hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
-            hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
-        }
-    }
-    if (input.whisperMode)
-        Quad(context.sprites, WhisperModeSlot, 432.0f, 420.0f, 15.0f, 16.0f, 0.0f, 0.0f, 0.9375f, 1.0f);
+    FillTheWhisperNames(frame, view);
+    view.whisperMode = input.whisperMode;
+    return view;
 }
 
-Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
+// The input at its point of the frame: the EDITs where its document puts them (from this draw on: the opening's own
+// step read the original's boxes), then the document draws it.
+void ShowTheChatInput(Frame& frame, const Chat::ChatViews& views)
+{
+    Ui::GameHudContext& context = frame.context;
+    Chat::ChatRuntime& chat = frame.states.chat;
+    if (views.input.boxShown && chat.ports.place)
+    {
+        const std::optional<Chat::ChatPlace> place = chat.ports.place(views, Chat::ChatLayer::Input);
+        if (place)
+            Ui::PlaceTheChatFields(context.world.ChatInput(), place->message, place->whisper);
+    }
+    Chat::LeaveTheInputBatch(views.input, context.sprites);
+    if (chat.ports.show)
+        chat.ports.show(Chat::ChatLayer::Input, views);
+}
+
+void DrawTheChatInput(Frame& frame)
+{
+    Chat::ChatViews views;
+    views.input = FillTheChatInput(frame);
+    ShowTheChatInput(frame, views);
+}
+
+Core::Expected<bool, std::string> FillTheArrows(Frame& frame)
 {
     const float partyOffset = PartyOffset(frame);
     const int countOffset = AmmoCountOffset(
@@ -661,7 +734,10 @@ Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
         const std::string first = std::to_string(count);
         const std::string second = std::to_string(total);
         const std::array<std::string_view, 2> arguments{first, second};
-        DrawAmmoText(frame, x, Ui::PlaceArguments(format.Value(), arguments));
+        const std::string text = Ui::PlaceArguments(format.Value(), arguments);
+        frame.notices.ammo.push_back(
+            AmmoView{.left = Truncate(x), .top = AmmoTop, .text = Core::DecodeWindows1252(text)});
+        MeasureTheHudText(frame, text);
         shown = true;
     }
     return shown;
@@ -695,9 +771,9 @@ Core::Expected<std::string, std::string> ThePetName(Frame& frame, Tables::ModelS
     return Items::ItemRecordName(record.Value());
 }
 
-Core::Expected<std::int32_t, std::string> DrawTheHelper(Frame& frame, bool arrowsShown)
+// The helper's name and gauge, and the row the durability warnings start on.
+Core::Expected<std::int32_t, std::string> FillTheHelper(Frame& frame, bool arrowsShown)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
     float partyOffset = 0.0f;
     std::int32_t top = 15;
     if (frame.context.hud.partyCount > 0 && !frame.panels.IsOpen(Ui::PartyPanel))
@@ -713,29 +789,33 @@ Core::Expected<std::int32_t, std::string> DrawTheHelper(Frame& frame, bool arrow
             const auto own = OwnAccess(frame);
             fill = (static_cast<std::uint32_t>(frame.own.equipment[HelperSlot].durability) * 50u) / 255u;
         }
-        sprites.SetBlend(BlendMode::Alpha);
         auto name = ThePetName(frame, pet);
         if (!name.HasValue())
             return Core::Unexpected(std::move(name).Error());
-        if (!name.Value().empty())
-            DrawHudText(frame, Truncate(x) + 50, Truncate(y), name.Value(), true);
-        Ui::DrawGauge(sprites, x, F32(static_cast<double>(y) + 12.0), 50.0f, 2.0f, static_cast<float>(fill), false,
-                      true);
+        frame.notices.helper = PetGaugeView{.shown = true,
+                                            .end = Truncate(x) + 50,
+                                            .top = Truncate(y),
+                                            .text = Core::DecodeWindows1252(name.Value()),
+                                            .gaugeLeft = x,
+                                            .gaugeTop = F32(static_cast<double>(y) + 12.0),
+                                            .fill = static_cast<int>(fill)};
         top = Truncate(y) + 0x17;
     }
     const std::int32_t summonLife = frame.context.hud.summonLife;
     if (summonLife != 0)
     {
         const std::int32_t worldWidth = frame.panels.WorldWidth();
-        const std::int32_t fill = summonLife * 50 / 100;
         const float x = F32(static_cast<double>(worldWidth - 50) - 150.0);
-        sprites.SetBlend(BlendMode::Alpha);
         auto text = TextOf(frame, SummonText, "0x5ab5a6");
         if (!text.HasValue())
             return Core::Unexpected(text.Error());
-        if (!text.Value().empty())
-            DrawHudText(frame, Truncate(x) + 50, 4, text.Value(), true);
-        Ui::DrawGauge(sprites, x, 16.0f, 50.0f, 2.0f, static_cast<float>(fill), false, true);
+        frame.notices.summon = PetGaugeView{.shown = true,
+                                            .end = Truncate(x) + 50,
+                                            .top = 4,
+                                            .text = Core::DecodeWindows1252(text.Value()),
+                                            .gaugeLeft = x,
+                                            .gaugeTop = 16.0f,
+                                            .fill = summonLife * 50 / 100};
     }
     return top;
 }
@@ -780,6 +860,15 @@ std::optional<std::uint8_t> DurabilityWarning(Kernel::HudState& hud, std::uint8_
     return std::nullopt;
 }
 
+const char* KindOfTheWarning(std::uint8_t warning)
+{
+    if (warning == 8)
+        return BrokenWarning;
+    if (warning == 7)
+        return NearlyBrokenWarning;
+    return warning == 6 ? VeryWornWarning : WornWarning;
+}
+
 bool LacksTheRequirements(const Frame& frame, const Kernel::ItemState& item)
 {
     return static_cast<std::uint16_t>(frame.own.agility * 2) < item.requiredAgility ||
@@ -787,19 +876,19 @@ bool LacksTheRequirements(const Frame& frame, const Kernel::ItemState& item)
            static_cast<std::uint16_t>(frame.own.word2a + frame.own.strength) < item.requiredStrength;
 }
 
-Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t top)
+Core::Expected<void, std::string> FillTheDurability(Frame& frame, std::int32_t top)
 {
     if (frame.panels.IsOpen(Ui::TradePanel))
         return {};
     Kernel::HudState& hud = frame.context.hud;
-    Render::SpriteBatch& sprites = frame.context.sprites;
     const float partyOffset = PartyOffset(frame);
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Alpha);
     const std::int32_t worldWidth = frame.panels.WorldWidth();
     const float x = F32(static_cast<double>(worldWidth) - static_cast<double>(partyOffset));
     const auto y = static_cast<float>(top);
     float offset = 0.0f;
+    DurabilityView& view = frame.notices.durability;
+    view.shown = true;
+    view.left = Truncate(x);
     for (std::size_t slot = 0; slot < Kernel::OwnEquipmentSlotCount; ++slot)
     {
         hud.textColors.background = Render::PackedColor{0x80000000u};
@@ -825,7 +914,9 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
                 const std::string text =
                     std::format("{} ({}/{})", Items::ItemRecordName(record.Value()), durability, maximum);
                 hud.durabilityWarning = 1;
-                DrawHudText(frame, Truncate(x), Truncate(y) + Truncate(offset), text, true);
+                view.rows.push_back(DurabilityRowView{.top = Truncate(y) + Truncate(offset),
+                                                      .text = Core::DecodeWindows1252(text),
+                                                      .kind = KindOfTheWarning(*warning)});
                 offset = static_cast<float>(Truncate(offset) + 12);
             }
         }
@@ -865,7 +956,7 @@ Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
         frame.context.hud.textColors =
             Render::Text::TextColors{.text = EventCountdownTextColor, .background = EventCountdownBackground};
         const Ui::HudCanvasScope left(frame.context, Canvas::Left);
-        DrawHudText(frame, EventCountdownLeft, EventCountdownTop, *countdown.Value(), false);
+        DrawHudText(frame, EventCountdownLeft, EventCountdownTop, *countdown.Value());
     }
     // Method +4: Blood Castle's (0x40c2d0), Chaos Castle's (0x405090) and Devil Square's (0x40bdb0), a ret. The 9B
     // writes the fields (CL9 milestone 11).
@@ -1746,40 +1837,46 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     return DrawTheStatusIcons(frame);
 }
 
+// 7..9. 0x5ab810, 0x5ab210 and 0x5aac20: the warnings' view, in their order.
+Core::Expected<void, std::string> FillTheWarnings(Frame& frame)
+{
+    frame.notices.colours = ColoursSoFar(frame);
+    auto arrows = FillTheArrows(frame);
+    if (!arrows.HasValue())
+        return Core::Unexpected(arrows.Error());
+    auto top = FillTheHelper(frame, arrows.Value());
+    if (!top.HasValue())
+        return Core::Unexpected(top.Error());
+    return FillTheDurability(frame, top.Value());
+}
+
 Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    // 7..9. 0x5ab810, 0x5ab210 and 0x5aac20, on the world's right edge and the screen's top edge (ADR 0031 decision
-    // 10).
+    // 7..9, on the world's right edge and the screen's top edge (ADR 0031 decision 10).
     {
         const Ui::HudCanvasScope right(context, Canvas::RightTop);
-        auto arrows = DrawTheArrows(frame);
-        if (!arrows.HasValue())
-            return Core::Unexpected(arrows.Error());
-        auto top = DrawTheHelper(frame, arrows.Value());
-        if (!top.HasValue())
-            return Core::Unexpected(top.Error());
-        if (auto durability = DrawTheDurability(frame, top.Value()); !durability.HasValue())
-            return durability;
+        if (auto warnings = FillTheWarnings(frame); !warnings.HasValue())
+            return warnings;
+        ShowTheNotices(frame, HeroNoticeLayer::Warnings);
     }
     // 10. The macro, centered on the world.
-    DrawTheMacroTime(frame);
+    FillTheMacroTime(frame);
+    ShowTheNotices(frame, HeroNoticeLayer::Macro);
     // 11.
     context.sprites.SetColor(White);
     return DrawTheEventObject(frame);
 }
 
-Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
+// 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
+// writes in each entry where it ended up (+0x278..+0x284), which the right click of 0x557650 reads. The view and then
+// its document, if the scene has one; nothing is drawn otherwise.
+Core::Expected<void, std::string> DrawTheBubbles(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    const ModuleStates& states = frame.states;
-    Kernel::WorldState& world = context.world;
     Kernel::HudState& hud = context.hud;
-    const Ui::HudCanvasScope projected(context, Canvas::Projected);
-    // 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
-    // writes in each entry where it ended up (+0x278..+0x284), which the right click of 0x557650 reads.
-    Chat::ChatBubbleDrawContext bubbles{.world = world,
-                                        .chat = states.chat,
+    Chat::ChatBubbleDrawContext bubbles{.world = context.world,
+                                        .chat = frame.states.chat,
                                         .projection = context.projection,
                                         .sprites = context.sprites,
                                         .text = context.text,
@@ -1791,19 +1888,83 @@ Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
                                         .mouse = context.mouse,
                                         .blink = hud.messageFrame.areaBlink,
                                         .texts = context.texts};
-    if (auto drawn = Chat::DrawTheChatBubbles(bubbles); !drawn.HasValue())
-        return drawn;
-    // 13. 0x451d10 and 0x451c20: the signs of the singleton at 0x7245c8 (PersonalShop/ShopSigns). With none (+0xc at
-    // 0), nothing; with some, 0x5bb8d0 with its rand(), their place (0x451d60), the spread so they do not overlap
-    // (0x451e40), the count of +0x10 and each sign (0x452a10).
-    PersonalShop::ShopSignDrawContext signs{.world = world,
+    Chat::BubblesView view;
+    auto filled = Chat::FillTheChatBubbles(bubbles, view);
+    const Chat::BubblePorts& ports = frame.states.chat.bubblePorts;
+    // On an error nothing is shown: the frame fails.
+    if (filled.HasValue() && ports.show)
+        ports.show(view);
+    Chat::LeaveTheBubblesBatch(view, context.sprites);
+    return filled;
+}
+
+// 13. 0x451d10 and 0x451c20: the signs of the singleton at 0x7245c8 (PersonalShop/ShopSigns). With none (+0xc at 0),
+// nothing; with some, 0x5bb8d0 with its rand(), their place (0x451d60), the spread so they do not overlap (0x451e40),
+// the count of +0x10 and each sign (0x452a10).
+Core::Expected<void, std::string> DrawTheSigns(Frame& frame)
+{
+    Ui::GameHudContext& context = frame.context;
+    PersonalShop::ShopSignDrawContext signs{.world = context.world,
                                             .panels = frame.panels,
                                             .projection = context.projection,
                                             .sprites = context.sprites,
                                             .text = context.text,
-                                            .dcFont = hud.dcFont,
+                                            .dcFont = context.hud.dcFont,
                                             .texts = context.texts};
-    return PersonalShop::DrawTheShopSigns(signs);
+    PersonalShop::ShopSignsView view;
+    auto filled = PersonalShop::FillTheShopSigns(signs, view);
+    const PersonalShop::ShopSignsPorts* ports = frame.states.shopSigns;
+    if (filled.HasValue() && ports != nullptr && ports->show)
+        ports->show(view);
+    return filled;
+}
+
+Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
+{
+    const Ui::HudCanvasScope projected(frame.context, Canvas::Projected);
+    if (auto bubbles = DrawTheBubbles(frame); !bubbles.HasValue())
+        return bubbles;
+    return DrawTheSigns(frame);
+}
+
+// The log at its point of the frame: its boxes where its document put them (the original's without one), written for
+// the step of the next frame, and then the document draws it.
+void ShowTheChatLog(Frame& frame, const Chat::ChatViews& views)
+{
+    Ui::GameHudContext& context = frame.context;
+    const Chat::ChatPorts& ports = frame.states.chat.ports;
+    std::optional<Chat::ChatPlace> place;
+    if (ports.place)
+        place = ports.place(views, Chat::ChatLayer::Log);
+    context.hud.chatLogLayout = place ? place->log : Kernel::ChatLogLayout{};
+    Chat::LeaveTheLogBatch(views.log, context.sprites);
+    if (ports.show)
+        ports.show(Chat::ChatLayer::Log, views);
+}
+
+// The banner's view and then its document, if the scene has one, and the batch as the original left it.
+Core::Expected<void, std::string> DrawTheSlideBanner(Frame& frame)
+{
+    Ui::GameHudContext& context = frame.context;
+    Kernel::WorldState& world = context.world;
+    Kernel::HudState& hud = context.hud;
+    Ui::SlidesView view;
+    auto filled = Ui::FillTheSlides(hud.slides,
+                                    Ui::SlideDrawContext{.sprites = context.sprites,
+                                                         .text = context.text,
+                                                         .dcFont = hud.dcFont,
+                                                         .textColors = hud.textColors,
+                                                         .mouseX = context.mouse.x,
+                                                         .mouseY = context.mouse.y,
+                                                         .slidesOn = frame.states.chat.slidesOn,
+                                                         .time = &world.Time()},
+                                    view);
+    const Ui::SlidesPorts* ports = frame.states.slides;
+    // On the Q-C518 error nothing is shown: the frame fails.
+    if (filled.HasValue() && ports != nullptr && ports->show)
+        ports->show(view);
+    Ui::LeaveTheSlidesBatch(view, context.sprites);
+    return filled;
 }
 
 Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
@@ -1817,15 +1978,7 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     // 15. 0x46b090: the Slide.bmd banner ([0x5763528]), over the bar, as wide as it.
     std::optional<Ui::HudCanvasScope> canvas;
     canvas.emplace(context, Canvas::Hud);
-    if (auto slides = Ui::DrawTheSlides(hud.slides, Ui::SlideDrawContext{.sprites = context.sprites,
-                                                                         .text = context.text,
-                                                                         .dcFont = hud.dcFont,
-                                                                         .textColors = hud.textColors,
-                                                                         .mouseX = context.mouse.x,
-                                                                         .mouseY = context.mouse.y,
-                                                                         .slidesOn = states.chat.slidesOn,
-                                                                         .time = &world.Time()});
-        !slides.HasValue())
+    if (auto slides = DrawTheSlideBanner(frame); !slides.HasValue())
         return slides;
     // 16. 0x413ca0.
     canvas.reset();
@@ -1833,18 +1986,21 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     // 17. [[0x576350c]] + 0x14: the chat log (0x479080), on the left edge: above the bar in its window, on the
     // screen's top edge outside it (ADR 0031 decision 10).
     canvas.emplace(context, world.GameUi().chatModes.placement == 1 ? Canvas::Left : Canvas::LeftTop);
-    Chat::DrawTheChatLog(states.chat.log, hud.chatFrame, world.GameUi().chatModes,
-                         Chat::ChatLogDrawContext{.sprites = context.sprites,
-                                                  .text = context.text,
-                                                  .dcFont = hud.dcFont,
-                                                  .textColors = hud.textColors,
-                                                  .time = &world.Time()},
-                         Chat::ChatLogDrawView{.mouseX = context.mouse.x,
-                                               .mouseY = context.mouse.y,
-                                               .leftDown = context.leftDown,
-                                               .chatOpen = world.GameUi().chatOpen,
-                                               .crywolfStage = world.Crywolf().stage,
-                                               .texts = context.texts});
+    Chat::ChatViews chatViews;
+    chatViews.log = Chat::FillTheChatLog(states.chat.log, hud.chatFrame, world.GameUi().chatModes,
+                                         Chat::ChatLogDrawContext{.sprites = context.sprites,
+                                                                  .text = context.text,
+                                                                  .dcFont = hud.dcFont,
+                                                                  .textColors = hud.textColors,
+                                                                  .time = &world.Time()},
+                                         Chat::ChatLogDrawView{.mouseX = context.mouse.x,
+                                                               .mouseY = context.mouse.y,
+                                                               .leftDown = context.leftDown,
+                                                               .chatOpen = world.GameUi().chatOpen,
+                                                               .crywolfStage = world.Crywolf().stage,
+                                                               .texts = context.texts,
+                                                               .layout = hud.chatLogLayout});
+    ShowTheChatLog(frame, chatViews);
     return {};
 }
 
@@ -1954,7 +2110,7 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, c
     if (panels.IsOpen(Ui::MovePanel))
     {
         const Ui::HudCanvasScope left(context, Canvas::Left);
-        return DrawTheMoveWindow(context, states.tables);
+        return ShowTheMoveWindow(context, states.tables, states.move);
     }
     return {};
 }
@@ -2056,7 +2212,7 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context,
     const std::int32_t frameIndex = Truncate(static_cast<double>(context.worldClock) * static_cast<double>(0.01f)) % 6;
     const float u = frameIndex == 1 || frameIndex == 3 || frameIndex == 5 ? 0.5f : 0.0f;
     const float v = frameIndex == 2 || frameIndex == 3 || frameIndex == 4 ? 0.5f : 0.0f;
-    if (world.GameUi().field78abb20 != 0 || world.Dialogs().current != 0)
+    if (world.GameUi().field78abb20 != 0 || Ui::DialogOpen(world.Dialogs()))
     {
         DrawTheCursor(context, 2);
         return {};

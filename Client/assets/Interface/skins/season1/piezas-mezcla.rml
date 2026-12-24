@@ -1,0 +1,32 @@
+<template name="s1-piezas-mezcla" content="content">
+<head>
+</head>
+<body>
+    <!-- The mix's pieces, before and after the bundle list: the document gives the list to show with
+         `data-alias-pieces`. -->
+    <div data-for="piece : pieces">
+        <div class="sitio" data-attr-zona="piece.zone" data-attr-indice="piece.zoneIndex"
+             data-style-left="piece.x + 'dp'" data-style-top="piece.y + 'dp'">
+            <div class="dentro">
+                <mu-img class="caja pieza" data-if="piece.art != ''" src="Data/Interface/Message_box.jpg"
+                        uv="0 0 0.83203125 1" data-attr-mode="piece.mode" data-attr-art="piece.art"
+                        data-attr-state="piece.state" data-attr-tint="piece.tint"
+                        data-style-width="piece.width + 'dp'" data-style-height="piece.height + 'dp'"/>
+                <div class="zona" data-if="piece.zone != ''" data-attr-mu-zone="piece.zone"
+                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.zoneX + 'dp'"
+                     data-style-width="piece.zoneWidth + 'dp'" data-style-height="piece.height + 'dp'"></div>
+                <div class="zona" data-if="piece.press != ''" data-attr-mu-zone="piece.press"
+                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.pressX + 'dp'"
+                     data-style-top="piece.pressY + 'dp'" data-style-width="piece.pressWidth + 'dp'"
+                     data-style-height="piece.height + 'dp'"></div>
+                <mu-text data-if="piece.text != ''" data-style-left="piece.textX + 'dp'"
+                         data-style-top="piece.textY + 'dp'" data-attr-text="piece.text" data-attr-font="piece.font"
+                         data-attr-align="piece.centered ? 'center' : 'left'" data-attr-text-color="piece.color"
+                         data-attr-background="piece.background" data-attr-ink="piece.ink"
+                         data-attr-tint="piece.textTint" data-attr-mode="piece.mode"/>
+            </div>
+        </div>
+    </div>
+    <div id="content"></div>
+</body>
+</template>

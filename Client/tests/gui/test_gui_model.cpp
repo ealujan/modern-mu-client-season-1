@@ -342,6 +342,30 @@ TEST_F(GuiModelTest, RecordsListTheirItems)
     EXPECT_EQ(m_texts, std::vector<std::string>{"cuatro 1"});
 }
 
+// registros-anidados.rml shows each record's `marcas`, a list of records of its own, and then the record's name.
+TEST_F(GuiModelTest, ARecordListsItsOwnRecords)
+{
+    const auto record = [](std::string nombre, std::vector<GuiRecord> marcas)
+    {
+        return GuiRecord{.fields = {{"nombre", std::move(nombre)}},
+                         .lists = {{.name = "marcas", .records = std::move(marcas)}}};
+    };
+    m_registros = {record("uno", {RecordOf("a", 1), RecordOf("b", 2)}), record("dos", {})};
+    m_model.Bind("registros", &m_registros, {"nombre"}, {{.name = "marcas", .itemFields = {"nombre", "valor"}}});
+    const auto window = m_host->Open("registros-anidados", m_model);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    m_texts.clear();
+    DrawOn(window.Value(), m_otherList);
+    EXPECT_EQ(m_texts, (std::vector<std::string>{"a 1", "b 2", "uno", "dos"}));
+
+    m_registros = {record("uno", {RecordOf("a", 1)}), record("dos", {RecordOf("c", 3)})};
+    m_model.Changed("registros");
+    m_texts.clear();
+    m_host->Update();
+    DrawOn(window.Value(), m_otherList);
+    EXPECT_EQ(m_texts, std::vector<std::string>{"c 3"});
+}
+
 // A window filled at its draw point: its own update shows the field, with no other window's.
 TEST_F(GuiModelTest, UpdateShowsTheFieldsBeforeRender)
 {

@@ -486,13 +486,13 @@ Zones:
 | `info3Columns` | string |
 | `noticeTitle` | string |
 | `noticeTitleColumns` | string |
-| `noticeBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `noticeBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
 | `noticeHeaders` | list of records (text, left, top, font, color, background) |
 | `notice` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
 | `noticeFrameMode` | string |
 | `leaveButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
 | `membersShown` | bool |
-| `membersBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `membersBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
 | `membersHeaders` | list of records (text, left, top, font, color, background) |
 | `members` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
 | `masterButtonsShown` | bool |
@@ -501,7 +501,7 @@ Zones:
 | `kickButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
 | `noUnion` | bool |
 | `noUnionLines` | list of records (top, text, kind) |
-| `unionsBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY) |
+| `unionsBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
 | `unionsHeaders` | list of records (text, left, top, font, color, background) |
 | `unions` | list of records (left, top, bandWidth, kind, mode, text, rank, rankText, rankColumns, server, serverLeft, mark, number, numberLeft) |
 | `unionButtonsShown` | bool |
@@ -955,6 +955,188 @@ Notes:
   data: the colours the original's DC held for that row, not a closed set. The friend icons of the bar live in this model too (`icons...`): there is no
   separate `friendIcons` section.
 
+## dialogs
+
+| Field | Kind |
+| --- | --- |
+| `dialogOpen` | bool |
+| `dialogKind` | string |
+| `dialogRows` | list of records (text, x, y, centered, font, kind, color, background) |
+| `dialogButtons` | list of records (art, state, x, y, width, height, uv, noItem, zone, label, labelX, labelY, labelCentered, labelFont, labelKind, labelColor, labelBackground) |
+| `dialogFrame` | list of records (art, top, height) |
+| `dialogAnswers` | list of records (top, text, textX, centered, font, kind, color, background) |
+| `dialogMixBefore` | list of records (art, state, tint, x, y, width, height, mode, zone, press, zoneIndex, zoneX, zoneWidth, pressX, pressY, pressWidth, text, textX, textY, centered, font, ink, textTint, color, background) |
+| `dialogListBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
+| `dialogListRows` | list of records (text, x, y, color, background, mode, chosen, veilX, veilY, veilWidth) |
+| `dialogMixAfter` | list of records (art, state, tint, x, y, width, height, mode, zone, press, zoneIndex, zoneX, zoneWidth, pressX, pressY, pressWidth, text, textX, textY, centered, font, ink, textTint, color, background) |
+| `dialogLeftArrow` | string |
+| `dialogRightArrow` | string |
+| `dialogFieldShown` | bool |
+| `dialogFieldX` | exact float |
+| `dialogFieldY` | exact float |
+| `dialogFieldWidth` | exact float |
+| `dialogFieldHeight` | exact float |
+| `dialogFieldColor` | string |
+| `dialogFieldBackground` | string |
+| `dialogFieldText` | string |
+| `dialogFieldMasked` | bool |
+| `dialogFieldMultiline` | bool |
+| `dialogFieldFirstColumn` | int |
+| `dialogFieldCaretRow` | int |
+| `dialogFieldCaretColumn` | int |
+| `dialogFieldSelectionStart` | int |
+| `dialogFieldSelectionEnd` | int |
+| `dialogFieldBlackUnder` | bool |
+| `dialogFieldRowHeight` | int |
+| `dialogFieldVisibleLines` | int |
+| `dialogFieldMeasureFont` | string |
+| `dialogFieldLineCount` | int |
+
+Zones:
+
+- `fila`
+- `fila-clic`
+- `aceptar`
+- `aceptar-clic`
+- `cancelar`
+- `si`
+- `si-clic`
+- `no`
+- `no-clic`
+- `boton`
+- `flecha`
+- `flecha-clic`
+- `respuesta`
+- `objeto`
+- `modo`
+- `modo-clic`
+- `opcion`
+- `joya`
+- `joya-clic`
+- `paquete`
+- `paquete-clic`
+- `joya-separar`
+- `cerrar`
+- `lista`
+
+Notes:
+
+- The dialogs name a look by a word, in Spanish. `dialogKind` is `menu` (the Esc menu), `aceptar`, `si-no`,
+  `numero`, `dinero`, `mensaje`, `paginas`, `respuestas`, `evento`, `advertencia`, `suerte`, `tienda` or
+  `confirmar`; a button's `art` is `menu`, `aceptar`, `cancelar` or `suerte` and its `state` `normal` or
+  `encima` (the mouse over it); `noItem` is the yes of a question whose item is missing. A text's `font` is
+  `normal`, `bold` or `bigbold`, and it is centred at its `x` when `centered`.
+- A text's `kind` in the menu and the notices is its ink: `normal` (white) or `rojo`. In the boxes and the
+  questions it is the tint over the ink `color` on `background`: `normal` (white), `rojo`, `amarillo`,
+  `respuesta-encima`, `naranja`, `alerta`, `celeste`, `titulo`, `cabecera` and `propio` (season1's colours are
+  in dialogo.rcss).
+- `dialogLeftArrow` and `dialogRightArrow` are empty without an arrow, else `tope`, `normal`, `encima` or
+  `apretada`. `dialogFrame` holds the pieces of a box's frame, `borde` or `fila`, each with its `top` and
+  `height`.
+- A skin moves a button by moving its zones with it: the game tests the mouse and the press on them. `fila` and
+  `fila-clic` (index 0 to 4) are the Esc menu's rows, `aceptar` the OK of a notice, `si` and `no` the two of a
+  question and of a number box. The zone without `-clic` lights the button (its edges are the mouse test's), the
+  `-clic` one takes the press. `objeto` (in dialogo-pregunta) is where the dialog's 3D item stands. Their places
+  and sizes are in dp. A dialog uses the game's boxes until its first draw.
+- In the boxes and the questions, `boton` (index 0 to 2) is a button of a box or a question, `aceptar` and
+  `cancelar` the two of the personal shop's box, `flecha` and `flecha-clic` (index 0 the left, 1 the right) the
+  arrows of a paged box, and `respuesta` (index 0 to 9) an NPC's answer. A button stands where the game puts it
+  (`x`, `y`, from the opener) and a skin moves it from there, with the `.dentro` inside it. An answer is a place
+  too, at the game's `top`, whose `.dentro` holds its zone and its text. `boton`, `respuesta` and the shop's
+  `aceptar` and `cancelar` take both the light and the press. Only `left` and `top` in dp place an element or a
+  zone (its own and its parents'), never margin, padding, `transform`, `right`, `bottom` or %.
+- The chaos box and the jewel mix add the `dialogKind` words `modo-mezcla`, `joyas-menu`, `joyas-eleccion`,
+  `joyas-separar`, `joyas-espera` and `joyas-resultado`, the `art` `caja`, `caja-clara` (0xa1's cancel and 0xa6's
+  OK, lighter at rest) and `caja-blanca` (0xa4's OK, never tinted), the `state` `elegido`, `no-elegido` and `gris`,
+  and the `kind` `rotulo` (a button's ink), `titulo-mezcla` (the title's ink) and `heredado` (an ink the game did
+  not choose): in the mix a text's `kind` is its ink. The mix's texts and buttons are pieces (`dialogMixBefore`,
+  `dialogMixAfter`), in the order the game draws them: `tint` and `textTint` are the colour laid over the art and
+  the text (`normal`, `apagado`, `claro`, `gris` or `elegido`) and `ink` the `kind` of the text's own colour.
+- The mix's zones: `modo` and `modo-clic` (index 0 and 1) are the chaos box's two modes; `opcion` (0 and 1) the
+  jewel menu's two buttons; `joya` and `joya-clic` (0 and 1) the two jewels of the choice and `joya-separar` (0
+  and 1) those of the unmix; `paquete` and `paquete-clic` (0 to 2) the three bundles; `aceptar`, `cancelar` and
+  `cerrar` (the unmix's cancel while no jewel is chosen) the OK and the cancels; and `lista` the bundle list's
+  frame, whose rows, bar and arrows the game counts from it. As elsewhere, a zone with `-clic` takes the press
+  and the one without it lights the button; the rest do both. A skin moves a button by its `.dentro` (the
+  `.sitio` has its zone as `zona` and its index as `indice`), and the list by `.lista .dentro`. The six dialogs share a
+  document: its parent has the open dialog's `dialogKind` word as its class, so that a rule moves one dialog's
+  piece alone (`.joyas-menu .sitio[zona="cancelar"] .dentro`).
+
+## panels
+
+| Field | Kind |
+| --- | --- |
+| `panelsOpen` | bool |
+| `panelsFrame` | list of records (art, top, height, uv) |
+| `panelsRows` | list of records (text, x, y, font, color, background) |
+| `panelsFieldShown` | bool |
+| `panelsFieldX` | exact float |
+| `panelsFieldY` | exact float |
+| `panelsFieldWidth` | exact float |
+| `panelsFieldHeight` | exact float |
+| `panelsFieldBackLeft` | exact float |
+| `panelsFieldBackTop` | exact float |
+| `panelsFieldColor` | string |
+| `panelsFieldBackground` | string |
+| `panelsFieldText` | string |
+| `panelsFieldMasked` | bool |
+| `panelsFieldMultiline` | bool |
+| `panelsFieldFirstColumn` | int |
+| `panelsFieldCaretRow` | int |
+| `panelsFieldCaretColumn` | int |
+| `panelsFieldSelectionStart` | int |
+| `panelsFieldSelectionEnd` | int |
+| `panelsFieldBlackUnder` | bool |
+| `panelsFieldRowHeight` | int |
+| `panelsFieldVisibleLines` | int |
+| `panelsFieldMeasureFont` | string |
+| `panelsFieldLineCount` | int |
+| `panelsTimerShown` | bool |
+| `panelsTimerTop` | exact float |
+| `panelsTimerWidth` | exact float |
+| `panelsTimerUv` | string |
+| `panelsButton0` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `panelsLeft0` | exact float |
+| `panelsTop0` | exact float |
+| `panelsButton1` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `panelsLeft1` | exact float |
+| `panelsTop1` | exact float |
+
+Notes:
+
+- The panels' dialog: `panelsFrame` holds its box, `borde` or `fila`, each with its `top`, `height` and `uv` (the
+  last row is what is left of the height). A button's `kind` is `normal`, `encima`, `apretado` or
+  `deshabilitado` and `over` is `si` with the mouse on it; a skin places it with `.sitio .dentro`. There are two:
+  `panelsButton0` and `panelsButton1`, at `panelsLeft0`, `panelsTop0` and so on.
+
+## move
+
+| Field | Kind |
+| --- | --- |
+| `moveOpen` | bool |
+| `moveWidth` | int |
+| `moveHeight` | int |
+| `moveRowHeight` | int |
+| `moveBarWidth` | int |
+| `moveCloseBarTop` | int |
+| `moveCloseTextTop` | int |
+| `moveNameX` | int |
+| `moveLevelX` | int |
+| `moveZenX` | int |
+| `moveMiddle` | int |
+| `moveTitle` | string |
+| `moveNameColumn` | string |
+| `moveLevelColumn` | string |
+| `moveZenColumn` | string |
+| `moveClose` | string |
+| `moveRows` | list of records (name, level, zen, nameKind, levelKind, zenKind, highlighted, y, highlightY) |
+
+Notes:
+
+- The /move window: a destination's `nameKind`, `levelKind` and `zenKind` are `permitido`, `denegado` (the hero
+  cannot go) or `falta` (this is what is missing); a row with `highlighted` is the one under the mouse, its bar
+  at `highlightY`. The colors of the three titles are written in the skin.
+
 ## login
 
 | Field | Kind |
@@ -1243,3 +1425,185 @@ Zones:
 | --- | --- |
 | `scaleX` | exact float |
 | `scaleY` | exact float |
+
+## chatLog
+
+| Field | Kind |
+| --- | --- |
+| `x` | int |
+| `frameY` | int |
+| `framed` | bool |
+| `width` | int |
+| `height` | int |
+| `sides` | int |
+| `sideRows` | list of records (index) |
+| `backgroundAlpha` | exact float |
+| `upArrow` | string |
+| `downArrow` | string |
+| `thumb` | string |
+| `barTop` | exact float |
+| `thumbY` | exact float |
+| `thumbWidth` | exact float |
+| `thumbHeight` | exact float |
+| `trackHeight` | exact float |
+| `allFit` | bool |
+| `gripPressed` | bool |
+| `filterTitle` | string |
+| `rows` | list of records (top, name, text, nameWidth, nameKind, textKind, inheritedText, inheritedBackground, blinking) |
+| `buttonsAlpha` | exact float |
+| `buttonsShown` | bool |
+| `button0` | string |
+| `button1` | string |
+| `button2` | string |
+| `helpShown` | bool |
+| `help` | int |
+| `helpText` | string |
+
+Zones:
+
+- `chatLog`
+- `upArrow`
+- `downArrow`
+- `track`
+- `topEdge`
+- `resize`
+- `buttonsArea`
+- `button`
+
+Notes:
+
+A row's `nameKind` and `textKind` are `susurro`, `sistema`, `error`, `charla`, `grupo`, `gremio`, `aviso-gremio` or `heredado` (the row's `inheritedText` and `inheritedBackground` are its colours, 0xAABBGGRR in hex digits). `upArrow` and `downArrow` are `normal`, `encima` or `apretado`; `thumb` is those or `arrastrado`; `button0` to `button2` are `normal`, `encima`, `apretado` or `apagado` (the first, with F2 off). `framed` is the log in its window. The zones are what the game clicks and highlights: `upArrow`, `downArrow`, `track` (its left), `topEdge`, `resize` (the rectangle that counts as over the log), `buttonsArea` (where the buttons appear) and `button` (index 0 to 2); a piece moved from season1's place is clicked over its whole box. A button moved out of the strip they leave from (above y 416) needs `buttonsArea` to reach it: there they leave unless the mouse is in that area or on one of them. `chatLog` only names the frame's box: the game clicks nothing by it.
+
+## chatInput
+
+| Field | Kind |
+| --- | --- |
+| `boxShown` | bool |
+| `fieldsShown` | bool |
+| `messageText` | string |
+| `messageMasked` | bool |
+| `messageMultiline` | bool |
+| `messageFirstColumn` | int |
+| `messageCaretRow` | int |
+| `messageCaretColumn` | int |
+| `messageSelectionStart` | int |
+| `messageSelectionEnd` | int |
+| `messageBlackUnder` | bool |
+| `messageRowHeight` | int |
+| `messageVisibleLines` | int |
+| `messageMeasureFont` | string |
+| `messageLineCount` | int |
+| `whisperText` | string |
+| `whisperMasked` | bool |
+| `whisperMultiline` | bool |
+| `whisperFirstColumn` | int |
+| `whisperCaretRow` | int |
+| `whisperCaretColumn` | int |
+| `whisperSelectionStart` | int |
+| `whisperSelectionEnd` | int |
+| `whisperBlackUnder` | bool |
+| `whisperRowHeight` | int |
+| `whisperVisibleLines` | int |
+| `whisperMeasureFont` | string |
+| `whisperLineCount` | int |
+| `names` | list of records (top, name) |
+| `whisperMode` | bool |
+
+Zones:
+
+- `messageField`
+- `whisperField`
+
+Notes:
+
+`messageText`... and `whisperText`... are `mu-edit`'s attributes of the two fields, and `messageField` and `whisperField` the rectangles the game gives them. `names` lists the other places' whisper names that are not empty, each with its `top`.
+
+## messages
+
+| Field | Kind |
+| --- | --- |
+| `notices` | list of records (top, text, kind) |
+| `areaShown` | bool |
+| `area` | list of records (top, text, kind, swapped, inheritedText, inheritedBackground) |
+
+Notes:
+
+`notices` are the centred notices with a text, each at its `top` and centred on 320; a `kind` is `resaltado`, `encendido` or `apagado`. `area` are the old message area's rows, shown when `areaShown`: a `kind` is `susurro`, `sistema`, `error`, `charla`, `grupo`, `gremio` or `heredado` (the row's `inheritedText` and `inheritedBackground` are its colours, 0xAABBGGRR in hex digits), and `swapped` swaps the text's colour and the background's.
+
+## heroNotices
+
+| Field | Kind |
+| --- | --- |
+| `ink` | string |
+| `icons` | list of records (slot, left, atlas, cell) |
+| `textColor` | string |
+| `textBackground` | string |
+| `ammo` | list of records (left, top, text) |
+| `helperShown` | bool |
+| `helperEnd` | int |
+| `helperTop` | int |
+| `helperText` | string |
+| `helperGaugeLeft` | exact float |
+| `helperGaugeTop` | exact float |
+| `helperFill` | int |
+| `summonShown` | bool |
+| `summonEnd` | int |
+| `summonTop` | int |
+| `summonText` | string |
+| `summonGaugeLeft` | exact float |
+| `summonGaugeTop` | exact float |
+| `summonFill` | int |
+| `summonInk` | string |
+| `durabilityShown` | bool |
+| `durabilityLeft` | int |
+| `durability` | list of records (top, text, kind) |
+| `macroShown` | bool |
+| `macroTextLeft` | int |
+| `macroGaugeLeft` | exact float |
+| `macroGaugeTop` | exact float |
+| `macroFill` | int |
+| `macroInk` | string |
+| `macroTextColor` | string |
+| `macroTextBackground` | string |
+
+Zones:
+
+- `icon`
+
+Notes:
+
+`icons` are the status icons, each at its `left` on row 1: its `atlas` is `habilidad`, `habilidad2`, `comando` or `estado` (Skill.jpg, Skill2.jpg, command.jpg and StatusIcon.jpg), its `cell` is in the atlas's 8 columns and its `slot` (0 to 7) is the index of the zone `icon`, where the hover is asked. A warning's row has a `kind`: `rota`, `casi-rota`, `muy-gastada` or `gastada`. `ink`, `summonInk` and `macroInk` are glColor4f's colours ("r g b a") left by what was drawn before: they tint the icons and texts. `textColor`, `textBackground` and the macro's two are the DC's colours, 0xAABBGGRR in hex digits. The gauges' corners come already kept on the screen.
+
+## slides
+
+| Field | Kind |
+| --- | --- |
+| `queues` | list of records (aboveTop, aboveWidth, aboveHeight, aboveColor, belowTop, belowWidth, belowHeight, belowColor, bandTop, bandWidth, bandHeight, bandColor, textShown, text, left, clipLeft, top, font, color) |
+
+Notes:
+
+`queues` are the banner's drawn queues, in order: three black strips (`above`, `below`, `band`, their colour "0 0 0 a") and, with `textShown`, the text at `left`, `top`, clipped at the screen's left by `clipLeft` when it is negative. Its `font` is `normal` or `bold` and its `color` comes with the notice (0xAABBGGRR in hex digits).
+
+## bubbles
+
+| Field | Kind |
+| --- | --- |
+| `bubbles` | list of records (boxes: list of records (left, top, width, rows, text, shop, chosen, swapped, textKind, backgroundKind, prefixColumns, prefixKind, clampY)) |
+| `places` | list of records (left, top) |
+
+Notes:
+
+`bubbles` are the bubbles in draw order, each with its one-line `boxes`, and `places` where each bubble goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a box's are pixels from its bubble's place: moving the element at the place moves the whole bubble. A box has `width` box columns and `rows` rows. With `shop` it is a shop owner's header or title, in bold, lit with `chosen`: `textKind` and `backgroundKind` name the colours of its name, `prefixKind` of text 1104, with the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, `heroe`, `heroe-menor`, `comun`, `aviso-pk`, `asesino`, `asesino-mayor`, `linea` or `apagada`; `backgroundKind` is `propio`, `aliado`, `sin-gremio-ambos` (neither has a guild), `rival`, `otro`, `sin-gremio`, `gremio` or `otro-gremio`; `prefixKind` is `propio`, `aliado`, `sin-gremio-ambos`, `rival` or `otro`, and `swapped` exchanges text and background under the mouse. The first `prefixColumns` columns are in the prefix's colour.
+
+## shopSigns
+
+| Field | Kind |
+| --- | --- |
+| `signs` | list of records (rows: list of records (left, top, width, rows, text, font, kind, chosen)) |
+| `places` | list of records (left, top) |
+| `ink` | string |
+| `mode` | string |
+
+Notes:
+
+`signs` are the signs in draw order, each with its one-line `rows`, and `places` where each sign goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a row's are pixels from its sign's place: moving the element at the place moves the whole sign. The rows are in the `font` `normal` or `bold`. A row's `kind` is `cabecera`, `nombre`, `linea`, `aviso-pk`, `asesino` or `asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour ("r g b a") and `mode` the blend (`alpha`, `opaque` or `additive`) left by what was drawn before the signs.

@@ -1,7 +1,9 @@
 #include "Ui/SlideBanner.h"
+#include "Ui/SlidesView.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/StepTime.h"
 #include "Tables/SlideTable.h"
@@ -10,12 +12,12 @@
 #include "Render/CanvasTransform.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
+#include "Render/SpriteVertex.h"
 #include "Ui/ChatLogWindow.h"
 
 #include <algorithm>
@@ -247,11 +249,6 @@ std::int32_t Faded(std::int32_t alpha)
     return alpha <= PlainBandAlpha ? std::max(alpha - BandFade, 0) : alpha;
 }
 
-Render::Color Black(std::int32_t alpha)
-{
-    return Render::Color{0.0f, 0.0f, 0.0f, static_cast<float>(alpha & 0xff) / 255.0f};
-}
-
 // Returns whether the queue is going out.
 bool FadeTheQueue(SlideQueue& queue, bool forced, const Kernel::StepTime& time)
 {
@@ -270,19 +267,22 @@ bool FadeTheQueue(SlideQueue& queue, bool forced, const Kernel::StepTime& time)
     return false;
 }
 
-// 0x46a5c3..0x46a6b4: 0x620a00(1), the two 1-pixel lines and the strip, with 0x621aa0, BandWidth wide.
-void DrawTheStrip(const SlideQueue& queue, Render::SpriteBatch& sprites)
+// 0x46a5c3..0x46a6b4: the two 1-pixel lines and the band, BandWidth wide.
+SlideQueueView StripsOf(const SlideQueue& queue, const Render::SpriteBatch& sprites)
 {
-    sprites.SetBlend(Render::BlendMode::Alpha);
     const float width = BandWidth(sprites);
-    sprites.SetColor(Black(Faded(Opacity(queue))));
-    sprites.ColorQuad(0.0f, static_cast<float>(queue.y - 3), width, 1.0f);
-    sprites.ColorQuad(0.0f, static_cast<float>(queue.lineHeight + 2 + queue.y), width, 1.0f);
-    sprites.SetColor(Black(std::max(Opacity(queue) - BandFade, 0)));
-    sprites.ColorQuad(0.0f, static_cast<float>(queue.y - 2), width, static_cast<float>(queue.lineHeight + 4));
-    // 0x459ec0: glColor4f(1, 1, 1, 1) and GL_TEXTURE_2D.
-    sprites.SetColor(Render::Color{});
-    sprites.EnableTexture();
+    const std::int32_t line = Faded(Opacity(queue));
+    SlideQueueView shown;
+    shown.opacity = Opacity(queue);
+    shown.above = {.top = static_cast<float>(queue.y - 3), .width = width, .height = 1.0f, .alpha = line};
+    shown.below = {
+        .top = static_cast<float>(queue.lineHeight + 2 + queue.y), .width = width, .height = 1.0f, .alpha = line};
+    shown.band = {.top = static_cast<float>(queue.y - 2),
+                  .width = width,
+                  .height = static_cast<float>(queue.lineHeight + 4),
+                  .alpha = std::max(Opacity(queue) - BandFade, 0)};
+    shown.bold = queue.font == FontKind::Bold;
+    return shown;
 }
 
 // 0x46a775..0x46a80a: the color's alpha times the opacity (plus 50) over 255, on the x87, and the _ftol byte.
@@ -300,8 +300,8 @@ Render::Text::TextColors TheTextColors(const SlideBanner& banner, const SlideQue
 
 // 0x46a540(forced): `forced` fades the queue out even if it has text (the normal one, while the thick one scrolls),
 // and it keeps drawing and scrolling its text while it fades.
-Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& queue, bool forced,
-                                               const SlideDrawContext& context)
+Core::Expected<void, std::string> FillTheQueue(SlideBanner& banner, SlideQueue& queue, bool forced,
+                                               const SlideDrawContext& context, SlidesView& view)
 {
     if (!context.slidesOn)
         return {};
@@ -309,14 +309,10 @@ Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& 
     const bool goingOut = FadeTheQueue(queue, forced, time);
     if (queue.alpha <= 0.0f)
         return {};
-    Render::SpriteBatch& sprites = context.sprites;
-    const Core::PixelSize screen = sprites.Screen();
-    DrawTheStrip(queue, sprites);
+    const Core::PixelSize screen = context.sprites.Screen();
+    SlideQueueView& shown = view.queues.emplace_back(StripsOf(queue, context.sprites));
     if (goingOut && !forced)
-    {
-        sprites.SetBlend(Render::BlendMode::Opaque);
         return {};
-    }
     context.dcFont = queue.font;
     if (auto dropped = DropTheChunk(queue, context.text); !dropped.HasValue())
         return dropped;
@@ -328,10 +324,11 @@ Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& 
     }
     context.textColors = TheTextColors(banner, queue);
     // 0x46a816..0x46a82b: 0x5542f0(_ftol(x + scroll), y, text, 0, 6, 0).
-    const auto x = static_cast<std::int32_t>(static_cast<double>(queue.x) + static_cast<double>(queue.scroll));
-    context.text.DrawClippedAtLeft(x, queue.y, queue.text,
-                                   Render::Text::TextStyle{.font = queue.font, .colors = context.textColors});
-    sprites.SetBlend(Render::BlendMode::Opaque);
+    shown.textShown = true;
+    shown.text = Core::DecodeWindows1252(queue.text);
+    shown.clipLeft = static_cast<std::int32_t>(static_cast<double>(queue.x) + static_cast<double>(queue.scroll));
+    shown.top = queue.y;
+    shown.textColor = Render::BitsOf(context.textColors.text);
     Scroll(queue, context, time);
     ++banner.drawn;
     return {};
@@ -407,20 +404,29 @@ bool SlideQueueIsIdle(const SlideQueue& queue)
     return IsIdle(queue);
 }
 
-Core::Expected<void, std::string> DrawTheSlides(SlideBanner& banner, const SlideDrawContext& context)
+Core::Expected<void, std::string> FillTheSlides(SlideBanner& banner, const SlideDrawContext& context, SlidesView& view)
 {
     if (!IsIdle(banner.bold))
     {
-        if (auto normal = DrawTheQueue(banner, banner.normal, true, context); !normal.HasValue())
+        if (auto normal = FillTheQueue(banner, banner.normal, true, context, view); !normal.HasValue())
             return normal;
     }
     else if (banner.bold.alpha <= 0.0f)
     {
-        if (auto normal = DrawTheQueue(banner, banner.normal, false, context); !normal.HasValue())
+        if (auto normal = FillTheQueue(banner, banner.normal, false, context, view); !normal.HasValue())
             return normal;
     }
     if (banner.normal.alpha > 0.0f)
         return {};
-    return DrawTheQueue(banner, banner.bold, false, context);
+    return FillTheQueue(banner, banner.bold, false, context, view);
+}
+
+void LeaveTheSlidesBatch(const SlidesView& view, Render::SpriteBatch& sprites)
+{
+    if (view.queues.empty())
+        return;
+    // 0x459ec0 after the strips and 0x620980 after the text.
+    sprites.SetColor(Render::Color{});
+    sprites.SetBlend(Render::BlendMode::Opaque);
 }
 } // namespace Client::Ui

@@ -1,4 +1,5 @@
 #include "Scenes/CharacterSelectScene.h"
+#include "Scenes/SceneMessages.h"
 #include "Session/MapLoad.h"
 #include "Models/IModelLibrary.h"
 #include "Actors/Drawing/PosePublishing.h"
@@ -2058,6 +2059,7 @@ void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
                                 ? Ui::MouseInReferenceUnits(*m_context.input, Render::ScreenLayout::For(canvas.screen),
                                                             Render::Canvas::Left)
                                 : Ui::Point{};
+    const ScopedMessagePorts documents(m_context.world->States().chat, m_messages.get(), canvas);
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
                           false);
 }

@@ -23,6 +23,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
+#include "Ui/DialogView.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
 #include "Ui/GameWindowDrawing.h"
@@ -753,8 +754,20 @@ DialogItemSource DialogItemOf(std::int32_t dialog, std::int32_t warningKind)
     return DialogItemSource::Cursor;
 }
 
+namespace
+{
+// 0x63326f..0x633283, or where the dialog's document put it.
+Items::UiItemBox DialogItemBoxOf(const Ui::DialogPorts* ports)
+{
+    Ui::DialogItemBox box;
+    if (ports != nullptr && ports->itemBox)
+        box = ports->itemBox().value_or(box);
+    return {.x = box.x, .y = box.y, .width = box.width, .height = box.height};
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context, const Items::ItemsState& items,
-                                                    float farPlane)
+                                                    float farPlane, const Ui::DialogPorts* ports)
 {
     const DialogItemSource source = DialogItemOf(context.world.Dialogs().current, context.world.Trade().warningKind);
     if (source == DialogItemSource::None)
@@ -763,10 +776,9 @@ Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context,
     // +0x1b and the DWORD +0x1c & 0xff.
     const Kernel::ItemState& item = source == DialogItemSource::Cursor ? context.world.Cursor().item : items.dialogItem;
     const Tables::ItemCode type = Tables::SignedItemCode(item.id);
-    // 0x63326f..0x633283.
-    constexpr Items::UiItemBox Box{.x = 245.0f, .y = 115.0f, .width = 40.0f, .height = 60.0f};
+    const Items::UiItemBox box = DialogItemBoxOf(ports);
     if (context.uiItems == nullptr)
-        return DrawUiItem(context, Box, type, item.scalar1Low, item.flags1b, item.flags1c, true);
+        return DrawUiItem(context, box, type, item.scalar1Low, item.flags1b, item.flags1c, true);
     // 0x633163..0x6331f7: its own pass; 0x633288..0x633293, the two glPopMatrix. 0x5ac120's pass is put back for the
     // next frame.
     Items::UiItemResources& resources = *context.uiItems;
@@ -775,7 +787,7 @@ Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context,
         return Core::Unexpected(pass.Error());
     const Items::UiItemPass itemsPass = resources.pass;
     resources.pass = pass.Value();
-    auto drawn = DrawUiItem(context, Box, type, item.scalar1Low, item.flags1b, item.flags1c, true);
+    auto drawn = DrawUiItem(context, box, type, item.scalar1Low, item.flags1b, item.flags1c, true);
     Items::CloseUiItemPass(resources);
     resources.pass = itemsPass;
     return drawn;

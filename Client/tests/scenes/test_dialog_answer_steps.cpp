@@ -11,10 +11,14 @@
 #include "Network/Delivery.h"
 #include "Protocol/Outgoing.h"
 #include "Hud/GameUi.h"
+#include "Hud/ModuleStates.h"
 #include "Items/InventoryMoves.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Dialogs.h"
+#include "Ui/DialogView.h"
+#include "Ui/DialogZones.h"
+#include "Ui/Widget.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
@@ -27,12 +31,14 @@
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -121,6 +127,8 @@ public:
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
     {
+        Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(*world);
+        states.dialogs = &ports;
         return Client::Hud::StepTheGameDialogs(GameUiContext{.world = *world,
                                                              .random = random,
                                                              .input = input,
@@ -135,7 +143,7 @@ public:
                                                                  sent.push_back(std::move(packet));
                                                                  return Client::Core::Expected<void, std::string>{};
                                                              }},
-                                               Client::Session::HudModuleStatesOf(*world));
+                                               states);
     }
 
     Client::Core::Expected<void, std::string> Click(std::int32_t x, std::int32_t y)
@@ -161,6 +169,21 @@ public:
         return quiet.random;
     }
 
+    // A skin that puts the buttons of `indices` in one same box, around OneBox.
+    void StackTheButtons(std::vector<int> indices)
+    {
+        zones.Set(
+            [indices = std::move(indices)](std::string_view zone, int index) -> std::optional<Client::Ui::Rect>
+            {
+                if (zone == "boton" && std::ranges::find(indices, index) != indices.end())
+                    return Client::Ui::Rect{.x = 200, .y = 100, .width = 200, .height = 100};
+                return std::nullopt;
+            });
+        zones.Seen(world->Dialogs().openings);
+        zones.Drawn();
+        ports.zones = &zones;
+    }
+
     [[nodiscard]] Client::Session::RuntimeStates& States() const
     {
         return world->States();
@@ -174,7 +197,13 @@ public:
     Client::Items::InventoryServices services;
     std::vector<Client::Protocol::Outgoing> sent;
     std::vector<std::pair<std::size_t, std::int32_t>> messages;
+    Client::Ui::DialogZones zones;
+    Client::Ui::DialogPorts ports;
 };
+
+constexpr std::int32_t OneBoxX = 300;
+constexpr std::int32_t OneBoxY = 150;
+constexpr std::int32_t PartyInviteId = 0x77;
 
 // What CloseTheDialog leaves: the waiting one open, MouseUpdateTime at 0 with its maximum at 6 and sound 0x19.
 void ExpectClosedWithTheSound(const AnsweringDialogs& tested, std::int32_t sound = 0x19)
@@ -260,6 +289,62 @@ TEST(DialogAnswerStepsTest, TheNoticeYesSendsD0AndTheNoOnlyCloses)
         EXPECT_TRUE(escape.sent.empty());
         ExpectClosedWithTheSound(escape);
     }
+}
+
+// R34: a skin that puts the no right under the yes: the press answers once, the yes, and both buttons still light.
+TEST(DialogAnswerStepsTest, OnePressOnAWarningsNoUnderItsYesAnswersOnce)
+{
+    AnsweringDialogs notice(Client::Maps::MapId{0}, Client::Ui::NoticeQuestionDialog);
+    notice.OpenWithTheButtons();
+    notice.world->Dialogs().pending = PartyInviteId;
+    notice.StackTheButtons({0, 1});
+
+    ASSERT_TRUE(notice.Click(OneBoxX, OneBoxY).HasValue());
+
+    EXPECT_EQ(notice.world->Dialogs().current, PartyInviteId) << "the waiting invitation, not answered";
+    EXPECT_EQ(notice.sent.size(), 1u);
+    EXPECT_EQ(notice.world->DialogBox().buttons[0].state, 2);
+    EXPECT_EQ(notice.world->DialogBox().buttons[1].state, 4);
+
+    AnsweringDialogs warning(Client::Maps::MapId{0}, 0x94);
+    warning.OpenWithTheButtons();
+    warning.world->Dialogs().pending = PartyInviteId;
+    warning.StackTheButtons({0, 1});
+
+    ASSERT_TRUE(warning.Click(OneBoxX, OneBoxY).HasValue());
+
+    EXPECT_EQ(warning.world->Trade().warningByte, 1) << "the yes";
+    EXPECT_EQ(warning.world->Dialogs().current, PartyInviteId);
+}
+
+// With Esc in the same step the original answers both, in that order: the click's yes and then the no.
+TEST(DialogAnswerStepsTest, EscapeStillMarksTheNoWhenTheClickTookTheYes)
+{
+    AnsweringDialogs warning(Client::Maps::MapId{0}, 0x94);
+    warning.OpenWithTheButtons();
+    warning.world->Dialogs().pending = PartyInviteId;
+    warning.StackTheButtons({0, 1});
+    warning.PressEscape();
+
+    ASSERT_TRUE(warning.Click(OneBoxX, OneBoxY).HasValue());
+
+    EXPECT_EQ(warning.world->Trade().warningByte, 2);
+    EXPECT_NE(warning.world->Dialogs().current, PartyInviteId);
+}
+
+// R34 in the 0xa8: its third button under its yes does not replace the answer.
+TEST(DialogAnswerStepsTest, OnePressOnTheLuckThirdButtonOverItsYesTakesTheYes)
+{
+    AnsweringDialogs luck(Client::Maps::MapId{0}, Client::Ui::ItemNameWithLuckDialog);
+    luck.OpenWithTheButtons();
+    luck.States().items.dialogItemCell = LuckItemCell;
+    luck.world->GameUi().field78abb26 = 7;
+    luck.StackTheButtons({0, 2});
+
+    ASSERT_TRUE(luck.Click(OneBoxX, OneBoxY).HasValue());
+
+    EXPECT_EQ(luck.world->GameUi().field78abb26, 0);
+    EXPECT_EQ(luck.sent.size(), 1u) << "the yes uses the item";
 }
 
 // 0x6283a1..0x628409 and 0x628bb9..0x628bd7: the 0xa8's third button (stateless) with the click, or Esc (0x62841e),
