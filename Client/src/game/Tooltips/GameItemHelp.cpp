@@ -22,17 +22,20 @@
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Tables/TextIndex.h"
+#include "Ui/TooltipView.h"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 // The item help (06 § HUD y ventanas, "La ayuda del ítem"): mode 3 of 0x5b0550, from 0x5b0802, with the per-level
 // table (ItemHelpLevels.h), the top box (0x5af090, framed) and the columns (0x5afb00 and 0x5af9b0).
@@ -218,10 +221,23 @@ Core::Expected<void, std::string> WriteTheSetLines(Ui::GameHudContext& context, 
     return {};
 }
 
+// 0x5af090(1, 1, count, width, 2, 1): the top box, centred and framed.
+Tooltips::TooltipBox TopBoxOf(std::int32_t count, std::int32_t width)
+{
+    return {.source = Ui::TooltipSource::ItemHelp,
+            .x = HelpCorner,
+            .y = HelpCorner,
+            .count = count,
+            .width = width,
+            .mode = CenteredMode,
+            .anchor = {.x = HelpCorner, .top = HelpCorner, .bottom = HelpCorner}};
+}
+
 // 0x5b09b0..0x5b0dea: the top box's lines, from 0, and the box. The title is copied with strcpy and the item's name
 // with "%s"; the "\n" and " " do not touch their color or their bold.
-Core::Expected<void, std::string> DrawTheHelpBox(Ui::GameHudContext& context, Tables::ItemCode item,
-                                                 std::int32_t blankRows, Tables::ItemRecord record, std::int32_t width)
+Core::Expected<Ui::TooltipView, std::string> FillTheHelpBox(Ui::GameHudContext& context, Tables::ItemCode item,
+                                                            std::int32_t blankRows, Tables::ItemRecord record,
+                                                            std::int32_t width)
 {
     TooltipLines& written = context.hud.tooltip;
     written.next = 0;
@@ -269,14 +285,14 @@ Core::Expected<void, std::string> DrawTheHelpBox(Ui::GameHudContext& context, Ta
     if (lines.Failed())
         return Core::Unexpected(lines.Error());
     if (auto set = WriteTheSetLines(context, lines, item); !set.HasValue())
-        return set;
+        return Core::Unexpected(set.Error());
     WriteTheItemClasses(context, lines, record);
     lines.At("0x5b0dc8");
     lines.Print(LineBreak);
     lines.Next();
     if (lines.Failed())
         return Core::Unexpected(lines.Error());
-    return DrawTheTooltipBox(context, HelpCorner, HelpCorner, written.next, width, CenteredMode, 1);
+    return FillTheTooltip(context, TopBoxOf(written.next, width));
 }
 
 // 0x5afb00: the Text.bmd text of each column's title; 1, 11, 12 and those above 15, none (NULL, and sprintf cuts at
@@ -316,12 +332,14 @@ std::optional<std::size_t> ColumnTitleText(ItemHelpColumn column)
 }
 
 // The columns of 0x5b0dfb..0x5b10b6, left to right from the x of 0x5b097d: each one is a title (0x5afb00) and its rows
-// (0x5af9b0), with frameless boxes against the edge. The first error cuts what follows.
+// (0x5af9b0), with frameless boxes against the edge, whose lines are the view's cells. The first error cuts what
+// follows.
 class HelpColumns
 {
 public:
-    HelpColumns(Ui::GameHudContext& context, std::int32_t x, const HelpLayout& layout)
-        : m_context(context), m_x(x), m_layout(layout)
+    HelpColumns(Ui::GameHudContext& context, std::int32_t x, const HelpLayout& layout,
+                std::vector<Ui::TooltipLineView>& cells)
+        : m_context(context), m_x(x), m_layout(layout), m_cells(cells)
     {
     }
 
@@ -349,7 +367,7 @@ public:
             m_error = lines.Error();
             return;
         }
-        Keep(DrawTheTooltipBox(m_context, m_x, m_layout.titleY, written.next, 0, RightAlignedMode, 0));
+        AddTheCells(m_layout.titleY, written.next);
         written.next = 0;
     }
 
@@ -379,7 +397,7 @@ public:
             m_error = lines.Error();
             return;
         }
-        Keep(DrawTheTooltipBox(m_context, m_x, m_layout.rowY, written.next, 0, RightAlignedMode, 0));
+        AddTheCells(m_layout.rowY, written.next);
         const Core::PixelSize screen = m_context.sprites.Screen();
         const Render::Text::TextExtent extent = m_context.text.Measure(m_context.hud.dcFont, sample);
         m_x += Truncate(static_cast<double>(extent.width) / static_cast<double>(Render::RatioX(screen)));
@@ -400,26 +418,39 @@ public:
     }
 
 private:
-    void Keep(const Core::Expected<void, std::string>& drawn)
+    // 0x5af090(x, y, count, 0, 3, 0): a column's box, its lines after the view's cells.
+    void AddTheCells(std::int32_t y, std::int32_t count)
     {
-        if (!drawn.HasValue())
-            m_error = drawn.Error();
+        auto box = FillTheTooltip(m_context, {.source = Ui::TooltipSource::ItemHelp,
+                                              .x = m_x,
+                                              .y = y,
+                                              .count = count,
+                                              .mode = RightAlignedMode,
+                                              .framed = false});
+        if (!box.HasValue())
+        {
+            m_error = box.Error();
+            return;
+        }
+        std::ranges::move(box.Value().lines, std::back_inserter(m_cells));
     }
 
     Ui::GameHudContext& m_context;
     std::int32_t m_x = 0;
     HelpLayout m_layout;
+    std::vector<Ui::TooltipLineView>& m_cells;
     std::string m_error;
 };
 
 // 0x5b0dfb..0x5b10b6: the columns that level 0's row has, in the original's order.
-Core::Expected<void, std::string> DrawTheColumns(Ui::GameHudContext& context, Tables::ItemCode item, std::int32_t kind,
-                                                 std::int32_t x, const HelpLayout& layout)
+Core::Expected<void, std::string> FillTheColumns(Ui::GameHudContext& context, Tables::ItemCode item, std::int32_t kind,
+                                                 std::int32_t x, const HelpLayout& layout,
+                                                 std::vector<Ui::TooltipLineView>& cells)
 {
     const ItemHelpRow& first = context.hud.itemHelp.rows[0];
     const bool scroll = IsScroll(item);
     context.hud.tooltip.next = 0;
-    HelpColumns columns(context, x, layout);
+    HelpColumns columns(context, x, layout, cells);
     columns.Title(ItemHelpLevel);
     columns.Column(ItemHelpLevel, "+%d", "000000", kind);
     if (first[ItemHelpRequiredLevel] > 0)
@@ -510,14 +541,13 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
     // 0x5b09a8: the per-level table, which only refills with another item.
     FillTheItemHelpLevels(context, item, *record);
     const std::int32_t width = HelpWidth(context.hud.itemHelp.rows[0], item, layout.divisor);
-    if (auto box = DrawTheHelpBox(context, item, blankRows, *record, width); !box.HasValue())
-        return box;
-    // 0x5b0dea: 0x620a00(1).
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
-    if (auto columns = DrawTheColumns(context, item, kind->kind, x, layout); !columns.HasValue())
+    auto view = FillTheHelpBox(context, item, blankRows, *record, width);
+    if (!view.HasValue())
+        return Core::Unexpected(view.Error());
+    if (auto columns = FillTheColumns(context, item, kind->kind, x, layout, view.Value().cells); !columns.HasValue())
         return columns;
-    // 0x5b10b6.
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
+    // 0x5b10b6: the box and its columns at once, which leaves no blending.
+    ShowTheTooltip(context, view.Value());
     return {};
 }
 } // namespace Client::Tooltips

@@ -1,4 +1,5 @@
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Input/Key.h"
 #include "Items/HudItems.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -13,6 +14,7 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/TooltipView.h"
 #include "Ui/UiCanvas.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -27,6 +29,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
+#include <initializer_list>
 #include <set>
 #include <string>
 #include <string_view>
@@ -195,6 +199,150 @@ TEST(HelpStatesTest, TheStatesCoverTheHelps)
           Tooltips::ItemHelpStrength, Tooltips::ItemHelpAgility, Tooltips::ItemHelpEnergy, Tooltips::ItemHelpLeadership,
           Tooltips::ItemHelpVitality, Tooltips::ItemHelpRequiredLevel})
         EXPECT_TRUE(columns.contains(column)) << static_cast<int>(column);
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The views (tooltips Task 8)
+
+// The views that `state` hands to the HUD's port, which takes each one.
+std::vector<Ui::TooltipView> ViewsShown(const TooltipState& state, PixelSize screen)
+{
+    std::vector<Ui::TooltipView> shown;
+    const Ui::TooltipPorts ports{.show = [&shown](const Ui::TooltipView& view, const Client::Render::CanvasTransform&)
+                                 {
+                                     shown.push_back(view);
+                                     return true;
+                                 }};
+    static_cast<void>(Client::Tests::DrawnTooltip(state, screen,
+                                                  [&](Client::Tests::TooltipScene& scene)
+                                                  {
+                                                      scene.context.tooltips = &ports;
+                                                      state.draw(scene);
+                                                  }));
+    return shown;
+}
+
+TooltipState HelpStateNamed(std::string_view name)
+{
+    for (const TooltipState& state : Client::Tests::HelpStates())
+    {
+        if (state.name == name)
+            return state;
+    }
+    ADD_FAILURE() << name;
+    return {};
+}
+
+std::vector<std::string> TextsOf(const std::vector<Ui::TooltipLineView>& lines)
+{
+    std::vector<std::string> texts;
+    for (const Ui::TooltipLineView& line : lines)
+        texts.push_back(line.text);
+    return texts;
+}
+
+std::vector<std::string> GameTexts(std::initializer_list<std::size_t> indices)
+{
+    Client::Tests::TooltipScene scene({1024, 768});
+    Client::Tests::TheHelpHero(scene);
+    std::vector<std::string> texts;
+    for (const std::size_t index : indices)
+    {
+        const auto text = scene.context.texts->Text(index);
+        texts.push_back(text ? Client::Core::DecodeWindows1252(*text) : std::string("?"));
+    }
+    return texts;
+}
+
+void ExpectAHelpOfF1(const Ui::TooltipView& view, std::size_t title, std::size_t last)
+{
+    EXPECT_EQ(view.source, Ui::TooltipSource::FunctionHelp);
+    EXPECT_TRUE(view.framed);
+    EXPECT_EQ(view.anchor, (Ui::TooltipAnchor{.x = 1, .top = 1, .bottom = 1}));
+    ASSERT_EQ(view.lines.size(), last - title + 1);
+    EXPECT_TRUE(view.cells.empty());
+    EXPECT_EQ(view.lines.front().text, GameTexts({title}).front());
+    EXPECT_EQ(view.lines.front().kind, Ui::TooltipKind::Option);
+    EXPECT_TRUE(view.lines.front().bold);
+    EXPECT_EQ(view.lines.back().text, GameTexts({last}).front());
+    EXPECT_EQ(view.lines.back().kind, Ui::TooltipKind::Normal);
+    EXPECT_FALSE(view.lines.back().bold);
+}
+
+TEST(HelpViewTest, TheHelpViewHoldsItsLines)
+{
+    for (const PixelSize screen : Client::Tests::TooltipScreens)
+    {
+        SCOPED_TRACE(screen.width);
+        const auto first = ViewsShown(HelpStateNamed("f1-primera"), screen);
+        ASSERT_EQ(first.size(), 1u);
+        ExpectAHelpOfF1(first.front(), 120, 139);
+        const auto second = ViewsShown(HelpStateNamed("f1-segunda"), screen);
+        ASSERT_EQ(second.size(), 1u);
+        ExpectAHelpOfF1(second.front(), 140, 156);
+        const auto portrait = ViewsShown(HelpStateNamed("retrato-al-medio"), screen);
+        ASSERT_EQ(portrait.size(), 1u);
+        const Ui::TooltipView& help = portrait.front();
+        EXPECT_EQ(help.source, Ui::TooltipSource::Portrait);
+        EXPECT_TRUE(help.framed);
+        EXPECT_EQ(help.anchor.top, help.top);
+        EXPECT_EQ(TextsOf(help.lines), GameTexts({997, 998, 999}));
+        for (const Ui::TooltipLineView& line : help.lines)
+        {
+            // Mode 1: against the left edge.
+            EXPECT_EQ(line.firstColumn, 0);
+            EXPECT_EQ(line.left, help.left + 1);
+            EXPECT_EQ(line.kind, Ui::TooltipKind::Normal);
+        }
+    }
+}
+
+// The item help's columns as one view's cells: each column's title and then its rows, from +0 to +13.
+TEST(HelpViewTest, TheItemHelpIsOneView)
+{
+    const auto shown = ViewsShown(HelpStateNamed("ayuda-espada"), {1024, 768});
+    ASSERT_EQ(shown.size(), 1u);
+    const Ui::TooltipView& view = shown.front();
+    EXPECT_EQ(view.source, Ui::TooltipSource::ItemHelp);
+    EXPECT_TRUE(view.framed);
+    EXPECT_EQ(view.anchor, (Ui::TooltipAnchor{.x = 1, .top = 1, .bottom = 1}));
+    ASSERT_GE(view.lines.size(), 2u);
+    EXPECT_EQ(view.lines[0].kind, Ui::TooltipKind::Option);
+    EXPECT_TRUE(view.lines[0].bold);
+    EXPECT_EQ(view.lines[1].text, "Short Sword");
+
+    // Level, minimum damage, "~", maximum damage, strength and agility: the level's and the three titled ones after
+    // the damage have a title, and each column its 14 rows.
+    constexpr std::size_t Rows = 14;
+    std::vector<std::int32_t> lefts;
+    std::size_t titles = 0;
+    std::size_t rows = 0;
+    for (const Ui::TooltipLineView& cell : view.cells)
+    {
+        if (cell.kind == Ui::TooltipKind::Option)
+            ++titles;
+        else
+        {
+            EXPECT_TRUE(cell.kind == Ui::TooltipKind::Normal || cell.kind == Ui::TooltipKind::Missing) << cell.text;
+            if (rows++ % Rows == 0)
+                lefts.push_back(cell.left);
+        }
+    }
+    EXPECT_EQ(titles, 4u);
+    EXPECT_EQ(rows, 6 * Rows);
+    ASSERT_EQ(view.cells.size(), titles + rows);
+    EXPECT_EQ(view.cells[1].text, "+0");
+    EXPECT_EQ(view.cells[Rows].text, "+13");
+    // Left to right.
+    EXPECT_TRUE(std::ranges::is_sorted(lefts, std::less_equal{}));
+    EXPECT_EQ(lefts.size(), 6u);
+}
+
+TEST(HelpViewTest, AnArrowsHelpShowsNothing)
+{
+    const TooltipState arrow = Client::Tests::ItemHelpState("flechas", Client::Tables::Word(Tables::ItemCodes::Arrow));
+    for (const PixelSize screen : Client::Tests::TooltipScreens)
+        EXPECT_TRUE(ViewsShown(arrow, screen).empty()) << screen.width;
 }
 
 // ------------------------------------------------------------------------------------------------------------------

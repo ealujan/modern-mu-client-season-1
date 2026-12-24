@@ -50,6 +50,7 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindows.h"
+#include "Ui/TooltipView.h"
 #include "Camera/GameCamera.h"
 #include "Kernel/ItemState.h"
 #include "Terrain/TerrainCulling.h"
@@ -846,6 +847,26 @@ void DrawTheBlankPortrait(Render::SpriteBatch& sprites, const Ui::OldWindowBase&
                       LogoWidth, LogoHeight, 0.0f, 0.0f, 1.0f, LogoDv);
 }
 
+// The box of the help's lines, over the bottom of the portrait and against its middle.
+Core::Expected<void, std::string> PutThePortraitHelpBox(const Ui::OldWindowBase& base, Ui::GameHudContext& hud)
+{
+    Render::SpriteBatch& sprites = hud.sprites;
+    // 0x497ef1..0x497f3f: GetTextExtentPoint32A with "Z" (0x6c7af8) and the DC's font, cy / ry truncated.
+    const double ry = static_cast<double>(Render::RatioY(sprites.Screen()));
+    const auto rowHeight =
+        static_cast<std::int32_t>(static_cast<double>(hud.text.Measure(hud.hud.dcFont, "Z").height) / ry);
+    constexpr std::int32_t RowGap = 2;
+    const std::int32_t y = base.y + base.height - (rowHeight + RowGap) * hud.hud.tooltip.next;
+    const std::int32_t x = base.x + base.width / 2;
+    constexpr std::int32_t LeftAligned = 1;
+    return Tooltips::PutTheTooltip(hud, {.source = Ui::TooltipSource::Portrait,
+                                         .x = x,
+                                         .y = y,
+                                         .count = hud.hud.tooltip.next,
+                                         .mode = LeftAligned,
+                                         .anchor = {.x = x, .top = y, .bottom = y}});
+}
+
 // 0x497d56..0x497f44: with +0x4c & 1, the help icon and, with the help on view, its three lines.
 Core::Expected<void, std::string> DrawThePortraitHelp(const Ui::OldPortraitPart& part, Ui::GameHudContext& hud)
 {
@@ -894,15 +915,7 @@ Core::Expected<void, std::string> DrawThePortraitHelp(const Ui::OldPortraitPart&
         lines.bold[line] = 0;
         ++lines.next;
     }
-    // 0x497ef1..0x497f3f: GetTextExtentPoint32A with "Z" (0x6c7af8) and the DC's font, cy / ry truncated.
-    const double ry = static_cast<double>(Render::RatioY(sprites.Screen()));
-    const auto rowHeight =
-        static_cast<std::int32_t>(static_cast<double>(hud.text.Measure(hud.hud.dcFont, "Z").height) / ry);
-    constexpr std::int32_t RowGap = 2;
-    const std::int32_t y = base.y + base.height - (rowHeight + RowGap) * lines.next;
-    const std::int32_t x = base.x + base.width / 2;
-    constexpr std::int32_t LeftAligned = 1;
-    return Tooltips::DrawTheTooltipBox(hud, x, y, lines.next, 0, LeftAligned, 1);
+    return PutThePortraitHelpBox(base, hud);
 }
 } // namespace
 
