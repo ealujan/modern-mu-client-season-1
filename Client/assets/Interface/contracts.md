@@ -185,6 +185,176 @@ Zones:
 - `shop`
 - `setLabel`
 
+## character
+
+| Field | Kind |
+| --- | --- |
+| `pkLevel` | string |
+| `name` | string |
+| `className` | string |
+| `server` | string |
+| `classAlpha` | exact float |
+| `serverAlpha` | exact float |
+| `darkLord` | bool |
+| `level` | string |
+| `experience` | string |
+| `pointsLine` | string |
+| `letters` | string |
+| `stat0` | string |
+| `stat1` | string |
+| `stat2` | string |
+| `stat3` | string |
+| `stat4` | string |
+| `stat0Kind` | string |
+| `stat1Kind` | string |
+| `stat2Kind` | string |
+| `stat3Kind` | string |
+| `stat4Kind` | string |
+| `damage` | string |
+| `damageKind` | string |
+| `defense` | string |
+| `speed` | string |
+| `life` | string |
+| `mana` | string |
+| `magic` | string |
+| `skillDamage` | string |
+| `skillDamageLower` | bool |
+| `pointsShown` | bool |
+| `points` | string |
+| `pressed0` | string |
+| `pressed1` | string |
+| `pressed2` | string |
+| `pressed3` | string |
+| `pressed4` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+
+Zones:
+
+- `personaje`
+- `punto`
+- `cerrar`
+
+Notes:
+
+- `pkLevel`, the colour of the name, the class and the server, is the hero's PK level: `nivel-0` to `nivel-5`,
+  and `nivel-otro` for any other.
+- `stat0Kind` to `stat4Kind` are `base`, or `sumado` when the items add to the stat.
+- `damageKind` is `normal` or `resaltado`.
+- `pressed0` to `pressed4`, the look of a stat's button, are `normal` or `apretado`.
+
+## pet
+
+| Field | Kind |
+| --- | --- |
+| `characterOpen` | bool |
+| `windowOpen` | bool |
+| `buttonHelpShown` | bool |
+| `buttonHelpText` | string |
+| `tab` | int |
+| `title` | string |
+| `horseName` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `content` | string |
+| `name` | string |
+| `missing` | string |
+| `level` | string |
+| `lines` | list of records (text, top, lacking) |
+| `durabilityTop` | exact float |
+| `durabilityWidth` | exact float |
+| `commandsShown` | bool |
+| `commandsTitle` | string |
+| `commands` | list of records (text, top, lacking) |
+| `commandHelp` | int |
+| `commandHelpText` | string |
+| `ravenShown` | bool |
+| `ravenName` | string |
+| `ravenNameEnd` | int |
+| `ravenLeft` | exact float |
+| `orderLeft` | exact float |
+| `orderU` | exact float |
+| `orderV` | exact float |
+| `gaugeFill` | int |
+| `orderHelpShown` | bool |
+| `orderHelpText` | string |
+
+Zones:
+
+- `mascota`
+- `boton`
+- `pestana`
+- `pestana-elegida`
+- `cerrar`
+- `orden`
+
+Notes:
+
+- The tabs' kinds, `elegida` and `otra`, are not words of their own: `tab` is the chosen tab's index (0 or 1),
+  and the other one is `otra`.
+- `content`, what the window's tab shows, is `nada` (the window is closed), `caballo`, `sin-caballo`, `cuervo`
+  or `sin-cuervo` (the tab's pet, or its missing text).
+
+## quest
+
+| Field | Kind |
+| --- | --- |
+| `window` | int |
+| `beside` | bool |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `title` | string |
+| `questName` | string |
+| `titleShown` | bool |
+| `questNameShown` | bool |
+| `lines` | list of records (text, top) |
+| `linesBold` | bool |
+| `answers` | list of records (text, top, kind) |
+| `finishShown` | bool |
+| `finish` | string |
+| `finishLabel` | string |
+| `askedItems` | list of records (text, kind) |
+| `finishLabelKind` | string |
+| `zenShown` | bool |
+| `zenLabel` | string |
+| `zenAmount` | string |
+| `zenKind` | string |
+| `zenFont` | string |
+| `tab` | int |
+| `tabName0` | string |
+| `tabName1` | string |
+| `tabName2` | string |
+| `state` | string |
+| `thirdTabLines` | list of records (text) |
+| `thirdTabCount` | string |
+| `buttonShown` | bool |
+| `buttonOpen` | bool |
+| `buttonHelpShown` | bool |
+| `buttonHelpText` | string |
+
+Zones:
+
+- `ventana`
+- `boton`
+- `cerrar`
+- `terminar`
+- `pestana`
+- `pestana-elegida`
+- `objetos`
+
+Notes:
+
+- `window` is 0 with no window (only the button shows), 1 with an NPC's dialog and 2 with the list.
+- `finish` is the finish button's look: `normal`, `faltan` (an item is missing) or `apretado`.
+- `finishLabelKind` colours the button's label: `completa` with every item asked, `ultimo-tiene` with one missing
+  and the last one there, `ultimo-falta` with the last one missing.
+- An answer's `kind` is `encima` under the mouse and `normal` otherwise; an asked item's, `tiene` or `falta`.
+- The tabs' kinds, `elegida` and `otra`, are not words of their own: `tab` is the chosen tab's index (0 to 2),
+  and the others are `otra`.
+- `zenKind` is the inventory's zen kind (`poco`, `cien-mil`, `millon` or `diez-millones`), and `zenFont` is the
+  font the original's DC held, one of a `mu-text`'s.
+- A row's `top` is the game's, in units from the screen's top, where its click is too.
+
 ## party
 
 | Field | Kind |
