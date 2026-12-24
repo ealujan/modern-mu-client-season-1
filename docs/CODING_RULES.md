@@ -82,7 +82,7 @@ Only the `editor/Ui` module and the window's composition root use Qt.
 | 0 | `engine/Core` | `Expected`, `ByteReader`, the log, `IClock`, text encodings | depend on anything |
 | 1 | `engine/Math`, `Crt`, `Crypto`, `Diagnostics` | the original's x87 math, what mimics the MSVC 6 runtime (`rand`, sort, `sprintf`), MU's byte ciphers, the crash reporter's port and the profiler's zones | touch sockets or game state |
 | 2 | `engine/Input`, `Audio`, `Network`, `Data` | input per frame, playing sounds, sockets and framing, reading the `Data\` formats | know which sounds MU has or what a packet means; see SDL |
-| 3 | `engine/Platform`, `Pathfinding`, `Network/XorRemap`, `Audio/Sdl` | the window's contracts without SDL, the original's A*, the XOR and remap layer, the SDL3_mixer backend | see game state |
+| 3 | `engine/Platform`, `Pathfinding`, `Network/XorRemap`, `Audio/Miniaudio` | the window's contracts without SDL, the original's A*, the XOR and remap layer, the miniaudio backend | see game state |
 | 4 | `engine/Render`, `Platform/Sdl` | sprite and model batches, text, the frame contracts; SDL3 (window, GL context, events) | know actors or scenes |
 | 5 | `engine/Models`, `Render/Gl` | skeleton, pose, animation, skinning, cloth; the OpenGL backend | decide what the game draws |
 | 6 | `game/Protocol`, `Tables`, `Maps` | packet layouts and writers, MU's tables and the item groups, codes and models, map ids and their predicates | include each other or hold behavior |
@@ -129,10 +129,10 @@ Only the `editor/Ui` module and the window's composition root use Qt.
 The engine builds as four shared libraries, cut by what the code sees
 ([ADR 0028](adr/0028-shared-library-modules.md)): `Engine` sees neither SDL nor OpenGL, `Platform`
 (`engine/Platform/Sdl/`) sees SDL, `OpenGL` (`engine/Render/Gl/`) sees OpenGL and `Audio`
-(`engine/Audio/Sdl/`) sees SDL3_mixer. An engine module is a folder of its library, and a new file
-joins by its folder. The game is a fifth library, `Game` (`game/`), which links only `Engine`
-(2026-11-28), and the app is `ClientLib`, static, like the editor's `EditorLib` (`editor/`, which links `Game` and
-`Engine`). The client's binaries go to `build/<preset>/bin/`.
+(`engine/Audio/Miniaudio/`) sees miniaudio and SDL's audio ([ADR 0037](adr/0037-audio-miniaudio.md)). An engine
+module is a folder of its library, and a new file joins by its folder. The game is a fifth library, `Game`
+(`game/`), which links only `Engine` (2026-11-28), and the app is `ClientLib`, static, like the editor's `EditorLib`
+(`editor/`, which links `Game` and `Engine`). The client's binaries go to `build/<preset>/bin/`.
 
 - **The macro.** A class or a free function that a library declares in a header, defines in a
   `.cpp` and another binary uses (the game, the app, another library, a test) carries its library's
@@ -149,7 +149,7 @@ joins by its folder. The game is a fifth library, `Game` (`game/`), which links 
   function defined there. Each library would hold its own copy. It lives in a `.cpp`, behind a
   function with the macro.
 - **An outside library has one owner, or it is shared.** libjpeg-turbo, FreeType and LLVM-libc are
-  private to `Engine` and SDL3_mixer to `Audio`. SDL3 has two users, `Platform` and `Audio`, and one
+  private to `Engine`, and miniaudio and stb_vorbis to `Audio`. SDL3 has two users, `Platform` and `Audio`, and one
   state, so it is a shared library on both systems; on Linux the triplet
   `cmake/triplets/x64-linux-shared-sdl.cmake` builds that port alone shared. Who links `Platform`
   sees SDL's headers, and only who calls SDL links it. CI checks who defines each one.
