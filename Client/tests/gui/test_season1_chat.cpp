@@ -14,7 +14,6 @@
 #include "support/BarArt.h"
 #include "support/ChatDocuments.h"
 #include "support/ChatScenes.h"
-#include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/ScopedInterfaceScale.h"
