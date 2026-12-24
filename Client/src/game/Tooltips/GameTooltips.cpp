@@ -11,6 +11,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/TooltipView.h"
 #include "Player/ItemSetOptionList.h"
 #include "Player/ItemSetState.h"
 #include "Tooltips/ItemTooltips.h"
@@ -211,8 +212,15 @@ Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, 
         lines.bold[next] = 0;
         ++next;
     }
-    if (auto drawn = DrawTheTooltipBox(context, x + SetWindowDx, y + SetWindowDy, static_cast<std::int32_t>(next),
-                                       SetWindowWidth, CenteredMode, 1);
+    const std::int32_t boxX = x + SetWindowDx;
+    const std::int32_t boxY = y + SetWindowDy;
+    if (auto drawn = PutTheTooltip(context, TooltipBox{.source = Ui::TooltipSource::SetWindow,
+                                                       .x = boxX,
+                                                       .y = boxY,
+                                                       .count = static_cast<std::int32_t>(next),
+                                                       .width = SetWindowWidth,
+                                                       .mode = CenteredMode,
+                                                       .anchor = {.x = boxX, .top = boxY, .bottom = boxY}});
         !drawn.HasValue())
         return drawn;
     sets.byte9304 = 0;
@@ -453,6 +461,8 @@ Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context)
                                             "sobre el ítem del cursor, 0x7879f80)"));
     lines.text[next++] = "\n";
     lines.text[next++] = "\n";
-    return DrawTheTooltipBox(context, 0, 0, static_cast<std::int32_t>(next), 0, CenteredMode, 1);
+    return PutTheTooltip(context, TooltipBox{.source = Ui::TooltipSource::SetLabel,
+                                             .count = static_cast<std::int32_t>(next),
+                                             .mode = CenteredMode});
 }
 } // namespace Client::Tooltips

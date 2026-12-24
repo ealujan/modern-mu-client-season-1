@@ -1,4 +1,8 @@
 #include "Core/PixelSize.h"
+#include "Ui/TooltipView.h"
+#include "Ui/GameHudContext.h"
+#include "Render/ReferenceScreen.h"
+#include "Core/Windows1252.h"
 #include "Hud/GameHud.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/ModuleStates.h"
@@ -668,5 +672,131 @@ TEST_F(SkillTooltipScenesTest, TheSkillTooltipsStartAndEndAsInARealFrame)
     for (const std::string& differ :
          Client::Tests::CompareOrRecord(DataOf("skills-handoff.txt"), handOffs, HandOffHeader))
         ADD_FAILURE() << differ;
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The views (tooltips Task 5)
+
+// A box as the port takes it: the view, the canvas it is shown on, its ratio, and the set window's byte then.
+struct TakenBox
+{
+    Ui::TooltipView view;
+    Canvas canvas{};
+    double ratioX = 0.0;
+    std::uint8_t byte9304 = 0;
+};
+
+// The boxes `name`'s stage shows at 1024 x 768, the stage entered on `canvas`; `byte9304` after it.
+struct TakenBoxes
+{
+    std::vector<TakenBox> boxes;
+    std::uint8_t byte9304After = 0;
+    Client::Tooltips::TooltipLines lines;
+};
+
+TakenBoxes BoxesOf(std::string_view name, Canvas canvas)
+{
+    const TooltipState& state = StateNamed(name);
+    Client::Tests::TooltipScene scene({1024, 768});
+    state.prepare(scene);
+    TakenBoxes taken;
+    const Ui::TooltipPorts ports{.show = [&](const Ui::TooltipView& view, const Client::Render::CanvasTransform& on)
+                                 {
+                                     taken.boxes.push_back({.view = view,
+                                                            .canvas = on.canvas,
+                                                            .ratioX = Client::Render::RatioX(scene.sprites.Screen()),
+                                                            .byte9304 = scene.world.ItemSets().byte9304});
+                                     return true;
+                                 }};
+    scene.context.tooltips = &ports;
+    {
+        const Ui::HudCanvasScope scope(scene.context, canvas);
+        state.draw(scene);
+    }
+    taken.byte9304After = scene.world.ItemSets().byte9304;
+    taken.lines = scene.world.Hud().tooltip;
+    return taken;
+}
+
+// The drawn lines of `lines` up to the first empty one, as the view holds them: their texts and kinds.
+std::vector<std::pair<std::string, std::int32_t>> DrawnLinesOf(const Client::Tooltips::TooltipLines& lines)
+{
+    std::vector<std::pair<std::string, std::int32_t>> drawn;
+    for (std::size_t i = 0; i < Client::Tooltips::TooltipLineCount && !lines.text[i].empty(); ++i)
+    {
+        if (lines.text[i] != "\n" && lines.text[i] != " ")
+            drawn.emplace_back(Client::Core::DecodeWindows1252(lines.text[i]), lines.colors[i]);
+    }
+    return drawn;
+}
+
+std::vector<std::pair<std::string, std::int32_t>> LinesIn(const Ui::TooltipView& view)
+{
+    std::vector<std::pair<std::string, std::int32_t>> drawn;
+    for (const Ui::TooltipLineView& line : view.lines)
+        drawn.emplace_back(line.text, static_cast<std::int32_t>(line.kind));
+    return drawn;
+}
+
+TEST(SkillTooltipViewsTest, TheSkillViewHoldsItsLines)
+{
+    struct Expected
+    {
+        std::string_view state;
+        Ui::TooltipSource source;
+        Canvas canvas;
+        Ui::TooltipAnchor anchor;
+    };
+    using enum Ui::TooltipSource;
+    // The siege's skill takes the canvas of the HUD's stage, Hud.
+    const std::array<Expected, 7> expected{{
+        {"mago-bola-de-fuego", Skill, Canvas::Hud, {0x140, 0x1bc, 0x1bc}},
+        {"orden-dos", Order, Canvas::Hud, {0x130, 0x14a, 0x14a}},
+        {"asedio-con-su-lugar", Skill, Canvas::Hud, {55, 69, 69}},
+        {"estado-cc", Status, Canvas::LeftTop, {190, 0x1d, 0x1d}},
+        {"conjunto-uno", SetWindow, Canvas::Right, {450 + 0x5f, 0x28, 0x28}},
+        {"conjunto-dos", SetWindow, Canvas::Right, {450 + 0x5f, 0x28, 0x28}},
+        {"cartel-hyon", SetLabel, Canvas::Hud, {0, 0, 0}},
+    }};
+    for (const Expected& one : expected)
+    {
+        SCOPED_TRACE(one.state);
+        // The bar's and the orders' boxes and the status help set their canvas; the others take their caller's.
+        const bool setsItsOwn = one.source == Order || one.source == Status || one.state == "mago-bola-de-fuego";
+        const TakenBoxes taken = BoxesOf(one.state, setsItsOwn ? Canvas::Stretch : one.canvas);
+        ASSERT_EQ(taken.boxes.size(), 1u);
+        const Ui::TooltipView& view = taken.boxes.front().view;
+        EXPECT_EQ(view.source, one.source);
+        EXPECT_EQ(taken.boxes.front().canvas, one.canvas);
+        EXPECT_EQ(view.anchor, one.anchor);
+        EXPECT_TRUE(view.framed);
+        EXPECT_FALSE(view.lines.empty());
+        EXPECT_EQ(LinesIn(view), DrawnLinesOf(taken.lines));
+        if (one.source == SetWindow)
+        {
+            EXPECT_EQ(view.width, static_cast<float>(0x78 / taken.boxes.front().ratioX * 2.0 + 4.0));
+        }
+    }
+}
+
+TEST(SkillTooltipViewsTest, TheSetWindowTurnsItselfOffAfterItsBox)
+{
+    const TakenBoxes taken = BoxesOf("conjunto-uno", Canvas::Right);
+    ASSERT_EQ(taken.boxes.size(), 1u);
+    EXPECT_EQ(taken.boxes.front().byte9304, 1);
+    EXPECT_EQ(taken.byte9304After, 0);
+}
+
+// Q-C597: the help writes the colour and the bold of its third line, and no text for 0x35: the old one shows.
+TEST(SkillTooltipViewsTest, AStatusIconWithoutTextShowsTheOldLine)
+{
+    const TakenBoxes taken = BoxesOf("estado-35-con-nombre", Canvas::Hud);
+    ASSERT_EQ(taken.boxes.size(), 1u);
+    const std::vector<Ui::TooltipLineView>& lines = taken.boxes.front().view.lines;
+    ASSERT_EQ(lines.size(), 2u);
+    EXPECT_EQ(lines[0].text, "Aura sin texto");
+    EXPECT_EQ(lines[1].text, "el renglon de antes");
+    EXPECT_EQ(lines[1].kind, Ui::TooltipKind::Normal);
+    EXPECT_FALSE(lines[1].bold);
 }
 } // namespace
