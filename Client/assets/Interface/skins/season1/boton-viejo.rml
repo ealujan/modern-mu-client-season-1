@@ -1,0 +1,32 @@
+<template name="s1-boton" content="content">
+<head>
+    <style>
+        /* 0x45b2e0: win_button.tga in the mouse's gray (0.8 idle, 1 over it, 0.6 pressed over it) and, disabled, in red. */
+        .boton-arte, .boton-texto { mu-tint: 0.8 0.8 0.8 1; }
+        .boton-arte { position: absolute; display: block; left: 0dp; top: 0dp; }
+        .boton-arte[over="si"], .boton-texto[over="si"] { mu-tint: 1 1 1 1; }
+        .boton-arte[over="si"][kind="apretado"], .boton-texto[over="si"][kind="apretado"] { mu-tint: 0.6 0.6 0.6 1; }
+        .boton-arte[kind="deshabilitado"], .boton-texto[kind="deshabilitado"] { mu-tint: 1 0.4 0.4 1; }
+        .boton-pulsado { left: 1dp; top: 1dp; }
+        .boton-texto { position: absolute; display: block; }
+    </style>
+</head>
+<body>
+    <!-- The button's art: the whole one, or with the click the one a unit in and smaller. The item is `button`. -->
+    <div data-for="item : button">
+        <div>
+            <mu-img class="boton-arte" data-if="item.kind != 'apretado'" src="Data/Interface/win_button.tga"
+                    mode="alpha" uv="0 0 0.765625 1" data-attr-kind="item.kind" data-attr-over="item.over"
+                    data-style-width="item.width + 'dp'" data-style-height="item.height + 'dp'"/>
+            <mu-img class="boton-arte boton-pulsado" data-if="item.kind == 'apretado'"
+                    src="Data/Interface/win_button.tga" mode="alpha" uv="0 0 0.75 0.9375"
+                    data-attr-kind="item.kind" data-attr-over="item.over"
+                    data-style-width="(item.width - 1) + 'dp'" data-style-height="(item.height - 1) + 'dp'"/>
+            <mu-text class="boton-texto" data-if="item.label != ''" mode="alpha" text-color="ffc8dce6"
+                     background="00000000" data-attr-kind="item.kind" data-attr-over="item.over" data-attr-font="item.font" data-attr-text="item.label"
+                     data-style-left="item.labelLeft + 'dp'" data-style-top="item.labelTop + 'dp'"/>
+        </div>
+    </div>
+    <div id="content"></div>
+</body>
+</template>

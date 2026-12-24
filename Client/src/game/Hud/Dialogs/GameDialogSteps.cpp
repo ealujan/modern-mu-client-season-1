@@ -17,7 +17,6 @@
 #include "Protocol/Party/Party.h"
 #include "Protocol/Social/Trade.h"
 #include "Models/LogicalAccess.h"
-#include "Math/RoundedMath.h"
 #include "Chat/GameMessages.h"
 #include "Kernel/GuildBattle.h"
 #include "Chat/GameChat.h"
@@ -40,7 +39,6 @@
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
-#include "Ui/BarDragons.h"
 #include "Ui/GameUiState.h"
 #include "Tables/MacroFile.h"
 #include "Ui/MessageArea.h"
@@ -89,40 +87,6 @@ constexpr std::int32_t EscapeMenuRight = 0x17c;
 constexpr std::int32_t EscapeMenuButtonHeight = 0x16;
 // 0x624087: Text.bmd's 592 (0x76e879c), as an error (type 2).
 constexpr std::size_t ChaosBoxOpenText = 592;
-
-// 0x459f00(0x104, y, 0x78, 0x16, 1): the option rows.
-constexpr std::int32_t OptionsLeft = 0x104;
-constexpr std::int32_t OptionsWidth = 0x78;
-constexpr std::int32_t OptionsRowHeight = 0x16;
-constexpr std::int32_t BackRowY = 0x1e;
-constexpr std::int32_t AutoAttackRowY = 0x3c;
-constexpr std::int32_t NoticeSoundRowY = 0x5a;
-constexpr std::int32_t VolumeRowY = 0x78;
-// MuRet's bar dragons' row (ADR 0031) takes the banners' place, right below the volume: the rows after it move down
-// one.
-constexpr std::int32_t AddedRow = 0x1e;
-constexpr std::int32_t BarDragonsRowY = 0x96;
-constexpr std::int32_t SlidesRowY = 0x96 + AddedRow;
-constexpr std::int32_t CloseRowY = 0xe8 + AddedRow;
-// 0x625715..0x625730: the volume bar, 0x32 × 8 from its corner; one point every 5 pixels.
-constexpr std::int32_t VolumeBarWidth = 0x32;
-constexpr std::int32_t VolumeBarHeight = 8;
-constexpr std::int32_t VolumeStepPixels = 5;
-// 0x625794..0x625799: 0 to 9.
-constexpr std::int32_t MaxVolume = 9;
-// 0x6257f5: 0x41eed0(−10000), DirectSound's silence.
-constexpr std::int32_t SilentVolume = -10000;
-// 0x6b87a8 (10.0f) and 0x6ba7a0 (−2000.0): −2000 · log10(10 / v).
-constexpr double VolumeNumerator = 10.0;
-constexpr double VolumeScale = -2000.0;
-// 0x625864..0x625897: the five glow boxes, from x = 0x10e every 0x14 (up to 0x172), 0x12 wide and y from 0xc8 to 0xda,
-// edges included.
-constexpr std::int32_t GlowBoxFirstX = 0x10e;
-constexpr std::int32_t GlowBoxStep = 0x14;
-constexpr std::int32_t GlowBoxEndX = 0x172;
-constexpr std::int32_t GlowBoxWidth = 0x12;
-constexpr std::int32_t GlowBoxTop = 0xc8 + AddedRow;
-constexpr std::int32_t GlowBoxBottom = 0xda + AddedRow;
 
 // 0x6263f7..0x626417
 constexpr std::int32_t OkLeft = 0x11c;
@@ -232,7 +196,6 @@ constexpr unsigned NibbleShift = 4;
 // before reaching it (0x73 and 0x8f), and its range handles them apart.
 constexpr auto Routes = std::to_array<DialogRoute>({
     {Ui::EscapeMenuDialog, DialogStep::EscapeMenu, "0x623f90", ""},
-    {Ui::OptionsDialog, DialogStep::Options, "0x62556f", ""},
     {ChaosMixModeDialog, DialogStep::ChaosMixMode, "0x625910", ""},
     {JewelMenuDialog, DialogStep::JewelMenu, "0x6259c6", ""},
     {JewelChoiceDialog, DialogStep::JewelChoice, "0x625b23", ""},
@@ -357,7 +320,6 @@ Core::Expected<void, std::string> RequestTheLogout(const Ui::GameUiContext& cont
 Core::Expected<void, std::string> PressTheEscapeMenuButton(const Ui::GameUiContext& context, const ModuleStates& states,
                                                            std::int32_t button)
 {
-    Ui::DialogState& dialogs = context.world.Dialogs();
     switch (button)
     {
     case ExitGameButton:
@@ -399,12 +361,9 @@ Core::Expected<void, std::string> PressTheEscapeMenuButton(const Ui::GameUiConte
         return RequestTheLogout(context, Protocol::Session::LogoutReturnsToSelection, "0x624f4a");
     }
     case OptionsButton:
-        // 0x625538: with a dialog open (the menu), the options wait and 0x6240a1 opens them; with none, they open
-        // without going through the close.
-        if (dialogs.current != 0)
-            dialogs.pending = Ui::OptionsDialog;
-        else
-            dialogs.current = Ui::OptionsDialog;
+        // 0x625538 opened dialog 0x93 here; MuRet asks the scene for the options panel, and the menu closes as with the
+        // other buttons.
+        context.world.GameUi().optionsRequested = true;
         return {};
     default:
         return {};
@@ -426,133 +385,12 @@ Core::Expected<void, std::string> StepTheEscapeMenu(const Ui::GameUiContext& con
             continue;
         context.world.Mouse().pendingClick = false;
         // 0x62402f: the table 0x62dac4 for the first four; the three that request something come back to 0x62409b.
-        const bool openedTheOptions = button == OptionsButton && dialogs.current == 0;
         if (auto pressed = PressTheEscapeMenuButton(context, states, button); !pressed.HasValue())
             return pressed;
-        // 0x6240a1: with another than the options, the waiting one becomes open. 0x625554 jumps to 0x6240bf.
-        if (!openedTheOptions && dialogs.current != Ui::OptionsDialog)
-        {
-            dialogs.current = dialogs.pending;
-            dialogs.pending = 0;
-        }
+        // 0x6240a1: the waiting one becomes open.
+        dialogs.current = dialogs.pending;
+        dialogs.pending = 0;
         PressTheButton(context.world);
-    }
-    return {};
-}
-
-// 0x6257ca..0x6257fa: 0x41eed0, DirectSound's volume (the CL10 hook).
-std::int32_t DirectSoundVolume(std::int32_t volume)
-{
-    if (volume <= 0)
-        return SilentVolume;
-    const double ratio = VolumeNumerator / static_cast<double>(std::min(volume, MaxVolume));
-    return static_cast<std::int32_t>(VolumeScale * Math::RoundedLog10(ratio));
-}
-
-// 0x62568a..0x625804
-void StepTheVolume(const Ui::GameUiContext& context)
-{
-    Ui::GameUiState& ui = context.world.GameUi();
-    bool& click = context.world.Mouse().pendingClick;
-    if (!InBox(context, OptionsLeft, VolumeRowY, OptionsWidth, OptionsRowHeight))
-        return;
-    std::int32_t volume = ui.volume;
-    const bool wasNotDragging = ui.volumeDragging == 0;
-    const auto onTheBar = [&](bool lookAtY)
-    {
-        return context.mouseX >= ui.volumeBarX && context.mouseX < ui.volumeBarX + VolumeBarWidth &&
-               (!lookAtY || (context.mouseY >= ui.volumeBarY && context.mouseY < ui.volumeBarY + VolumeBarHeight));
-    };
-    // 0x625737..0x625759: the click goes back to 1 and the bar stays grabbed.
-    const auto grab = [&]
-    {
-        click = true;
-        ui.volumeDragging = 1;
-        volume = (context.mouseX - ui.volumeBarX) / VolumeStepPixels;
-    };
-    if (click)
-    {
-        click = false;
-        context.world.Mouse().updateTime = 0;
-        context.world.Mouse().updateTimeMax = DialogMouseUpdateTimeMax;
-        if (wasNotDragging)
-            context.world.RequestSound(DialogSound);
-        if (onTheBar(true))
-            grab();
-        else if (ui.volumeDragging != 0)
-        {
-            ui.volumeDragging = 0;
-            if (onTheBar(false))
-                grab();
-        }
-    }
-    else
-        ui.volumeDragging = 0;
-    // 0x625782..0x6257ab: the wheel, which is spent.
-    if (ui.wheel > 0)
-    {
-        ui.wheel = 0;
-        volume = std::min(volume + 1, MaxVolume);
-    }
-    else if (ui.wheel < 0)
-    {
-        ui.wheel = 0;
-        volume = std::max(volume - 1, 0);
-    }
-    if (volume == ui.volume)
-        return;
-    ui.volume = volume;
-    ui.volumeRequest = DirectSoundVolume(volume);
-    context.world.SetSoundVolume(static_cast<std::uint8_t>(volume));
-}
-
-// 0x625563..0x62590f (dialog 0x93).
-Core::Expected<void, std::string> StepTheOptions(const Ui::GameUiContext& context, const ModuleStates& states)
-{
-    Ui::GameUiState& ui = context.world.GameUi();
-    Ui::DialogState& dialogs = context.world.Dialogs();
-    bool& click = context.world.Mouse().pendingClick;
-    if (context.world.Cursor().count > 0)
-        return {};
-    const auto pressed = [&](std::int32_t y)
-    {
-        if (!InBox(context, OptionsLeft, y, OptionsWidth, OptionsRowHeight) || !click)
-            return false;
-        click = false;
-        PressTheButton(context.world);
-        return true;
-    };
-    // 0x6255ca..0x6255de: going back leaves the menu waiting and the options open (Q-C550).
-    if (pressed(BackRowY))
-        (dialogs.current != 0 ? dialogs.pending : dialogs.current) = Ui::EscapeMenuDialog;
-    if (pressed(AutoAttackRowY))
-        ui.autoAttack = !ui.autoAttack;
-    if (pressed(NoticeSoundRowY))
-        states.chat.noticeSound = !states.chat.noticeSound;
-    StepTheVolume(context);
-    if (pressed(BarDragonsRowY))
-        ui.barDragons = Ui::NextBarDragons(ui.barDragons);
-    if (pressed(SlidesRowY))
-        states.chat.slidesOn = !states.chat.slidesOn;
-    // 0x625856..0x62589b: the first glow box with the mouse and the click, without spending it or sounding.
-    std::uint8_t box = 0;
-    for (std::int32_t x = GlowBoxFirstX; x < GlowBoxEndX; x += GlowBoxStep, ++box)
-    {
-        if (context.mouseX >= x && context.mouseX <= x + GlowBoxWidth && context.mouseY >= GlowBoxTop &&
-            context.mouseY <= GlowBoxBottom && click)
-        {
-            ui.glowDetail = box;
-            break;
-        }
-    }
-    // 0x6258a1..0x6258fa: the close row.
-    if (InBox(context, OptionsLeft, CloseRowY, OptionsWidth, OptionsRowHeight) && click)
-    {
-        click = false;
-        // 0x6258e7: the sound comes before reading the pending dialog (0x6258ec).
-        PressTheButton(context.world);
-        context.world.Dialogs().current = context.world.Dialogs().pending;
-        context.world.Dialogs().pending = 0;
     }
     return {};
 }
@@ -1119,6 +957,11 @@ void StepTheWarOutcome(const Ui::GameUiContext& context)
 }
 } // namespace
 
+void PressTheDialogButton(Kernel::WorldState& world)
+{
+    PressTheButton(world);
+}
+
 std::span<const DialogRoute> DialogRoutes()
 {
     return Routes;
@@ -1143,8 +986,6 @@ Core::Expected<void, std::string> StepTheOpenDialog(const Ui::GameUiContext& con
     {
     case DialogStep::EscapeMenu:
         return StepTheEscapeMenu(context, states);
-    case DialogStep::Options:
-        return StepTheOptions(context, states);
     case DialogStep::Buttons:
         return StepTheButtons(context, states);
     case DialogStep::GenericOk:

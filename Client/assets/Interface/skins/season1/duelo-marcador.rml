@@ -1,0 +1,32 @@
+<rml>
+<head>
+    <link type="text/rcss" href="grupo.rcss"/>
+</head>
+<body data-model="duel">
+<!-- 14. 0x5a6cc0, on the Hud's top: the score band and its names, centered on the world, whose middle the view gives. The
+     elements are on that canvas (`canvas="hud-top"`), the document's on the Hud. -->
+<div id="score" data-if="scoreShown" data-style-left="scoreCenter + 'dp'">
+    <!-- The band (black at half) and its frame (0.65, 0.53, 0.34) one unit wide, from the centre - 150. -->
+    <mu-rect id="score-band" canvas="hud-top" mode="alpha"/>
+    <mu-rect id="score-top" class="score-frame" canvas="hud-top" mode="alpha"/>
+    <mu-rect id="score-bottom" class="score-frame" canvas="hud-top" mode="alpha"/>
+    <mu-rect id="score-left" class="score-frame" canvas="hud-top" mode="alpha"/>
+    <mu-rect id="score-right" class="score-frame" canvas="hud-top" mode="alpha"/>
+    <!-- The hero's name and its shadow, "vs" and the rival's, in the big bold font, and the points. -->
+    <mu-text id="hero-shadow" canvas="hud-top" font="bigbold" text-color="ff000000" background="00000000"
+             align="center" mode="alpha" data-attr-text="heroName"/>
+    <mu-text id="hero-name" canvas="hud-top" font="bigbold" text-color="ffff9600" background="00000000"
+             align="center" mode="alpha" data-attr-text="heroName"/>
+    <mu-text id="versus" canvas="hud-top" font="bigbold" text-color="ff0096ff" background="00000000" align="center"
+             mode="alpha" text="vs"/>
+    <mu-text id="rival-shadow" canvas="hud-top" font="bigbold" text-color="ff000000" background="00000000"
+             align="center" mode="alpha" data-attr-text="rivalName"/>
+    <mu-text id="rival-name" canvas="hud-top" font="bigbold" text-color="ff1919ff" background="00000000"
+             align="center" mode="alpha" data-attr-text="rivalName"/>
+    <mu-text id="hero-points" canvas="hud-top" font="normal" text-color="ffff9600" background="00000000"
+             align="center" mode="alpha" data-attr-text="heroPoints"/>
+    <mu-text id="rival-points" canvas="hud-top" font="normal" text-color="ff1919ff" background="00000000"
+             align="center" mode="alpha" data-attr-text="rivalPoints"/>
+</div>
+</body>
+</rml>

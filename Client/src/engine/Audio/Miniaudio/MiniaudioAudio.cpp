@@ -229,6 +229,9 @@ struct MiniaudioAudio::Impl
     std::uint8_t effectsVolume = 5;
     bool effectsEnabled = true;
     bool musicEnabled = true;
+    // The options panel's switches: off mutes what started on.
+    bool effectsMuted = false;
+    bool musicMuted = false;
     bool audioInitialized = false;
     bool engineInitialized = false;
 
@@ -363,7 +366,7 @@ struct MiniaudioAudio::Impl
             }
             sound.voices.push_back(Voice{std::move(copy), std::nullopt, false});
         }
-        const float gain = EffectsGain(effectsVolume);
+        const float gain = EffectsVolumeNow();
         for (Voice& voice : sound.voices)
         {
             ma_sound_set_volume(voice.sound.get(), gain);
@@ -420,6 +423,29 @@ struct MiniaudioAudio::Impl
             ma_sound_stop(sound);
             voice.paused = true;
         }
+    }
+
+    [[nodiscard]] float EffectsVolumeNow() const
+    {
+        return effectsMuted ? 0.0f : EffectsGain(effectsVolume);
+    }
+
+    void ApplyEffectsVolume()
+    {
+        const float gain = EffectsVolumeNow();
+        for (auto& [id, sound] : sounds)
+        {
+            (void)id;
+            for (Voice& voice : sound.voices)
+            {
+                ma_sound_set_volume(voice.sound.get(), gain);
+            }
+        }
+    }
+
+    [[nodiscard]] bool MusicStarted() const
+    {
+        return musicEnabled && engineInitialized;
     }
 };
 
@@ -521,6 +547,7 @@ void MiniaudioAudio::Play(std::string_view relativePath, Audio::MusicRepeat repe
     }
     m_impl->musicSeconds = TrackSeconds(*m_impl->music, *path);
     ma_sound* music = m_impl->music.get();
+    ma_sound_set_volume(music, m_impl->musicMuted ? 0.0f : 1.0f);
     // Once is the original's: the 1 that 0x4acfd0 passes to wzAudioPlay does not repeat the track (CL10).
     ma_sound_set_looping(music, repeat == Audio::MusicRepeat::Forever ? MA_TRUE : MA_FALSE);
     ma_sound_set_fade_in_milliseconds(music, 0.0f, 1.0f, MusicFadeMilliseconds);
@@ -535,15 +562,7 @@ void MiniaudioAudio::Stop()
 void MiniaudioAudio::SetEffectsVolume(std::uint8_t level)
 {
     m_impl->effectsVolume = std::min(level, MaxEffectsVolume);
-    const float gain = EffectsGain(m_impl->effectsVolume);
-    for (auto& [id, sound] : m_impl->sounds)
-    {
-        (void)id;
-        for (Impl::Voice& voice : sound.voices)
-        {
-            ma_sound_set_volume(voice.sound.get(), gain);
-        }
-    }
+    m_impl->ApplyEffectsVolume();
 }
 
 void MiniaudioAudio::SetVolumes(const Audio::Volumes& volumes)
@@ -591,6 +610,45 @@ void MiniaudioAudio::ReleaseWorldSounds()
     {
         it = IsWorldSound(it->first) ? m_impl->sounds.erase(it) : std::next(it);
     }
+}
+
+bool MiniaudioAudio::SetEffectsOn(bool on)
+{
+    if (!m_impl->effectsEnabled)
+    {
+        return !on;
+    }
+    m_impl->effectsMuted = !on;
+    m_impl->ApplyEffectsVolume();
+    return true;
+}
+
+bool MiniaudioAudio::SetMusicOn(bool on)
+{
+    if (!m_impl->MusicStarted())
+    {
+        return !on;
+    }
+    m_impl->musicMuted = !on;
+    // The track going quiet too: off is heard at once.
+    for (const SoundHandle* track : {&m_impl->music, &m_impl->fadingMusic})
+    {
+        if (*track)
+        {
+            ma_sound_set_volume(track->get(), on ? 1.0f : 0.0f);
+        }
+    }
+    return true;
+}
+
+bool MiniaudioAudio::TakesEffectsNow(bool on) const
+{
+    return m_impl->effectsEnabled || !on;
+}
+
+bool MiniaudioAudio::TakesMusicNow(bool on) const
+{
+    return m_impl->MusicStarted() || !on;
 }
 
 int MiniaudioAudio::ProgressPercent() const

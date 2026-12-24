@@ -12,11 +12,15 @@
 #include "Core/PixelSize.h"
 #include "Fauna/FaunaEffects.h"
 #include "FrontEnd/SessionState.h"
+#include "Gui/BarWindows.h"
+#include "Gui/GuiBox.h"
+#include "Hud/BarView.h"
 #include "Hud/MapBanner.h"
 #include "Hud/Slides.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/TradeState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Session/ModuleStates.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
@@ -27,7 +31,9 @@
 #include "Movement/GameMovementState.h"
 #include "Npc/NpcWindows.h"
 #include "Npc/NpcWindowState.h"
+#include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/ScreenLayout.h"
 #include "Scenes/FrameScript.h"
 #include "Scenes/GameDrawStages.h"
 #include "Scenes/GameStages.h"
@@ -57,6 +63,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace Client::Scenes
@@ -67,6 +74,60 @@ namespace
 constexpr float EntryYaw = -45.0f;
 // 0x4b321c: the FD_CLOSE's message (0x76bd560, text 3).
 constexpr std::size_t DisconnectedText = 3;
+
+// The Hud canvas where the HUD reads the mouse now: in a draw the drawn screen's, in a step the last drawn one's
+// (GameFrame::screen, the 640 × 480 reference before the first draw), at the interface size now.
+Render::CanvasTransform HudCanvasOf(const GameFrame& frame)
+{
+    const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
+    return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
+}
+
+// A layer of the bar at its point of the frame: the view shown on the Hud canvas and, in a draw, its document drawn
+// there, after the batch with the ported 2D before it and before what follows.
+void ShowTheBarLayer(const GameFrame& frame, GameGui::BarWindows& bar, Hud::BarLayer layer, const Hud::BarView& view)
+{
+    const Render::CanvasTransform hud = HudCanvasOf(frame);
+    bar.Show(layer, view, hud);
+    if (frame.canvas == nullptr)
+        return;
+    Render::Frame::SceneCanvas& canvas = *frame.canvas;
+    canvas.flushSprites();
+    bar.Draw(layer, hud, canvas.gui);
+    canvas.flushGui();
+}
+
+// The bar's documents on the scene's GUI host, if it has one, and the HUD's ports on them: their zones, asked on the
+// Hud canvas where the ported steps and helps compared the mouse with their rectangles, and each layer shown and drawn
+// on it at its point of the frame (bar Task 7).
+Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
+{
+    frame.bar.reset();
+    if (frame.context.gui == nullptr)
+        return {};
+    auto opened = GameGui::BarWindows::Open(*frame.context.gui);
+    if (!opened.HasValue())
+        return Core::Unexpected("la barra no abre: " + opened.Error());
+    frame.bar = std::move(opened).Value();
+    GameGui::BarWindows& bar = *frame.bar;
+    auto inZone = [&frame, &bar](std::string_view zone, int index)
+    {
+        bar.Place(HudCanvasOf(frame));
+        return bar.InZone(zone, index);
+    };
+    auto box = [&frame, &bar](std::string_view zone, int index) -> std::optional<Kernel::LayoutBox>
+    {
+        bar.Place(HudCanvasOf(frame));
+        const std::optional<Gui::GuiBox> found = bar.ZoneBox(zone, index);
+        if (!found.has_value())
+            return std::nullopt;
+        return GameGui::WholeUnitsBox(*found);
+    };
+    auto show = [&frame, &bar](Hud::BarLayer layer, const Hud::BarView& view)
+    { ShowTheBarLayer(frame, bar, layer, view); };
+    frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .box = std::move(box), .show = std::move(show)};
+    return {};
+}
 } // namespace
 
 GameScene::GameScene(const SceneContext& context, Session::ServerSession* session, const Models::IModelLibrary* models,
@@ -77,7 +138,18 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 {
 }
 
-GameScene::~GameScene() = default;
+GameScene::~GameScene()
+{
+    // The inventory's, the character's, the pet's, the quest's, the party's, the commands' and the duel's ports live
+    // in the world, which outlives the scene.
+    CloseTheInventory(*m_frame);
+    CloseTheCharacter(*m_frame);
+    CloseThePet(*m_frame);
+    CloseTheQuests(*m_frame);
+    CloseTheParty(*m_frame);
+    CloseTheGuild(*m_frame);
+    CloseTheOldWindows(*m_frame);
+}
 
 Core::Expected<void, std::string> GameScene::Enter()
 {
@@ -109,7 +181,28 @@ Core::Expected<void, std::string> GameScene::Enter()
     // with each scene.
     if (auto loaded = m_frame->windowTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
         return loaded;
-    return m_frame->sandTextures.Load(m_frame->context.dataRoot);
+    if (auto loaded = m_frame->sandTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
+        return loaded;
+    if (auto opened = OpenTheBar(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheInventory(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheCharacter(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenThePet(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheQuests(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheParty(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
+        return opened;
+    return OpenTheOldWindows(*m_frame);
+}
+
+const Hud::BarPorts* BarPortsOf(const GameFrame& frame)
+{
+    return frame.bar != nullptr ? &frame.barPorts : nullptr;
 }
 
 void TakeTheCursorRequests(Session::RuntimeStates& runtime)
@@ -334,6 +427,16 @@ Particles::FrameSprites& FrameSpritesForDraw(GameFrame& frame)
 
 void GameScene::Leave()
 {
+    m_frame->options.Close();
+    m_frame->bar.reset();
+    m_frame->barPorts = {};
+    CloseTheInventory(*m_frame);
+    CloseTheCharacter(*m_frame);
+    CloseThePet(*m_frame);
+    CloseTheQuests(*m_frame);
+    CloseTheParty(*m_frame);
+    CloseTheGuild(*m_frame);
+    CloseTheOldWindows(*m_frame);
     if (m_frame->context.states != nullptr)
     {
         LoadedFaunaModels(*m_frame).Bind(nullptr);

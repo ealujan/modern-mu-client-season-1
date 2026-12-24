@@ -1,0 +1,23 @@
+<rml>
+<head>
+    <link type="text/rcss" href="barra.rcss"/>
+</head>
+<body data-model="bar">
+<!-- 23. 0x5abcd0: the experience's fill at its fraction of 198 units and its phase, then its help. -->
+<mu-rect id="experience-fill" data-if="experienceShown" mode="alpha" color="0.92 0.8 0.34 1"
+         data-attr-shape="'fraction-width ' + experienceFraction"/>
+<mu-number id="experience-phase" data-if="experienceShown" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+           tint="0.91 0.81 0.6 1" data-attr-value="experiencePhase"/>
+<mu-help id="experience-help" data-if="experienceHelpShown" mode="alpha" data-attr-text="experienceHelpText"/>
+<!-- 24. 0x5a8cc0: the AG's fill from 473 up, its texels with it, and its number, then its help. -->
+<mu-img id="ag-fill" src="Data/Interface/Menu03_new_AG.jpg" mode="alpha" tint="1 0.95 0.75 1"
+        data-attr-rect="'0 0 15 ' + agHeight" data-style-top="(473 - agHeight) + 'dp'"
+        data-style-height="agHeight + 'dp'"/>
+<mu-number id="ag-number" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha" tint="1 0.95 0.75 1"
+           data-attr-value="ag"/>
+<mu-help id="ag-help" data-if="agHelpShown" mode="alpha" data-attr-text="agHelpText"/>
+<!-- Where their helps show. -->
+<div id="experience-zone" mu-zone="experience"></div>
+<div id="ag-zone" mu-zone="ag"></div>
+</body>
+</rml>

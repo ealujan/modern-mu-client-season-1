@@ -42,6 +42,8 @@ void PutThePixel(GuildMarkImage& image, std::size_t pixel, std::uint32_t color)
     for (std::size_t channel = 0; channel < Channels; ++channel)
         image[pixel * Channels + channel] = static_cast<std::uint8_t>((color >> (8u * channel)) & ByteMask);
 }
+static_assert(GuildMarkSide == static_cast<std::size_t>(Render::GamePaintedTextureSide),
+              "el tamaño que la GUI informa");
 static_assert(GuildMarkSide * GuildMarkSide == Kernel::GuildMarkNibbles, "los 64 nibbles llenan el 8 × 8");
 } // namespace
 

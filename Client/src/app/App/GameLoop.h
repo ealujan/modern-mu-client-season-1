@@ -32,6 +32,8 @@ public:
     // The display's refresh interval (Platform::Sdl::Window::RefreshInterval): at 60 steps per second, a frame within
     // DisplaySnap of it counts as exactly one. Empty, none.
     void SetDisplayInterval(std::optional<Core::Duration> interval);
+    // Another FPS cap while running (the options panel's), as the constructor's maxFps; it counts from the next frame.
+    void SetMaxFps(int maxFps);
     // One frame: a Poll, the steps due and the drawing if `state.minimized` is false and the client does not hold the
     // last frame (ILoopClient::HoldsTheLastFrame). The Poll always runs, also minimized and in a frame without steps.
     // Without drawing, it sleeps until the next step instead of spinning.

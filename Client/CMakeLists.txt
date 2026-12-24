@@ -23,6 +23,9 @@ find_package(glm CONFIG REQUIRED)
 # (pregunta 7 de la CL5). Es el FindFreetype de CMake, que el puerto de vcpkg envuelve, y en Linux
 # sin vcpkg encuentra el del sistema (libfreetype-dev).
 find_package(Freetype REQUIRED)
+# RmlUi (vcpkg.json, ADR 0036): the skins' documents, only in src/engine/Gui/. Its freetype feature is the same FreeType
+# port as above, so Render/Text and RmlUi share one build.
+find_package(RmlUi CONFIG REQUIRED)
 # CLI11 (vcpkg.json, AR1.3): the command line's options, header only, used only by App/CommandLine.cpp.
 find_package(CLI11 CONFIG REQUIRED)
 # Crashpad (vcpkg.json, ADR 0033): the crash reports of app/CrashReports/. The handler it ships is a program of its own:
@@ -95,6 +98,9 @@ if(MURET_PROFILER)
 endif()
 # Sus headers quedan en FreeTypeRasterizer.cpp: nadie más los ve.
 target_link_libraries(Engine PRIVATE Freetype::Freetype)
+# RmlUi's headers stay in src/engine/Gui/: PRIVATE, so nobody that links Engine sees them (ADR 0028, 0036). On Windows
+# rmlui.dll goes beside Engine.dll like the other vcpkg DLLs.
+target_link_libraries(Engine PRIVATE RmlUi::RmlUi)
 # PUBLIC: los headers de Models/ usan sus tipos (pregunta 4 del plan de la CL6). Sin
 # GLM_FORCE_* ni GLM_ENABLE_EXPERIMENTAL, así el precompiled header no cambia.
 target_link_libraries(Engine PUBLIC glm::glm-header-only)
@@ -181,6 +187,12 @@ file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/sr
 file(GLOB_RECURSE game_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.h")
 mu_add_library(Game SOURCES ${game_sources} HEADERS ${game_headers} LINK Engine BASE_DIR src/game)
 
+# The interface's skins (spec 2026-12-12, § 5 and § 6). A development build, the default, reads them from
+# assets/Interface/skins and has the skin tools (reload, the debugger, --skin). A player's package (build.ps1 -Package)
+# turns it off: main then carries season1 and MU_SKIN inside it (cmake/EmbedSkins.cmake), and reads no folder.
+option(MU_SKIN_FOLDER "Read the interface's skins from the repository's folder, with the skin tools" ON)
+set(MU_SKIN "season1" CACHE STRING "The skin main carries besides season1 when MU_SKIN_FOLDER is off")
+
 # ClientLib: the app, src/app/. main.cpp and src/app/Main/, what needs SDL or OpenGL, are Main's.
 file(GLOB_RECURSE client_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.cpp")
 list(FILTER client_sources EXCLUDE REGEX "/src/app/main\\.cpp$")
@@ -200,6 +212,8 @@ target_include_directories(ClientLib PUBLIC src/app)
 target_compile_features(ClientLib PUBLIC cxx_std_20)
 target_link_libraries(ClientLib PUBLIC Game Engine)
 target_link_libraries(ClientLib PRIVATE CLI11::CLI11)
+# App/SkinBuild.h: --skin only in a development build. PUBLIC, so the app's tests know which build they test.
+target_compile_definitions(ClientLib PUBLIC MU_SKIN_FOLDER=$<BOOL:${MU_SKIN_FOLDER}>)
 mu_set_warnings(ClientLib)
 mu_set_fidelity_flags(ClientLib)
 mu_precompile_headers(ClientLib)
@@ -283,6 +297,14 @@ set_target_properties(Main PROPERTIES OUTPUT_NAME main)
 target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Gpu Platform Audio Engine SDL3::SDL3)
 if(MU_XOR_REMAP)
     target_link_libraries(Main PRIVATE XorRemap)
+endif()
+# The skin main starts with: --skin's default in a development build, which reads the skins' folder in the repository
+# (Main/InterfaceHost.cpp); the one main carries otherwise.
+target_compile_definitions(Main PRIVATE MU_SKIN="${MU_SKIN}")
+if(MU_SKIN_FOLDER)
+    target_compile_definitions(Main PRIVATE MU_SKIN_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/assets/Interface")
+else()
+    mu_embed_skins(Main "${CMAKE_CURRENT_SOURCE_DIR}/assets/Interface/skins" ${MU_SKIN})
 endif()
 # La versión que muestra el login (el texto 456 de Text.bmd, CL5.4): la del proyecto.
 target_compile_definitions(Main PRIVATE MU_VERSION="${PROJECT_VERSION}")
