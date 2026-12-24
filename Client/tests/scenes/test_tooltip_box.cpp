@@ -285,21 +285,26 @@ TEST(TooltipBoxTest, ThePortTakesTheBox)
     }
 }
 
-// The cells are drawn after the lines, as the lines are.
-TEST(TooltipBoxTest, TheCellsAreDrawnAfterTheLines)
+// F1's item help draws its columns as frameless boxes of their own after the framed one: the cells are drawn so.
+TEST(TooltipBoxTest, TheCellsAreDrawnAsBoxesOfTheirOwn)
 {
-    TooltipScene filled(Screen640);
-    Client::Tests::PutLines(filled, Client::Tests::PlainLines());
-    const Ui::TooltipView lines = ViewOf(filled, BoxOf(filled));
-    ASSERT_EQ(lines.lines.size(), 4u);
-    Ui::TooltipView cells = lines;
-    cells.cells.assign(cells.lines.begin() + 2, cells.lines.end());
-    cells.lines.resize(2);
-    TooltipScene whole(Screen640);
-    Tooltips::ShowTheTooltip(whole.context, lines);
-    TooltipScene split(Screen640);
-    Tooltips::ShowTheTooltip(split.context, cells);
-    Client::Tests::ExpectTheSameVertices(DrawnOf(split), DrawnOf(whole));
+    const std::vector<Client::Tests::BoxLine> plain = Client::Tests::PlainLines();
+    const std::vector<Client::Tests::BoxLine> rows(plain.begin(), plain.begin() + 2);
+    const std::vector<Client::Tests::BoxLine> columns(plain.begin() + 2, plain.end());
+    TooltipScene today(Screen640);
+    Client::Tests::PutLines(today, rows);
+    Client::Tests::TheBoxAsToday(today);
+    Client::Tests::PutLines(today, columns);
+    today.box.framed = false;
+    Client::Tests::TheBoxAsToday(today);
+    TooltipScene scene(Screen640);
+    Client::Tests::PutLines(scene, rows);
+    Ui::TooltipView view = ViewOf(scene, BoxOf(scene));
+    Client::Tests::PutLines(scene, columns);
+    scene.box.framed = false;
+    view.cells = ViewOf(scene, BoxOf(scene)).lines;
+    Tooltips::ShowTheTooltip(scene.context, view);
+    Client::Tests::ExpectTheSameVertices(DrawnOf(scene), DrawnOf(today));
 }
 
 std::string ErrorOf(const Tooltips::TooltipBox& box)

@@ -519,18 +519,6 @@ inline std::vector<TooltipState> PlaceStates()
     };
 }
 
-// The stage as most real frames reach it: the last piece's bold font in the DC, which measures the box's top, or the
-// last tooltip's bolds in the lines, which the "\n" rows keep.
-inline void EnterInBold(TooltipScene& scene)
-{
-    scene.world.Hud().dcFont = Render::Text::FontKind::Bold;
-}
-
-inline void LeaveOldBolds(TooltipScene& scene)
-{
-    scene.world.Hud().tooltip.bold.fill(1);
-}
-
 inline std::vector<TooltipState> EntryStates()
 {
     return {
