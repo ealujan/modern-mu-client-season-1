@@ -23,7 +23,7 @@ TEST_F(WeatherTextureHandlesTest, ReferenceWeatherImagesHaveActualGlHandlesAndAr
     for (const std::uint8_t map : {std::uint8_t{0}, std::uint8_t{2}, std::uint8_t{3}})
     {
         std::vector<std::string> skipped;
-        const auto loaded = tiles.Load(Client::Tests::RepoDataDir(), map, skipped);
+        const auto loaded = tiles.Load(Client::Tests::GoldenDir(), map, skipped);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         for (const std::uint16_t slot :
              {std::uint16_t{0x64}, std::uint16_t{0x66}, std::uint16_t{0x67}, std::uint16_t{0x68}})
