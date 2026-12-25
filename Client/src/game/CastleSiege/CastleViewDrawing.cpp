@@ -188,14 +188,16 @@ void Admin(Ui::GameHudContext& context, const CastleHuntView& view)
 
 constexpr std::int32_t Top = 65;
 
-// The page's tab: the craft's page is the fourth with or without permission.
+// The page's tab: the craft's page is the fourth with or without permission, and no page is none.
 std::size_t ChosenTab(const std::string& page)
 {
     if (page == "puertas")
         return 0;
     if (page == "estatuas")
         return 1;
-    return page == "impuestos" ? 2 : 3;
+    if (page == "impuestos")
+        return 2;
+    return page.empty() ? 4 : 3;
 }
 
 // 0x6694c0: the four tabs, and a line under those not chosen.

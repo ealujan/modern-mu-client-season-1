@@ -15,6 +15,7 @@
 #include "Kernel/WorldState.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/TextCache.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/TextTable.h"
@@ -28,6 +29,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <array>
@@ -757,6 +759,20 @@ TEST_F(CastleViewsTest, ThePortsTakeTheViews)
             EXPECT_EQ(frame.sprites.Vertices().empty(), taken);
         }
     }
+}
+
+// 0x6694c0 chooses a tab by its number: with none of the four, no tab rises and the page is empty.
+TEST_F(CastleViewsTest, ATabOutOfRangeChoosesNoTab)
+{
+    Open("senior-puerta-1");
+    MutableWorld().Panels().delegated.castleSiegeListMode = 4;
+    FillFrame frame(MutableWorld(), *m_data->text);
+    const auto done = Client::CastleSiege::DrawTheCastleWindows(frame.context, Castle());
+    ASSERT_TRUE(done.HasValue()) << done.Error();
+    // A chosen tab's top is at 48 (of 480, y up in pixels); the others' at 50.
+    const float chosenTop = 768.0f - 48.0f * 1.6f;
+    for (const Client::Render::SpriteVertex& vertex : frame.sprites.Vertices())
+        EXPECT_GT(std::abs(vertex.y - chosenTop), 0.5f);
 }
 
 // A failed fill draws nothing and keeps the writes made before it: the window's box.
