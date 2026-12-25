@@ -4,6 +4,7 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/WorldState.h"
 #include "Render/SpriteVertex.h"
+#include "Scenes/GameScene.h"
 #include "Tables/GameData.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -149,6 +150,12 @@ class ShopGuiScene : public GuiScene
 {
 protected:
     void TheWorld() override;
+    Scenes::GameChatTables ChatTables() override;
+    // A drop in the inventory dresses the hero (0x512a30), which needs the world entry's Player.bmd.
+    bool LendsTheWorldEntry() const override
+    {
+        return true;
+    }
     void OpenByPacket(ShopPiece piece);
 };
 

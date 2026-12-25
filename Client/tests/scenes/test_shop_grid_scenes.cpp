@@ -1,9 +1,16 @@
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
+#include "Kernel/ItemState.h"
+#include "Kernel/MouseState.h"
+#include "Kernel/PersonalShopState.h"
+#include "Kernel/TradeState.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
+#include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
+#include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
+#include "support/Bytes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -13,12 +20,16 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <iterator>
 #include <map>
+#include <ostream>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -31,8 +42,11 @@ namespace
 using Client::Input::Key;
 using Client::Render::Canvas;
 using Client::Tests::BatchHandOff;
+using Client::Tests::CellUnits;
 using Client::Tests::Gesture;
+using Client::Tests::GridCellsAcross;
 using Client::Tests::GridPlace;
+using Client::Tests::InventoryCornerX;
 using Client::Tests::PieceDrawing;
 using Client::Tests::PieceState;
 using Client::Tests::RecordedCase;
@@ -40,6 +54,7 @@ using Client::Tests::ScenePress;
 using Client::Tests::ShopGrid;
 using Client::Tests::ShopPiece;
 using Client::Tests::ShopScene;
+using Client::Tests::WindowCornerX;
 
 constexpr std::array<Client::Core::PixelSize, 2> Screens{{{1024, 768}, {1920, 1080}}};
 
@@ -283,4 +298,476 @@ TEST_F(ShopFrameTest, TheHandOffsAreARealFrames)
         }
     }
 }
+
+// ------------------------------------------------------------------------------------------------------------------
+// The presses
+
+constexpr std::string_view PressesHeader =
+    "shop Task 1: each frame of the presses on a grid (GridScript in test_shop_grid_scenes.cpp) at 1920 x 1080 on the\n"
+    "Right canvas, recorded before the grids' steps read layouts: the state after the step, the rand() after the draw\n"
+    "with the texts it drew, the packets the GameServer got, and ShopProbe.";
+
+// What a stretch is named for, read in its frames' probes.
+constexpr std::uint16_t Sword = 0x0001;
+// Item 12,15: one the trainer's box takes.
+constexpr std::uint16_t ChaosJewel = 0x180f;
+
+enum class Expect : std::uint8_t
+{
+    Hovers,
+    NoHover,
+    Carries,
+    NotCarried,
+    Sends,
+    SendsOnce,
+    Silent,
+    Dialog,
+    Drops,
+    PutBack,
+};
+
+struct Stretch
+{
+    std::string name;
+    std::vector<ScenePress> presses;
+    Expect expect = Expect::Silent;
+    std::int32_t mixState = 0;
+    bool repairing = false;
+    bool swords = false;
+};
+
+struct Spot
+{
+    int x = 0;
+    int y = 0;
+};
+
+// The .5 lands on its own unit at 2.25 pixels a unit.
+ScenePress On(Gesture gesture, Spot spot, const char* note)
+{
+    return {
+        gesture, Canvas::Right, {static_cast<float>(spot.x) + 0.5f, static_cast<float>(spot.y) + 0.5f}, Key{}, note};
+}
+
+ScenePress Away()
+{
+    return On(Gesture::Hover, {100, 100}, "away");
+}
+
+Spot CellOf(const GridPlace& grid, int column, int row)
+{
+    return {grid.left + column * CellUnits + 9, grid.top + row * CellUnits + 9};
+}
+
+// The inventory's grid: at (15, 200) from its corner.
+Spot InventoryCell(int column, int row)
+{
+    return {InventoryCornerX + 15 + column * CellUnits + 9, 200 + row * CellUnits + 9};
+}
+
+// The potion the stretches take, at (2, 1), and the inventory's, at (2, 2).
+constexpr int ItemColumn = 2;
+constexpr int ItemRow = 1;
+
+Stretch Of(std::string name, std::vector<ScenePress> presses, Expect expect)
+{
+    presses.push_back(Away());
+    presses.insert(presses.begin(), Away());
+    return {.name = std::move(name), .presses = std::move(presses), .expect = expect};
+}
+
+// Over an item and an empty cell, and one unit inside and outside each edge of the grid, on its corner items.
+void AddTheHovers(std::vector<Stretch>& stretches, const GridPlace& grid)
+{
+    const int right = grid.left + GridCellsAcross * CellUnits;
+    const int bottom = grid.top + grid.rows * CellUnits;
+    const auto hover = [&stretches, &grid](std::string name, Spot spot, Expect expect)
+    { stretches.push_back(Of(std::format("{} {}", grid.name, name), {On(Gesture::Hover, spot, "hover")}, expect)); };
+    hover("encima-item", CellOf(grid, ItemColumn, ItemRow), Expect::Hovers);
+    hover("encima-vacia", CellOf(grid, 5, 1), Expect::NoHover);
+    hover("borde-izquierdo-dentro", {grid.left, grid.top + 9}, Expect::Hovers);
+    hover("borde-izquierdo-fuera", {grid.left - 1, grid.top + 9}, Expect::NoHover);
+    hover("borde-derecho-dentro", {right - 1, grid.top + 9}, Expect::Hovers);
+    hover("borde-derecho-fuera", {right, grid.top + 9}, Expect::NoHover);
+    hover("borde-arriba-dentro", {grid.left + 9, grid.top}, Expect::Hovers);
+    hover("borde-arriba-fuera", {grid.left + 9, grid.top - 1}, Expect::NoHover);
+    hover("borde-abajo-dentro", {grid.left + 9, bottom - 1}, Expect::Hovers);
+    hover("borde-abajo-fuera", {grid.left + 9, bottom}, Expect::NoHover);
+}
+
+// A press on `from` and another on `to`.
+Stretch Carry(const GridPlace& grid, std::string_view name, Spot from, Spot to, Expect expect)
+{
+    return Of(std::format("{} {}", grid.name, name), {On(Gesture::Left, from, "take"), On(Gesture::Left, to, "leave")},
+              expect);
+}
+
+// Picking up in the grid and leaving in it, in the inventory, on the window and on the ground; and from the inventory.
+// The own shop puts an item back without a packet and asks a price for one of the inventory's; the trade drops nothing.
+void AddTheCarries(std::vector<Stretch>& stretches, const GridPlace& grid)
+{
+    const Spot item = CellOf(grid, ItemColumn, ItemRow);
+    const bool own = grid.grid == ShopGrid::OwnShop;
+    stretches.push_back(Of(std::format("{} levantar", grid.name), {On(Gesture::Left, item, "take")}, Expect::Carries));
+    stretches.push_back(Carry(grid, "dejar-donde-estaba", item, item, own ? Expect::PutBack : Expect::Sends));
+    stretches.push_back(Carry(grid, "dejar-a-la-derecha", item, CellOf(grid, 3, ItemRow), Expect::Sends));
+    stretches.push_back(Carry(grid, "dejar-en-el-inventario", item, InventoryCell(5, 5), Expect::Sends));
+    stretches.push_back(Carry(grid, "dejar-desde-el-inventario", InventoryCell(2, 2), CellOf(grid, 4, 2),
+                              own ? Expect::Dialog : Expect::Sends));
+    stretches.push_back(Carry(grid, "dejar-en-la-ventana", item, {grid.left + 60, grid.top - 20}, Expect::Silent));
+    const bool drops = !own && grid.grid != ShopGrid::TradeOwn && grid.grid != ShopGrid::TrainerBox;
+    stretches.push_back(Carry(grid, "dejar-en-el-suelo", item, {100, 100}, drops ? Expect::Drops : Expect::Silent));
+}
+
+// The right click on the grid's item and on the inventory's. The vault moves an item to the other side, but uses a
+// potion, so its stretches put swords; the chaos box and the craft list use the inventory's slot of the grid's cell.
+void AddTheRightClicks(std::vector<Stretch>& stretches, const GridPlace& grid, Expect onTheGrid, Expect onTheInventory)
+{
+    for (Stretch stretch : {Of(std::format("{} clic-derecho", grid.name),
+                               {On(Gesture::Right, CellOf(grid, ItemColumn, ItemRow), "right")}, onTheGrid),
+                            Of(std::format("{} clic-derecho-en-el-inventario", grid.name),
+                               {On(Gesture::Right, InventoryCell(2, 2), "right")}, onTheInventory)})
+    {
+        stretch.swords = grid.grid == ShopGrid::Vault;
+        stretches.push_back(std::move(stretch));
+    }
+}
+
+// Buying, the lock after it, buying while repairing, and selling: inside and outside the sale's box, which goes from
+// (15, 50) to (195, 370) from the window's corner, wider and taller than the grid.
+void AddTheShopping(std::vector<Stretch>& stretches, const GridPlace& grid)
+{
+    const Spot item = CellOf(grid, ItemColumn, ItemRow);
+    const Spot mine = InventoryCell(2, 2);
+    stretches.push_back(Of("tienda comprar", {On(Gesture::Left, item, "buy")}, Expect::SendsOnce));
+    stretches.push_back(Of("tienda comprar-otra-vez",
+                           {On(Gesture::Left, item, "buy"), On(Gesture::Left, item, "buy-again")}, Expect::SendsOnce));
+    Stretch repairing = Of("tienda comprar-reparando", {On(Gesture::Left, item, "buy")}, Expect::Silent);
+    repairing.repairing = true;
+    stretches.push_back(std::move(repairing));
+    stretches.push_back(Carry(grid, "vender-en-la-grilla", mine, CellOf(grid, 4, 2), Expect::Sends));
+    stretches.push_back(Carry(grid, "vender-a-la-derecha-175", mine, {WindowCornerX + 175, 300}, Expect::Sends));
+    stretches.push_back(Carry(grid, "vender-a-la-derecha-194", mine, {WindowCornerX + 194, 300}, Expect::Sends));
+    stretches.push_back(Carry(grid, "vender-abajo-350", mine, {300, 350}, Expect::Sends));
+    stretches.push_back(Carry(grid, "vender-abajo-369", mine, {300, 369}, Expect::Sends));
+    stretches.push_back(Carry(grid, "vender-fuera-izquierda", mine, {WindowCornerX + 14, 300}, Expect::Silent));
+    stretches.push_back(Carry(grid, "vender-fuera-arriba", mine, {300, 49}, Expect::Silent));
+    stretches.push_back(Carry(grid, "vender-fuera-abajo", mine, {300, 370}, Expect::Silent));
+}
+
+// The other's grid of the trade and another's shop only take the help, the buy and the inventory's own items.
+void AddTheOthersGrid(std::vector<Stretch>& stretches, const GridPlace& grid, Expect buys)
+{
+    const Spot item = CellOf(grid, ItemColumn, ItemRow);
+    stretches.push_back(Of(std::format("{} comprar", grid.name), {On(Gesture::Left, item, "take")}, buys));
+    stretches.push_back(
+        Carry(grid, "dejar-desde-el-inventario", InventoryCell(2, 2), CellOf(grid, 4, 2), Expect::Silent));
+}
+
+// With a mix asked (chaosMixState 1) the chaos box takes no press on its grid; the craft list does not look at it.
+void AddTheMixAsked(std::vector<Stretch>& stretches, const GridPlace& grid)
+{
+    const bool box = grid.grid == ShopGrid::ChaosBox;
+    const Spot item = CellOf(grid, ItemColumn, ItemRow);
+    for (Stretch stretch : {Of(std::format("{} encima-con-mezcla", grid.name), {On(Gesture::Hover, item, "hover")},
+                               box ? Expect::NoHover : Expect::Hovers),
+                            Of(std::format("{} levantar-con-mezcla", grid.name), {On(Gesture::Left, item, "take")},
+                               box ? Expect::NotCarried : Expect::Carries),
+                            Carry(grid, "dejar-con-mezcla", InventoryCell(2, 2), CellOf(grid, 4, 2),
+                                  box ? Expect::Silent : Expect::Sends)})
+    {
+        stretch.mixState = 1;
+        stretches.push_back(std::move(stretch));
+    }
+}
+
+std::vector<Stretch> GridScript(const GridPlace& grid)
+{
+    std::vector<Stretch> stretches;
+    AddTheHovers(stretches, grid);
+    switch (grid.grid)
+    {
+    case ShopGrid::Shop:
+        AddTheShopping(stretches, grid);
+        AddTheRightClicks(stretches, grid, Expect::Silent, Expect::Sends);
+        break;
+    case ShopGrid::TradeOther:
+        AddTheOthersGrid(stretches, grid, Expect::NotCarried);
+        AddTheRightClicks(stretches, grid, Expect::Silent, Expect::Silent);
+        break;
+    case ShopGrid::OtherShop:
+        AddTheOthersGrid(stretches, grid, Expect::Dialog);
+        AddTheRightClicks(stretches, grid, Expect::Silent, Expect::Silent);
+        break;
+    case ShopGrid::Vault:
+        AddTheCarries(stretches, grid);
+        AddTheRightClicks(stretches, grid, Expect::Sends, Expect::Sends);
+        break;
+    case ShopGrid::TrainerBox:
+        AddTheCarries(stretches, grid);
+        AddTheRightClicks(stretches, grid, Expect::Silent, Expect::Silent);
+        break;
+    case ShopGrid::ChaosBox:
+    case ShopGrid::CastleCraft:
+        AddTheCarries(stretches, grid);
+        AddTheRightClicks(stretches, grid, Expect::Sends, Expect::Sends);
+        break;
+    default:
+        AddTheCarries(stretches, grid);
+        AddTheRightClicks(stretches, grid, Expect::Silent, Expect::Silent);
+        break;
+    }
+    if (grid.grid == ShopGrid::ChaosBox || grid.grid == ShopGrid::CastleCraft)
+        AddTheMixAsked(stretches, grid);
+    return stretches;
+}
+
+struct Script
+{
+    std::string_view file;
+    std::vector<ShopGrid> grids;
+};
+
+void PrintTo(const Script& script, std::ostream* out)
+{
+    *out << script.file;
+}
+
+class ShopGridPressTest : public Client::Tests::ShopGuiScene, public ::testing::WithParamInterface<Script>
+{
+protected:
+    // The world as a new session leaves it for the windows: nothing open, nothing held and no corner drawn yet.
+    void Reset()
+    {
+        for (int frame = 0; frame < 3; ++frame)
+            Run("settle");
+        m_world->Panels() = Client::Ui::PanelState{};
+        m_world->Dialogs() = Client::Ui::DialogState{};
+        m_world->Cursor() = Client::Kernel::CursorItem{};
+        m_world->Trade() = Client::Kernel::TradeState{};
+        m_world->PersonalShop() = Client::Kernel::PersonalShopState{};
+        m_world->States().npcWindows.buyLock = 0;
+        Client::Ui::GameUiState& ui = m_world->GameUi();
+        ui.mouseOnUi = 0;
+        ui.capture = 0;
+        ui.npcWindowX = 0;
+        ui.npcWindowY = 0;
+        ui.rightClick = false;
+        ui.field5767954 = 0;
+        ui.field78abb39 = 0;
+        ui.automaticMove = false;
+        m_world->Mouse().pendingClick = false;
+        m_world->Mouse().releasedClick = false;
+        m_world->Mouse().leftHeld = false;
+        m_world->Hud().tradeX = 0;
+        m_world->Hud().tradeY = 0;
+        m_world->NpcGrids().chaosMixState = 0;
+        m_world->Inventory().ClearForInventoryReply();
+        Client::Tests::EmptyTheShopGrids(*m_world);
+        static_cast<void>(Sent());
+    }
+
+    // The grid's window open as the server opens it (the own shop has no packet; the castle list's mode and the
+    // trainer's box are what a press writes).
+    void Open(ShopGrid grid)
+    {
+        switch (grid)
+        {
+        case ShopGrid::Shop:
+            OpenByPacket(ShopPiece::Shop);
+            break;
+        case ShopGrid::Vault:
+            OpenByPacket(ShopPiece::Vault);
+            break;
+        case ShopGrid::TradeOwn:
+        case ShopGrid::TradeOther:
+            OpenByPacket(ShopPiece::Trade);
+            break;
+        case ShopGrid::ChaosBox:
+            OpenByPacket(ShopPiece::ChaosBox);
+            break;
+        case ShopGrid::TrainerBox:
+            // The trainer's box and the craft list open with the inventory, whose step walks their grids.
+            OpenByPacket(ShopPiece::Trainer);
+            Client::Tests::OpenTheGridsWindow(*m_world, grid);
+            m_world->Panels().inventory = 1;
+            break;
+        case ShopGrid::CastleCraft:
+            Receive(Client::Tests::Bytes({0xc1, 0x08, 0x30, 12, 0, 0, 0, 0}));
+            Client::Tests::OpenTheGridsWindow(*m_world, grid);
+            m_world->Panels().inventory = 1;
+            // The corner the list's button leaves (0x104, 0).
+            m_world->GameUi().npcWindowX = WindowCornerX;
+            break;
+        case ShopGrid::OwnShop:
+            Client::Tests::OpenTheGridsWindow(*m_world, grid);
+            m_world->Panels().inventory = 1;
+            break;
+        case ShopGrid::OtherShop:
+            OpenByPacket(ShopPiece::PersonalShop);
+            break;
+        }
+    }
+
+    // A potion in each corner of the grid and one at (2, 1), and one in the inventory at (2, 2).
+    void Fill(const GridPlace& grid)
+    {
+        const std::span<Client::Kernel::ItemState> cells = Client::Tests::CellsOfGrid(*m_world, grid.grid);
+        const auto last = static_cast<std::size_t>(grid.rows - 1) * GridCellsAcross;
+        for (const std::size_t at : {std::size_t{0}, std::size_t{7}, last, last + 7,
+                                     static_cast<std::size_t>(ItemRow * GridCellsAcross + ItemColumn)})
+            Client::Tests::PutGridItem(cells, at, grid.grid == ShopGrid::TrainerBox ? ChaosJewel : 0x1c00, 1, 1, 5);
+        Client::Tests::PutInventoryItem(*m_world, 2 * 8 + 2, grid.grid == ShopGrid::TrainerBox ? ChaosJewel : 0x1c01, 1,
+                                        1, 3);
+    }
+
+    [[nodiscard]] static Client::Tests::Probe Probe()
+    {
+        return [](const Client::Tests::GuiScene& scene) { return Client::Tests::ShopProbe(scene); };
+    }
+
+    std::vector<std::string> PlayedStretch(const GridPlace& grid, const Stretch& stretch)
+    {
+        Reset();
+        Open(grid.grid);
+        m_world->Dialogs().current = 0;
+        Run("opened");
+        Fill(grid);
+        if (stretch.swords)
+        {
+            Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, grid.grid),
+                                       static_cast<std::size_t>(ItemRow * GridCellsAcross + ItemColumn), Sword, 1, 2,
+                                       20);
+            Client::Tests::PutInventoryItem(*m_world, 2 * 8 + 2, Sword, 1, 2, 20);
+        }
+        m_world->NpcGrids().chaosMixState = stretch.mixState;
+        m_world->Panels().repairMode = stretch.repairing ? 1 : 0;
+        const std::string before = Client::Tests::ShopProbe(*this);
+        std::vector<std::string> lines{std::format("stretch {}", stretch.name)};
+        for (const ScenePress& press : stretch.presses)
+        {
+            for (std::string& line : Play(press, Probe()))
+                lines.push_back(std::move(line));
+        }
+        ExpectIt(stretch, before, lines);
+        return lines;
+    }
+
+    static void ExpectIt(const Stretch& stretch, const std::string& before, const std::vector<std::string>& lines)
+    {
+        const auto frames = [&lines](std::string_view text)
+        {
+            return std::ranges::count_if(lines, [text](const std::string& line)
+                                         { return line.find(text) != std::string::npos; });
+        };
+        const auto total = static_cast<std::ptrdiff_t>(lines.size()) - 1;
+        const std::string cells = before.substr(before.find(" inv="));
+        bool met = false;
+        switch (stretch.expect)
+        {
+        case Expect::Hovers:
+            met = frames(" hover=0/") < total;
+            break;
+        case Expect::NoHover:
+            met = frames(" hover=0/") == total;
+            break;
+        case Expect::Carries:
+            met = frames(" cursor=1:") > 0;
+            break;
+        case Expect::NotCarried:
+            met = frames(" cursor=1:") == 0;
+            break;
+        case Expect::Sends:
+            met = frames("| sent c") > 0;
+            break;
+        case Expect::SendsOnce:
+            met = frames("| sent c") == 1;
+            break;
+        case Expect::Silent:
+            met = frames("| sent c") == 0;
+            break;
+        case Expect::Dialog:
+            met = frames(" dialog=0 ") < total;
+            break;
+        case Expect::Drops:
+            met = frames("| sent c10623") == 1;
+            break;
+        case Expect::PutBack:
+            met = frames("| sent c") == 0 && lines.back().ends_with(cells) &&
+                  lines.back().find(" cursor=0:") != std::string::npos;
+            break;
+        }
+        EXPECT_TRUE(met) << stretch.name << ": " << lines.back();
+    }
+
+    // The step right after the packet opens the window, with the mouse in the top left corner or on the vault's button
+    // as the corner (0, 0) puts it. Only the button belongs to the UI in that step.
+    std::vector<std::string> FirstStep(const GridPlace& grid, std::string_view name, bool afterTheVault, Spot spot,
+                                       bool onUi)
+    {
+        Reset();
+        if (afterTheVault)
+        {
+            OpenByPacket(ShopPiece::Vault);
+            Run("vault");
+            m_world->Panels() = Client::Ui::PanelState{};
+            Run("closed");
+        }
+        // The packet opens the window at once: the frame that follows is its first step, before any draw of it, and the
+        // step reads the corner the last draw left. The button stays up: a button that goes down in that frame walks
+        // the hero before the windows are walked, and the walk closes the window.
+        Open(grid.grid);
+        MoveTo(static_cast<float>(spot.x) + 0.5f, static_cast<float>(spot.y) + 0.5f, Canvas::Right);
+        std::vector<std::string> lines{std::format("stretch {} primer-paso-{}", grid.name, name)};
+        lines.push_back(FrameLine("primer-paso", Probe()));
+        for (std::string& line : Play(Away(), Probe()))
+            lines.push_back(std::move(line));
+        EXPECT_NE(lines[1].find(onUi ? " onUi=1 " : " onUi=0 "), std::string::npos) << lines[0] << ": " << lines[1];
+        return lines;
+    }
+
+    // The windows that open by packet, after the draw: their first step reads the corner of the last draw.
+    void AddTheFirstSteps(const GridPlace& grid, std::vector<std::string>& played)
+    {
+        if (grid.grid != ShopGrid::Shop && grid.grid != ShopGrid::Vault && grid.grid != ShopGrid::TradeOwn &&
+            grid.grid != ShopGrid::OtherShop)
+            return;
+        const auto add = [&played](std::vector<std::string> lines)
+        {
+            for (std::string& line : lines)
+                played.push_back(std::move(line));
+        };
+        add(FirstStep(grid, "sin-dibujo", false, {10, 10}, false));
+        add(FirstStep(grid, "tras-otra-ventana", true, {10, 10}, false));
+        if (grid.grid == ShopGrid::Vault)
+            add(FirstStep(grid, "en-el-boton", false, {36, 400}, true));
+    }
+};
+
+TEST_P(ShopGridPressTest, ThePressesDoWhatTheyDid)
+{
+    std::vector<std::string> played;
+    for (const ShopGrid grid : GetParam().grids)
+    {
+        const GridPlace& place = Client::Tests::PlaceOfGrid(grid);
+        AddTheFirstSteps(place, played);
+        for (const Stretch& stretch : GridScript(place))
+        {
+            for (std::string& line : PlayedStretch(place, stretch))
+                played.push_back(std::move(line));
+        }
+    }
+    const std::filesystem::path path = DataOf(std::format("presses-{}.txt", GetParam().file));
+    for (const std::string& differ : Client::Tests::CompareOrRecord(path, played, PressesHeader))
+        ADD_FAILURE() << differ;
+}
+
+INSTANTIATE_TEST_SUITE_P(Grids, ShopGridPressTest,
+                         ::testing::Values(Script{"tienda", {ShopGrid::Shop}}, Script{"baul", {ShopGrid::Vault}},
+                                           Script{"comercio", {ShopGrid::TradeOwn, ShopGrid::TradeOther}},
+                                           Script{"tienda-personal", {ShopGrid::OwnShop}},
+                                           Script{"otra-tienda", {ShopGrid::OtherShop}},
+                                           Script{"caos", {ShopGrid::ChaosBox}},
+                                           Script{"entrenador", {ShopGrid::TrainerBox}},
+                                           Script{"castillo", {ShopGrid::CastleCraft}}));
 } // namespace
