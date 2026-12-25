@@ -97,12 +97,6 @@ bool InRow(const Ui::GameUiContext& context, const Ui::Rect& row)
            context.mouseY < row.y + row.height;
 }
 
-void WriteTheCorner(const Ui::GameUiContext& context, const Kernel::LayoutBox& window)
-{
-    context.world.GameUi().npcWindowX = window.left;
-    context.world.GameUi().npcWindowY = window.top;
-}
-
 // The document shows the view at its point of the frame; from then on its zones answer and its window gives the corner.
 // The batch is left as the ported window left it: white and opaque.
 void ShowTheNpcWindow(Ui::GameHudContext& context, const EventsState& events, EventWindowLayer layer,
@@ -116,8 +110,7 @@ void ShowTheNpcWindow(Ui::GameHudContext& context, const EventsState& events, Ev
             Ui::ZoneOr(zones, "ventana", -1,
                        Ui::Rect{.x = window.left, .y = window.top, .width = window.width, .height = window.height});
         window = {.left = box.x, .top = box.y, .width = box.width, .height = box.height};
-        context.world.GameUi().npcWindowX = window.left;
-        context.world.GameUi().npcWindowY = window.top;
+        WriteTheNpcCorner(context.world.GameUi(), window);
     }
     context.sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f});
     context.sprites.SetBlend(Render::BlendMode::Opaque);
@@ -267,26 +260,28 @@ Result StepTheEventNpcWindow(const Ui::GameUiContext& context, const EventsState
     const Kernel::NpcWindowLayouts& layouts = context.world.GameUi().npcLayouts;
     if (panels.IsOpen(Ui::EventNpcPanel))
     {
-        WriteTheCorner(context, layouts.devilSquare.window);
+        WriteTheNpcCorner(context.world.GameUi(), layouts.devilSquare.window);
         return StepTheDevilSquareWindow(context, events, panels);
     }
     if (!panels.IsOpen(Ui::SecondEventNpcPanel))
         return {};
-    WriteTheCorner(context, layouts.bloodCastle.window);
+    WriteTheNpcCorner(context.world.GameUi(), layouts.bloodCastle.window);
     return StepTheBloodCastleWindow(context, events);
 }
 
-EventNpcPanels::EventNpcPanels(EventsState& events, std::function<void(Protocol::Outgoing)> send)
-    : m_events(events), m_send(std::move(send))
+EventNpcPanels::EventNpcPanels(EventsState& events, Kernel::NpcWindowLayouts& layouts,
+                               std::function<void(Protocol::Outgoing)> send)
+    : m_events(events), m_layouts(layouts), m_send(std::move(send))
 {
 }
 
 Core::Expected<bool, std::string> EventNpcPanels::Closing(Ui::PanelId id, bool /*aux*/)
 {
-    // Opened again, the window keeps the original's rectangles until its first draw.
-    const EventWindowLayer layer =
-        id == Ui::EventNpcPanel ? EventWindowLayer::DevilSquare : EventWindowLayer::BloodCastle;
+    // Opened again, the window keeps the original's rectangles and place until its first draw.
+    const bool square = id == Ui::EventNpcPanel;
+    const EventWindowLayer layer = square ? EventWindowLayer::DevilSquare : EventWindowLayer::BloodCastle;
     m_events.windowZones[static_cast<std::size_t>(layer)].Opened();
+    (square ? m_layouts.devilSquare : m_layouts.bloodCastle) = {};
     if (!m_send)
         return Core::Unexpected(
             std::format("0x657ab0({:#x}): cerrar el NPC de evento manda el C1 03 31 sin el cable", id));

@@ -637,14 +637,16 @@ TEST_F(EventPacketsTest, TheDevilSquareEntryClosesTheOpenWindow)
     world.Panels().eventNpc = 1;
     world.Panels().inventory = 1;
     {
-        Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> unwired(world, world.States().events, nullptr);
+        Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> unwired(world, world.States().events,
+                                                                               world.GameUi().npcLayouts, nullptr);
         const std::string cut = Cut(Events::DevilSquareEntryResult{3});
         EXPECT_NE(cut.find("0x657ab0(0x1000)"), std::string::npos) << cut;
     }
 
     int sent = 0;
     Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> eventNpcs(
-        world, world.States().events, [&sent](Client::Protocol::Outgoing /*packet*/) { ++sent; });
+        world, world.States().events, world.GameUi().npcLayouts,
+        [&sent](Client::Protocol::Outgoing /*packet*/) { ++sent; });
     const auto applied = Client::Events::In::ApplyEventPacket(Events::DevilSquareEntryResult{3}, Context());
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(sent, 1);

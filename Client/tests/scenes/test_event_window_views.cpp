@@ -606,8 +606,15 @@ TEST_F(EventWindowViewTest, TheFillsLeaveTheLastTextsMeasure)
     const std::vector<std::string> story = Client::Ui::SplitIntoLines(text(832), 7, 0x1a);
     ASSERT_FALSE(story.empty());
     ExpectTheMeasure(FontKind::Normal, story.back(), 130);
-    OpenTheChips(1, 0);
-    ExpectTheMeasure(FontKind::BigBold, "x0", 0);
+    // The chips' windows end with their count, and the serial entry's with its last type text (898).
+    for (const std::uint8_t window : std::array<std::uint8_t, 4>{1, 2, 4, 5})
+    {
+        SCOPED_TRACE(static_cast<int>(window));
+        OpenTheChips(window, 0);
+        ExpectTheMeasure(FontKind::BigBold, "x0", 0);
+    }
+    OpenTheChips(3, 0);
+    ExpectTheMeasure(FontKind::Normal, text(898), 0);
 }
 
 // A failed fill keeps the writes made before it: the corner, the levels and the rand() of the rows it reached, and a

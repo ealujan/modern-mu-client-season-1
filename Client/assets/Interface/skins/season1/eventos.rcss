@@ -5,6 +5,9 @@
  * `ventana` (the corner, width and height) and each row, `cuadro` (Devil Square, 0 to 5) or `puente` (Blood Castle, 0
  * to 6). The chips' window (fichas.rml) has `ventana`, `boton`, `confirmar`, `cerrar` and `objeto` (0 and 1).
  *
+ * The rows are placed here, by their number. The story's lines, and the chips' type texts, take their top from their
+ * own document (data-style-top): a skin that moves them brings its document.
+ *
  * The kinds are words the model gives, each with its tint here: a row is `normal`, `encima` (the mouse is over it) or,
  * a bridge the hero's level does not open, `cerrada`.
  */
@@ -32,12 +35,12 @@ mu-img, mu-text, mu-edit, mu-help, div {
 .label { top: 12dp; }
 .plaza .label { left: 12dp; }
 .castillo .label { left: 10dp; }
-.row[row="0"] { top: 187dp; }
-.row[row="1"] { top: 227dp; }
-.row[row="2"] { top: 267dp; }
-.row[row="3"] { top: 307dp; }
-.row[row="4"] { top: 347dp; }
-.row[row="5"] { top: 387dp; }
+.plaza .row[row="0"] { top: 187dp; }
+.plaza .row[row="1"] { top: 227dp; }
+.plaza .row[row="2"] { top: 267dp; }
+.plaza .row[row="3"] { top: 307dp; }
+.plaza .row[row="4"] { top: 347dp; }
+.plaza .row[row="5"] { top: 387dp; }
 .castillo .row[row="0"] { top: 170dp; }
 .castillo .row[row="1"] { top: 205dp; }
 .castillo .row[row="2"] { top: 240dp; }

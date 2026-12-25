@@ -5,6 +5,7 @@
 #include "Gui/EventWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Frame/SceneText.h"
 #include "Render/ScreenLayout.h"
 #include "support/SkinDocuments.h"
 
@@ -24,8 +25,9 @@ inline constexpr std::array<std::uint16_t, 5> EventArtSlots{0x104, 0x105, 0xf0, 
 struct EventWindowsRig
 {
     explicit EventWindowsRig(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr,
-                             std::string skinName = std::string(Gui::Season1Skin))
-        : screen(size), documents(size, SkinDocuments::FakeLetters, files, std::move(skinName))
+                             std::string skinName = std::string(Gui::Season1Skin),
+                             Render::Frame::RasterizerFactory letters = SkinDocuments::FakeLetters)
+        : screen(size), documents(size, std::move(letters), files, std::move(skinName))
     {
         windows = documents.OpenWindows<GameGui::EventWindows>(documents.log);
     }

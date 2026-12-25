@@ -9,9 +9,15 @@
 #include <cstdint>
 #include <string>
 
+namespace Client::Kernel
+{
+struct LayoutBox;
+} // namespace Client::Kernel
+
 namespace Client::Ui
 {
 struct GameHudContext;
+struct GameUiState;
 class OpenWindowZones;
 } // namespace Client::Ui
 
@@ -22,6 +28,8 @@ struct EventsState;
 
 namespace Client::Events
 {
+// 0x78aba28 and 0x78aba2c, the NPC corner, from where the window's layout stands it.
+void WriteTheNpcCorner(Ui::GameUiState& ui, const Kernel::LayoutBox& window);
 // What the windows' turn reads and writes of the game, in its order and with its rand(), into the view; they draw
 // nothing. A failed fill keeps the writes made before it.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheDevilSquare(Ui::GameHudContext& context,

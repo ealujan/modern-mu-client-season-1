@@ -3,8 +3,8 @@
     <link type="text/rcss" href="eventos.rcss"/>
 </head>
 <body data-model="eventos" class="castillo">
-<!-- 0x5f5e01: Blood Castle's window, in the order it draws: the window's back, each row's button and then its text, the title and the story. A
-     row takes its tint from its kind, its text included. -->
+<!-- 0x5f5e01: Blood Castle's window, in the order it draws: the window's back, each row's button and then its text,
+     the title and the story. A row takes its tint from its kind, its text included. -->
 <div id="window" mu-zone="ventana">
     <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
     <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>

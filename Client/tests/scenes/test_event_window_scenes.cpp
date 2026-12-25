@@ -1,5 +1,6 @@
 #include "Core/Expected.h"
 #include "Render/SpriteVertex.h"
+#include "Render/SpriteBatch.h"
 #include "Render/GuiDrawList.h"
 #include "Events/EventWindowFill.h"
 #include "Events/EventWindowView.h"
@@ -286,24 +287,33 @@ TEST_F(EventRecordingTest, EveryStateDiffersFromItsTwin)
     }
 }
 
-// The documents leave the batch at the windows' turn as the ported windows left it: what draws next finds it as the
-// recording's "out frame" and "stage frame".
+// The documents leave the batch as the ported windows left it, for what draws next: white, and opaque after an NPC
+// window; with the alpha blend after the chips', without the alpha test after its serial entry.
 TEST_F(EventRecordingTest, TheNextPieceGetsTheSameState)
 {
-    Recording recording;
-    for (const std::string_view name :
-         {"plaza-caballero", "castillo-nivel-15", "rena-3-fichas", "muto", "serie-12-letras", "serie-resultado-gris"})
+    using Client::Render::BlendMode;
+    constexpr Client::Render::Color White{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f};
+    const BatchHandOff afterNpc{.color = White, .blend = BlendMode::Opaque, .alphaTest = false};
+    const BatchHandOff afterChips{.color = White, .blend = BlendMode::Alpha, .alphaTest = true};
+    const BatchHandOff afterSerial{.color = White, .blend = BlendMode::Alpha, .alphaTest = false};
+    const std::array<std::pair<std::string_view, BatchHandOff>, 6> states{{{"plaza-caballero", afterNpc},
+                                                                           {"castillo-nivel-15", afterNpc},
+                                                                           {"rena-3-fichas", afterChips},
+                                                                           {"muto", afterChips},
+                                                                           {"serie-12-letras", afterSerial},
+                                                                           {"serie-resultado-gris", afterSerial}}};
+    for (const auto& [name, expected] : states)
     {
         for (const Client::Core::PixelSize screen : Screens)
+        {
+            SCOPED_TRACE(std::format("{} {}x{}", name, screen.width, screen.height));
+            Recording recording;
             ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
-    }
-    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
-    for (const RecordedCase& played : recording.handOffs)
-    {
-        const auto found = std::ranges::find_if(recorded, [&](const RecordedCase& one)
-                                                { return one.name == played.name && one.screen == played.screen; });
-        ASSERT_NE(found, recorded.end()) << played.name;
-        EXPECT_EQ(played.handOff, found->handOff) << played.name;
+            // "out frame" and "stage frame", after "in frame".
+            ASSERT_EQ(recording.handOffs.size(), 3u);
+            EXPECT_EQ(recording.handOffs[1].handOff, expected) << recording.handOffs[1].name;
+            EXPECT_EQ(recording.handOffs[2].handOff, expected) << recording.handOffs[2].name;
+        }
     }
 }
 
@@ -1096,7 +1106,7 @@ protected:
     }
 };
 
-TEST_F(EventZonesTest, TheRowZonesAreTheOriginalsAtEveryPixel)
+TEST_F(EventZonesTest, TheRowZonesAreTheOriginalsAtEverySize)
 {
     for (const Client::Core::PixelSize screen :
          {Client::Core::PixelSize{1024, 768}, Client::Core::PixelSize{1920, 1080}, Client::Core::PixelSize{1600, 900}})
@@ -1110,7 +1120,7 @@ TEST_F(EventZonesTest, TheRowZonesAreTheOriginalsAtEveryPixel)
     ExpectTheOriginalsInBoth();
 }
 
-// movida moves the sixth square 40 units lower and the window 20 to the left.
+// movida moves the sixth square and the seventh bridge 40 units lower, and their windows 20 to the left.
 class MovedEventZonesTest : public EventZonesTest
 {
 protected:
@@ -1124,41 +1134,82 @@ protected:
         Talk(TalkDevilSquare, 400);
         Client::Tests::PutInventoryItem(MutableWorld(), 0, Invitation);
     }
+
+    void OpenTheSeventhBridge()
+    {
+        constexpr std::uint32_t CloakLevel = 7;
+        Talk(TalkBloodCastle, BridgeLevel[6]);
+        Client::Tests::PutInventoryItem(MutableWorld(), 0, Cloak, 1, 1, 1, CloakLevel);
+    }
+
+    // The window drawn with movida's place for `row` of the layer: its art lit there, the corner, the area of the
+    // window and the click.
+    void ExpectTheRowMoved(EventWindowLayer layer, int row, const Client::Ui::Rect& moved)
+    {
+        const float x = static_cast<float>(moved.x) + 35.0f;
+        const float y = static_cast<float>(moved.y) + 15.0f;
+        MoveTo(x, y, Canvas::Right);
+        Run("drawn");
+        Run("lit");
+        EXPECT_EQ(Row(layer, row), moved);
+        EXPECT_EQ(MutableWorld().GameUi().npcWindowX, 240);
+        const Client::Kernel::NpcWindowLayouts& layouts = MutableWorld().GameUi().npcLayouts;
+        EXPECT_EQ((layer == EventWindowLayer::DevilSquare ? layouts.devilSquare : layouts.bloodCastle).window,
+                  (Client::Kernel::LayoutBox{240, 0, 190, 433}));
+        // The art and its light: the button's quad at its new place, white with the mouse over it.
+        EXPECT_TRUE(ShowsAQuadAt(moved, glm::vec3{1.0f}));
+        // The mouse over the window, left of where the original's began.
+        MoveTo(245.0f, 100.0f, Canvas::Right);
+        Run("over");
+        EXPECT_EQ(MutableWorld().GameUi().mouseOnUi, 1);
+        // The click: nothing where the original's button was, the entry where it is now.
+        const Client::Ui::Rect original = Original(layer, row);
+        EXPECT_FALSE(ClickSends(static_cast<float>(original.x) + 70.0f, static_cast<float>(original.y) + 17.0f));
+        EXPECT_TRUE(ClickSends(x, y + 8.0f));
+    }
+
+    // The window closed and opened again: the original's boxes and place until it is drawn.
+    void ExpectTheOriginalsUntilDrawn(EventWindowLayer layer, int row, const Client::Ui::Rect& moved,
+                                      const std::function<void()>& open)
+    {
+        open();
+        Run("drawn");
+        ASSERT_EQ(Row(layer, row), moved);
+        ASSERT_NE(MutableWorld().GameUi().npcLayouts, Client::Kernel::NpcWindowLayouts{});
+        Escape();
+        Resize({1600, 900});
+        open();
+        EXPECT_EQ(Row(layer, row), Original(layer, row));
+        EXPECT_EQ(MutableWorld().GameUi().npcLayouts, Client::Kernel::NpcWindowLayouts{});
+        Run("again");
+        EXPECT_EQ(Row(layer, row), moved);
+    }
 };
 
 constexpr Client::Ui::Rect MovedSixthSquare{.x = 265, .y = 427, .width = 140, .height = 35};
+constexpr Client::Ui::Rect MovedSeventhBridge{.x = 265, .y = 420, .width = 140, .height = 30};
 
 TEST_F(MovedEventZonesTest, AMovedRowMovesItsClick)
 {
     OpenTheSixthSquare();
-    MoveTo(300.0f, 440.0f, Canvas::Right);
-    Run("drawn");
-    Run("lit");
-    EXPECT_EQ(Row(EventWindowLayer::DevilSquare, 5), MovedSixthSquare);
-    EXPECT_EQ(MutableWorld().GameUi().npcWindowX, 240);
-    EXPECT_EQ(MutableWorld().GameUi().npcLayouts.devilSquare.window, (Client::Kernel::LayoutBox{240, 0, 190, 433}));
-    // The art and its light: the button's quad at its new place, white with the mouse over it.
-    EXPECT_TRUE(ShowsAQuadAt(MovedSixthSquare, glm::vec3{1.0f}));
-    // The mouse over the window, left of where the original's began.
-    MoveTo(245.0f, 100.0f, Canvas::Right);
-    Run("over");
-    EXPECT_EQ(MutableWorld().GameUi().mouseOnUi, 1);
-    // The click: nothing where the original's button was, the entry where it is now.
-    EXPECT_FALSE(ClickSends(355.0f, 404.0f));
-    EXPECT_TRUE(ClickSends(300.0f, 450.0f));
+    ExpectTheRowMoved(EventWindowLayer::DevilSquare, 5, MovedSixthSquare);
+}
+
+TEST_F(MovedEventZonesTest, AMovedBridgeMovesItsClick)
+{
+    OpenTheSeventhBridge();
+    ExpectTheRowMoved(EventWindowLayer::BloodCastle, 6, MovedSeventhBridge);
 }
 
 TEST_F(MovedEventZonesTest, AJustOpenedWindowUsesTheOriginalsBoxes)
 {
-    OpenTheSixthSquare();
-    Run("drawn");
-    ASSERT_EQ(Row(EventWindowLayer::DevilSquare, 5), MovedSixthSquare);
-    Escape();
-    Resize({1600, 900});
-    OpenTheSixthSquare();
-    EXPECT_EQ(Row(EventWindowLayer::DevilSquare, 5), Original(EventWindowLayer::DevilSquare, 5));
-    Run("again");
-    EXPECT_EQ(Row(EventWindowLayer::DevilSquare, 5), MovedSixthSquare);
+    ExpectTheOriginalsUntilDrawn(EventWindowLayer::DevilSquare, 5, MovedSixthSquare, [this] { OpenTheSixthSquare(); });
+}
+
+TEST_F(MovedEventZonesTest, AJustOpenedBloodCastleUsesTheOriginalsBoxes)
+{
+    ExpectTheOriginalsUntilDrawn(EventWindowLayer::BloodCastle, 6, MovedSeventhBridge,
+                                 [this] { OpenTheSeventhBridge(); });
 }
 } // namespace
 
@@ -1235,7 +1286,7 @@ protected:
     }
 };
 
-TEST_F(EventChipZonesTest, TheChipZonesAreTheOriginalsAtEveryPixel)
+TEST_F(EventChipZonesTest, TheChipZonesAreTheOriginalsAtEverySize)
 {
     for (const Client::Core::PixelSize screen :
          {Client::Core::PixelSize{1024, 768}, Client::Core::PixelSize{1920, 1080}, Client::Core::PixelSize{1600, 900}})
