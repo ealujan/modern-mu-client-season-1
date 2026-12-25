@@ -1,5 +1,6 @@
 #include "Core/PixelSize.h"
 #include "Events/EventWindowView.h"
+#include "support/GoldenDir.h"
 #include "support/EventDocuments.h"
 #include "support/EventScenes.h"
 #include "support/ParityPictures.h"
@@ -32,7 +33,7 @@ protected:
     {
         PortedPixelsTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
-        Load(MU_CLIENT_TEST_DATA_DIR "/events", EventArtSlots);
+        Load(RecordedDataDir() / "events", EventArtSlots);
     }
 
     // The NPC states from `first`, every `step`.

@@ -36,6 +36,8 @@
 #include "support/BarArt.h"
 #include "support/HeadDocuments.h"
 #include "support/HudNoticeScenes.h"
+#include "support/KeptViews.h"
+#include "Ui/TooltipView.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <bit>
@@ -107,6 +109,19 @@ protected:
                 drawn.push_back(Client::Tests::DrawnHudState(state, screen, m_data));
         }
         return drawn;
+    }
+
+    // The status help's box of the state `name` goes to the tooltips' port.
+    void ExpectTheBoxIsTaken(const std::string& name, Client::Core::PixelSize screen)
+    {
+        const auto states = Client::Tests::HudNoticeStates();
+        const auto state = std::ranges::find(states, name, &HudState::name);
+        ASSERT_NE(state, states.end()) << name;
+        Client::Tests::KeptViews kept;
+        static_cast<void>(Client::Tests::DrawnHudState(*state, screen, m_data, [&kept](Client::Tests::HudScene& scene)
+                                                       { scene.tooltips = kept.ports; }));
+        ASSERT_FALSE(kept.views.empty()) << name;
+        EXPECT_EQ(kept.views.back().source, Client::Ui::TooltipSource::Status) << name;
     }
 
     // The text of Text.bmd, in hex, for what a state must have drawn.
@@ -281,10 +296,10 @@ std::vector<DrawnHud> RecordedHeads()
     return Recorded("heads");
 }
 
-// The documents draw the notices and the banner (test_season1_hud_notices holds them to the recorded quads). What the
-// HUD's own frame still does must be what it did: the batch each piece leaves for the ported one after it (the status
-// help's box after the icons, the event object after the macro, the battle clock after the banner), the after line
-// and, in the batch, the help's box alone.
+// The documents draw the notices, the banner and the status help's box (test_season1_hud_notices holds them to the
+// recorded quads). What the HUD's own frame still does must be what it did: the batch each piece leaves for the ported
+// one after it (the status help's box after the icons, the event object after the macro, the battle clock after the
+// banner) and the after line; nothing is left in the batch.
 TEST_F(HudRecordTest, TheNextPortedPieceGetsTheSameState)
 {
     const std::vector<DrawnHud> drawn = Drawn(Client::Tests::HudNoticeStates());
@@ -304,10 +319,7 @@ TEST_F(HudRecordTest, TheNextPortedPieceGetsTheSameState)
             EXPECT_EQ(now.in, handOffs[at * 2].handOff) << "in";
             EXPECT_EQ(now.drawn.handOff, handOffs[at * 2 + 1].handOff) << "out";
             EXPECT_EQ(now.after, before->after);
-            if (state.layer == HudLayer::StatusHelp)
-                Client::Tests::ExpectTheSameVertices(now.drawn.vertices, before->drawn.vertices);
-            else
-                EXPECT_TRUE(now.drawn.vertices.empty());
+            EXPECT_TRUE(now.drawn.vertices.empty());
             ++at;
         }
     }
@@ -396,7 +408,7 @@ TEST_F(HudRecordTest, TheStatusHelpsCarryTheirTexts)
         ASSERT_NE(one, nullptr) << bit;
         for (const std::size_t text : texts)
             EXPECT_TRUE(Has(one->after, TextHex(text))) << bit << " lacks text " << text;
-        EXPECT_FALSE(one->drawn.vertices.empty()) << bit;
+        ExpectTheBoxIsTaken(std::format("help-icon-{}", bit), screen);
     }
 }
 

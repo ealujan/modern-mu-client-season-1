@@ -22,16 +22,16 @@ inline constexpr std::size_t TooltipClearedColors = 20;
 enum TooltipColor : std::int32_t
 {
     TooltipWhite = 0,
-    TooltipBlue = 1,
-    TooltipRed = 2,
+    TooltipOption = 1,
+    TooltipMissing = 2,
     TooltipGold = 3,
-    TooltipGreen = 4,
-    TooltipWhiteOnBlue = 5,
-    TooltipPurple = 6,
-    TooltipWhiteOnRed = 7,
-    TooltipWhiteOnTeal = 8,
-    TooltipGreenOnRed = 9,
-    TooltipGray = 10,
+    TooltipExcellent = 4,
+    TooltipWarning = 5,
+    TooltipArchangel = 6,
+    TooltipNote = 7,
+    TooltipHeroRow = 8,
+    TooltipSetPiece = 9,
+    TooltipOff = 10,
 };
 
 struct TooltipLines

@@ -1,7 +1,9 @@
 #include "Render/AlphaTest.h"
+#include "support/GoldenDir.h"
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
 #include <format>
 #include <fstream>
 #include <iterator>
@@ -13,7 +15,8 @@ namespace
 {
 std::string SourceOf(const char* file)
 {
-    std::ifstream stream(std::string(MU_GPU_SHADER_DIR) + "/" + file);
+    const std::filesystem::path shaders = Tests::RepoDir() / "Client" / "src" / "engine" / "Render" / "Gpu" / "Shaders";
+    std::ifstream stream(shaders / file);
     return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
 }
 } // namespace

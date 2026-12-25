@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <format>
 #include <memory>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -199,15 +198,15 @@ void TooltipModel::Fill(const Ui::TooltipView& view)
               {.lines = lines, .cells = m_document == TooltipDocument::Helps ? &cells : nullptr}, fill);
 }
 
-Core::Expected<std::unique_ptr<TooltipWindows>, std::string>
-TooltipWindows::Open(Gui::GuiHost& host, std::span<const TooltipDocument> documents)
+Core::Expected<std::unique_ptr<TooltipWindows>, std::string> TooltipWindows::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<TooltipWindows> windows(new TooltipWindows());
-    for (const TooltipDocument document : documents)
+    for (std::size_t index = 0; index < TooltipDocuments.size(); ++index)
     {
-        Window& window = windows->m_windows.at(IndexOf(document));
+        const auto document = static_cast<TooltipDocument>(index);
+        Window& window = windows->m_windows.at(index);
         window.model = std::make_unique<TooltipModel>(document);
-        const std::array<std::string_view, 1> name{TooltipDocuments.at(IndexOf(document))};
+        const std::array<std::string_view, 1> name{TooltipDocuments.at(index)};
         auto layers = DocumentLayers::Open(host, window.model->Model(), name);
         if (!layers.HasValue())
             return Core::Unexpected(std::move(layers).Error());
@@ -225,20 +224,15 @@ TooltipWindows::Window& TooltipWindows::WindowOf(Ui::TooltipSource source)
     return m_windows.at(IndexOf(DocumentOf(source)));
 }
 
-bool TooltipWindows::Show(const Ui::TooltipView& view, const Render::CanvasTransform& canvas)
+void TooltipWindows::Show(const Ui::TooltipView& view, const Render::CanvasTransform& canvas)
 {
     Window& window = WindowOf(view.source);
-    if (window.layers == nullptr)
-        return false;
     window.model->Fill(view);
     window.layers->Show(0, canvas);
-    return true;
 }
 
 void TooltipWindows::Draw(Ui::TooltipSource source, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
 {
-    Window& window = WindowOf(source);
-    if (window.layers != nullptr)
-        window.layers->Draw(0, canvas, list);
+    WindowOf(source).layers->Draw(0, canvas, list);
 }
 } // namespace Client::GameGui

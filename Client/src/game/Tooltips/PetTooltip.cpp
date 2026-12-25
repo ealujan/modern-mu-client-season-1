@@ -26,6 +26,7 @@
 #include "Tables/TextIndex.h"
 #include "Tooltips/TooltipsTexts.h"
 #include "Tables/ItemCode.h"
+#include "Ui/TooltipView.h"
 
 #include <array>
 #include <cstddef>
@@ -77,9 +78,6 @@ constexpr std::int32_t LeadershipRequirementFactor = 15;
 constexpr std::int32_t HorseDefenseBase = 0x1e;
 constexpr std::int32_t HorseDefenseDivisor = 2;
 constexpr std::int32_t HorseSkillArgument = 2;
-// 0x423c3f..0x423c41: the centered mode of 0x467060 and the frame of 0x5af090.
-constexpr std::int32_t CenteredMode = 2;
-constexpr std::int32_t WithFrame = 1;
 
 using PetTable = std::array<Kernel::PetStats, Kernel::PetStatsCount>;
 
@@ -109,11 +107,11 @@ Core::Expected<void, std::string> WriteTheLevelRequirement(Ui::GameHudContext& h
     }
     if (level < required)
     {
-        lines.Color(TooltipRed);
+        lines.Color(TooltipMissing);
         lines.Bold(0);
         lines.Next();
         lines.PrintText(MissingText, required - level);
-        lines.Color(TooltipRed);
+        lines.Color(TooltipMissing);
         lines.Bold(0);
         lines.Next();
     }
@@ -144,10 +142,10 @@ Core::Expected<void, std::string> WriteTheLeadershipRequirement(Ui::GameHudConte
     if (leadership < required)
     {
         lines.Bold(0);
-        lines.Color(TooltipRed);
+        lines.Color(TooltipMissing);
         lines.Next();
         lines.PrintText(MissingText, required - leadership);
-        lines.Color(TooltipRed);
+        lines.Color(TooltipMissing);
     }
     else
         lines.Color(TooltipWhite);
@@ -186,7 +184,7 @@ Core::Expected<void, std::string> WriteTheOptions(Ui::GameHudContext& hud, Toolt
         const std::uint8_t value = item.optionBytes[Kernel::ItemOptionValueOffset + i];
         if (auto written = WriteAnOption(hud, lines, type, tag, value); !written.HasValue())
             return written;
-        lines.Color(TooltipBlue);
+        lines.Color(TooltipOption);
         lines.Bold(0);
         lines.Next();
         ++halves;
@@ -214,7 +212,11 @@ Core::Expected<void, std::string> DrawThePetBox(const ItemTooltipContext& contex
         static_cast<std::int32_t>(static_cast<std::uint32_t>(context.y) - static_cast<std::uint32_t>(*height));
     if (raised >= 0)
         top = raised;
-    return DrawTheTooltipBox(hud, context.x, top, count, 0, CenteredMode, WithFrame);
+    return PutTheTooltip(hud, {.source = Ui::TooltipSource::Pet,
+                               .x = context.x,
+                               .y = top,
+                               .count = count,
+                               .anchor = {.x = context.x, .top = context.y, .bottom = context.y}});
 }
 
 Core::Expected<void, std::string> WriteThePetPrice(Ui::GameHudContext& hud, TooltipWriter& lines,
@@ -254,7 +256,7 @@ struct PetRequirements
 PetRequirements WriteThePetName(TooltipWriter& lines, const Kernel::PetStats& stats, bool horse, std::int32_t& halves)
 {
     lines.At("0x423040");
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Bold(1);
     PetRequirements requirements;
     if (horse)
@@ -325,11 +327,11 @@ void WriteTheHorseDefense(TooltipWriter& lines, std::int32_t level, std::int32_t
 {
     lines.At("0x423b6a");
     lines.PrintText(HorseDefenseText, (level + HorseDefenseBase) / HorseDefenseDivisor);
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Next();
     ++halves;
     lines.PrintText(HorseSkillText, HorseSkillArgument);
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Bold(0);
     lines.Next();
 }
@@ -374,7 +376,7 @@ Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& co
     lines.At("0x423a8e");
     lines.Print("\n");
     lines.Next();
-    lines.Color(TooltipWhiteOnBlue);
+    lines.Color(TooltipWarning);
     lines.PrintText(ClassesText, lines.Text(DarkLordText));
     lines.Next();
     halves += 2;

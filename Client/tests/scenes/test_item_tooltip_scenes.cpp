@@ -1,20 +1,29 @@
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Input/Key.h"
 #include "Items/HudItems.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Monsters/NpcNames.h"
 #include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
+#include "Gui/SkinFiles.h"
 #include "Scenes/GameScene.h"
 #include "Tables/ItemRecord.h"
 #include "Tooltips/TooltipLines.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/TooltipView.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/ItemTooltipScenes.h"
+#include "support/KeptViews.h"
+#include "support/LinesInPieces.h"
+#include "support/TooltipDocuments.h"
 #include "support/TooltipScenes.h"
 
-#include "Gui/TooltipWindows.h"
+#include "Kernel/ItemState.h"
+#include "Ui/Widget.h"
+#include <format>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -23,6 +32,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <initializer_list>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -39,6 +49,7 @@ namespace Items = Client::Items;
 namespace Kernel = Client::Kernel;
 using Client::Render::Canvas;
 using Client::Tests::Gesture;
+using Client::Tests::KeptViews;
 using Client::Tests::RecordedCase;
 using Client::Tests::ScenePress;
 using Client::Tests::TooltipDrawn;
@@ -48,15 +59,6 @@ std::filesystem::path DataOf(std::string_view name)
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "tooltips" / name;
 }
-
-constexpr std::string_view QuadsHeader =
-    "tooltips Task 2, Step 1: the quads of each state of support/ItemTooltipScenes.h at 1024 x 768 and 1920 x 1080,\n"
-    "as DrawTheTooltips drew them with 0x5af090 (no document), with the batch's hand-off after each.";
-
-constexpr std::string_view AfterHeader =
-    "tooltips Task 2, Step 1: per item, repair, pet and sale state and size, what the stage left besides its quads\n"
-    "(support/TooltipScenes.h, AfterLine): the DC, the flags, the lines' next and halves, the access counts, the\n"
-    "rand(), the packets and each drawn text's bytes (hex) in draw order.";
 
 constexpr std::string_view PressesHeader =
     "tooltips Task 2, Step 3: each frame of the presses that hover items (test_item_tooltip_scenes.cpp) at\n"
@@ -71,59 +73,20 @@ constexpr std::string_view HandOffHeader =
     "in the inventory. It is the \"leaves\" line that every case of items-quads.txt holds, so it adds no check of\n"
     "its own.";
 
-std::vector<TooltipDrawn> Everywhere()
-{
-    std::vector<TooltipDrawn> drawn;
-    for (const TooltipState& state : Client::Tests::ItemTooltipStates())
-    {
-        SCOPED_TRACE(state.name);
-        for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
-            drawn.push_back(Client::Tests::DrawnTooltip(state, screen));
-    }
-    return drawn;
-}
-
-TEST(ItemTooltipStatesTest, TheRecordedItemTooltipsAreTodays)
-{
-    std::vector<RecordedCase> quads;
-    std::vector<std::string> after;
-    for (const TooltipDrawn& one : Everywhere())
-    {
-        quads.push_back(one.quads);
-        after.push_back(one.after);
-    }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("items-quads.txt"), quads, QuadsHeader))
-        ADD_FAILURE() << differ;
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("items-after.txt"), after, AfterHeader))
-        ADD_FAILURE() << differ;
-}
-
-// Lesson 13: two states draw or leave something different unless one says it repeats the other.
+// Lesson 13: two recorded states drew something different unless one says it repeats the other.
 TEST(ItemTooltipStatesTest, NoTwoStatesAreTwins)
 {
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("items-quads.txt"));
     const auto states = Client::Tests::ItemTooltipStates();
-    const std::vector<TooltipDrawn> drawn = Everywhere();
-    const std::size_t sizes = Client::Tests::TooltipScreens.size();
-    const auto looksAlike = [&drawn](std::size_t one, std::size_t other)
-    {
-        for (std::size_t size = 0; size < sizes; ++size)
-        {
-            const TooltipDrawn& a = drawn[one * sizes + size];
-            const TooltipDrawn& b = drawn[other * sizes + size];
-            if (a.quads.vertices != b.quads.vertices)
-                return false;
-        }
-        return true;
-    };
     for (std::size_t one = 0; one < states.size(); ++one)
     {
+        // The three that draw no box draw the same nothing.
+        if (Client::Tests::CaseOf(recorded, states[one].name, Client::Tests::TooltipScreens[0]).vertices.empty())
+            continue;
         for (std::size_t other = one + 1; other < states.size(); ++other)
         {
-            // The three that draw no box draw the same nothing.
-            const bool nothing = drawn[one * sizes].quads.vertices.empty();
-            if (nothing)
-                continue;
-            EXPECT_EQ(looksAlike(one, other), states[other].sameAs == states[one].name)
+            EXPECT_EQ(Client::Tests::DrawnAlike(recorded, states[one].name, states[other].name),
+                      states[other].sameAs == states[one].name)
                 << states[one].name << " and " << states[other].name;
         }
     }
@@ -137,11 +100,13 @@ TEST(ItemTooltipStatesTest, TheStatesCoverTheKinds)
     for (const TooltipState& state : Client::Tests::ItemTooltipStates())
     {
         SCOPED_TRACE(state.name);
+        KeptViews kept;
         Client::Tests::TooltipScene scene({1024, 768});
+        scene.context.tooltips = &kept.ports;
         state.prepare(scene);
         state.draw(scene);
-        EXPECT_EQ(scene.sprites.Vertices().empty(), drawNothing.contains(state.name));
-        if (scene.sprites.Vertices().empty())
+        EXPECT_EQ(kept.views.empty(), drawNothing.contains(state.name));
+        if (kept.views.empty())
             continue;
         const Client::Tooltips::TooltipLines& lines = scene.world.Hud().tooltip;
         for (std::size_t i = 0; i < Client::Tooltips::TooltipLineCount && !lines.text[i].empty(); ++i)
@@ -151,6 +116,128 @@ TEST(ItemTooltipStatesTest, TheStatesCoverTheKinds)
         }
     }
     EXPECT_EQ(kinds, (std::set<std::int32_t>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}));
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The view (tooltips Task 3)
+
+const TooltipState& StateNamed(std::string_view name)
+{
+    const auto states = Client::Tests::ItemTooltipStates();
+    const auto found = std::ranges::find_if(states, [name](const TooltipState& state) { return state.name == name; });
+    EXPECT_NE(found, states.end()) << name;
+    return found != states.end() ? *found : states.front();
+}
+
+// The drawn lines of HudState::tooltip as a view holds them: up to the first empty one, without the gaps.
+std::vector<std::string> LinesOf(const Client::Tooltips::TooltipLines& lines)
+{
+    std::vector<std::string> drawn;
+    for (std::size_t i = 0; i < Client::Tooltips::TooltipLineCount && !lines.text[i].empty(); ++i)
+    {
+        if (lines.text[i] != "\n" && lines.text[i] != " ")
+            drawn.push_back(std::format("{}|{}|{}", Client::Core::DecodeWindows1252(lines.text[i]), lines.colors[i],
+                                        lines.bold[i] != 0));
+    }
+    return drawn;
+}
+
+std::vector<std::string> LinesOf(const Ui::TooltipView& view)
+{
+    std::vector<std::string> drawn;
+    for (const Ui::TooltipLineView& line : view.lines)
+        drawn.push_back(std::format("{}|{}|{}", line.text, static_cast<int>(line.kind), line.bold));
+    return drawn;
+}
+
+TEST(ItemTooltipViewTest, TheItemViewHoldsItsLines)
+{
+    constexpr std::array<std::pair<std::string_view, Ui::TooltipSource>, 6> States{
+        {{"arma-mas-9", Ui::TooltipSource::Item},
+         {"otra-clase", Ui::TooltipSource::Item},
+         {"propia-un-millon", Ui::TooltipSource::Item},
+         {"reparar-danada", Ui::TooltipSource::Repair},
+         {"caballo", Ui::TooltipSource::Pet},
+         {"cuervo", Ui::TooltipSource::Pet}}};
+    for (const auto& [name, source] : States)
+    {
+        SCOPED_TRACE(name);
+        const TooltipState& state = StateNamed(name);
+        KeptViews kept;
+        const TooltipDrawn drawn =
+            Client::Tests::DrawnTooltip(state, {1024, 768},
+                                        [&](Client::Tests::TooltipScene& scene)
+                                        {
+                                            scene.context.tooltips = &kept.ports;
+                                            state.draw(scene);
+                                            ASSERT_EQ(kept.views.size(), 1u);
+                                            EXPECT_EQ(kept.views.front().source, source);
+                                            EXPECT_FALSE(LinesOf(kept.views.front()).empty());
+                                            EXPECT_EQ(LinesOf(kept.views.front()), LinesOf(scene.world.Hud().tooltip));
+                                        });
+        EXPECT_EQ(kept.views.size(), 1u);
+        EXPECT_TRUE(drawn.quads.vertices.empty());
+    }
+}
+
+// The one view of `state`, with the anchor the hover wrote.
+Ui::TooltipView ViewOf(const TooltipState& state, Ui::Point& hovered)
+{
+    KeptViews kept;
+    static_cast<void>(Client::Tests::DrawnTooltip(state, {1024, 768},
+                                                  [&](Client::Tests::TooltipScene& scene)
+                                                  {
+                                                      hovered = {scene.world.GameUi().skillTooltipX,
+                                                                 scene.world.GameUi().skillTooltipY};
+                                                      scene.context.tooltips = &kept.ports;
+                                                      state.draw(scene);
+                                                  }));
+    EXPECT_EQ(kept.views.size(), 1u) << state.name;
+    return kept.views.empty() ? Ui::TooltipView{} : kept.views.front();
+}
+
+TEST(ItemTooltipViewTest, TheAnchorIsTheItemsRectangle)
+{
+    // A 2 × 3 armor in the top row of the NPC's grid, with no room above it.
+    const TooltipState armor = Client::Tests::ItemState(
+        "armadura-arriba",
+        [](Client::Tests::TooltipScene& scene)
+        {
+            const Kernel::ItemState item = Client::Tests::ItemOf(scene, {.type = Client::Tests::LeatherArmor});
+            const auto record = Tables::ItemRecordAt(Client::Tests::ItemTooltipData().items->table, item.id);
+            ASSERT_TRUE(record.has_value());
+            ASSERT_EQ(record->Width(), 2);
+            ASSERT_EQ(record->Height(), 3);
+            Client::Tests::PutInCell(scene.world.NpcGrids().grid, 2, 0, item);
+            Client::Tests::Hover(scene, Ui::HoveredItem::Place::NpcGridCell, 2, 0, 275, 50, item);
+        });
+    Ui::Point hovered{};
+    const Ui::TooltipView item = ViewOf(armor, hovered);
+    EXPECT_EQ(item.anchor, (Ui::TooltipAnchor{.x = hovered.x, .top = hovered.y, .bottom = hovered.y + 60}));
+    EXPECT_EQ(item.top, item.anchor.bottom);
+    const Ui::TooltipView repair = ViewOf(StateNamed("reparar-danada"), hovered);
+    const auto sword = Tables::ItemRecordAt(Client::Tests::ItemTooltipData().items->table, Client::Tests::ShortSword);
+    ASSERT_TRUE(sword.has_value());
+    EXPECT_EQ(repair.anchor,
+              (Ui::TooltipAnchor{.x = hovered.x, .top = hovered.y, .bottom = hovered.y + sword->Height() * 20}));
+    // The pets' box never goes below: with no room above it starts at the anchor.
+    const Ui::TooltipView pet = ViewOf(StateNamed("cuervo-sin-lugar-arriba"), hovered);
+    EXPECT_EQ(pet.anchor, (Ui::TooltipAnchor{.x = hovered.x, .top = hovered.y, .bottom = hovered.y}));
+    EXPECT_EQ(pet.top, pet.anchor.top);
+}
+
+TEST(ItemTooltipViewTest, TheFirstHoverOfAHorseShowsNothing)
+{
+    const TooltipState& state = StateNamed("caballo-primera-vez");
+    KeptViews kept;
+    static_cast<void>(Client::Tests::DrawnTooltip(state, {1024, 768},
+                                                  [&](Client::Tests::TooltipScene& scene)
+                                                  {
+                                                      scene.context.tooltips = &kept.ports;
+                                                      state.draw(scene);
+                                                      EXPECT_EQ(scene.packets.size(), 1u);
+                                                  }));
+    EXPECT_TRUE(kept.views.empty());
 }
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -310,10 +397,13 @@ protected:
     [[nodiscard]] static std::string LineOf(const std::vector<std::string>& lines, std::string_view note)
     {
         const std::string label = std::string(note) + " hover ";
-        for (const std::string& line : lines)
+        for (std::string line : lines)
         {
-            if (line.starts_with(label))
-                return line;
+            if (!line.starts_with(label))
+                continue;
+            // Without the separators, which may cut a name.
+            std::erase(line, '|');
+            return line;
         }
         ADD_FAILURE() << "no frame " << label;
         return {};
@@ -535,19 +625,16 @@ TEST_F(ItemTooltipScenesTest, ThePressesDoWhatTheyDid)
     TheTrade();
     ThePersonalShops();
     TheSaleWarning();
+    const std::filesystem::path recording = DataOf("items-presses.txt");
     for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("items-presses.txt"), m_played, PressesHeader))
+         Client::Tests::CompareOrRecord(recording, Client::Tests::JoinedAsRecorded(recording, m_played), PressesHeader))
         ADD_FAILURE() << differ;
 }
 
-// With the four documents open, no piece shows a box through the port yet: the hovered item's is the ported one.
-TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsStillThePortedOne)
+// The scene opens the item's document at Enter: the hovered item's box of a real frame is the document's, because the
+// HUD's context gets the tooltips' port.
+TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsTheDocuments)
 {
-    constexpr std::array<Client::GameGui::TooltipDocument, 4> All{
-        Client::GameGui::TooltipDocument::Item, Client::GameGui::TooltipDocument::Skill,
-        Client::GameGui::TooltipDocument::Set, Client::GameGui::TooltipDocument::Helps};
-    const auto opened = m_scene->OpenTheTooltips(All);
-    ASSERT_TRUE(opened.HasValue()) << opened.Error();
     m_world->Panels().inventory = 1;
     MoveTo(GridLeft + 10.0f, GridTop + 10.0f, Canvas::Right);
     Run("hovered");
@@ -555,15 +642,155 @@ TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsStillThePortedOne)
     m_guiPoints.clear();
     Run("drawn");
     ASSERT_TRUE(m_world->GameUi().hoveredItem.place == Ui::HoveredItem::Place::InventoryCell);
-    EXPECT_GT(m_target.Texts().size(), before);
     std::string batch;
     for (std::size_t i = before; i < m_target.Texts().size(); ++i)
         batch += std::string(m_target.Texts()[i].text) + "|";
     const std::string name = m_world->Hud().tooltip.text[1];
     ASSERT_FALSE(name.empty());
-    EXPECT_NE(batch.find(name), std::string::npos) << batch;
-    for (const GuiPoint& point : m_guiPoints)
-        EXPECT_EQ(std::ranges::count(point.texts, name), 0);
+    EXPECT_EQ(batch.find(name), std::string::npos) << batch;
+    EXPECT_TRUE(std::ranges::any_of(m_guiPoints, [&name](const GuiPoint& point)
+                                    { return std::ranges::count(point.texts, name) == 1; }))
+        << name;
+}
+
+// The stage "tooltips" with the document, from the recorded "in", ends in the recorded "out".
+TEST(ItemTooltipDocumentTest, TheStageLeavesTheRecordedBatch)
+{
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("items-handoff.txt"));
+    const auto in = std::ranges::find(recorded, std::string("in"), &RecordedCase::name);
+    const auto out = std::ranges::find(recorded, std::string("out"), &RecordedCase::name);
+    ASSERT_TRUE(in != recorded.end() && out != recorded.end());
+    Client::Tests::TooltipHost host({1920, 1080});
+    Client::Tests::TooltipScene scene({1920, 1080});
+    scene.sprites.SetColor(in->handOff.color);
+    scene.sprites.SetBlend(in->handOff.blend);
+    if (!in->handOff.alphaTest)
+        scene.sprites.SetBlendWithoutAlphaTest();
+    Client::Tests::Tint(scene);
+    Client::Tests::TheTooltipHero(scene);
+    Client::Tests::InInventory(scene, {.type = Sword}, 0, 0);
+    scene.context.tooltips = &host.ports;
+    Client::Tests::DrawTheStage(scene);
+    EXPECT_FALSE(host.drawn.empty());
+    EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), out->handOff);
+}
+
+// For every state and size, what a ported piece after the box can read (the batch, the DC and the flags) is as the
+// ported box left it; only the box's texts no longer pass through the text drawer. A state that draws a box starts
+// from a tinted colour.
+TEST(ItemTooltipDocumentTest, TheNextPortedPieceGetsTheSameState)
+{
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("items-quads.txt"));
+    const std::vector<std::string> after = Client::Tests::ReadLines(DataOf("items-after.txt"));
+    const auto withoutTexts = [](const std::string& line) { return line.substr(0, line.find(" texts=")); };
+    for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
+    {
+        Client::Tests::TooltipHost host(screen);
+        ASSERT_NE(host.windows, nullptr);
+        for (const TooltipState& state : Client::Tests::ItemTooltipStates())
+        {
+            SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
+            const auto quads = std::ranges::find_if(recorded, [&](const RecordedCase& one)
+                                                    { return one.name == state.name && one.screen == screen; });
+            ASSERT_NE(quads, recorded.end());
+            const TooltipDrawn drawn = Client::Tests::DrawnTooltip(state, screen,
+                                                                   [&](Client::Tests::TooltipScene& scene)
+                                                                   {
+                                                                       if (!quads->vertices.empty())
+                                                                           Client::Tests::Tint(scene);
+                                                                       scene.context.tooltips = &host.ports;
+                                                                       state.draw(scene);
+                                                                   });
+            EXPECT_EQ(drawn.quads.handOff, quads->handOff);
+            const std::string start = std::format("{} {}x{} ", state.name, screen.width, screen.height);
+            const auto line =
+                std::ranges::find_if(after, [&start](const std::string& one) { return one.starts_with(start); });
+            ASSERT_NE(line, after.end());
+            EXPECT_EQ(withoutTexts(drawn.after), withoutTexts(*line));
+        }
+    }
+}
+
+// Every recorded state's box, drawn by the documents, vertex by vertex.
+TEST(ItemTooltipDocumentTest, TheDocumentDrawsTheRecordedItemTooltips)
+{
+    const std::vector<RecordedCase> ported = Client::Tests::ReadRecordedCases(DataOf("items-quads.txt"));
+    for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
+    {
+        Client::Tests::TooltipHost host(screen);
+        ASSERT_NE(host.windows, nullptr);
+        for (const TooltipState& state : Client::Tests::ItemTooltipStates())
+        {
+            SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
+            const auto recorded = std::ranges::find_if(ported, [&](const RecordedCase& one)
+                                                       { return one.name == state.name && one.screen == screen; });
+            ASSERT_NE(recorded, ported.end());
+            Client::Tests::ExpectTheSameVertices(Client::Tests::DrawnByTheDocuments(host, state, screen, state.draw),
+                                                 recorded->vertices);
+        }
+    }
+}
+
+// Where the hovered sword's box starts in a scene of `skin`: the first vertex the GUI draws of it, and its anchor.
+class HoveredBox : public ItemTooltipScenesTest
+{
+public:
+    struct Place
+    {
+        float x = 0.0f, y = 0.0f;
+        Ui::Point anchor{};
+    };
+
+    HoveredBox(std::string skin, float gridTop) : m_skin(std::move(skin)), m_gridTop(gridTop) {}
+
+    void TestBody() override {}
+
+    Place Measure()
+    {
+        SetUp();
+        m_world->Panels().inventory = 1;
+        MoveTo(GridLeft + 10.0f, m_gridTop + 10.0f, Canvas::Right);
+        Run("hovered");
+        m_guiPoints.clear();
+        Run("drawn");
+        const std::string name = m_world->Hud().tooltip.text[1];
+        Place place{.anchor = {m_world->GameUi().skillTooltipX, m_world->GameUi().skillTooltipY}};
+        const auto box = std::ranges::find_if(m_guiPoints, [&name](const GuiPoint& point)
+                                              { return std::ranges::count(point.texts, name) == 1; });
+        EXPECT_NE(box, m_guiPoints.end()) << m_skin << ": " << name;
+        if (box != m_guiPoints.end())
+        {
+            place.x = box->firstX;
+            place.y = box->firstY;
+        }
+        TearDown();
+        return place;
+    }
+
+protected:
+    std::string SkinName() const override
+    {
+        return m_skin;
+    }
+
+private:
+    std::string m_skin;
+    float m_gridTop = 0.0f;
+};
+
+// The skin `movida` has the grid 10 units lower, and its ayuda-objeto the box 30 units to the right: the same cell's
+// tooltip hangs 10 lower, and is drawn there and 30 to the right.
+TEST(ItemTooltipDocumentTest, AMovedGridMovesItsTooltip)
+{
+    const HoveredBox::Place plain = HoveredBox(std::string(Client::Gui::Season1Skin), GridTop).Measure();
+    const HoveredBox::Place moved = HoveredBox("movida", GridTop + 10.0f).Measure();
+    EXPECT_EQ(moved.anchor.x, plain.anchor.x);
+    EXPECT_EQ(moved.anchor.y, plain.anchor.y + 10);
+    const Client::Render::CanvasTransform right =
+        Client::Render::ScreenLayout::For({1920, 1080}).Transform(Canvas::Right);
+    EXPECT_NEAR(moved.x - plain.x, right.Width(30.0f), 1.0f);
+    // The recorded y grows upwards.
+    EXPECT_NEAR(plain.y - moved.y, right.Height(10.0f), 1.0f);
 }
 
 // The batch when the stage "tooltips" starts and when it ends.

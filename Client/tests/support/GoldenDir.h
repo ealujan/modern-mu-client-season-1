@@ -17,8 +17,18 @@
 // the test is skipped.
 namespace Client::Tests
 {
+// The repo's folder, or MU_CLIENT_REPO_DIR: the packaged tests run on a PC without the repo, beside a copy of the
+// folders they read from it (Client/tools/windows/build.ps1 -GraphicsTests).
+std::filesystem::path RepoDir();
+
+// RepoDir's rule, separate from reading the environment so it can be tested.
+std::filesystem::path RepoDirOrCheckout(const std::optional<std::string>& value);
+
 // Client/assets/Data.
 std::filesystem::path RepoDataDir();
+
+// Client/tests/data: each family's recorded quads.
+std::filesystem::path RecordedDataDir();
 
 // MU_CLIENT_GOLDEN_DIR's value, or the repo's Data if it is unset or empty.
 std::filesystem::path GoldenDir();
