@@ -1684,3 +1684,24 @@ Notes:
 Notes:
 
 `signs` are the signs in draw order, each with its one-line `rows`, and `places` where each sign goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a row's are pixels from its sign's place: moving the element at the place moves the whole sign. The rows are in the `font` `normal` or `bold`. A row's `kind` is `cabecera`, `nombre`, `linea`, `aviso-pk`, `asesino` or `asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour ("r g b a") and `mode` the blend (`alpha`, `opaque` or `additive`) left by what was drawn before the signs.
+
+## eventos
+
+| Field | Kind |
+| --- | --- |
+| `title` | string |
+| `rows` | list of records (text, columns, kind) |
+| `story` | list of strings |
+
+Zones:
+
+- `ventana`
+- `cuadro`
+- `puente`
+
+Notes:
+
+- A row's `kind` is `encima` under the mouse, `cerrada` (Blood Castle's, out of the hero's level) or `normal`.
+- A row's `columns` are the game's measure of its text, as `mu-text` reads them.
+- `ventana` is the window: where the game stands its corner and what it counts as the window's. `cuadro` (0 to 5)
+  and `puente` (0 to 6) are the rows the game lights and clicks, Devil Square's and Blood Castle's.

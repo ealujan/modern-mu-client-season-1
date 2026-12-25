@@ -78,19 +78,17 @@ struct EventWindowViews
     const EventChipView* chips = nullptr;
 };
 
-// What the HUD asks of the event windows' documents. Without it, the ported drawing draws the views.
+// What the HUD asks of the event windows' documents.
 struct EventWindowPorts
 {
-    std::function<void(EventWindowLayer layer, const EventWindowViews& views)> show;
+    // True once a document shows the layer; false for a layer with no document, which the game then draws itself.
+    std::function<bool(EventWindowLayer layer, const EventWindowViews& views)> show;
 };
 
-// Hands the views of `layer` to the ports. False without them, and then the caller draws the views itself.
+// Hands the views of `layer` to the ports. False without them or without a document for the layer.
 [[nodiscard]] inline bool ShowTheViews(const EventWindowPorts* ports, EventWindowLayer layer,
                                        const EventWindowViews& views)
 {
-    if (ports == nullptr || !ports->show)
-        return false;
-    ports->show(layer, views);
-    return true;
+    return ports != nullptr && ports->show && ports->show(layer, views);
 }
 } // namespace Client::Events

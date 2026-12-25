@@ -50,13 +50,6 @@ constexpr float SerialFrameDv = 0.5625f;
 // 0x5f11c2: the help goes 13 higher than the close button.
 constexpr std::int32_t HelpAbove = 0xd;
 
-constexpr Render::Text::TextColors DevilSquareColors{.text = Render::PackedColor{0xc41432ffu},
-                                                     .background = Render::PackedColor{0x101000u}};
-constexpr Render::Text::TextColors BloodCastleColors{.text = Render::PackedColor{0xdcffdcbeu},
-                                                     .background = Render::PackedColor{0x101000u}};
-constexpr Render::Text::TextColors NpcTitleColors{.text = Render::PackedColor{0xffdcdcdcu},
-                                                  .background = Render::PackedColor{0xff141414u}};
-constexpr Render::Text::TextColors WhiteText{.text = Render::PackedColor{0xffffffffu}};
 constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xfff0ff96u}};
 constexpr Render::Text::TextColors BodyColors{.text = Render::PackedColor{0xffd2e6ffu}};
 constexpr Render::Text::TextColors SerialNoteColors{.text = Render::PackedColor{0xff67bfdfu}};
@@ -68,9 +61,6 @@ constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr Render::Color Black{0.0f, 0.0f, 0.0f, 1.0f};
 constexpr Render::Color Pressed{0.4f, 0.4f, 0.4f, 1.0f};
 constexpr Render::Color Dimmed{0.6f, 0.6f, 0.6f, 1.0f};
-constexpr Render::Color SquareColor{0.9f, 0.8f, 0.7f, 1.0f};
-constexpr Render::Color BridgeColor{0.7f, 0.7f, 0.9f, 1.0f};
-constexpr Render::Color ClosedBridgeColor{0.4f, 0.4f, 0.5f, 1.0f};
 
 std::string BytesOf(const std::string& utf8)
 {
@@ -102,31 +92,6 @@ void Boxed(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, const st
     const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, font, bytes, box);
     context.text.DrawColumns(x, y, bytes, Render::Text::TextStyle{.font = font, .colors = colors}, -placed.textColumn,
                              placed.width);
-}
-
-// A row's button and its text, from the box the fill measured.
-void Row(Ui::GameHudContext& context, const EventRowView& row, float top, float height, std::int32_t textLeft,
-         const Render::Text::TextColors& colors)
-{
-    const float left = F32(static_cast<double>(Npc::WindowLeft) + Npc::ButtonLeft);
-    Drawing::Quad(context.sprites, ButtonSlot, left, top, Npc::ButtonWidth, height, ButtonDu, 1.0f);
-    context.text.DrawColumns(Truncate(left) + textLeft, Truncate(top) + Npc::RowTextTop, BytesOf(row.text.text),
-                             Render::Text::TextStyle{.font = FontKind::Bold, .colors = colors}, row.text.column,
-                             row.text.width);
-}
-
-// 0x5f5d52 and 0x5f649d: glColor3f(1, 1, 1), the title, the normal blend and the bottom texts.
-void TitleAndStory(Ui::GameHudContext& context, const EventNpcView& view, std::int32_t storyTop)
-{
-    context.sprites.SetColor(White);
-    Boxed(context, Npc::WindowLeft + Npc::TitleLeft, Npc::WindowTop + Npc::TitleTop, view.title, Npc::TitleBox,
-          FontKind::Bold, NpcTitleColors);
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
-    for (std::size_t line = 0; line < view.story.size(); ++line)
-        Boxed(context, Npc::WindowLeft + Npc::StoryLeft,
-              Npc::WindowTop + storyTop + static_cast<std::int32_t>(line) * Npc::StoryStep, view.story[line],
-              Npc::StoryBox, FontKind::Normal, WhiteText);
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
 }
 
 // 0x5f6646..0x5f6865: window 4's button, or the others' except 3.
@@ -257,34 +222,6 @@ void DrawTheCounts(Ui::GameHudContext& context, const EventChipView& view)
     }
 }
 } // namespace
-
-void DrawTheDevilSquare(Ui::GameHudContext& context, const EventNpcView& view)
-{
-    Drawing::DrawTheWindowBack(context.sprites, Npc::WindowLeft, Npc::WindowTop);
-    float top = F32(static_cast<double>(Npc::WindowTop) + Npc::SquareTop);
-    for (const EventRowView& row : view.rows)
-    {
-        context.sprites.SetColor(row.kind == "encima" ? White : SquareColor);
-        Row(context, row, top, Npc::SquareHeight, Npc::SquareTextLeft, DevilSquareColors);
-        top = F32(static_cast<double>(top) + Npc::SquareStep);
-    }
-    TitleAndStory(context, view, Npc::SquareStoryTop);
-}
-
-void DrawTheBloodCastle(Ui::GameHudContext& context, const EventNpcView& view)
-{
-    Drawing::DrawTheWindowBack(context.sprites, Npc::WindowLeft, Npc::WindowTop);
-    float top = F32(static_cast<double>(Npc::WindowTop) + Npc::BridgeTop);
-    for (const EventRowView& row : view.rows)
-    {
-        context.sprites.SetColor(row.kind == "cerrada"  ? ClosedBridgeColor
-                                 : row.kind == "encima" ? White
-                                                        : BridgeColor);
-        Row(context, row, top, Npc::BridgeHeight, Npc::BridgeTextLeft, BloodCastleColors);
-        top = F32(static_cast<double>(top) + Npc::BridgeStep);
-    }
-    TitleAndStory(context, view, Npc::BridgeStoryTop);
-}
 
 void DrawTheChips(Ui::GameHudContext& context, const EventChipView& view)
 {

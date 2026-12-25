@@ -43,17 +43,6 @@ inline constexpr std::array<LevelRange, BridgeCount * 2> BridgeLevels{{{15, 80},
                                                                        {211, 260},
                                                                        {261, 310},
                                                                        {311, 400}}};
-// The rows' texts from their button's corner.
-inline constexpr std::int32_t SquareTextLeft = 0xc;
-inline constexpr std::int32_t BridgeTextLeft = 0xa;
-inline constexpr std::int32_t RowTextTop = 0xc;
-// The title and the bottom texts, from the window's corner.
-inline constexpr std::int32_t TitleLeft = 0x23;
-inline constexpr std::int32_t TitleTop = 0xc;
-inline constexpr std::int32_t StoryLeft = 0x1e;
-inline constexpr std::int32_t SquareStoryTop = 0x41;
-inline constexpr std::int32_t BridgeStoryTop = 0x40;
-inline constexpr std::int32_t StoryStep = 0x14;
 // The 0x554180 boxes in 640 × 480: the Devil Square lines (0x74), the titles and the Blood Castle lines (0x78) and the
 // bottom texts (0x82).
 inline constexpr std::uint32_t SquareBox = 0x74;

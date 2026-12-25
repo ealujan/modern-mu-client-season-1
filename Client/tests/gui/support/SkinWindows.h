@@ -15,6 +15,7 @@
 #include "Gui/DialogPanelFields.h"
 #include "Gui/DialogWindows.h"
 #include "Gui/DuelWindows.h"
+#include "Gui/EventWindows.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -292,6 +293,8 @@ struct WindowModel
             return pet->Model();
         if (quest.has_value())
             return quest->Model();
+        if (events.has_value())
+            return events->Model();
         if (oldWindows.has_value())
             return oldWindows->Model();
         if (chatLog.has_value())
@@ -334,6 +337,7 @@ struct WindowModel
     std::optional<CommandsModel> commands;
     std::optional<DuelModel> duel;
     std::optional<GuildModel> guild;
+    std::optional<EventModel> events;
     std::optional<OldWindowsModel> oldWindows;
     std::optional<ChatLogModel> chatLog;
     std::optional<ChatInputModel> chatInput;
@@ -507,6 +511,12 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->guild.emplace();
         return opened;
     }
+    if (std::ranges::find(EventDocuments, window) != EventDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(EventModelName));
+        opened->events.emplace();
+        return opened;
+    }
     if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
     {
         auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
@@ -566,6 +576,7 @@ inline std::vector<WindowSet> WindowSets()
     family(CommandsDocuments);
     family(DuelDocuments);
     family(GuildDocuments);
+    family(EventDocuments);
     family(OldWindowDocumentNames);
     family(ChatLogDocuments);
     family(ChatInputDocuments);

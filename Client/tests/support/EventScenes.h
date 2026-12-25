@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Events/EventWindowView.h"
 #include "Input/Key.h"
 #include "Input/InputEvent.h"
 #include "Kernel/WorldState.h"
@@ -77,8 +78,10 @@ public:
     {
         return m_world->Panels().field78abb00 != 0 ? ChipsFrameIn : FrameIn;
     }
-    // The ported drawing of the open window at its turn, on a batch of its own that starts as a frame's.
-    [[nodiscard]] EventDrawn DrawThePiece(Core::PixelSize screen);
+    // The open window's turn on a batch of its own that starts as a frame's: the ported drawing of the chips' window,
+    // and `ports`' documents for an NPC's. Without ports an NPC window's texts are kept from its view, as a drawing
+    // keeps them.
+    [[nodiscard]] EventDrawn DrawThePiece(Core::PixelSize screen, const Events::EventWindowPorts* ports = nullptr);
 
     EventInputs inputs{};
 
@@ -96,6 +99,18 @@ struct EventState
 };
 
 [[nodiscard]] std::span<const EventState> EventStates();
+
+// What the HUD's turn hands the documents in one recorded state of an NPC window.
+struct EventNpcShown
+{
+    std::string state;
+    Events::EventWindowLayer layer{};
+    Events::EventNpcView view;
+};
+
+// Each recorded state of the NPC windows, on `screen`. The scene that opens them is gone on return, and its GuiHost
+// with it: RmlUi has one state per process.
+[[nodiscard]] std::vector<EventNpcShown> ShownNpcViews(Core::PixelSize screen);
 
 // Both corners, the open panels, the chips' globals, the Devil Square levels, the serial result, the EDIT, the clicks,
 // the DC and the box.

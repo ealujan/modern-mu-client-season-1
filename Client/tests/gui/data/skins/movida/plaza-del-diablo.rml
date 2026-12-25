@@ -1,0 +1,37 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/eventos.rcss"/>
+    <!-- A skin that moves the window 20 units left and the sixth square 40 units down: their art, the text and the
+         zones the game reads. Nothing else differs from season1's. -->
+    <style>
+        body #window { left: 240dp; }
+        body.plaza .row[row="5"] { top: 427dp; }
+    </style>
+</head>
+<body data-model="eventos" class="plaza">
+<!-- 0x5f5916: Devil Square's window, in the order it draws: the window's back, each row's button and then its text, the title and the story. A
+     row takes its tint from its kind, its text included. -->
+<div id="window" mu-zone="ventana">
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+    <div data-for="item : rows">
+        <!-- The items read `item` one element below their data-for. -->
+        <div class="row" mu-zone="cuadro" data-attr-mu-zone-index="it_index" data-attr-row="it_index">
+            <mu-img class="art" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"
+                    data-attr-kind="item.kind"/>
+            <mu-text class="label" font="bold" text-color="c41432ff" background="00101000" mode="alpha"
+                     data-if="item.text != ''" data-attr-kind="item.kind" data-attr-columns="item.columns"
+                     data-attr-text="item.text"/>
+        </div>
+    </div>
+    <mu-text id="title" font="bold" text-color="ffdcdcdc" background="ff141414" box="120" mode="alpha"
+             data-if="title != ''" data-attr-text="title"/>
+    <div data-for="line : story">
+        <div>
+            <mu-text class="story" font="normal" text-color="ffffffff" background="00000000" box="130" mode="alpha"
+                     data-if="line != ''" data-attr-text="line" data-style-top="(65 + 20 * it_index) + 'dp'"/>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

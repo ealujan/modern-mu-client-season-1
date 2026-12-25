@@ -6,6 +6,8 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252BestFit.h"
+#include "Events/EventWindowView.h"
 #include "Crt/CrtRandom.h"
 #include "Events/EventChipWindow.h"
 #include "Events/EventsState.h"
@@ -131,6 +133,33 @@ struct Canvas2D
     DialogTextTap text{drawer};
 };
 
+// A text's bytes as hex, as the drawing's text drawer keeps it.
+void Keep(std::vector<std::string>& texts, const std::string& utf8)
+{
+    if (utf8.empty())
+        return;
+    std::string hex;
+    for (const char letter : Core::EncodeWindows1252Xp(utf8).value_or(std::string("?")))
+        hex += std::format("{:02x}", static_cast<std::uint8_t>(letter));
+    texts.push_back(std::move(hex));
+}
+
+// Ports that keep an NPC window's texts in the order its drawing draws them, and leave the chips' to their drawing.
+Events::EventWindowPorts TextsKept(std::vector<std::string>& texts)
+{
+    return {.show = [&texts](Events::EventWindowLayer layer, const Events::EventWindowViews& views)
+            {
+                if (layer == Events::EventWindowLayer::Chips)
+                    return false;
+                for (const Events::EventRowView& row : views.npc->rows)
+                    Keep(texts, row.text.text);
+                Keep(texts, views.npc->title);
+                for (const std::string& line : views.npc->story)
+                    Keep(texts, line);
+                return true;
+            }};
+}
+
 // The chips' two 3D items (stage 27) over made-up models: where their triangles fall.
 std::vector<std::string> ItemsOf(Canvas2D& canvas, Ui::GameHudContext& context, Kernel::WorldState& world,
                                  Core::PixelSize screen)
@@ -220,7 +249,7 @@ void EventScene::TheHero(std::uint8_t characterClass, std::uint16_t level)
     m_world->OwnCharacter().level = level;
 }
 
-EventDrawn EventScene::DrawThePiece(Core::PixelSize screen)
+EventDrawn EventScene::DrawThePiece(Core::PixelSize screen, const Events::EventWindowPorts* ports)
 {
     Kernel::WorldState& world = *m_world;
     Canvas2D canvas;
@@ -236,6 +265,8 @@ EventDrawn EventScene::DrawThePiece(Core::PixelSize screen)
     context.mouse = inputs.mouse;
     context.arrowHeld = inputs.arrowHeld;
     EventDrawn drawn;
+    const Events::EventWindowPorts texts = TextsKept(canvas.text.drawn);
+    world.States().events.windowPorts = ports != nullptr ? ports : &texts;
     Ui::IPanel* windows = world.PanelTable().WindowOf(Ui::EventNpcPanel);
     EXPECT_NE(windows, nullptr);
     if (windows == nullptr)
@@ -246,15 +277,16 @@ EventDrawn EventScene::DrawThePiece(Core::PixelSize screen)
         const auto done = windows->Draw(Ui::EventNpcPanel, context, panels);
         EXPECT_TRUE(done.HasValue()) << done.Error();
     }
+    world.States().events.windowPorts = nullptr;
     const auto nameOf = [&canvas](std::optional<Render::TextureSlot> slot)
     { return InventoryTextureName(canvas.store, slot); };
     drawn.vertices = VerticesOf(canvas.sprites, nameOf);
     drawn.out = HandOffOf(canvas.sprites);
-    std::string texts;
+    std::string kept;
     for (const std::string& text : canvas.text.drawn)
-        texts += text + ",";
+        kept += text + ",";
     drawn.after =
-        std::format("rand={:08x} {} texts={}", canvas.random.State(), StateText(world), texts.empty() ? "-" : texts);
+        std::format("rand={:08x} {} texts={}", canvas.random.State(), StateText(world), kept.empty() ? "-" : kept);
     const std::int32_t chips = world.Panels().field78abb00;
     if (chips != 0 && chips != Events::SerialNumberWindow)
     {
@@ -262,6 +294,58 @@ EventDrawn EventScene::DrawThePiece(Core::PixelSize screen)
         drawn.items = ItemsOf(canvas, context, world, screen);
     }
     return drawn;
+}
+
+namespace
+{
+// An EventScene held by the function that reads it.
+class HeldEventScene : public EventScene
+{
+public:
+    using EventScene::SetUp;
+    using EventScene::TearDown;
+
+    // The state on the client's tables.
+    void Open(const EventState& state)
+    {
+        TheWorld();
+        state.open(*this);
+    }
+
+    // Its window is an NPC's, not the chips'.
+    [[nodiscard]] bool OnAnNpcWindow()
+    {
+        return MutableWorld().Panels().field78abb00 == 0;
+    }
+
+private:
+    void TestBody() override {}
+};
+} // namespace
+
+std::vector<EventNpcShown> ShownNpcViews(Core::PixelSize screen)
+{
+    std::vector<EventNpcShown> shown;
+    HeldEventScene scene;
+    scene.SetUp();
+    if (::testing::Test::HasFatalFailure())
+        return shown;
+    for (const EventState& state : EventStates())
+    {
+        scene.Open(state);
+        if (!scene.OnAnNpcWindow())
+            continue;
+        const Events::EventWindowPorts kept{
+            .show = [&shown, &state](Events::EventWindowLayer layer, const Events::EventWindowViews& views)
+            {
+                if (views.npc != nullptr)
+                    shown.push_back(EventNpcShown{.state = state.name, .layer = layer, .view = *views.npc});
+                return true;
+            }};
+        static_cast<void>(scene.DrawThePiece(screen, &kept));
+    }
+    scene.TearDown();
+    return shown;
 }
 
 std::string EventProbe(const GuiScene& scene)

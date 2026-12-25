@@ -41,3 +41,5 @@ target_compile_definitions(test_hud_notice_pixels PRIVATE MU_CLIENT_TEST_DATA_DI
 target_compile_definitions(test_head_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_dialog_pixels does the same with the dialogs' recorded quads (data/dialogs).
 target_compile_definitions(test_dialog_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_event_window_pixels does the same with the event NPC windows' recorded quads (data/events).
+target_compile_definitions(test_event_window_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

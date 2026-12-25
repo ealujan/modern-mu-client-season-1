@@ -129,6 +129,14 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .box = std::move(box), .show = std::move(show)};
     return {};
 }
+
+// The windows' and the sand's own textures, which each scene uploads.
+Core::Expected<void, std::string> LoadTheSceneTextures(GameFrame& frame)
+{
+    if (auto loaded = frame.windowTextures.Load(frame.context.dataRoot); !loaded.HasValue())
+        return loaded;
+    return frame.sandTextures.Load(frame.context.dataRoot);
+}
 } // namespace
 
 GameScene::GameScene(const SceneContext& context, Session::ServerSession* session, const Models::IModelLibrary* models,
@@ -141,8 +149,8 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 
 GameScene::~GameScene()
 {
-    // The inventory's, the character's, the pet's, the quest's, the party's, the commands', the duel's and the chat's
-    // ports live in the world, which outlives the scene.
+    // The inventory's, the character's, the pet's, the quest's, the party's, the commands', the duel's, the chat's and
+    // the event windows' ports live in the world, which outlives the scene.
     CloseTheInventory(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
@@ -150,6 +158,7 @@ GameScene::~GameScene()
     CloseTheParty(*m_frame);
     CloseTheDialogs(*m_frame);
     CloseTheGuild(*m_frame);
+    CloseTheEventWindows(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
 }
@@ -182,9 +191,7 @@ Core::Expected<void, std::string> GameScene::Enter()
     { return LoadTheObjectModels(*frame, map); };
     // The original uploads them in the load (0x61ccb0) and in the login (0x61c7c0) and does not release them; MuRet,
     // with each scene.
-    if (auto loaded = m_frame->windowTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
-        return loaded;
-    if (auto loaded = m_frame->sandTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
+    if (auto loaded = LoadTheSceneTextures(*m_frame); !loaded.HasValue())
         return loaded;
     if (auto opened = OpenTheBar(*m_frame); !opened.HasValue())
         return opened;
@@ -209,6 +216,8 @@ Core::Expected<void, std::string> GameScene::Enter()
     if (auto opened = OpenTheDialogs(*m_frame); !opened.HasValue())
         return opened;
     if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheEventWindows(*m_frame); !opened.HasValue())
         return opened;
     if (auto opened = OpenTheOldWindows(*m_frame); !opened.HasValue())
         return opened;
@@ -458,6 +467,7 @@ void GameScene::Leave()
     CloseTheHeads(*m_frame);
     CloseTheDialogs(*m_frame);
     CloseTheGuild(*m_frame);
+    CloseTheEventWindows(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
     if (m_frame->context.states != nullptr)

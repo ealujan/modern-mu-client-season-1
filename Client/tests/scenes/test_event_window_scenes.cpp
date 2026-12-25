@@ -1,6 +1,14 @@
 #include "Core/Expected.h"
 #include "Render/SpriteVertex.h"
 #include "Render/GuiDrawList.h"
+#include "Events/EventWindowFill.h"
+#include "Events/EventWindowView.h"
+#include "Events/EventsState.h"
+#include "Kernel/WindowLayouts.h"
+#include "Ui/GameUiState.h"
+#include "Ui/Widget.h"
+#include "Session/RuntimeStates.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/EventMaps.h"
 #include "support/EventScenes.h"
 
@@ -20,6 +28,7 @@
 
 #include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float4.hpp>
 #include <gtest/gtest.h>
 
@@ -65,9 +74,6 @@ std::filesystem::path DataOf(std::string_view name)
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "events" / name;
 }
 
-constexpr std::string_view QuadsHeader =
-    "events Task 2: per state of the event NPC windows and the chips' window and size, the quads their ported drawing\n"
-    "of stage 18 draws (the texts are quads of the fake letters, named by their pixels) and the batch they leave.";
 constexpr std::string_view HandOffHeader =
     "events Task 2: the batch at stage 18. \"in <state>\" and \"out <state>\" are the drawing's entry and exit in the\n"
     "recording's harness. \"in frame <state>\" and \"out frame <state>\" are a real GuiScene frame's, read at the\n"
@@ -160,8 +166,12 @@ protected:
                 const BatchHandOff entry = EntryOfTheOpenWindow();
                 const EventDrawn drawn = DrawThePiece(screen);
                 recording.handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = entry});
-                recording.quads.push_back(
-                    {.name = state.name, .screen = screen, .vertices = drawn.vertices, .handOff = drawn.out});
+                // An NPC window's quads are its document's, compared with these in test_season1_events.
+                if (MutableWorld().Panels().field78abb00 != 0)
+                    recording.quads.push_back(
+                        {.name = state.name, .screen = screen, .vertices = drawn.vertices, .handOff = drawn.out});
+                else
+                    EXPECT_TRUE(drawn.vertices.empty()) << state.name;
 
                 recording.handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawn.out});
                 const std::string size = std::format("{} {}x{}", state.name, screen.width, screen.height);
@@ -209,6 +219,21 @@ protected:
     }
 };
 
+// The chips' quads are the recorded, case by case: the file also holds the NPC windows', which their documents draw.
+void ExpectTheRecordedChips(const std::vector<RecordedCase>& played)
+{
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
+    EXPECT_FALSE(played.empty());
+    for (const RecordedCase& quads : played)
+    {
+        const auto found = std::ranges::find_if(recorded, [&](const RecordedCase& one)
+                                                { return one.name == quads.name && one.screen == quads.screen; });
+        ASSERT_NE(found, recorded.end()) << quads.name;
+        EXPECT_EQ(quads.vertices, found->vertices) << quads.name;
+        EXPECT_EQ(quads.handOff, found->handOff) << quads.name;
+    }
+}
+
 // Every state's quads, hand-offs, leftovers and items are the recorded, and so are a real frame's at the windows' turn.
 TEST_F(EventRecordingTest, TheRecordedEventWindowsAreTodays)
 {
@@ -219,8 +244,7 @@ TEST_F(EventRecordingTest, TheRecordedEventWindowsAreTodays)
         for (const Client::Core::PixelSize screen : Screens)
             ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
     }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("quads.txt"), recording.quads, QuadsHeader))
-        ADD_FAILURE() << differ;
+    ExpectTheRecordedChips(recording.quads);
     for (const std::string& differ :
          Client::Tests::CompareOrRecord(DataOf("handoff.txt"), recording.handOffs, HandOffHeader))
         ADD_FAILURE() << differ;
@@ -233,6 +257,7 @@ TEST_F(EventRecordingTest, TheRecordedEventWindowsAreTodays)
 // Lesson 13: two states look and leave the same only if one says it is the other's twin.
 TEST_F(EventRecordingTest, EveryStateDiffersFromItsTwin)
 {
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
     std::map<std::string, std::string> looks;
     std::map<std::string, std::string> sameAs;
     for (const EventState& state : Client::Tests::EventStates())
@@ -243,7 +268,10 @@ TEST_F(EventRecordingTest, EveryStateDiffersFromItsTwin)
             TheWorld();
             state.open(*this);
             const EventDrawn drawn = DrawThePiece(screen);
-            for (const DrawnVertex& vertex : drawn.vertices)
+            const auto ported = std::ranges::find_if(recorded, [&](const RecordedCase& one)
+                                                     { return one.name == state.name && one.screen == screen; });
+            ASSERT_NE(ported, recorded.end()) << state.name;
+            for (const DrawnVertex& vertex : ported->vertices)
                 look += std::format("{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{}", vertex.bits[0], vertex.bits[1],
                                     vertex.color[0], vertex.color[1], vertex.color[2], vertex.color[3], vertex.texture);
             for (const std::string& line : drawn.items)
@@ -276,6 +304,26 @@ TEST_F(EventRecordingTest, EveryStateDiffersFromItsTwin)
                 EXPECT_NE(first->second, other->second) << "silent twins: " << first->first << " " << other->first;
             }
         }
+    }
+}
+
+// The documents leave the batch at the windows' turn as the ported windows left it: what draws next finds it white and
+// opaque (the recording's "out frame").
+TEST_F(EventRecordingTest, TheNextPieceGetsTheSameState)
+{
+    Recording recording;
+    for (const std::string_view name : {"plaza-caballero", "castillo-nivel-15"})
+    {
+        for (const Client::Core::PixelSize screen : Screens)
+            ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
+    }
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
+    for (const RecordedCase& played : recording.handOffs)
+    {
+        const auto found = std::ranges::find_if(recorded, [&](const RecordedCase& one)
+                                                { return one.name == played.name && one.screen == played.screen; });
+        ASSERT_NE(found, recorded.end()) << played.name;
+        EXPECT_EQ(played.handOff, found->handOff) << played.name;
     }
 }
 
@@ -954,5 +1002,167 @@ TEST_F(EventPressesTest, TheSecondOpeningPressesReplay)
 {
     PlayTheStretches(SecondOpeningScript(), "presses-despues.txt",
                      "events Task 2: the same for windows opened again (SecondOpeningScript).");
+}
+} // namespace
+
+// ------------------------------------------------------------------------------------------------------------------
+// The rows are the documents' zones (events Task 4)
+
+namespace
+{
+using Client::Events::EventWindowLayer;
+
+constexpr std::uint8_t TalkDevilSquare = 4;
+constexpr std::uint8_t TalkBloodCastle = 6;
+
+std::size_t RowsOf(EventWindowLayer layer)
+{
+    return layer == EventWindowLayer::DevilSquare ? 6u : 7u;
+}
+
+// The original's button of a row: x 285 to 425, from 187 every 40 (35 high) or from 170 every 35 (30 high).
+Client::Ui::Rect Original(EventWindowLayer layer, int row)
+{
+    const bool square = layer == EventWindowLayer::DevilSquare;
+    return {.x = 285, .y = square ? 187 + 40 * row : 170 + 35 * row, .width = 140, .height = square ? 35 : 30};
+}
+
+class EventZonesTest : public EventScene
+{
+protected:
+    void Talk(std::uint8_t talk, std::uint16_t level)
+    {
+        Clear();
+        TheHero(DarkKnight, level);
+        Packet(Packets::NpcTalk(talk));
+    }
+
+    void Escape()
+    {
+        static_cast<void>(Play({.gesture = Gesture::Key, .canvas = Canvas::Right, .key = Key::Escape, .note = {}}));
+    }
+
+    void Resize(Client::Core::PixelSize screen)
+    {
+        m_target.SetScreen(screen);
+        m_gui->Resize(screen);
+    }
+
+    [[nodiscard]] Client::Ui::Rect Row(EventWindowLayer layer, int row)
+    {
+        return Client::Events::EventRowBox(MutableWorld().States().events.windowZones[static_cast<std::size_t>(layer)],
+                                           layer, static_cast<std::size_t>(row));
+    }
+
+    // The documents answer (they were drawn), and with the original's boxes and window.
+    void ExpectTheOriginals(EventWindowLayer layer)
+    {
+        const Client::Ui::OpenWindowZones& zones =
+            MutableWorld().States().events.windowZones[static_cast<std::size_t>(layer)];
+        for (int row = 0; row < static_cast<int>(RowsOf(layer)); ++row)
+        {
+            ASSERT_TRUE(zones(layer == EventWindowLayer::DevilSquare ? "cuadro" : "puente", row).has_value()) << row;
+            EXPECT_EQ(Row(layer, row), Original(layer, row)) << row;
+        }
+        const Client::Kernel::NpcWindowLayouts& layouts = MutableWorld().GameUi().npcLayouts;
+        EXPECT_EQ(layouts, Client::Kernel::NpcWindowLayouts{});
+    }
+
+    void ExpectTheOriginalsInBoth()
+    {
+        for (const auto& [talk, layer] : {std::pair{TalkDevilSquare, EventWindowLayer::DevilSquare},
+                                          std::pair{TalkBloodCastle, EventWindowLayer::BloodCastle}})
+        {
+            Talk(talk, 100);
+            Run("drawn");
+            ExpectTheOriginals(layer);
+            Escape();
+        }
+    }
+
+    // A click at the Right canvas's (x, y), and whether it sent an entry.
+    bool ClickSends(float x, float y)
+    {
+        std::string sent;
+        for (const std::string& line :
+             Play({.gesture = Gesture::Left, .canvas = Canvas::Right, .reference = {x, y}, .note = "click"}))
+            sent += line;
+        return sent.find("c1059") != std::string::npos;
+    }
+
+    // Whether the last frame drew a quad of `color` (red, green, blue) where a button at `box` is.
+    [[nodiscard]] bool ShowsAQuadAt(const Client::Ui::Rect& box, const glm::vec3& color) const
+    {
+        const auto right = Client::Render::ScreenLayout::For(m_target.Screen()).Transform(Canvas::Right);
+        const ButtonPlace place{static_cast<float>(box.x), static_cast<float>(box.y), static_cast<float>(box.width),
+                                static_cast<float>(box.height)};
+        return std::ranges::any_of(QuadsOf(m_target.frames.back(), m_target.Screen()), [&](const PlacedQuad& quad)
+                                   { return StandsAt(quad, place, right) && glm::vec3(quad.color) == color; });
+    }
+};
+
+TEST_F(EventZonesTest, TheRowZonesAreTheOriginalsAtEveryPixel)
+{
+    for (const Client::Core::PixelSize screen :
+         {Client::Core::PixelSize{1024, 768}, Client::Core::PixelSize{1920, 1080}, Client::Core::PixelSize{1600, 900}})
+    {
+        SCOPED_TRACE(std::format("{}x{}", screen.width, screen.height));
+        Resize(screen);
+        ExpectTheOriginalsInBoth();
+    }
+    const Client::Tests::ScopedInterfaceScale larger(150);
+    Resize({1920, 1080});
+    ExpectTheOriginalsInBoth();
+}
+
+// movida moves the sixth square 40 units lower and the window 20 to the left.
+class MovedEventZonesTest : public EventZonesTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+
+    void OpenTheSixthSquare()
+    {
+        Talk(TalkDevilSquare, 400);
+        Client::Tests::PutInventoryItem(MutableWorld(), 0, Invitation);
+    }
+};
+
+constexpr Client::Ui::Rect MovedSixthSquare{.x = 265, .y = 427, .width = 140, .height = 35};
+
+TEST_F(MovedEventZonesTest, AMovedRowMovesItsClick)
+{
+    OpenTheSixthSquare();
+    MoveTo(300.0f, 440.0f, Canvas::Right);
+    Run("drawn");
+    Run("lit");
+    EXPECT_EQ(Row(EventWindowLayer::DevilSquare, 5), MovedSixthSquare);
+    EXPECT_EQ(MutableWorld().GameUi().npcWindowX, 240);
+    EXPECT_EQ(MutableWorld().GameUi().npcLayouts.devilSquare.window, (Client::Kernel::LayoutBox{240, 0, 190, 433}));
+    // The art and its light: the button's quad at its new place, white with the mouse over it.
+    EXPECT_TRUE(ShowsAQuadAt(MovedSixthSquare, glm::vec3{1.0f}));
+    // The mouse over the window, left of where the original's began.
+    MoveTo(245.0f, 100.0f, Canvas::Right);
+    Run("over");
+    EXPECT_EQ(MutableWorld().GameUi().mouseOnUi, 1);
+    // The click: nothing where the original's button was, the entry where it is now.
+    EXPECT_FALSE(ClickSends(355.0f, 404.0f));
+    EXPECT_TRUE(ClickSends(300.0f, 450.0f));
+}
+
+TEST_F(MovedEventZonesTest, AJustOpenedWindowUsesTheOriginalsBoxes)
+{
+    OpenTheSixthSquare();
+    Run("drawn");
+    ASSERT_EQ(Row(EventWindowLayer::DevilSquare, 5), MovedSixthSquare);
+    Escape();
+    Resize({1600, 900});
+    OpenTheSixthSquare();
+    EXPECT_EQ(Row(EventWindowLayer::DevilSquare, 5), Original(EventWindowLayer::DevilSquare, 5));
+    Run("again");
+    EXPECT_EQ(Row(EventWindowLayer::DevilSquare, 5), MovedSixthSquare);
 }
 } // namespace
