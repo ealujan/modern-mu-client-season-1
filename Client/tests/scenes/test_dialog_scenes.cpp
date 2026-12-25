@@ -188,18 +188,22 @@ struct MovedQuad
 {
     Extent drawn;
     Extent recorded;
+    // The recorded one where it was recorded, at 1024 x 768: a text's width does not move with the canvas.
+    Extent original;
     bool text = false;
 };
 
 // The recording's quads moved to `screen` by `target`, from the 1024 x 768 canvas `recordedOn`, beside what the
-// documents drew: the color and the blend of each are the recorded ones, and the art's vertices and UVs too.
+// documents drew: the texture, the color and the blend of each are the recorded ones, and the art's UVs too.
 std::vector<MovedQuad> MoveTheQuads(const std::vector<Client::Tests::DrawnVertex>& drawn,
                                     const std::vector<Client::Tests::DrawnVertex>& recorded,
                                     Client::Core::PixelSize screen, const Client::Render::CanvasTransform& target,
                                     const Client::Render::CanvasTransform& recordedOn)
 {
     const glm::vec2 origin = target.ToReference({0.0f, 0.0f});
-    const glm::vec2 step = target.ToReference({1.0f, 1.0f}) - origin;
+    // Measured over many pixels: the difference of two neighbors keeps too few digits to place a quad to 0.01.
+    constexpr float Span = 1024.0f;
+    const glm::vec2 step = (target.ToReference({Span, Span}) - origin) / Span;
     const auto placeOf = [](const Client::Tests::DrawnVertex& vertex, int height)
     {
         return glm::vec2{std::bit_cast<float>(vertex.bits[0]),
@@ -213,14 +217,16 @@ std::vector<MovedQuad> MoveTheQuads(const std::vector<Client::Tests::DrawnVertex
         for (std::size_t at = from; at < from + QuadVertices; ++at)
         {
             SCOPED_TRACE(std::format("vertex {} {}", at, recorded[at].texture));
+            EXPECT_EQ(drawn[at].texture, recorded[at].texture);
             EXPECT_EQ(drawn[at].color, recorded[at].color);
             EXPECT_EQ(drawn[at].blend, recorded[at].blend);
             EXPECT_EQ(drawn[at].texture.starts_with("text "), quad.text);
             quad.drawn.Take(placeOf(drawn[at], screen.height));
-            quad.recorded.Take((recordedOn.ToReference(placeOf(recorded[at], 768)) - origin) / step);
+            const glm::vec2 original = placeOf(recorded[at], 768);
+            quad.original.Take(original);
+            quad.recorded.Take((recordedOn.ToReference(original) - origin) / step);
             if (!quad.text)
             {
-                EXPECT_EQ(drawn[at].texture, recorded[at].texture);
                 EXPECT_EQ(drawn[at].bits[2], recorded[at].bits[2]);
                 EXPECT_EQ(drawn[at].bits[3], recorded[at].bits[3]);
             }
@@ -229,10 +235,11 @@ std::vector<MovedQuad> MoveTheQuads(const std::vector<Client::Tests::DrawnVertex
     return quads;
 }
 
-// The art and the flat quads lie exactly where the recorded ones move to. What follows the letters, which are drawn at
-// another size, does not: a text's left or center, and its top, are within 1.5 pixels (a centered text starts half a
-// whole measured width before its middle), and so are the left and the top of the box under a typed text, which is as
-// wide as its letters. A text wider than a letter box comes in tiles, side by side, and is placed as one line.
+// The art and the flat quads lie exactly where the recorded ones move to. What follows the letters, which keep their
+// pixels while the canvas grows, does not: a text is as wide as it was recorded, and its left or center, and its top,
+// are within 1.5 pixels of where it moves to (a centered text starts half a whole measured width before its middle).
+// So are the left, the top and the bottom of the box under a typed text, whose right edge is the text's. A text wider
+// than a letter box comes in tiles, side by side, and is placed as one line.
 void ExpectTheSamePlaces(const std::vector<MovedQuad>& quads)
 {
     constexpr float Exact = 0.01f;
@@ -253,6 +260,7 @@ void ExpectTheSamePlaces(const std::vector<MovedQuad>& quads)
             ++at;
             quad.drawn.Take(quads[at].drawn.high);
             quad.recorded.Take(quads[at].recorded.high);
+            quad.original.Take(quads[at].original.high);
         }
         const float left = std::abs(quad.drawn.low.x - quad.recorded.low.x);
         const float top = std::abs(quad.drawn.low.y - quad.recorded.low.y);
@@ -262,15 +270,14 @@ void ExpectTheSamePlaces(const std::vector<MovedQuad>& quads)
                 std::abs(quad.drawn.low.x + quad.drawn.high.x - quad.recorded.low.x - quad.recorded.high.x) / 2.0f;
             EXPECT_LE(std::min(left, center), Letters) << "left " << left << ", center " << center;
             EXPECT_LE(top, Letters);
+            EXPECT_NEAR(quad.drawn.high.x - quad.drawn.low.x, quad.original.high.x - quad.original.low.x, Exact);
             continue;
         }
         EXPECT_LE(left, underAText ? Letters : Exact);
         EXPECT_LE(top, underAText ? Letters : Exact);
-        if (!underAText)
-        {
-            EXPECT_NEAR(quad.drawn.high.x, quad.recorded.high.x, Exact);
-            EXPECT_NEAR(quad.drawn.high.y, quad.recorded.high.y, Exact);
-        }
+        // The box under a typed text ends where its text does, and is as high as the field, not as the letters.
+        EXPECT_NEAR(quad.drawn.high.x, underAText ? quads[at + 1].drawn.high.x : quad.recorded.high.x, Exact);
+        EXPECT_NEAR(quad.drawn.high.y, quad.recorded.high.y, underAText ? Letters : Exact);
     }
 }
 
@@ -380,7 +387,12 @@ TEST_F(DialogScenesTest, TheDialogsFollowTheInterfaceSize)
         {"party-invitation", Client::Render::Canvas::Hud},
         {"money-mark-1-typed", Client::Render::Canvas::Hud},
         {"move", Client::Render::Canvas::Left}};
-    for (const int percent : {100, 150})
+    // Two sizes that the screen's fit caps alike would be one picture, drawn twice.
+    constexpr std::array<int, 2> Percents{75, 100};
+    for (const Client::Render::Canvas canvas : {Client::Render::Canvas::Hud, Client::Render::Canvas::Left})
+        ASSERT_NE(Client::Render::ScreenLayout::For(Hd900, Percents[0]).Transform(canvas),
+                  Client::Render::ScreenLayout::For(Hd900, Percents[1]).Transform(canvas));
+    for (const int percent : Percents)
     {
         // The canvases the recording was made on, before any interface size.
         const auto recordedOn = Client::Render::ScreenLayout::For(Xga);
