@@ -1,5 +1,6 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
@@ -24,6 +25,11 @@ Client::Hud::InventoryPorts SomePorts()
     return Client::Hud::InventoryPorts{.place = [](const Client::Hud::InventoryView&)
                                        { return std::optional<Client::Hud::InventoryPlace>{}; },
                                        .show = [](Client::Hud::InventoryLayer, const Client::Hud::InventoryView&) {}};
+}
+
+Client::Hud::GridNumbersPorts SomeNumberPorts()
+{
+    return Client::Hud::GridNumbersPorts{.show = [](const Client::Hud::GridNumbersView&) {}};
 }
 
 class GameSceneInventoryPortsTest : public ::testing::Test
@@ -66,5 +72,23 @@ TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsThePorts)
     }
     EXPECT_FALSE(m_world.States().inventoryPorts.place);
     EXPECT_FALSE(m_world.States().inventoryPorts.show);
+}
+
+// The grids' numbers have a port of their own, with a window of its own behind it.
+TEST_F(GameSceneInventoryPortsTest, LeavingTheSceneClearsTheGridNumbersPorts)
+{
+    Client::Scenes::GameScene scene(Context(), nullptr);
+    m_world.States().gridNumbersPorts = SomeNumberPorts();
+    scene.Leave();
+    EXPECT_FALSE(m_world.States().gridNumbersPorts.show);
+}
+
+TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsTheGridNumbersPorts)
+{
+    {
+        Client::Scenes::GameScene scene(Context(), nullptr);
+        m_world.States().gridNumbersPorts = SomeNumberPorts();
+    }
+    EXPECT_FALSE(m_world.States().gridNumbersPorts.show);
 }
 } // namespace
