@@ -180,7 +180,8 @@ struct DialogDocuments
     return states;
 }
 
-// Those whose fill goes to the end: the mix titles it stops at are shown as far as they get.
+// Those whose fill goes to the end. The mix titles it stops at are not shown (the fill stops and the game ends): their
+// four cases in quads.txt are the original's record, without a reader.
 [[nodiscard]] inline std::vector<const DialogState*> BoxAndQuestionDocumentStates(const Tables::GameData& data)
 {
     std::vector<const DialogState*> states = BoxAndQuestionStates(data);

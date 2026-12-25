@@ -151,8 +151,9 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `dialogo-caja.rml` and `dialogo-pregunta.rml`, over the same model, with the frame in the template `s1-marco-caja`.
   `test_dialog_pixels` proves them: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
   1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex (`test_season1_dialogs`). The two mix
-  titles the fill stops at are shown as far as they get. The dialog's 3D item stands in the zone
-  `objeto` under the same rule as the buttons (`test_dialog_zones`).
+  titles the fill stops at are not shown: the fill stops and the game ends. Their four recorded cases
+  (`mix-title-0x98-kind-28-cape-2` and `-cape-5` at both sizes) are the original's record, without a reader. The
+  dialog's 3D item stands in the zone `objeto` under the same rule as the buttons (`test_dialog_zones`).
 - **Step 6, the boxes' and the questions' clicks (dialogs Task 8).** Their buttons, arrows and answers are zones of the
   two documents, the game's own box until the first draw after each opening. season1's zones are the original's boxes,
   the openers' rectangles included, for every recorded state (`test_dialog_zones`); a skin that moves a button moves its
