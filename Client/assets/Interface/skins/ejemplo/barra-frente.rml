@@ -10,7 +10,7 @@
 <img id="fase" data-if="experienceShown" src="fase.png"/>
 <div class="texto" id="fase-numero" data-if="experienceShown">{{experiencePhase}}</div>
 <!-- Life (green with poison), mana and AG: the fill, up to its value, the bright edge on its end and, over both, the
-     frame. A value or a maximum of 0 draws neither. The frame's ring covers the first 12 dp of life and mana (the gems,
+     frame. A value or a maximum of 0 draws neither. The frame's ring covers up to 12 dp of life and mana (the gems,
      4 of the AG), so a fill starts past them: what is left, however little, is seen. -->
 <img class="relleno vida" data-if="!poisoned" src="relleno-vida.png"
      data-style-width="(lifeMaximum > 0 && lifeValue > 0 ? 12 + lifeValue * 162 / lifeMaximum : 0) + 'dp'"/>

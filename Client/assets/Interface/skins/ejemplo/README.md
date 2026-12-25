@@ -33,9 +33,9 @@ partir de las pinturas, que no están en el repositorio. Las pinturas las hizo u
 
 Las barras de vida, maná y AG se arman de atrás para adelante con `barras-canal.png` y `ag-canal.png`, el relleno de
 cada una (`relleno-vida.png`, `relleno-veneno.png`, `relleno-mana.png`, `relleno-ag.png`), `filo.png` pegado a la
-punta del relleno y encima `barras-marco.png` y `ag-marco.png`. El aro tapa los primeros 12 `dp` del relleno de vida y
-maná, y las garras 4 del de AG: por eso con un valor mayor que 0 el relleno ya cubre ese tramo y el valor reparte el
-resto (`barra-frente.rml`), así se ve aunque quede muy poco. Para cambiar una pieza, reemplazá su PNG a 4 píxeles por
+punta del relleno y encima `barras-marco.png` y `ag-marco.png`. El aro tapa hasta 12 `dp` del relleno de vida y maná,
+y las garras 4 del de AG: por eso con un valor mayor que 0 el relleno ya cubre ese tramo y el valor reparte el resto
+(`barra-frente.rml`), así se ve aunque quede muy poco. Para cambiar una pieza, reemplazá su PNG a 4 píxeles por
 `dp` (las columnas de un relleno son todas iguales, porque se estira hasta el valor). La sombra que el riel de arriba
 echa sobre un relleno va pintada en sus filas (y en las de `filo.png`): un relleno tuyo la trae puesta. Con el mouse
 encima, una línea de `barra.rcss` rodea el relleno, y `barras-adornos.png` y `ag-adornos.png` (el aro y las garras,

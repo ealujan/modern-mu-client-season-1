@@ -8,7 +8,8 @@ open button. So after a change of a frame or of an icon, run it with the skin fo
 
 With a folder of unshaded relleno-*.png and filo.png (4 pixels a dp, 9.5 dp tall), also those: it bakes into their rows
 the shadow that the mockup's trough casts over a fill (CSS inset 0 1.5px 2px rgba(0,0,0,.7)), places the rows as the
-approved picture had them and makes every column of a fill equal. The unshaded pieces are not in the repository. The same input gives the same bytes.
+approved picture had them and makes every column of a fill equal. The unshaded pieces are not in the repository. The same
+input gives the same bytes.
 """
 
 import sys
@@ -23,7 +24,9 @@ SCALE = 4
 DOWN, DEVIATION, BLACK = 1.5, 1.0, 0.7
 # How each picture sat in the approved one, fitted to it row by row at 1920 x 1080: how much of its height, how far down
 # (dp) and how far down the trough's shadow. The mockup squeezed life and mana into a shorter box and put each gauge on
-# whole pixels of its own.
+# whole pixels of its own. A positive second or third value moves down. Fitted against the approved mockup's picture of
+# the bar (not in the repository) at columns 60-95 dp (life, mana) and 380-410 dp (AG): every row inside the troughs within
+# 6 levels of 255.
 PLACED = {
     "relleno-vida": (0.95, 0.5, 0.5),
     "relleno-veneno": (0.95, 0.5, 0.5),
@@ -38,7 +41,7 @@ ORNAMENTS = {
 }
 ICONS = ["grupo", "personaje", "inventario", "comandos"]
 # A lit icon: this far from its own colour to the pale gold.
-LIT_GOLD, LIT_MIX = (255, 240, 184), 0.5
+LIT_GOLD, LIT_MIX = (255, 240, 184), 0.75
 
 
 def below(y):
