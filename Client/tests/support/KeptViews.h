@@ -14,15 +14,12 @@
 // The tooltips' port of a test without documents, and what the boxes it takes hold (tooltips Task 9).
 namespace Client::Tests
 {
-// Keeps each view and takes it, so that nothing is drawn. Given to a HUD's context as `&ports`.
+// Keeps each view, so that nothing is drawn. Given to a HUD's context as `&ports`.
 struct KeptViews
 {
     std::vector<Ui::TooltipView> views{};
     Ui::TooltipPorts ports{.show = [this](const Ui::TooltipView& view, const Render::CanvasTransform&)
-                           {
-                               views.push_back(view);
-                               return true;
-                           }};
+                           { views.push_back(view); }};
 };
 
 // A line of a view, with its letters' font.

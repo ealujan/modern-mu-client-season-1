@@ -520,7 +520,6 @@ BeforeTheBox ReadBeforeTheBox(std::string_view name, Client::Core::PixelSize scr
                                  {
                                      result.in = Client::Tests::HandOffOf(scene.sprites);
                                      ++shown;
-                                     return true;
                                  }};
     scene.context.tooltips = &ports;
     const Ui::HudCanvasScope scope(scene.context, scene.canvas);
@@ -668,7 +667,6 @@ TakenBoxes BoxesOf(std::string_view name, Canvas canvas)
                                                             .canvas = on.canvas,
                                                             .ratioX = Client::Render::RatioX(scene.sprites.Screen()),
                                                             .byte9304 = scene.world.ItemSets().byte9304});
-                                     return true;
                                  }};
     scene.context.tooltips = &ports;
     {
@@ -837,7 +835,7 @@ TEST(SkillTooltipDocumentsTest, TheStatusHelpStaysOnLeftTop)
     host.ports.show = [&canvases, show](const Ui::TooltipView& view, const Client::Render::CanvasTransform& on)
     {
         canvases.push_back(on.canvas);
-        return show(view, on);
+        show(view, on);
     };
     static_cast<void>(DrawnWithTheDocuments(host, StateNamed("estado-cc"), Screen));
     EXPECT_EQ(canvases, std::vector<Canvas>{Canvas::LeftTop});

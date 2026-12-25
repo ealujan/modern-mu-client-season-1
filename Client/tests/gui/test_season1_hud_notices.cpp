@@ -119,7 +119,6 @@ protected:
             tooltips.Draw(view.source, on, list);
             // The last frame's box, as the batch holds the last frame.
             box = Tests::TooltipVertices(list, notices.documents.store);
-            return true;
         };
     }
 

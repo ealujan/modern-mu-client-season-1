@@ -82,7 +82,7 @@ struct TooltipView
 
 struct TooltipPorts
 {
-    // The view's document shown and drawn now on `canvas`; false if it has none open.
-    std::function<bool(const TooltipView& view, const Render::CanvasTransform& canvas)> show;
+    // The view's document shown and drawn now on `canvas`.
+    std::function<void(const TooltipView& view, const Render::CanvasTransform& canvas)> show;
 };
 } // namespace Client::Ui

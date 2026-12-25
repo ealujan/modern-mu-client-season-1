@@ -174,7 +174,7 @@ Ui::TooltipView ViewAt(std::int32_t left, std::int32_t top)
 std::vector<DrawnVertex> Alone(const Ui::TooltipView& view, Render::Canvas canvas, Core::PixelSize screen)
 {
     TooltipHost host(screen);
-    EXPECT_TRUE(host.ports.show(view, Render::ScreenLayout::For(screen).Transform(canvas)));
+    host.ports.show(view, Render::ScreenLayout::For(screen).Transform(canvas));
     return host.drawn;
 }
 
@@ -224,7 +224,7 @@ TEST(Season1TooltipsTest, TheSameDocumentServesTwoTooltipsInAFrame)
     TooltipHost host(Wide);
     ASSERT_NE(host.windows, nullptr);
     for (const auto& [view, canvas] : boxes)
-        ASSERT_TRUE(host.ports.show(view, Render::ScreenLayout::For(Wide).Transform(canvas)));
+        host.ports.show(view, Render::ScreenLayout::For(Wide).Transform(canvas));
     Tests::ExpectTheSameVertices(host.drawn, apart);
 }
 
@@ -239,7 +239,7 @@ TEST(Season1TooltipsTest, ATooltipTakesNoMouse)
     {
         Ui::TooltipView view = ViewAt(10, 10);
         view.source = source;
-        ASSERT_TRUE(host.ports.show(view, hud));
+        host.ports.show(view, hud);
     }
     // Every point of a grid over the box and around it, 5 units apart: ToReference backwards.
     const glm::vec2 origin = hud.ToReference({0.0f, 0.0f});

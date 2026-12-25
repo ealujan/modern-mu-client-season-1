@@ -24,7 +24,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -239,16 +238,15 @@ TEST(TooltipBoxTest, EveryByteComesBackInTheDrawing)
     EXPECT_EQ(Client::Tests::DecodedGuiTexts(documents.list, documents.store), bytes);
 }
 
-// The port gets the box with its canvas. Whether it takes it or there is none, nothing is drawn into the batch, which
+// The port gets the box with its canvas. With a port or without one, nothing is drawn into the batch, which
 // is left as the recorded box left it.
 TEST(TooltipBoxTest, ThePortTakesTheBox)
 {
     const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("box-quads.txt"));
     const RecordedCase& box = Client::Tests::CaseOf(recorded, "centro", {1920, 1080});
-    for (const std::optional<bool> takes :
-         {std::optional<bool>(true), std::optional<bool>(false), std::optional<bool>()})
+    for (const bool ported : {true, false})
     {
-        SCOPED_TRACE(takes.has_value() ? (*takes ? "takes" : "refuses") : "no port");
+        SCOPED_TRACE(ported ? "a port" : "no port");
         TooltipScene scene({1920, 1080});
         Client::Tests::PutLines(scene, Client::Tests::PlainLines());
         std::vector<Ui::TooltipView> shown;
@@ -258,15 +256,14 @@ TEST(TooltipBoxTest, ThePortTakesTheBox)
             {
                 shown.push_back(view);
                 canvases.push_back(canvas);
-                return *takes;
             }};
-        if (takes.has_value())
+        if (ported)
             scene.context.tooltips = &ports;
         const Ui::HudCanvasScope right(scene.context, Client::Render::Canvas::Right);
         Client::Tests::Tint(scene);
         Client::Tests::TheBox(scene);
-        ASSERT_EQ(shown.size(), takes.has_value() ? 1u : 0u);
-        if (takes.has_value())
+        ASSERT_EQ(shown.size(), ported ? 1u : 0u);
+        if (ported)
         {
             EXPECT_EQ(canvases[0], scene.sprites.ActiveCanvas());
             EXPECT_EQ(shown[0].lines.size(), 4u);
@@ -302,21 +299,22 @@ protected:
         return view;
     }
 
-    [[nodiscard]] bool Show(const Ui::TooltipView& view) const
+    void Show(const Ui::TooltipView& view) const
     {
         const auto on = Client::Render::ScreenLayout::For(Screen()).Transform(Client::Render::Canvas::Hud);
-        return m_scene->TooltipPort().show(view, on);
+        m_scene->TooltipPort().show(view, on);
     }
 };
 
-// The port is there from Enter to Leave. Outside a frame's draw it takes no box.
+// The port is there from Enter to Leave. Outside a frame's draw it draws no box.
 TEST_F(TooltipSceneTest, TheSceneOpensAndClosesTheTooltips)
 {
     const Ui::TooltipPorts& port = m_scene->TooltipPort();
     ASSERT_TRUE(static_cast<bool>(port.show));
     // After a frame's draw too: the frame's canvas is dropped with it.
     Run("drawn");
-    EXPECT_FALSE(Show(ViewOfRows(10, {"una"})));
+    // The frame target fails the test on a flush outside a frame.
+    Show(ViewOfRows(10, {"una"}));
     m_scene->Leave();
     EXPECT_FALSE(static_cast<bool>(m_scene->TooltipPort().show));
     // Left already: TearDown leaves only a scene it is given.
@@ -335,8 +333,8 @@ TEST_F(TooltipSceneTest, TwoBoxesOfOneDocumentAreBothDrawnInAFrame)
         record(list);
         if (std::exchange(pending, false))
         {
-            EXPECT_TRUE(Show(first));
-            EXPECT_TRUE(Show(second));
+            Show(first);
+            Show(second);
         }
     };
     m_guiPoints.clear();
