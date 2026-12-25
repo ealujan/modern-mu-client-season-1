@@ -150,10 +150,16 @@ TEST(ShopLayoutsTest, TheFamilysArtIsSampledAsTheGames)
 
     for (const std::string_view name : Nearest)
     {
-        const std::string path = std::format("Interface/{}", name);
-        const Sampling sampling = Client::Assets::SamplingOfArt(path).value_or(Sampling{Filter::Nearest, Wrap::Clamp});
-        EXPECT_EQ(sampling.filter, Filter::Nearest) << name;
-        EXPECT_EQ(sampling.wrap, Wrap::Clamp) << name;
+        const std::optional<Sampling> sampling = Client::Assets::SamplingOfArt(std::format("Interface/{}", name));
+        // The terrain uploads accept_box01.jpg (slot 0x122): it is in no set, and the default is the same.
+        if (name == "accept_box01.jpg")
+        {
+            EXPECT_FALSE(sampling.has_value()) << name;
+            continue;
+        }
+        ASSERT_TRUE(sampling.has_value()) << name;
+        EXPECT_EQ(sampling->filter, Filter::Nearest) << name;
+        EXPECT_EQ(sampling->wrap, Wrap::Clamp) << name;
     }
     const std::optional<Sampling> arrow = Client::Assets::SamplingOfArt("Interface/CursorSitDown.tga");
     ASSERT_TRUE(arrow.has_value());
