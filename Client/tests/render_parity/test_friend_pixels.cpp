@@ -62,7 +62,7 @@ struct PixelsCase
 
 std::filesystem::path PortedData()
 {
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "friends" / "quads.txt";
+    return RecordedDataDir() / "friends" / "quads.txt";
 }
 
 Render::Color ColorOf(const std::array<std::uint32_t, 4>& bits)

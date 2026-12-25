@@ -82,7 +82,7 @@ protected:
     static std::optional<Script> SceneScript(std::string_view scene)
     {
         auto script =
-            ReadScript(std::filesystem::path(MU_CHARACTERIZATION_DIR) / "scenes" / std::format("{}.tsv", scene));
+            ReadScript(RepoDir() / "Client" / "tests" / "characterization" / "scenes" / std::format("{}.tsv", scene));
         EXPECT_TRUE(script.HasValue()) << script.Error();
         if (!script.HasValue())
         {
