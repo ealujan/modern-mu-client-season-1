@@ -36,6 +36,8 @@ otra-tienda-llena 1024x768 rand=0a12a151 text=ffffffff background=80000000 font=
 otra-tienda-llena 1920x1080 rand=0a12a151 text=ffffffff background=80000000 font=0 measure=0x0 npc=0,0 trade=0,0 shop=260,0 inventory=450,0 mouse=0,0,0,0 price=0 texts=- counts=[465,200]
 otra-tienda-vacia 1024x768 rand=0a12a151 text=ffffffff background=80000000 font=0 measure=0x0 npc=0,0 trade=0,0 shop=260,0 inventory=450,0 mouse=0,0,0,0 price=0 texts=- counts=[465,200]
 otra-tienda-vacia 1920x1080 rand=0a12a151 text=ffffffff background=80000000 font=0 measure=0x0 npc=0,0 trade=0,0 shop=260,0 inventory=450,0 mouse=0,0,0,0 price=0 texts=- counts=[465,200]
+tienda-sin-inventario 1024x768 rand=b8bb3ed0 text=ffffffff background=80000000 font=0 measure=0x0 npc=260,0 trade=0,0 shop=0,0 inventory=450,0 mouse=0,0,0,0 price=0 texts=- counts=-
+tienda-sin-inventario 1920x1080 rand=b8bb3ed0 text=ffffffff background=80000000 font=0 measure=0x0 npc=260,0 trade=0,0 shop=0,0 inventory=450,0 mouse=0,0,0,0 price=0 texts=- counts=-
 tienda-junto-al-inventario 1024x768 rand=0a12a151 text=ffffffff background=80000000 font=0 measure=0x0 npc=260,0 trade=0,0 shop=0,0 inventory=450,0 mouse=0,0,0,0 price=0 texts=- counts=[465,200 0.0=7 1.1=20b]
 tienda-junto-al-inventario 1920x1080 rand=0a12a151 text=ffffffff background=80000000 font=0 measure=0x0 npc=260,0 trade=0,0 shop=0,0 inventory=450,0 mouse=0,0,0,0 price=0 texts=- counts=[465,200 0.0=7 1.1=20b]
 comercio-las-dos 1024x768 rand=0a12a151 text=ffffffff background=80000000 font=0 measure=0x0 npc=0,0 trade=260,0 shop=0,0 inventory=450,0 mouse=0,0,0,0 price=0 texts=- counts=[465,200]

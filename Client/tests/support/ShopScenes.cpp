@@ -1,6 +1,7 @@
 #include "support/ShopScenes.h"
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Hud/GameInventoryHud.h"
 #include "Hud/InventoryView.h"
 #include "Items/InventoryMoves.h"
@@ -371,6 +372,20 @@ PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state)
     return drawing;
 }
 
+BatchHandOff TheGridsNumbersLeave(Kernel::WorldState& world, const Tables::GameData& tables, Core::PixelSize screen)
+{
+    ShopScene scratch(tables, screen);
+    Ui::PanelRegistry panels(world, scratch.random);
+    Ui::GameHudContext context = HudContextOf(world, scratch.random, scratch.sound, scratch.sprites, scratch.noted);
+    context.texts = &*tables.text;
+    context.items = &tables.items->table;
+    context.skills = &*tables.skills;
+    const Ui::HudCanvasScope right(context, Render::Canvas::Right);
+    const auto drawn = Hud::DrawTheGridNumbers(context, panels, nullptr);
+    EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+    return HandOffOf(scratch.sprites);
+}
+
 std::vector<std::string> ItemsOfTheGrids(ShopScene& scene, const PieceState& state)
 {
     state.setUp(scene);
@@ -415,6 +430,14 @@ std::vector<PieceState> GridStates()
             std::format("{}-vacia", place.name), [grid](ShopScene& scene) { TheGridsWindow(scene, grid); },
             TwinOfTheEmptyGrid(grid)));
     }
+    // The numbers' first check asks for the inventory before any other window: with it closed, one rand() less.
+    states.push_back(GridState("tienda-sin-inventario",
+                               [](ShopScene& scene)
+                               {
+                                   TheGridsWindow(scene, ShopGrid::Shop);
+                                   FillTheGrid(scene, ShopGrid::Shop);
+                                   scene.world.Panels().inventory = 0;
+                               }));
     AddTheMixedStates(states);
     return states;
 }
@@ -484,6 +507,46 @@ void ShopGuiScene::OpenByPacket(ShopPiece piece)
     ASSERT_FALSE(m_pollFailure.has_value()) << *m_pollFailure;
 }
 
+void ShopGuiScene::OpenTheGrid(ShopGrid grid)
+{
+    switch (grid)
+    {
+    case ShopGrid::Shop:
+        OpenByPacket(ShopPiece::Shop);
+        break;
+    case ShopGrid::Vault:
+        OpenByPacket(ShopPiece::Vault);
+        break;
+    case ShopGrid::TradeOwn:
+    case ShopGrid::TradeOther:
+        OpenByPacket(ShopPiece::Trade);
+        break;
+    case ShopGrid::ChaosBox:
+        OpenByPacket(ShopPiece::ChaosBox);
+        break;
+    case ShopGrid::TrainerBox:
+        // The trainer's box and the craft list open with the inventory, whose step walks their grids.
+        OpenByPacket(ShopPiece::Trainer);
+        OpenTheGridsWindow(*m_world, grid);
+        m_world->Panels().inventory = 1;
+        break;
+    case ShopGrid::CastleCraft:
+        Receive(Bytes({0xc1, 0x08, 0x30, 12, 0, 0, 0, 0}));
+        OpenTheGridsWindow(*m_world, grid);
+        m_world->Panels().inventory = 1;
+        // The corner the list's button leaves (0x104, 0).
+        m_world->GameUi().npcWindowX = WindowCornerX;
+        break;
+    case ShopGrid::OwnShop:
+        OpenTheGridsWindow(*m_world, grid);
+        m_world->Panels().inventory = 1;
+        break;
+    case ShopGrid::OtherShop:
+        OpenByPacket(ShopPiece::PersonalShop);
+        break;
+    }
+}
+
 std::string ShopProbe(const GuiScene& scene)
 {
     const Kernel::WorldState& world = scene.World();
@@ -496,7 +559,7 @@ std::string ShopProbe(const GuiScene& scene)
     std::string line = std::format(
         "panels={:x} corners={},{}/{},{}/{},{} onUi={} click={} held={} cursor={}:{:04x}@{} help={},{} hovered={} "
         "lock={} repair={},{} trade={},{},{},{} dialog={} warning={} price={} mix={} trainer={} keypad={} typed={} "
-        "agreed={} hover={}/{}",
+        "agreed={} hover={}/{} under={} slot={}",
         scene.OpenPanels(), ui.npcWindowX, ui.npcWindowY, world.Hud().tradeX, world.Hud().tradeY,
         world.PersonalShop().windowX, world.PersonalShop().windowY, ui.mouseOnUi, mouse.pendingClick ? 1 : 0,
         mouse.leftHeld ? 1 : 0, world.Cursor().count, world.Cursor().count > 0 ? world.Cursor().item.id : 0,
@@ -504,7 +567,7 @@ std::string ShopProbe(const GuiScene& scene)
         world.States().npcWindows.buyLock, panels.repairMode, panels.repairCursor, trade.ownOk, trade.otherOk,
         trade.okWait, trade.changed, world.Dialogs().current, trade.warningKind, world.States().chaosMix.mixPrice,
         world.NpcGrids().chaosMixState, panels.delegated.trainer, ui.field78abb20, typedLength, panels.field78abb08,
-        static_cast<int>(ui.hoveredItem.place), ui.hoveredItem.index);
+        static_cast<int>(ui.hoveredItem.place), ui.hoveredItem.index, ui.hovered, world.Cursor().slot78a6758);
     return line + GridsText(world);
 }
 } // namespace Client::Tests

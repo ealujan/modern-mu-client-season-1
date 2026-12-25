@@ -216,6 +216,26 @@ case otra-tienda-vacia 1024x768
 after rand=9918aeb9 angles 00000000 00000000 00000000
 case otra-tienda-vacia 1920x1080
 after rand=9918aeb9 angles 00000000 00000000 00000000
+case tienda-sin-inventario 1024x768
+origin be82523b 3fa09307 c3480000
+origin bddf6863 3fa09307 c3480000
+origin 3d14f043 3fa09307 c3480000
+origin 3e3ed3d5 3fa251d8 c3480000
+origin 3e3ed3d5 3fa251d8 c3480000
+origin 3ea9e20c 3fa251d8 c3480000
+origin 3ea9e20c 3fa251d8 c3480000
+origin 3f46f8f9 3f640fe7 c3480000
+after rand=0a12a151 angles 43340000 43870000 41c80000
+case tienda-sin-inventario 1920x1080
+origin be82bc23 3fa01be1 c3480000
+origin bde11008 3fa01be1 c3480000
+origin 3d11a0f7 3fa01be1 c3480000
+origin 3e3ff717 3fa22d70 c3480000
+origin 3e3ff717 3fa22d70 c3480000
+origin 3eaa73ac 3fa22d70 c3480000
+origin 3eaa73ac 3fa22d70 c3480000
+origin 3f4695ae 3f638b82 c3480000
+after rand=0a12a151 angles 43340000 43870000 41c80000
 case tienda-junto-al-inventario 1024x768
 origin 3f9048c0 3e278e4b c3480000
 origin 3fa37bb9 3d02523b c3480000
