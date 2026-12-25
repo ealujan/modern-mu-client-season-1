@@ -142,8 +142,7 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `dialogs`, drawn where the ported drawing was. `test_dialog_pixels` proves it for every recorded state of the two
   groups: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080, for
   every recorded state; the texts vertex by vertex (`test_season1_dialogs`). It was shown failing on purpose (the OK
-  moved by one dp: both sizes fail, thousands of pixels a state), then restored. The ported drawing from the view stays
-  until the family's last task, for the scenes without a GUI host and the recorded quads' tests.
+  moved by one dp: both sizes fail, thousands of pixels a state), then restored.
   The clicks come from the documents too (Emanuel, 2026-12-15: a skin may move a dialog's button and the click follows
   it): each button's `mu-zone`s, the game's own box until the document's first draw after each opening, and season1's
   zones are the original's numbers at every size (`test_dialog_zones`). A skin that moves a button moves its light and
@@ -152,7 +151,7 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `dialogo-caja.rml` and `dialogo-pregunta.rml`, over the same model, with the frame in the template `s1-marco-caja`.
   `test_dialog_pixels` proves them: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
   1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex (`test_season1_dialogs`). The two mix
-  titles the fill stops at are still drawn by the game, as far as they get. The dialog's 3D item stands in the zone
+  titles the fill stops at are shown as far as they get. The dialog's 3D item stands in the zone
   `objeto` under the same rule as the buttons (`test_dialog_zones`).
 - **Step 6, the boxes' and the questions' clicks (dialogs Task 8).** Their buttons, arrows and answers are zones of the
   two documents, the game's own box until the first draw after each opening. season1's zones are the original's boxes,
@@ -174,6 +173,11 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   moves its light and its press (`test_dialog_zones`: `EveryPlaceOfThePanelsDialogAndMoveIsPressedWhereItsZoneIs` and
   `AMovedPanelsButtonAndMoveRowAreLitWhereTheirZonesAre`; in the game's scene, `test_dialog_scenes`, the skin
   `movida`).
+- **Step 6, the dialogs' ported drawing (dialogs Task 15).** It is deleted (`DialogViewDrawing`, the panels' dialog's
+  quads, the /move window's and the bundle list's): without their ports nothing of the family is drawn. Its tests stand
+  on the views, the documents' vertices and the scenes, and the recordings stay. The family's claim: the art pixel for
+  pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the
+  texts vertex by vertex. A skin moves a dialog's buttons and their clicks follow (Emanuel, 2026-12-15).
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's

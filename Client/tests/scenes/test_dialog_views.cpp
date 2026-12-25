@@ -567,7 +567,7 @@ TEST_F(DialogViewsTest, ABoxIsShownByItsDocumentAndNotDrawnByTheGame)
     EXPECT_TRUE(scene.tap.drawn.empty());
 }
 
-// With a port, `show` gets the view and the ported drawing stays out; with no dialog open it is still called, so a
+// `show` gets the view and nothing is drawn; with no dialog open it is still called, so a
 // document can hide.
 TEST_F(DialogViewsTest, ThePortShowsTheViewInPlaceOfTheDrawing)
 {

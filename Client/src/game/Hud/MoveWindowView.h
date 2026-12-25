@@ -50,7 +50,7 @@ struct MoveWindowView
     std::vector<MoveRow> rows;
 };
 
-// What shows the view in place of the ported drawing.
+// What shows the view.
 struct MovePorts
 {
     std::function<void(const MoveWindowView& view)> show; // at the overlays
