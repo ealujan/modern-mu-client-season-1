@@ -146,6 +146,9 @@ public:
     // The same, one case for each piece the frame flushed (the batch is flushed around the options panel and the create
     // window's 3D), named "<name>/<n>", each with the hand-off it left.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name);
+    // What the sprites' batch held at the last flush of the last frame: the batch that what is drawn after every
+    // document (the cursor) got. None if the frame flushed nothing.
+    [[nodiscard]] std::optional<BatchHandOff> HandOffAtTheLastSpriteFlush() const;
     // The cloth's rand() the last frame's step and draw took.
     [[nodiscard]] std::string LastRands() const;
 
@@ -195,6 +198,8 @@ public:
         m_guiSlots.clear();
     }
 
+    // The left button down or up as Main routes it, with no frame.
+    void SendTheLeftButton(bool down);
     // Moves the mouse to the middle of a pixel of `canvas`'s area, the way Main routes it: the host first.
     void MoveTo(Ui::Point areaPixel, Render::Canvas canvas = Render::Canvas::Scene);
 
