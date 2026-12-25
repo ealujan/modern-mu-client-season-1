@@ -1692,12 +1692,42 @@ Notes:
 | `title` | string |
 | `rows` | list of records (text, columns, kind) |
 | `story` | list of strings |
+| `type` | string |
+| `button` | string |
+| `buttonText` | string |
+| `texts` | list of strings |
+| `counts` | list of records (label, value) |
+| `serialTexts` | list of strings |
+| `fieldShown` | bool |
+| `fieldText` | string |
+| `fieldMasked` | bool |
+| `fieldMultiline` | bool |
+| `fieldFirstColumn` | int |
+| `fieldCaretRow` | int |
+| `fieldCaretColumn` | int |
+| `fieldSelectionStart` | int |
+| `fieldSelectionEnd` | int |
+| `fieldBlackUnder` | bool |
+| `fieldRowHeight` | int |
+| `fieldVisibleLines` | int |
+| `fieldMeasureFont` | string |
+| `fieldLineCount` | int |
+| `confirm` | string |
+| `confirmText` | string |
+| `result` | string |
+| `resultKind` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
 
 Zones:
 
 - `ventana`
 - `cuadro`
 - `puente`
+- `boton`
+- `confirmar`
+- `cerrar`
+- `objeto`
 
 Notes:
 
@@ -1705,3 +1735,8 @@ Notes:
 - A row's `columns` are the game's measure of its text, as `mu-text` reads them.
 - `ventana` is the window: where the game stands its corner and what it counts as the window's. `cuadro` (0 to 5)
   and `puente` (0 to 6) are the rows the game lights and clicks, Devil Square's and Blood Castle's.
+- The chips' `type` is `rena`, `piedra`, `serie`, `muto` or `fondo`; `button` is `normal`, `sin-fichas` or
+  `apretado`; `confirm` is `normal`, `encima` or `apretado`; `resultKind` is `claro` or `apagado`.
+- `texts` are the type's four, `counts` each count with its label, `field`... `mu-edit`'s attributes.
+- The chips' `ventana` is what the game counts as the window's; `boton` (the type's button), `confirmar`,
+  `cerrar` and `objeto` (0 and 1, where the 3D items stand, their size their own) are what it clicks and places.

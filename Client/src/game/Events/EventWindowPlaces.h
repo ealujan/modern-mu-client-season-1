@@ -105,6 +105,9 @@ inline constexpr std::array<float, 2> FifthCountTops{290.0f, 325.0f};
 inline constexpr std::int32_t CloseLeft = 0x19;
 inline constexpr std::int32_t CloseTop = 0x18b;
 inline constexpr std::int32_t CloseSize = 0x18;
+// 0x5f7131 and 0x5f7150: the two 3D items at (540, 298) and (540, 333).
+inline constexpr std::int32_t ItemLeft = 540;
+inline constexpr std::array<std::int32_t, 2> ItemTops{298, 333};
 // The longest serial number: the EDIT's limit and what the step reads of it.
 inline constexpr std::size_t SerialLimit = 0xc;
 // The Rena and the stone (14/21, level 0 and 1) that windows 1 and 2 count and register.

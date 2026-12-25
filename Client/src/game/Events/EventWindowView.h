@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Render/Text/FontSet.h"
 #include "Ui/BoxedText.h"
 #include "Ui/EditView.h"
 #include "Ui/HelpView.h"
@@ -46,11 +45,8 @@ struct EventChipView
     std::int32_t y = 0;
     // "rena", "piedra", "serie", "muto" or "fondo" (5).
     std::string type;
-    // Empty, and not `titled`, when the NPC table lacks 236.
+    // Empty when the NPC table lacks 236.
     std::string title;
-    bool titled = false;
-    // The font the DC holds when the window draws: the title's, window 4's button's and the serial entry's texts'.
-    Render::Text::FontKind titleFont = Render::Text::FontKind::Normal;
     // "normal", "sin-fichas" or "apretado".
     std::string button;
     std::string buttonText;
@@ -78,17 +74,20 @@ struct EventWindowViews
     const EventChipView* chips = nullptr;
 };
 
-// What the HUD asks of the event windows' documents.
+// What the HUD asks of the event windows' documents. Without them, the windows are not drawn.
 struct EventWindowPorts
 {
-    // True once a document shows the layer; false for a layer with no document, which the game then draws itself.
-    std::function<bool(EventWindowLayer layer, const EventWindowViews& views)> show;
+    // The layer's document shown and drawn with its view.
+    std::function<void(EventWindowLayer layer, const EventWindowViews& views)> show;
 };
 
-// Hands the views of `layer` to the ports. False without them or without a document for the layer.
+// Hands the views of `layer` to the ports. False without them.
 [[nodiscard]] inline bool ShowTheViews(const EventWindowPorts* ports, EventWindowLayer layer,
                                        const EventWindowViews& views)
 {
-    return ports != nullptr && ports->show && ports->show(layer, views);
+    if (ports == nullptr || !ports->show)
+        return false;
+    ports->show(layer, views);
+    return true;
 }
 } // namespace Client::Events

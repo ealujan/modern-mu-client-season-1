@@ -19,7 +19,7 @@
 #include <vector>
 
 // The event NPC windows and the chips' window (interface step 6, family 8): a game scene where each recorded state is
-// opened by the server's packets, their ported drawing on its own batch, and what a press on them can change
+// opened by the server's packets, their turn of stage 18 on a batch of its own, and what a press on them can change
 // (data/events/).
 namespace Client::Tests
 {
@@ -32,8 +32,8 @@ struct EventInputs
     float worldClock = 0.0f;
 };
 
-// The ported drawing of one state: the window's quads, the batch after it, what it leaves (with each text's bytes) and
-// the chips' 3D items.
+// One state's turn: the batch's quads and the batch after it, what it leaves (with each text's bytes) and the chips' 3D
+// items.
 struct EventDrawn
 {
     std::vector<DrawnVertex> vertices;
@@ -78,9 +78,8 @@ public:
     {
         return m_world->Panels().field78abb00 != 0 ? ChipsFrameIn : FrameIn;
     }
-    // The open window's turn on a batch of its own that starts as a frame's: the ported drawing of the chips' window,
-    // and `ports`' documents for an NPC's. Without ports an NPC window's texts are kept from its view, as a drawing
-    // keeps them.
+    // The open window's turn on a batch of its own that starts as a frame's, with `ports`' documents. Without ports the
+    // window's texts are kept from its view, as a drawing keeps them.
     [[nodiscard]] EventDrawn DrawThePiece(Core::PixelSize screen, const Events::EventWindowPorts* ports = nullptr);
 
     EventInputs inputs{};
@@ -111,6 +110,17 @@ struct EventNpcShown
 // Each recorded state of the NPC windows, on `screen`. The scene that opens them is gone on return, and its GuiHost
 // with it: RmlUi has one state per process.
 [[nodiscard]] std::vector<EventNpcShown> ShownNpcViews(Core::PixelSize screen);
+
+// What the HUD's turn hands the document in one recorded state of the chips' window.
+struct EventChipShown
+{
+    std::string state;
+    Events::EventChipView view;
+};
+
+// Each recorded state of the chips' window, as ShownNpcViews. What the EDIT holds goes with the view; its document
+// reads nothing else.
+[[nodiscard]] std::vector<EventChipShown> ShownChipViews(Core::PixelSize screen);
 
 // Both corners, the open panels, the chips' globals, the Devil Square levels, the serial result, the EDIT, the clicks,
 // the DC and the box.

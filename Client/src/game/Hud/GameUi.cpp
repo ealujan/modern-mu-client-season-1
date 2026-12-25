@@ -1771,7 +1771,7 @@ Core::Expected<void, std::string> StepThePanels(const Ui::GameUiContext& context
     // 0x5ee1ec: 0x5e6520, with 0x78abb00 other than 0.
     if (context.world.Panels().field78abb00 != 0)
     {
-        if (auto chips = Events::StepTheEventChipWindow(context, panels); !chips.HasValue())
+        if (auto chips = Events::StepTheEventChipWindow(context, states.events, panels); !chips.HasValue())
             return chips;
     }
     // 0x5e74f0

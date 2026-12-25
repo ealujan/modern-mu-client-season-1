@@ -1,11 +1,9 @@
 #include "Events/EventWindowFill.h"
-#include "Monsters/NpcNames.h"
 #include "Core/PixelSize.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
-#include "support/RecordingTextDrawer.h"
 #include "Ui/GameText.h"
 
 #include "Chat/GameChat.h"
@@ -240,7 +238,7 @@ protected:
         Set(frame);
         Client::Ui::PanelRegistry panels(MutableWorld(), frame.random);
         auto drawn = MutableWorld().Panels().field78abb00 != 0
-                         ? Client::Events::DrawTheEventChipWindow(frame.context, events, MutableWorld().States().tables)
+                         ? Client::Events::DrawTheEventChipWindow(frame.context, events)
                          : Client::Events::DrawTheEventNpcWindow(frame.context, events, panels);
         events.windowPorts = nullptr;
         return drawn;
@@ -266,28 +264,6 @@ protected:
         const auto filled = Client::Events::FillTheChips(frame.context, MutableWorld().States().events, view);
         EXPECT_TRUE(filled.HasValue()) << filled.Error();
         return view;
-    }
-
-    // The chips' window drawn: each text of `expected` in its font and every other one in the normal one.
-    void ExpectTheFonts(const std::map<std::string, FontKind>& expected)
-    {
-        FillFrame frame(MutableWorld());
-        Client::Tests::RecordingTextDrawer drawn{frame.sprites};
-        Client::Ui::GameHudContext context =
-            Client::Tests::HudContextOf(MutableWorld(), frame.random, frame.sound, frame.sprites, drawn);
-        context.texts = &*m_data->text;
-        const auto done = Client::Events::DrawTheEventChipWindow(context, MutableWorld().States().events,
-                                                                 MutableWorld().States().tables);
-        ASSERT_TRUE(done.HasValue()) << done.Error();
-        std::size_t found = 0;
-        for (const Client::Tests::RecordedText& text : drawn.texts)
-        {
-            const auto other = expected.find(text.text);
-            const FontKind font = other == expected.end() ? FontKind::Normal : other->second;
-            found += other == expected.end() ? 0u : 1u;
-            EXPECT_EQ(text.style.font, font) << text.text;
-        }
-        EXPECT_GE(found, expected.size());
     }
 
     void ExpectTheMeasure(FontKind font, const std::string& bytes, std::uint32_t box)
@@ -518,7 +494,6 @@ TEST_F(EventWindowViewTest, ThePortsTakeTheViews)
                                  {
                                      const bool npc = views.npc != nullptr && views.chips == nullptr;
                                      shown.emplace_back(layer, npc);
-                                     return true;
                                  }};
     const std::array<std::pair<std::vector<std::byte>, EventWindowLayer>, 3> windows{
         {{Packets::NpcTalk(TalkDevilSquare), EventWindowLayer::DevilSquare},
@@ -536,18 +511,18 @@ TEST_F(EventWindowViewTest, ThePortsTakeTheViews)
     }
 }
 
-// Ports with nothing to take a view, or that have no document for it, leave the chips' window to its drawing.
-TEST_F(EventWindowViewTest, PortsThatTakeNothingLeaveTheChipsToTheirDrawing)
+// Without ports, or with ones that show nothing, the fill runs and nothing is drawn.
+TEST_F(EventWindowViewTest, WithoutPortsNothingIsDrawn)
 {
-    const std::array<EventWindowPorts, 2> ports{
-        {{}, {.show = [](EventWindowLayer, const EventWindowViews&) { return false; }}}};
-    for (const EventWindowPorts& none : ports)
+    const EventWindowPorts silent{};
+    for (const EventWindowPorts* none : {static_cast<const EventWindowPorts*>(nullptr), &silent})
     {
         Clear();
         Packet(Packets::ChipWindow(0, 0, {0xffff, 0xffff, 0xffff}));
         FillFrame frame(MutableWorld());
-        ASSERT_TRUE(Draw(frame, &none).HasValue());
-        EXPECT_FALSE(frame.sprites.Vertices().empty());
+        ASSERT_TRUE(Draw(frame, none).HasValue());
+        EXPECT_TRUE(frame.sprites.Vertices().empty());
+        EXPECT_EQ(MutableWorld().Hud().inventoryX, 0x1c2);
     }
 }
 
@@ -614,52 +589,6 @@ TEST_F(EventWindowViewTest, TheFieldShowsWhatIsTypedInIt)
         {
             EXPECT_EQ(view.field->selectionStart, start);
             EXPECT_EQ(view.field->selectionEnd, end);
-        }
-    }
-}
-
-struct WindowFonts
-{
-    std::uint8_t window;
-    FontKind title;
-    // By text, those not in the normal font.
-    std::map<std::string, FontKind> others;
-};
-
-TEST_F(EventWindowViewTest, EachTextOfTheChipsWindowsHasItsFont)
-{
-    const auto text = [this](std::size_t index) { return std::string(m_data->text->Text(index).value_or("?")); };
-    for (const FontKind entry : {FontKind::Normal, FontKind::Bold})
-    {
-        // The title, window 4's button and the serial entry's first three texts are in the font the DC held.
-        const std::array<WindowFonts, 5> windows{
-            {{1,
-              entry,
-              {{text(243), FontKind::Bold},
-               {text(245), FontKind::Bold},
-               {text(246), FontKind::Bold},
-               {"x1", FontKind::BigBold},
-               {"x0", FontKind::BigBold}}},
-             {2,
-              entry,
-              {{text(818), FontKind::Normal},
-               {text(819), FontKind::Bold},
-               {text(820), FontKind::Bold},
-               {"x0", FontKind::BigBold}}},
-             {3, entry, {{text(893), entry}, {text(916), entry}, {text(917), entry}, {text(894), FontKind::Bold}}},
-             {4, entry, {{text(903), entry}, {"x0", FontKind::BigBold}}},
-             {5, entry, {{"x0", FontKind::BigBold}}}}};
-        for (const WindowFonts& window : windows)
-        {
-            SCOPED_TRACE(std::format("window {} entered in {}", window.window, static_cast<int>(entry)));
-            OpenTheChips(window.window, window.window == 1 ? 1 : 0);
-            MutableWorld().Hud().dcFont = entry;
-            std::map<std::string, FontKind> expected = window.others;
-            const std::optional<std::string> title =
-                Client::Monsters::NpcNameOf(MutableWorld().States().tables.npcNames, 0xec);
-            ASSERT_TRUE(title.has_value());
-            expected.emplace(*title, window.title);
-            ExpectTheFonts(expected);
         }
     }
 }

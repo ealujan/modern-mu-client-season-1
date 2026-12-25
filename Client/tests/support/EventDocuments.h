@@ -18,8 +18,8 @@
 // the host's list, at the point of the frame where the HUD calls the port (events Task 4).
 namespace Client::Tests
 {
-// The art the documents draw: the NPC window's two backgrounds and the button.
-inline constexpr std::array<std::uint16_t, 3> EventArtSlots{0x104, 0x105, 0xf0};
+// The art the documents draw: the windows' two backgrounds, the button, the serial entry's frame and the close.
+inline constexpr std::array<std::uint16_t, 5> EventArtSlots{0x104, 0x105, 0xf0, 0x10f, 0x118};
 
 struct EventWindowsRig
 {
@@ -41,11 +41,8 @@ struct EventWindowsRig
         return Events::EventWindowPorts{
             .show = [this](Events::EventWindowLayer layer, const Events::EventWindowViews& views)
             {
-                if (layer == Events::EventWindowLayer::Chips)
-                    return false;
                 windows->Show(layer, views, Canvas());
                 windows->Draw(layer, Canvas(), documents.list);
-                return true;
             }};
     }
 

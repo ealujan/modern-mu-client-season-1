@@ -1,9 +1,9 @@
 /*
- * season1's event NPC windows (plaza-del-diablo.rml and castillo-de-sangre.rml, on the Right canvas): one dp is a
+ * season1's event windows (plaza-del-diablo.rml, castillo-de-sangre.rml and the chips' fichas.rml, on the Right canvas): one dp is a
  * reference unit, and every place and size is the ported drawing's own number, from the window's corner. The documents
  * take no input: the game keeps every press, and reads the places it lights and clicks from the zones (mu-zone):
  * `ventana` (the corner, width and height) and each row, `cuadro` (Devil Square, 0 to 5) or `puente` (Blood Castle, 0
- * to 6).
+ * to 6). The chips' window (fichas.rml) has `ventana`, `boton`, `confirmar`, `cerrar` and `objeto` (0 and 1).
  *
  * The kinds are words the model gives, each with its tint here: a row is `normal`, `encima` (the mouse is over it) or,
  * a bridge the hero's level does not open, `cerrada`.
@@ -15,7 +15,7 @@ body {
     pointer-events: none;
 }
 
-mu-img, mu-text, div {
+mu-img, mu-text, mu-edit, mu-help, div {
     position: absolute;
     display: block;
 }
@@ -53,3 +53,44 @@ mu-img, mu-text, div {
 .castillo [kind="normal"] { mu-tint: 0.7 0.7 0.9 1; }
 [kind="encima"] { mu-tint: 1 1 1 1; }
 [kind="cerrada"] { mu-tint: 0.4 0.4 0.5 1; }
+
+/* The chips' window, from the inventory's corner (450, 0). The counts, two boxes apart, stand at their own places. */
+.fichas #window { left: 450dp; }
+.fichas #title { left: 35dp; top: 12dp; }
+.serial { left: 91dp; }
+.serial[row="0"] { top: 210dp; }
+.serial[row="1"] { top: 235dp; }
+.serial[row="2"] { top: 245dp; }
+.serial[row="3"] { top: 225dp; }
+#serial-frame { left: 38dp; top: 260dp; width: 113dp; height: 18dp; }
+#serial-field { left: 45dp; top: 265dp; width: 150dp; height: 14dp; }
+#confirm, #muto-button, #chip-button { left: 35dp; width: 120dp; }
+#confirm { top: 290dp; }
+#muto-button { top: 220dp; }
+#chip-button { top: 231dp; }
+#confirm, #confirm .art, #chip-button, #chip-button .art { height: 22dp; }
+#muto-button, #muto-button .art { height: 24dp; }
+#confirm .art, #muto-button .art, #chip-button .art { width: 120dp; }
+#confirm .label, #muto-button .label, #chip-button .label { left: 60dp; top: 5dp; }
+#close { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+#close .art { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+#close-help { left: 25dp; top: 382dp; }
+.type-text { left: 95dp; }
+#result-shadow { left: 96dp; top: 331dp; mu-tint: 0 0 0 1; }
+#result { left: 95dp; top: 330dp; }
+.count { left: 0dp; top: 0dp; }
+.count-label { left: 35dp; }
+.count-value { left: 110dp; }
+.count[row="0"] .count-label { top: 290dp; }
+.count[row="1"] .count-label { top: 325dp; }
+.count[row="0"] .count-value { top: 300dp; }
+.count[row="1"] .count-value { top: 335dp; }
+.count[row="0"] .count-value[type="fondo"] { top: 290dp; }
+.count[row="1"] .count-value[type="fondo"] { top: 325dp; }
+.item { left: 90dp; width: 20dp; height: 20dp; }
+#item-0 { top: 298dp; }
+#item-1 { top: 333dp; }
+
+.fichas [kind="apretado"], .fichas [kind="sin-fichas"] { mu-tint: 0.4 0.4 0.4 1; }
+.fichas [kind="claro"] { mu-tint: 1 1 1 1; }
+.fichas [kind="apagado"] { mu-tint: 0.6 0.6 0.6 1; }

@@ -276,9 +276,8 @@ Result StepTheEventNpcWindow(const Ui::GameUiContext& context, const EventsState
     return StepTheBloodCastleWindow(context, events);
 }
 
-EventNpcPanels::EventNpcPanels(EventsState& events, const Tables::TablesState& tables,
-                               std::function<void(Protocol::Outgoing)> send)
-    : m_events(events), m_tables(tables), m_send(std::move(send))
+EventNpcPanels::EventNpcPanels(EventsState& events, std::function<void(Protocol::Outgoing)> send)
+    : m_events(events), m_send(std::move(send))
 {
 }
 
@@ -304,7 +303,7 @@ Core::Expected<void, std::string> EventNpcPanels::Draw(Ui::PanelId /*window*/, U
     // 0x5f75d0: 0x5f6550, with 0x78abb00 other than 0.
     if (context.world.Panels().field78abb00 == 0)
         return {};
-    return DrawTheEventChipWindow(context, m_events, m_tables);
+    return DrawTheEventChipWindow(context, m_events);
 }
 
 } // namespace Client::Events
