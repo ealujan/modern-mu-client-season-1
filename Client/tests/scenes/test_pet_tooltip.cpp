@@ -26,6 +26,7 @@
 #include "Audio/SoundId.h"
 #include "support/Bytes.h"
 #include "support/GameHudContexts.h"
+#include "support/KeptViews.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
@@ -196,6 +197,7 @@ protected:
         context.texts = &m_texts;
         context.items = &m_items;
         context.skills = &m_skills;
+        context.tooltips = &m_kept.ports;
         context.send = [this](Client::Protocol::Outgoing packet) { m_sent.push_back(std::move(packet)); };
         return context;
     }
@@ -214,7 +216,7 @@ protected:
     {
         if (auto first = Hover(item, y); !first.HasValue())
             return first;
-        m_text.texts.clear();
+        m_kept.views.clear();
         return Hover(item, y);
     }
 
@@ -254,6 +256,7 @@ protected:
     std::optional<Client::Audio::SoundId> m_sound;
     SpriteBatch m_sprites;
     Client::Tests::RecordingTextDrawer m_text;
+    Client::Tests::KeptViews m_kept;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(PetTooltipTexts());
     Client::Tables::ItemTable m_items = EmptyItems();
     Client::Tables::SkillTable m_skills = HorseSkills();
@@ -278,7 +281,7 @@ TEST_P(PetTooltipTest, TheFirstHoverAsksForThePetAndDrawsNothing)
     EXPECT_EQ(query.type, DarkHorse);
     EXPECT_EQ(query.scalar, 0x80u);
     EXPECT_TRUE(Lines().text[4].empty());
-    EXPECT_TRUE(m_text.texts.empty());
+    EXPECT_TRUE(m_kept.views.empty());
     EXPECT_EQ(m_random.State(), expected.State());
     // Without the 0x4221d0 or the 0x4225d0 of the drawing pass.
     EXPECT_EQ(m_world->PetStats()[Client::Kernel::DarkHorsePetStats].nextExperience, 0u);
@@ -298,7 +301,7 @@ TEST_P(PetTooltipTest, AnotherPlaceTypeOrScalarAsksAgain)
 
     ASSERT_EQ(m_sent.size(), 4u);
     EXPECT_TRUE(Client::Tests::SameBytes(SentBytes(3), Client::Tests::Bytes({0xc1, 0x06, 0xa9, 0x00, 0x00, 20})));
-    EXPECT_TRUE(m_text.texts.empty());
+    EXPECT_TRUE(m_kept.views.empty());
     EXPECT_EQ(m_world->PetTooltipQuery().type, DarkRaven);
 }
 
@@ -336,9 +339,11 @@ TEST_P(PetTooltipTest, TheSecondHoverDrawsTheHorse)
     EXPECT_EQ(m_world->OwnRecordDepth(), 0);
     EXPECT_EQ(m_world->SkillDepths()[HorseSkill], 0);
     // 0x423c0f..0x423c3d: 14 lines and 11 halves, (14 − 11) · 13 + 11 · 13 / 2 = 110 above y.
-    ASSERT_FALSE(m_text.texts.empty());
-    EXPECT_EQ(m_text.texts[0].text, "Corcel");
-    EXPECT_EQ(m_text.texts[0].y, BoxY - 110);
+    ASSERT_EQ(m_kept.views.size(), 1u);
+    ASSERT_FALSE(m_kept.views[0].lines.empty());
+    EXPECT_EQ(m_kept.views[0].lines[0].text, "Corcel");
+    EXPECT_EQ(m_kept.views[0].lines[0].top, BoxY - 110);
+    EXPECT_EQ(m_kept.views[0].top, BoxY - 110);
 }
 
 // With the required level met, the line in white and without what is missing; with no room above, the box goes at y.
@@ -357,8 +362,8 @@ TEST_P(PetTooltipTest, AHeroWithTheLevelGetsAWhiteLineAndTheBoxStaysAtYWithoutRo
     EXPECT_EQ(lines.text[7], "\n");
     EXPECT_EQ(lines.text[8], "Si: Senor");
     // 13 lines and 11 halves: 26 + 71 = 97, more than 50.
-    ASSERT_FALSE(m_text.texts.empty());
-    EXPECT_EQ(m_text.texts[0].y, 50);
+    ASSERT_EQ(m_kept.views.size(), 1u);
+    EXPECT_EQ(m_kept.views[0].top, 50);
 }
 
 // 0x423adc..0x423ae7: the horse without options does not enter the loop, and 0x4225d0 neither runs nor adds the 0x96.
@@ -421,8 +426,8 @@ TEST_P(PetTooltipTest, TheSecondHoverDrawsTheRaven)
     EXPECT_EQ(raven.optionCount, 1);
     EXPECT_EQ(m_random.State(), expected.State());
     // 12 lines and 11 halves: 13 + 71 = 84.
-    ASSERT_FALSE(m_text.texts.empty());
-    EXPECT_EQ(m_text.texts[0].y, BoxY - 84);
+    ASSERT_EQ(m_kept.views.size(), 1u);
+    EXPECT_EQ(m_kept.views[0].top, BoxY - 84);
 }
 
 // 0x423839..0x423887: the hero's leadership adds in 16 bits: 65500 + 100 is 64, and 151 are missing.

@@ -32,7 +32,9 @@
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
+#include "Ui/TooltipView.h"
 #include "support/GameHudContexts.h"
+#include "support/KeptViews.h"
 #include "support/ItemSetFiles.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -283,6 +285,7 @@ protected:
         context.setOptions = withSets ? &sets.options : nullptr;
         context.setTypes = withSets ? &sets.types : nullptr;
         context.mouse = mouse;
+        context.tooltips = &kept.ports;
         return context;
     }
 
@@ -336,18 +339,19 @@ protected:
         return from;
     }
 
-    // What the box drew, without the "\n".
+    // The box's lines, without the "\n".
     std::vector<std::string> DrawnTexts() const
     {
         std::vector<std::string> drawn;
-        for (const auto& recorded : text.texts)
-            drawn.push_back(recorded.text);
+        for (const Client::Tests::ViewText& line : Client::Tests::TextsOf(kept))
+            drawn.push_back(line.text);
         return drawn;
     }
 
     WorldState world;
     CrtRandom random;
     std::optional<Client::Audio::SoundId> sound;
+    Client::Tests::KeptViews kept;
     SpriteBatch sprites;
     Client::Tests::RecordingTextDrawer text{sprites};
     Client::Tables::TextTable texts = Texts();
@@ -839,11 +843,29 @@ TEST_F(ItemTooltipsTest, TheSaleWarningShowsTheCursorItemUnderTheMouse)
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(world.OwnRecordDepth(), 0);
 
-    text.texts.clear();
-    mouse = {.x = 285, .y = 174};
-    GameHudContext outside = Context();
-    ASSERT_TRUE(Client::Tooltips::DrawTheTooltips(outside).HasValue());
-    EXPECT_TRUE(text.texts.empty());
+    struct Edge
+    {
+        std::int32_t x = 0, y = 0;
+        bool shown = false;
+    };
+    // A unit inside and outside each edge of the dialog's item.
+    constexpr std::array<Edge, 8> Edges{{{244, 145, false},
+                                         {245, 145, true},
+                                         {284, 145, true},
+                                         {285, 145, false},
+                                         {265, 114, false},
+                                         {265, 115, true},
+                                         {265, 174, true},
+                                         {265, 175, false}}};
+    for (const Edge& edge : Edges)
+    {
+        SCOPED_TRACE(testing::Message() << edge.x << ", " << edge.y);
+        kept.views.clear();
+        mouse = {.x = edge.x, .y = edge.y};
+        GameHudContext at = Context();
+        ASSERT_TRUE(Client::Tooltips::DrawTheTooltips(at).HasValue());
+        EXPECT_EQ(kept.views.size(), edge.shown ? 1u : 0u);
+    }
 }
 
 TEST_F(ItemTooltipsTest, TheBoxGoesAboveTheItemOrBelowItWithoutRoom)
@@ -853,14 +875,20 @@ TEST_F(ItemTooltipsTest, TheBoxGoesAboveTheItemOrBelowItWithoutRoom)
 
     ASSERT_TRUE(Draw(item, 320, 300).HasValue());
     // 0x5b8043: (5 − 3) · 13 + 3 · 13 / 2 = 45 above y; the name goes half a line (6.5 · 1.1) lower.
-    ASSERT_FALSE(text.texts.empty());
-    EXPECT_EQ(text.texts[0].y, 300 - 45 + 7);
+    ASSERT_EQ(kept.views.size(), 1u);
+    EXPECT_EQ(kept.views[0].top, 300 - 45);
+    EXPECT_EQ(kept.views[0].anchor, (Client::Ui::TooltipAnchor{.x = 320, .top = 300, .bottom = 300 + 2 * 20}));
+    ASSERT_FALSE(kept.views[0].lines.empty());
+    EXPECT_EQ(kept.views[0].lines[0].top, 300 - 45 + 7);
 
-    text.texts.clear();
+    kept.views.clear();
     ASSERT_TRUE(Draw(item, 320, 20).HasValue());
     // No room above: below, at its Item.bmd height (2) times 20.
-    ASSERT_FALSE(text.texts.empty());
-    EXPECT_EQ(text.texts[0].y, 20 + 2 * 20 + 7);
+    ASSERT_EQ(kept.views.size(), 1u);
+    EXPECT_EQ(kept.views[0].top, 20 + 2 * 20);
+    EXPECT_EQ(kept.views[0].anchor, (Client::Ui::TooltipAnchor{.x = 320, .top = 20, .bottom = 20 + 2 * 20}));
+    ASSERT_FALSE(kept.views[0].lines.empty());
+    EXPECT_EQ(kept.views[0].lines[0].top, 20 + 2 * 20 + 7);
 }
 
 TEST_F(ItemTooltipsTest, TheBlueBoxReadsTheManaOfItsSkillAndCountsItsLineAsAHalf)
@@ -988,7 +1016,7 @@ TEST_F(ItemTooltipsTest, ThePetTooltipTakesOverAfterClearingTheLines)
     EXPECT_TRUE(Lines().text[4].empty());
     EXPECT_EQ(Lines().next, 0);
     EXPECT_EQ(world.PetTooltipQuery().type, Pet);
-    EXPECT_TRUE(text.texts.empty());
+    EXPECT_TRUE(kept.views.empty());
 }
 
 TEST_F(ItemTooltipsTest, TheEmptyItemDrawsNothing)
@@ -999,7 +1027,7 @@ TEST_F(ItemTooltipsTest, TheEmptyItemDrawsNothing)
 
     ASSERT_TRUE(Draw(item).HasValue());
     EXPECT_EQ(Lines().text[0], "viejo");
-    EXPECT_TRUE(text.texts.empty());
+    EXPECT_TRUE(kept.views.empty());
 }
 
 TEST_F(ItemTooltipsTest, ALineBeyondTheThirtiethCuts)
@@ -1225,9 +1253,10 @@ TEST_F(ItemTooltipsTest, TheRepairTooltipOfAFullWeaponHasNoPrice)
     EXPECT_EQ(world.Panels().repairMode, 1);
     EXPECT_EQ(random.State(), expected.State());
     // (3 · 13 + 4 · 13 / 2) · 480 / 480 = 65 above y, and the price half a line lower.
-    ASSERT_FALSE(text.texts.empty());
-    EXPECT_EQ(text.texts[0].text, "Reparar: 0");
-    EXPECT_EQ(text.texts[0].y, 300 - 65 + 7);
+    ASSERT_EQ(kept.views.size(), 1u);
+    ASSERT_FALSE(kept.views[0].lines.empty());
+    EXPECT_EQ(kept.views[0].lines[0].text, "Reparar: 0");
+    EXPECT_EQ(kept.views[0].lines[0].top, 300 - 65 + 7);
 }
 
 TEST_F(ItemTooltipsTest, TheRepairTooltipOfADamagedWeaponHasItsPrice)
@@ -1271,6 +1300,6 @@ TEST_F(ItemTooltipsTest, SomeItemsHaveNoRepairTooltip)
         ASSERT_TRUE(Repair(item).HasValue());
     }
     EXPECT_EQ(Lines().text[0], "viejo");
-    EXPECT_TRUE(text.texts.empty());
+    EXPECT_TRUE(kept.views.empty());
 }
 } // namespace

@@ -6,10 +6,6 @@
 #include "Tables/ItemSetTables.h"
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
-#include "Render/PackedColor.h"
 #include "Ui/GameHudContext.h"
 #include "Player/ItemSetState.h"
 #include "Tooltips/TooltipBox.h"
@@ -17,7 +13,9 @@
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
 #include "Audio/SoundId.h"
+#include "Ui/TooltipView.h"
 #include "support/GameHudContexts.h"
+#include "support/KeptViews.h"
 #include "support/ItemSetFiles.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -32,8 +30,6 @@
 #include <string_view>
 #include <vector>
 
-using Client::Render::PackedColor;
-
 // The tooltips (0x5f7bc0), their box (0x5af090), the set window (0x40e850) and a set's label (0x40eca0), CL8
 // milestone 5, with invented texts and sets and the fake text of RecordingTextDrawer (6 columns per letter, 13 high) at
 // 640 × 480, where rx and ry are 1.
@@ -42,7 +38,6 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
 using Client::Render::BlendMode;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
 using Client::Tooltips::TooltipLines;
 using Client::Ui::GameHudContext;
@@ -112,6 +107,7 @@ public:
         context.texts = &texts;
         context.setOptions = m_setOptions;
         context.mouse = mouse;
+        context.tooltips = &kept.ports;
         return context;
     }
 
@@ -127,77 +123,37 @@ public:
     Client::Tests::RecordingTextDrawer text{sprites};
     Client::Tables::TextTable texts = Texts();
     Client::Ui::Point mouse{};
+    Client::Tests::KeptViews kept;
 
 private:
     const Client::Tables::ItemSetOptionTable* m_setOptions = nullptr;
 };
 
-struct Quad
+// The one view the boxes left, which the documents draw.
+Client::Ui::TooltipView TheViewOf(const Tooltips& tested)
 {
-    Color color{};
-    float left = 0.0f;
-    float top = 0.0f;
-    float right = 0.0f;
-    float bottom = 0.0f;
-};
-
-// The untextured quads (the edges and the background of 0x621aa0), with their color.
-std::vector<Quad> ColorQuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<Quad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (command.texture)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            // In GL pixels, with y upward: corner 0 is the top-left one.
-            quads.push_back(Quad{.color = vertices[first].color,
-                                 .left = vertices[first].x,
-                                 .top = 480.0f - vertices[first].y,
-                                 .right = vertices[first + 2].x,
-                                 .bottom = 480.0f - vertices[first + 2].y});
-        }
-    }
-    return quads;
+    EXPECT_EQ(tested.kept.views.size(), 1u);
+    return tested.kept.views.empty() ? Client::Ui::TooltipView{} : tested.kept.views.front();
 }
 
-// The color of each text's mark: the glColor3f there was when drawing it.
-std::vector<Color> TextColorsOf(const SpriteBatch& sprites)
+// A line of the view: its text, place, box of columns, font and kind.
+void ExpectLine(const Client::Ui::TooltipLineView& line, std::string_view text, std::int32_t left, std::int32_t top,
+                std::int32_t firstColumn, std::int32_t columns, Client::Ui::TooltipKind kind, bool bold = false)
 {
-    std::vector<Color> colors;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (command.texture != Client::Tests::TextMarkerSlot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-            colors.push_back(vertices[command.firstVertex + quad * 6].color);
-    }
-    return colors;
-}
-
-void ExpectColor(const Color& color, float red, float green, float blue, float alpha = 1.0f)
-{
-    EXPECT_FLOAT_EQ(color.red, red);
-    EXPECT_FLOAT_EQ(color.green, green);
-    EXPECT_FLOAT_EQ(color.blue, blue);
-    EXPECT_FLOAT_EQ(color.alpha, alpha);
-}
-
-void ExpectQuad(const Quad& quad, float left, float top, float width, float height)
-{
-    EXPECT_FLOAT_EQ(quad.left, left);
-    EXPECT_FLOAT_EQ(quad.top, top);
-    EXPECT_FLOAT_EQ(quad.right, left + width);
-    EXPECT_FLOAT_EQ(quad.bottom, top + height);
+    SCOPED_TRACE(text);
+    EXPECT_EQ(line.text, text);
+    EXPECT_EQ(line.left, left);
+    EXPECT_EQ(line.top, top);
+    EXPECT_EQ(line.firstColumn, firstColumn);
+    EXPECT_EQ(line.columns, columns);
+    EXPECT_EQ(line.kind, kind);
+    EXPECT_EQ(line.bold, bold);
 }
 
 // 0x5af090: three lines ("\n", a gold bold one and a blue one) at (320, 100) with the frame.
 TEST(GameTooltipsTest, TheBoxMeasuresFramesAndCentersEachLine)
 {
+    using enum Client::Ui::TooltipKind;
     Tooltips tested;
     TooltipLines& lines = tested.Lines();
     lines.text[0] = "\n";
@@ -207,51 +163,30 @@ TEST(GameTooltipsTest, TheBoxMeasuresFramesAndCentersEachLine)
     lines.text[2] = "Dos";
     lines.colors[2] = Client::Tooltips::TooltipBlue;
     GameHudContext context = tested.Context();
-    const auto drawn = Client::Tooltips::DrawTheTooltipBox(context, 320, 100, 3, 0, 2, 1);
+    const auto drawn = Client::Tests::PutBox(context, 320, 100, 3, 0, 2, true);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
 
     // The width, 18 / rx + 4 = 22, centered on 320: from 309. The height, (13 · 0.5 + 2 · 13) / 0.90909088.
-    const float height = static_cast<float>(32.5 / static_cast<double>(0.90909088f));
-    const std::vector<Quad> quads = ColorQuadsOf(tested.sprites);
-    ASSERT_EQ(quads.size(), 5u);
-    ExpectQuad(quads[0], 308.0f, 99.0f, 23.0f, 1.0f);
-    ExpectQuad(quads[1], 308.0f, 99.0f, 1.0f, height + 1.0f);
-    ExpectQuad(quads[2], 331.0f, 99.0f, 1.0f, height + 1.0f);
-    ExpectQuad(quads[3], 308.0f, 100.0f + height, 24.0f, 1.0f);
-    ExpectQuad(quads[4], 309.0f, 100.0f, 22.0f, height);
-    for (std::size_t i = 0; i < 4; ++i)
-        ExpectColor(quads[i].color, 0.0f, 0.0f, 0.0f);
-    ExpectColor(quads[4].color, 0.0f, 0.0f, 0.0f, 0.8f);
-
+    const Client::Ui::TooltipView view = TheViewOf(tested);
+    EXPECT_TRUE(view.framed);
+    EXPECT_EQ(view.left, 309);
+    EXPECT_EQ(view.top, 100);
+    EXPECT_EQ(view.width, 22.0f);
+    EXPECT_EQ(view.height, static_cast<float>(32.5 / static_cast<double>(0.90909088f)));
     // The "\n" moves down 6.5 · 1.1; each text goes in the box of 20 columns from 310 (0x467060 with mode 2), shifted
     // (20 − 18) / 2, and moves down 13 · 1.1.
-    const auto& texts = tested.text.texts;
-    ASSERT_EQ(texts.size(), 2u);
-    EXPECT_EQ(texts[0].text, "Uno");
-    EXPECT_EQ(texts[0].x, 310);
-    EXPECT_EQ(texts[0].y, 107);
-    EXPECT_TRUE(texts[0].windowed);
-    EXPECT_EQ(texts[0].firstColumn, -1);
-    EXPECT_EQ(texts[0].columns, 20);
-    EXPECT_EQ(texts[0].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(texts[1].text, "Dos");
-    EXPECT_EQ(texts[1].x, 310);
-    EXPECT_EQ(texts[1].y, 121);
-    EXPECT_EQ(texts[1].firstColumn, -1);
-    EXPECT_EQ(texts[1].columns, 20);
-    EXPECT_EQ(texts[1].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(texts[1].style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(texts[1].style.colors.background, PackedColor{});
-    const std::vector<Color> colors = TextColorsOf(tested.sprites);
-    ASSERT_EQ(colors.size(), 2u);
-    ExpectColor(colors[0], 1.0f, 0.8f, 0.1f);
-    ExpectColor(colors[1], 0.5f, 0.7f, 1.0f);
+    ASSERT_EQ(view.lines.size(), 2u);
+    ExpectLine(view.lines[0], "Uno", 310, 107, -1, 20, Gold, true);
+    ExpectLine(view.lines[1], "Dos", 310, 121, -1, 20, Option);
+    EXPECT_EQ(view.lines[0].gap, 1);
     EXPECT_EQ(tested.sprites.Blend(), BlendMode::Opaque);
+    EXPECT_TRUE(tested.sprites.Vertices().empty());
 }
 
 // 0x5af0c5: the first empty line cuts the box; 0x5af3d7: 9 is green on red, and 5 has a blue background.
 TEST(GameTooltipsTest, AnEmptyLineEndsTheBoxAndSomeColorsCarryABackground)
 {
+    using enum Client::Ui::TooltipKind;
     Tooltips tested;
     TooltipLines& lines = tested.Lines();
     lines.text[0] = "Set";
@@ -260,27 +195,21 @@ TEST(GameTooltipsTest, AnEmptyLineEndsTheBoxAndSomeColorsCarryABackground)
     lines.colors[1] = Client::Tooltips::TooltipWhiteOnBlue;
     lines.text[3] = "No sale";
     GameHudContext context = tested.Context();
-    ASSERT_TRUE(Client::Tooltips::DrawTheTooltipBox(context, 0, 0, 5, 0, 2, 0).HasValue());
-    const auto& texts = tested.text.texts;
-    ASSERT_EQ(texts.size(), 2u);
-    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xff00ff00u});
-    EXPECT_EQ(texts[0].style.colors.background, PackedColor{0xffc83c3cu});
-    EXPECT_EQ(texts[1].style.colors.background, PackedColor{0xff0000a0u});
-    // Without a frame, no untextured quad; against the left edge, the box starts at 0 and the text at 1. The background
-    // fills the box's 26 columns, also those beside the text (P-C145).
-    EXPECT_TRUE(ColorQuadsOf(tested.sprites).empty());
-    EXPECT_EQ(texts[0].x, 1);
-    EXPECT_EQ(texts[0].firstColumn, -(26 - 18) / 2);
-    EXPECT_EQ(texts[0].columns, 26);
-    EXPECT_EQ(texts[1].x, 1);
-    EXPECT_EQ(texts[1].firstColumn, -(26 - 24) / 2);
-    EXPECT_EQ(texts[1].columns, 26);
+    ASSERT_TRUE(Client::Tests::PutBox(context, 0, 0, 5, 0, 2, false).HasValue());
+    const Client::Ui::TooltipView view = TheViewOf(tested);
+    ASSERT_EQ(view.lines.size(), 2u);
+    // Without a frame; against the left edge, the box starts at 0 and the text at 1. The kind's background fills the
+    // box's 26 columns, also those beside the text (P-C145).
+    EXPECT_FALSE(view.framed);
+    ExpectLine(view.lines[0], "Set", 1, 0, -(26 - 18) / 2, 26, SetPiece);
+    ExpectLine(view.lines[1], "Azul", 1, 14, -(26 - 24) / 2, 26, Warning);
 }
 
 // 0x5af090 with mode 3, the one of the item help's columns (0x5af9b0): each text against the box's right edge
 // (0x467134..0x467144), at column box − cx of a box of exactly 20 columns, with the background over all of it.
 TEST(GameTooltipsTest, TheModeThreePutsEachLineAgainstTheRightEdge)
 {
+    using enum Client::Ui::TooltipKind;
     Tooltips tested;
     TooltipLines& lines = tested.Lines();
     lines.text[0] = "1";
@@ -288,25 +217,13 @@ TEST(GameTooltipsTest, TheModeThreePutsEachLineAgainstTheRightEdge)
     lines.text[1] = "100";
     lines.colors[1] = Client::Tooltips::TooltipWhiteOnRed;
     GameHudContext context = tested.Context();
-    ASSERT_TRUE(Client::Tooltips::DrawTheTooltipBox(context, 100, 50, 2, 0, 3, 0).HasValue());
+    ASSERT_TRUE(Client::Tests::PutBox(context, 100, 50, 2, 0, 3, false).HasValue());
     // The width, 18 + 4, centered on 100: from 89, and the texts from 90 in 20 columns.
-    const auto& texts = tested.text.texts;
-    ASSERT_EQ(texts.size(), 2u);
-    EXPECT_EQ(texts[0].x, 90);
-    EXPECT_EQ(texts[0].y, 50);
-    EXPECT_EQ(texts[0].firstColumn, 6 - 20);
-    EXPECT_EQ(texts[0].columns, 20);
-    EXPECT_EQ(texts[0].style.colors.background, PackedColor{});
-    EXPECT_EQ(texts[1].x, 90);
-    EXPECT_EQ(texts[1].y, 64);
-    EXPECT_EQ(texts[1].firstColumn, 18 - 20);
-    EXPECT_EQ(texts[1].columns, 20);
-    EXPECT_EQ(texts[1].style.colors.background, PackedColor{0xffa00000u});
-    EXPECT_TRUE(ColorQuadsOf(tested.sprites).empty());
-    const std::vector<Color> colors = TextColorsOf(tested.sprites);
-    ASSERT_EQ(colors.size(), 2u);
-    ExpectColor(colors[0], 1.0f, 0.2f, 0.1f);
-    ExpectColor(colors[1], 1.0f, 1.0f, 1.0f);
+    const Client::Ui::TooltipView view = TheViewOf(tested);
+    EXPECT_FALSE(view.framed);
+    ASSERT_EQ(view.lines.size(), 2u);
+    ExpectLine(view.lines[0], "1", 90, 50, 6 - 20, 20, Missing);
+    ExpectLine(view.lines[1], "100", 90, 64, 18 - 20, 20, Note);
     EXPECT_EQ(tested.sprites.Blend(), BlendMode::Opaque);
 }
 
@@ -314,31 +231,27 @@ TEST(GameTooltipsTest, TheModeThreePutsEachLineAgainstTheRightEdge)
 // (0x467102..0x467119), at column 0 of a box of exactly 20 columns, with the frame.
 TEST(GameTooltipsTest, TheModeOnePutsEachLineAgainstTheLeftEdge)
 {
+    using enum Client::Ui::TooltipKind;
     Tooltips tested;
     TooltipLines& lines = tested.Lines();
     lines.text[0] = "1";
     lines.text[1] = "100";
     lines.colors[1] = Client::Tooltips::TooltipWhiteOnRed;
     GameHudContext context = tested.Context();
-    ASSERT_TRUE(Client::Tooltips::DrawTheTooltipBox(context, 100, 50, 2, 0, 1, 1).HasValue());
+    ASSERT_TRUE(Client::Tests::PutBox(context, 100, 50, 2, 0, 1, true).HasValue());
     // The width, 18 + 4, centered on 100: from 89, and the texts from 90 in 20 columns, at the first one.
-    const auto& texts = tested.text.texts;
-    ASSERT_EQ(texts.size(), 2u);
-    EXPECT_EQ(texts[0].x, 90);
-    EXPECT_EQ(texts[0].y, 50);
-    EXPECT_EQ(texts[0].firstColumn, 0);
-    EXPECT_EQ(texts[0].columns, 20);
-    EXPECT_EQ(texts[1].x, 90);
-    EXPECT_EQ(texts[1].y, 64);
-    EXPECT_EQ(texts[1].firstColumn, 0);
-    EXPECT_EQ(texts[1].columns, 20);
-    EXPECT_EQ(texts[1].style.colors.background, PackedColor{0xffa00000u});
-    const std::vector<Quad> quads = ColorQuadsOf(tested.sprites);
-    ASSERT_EQ(quads.size(), 5u);
-    ExpectQuad(quads[4], 89.0f, 50.0f, 22.0f, quads[4].bottom - 50.0f);
+    const Client::Ui::TooltipView view = TheViewOf(tested);
+    EXPECT_TRUE(view.framed);
+    EXPECT_EQ(view.left, 89);
+    EXPECT_EQ(view.top, 50);
+    EXPECT_EQ(view.width, 22.0f);
+    ASSERT_EQ(view.lines.size(), 2u);
+    ExpectLine(view.lines[0], "1", 90, 50, 0, 20, Normal);
+    ExpectLine(view.lines[1], "100", 90, 64, 0, 20, Note);
     EXPECT_EQ(tested.sprites.Blend(), BlendMode::Opaque);
-    // Another mode cuts before drawing.
-    EXPECT_FALSE(Client::Tooltips::DrawTheTooltipBox(context, 100, 50, 2, 0, 4, 1).HasValue());
+    // Another mode cuts before showing.
+    EXPECT_FALSE(Client::Tests::PutBox(context, 100, 50, 2, 0, 4, true).HasValue());
+    EXPECT_EQ(tested.kept.views.size(), 1u);
 }
 
 // At 800 × 600 (rx = 1.25) the text box is in pixels and x is the 640 × 480 one without going through the screen: with
@@ -348,20 +261,17 @@ TEST(GameTooltipsTest, TheTextBoxIsInPixelsAtAnotherResolution)
 {
     for (const std::int32_t mode : {2, 3})
     {
+        SCOPED_TRACE(mode);
         Tooltips tested;
         tested.sprites.Begin(Client::Core::PixelSize{800, 600});
         TooltipLines& lines = tested.Lines();
         lines.text[0] = "Uno";
         lines.colors[0] = Client::Tooltips::TooltipGreenOnRed;
         GameHudContext context = tested.Context();
-        ASSERT_TRUE(Client::Tooltips::DrawTheTooltipBox(context, 320, 100, 1, 0, mode, 0).HasValue()) << mode;
-        const auto& texts = tested.text.texts;
-        ASSERT_EQ(texts.size(), 1u) << mode;
-        EXPECT_EQ(texts[0].x, 311) << mode;
-        EXPECT_EQ(texts[0].y, 100) << mode;
-        EXPECT_EQ(texts[0].firstColumn, mode == 2 ? -1 : -2) << mode;
-        EXPECT_EQ(texts[0].columns, 20) << mode;
-        EXPECT_EQ(texts[0].style.colors.background, PackedColor{0xffc83c3cu}) << mode;
+        ASSERT_TRUE(Client::Tests::PutBox(context, 320, 100, 1, 0, mode, false).HasValue());
+        const Client::Ui::TooltipView view = TheViewOf(tested);
+        ASSERT_EQ(view.lines.size(), 1u);
+        ExpectLine(view.lines[0], "Uno", 311, 100, mode == 2 ? -1 : -2, 20, Client::Ui::TooltipKind::SetPiece);
     }
 }
 
@@ -414,8 +324,14 @@ TEST(GameTooltipsTest, TheSetWindowListsTheWornSetAndTurnsItselfOff)
     EXPECT_EQ(lines.colors[5], Client::Tooltips::TooltipRed);
     EXPECT_EQ(sets.byte9304, 0);
     // The empty line cuts the box: the title and the option come out.
-    ASSERT_EQ(tested.text.texts.size(), 2u);
-    EXPECT_EQ(tested.text.texts[0].text, "Alfa Set");
+    const Client::Ui::TooltipView view = TheViewOf(tested);
+    EXPECT_EQ(view.source, Client::Ui::TooltipSource::SetWindow);
+    ASSERT_EQ(view.lines.size(), 2u);
+    EXPECT_EQ(view.lines[0].text, "Alfa Set");
+    EXPECT_EQ(view.lines[0].kind, Client::Ui::TooltipKind::Gold);
+    EXPECT_TRUE(view.lines[0].bold);
+    EXPECT_EQ(view.lines[1].text, "Fuerza +5");
+    EXPECT_EQ(view.lines[1].kind, Client::Ui::TooltipKind::Option);
 }
 
 // 0x40eca0: the name with 1089 and 159, the pairs, the extras and the full set, in that order.
@@ -455,11 +371,14 @@ TEST(GameTooltipsTest, TheSetLabelListsTheOptionsOfTheSet)
     EXPECT_EQ(lines.bold[1], 1);
     EXPECT_EQ(tested.world.ItemSets().byte9305, 2);
     // The box goes top left: the widest ("Agilidad +20", 72) + 4, against 0.
-    ASSERT_FALSE(tested.text.texts.empty());
-    EXPECT_EQ(tested.text.texts[0].text, "Beta Set fin");
-    EXPECT_EQ(tested.text.texts[0].x, 1);
-    EXPECT_EQ(tested.text.texts[0].firstColumn, -(74 - 72) / 2);
-    EXPECT_EQ(tested.text.texts[0].columns, 74);
+    const Client::Ui::TooltipView view = TheViewOf(tested);
+    EXPECT_EQ(view.source, Client::Ui::TooltipSource::SetLabel);
+    ASSERT_FALSE(view.lines.empty());
+    EXPECT_EQ(view.lines[0].text, "Beta Set fin");
+    EXPECT_EQ(view.lines[0].kind, Client::Ui::TooltipKind::Gold);
+    EXPECT_EQ(view.lines[0].left, 1);
+    EXPECT_EQ(view.lines[0].firstColumn, -(74 - 72) / 2);
+    EXPECT_EQ(view.lines[0].columns, 74);
 }
 
 // 0x40ed11..0x40ee15 (Q-C592): after the sixth pair the second option stays that pair's, and comes out again in each
@@ -489,7 +408,7 @@ TEST(GameTooltipsTest, AnUnusedSetTurnsTheLabelOff)
     GameHudContext context = tested.Context();
     ASSERT_TRUE(Client::Tooltips::DrawTheSetLabel(context).HasValue());
     EXPECT_EQ(tested.world.ItemSets().byte9305, 0);
-    EXPECT_TRUE(tested.text.texts.empty());
+    EXPECT_TRUE(tested.kept.views.empty());
 }
 
 // 0x5f7bc0: with the repair mode at 2, it goes back to 1 and turns off 0x77f3b66.
