@@ -49,15 +49,15 @@
 <div class="texto cantidad" id="cantidad-1" data-if="quickSlotCount1 > 0">{{quickSlotCount1}}</div>
 <img class="cuenta" id="cuenta-2" data-if="quickSlotCount2 > 0" src="cuenta.png"/>
 <div class="texto cantidad" id="cantidad-2" data-if="quickSlotCount2 > 0">{{quickSlotCount2}}</div>
-<!-- A button: hovered, its icon turns gold; with its window open, also its ring. -->
+<!-- A button: hovered, its icon lights up; with its window open, also its ring. -->
 <img class="abierto" id="abierto-grupo" data-if="partyOpen" src="disco-abierto.png"/>
-<img class="icono dorado icono-grupo" data-if="partyOpen || partyHelpShown" src="grupo.png"/>
+<img class="icono encendido icono-grupo" data-if="partyOpen || partyHelpShown" src="menu-grupo.png"/>
 <img class="abierto" id="abierto-personaje" data-if="characterOpen" src="disco-abierto.png"/>
-<img class="icono dorado icono-personaje" data-if="characterOpen || characterHelpShown" src="personaje.png"/>
+<img class="icono encendido icono-personaje" data-if="characterOpen || characterHelpShown" src="menu-personaje.png"/>
 <img class="abierto" id="abierto-inventario" data-if="inventoryOpen" src="disco-abierto.png"/>
-<img class="icono dorado icono-inventario" data-if="inventoryOpen || inventoryHelpShown" src="inventario.png"/>
+<img class="icono encendido icono-inventario" data-if="inventoryOpen || inventoryHelpShown" src="menu-inventario.png"/>
 <img class="abierto" id="abierto-comandos" data-if="commandsOpen" src="disco-abierto.png"/>
-<img class="icono dorado icono-comandos" data-if="commandsOpen || commandsHelpShown" src="comandos.png"/>
+<img class="icono encendido icono-comandos" data-if="commandsOpen || commandsHelpShown" src="menu-comandos.png"/>
 <img id="clan-abierto" data-if="guildOpen" src="boton-abierto.png"/>
 <div class="texto nombre dorado" id="nombre-clan" data-if="guildOpen || guildHelpShown">Clan</div>
 <!-- The hero's skill and, with the list open, its cells in rows of 20 (the second 46 higher) and the raven's orders.

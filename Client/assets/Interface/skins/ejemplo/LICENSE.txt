@@ -341,4 +341,6 @@ claws. The ring around the dragon is drawn.
 barras-canal.png, ag-canal.png, relleno-vida.png, relleno-veneno.png, relleno-mana.png, relleno-ag.png and filo.png are
 drawn, not painted (gradients made by a script).
 
+menu-grupo.png, menu-personaje.png, menu-inventario.png and menu-comandos.png are drawn too (vector silhouettes).
+
 They carry no third party's art.

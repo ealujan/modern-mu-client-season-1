@@ -19,10 +19,10 @@
 <img class="disco" id="disco-personaje" src="disco.png"/>
 <img class="disco" id="disco-inventario" src="disco.png"/>
 <img class="disco" id="disco-comandos" src="disco.png"/>
-<img class="icono icono-grupo" src="grupo.png"/>
-<img class="icono icono-personaje" src="personaje.png"/>
-<img class="icono icono-inventario" src="inventario.png"/>
-<img class="icono icono-comandos" src="comandos.png"/>
+<img class="icono icono-grupo" src="menu-grupo.png"/>
+<img class="icono icono-personaje" src="menu-personaje.png"/>
+<img class="icono icono-inventario" src="menu-inventario.png"/>
+<img class="icono icono-comandos" src="menu-comandos.png"/>
 <img class="boton" id="amigos" src="boton.png"/>
 <img class="boton" id="clan" src="boton.png"/>
 <img id="carta" src="carta.png"/>

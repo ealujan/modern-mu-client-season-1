@@ -50,15 +50,16 @@ div, img, mu-img {
 #casillero-2, #tecla-2 { left: 270dp; }
 #plinto { left: 304dp; top: 444dp; width: 32dp; height: 36dp; }
 .disco { top: 447dp; width: 22dp; height: 22dp; }
-.icono { top: 451.5dp; width: 13dp; height: 13dp; image-color: #ece6d6; }
+/* The icons carry their gold, which image-color only darkens: a little at rest, not at all lit. */
+.icono { top: 452.5dp; width: 11dp; height: 11dp; image-color: #d2d2d2; }
 #disco-grupo { left: 474dp; }
 #disco-personaje { left: 500dp; }
 #disco-inventario { left: 526dp; }
 #disco-comandos { left: 552dp; }
-.icono-grupo { left: 478.5dp; }
-.icono-personaje { left: 504.5dp; }
-.icono-inventario { left: 530.5dp; }
-.icono-comandos { left: 556.5dp; }
+.icono-grupo { left: 479.5dp; }
+.icono-personaje { left: 505.5dp; }
+.icono-inventario { left: 531.5dp; }
+.icono-comandos { left: 557.5dp; }
 .boton { left: 582dp; width: 52dp; height: 18dp; }
 #amigos { top: 435dp; }
 #clan { top: 459dp; }
@@ -112,13 +113,13 @@ div, img, mu-img {
 #cantidad-1 { left: 249dp; }
 #cantidad-2 { left: 280dp; }
 
-/* A button with its window open wears a gold ring; hovered, its icon turns gold. */
+/* A button with its window open wears a gold ring; hovered, its icon lights up. */
 .abierto { top: 442dp; width: 32dp; height: 32dp; }
 #abierto-grupo { left: 469dp; }
 #abierto-personaje { left: 495dp; }
 #abierto-inventario { left: 521dp; }
 #abierto-comandos { left: 547dp; }
-.icono.dorado { image-color: #f0d38a; }
+.icono.encendido { image-color: #ffffff; }
 #clan-abierto { left: 577dp; top: 454dp; width: 62dp; height: 28dp; }
 .nombre.dorado { color: #f0d38a; }
 

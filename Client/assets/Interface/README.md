@@ -196,7 +196,7 @@ body { pointer-events: none; }
 Por eso **no hay `:hover`** en la barra. Para marcar el botón que tiene el mouse encima, usá su campo de ayuda:
 
 ```xml
-<img data-if="partyOpen || partyHelpShown" src="grupo.png"/>
+<img data-if="partyOpen || partyHelpShown" src="menu-grupo.png"/>
 ```
 
 ## El inventario

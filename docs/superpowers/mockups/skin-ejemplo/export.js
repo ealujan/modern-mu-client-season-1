@@ -45,10 +45,6 @@ const pieces = {
   'celda-elegida': [32, 40, glow(26, 34, 3, `border-radius:3px;background:rgba(12,13,15,.88);border:1px solid ${GOLD_HI};box-shadow:0 0 3px rgba(240,211,138,.6)`)],
   disco: [22, 22, box(22, 22, `${disc}border:1px solid #4a3f24`)],
   'disco-abierto': [32, 32, glow(22, 22, 5, `border-radius:50%;border:1.5px solid ${GOLD_HI};box-shadow:0 0 5px rgba(240,211,138,.55),inset 0 0 4px rgba(217,176,98,.3)`)],
-  grupo: [13, 13, svg(13, 13, '<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3 20c0-4 2.5-6 5.5-6s5.5 2 5.5 6M14 14.5c.8-.3 1.6-.5 2.5-.5 2.6 0 4.5 1.8 4.5 5.5"/>')],
-  personaje: [13, 13, svg(13, 13, '<path d="M5.5 14V10a6.5 6.5 0 0 1 13 0v4l-2 6h-9z"/><path d="M8.5 11.5h7M12 3.5v3.5"/>')],
-  inventario: [13, 13, svg(13, 13, '<path d="M7 9V7a5 5 0 0 1 10 0v2"/><rect x="4.5" y="9" width="15" height="11" rx="3"/><path d="M4.5 14h15M12 12.5v3"/>')],
-  comandos: [13, 13, svg(13, 13, '<path d="M4 5h16v11H11l-4.5 4v-4H4z"/><path d="M13.5 8l-3 5.5"/>')],
   posicion: [7, 7, svg(7, 7, '<circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>').replace('stroke="#fff"', `stroke="${GOLD}"`).replace('stroke-width="1.5"', 'stroke-width="2.6"')],
   // Empty: the game draws its envelope here when there is a letter.
   carta: [15, 9, box(15, 9, 'border-radius:2px;background:#08090a;border:.75px solid #3a3b41')],

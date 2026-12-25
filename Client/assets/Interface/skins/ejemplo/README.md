@@ -38,7 +38,11 @@ columnas de un relleno son todas iguales, porque se estira hasta el valor). Con 
 rodea el relleno, y `barras-adornos.png` y `ag-adornos.png` (el aro y las garras, recortados del marco) la tapan donde
 tapan al relleno: si cambiás un marco, cambiá también sus adornos.
 
-Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras, los demás PNG son dibujados para esta piel con
+Los cuatro íconos del menú (`menu-grupo.png`, `menu-personaje.png`, `menu-inventario.png`, `menu-comandos.png`) son de
+11 × 11 `dp` y ya vienen en oro: `barra.rcss` los oscurece apenas en reposo y los deja como son con el mouse encima o
+con su ventana abierta.
+
+Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras y los íconos del menú, los demás PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
 Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
 es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.

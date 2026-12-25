@@ -971,5 +971,128 @@ TEST(ExampleGaugeArtTest, ThePiecesHoldFourPixelsAUnitAndTheOldOnesAreGone)
     for (const std::string_view old : {"marcas.png", "marcas-ag.png", "marco.png", "marco-ag.png"})
         EXPECT_FALSE(std::filesystem::exists(ExampleRoot() / old)) << old;
 }
+
+// The four menu icons: 11 x 11 in the middle of their discs, each a picture of its own.
+struct MenuIcon
+{
+    std::string_view file;
+    Box box;
+    bool Hud::BarView::*open = nullptr;
+    Hud::BarHelp Hud::BarView::*help = nullptr;
+};
+
+const std::array<MenuIcon, 4> MenuIcons{
+    {{"menu-grupo.png", {479.5f, 452.5f, 490.5f, 463.5f}, &Hud::BarView::partyOpen, &Hud::BarView::partyHelp},
+     {"menu-personaje.png",
+      {505.5f, 452.5f, 516.5f, 463.5f},
+      &Hud::BarView::characterOpen,
+      &Hud::BarView::characterHelp},
+     {"menu-inventario.png",
+      {531.5f, 452.5f, 542.5f, 463.5f},
+      &Hud::BarView::inventoryOpen,
+      &Hud::BarView::inventoryHelp},
+     {"menu-comandos.png",
+      {557.5f, 452.5f, 568.5f, 463.5f},
+      &Hud::BarView::commandsOpen,
+      &Hud::BarView::commandsHelp}}};
+
+class ExampleMenuTest : public ExampleGaugesTest
+{
+protected:
+    // No button open nor hovered.
+    [[nodiscard]] Hud::BarView AtRest() const
+    {
+        Hud::BarView view = m_view;
+        for (const MenuIcon& icon : MenuIcons)
+        {
+            view.*icon.open = false;
+            (view.*icon.help).shown = false;
+        }
+        return view;
+    }
+
+    // The icon's pictures drawn, the lowest first: all at its place.
+    [[nodiscard]] std::vector<SkinPiece> Drawn(const MenuIcon& icon) const
+    {
+        std::vector<SkinPiece> pieces = PiecesOfTheSkins(*m_documents, icon.file);
+        for (const SkinPiece& piece : pieces)
+            EXPECT_TRUE(AreNear(piece.box, icon.box, m_pixel)) << icon.file << testing::PrintToString(piece.box);
+        return pieces;
+    }
+};
+
+// The PNGs carry their gold: untinted is the lit one.
+bool IsUntinted(const SkinPiece& piece)
+{
+    return piece.color.r == 1.0f && piece.color.g == 1.0f && piece.color.b == 1.0f;
+}
+
+TEST_F(ExampleMenuTest, AtRestEachIconIsDrawnOnceAndALittleDarker)
+{
+    Draw(AtRest());
+
+    for (const MenuIcon& icon : MenuIcons)
+    {
+        SCOPED_TRACE(icon.file);
+        const std::vector<SkinPiece> drawn = Drawn(icon);
+        ASSERT_EQ(drawn.size(), 1u);
+        EXPECT_LT(drawn.front().color.r, 1.0f);
+        EXPECT_GT(drawn.front().color.r, 0.7f);
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+TEST_F(ExampleMenuTest, AHoveredIconIsUntinted)
+{
+    for (const MenuIcon& hovered : MenuIcons)
+    {
+        SCOPED_TRACE(hovered.file);
+        Hud::BarView view = AtRest();
+        (view.*hovered.help) = {.shown = true, .text = "Ayuda"};
+        Draw(view);
+
+        for (const MenuIcon& icon : MenuIcons)
+        {
+            const std::vector<SkinPiece> drawn = Drawn(icon);
+            ASSERT_FALSE(drawn.empty()) << icon.file;
+            EXPECT_EQ(IsUntinted(drawn.back()), icon.file == hovered.file) << icon.file;
+        }
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+// The open window's ring lies between the two.
+TEST_F(ExampleMenuTest, AnOpenWindowsIconIsUntintedOverItsRing)
+{
+    for (const MenuIcon& open : MenuIcons)
+    {
+        SCOPED_TRACE(open.file);
+        Hud::BarView view = AtRest();
+        view.*open.open = true;
+        Draw(view);
+
+        const std::vector<SkinPiece> drawn = Drawn(open);
+        ASSERT_EQ(drawn.size(), 2u);
+        EXPECT_TRUE(IsUntinted(drawn.back()));
+        const std::vector<SkinPiece> rings = PiecesOfTheSkins(*m_documents, "disco-abierto.png");
+        ASSERT_EQ(rings.size(), 1u);
+        EXPECT_LT(drawn.front().order, rings.front().order);
+        EXPECT_LT(rings.front().order, drawn.back().order);
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+TEST(ExampleMenuArtTest, TheIconsHoldFourPixelsAUnitAndTheOldOnesAreGone)
+{
+    for (const MenuIcon& icon : MenuIcons)
+    {
+        const auto png = ExampleArtOf(ExampleRoot() / icon.file);
+        ASSERT_TRUE(png.has_value()) << icon.file;
+        EXPECT_EQ(png->width, 44) << icon.file;
+        EXPECT_EQ(png->height, 44) << icon.file;
+    }
+    for (const std::string_view old : {"grupo.png", "personaje.png", "inventario.png", "comandos.png"})
+        EXPECT_FALSE(std::filesystem::exists(ExampleRoot() / old)) << old;
+}
 } // namespace
 } // namespace Client::GameGui
