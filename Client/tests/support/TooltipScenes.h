@@ -15,6 +15,7 @@
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
@@ -160,6 +161,12 @@ inline std::string AfterLine(const TooltipScene& scene)
                        scene.world.OwnRecordDepth(), skills.empty() ? "-" : skills, scene.world.Hero().cellXAccesses,
                        scene.world.Hero().cellYAccesses, scene.random.State(), packets.empty() ? "-" : packets,
                        scene.text.Drawn());
+}
+
+// A colour no box leaves, so that a hand-off compared after a box shows that the box set its own.
+inline void Tint(TooltipScene& scene)
+{
+    scene.sprites.SetColor(Render::Color{.red = 0.25f, .green = 0.5f, .blue = 0.75f, .alpha = 0.5f});
 }
 
 struct TooltipState

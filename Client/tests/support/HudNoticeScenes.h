@@ -89,7 +89,7 @@ enum class HudLayer : std::uint8_t
 {
     // The eight status icons (stage 6).
     Icons,
-    // The status help's box, drawn right after the icon it belongs to (Tooltips::DrawTheTooltipBox).
+    // The status help's box, drawn right after the icon it belongs to (Tooltips::PutTheTooltip).
     StatusHelp,
     // The arrows and the bolts, the helper and the summon, and the durability warnings (stages 7 to 9).
     Warnings,
