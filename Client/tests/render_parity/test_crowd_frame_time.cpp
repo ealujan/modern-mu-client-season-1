@@ -174,8 +174,7 @@ std::optional<CrowdTimes> MeasureTheCrowd(Backend backend, Core::PixelSize size,
 std::optional<double> PortedMedianOf(std::string_view backend)
 {
     constexpr std::string_view Field = "median_ms=";
-    for (const std::string& line :
-         ReadLines(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "crowd-ported.txt"))
+    for (const std::string& line : ReadLines(RecordedDataDir() / "heads" / "crowd-ported.txt"))
     {
         const std::size_t at = line.find(Field);
         if (line.starts_with(std::string(backend) + " ") && at != std::string::npos)
@@ -250,7 +249,7 @@ TEST_F(CrowdFrameTimeTest, TheCrowdStaysWithinItsFrameTime)
             EXPECT_LE(times->medianMs, *ported + GateMs) << name;
         }
     }
-    const std::filesystem::path path = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "crowd-documents.txt";
+    const std::filesystem::path path = RecordedDataDir() / "heads" / "crowd-documents.txt";
     WriteLines(
         path, lines,
         "chat Task 11: what the frames of crowd-ported.txt cost with season1's documents drawing the bubbles and "

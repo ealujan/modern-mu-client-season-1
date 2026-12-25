@@ -49,7 +49,7 @@ protected:
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         m_data = std::move(loaded).Value();
         m_art.emplace(m_dataRoot, HeadArtSlots);
-        m_ported = ReadRecordedCases(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "quads.txt");
+        m_ported = ReadRecordedCases(RecordedDataDir() / "heads" / "quads.txt");
         ASSERT_FALSE(m_ported.empty());
     }
 
