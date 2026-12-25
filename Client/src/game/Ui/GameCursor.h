@@ -45,12 +45,7 @@ inline constexpr Render::TextureSlot CursorPushSlot{3};
 // The view of a cursor of `kind` at (x - 2, y - 2) of the mouse, `widthScale` as in CursorQuad.
 [[nodiscard]] GAME_API CursorView CursorViewAt(CursorKind kind, Point mouse, float widthScale);
 
-// 0x5ac7da: the 24 × 24 cursor at (x − 2, y − 2) of 640 × 480, scaled in size and position, whole and without alpha;
-// with the left button down (0x7d36874, which in login and selection only WM_LBUTTONDOWN and WM_LBUTTONUP write), the
-// CursorPush (0x5ac76e). The other cursors (4 to 0xa, 0x65a and 0x68d) are the game's: chosen by 0x6c8e28 to
-// 0x6c8e34, 0x78abb0c, 0x78abb20, 0x7d3a10c and 0x77f3b5c, which in login and selection are −1 or 0, and
-// 0x659290(0x200) at 0x5ac61c, which is false in selection and unverified in login (08, P-C27 h).
-// MuRet: `widthScale` (CursorWidthScale) narrows it so it stays square on any screen.
+// FrontEndCursorOf's quad with `mouse`, `leftDown` and `widthScale`.
 [[nodiscard]] GAME_API Render::OriginalQuad CursorQuad(Point mouse, bool leftDown, float widthScale = 1.0f);
 
 // MuRet (Emanuel, 2026-12-11): what a cursor's width and the x of its place around the mouse are multiplied by so it
@@ -58,7 +53,6 @@ inline constexpr Render::TextureSlot CursorPushSlot{3};
 // one, 0.75 at 1920 × 1080, where 640 × 480 units would draw it a third wider than tall.
 [[nodiscard]] GAME_API float CursorWidthScale(Core::PixelSize screen);
 
-// 0x620a00(1), glColor3f(1, 1, 1) and CursorQuad's quad with `input`'s mouse and button, square on the batch's
-// screen.
+// 0x620a00(1), glColor3f(1, 1, 1) and the drawing of FrontEndCursorOf with `input` and `screen`.
 GAME_API void DrawGameCursor(Render::SpriteBatch& sprites, const Input::InputState& input, Core::PixelSize screen);
 } // namespace Client::Ui

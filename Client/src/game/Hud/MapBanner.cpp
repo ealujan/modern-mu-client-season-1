@@ -10,6 +10,8 @@
 #include "Math/FloatConstants.h"
 #include "Render/ITextureStore.h"
 #include "Render/ReferenceScreen.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Ui/PanelRegistry.h"
 
 #include <algorithm>
@@ -209,6 +211,14 @@ MapBannerView FillTheMapBanner(MapBanner& banner, std::uint32_t now, const Kerne
     const MapBannerQuad at = MapBannerQuadOf(panels.WorldWidth(), Render::RatioX(screen), Render::RatioY(screen));
     return MapBannerView{
         .shown = true, .image = DataPathOf(banner.image), .opacity = banner.alpha, .left = at.x, .top = at.y};
+}
+
+void LeaveTheMapBannersBatch(const MapBannerView& view, Render::SpriteBatch& sprites)
+{
+    if (!view.shown)
+        return;
+    sprites.SetColor(Render::Color{});
+    sprites.SetBlend(Render::BlendMode::Opaque);
 }
 
 MapBannerQuad MapBannerQuadOf(std::int32_t worldWidth, float rx, float ry)

@@ -27,7 +27,8 @@ class StepTime;
 namespace Client::Render
 {
 class ITextureStore;
-}
+class SpriteBatch;
+} // namespace Client::Render
 
 namespace Client::Ui
 {
@@ -102,6 +103,9 @@ struct MapBannerQuad
 [[nodiscard]] GAME_API MapBannerView FillTheMapBanner(MapBanner& banner, std::uint32_t now,
                                                       const Kernel::StepTime& time, Ui::PanelRegistry& panels,
                                                       Core::PixelSize screen);
+// The end of 0x65dd70, while the banner is on: glColor4f(1, 1, 1, 1) and 0x620980 (Opaque); off, nothing.
+GAME_API void LeaveTheMapBannersBatch(const MapBannerView& view, Render::SpriteBatch& sprites);
+
 inline constexpr std::uint16_t MapBannerSlot = 0x66a;
 inline constexpr float MapBannerWidth = 166.0f;
 inline constexpr float MapBannerHeight = 90.0f;

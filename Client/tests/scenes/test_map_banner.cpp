@@ -1,11 +1,18 @@
 #include "Hud/MapBanner.h"
 
+#include "Crt/CrtRandom.h"
 #include "Data/Textures/Sampling.h"
+#include "Hud/MapBannerView.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/StepTime.h"
+#include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
+#include "Ui/PanelRegistry.h"
 #include "support/FakeTextureStore.h"
+#include "support/GuiParity.h"
 #include "support/SceneDataFiles.h"
 #include "support/TemporaryFolder.h"
 #include "support/TextureFiles.h"
@@ -214,5 +221,46 @@ TEST(MapBannerTest, TheImageGoesToItsSlotAndAMissingOneCuts)
     Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{5});
     EXPECT_FALSE(upload().HasValue());
     EXPECT_EQ(store.loadCalls, 2);
+}
+
+// Stage 19's end, which stage 20 covers in a frame: white and Opaque while the banner is on, the batch as it was off.
+TEST(MapBannerTest, ABannerThatIsOnLeavesWhiteAndOpaque)
+{
+    Client::Render::SpriteBatch sprites;
+    sprites.Begin({.width = 640, .height = 480});
+    sprites.SetColor(Client::Render::Color{0.5f, 0.5f, 0.5f, 0.5f});
+    const Client::Tests::BatchHandOff before = Client::Tests::HandOffOf(sprites);
+
+    Client::Hud::LeaveTheMapBannersBatch({}, sprites);
+    EXPECT_EQ(Client::Tests::HandOffOf(sprites), before);
+
+    Client::Hud::MapBannerView on;
+    on.shown = true;
+    Client::Hud::LeaveTheMapBannersBatch(on, sprites);
+    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(sprites);
+    EXPECT_EQ(left.color, Client::Render::Color{});
+    EXPECT_EQ(left.blend, Client::Render::BlendMode::Opaque);
+}
+
+// A first image that does not read leaves no image (Q-C14): the view of a banner that is on names none, not "Data/".
+TEST(MapBannerTest, WithoutAnImageThatReadTheViewNamesNone)
+{
+    const Client::Tests::TemporaryFolder data("map-banner-unreadable");
+    Client::Tests::WriteSceneFile(data.Path(), "Interface/devias.OZT", Client::Tests::PlainOzt(4, 4, 24));
+    Client::Tests::FakeTextureStore store;
+    Client::Kernel::WorldState world;
+    Client::Crt::CrtRandom random{1};
+    Client::Ui::PanelRegistry panels(world, random);
+    MapBanner banner = Client::Hud::MakeTheMapBanner();
+    Client::Hud::ResetTheMapBanner(banner, 0);
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{2});
+    const auto uploaded = Client::Hud::UploadTheMapBanner(banner, data.Path(), store);
+    ASSERT_TRUE(uploaded.HasValue()) << uploaded.Error();
+
+    const Client::Hud::MapBannerView view = Client::Hud::FillTheMapBanner(banner, 0, Client::Kernel::OriginalStepTime(),
+                                                                          panels, {.width = 640, .height = 480});
+
+    EXPECT_TRUE(view.shown);
+    EXPECT_TRUE(view.image.empty()) << view.image;
 }
 } // namespace

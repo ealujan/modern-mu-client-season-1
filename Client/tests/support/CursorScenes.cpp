@@ -368,6 +368,8 @@ public:
         sprites.Begin(Screen());
         sprites.SetBlend(Render::BlendMode::Additive);
         sprites.SetColor(Render::Color{0.5f, 0.5f, 0.5f, 0.5f});
+        sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
+        sprites.Restart();
         Crt::CrtRandom random;
         std::optional<Audio::SoundId> sound;
         RecordingTextDrawer text(sprites);
