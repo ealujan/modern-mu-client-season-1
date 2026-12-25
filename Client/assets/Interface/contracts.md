@@ -199,6 +199,46 @@ Notes:
 | --- | --- |
 | `numbers` | list of records (left, top, value, bundle) |
 
+## shop
+
+| Field | Kind |
+| --- | --- |
+| `cells` | list of records (filled, mark) |
+| `title` | string |
+| `tax` | string |
+| `buying` | bool |
+| `selling` | bool |
+| `buyHelpShown` | bool |
+| `buyHelpText` | string |
+| `sellHelpShown` | bool |
+| `sellHelpText` | string |
+| `repairs` | bool |
+| `repairing` | bool |
+| `repairAllPressed` | bool |
+| `repairHelpShown` | bool |
+| `repairHelpText` | string |
+| `repairAllHelpShown` | bool |
+| `repairAllHelpText` | string |
+| `priceLabel` | string |
+| `price` | string |
+| `priceKind` | string |
+
+Zones:
+
+- `window`
+- `grid`
+- `sell-area`
+- `buy`
+- `sell`
+- `repair`
+- `repair-all`
+
+Notes:
+
+- `window` is the window's corner and size; `grid` (8 x 15 cells), `sell-area` (where a dropped item is sold) and the
+  buttons `buy`, `sell`, `repair` and `repair-all` count from it. A document without a zone keeps the original's box.
+- The cross that closes the shop is the inventory's (`npcClose`).
+
 ## character
 
 | Field | Kind |

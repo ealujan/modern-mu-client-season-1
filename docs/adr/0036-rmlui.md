@@ -267,3 +267,8 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   is deleted. The pixel claim: every recorded state, the art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU
   (lavapipe), at 1024 × 768 and 1920 × 1080; there are no texts, and the digits' vertices are compared one by one
   (`ExpectTheSameVertices`). The document has no zones: the game places each number.
+- **Step 6, the NPC shop (shop Task 6, 2026-12-25).** `tienda.rml` (model `shop`) is a season1 document drawn at the
+  HUD's stage 18 from `Npc::ShopView`; its ported drawing is deleted. The pixel claim: every recorded state, the art
+  pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex
+  by vertex (`ExpectTheSameVertices`). The window's places come from the document's zones: a skin that moves one moves
+  its click, its 3D items and its numbers.

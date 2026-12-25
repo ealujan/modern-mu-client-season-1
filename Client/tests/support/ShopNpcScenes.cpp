@@ -6,6 +6,7 @@
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindowDrawing.h"
 #include "Npc/NpcWindowState.h"
+#include "Npc/NpcWindowViews.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -354,6 +355,19 @@ PieceDrawing DrawTheNpcPiece(ShopScene& scene, const PieceState& state)
                                   });
     drawing.after = AfterOf(scene, "-");
     return drawing;
+}
+
+std::optional<Npc::ShopView> ShopViewOf(ShopScene& scene, const PieceState& state)
+{
+    std::optional<Npc::ShopView> shown;
+    scene.world.States().npcWindows.ports.showShop = [&shown](const Npc::ShopView& view)
+    {
+        shown = view;
+        return std::optional<Kernel::ShopLayout>{};
+    };
+    static_cast<void>(DrawTheNpcPiece(scene, state));
+    scene.world.States().npcWindows.ports.showShop = {};
+    return shown;
 }
 
 std::vector<RecordedCase> CompactedNpcDrawings(const std::vector<RecordedCase>& drawings)

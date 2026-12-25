@@ -43,3 +43,5 @@ target_compile_definitions(test_head_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${C
 target_compile_definitions(test_dialog_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_grid_number_pixels does the same with the numbers of the shop family's grids (data/shop/grids).
 target_compile_definitions(test_grid_number_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_npc_window_pixels does the same with the NPC windows' recorded quads (data/shop).
+target_compile_definitions(test_npc_window_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

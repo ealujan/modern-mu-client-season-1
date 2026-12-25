@@ -132,8 +132,8 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
 }
 
 // The HUD's documents and their ports, opened in this order; the first that fails stops the rest.
-constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 3> HudOpeners{OpenTheBar, OpenTheInventory,
-                                                                                      OpenTheGridNumbers};
+constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 4> HudOpeners{
+    OpenTheBar, OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows};
 
 Core::Expected<void, std::string> OpenTheHudDocuments(GameFrame& frame)
 {
@@ -156,10 +156,11 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 
 GameScene::~GameScene()
 {
-    // The inventory's, the grid numbers', the character's, the pet's, the quest's, the party's, the commands', the
-    // duel's and the chat's ports live in the world, which outlives the scene.
+    // The inventory's, the grid numbers', the NPC windows', the character's, the pet's, the quest's, the party's, the
+    // commands', the duel's and the chat's ports live in the world, which outlives the scene.
     CloseTheInventory(*m_frame);
     CloseTheGridNumbers(*m_frame);
+    CloseTheNpcWindows(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);
@@ -463,6 +464,7 @@ void GameScene::Leave()
     m_frame->barPorts = {};
     CloseTheInventory(*m_frame);
     CloseTheGridNumbers(*m_frame);
+    CloseTheNpcWindows(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);

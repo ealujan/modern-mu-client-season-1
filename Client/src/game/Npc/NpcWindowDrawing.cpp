@@ -414,7 +414,11 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
     ShopView view;
     if (auto filled = FillTheShop(context, npc, taxes, layout, view); !filled.HasValue())
         return filled;
-    Show(context, npc.ports.showShop, &DrawTheShopView, view, layout);
+    if (npc.ports.showShop)
+    {
+        if (const std::optional<Kernel::ShopLayout> placed = npc.ports.showShop(view))
+            layout = *placed;
+    }
     WriteTheNpcCorner(ui, layout.window);
     LeaveTheBatch(context.sprites,
                   view.buyHelp.shown || view.sellHelp.shown || view.repairHelp.shown || view.repairAllHelp.shown);

@@ -96,8 +96,8 @@ struct AgreementView
     friend bool operator==(const AgreementView&, const AgreementView&) = default;
 };
 
-// Each shows its window and gives back where its boxes are, or nothing to keep the last ones. Without it, the window is
-// drawn by Npc/NpcWindowViewDrawing.h.
+// Each shows its window and gives back where its boxes are, or nothing to keep the last ones. Without one, the shop is
+// not drawn, and the warehouse and window 0x2000 are drawn by Npc/NpcWindowViewDrawing.h.
 struct NpcWindowPorts
 {
     std::function<std::optional<Kernel::ShopLayout>(const ShopView& view)> showShop;

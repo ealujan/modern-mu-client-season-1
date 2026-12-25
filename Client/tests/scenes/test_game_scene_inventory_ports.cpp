@@ -2,8 +2,11 @@
 #include "Core/Log.h"
 #include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
+#include "Npc/NpcWindowState.h"
+#include "Npc/NpcWindowViews.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
 #include "Session/ModuleStates.h"
@@ -30,6 +33,13 @@ Client::Hud::InventoryPorts SomePorts()
 Client::Hud::GridNumbersPorts SomeNumberPorts()
 {
     return Client::Hud::GridNumbersPorts{.show = [](const Client::Hud::GridNumbersView&) {}};
+}
+
+Client::Npc::NpcWindowPorts SomeNpcPorts()
+{
+    Client::Npc::NpcWindowPorts ports;
+    ports.showShop = [](const Client::Npc::ShopView&) { return std::optional<Client::Kernel::ShopLayout>{}; };
+    return ports;
 }
 
 class GameSceneInventoryPortsTest : public ::testing::Test
@@ -90,5 +100,23 @@ TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsTheGridNumbersPorts)
         m_world.States().gridNumbersPorts = SomeNumberPorts();
     }
     EXPECT_FALSE(m_world.States().gridNumbersPorts.show);
+}
+
+// And the NPC windows' ports, in NpcWindowState.
+TEST_F(GameSceneInventoryPortsTest, LeavingTheSceneClearsTheNpcWindowsPorts)
+{
+    Client::Scenes::GameScene scene(Context(), nullptr);
+    m_world.States().npcWindows.ports = SomeNpcPorts();
+    scene.Leave();
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showShop);
+}
+
+TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsTheNpcWindowsPorts)
+{
+    {
+        Client::Scenes::GameScene scene(Context(), nullptr);
+        m_world.States().npcWindows.ports = SomeNpcPorts();
+    }
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showShop);
 }
 } // namespace

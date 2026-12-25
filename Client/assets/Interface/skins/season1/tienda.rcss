@@ -1,0 +1,48 @@
+/*
+ * season1's NPC shop (0x5f4720) on the Right canvas: one dp is a reference unit, and every place and size is the ported
+ * drawing's own number from the window's corner, at 260, 0. The document takes no input: the game keeps every press,
+ * and reads the places it clicks from the zones (mu-zone) below.
+ *
+ * A cell's kind (`mark`) is a word the model gives; celdas.rcss gives each kind its colour.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+
+/* The window's two backgrounds, 190 wide. */
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+
+/* The grid, 8 × 15 cells of 20 (celdas.rcss places them), and where a dropped item is sold, wider and taller. */
+#grid, #grid-zone { left: 15dp; top: 50dp; width: 160dp; height: 300dp; }
+#sell-area-zone { left: 15dp; top: 50dp; width: 180dp; height: 320dp; }
+
+/* The title and the tax, each in a box of 120. */
+#title { left: 35dp; top: 8dp; }
+#tax { left: 35dp; top: 20dp; }
+
+/* The buttons at the foot, 24 × 24, each with its help 12 above. */
+#buy, #buy-pressed, #buy-zone { left: 25dp; top: 365dp; width: 24dp; height: 24dp; }
+#sell, #sell-pressed, #sell-zone { left: 55dp; top: 365dp; width: 24dp; height: 24dp; }
+#repair, #repair-on, #repair-zone { left: 85dp; top: 365dp; width: 24dp; height: 24dp; }
+#repair-all, #repair-all-pressed, #repair-all-zone { left: 115dp; top: 365dp; width: 24dp; height: 24dp; }
+#repair-all, #repair-all-pressed { mu-tint: 0.5 0.7 1 1; }
+#buy-help { left: 25dp; top: 353dp; }
+#sell-help { left: 55dp; top: 353dp; }
+#repair-help { left: 85dp; top: 353dp; }
+#repair-all-help { left: 115dp; top: 353dp; }
+
+/* The repair-all price: its background, 113 × 18, and its two texts. */
+#price-back { left: 55dp; top: 395dp; width: 113dp; height: 18dp; }
+#price-label { left: 20dp; top: 398dp; }
+#price { left: 65dp; top: 398dp; }

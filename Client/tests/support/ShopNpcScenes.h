@@ -1,10 +1,12 @@
 #pragma once
 
 #include "Kernel/WindowLayouts.h"
+#include "Npc/NpcWindowViews.h"
 #include "support/GuiParity.h"
 #include "support/ShopScenes.h"
 
 #include <filesystem>
+#include <optional>
 #include <vector>
 
 // The NPC shop, the vault and window 0x2000 (stage 18), recorded before they become documents (shop Task 4): their
@@ -49,6 +51,10 @@ void EnterAsAFrameDoes(ShopScene& scene, ShopPiece piece);
 
 // The state's window drawn over it, from the batch of EnterAsAFrameDoes.
 [[nodiscard]] PieceDrawing DrawTheNpcPiece(ShopScene& scene, const PieceState& state);
+
+// What the shop's draw over `state` hands to its port; none if it calls no port (the window closed). The port it sets
+// answers no layout.
+[[nodiscard]] std::optional<Npc::ShopView> ShopViewOf(ShopScene& scene, const PieceState& state);
 
 // The drawings as quads.txt holds them: most states draw the same grid, so a case holds its vertices without the cells'
 // quads, and "cells <state>" cases hold each different grid once. A state's name ends in " cells=<state>" of the grid

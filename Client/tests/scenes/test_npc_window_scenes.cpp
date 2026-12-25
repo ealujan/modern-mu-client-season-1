@@ -1,11 +1,16 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Gui/NpcShopWindows.h"
 #include "Input/Key.h"
+#include "Hud/GridNumbersView.h"
+#include "Hud/InventoryView.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/WarehouseLock.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindowState.h"
+#include "Npc/NpcWindowViews.h"
+#include "Render/ScreenLayout.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
@@ -32,6 +37,8 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <map>
+#include <memory>
 #include <ostream>
 #include <string>
 #include <string_view>
@@ -84,6 +91,20 @@ void PrintTo(const Window& window, std::ostream* out)
 std::filesystem::path DataOf(const Window& window, std::string_view name)
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "shop" / window.folder / name;
+}
+
+// The shop's ported drawing is deleted (shop Task 6): its quads are season1's document's oracle
+// (test_season1_npc_shop), and its recorded texts are the document's, so a fill alone draws none.
+std::string WithoutTheTexts(const std::string& line)
+{
+    const std::size_t from = line.find(" texts=");
+    const std::size_t to = line.find(" counts=");
+    return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
+}
+
+std::vector<std::string> RecordedAfter(const Window& window)
+{
+    return Client::Tests::ReadLines(DataOf(window, "after.txt"));
 }
 
 constexpr std::string_view QuadsHeader =
@@ -177,6 +198,15 @@ TEST_F(NpcWindowRecordingTest, TheWindowsAreTheRecorded)
                 after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
             }
         }
+        CheckTheHandOffs(window, handOffs, false);
+        if (window.piece == ShopPiece::Shop)
+        {
+            std::vector<std::string> recorded = RecordedAfter(window);
+            std::ranges::transform(recorded, recorded.begin(), WithoutTheTexts);
+            std::ranges::transform(after, after.begin(), WithoutTheTexts);
+            EXPECT_EQ(after, recorded);
+            continue;
+        }
         const std::filesystem::path quads = DataOf(window, "quads.txt");
         for (const std::string& differ :
              Client::Tests::CompareOrRecord(quads, Client::Tests::CompactedNpcDrawings(drawn), QuadsHeader))
@@ -184,7 +214,6 @@ TEST_F(NpcWindowRecordingTest, TheWindowsAreTheRecorded)
         for (const std::string& differ :
              Client::Tests::CompareOrRecord(DataOf(window, "after.txt"), after, AfterHeader))
             ADD_FAILURE() << differ;
-        CheckTheHandOffs(window, handOffs, false);
         if (Client::Tests::RecordingGuiData())
             continue;
         // The reader the documents' tasks use gives every state whole.
@@ -198,12 +227,19 @@ TEST_F(NpcWindowRecordingTest, TheWindowsAreTheRecorded)
     }
 }
 
-// The texts' bytes in a drawing's line of after.txt.
-std::string TextsOf(const PieceDrawing& drawing)
+// The texts' bytes in a line of after.txt.
+std::string TextsOf(const std::string& after)
 {
-    const std::size_t from = drawing.after.find(" texts=");
-    return drawing.after.substr(from, drawing.after.find(" counts=") - from);
+    const std::size_t from = after.find(" texts=");
+    return after.substr(from, after.find(" counts=") - from);
 }
+
+// What the recording holds of a state at a screen.
+struct Recorded
+{
+    RecordedCase drawing;
+    std::string texts;
+};
 
 // Lesson 13: two states draw the same only if one says it is the other's twin.
 TEST_F(NpcWindowRecordingTest, EveryStateDiffersFromItsTwin)
@@ -211,16 +247,23 @@ TEST_F(NpcWindowRecordingTest, EveryStateDiffersFromItsTwin)
     for (const Window& window : Windows)
     {
         const std::vector<PieceState> states = Client::Tests::NpcWindowStates(window.piece);
-        std::vector<std::vector<PieceDrawing>> drawings;
-        for (const PieceState& state : states)
-            drawings.push_back({Drawn(state, Screens[0]), Drawn(state, Screens[1])});
-        const auto looksLike = [&drawings](std::size_t one, std::size_t other)
+        const std::vector<RecordedCase> drawings = Client::Tests::NpcDrawingsOf(DataOf(window, "quads.txt"));
+        const std::vector<std::string> after = RecordedAfter(window);
+        ASSERT_EQ(drawings.size(), states.size() * Screens.size()) << window.folder;
+        ASSERT_EQ(after.size(), drawings.size()) << window.folder;
+        const auto at = [&](std::size_t state, std::size_t size)
+        {
+            const std::size_t line = state * Screens.size() + size;
+            return Recorded{drawings[line], TextsOf(after[line])};
+        };
+        const auto looksLike = [&at](std::size_t one, std::size_t other)
         {
             for (std::size_t size = 0; size < Screens.size(); ++size)
             {
-                const PieceDrawing& first = drawings[one][size];
-                const PieceDrawing& second = drawings[other][size];
-                if (first.vertices != second.vertices || first.out != second.out || TextsOf(first) != TextsOf(second))
+                const Recorded first = at(one, size);
+                const Recorded second = at(other, size);
+                if (first.drawing.vertices != second.drawing.vertices ||
+                    first.drawing.handOff != second.drawing.handOff || first.texts != second.texts)
                     return false;
             }
             return true;
@@ -495,7 +538,10 @@ protected:
         m_world->Cursor() = Client::Kernel::CursorItem{};
         m_world->Trade() = Client::Kernel::TradeState{};
         m_world->WarehouseLock() = Client::Kernel::WarehouseLock{};
+        // The scene's documents stay.
+        Client::Npc::NpcWindowPorts ports = std::move(m_world->States().npcWindows.ports);
         m_world->States().npcWindows = Client::Npc::NpcWindowState{};
+        m_world->States().npcWindows.ports = std::move(ports);
         Client::Ui::ResetTheTextBuffers(m_world->ChatInput(), false);
         m_world->ChatInput().moneyField = 0;
         m_world->ChatInput().typedMoney = 0;
@@ -1064,4 +1110,187 @@ TEST_P(NpcPressTest, ThePressesDoWhatTheyDid)
 }
 
 INSTANTIATE_TEST_SUITE_P(Windows, NpcPressTest, ::testing::ValuesIn(Windows));
+// ------------------------------------------------------------------------------------------------------------------
+// The shop's document in the frame (shop Task 6)
+
+// The shop open by its packet in a frame of the game, with a potion in its grid and a sword to repair.
+class ShopDocumentTest : public Client::Tests::ShopGuiScene
+{
+protected:
+    static constexpr std::size_t PotionCell = 8 * 1 + 2;
+
+    void OpenTheRepairShop()
+    {
+        OpenByPacket(ShopPiece::Shop);
+        m_world->Panels().field78abb09 = 1;
+        Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::Shop), PotionCell, 0x1c00, 1, 1, 3);
+        Client::Tests::PutInventoryItem(*m_world, 0, 0x0001, 1, 2, 1);
+        static_cast<void>(Sent());
+        Run("opened");
+    }
+
+    // The left button down and up on (x, y) of the Right canvas; the packets of those two frames.
+    Lines Press(int x, int y)
+    {
+        Lines lines = Play(On(Gesture::Left, x, y, "press"));
+        const Lines away = Play(Away());
+        lines.insert(lines.end(), away.begin(), away.end());
+        return lines;
+    }
+
+    // The numbers the other grids' document gets in one frame.
+    std::vector<Client::Hud::GridNumber> NumbersNow()
+    {
+        std::vector<Client::Hud::GridNumber> numbers;
+        auto& port = m_world->States().gridNumbersPorts.show;
+        const auto show = port;
+        port = [&numbers, show](const Client::Hud::GridNumbersView& view)
+        {
+            numbers = view.numbers;
+            show(view);
+        };
+        Run("numbers");
+        port = show;
+        return numbers;
+    }
+
+    // Where the 3D items of the shop's grid stand with its potion, for the window's places `layout`.
+    std::vector<std::string> ItemsAt(const Client::Kernel::ShopLayout& layout)
+    {
+        ShopScene scene(*m_data, Screen());
+        const PieceState state{.name = "items",
+                               .piece = ShopPiece::Numbers,
+                               .setUp = [&layout](ShopScene& world)
+                               {
+                                   Client::Tests::EmptyTheShopGrids(world.world);
+                                   world.world.Panels().npcShop = 1;
+                                   world.world.GameUi().npcLayouts.shop = layout;
+                                   world.world.GameUi().npcWindowX = layout.window.left;
+                                   Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(world.world, ShopGrid::Shop),
+                                                              PotionCell, 0x1c00, 1, 1, 3);
+                               }};
+        return Client::Tests::ItemsOfTheGrids(scene, state);
+    }
+};
+
+// The skin `movida` has the shop 20 units to the left (240), its grid 10 lower (60) and "repair all" 30 lower (395):
+// its clicks, its 3D items and its numbers go with them.
+class MovedShopTest : public ShopDocumentTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+};
+
+TEST_F(MovedShopTest, AMovedShopMovesItsClicksItsItemsAndItsNumbers)
+{
+    OpenTheRepairShop();
+    Client::Kernel::ShopLayout moved;
+    moved.window.left = 240;
+    moved.grid.top = 60;
+    moved.sellArea.top = 60;
+    moved.repairAll.top = 395;
+    EXPECT_EQ(m_world->GameUi().npcLayouts.shop, moved);
+    EXPECT_EQ(m_world->GameUi().npcWindowX, 240);
+
+    // The buy button went with the window: its press turns the repair cursor on and off.
+    static_cast<void>(Press(240 + 37, 377));
+    EXPECT_EQ(m_world->Panels().repairMode, 1);
+    static_cast<void>(Press(240 + 37, 377));
+    EXPECT_EQ(m_world->Panels().repairMode, 0);
+    EXPECT_EQ(SentCount(Press(240 + 127, 377), RepairPacket), 0u) << "where repair all was";
+    EXPECT_EQ(SentCount(Press(240 + 127, 407), RepairPacket), 1u);
+    const int column = 240 + 15 + 2 * 20 + 9;
+    EXPECT_EQ(SentCount(Press(column, 60 + 9), BuyPacket), 0u) << "the row over the potion's";
+    EXPECT_EQ(SentCount(Press(column, 60 + 20 + 9), BuyPacket), 1u);
+
+    // The 3D items stand where the places the skin gave put them, and the numbers 20 units left and 10 down of
+    // season1's.
+    EXPECT_NE(ItemsAt(m_world->GameUi().npcLayouts.shop), ItemsAt({}));
+    const std::vector<Client::Hud::GridNumber> skins = NumbersNow();
+    m_world->States().npcWindows.ports = {};
+    m_world->GameUi().npcLayouts.shop = {};
+    m_world->GameUi().npcWindowX = WindowCornerX;
+    Run("back");
+    const std::vector<Client::Hud::GridNumber> season1 = NumbersNow();
+    ASSERT_EQ(skins.size(), season1.size());
+    ASSERT_FALSE(season1.empty());
+    for (std::size_t at = 0; at < season1.size(); ++at)
+    {
+        EXPECT_EQ(skins[at].left, season1[at].left - 20) << at;
+        EXPECT_EQ(skins[at].top, season1[at].top + 10) << at;
+    }
+}
+
+// The shop's document is drawn at the shop's turn: after the inventory's and before the chaos box's, the next window.
+TEST_F(ShopDocumentTest, TheShopIsDrawnAtItsTurn)
+{
+    OpenTheRepairShop();
+    std::vector<std::pair<std::string_view, std::size_t>> shown;
+    Client::Session::RuntimeStates& states = m_world->States();
+    states.inventoryPorts.show = [this, &shown, show = states.inventoryPorts.show](
+                                     Client::Hud::InventoryLayer layer, const Client::Hud::InventoryView& view)
+    {
+        if (layer == Client::Hud::InventoryLayer::Window)
+            shown.emplace_back("inventory", m_guiPoints.size());
+        show(layer, view);
+    };
+    states.npcWindows.ports.showShop =
+        [this, &shown, show = states.npcWindows.ports.showShop](const Client::Npc::ShopView& view)
+    {
+        shown.emplace_back("shop", m_guiPoints.size());
+        return show(view);
+    };
+    WindowSeam next(*m_world, Client::Ui::ChaosBoxPanel,
+                    [this, &shown]
+                    {
+                        shown.emplace_back("next", m_guiPoints.size());
+                        return BatchHandOff{};
+                    });
+
+    Run("turn");
+
+    ASSERT_GE(shown.size(), 3u);
+    EXPECT_EQ(shown[0].first, "inventory");
+    EXPECT_EQ(shown[1].first, "shop");
+    EXPECT_EQ(shown[2].first, "next");
+    ASSERT_LT(shown[1].second, m_guiPoints.size());
+    EXPECT_TRUE(m_guiPoints[shown[1].second].drew);
+    EXPECT_GT(m_guiPoints[shown[1].second].vertices, 6u * 120u);
+    EXPECT_EQ(shown[1].second + 1, shown[2].second);
+}
+
+// The next ported piece gets the batch the ported window left, after the document too (handoff.txt's "out").
+TEST_F(ShopNpcFrameTest, TheNextPortedPieceGetsTheSameState)
+{
+    const Window& shop = Windows[0];
+    std::map<std::string, BatchHandOff> recorded;
+    for (const RecordedCase& seam : HandOffsOfKind(shop, false))
+        recorded.emplace(std::format("{}x{} {}", seam.screen.width, seam.screen.height, seam.name), seam.handOff);
+    const std::unique_ptr<Client::GameGui::NpcShopWindows> windows = [this]
+    {
+        auto opened = Client::GameGui::NpcShopWindows::Open(*m_gui);
+        EXPECT_TRUE(opened.HasValue()) << opened.Error();
+        return opened.HasValue() ? std::move(opened).Value() : nullptr;
+    }();
+    ASSERT_NE(windows, nullptr);
+    for (const PieceState& state : Client::Tests::NpcWindowStates(shop.piece))
+    {
+        for (const Client::Core::PixelSize screen : Screens)
+        {
+            const std::string key = std::format("{}x{} out {}", screen.width, screen.height, state.name);
+            const Client::Render::CanvasTransform right =
+                Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
+            ShopScene scene(*m_data, screen);
+            scene.world.States().npcWindows.ports.showShop = [&](const Client::Npc::ShopView& view)
+            { return std::optional{windows->Show(view, right)}; };
+            const PieceDrawing drawing = Client::Tests::DrawThePiece(scene, state);
+            ASSERT_TRUE(recorded.contains(key)) << key;
+            EXPECT_EQ(drawing.out, recorded.at(key)) << key;
+        }
+    }
+}
+
 } // namespace

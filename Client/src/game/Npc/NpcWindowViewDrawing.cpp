@@ -33,32 +33,16 @@ using Ui::WindowDrawing::Quad;
 
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr std::size_t GridColumns = 8;
-// 0x5f47d7 and 0x5f4804, 0x5f485c: the title and the tax at x + 0x23, y + 8 and y + 0x14.
+// 0x5f4eba: the title at x + 0x23.
 constexpr std::int32_t TitleLeft = 0x23;
-constexpr std::int32_t TitleTop = 8;
-constexpr std::int32_t TaxTop = 0x14;
 constexpr float ButtonUv = 0.75f;
-constexpr std::int32_t HelpAbove = 12;
-// Interface\... of 0x61ae60: buy (0x11a pressed, 0x11b released), sell (0x11c and 0x11d) and repair (0x11e and 0x11f).
-constexpr std::uint16_t BuyPressedSlot = 0x11a;
-constexpr std::uint16_t BuySlot = 0x11b;
-constexpr std::uint16_t SellPressedSlot = 0x11c;
-constexpr std::uint16_t SellSlot = 0x11d;
-constexpr std::uint16_t RepairSlot = 0x11e;
-constexpr std::uint16_t RepairPressedSlot = 0x11f;
-// 0x5f4b33..0x5f4b3d: glColor3f(0.5; 0.7; 1) of the repair-all button.
-constexpr Render::Color RepairAllColor{0.5f, 0.7f, 1.0f, 1.0f};
-// 0x5f4c6a..0x5f4cad: the price background, 0x10f of 113 × 18 at (x − 60, y + 30) of the repair-all button (0x6b86cc
-// and 0x6b8858), with du = 0.8828125 and dv = 0.5625.
+// The zen's background, 0x10f of 113 × 18 (0x6b86cc and 0x6b8858), with du = 0.8828125 and dv = 0.5625.
 constexpr std::uint16_t PriceBackSlot = 0x10f;
-constexpr double PriceBackLeft = 60.0;
-constexpr double PriceBackTop = 30.0;
 constexpr float PriceBackWidth = 113.0f;
 constexpr float PriceBackHeight = 18.0f;
 constexpr float PriceBackDu = 0.8828125f;
 constexpr float PriceBackDv = 0.5625f;
-// 0x5f4cd2..0x5f4ce6 and 0x5f4d9e..0x5f4e0e: the price, with the text at x − 0x23 and the amount at x + 10, 3 lower.
-constexpr std::int32_t PriceLabelLeft = 0x23;
+// 0x5f4cd2..0x5f4e0e: the text 3 lower than the background and the amount at x + 10.
 constexpr std::int32_t PriceAmountLeft = 10;
 constexpr std::int32_t PriceTextDown = 3;
 constexpr std::int32_t WarehouseTitleTop = 0xc;
@@ -168,29 +152,6 @@ void DrawTheHelp(Ui::GameHudContext& context, const Button& button, const Ui::He
                      Truncate(static_cast<double>(button.top)) - above, BytesOf(help.text));
 }
 
-void DrawTheRepairs(Ui::GameHudContext& context, const ShopView& view, const Kernel::ShopLayout& layout)
-{
-    Render::SpriteBatch& sprites = context.sprites;
-    const Button repair = ButtonOf(layout.window, layout.repair);
-    DrawTheButton(sprites, view.repairing ? RepairPressedSlot : RepairSlot, repair);
-    DrawTheHelp(context, repair, view.repairHelp, HelpAbove);
-    const Button repairAll = ButtonOf(layout.window, layout.repairAll);
-    sprites.SetColor(RepairAllColor);
-    DrawTheButton(sprites, RepairSlot, repairAll);
-    if (view.repairAllPressed)
-        DrawTheButton(sprites, RepairPressedSlot, repairAll);
-    DrawTheHelp(context, repairAll, view.repairAllHelp, HelpAbove);
-    sprites.SetColor(White);
-    const float priceLeft = F32(static_cast<double>(repairAll.left) - PriceBackLeft);
-    const float priceTop = F32(static_cast<double>(repairAll.top) + PriceBackTop);
-    Quad(sprites, PriceBackSlot, priceLeft, priceTop, PriceBackWidth, PriceBackHeight, PriceBackDu, PriceBackDv);
-    const std::int32_t textTop = Truncate(static_cast<double>(priceTop)) + PriceTextDown;
-    const std::int32_t textLeft = Truncate(static_cast<double>(priceLeft));
-    Draw(context, textLeft - PriceLabelLeft, textTop, view.priceLabel, FontKind::Bold, WindowPriceColors);
-    Draw(context, textLeft + PriceAmountLeft, textTop, view.price, FontKind::Bold,
-         {.text = Ui::ZenColorOf(view.priceKind), .background = WindowPriceColors.background});
-}
-
 // 0x5f4f84..0x5f5394: the stored zen over its background, and the fee in red.
 void DrawTheVaultTexts(Ui::GameHudContext& context, const VaultView& view, std::int32_t x, std::int32_t y)
 {
@@ -219,25 +180,6 @@ void DrawTheVaultButton(Ui::GameHudContext& context, const Button& button, const
     DrawTheHelp(context, button, view.help, WarehouseHelpAbove);
 }
 } // namespace
-
-void DrawTheShopView(Ui::GameHudContext& context, const ShopView& view, const Kernel::ShopLayout& layout)
-{
-    Render::SpriteBatch& sprites = context.sprites;
-    const std::int32_t x = layout.window.left;
-    const std::int32_t y = layout.window.top;
-    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    DrawTheCells(sprites, view.cells, Offset(x, layout.grid.left), Offset(y, layout.grid.top));
-    DrawTheTitle(context, x + TitleLeft, y + TitleTop, view.title);
-    DrawTheTitle(context, x + TitleLeft, y + TaxTop, view.tax);
-    const Button buy = ButtonOf(layout.window, layout.buy);
-    DrawTheButton(sprites, view.buying ? BuySlot : BuyPressedSlot, buy);
-    DrawTheHelp(context, buy, view.buyHelp, HelpAbove);
-    const Button sell = ButtonOf(layout.window, layout.sell);
-    DrawTheButton(sprites, view.selling ? SellSlot : SellPressedSlot, sell);
-    DrawTheHelp(context, sell, view.sellHelp, HelpAbove);
-    if (view.repairs)
-        DrawTheRepairs(context, view, layout);
-}
 
 void DrawTheVaultView(Ui::GameHudContext& context, const VaultView& view, const Kernel::VaultLayout& layout)
 {

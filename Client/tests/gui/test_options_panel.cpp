@@ -24,6 +24,7 @@
 #include "Gui/GuiModel.h"
 #include "Gui/GridNumbersWindows.h"
 #include "Gui/InventoryWindows.h"
+#include "Gui/NpcShopWindows.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
@@ -978,6 +979,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     BarModel bar;
     InventoryModel inventory;
     GridNumbersModel gridNumbers;
+    NpcShopModel shop;
     CharacterModel character;
     PetModel pet;
     QuestModel quest;
@@ -1011,11 +1013,12 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 40> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 41> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
                                                 {gridNumbers.Model(), {}},
+                                                {shop.Model(), {}, {}, NpcShopContractNotes},
                                                 {character.Model(), {}, {}, CharacterContractNotes},
                                                 {pet.Model(), {}, {}, PetContractNotes},
                                                 {quest.Model(), {}, {}, QuestContractNotes},
