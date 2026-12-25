@@ -5,7 +5,6 @@
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
-#include "Tooltips/TooltipBox.h"
 #include "Ui/TooltipView.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -61,12 +60,6 @@ TooltipState StateNamed(std::string_view name)
     return {};
 }
 
-// What today's box draws into the sprites for `state`: the ported side.
-std::vector<DrawnVertex> Ported(const TooltipState& state, Core::PixelSize screen)
-{
-    return Tests::DrawnTooltip(state, screen).quads.vertices;
-}
-
 TEST(Season1TooltipsTest, EachDocumentDrawsTheRecordedBoxes)
 {
     const std::vector<RecordedCase> recorded = RecordedBoxes();
@@ -94,8 +87,8 @@ TEST(Season1TooltipsTest, EachDocumentDrawsTheRecordedBoxes)
     }
 }
 
-// The floats of 0x5af368 for each kind, and its backgrounds, which are in the text's pixels: the whole drawing is
-// today's.
+// The floats of 0x5af368 for each kind; its backgrounds are in the text's pixels, which the recorded
+// "todos-los-colores" holds (EachDocumentDrawsTheRecordedBoxes).
 TEST(Season1TooltipsTest, EachKindHasItsColours)
 {
     struct Colour
@@ -132,7 +125,6 @@ TEST(Season1TooltipsTest, EachKindHasItsColours)
         ASSERT_FALSE(drawn.empty());
         for (std::size_t channel = 0; channel < 3; ++channel)
             EXPECT_EQ(drawn.front().color[channel], std::bit_cast<std::uint32_t>(Colours[kind].rgb[channel]));
-        Tests::ExpectTheSameVertices(drawn, Ported(state, FullHd));
     }
 }
 
@@ -178,14 +170,12 @@ Ui::TooltipView ViewAt(std::int32_t left, std::int32_t top)
             .lines = {LineAt("a line", left + 1, top)}};
 }
 
-// The vertices of `view` drawn by today's drawing from the view, on `canvas`.
-std::vector<DrawnVertex> PortedView(const Ui::TooltipView& view, Render::Canvas canvas, Core::PixelSize screen)
+// The vertices of `view` shown alone on `canvas`, by a host of its own: before the test's (RmlUi has one state).
+std::vector<DrawnVertex> Alone(const Ui::TooltipView& view, Render::Canvas canvas, Core::PixelSize screen)
 {
-    const TooltipState state{.name = "view",
-                             .sameAs = {},
-                             .prepare = [canvas](TooltipScene& scene) { scene.canvas = canvas; },
-                             .draw = [&view](TooltipScene& scene) { Tooltips::ShowTheTooltip(scene.context, view); }};
-    return Ported(state, screen);
+    TooltipHost host(screen);
+    host.ports.show(view, Render::ScreenLayout::For(screen).Transform(canvas));
+    return host.drawn;
 }
 
 // The cells are drawn after the lines and with the alpha test, though the frame before the lines turned it off.
@@ -196,7 +186,7 @@ TEST(Season1TooltipsTest, TheCellsComeAfterTheLinesWithTheAlphaTest)
     Ui::TooltipView view = ViewAt(10, 10);
     view.cells = {LineAt("a cell", 120, 10), LineAt("another", 120, 30)};
     const Render::CanvasTransform hud = Tests::HudOf(FullHd);
-    ASSERT_TRUE(host.windows->Show(view, hud));
+    host.windows->Show(view, hud);
     host.windows->Draw(view.source, hud, host.documents.list);
     const std::vector<DrawnVertex> drawn = Tests::TooltipVertices(host.documents.list, host.documents.store);
     constexpr std::size_t Quad = 6;
@@ -222,18 +212,20 @@ TEST(Season1TooltipsTest, TheSameDocumentServesTwoTooltipsInAFrame)
 {
     // Wide, so that the two canvases are apart.
     constexpr Core::PixelSize Wide{2560, 1080};
-    TooltipHost host(Wide);
-    ASSERT_NE(host.windows, nullptr);
     const std::array<std::pair<Ui::TooltipView, Render::Canvas>, 2> boxes{
         {{ViewAt(10, 10), Render::Canvas::Hud}, {ViewAt(200, 100), Render::Canvas::LeftTop}}};
-    std::vector<DrawnVertex> ported;
+    std::vector<DrawnVertex> apart;
     for (const auto& [view, canvas] : boxes)
     {
-        ASSERT_TRUE(host.ports.show(view, Render::ScreenLayout::For(Wide).Transform(canvas)));
-        const std::vector<DrawnVertex> one = PortedView(view, canvas, Wide);
-        ported.insert(ported.end(), one.begin(), one.end());
+        const std::vector<DrawnVertex> one = Alone(view, canvas, Wide);
+        apart.insert(apart.end(), one.begin(), one.end());
     }
-    Tests::ExpectTheSameVertices(host.drawn, ported);
+    ASSERT_FALSE(apart.empty());
+    TooltipHost host(Wide);
+    ASSERT_NE(host.windows, nullptr);
+    for (const auto& [view, canvas] : boxes)
+        host.ports.show(view, Render::ScreenLayout::For(Wide).Transform(canvas));
+    Tests::ExpectTheSameVertices(host.drawn, apart);
 }
 
 // The documents take no mouse: a click over a tooltip is the game's.
@@ -247,7 +239,7 @@ TEST(Season1TooltipsTest, ATooltipTakesNoMouse)
     {
         Ui::TooltipView view = ViewAt(10, 10);
         view.source = source;
-        ASSERT_TRUE(host.ports.show(view, hud));
+        host.ports.show(view, hud);
     }
     // Every point of a grid over the box and around it, 5 units apart: ToReference backwards.
     const glm::vec2 origin = hud.ToReference({0.0f, 0.0f});
@@ -266,35 +258,47 @@ TEST(Season1TooltipsTest, ATooltipTakesNoMouse)
 // so is the drawing.
 TEST(Season1TooltipsTest, TheBoxFollowsAResizeAndAnInterfaceSize)
 {
-    TooltipHost host(Xga);
-    ASSERT_NE(host.windows, nullptr);
     const TooltipState state = StateNamed("centro");
-    const auto expectAt = [&](Core::PixelSize screen, int percent)
+    struct Size
     {
-        SCOPED_TRACE(std::format("{} at {} %", screen.width, percent));
+        Core::PixelSize screen;
+        int percent;
+    };
+    constexpr std::array<Size, 4> Sizes{{{Xga, 100}, {Hd900, 100}, {FullHd, 75}, {FullHd, 150}}};
+    const auto drawnBy = [&state](TooltipHost& host, const Size& size)
+    {
         TooltipState sized = state;
-        sized.prepare = [&state, percent](TooltipScene& scene)
+        sized.prepare = [&state, &size](TooltipScene& scene)
         {
             state.prepare(scene);
-            scene.interfacePercent = percent;
+            scene.interfacePercent = size.percent;
         };
-        const Tests::ScopedInterfaceScale scale(percent);
-        host.documents.host->Resize(screen);
-        Tests::ExpectTheSameVertices(
-            Tests::DrawnByTheDocuments(host, sized, screen, Tests::PutTheBoxOf(Ui::TooltipSource::Item)),
-            Ported(sized, screen));
+        const Tests::ScopedInterfaceScale scale(size.percent);
+        host.documents.host->Resize(size.screen);
+        return Tests::DrawnByTheDocuments(host, sized, size.screen, Tests::PutTheBoxOf(Ui::TooltipSource::Item));
     };
-    expectAt(Xga, 100);
-    expectAt(Hd900, 100);
-    expectAt(FullHd, 75);
-    expectAt(FullHd, 150);
+    // What a host opened at each size draws, before the one that follows the resizes.
+    std::vector<std::vector<DrawnVertex>> opened;
+    for (const Size& size : Sizes)
+    {
+        const Tests::ScopedInterfaceScale scale(size.percent);
+        TooltipHost fresh(size.screen);
+        ASSERT_NE(fresh.windows, nullptr);
+        opened.push_back(drawnBy(fresh, size));
+        ASSERT_FALSE(opened.back().empty());
+    }
+    TooltipHost host(Xga);
+    ASSERT_NE(host.windows, nullptr);
+    for (std::size_t i = 0; i < Sizes.size(); ++i)
+    {
+        SCOPED_TRACE(std::format("{} at {} %", Sizes[i].screen.width, Sizes[i].percent));
+        Tests::ExpectTheSameVertices(drawnBy(host, Sizes[i]), opened[i]);
+    }
 }
 
 TEST(Season1TooltipsTest, AMovedTooltipIsDrawnWhereTheSkinPutsIt)
 {
     const Tests::GuiSkins files;
-    TooltipHost host(FullHd, Tests::AllTooltipDocuments, &files, "movida");
-    ASSERT_NE(host.windows, nullptr);
     const Ui::TooltipView view = ViewAt(10, 10);
     Ui::TooltipView moved = view;
     moved.source = Ui::TooltipSource::Item;
@@ -302,25 +306,13 @@ TEST(Season1TooltipsTest, AMovedTooltipIsDrawnWhereTheSkinPutsIt)
     moved.lines.front().left += 30;
     Ui::TooltipView shown = view;
     shown.source = Ui::TooltipSource::Item;
+    const std::vector<DrawnVertex> expected = Alone(moved, Render::Canvas::Hud, FullHd);
     const Render::CanvasTransform hud = Tests::HudOf(FullHd);
-    ASSERT_TRUE(host.windows->Show(shown, hud));
-    host.windows->Draw(shown.source, hud, host.documents.list);
-    Tests::ExpectTheSameVertices(Tests::TooltipVertices(host.documents.list, host.documents.store),
-                                 PortedView(moved, Render::Canvas::Hud, FullHd));
-}
-
-TEST(Season1TooltipsTest, AClosedDocumentShowsNothing)
-{
-    constexpr std::array<TooltipDocument, 1> Only{TooltipDocument::Item};
-    TooltipHost host(FullHd, Only);
+    TooltipHost host(FullHd, &files, "movida");
     ASSERT_NE(host.windows, nullptr);
-    Ui::TooltipView view = ViewAt(10, 10);
-    const Render::CanvasTransform hud = Tests::HudOf(FullHd);
-    EXPECT_FALSE(host.windows->Show(view, hud));
-    host.windows->Draw(view.source, hud, host.documents.list);
-    EXPECT_TRUE(host.documents.list.Commands().empty());
-    view.source = Ui::TooltipSource::Pet;
-    EXPECT_TRUE(host.windows->Show(view, hud));
+    host.windows->Show(shown, hud);
+    host.windows->Draw(shown.source, hud, host.documents.list);
+    Tests::ExpectTheSameVertices(Tests::TooltipVertices(host.documents.list, host.documents.store), expected);
 }
 } // namespace
 } // namespace Client::GameGui

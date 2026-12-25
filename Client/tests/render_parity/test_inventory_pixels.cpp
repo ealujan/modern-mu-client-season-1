@@ -55,7 +55,7 @@ constexpr std::array<Hud::InventoryLayer, 2> Layers{Hud::InventoryLayer::Window,
 
 std::filesystem::path PortedData()
 {
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "inventory" / "quads.txt";
+    return RecordedDataDir() / "inventory" / "quads.txt";
 }
 
 std::string_view LayerName(Hud::InventoryLayer layer)

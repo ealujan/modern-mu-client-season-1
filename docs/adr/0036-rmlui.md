@@ -271,3 +271,10 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex. The
   crowd (40 bubbles and 8 signs, 1920 × 1080, software renderers) costs more than the ported drawing did, over the
   1.0 ms gate of the task: the recordings are `tests/data/heads/crowd-ported.txt` and `crowd-documents.txt`.
+- **Step 6, the tooltips and the help overlays (tooltips Tasks 1 to 10, 2026-12-25).** `ayuda-objeto.rml`,
+  `ayuda-habilidad.rml`, `ayuda-conjunto.rml` and `ayudas.rml` draw every box that 0x5af090 drew, and the ported drawing
+  is deleted. The pixel claim: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768
+  and 1920 × 1080, for every recorded state; the texts vertex by vertex. The real client agrees: 0 px against the base's
+  `Main` in 15 states, on both backends and at both sizes. The raven's orders, the siege's skill, the sale's warning and
+  the letter portrait's help were not captured: the offscreen tests (`test_skill_tooltip_pixels`,
+  `test_item_tooltip_pixels`, `test_help_pixels`) stand for them.

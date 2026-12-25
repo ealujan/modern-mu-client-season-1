@@ -88,6 +88,7 @@
 #include "Chat/ChatLogDraw.h"
 #include "Chat/ChatViews.h"
 #include "Ui/GameText.h"
+#include "Ui/TooltipView.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/LetterWindowsDraw.h"
@@ -447,7 +448,7 @@ Core::Expected<std::int32_t, std::string> WriteTheStatusHelp(Frame& frame, std::
         }
         lines.text[0] = "\n";
         lines.text[1] = Crt::Sprintf("%s", std::string_view(name));
-        lines.colors[1] = Tooltips::TooltipBlue;
+        lines.colors[1] = Tooltips::TooltipOption;
         lines.bold[1] = 1;
         lines.text[2] = "\n";
         const auto write = [&](std::size_t line, std::size_t index) -> Core::Expected<void, std::string>
@@ -537,7 +538,11 @@ Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame)
     const std::optional<StatusHelpView>& help = frame.notices.help;
     if (!help)
         return {};
-    return Tooltips::DrawTheTooltipBox(frame.context, help->x, help->y, help->lines, 0, 2, 1);
+    return Tooltips::PutTheTooltip(frame.context, {.source = Ui::TooltipSource::Status,
+                                                   .x = help->x,
+                                                   .y = help->y,
+                                                   .count = help->lines,
+                                                   .anchor = {.x = help->x, .top = help->y, .bottom = help->y}});
 }
 
 // The stage's point: the layer's document, if the scene has them, and the batch as the original left it here.

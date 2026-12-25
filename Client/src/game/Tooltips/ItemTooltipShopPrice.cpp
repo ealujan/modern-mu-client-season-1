@@ -41,11 +41,11 @@ constexpr std::int32_t GreenPrice = 100000;
 std::int32_t PriceColor(std::int32_t price)
 {
     if (price >= RedPrice)
-        return TooltipRed;
+        return TooltipMissing;
     if (price >= GoldPrice)
         return TooltipGold;
     if (price >= GreenPrice)
-        return TooltipGreen;
+        return TooltipExcellent;
     return TooltipWhite;
 }
 
@@ -81,7 +81,7 @@ Core::Expected<void, std::string> WriteThePersonalShopPrice(Ui::GameHudContext& 
             return {};
         lines.At("0x5b36a0");
         lines.PrintText(NoPriceText);
-        lines.Color(TooltipRed);
+        lines.Color(TooltipMissing);
         lines.Bold(1);
         lines.Next();
         lines.NewLine();
@@ -111,7 +111,7 @@ Core::Expected<void, std::string> WriteThePersonalShopPrice(Ui::GameHudContext& 
         return {};
     lines.At("0x5b362e");
     lines.PrintText(NotEnoughZenText);
-    lines.Color(TooltipRed);
+    lines.Color(TooltipMissing);
     lines.Bold(1);
     lines.Next();
     lines.NewLine();

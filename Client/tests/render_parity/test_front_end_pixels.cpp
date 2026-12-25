@@ -117,7 +117,7 @@ protected:
         const auto data = Tables::LoadGameData(RepoDataDir());
         ASSERT_TRUE(data.HasValue());
         m_data.emplace(std::move(data).Value());
-        m_recorded = ReadRecordedCases(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "front-end" / "quads.txt");
+        m_recorded = ReadRecordedCases(RecordedDataDir() / "front-end" / "quads.txt");
         ASSERT_FALSE(m_recorded.empty());
         m_logins.emplace(RepoDataDir(), ArtEntriesOf(FrontEndScreen::Login));
         m_selections.emplace(RepoDataDir(), ArtEntriesOf(FrontEndScreen::Selection));

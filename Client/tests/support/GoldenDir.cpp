@@ -14,6 +14,7 @@
 
 namespace
 {
+constexpr const char* RepoDirVariable = "MU_CLIENT_REPO_DIR";
 constexpr const char* GoldenDirVariable = "MU_CLIENT_GOLDEN_DIR";
 constexpr const char* MemoryDirVariable = "MU_CLIENT_MEMORY_DIR";
 constexpr const char* WireDirVariable = "MU_CLIENT_WIRE_DIR";
@@ -47,9 +48,24 @@ GoldenDirState CheckGoldenDir(const std::optional<std::filesystem::path>& dir)
     return std::filesystem::is_directory(*dir, error) ? GoldenDirState::Ready : GoldenDirState::Missing;
 }
 
+std::filesystem::path RepoDirOrCheckout(const std::optional<std::string>& value)
+{
+    return GoldenDirFromValue(value).value_or(std::filesystem::path(MU_CLIENT_CHECKOUT_DIR));
+}
+
+std::filesystem::path RepoDir()
+{
+    return RepoDirOrCheckout(Core::ReadEnvironmentVariable(RepoDirVariable));
+}
+
 std::filesystem::path RepoDataDir()
 {
-    return std::filesystem::path(MU_CLIENT_REPO_DATA_DIR);
+    return RepoDir() / "Client" / "assets" / "Data";
+}
+
+std::filesystem::path RecordedDataDir()
+{
+    return RepoDir() / "Client" / "tests" / "data";
 }
 
 std::filesystem::path GoldenDirOrRepoData(const std::optional<std::string>& value)

@@ -3165,7 +3165,7 @@ corta la izquierda). MuRet: `Render::Text::CenterInBox` e `ITextDrawer::DrawColu
 blanco (`glColor4f(1, 1, 1, 1)`) con `0x620980`. Solo los modos 1 (la ayuda del retrato de las cartas, `0x497f3f`), 2
 (centrado) y 3 (contra el borde) los usa alguien; los otros cortan en `0x5af471`. La usan los cuerpos, la ventana y el
 cartel del set, la ayuda de los íconos de estado, las dos ayudas de F1 (`0x5b0550`, § HUD y ventanas, "Las ayudas de
-F1") y el retrato de las cartas ([El retrato de las cartas](#el-retrato-de-las-cartas)).
+F1") y el retrato de las cartas ([El retrato de las cartas](#el-retrato-de-las-cartas)). En MuRet, `Scenes::DrawTheTooltipBox` se borró: `Tooltips::FillTheTooltip` mide y ubica la caja en una vista y la dibujan los documentos `ayuda-objeto`, `ayuda-habilidad`, `ayuda-conjunto` y `ayudas` de season1.
 
 **El orden de `0x5f7bc0`** (`Scenes::DrawTheTooltips`):
 

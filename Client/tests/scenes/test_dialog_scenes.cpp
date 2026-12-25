@@ -1016,6 +1016,20 @@ protected:
         }
     }
 
+    // /move is followed by the set label (the scene is given the table), turned on in a second frame: its box is its
+    // document's, so that frame has one more GUI draw and no quad of its own. The batch it starts from is checked with
+    // the label's measures (ExpectTheBatchAround).
+    void ExpectTheSetLabelsDocumentAfter(const Client::Tables::GameData& data, const DialogState& state,
+                                         const Opened& with, Client::Ui::Point mouse, Client::Render::Canvas canvas)
+    {
+        const Opened onward = FrameOf(data, &state, mouse, true, canvas);
+        const std::vector<Client::Tests::FrameEvent> nextEvents = EventsBetween(onward.events, with.events);
+        const auto count = [&nextEvents](Client::Tests::FrameEvent::Kind kind)
+        { return std::ranges::count(nextEvents, kind, &Client::Tests::FrameEvent::kind); };
+        EXPECT_EQ(count(Client::Tests::FrameEvent::Kind::Quad), 0);
+        EXPECT_GE(count(Client::Tests::FrameEvent::Kind::GuiFlush), 1);
+    }
+
     // `name` in the scene's real frame and in the harness: its art quads, the batch it starts from and the first quad
     // of the piece that follows it.
     void ExpectTheRealFrameDrawsWhatWasRecorded(std::string_view name)
@@ -1071,12 +1085,16 @@ protected:
                              canvas);
         if (found->piece == DialogPiece::Item)
             return;
+        if (found->piece == DialogPiece::Move)
+        {
+            ExpectTheSetLabelsDocumentAfter(data, *found, with, mouse, canvas);
+            return;
+        }
 
-        // What the next piece gets. The panels' dialog is followed by the Crywolf notice, /move by the set label (the
-        // scene is given the table): each is turned on in a second frame, and its first quad is the one that frame has
-        // and the first does not. The dialogs are followed by the tooltips, which only a hover of the bar's skills
-        // turns on, so their batch is read where the frame always draws after them, with the stages between drawing
-        // nothing: the cursor, the last quad of the frame.
+        // What the next piece gets. The panels' dialog is followed by the Crywolf notice, turned on in a second frame:
+        // its first quad is the one that frame has and the first does not. The dialogs are followed by the tooltips,
+        // which only a hover of the bar's skills turns on, so their batch is read where the frame always draws after
+        // them, with the stages between drawing nothing: the cursor, the last quad of the frame.
         Client::Tests::DialogNextQuad expected;
         std::optional<Client::Tests::FrameEvent> got;
         if (found->piece == DialogPiece::Dialogs)
