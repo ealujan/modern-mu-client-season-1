@@ -46,6 +46,7 @@
 #include "support/WindowPanels.h"
 #include "Kernel/JointRequest.h"
 #include "Ui/GameUiState.h"
+#include "Ui/GridCells.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
@@ -349,7 +350,7 @@ TEST_F(GameInventoryHudTest, TheWindowFillsItsViewAndSpendsItsRandomsInLorenciaA
         EXPECT_EQ(world.Hud().inventoryY, 0);
         EXPECT_FALSE(window.neighborOpen);
         EXPECT_TRUE(window.helmetShown);
-        EXPECT_TRUE(std::ranges::none_of(window.cells, &Client::Hud::InventoryCell::filled));
+        EXPECT_TRUE(std::ranges::none_of(window.cells, &Client::Ui::GridCell::filled));
         EXPECT_EQ(window.title, TextAt(223));
         EXPECT_EQ(window.zenLabel, TextAt(224));
         EXPECT_EQ(window.zenAmount, "0");
