@@ -242,14 +242,18 @@ public:
     {
         OpenTheGrid(grid);
         Settle();
-        // The shop's document gives its layout at every frame; without its port, one moved by hand stays.
+        // A window's document gives its layout at every frame; without its port, one moved by hand stays.
         if (grid == ShopGrid::Shop)
             m_world->States().npcWindows.ports.showShop = {};
+        if (grid == ShopGrid::Vault)
+            m_world->States().npcWindows.ports.showVault = {};
     }
     void OpenThePiece(ShopPiece piece)
     {
         OpenByPacket(piece);
         Settle();
+        if (piece == ShopPiece::Agreement)
+            m_world->States().npcWindows.ports.showAgreement = {};
     }
     void Settle()
     {
