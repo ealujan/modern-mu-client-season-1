@@ -1,0 +1,182 @@
+# shop Task 4: the batch at the window's draw. "in <state>" and "out <state>" are its entry and exit in the
+# recording's scene; "in frame <name>" and "out frame <name>" the ones of a real GuiScene frame.
+layer 1024x768 in tienda-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-sin-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-sin-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-sin-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-sin-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-repara
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-repara
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-repara
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-repara
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-cursor-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-cursor-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-cursor-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-cursor-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-cursor-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-cursor-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-cursor-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-cursor-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-modo-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-modo-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-modo-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-modo-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-ayuda-comprar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-ayuda-comprar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-ayuda-comprar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-ayuda-comprar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-ayuda-vender
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-ayuda-vender
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-ayuda-vender
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-ayuda-vender
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-ayuda-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-ayuda-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-ayuda-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-ayuda-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-ayuda-reparar-todo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-ayuda-reparar-todo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-ayuda-reparar-todo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-ayuda-reparar-todo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-reparar-todo-con-clic
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-reparar-todo-con-clic
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-reparar-todo-con-clic
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-reparar-todo-con-clic
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-clic-fuera-de-reparar-todo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-clic-fuera-de-reparar-todo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-clic-fuera-de-reparar-todo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-clic-fuera-de-reparar-todo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-sin-reparar-encima-de-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-sin-reparar-encima-de-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-sin-reparar-encima-de-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-sin-reparar-encima-de-reparar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-sin-reparar-ayuda-vender
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-sin-reparar-ayuda-vender
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-sin-reparar-ayuda-vender
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-sin-reparar-ayuda-vender
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-precio-cien-mil
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-precio-cien-mil
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-precio-cien-mil
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-precio-cien-mil
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-precio-millon
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-precio-millon
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-precio-millon
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-precio-millon
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-precio-diez-millones
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-precio-diez-millones
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-precio-diez-millones
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-precio-diez-millones
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-celda-desconocida-primero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-celda-desconocida-primero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-celda-desconocida-primero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-celda-desconocida-primero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-titulo-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-titulo-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-titulo-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-titulo-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in frame tienda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out frame tienda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in frame tienda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out frame tienda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in frame tienda-ayuda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out frame tienda-ayuda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

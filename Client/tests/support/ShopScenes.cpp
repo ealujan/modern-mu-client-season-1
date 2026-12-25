@@ -30,6 +30,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
+#include "support/ShopNpcScenes.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -94,33 +95,6 @@ std::string CountsText(const std::vector<std::string>& shown)
     for (const std::string& view : shown)
         joined += view;
     return joined.empty() ? "-" : joined;
-}
-
-std::string AfterOf(const ShopScene& scene, const std::string& counts)
-{
-    const Kernel::WorldState& world = scene.world;
-    const Kernel::HudState& hud = world.Hud();
-    const Kernel::MouseState& mouse = world.Mouse();
-    const Ui::GameUiState& ui = world.GameUi();
-    return std::format("rand={:08x} text={} background={} font={} measure={}x{} npc={},{} trade={},{} shop={},{} "
-                       "inventory={},{} mouse={},{},{},{} price={} texts={} counts={}",
-                       scene.random.State(), Bits(hud.textColors.text), Bits(hud.textColors.background),
-                       static_cast<int>(hud.dcFont), hud.arrowsTextWidth, hud.arrowsTextHeight, ui.npcWindowX,
-                       ui.npcWindowY, hud.tradeX, hud.tradeY, world.PersonalShop().windowX,
-                       world.PersonalShop().windowY, hud.inventoryX, hud.inventoryY, ui.mouseOnUi,
-                       mouse.pendingClick ? 1 : 0, mouse.releasedClick ? 1 : 0, mouse.leftHeld ? 1 : 0,
-                       world.States().chaosMix.mixPrice, scene.noted.Drawn(), counts);
-}
-
-Ui::GameHudContext ShopContextOf(ShopScene& scene)
-{
-    Ui::GameHudContext context = HudContextOf(scene.world, scene.random, scene.sound, scene.sprites, scene.noted);
-    context.texts = &*scene.data.text;
-    context.items = &scene.data.items->table;
-    context.skills = &*scene.data.skills;
-    context.worldClock = scene.worldClock;
-    context.mouse = scene.mouse;
-    return context;
 }
 
 // A potion of 1, of 2 and of 255, a bundle of level 0 and of level 2, and a 2 × 4 item.
@@ -262,6 +236,34 @@ Ui::PanelId PanelOfGrid(ShopGrid grid)
 }
 } // namespace
 
+std::string AfterOf(const ShopScene& scene, const std::string& counts)
+{
+    const Kernel::WorldState& world = scene.world;
+    const Kernel::HudState& hud = world.Hud();
+    const Kernel::MouseState& mouse = world.Mouse();
+    const Ui::GameUiState& ui = world.GameUi();
+    return std::format("rand={:08x} text={} background={} font={} measure={}x{} npc={},{} trade={},{} shop={},{} "
+                       "inventory={},{} mouse={},{},{},{} price={} texts={} counts={}",
+                       scene.random.State(), Bits(hud.textColors.text), Bits(hud.textColors.background),
+                       static_cast<int>(hud.dcFont), hud.arrowsTextWidth, hud.arrowsTextHeight, ui.npcWindowX,
+                       ui.npcWindowY, hud.tradeX, hud.tradeY, world.PersonalShop().windowX,
+                       world.PersonalShop().windowY, hud.inventoryX, hud.inventoryY, ui.mouseOnUi,
+                       mouse.pendingClick ? 1 : 0, mouse.releasedClick ? 1 : 0, mouse.leftHeld ? 1 : 0,
+                       world.States().chaosMix.mixPrice, scene.noted.Drawn(), counts);
+}
+
+Ui::GameHudContext ShopContextOf(ShopScene& scene)
+{
+    Ui::GameHudContext context = HudContextOf(scene.world, scene.random, scene.sound, scene.sprites, scene.noted);
+    context.texts = scene.ownTexts ? &*scene.ownTexts : &*scene.data.text;
+    context.items = &scene.data.items->table;
+    context.skills = &*scene.data.skills;
+    context.worldClock = scene.worldClock;
+    context.mouse = scene.mouse;
+    context.leftDown = scene.leftDown;
+    return context;
+}
+
 const GridPlace& PlaceOfGrid(ShopGrid grid)
 {
     const auto found = std::ranges::find(ShopGrids, grid, &GridPlace::grid);
@@ -370,8 +372,9 @@ void OpenTheGridsWindow(Kernel::WorldState& world, ShopGrid grid)
 
 PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state)
 {
+    if (state.piece != ShopPiece::Numbers)
+        return DrawTheNpcPiece(scene, state);
     PieceDrawing drawing;
-    EXPECT_EQ(state.piece, ShopPiece::Numbers) << "the windows' tasks record their windows";
     state.setUp(scene);
     Ui::PanelRegistry panels(scene.world, scene.random);
     Ui::GameHudContext context = ShopContextOf(scene);

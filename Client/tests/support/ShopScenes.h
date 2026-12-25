@@ -7,6 +7,8 @@
 #include "Render/SpriteVertex.h"
 #include "Scenes/GameScene.h"
 #include "Tables/GameData.h"
+#include "Tables/TextTable.h"
+#include "Ui/GameHudContext.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
@@ -16,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -115,6 +118,9 @@ struct ShopScene : InventoryScene
 
     NotingTextDrawer noted{InventoryScene::text};
     Core::PixelSize screen;
+    // Another Text.bmd than the golden one.
+    std::optional<Tables::TextTable> ownTexts{};
+    bool leftDown = false;
 };
 
 struct PieceState
@@ -139,7 +145,14 @@ struct PieceDrawing
     Hud::GridNumbersView numbers;
 };
 
-// The piece drawn over the state: today only ShopPiece::Numbers (stage 28); the windows' tasks add theirs.
+// The HUD's context over the scene, as the draw builds it.
+[[nodiscard]] Ui::GameHudContext ShopContextOf(ShopScene& scene);
+
+// The line of after.txt for what the scene holds, with `counts` as the numbers given to the inventory's document.
+[[nodiscard]] std::string AfterOf(const ShopScene& scene, const std::string& counts);
+
+// The piece drawn over the state: the numbers (stage 28) and, at stage 18, the NPC shop, the vault and window 0x2000
+// (support/ShopNpcScenes.h); the other windows' tasks add theirs.
 [[nodiscard]] PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state);
 
 // Where stage 27 puts the grids' 3D items over the state: the origins' bits, and the rand() and angles after them.
@@ -151,6 +164,9 @@ struct PieceDrawing
 // The scenes with a window open as the server opens it: the talk's answer (30), the trade's (37), the shop's (3F 05).
 class ShopGuiScene : public GuiScene
 {
+public:
+    using GuiScene::GuiScene;
+
 protected:
     void TheWorld() override;
     Scenes::GameChatTables ChatTables() override;
