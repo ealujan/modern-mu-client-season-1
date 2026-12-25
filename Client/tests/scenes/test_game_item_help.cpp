@@ -514,8 +514,8 @@ TEST_P(GameItemHelpTest, ASetItemListsItsPieces)
     const Client::Tooltips::TooltipLines& lines = Hud().tooltip;
     EXPECT_EQ(lines.text[20], "Conjunto Gris  Grupo Mezcla:(Nivel+2)");
     EXPECT_EQ(lines.text[21], "Otro  Grupo Mezcla:(Nivel+1)");
-    EXPECT_EQ(lines.colors[20], Client::Tooltips::TooltipGreen);
-    EXPECT_EQ(lines.colors[21], Client::Tooltips::TooltipGreen);
+    EXPECT_EQ(lines.colors[20], Client::Tooltips::TooltipExcellent);
+    EXPECT_EQ(lines.colors[21], Client::Tooltips::TooltipExcellent);
     EXPECT_EQ(lines.text[22], "\n");
     EXPECT_EQ(m_drawn[3].text, "Conjunto Gris  Grupo Mezcla:(Nivel+2)");
     EXPECT_EQ(m_drawn[3].kind, Kind::Excellent);

@@ -88,20 +88,20 @@ std::int32_t NameColorOf(const Kernel::ItemState& item, std::int32_t level)
 {
     const Tables::ItemCode id{item.id};
     const bool options = item.optionCount > 0;
-    const std::int32_t plain = options ? TooltipBlue : TooltipWhite;
+    const std::int32_t plain = options ? TooltipOption : TooltipWhite;
     std::int32_t color = plain;
     if (std::ranges::find(GoldJewels, id) != GoldJewels.end() ||
         std::ranges::find(JewelBundles, id) != JewelBundles.end() ||
         std::ranges::find(GoldOthers, id) != GoldOthers.end())
         color = TooltipGold;
     else if (Tables::IsArchangelWeaponCode(id))
-        color = TooltipPurple;
+        color = TooltipArchangel;
     else if (std::ranges::find(GoldQuestItems, id) != GoldQuestItems.end())
         color = TooltipGold;
     else if (const auto kind = item.flags1c & SetKindMask; kind == 1 || kind == 2)
-        color = TooltipGreenOnRed;
+        color = TooltipSetPiece;
     else if (options && (item.flags1b & ExcellentBits) != 0)
-        color = TooltipGreen;
+        color = TooltipExcellent;
     else if (level >= GoldLevel)
         color = TooltipGold;
     // 0x5b2c7f..0x5b2caa: the wings from 0x1803 to 0x1806 and the cape, with or without everything above.
@@ -185,17 +185,17 @@ std::int32_t RepairNameColorOf(const Kernel::ItemState& item, std::int32_t level
 {
     const Tables::ItemCode id{item.id};
     const bool options = item.optionCount > 0;
-    const std::int32_t plain = options ? TooltipBlue : TooltipWhite;
+    const std::int32_t plain = options ? TooltipOption : TooltipWhite;
     std::int32_t color = plain;
     if (id == Codes::JewelOfBless || id == Codes::JewelOfSoul || id == Codes::JewelOfChaos ||
         std::ranges::find(JewelBundles, id) != JewelBundles.end())
         color = TooltipGold;
     else if (Tables::IsArchangelWeaponCode(id))
-        color = TooltipPurple;
+        color = TooltipArchangel;
     else if (id == Codes::DevilsEye || id == Codes::DevilsKey || id == Codes::DevilsInvitation)
         color = TooltipGold;
     else if (options && (item.flags1b & ExcellentBits) != 0)
-        color = TooltipGreen;
+        color = TooltipExcellent;
     else if (level >= GoldLevel)
         color = TooltipGold;
     const Tables::ItemCode type = Tables::SignedItemCode(item.id);

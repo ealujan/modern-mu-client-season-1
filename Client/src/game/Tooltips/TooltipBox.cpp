@@ -55,13 +55,13 @@ Render::Text::TextColors LineColors(std::int32_t color)
 {
     switch (color)
     {
-    case TooltipWhiteOnBlue:
+    case TooltipWarning:
         return {.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xff0000a0u}};
-    case TooltipWhiteOnRed:
+    case TooltipNote:
         return {.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xffa00000u}};
-    case TooltipWhiteOnTeal:
+    case TooltipHeroRow:
         return {.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xff0066a0u}};
-    case TooltipGreenOnRed:
+    case TooltipSetPiece:
         return {.text = Render::PackedColor{0xff00ff00u}, .background = Render::PackedColor{0xffc83c3cu}};
     default:
         return {.text = Render::PackedColor{0xffffffffu}};
@@ -181,7 +181,7 @@ float Below(float y, double down)
 // The kind of 0x5af090's color; with one above 10, the line above's, as glColor3f stays.
 Ui::TooltipKind KindOf(std::int32_t color, Ui::TooltipKind above)
 {
-    return color >= TooltipWhite && color <= TooltipGray ? static_cast<Ui::TooltipKind>(color) : above;
+    return color >= TooltipWhite && color <= TooltipOff ? static_cast<Ui::TooltipKind>(color) : above;
 }
 
 // 0x5af2e0..0x5af4c5: the lines, each drawn one's place into the view and the DC as 0x5af090 leaves it. Each is

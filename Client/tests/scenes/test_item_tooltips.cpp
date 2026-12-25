@@ -584,7 +584,7 @@ std::vector<Line> ChaosCastleLines(const std::array<std::string_view, 6>& rows, 
     for (std::size_t i = 0; i < rows.size(); ++i)
         lines.push_back({std::string(rows[i]), highlighted == i ? HighlightedRow : 0, 0});
     lines.push_back({"\n", 0, StaleBold});
-    lines.push_back({"Clic para entrar", Client::Tooltips::TooltipWhiteOnRed, StaleBold});
+    lines.push_back({"Clic para entrar", Client::Tooltips::TooltipNote, StaleBold});
     lines.push_back({"\n", 0, StaleBold});
     return lines;
 }
@@ -656,11 +656,11 @@ std::vector<Line> KalimaLines(const std::array<std::string_view, 7>& rows, std::
     for (std::size_t i = 0; i < rows.size(); ++i)
         lines.push_back({std::string(rows[i]), static_cast<std::int32_t>(i + 1) == mapLevel ? HighlightedRow : 0, 0});
     lines.push_back({"\n", 0, StaleBold});
-    lines.push_back({"Tira la piedra", Client::Tooltips::TooltipWhiteOnRed, StaleBold});
+    lines.push_back({"Tira la piedra", Client::Tooltips::TooltipNote, StaleBold});
     if (warning)
     {
         lines.push_back({"\n", 0, StaleBold});
-        lines.push_back({*warning, Client::Tooltips::TooltipWhiteOnBlue, StaleBold});
+        lines.push_back({*warning, Client::Tooltips::TooltipWarning, StaleBold});
     }
     lines.push_back({"\n", 0, StaleBold});
     return lines;

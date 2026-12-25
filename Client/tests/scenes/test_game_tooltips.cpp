@@ -161,7 +161,7 @@ TEST(GameTooltipsTest, TheBoxMeasuresFramesAndCentersEachLine)
     lines.colors[1] = Client::Tooltips::TooltipGold;
     lines.bold[1] = 1;
     lines.text[2] = "Dos";
-    lines.colors[2] = Client::Tooltips::TooltipBlue;
+    lines.colors[2] = Client::Tooltips::TooltipOption;
     GameHudContext context = tested.Context();
     const auto drawn = Client::Tests::PutBox(context, 320, 100, 3, 0, 2, true);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -190,9 +190,9 @@ TEST(GameTooltipsTest, AnEmptyLineEndsTheBoxAndSomeColorsCarryABackground)
     Tooltips tested;
     TooltipLines& lines = tested.Lines();
     lines.text[0] = "Set";
-    lines.colors[0] = Client::Tooltips::TooltipGreenOnRed;
+    lines.colors[0] = Client::Tooltips::TooltipSetPiece;
     lines.text[1] = "Azul";
-    lines.colors[1] = Client::Tooltips::TooltipWhiteOnBlue;
+    lines.colors[1] = Client::Tooltips::TooltipWarning;
     lines.text[3] = "No sale";
     GameHudContext context = tested.Context();
     ASSERT_TRUE(Client::Tests::PutBox(context, 0, 0, 5, 0, 2, false).HasValue());
@@ -213,9 +213,9 @@ TEST(GameTooltipsTest, TheModeThreePutsEachLineAgainstTheRightEdge)
     Tooltips tested;
     TooltipLines& lines = tested.Lines();
     lines.text[0] = "1";
-    lines.colors[0] = Client::Tooltips::TooltipRed;
+    lines.colors[0] = Client::Tooltips::TooltipMissing;
     lines.text[1] = "100";
-    lines.colors[1] = Client::Tooltips::TooltipWhiteOnRed;
+    lines.colors[1] = Client::Tooltips::TooltipNote;
     GameHudContext context = tested.Context();
     ASSERT_TRUE(Client::Tests::PutBox(context, 100, 50, 2, 0, 3, false).HasValue());
     // The width, 18 + 4, centered on 100: from 89, and the texts from 90 in 20 columns.
@@ -236,7 +236,7 @@ TEST(GameTooltipsTest, TheModeOnePutsEachLineAgainstTheLeftEdge)
     TooltipLines& lines = tested.Lines();
     lines.text[0] = "1";
     lines.text[1] = "100";
-    lines.colors[1] = Client::Tooltips::TooltipWhiteOnRed;
+    lines.colors[1] = Client::Tooltips::TooltipNote;
     GameHudContext context = tested.Context();
     ASSERT_TRUE(Client::Tests::PutBox(context, 100, 50, 2, 0, 1, true).HasValue());
     // The width, 18 + 4, centered on 100: from 89, and the texts from 90 in 20 columns, at the first one.
@@ -266,7 +266,7 @@ TEST(GameTooltipsTest, TheTextBoxIsInPixelsAtAnotherResolution)
         tested.sprites.Begin(Client::Core::PixelSize{800, 600});
         TooltipLines& lines = tested.Lines();
         lines.text[0] = "Uno";
-        lines.colors[0] = Client::Tooltips::TooltipGreenOnRed;
+        lines.colors[0] = Client::Tooltips::TooltipSetPiece;
         GameHudContext context = tested.Context();
         ASSERT_TRUE(Client::Tests::PutBox(context, 320, 100, 1, 0, mode, false).HasValue());
         const Client::Ui::TooltipView view = TheViewOf(tested);
@@ -319,9 +319,9 @@ TEST(GameTooltipsTest, TheSetWindowListsTheWornSetAndTurnsItselfOff)
     EXPECT_EQ(lines.colors[3], Client::Tooltips::TooltipGold);
     EXPECT_EQ(lines.bold[3], 1);
     EXPECT_EQ(lines.text[4], "Fuerza +5");
-    EXPECT_EQ(lines.colors[4], Client::Tooltips::TooltipBlue);
+    EXPECT_EQ(lines.colors[4], Client::Tooltips::TooltipOption);
     EXPECT_EQ(lines.text[5], "");
-    EXPECT_EQ(lines.colors[5], Client::Tooltips::TooltipRed);
+    EXPECT_EQ(lines.colors[5], Client::Tooltips::TooltipMissing);
     EXPECT_EQ(sets.byte9304, 0);
     // The empty line cuts the box: the title and the option come out.
     const Client::Ui::TooltipView view = TheViewOf(tested);
@@ -364,8 +364,8 @@ TEST(GameTooltipsTest, TheSetLabelListsTheOptionsOfTheSet)
         EXPECT_EQ(lines.text[i], expected[i]) << i;
     EXPECT_EQ(lines.text[expected.size()], "");
     EXPECT_EQ(lines.colors[1], Client::Tooltips::TooltipGold);
-    EXPECT_EQ(lines.colors[4], Client::Tooltips::TooltipBlue);
-    EXPECT_EQ(lines.colors[7], Client::Tooltips::TooltipBlue);
+    EXPECT_EQ(lines.colors[4], Client::Tooltips::TooltipOption);
+    EXPECT_EQ(lines.colors[7], Client::Tooltips::TooltipOption);
     // It clears 20 colors of the 30: 25 stays.
     EXPECT_EQ(lines.colors[25], 4);
     EXPECT_EQ(lines.bold[1], 1);

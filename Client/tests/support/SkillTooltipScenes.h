@@ -471,7 +471,7 @@ inline void AnOldThirdLine(TooltipScene& scene)
 {
     Tooltips::TooltipLines& lines = scene.world.Hud().tooltip;
     lines.text[3] = "el renglon de antes";
-    lines.colors[3] = Tooltips::TooltipRed;
+    lines.colors[3] = Tooltips::TooltipMissing;
     lines.bold[3] = 1;
 }
 
@@ -491,8 +491,8 @@ inline std::vector<TooltipState> StatusStates()
                     [](TooltipScene& scene)
                     {
                         Tooltips::TooltipLines& lines = scene.world.Hud().tooltip;
-                        lines.colors[3] = Tooltips::TooltipWhiteOnRed;
-                        lines.colors[4] = Tooltips::TooltipGreenOnRed;
+                        lines.colors[3] = Tooltips::TooltipNote;
+                        lines.colors[4] = Tooltips::TooltipSetPiece;
                         lines.bold[4] = 1;
                     }),
         StatusState("estado-35-con-nombre", 0x400,

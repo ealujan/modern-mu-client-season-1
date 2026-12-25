@@ -213,7 +213,7 @@ Core::Expected<void, std::string> WriteTheSetLines(Ui::GameHudContext& context, 
         if (!name.Value())
             continue;
         lines.At(piece == FirstPiece ? "0x5b0d16" : "0x5b0d91");
-        lines.Color(TooltipGreen);
+        lines.Color(TooltipExcellent);
         lines.Print(SetFormat, std::string_view(*name.Value()), lines.Text(SetText), lines.Text(MixText),
                     lines.Text(MixLevelText), static_cast<std::int32_t>(mix));
         lines.Next();
@@ -247,7 +247,7 @@ Core::Expected<Ui::TooltipView, std::string> FillTheHelpBox(Ui::GameHudContext& 
     lines.Next();
     if (std::string* line = lines.Current(); line != nullptr)
         *line = std::string(lines.Text(TitleText));
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Bold(1);
     lines.Next();
     lines.At("0x5b0a34");
@@ -360,7 +360,7 @@ public:
         TooltipWriter lines(written, m_context.texts);
         lines.At("0x5afb7a");
         lines.PrintText(*text);
-        lines.Color(TooltipBlue);
+        lines.Color(TooltipOption);
         lines.Next();
         if (lines.Failed())
         {
@@ -388,7 +388,7 @@ public:
         {
             const ItemHelpRow& values = levels.rows[static_cast<std::size_t>(row)];
             lines.Print(format, values[column]);
-            written.colors[static_cast<std::size_t>(row)] = values[ItemHelpUsable] == 1 ? TooltipWhite : TooltipRed;
+            written.colors[static_cast<std::size_t>(row)] = values[ItemHelpUsable] == 1 ? TooltipWhite : TooltipMissing;
             written.bold[static_cast<std::size_t>(row)] = 0;
             lines.Next();
         }

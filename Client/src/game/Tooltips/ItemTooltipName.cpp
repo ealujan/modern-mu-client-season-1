@@ -243,7 +243,7 @@ bool WriteASpecialName(Frame& frame, Tables::ItemCode type, std::string_view rec
     }
     if (type == BlueBox)
     {
-        frame.nameColor = TooltipBlue;
+        frame.nameColor = TooltipOption;
         const auto excellent = static_cast<std::uint8_t>(frame.item.flags1b & ExcellentBits);
         if (excellent == 1 || excellent == 2)
             lines.Print("%s %s", record, lines.Text(BlueBoxTexts[excellent - 1u]));
