@@ -118,7 +118,7 @@ struct ModuleStates
     const FriendIconsPorts* friendIcons = nullptr;
     // The notices' documents, if the scene has them: stages 6 to 10 show them their views.
     const HeroNoticesPorts* heroNotices = nullptr;
-    // The banner's document, if the scene has it: stage 15 shows it its view.
+    // The slide banner's document, if the scene has it: stage 15 shows it its view.
     const Ui::SlidesPorts* slides = nullptr;
     // The shop signs' document, if the scene has it: stage 13 shows it its view.
     const PersonalShop::ShopSignsPorts* shopSigns = nullptr;
@@ -128,7 +128,7 @@ struct ModuleStates
     const MovePorts* move = nullptr;
     // The cursor's document, if the scene has it: it sees the view at each of the two cursors.
     const Ui::CursorPorts* cursor = nullptr;
-    // The banner's document, if the scene has it: it sees the view at stage 19.
+    // The map banner's document, if the scene has it: it sees the view at stage 19.
     const MapBannerPorts* mapBanner = nullptr;
 };
 } // namespace Client::Hud

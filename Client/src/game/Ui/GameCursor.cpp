@@ -18,7 +18,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <string_view>
 
 namespace Client::Ui
 {
@@ -75,40 +74,6 @@ Point MouseInReferenceUnits(const Input::InputState& input, const Render::Canvas
 Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input)
 {
     return {static_cast<int>(LowWordOf(input.MouseX())), static_cast<int>(LowWordOf(input.MouseY()))};
-}
-
-std::string_view WordOf(CursorKind kind)
-{
-    switch (kind)
-    {
-    case CursorKind::Normal:
-        return "normal";
-    case CursorKind::Pressed:
-        return "apretado";
-    case CursorKind::DoNotMove:
-        return "no-mover";
-    case CursorKind::PickUp:
-        return "recoger";
-    case CursorKind::Talk:
-        return "hablar";
-    case CursorKind::Lean:
-        return "apoyarse";
-    case CursorKind::Sit:
-        return "sentarse";
-    case CursorKind::Attack:
-        return "atacar";
-    case CursorKind::SiegeAttack:
-        return "atacar-asedio";
-    case CursorKind::Commands:
-        return "comandos";
-    case CursorKind::Repair:
-        return "reparar";
-    case CursorKind::RepairTurned:
-        return "reparar-girado";
-    case CursorKind::RepairUpright:
-        return "reparar-derecho";
-    }
-    return "normal";
 }
 
 CursorView CursorViewAt(CursorKind kind, Point mouse, float widthScale)

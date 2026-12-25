@@ -12997,7 +12997,7 @@ caminando (`+0x378`), termina (`0x59e248`) con la celda ya escrita. Si no, `+0x3
 `Kernel::PickTheObject` (`WorldObjectPicking.h`) es `0x59eb90` y `Kernel::RegisteredObject` busca el objeto de una
 entrada por su identidad (las entradas guardan identidades, no punteros). `Hud::PickInTheFrame` la llama en los dos
 lugares, con los objetos del dibujo (la copia en un dibujo intermedio, como los ítems del piso); el cursor es
-`DrawTheGameCursor` (`GameHud.cpp`); el clic, `WalkToTheObject` (`GameMovement.cpp`); la llegada,
+`FillTheGameCursor` (`GameHud.cpp`); el clic, `WalkToTheObject` (`GameMovement.cpp`); la llegada,
 `UseTheObjectOnArrival` (`HeroAttack.cpp`), con `Kernel::IsMasterOrAllied` para `0x42ac50`. La luz 0,2 cambia el
 dibujo de las escenas de caracterización desde el frame 39 (el primero del juego) y el cursor 9 sobre el `0x91` de
 Lorencia en (12750, 12950), el de `InventoryShopAndChat` desde el 110. Tests: `WorldObjectPickingTest`,

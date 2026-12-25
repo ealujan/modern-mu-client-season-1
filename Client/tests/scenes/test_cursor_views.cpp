@@ -7,6 +7,7 @@
 #include "Maps/MapId.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/TextureSlot.h"
+#include "Gui/CursorWindow.h"
 #include "Ui/CursorDrawing.h"
 #include "Ui/CursorView.h"
 #include "Ui/PanelRegistry.h"
@@ -115,57 +116,48 @@ void ExpectTheEdges(std::string_view state, const CursorView& view, float scale)
     }
 }
 
-TEST_P(CursorViewsTest, TheViewsHoldWhatTheCursorDraws)
+// Each state's view: its kind, talk frame, width and, at the mouse's edges, place.
+void ExpectTheViewHoldsTheCursor(std::string_view state, const CursorView& view, PixelSize screen)
+{
+    const float scale = screen.width == 1920 ? 0.75f : 1.0f;
+    const Expected& expected = ExpectedOf(state);
+    // At 1920 x 1080 the ray through the screen's corner picks an object to lean against.
+    const bool leansAtTheCorner = state == "esquina" && screen.width == 1920;
+    EXPECT_EQ(view.kind, leansAtTheCorner ? CursorKind::Lean : expected.kind) << state;
+    EXPECT_EQ(view.talkFrame, expected.talkFrame) << state;
+    EXPECT_EQ(view.width, 24.0f * scale) << state;
+    ExpectTheEdges(state, view, scale);
+}
+
+// Each piece the frame drew (two in the game, one in the front end) is the view's drawing.
+void ExpectTheSplitDrawsTheSameCursor(std::string_view state, const DrawnFrame& drawn, PixelSize screen)
+{
+    const auto own = Client::Tests::VerticesOfTheView(drawn.view.value_or(CursorView{}), screen);
+    ASSERT_EQ(drawn.pieces.size(), IsFrontEnd(state) ? 1u : 2u) << state;
+    for (const auto& piece : drawn.pieces)
+        EXPECT_EQ(own, piece.drawn.vertices) << piece.drawn.name;
+}
+
+// The batch the recorded frame left after the cursor is the one ShowTheGameCursor leaves, whatever it got.
+void ExpectTheHandOffIsThePortedOne(std::string_view state, const DrawnFrame& drawn)
+{
+    ASSERT_TRUE(drawn.shown.has_value()) << state;
+    ASSERT_EQ(drawn.pieces.size(), 2u) << state;
+    EXPECT_EQ(drawn.shown.value_or(Client::Tests::BatchHandOff{}), drawn.pieces.back().drawn.handOff) << state;
+}
+
+TEST_P(CursorViewsTest, TheViewsHoldTheCursorAndTheSplitDrawsIt)
 {
     const PixelSize screen = GetParam();
-    const float scale = screen.width == 1920 ? 0.75f : 1.0f;
     ASSERT_EQ(Client::Tests::CursorStates().size(), Kinds.size());
     for (const CursorState& state : Client::Tests::CursorStates())
     {
         const DrawnFrame drawn = Client::Tests::DrawnCursorState(state, screen);
         ASSERT_TRUE(drawn.view.has_value()) << state.name;
-        const CursorView view = drawn.view.value_or(CursorView{});
-        const Expected& expected = ExpectedOf(state.name);
-        // At 1920 x 1080 the ray through the screen's corner picks an object to lean against.
-        const bool leansAtTheCorner = state.name == "esquina" && screen.width == 1920;
-        EXPECT_EQ(view.kind, leansAtTheCorner ? CursorKind::Lean : expected.kind) << state.name;
-        EXPECT_EQ(view.talkFrame, expected.talkFrame) << state.name;
-        EXPECT_EQ(view.width, 24.0f * scale) << state.name;
-        ExpectTheEdges(state.name, view, scale);
-    }
-}
-
-// Each piece the frame drew (two in the game, one in the front end) is the view's drawing, and the batch the recorded
-// frame left after the cursor is the one ShowTheGameCursor leaves, whatever it got.
-TEST_P(CursorViewsTest, TheSplitDrawsTheSameCursor)
-{
-    const PixelSize screen = GetParam();
-    for (const CursorState& state : Client::Tests::CursorStates())
-    {
-        const DrawnFrame drawn = Client::Tests::DrawnCursorState(state, screen);
-        ASSERT_TRUE(drawn.view.has_value()) << state.name;
-        const auto own = Client::Tests::VerticesOfTheView(drawn.view.value_or(CursorView{}), screen);
-        ASSERT_EQ(drawn.pieces.size(), IsFrontEnd(state.name) ? 1u : 2u) << state.name;
-        for (const auto& piece : drawn.pieces)
-            EXPECT_EQ(own, piece.drawn.vertices) << piece.drawn.name;
-    }
-}
-
-TEST_P(CursorViewsTest, TheHandOffsAreThePortedOnes)
-{
-    const PixelSize screen = GetParam();
-    for (const CursorState& state : Client::Tests::CursorStates())
-    {
-        if (IsFrontEnd(state.name))
-            continue;
-        const DrawnFrame drawn = Client::Tests::DrawnCursorState(state, screen);
-        ASSERT_TRUE(drawn.shown.has_value()) << state.name;
-        ASSERT_EQ(drawn.pieces.size(), 2u) << state.name;
-        const Client::Tests::BatchHandOff shown = drawn.shown.value_or(Client::Tests::BatchHandOff{});
-        const Client::Tests::BatchHandOff& ported = drawn.pieces.back().drawn.handOff;
-        EXPECT_EQ(shown.color, ported.color) << state.name;
-        EXPECT_EQ(shown.blend, ported.blend) << state.name;
-        EXPECT_EQ(shown.alphaTest, ported.alphaTest) << state.name;
+        ExpectTheViewHoldsTheCursor(state.name, drawn.view.value_or(CursorView{}), screen);
+        ExpectTheSplitDrawsTheSameCursor(state.name, drawn, screen);
+        if (!IsFrontEnd(state.name))
+            ExpectTheHandOffIsThePortedOne(state.name, drawn);
     }
 }
 
@@ -195,17 +187,7 @@ TEST(CursorKindTest, EachSlotIsOneKindAndBack)
     {
         const auto kind = static_cast<CursorKind>(index);
         EXPECT_EQ(Client::Ui::SlotOf(kind).value, Arts[index].first) << index;
-        EXPECT_EQ(Client::Ui::WordOf(kind), Arts[index].second) << index;
-    }
-}
-
-TEST(CursorWidthTest, TheWidthIsExactlyTheScaledOne)
-{
-    for (const auto& [screen, width] : {std::pair{PixelSize{1920, 1080}, 18.0f}, {PixelSize{1024, 768}, 24.0f}})
-    {
-        const DrawnFrame drawn = Client::Tests::DrawnCursorState(Client::Tests::CursorStates().front(), screen);
-        ASSERT_TRUE(drawn.view.has_value());
-        EXPECT_EQ(drawn.view.value_or(CursorView{}).width, width) << screen.width;
+        EXPECT_EQ(Client::GameGui::KindOf(kind), Arts[index].second) << index;
     }
 }
 

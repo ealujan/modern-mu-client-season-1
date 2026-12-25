@@ -5,6 +5,7 @@
 
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
+#include "Hud/MapBannerView.h"
 #include "Hud/ModuleStates.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Chat/BubblesView.h"
@@ -602,6 +603,7 @@ protected:
         documents->layers.clear();
         states.bar = ports != nullptr ? ports : documents->Ports();
         states.friendIcons = friendIcons;
+        states.mapBanner = mapBanner;
         // The notices' views as their documents are handed them, each layer's last.
         if (!keepNoticesPort)
         {
@@ -719,6 +721,7 @@ protected:
     std::optional<Client::Tests::DocumentBar> documents;
     const Client::Hud::BarPorts* ports = nullptr;
     const Client::Hud::FriendIconsPorts* friendIcons = nullptr;
+    const Client::Hud::MapBannerPorts* mapBanner = nullptr;
     Client::Items::UiItemResources* uiItems = nullptr;
     bool leftDown = false;
     bool controlDown = false;
@@ -1357,6 +1360,41 @@ TEST_F(GameHudTest, TheNineteenthChildDrawsTheMapBannerWhileItFades)
     EXPECT_EQ(quads[0].first.u, 0.0f);
     EXPECT_EQ(quads[0].third.u, 0.6484375f);
     EXPECT_EQ(quads[0].third.v, 0.703125f);
+}
+
+// With a port, stage 19 shows it the view of every frame, off too (the document hides with it), and draws no quad.
+TEST_F(GameHudTest, TheBannersPortSeesEveryViewAndNothingPortedIsDrawn)
+{
+    Client::Hud::MapBanner& banner = world.Hud().mapBanner;
+    Client::Hud::ResetTheMapBanner(banner, 0);
+    banner.image = "Interface\\lorencia.tga";
+    std::vector<Client::Hud::MapBannerView> views;
+    const Client::Hud::MapBannerPorts banners{.show = [&views](const Client::Hud::MapBannerView& view)
+                                              { views.push_back(view); }};
+    mapBanner = &banners;
+    const auto bannerQuads = [this]
+    {
+        return std::ranges::count_if(QuadsOf(sprites),
+                                     [](const DrawnQuad& quad) { return quad.slot == Client::Hud::MapBannerSlot; });
+    };
+
+    sprites.Begin(Screen1024);
+    const auto off = Hud();
+    ASSERT_TRUE(off.HasValue()) << off.Error();
+    ASSERT_EQ(views.size(), 1u);
+    EXPECT_EQ(views[0], Client::Hud::MapBannerView{});
+
+    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{0});
+    sprites.Begin(Screen1024);
+    const auto on = Hud();
+    ASSERT_TRUE(on.HasValue()) << on.Error();
+    ASSERT_EQ(views.size(), 2u);
+    EXPECT_TRUE(views[1].shown);
+    EXPECT_EQ(views[1].image, "Data/Interface/lorencia.tga");
+    EXPECT_EQ(views[1].opacity, banner.alpha);
+    EXPECT_EQ(views[1].left, 429.0f);
+    EXPECT_EQ(views[1].top, 352.00003f);
+    EXPECT_EQ(bannerQuads(), 0);
 }
 
 TEST_F(GameHudTest, TheTwelfthChildDrawsTheChatBubbles)

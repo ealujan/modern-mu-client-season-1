@@ -293,7 +293,7 @@ void DrawTheMapBannerView(Render::SpriteBatch& sprites, const MapBannerView& vie
                                       .alpha = 0.0f});
 }
 
-// 0x65dd70: the view, shown or drawn, and, if the banner has not gone out, glColor4f(1, 1, 1, 1) and 0x620980.
+// 0x65dd70: the view, shown or drawn, and the batch it leaves.
 void DrawTheMapBanner(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
@@ -305,10 +305,7 @@ void DrawTheMapBanner(Frame& frame)
         ports->show(view);
     else if (view.shown)
         DrawTheMapBannerView(sprites, view);
-    if (!view.shown)
-        return;
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Opaque);
+    LeaveTheMapBannersBatch(view, sprites);
 }
 
 // 0x5ab810's x offset of the ammo count by 0x5763338, the registry's resolution (0 to 4: 640, 800, 1024, 1280 and 1600
