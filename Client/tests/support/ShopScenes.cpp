@@ -31,6 +31,7 @@
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/ShopNpcScenes.h"
+#include "support/TradeScenes.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -261,6 +262,7 @@ Ui::GameHudContext ShopContextOf(ShopScene& scene)
     context.worldClock = scene.worldClock;
     context.mouse = scene.mouse;
     context.leftDown = scene.leftDown;
+    context.guildMarks = &scene.marks;
     return context;
 }
 
@@ -372,6 +374,8 @@ void OpenTheGridsWindow(Kernel::WorldState& world, ShopGrid grid)
 
 PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state)
 {
+    if (state.piece == ShopPiece::Trade || state.piece == ShopPiece::PersonalShop)
+        return DrawTheTradePiece(scene, state);
     if (state.piece != ShopPiece::Numbers)
         return DrawTheNpcPiece(scene, state);
     PieceDrawing drawing;

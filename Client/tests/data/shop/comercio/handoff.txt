@@ -1,0 +1,374 @@
+# shop Task 8: the batch at the window's draw. "in <state>" and "out <state>" are its entry and exit in the
+# recording's scene; "in frame <name>" and "out frame <name>" the ones of a real GuiScene frame.
+layer 1024x768 in comercio-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-ok-propia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-ok-propia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-ok-propia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-ok-propia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-ok-propia-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-ok-propia-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-ok-propia-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-ok-propia-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-ok-propia-espera-el-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-ok-propia-espera-el-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-ok-propia-espera-el-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-ok-propia-espera-el-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-ok-propia-puesta-en-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-ok-propia-puesta-en-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-ok-propia-puesta-en-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-ok-propia-puesta-en-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-ok-otra
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-ok-otra
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-ok-otra
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-ok-otra
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-ok-otra-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-ok-otra-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-ok-otra-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-ok-otra-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-ok-otra-puesta-en-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-ok-otra-puesta-en-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-ok-otra-puesta-en-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-ok-otra-puesta-en-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-encima-zen
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-encima-zen
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-encima-zen
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-encima-zen
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-apretado-zen
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-apretado-zen
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-apretado-zen
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-apretado-zen
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-apretado-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-apretado-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-apretado-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-apretado-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-ayuda-ok
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-ayuda-ok
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-ayuda-ok
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-ayuda-ok
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-apretado-ok
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-apretado-ok
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-apretado-ok
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-apretado-ok
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-ayuda-salir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-ayuda-salir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-ayuda-salir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-ayuda-salir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-apretado-salir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-apretado-salir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-apretado-salir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-apretado-salir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-zen-99999-100000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-zen-99999-100000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-zen-99999-100000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-zen-99999-100000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-zen-100000-99999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-zen-100000-99999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-zen-100000-99999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-zen-100000-99999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-zen-999999-1000000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-zen-999999-1000000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-zen-999999-1000000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-zen-999999-1000000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-zen-1000000-999999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-zen-1000000-999999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-zen-1000000-999999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-zen-1000000-999999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-zen-9999999-10000000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-zen-9999999-10000000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-zen-9999999-10000000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-zen-9999999-10000000
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-zen-10000000-9999999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-zen-10000000-9999999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-zen-10000000-9999999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-zen-10000000-9999999
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nivel-49
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nivel-49
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nivel-49
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nivel-49
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nivel-50
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nivel-50
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nivel-50
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nivel-50
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nivel-99
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nivel-99
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nivel-99
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nivel-99
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nivel-100
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nivel-100
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nivel-100
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nivel-100
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nivel-199
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nivel-199
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nivel-199
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nivel-199
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nivel-200
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nivel-200
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nivel-200
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nivel-200
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nivel-299
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nivel-299
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nivel-299
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nivel-299
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nivel-300
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nivel-300
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nivel-300
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nivel-300
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nivel-400
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nivel-400
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nivel-400
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nivel-400
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-reloj-flecha-baja
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-reloj-flecha-baja
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-reloj-flecha-baja
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-reloj-flecha-baja
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-reloj-flecha-alta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-reloj-flecha-alta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-reloj-flecha-alta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-reloj-flecha-alta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-reloj-pulso-al-tope
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-reloj-pulso-al-tope
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-reloj-pulso-al-tope
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-reloj-pulso-al-tope
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-reloj-pulso-bajo-el-tope
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-reloj-pulso-bajo-el-tope
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-reloj-pulso-bajo-el-tope
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-reloj-pulso-bajo-el-tope
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-reloj-pulso-medio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-reloj-pulso-medio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-reloj-pulso-medio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-reloj-pulso-medio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-gremio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-gremio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-gremio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-gremio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-gremio-dos-entradas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-gremio-dos-entradas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-gremio-dos-entradas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-gremio-dos-entradas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-gremio-ausente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-gremio-ausente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-gremio-ausente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-gremio-ausente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-gremio-sin-gremio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-gremio-sin-gremio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-gremio-sin-gremio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-gremio-sin-gremio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nombre-de-diez
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nombre-de-diez
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nombre-de-diez
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nombre-de-diez
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-nombre-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-nombre-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-nombre-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-nombre-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-celda-desconocida-primera-de-la-segunda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-celda-desconocida-primera-de-la-segunda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-celda-desconocida-primera-de-la-segunda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-celda-desconocida-primera-de-la-segunda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in frame comercio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out frame comercio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in frame comercio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out frame comercio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in frame comercio-ayuda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out frame comercio-ayuda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

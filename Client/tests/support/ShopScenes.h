@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Guild/GuildMarks.h"
 #include "Hud/GridNumbersView.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/WorldState.h"
@@ -121,6 +122,7 @@ struct ShopScene : InventoryScene
     // Another Text.bmd than the golden one.
     std::optional<Tables::TextTable> ownTexts{};
     bool leftDown = false;
+    Guild::GuildMarkTextures marks{store};
 };
 
 struct PieceState
@@ -131,6 +133,10 @@ struct PieceState
     std::function<void(ShopScene&)> setUp;
     // The state it must equal, if its name says so or the code cannot tell them apart.
     std::string sameAs{};
+    // The interface's size while the state is drawn.
+    int interfacePercent = 100;
+    // The only screen the state is drawn at, if its recording's two would not show what its name says.
+    std::optional<Core::PixelSize> screen{};
 };
 
 struct PieceDrawing
@@ -152,7 +158,8 @@ struct PieceDrawing
 [[nodiscard]] std::string AfterOf(const ShopScene& scene, const std::string& counts);
 
 // The piece drawn over the state: the numbers (stage 28) and, at stage 18, the NPC shop, the vault and window 0x2000
-// (support/ShopNpcScenes.h); the other windows' tasks add theirs.
+// (support/ShopNpcScenes.h); the trade and the personal shops
+// (support/TradeScenes.h); the other windows' tasks add theirs.
 [[nodiscard]] PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state);
 
 // Where stage 27 puts the grids' 3D items over the state: the origins' bits, and the rand() and angles after them.
