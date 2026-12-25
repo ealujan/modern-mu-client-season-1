@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Npc/NpcWindowViews.h"
+
 #include <array>
 #include <cstdint>
 
@@ -28,5 +30,7 @@ struct NpcWindowState
     std::uint8_t keypadPressed = 0;
     // The SetCursorPos that the last 30 requested (0x4d28f6). MuRet does not move the system cursor: nobody reads it.
     bool cursorWarpRequested = false;
+    // Where the shop, the warehouse and window 0x2000 show their views; the scene's documents fill them.
+    NpcWindowPorts ports{};
 };
 } // namespace Client::Npc
