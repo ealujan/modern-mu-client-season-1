@@ -9,7 +9,6 @@
 #include "Pathfinding/PathCell.h"
 #include "Protocol/Outgoing.h"
 #include "Scenes/FrameScript.h"
-#include "Gui/TooltipWindows.h"
 #include "Scenes/GameFrame.h"
 
 #include <cstdint>
