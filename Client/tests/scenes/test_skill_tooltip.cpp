@@ -17,7 +17,9 @@
 #include "Ui/GameUiState.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
+#include "Ui/TooltipView.h"
 #include "support/GameHudContexts.h"
+#include "support/KeptViews.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
@@ -243,6 +245,7 @@ protected:
         GameHudContext context = Client::Tests::HudContextOf(world, random, sound, sprites, text);
         context.texts = withTexts ? &texts : nullptr;
         context.skills = withSkills ? &skills : nullptr;
+        context.tooltips = &kept.ports;
         return context;
     }
 
@@ -322,30 +325,25 @@ protected:
         return from;
     }
 
-    // What the box drew, without the "\n".
+    // The box's lines, without the "\n".
     std::vector<std::string> DrawnTexts() const
     {
         std::vector<std::string> drawn;
-        for (const auto& recorded : text.texts)
-            drawn.push_back(recorded.text);
+        for (const Client::Tests::ViewText& line : Client::Tests::TextsOf(kept))
+            drawn.push_back(line.text);
         return drawn;
     }
 
-    // The y of the first text of the box that 0x5af090 draws with `count` lines above at `top`.
-    std::int32_t FirstTextYOfABoxAt(std::int32_t top, std::int32_t count)
+    // The top of the last box shown, or -1.
+    [[nodiscard]] std::int32_t ShownTop() const
     {
-        const std::vector<Client::Tests::RecordedText> drawn = text.texts;
-        text.texts.clear();
-        GameHudContext context = Context();
-        EXPECT_TRUE(Client::Tooltips::DrawTheTooltipBox(context, 320, top, count, 0, 2, 1).HasValue());
-        const std::int32_t y = text.texts.empty() ? -1 : text.texts[0].y;
-        text.texts = drawn;
-        return y;
+        return kept.views.empty() ? -1 : kept.views.back().top;
     }
 
     WorldState world;
     CrtRandom random;
     std::optional<Client::Audio::SoundId> sound;
+    Client::Tests::KeptViews kept;
     SpriteBatch sprites;
     Client::Tests::RecordingTextDrawer text{sprites};
     Client::Tables::TextTable texts = Texts();
@@ -600,16 +598,13 @@ TEST_F(SkillTooltipTest, TheBoxGoesAboveYInEachResolution)
 {
     ASSERT_TRUE(Draw(Slash, 0, 320, 300).HasValue());
     const std::int32_t sum = 4 * Height + 3 * Height / 2;
-    ASSERT_FALSE(text.texts.empty());
-    EXPECT_EQ(text.texts[0].y, FirstTextYOfABoxAt(300 - sum, 7));
+    EXPECT_EQ(ShownTop(), 300 - sum);
 
     sprites.Begin(Screen800);
-    text.texts.clear();
+    kept.views.clear();
     ASSERT_TRUE(Draw(Slash, 0, 320, 300).HasValue());
     // 71 / 1.25 = 56.8: _ftol truncates.
-    ASSERT_FALSE(text.texts.empty());
-    EXPECT_EQ(text.texts[0].y, FirstTextYOfABoxAt(300 - 56, 7));
-    EXPECT_NE(text.texts[0].y, FirstTextYOfABoxAt(300 - 57, 7));
+    EXPECT_EQ(ShownTop(), 300 - 56);
 }
 
 // 0x421c10: the Dark Lord's slots 0x78 to 0x7b are the commands' help, without rand(): the name in blue and bold, line
@@ -625,7 +620,9 @@ TEST_F(SkillTooltipTest, TheDarkLordCommandsShowTheirHelpWithoutTheRecord)
     EXPECT_EQ(random.State(), before.State());
     EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_EQ(DrawnTexts(), (std::vector<std::string>{"Orden B", "Ayuda B"}));
-    EXPECT_EQ(text.texts[0].y, FirstTextYOfABoxAt(300 - 4 * Height / 2, 4));
+    ASSERT_EQ(kept.views.size(), 1u);
+    EXPECT_EQ(kept.views[0].source, Client::Ui::TooltipSource::Order);
+    EXPECT_EQ(ShownTop(), 300 - 4 * Height / 2);
 
     ASSERT_TRUE(DrawSlot(0x7b).HasValue());
     EXPECT_EQ(Lines().text[0], "Orden D");

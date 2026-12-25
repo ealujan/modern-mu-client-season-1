@@ -263,7 +263,8 @@ void ParityTargets::Open(Render::Frame::RasterizerFactory fonts)
     OpenFrames(std::move(fonts));
 }
 
-// Shown, as GlBackend's window is; without VSync, so that a frame does not wait for the display.
+// Hidden, and without VSync so that a frame does not wait for the display. Shown at the size of the monitor, AMD's
+// OpenGL took it for fullscreen and switched the display (an RX 6800 at 1920 x 1080, 2026-12-11).
 void ParityTargets::OpenGlSide()
 {
     Platform::Sdl::WindowOptions options;
@@ -271,6 +272,7 @@ void ParityTargets::OpenGlSide()
     options.height = m_size.height;
     options.title = "MuRet: paridad, OpenGL";
     options.vsync = Platform::VSyncMode::Off;
+    options.hidden = true;
     Core::Expected<Platform::Sdl::Window, std::string> window = Platform::Sdl::Window::Create(*m_sdl, options);
     if (!window.HasValue())
     {
@@ -288,7 +290,8 @@ void ParityTargets::OpenGlSide()
     m_gl = std::move(backend).Value();
 }
 
-// With SDL's validation, as the render_gpu/ tests, and without VSync. The frame is `m_size` whatever the window got.
+// Hidden as OpenGL's, with SDL's validation, as the render_gpu/ tests, and without VSync. The frame is `m_size`
+// whatever the window got.
 void ParityTargets::OpenGpuSide()
 {
     Platform::Sdl::WindowOptions options;
@@ -296,6 +299,7 @@ void ParityTargets::OpenGpuSide()
     options.height = m_size.height;
     options.title = "MuRet: paridad, SDL GPU";
     options.graphics = Platform::Sdl::WindowGraphics::None;
+    options.hidden = true;
     Core::Expected<Platform::Sdl::Window, std::string> window = Platform::Sdl::Window::Create(*m_sdl, options);
     if (!window.HasValue())
     {

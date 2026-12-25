@@ -20,6 +20,7 @@ using Client::Tests::GoldenDirOrRepoData;
 using Client::Tests::GoldenDirState;
 using Client::Tests::HasExtension;
 using Client::Tests::RepoDataDir;
+using Client::Tests::RepoDirOrCheckout;
 
 TEST(GoldenDirTest, UnsetOrEmptyVariableMeansNoGoldenDir)
 {
@@ -41,6 +42,13 @@ TEST(GoldenDirTest, WithoutTheVariableTheDataIsTheOneOfTheRepo)
     EXPECT_EQ(GoldenDirOrRepoData(std::string("/datos/Data")), fs::path("/datos/Data"));
     EXPECT_EQ(RepoDataDir().filename(), fs::path("Data"));
     EXPECT_EQ(CheckGoldenDir(RepoDataDir()), GoldenDirState::Ready);
+}
+
+TEST(GoldenDirTest, WithoutTheVariableTheRepoIsTheCheckout)
+{
+    EXPECT_TRUE(fs::exists(RepoDirOrCheckout(std::nullopt) / "CMakePresets.json"));
+    EXPECT_EQ(RepoDirOrCheckout(std::string()), RepoDirOrCheckout(std::nullopt));
+    EXPECT_EQ(RepoDirOrCheckout(std::string("/package/repo")), fs::path("/package/repo"));
 }
 
 TEST(GoldenDirTest, AFolderThatIsNotThereFailsTheTest)

@@ -11,6 +11,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/TooltipView.h"
 #include "Player/ItemSetOptionList.h"
 #include "Player/ItemSetState.h"
 #include "Tooltips/ItemTooltips.h"
@@ -207,12 +208,19 @@ Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, 
         const auto value = static_cast<std::uint8_t>(static_cast<std::uint32_t>(list.values[entry]) & 0xffu);
         if (auto written = WriteTheSetOption(context.texts, lines.text[next], option[0], value); !written.HasValue())
             return written;
-        lines.colors[next] = option[0] >= RedSetOption && option[1] == 0 ? TooltipRed : TooltipBlue;
+        lines.colors[next] = option[0] >= RedSetOption && option[1] == 0 ? TooltipMissing : TooltipOption;
         lines.bold[next] = 0;
         ++next;
     }
-    if (auto drawn = DrawTheTooltipBox(context, x + SetWindowDx, y + SetWindowDy, static_cast<std::int32_t>(next),
-                                       SetWindowWidth, CenteredMode, 1);
+    const std::int32_t boxX = x + SetWindowDx;
+    const std::int32_t boxY = y + SetWindowDy;
+    if (auto drawn = PutTheTooltip(context, TooltipBox{.source = Ui::TooltipSource::SetWindow,
+                                                       .x = boxX,
+                                                       .y = boxY,
+                                                       .count = static_cast<std::int32_t>(next),
+                                                       .width = SetWindowWidth,
+                                                       .mode = CenteredMode,
+                                                       .anchor = {.x = boxX, .top = boxY, .bottom = boxY}});
         !drawn.HasValue())
         return drawn;
     sets.byte9304 = 0;
@@ -357,7 +365,7 @@ Core::Expected<void, std::string> WriteTheLabelOption(const Tables::TextTable* t
                                             "escribe sobre el ítem del cursor, 0x7879f80)"));
     if (auto written = WriteTheSetOption(texts, lines.text[next], option, value); !written.HasValue())
         return written;
-    lines.colors[next] = TooltipBlue;
+    lines.colors[next] = TooltipOption;
     lines.bold[next] = 0;
     ++next;
     return {};
@@ -453,6 +461,8 @@ Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context)
                                             "sobre el ítem del cursor, 0x7879f80)"));
     lines.text[next++] = "\n";
     lines.text[next++] = "\n";
-    return DrawTheTooltipBox(context, 0, 0, static_cast<std::int32_t>(next), 0, CenteredMode, 1);
+    return PutTheTooltip(context, TooltipBox{.source = Ui::TooltipSource::SetLabel,
+                                             .count = static_cast<std::int32_t>(next),
+                                             .mode = CenteredMode});
 }
 } // namespace Client::Tooltips

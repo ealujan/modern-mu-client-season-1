@@ -1,6 +1,8 @@
 # The Windows client of a branch, built by Client/tools/windows/build.ps1 and left as the run's artifact (a zip without
-# Data). Actions > Windows build > Run workflow builds the branch it is given, main by default; a PR that changes the
-# script or this file builds it too. A re-run of an old run builds that run's commit again, not main.
+# Data), and beside it the tests that need a graphics card (build.ps1 -GraphicsTests), to run on a PC with a real one:
+# unzip, then run-graphics-tests.cmd -Data <the client's Data>. Actions > Windows build > Run workflow builds the branch
+# it is given, main by default; a PR that changes the script or this file builds it too. A re-run of an old run builds
+# that run's commit again, not main.
 name: Windows build
 
 on:
@@ -81,3 +83,46 @@ jobs:
         if: env.BUGSPLAT_DATABASE == ''
         shell: bash
         run: echo "::notice::BUGSPLAT_DATABASE is not set, so the symbols were not uploaded to BugSplat"
+
+  # The runners have no graphics card, so here the tests skip (-AllowSkips): this run checks that the package unzips,
+  # finds its DLLs, Data and scenes, and that its script works. The real check is run-graphics-tests on a PC with a card.
+  graphics-tests:
+    name: build.ps1 -GraphicsTests (windows-2022)
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: vcpkg binary cache folder
+        shell: bash
+        run: |
+          temp="$(cygpath -m "$RUNNER_TEMP")"
+          mkdir -p "$temp/vcpkg-cache"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$temp/vcpkg-cache" >> "$GITHUB_ENV"
+          echo "RUNNER_IMAGE=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_ENV"
+
+      - name: Restore the vcpkg binary cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-${{ env.RUNNER_IMAGE }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
+          restore-keys: vcpkg-${{ env.RUNNER_IMAGE }}-
+
+      - name: Build and package
+        shell: pwsh
+        run: ./Client/tools/windows/build.ps1 -GraphicsTests -Jobs 2
+
+      - name: The package runs from its unzipped folder
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem build/package/muret-graphics-tests-*.zip | Select-Object -First 1
+          $unzipped = Join-Path $env:RUNNER_TEMP 'graphics-tests'
+          Expand-Archive $zip.FullName -DestinationPath $unzipped
+          $package = Get-ChildItem -Directory $unzipped | Select-Object -First 1
+          & (Join-Path $package.FullName 'run-graphics-tests.ps1') -Data Client/assets/Data -AllowSkips
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: muret-graphics-tests-windows-x64
+          path: build/package/muret-graphics-tests-*.zip
+          retention-days: 14

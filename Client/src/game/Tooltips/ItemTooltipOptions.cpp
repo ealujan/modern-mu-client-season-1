@@ -228,7 +228,7 @@ void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines
     const Kernel::CharacterClass heroClass = Kernel::BaseClassOf(hero);
     const std::int32_t heroEvolution = hero >> EvolutionShift;
     const std::int32_t other =
-        ClassByte(record, Kernel::ClassNumberOf(heroClass)) != 0 ? TooltipRed : TooltipWhiteOnBlue;
+        ClassByte(record, Kernel::ClassNumberOf(heroClass)) != 0 ? TooltipMissing : TooltipWarning;
     std::array<std::int32_t, ClassCount> classes{};
     std::array<std::int32_t, ClassCount> evolutions{};
     std::size_t count = 0;
@@ -314,7 +314,7 @@ template <typename... Arguments> void WriteABonus(TooltipWriter& lines, std::siz
 {
     lines.NewLine();
     lines.PrintText(text, arguments...);
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Bold(1);
     lines.Next();
 }
@@ -352,7 +352,7 @@ void WriteTheSetStat(Frame& frame)
     if (stat < 0 || stat >= SetStatKinds)
         return;
     lines.PrintText(FirstSetStatText + static_cast<std::size_t>(stat), SetStatStep * kind);
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Next();
     const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     const bool ring = std::ranges::any_of(SetRingRanges, [type](const std::array<Tables::ItemCode, 2>& range)
@@ -360,7 +360,7 @@ void WriteTheSetStat(Frame& frame)
     if (!ring)
         return;
     lines.PrintText(SetRingText);
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Next();
 }
 
@@ -380,17 +380,17 @@ Core::Expected<void, std::string> WriteTheOptionLines(Frame& frame)
         const std::uint8_t value = item.optionBytes[Kernel::ItemOptionValueOffset + i];
         if (auto written = WriteAnOption(frame.context, frame.lines, type, tag, value); !written.HasValue())
             return written;
-        lines.Color(TooltipBlue);
+        lines.Color(TooltipOption);
         lines.Bold(0);
         lines.Next();
         if (tag == LifeOption)
-            lines.Line(TooltipBlue, LifeText, static_cast<std::int32_t>(value));
+            lines.Line(TooltipOption, LifeText, static_cast<std::int32_t>(value));
         else if (tag == ShieldSkillOption)
-            lines.Line(TooltipWhiteOnBlue, ShieldSkillText);
+            lines.Line(TooltipWarning, ShieldSkillText);
         else if (tag == FireScreamOption)
-            lines.Line(TooltipWhiteOnBlue, FireScreamText);
+            lines.Line(TooltipWarning, FireScreamText);
         else if (tag == AddDefenseOption && std::ranges::find(MagicSwords, Tables::ItemCode{type}) != MagicSwords.end())
-            lines.Line(TooltipBlue, AddDefenseText, static_cast<std::int32_t>(value));
+            lines.Line(TooltipOption, AddDefenseText, static_cast<std::int32_t>(value));
     }
     return {};
 }
@@ -420,7 +420,7 @@ Core::Expected<void, std::string> WriteTheHornLines(Frame& frame)
         if (auto written = WriteAnOption(frame.context, frame.lines, Tables::ItemCode{}, HornOption, 0);
             !written.HasValue())
             return written;
-        lines.Color(TooltipBlue);
+        lines.Color(TooltipOption);
         lines.Bold(0);
         lines.Next();
         lines.AddHalf();
@@ -428,10 +428,10 @@ Core::Expected<void, std::string> WriteTheHornLines(Frame& frame)
         if (kind == 1 || kind == 2)
         {
             lines.PrintText(kind == 1 ? FirstBlueText : SecondBlueText, HornChance);
-            lines.Color(TooltipBlue);
+            lines.Color(TooltipOption);
             lines.Next();
             lines.PrintText(BlueTailText);
-            lines.Color(TooltipBlue);
+            lines.Color(TooltipOption);
             lines.Next();
         }
         lines.NewLine();
@@ -466,11 +466,11 @@ Core::Expected<void, std::string> WriteASetOption(Frame& frame, std::uint8_t opt
                                             start));
     if (list.entries[start][0] == option && slot < active && active != NoSet)
     {
-        lines.Color(TooltipBlue);
+        lines.Color(TooltipOption);
         ++start;
     }
     else
-        lines.Color(TooltipGray);
+        lines.Color(TooltipOff);
     lines.Bold(0);
     lines.Next();
     return {};

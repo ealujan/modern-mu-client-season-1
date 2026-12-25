@@ -84,13 +84,13 @@ inline std::vector<DrawnVertex> TooltipVertices(const Render::GuiDrawList& list,
 
 struct TooltipHost
 {
-    explicit TooltipHost(Core::PixelSize screen, std::span<const GameGui::TooltipDocument> open = AllTooltipDocuments,
-                         const Gui::ISkinFiles* files = nullptr, const std::string& skin = "season1")
+    explicit TooltipHost(Core::PixelSize screen, const Gui::ISkinFiles* files = nullptr,
+                         const std::string& skin = "season1")
         : documents(screen, TooltipLettersFor, files, skin)
     {
         if (documents.host == nullptr)
             return;
-        auto opened = GameGui::TooltipWindows::Open(*documents.host, open);
+        auto opened = GameGui::TooltipWindows::Open(*documents.host);
         if (!opened.HasValue())
         {
             ADD_FAILURE() << opened.Error();
@@ -103,17 +103,21 @@ struct TooltipHost
     // left for the next, as the scene's port flushes it: the list holds the last box.
     Ui::TooltipPorts ports{.show = [this](const Ui::TooltipView& view, const Render::CanvasTransform& canvas)
                            {
-                               if (windows == nullptr || !windows->Show(view, canvas))
-                                   return false;
+                               if (windows == nullptr)
+                                   return;
+                               windows->Show(view, canvas);
                                documents.list.ClearCommands();
                                windows->Draw(view.source, canvas, documents.list);
+                               // Copied now: the document's next show releases these meshes.
+                               const std::vector<GuiPiece> shown = PiecesOf(documents.list);
+                               pieces.insert(pieces.end(), shown.begin(), shown.end());
                                const std::vector<DrawnVertex> box = TooltipVertices(documents.list, documents.store);
                                drawn.insert(drawn.end(), box.begin(), box.end());
-                               return true;
                            }};
     SkinDocuments documents;
     std::unique_ptr<GameGui::TooltipWindows> windows;
     std::vector<DrawnVertex> drawn{}; // every box the port took since it was last emptied
+    std::vector<GuiPiece> pieces{};   // and their GUI commands
 };
 
 // A box state's lines, put by 0x5af090's replacement as the box of `source`.
@@ -141,13 +145,14 @@ inline std::vector<DrawnVertex> DrawnByTheDocuments(TooltipHost& host, const Too
 {
     host.documents.list.ClearCommands();
     host.drawn.clear();
+    host.pieces.clear();
     const TooltipDrawn drawn = DrawnTooltip(state, screen,
                                             [&host, &draw](TooltipScene& scene)
                                             {
                                                 scene.context.tooltips = &host.ports;
                                                 draw(scene);
                                             });
-    EXPECT_TRUE(drawn.quads.vertices.empty()) << "the ported drawing drew the box";
+    EXPECT_TRUE(drawn.quads.vertices.empty()) << "a box outside the documents";
     return host.drawn;
 }
 
@@ -234,11 +239,12 @@ private:
 
     void ExpectTheSameFrames(ParityTargets& targets, TooltipHost& host, const RecordedCase& ported)
     {
-        const std::vector<GuiPiece> pieces = PiecesOf(host.documents.list);
+        const std::vector<GuiPiece>& pieces = host.pieces;
         std::map<std::string, Render::TextureSlot> texts;
         std::vector<Data::Textures::LoadedTexture> textures;
-        for (const Render::GuiDrawCommand& command : host.documents.list.Commands())
+        for (const GuiPiece& piece : pieces)
         {
+            const Render::GuiDrawCommand& command = piece.command;
             if (!command.texture.has_value())
                 continue;
             Data::Textures::LoadedTexture text = *host.documents.store.Find(*command.texture);

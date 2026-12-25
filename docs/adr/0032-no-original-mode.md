@@ -49,8 +49,9 @@ game code; the 912 it never cites hold 10.5 % of those bytes, many of them proba
    possible, each family in its own PR.
 3. **Every window size is anchored** (ADR 0031's Anchored layout): the five sizes lose their stretch.
 4. **The interface becomes the RmlUi one** of the HD interface design, piece by piece; each ported piece's drawing is
-   deleted when its document is merged, and its one-bit text with the last of them. `[Video] Interface` exists only
-   while the move goes on. The parity suite of that design stays the gate of each move: the same click sends the same
+   deleted when its document is merged, and its one-bit text with the last of them. No `[Video] Interface` setting is
+   needed, because each family's documents replace its ported drawing when its PR merges (Emanuel's card,
+   2026-12-09). The parity suite of that design stays the gate of each move: the same click sends the same
    packet.
 5. **Crashpad replaces the `MuError.dmp` port** (the engine upgrade design, P2).
 6. **The batch names textures, never GL names:** the two `rawTextureName` sites resolve, through the texture store,
