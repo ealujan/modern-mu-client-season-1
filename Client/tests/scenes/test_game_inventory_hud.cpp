@@ -1,5 +1,6 @@
 #include "Items/ItemsState.h"
 #include "Hud/GameInventoryHud.h"
+#include "Hud/GridNumbersView.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -14,7 +15,6 @@
 #include "Render/ScreenLayout.h"
 #include "Ui/UiCanvas.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Render/Text/FontSet.h"
 #include "Render/PackedColor.h"
@@ -82,7 +82,6 @@ using Client::Kernel::ItemState;
 using Client::Kernel::WorldState;
 using Client::Models::OwnRecordCloseRandoms;
 using Client::Models::SmallLogicalCloseRandoms;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
 using Client::Ui::GameHudContext;
 
@@ -96,7 +95,6 @@ constexpr int WindowDraws = 3 * Own + 5;
 constexpr int HudBaseDraws = 19 * Own + 2 * SmallLogicalCloseRandoms + 9;
 // The world's width (0x5bb8d0) with the inventory open: the shop and trade queries.
 constexpr int WorldWidthDraws = 2;
-constexpr std::uint16_t DigitSlot = 1;
 
 CrtRandom Advanced(CrtRandom random, int count)
 {
@@ -116,32 +114,6 @@ std::vector<std::uint16_t> SlotsOf(const SpriteBatch& sprites)
             slots.push_back(command.texture->value);
     }
     return slots;
-}
-
-// Vertex 0 (top left, with GL's y going up) and vertex 2 of quad `index` with texture `slot`.
-struct Corners
-{
-    Client::Render::SpriteVertex first;
-    Client::Render::SpriteVertex third;
-    Color color;
-};
-
-std::optional<Corners> NthQuadOf(const SpriteBatch& sprites, std::uint16_t slot, std::size_t index = 0)
-{
-    const auto vertices = sprites.Vertices();
-    std::size_t seen = 0;
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (!command.texture || command.texture->value != slot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            if (seen++ == index)
-                return Corners{vertices[first], vertices[first + 2], vertices[first].color};
-        }
-    }
-    return std::nullopt;
 }
 
 // The UI pass's made-up models: a triangle with vertex 0 at its bone's origin, which falls on the object's position.
@@ -209,7 +181,9 @@ protected:
         Client::Ui::PanelRegistry panels(world, random);
         GameHudContext context = Context();
         const Client::Hud::InventoryPorts ports = Ports();
-        return Client::Hud::DrawTheGridNumbers(context, panels, &ports);
+        const Client::Hud::GridNumbersPorts gridPorts{.show = [this](const Client::Hud::GridNumbersView& view)
+                                                      { grids = view; }};
+        return Client::Hud::DrawTheGridNumbers(context, panels, &ports, &gridPorts);
     }
 
     Client::Core::Expected<void, std::string> UiItem(std::int32_t type, std::uint32_t level, std::uint8_t excellent,
@@ -322,6 +296,7 @@ protected:
     // What the last window and the last numbers showed.
     Client::Hud::InventoryView window;
     Client::Hud::InventoryView numbers;
+    Client::Hud::GridNumbersView grids;
 };
 
 // 0x5f2340 with no character or party: the window at (0x1c2, 0), the twelve equipment backgrounds (the helm with class
@@ -629,11 +604,8 @@ TEST_F(GameInventoryHudTest, TheShopAndWarehouseNumbersStartAtTheNpcCorner)
 
         ASSERT_TRUE(GridNumbers().HasValue());
 
-        EXPECT_EQ(SlotsOf(sprites), (std::vector<std::uint16_t>{DigitSlot}));
-        const auto three = NthQuadOf(sprites, DigitSlot, 0);
-        ASSERT_TRUE(three.has_value());
-        EXPECT_FLOAT_EQ(three->first.x, 260.0f + 15.0f + 40.0f + 13.0f - 4.5f);
-        EXPECT_FLOAT_EQ(three->third.y, 480.0f - 50.0f - 60.0f - 10.0f);
+        EXPECT_EQ(grids.numbers,
+                  (std::vector<Client::Hud::GridNumber>{{.left = 260 + 15 + 40 + 13, .top = 50 + 60, .value = 3}}));
     }
 }
 
@@ -646,8 +618,16 @@ TEST_F(GameInventoryHudTest, TheNumbersShowThePotionsAndTheJewelBundles)
     PutItem(1, 0x181e, 1, 1, 0, 2u << 3u);
     PutItem(2, 0x1c00, 1, 1, 1);
     PutItem(3, 0x000e, 1, 3, 5);
+    // The same potion and bundle in the shop's grid, whose numbers go to the other grids' view.
+    world.Panels().npcShop = 1;
+    world.GameUi().npcWindowX = 0x104;
+    world.NpcGrids().grid[0] = ItemState{.id = 0x1c00, .durability = 3, .occupied = 1};
+    world.NpcGrids().grid[1] = ItemState{.id = 0x181e, .scalar1Low = 2u << 3u, .occupied = 1};
 
     ASSERT_TRUE(GridNumbers().HasValue());
+    EXPECT_EQ(grids.numbers, (std::vector<Client::Hud::GridNumber>{
+                                 {.left = 260 + 15 + 13, .top = 50, .value = 3},
+                                 {.left = 260 + 15 + 20 + 14, .top = 50, .value = 30, .bundle = true}}));
 
     // The view holds the numbers the document draws, from the grid's top left.
     EXPECT_EQ(numbers.gridLeft, 465.0f);
@@ -692,11 +672,8 @@ TEST_F(GameInventoryHudTest, TheChaosBoxGridDrawsFromTheNpcWindowCorner)
 
         sprites.Begin(Screen640);
         ASSERT_TRUE(GridNumbers().HasValue());
-        const auto three = NthQuadOf(sprites, DigitSlot, 0);
-        ASSERT_TRUE(three.has_value());
-        EXPECT_FLOAT_EQ(three->first.x, 0x104 + 15.0f + 20.0f + 13.0f - 4.5f);
-        EXPECT_FLOAT_EQ(three->third.y, 480.0f - 140.0f);
-        EXPECT_FALSE(NthQuadOf(sprites, DigitSlot, 1).has_value());
+        EXPECT_EQ(grids.numbers,
+                  (std::vector<Client::Hud::GridNumber>{{.left = 0x104 + 15 + 20 + 13, .top = 110 + 20, .value = 3}}));
     }
 }
 
@@ -726,11 +703,8 @@ TEST_F(GameInventoryHudTest, TheTrainerBoxGridDrawsAtItsFixedCorner)
 
         sprites.Begin(Screen640);
         ASSERT_TRUE(GridNumbers().HasValue());
-        const auto three = NthQuadOf(sprites, DigitSlot, 0);
-        ASSERT_TRUE(three.has_value());
-        EXPECT_FLOAT_EQ(three->first.x, 275.0f + 20.0f + 13.0f - 4.5f);
-        EXPECT_FLOAT_EQ(three->third.y, 480.0f - 140.0f);
-        EXPECT_FALSE(NthQuadOf(sprites, DigitSlot, 1).has_value());
+        EXPECT_EQ(grids.numbers,
+                  (std::vector<Client::Hud::GridNumber>{{.left = 275 + 20 + 13, .top = 110 + 20, .value = 3}}));
 
         // With mode 2, only the rand() of the shop and trade IsOpen.
         world.Panels().delegated.trainer = 2;

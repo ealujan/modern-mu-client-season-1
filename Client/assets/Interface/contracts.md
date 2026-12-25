@@ -193,6 +193,12 @@ Notes:
   without `npcClose` takes it in `close` always. A skin copied from season1 that moves `close` must delete `npcClose`
   (or move it too).
 
+## gridNumbers
+
+| Field | Kind |
+| --- | --- |
+| `numbers` | list of records (left, top, value, bundle) |
+
 ## character
 
 | Field | Kind |

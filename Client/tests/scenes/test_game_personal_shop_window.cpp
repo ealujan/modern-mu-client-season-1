@@ -1,4 +1,5 @@
 #include "Hud/GameInventoryHud.h"
+#include "Hud/GridNumbersView.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -61,7 +62,6 @@ constexpr std::uint16_t StaffType = 0x0a05;
 constexpr int StaffRandoms = 2;
 // The potion (0x1c00) with 2 or more shows the durability.
 constexpr std::uint16_t PotionType = 0x1c00;
-constexpr std::uint16_t DigitSlot = 1;
 // The window's background (0x5ee220), Item_Money, the empty cell and text_button.
 constexpr std::uint16_t BackTop = 0x104;
 constexpr std::uint16_t BackBottom = 0x105;
@@ -244,7 +244,9 @@ protected:
     {
         Client::Ui::PanelRegistry panels(shop->world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheGridNumbers(context, panels);
+        const Client::Hud::GridNumbersPorts ports{.show = [this](const Client::Hud::GridNumbersView& view)
+                                                  { numbers = view; }};
+        return Client::Hud::DrawTheGridNumbers(context, panels, nullptr, &ports);
     }
 
     void ExpectTexts(const std::vector<Expected>& expected)
@@ -268,6 +270,7 @@ protected:
     }
 
     std::unique_ptr<ShopWorld> shop;
+    Client::Hud::GridNumbersView numbers;
     CrtRandom random{Seed};
     std::optional<Client::Audio::SoundId> sound;
     SpriteBatch sprites;
@@ -451,11 +454,8 @@ TEST_P(GamePersonalShopWindowTest, TheGridDrawsItsItemsAndItsNumbers)
     cells[1 + 16].id = 0xffff;
     sprites.Begin(Screen640);
     ASSERT_TRUE(GridNumbers().HasValue());
-    EXPECT_EQ(SlotsOf(sprites), (std::vector<std::uint16_t>{DigitSlot}));
-    const auto five = NthQuadOf(sprites, DigitSlot);
-    ASSERT_TRUE(five.has_value());
-    EXPECT_FLOAT_EQ(five->first.x, LeftF + 15.0f + 60.0f + 13.0f - 4.5f);
-    EXPECT_FLOAT_EQ(five->first.y, 480.0f - 110.0f);
+    EXPECT_EQ(numbers.numbers,
+              (std::vector<Client::Hud::GridNumber>{{.left = Left + 15 + 60 + 13, .top = 110, .value = 5}}));
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, GamePersonalShopWindowTest, ::testing::Values(std::uint8_t{0}, std::uint8_t{2}));

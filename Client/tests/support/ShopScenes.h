@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Hud/GridNumbersView.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/WorldState.h"
 #include "Render/SpriteVertex.h"
@@ -134,15 +135,12 @@ struct PieceDrawing
     // rand(), textColors, dcFont, the arrows' measure, the corners, the mouse, mixPrice, the texts in hex and the
     // numbers the inventory's document is given.
     std::string after;
+    // The numbers the other grids' document is given (none if the port is not called).
+    Hud::GridNumbersView numbers;
 };
 
 // The piece drawn over the state: today only ShopPiece::Numbers (stage 28); the windows' tasks add theirs.
 [[nodiscard]] PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state);
-
-// Stage 28 over a world as a frame left it, from the batch a real frame enters it with (FrameColorAtTheNumbers): the
-// batch it returns with. A frame's next GUI point is the bar's, which has set its own color by then.
-[[nodiscard]] BatchHandOff TheGridsNumbersLeave(Kernel::WorldState& world, const Tables::GameData& tables,
-                                                Core::PixelSize screen);
 
 // Where stage 27 puts the grids' 3D items over the state: the origins' bits, and the rand() and angles after them.
 [[nodiscard]] std::vector<std::string> ItemsOfTheGrids(ShopScene& scene, const PieceState& state);

@@ -13,6 +13,7 @@
 #include "Gui/DialogWindows.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/CharacterWindows.h"
+#include "Gui/GridNumbersWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/HeroNoticeWindows.h"
 #include "Gui/MessageWindows.h"
@@ -149,6 +150,8 @@ struct GameFrame
     std::unique_ptr<GameGui::QuestWindows> quests;
     // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
     std::unique_ptr<GameGui::InventoryWindows> inventory;
+    // The numbers of every other grid, the same: their port is RuntimeStates::gridNumbersPorts.
+    std::unique_ptr<GameGui::GridNumbersWindows> gridNumbers;
     // The dialogs' documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::dialogPorts.
     std::unique_ptr<GameGui::DialogWindows> dialogs;
     // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are

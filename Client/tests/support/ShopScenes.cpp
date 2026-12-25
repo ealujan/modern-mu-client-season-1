@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Hud/GameInventoryHud.h"
+#include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
 #include "Items/InventoryMoves.h"
 #include "Items/UiItemDrawing.h"
@@ -384,10 +385,12 @@ PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state)
                                                                         count.value, count.bundle ? "b" : ""));
                                         shown.emplace_back("]");
                                     }};
+    const Hud::GridNumbersPorts others{.show = [&drawing](const Hud::GridNumbersView& view)
+                                       { drawing.numbers = view; }};
     drawing.in = HandOffOf(scene.sprites);
     {
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
-        const auto drawn = Hud::DrawTheGridNumbers(context, panels, &ports);
+        const auto drawn = Hud::DrawTheGridNumbers(context, panels, &ports, &others);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
     drawing.out = HandOffOf(scene.sprites);
@@ -395,20 +398,6 @@ PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state)
                                   { return InventoryTextureName(scene.store, slot); });
     drawing.after = AfterOf(scene, CountsText(shown));
     return drawing;
-}
-
-BatchHandOff TheGridsNumbersLeave(Kernel::WorldState& world, const Tables::GameData& tables, Core::PixelSize screen)
-{
-    ShopScene scratch(tables, screen);
-    Ui::PanelRegistry panels(world, scratch.random);
-    Ui::GameHudContext context = HudContextOf(world, scratch.random, scratch.sound, scratch.sprites, scratch.noted);
-    context.texts = &*tables.text;
-    context.items = &tables.items->table;
-    context.skills = &*tables.skills;
-    const Ui::HudCanvasScope right(context, Render::Canvas::Right);
-    const auto drawn = Hud::DrawTheGridNumbers(context, panels, nullptr);
-    EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-    return HandOffOf(scratch.sprites);
 }
 
 std::vector<std::string> ItemsOfTheGrids(ShopScene& scene, const PieceState& state)

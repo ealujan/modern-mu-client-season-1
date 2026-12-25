@@ -54,3 +54,5 @@ target_compile_definitions(test_season1_heads PRIVATE MU_CLIENT_TEST_DATA_DIR="$
 target_compile_definitions(test_season1_hud_notices PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_dialogs: the dialogs' ported quads (data/dialogs/quads.txt), which it reads (dialogs Task 4).
 target_compile_definitions(test_season1_dialogs PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_grid_numbers: the ported numbers of the shop family's grids (data/shop/grids/quads.txt, shop Task 1).
+target_compile_definitions(test_season1_grid_numbers PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

@@ -261,3 +261,9 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex. The
   crowd (40 bubbles and 8 signs, 1920 × 1080, software renderers) costs more than the ported drawing did, over the
   1.0 ms gate of the task: the recordings are `tests/data/heads/crowd-ported.txt` and `crowd-documents.txt`.
+- **Step 6, the numbers over the other grids (shop Task 3, 2026-12-25).** `grillas-numeros.rml` (model `gridNumbers`) is
+  a season1 document drawn at the HUD's stage 28, after the inventory's numbers, from `Hud::GridNumbersView`: the
+  shop's, the trade's, the vault's, the chaos box's, the personal shops' and the trainer's grids; their ported drawing
+  is deleted. The pixel claim: every recorded state, the art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU
+  (lavapipe), at 1024 × 768 and 1920 × 1080; there are no texts, and the digits' vertices are compared one by one
+  (`ExpectTheSameVertices`). The document has no zones: the game places each number.

@@ -129,6 +129,14 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .box = std::move(box), .show = std::move(show)};
     return {};
 }
+
+// The documents of the grids' windows and numbers, in the order stage 28 shows them.
+Core::Expected<void, std::string> OpenTheGridDocuments(GameFrame& frame)
+{
+    if (auto opened = OpenTheInventory(frame); !opened.HasValue())
+        return opened;
+    return OpenTheGridNumbers(frame);
+}
 } // namespace
 
 GameScene::GameScene(const SceneContext& context, Session::ServerSession* session, const Models::IModelLibrary* models,
@@ -144,6 +152,7 @@ GameScene::~GameScene()
     // The inventory's, the character's, the pet's, the quest's, the party's, the commands', the duel's and the chat's
     // ports live in the world, which outlives the scene.
     CloseTheInventory(*m_frame);
+    CloseTheGridNumbers(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);
@@ -188,7 +197,7 @@ Core::Expected<void, std::string> GameScene::Enter()
         return loaded;
     if (auto opened = OpenTheBar(*m_frame); !opened.HasValue())
         return opened;
-    if (auto opened = OpenTheInventory(*m_frame); !opened.HasValue())
+    if (auto opened = OpenTheGridDocuments(*m_frame); !opened.HasValue())
         return opened;
     if (auto opened = OpenTheCharacter(*m_frame); !opened.HasValue())
         return opened;
@@ -448,6 +457,7 @@ void GameScene::Leave()
     m_frame->bar.reset();
     m_frame->barPorts = {};
     CloseTheInventory(*m_frame);
+    CloseTheGridNumbers(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);
