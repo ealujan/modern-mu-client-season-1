@@ -5,6 +5,7 @@
 #include "Protocol/Events/Events.h"
 #include "Events/EventWindowDrawing.h"
 #include "Events/EventWindowFill.h"
+#include "Events/EventWindowPlaces.h"
 #include "Events/EventWindowView.h"
 #include "Events/EventsState.h"
 #include "Events/EventNpcWindows.h"
@@ -53,8 +54,6 @@ constexpr float StoneModelTop = 333.0f;
 constexpr Tables::ItemCode FreeSlot = Tables::SignedNoItem;
 constexpr std::int32_t AnyLevel = -1;
 
-// The window 0x5f7047's table gives the lower count places to.
-constexpr std::int32_t FifthWindow = 5;
 constexpr std::size_t InventoryFullText = 896;
 
 using Math::F32;
@@ -242,9 +241,7 @@ Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& con
     EventChipView view;
     if (auto filled = FillTheChips(context, events, tables, view); !filled.HasValue())
         return filled;
-    if (events.windowPorts != nullptr)
-        events.windowPorts->show(EventWindowLayer::Chips, {.chips = &view});
-    else
+    if (!ShowTheViews(events.windowPorts, EventWindowLayer::Chips, {.chips = &view}))
         DrawTheChips(context, view);
     return {};
 }
