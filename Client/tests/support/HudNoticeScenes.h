@@ -22,6 +22,7 @@
 #include "Tables/GameData.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/SlidesView.h"
+#include "Ui/TooltipView.h"
 #include "Ui/Widget.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
@@ -181,6 +182,8 @@ public:
     Ui::SlidesPorts slides{};
     // The signs' document: by default it only notes their texts. The bubbles' is the runtime's (chat.bubblePorts).
     PersonalShop::ShopSignsPorts shopSigns{};
+    // The status help's box: by default it only notes its texts (NoteTheTooltipTexts) and takes the box.
+    Ui::TooltipPorts tooltips{};
 
     [[nodiscard]] Ui::GameHudContext Context();
     // What a state's setUp is given for this scene.
@@ -300,6 +303,8 @@ void NoteTheSlideTexts(TextTap& tap, const Ui::SlidesView& view);
 // The same for the bubbles' and the signs' boxes (mode B).
 void NoteTheBubbleTexts(TextTap& tap, const Chat::BubblesView& view);
 void NoteTheSignTexts(TextTap& tap, const PersonalShop::ShopSignsView& view);
+// The same for a tooltip's box (mode K, as 0x5af090 drew its lines).
+void NoteTheTooltipTexts(TextTap& tap, const Ui::TooltipView& view);
 
 // What the HUD's cuts saw: the batch at the party's life bars and at the duel's score, once per frame, what the frame
 // had left in its DC and flags at the duel's cut, what the banner leaves in the DC, and the batch where the chat log

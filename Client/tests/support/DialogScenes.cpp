@@ -1,3 +1,4 @@
+#include "support/KeptViews.h"
 #include "support/DialogScenes.h"
 
 #include "Actors/Drawing/GameItemRenderState.h"
@@ -30,6 +31,7 @@
 #include "Tables/GameData.h"
 #include "Tables/ItemSetTables.h"
 #include "Tooltips/GameTooltips.h"
+#include "Ui/TooltipView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
@@ -303,9 +305,11 @@ namespace
 // banner is off, the bar's layers are documents, so it is the Crywolf interface's notice, step 21), the set label after
 // /move and the cursor after the dialog's item. Drawn by its own function on its own canvas after the world is given
 // what makes it draw something.
-Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const DialogState& state)
+Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const DialogState& state,
+                                                   const Ui::TooltipPorts& tooltips)
 {
     Ui::GameHudContext context = DialogContextOf(scene);
+    context.tooltips = &tooltips;
     const Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
     switch (state.piece)
     {
@@ -372,7 +376,11 @@ DialogNextQuad FirstQuadOf(DialogScene& scene, const std::function<Core::Expecte
 
 DialogNextQuad DialogNextQuadOf(DialogScene& scene, const DialogState& state)
 {
-    return FirstQuadOf(scene, [&] { return DrawTheNextPiece(scene, state); });
+    KeptViews kept;
+    DialogNextQuad next = FirstQuadOf(scene, [&] { return DrawTheNextPiece(scene, state, kept.ports); });
+    if (!kept.views.empty())
+        next.text = NextQuadIsABox;
+    return next;
 }
 
 DialogNextQuad DialogCursorQuadOf(DialogScene& scene)

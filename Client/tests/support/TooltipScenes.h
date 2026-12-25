@@ -32,6 +32,7 @@
 #include "support/GameHudContexts.h"
 #include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
+#include "support/KeptViews.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/WindowPanels.h"
@@ -214,6 +215,31 @@ inline TooltipDrawn DrawnTooltip(const TooltipState& state, Core::PixelSize scre
     return DrawnTooltip(state, screen, state.draw);
 }
 
+// The recorded case of `state` on `screen`; an empty one, failing the test, without it.
+inline const RecordedCase& CaseOf(const std::vector<RecordedCase>& recorded, std::string_view state,
+                                  Core::PixelSize screen)
+{
+    static const RecordedCase None{};
+    for (const RecordedCase& one : recorded)
+    {
+        if (one.name == state && one.screen == screen)
+            return one;
+    }
+    ADD_FAILURE() << "no recorded case " << state << " at " << screen.width;
+    return None;
+}
+
+// True when `one` and `other` were recorded with the same vertices on both screens.
+inline bool DrawnAlike(const std::vector<RecordedCase>& recorded, std::string_view one, std::string_view other)
+{
+    for (const Core::PixelSize screen : TooltipScreens)
+    {
+        if (CaseOf(recorded, one, screen).vertices != CaseOf(recorded, other, screen).vertices)
+            return false;
+    }
+    return true;
+}
+
 // ------------------------------------------------------------------------------------------------------------------
 // The box's states
 
@@ -258,17 +284,17 @@ inline void LeaveOldBolds(TooltipScene& scene)
     scene.world.Hud().tooltip.bold.fill(1);
 }
 
-inline void TheBoxAsToday(TooltipScene& scene)
+// The state's box, put as a caller of 0x5af090 puts it.
+inline void TheBox(TooltipScene& scene)
 {
     const BoxCall& box = scene.box;
-    const auto drawn =
-        Tooltips::DrawTheTooltipBox(scene.context, box.x, box.y, box.count, box.width, box.mode, box.framed ? 1 : 0);
-    EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+    const auto put = PutBox(scene.context, box.x, box.y, box.count, box.width, box.mode, box.framed);
+    EXPECT_TRUE(put.HasValue()) << put.Error();
 }
 
 inline TooltipState BoxState(std::string_view name, std::function<void(TooltipScene&)> prepare)
 {
-    return TooltipState{.name = name, .sameAs = {}, .prepare = std::move(prepare), .draw = TheBoxAsToday};
+    return TooltipState{.name = name, .sameAs = {}, .prepare = std::move(prepare), .draw = TheBox};
 }
 
 inline TooltipState ModeState(std::string_view name, std::int32_t mode, bool framed)
@@ -409,8 +435,7 @@ inline std::vector<TooltipState> BoxStates()
                      scene.interfacePercent = 150;
                  }),
         // Drawn right, the leftovers leave no trace.
-        TooltipState{
-            .name = "renglones-de-mas", .sameAs = "centro", .prepare = TheLinesPastTheCount, .draw = TheBoxAsToday},
+        TooltipState{.name = "renglones-de-mas", .sameAs = "centro", .prepare = TheLinesPastTheCount, .draw = TheBox},
         BoxState("huecos-con-restos", TheGapsWithLeftovers),
         BoxState("vacio-con-restos", TheEmptyFirstLine),
     };

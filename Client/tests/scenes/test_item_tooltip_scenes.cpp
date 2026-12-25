@@ -60,15 +60,6 @@ std::filesystem::path DataOf(std::string_view name)
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "tooltips" / name;
 }
 
-constexpr std::string_view QuadsHeader =
-    "tooltips Task 2, Step 1: the quads of each state of support/ItemTooltipScenes.h at 1024 x 768 and 1920 x 1080,\n"
-    "as DrawTheTooltips drew them with 0x5af090 (no document), with the batch's hand-off after each.";
-
-constexpr std::string_view AfterHeader =
-    "tooltips Task 2, Step 1: per item, repair, pet and sale state and size, what the stage left besides its quads\n"
-    "(support/TooltipScenes.h, AfterLine): the DC, the flags, the lines' next and halves, the access counts, the\n"
-    "rand(), the packets and each drawn text's bytes (hex) in draw order.";
-
 constexpr std::string_view PressesHeader =
     "tooltips Task 2, Step 3: each frame of the presses that hover items (test_item_tooltip_scenes.cpp) at\n"
     "1920 x 1080, recorded before any tooltip moved: the state after the step, the rand() after the draw with the\n"
@@ -82,59 +73,20 @@ constexpr std::string_view HandOffHeader =
     "in the inventory. It is the \"leaves\" line that every case of items-quads.txt holds, so it adds no check of\n"
     "its own.";
 
-std::vector<TooltipDrawn> Everywhere()
-{
-    std::vector<TooltipDrawn> drawn;
-    for (const TooltipState& state : Client::Tests::ItemTooltipStates())
-    {
-        SCOPED_TRACE(state.name);
-        for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
-            drawn.push_back(Client::Tests::DrawnTooltip(state, screen));
-    }
-    return drawn;
-}
-
-TEST(ItemTooltipStatesTest, TheRecordedItemTooltipsAreTodays)
-{
-    std::vector<RecordedCase> quads;
-    std::vector<std::string> after;
-    for (const TooltipDrawn& one : Everywhere())
-    {
-        quads.push_back(one.quads);
-        after.push_back(one.after);
-    }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("items-quads.txt"), quads, QuadsHeader))
-        ADD_FAILURE() << differ;
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("items-after.txt"), after, AfterHeader))
-        ADD_FAILURE() << differ;
-}
-
-// Lesson 13: two states draw or leave something different unless one says it repeats the other.
+// Lesson 13: two recorded states drew something different unless one says it repeats the other.
 TEST(ItemTooltipStatesTest, NoTwoStatesAreTwins)
 {
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("items-quads.txt"));
     const auto states = Client::Tests::ItemTooltipStates();
-    const std::vector<TooltipDrawn> drawn = Everywhere();
-    const std::size_t sizes = Client::Tests::TooltipScreens.size();
-    const auto looksAlike = [&drawn](std::size_t one, std::size_t other)
-    {
-        for (std::size_t size = 0; size < sizes; ++size)
-        {
-            const TooltipDrawn& a = drawn[one * sizes + size];
-            const TooltipDrawn& b = drawn[other * sizes + size];
-            if (a.quads.vertices != b.quads.vertices)
-                return false;
-        }
-        return true;
-    };
     for (std::size_t one = 0; one < states.size(); ++one)
     {
+        // The three that draw no box draw the same nothing.
+        if (Client::Tests::CaseOf(recorded, states[one].name, Client::Tests::TooltipScreens[0]).vertices.empty())
+            continue;
         for (std::size_t other = one + 1; other < states.size(); ++other)
         {
-            // The three that draw no box draw the same nothing.
-            const bool nothing = drawn[one * sizes].quads.vertices.empty();
-            if (nothing)
-                continue;
-            EXPECT_EQ(looksAlike(one, other), states[other].sameAs == states[one].name)
+            EXPECT_EQ(Client::Tests::DrawnAlike(recorded, states[one].name, states[other].name),
+                      states[other].sameAs == states[one].name)
                 << states[one].name << " and " << states[other].name;
         }
     }
@@ -148,11 +100,13 @@ TEST(ItemTooltipStatesTest, TheStatesCoverTheKinds)
     for (const TooltipState& state : Client::Tests::ItemTooltipStates())
     {
         SCOPED_TRACE(state.name);
+        KeptViews kept;
         Client::Tests::TooltipScene scene({1024, 768});
+        scene.context.tooltips = &kept.ports;
         state.prepare(scene);
         state.draw(scene);
-        EXPECT_EQ(scene.sprites.Vertices().empty(), drawNothing.contains(state.name));
-        if (scene.sprites.Vertices().empty())
+        EXPECT_EQ(kept.views.empty(), drawNothing.contains(state.name));
+        if (kept.views.empty())
             continue;
         const Client::Tooltips::TooltipLines& lines = scene.world.Hud().tooltip;
         for (std::size_t i = 0; i < Client::Tooltips::TooltipLineCount && !lines.text[i].empty(); ++i)

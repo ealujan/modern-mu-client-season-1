@@ -226,9 +226,6 @@ void CloseTheParty(GameFrame& frame);
 // The tooltips' documents and their port, opened at Enter and closed at Leave (GameSceneTooltips.cpp); none without a
 // GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheTooltips(GameFrame& frame);
-// The same with the documents of `documents` (GameScene::OpenTheTooltips).
-[[nodiscard]] Core::Expected<void, std::string> OpenTheTooltips(GameFrame& frame,
-                                                                std::span<const GameGui::TooltipDocument> documents);
 void CloseTheTooltips(GameFrame& frame);
 // The chat's documents and their ports, opened and closed like the party's.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheChat(GameFrame& frame);
