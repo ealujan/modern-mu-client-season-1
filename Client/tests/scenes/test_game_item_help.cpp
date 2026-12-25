@@ -13,8 +13,8 @@
 #include "Models/LogicalAccess.h"
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Kernel/ActorState.h"
 #include "Hud/GameHud.h"
@@ -24,7 +24,9 @@
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
+#include "Ui/TooltipView.h"
 #include "support/GameHudContexts.h"
+#include "support/KeptViews.h"
 #include "support/ItemSetFiles.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -51,21 +53,16 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
 using Client::Render::BlendMode;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
 using Client::Render::Text::FontKind;
-using Client::Tests::RecordedText;
 using Client::Tests::RecordingTextDrawer;
-using Client::Tests::TextMarkerSlot;
+using Client::Tests::ViewText;
 using Client::Tooltips::ItemHelpLevels;
 using Client::Ui::GameHudContext;
+using Kind = Client::Ui::TooltipKind;
 
 constexpr Client::Core::PixelSize Screen640{640, 480};
 constexpr Client::Core::PixelSize Screen800{800, 600};
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr Color Red{1.0f, 0.2f, 0.1f, 1.0f};
-constexpr Color Green{0.1f, 1.0f, 0.5f, 1.0f};
-constexpr Color LightBlue{0.5f, 0.7f, 1.0f, 1.0f};
 // A new table: 14 closes of the own record, of 3848 rand() each.
 constexpr std::uint32_t FillRandoms = 14 * Client::Models::OwnRecordCloseRandoms;
 
@@ -188,39 +185,13 @@ Client::Tables::ItemSetTables Sets()
     return Client::Tests::ItemSetTablesFrom(std::move(types), std::move(options));
 }
 
-// The color of each text's mark, in order.
-std::vector<Color> TextColorsOf(const SpriteBatch& sprites)
+// The kind of each drawn line, in order.
+std::vector<Client::Ui::TooltipKind> KindsOf(const std::vector<ViewText>& drawn)
 {
-    std::vector<Color> colors;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (command.texture != TextMarkerSlot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-            colors.push_back(vertices[command.firstVertex + quad * 6].color);
-    }
-    return colors;
-}
-
-// The framed box's background: the fifth untextured quad (the four edges go first).
-std::pair<float, float> BackgroundXOf(const SpriteBatch& sprites)
-{
-    std::vector<float> xs;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (command.texture.has_value())
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            xs.push_back(vertices[command.firstVertex + quad * 6].x);
-            xs.push_back(vertices[command.firstVertex + quad * 6 + 2].x);
-        }
-    }
-    if (xs.size() < 10)
-        return {-1.0f, -1.0f};
-    return {xs[8], xs[9]};
+    std::vector<Client::Ui::TooltipKind> kinds;
+    for (const ViewText& line : drawn)
+        kinds.push_back(line.kind);
+    return kinds;
 }
 
 class GameItemHelpTest : public ::testing::TestWithParam<std::int32_t>
@@ -244,6 +215,7 @@ protected:
     {
         GameHudContext context = Client::Tests::HudContextOf(*m_world, m_random, m_sound, m_sprites, m_text);
         context.texts = m_withTexts ? &m_texts : nullptr;
+        context.tooltips = &m_kept.ports;
         context.items = m_withItems ? &m_items : nullptr;
         context.setOptions = &m_sets.options;
         context.setTypes = m_withSets ? &m_sets.types : nullptr;
@@ -253,10 +225,22 @@ protected:
     Client::Core::Expected<void, std::string> Help(std::uint16_t item)
     {
         m_world->Panels().helpItem = item;
-        m_text.texts.clear();
+        m_kept.views.clear();
         m_sprites.Begin(m_sprites.Screen());
         GameHudContext context = Context();
-        return Client::Hud::DrawTheOverlays(context, Client::Session::HudModuleStatesOf(context.world));
+        auto drawn = Client::Hud::DrawTheOverlays(context, Client::Session::HudModuleStatesOf(context.world));
+        m_drawn = Client::Tests::TextsOf(m_kept);
+        return drawn;
+    }
+
+    // The background's left and right in pixels: the framed box's, which the documents draw.
+    [[nodiscard]] std::pair<float, float> BackgroundX() const
+    {
+        if (m_kept.views.empty() || !m_kept.views.front().framed)
+            return {-1.0f, -1.0f};
+        const Client::Ui::TooltipView& view = m_kept.views.front();
+        const auto rx = static_cast<float>(Client::Render::RatioX(m_sprites.Screen()));
+        return {static_cast<float>(view.left) * rx, (static_cast<float>(view.left) + view.width) * rx};
     }
 
     [[nodiscard]] Client::Kernel::HudState& Hud()
@@ -272,12 +256,12 @@ protected:
     // The first drawn text `text`, or the list's size.
     [[nodiscard]] std::size_t Find(std::string_view text) const
     {
-        for (std::size_t i = 0; i < m_text.texts.size(); ++i)
+        for (std::size_t i = 0; i < m_drawn.size(); ++i)
         {
-            if (m_text.texts[i].text == text)
+            if (m_drawn[i].text == text)
                 return i;
         }
-        return m_text.texts.size();
+        return m_drawn.size();
     }
 
     std::unique_ptr<WorldState> m_world;
@@ -285,6 +269,8 @@ protected:
     std::optional<Client::Audio::SoundId> m_sound{};
     SpriteBatch m_sprites;
     RecordingTextDrawer m_text;
+    Client::Tests::KeptViews m_kept;
+    std::vector<ViewText> m_drawn; // the view's lines and cells, after each Help()
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(HelpTexts());
     Client::Tables::ItemTable m_items = Items();
     Client::Tables::ItemSetTables m_sets = Sets();
@@ -393,29 +379,27 @@ TEST_P(GameItemHelpTest, TheBoxHasTheTitleTheNameAndTheBlankRows)
     EXPECT_EQ(lines.text[22], "\n");
     EXPECT_EQ(lines.next, 0);
 
-    const auto [left, right] = BackgroundXOf(m_sprites);
+    const auto [left, right] = BackgroundX();
     EXPECT_FLOAT_EQ(left, 0.0f);
     EXPECT_FLOAT_EQ(right, 212.0f);
-    ASSERT_GE(m_text.texts.size(), 4U);
-    const RecordedText& title = m_text.texts[0];
+    ASSERT_GE(m_drawn.size(), 4U);
+    const ViewText& title = m_drawn[0];
     EXPECT_EQ(title.text, "Ayuda de objeto");
     EXPECT_EQ(title.x, 1);
     EXPECT_EQ(title.y, 8);
     EXPECT_EQ(title.firstColumn, -(210 - 90) / 2);
     EXPECT_EQ(title.columns, 210);
-    EXPECT_EQ(title.style.font, FontKind::Bold);
-    const RecordedText& name = m_text.texts[1];
+    EXPECT_EQ(title.font, FontKind::Bold);
+    const ViewText& name = m_drawn[1];
     EXPECT_EQ(name.text, "Hoja Prueba");
     EXPECT_EQ(name.y, 22);
-    EXPECT_EQ(name.style.font, FontKind::Bold);
-    EXPECT_EQ(m_text.texts[2].text, std::string(46, ' '));
-    EXPECT_EQ(m_text.texts[2].y, 65);
-    EXPECT_EQ(m_text.texts[3].text, "Usa Clase A");
-    EXPECT_EQ(m_text.texts[3].y, 272);
-    const std::vector<Color> colors = TextColorsOf(m_sprites);
-    ASSERT_GE(colors.size(), 4U);
-    EXPECT_EQ(colors[0], LightBlue);
-    EXPECT_EQ(colors[1], White);
+    EXPECT_EQ(name.font, FontKind::Bold);
+    EXPECT_EQ(m_drawn[2].text, std::string(46, ' '));
+    EXPECT_EQ(m_drawn[2].y, 65);
+    EXPECT_EQ(m_drawn[3].text, "Usa Clase A");
+    EXPECT_EQ(m_drawn[3].y, 272);
+    EXPECT_EQ(title.kind, Kind::Option);
+    EXPECT_EQ(name.kind, Kind::Normal);
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
 }
 
@@ -425,7 +409,7 @@ TEST_P(GameItemHelpTest, TheBoxHasTheTitleTheNameAndTheBlankRows)
 TEST_P(GameItemHelpTest, TheColumnsGoLeftToRight)
 {
     ASSERT_TRUE(Help(Sword).HasValue());
-    ASSERT_EQ(m_text.texts.size(), 4U + 103U);
+    ASSERT_EQ(m_drawn.size(), 4U + 103U);
     struct Expected
     {
         std::string_view text;
@@ -444,19 +428,18 @@ TEST_P(GameItemHelpTest, TheColumnsGoLeftToRight)
         {106, {" 43", 176, 237, -2, 20}}};
     for (const auto& [index, text] : expected)
     {
-        const RecordedText& drawn = m_text.texts[index];
+        const ViewText& drawn = m_drawn[index];
         EXPECT_EQ(drawn.text, text.text) << index;
         EXPECT_EQ(drawn.x, text.x) << index;
         EXPECT_EQ(drawn.y, text.y) << index;
         EXPECT_EQ(drawn.firstColumn, text.firstColumn) << index;
         EXPECT_EQ(drawn.columns, text.columns) << index;
     }
-    const std::vector<Color> colors = TextColorsOf(m_sprites);
-    ASSERT_EQ(colors.size(), m_text.texts.size());
-    EXPECT_EQ(colors[4], LightBlue);
+    const std::vector<Kind> kinds = KindsOf(m_drawn);
+    EXPECT_EQ(kinds[4], Kind::Option);
     for (std::size_t row = 0; row < 14; ++row)
-        EXPECT_EQ(colors[5 + row], row <= 3 ? White : Red) << row;
-    EXPECT_EQ(m_text.texts[5].style.font, FontKind::Normal);
+        EXPECT_EQ(kinds[5 + row], row <= 3 ? Kind::Normal : Kind::Missing) << row;
+    EXPECT_EQ(m_drawn[5].font, FontKind::Normal);
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Hud().dcFont, FontKind::Normal);
 }
@@ -467,26 +450,26 @@ TEST_P(GameItemHelpTest, AtAnotherResolution)
 {
     m_sprites.Begin(Screen800);
     ASSERT_TRUE(Help(Sword).HasValue());
-    ASSERT_EQ(m_text.texts.size(), 4U + 103U);
-    const auto [left, right] = BackgroundXOf(m_sprites);
+    ASSERT_EQ(m_drawn.size(), 4U + 103U);
+    const auto [left, right] = BackgroundX();
     EXPECT_FLOAT_EQ(left, 0.0f);
     EXPECT_NEAR(right, 170.4f * 1.25f, 1e-3f);
-    EXPECT_EQ(m_text.texts[0].columns, 210);
-    EXPECT_EQ(m_text.texts[2].text, std::string(46, ' '));
-    const RecordedText& level = m_text.texts[4];
+    EXPECT_EQ(m_drawn[0].columns, 210);
+    EXPECT_EQ(m_drawn[2].text, std::string(46, ' '));
+    const ViewText& level = m_drawn[4];
     EXPECT_EQ(level.text, "Niv");
     EXPECT_EQ(level.x, 15);
     EXPECT_EQ(level.y, 33);
     EXPECT_EQ(level.columns, 20);
-    EXPECT_EQ(m_text.texts[5].y, 47);
+    EXPECT_EQ(m_drawn[5].y, 47);
     // "000000" measures 36 / 1.25 = 28.8: the minimum goes at 24 + 28, with its box of 18.4 from 52 − 9.2.
     const std::size_t damage = Find(" 10");
-    ASSERT_LT(damage, m_text.texts.size());
-    EXPECT_EQ(m_text.texts[damage].x, 43);
+    ASSERT_LT(damage, m_drawn.size());
+    EXPECT_EQ(m_drawn[damage].x, 43);
     // And the energy at 52 + 14 + 14 + 24 + 24 + 24.
     const std::size_t energy = Find("Ene");
-    ASSERT_LT(energy, m_text.texts.size());
-    EXPECT_EQ(m_text.texts[energy].x, 143);
+    ASSERT_LT(energy, m_drawn.size());
+    EXPECT_EQ(m_drawn[energy].x, 143);
 }
 
 // 0x5b0bf2: with a width above 800, 51 spaces; at 1024, divisor 103 and x 2160 / 103.
@@ -494,8 +477,8 @@ TEST_P(GameItemHelpTest, AWiderScreenHasMoreSpaces)
 {
     m_sprites.Begin(Client::Core::PixelSize{1024, 768});
     ASSERT_TRUE(Help(Sword).HasValue());
-    EXPECT_EQ(m_text.texts[2].text, std::string(51, ' '));
-    EXPECT_EQ(m_text.texts[4].text, "Niv");
+    EXPECT_EQ(m_drawn[2].text, std::string(51, ' '));
+    EXPECT_EQ(m_drawn[4].text, "Niv");
 }
 
 // Range 5 (0x1e00..0x1fff): no blank lines, from x 66 (0x1734 / 90); the level and the energy with a single row and
@@ -503,25 +486,24 @@ TEST_P(GameItemHelpTest, AWiderScreenHasMoreSpaces)
 TEST_P(GameItemHelpTest, AScrollHasOneRowInItsLevelColumns)
 {
     ASSERT_TRUE(Help(Scroll).HasValue());
-    ASSERT_EQ(m_text.texts.size(), 3U + 19U);
-    EXPECT_EQ(m_text.texts[0].text, "Ayuda de objeto");
-    EXPECT_EQ(m_text.texts[1].text, "Pergamino");
-    EXPECT_EQ(m_text.texts[3].text, "Niv");
-    EXPECT_EQ(m_text.texts[4].text, "+0");
-    EXPECT_EQ(m_text.texts[4].x, 66 - 8 + 1);
-    EXPECT_EQ(m_text.texts[5].text, "Req");
-    EXPECT_EQ(m_text.texts[5].x, 104 - 11 + 1);
+    ASSERT_EQ(m_drawn.size(), 3U + 19U);
+    EXPECT_EQ(m_drawn[0].text, "Ayuda de objeto");
+    EXPECT_EQ(m_drawn[1].text, "Pergamino");
+    EXPECT_EQ(m_drawn[3].text, "Niv");
+    EXPECT_EQ(m_drawn[4].text, "+0");
+    EXPECT_EQ(m_drawn[4].x, 66 - 8 + 1);
+    EXPECT_EQ(m_drawn[5].text, "Req");
+    EXPECT_EQ(m_drawn[5].x, 104 - 11 + 1);
     for (std::size_t row = 0; row < 14; ++row)
-        EXPECT_EQ(m_text.texts[6 + row].text, " 30") << row;
-    EXPECT_EQ(m_text.texts[19].y, 237);
-    EXPECT_EQ(m_text.texts[20].text, "Ene");
-    EXPECT_EQ(m_text.texts[20].x, 144 - 11 + 1);
-    EXPECT_EQ(m_text.texts[21].text, " 26");
+        EXPECT_EQ(m_drawn[6 + row].text, " 30") << row;
+    EXPECT_EQ(m_drawn[19].y, 237);
+    EXPECT_EQ(m_drawn[20].text, "Ene");
+    EXPECT_EQ(m_drawn[20].x, 144 - 11 + 1);
+    EXPECT_EQ(m_drawn[21].text, " 26");
     // The required level (30) passes the character's (10): red.
-    const std::vector<Color> colors = TextColorsOf(m_sprites);
-    EXPECT_EQ(colors[21], Red);
+    EXPECT_EQ(m_drawn[21].kind, Kind::Missing);
     // The top box: 2 · 90 + 4.
-    EXPECT_FLOAT_EQ(BackgroundXOf(m_sprites).second, 184.0f);
+    EXPECT_FLOAT_EQ(BackgroundX().second, 184.0f);
 }
 
 // 0x5b0c97..0x5b0d9f: one green line per piece with its set: 1 with byte 3 of ItemSetType.bmd and 2 with byte 2; from
@@ -535,18 +517,17 @@ TEST_P(GameItemHelpTest, ASetItemListsItsPieces)
     EXPECT_EQ(lines.colors[20], Client::Tooltips::TooltipGreen);
     EXPECT_EQ(lines.colors[21], Client::Tooltips::TooltipGreen);
     EXPECT_EQ(lines.text[22], "\n");
-    EXPECT_EQ(m_text.texts[3].text, "Conjunto Gris  Grupo Mezcla:(Nivel+2)");
-    const std::vector<Color> colors = TextColorsOf(m_sprites);
-    EXPECT_EQ(colors[3], Green);
-    EXPECT_EQ(colors[4], Green);
+    EXPECT_EQ(m_drawn[3].text, "Conjunto Gris  Grupo Mezcla:(Nivel+2)");
+    EXPECT_EQ(m_drawn[3].kind, Kind::Excellent);
+    EXPECT_EQ(m_drawn[4].kind, Kind::Excellent);
     const std::size_t defense = Find("Def");
-    ASSERT_LT(defense, m_text.texts.size());
-    EXPECT_EQ(m_text.texts[defense].x, 56 - 11 + 1);
-    EXPECT_EQ(m_text.texts[defense + 1].text, "  6");
+    ASSERT_LT(defense, m_drawn.size());
+    EXPECT_EQ(m_drawn[defense].x, 56 - 11 + 1);
+    EXPECT_EQ(m_drawn[defense + 1].text, "  6");
     const std::size_t agility = Find("Agi");
-    ASSERT_LT(agility + 1, m_text.texts.size());
-    EXPECT_EQ(m_text.texts[agility].x, 92 - 11 + 1);
-    EXPECT_EQ(m_text.texts[agility + 1].text, "  0");
+    ASSERT_LT(agility + 1, m_drawn.size());
+    EXPECT_EQ(m_drawn[agility].x, 92 - 11 + 1);
+    EXPECT_EQ(m_drawn[agility + 1].text, "  0");
 }
 
 // Q-C751: the first column's title uses whatever bold is on line 0; the rows of 0x5af9b0 set it to 0, and from the
@@ -555,12 +536,12 @@ TEST_P(GameItemHelpTest, TheFirstTitleKeepsTheBoldOfLineZero)
 {
     Hud().tooltip.bold[0] = 1;
     ASSERT_TRUE(Help(Sword).HasValue());
-    ASSERT_EQ(m_text.texts[4].text, "Niv");
-    EXPECT_EQ(m_text.texts[4].style.font, FontKind::Bold);
-    EXPECT_EQ(m_text.texts[33].text, "Dano");
-    EXPECT_EQ(m_text.texts[33].style.font, FontKind::Normal);
+    ASSERT_EQ(m_drawn[4].text, "Niv");
+    EXPECT_EQ(m_drawn[4].font, FontKind::Bold);
+    EXPECT_EQ(m_drawn[33].text, "Dano");
+    EXPECT_EQ(m_drawn[33].font, FontKind::Normal);
     ASSERT_TRUE(Help(Sword).HasValue());
-    EXPECT_EQ(m_text.texts[4].style.font, FontKind::Normal);
+    EXPECT_EQ(m_drawn[4].font, FontKind::Normal);
 }
 
 // What cuts: without Item.bmd (0x5b098f), without text 160 (0x5b09f0) or with one of 100 bytes (0x5b0a03, Q-C613),
@@ -596,9 +577,9 @@ TEST_P(GameItemHelpTest, AnEmptyTitleDrawsNothing)
     texts.erase(1931);
     m_texts = Client::Tests::MakeTextTable(texts);
     ASSERT_TRUE(Help(Scroll).HasValue());
-    ASSERT_EQ(m_text.texts.size(), 3U + 18U);
-    EXPECT_EQ(m_text.texts[4].text, "+0");
-    EXPECT_EQ(m_text.texts[5].text, " 30");
+    ASSERT_EQ(m_drawn.size(), 3U + 18U);
+    EXPECT_EQ(m_drawn[4].text, "+0");
+    EXPECT_EQ(m_drawn[5].text, " 30");
 }
 
 // Q-C615: past the four widths the original divides by 0. ADR 0032: 1,280 × 1,024 and 1,600 × 1,200 anchor like any
@@ -609,8 +590,8 @@ TEST_P(GameItemHelpTest, From1024UpItIsLaidOutAs1024)
 {
     m_sprites.Begin(Client::Core::PixelSize{1024, 768});
     ASSERT_TRUE(Help(Sword).HasValue());
-    const std::size_t count = m_text.texts.size();
-    const RecordedText at1024 = m_text.texts[4];
+    const std::size_t count = m_drawn.size();
+    const ViewText at1024 = m_drawn[4];
     ASSERT_EQ(at1024.text, "Niv");
 
     for (const Client::Core::PixelSize screen :
@@ -620,9 +601,9 @@ TEST_P(GameItemHelpTest, From1024UpItIsLaidOutAs1024)
         m_sprites.Begin(screen);
         const auto drawn = Help(Sword);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        EXPECT_EQ(m_text.texts.size(), count);
-        EXPECT_EQ(m_text.texts[4].text, "Niv");
-        EXPECT_NEAR(m_text.texts[4].x, at1024.x, 2);
+        EXPECT_EQ(m_drawn.size(), count);
+        EXPECT_EQ(m_drawn[4].text, "Niv");
+        EXPECT_NEAR(m_drawn[4].x, at1024.x, 2);
     }
 }
 
@@ -633,16 +614,16 @@ TEST_P(GameItemHelpTest, OnAWideScreenItIsLaidOutAs1024)
 {
     m_sprites.Begin(Client::Core::PixelSize{1024, 768});
     ASSERT_TRUE(Help(Sword).HasValue());
-    const std::size_t count = m_text.texts.size();
-    const RecordedText at1024 = m_text.texts[4];
+    const std::size_t count = m_drawn.size();
+    const ViewText at1024 = m_drawn[4];
     ASSERT_EQ(at1024.text, "Niv");
 
     m_sprites.Begin(Client::Core::PixelSize{1920, 1080});
     const Client::Render::CanvasScope center(m_sprites, Client::Render::Canvas::Center);
     const auto drawn = Help(Sword);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(m_text.texts.size(), count);
-    const RecordedText& at1920 = m_text.texts[4];
+    EXPECT_EQ(m_drawn.size(), count);
+    const ViewText& at1920 = m_drawn[4];
     ASSERT_EQ(at1920.text, "Niv");
     EXPECT_NEAR(at1920.x, at1024.x, 2);
 }

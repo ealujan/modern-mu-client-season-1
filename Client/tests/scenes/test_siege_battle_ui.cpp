@@ -23,7 +23,10 @@
 #include "Tooltips/SkillTooltip.h"
 
 #include "Maps/MapId.h"
+#include "Ui/TooltipView.h"
 #include "support/Bytes.h"
+#include "support/KeptViews.h"
+#include "support/SceneDataFiles.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SameBytes.h"
 #include "support/TableFiles.h"
@@ -41,6 +44,7 @@
 #include <cstdint>
 #include <memory>
 #include <limits>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -448,6 +452,22 @@ TEST_F(SiegeUiTest, TheSkillIconUnderTheCursorDrawsTheSkillTooltipAfterTheSlotLo
     EXPECT_EQ(drawn.Error(), "0x5b956a: sin el texto 170 de Text.bmd");
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(sprites.Vertices().size(), 48U);
+
+    // With the texts, the box after the slot lookup: the documents' view, and nothing more in the batch.
+    std::map<std::size_t, std::string> invented;
+    for (std::size_t index = 0; index < 2000; ++index)
+        invented[index] = "texto";
+    const Client::Tables::TextTable texts = Client::Tests::MakeTextTable(invented);
+    Client::Tests::KeptViews kept;
+    auto whole = DrawContext();
+    whole.mouse = {30, 10};
+    whole.texts = &texts;
+    whole.tooltips = &kept.ports;
+    const auto shown = Client::CastleSiege::DrawTheBattleSkill(whole, Castle(), Client::Tooltips::DrawTheSkillTooltip);
+    ASSERT_TRUE(shown.HasValue()) << shown.Error();
+    ASSERT_EQ(kept.views.size(), 1U);
+    EXPECT_EQ(kept.views[0].source, Client::Ui::TooltipSource::Skill);
+    EXPECT_EQ(kept.views[0].anchor, (Client::Ui::TooltipAnchor{.x = 55, .top = 69, .bottom = 69}));
 }
 
 TEST_F(SiegeUiTest, TheSkillTooltipGetsItsPlaceTheSlotAndTheSkillAfterTheSlotLookupOnlyUnderTheCursor)
