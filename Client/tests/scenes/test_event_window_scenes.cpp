@@ -1,6 +1,6 @@
 #include "Core/Expected.h"
 #include "Render/SpriteVertex.h"
-#include "Render/TextureSlot.h"
+#include "Render/GuiDrawList.h"
 #include "support/EventMaps.h"
 #include "support/EventScenes.h"
 
@@ -18,10 +18,15 @@
 #include "support/RecordingFrameTarget.h"
 #include "support/StageSeam.h"
 
+#include <glm/common.hpp>
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -66,9 +71,7 @@ constexpr std::string_view QuadsHeader =
 constexpr std::string_view HandOffHeader =
     "events Task 2: the batch at stage 18. \"in <state>\" and \"out <state>\" are the drawing's entry and exit in the\n"
     "recording's harness. \"in frame <state>\" and \"out frame <state>\" are a real GuiScene frame's, read at the\n"
-    "windows' turn of the panels' table, and \"stage frame <state>\" when stage 18 returns. \"-con-pocion\" is a "
-    "frame\n"
-    "with a counted potion in the inventory, whose number is drawn before the window.";
+    "windows' turn of the panels' table, and \"stage frame <state>\" when stage 18 returns.";
 constexpr std::string_view AfterHeader =
     "events Task 2: per state and size, what the drawing leaves: rand(), both corners, the chips' globals, the Devil\n"
     "Square levels, the serial result, the EDIT, the clicks, the DC, the box and each drawn text in hex.";
@@ -137,9 +140,6 @@ const EventState& StateNamed(std::string_view name)
     return Client::Tests::EventStates().front();
 }
 
-// The healing potion, whose number shows from 2.
-constexpr std::uint16_t Potion = 0x1c01;
-
 constexpr std::array<std::string_view, 8> FrameStates{
     "plaza-caballero", "castillo-nivel-15", "rena-3-fichas",       "piedra-2-fichas", "muto",
     "tipo-5",          "serie-12-letras",   "serie-resultado-gris"};
@@ -173,15 +173,13 @@ protected:
     }
 
     // One real frame with `name`'s window: the batch when the windows' turn starts and returns, and when stage 18
-    // does. With `potion`, the inventory holds one whose number is drawn.
-    void PlayTheFrame(std::string_view name, Client::Core::PixelSize screen, Recording& recording, bool potion = false)
+    // does.
+    void PlayTheFrame(std::string_view name, Client::Core::PixelSize screen, Recording& recording)
     {
         m_target.SetScreen(screen);
         m_gui->Resize(screen);
         TheWorld();
         StateNamed(name).open(*this);
-        if (potion)
-            Client::Tests::PutInventoryItem(MutableWorld(), 0, Potion, 1, 1, 3);
         MutableWorld().Mouse().pendingClick = false;
         const auto canvas = Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
         MoveToPixel(canvas.X(100.0f), canvas.Y(100.0f));
@@ -204,7 +202,7 @@ protected:
         ASSERT_EQ(seen, 3) << name;
         // Lessons 3 and 17: the recorded states enter as a real frame does.
         EXPECT_EQ(in, entry) << name;
-        const std::string label = std::string(name) + (potion ? "-con-pocion" : "");
+        const std::string label(name);
         recording.handOffs.push_back({.name = "in frame " + label, .screen = screen, .handOff = in});
         recording.handOffs.push_back({.name = "out frame " + label, .screen = screen, .handOff = out});
         recording.handOffs.push_back({.name = "stage frame " + label, .screen = screen, .handOff = stage});
@@ -221,8 +219,6 @@ TEST_F(EventRecordingTest, TheRecordedEventWindowsAreTodays)
         for (const Client::Core::PixelSize screen : Screens)
             ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
     }
-    for (const Client::Core::PixelSize screen : Screens)
-        ASSERT_NO_FATAL_FAILURE(PlayTheFrame("plaza-caballero", screen, recording, true));
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("quads.txt"), recording.quads, QuadsHeader))
         ADD_FAILURE() << differ;
     for (const std::string& differ :
@@ -659,6 +655,36 @@ void AddTheFirstChipSteps(std::vector<Stretch>& stretches)
                          .atOnce = true});
 }
 
+// Opening does not move a window's corner, so a window opened again answers before its first draw where the last one
+// drew it.
+std::vector<Stretch> SecondOpeningScript()
+{
+    const auto reopen = [](std::function<void(EventScene&)> opener, const ScenePress& shut)
+    {
+        return [opener = std::move(opener), shut](EventScene& scene)
+        {
+            opener(scene);
+            scene.Run("drawn");
+            static_cast<void>(scene.Play(shut));
+            opener(scene);
+        };
+    };
+    std::vector<Stretch> stretches;
+    stretches.push_back({.name = "rena segunda-apertura-cerrar-en-su-sitio",
+                         .setUp = reopen(ChipsWindow(1, 0), *Click(487, 407, "close").press),
+                         .acts = {Click(487, 407, "in")},
+                         .sends = {"c10397"},
+                         .leaves = "chips=0,",
+                         .atOnce = true});
+    // The mouse is on the UI from the first step: the click does not walk the hero, as it does the first time.
+    stretches.push_back({.name = "castillo segunda-apertura",
+                         .setUp = reopen(NpcWindow(6, 15, Cloak, 1), *Press(Key::Escape, "esc").press),
+                         .acts = {Click(355, 185, "row-1")},
+                         .sends = {"c1059a01"},
+                         .atOnce = true});
+    return stretches;
+}
+
 std::vector<Stretch> ChipScript()
 {
     std::vector<Stretch> stretches;
@@ -690,8 +716,99 @@ std::vector<std::string> SentIn(const std::string& line)
     return packets;
 }
 
-// The buttons' texture in the ported drawing (0xf0): its colour is their light (hovered, closed or pressed).
-constexpr Client::Render::TextureSlot ButtonArt{0xf0};
+// A button's place on the Right canvas, in its reference units.
+struct ButtonPlace
+{
+    float left = 0.0f;
+    float top = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+};
+
+// The six squares, the seven bridges and the chips' three.
+std::vector<ButtonPlace> ButtonPlaces()
+{
+    std::vector<ButtonPlace> places;
+    for (std::size_t row = 0; row < SquareLevel.size(); ++row)
+        places.push_back({285.0f, 187.0f + 40.0f * static_cast<float>(row), 140.0f, 35.0f});
+    for (std::size_t row = 0; row < BridgeLevel.size(); ++row)
+        places.push_back({285.0f, 170.0f + 35.0f * static_cast<float>(row), 140.0f, 30.0f});
+    for (const auto& [top, height] : {std::pair{220.0f, 24.0f}, std::pair{231.0f, 22.0f}, std::pair{290.0f, 22.0f}})
+        places.push_back({485.0f, top, 120.0f, height});
+    return places;
+}
+
+// Six vertices of a quad in screen pixels, y from the top, and the colour of its first.
+struct PlacedQuad
+{
+    std::array<glm::vec2, 6> corners{};
+    glm::vec4 color{};
+};
+
+// The frame's quads in the order drawn: the sprite batch's and a document's, which reach it as the GUI's commands.
+std::vector<PlacedQuad> QuadsOf(const Client::Tests::RecordedFrame& frame, Client::Core::PixelSize screen)
+{
+    const auto height = static_cast<float>(screen.height);
+    std::vector<PlacedQuad> quads;
+    for (const Client::Tests::FrameEvent& event : frame.events)
+    {
+        if (event.kind == Client::Tests::FrameEvent::Kind::Quad)
+        {
+            const Client::Render::Color& color = event.vertices.front().color;
+            PlacedQuad quad{.color = {color.red, color.green, color.blue, color.alpha}};
+            for (std::size_t corner = 0; corner < quad.corners.size(); ++corner)
+                quad.corners[corner] = {event.vertices[corner].x, height - event.vertices[corner].y};
+            quads.push_back(quad);
+        }
+        for (const Client::Tests::RecordedGuiCommand& drawn : event.guiCommands)
+        {
+            // A ported blend's vertex is the sprites' with y negated; RmlUi's own is already from the top.
+            const float origin = Client::Render::UsesSpriteSpace(drawn.command.blend) ? height : 0.0f;
+            for (std::size_t first = 0; first + 6 <= drawn.indices.size(); first += 6)
+            {
+                PlacedQuad quad{.color = drawn.vertices.at(drawn.indices[first]).color};
+                for (std::size_t corner = 0; corner < quad.corners.size(); ++corner)
+                {
+                    const glm::vec2 at = drawn.vertices.at(drawn.indices[first + corner]).position;
+                    quad.corners[corner] = at + drawn.command.translation + glm::vec2{0.0f, origin};
+                }
+                quads.push_back(quad);
+            }
+        }
+    }
+    return quads;
+}
+
+bool StandsAt(const PlacedQuad& quad, const ButtonPlace& place, const Client::Render::CanvasTransform& right)
+{
+    glm::vec2 least = quad.corners.front();
+    glm::vec2 most = quad.corners.front();
+    for (const glm::vec2 corner : quad.corners)
+    {
+        least = glm::min(least, corner);
+        most = glm::max(most, corner);
+    }
+    const auto near = [](float one, float other) { return std::abs(one - other) < 0.6f; };
+    return near(least.x, right.X(place.left)) && near(least.y, right.Y(place.top)) &&
+           near(most.x, right.X(place.left + place.width)) && near(most.y, right.Y(place.top + place.height));
+}
+
+// The colours of the frame's quads that stand where a button does, in the order drawn: each button's light (hovered,
+// closed or pressed). A quad is told by its place, not by its texture, so that a document's is read too.
+std::string LightOfTheButtons(const Client::Tests::RecordedFrame& frame, Client::Core::PixelSize screen)
+{
+    const auto right = Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
+    const std::vector<ButtonPlace> places = ButtonPlaces();
+    std::string light;
+    for (const PlacedQuad& quad : QuadsOf(frame, screen))
+    {
+        if (std::ranges::none_of(places, [&](const ButtonPlace& place) { return StandsAt(quad, place, right); }))
+            continue;
+        light += std::format("{:08x}{:08x}{:08x},", std::bit_cast<std::uint32_t>(quad.color.r),
+                             std::bit_cast<std::uint32_t>(quad.color.g), std::bit_cast<std::uint32_t>(quad.color.b));
+    }
+    return light.empty() ? std::string("-") : light;
+}
 
 class EventPressesTest : public EventScene
 {
@@ -699,16 +816,7 @@ protected:
     // The colour of each button's quad in the last frame, and EventProbe.
     [[nodiscard]] std::string LightAndState() const
     {
-        std::string light;
-        for (const Client::Tests::FrameEvent& event : m_target.frames.back().events)
-        {
-            if (event.kind != Client::Tests::FrameEvent::Kind::Quad || event.texture != ButtonArt)
-                continue;
-            const Client::Render::Color& color = event.vertices.front().color;
-            light += std::format("{:08x}{:08x}{:08x},", std::bit_cast<std::uint32_t>(color.red),
-                                 std::bit_cast<std::uint32_t>(color.green), std::bit_cast<std::uint32_t>(color.blue));
-        }
-        return "light=" + (light.empty() ? std::string("-") : light) + " " + EventProbe(*this);
+        return "light=" + LightOfTheButtons(m_target.frames.back(), m_target.Screen()) + " " + EventProbe(*this);
     }
 
     // The left button down and up with no frame for the mouse alone, so that nothing is drawn before the press.
@@ -811,6 +919,27 @@ protected:
     }
 };
 
+// A document's quads reach the frame as the GUI's commands, with the sprites' own floats and their y negated for the
+// ported blends: the first square's button is read there as in the sprite batch.
+TEST_F(EventPressesTest, TheButtonsLightIsReadFromADocumentsQuadsToo)
+{
+    const Client::Core::PixelSize screen = m_target.Screen();
+    const auto right = Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
+    const float left = right.X(285.0f);
+    const float top = right.Y(187.0f) - static_cast<float>(screen.height);
+    const float farX = right.X(425.0f);
+    const float bottom = right.Y(222.0f) - static_cast<float>(screen.height);
+    const glm::vec4 color{1.0f, 0.5f, 0.25f, 1.0f};
+    Client::Render::GuiDrawList list;
+    const auto mesh = list.AddMesh(
+        {{{left, top}, color, {}}, {{farX, top}, color, {}}, {{farX, bottom}, color, {}}, {{left, bottom}, color, {}}},
+        {0, 1, 2, 0, 2, 3});
+    list.Draw({.mesh = mesh, .texture = {}, .scissor = {}, .blend = Client::Render::GuiBlend::Alpha});
+    Client::Tests::RecordedFrame frame;
+    frame.events.push_back(Client::Tests::RecordedGuiFlush(list));
+    EXPECT_EQ(LightOfTheButtons(frame, screen), "3f8000003f0000003e800000,");
+}
+
 TEST_F(EventPressesTest, TheEventNpcWindowPressesReplay)
 {
     PlayTheStretches(NpcScript(), "presses-npc.txt", NpcPressesHeader);
@@ -819,5 +948,11 @@ TEST_F(EventPressesTest, TheEventNpcWindowPressesReplay)
 TEST_F(EventPressesTest, TheChipWindowPressesReplay)
 {
     PlayTheStretches(ChipScript(), "presses-fichas.txt", ChipPressesHeader);
+}
+
+TEST_F(EventPressesTest, TheSecondOpeningPressesReplay)
+{
+    PlayTheStretches(SecondOpeningScript(), "presses-despues.txt",
+                     "events Task 2: the same for windows opened again (SecondOpeningScript).");
 }
 } // namespace

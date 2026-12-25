@@ -287,6 +287,8 @@ struct Stretch
     bool atOnce = false;
     // The size the presses are made at; the state is opened at 1920 x 1080.
     Client::Core::PixelSize screen{1920, 1080};
+    // Played and not recorded: what it did is not what the game does, and the frames after keep their rand().
+    bool unrecorded = false;
 };
 
 // The .5 lands on its own unit at 2.25 pixels a unit.
@@ -452,7 +454,8 @@ void AddTheRegistrationTabEdges(std::vector<Stretch>& stretches)
          .sends = {"c103b4", "c103b4"}});
 }
 
-// The registered list's rows are 13 high and reach x 614; its bar is the 13 units from x 616.
+// The registered list's rows are 13 high and reach x 614. Its bar is drawn 13 units wide from x 616, and takes the
+// mouse to the edge of the list's own box (470 to 626): 626 drags, 627 does not.
 void AddTheListEdges(std::vector<Stretch>& stretches)
 {
     const auto row = [](int x, int y, std::string_view selected)
@@ -463,15 +466,15 @@ void AddTheListEdges(std::vector<Stretch>& stretches)
          .acts = {row(540, 177, "listed[36/40"), row(540, 176, "listed[37/40"), row(540, 189, "listed[36/40"),
                   row(540, 190, "listed[35/40"), row(470, 181, "listed[36/40"), row(469, 190, "listed[36/40"),
                   row(614, 190, "listed[35/40"), row(615, 181, "listed[35/40")}});
-    stretches.push_back(
-        {.name = "registro lista-barra-fuera",
-         .from = "registro-5-lista-40",
-         .acts = {Drag(140, 330, "left-of", "scroll=22", 615), Drag(140, 330, "right-of", "scroll=22", 629)}});
-    for (const auto& [name, x] : {std::pair{"izquierdo", 616}, std::pair{"derecho", 628}})
+    stretches.push_back({.name = "registro lista-barra-fuera",
+                         .from = "registro-5-lista-40",
+                         .acts = {Drag(140, 330, "left-of", "listed[40/40 scroll=22", 615),
+                                  Drag(140, 330, "right-of", "listed[40/40 scroll=22", 627)}});
+    for (const auto& [name, x] : {std::pair{"izquierdo", 616}, std::pair{"derecho", 626}})
     {
         stretches.push_back({.name = std::format("registro lista-barra-borde-{}", name),
                              .from = "registro-5-lista-40",
-                             .acts = {Drag(140, 330, "drag", "scroll=0 ", x)}});
+                             .acts = {Drag(140, 330, "drag", "listed[40/40 scroll=4", x)}});
     }
 }
 
@@ -633,24 +636,55 @@ void AddTheSeniorTabEdges(std::vector<Stretch>& stretches)
                          .acts = {at(625, 58, "tab=0 buttons"), at(624, 58, "tab=3 buttons")}});
 }
 
-// With an item on the cursor or in the chaos box the first three tabs refuse; the craft's opens.
+// Unrecorded: the inventory is open only beside the craft tab, so on the first tab there is no item on the cursor or
+// in the chaos box (AddTheSeniorCraftRefusals records the refusal where the game reaches it).
 void AddTheSeniorBusyTabs(std::vector<Stretch>& stretches)
 {
     const std::vector<Act> tabs{Click(525, 58, "second", "tab=0 buttons"), Click(565, 58, "third", "tab=0 buttons"),
                                 Click(605, 58, "fourth", "tab=3 buttons")};
-    // Set by hand, the cursor's count has no item behind it: the inventory's step still takes each click as a drop.
     stretches.push_back({.name = "senior a-mano-item-en-el-cursor",
                          .from = "senior-puerta-1",
                          .acts = tabs,
                          .sends = {"c10623", "c10623", "c10623"},
-                         .extra = [](CastleScene& scene) { scene.MutableWorld().Cursor().count = 1; }});
+                         .extra = [](CastleScene& scene) { scene.MutableWorld().Cursor().count = 1; },
+                         .unrecorded = true});
     stretches.push_back({.name = "senior a-mano-item-en-la-mezcla",
                          .from = "senior-puerta-1",
                          .acts = tabs,
-                         .extra = [](CastleScene& scene) { scene.MutableWorld().NpcGrids().chaosBox[0].id = 0x1c15; }});
+                         .extra = [](CastleScene& scene) { scene.MutableWorld().NpcGrids().chaosBox[0].id = 0x1c15; },
+                         .unrecorded = true});
     stretches.push_back({.name = "senior dejar-la-mezcla-sin-maestro",
                          .from = "senior-mezcla-sin-maestro",
                          .acts = {Click(292, 58, "first", "tab=0 buttons")}});
+}
+
+// With an item in the chaos box the craft tab's other three tabs, at x 272 + 40 each with the window at 257, refuse.
+// With one on the cursor they do not: the click first puts it back in the inventory, and then the tab is taken, which
+// closes the inventory and the window with it. The item goes to the box with the server's answer: grid 3, place 0 and
+// the bytes the client sent.
+void AddTheSeniorCraftRefusals(std::vector<Stretch>& stretches)
+{
+    const std::vector<Act> tabs{Click(277, 58, "first", "tab=3 buttons"), Click(317, 58, "second", "tab=3 buttons"),
+                                Click(357, 58, "third", "tab=3 buttons")};
+    const auto item = [](CastleScene& scene) { Client::Tests::PutInventoryItem(scene.MutableWorld(), 0, 0x1c15); };
+    for (const auto& [name, x] : {std::pair{"first", 277}, std::pair{"second", 317}, std::pair{"third", 357}})
+    {
+        stretches.push_back({.name = std::format("senior item-en-el-cursor-en-la-mezcla {}", name),
+                             .from = "senior-mezcla",
+                             .acts = {Click(475, 210, "pick", "cursor=1 "), Click(x, 58, name, "open=00000000")},
+                             .sends = {"c10387"},
+                             .extra = item});
+    }
+    std::vector<Act> inTheBox{
+        Click(475, 210, "pick", "cursor=1 "), Click(282, 122, "drop"),
+        Reply(Client::Tests::Bytes({0xc1, 12, 0x24, 3, 0, 0x15, 0, 0, 0, 0, 0xe0, 0}), "moved", "chaos=0:1c15,"),
+        On(Gesture::Hover, 282, 122, "over", "chaos=0:1c15,")};
+    inTheBox.insert(inTheBox.end(), tabs.begin(), tabs.end());
+    stretches.push_back({.name = "senior item-en-la-mezcla",
+                         .from = "senior-mezcla",
+                         .acts = inTheBox,
+                         .sends = {"c10e24"},
+                         .extra = item});
 }
 
 // The craft tab's grid, cells of 20 from (272, 112), beside the inventory's from (465, 200): the items' numbers and
@@ -760,25 +794,31 @@ void AddTheHuntCheckboxEdges(std::vector<Stretch>& stretches)
                          .sends = {gate, gate, gate, gate}});
 }
 
+void OpenTheRegistration(CastleScene& scene)
+{
+    scene.TheGuild(MasterStatus, "");
+    scene.Packet(Packets::CastleState({}));
+}
+
+void OpenTheSenior(CastleScene& scene)
+{
+    scene.TheGuild(MasterStatus, "");
+    constexpr std::array<std::uint8_t, 1> ClosesWithChaos{1};
+    scene.Packet(Packets::NpcTalk(12, ClosesWithChaos));
+    scene.Packet(Client::Tests::CastleNpcs());
+    scene.Packet(Packets::CastleTaxInfo(1, 1, 123456));
+}
+
+void OpenTheHunt(CastleScene& scene)
+{
+    scene.Packet(Packets::HuntZone(3, true, 50000, 300000, 10000));
+}
+
 // The window opened by its packets and pressed before its first draw: the step still has the corner at (0, 0), so
 // the original's tabs and checkbox are 450 units left of where the window draws them.
 void AddTheFirstSteps(std::vector<Stretch>& stretches, Client::Core::PixelSize screen)
 {
     const std::string size = std::format(" {}x{}", screen.width, screen.height);
-    const auto registration = [](CastleScene& scene)
-    {
-        scene.TheGuild(MasterStatus, "");
-        scene.Packet(Packets::CastleState({}));
-    };
-    const auto senior = [](CastleScene& scene)
-    {
-        scene.TheGuild(MasterStatus, "");
-        constexpr std::array<std::uint8_t, 1> ClosesWithChaos{1};
-        scene.Packet(Packets::NpcTalk(12, ClosesWithChaos));
-        scene.Packet(Client::Tests::CastleNpcs());
-        scene.Packet(Packets::CastleTaxInfo(1, 1, 123456));
-    };
-    const auto hunt = [](CastleScene& scene) { scene.Packet(Packets::HuntZone(3, true, 50000, 300000, 10000)); };
     const auto add = [&](const std::string& name, std::function<void(CastleScene&)> opener, std::vector<Act> acts,
                          std::vector<std::string> sends)
     {
@@ -791,16 +831,53 @@ void AddTheFirstSteps(std::vector<Stretch>& stretches, Client::Core::PixelSize s
                              .screen = screen});
     };
     // Where the window will draw, the step does not yet count the mouse as on the UI: the click walks the hero.
-    add("registro primer-paso-solapa-en-cero", registration, {Click(96, 99, "second", "tab=1 state")}, {"c104b203"});
-    add("registro primer-paso-solapa-dibujada", registration, {Click(546, 99, "early", "tab=0 state")},
+    add("registro primer-paso-solapa-en-cero", OpenTheRegistration, {Click(96, 99, "second", "tab=1 state")},
+        {"c104b203"});
+    add("registro primer-paso-solapa-dibujada", OpenTheRegistration, {Click(546, 99, "early", "tab=0 state")},
         {"c104b203", screen.width == 1920 ? "c109d3" : "c108d3", "c10331"});
-    add("senior primer-paso-solapa-en-cero", senior, {Click(75, 58, "second", "tab=1 buttons")},
+    add("senior primer-paso-solapa-en-cero", OpenTheSenior, {Click(75, 58, "second", "tab=1 buttons")},
         {"c104b301", "c104b302", "c104b208"});
-    add("senior primer-paso-solapa-dibujada", senior, {Click(525, 58, "early", "tab=0 buttons")},
-        {"c104b301", "c104b302", "c104b208", "c108d3"});
-    add("caza primer-paso-casilla-en-cero", hunt, {Click(96, 127, "label")}, {"c105b21f00"});
-    add("caza primer-paso-casilla-dibujada", hunt, {Click(480, 127, "early")},
-        screen.width == 1920 ? std::vector<std::string>{} : std::vector<std::string>{"c108d3"});
+    add("senior primer-paso-solapa-dibujada", OpenTheSenior, {Click(525, 58, "early", "tab=0 buttons")},
+        {"c104b301", "c104b302", "c104b208", screen.width == 1920 ? "c109d3" : "c108d3"});
+    add("caza primer-paso-casilla-en-cero", OpenTheHunt, {Click(96, 127, "label")}, {"c105b21f00"});
+    add("caza primer-paso-casilla-dibujada", OpenTheHunt, {Click(480, 127, "early")},
+        {screen.width == 1920 ? "c109d3" : "c108d3"});
+}
+
+// Opening does not move a window's corner, so from the second opening on the step before the first draw answers with
+// the corner the last draw left: 450, and 257 for Senior closed on its craft tab.
+void AddTheSecondOpenings(std::vector<Stretch>& stretches)
+{
+    const auto reopen = [](std::function<void(CastleScene&)> opener, std::vector<ScenePress> before)
+    {
+        return [opener = std::move(opener), before = std::move(before)](CastleScene& scene)
+        {
+            opener(scene);
+            scene.Run("drawn");
+            for (const ScenePress& press : before)
+                static_cast<void>(scene.Play(press));
+            static_cast<void>(scene.Play(*Press(Key::Escape, "esc").press));
+            opener(scene);
+        };
+    };
+    stretches.push_back({.name = "registro segunda-apertura",
+                         .from = "",
+                         .acts = {Click(546, 99, "second", "tab=1 state")},
+                         .sends = {"c104b203"},
+                         .extra = reopen(OpenTheRegistration, {}),
+                         .atOnce = true});
+    stretches.push_back({.name = "senior segunda-apertura-tras-la-mezcla",
+                         .from = "",
+                         .acts = {Click(317, 58, "second", "tab=1 buttons")},
+                         .sends = {"c104b301", "c104b302", "c104b208"},
+                         .extra = reopen(OpenTheSenior, {*Click(605, 58, "craft").press}),
+                         .atOnce = true});
+    stretches.push_back({.name = "caza segunda-apertura",
+                         .from = "",
+                         .acts = {Click(480, 127, "label")},
+                         .sends = {"c105b21f00"},
+                         .extra = reopen(OpenTheHunt, {}),
+                         .atOnce = true});
 }
 
 // A press on each window once drawn, at 1024 x 768.
@@ -828,6 +905,15 @@ std::vector<Stretch> FirstStepScript()
     AddTheFirstSteps(stretches, {1920, 1080});
     AddTheFirstSteps(stretches, {1024, 768});
     AddTheSmallScreenPresses(stretches);
+    return stretches;
+}
+
+// Apart from the windows' scripts and played after them, so that theirs keep their rand().
+std::vector<Stretch> LaterScript()
+{
+    std::vector<Stretch> stretches;
+    AddTheSecondOpenings(stretches);
+    AddTheSeniorCraftRefusals(stretches);
     return stretches;
 }
 
@@ -999,6 +1085,8 @@ protected:
         for (const Stretch& stretch : stretches)
         {
             std::vector<std::string> lines = Play(stretch);
+            if (stretch.unrecorded)
+                continue;
             CheckWhatItSent(stretch, lines);
             for (std::string& line : lines)
                 played.push_back(std::move(line));
@@ -1014,5 +1102,21 @@ TEST_F(CastlePressesTest, TheCastlePressesReplay)
     PlayTheStretches(SeniorScript(), "presses-senior.txt");
     PlayTheStretches(HuntScript(), "presses-caza.txt");
     PlayTheStretches(FirstStepScript(), "presses-primer-paso.txt");
+}
+
+// The refusal with an item on the cursor returns it to the inventory, which dresses the hero: the scene gets the world
+// entry's resources. A fixture apart, so that the windows' scripts above keep their scene.
+class CastleLaterPressesTest : public CastlePressesTest
+{
+protected:
+    bool LendsTheWorldEntry() const override
+    {
+        return true;
+    }
+};
+
+TEST_F(CastleLaterPressesTest, TheSecondOpeningsAndTheCraftRefusalsReplay)
+{
+    PlayTheStretches(LaterScript(), "presses-despues.txt");
 }
 } // namespace
