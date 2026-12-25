@@ -143,8 +143,8 @@ void WriteTheArrows(Frame& frame)
         return;
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b6c96");
-    lines.Line(TooltipBlue, AddDamageText, frame.level * 2 + 1);
-    lines.Line(TooltipBlue, ExtraDamageText, 1);
+    lines.Line(TooltipOption, AddDamageText, frame.level * 2 + 1);
+    lines.Line(TooltipOption, ExtraDamageText, 1);
 }
 
 void WriteTheResistances(Frame& frame)
@@ -174,11 +174,11 @@ void WriteARequirement(Frame& frame, std::size_t text, std::uint16_t required, s
         have = static_cast<std::uint16_t>(have + own.*bonus);
     if (have < required)
     {
-        lines.Color(TooltipRed);
+        lines.Color(TooltipMissing);
         lines.Bold(0);
         lines.Next();
         lines.PrintText(MissingText, static_cast<std::int32_t>(required) - static_cast<std::int32_t>(have));
-        lines.Color(TooltipRed);
+        lines.Color(TooltipMissing);
     }
     else
         lines.Color(TooltipWhite);

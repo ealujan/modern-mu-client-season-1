@@ -120,7 +120,7 @@ struct GameHudContext
     // The session's send(), for the A9 that asks for the pets' tooltip (0x423c87..0x42403d). Without it (a scene
     // without a session, like the tests'), the request does not go out.
     std::function<void(Protocol::Outgoing)> send{};
-    // Where the tooltips' boxes go (Tooltips::ShowTheTooltip). Without it, they draw as 0x5af090 draws.
+    // Where the tooltips' boxes go (Tooltips::ShowTheTooltip). Without it, nothing is drawn.
     const TooltipPorts* tooltips = nullptr;
 };
 } // namespace Client::Ui

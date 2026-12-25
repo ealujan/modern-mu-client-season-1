@@ -114,7 +114,7 @@ constexpr std::size_t WalkSpeedText = 68;
 constexpr Tables::ItemCode FirstSiegePotion = ItemCodeOf(ItemGroup::Potions, 32);
 constexpr Tables::ItemCode LastSiegePotion = ItemCodeOf(ItemGroup::Potions, 34);
 constexpr std::size_t SiegePotionText = 2011;
-constexpr std::array<std::int32_t, 3> SiegePotionColors{TooltipPurple, TooltipRed, TooltipBlue};
+constexpr std::array<std::int32_t, 3> SiegePotionColors{TooltipArchangel, TooltipMissing, TooltipOption};
 constexpr Tables::ItemCode LuckyBox = Codes::BoxOfLuck;
 constexpr std::int32_t HeavenBoxLevel = 7;
 constexpr std::array<std::size_t, 3> HeavenBoxTexts{112, 113, 114};
@@ -130,11 +130,11 @@ Core::Expected<void, std::string> WriteTheAngelOptions(Frame& frame)
     if (frame.level == 0)
     {
         lines.PrintText(MagicDamageText, AngelMagicDamage);
-        lines.Color(TooltipBlue);
+        lines.Color(TooltipOption);
         lines.Bold(1);
         lines.Next();
-        lines.Line(TooltipBlue, MagicLevelText);
-        lines.Line(TooltipBlue, MagicPercentText, AngelPercent);
+        lines.Line(TooltipOption, MagicLevelText);
+        lines.Line(TooltipOption, MagicPercentText, AngelPercent);
     }
     else
     {
@@ -143,14 +143,15 @@ Core::Expected<void, std::string> WriteTheAngelOptions(Frame& frame)
             ReadTheSkillEntry(frame, cyclone ? CycloneSkill : TripleShotSkill, cyclone ? "0x5b49dd" : "0x5b491a");
         if (!entry.HasValue())
             return Core::Unexpected(entry.Error());
-        lines.Line(TooltipBlue, cyclone ? CycloneText : TripleShotText, static_cast<std::int32_t>(entry.Value().mana));
-        lines.Line(TooltipBlue, DamageLevelText);
-        lines.Line(TooltipBlue, DamagePercentText, AngelPercent);
+        lines.Line(TooltipOption, cyclone ? CycloneText : TripleShotText,
+                   static_cast<std::int32_t>(entry.Value().mana));
+        lines.Line(TooltipOption, DamageLevelText);
+        lines.Line(TooltipOption, DamagePercentText, AngelPercent);
     }
-    lines.Line(TooltipBlue, OptimalText);
-    lines.Line(TooltipBlue, MagicSpeedText, AngelMagicSpeed);
-    lines.Line(TooltipBlue, LifeAfterKillText);
-    lines.Line(TooltipBlue, ManaAfterKillText);
+    lines.Line(TooltipOption, OptimalText);
+    lines.Line(TooltipOption, MagicSpeedText, AngelMagicSpeed);
+    lines.Line(TooltipOption, LifeAfterKillText);
+    lines.Line(TooltipOption, ManaAfterKillText);
     return {};
 }
 
@@ -159,7 +160,7 @@ Core::Expected<void, std::string> WriteTheAngelQuestItem(Frame& frame)
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b45fb");
     lines.Line(TooltipWhite, QuestText);
-    lines.Line(TooltipWhiteOnBlue, AngelText);
+    lines.Line(TooltipWarning, AngelText);
     lines.Print("\n");
     lines.Bold(0);
     lines.Next();
@@ -179,17 +180,17 @@ Core::Expected<void, std::string> WriteTheAngelQuestItem(Frame& frame)
     lines.Bold(0);
     lines.Next();
     lines.AddHalf();
-    lines.Line(TooltipBlue, LuckText);
-    lines.Line(TooltipBlue, CriticalText, AngelCritical);
+    lines.Line(TooltipOption, LuckText);
+    lines.Line(TooltipOption, CriticalText, AngelCritical);
     return WriteTheAngelOptions(frame);
 }
 
 // What cannot be stored, traded or dropped (0x5b4c58..0x5b4cdd and 0x5b4d82..0x5b4e07).
 void WriteTheLocks(TooltipWriter& lines)
 {
-    lines.Line(TooltipRed, NoWarehouseText);
-    lines.Line(TooltipRed, NoTradeText);
-    lines.Line(TooltipRed, NoDropText);
+    lines.Line(TooltipMissing, NoWarehouseText);
+    lines.Line(TooltipMissing, NoTradeText);
+    lines.Line(TooltipMissing, NoDropText);
 }
 
 void WriteTheOtherKinds(Frame& frame)
@@ -211,7 +212,7 @@ void WriteTheOtherKinds(Frame& frame)
     {
         // The table at 0x5b810c: 926 at levels 0 and 3; at 1 and 2, the level from which it is dropped and the three.
         if (frame.level == 0 || frame.level == 3)
-            lines.Line(TooltipRed, NoRepairText);
+            lines.Line(TooltipMissing, NoRepairText);
         else if (frame.level == 1 || frame.level == 2)
         {
             lines.Line(TooltipWhite, DropLevelText, WarriorRingDropLevels[static_cast<std::size_t>(frame.level - 1)]);
@@ -269,7 +270,7 @@ Core::Expected<void, std::string> WriteTheDamage(Frame& frame)
     // 0x5b5533..0x5b5566.
     if (minimum > 0)
     {
-        lines.Color(IsExcellent(item) ? TooltipBlue : TooltipWhite);
+        lines.Color(IsExcellent(item) ? TooltipOption : TooltipWhite);
         lines.Bold(0);
         lines.Next();
     }
@@ -289,7 +290,7 @@ void WriteTheDefenses(Frame& frame)
     {
         lines.PrintText(DefenseText, static_cast<std::int32_t>(item.defense));
         const bool armor = type >= FirstArmor && type < ArmorsEnd;
-        lines.Color(armor && IsExcellent(item) ? TooltipBlue : TooltipWhite);
+        lines.Color(armor && IsExcellent(item) ? TooltipOption : TooltipWhite);
         lines.Bold(0);
         lines.Next();
     }
@@ -298,7 +299,7 @@ void WriteTheDefenses(Frame& frame)
     if (frame.record.DefenseRate() != 0)
     {
         lines.PrintText(DefenseRateText, static_cast<std::int32_t>(item.defenseRate));
-        lines.Color(IsExcellent(item) ? TooltipBlue : TooltipWhite);
+        lines.Color(IsExcellent(item) ? TooltipOption : TooltipWhite);
         lines.Bold(0);
         lines.Next();
     }
@@ -334,9 +335,9 @@ void WriteTheLuckyBox(Frame& frame)
     }
     else
         lines.Line(TooltipWhite, ChaosText);
-    lines.Line(TooltipRed, NoDropText);
+    lines.Line(TooltipMissing, NoDropText);
     if (frame.level == DarkLordHeartLevel)
-        lines.Line(TooltipRed, NoWarehouseText);
+        lines.Line(TooltipMissing, NoWarehouseText);
 }
 } // namespace
 

@@ -243,7 +243,7 @@ void WriteTheStatFruit(Frame& frame)
             lines.Print("%s %s", lines.Text(StatTexts[level]), lines.Text(tail));
         lines.Next();
     }
-    lines.Color(TooltipWhiteOnBlue);
+    lines.Color(TooltipWarning);
     lines.PrintText(RemovedText);
     lines.Next();
     if (frame.level != CommandFruitLevel)
@@ -309,7 +309,7 @@ void WriteTheKalimaLevels(Frame& frame)
         const Tables::KalimaLevelRange& range = KalimaLevels[first + i];
         const auto row = static_cast<std::int32_t>(i + 1);
         lines.Print(KalimaRowFormat, row, range.minimum, std::min(range.maximum, ShownMaximumLevel));
-        lines.Color(frame.level == row ? TooltipWhiteOnTeal : TooltipWhite);
+        lines.Color(frame.level == row ? TooltipHeroRow : TooltipWhite);
         lines.Bold(0);
         lines.Next();
     }
@@ -317,7 +317,7 @@ void WriteTheKalimaLevels(Frame& frame)
     lines.Print(KalimaBreak);
     lines.Next();
     lines.PrintText(MagicStoneText);
-    lines.Color(TooltipWhiteOnRed);
+    lines.Color(TooltipNote);
     lines.Next();
     const std::int32_t minimum = KalimaLevels[first].minimum;
     if (ownLevel >= minimum)
@@ -326,7 +326,7 @@ void WriteTheKalimaLevels(Frame& frame)
     lines.Print(KalimaBreak);
     lines.Next();
     lines.PrintText(KalimaFromLevelText, minimum);
-    lines.Color(TooltipWhiteOnBlue);
+    lines.Color(TooltipWarning);
     lines.Next();
 }
 
@@ -362,14 +362,14 @@ void WriteTheChaosCastleLevels(Frame& frame)
         lines.Print(ChaosCastleRowFormat, static_cast<std::int32_t>(i + 1), range.minimum,
                     std::min(range.maximum, ShownMaximumLevel), ChaosCastleThousands[i]);
         const bool heroRow = level >= range.minimum && level <= range.maximum;
-        lines.Color(heroRow ? TooltipWhiteOnTeal : TooltipWhite);
+        lines.Color(heroRow ? TooltipHeroRow : TooltipWhite);
         lines.Bold(0);
         lines.Next();
     }
     lines.At("0x5b697b");
     lines.NewLine();
     lines.PrintText(RightClickToEnterText);
-    lines.Color(TooltipWhiteOnRed);
+    lines.Color(TooltipNote);
     lines.Next();
 }
 
@@ -414,7 +414,7 @@ Core::Expected<void, std::string> WriteTheEventItem(Frame& frame, Tables::ItemCo
         if (level == 0 || level == 1)
         {
             for (const std::size_t text : level == 0 ? BlessPotionTexts : SoulPotionTexts)
-                lines.Line(TooltipWhiteOnBlue, text);
+                lines.Line(TooltipWarning, text);
         }
     }
     else if (type == Archer || type == GuardianScroll)
