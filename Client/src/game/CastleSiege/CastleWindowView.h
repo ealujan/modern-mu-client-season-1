@@ -143,7 +143,7 @@ struct CastleSeniorView
     // A "prohibida" tab may be the chosen one: `page` says which page is open.
     std::array<CastleTabView, 4> tabs;
     bool fourthTabTall = false;      // the fourth tab's height follows the third's choice (0x6698d0)
-    std::string page;                // "puertas", "estatuas", "impuestos", "mezcla" or "sin-permiso"
+    std::string page;                // "puertas", "estatuas", "impuestos", "mezcla", "sin-permiso" or none
     std::vector<CastleNpcView> npcs; // 6 gates or 4 statues
     std::vector<CastleTextView> lines;
     // The taxes': chaos up and down, the store's up and down; "normal" or "apretada".
