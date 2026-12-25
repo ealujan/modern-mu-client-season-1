@@ -1,13 +1,18 @@
 #include "Hud/MapBanner.h"
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
+#include "Hud/MapBannerView.h"
 #include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
 #include "Render/ITextureStore.h"
+#include "Render/ReferenceScreen.h"
+#include "Ui/PanelRegistry.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstdint>
@@ -76,6 +81,16 @@ constexpr std::uint32_t HoldMilliseconds = 5000;
 constexpr double BannerTop = 220.0;
 constexpr double BannerWidth = 166.0;
 constexpr double Half = Math::HalfAsDouble;
+
+// "Interface\\loren.tga" as a document names it, under the client's folder; empty stays empty.
+std::string DataPathOf(std::string_view image)
+{
+    if (image.empty())
+        return {};
+    std::string path = std::format("Data/{}", image);
+    std::ranges::replace(path, '\\', '/');
+    return path;
+}
 } // namespace
 
 MapBanner MakeTheMapBanner()
@@ -181,7 +196,19 @@ Core::Expected<void, std::string> UploadTheMapBanner(MapBanner& banner, const st
     auto uploaded = textures.Load(loaded.Value());
     if (!uploaded.HasValue())
         return Core::Unexpected(uploaded.Error());
+    banner.image = image;
     return {};
+}
+
+MapBannerView FillTheMapBanner(MapBanner& banner, std::uint32_t now, const Kernel::StepTime& time,
+                               Ui::PanelRegistry& panels, Core::PixelSize screen)
+{
+    StepTheMapBanner(banner, now, time);
+    if (banner.state == MapBannerState::Off)
+        return {};
+    const MapBannerQuad at = MapBannerQuadOf(panels.WorldWidth(), Render::RatioX(screen), Render::RatioY(screen));
+    return MapBannerView{
+        .shown = true, .image = DataPathOf(banner.image), .opacity = banner.alpha, .left = at.x, .top = at.y};
 }
 
 MapBannerQuad MapBannerQuadOf(std::int32_t worldWidth, float rx, float ry)

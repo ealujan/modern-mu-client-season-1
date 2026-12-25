@@ -9,6 +9,7 @@
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
+#include "Ui/CursorView.h"
 #include "Ui/Widget.h"
 
 // The game cursor (0x5ac2d0): the original hides the Windows one (ShowCursor(FALSE) in WinMain, 0x4ba238, and in the
@@ -40,6 +41,9 @@ inline constexpr Render::TextureSlot CursorPushSlot{3};
 
 // The mouse pixel the world's ray goes through: the pixel itself, since the world fills the screen (ADR 0031).
 [[nodiscard]] GAME_API Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input);
+
+// The view of a cursor of `kind` at (x - 2, y - 2) of the mouse, `widthScale` as in CursorQuad.
+[[nodiscard]] GAME_API CursorView CursorViewAt(CursorKind kind, Point mouse, float widthScale);
 
 // 0x5ac7da: the 24 × 24 cursor at (x − 2, y − 2) of 640 × 480, scaled in size and position, whole and without alpha;
 // with the left button down (0x7d36874, which in login and selection only WM_LBUTTONDOWN and WM_LBUTTONUP write), the

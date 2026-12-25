@@ -470,7 +470,7 @@ StageResult DrawTheSetLabel(GameInterface& ui)
 StageResult DrawTheCursor(GameInterface& ui)
 {
     // 0x6376d7: 0x5ac2d0, the cursor, and 0x6376e1: the cursor again, the same quad.
-    return Then(Hud::DrawTheGameCursor(ui.hud, ui.states));
+    return Then(Hud::ShowTheGameCursor(ui.hud, ui.states));
 }
 
 StageResult DrawTheDialogItem(GameInterface& ui)

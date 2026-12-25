@@ -161,7 +161,7 @@ void RunTheCursorStage(DialogScene& scene)
     Ui::GameHudContext context = DialogContextOf(scene);
     const Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
     const Ui::HudCanvasScope canvas(context, Render::Canvas::Projected);
-    static_cast<void>(Hud::DrawTheGameCursor(context, states));
+    static_cast<void>(Hud::ShowTheGameCursor(context, states));
     scene.sprites.Restart();
 }
 } // namespace
@@ -336,7 +336,7 @@ Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const Dia
         break;
     }
     const Ui::HudCanvasScope canvas(context, Render::Canvas::Projected);
-    return Hud::DrawTheGameCursor(context, states);
+    return Hud::ShowTheGameCursor(context, states);
 }
 } // namespace
 
@@ -368,7 +368,7 @@ Core::Expected<void, std::string> DrawTheCursorAfter(DialogScene& scene)
     Ui::GameHudContext context = DialogContextOf(scene);
     const Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
     const Ui::HudCanvasScope canvas(context, Render::Canvas::Projected);
-    return Hud::DrawTheGameCursor(context, states);
+    return Hud::ShowTheGameCursor(context, states);
 }
 
 DialogNextQuad FirstQuadOf(DialogScene& scene, const std::function<Core::Expected<void, std::string>()>& draw);

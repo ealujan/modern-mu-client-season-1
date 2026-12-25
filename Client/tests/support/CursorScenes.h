@@ -1,11 +1,12 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Ui/CursorView.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 
 #include <array>
-
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -47,9 +48,15 @@ struct DrawnFrame
 {
     std::vector<DrawnPiece> pieces;
     std::string after;
+    // The cursor's states: the view of what the frame left, and the batch ShowTheGameCursor leaves after showing it to
+    // a port that draws nothing, over one left additive and in another color (the game's states only).
+    std::optional<Ui::CursorView> view{};
+    std::optional<BatchHandOff> shown{};
 };
 
 [[nodiscard]] DrawnFrame DrawnCursorState(const CursorState& state, Core::PixelSize screen);
+// The quads Ui::DrawCursorView draws for `view`, as a frame records them.
+[[nodiscard]] std::vector<DrawnVertex> VerticesOfTheView(const Ui::CursorView& view, Core::PixelSize screen);
 [[nodiscard]] DrawnFrame DrawnBannerState(const CursorState& state, Core::PixelSize screen);
 
 // The five targets, 0x78abb08's repair mode, the push cursor's flag, the mouse on the UI, the dialog, the key pad and

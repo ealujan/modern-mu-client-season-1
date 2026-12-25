@@ -658,7 +658,7 @@ protected:
     Client::Core::Expected<void, std::string> Cursor()
     {
         GameHudContext context = Context();
-        return Client::Hud::DrawTheGameCursor(context, Client::Session::HudModuleStatesOf(context.world));
+        return Client::Hud::ShowTheGameCursor(context, Client::Session::HudModuleStatesOf(context.world));
     }
 
     Client::Kernel::ActorState& Hero()

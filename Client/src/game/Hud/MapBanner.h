@@ -1,7 +1,9 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "GameApi.h"
+#include "Hud/MapBannerView.h"
 #include "Maps/MapId.h"
 
 #include <cstdint>
@@ -26,6 +28,11 @@ namespace Client::Render
 {
 class ITextureStore;
 }
+
+namespace Client::Ui
+{
+class PanelRegistry;
+} // namespace Client::Ui
 
 namespace Client::Hud
 {
@@ -53,6 +60,8 @@ struct MapBanner
     // MuRet: the image 0x65dc30 loads into slot 0x66a with 0x63bd00 (no GPU in the package, the scene uploads it before
     // the draw, UploadTheMapBanner). Empty, a map with no image: "File not exist" and the client closes.
     std::optional<std::string> pendingImage;
+    // The last image that loaded into slot 0x66a; a failed one leaves it (Q-C14).
+    std::string image;
 };
 
 // 0x63bd00(image, 0x66a, GL_NEAREST, GL_CLAMP, 0, 1) with 0x65dc30's pending image: the OZT from Data\ into slot
@@ -87,7 +96,12 @@ struct MapBannerQuad
     float x = 0.0f;
     float y = 0.0f;
 };
-[[nodiscard]] MapBannerQuad MapBannerQuadOf(std::int32_t worldWidth, float rx, float ry);
+[[nodiscard]] GAME_API MapBannerQuad MapBannerQuadOf(std::int32_t worldWidth, float rx, float ry);
+// 0x65dd70 without its drawing: the fade's step and, while the banner is on, the world's width (with its rand()) and
+// the banner's place on `screen`.
+[[nodiscard]] GAME_API MapBannerView FillTheMapBanner(MapBanner& banner, std::uint32_t now,
+                                                      const Kernel::StepTime& time, Ui::PanelRegistry& panels,
+                                                      Core::PixelSize screen);
 inline constexpr std::uint16_t MapBannerSlot = 0x66a;
 inline constexpr float MapBannerWidth = 166.0f;
 inline constexpr float MapBannerHeight = 90.0f;

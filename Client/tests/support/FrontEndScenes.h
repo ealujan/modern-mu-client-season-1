@@ -127,6 +127,10 @@ public:
     std::vector<std::string> PlayTheScript(std::span<const FrontEndPress> script);
 
     // A step with no draw, and a draw with no step: the loading screens' progress is the steps before the frame.
+    [[nodiscard]] const Input::InputState& TheInput() const
+    {
+        return m_input;
+    }
     void StepOnly();
     void DrawOnly();
 

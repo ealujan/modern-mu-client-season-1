@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Hud/ModuleStates.h"
 #include "Ui/BarDragons.h"
+#include "Ui/CursorView.h"
 #include "Ui/GameHudContext.h"
 
 #include <string>
@@ -39,7 +40,11 @@ namespace Client::Hud
 // the object's (8 or 9, by the map and its type), the attack one (4, or 0x68d in the 30), the commands' (0x65a), the
 // repair one (7, spinning with mode 2), the press one (3, or 0xa with 0x77f3b5c) and the normal one (2). A chosen
 // object without its object stops with its address.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context,
+[[nodiscard]] GAME_API Core::Expected<Ui::CursorView, std::string> FillTheGameCursor(Ui::GameHudContext& context,
+                                                                                     const ModuleStates& states);
+
+// The cursor's two calls: the view filled, the batch left with 0x620a00(1) and white, and the view shown.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ShowTheGameCursor(Ui::GameHudContext& context,
                                                                            const ModuleStates& states);
 
 // [Video] BarDragons (ADR 0031): whether the bottom bar draws its two dragons on `layout`. Auto draws them while the
