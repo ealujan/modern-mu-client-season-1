@@ -293,7 +293,6 @@ void GpuTextureTable::FreeFence(StagingSlot& slot)
 Core::Expected<void, std::string> GpuTextureTable::Load(std::span<const Data::Textures::LoadedTexture> textures)
 {
     MU_PROFILE_ZONE("GpuTextureTable::Load");
-    std::string what = "textura";
     Core::Expected<void, std::string> result;
     for (const Data::Textures::LoadedTexture& texture : textures)
     {
@@ -303,7 +302,7 @@ Core::Expected<void, std::string> GpuTextureTable::Load(std::span<const Data::Te
                 std::format("el slot {:#x} no está en la tabla, que tiene {}", texture.slot, TextureSlotCount));
             break;
         }
-        what = std::format("textura del slot {:#x}", texture.slot);
+        const std::string what = std::format("textura del slot {:#x}", texture.slot);
         auto uploaded = Upload(what, texture.texture, texture.sampling);
         if (!uploaded.HasValue())
         {
@@ -312,9 +311,18 @@ Core::Expected<void, std::string> GpuTextureTable::Load(std::span<const Data::Te
         }
         m_textures[texture.slot] = std::move(uploaded).Value();
     }
-    // The ones before a failure stay, as ITextureStore says: they are sent even then.
-    auto sent = Flush(what);
-    return result.HasValue() ? std::move(sent) : std::move(result);
+    // The ones before a failure stay, as ITextureStore says: they go up with the next SendPending even then.
+    return result;
+}
+
+Core::Expected<void, std::string> GpuTextureTable::SendPending()
+{
+    return Flush("tanda de texturas");
+}
+
+std::uint64_t GpuTextureTable::Submissions() const
+{
+    return m_submissions;
 }
 
 void GpuTextureTable::Release(TextureSlot slot)
@@ -495,6 +503,7 @@ Core::Expected<void, std::string> GpuTextureTable::Record(const std::string& wha
     {
         return Core::Unexpected(SdlFailure(what, "mandar la subida"));
     }
+    ++m_submissions;
     return {};
 }
 } // namespace Client::Render::Gpu
