@@ -66,6 +66,8 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `inventory` | `inventario`, `inventario-numeros` | el inventario |
 | `gridNumbers` | `grillas-numeros` | los números de las grillas de la tienda, el comercio, el baúl y las demás |
 | `shop` | `tienda` | la tienda de un NPC |
+| `vault` | `baul` | el baúl |
+| `agreement` | `acuerdo` | la ventana 0x2000, con sus instrucciones y su casilla |
 | `character` | `personaje` | el personaje, con sus puntos |
 | `pet` | `mascota`, `mascota-cuervo` | la mascota y el cartel del cuervo |
 | `quest` | `misiones` | las misiones |

@@ -39,6 +39,9 @@ Client::Npc::NpcWindowPorts SomeNpcPorts()
 {
     Client::Npc::NpcWindowPorts ports;
     ports.showShop = [](const Client::Npc::ShopView&) { return std::optional<Client::Kernel::ShopLayout>{}; };
+    ports.showVault = [](const Client::Npc::VaultView&) { return std::optional<Client::Kernel::VaultLayout>{}; };
+    ports.showAgreement = [](const Client::Npc::AgreementView&)
+    { return std::optional<Client::Kernel::AgreementLayout>{}; };
     return ports;
 }
 
@@ -109,6 +112,8 @@ TEST_F(GameSceneInventoryPortsTest, LeavingTheSceneClearsTheNpcWindowsPorts)
     m_world.States().npcWindows.ports = SomeNpcPorts();
     scene.Leave();
     EXPECT_FALSE(m_world.States().npcWindows.ports.showShop);
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showVault);
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showAgreement);
 }
 
 TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsTheNpcWindowsPorts)
@@ -118,5 +123,7 @@ TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsTheNpcWindowsPorts)
         m_world.States().npcWindows.ports = SomeNpcPorts();
     }
     EXPECT_FALSE(m_world.States().npcWindows.ports.showShop);
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showVault);
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showAgreement);
 }
 } // namespace

@@ -6,7 +6,7 @@ A skin folder holds one document per window, named after it (`opciones.rml` is t
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for
 the window and `inventario-numeros.rml` for the numbers over its items; the numbers of the other grids (the shop, the
-vault, the trade and the rest) are `grillas-numeros.rml`; the NPC shop is `tienda.rml`; the character window is `personaje.rml`; the pet
+vault, the trade and the rest) are `grillas-numeros.rml`; the NPC shop is `tienda.rml`, the warehouse `baul.rml` and window 0x2000 `acuerdo.rml`; the character window is `personaje.rml`; the pet
 window is `mascota.rml` and the raven's label `mascota-cuervo.rml`; the quest window with its button is `misiones.rml`;
 the party is three, `grupo.rml` for the open window, `grupo-lista.rml` for its list when closed and `grupo-vida.rml` for
 the life bars over the heads; the commands window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score
@@ -118,6 +118,12 @@ corner and size) and, from that corner, `grid`, `sell-area` (where a dropped ite
 grid), `buy`, `sell`, `repair` and `repair-all`. The repair-all price stands where season1's document puts it, apart from
 the button. A skin that moves a zone moves its click, its 3D items and its numbers; without a zone the original's box
 stays. Its cross is the inventory's.
+
+The warehouse is `baul.rml` (model `vault`), with `baul.rcss` and `celdas.rcss`; its zones are `window` and, from that
+corner, `grid`, `deposit`, `withdraw` and `lock`, and its cross is the inventory's too. Window 0x2000 is `acuerdo.rml`
+(model `agreement`), with `acuerdo.rcss`; its zones are `window`, `checkbox`, `accept`, `back` and `close` (nothing is
+drawn where it closes). The zen, the fee and window 0x2000's words stand where season1's documents put them, apart from
+the zones.
 
 The login is seven documents, each on a model of its own and in area pixels (the bottom texts in the reference):
 `entrada.rml` (the account window, model `login`), `servidores.rml` (`servers`), `barra-entrada.rml` (`loginBar`),

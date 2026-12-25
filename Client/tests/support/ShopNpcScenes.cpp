@@ -43,8 +43,6 @@ namespace
 {
 // The window's back is two quads; the grid's cells come right after it.
 constexpr std::size_t BackVertices = 12;
-// Item_box.jpg (an empty cell) and InventoryBox2.jpg (a cell with an item).
-constexpr std::array<std::string_view, 2> CellArt{"Interface\\Item_box.jpg", "Interface\\InventoryBox2.jpg"};
 constexpr std::string_view CellsPrefix = "cells ";
 constexpr std::string_view CellsSuffix = " cells=";
 
@@ -286,21 +284,20 @@ std::vector<PieceState> AgreementStates()
     return states;
 }
 
-bool IsACell(const DrawnVertex& vertex)
+// The view the draw over `state` hands to `port`; the port it sets answers no layout.
+template <typename View, typename Layout>
+std::optional<View> ViewGivenTo(ShopScene& scene, const PieceState& state,
+                                std::function<std::optional<Layout>(const View&)>& port)
 {
-    return std::ranges::find(CellArt, vertex.texture) != CellArt.end();
-}
-
-// The cells' run of a drawing, from BackVertices on; empty if it draws none.
-std::vector<DrawnVertex> CellsOf(const std::vector<DrawnVertex>& vertices)
-{
-    std::size_t end = BackVertices;
-    while (end < vertices.size() && IsACell(vertices[end]))
-        ++end;
-    if (vertices.size() <= BackVertices || end == BackVertices)
-        return {};
-    return {vertices.begin() + static_cast<std::ptrdiff_t>(BackVertices),
-            vertices.begin() + static_cast<std::ptrdiff_t>(end)};
+    std::optional<View> shown;
+    port = [&shown](const View& view)
+    {
+        shown = view;
+        return std::optional<Layout>{};
+    };
+    static_cast<void>(DrawTheNpcPiece(scene, state));
+    port = {};
+    return shown;
 }
 } // namespace
 
@@ -341,9 +338,9 @@ PieceDrawing DrawTheNpcPiece(ShopScene& scene, const PieceState& state)
             drawn = Npc::DrawTheNpcShop(context, panels, scene.world.States().npcWindows,
                                         scene.world.States().castleSiege.taxes);
         else if (state.piece == ShopPiece::Vault)
-            drawn = Npc::DrawTheWarehouse(context, panels, &scene.world.States().npcWindows.ports);
+            drawn = Npc::DrawTheWarehouse(context, panels, scene.world.States().npcWindows.ports);
         else
-            drawn = Npc::DrawThePanel2000(context, panels, &scene.world.States().npcWindows.ports);
+            drawn = Npc::DrawThePanel2000(context, panels, scene.world.States().npcWindows.ports);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
     drawing.out = HandOffOf(scene.sprites);
@@ -359,45 +356,17 @@ PieceDrawing DrawTheNpcPiece(ShopScene& scene, const PieceState& state)
 
 std::optional<Npc::ShopView> ShopViewOf(ShopScene& scene, const PieceState& state)
 {
-    std::optional<Npc::ShopView> shown;
-    scene.world.States().npcWindows.ports.showShop = [&shown](const Npc::ShopView& view)
-    {
-        shown = view;
-        return std::optional<Kernel::ShopLayout>{};
-    };
-    static_cast<void>(DrawTheNpcPiece(scene, state));
-    scene.world.States().npcWindows.ports.showShop = {};
-    return shown;
+    return ViewGivenTo(scene, state, scene.world.States().npcWindows.ports.showShop);
 }
 
-std::vector<RecordedCase> CompactedNpcDrawings(const std::vector<RecordedCase>& drawings)
+std::optional<Npc::VaultView> VaultViewOf(ShopScene& scene, const PieceState& state)
 {
-    std::vector<RecordedCase> compacted;
-    std::vector<RecordedCase> grids;
-    for (const RecordedCase& drawing : drawings)
-    {
-        RecordedCase kept = drawing;
-        const std::vector<DrawnVertex> cells = CellsOf(drawing.vertices);
-        if (!cells.empty())
-        {
-            const auto from = kept.vertices.begin() + static_cast<std::ptrdiff_t>(BackVertices);
-            kept.vertices.erase(from, from + static_cast<std::ptrdiff_t>(cells.size()));
-            auto grid = std::ranges::find_if(grids, [&](const RecordedCase& known)
-                                             { return known.screen == drawing.screen && known.vertices == cells; });
-            if (grid == grids.end())
-            {
-                grids.push_back({.name = std::string(CellsPrefix) + drawing.name,
-                                 .screen = drawing.screen,
-                                 .vertices = cells,
-                                 .handOff = drawing.handOff});
-                grid = grids.end() - 1;
-            }
-            kept.name += std::string(CellsSuffix) + grid->name.substr(CellsPrefix.size());
-        }
-        compacted.push_back(std::move(kept));
-    }
-    compacted.insert(compacted.end(), grids.begin(), grids.end());
-    return compacted;
+    return ViewGivenTo(scene, state, scene.world.States().npcWindows.ports.showVault);
+}
+
+std::optional<Npc::AgreementView> AgreementViewOf(ShopScene& scene, const PieceState& state)
+{
+    return ViewGivenTo(scene, state, scene.world.States().npcWindows.ports.showAgreement);
 }
 
 std::vector<RecordedCase> NpcDrawingsOf(const std::filesystem::path& path)

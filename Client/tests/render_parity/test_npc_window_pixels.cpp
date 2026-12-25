@@ -5,6 +5,7 @@
 #include "Render/ScreenLayout.h"
 #include "support/BarArt.h"
 #include "support/GuiParity.h"
+#include "support/NpcWindowDocuments.h"
 #include "support/ParityPictures.h"
 #include "support/PortedPixels.h"
 #include "support/ShopNpcScenes.h"
@@ -17,11 +18,13 @@
 #include <format>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
-// The NPC shop drawn by season1's document is the ported window, pixel for pixel (the spec's "0 pixels of
-// difference"): each state's recorded quads (data/shop/tienda/quads.txt, as the batch held them) go through SpriteBatch
-// on one frame, the document through the GUI on another, over a black world, on OpenGL and on SDL GPU, at both sizes.
+// The NPC shop, the warehouse and window 0x2000 drawn by season1's documents are the ported windows, pixel for pixel
+// (the spec's "0 pixels of difference"): each state's recorded quads (data/shop/<window>/quads.txt) go through
+// SpriteBatch on one frame, the document through the GUI on another, over a black world, on OpenGL and on SDL GPU, at
+// both sizes.
 namespace Client::Tests
 {
 namespace
@@ -29,14 +32,24 @@ namespace
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
 
+struct ShopDocument
+{
+    using Windows = GameGui::NpcShopWindows;
+    static constexpr ShopPiece Piece = ShopPiece::Shop;
+    static constexpr std::string_view Folder = "tienda";
+
+    [[nodiscard]] static std::optional<Npc::ShopView> ViewOf(ShopScene& scene, const PieceState& state)
+    {
+        return ShopViewOf(scene, state);
+    }
+};
+
 class NpcWindowPixelsTest : public PortedPixelsTest
 {
 protected:
-    void SetUp() override
+    template <typename Document> void ExpectTheSamePixelsOn(Core::PixelSize screen)
     {
-        PortedPixelsTest::SetUp();
-        ASSERT_FALSE(HasFatalFailure());
-        const std::filesystem::path folder = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "shop" / "tienda";
+        const std::filesystem::path folder = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "shop" / Document::Folder;
         Load(folder, ShopArtSlots);
         ASSERT_FALSE(HasFailure());
         // The recording keeps each grid once: every case whole.
@@ -46,24 +59,20 @@ protected:
             std::string key = std::format("{}x{} {}", recorded.screen.width, recorded.screen.height, recorded.name);
             m_ported.emplace(std::move(key), std::move(recorded));
         }
-    }
-
-    void ExpectTheSamePixelsOn(Core::PixelSize screen)
-    {
         ParityTargets targets(screen);
         targets.Open(TinyFonts(m_folder.Path()));
         if (IsSkipped() || HasFatalFailure())
             return;
         ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
         SkinDocuments documents(screen);
-        const auto windows = documents.OpenWindows<GameGui::NpcShopWindows>();
+        const auto windows = documents.OpenWindows<typename Document::Windows>();
         ASSERT_NE(windows, nullptr);
         const Render::CanvasTransform right = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right);
-        for (const PieceState& state : NpcWindowStates(ShopPiece::Shop))
+        for (const PieceState& state : NpcWindowStates(Document::Piece))
         {
             SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
             ShopScene scene(m_data, screen);
-            const std::optional<Npc::ShopView> view = ShopViewOf(scene, state);
+            const auto view = Document::ViewOf(scene, state);
             if (!view.has_value())
                 continue;
             const std::string key = std::format("{}x{} {}", screen.width, screen.height, state.name);
@@ -80,12 +89,32 @@ protected:
 
 TEST_F(NpcWindowPixelsTest, TheShopDocumentDrawsThePortedShopAt1024x768)
 {
-    ExpectTheSamePixelsOn(Xga);
+    ExpectTheSamePixelsOn<ShopDocument>(Xga);
 }
 
 TEST_F(NpcWindowPixelsTest, TheShopDocumentDrawsThePortedShopAt1920x1080)
 {
-    ExpectTheSamePixelsOn(FullHd);
+    ExpectTheSamePixelsOn<ShopDocument>(FullHd);
+}
+
+TEST_F(NpcWindowPixelsTest, TheVaultDocumentDrawsThePortedVaultAt1024x768)
+{
+    ExpectTheSamePixelsOn<VaultDocument>(Xga);
+}
+
+TEST_F(NpcWindowPixelsTest, TheVaultDocumentDrawsThePortedVaultAt1920x1080)
+{
+    ExpectTheSamePixelsOn<VaultDocument>(FullHd);
+}
+
+TEST_F(NpcWindowPixelsTest, TheAgreementDocumentDrawsThePortedWindow2000At1024x768)
+{
+    ExpectTheSamePixelsOn<AgreementDocument>(Xga);
+}
+
+TEST_F(NpcWindowPixelsTest, TheAgreementDocumentDrawsThePortedWindow2000At1920x1080)
+{
+    ExpectTheSamePixelsOn<AgreementDocument>(FullHd);
 }
 } // namespace
 } // namespace Client::Tests
