@@ -327,3 +327,6 @@ Their clicks come from those zones, under the same rule as the other dialogs':
 .fila .dentro { top: 10dp; }
 .cierre .dentro { left: 20dp; }
 ```
+
+With these documents the real client showed 0 px of difference against the `Main` before the deletion in 11 states of
+the dialogs and /move, two of them at 75 % interface size, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.

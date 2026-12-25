@@ -178,7 +178,11 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   quads, the /move window's and the bundle list's): without their ports nothing of the family is drawn. Its tests stand
   on the views, the documents' vertices and the scenes, and the recordings stay. The family's claim: the art pixel for
   pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the
-  texts vertex by vertex. A skin moves a dialog's buttons and their clicks follow (Emanuel, 2026-12-15).
+  texts vertex by vertex. A skin moves a dialog's buttons and their clicks follow (Emanuel, 2026-12-15). The real client
+  agrees: 0 px against the `Main` of `da5a25e0` (where the panels' dialog and /move were still ported code, and the other
+  dialogs already documents) in 11 states, two of them at 75 % interface size, on OpenGL and SDL GPU, at 1024 × 768 and
+  1920 × 1080; two pairs of the first run differed only in the hero's cell (a held click) and were 0 px when repeated.
+  The Esc menu's buttons, a party request's yes and no, and a row and the close of /move sent the same packets.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's
