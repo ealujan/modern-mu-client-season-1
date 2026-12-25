@@ -89,8 +89,9 @@ class FrontEndScene;
 using FrontEndProbeFunction = std::string (*)(const FrontEndScene&);
 
 // The login, the selection or a loading scene as Main makes it (the host with the season1 skin, the cloth's rand(), the
-// input and the session over a FakeSocket), with no world and synthetic 4 x 4 textures (WriteTextureSet): the scene's
-// layout comes from those buffers, not the art's. One step and one draw a frame, like GuiScene.
+// input and the session over a FakeSocket), with no world unless it is lent one and synthetic 4 x 4 textures
+// (WriteTextureSet): the scene's layout comes from those buffers, not the art's. One step and one draw a frame, like
+// GuiScene.
 class FrontEndScene
 {
 public:
@@ -100,6 +101,11 @@ public:
     FrontEndScene(const FrontEndScene&) = delete;
     FrontEndScene& operator=(const FrontEndScene&) = delete;
 
+    // Before Start: the scene gets a world with its messages, as the client lends it (not the loading screens).
+    void LendTheWorld()
+    {
+        m_lendsTheWorld = true;
+    }
     // Before Start: the scene draws no cursor, so that the batch the frame ends with is the one its windows leave.
     void WithoutTheCursor()
     {
@@ -146,9 +152,6 @@ public:
     // The same, one case for each piece the frame flushed (the batch is flushed around the options panel and the create
     // window's 3D), named "<name>/<n>", each with the hand-off it left.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name);
-    // What the sprites' batch held at the last flush of the last frame: the batch that what is drawn after every
-    // document (the cursor) got. None if the frame flushed nothing.
-    [[nodiscard]] std::optional<BatchHandOff> HandOffAtTheLastSpriteFlush() const;
     // The cloth's rand() the last frame's step and draw took.
     [[nodiscard]] std::string LastRands() const;
 
@@ -230,6 +233,7 @@ private:
     std::unique_ptr<Owned> m_owned;
     std::size_t m_connectIndex = 0;
     bool m_cursor = true;
+    bool m_lendsTheWorld = false;
     std::vector<std::uint32_t> m_guiSlots;
     std::uint64_t m_stepRands = 0;
     std::uint64_t m_drawRands = 0;

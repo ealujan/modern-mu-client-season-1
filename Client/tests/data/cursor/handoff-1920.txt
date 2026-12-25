@@ -6,8 +6,8 @@ normal/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTe
 normal/cursor-2 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 apretado/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -
 apretado/cursor-2 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-no-mover/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -
-no-mover/cursor-2 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+a-mano-no-mover/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -
+a-mano-no-mover/cursor-2 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 recoger/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -
 recoger/cursor-2 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 hablar-0/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -
@@ -46,13 +46,17 @@ reparar-girado/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0
 reparar-girado/cursor-2 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 reparar-derecho/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -
 reparar-derecho/cursor-2 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-dialogo-sobre-un-item/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-dialogo-sobre-un-item/cursor-2 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+dialogo/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+dialogo/cursor-2 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+dialogo-apretado/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+dialogo-apretado/cursor-2 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+teclado-sobre-un-item/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -
+teclado-sobre-un-item/cursor-2 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 esquina/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -
 esquina/cursor-2 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 ultimo-pixel/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -
 ultimo-pixel/cursor-2 1920x1080 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-entrada-normal/cursor-1 1920x1080 in 3f4ccccd,3f333333,3f19999a,3f800000 blend=1 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-entrada-apretado/cursor-1 1920x1080 in 3f4ccccd,3f333333,3f19999a,3f800000 blend=1 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+entrada-normal/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
+entrada-apretado/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 seleccion-normal/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 seleccion-apretado/cursor-1 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
