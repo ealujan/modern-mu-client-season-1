@@ -17,6 +17,7 @@
 #include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
 #include "Render/TextureSlot.h"
+#include "Scenes/GameScene.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiState.h"
@@ -236,7 +237,7 @@ std::string GridsText(const Kernel::WorldState& world)
 
 const GridPlace& PlaceOfGrid(ShopGrid grid)
 {
-    const auto* found = std::ranges::find(ShopGrids, grid, &GridPlace::grid);
+    const auto found = std::ranges::find(ShopGrids, grid, &GridPlace::grid);
     return found != ShopGrids.end() ? *found : ShopGrids.front();
 }
 
@@ -432,6 +433,11 @@ void ShopGuiScene::TheWorld()
         keys.fill(0xff);
     m_world->Inventory().ClearForInventoryReply();
     EmptyTheShopGrids(*m_world);
+}
+
+Scenes::GameChatTables ShopGuiScene::ChatTables()
+{
+    return Scenes::GameChatTables{.setOptions = &m_data->itemSets->options, .itemSetTables = &*m_data->itemSets};
 }
 
 void ShopGuiScene::OpenByPacket(ShopPiece piece)
