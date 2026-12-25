@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Kernel/ActorState.h"
 #include "Kernel/HudState.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/NpcGrids.h"
@@ -118,6 +119,7 @@ private:
     Kernel::MouseState m_savedMouse{};
     Kernel::HudState m_savedHud{};
     Kernel::NpcGrids m_savedGrids{};
+    Kernel::ActorState m_savedHero{};
 };
 
 struct CastleState

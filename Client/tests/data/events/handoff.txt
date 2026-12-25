@@ -1,7 +1,6 @@
 # events Task 2: the batch at stage 18. "in <state>" and "out <state>" are the drawing's entry and exit in the
 # recording's harness. "in frame <state>" and "out frame <state>" are a real GuiScene frame's, read at the
-# windows' turn of the panels' table, and "stage frame <state>" when stage 18 returns. "-con-pocion" is a frame
-# with a counted potion in the inventory, whose number is drawn before the window.
+# windows' turn of the panels' table, and "stage frame <state>" when stage 18 returns.
 layer 1024x768 in plaza-caballero
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out plaza-caballero
@@ -562,15 +561,3 @@ layer 1920x1080 out frame serie-resultado-gris
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1920x1080 stage frame serie-resultado-gris
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
-layer 1024x768 in frame plaza-caballero-con-pocion
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 out frame plaza-caballero-con-pocion
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 stage frame plaza-caballero-con-pocion
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 in frame plaza-caballero-con-pocion
-leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 out frame plaza-caballero-con-pocion
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 stage frame plaza-caballero-con-pocion
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1

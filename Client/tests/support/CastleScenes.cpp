@@ -359,6 +359,7 @@ void CastleScene::TheWorld()
     m_savedMouse = m_world->Mouse();
     m_savedHud = m_world->Hud();
     m_savedGrids = m_world->NpcGrids();
+    m_savedHero = m_world->Hero();
     // By hand: entering through the selection leaves the chaos box empty (FrontEnd/SelectionInventory.cpp); the harness
     // does not go through it, and a cell that is not empty keeps Senior busy.
     for (Kernel::ItemState& cell : m_savedGrids.chaosBox)
@@ -417,7 +418,21 @@ void CastleScene::Clear()
     world.Mouse() = m_savedMouse;
     world.Hud() = m_savedHud;
     world.NpcGrids() = m_savedGrids;
+    // A press that walks the hero leaves him elsewhere: each stretch starts where the first one did. A hero who did
+    // not walk is left alone (putting his angle back would send his idle action again).
     Kernel::ActorState& hero = world.Hero();
+    if (hero.cellX != m_savedHero.cellX || hero.cellY != m_savedHero.cellY || hero.movement != m_savedHero.movement)
+    {
+        hero.position = m_savedHero.position;
+        hero.angles = m_savedHero.angles;
+        hero.path = m_savedHero.path;
+        hero.targetX = m_savedHero.targetX;
+        hero.targetY = m_savedHero.targetY;
+        hero.cellX = m_savedHero.cellX;
+        hero.cellY = m_savedHero.cellY;
+        hero.movement = m_savedHero.movement;
+        hero.movementPhase = m_savedHero.movementPhase;
+    }
     hero.guildStatus = 0xff;
     hero.word1f2 = 0xffff;
     world.OwnCharacter().level = 0;
