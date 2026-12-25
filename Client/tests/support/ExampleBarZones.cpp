@@ -15,9 +15,9 @@ namespace
 {
 constexpr std::array<OriginalBarZone, 9> MovedZones{{
     {.name = "experience", .left = 8, .top = 432, .right = 572, .bottom = 441},
-    {.name = "life", .left = 8, .top = 443, .right = 200, .bottom = 455},
-    {.name = "mana", .left = 8, .top = 459, .right = 200, .bottom = 471},
-    {.name = "ag", .left = 344, .top = 459, .right = 464, .bottom = 471},
+    {.name = "life", .left = 22, .top = 443, .right = 204, .bottom = 455},
+    {.name = "mana", .left = 22, .top = 459, .right = 204, .bottom = 471},
+    {.name = "ag", .left = 340, .top = 459, .right = 470, .bottom = 471},
     {.name = "party", .left = 474, .top = 447, .right = 496, .bottom = 469},
     {.name = "character", .left = 500, .top = 447, .right = 522, .bottom = 469},
     {.name = "inventory", .left = 526, .top = 447, .right = 548, .bottom = 469},
