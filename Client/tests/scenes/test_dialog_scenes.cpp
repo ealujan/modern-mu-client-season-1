@@ -491,9 +491,12 @@ TEST_F(DialogScenesTest, TheEventBoxesAndTheNoticeRowsAreInTheView)
     EXPECT_GT(devil.scene->world.DialogBox().buttons[0].state, 0);
     EXPECT_EQ(okButtons(devil.view), 1);
     // The own record (the first) goes in the last row; the ranking's names are drawn.
-    EXPECT_TRUE(std::ranges::any_of(devil.view.rows, [](const Client::Ui::DialogRowView& row)
-                                    { return row.text.find("\xc3\x91"
-                                                           "and\xc3\xba") != std::string::npos; }));
+    EXPECT_TRUE(std::ranges::any_of(devil.view.rows,
+                                    [](const Client::Ui::DialogRowView& row)
+                                    {
+                                        return row.text.find("\xc3\x91"
+                                                             "and\xc3\xba") != std::string::npos;
+                                    }));
     PlayedState blood;
     ASSERT_NO_FATAL_FAILURE(played("event-97-blood-castle-won", blood));
     EXPECT_EQ(blood.scene->world.Dialogs().current, 0x97);

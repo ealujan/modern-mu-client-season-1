@@ -1265,8 +1265,7 @@ TEST(GameDialogViewTest, TheEscapeMenuHasItsButtonsAndItsTexts)
         tested.mouse = {0x110, 95};
 
         ASSERT_TRUE(tested.Draw().HasValue());
-        EXPECT_EQ(tested.Buttons(),
-                  (Words{"menu normal", "menu encima", "menu normal", "menu normal", "menu normal"}));
+        EXPECT_EQ(tested.Buttons(), (Words{"menu normal", "menu encima", "menu normal", "menu normal", "menu normal"}));
         for (std::size_t at = 0; at < 5; ++at)
             tested.ExpectButtonAt(at, 260.0f, 60.0f + 30.0f * static_cast<float>(at));
 
@@ -2364,8 +2363,7 @@ TEST(GameDialogViewTest, TheChaosMixModesHaveTheirButtonsAndNotes)
         EXPECT_EQ(tested->Tints(), (Words{"apagado", "normal"}));
         tested->ExpectButtonAt(0, 245.0f, 190.0f);
         tested->ExpectButtonAt(1, 245.0f, 275.0f);
-        ASSERT_EQ(tested->Texts(),
-                  (Words{"normal", "alas", "caballo", "mas", "armas", "hacha", "arco", "elegir"}));
+        ASSERT_EQ(tested->Texts(), (Words{"normal", "alas", "caballo", "mas", "armas", "hacha", "arco", "elegir"}));
         const std::vector<ShownText> texts = tested->Shown();
         EXPECT_EQ(texts[0].x, CenteredX("normal"));
         EXPECT_EQ(texts[0].y, 202);
@@ -2464,16 +2462,14 @@ TEST(GameDialogViewTest, TheJewelChoiceMarksTheChosenKindAndItsBundles)
         tested->mouse = {405, 210};
         ASSERT_TRUE(tested->Draw().HasValue());
         EXPECT_EQ(tested->FrameShown(), (Frame{120, 7, 0}));
-        EXPECT_EQ(tested->Tints(),
-                  (Words{"elegido", "normal", "apagado", "apagado", "apagado", "apagado"}));
+        EXPECT_EQ(tested->Tints(), (Words{"elegido", "normal", "apagado", "apagado", "apagado", "apagado"}));
         tested->ExpectButtonAt(0, 235.0f, 185.0f);
         EXPECT_FLOAT_EQ(tested->view.buttons.at(1).x, 325.0f);
         tested->ExpectButtonAt(2, 235.0f, 225.0f);
         EXPECT_FLOAT_EQ(tested->view.buttons.at(4).y, 315.0f);
         tested->ExpectButtonAt(5, 279.0f, 365.0f);
-        ASSERT_EQ(tested->Texts(),
-                  (Words{"elegir joya", "y paquete", "bendicion", "alma", "10 por 500000", "20 por 1000000",
-                         "30 por 1500000", "cancelar", "juntar"}));
+        ASSERT_EQ(tested->Texts(), (Words{"elegir joya", "y paquete", "bendicion", "alma", "10 por 500000",
+                                          "20 por 1000000", "30 por 1500000", "cancelar", "juntar"}));
         const std::vector<ShownText> texts = tested->Shown();
         EXPECT_EQ(texts[0].x, 0xee);
         EXPECT_EQ(texts[0].y, 0x9b);
@@ -2912,8 +2908,8 @@ TEST_F(DialogViewsTest, TheViewsHoldTheRecordedTexts)
             const std::string_view piece = state.piece == Client::Tests::DialogPiece::Dialogs ? "dialogs"
                                            : state.piece == Client::Tests::DialogPiece::Move  ? "move"
                                                                                               : "panel";
-            const std::string line = RecordedAfterLine(
-                after, std::format("{} {} {}x{} ", state.name, piece, screen.width, screen.height));
+            const std::string line =
+                RecordedAfterLine(after, std::format("{} {} {}x{} ", state.name, piece, screen.width, screen.height));
             ASSERT_FALSE(line.empty());
             Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
             if (state.piece == Client::Tests::DialogPiece::Move)
