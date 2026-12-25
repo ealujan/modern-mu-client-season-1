@@ -2,9 +2,10 @@
 #
 # The interface's skins inside <target>, for a build with MU_SKIN_FOLDER off (spec 2026-12-12, § 6): the files of
 # <root>/season1 and of each named skin's folder become one generated source, which defines
-# Client::Main::EmbeddedSkins() (Client/src/app/Main/EmbeddedSkins.h). Each file is a constexpr std::array of bytes,
-# and the table names it "skins/<skin>/<file>", with '/' on every platform, as ISkinFiles reads paths. A skin's notes
-# (*.md) and hidden files (an editor's) stay out.
+# Client::Main::EmbeddedSkins() (Client/src/app/Main/EmbeddedSkins.h). Each file is a constexpr unsigned char array,
+# which the table hands out as bytes and names "skins/<skin>/<file>", with '/' on every platform, as ISkinFiles reads
+# paths. A skin's notes (*.md) and hidden files (an editor's) stay out. A std::byte built one by one took the compiler
+# nearly twice the memory, and the table is a local because std::as_bytes is not constexpr.
 #
 # The source is written at configure time, and only when its text changes. A file added or removed reconfigures through
 # the glob, and an edited one through CMAKE_CONFIGURE_DEPENDS.
@@ -33,16 +34,15 @@ function(mu_embed_skins target root)
             string(APPEND arrays "${array}")
             string(REPLACE "\\" "\\\\" path "skins/${file}")
             string(REPLACE "\"" "\\\"" path "${path}")
-            string(APPEND entries "    EmbeddedFile{\"${path}\", File${count}},\n")
+            string(APPEND entries "        EmbeddedFile{\"${path}\", std::as_bytes(std::span{File${count}})},\n")
             math(EXPR count "${count} + 1")
         endforeach()
     endforeach()
 
     if(count EQUAL 0)
-        set(table "constexpr std::array<EmbeddedFile, 0> Files{};\n")
+        set(table "    static const std::array<EmbeddedFile, 0> Files{};\n")
     else()
-        set(table "constexpr std::array<EmbeddedFile, ${count}> Files{{\n${entries}}};\n")
-        string(PREPEND arrays "using B = std::byte;\n\n")
+        set(table "    static const std::array<EmbeddedFile, ${count}> Files{{\n${entries}    }};\n")
     endif()
     file(RELATIVE_PATH shown_root "${PROJECT_SOURCE_DIR}" "${root}")
     set(output "${CMAKE_BINARY_DIR}/embedded-skins/${target}.cpp")
@@ -61,11 +61,11 @@ namespace
 {
 using Gui::EmbeddedFile;
 
-${arrays}${table}} // namespace
+${arrays}} // namespace
 
 std::span<const EmbeddedFile> EmbeddedSkins()
 {
-    return Files;
+${table}    return Files;
 }
 } // namespace Client::Main
 ")
@@ -74,21 +74,20 @@ std::span<const EmbeddedFile> EmbeddedSkins()
     target_sources(${target} PRIVATE "${output}")
 endfunction()
 
-# `name` as a constexpr std::array of `file`'s bytes, twelve to a line, in `out_var`.
+# `name` as a constexpr array of `file`'s bytes, twelve to a line, in `out_var`. An empty file is a std::array: C++ has
+# no array of size 0.
 function(_mu_embedded_array name file out_var)
     file(READ "${file}" hex HEX)
-    string(LENGTH "${hex}" digits)
-    math(EXPR size "${digits} / 2")
-    if(size EQUAL 0)
-        set(${out_var} "constexpr std::array<std::byte, 0> ${name}{};\n" PARENT_SCOPE)
+    if(hex STREQUAL "")
+        set(${out_var} "constexpr std::array<unsigned char, 0> ${name}{};\n" PARENT_SCOPE)
         return()
     endif()
-    string(REGEX REPLACE "([0-9a-f][0-9a-f])" " B{0x\\1}," bytes "${hex}")
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" " 0x\\1," bytes "${hex}")
     set(row "")
     foreach(column RANGE 1 12)
-        string(APPEND row " B{0x[0-9a-f][0-9a-f]},")
+        string(APPEND row " 0x[0-9a-f][0-9a-f],")
     endforeach()
     string(REGEX REPLACE "(${row})" "\\1\n   " bytes "${bytes}")
     string(STRIP "${bytes}" bytes)
-    set(${out_var} "constexpr std::array<std::byte, ${size}> ${name}{{\n    ${bytes}\n}};\n" PARENT_SCOPE)
+    set(${out_var} "constexpr unsigned char ${name}[] = {\n    ${bytes}\n};\n" PARENT_SCOPE)
 endfunction()
