@@ -51,7 +51,7 @@ FillTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables
 // title (933, bold) and the columns (934 to 936), and for each destination, with the own record opened and closed as
 // in the step, the highlight under the mouse if it passes (with nobody holding the mouse), its name, the level and the
 // zen in their colors; at the end, 1002 in the bottom row. Without Text.bmd, it stops.
-// It fills the view and shows it through `ports`, leaving the batch as the drawing does; without ports, draws it.
+// It fills the view and shows it through `ports`, leaving the batch as the drawing did; without ports, draws nothing.
 [[nodiscard]] Core::Expected<void, std::string>
 ShowTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables, const MovePorts* ports);
 } // namespace Client::Hud

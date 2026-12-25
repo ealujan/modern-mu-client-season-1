@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Core/Windows1252.h"
-#include "Hud/Dialogs/DialogViewDrawing.h"
 #include "Hud/MoveWindowView.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -375,12 +374,10 @@ Core::Expected<void, std::string> ShowTheMoveWindow(Ui::GameHudContext& context,
     if (!view.HasValue())
         return Core::Unexpected(std::move(view).Error());
     if (ports != nullptr && ports->show)
-    {
         ports->show(view.Value());
-        Dialogs::LeaveTheBatchAsTheMoveView(context.sprites);
-        return {};
-    }
-    Dialogs::DrawTheMoveView(context, view.Value());
+    // 0x448fa0 ends white and without blend.
+    context.sprites.SetColor({1.0f, 1.0f, 1.0f, 1.0f});
+    context.sprites.SetBlend(Render::BlendMode::Opaque);
     return {};
 }
 } // namespace Client::Hud

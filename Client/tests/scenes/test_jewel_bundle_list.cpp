@@ -11,7 +11,9 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/PackedColor.h"
+#include "Ui/DialogView.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/OldControlViews.h"
 #include "Ui/GameUiContext.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Session/RuntimeStates.h"
@@ -387,17 +389,18 @@ TEST(JewelBundleListTest, TheRowsTakeTheClickAndTheDoubleClick)
     }
 }
 
-class DrawingTheList
+class FillingTheList
 {
 public:
-    explicit DrawingTheList(std::int32_t map)
+    explicit FillingTheList(std::int32_t map)
     {
         world->CurrentMap() = Client::Maps::MapId{map};
         sprites.Begin(Client::Core::PixelSize{640, 480});
     }
 
-    Client::Core::Expected<void, std::string> Draw(bool withTexts = true)
+    Client::Core::Expected<void, std::string> Fill(bool withTexts = true)
     {
+        view = {};
         Client::Ui::GameHudContext context{.world = *world,
                                            .random = random,
                                            .ownRecordDepth = world->OwnRecordDepth(),
@@ -410,36 +413,8 @@ public:
                                            .text = text,
                                            .texts = withTexts ? &texts : nullptr,
                                            .mouse = mouse};
-        return Client::ChaosMix::DrawTheBundleList(context, world->States().chaosMix.jewels, ListX, ListY);
-    }
-
-    // Quad `index` of the batch, without the texts' marks: its first vertex (top left) and the third.
-    [[nodiscard]] std::vector<std::pair<Client::Render::SpriteVertex, Client::Render::SpriteVertex>> Quads() const
-    {
-        std::vector<std::pair<Client::Render::SpriteVertex, Client::Render::SpriteVertex>> quads;
-        const auto vertices = sprites.Vertices();
-        for (const Client::Render::DrawCommand& command : sprites.Commands())
-        {
-            if (command.texture == Client::Tests::TextMarkerSlot)
-                continue;
-            for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-                quads.emplace_back(vertices[command.firstVertex + quad * 6],
-                                   vertices[command.firstVertex + quad * 6 + 2]);
-        }
-        return quads;
-    }
-
-    [[nodiscard]] std::vector<std::optional<std::uint16_t>> Slots() const
-    {
-        std::vector<std::optional<std::uint16_t>> slots;
-        for (const Client::Render::DrawCommand& command : sprites.Commands())
-        {
-            if (command.texture == Client::Tests::TextMarkerSlot)
-                continue;
-            for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-                slots.push_back(command.texture ? std::optional<std::uint16_t>{command.texture->value} : std::nullopt);
-        }
-        return slots;
+        return Client::ChaosMix::FillTheBundleList(context, world->States().chaosMix.jewels, ListX, ListY, nullptr,
+                                                   view);
     }
 
     [[nodiscard]] JewelBundleList& List() const
@@ -454,20 +429,20 @@ public:
     Client::Render::SpriteBatch sprites;
     Client::Tests::RecordingTextDrawer text{sprites};
     Client::Ui::Point mouse{};
+    Client::Ui::DialogView view;
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{1806, "bendicion"}, {1807, "alma"}});
 };
 
-// 0x4832e0, on the three maps: the black background of 0.4 one point bigger, the two win_scrollbar arrows (0x649), the
-// two track lines with palette 2 and the thumb in three quads; with 3 rows (fewer than 8) the thumb fills the track.
-// The rows from bottom to top, "%s,  %d" with the jewel's name and (level + 1) · 10 at x + 6, the chosen one with its
-// 0.5 veil and the text in black, the others in 0xffc8dce6, in the normal font. Leaves the bar for the step, and
-// blending off.
-TEST(JewelBundleListTest, TheListDrawsItsFrameBarAndRows)
+// 0x4832e0, on the three maps: the list's frame and bar (with 3 rows, fewer than 8, the thumb fills the track); the
+// rows from bottom to top, "%s,  %d" with the jewel's name and (level + 1) · 10 at x + 6, the chosen one with its veil
+// and the text in black, the others in 0xffc8dce6, in the normal font. Leaves the bar for the step and draws nothing
+// (the document does: test_season1_dialogs.cpp).
+TEST(JewelBundleListTest, TheListFillsItsFrameBarAndRows)
 {
     for (const std::int32_t map : Maps)
     {
         SCOPED_TRACE(map);
-        DrawingTheList tested(map);
+        FillingTheList tested(map);
         JewelBundleList& list = tested.List();
         tested.world->States().chaosMix.jewels.kind = 1;
         for (const std::int32_t cell : {4, 10, 20})
@@ -475,88 +450,74 @@ TEST(JewelBundleListTest, TheListDrawsItsFrameBarAndRows)
         list.selection = 2;
         tested.world->Hud().dcFont = Client::Render::Text::FontKind::Bold;
         const CrtRandom before = tested.random;
-        ASSERT_TRUE(tested.Draw().HasValue());
+        ASSERT_TRUE(tested.Fill().HasValue());
+        EXPECT_TRUE(tested.sprites.Vertices().empty());
         EXPECT_EQ(list.x, ListX);
         EXPECT_EQ(list.y, ListY);
         EXPECT_FLOAT_EQ(list.barTop, 252.0f);
         EXPECT_FLOAT_EQ(list.barBottom, 337.0f);
         EXPECT_FLOAT_EQ(list.thumbHeight, 85.0f);
 
-        constexpr std::uint16_t Bar = 0x649;
-        const std::vector<std::optional<std::uint16_t>> slots{std::nullopt, Bar, Bar, std::nullopt, std::nullopt,
-                                                              Bar,          Bar, Bar, std::nullopt};
-        EXPECT_EQ(tested.Slots(), slots);
-        const auto quads = tested.Quads();
-        ASSERT_EQ(quads.size(), 9u);
-        EXPECT_FLOAT_EQ(quads[0].first.x, 227.0f);
-        EXPECT_FLOAT_EQ(480.0f - quads[0].first.y, 239.0f);
-        EXPECT_NEAR(quads[0].first.color.alpha, 102.0f / 255.0f, 1e-6);
-        EXPECT_FLOAT_EQ(quads[0].first.color.red, 0.0f);
-        EXPECT_FLOAT_EQ(quads[1].first.x, 396.0f);
-        EXPECT_FLOAT_EQ(480.0f - quads[1].first.y, 239.0f);
-        EXPECT_FLOAT_EQ(quads[1].first.v, 0.09375f);
-        EXPECT_FLOAT_EQ(480.0f - quads[2].first.y, 337.0f);
-        EXPECT_FLOAT_EQ(quads[2].first.v, 0.5f);
-        EXPECT_FLOAT_EQ(quads[3].first.x, 396.0f);
-        EXPECT_FLOAT_EQ(quads[4].first.x, 408.0f);
-        EXPECT_FLOAT_EQ(480.0f - quads[4].first.y, 252.0f);
-        EXPECT_FLOAT_EQ(quads[5].first.x, 397.0f);
-        EXPECT_FLOAT_EQ(480.0f - quads[5].first.y, 252.0f);
-        EXPECT_FLOAT_EQ(480.0f - quads[7].first.y, 336.0f);
-        EXPECT_FLOAT_EQ(quads[7].first.v, 0.0625f);
-        // Row 1's veil (the chosen 2), at (0xe4, 256 − 3).
-        EXPECT_FLOAT_EQ(quads[8].first.x, 228.0f);
-        EXPECT_FLOAT_EQ(480.0f - quads[8].first.y, 253.0f);
-        EXPECT_FLOAT_EQ(quads[8].first.color.alpha, 0.5f);
-        EXPECT_FLOAT_EQ(quads[8].second.x, 396.0f);
+        const Client::Ui::OldListFrame& frame = tested.view.list;
+        EXPECT_EQ(frame.left, 228);
+        EXPECT_EQ(frame.top, 240);
+        EXPECT_FLOAT_EQ(frame.trackTop, 252.0f);
+        EXPECT_FLOAT_EQ(frame.trackBottom, 337.0f);
+        EXPECT_FLOAT_EQ(frame.thumbTop, 252.0f);
+        EXPECT_FLOAT_EQ(frame.thumbHeight, 85.0f);
+        EXPECT_FALSE(frame.upPressed);
+        EXPECT_FALSE(frame.downPressed);
 
-        const auto& drawn = tested.text.texts;
-        ASSERT_EQ(drawn.size(), 3u);
-        EXPECT_EQ(drawn[0].text, "alma,  10");
-        EXPECT_EQ(drawn[0].x, 0xe4 + 6);
-        EXPECT_EQ(drawn[0].y, 269);
-        EXPECT_EQ(drawn[0].style.colors.text, PackedColor{0xffc8dce6u});
-        EXPECT_EQ(drawn[0].style.colors.background, PackedColor{});
-        EXPECT_EQ(drawn[0].style.font, Client::Render::Text::FontKind::Normal);
-        EXPECT_EQ(drawn[1].text, "alma,  30");
-        EXPECT_EQ(drawn[1].y, 256);
-        EXPECT_EQ(drawn[1].style.colors.text, PackedColor{0xff000000u});
-        EXPECT_EQ(drawn[2].text, "alma,  160");
-        EXPECT_EQ(drawn[2].y, 243);
-        EXPECT_EQ(tested.sprites.Blend(), Client::Render::BlendMode::Opaque);
+        const std::vector<Client::Ui::DialogRowView>& rows = tested.view.listRows;
+        ASSERT_EQ(rows.size(), 3u);
+        EXPECT_EQ(rows[0].text, "alma,  10");
+        EXPECT_EQ(rows[0].x, 0xe4 + 6);
+        EXPECT_EQ(rows[0].y, 269);
+        EXPECT_EQ(rows[0].color, PackedColor{0xffc8dce6u});
+        EXPECT_EQ(rows[0].background, PackedColor{});
+        EXPECT_EQ(rows[0].font, "normal");
+        EXPECT_TRUE(rows[0].kind.empty());
+        EXPECT_EQ(rows[1].text, "alma,  30");
+        EXPECT_EQ(rows[1].y, 256);
+        EXPECT_EQ(rows[1].color, PackedColor{0xff000000u});
+        EXPECT_FALSE(rows[1].kind.empty());
+        const Client::ChaosMix::BundleVeil veil = Client::ChaosMix::BundleVeilOf(frame, rows[1].y);
+        EXPECT_FLOAT_EQ(veil.left, 228.0f);
+        EXPECT_FLOAT_EQ(veil.top, 253.0f);
+        EXPECT_FLOAT_EQ(veil.left + veil.width, 396.0f);
+        EXPECT_EQ(rows[2].text, "alma,  160");
+        EXPECT_EQ(rows[2].y, 243);
+        EXPECT_TRUE(rows[2].kind.empty());
         EXPECT_EQ(tested.random.State(), before.State());
     }
 }
 
-// 0x46ebe0 and 0x4832e0, on the three maps: with the click on an arrow, flipped (the UVs from bottom to top); with more
-// rows than visible, the thumb is the bar's and the bless says 1806. Without Text.bmd, it fails at the jewel's text.
+// 0x46ebe0 and 0x4832e0, on the three maps: with the click on an arrow, flipped; with more rows than visible, the thumb
+// is the bar's and the bless says 1806. Without Text.bmd, it fails at the jewel's text.
 TEST(JewelBundleListTest, ThePressedArrowFlips)
 {
     for (const std::int32_t map : Maps)
     {
         SCOPED_TRACE(map);
-        DrawingTheList tested(map);
+        FillingTheList tested(map);
         JewelBundleList& list = tested.List();
         tested.world->States().chaosMix.jewels.kind = 0;
         for (std::int32_t cell = 0; cell < 12; ++cell)
             Client::ChaosMix::AddTheBundle(list, cell, 0);
         tested.world->Mouse().pendingClick = true;
         tested.mouse = {397, 345};
-        ASSERT_TRUE(tested.Draw().HasValue());
+        ASSERT_TRUE(tested.Fill().HasValue());
         EXPECT_EQ(list.x, ListX);
-        const auto quads = tested.Quads();
-        ASSERT_EQ(quads.size(), 8u);
-        EXPECT_FLOAT_EQ(quads[1].first.u, 0.0f);
-        EXPECT_FLOAT_EQ(quads[2].first.u, 0.8125f);
-        EXPECT_FLOAT_EQ(quads[2].first.v, 0.5f);
-        EXPECT_FLOAT_EQ(quads[2].second.u, 0.0f);
-        EXPECT_FLOAT_EQ(quads[2].second.v, 0.09375f);
+        const Client::Ui::OldListFrame& frame = tested.view.list;
+        EXPECT_FALSE(frame.upPressed);
+        EXPECT_TRUE(frame.downPressed);
         // The thumb at 8/12 of the track, at the top with the first visible one at 4 (the last).
-        EXPECT_NEAR(480.0f - quads[5].first.y, 252.0f, 1e-3);
-        ASSERT_EQ(tested.text.texts.size(), 8u);
-        EXPECT_EQ(tested.text.texts[0].text, "bendicion,  10");
+        EXPECT_NEAR(frame.thumbTop, 252.0f, 1e-3);
+        EXPECT_LT(frame.thumbHeight, frame.trackBottom - frame.trackTop);
+        ASSERT_EQ(tested.view.listRows.size(), 8u);
+        EXPECT_EQ(tested.view.listRows[0].text, "bendicion,  10");
 
-        const auto cut = tested.Draw(false);
+        const auto cut = tested.Fill(false);
         ASSERT_FALSE(cut.HasValue());
         EXPECT_NE(cut.Error().find("1806"), std::string::npos) << cut.Error();
         EXPECT_EQ(list.x, ListX);

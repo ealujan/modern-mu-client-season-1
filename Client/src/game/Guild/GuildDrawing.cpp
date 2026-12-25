@@ -78,18 +78,11 @@ constexpr std::size_t RivalSearched = Kernel::GuildTableSize - 1;
 // 0x6576a0: Message_box1 (0xfb) and Message_box2 (0xfc) of 0x61ccb0, 213 wide at x = 214, with the UVs (0, 0,
 // 0.83203125, 0.625) and glColor4f(1, 1, 1, 0.8); the edges of 5 (0x6b87f8) and the rows of 40 (0x6b8bf4) for every 40
 // of (height − 10); the rest, (rest · 0.025 (0x6ba1fc)) · 40 high with dv = (rest · 0.025) · 0.625 (0x6baad0).
-constexpr std::uint16_t BoxRowSlot = 0xfb;
-constexpr std::uint16_t BoxEdgeSlot = 0xfc;
-constexpr float BoxX = 214.0f;
-constexpr float BoxWidth = 213.0f;
-constexpr float BoxEdge = 5.0f;
 constexpr float BoxRow = 40.0f;
 constexpr std::int32_t BoxRowStep = 40;
 constexpr std::int32_t BoxMargin = 10;
-constexpr float BoxDu = 0.83203125f;
 constexpr float BoxDv = 0.625f;
 constexpr float BoxRestScale = 0.025f;
-constexpr Render::Color BoxColor{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 0.8f};
 constexpr Render::Color White{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f};
 // 0x6608c6..0x660968: colors −1 and 0, the rows centered on 0x140 from y + 0x14, 15 (0x6b87bc) apart.
 constexpr Render::Text::TextColors DialogColors{.text = Render::PackedColor{0xffffffffu}};
@@ -144,33 +137,6 @@ std::int32_t MarkOf(const GuildState& guild, std::string_view rival)
             return static_cast<std::int32_t>(index);
     }
     return 0;
-}
-
-// 0x6576a0(height, y): the box from the y it chose (an integer, without float rounding).
-void DrawTheDialogBox(Render::SpriteBatch& sprites, std::int32_t height, std::int32_t top)
-{
-    sprites.SetBlendWithoutAlphaTest();
-    sprites.SetColor(BoxColor);
-    auto y = static_cast<float>(top);
-    Quad(sprites, BoxEdgeSlot, BoxX, y, BoxWidth, BoxEdge, BoxDu, BoxDv);
-    // 0x657741..0x657764: (height − 10) / 40 with the signed division's rounding toward 0.
-    const std::int32_t rest = height - BoxMargin;
-    const std::int32_t rows = rest / BoxRowStep;
-    y = F32(static_cast<double>(y) + static_cast<double>(BoxEdge));
-    for (std::int32_t row = 0; row < rows; ++row)
-    {
-        Quad(sprites, BoxRowSlot, BoxX, y, BoxWidth, BoxRow, BoxDu, BoxDv);
-        y = F32(static_cast<double>(y) + static_cast<double>(BoxRow));
-    }
-    if (rest > rows * BoxRowStep)
-    {
-        const PanelBoxRest last = PanelBoxRestOf(rest - rows * BoxRowStep);
-        Quad(sprites, BoxRowSlot, BoxX, y, BoxWidth, last.height, BoxDu, last.dv);
-        y = F32(static_cast<double>(last.height) + static_cast<double>(y));
-    }
-    Quad(sprites, BoxEdgeSlot, BoxX, y, BoxWidth, BoxEdge, BoxDu, BoxDv);
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Opaque);
 }
 } // namespace
 
@@ -611,36 +577,6 @@ void FillTheDialogButtons(Ui::GameHudContext& context, const Ui::PanelDialogStat
     }
 }
 
-// 0x5542f0: 0x465950, which measures nothing (0x77f31b8 is 0x554180's).
-void DrawThePanelRows(Ui::GameHudContext& context, const Ui::DialogView& view)
-{
-    for (const Ui::DialogRowView& row : view.rows)
-    {
-        context.text.Draw(row.x, row.y, Core::EncodeWindows1252Xp(row.text).value_or(std::string()),
-                          Render::Text::TextStyle{.font = Ui::FontKindOf(row.font),
-                                                  .colors = {.text = row.color, .background = row.background}});
-    }
-}
-
-void DrawThePanelField(Ui::GameHudContext& context, const Ui::DialogView& view)
-{
-    Quad(context.sprites, 0x10f, view.fieldX - 5.0f, view.fieldY - 7.0f, view.fieldWidth, 18, 0.8828125f, 0.5625f);
-    // The drawing paints the text in the EDIT's own ink and writes nothing of the DC's.
-    Render::Text::FontKind font = view.field.dcFont;
-    Render::Text::TextColors colors{};
-    const Ui::OldWindowDrawContext drawing{
-        .sprites = context.sprites, .text = context.text, .dcFont = font, .textColors = colors};
-    Ui::OldDraw::DrawTheShownEdit(drawing, context.world.ChatInput().dialogEdit, view.field, true);
-}
-
-void DrawThePanelTimer(Render::SpriteBatch& sprites, const Ui::DialogView& view)
-{
-    Quad(sprites, 0x667, 245, view.timerY, 150, 12, 0.78125f, 1);
-    sprites.SetBlend(BlendMode::Additive);
-    Quad(sprites, 0x668, 241, view.timerY, view.timerWidth, 12, view.timerDu, 1);
-    sprites.SetBlend(BlendMode::Opaque);
-}
-
 Ui::OldButtonView ButtonViewOf(const Ui::DialogButtonView& button)
 {
     return {.shown = true,
@@ -655,8 +591,7 @@ Ui::OldButtonView ButtonViewOf(const Ui::DialogButtonView& button)
             .mouseOver = button.mouseOver};
 }
 
-// The blend and the color that DrawThePanelView leaves for the next piece, when a document shows the view instead: the
-// last button's, or else the timer's or the rows'.
+// The blend and the color that 0x660830 leaves for the next piece: the last button's, or else the timer's or the rows'.
 void LeaveTheBatchAsThePanelView(Render::SpriteBatch& sprites, const Ui::DialogView& view)
 {
     if (!view.buttons.empty())
@@ -706,25 +641,6 @@ PanelBoxRest PanelBoxRestOf(std::int32_t frameHeight)
     return {.height = F32(scaled * static_cast<double>(BoxRow)), .dv = F32(scaled * static_cast<double>(BoxDv))};
 }
 
-void DrawThePanelView(Ui::GameHudContext& context, const Ui::DialogView& view)
-{
-    if (!view.open)
-        return;
-    Render::SpriteBatch& sprites = context.sprites;
-    DrawTheDialogBox(sprites, view.frameRows * BoxRowStep + view.frameHeight + BoxMargin, view.frameTop);
-    sprites.SetBlend(BlendMode::Alpha);
-    DrawThePanelRows(context, view);
-    if (view.fieldShown)
-        DrawThePanelField(context, view);
-    if (view.timerShown)
-        DrawThePanelTimer(sprites, view);
-    for (const Ui::DialogButtonView& button : view.buttons)
-    {
-        Ui::OldDraw::DrawTheShownButton(sprites, context.text, Ui::FontKindOf(button.labelRow.font),
-                                        ButtonViewOf(button));
-    }
-}
-
 Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog,
                                                      GuildState& guild)
 {
@@ -737,12 +653,8 @@ Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context
     if (!view.HasValue())
         return Core::Unexpected(std::move(view).Error());
     if (guild.dialogPorts.show)
-    {
         guild.dialogPorts.show(view.Value());
-        LeaveTheBatchAsThePanelView(context.sprites, view.Value());
-        return {};
-    }
-    DrawThePanelView(context, view.Value());
+    LeaveTheBatchAsThePanelView(context.sprites, view.Value());
     return {};
 }
 } // namespace Client::Guild

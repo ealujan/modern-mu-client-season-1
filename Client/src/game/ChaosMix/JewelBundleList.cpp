@@ -75,12 +75,7 @@ constexpr std::int32_t RowsBottom = 10;
 constexpr std::int32_t RowRise = 3;
 // 0x46f0f4..0x46f163: the text at x + 4 + 2.
 constexpr std::int32_t RowTextX = 6;
-// 0x46ebe0: the background, 0x491960(7, 0.4) (0x3ecccccd).
-constexpr std::int32_t FramePalette = 7;
-constexpr float FrameAlpha = 0.4f;
 // 0x46f020: the chosen one with a white veil of 0.5 and the text in black; the others in 0xffc8dce6.
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr Color ChosenVeil{1.0f, 1.0f, 1.0f, 0.5f};
 constexpr Render::PackedColor ChosenTextColor = Ui::KitColors::Black;
 constexpr Render::PackedColor RowTextColor = Ui::KitColors::Pearl;
 // 0x46f119..0x46f141: the jewel's name (0x7741644 and 0x7741770 in Text.bmd), "%s,  %d" (0x6c7afc) with (level + 1)
@@ -488,47 +483,5 @@ BundleVeil BundleVeilOf(const Ui::OldListFrame& frame, std::int32_t rowY)
             .top = F32(rowY - RowRise),
             .width = F32(static_cast<double>(frame.width) - static_cast<double>(frame.thumbWidth) + 1.0),
             .height = F32(RowHeight)};
-}
-
-void DrawTheBundleView(Ui::GameHudContext& context, const Ui::DialogView& view)
-{
-    Render::SpriteBatch& sprites = context.sprites;
-    const Ui::OldListFrame& frame = view.list;
-    // 0x46ebe0: the background, one point bigger.
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    if (const std::optional<Color> color = Ui::OldWindowPalette(FramePalette, FrameAlpha))
-        sprites.SetColor(*color);
-    sprites.ColorQuad(F32(frame.left - 1), F32(frame.top - 1), F32(frame.width + 1), F32(frame.height + 2));
-    // 0x459ec0 and 0x4832ef..0x483312: white, with the texture.
-    sprites.SetColor(White);
-    sprites.EnableTexture();
-    Ui::OldDraw::DrawTheListFrame(sprites, frame);
-    sprites.SetColor(White);
-    for (const Ui::DialogRowView& row : view.listRows)
-    {
-        sprites.SetBlend(Render::BlendMode::Alpha);
-        if (!row.kind.empty())
-        {
-            sprites.SetColor(ChosenVeil);
-            const BundleVeil veil = BundleVeilOf(frame, row.y);
-            sprites.ColorQuad(veil.left, veil.top, veil.width, veil.height);
-            sprites.SetColor(White);
-        }
-        sprites.EnableTexture();
-        const std::string bytes = Core::EncodeWindows1252Xp(row.text).value_or(std::string());
-        context.text.Draw(row.x, row.y, bytes,
-                          Render::Text::TextStyle{.font = Render::Text::FontKind::Normal,
-                                                  .colors = {.text = row.color, .background = row.background}});
-        sprites.SetBlend(Render::BlendMode::Opaque);
-    }
-}
-
-Core::Expected<void, std::string> DrawTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels,
-                                                    std::int32_t x, std::int32_t y)
-{
-    Ui::DialogView view;
-    const auto filled = FillTheBundleList(context, jewels, x, y, nullptr, view);
-    DrawTheBundleView(context, view);
-    return filled;
 }
 } // namespace Client::ChaosMix
