@@ -27,13 +27,16 @@
 
 #include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <format>
 #include <functional>
 #include <limits>
@@ -44,6 +47,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The example skin's bottom bar (skins Task 4): two documents, its own art and letters, and the bar's model and zones
@@ -429,6 +433,8 @@ struct SkinPiece
     Box box;
     glm::vec2 from{0.0f};
     glm::vec2 to{0.0f};
+    // The first vertex's tint.
+    glm::vec4 color{0.0f};
 };
 
 // The pieces of `documents`' list drawn with a texture that `matches`, in draw order.
@@ -444,8 +450,12 @@ std::vector<SkinPiece> PiecesWith(const Tests::SkinDocuments& documents,
         const auto texture = piece.command.texture ? documents.store.Find(*piece.command.texture) : std::nullopt;
         if (!texture || piece.vertices.empty() || !matches(*texture))
             continue;
-        SkinPiece skin{
-            .order = order, .box = PieceOn(piece, hud, Xga).box, .from = glm::vec2(1.0e9f), .to = glm::vec2(-1.0e9f)};
+        const DrawnPiece placed = PieceOn(piece, hud, Xga);
+        SkinPiece skin{.order = order,
+                       .box = placed.box,
+                       .from = glm::vec2(1.0e9f),
+                       .to = glm::vec2(-1.0e9f),
+                       .color = placed.color};
         for (const Render::GuiVertex& vertex : piece.vertices)
         {
             skin.from = glm::min(skin.from, vertex.uv);
@@ -462,7 +472,7 @@ std::vector<SkinPiece> PiecesOfTheSkins(const Tests::SkinDocuments& documents, s
     if (!png)
         return {};
     return PiecesWith(documents, [&png](const Data::Textures::LoadedTexture& texture)
-                      { return IsOneOf(std::span(&*png, 1), texture.texture); });
+                      { return IsThePicture(texture.texture, *png); });
 }
 
 // The game's art samples Nearest.
@@ -660,6 +670,306 @@ TEST(ExampleSkillArtTest, TheAtlasesHoldTheirCells)
     ASSERT_TRUE(shade.has_value());
     EXPECT_EQ(shade->width, 64);
     EXPECT_EQ(shade->height, 56);
+}
+
+// The gauges' pictures, at the places of the skin's table.
+struct Placed
+{
+    std::string_view file;
+    Box box;
+};
+
+constexpr Box LifeFill{22.0f, 444.5f, 196.0f, 454.0f};
+constexpr Box ManaFill{22.0f, 460.0f, 196.0f, 469.5f};
+constexpr Box AgFill{350.0f, 460.25f, 460.0f, 469.75f};
+constexpr Placed LifeTrough{"barras-canal.png", {0.0f, 438.0f, 208.0f, 478.0f}};
+constexpr Placed AgTrough{"ag-canal.png", {340.0f, 455.0f, 470.0f, 475.0f}};
+constexpr Placed LifeFrame{"barras-marco.png", LifeTrough.box};
+constexpr Placed AgFrame{"ag-marco.png", AgTrough.box};
+// The frame's ring and claws again, over the hovered line.
+constexpr Placed LifeEnds{"barras-adornos.png", LifeTrough.box};
+constexpr Placed AgEnds{"ag-adornos.png", AgTrough.box};
+constexpr std::string_view Edge = "filo.png";
+constexpr float EdgeWidth = 0.75f;
+// The hovered gauge's line, around the fill's whole box.
+constexpr float LineWidth = 0.75f;
+
+Box Around(const Box& box)
+{
+    return {box.left - LineWidth, box.top - LineWidth, box.right + LineWidth, box.bottom + LineWidth};
+}
+
+Box EdgeOf(const Box& fill, float right)
+{
+    return {right - EdgeWidth, fill.top, right, fill.bottom};
+}
+
+// Every gauge at `numerator` / `denominator` of its maximum.
+Hud::BarView GaugesAt(Hud::BarView view, int numerator, int denominator, bool hovered)
+{
+    view.life.maximum = 3512;
+    view.mana.maximum = 604;
+    view.agMaximum = 2636;
+    view.life.value = view.life.maximum * numerator / denominator;
+    view.mana.value = view.mana.maximum * numerator / denominator;
+    view.ag = view.agMaximum * numerator / denominator;
+    view.poisoned = false;
+    view.life.help = {.shown = hovered, .text = "Vida: 1/2"};
+    view.mana.help = {.shown = hovered, .text = "Mana: 1/2"};
+    view.agHelp = {.shown = hovered, .text = "AG : 1/2"};
+    return view;
+}
+
+class ExampleGaugesTest : public ExampleBarTest
+{
+protected:
+    void SetUp() override
+    {
+        ExampleBarTest::SetUp();
+        ASSERT_FALSE(HasFatalFailure());
+        // Built in place: a SkinDocuments is not to be moved.
+        m_documents = std::make_unique<Tests::SkinDocuments>(Xga, Tests::SkinDocuments::FakeLetters, nullptr,
+                                                             std::string(Example));
+        m_windows = m_documents->OpenWindows<BarWindows>();
+        ASSERT_NE(m_windows, nullptr);
+        m_pixel = 2.0f * HalfAPixelOn(Tests::HudOf(Xga));
+    }
+
+    void Draw(const Hud::BarView& view)
+    {
+        DrawTheBar(*m_documents, *m_windows, view, Xga);
+    }
+
+    // The draw orders of the pictures of `placed.file` at its box, in draw order.
+    [[nodiscard]] std::vector<std::size_t> OrdersAt(const Placed& placed) const
+    {
+        std::vector<std::size_t> orders;
+        for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, placed.file))
+        {
+            if (AreNear(piece.box, placed.box, m_pixel))
+                orders.push_back(piece.order);
+        }
+        return orders;
+    }
+
+    // The one picture of `placed.file` at its box; 0 and a failure without it.
+    [[nodiscard]] std::size_t OrderOf(const Placed& placed) const
+    {
+        const std::vector<std::size_t> orders = OrdersAt(placed);
+        EXPECT_EQ(orders.size(), 1u) << placed.file << " " << testing::PrintToString(placed.box);
+        return orders.empty() ? 0u : orders.front();
+    }
+
+    // The drawn widths of a fill: none, or a picture of `file` from the fill's left edge.
+    void ExpectTheFill(std::string_view file, const Box& fill, float fraction) const
+    {
+        SCOPED_TRACE(file);
+        const Box expected{fill.left, fill.top, fill.left + fill.Width() * fraction, fill.bottom};
+        std::vector<Box> drawn;
+        for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, file))
+        {
+            if (!IsEmpty(piece.box) && std::abs(piece.box.top - fill.top) <= m_pixel)
+                drawn.push_back(piece.box);
+        }
+        if (fraction == 0.0f)
+        {
+            EXPECT_TRUE(drawn.empty());
+            return;
+        }
+        ASSERT_EQ(drawn.size(), 1u);
+        EXPECT_TRUE(AreNear(drawn.front(), expected, m_pixel)) << testing::PrintToString(drawn.front());
+    }
+
+    // The bright edges drawn, left to right.
+    [[nodiscard]] std::vector<Box> Edges() const
+    {
+        std::vector<Box> edges;
+        for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, Edge))
+            edges.push_back(piece.box);
+        std::ranges::sort(edges, {}, [](const Box& box) { return std::pair(box.left, box.top); });
+        return edges;
+    }
+
+    std::unique_ptr<Tests::SkinDocuments> m_documents;
+    std::unique_ptr<BarWindows> m_windows;
+    float m_pixel = 0.0f;
+};
+
+TEST_F(ExampleGaugesTest, TheTroughsAndFramesLieAtTheirPlacesUnderAndOverTheFills)
+{
+    Draw(GaugesAt(m_view, 1, 1, false));
+
+    const std::size_t lifeTrough = OrderOf(LifeTrough);
+    const std::size_t agTrough = OrderOf(AgTrough);
+    const std::size_t lifeFrame = OrderOf(LifeFrame);
+    const std::size_t agFrame = OrderOf(AgFrame);
+    const std::array<std::pair<Placed, std::pair<std::size_t, std::size_t>>, 3> gauges{
+        {{{"relleno-vida.png", LifeFill}, {lifeTrough, lifeFrame}},
+         {{"relleno-mana.png", ManaFill}, {lifeTrough, lifeFrame}},
+         {{"relleno-ag.png", AgFill}, {agTrough, agFrame}}}};
+    for (const auto& [fill, between] : gauges)
+    {
+        SCOPED_TRACE(fill.file);
+        const std::size_t drawn = OrderOf(fill);
+        const std::size_t edge = OrderOf({Edge, EdgeOf(fill.box, fill.box.right)});
+        EXPECT_LT(between.first, drawn);
+        EXPECT_LT(drawn, edge);
+        EXPECT_LT(edge, between.second);
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+TEST_F(ExampleGaugesTest, TheFillsFollowTheirValuesAndTheEdgeSitsOnTheirEnd)
+{
+    for (const int halves : {0, 1, 2})
+    {
+        SCOPED_TRACE(halves);
+        const float fraction = static_cast<float>(halves) / 2.0f;
+        Draw(GaugesAt(m_view, halves, 2, false));
+
+        ExpectTheFill("relleno-vida.png", LifeFill, fraction);
+        ExpectTheFill("relleno-mana.png", ManaFill, fraction);
+        ExpectTheFill("relleno-ag.png", AgFill, fraction);
+        const std::vector<Box> edges = Edges();
+        ASSERT_EQ(edges.size(), halves == 0 ? 0u : 3u);
+        if (halves == 0)
+            continue;
+        const std::array<Box, 3> fills{LifeFill, ManaFill, AgFill};
+        for (std::size_t gauge = 0; gauge < fills.size(); ++gauge)
+        {
+            const Box expected = EdgeOf(fills[gauge], fills[gauge].left + fills[gauge].Width() * fraction);
+            EXPECT_TRUE(AreNear(edges[gauge], expected, m_pixel)) << testing::PrintToString(edges[gauge]);
+        }
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+TEST_F(ExampleGaugesTest, WithoutAMaximumThereIsNoFillNorEdge)
+{
+    Draw(AtTheEdges(m_view));
+
+    for (const std::string_view file : {"relleno-vida.png", "relleno-mana.png", "relleno-ag.png"})
+    {
+        for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, file))
+            EXPECT_TRUE(IsEmpty(piece.box)) << file;
+    }
+    EXPECT_TRUE(Edges().empty());
+    ExpectNoProblem(m_documents->sink);
+}
+
+// The boxes of every piece drawn, in order: what two views share when only a picture changes.
+std::vector<std::array<float, 4>> BoxesOf(const Tests::SkinDocuments& documents)
+{
+    std::vector<std::array<float, 4>> boxes;
+    for (const Tests::GuiPiece& piece : Tests::PiecesOf(documents.list))
+    {
+        if (piece.vertices.empty())
+            continue;
+        const Box box = PieceOn(piece, Tests::HudOf(Xga), Xga).box;
+        boxes.push_back({box.left, box.top, box.right, box.bottom});
+    }
+    return boxes;
+}
+
+TEST_F(ExampleGaugesTest, PoisonSwapsTheLifesFillAndNothingElse)
+{
+    Hud::BarView view = GaugesAt(m_view, 1, 2, false);
+    Draw(view);
+    const std::vector<std::array<float, 4>> healthy = BoxesOf(*m_documents);
+
+    view.poisoned = true;
+    Draw(view);
+
+    EXPECT_EQ(BoxesOf(*m_documents), healthy);
+    ExpectTheFill("relleno-vida.png", LifeFill, 0.0f);
+    ExpectTheFill("relleno-veneno.png", LifeFill, 0.5f);
+    ExpectTheFill("relleno-mana.png", ManaFill, 0.5f);
+    ExpectNoProblem(m_documents->sink);
+}
+
+// The line is over the frame and under the texts; the ring and the claws cover it as they cover the fill.
+TEST_F(ExampleGaugesTest, AHoveredGaugeHasALineAroundItsFillsWholeBox)
+{
+    struct Hovered
+    {
+        Box fill;
+        Placed frame;
+        Placed ends;
+    };
+    const std::array<Hovered, 3> gauges{
+        {{LifeFill, LifeFrame, LifeEnds}, {ManaFill, LifeFrame, LifeEnds}, {AgFill, AgFrame, AgEnds}}};
+
+    Draw(GaugesAt(m_view, 1, 2, false));
+    for (const Hovered& gauge : gauges)
+    {
+        EXPECT_FALSE(PlainQuadAt(*m_documents, Around(gauge.fill), m_pixel).has_value());
+        EXPECT_TRUE(OrdersAt(gauge.ends).empty());
+    }
+
+    Draw(GaugesAt(m_view, 1, 2, true));
+    const std::vector<Data::Textures::Texture> own = ExampleArt();
+    const std::vector<SkinPiece> letters = PiecesWith(
+        *m_documents, [&own](const Data::Textures::LoadedTexture& texture)
+        { return texture.sampling.filter != Data::Textures::Filter::Nearest && !IsOneOf(own, texture.texture); });
+    for (const Hovered& gauge : gauges)
+    {
+        SCOPED_TRACE(testing::PrintToString(gauge.fill));
+        const auto line = PlainQuadAt(*m_documents, Around(gauge.fill), m_pixel);
+        ASSERT_TRUE(line.has_value());
+        const std::size_t ends = OrderOf(gauge.ends);
+        EXPECT_LT(OrderOf(gauge.frame), *line);
+        EXPECT_LT(*line, ends);
+        EXPECT_TRUE(std::ranges::any_of(letters, [&gauge, ends](const SkinPiece& text)
+                                        { return text.order > ends && Overlap(text.box, gauge.fill); }));
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+// Each help's point under the middle of its gauge's zone.
+TEST_F(ExampleGaugesTest, TheHelpsPointAtTheMiddleOfTheirGauges)
+{
+    Draw(GaugesAt(m_view, 1, 2, true));
+
+    std::vector<float> lefts;
+    for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, "punta.png"))
+        lefts.push_back(piece.box.left);
+    for (const float left : {109.0f, 401.0f})
+    {
+        EXPECT_TRUE(std::ranges::any_of(lefts, [this, left](float drawn) { return std::abs(drawn - left) <= m_pixel; }))
+            << left;
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+TEST(ExampleGaugeArtTest, ThePiecesHoldFourPixelsAUnitAndTheOldOnesAreGone)
+{
+    struct Picture
+    {
+        std::string_view file;
+        int width = 0;
+        int height = 0;
+    };
+    constexpr std::array<Picture, 11> Pictures{{{"barras-canal.png", 832, 160},
+                                                {"barras-marco.png", 832, 160},
+                                                {"barras-adornos.png", 832, 160},
+                                                {"ag-canal.png", 520, 80},
+                                                {"ag-marco.png", 520, 80},
+                                                {"ag-adornos.png", 520, 80},
+                                                {"relleno-vida.png", 696, 38},
+                                                {"relleno-veneno.png", 696, 38},
+                                                {"relleno-mana.png", 696, 38},
+                                                {"relleno-ag.png", 440, 38},
+                                                {"filo.png", 3, 38}}};
+    for (const Picture& picture : Pictures)
+    {
+        SCOPED_TRACE(picture.file);
+        const auto png = ExampleArtOf(ExampleRoot() / picture.file);
+        ASSERT_TRUE(png.has_value());
+        EXPECT_EQ(png->width, picture.width);
+        EXPECT_EQ(png->height, picture.height);
+    }
+    for (const std::string_view old : {"marcas.png", "marcas-ag.png", "marco.png", "marco-ag.png"})
+        EXPECT_FALSE(std::filesystem::exists(ExampleRoot() / old)) << old;
 }
 } // namespace
 } // namespace Client::GameGui

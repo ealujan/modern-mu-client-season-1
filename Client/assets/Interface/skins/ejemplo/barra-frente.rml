@@ -9,27 +9,37 @@
 <img id="marcas-xp" src="marcas-xp.png"/>
 <img id="fase" data-if="experienceShown" src="fase.png"/>
 <div class="texto" id="fase-numero" data-if="experienceShown">{{experiencePhase}}</div>
-<!-- Life (green with poison), mana and AG; a maximum of 0 draws no fill. -->
+<!-- Life (green with poison), mana and AG: the fill, up to its value, the bright edge on its end and, over both, the
+     frame. A maximum of 0 draws neither fill nor edge. -->
 <img class="relleno vida" data-if="!poisoned" src="relleno-vida.png"
-     data-style-width="(lifeMaximum > 0 ? lifeValue * 190 / lifeMaximum : 0) + 'dp'"/>
+     data-style-width="(lifeMaximum > 0 ? lifeValue * 174 / lifeMaximum : 0) + 'dp'"/>
 <img class="relleno vida" data-if="poisoned" src="relleno-veneno.png"
-     data-style-width="(lifeMaximum > 0 ? lifeValue * 190 / lifeMaximum : 0) + 'dp'"/>
+     data-style-width="(lifeMaximum > 0 ? lifeValue * 174 / lifeMaximum : 0) + 'dp'"/>
 <img class="relleno mana" src="relleno-mana.png"
-     data-style-width="(manaMaximum > 0 ? manaValue * 190 / manaMaximum : 0) + 'dp'"/>
+     data-style-width="(manaMaximum > 0 ? manaValue * 174 / manaMaximum : 0) + 'dp'"/>
 <img class="relleno ag" src="relleno-ag.png"
-     data-style-width="(agMaximum > 0 ? ag * 118 / agMaximum : 0) + 'dp'"/>
-<img class="marcas vida" src="marcas.png"/>
-<img class="marcas mana" src="marcas.png"/>
-<img id="marcas-ag" src="marcas-ag.png"/>
+     data-style-width="(agMaximum > 0 ? ag * 110 / agMaximum : 0) + 'dp'"/>
+<img class="filo vida" data-if="lifeValue > 0 && lifeMaximum > 0" src="filo.png"
+     data-style-left="(lifeMaximum > 0 ? 22 + lifeValue * 174 / lifeMaximum - 0.75 : 0) + 'dp'"/>
+<img class="filo mana" data-if="manaValue > 0 && manaMaximum > 0" src="filo.png"
+     data-style-left="(manaMaximum > 0 ? 22 + manaValue * 174 / manaMaximum - 0.75 : 0) + 'dp'"/>
+<img class="filo ag" data-if="ag > 0 && agMaximum > 0" src="filo.png"
+     data-style-left="(agMaximum > 0 ? 350 + ag * 110 / agMaximum - 0.75 : 0) + 'dp'"/>
+<img id="barras-marco" src="barras-marco.png"/>
+<img id="ag-marco" src="ag-marco.png"/>
+<!-- The hovered gauge, when its help shows: a line around its fill's box, which the frame's ring and claws cover as
+     they cover the fill. -->
+<div class="luz vida" data-if="lifeHelpShown"></div>
+<div class="luz mana" data-if="manaHelpShown"></div>
+<div class="luz" id="luz-ag" data-if="agHelpShown"></div>
+<img id="barras-adornos" data-if="lifeHelpShown || manaHelpShown" src="barras-adornos.png"/>
+<img id="ag-adornos" data-if="agHelpShown" src="ag-adornos.png"/>
 <div class="texto etiqueta fila-vida">Vida</div>
 <div class="texto valores fila-vida">{{lifeValue}} / {{lifeMaximum}}</div>
 <div class="texto etiqueta fila-mana">Maná</div>
 <div class="texto valores fila-mana">{{manaValue}} / {{manaMaximum}}</div>
 <div class="texto etiqueta" id="etiqueta-ag">AG</div>
 <div class="texto" id="valores-ag">{{ag}} / {{agMaximum}}</div>
-<img class="marco" id="marco-vida" data-if="lifeHelpShown" src="marco.png"/>
-<img class="marco" id="marco-mana" data-if="manaHelpShown" src="marco.png"/>
-<img id="marco-ag" data-if="agHelpShown" src="marco-ag.png"/>
 <img id="posicion" src="posicion.png"/>
 <div class="texto" id="coordenadas">{{cellX}}, {{cellY}}</div>
 <!-- The quick slots' counts above 0. -->

@@ -31,7 +31,14 @@ Para cambiar un ícono en tu piel, editá su celda en el PNG y dejale el tamaño
 partir de las pinturas, que no están en el repositorio. Las pinturas las hizo un modelo de imágenes abierto (ver
 `LICENSE.txt`).
 
-Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los demás PNG son dibujados para esta piel con
+Las barras de vida, maná y AG se arman de atrás para adelante con `barras-canal.png` y `ag-canal.png`, el relleno de
+cada una (`relleno-vida.png`, `relleno-veneno.png`, `relleno-mana.png`, `relleno-ag.png`), `filo.png` pegado a la punta del
+relleno y encima `barras-marco.png` y `ag-marco.png`. Para cambiar una pieza, reemplazá su PNG a 4 píxeles por `dp` (las
+columnas de un relleno son todas iguales, porque se estira hasta el valor). Con el mouse encima, una línea de `barra.rcss`
+rodea el relleno, y `barras-adornos.png` y `ag-adornos.png` (el aro y las garras, recortados del marco) la tapan donde
+tapan al relleno: si cambiás un marco, cambiá también sus adornos.
+
+Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras, los demás PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
 Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
 es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.

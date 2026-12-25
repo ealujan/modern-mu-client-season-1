@@ -327,3 +327,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 The paintings in these files were made for this skin with FLUX.2 klein 4B (Black Forest Labs, Apache License 2.0).
 They carry no third party's art.
+
+-----------------------------------------------------------
+-----------------------------------------------------------
+---    Gauges of the bar                                ---
+-----------------------------------------------------------
+-----------------------------------------------------------
+
+barras-marco.png, ag-marco.png, barras-adornos.png and ag-adornos.png are cut and composed from paintings made for this
+skin with FLUX.2 klein 4B (Black Forest Labs, Apache License 2.0): the dragon's head, the rails and the gems held by
+claws. The ring around the dragon is drawn.
+
+barras-canal.png, ag-canal.png, relleno-vida.png, relleno-veneno.png, relleno-mana.png, relleno-ag.png and filo.png are
+drawn, not painted (gradients made by a script).
+
+They carry no third party's art.

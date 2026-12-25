@@ -6,9 +6,8 @@
 <!-- The panel and what never changes, under the potions the game draws. -->
 <img id="panel" src="panel.png"/>
 <img id="hueco-xp" src="hueco-xp.png"/>
-<img id="hueco-vida" src="hueco.png"/>
-<img id="hueco-mana" src="hueco.png"/>
-<img id="hueco-ag" src="hueco-ag.png"/>
+<img id="barras-canal" src="barras-canal.png"/>
+<img id="ag-canal" src="ag-canal.png"/>
 <img class="casillero" id="casillero-0" src="casillero.png"/>
 <img class="casillero" id="casillero-1" src="casillero.png"/>
 <img class="casillero" id="casillero-2" src="casillero.png"/>
