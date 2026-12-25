@@ -1140,7 +1140,7 @@ Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
     // 0x5ac1cc..0x5ac1df: with 0x78abb00 other than 0 and 3, 0x5f70a0 and the jump to 0x5ac269, without the grids, the
     // cursor item or the quick slots.
     if (state.field78abb00 != 0 && state.field78abb00 != Events::SerialNumberWindow)
-        return Events::DrawTheEventChipItems(frame.context);
+        return Events::DrawTheEventChipItems(frame.context, frame.states.events);
     // 0x5f7610: the open grids' items, in their order, and the trainer's box (0x44ad40(0)).
     if (auto grids = DrawTheGridItems(frame.context, frame.panels); !grids.HasValue())
         return grids;

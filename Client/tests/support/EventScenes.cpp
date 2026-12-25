@@ -36,7 +36,10 @@
 #include "Ui/GameDialogs.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiState.h"
+#include "Ui/EditView.h"
 #include "Ui/OldControls.h"
+#include "Ui/OldWindowDraw.h"
+#include "Ui/OldWindowDrawParts.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "support/DialogScenes.h"
@@ -53,6 +56,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <glm/ext/vector_float3.hpp>
+#include <functional>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -144,19 +148,66 @@ void Keep(std::vector<std::string>& texts, const std::string& utf8)
     texts.push_back(std::move(hex));
 }
 
-// Ports that keep an NPC window's texts in the order its drawing draws them, and leave the chips' to their drawing.
-Events::EventWindowPorts TextsKept(std::vector<std::string>& texts)
+// The EDIT's texts as its drawing draws them, on a batch of its own that leaves the scene's alone.
+void KeepTheEdit(std::vector<std::string>& texts, Kernel::WorldState& world, const Ui::EditView& shown,
+                 Core::PixelSize screen)
 {
-    return {.show = [&texts](Events::EventWindowLayer layer, const Events::EventWindowViews& views)
+    Canvas2D canvas;
+    canvas.sprites.Begin(screen);
+    Render::Text::FontKind font = shown.dcFont;
+    Render::Text::TextColors colors{};
+    const Ui::OldWindowDrawContext drawing{
+        .sprites = canvas.sprites, .text = canvas.text, .dcFont = font, .textColors = colors, .arrowHeld = false};
+    Ui::OldDraw::DrawTheShownEdit(drawing, world.ChatInput().dialogEdit, shown, true);
+    texts.insert(texts.end(), canvas.text.drawn.begin(), canvas.text.drawn.end());
+}
+
+void KeepTheNpc(std::vector<std::string>& texts, const Events::EventNpcView& view)
+{
+    for (const Events::EventRowView& row : view.rows)
+        Keep(texts, row.text.text);
+    Keep(texts, view.title);
+    for (const std::string& line : view.story)
+        Keep(texts, line);
+}
+
+void KeepTheChips(std::vector<std::string>& texts, const Events::EventChipView& view, Kernel::WorldState& world,
+                  Core::PixelSize screen)
+{
+    constexpr std::size_t TypeTexts = 4;
+    Keep(texts, view.title);
+    if (view.field)
+    {
+        for (const std::string& line : view.serialTexts)
+            Keep(texts, line);
+        KeepTheEdit(texts, world, *view.field, screen);
+        Keep(texts, view.confirmText);
+    }
+    else
+        Keep(texts, view.buttonText);
+    if (view.closeHelp.shown)
+        Keep(texts, view.closeHelp.text);
+    for (std::size_t line = 0; line < view.texts.size() && line < TypeTexts; ++line)
+        Keep(texts, view.texts[line]);
+    Keep(texts, view.result);
+    Keep(texts, view.result);
+    for (std::size_t count = 0; count < view.counts.size(); ++count)
+    {
+        if (view.texts.size() > TypeTexts + count)
+            Keep(texts, view.texts[TypeTexts + count]);
+        Keep(texts, view.counts[count]);
+    }
+}
+
+// Ports that keep a window's texts in the order the ported window drew them.
+Events::EventWindowPorts TextsKept(std::vector<std::string>& texts, Kernel::WorldState& world, Core::PixelSize screen)
+{
+    return {.show = [&texts, &world, screen](Events::EventWindowLayer layer, const Events::EventWindowViews& views)
             {
                 if (layer == Events::EventWindowLayer::Chips)
-                    return false;
-                for (const Events::EventRowView& row : views.npc->rows)
-                    Keep(texts, row.text.text);
-                Keep(texts, views.npc->title);
-                for (const std::string& line : views.npc->story)
-                    Keep(texts, line);
-                return true;
+                    KeepTheChips(texts, *views.chips, world, screen);
+                else
+                    KeepTheNpc(texts, *views.npc);
             }};
 }
 
@@ -186,7 +237,7 @@ std::vector<std::string> ItemsOf(Canvas2D& canvas, Ui::GameHudContext& context, 
                                      .flushModels = [] {},
                                      .pass = pass.HasValue() ? pass.Value() : Items::UiItemPass{}};
     context.uiItems = &resources;
-    const auto drawn = Events::DrawTheEventChipItems(context);
+    const auto drawn = Events::DrawTheEventChipItems(context, world.States().events);
     context.uiItems = nullptr;
     EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
     std::vector<std::string> lines;
@@ -265,7 +316,7 @@ EventDrawn EventScene::DrawThePiece(Core::PixelSize screen, const Events::EventW
     context.mouse = inputs.mouse;
     context.arrowHeld = inputs.arrowHeld;
     EventDrawn drawn;
-    const Events::EventWindowPorts texts = TextsKept(canvas.text.drawn);
+    const Events::EventWindowPorts texts = TextsKept(canvas.text.drawn, world, screen);
     world.States().events.windowPorts = ports != nullptr ? ports : &texts;
     Ui::IPanel* windows = world.PanelTable().WindowOf(Ui::EventNpcPanel);
     EXPECT_NE(windows, nullptr);
@@ -321,30 +372,47 @@ public:
 private:
     void TestBody() override {}
 };
+
+// Each recorded state whose window is of that kind, with `keep` as its ports' show.
+void ShowEachState(Core::PixelSize screen, bool npc,
+                   const std::function<void(const std::string& state, Events::EventWindowLayer layer,
+                                            const Events::EventWindowViews& views)>& keep)
+{
+    HeldEventScene scene;
+    scene.SetUp();
+    if (::testing::Test::HasFatalFailure())
+        return;
+    for (const EventState& state : EventStates())
+    {
+        scene.Open(state);
+        if (scene.OnAnNpcWindow() != npc)
+            continue;
+        const Events::EventWindowPorts kept{
+            .show = [&keep, &state](Events::EventWindowLayer layer, const Events::EventWindowViews& views)
+            { keep(state.name, layer, views); }};
+        static_cast<void>(scene.DrawThePiece(screen, &kept));
+    }
+    scene.TearDown();
+}
 } // namespace
 
 std::vector<EventNpcShown> ShownNpcViews(Core::PixelSize screen)
 {
     std::vector<EventNpcShown> shown;
-    HeldEventScene scene;
-    scene.SetUp();
-    if (::testing::Test::HasFatalFailure())
-        return shown;
-    for (const EventState& state : EventStates())
-    {
-        scene.Open(state);
-        if (!scene.OnAnNpcWindow())
-            continue;
-        const Events::EventWindowPorts kept{
-            .show = [&shown, &state](Events::EventWindowLayer layer, const Events::EventWindowViews& views)
-            {
-                if (views.npc != nullptr)
-                    shown.push_back(EventNpcShown{.state = state.name, .layer = layer, .view = *views.npc});
-                return true;
-            }};
-        static_cast<void>(scene.DrawThePiece(screen, &kept));
-    }
-    scene.TearDown();
+    ShowEachState(
+        screen, true,
+        [&shown](const std::string& state, Events::EventWindowLayer layer, const Events::EventWindowViews& views)
+        { shown.push_back(EventNpcShown{.state = state, .layer = layer, .view = *views.npc}); });
+    return shown;
+}
+
+std::vector<EventChipShown> ShownChipViews(Core::PixelSize screen)
+{
+    std::vector<EventChipShown> shown;
+    ShowEachState(
+        screen, false,
+        [&shown](const std::string& state, Events::EventWindowLayer /*layer*/, const Events::EventWindowViews& views)
+        { shown.push_back(EventChipShown{.state = state, .view = *views.chips}); });
     return shown;
 }
 

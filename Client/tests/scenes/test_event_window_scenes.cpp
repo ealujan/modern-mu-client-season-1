@@ -94,7 +94,6 @@ constexpr std::string_view ChipPressesHeader =
 
 struct Recording
 {
-    std::vector<RecordedCase> quads;
     std::vector<RecordedCase> handOffs;
     std::vector<std::string> after;
     std::vector<std::string> items;
@@ -166,12 +165,8 @@ protected:
                 const BatchHandOff entry = EntryOfTheOpenWindow();
                 const EventDrawn drawn = DrawThePiece(screen);
                 recording.handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = entry});
-                // An NPC window's quads are its document's, compared with these in test_season1_events.
-                if (MutableWorld().Panels().field78abb00 != 0)
-                    recording.quads.push_back(
-                        {.name = state.name, .screen = screen, .vertices = drawn.vertices, .handOff = drawn.out});
-                else
-                    EXPECT_TRUE(drawn.vertices.empty()) << state.name;
+                // A window's quads are its document's, compared with quads.txt in test_season1_events.
+                EXPECT_TRUE(drawn.vertices.empty()) << state.name;
 
                 recording.handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawn.out});
                 const std::string size = std::format("{} {}x{}", state.name, screen.width, screen.height);
@@ -219,21 +214,6 @@ protected:
     }
 };
 
-// The chips' quads are the recorded, case by case: the file also holds the NPC windows', which their documents draw.
-void ExpectTheRecordedChips(const std::vector<RecordedCase>& played)
-{
-    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
-    EXPECT_FALSE(played.empty());
-    for (const RecordedCase& quads : played)
-    {
-        const auto found = std::ranges::find_if(recorded, [&](const RecordedCase& one)
-                                                { return one.name == quads.name && one.screen == quads.screen; });
-        ASSERT_NE(found, recorded.end()) << quads.name;
-        EXPECT_EQ(quads.vertices, found->vertices) << quads.name;
-        EXPECT_EQ(quads.handOff, found->handOff) << quads.name;
-    }
-}
-
 // Every state's quads, hand-offs, leftovers and items are the recorded, and so are a real frame's at the windows' turn.
 TEST_F(EventRecordingTest, TheRecordedEventWindowsAreTodays)
 {
@@ -244,7 +224,6 @@ TEST_F(EventRecordingTest, TheRecordedEventWindowsAreTodays)
         for (const Client::Core::PixelSize screen : Screens)
             ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
     }
-    ExpectTheRecordedChips(recording.quads);
     for (const std::string& differ :
          Client::Tests::CompareOrRecord(DataOf("handoff.txt"), recording.handOffs, HandOffHeader))
         ADD_FAILURE() << differ;
@@ -307,12 +286,13 @@ TEST_F(EventRecordingTest, EveryStateDiffersFromItsTwin)
     }
 }
 
-// The documents leave the batch at the windows' turn as the ported windows left it: what draws next finds it white and
-// opaque (the recording's "out frame").
+// The documents leave the batch at the windows' turn as the ported windows left it: what draws next finds it as the
+// recording's "out frame" and "stage frame".
 TEST_F(EventRecordingTest, TheNextPieceGetsTheSameState)
 {
     Recording recording;
-    for (const std::string_view name : {"plaza-caballero", "castillo-nivel-15"})
+    for (const std::string_view name :
+         {"plaza-caballero", "castillo-nivel-15", "rena-3-fichas", "muto", "serie-12-letras", "serie-resultado-gris"})
     {
         for (const Client::Core::PixelSize screen : Screens)
             ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
@@ -858,6 +838,21 @@ std::string LightOfTheButtons(const Client::Tests::RecordedFrame& frame, Client:
     return light.empty() ? std::string("-") : light;
 }
 
+// The ported EDIT handed its text drawer the whole text for each piece of its drawing (the text, the selection and the
+// caret), and a document's texts are read from the letters each piece's quad holds: none for the caret's and the
+// selection's past the last letter. The serial entry's two empty pieces read as the recorded ones; their quads are
+// compared in test_season1_events.
+std::string WithTheEditsPieces(std::string line)
+{
+    const std::size_t texts = line.find(" texts=");
+    const std::size_t pieces = texts == std::string::npos ? std::string::npos : line.find("|||", texts);
+    if (pieces == std::string::npos || line.find(" chips=3,") == std::string::npos)
+        return line;
+    const std::size_t from = line.rfind('|', pieces - 1) + 1;
+    const std::string typed = line.substr(from, pieces - from);
+    return line.replace(pieces, 3, "|" + typed + "|" + typed + "|");
+}
+
 class EventPressesTest : public EventScene
 {
 protected:
@@ -960,7 +955,7 @@ protected:
             std::vector<std::string> lines = Play(stretch);
             Check(stretch, lines);
             for (std::string& line : lines)
-                played.push_back(std::move(line));
+                played.push_back(WithTheEditsPieces(std::move(line)));
         }
         for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf(file), played, header))
             ADD_FAILURE() << differ;
@@ -1164,5 +1159,178 @@ TEST_F(MovedEventZonesTest, AJustOpenedWindowUsesTheOriginalsBoxes)
     EXPECT_EQ(Row(EventWindowLayer::DevilSquare, 5), Original(EventWindowLayer::DevilSquare, 5));
     Run("again");
     EXPECT_EQ(Row(EventWindowLayer::DevilSquare, 5), MovedSixthSquare);
+}
+} // namespace
+
+// ------------------------------------------------------------------------------------------------------------------
+// The chips' buttons, its window and its items' places are the document's zones (events Task 5)
+
+namespace
+{
+constexpr std::uint8_t RenaWindow = 1;
+constexpr std::uint8_t SerialWindow = 3;
+constexpr std::uint8_t MutoWindow = 4;
+
+// The original's rectangles, on the Right canvas.
+constexpr Client::Ui::Rect ChipsWindowPlace{.x = 450, .y = 0, .width = 190, .height = 433};
+constexpr Client::Ui::Rect ChipButtonPlace{.x = 485, .y = 231, .width = 120, .height = 22};
+constexpr Client::Ui::Rect MutoButtonPlace{.x = 485, .y = 220, .width = 120, .height = 24};
+constexpr Client::Ui::Rect ConfirmPlace{.x = 485, .y = 290, .width = 120, .height = 22};
+constexpr Client::Ui::Rect ClosePlace{.x = 475, .y = 395, .width = 24, .height = 24};
+
+class EventChipZonesTest : public EventZonesTest
+{
+protected:
+    // The window as 94 opens it, with a Rena in the inventory.
+    void OpenTheChips(std::uint8_t window)
+    {
+        Clear();
+        TheHero(DarkKnight, 100);
+        Client::Tests::PutInventoryItem(MutableWorld(), 0, Rena);
+        Packet(Packets::ChipWindow(static_cast<std::uint8_t>(window - 1), 0, {0xffff, 0xffff, 0xffff}));
+    }
+
+    [[nodiscard]] const Client::Ui::OpenWindowZones& Zones()
+    {
+        return MutableWorld().States().events.windowZones[static_cast<std::size_t>(EventWindowLayer::Chips)];
+    }
+
+    void ExpectTheChipOriginals()
+    {
+        for (const std::uint8_t window : {RenaWindow, SerialWindow, MutoWindow})
+        {
+            SCOPED_TRACE(static_cast<int>(window));
+            OpenTheChips(window);
+            Run("drawn");
+            ASSERT_TRUE(Zones()("ventana", -1).has_value());
+            ASSERT_TRUE(Zones()("cerrar", -1).has_value());
+            ASSERT_TRUE(Zones()(window == SerialWindow ? "confirmar" : "boton", -1).has_value());
+            EXPECT_EQ(Client::Events::ChipWindowBox(Zones()), ChipsWindowPlace);
+            EXPECT_EQ(Client::Events::CloseBox(Zones(), {450, 0}), ClosePlace);
+            if (window == SerialWindow)
+            {
+                EXPECT_EQ(Client::Events::ConfirmBox(Zones(), 0), ConfirmPlace);
+            }
+            else
+            {
+                EXPECT_EQ(Client::Events::ChipButtonBox(Zones(), window),
+                          window == MutoWindow ? MutoButtonPlace : ChipButtonPlace);
+            }
+            EXPECT_EQ(Client::Events::ChipItemPlace(Zones(), 0), (Client::Ui::Point{540, 298}));
+            EXPECT_EQ(Client::Events::ChipItemPlace(Zones(), 1), (Client::Ui::Point{540, 333}));
+        }
+    }
+
+    // What a left click at the Right canvas's (x, y) sends.
+    std::string ClickSent(float x, float y)
+    {
+        std::string sent;
+        for (const std::string& line :
+             Play({.gesture = Gesture::Left, .canvas = Canvas::Right, .reference = {x, y}, .note = "click"}))
+        {
+            for (const std::string& packet : SentIn(line))
+                sent += packet.starts_with("c10518") ? std::string() : packet;
+        }
+        return sent;
+    }
+};
+
+TEST_F(EventChipZonesTest, TheChipZonesAreTheOriginalsAtEveryPixel)
+{
+    for (const Client::Core::PixelSize screen :
+         {Client::Core::PixelSize{1024, 768}, Client::Core::PixelSize{1920, 1080}, Client::Core::PixelSize{1600, 900}})
+    {
+        SCOPED_TRACE(std::format("{}x{}", screen.width, screen.height));
+        Resize(screen);
+        ExpectTheChipOriginals();
+    }
+    const Client::Tests::ScopedInterfaceScale larger(150);
+    Resize({1920, 1080});
+    ExpectTheChipOriginals();
+}
+
+// movida moves the window 20 units left, the confirm button 30 down, the chip button 20 down and the items 30 up.
+class MovedEventChipZonesTest : public EventChipZonesTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+};
+
+constexpr Client::Ui::Rect MovedConfirm{.x = 465, .y = 320, .width = 120, .height = 22};
+constexpr Client::Ui::Rect MovedChipButton{.x = 465, .y = 251, .width = 120, .height = 22};
+constexpr glm::vec3 PressedGray{0.4f, 0.4f, 0.4f};
+
+TEST_F(MovedEventChipZonesTest, AMovedConfirmMovesItsClickAndItsPress)
+{
+    OpenTheChips(SerialWindow);
+    Run("drawn");
+    static_cast<void>(Play({.gesture = Gesture::Text, .canvas = Canvas::Right, .note = {}, .text = "AB12"}));
+    ASSERT_EQ(Client::Events::ConfirmBox(Zones(), 0), MovedConfirm);
+    // The button shows pressed where it is now.
+    MoveTo(525.0f, 331.0f, Canvas::Right);
+    Run("over");
+    EXPECT_FALSE(ShowsAQuadAt(MovedConfirm, PressedGray));
+    Button(Client::Input::MouseButton::Left, true);
+    Run("pressed");
+    EXPECT_TRUE(ShowsAQuadAt(MovedConfirm, PressedGray));
+    Button(Client::Input::MouseButton::Left, false);
+    Run("released");
+    // The click: nothing where the original's button was, the number where it is now.
+    EXPECT_EQ(ClickSent(545.0f, 301.0f), "");
+    EXPECT_TRUE(ClickSent(525.0f, 331.0f).starts_with("c1129d"));
+    // The fill spends a released press on the button where it is now, not where it was.
+    Client::Kernel::MouseState& mouse = MutableWorld().Mouse();
+    for (const auto& [place, spent] :
+         {std::pair{Client::Ui::Point{545, 301}, false}, std::pair{Client::Ui::Point{525, 331}, true}})
+    {
+        SCOPED_TRACE(place.x);
+        mouse.pendingClick = true;
+        mouse.releasedClick = true;
+        inputs.mouse = place;
+        static_cast<void>(DrawThePiece(m_target.Screen()));
+        EXPECT_EQ(mouse.pendingClick, !spent);
+    }
+}
+
+TEST_F(MovedEventChipZonesTest, AMovedButtonMovesItsClick)
+{
+    OpenTheChips(RenaWindow);
+    Run("drawn");
+    ASSERT_EQ(Client::Events::ChipButtonBox(Zones(), RenaWindow), MovedChipButton);
+    EXPECT_EQ(Client::Events::ChipWindowBox(Zones()),
+              (Client::Ui::Rect{.x = 430, .y = 0, .width = 190, .height = 433}));
+    EXPECT_EQ(Client::Events::ChipItemPlace(Zones(), 0), (Client::Ui::Point{520, 268}));
+    EXPECT_EQ(Client::Events::ChipItemPlace(Zones(), 1), (Client::Ui::Point{520, 303}));
+    // The mouse over the window, left of where the original's began.
+    MoveTo(435.0f, 100.0f, Canvas::Right);
+    Run("over");
+    EXPECT_EQ(MutableWorld().GameUi().mouseOnUi, 1);
+    EXPECT_EQ(ClickSent(595.0f, 242.0f), "");
+    EXPECT_EQ(ClickSent(525.0f, 262.0f).substr(0, 10), "c105950000");
+}
+
+TEST_F(MovedEventChipZonesTest, AJustOpenedChipsWindowUsesTheOriginalsBoxes)
+{
+    OpenTheChips(RenaWindow);
+    Run("drawn");
+    ASSERT_EQ(Client::Events::ChipButtonBox(Zones(), RenaWindow), MovedChipButton);
+    Resize({1600, 900});
+    OpenTheChips(RenaWindow);
+    EXPECT_EQ(Client::Events::ChipButtonBox(Zones(), RenaWindow), ChipButtonPlace);
+    EXPECT_EQ(Client::Events::ChipWindowBox(Zones()), ChipsWindowPlace);
+    Run("again");
+    EXPECT_EQ(Client::Events::ChipButtonBox(Zones(), RenaWindow), MovedChipButton);
+}
+
+// The window's turn writes the inventory's corner, after the inventory's own turn: the next step reads it.
+TEST_F(EventChipZonesTest, TheChipsWriteTheCornerAfterTheInventory)
+{
+    OpenTheChips(RenaWindow);
+    Run("drawn");
+    EXPECT_EQ(MutableWorld().Hud().inventoryX, 450);
+    EXPECT_EQ(MutableWorld().Hud().inventoryY, 0);
 }
 } // namespace

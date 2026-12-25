@@ -147,7 +147,7 @@ protected:
                                     .chat = &chat,
                                     .texts = &texts};
         Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> eventNpcs(
-            *world, world->States().events, world->States().tables,
+            *world, world->States().events,
             [this](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); });
         Client::Ui::PanelRegistry panels(*world, random);
         return Client::Events::StepTheEventNpcWindow(context, world->States().events, panels);

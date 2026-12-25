@@ -20,6 +20,9 @@
 #include "Render/PackedColor.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Events/EventChipWindow.h"
+#include "Ui/WindowZones.h"
+#include "Events/EventsState.h"
+#include "Events/EventWindowView.h"
 #include "Kernel/PoseBuffer.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
@@ -296,6 +299,22 @@ protected:
         for (std::size_t index = 0; index + 2 < vertices.size(); index += 3)
             origins.push_back(vertices[index].position);
         return origins;
+    }
+
+    // A UI pass with `draw` and what it left in the models' batch.
+    template <typename Draw> std::vector<glm::vec3> ModelsPass(const Draw& draw)
+    {
+        auto glow = std::make_unique<Client::Particles::FrameSprites>();
+        special.sprites = glow.get();
+        world.Hud().uiItemAngles = {};
+        models.Begin(Client::Render::Pass3D{});
+        Client::Items::UiItemResources resources = UiItems(Screen640);
+        GameHudContext context = Context();
+        context.uiItems = &resources;
+        const auto drawn = draw(context);
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        Client::Items::CloseUiItemPass(resources);
+        return TriangleOrigins();
     }
 
     std::string TextAt(std::size_t index) const
@@ -1030,21 +1049,7 @@ TEST_F(GameInventoryHudTest, TheChipWindowDrawsItsModels)
         std::uint32_t level;
         bool upper;
     };
-    // A UI pass with `draw` and what it left in the models' batch.
-    const auto pass = [this](const auto& draw)
-    {
-        auto glow = std::make_unique<Client::Particles::FrameSprites>();
-        special.sprites = glow.get();
-        world.Hud().uiItemAngles = {};
-        models.Begin(Client::Render::Pass3D{});
-        Client::Items::UiItemResources resources = UiItems(Screen640);
-        GameHudContext context = Context();
-        context.uiItems = &resources;
-        const auto drawn = draw(context);
-        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-        Client::Items::CloseUiItemPass(resources);
-        return TriangleOrigins();
-    };
+    const auto pass = [this](const auto& draw) { return ModelsPass(draw); };
     constexpr Client::Tables::ItemCode Rena = Client::Tables::ItemCodes::Rena;
     for (const std::int32_t map : {0, 2})
     {
@@ -1054,7 +1059,8 @@ TEST_F(GameInventoryHudTest, TheChipWindowDrawsItsModels)
             SCOPED_TRACE(testing::Message() << map << " " << probe.window);
             world.CurrentMap() = Client::Maps::MapId{map};
             world.Panels().field78abb00 = probe.window;
-            const auto chips = [](GameHudContext& context) { return Client::Events::DrawTheEventChipItems(context); };
+            const auto chips = [](GameHudContext& context)
+            { return Client::Events::DrawTheEventChipItems(context, context.world.States().events); };
             static_cast<void>(pass(chips));
 
             random = CrtRandom{Seed};
@@ -1085,6 +1091,71 @@ TEST_F(GameInventoryHudTest, TheChipWindowDrawsItsModels)
             EXPECT_EQ(drawn, expected);
         }
     }
+}
+
+// The 3D items of the chips' window stand where its document's `objeto` zones are (events Task 5), and until the first
+// draw of a just opened window, at the original's (540, 298) and (540, 333).
+class ChipItemZonesTest : public GameInventoryHudTest
+{
+protected:
+    // The document's two zones, at places of no one else.
+    void TheZones(bool drawn)
+    {
+        Client::Ui::OpenWindowZones& zones =
+            world.States().events.windowZones[static_cast<std::size_t>(Client::Events::EventWindowLayer::Chips)];
+        zones.Set(
+            [](std::string_view zone, int index) -> std::optional<Client::Ui::Rect>
+            {
+                if (zone != "objeto")
+                    return std::nullopt;
+                return Client::Ui::Rect{.x = 500, .y = 100 + 40 * index, .width = 20, .height = 20};
+            });
+        if (drawn)
+            zones.Drawn();
+        else
+            zones.Opened();
+    }
+
+    // The Rena window's two items, against the same calls to 0x5e1480 at `x`, `top` and `lower`.
+    void ExpectTheItemsAt(float x, float top, float lower)
+    {
+        world.Panels().field78abb00 = Client::Events::RenaChipWindow;
+        const auto chips = [](GameHudContext& context)
+        { return Client::Events::DrawTheEventChipItems(context, context.world.States().events); };
+        static_cast<void>(ModelsPass(chips));
+        random = CrtRandom{Seed};
+        const std::vector<glm::vec3> drawn = ModelsPass(chips);
+        random = CrtRandom{Seed};
+        const std::vector<glm::vec3> expected = ModelsPass(
+            [x, top, lower](GameHudContext& context) -> Client::Core::Expected<void, std::string>
+            {
+                auto box = Client::Items::ItemSizeOf(context, Client::Tables::ItemCodes::Rena, "test");
+                if (!box.HasValue())
+                    return Client::Core::Unexpected(box.Error());
+                box.Value().x = x;
+                box.Value().y = top;
+                if (auto upper = Client::Items::DrawUiItem(context, box.Value(), Client::Tables::ItemCodes::Rena, 0, 0,
+                                                           0, false);
+                    !upper.HasValue())
+                    return upper;
+                box.Value().y = lower;
+                return Client::Items::DrawUiItem(context, box.Value(), Client::Tables::ItemCodes::Rena, 0, 0, 0, false);
+            });
+        ASSERT_FALSE(drawn.empty());
+        EXPECT_EQ(drawn, expected);
+    }
+};
+
+TEST_F(ChipItemZonesTest, TheItemsStandInTheirZones)
+{
+    TheZones(true);
+    ExpectTheItemsAt(500.0f, 100.0f, 140.0f);
+}
+
+TEST_F(ChipItemZonesTest, TheItemsStandInTheOriginalsPlacesUntilTheFirstDraw)
+{
+    TheZones(false);
+    ExpectTheItemsAt(540.0f, 298.0f, 333.0f);
 }
 
 // The whole HUD with the inventory open and the models: the same rand() as without drawing, and the UI pass that the

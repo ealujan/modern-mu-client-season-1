@@ -66,8 +66,7 @@ public:
     // Both kinds and the chips (0x78abb00) draw in the first one's turn.
     static constexpr Ui::PanelId Windows = Ui::EventNpcPanel;
 
-    EventNpcPanels(EventsState& events, const Tables::TablesState& tables,
-                   std::function<void(Protocol::Outgoing)> send);
+    EventNpcPanels(EventsState& events, std::function<void(Protocol::Outgoing)> send);
 
     // Sends the close; the window opened again keeps the original's boxes until its document draws it.
     [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
@@ -76,7 +75,6 @@ public:
 
 private:
     EventsState& m_events;
-    const Tables::TablesState& m_tables;
     std::function<void(Protocol::Outgoing)> m_send;
 };
 

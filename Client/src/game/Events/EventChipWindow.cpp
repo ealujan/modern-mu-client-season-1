@@ -3,14 +3,12 @@
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Protocol/Events/Events.h"
-#include "Events/EventWindowDrawing.h"
 #include "Events/EventWindowFill.h"
 #include "Events/EventWindowPlaces.h"
 #include "Events/EventWindowView.h"
 #include "Events/EventsState.h"
 #include "Events/EventNpcWindows.h"
 #include "Chat/GameChat.h"
-#include "Tables/TablesState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameWindowDrawing.h"
@@ -22,6 +20,10 @@
 #include "Ui/GameText.h"
 #include "Ui/OldControls.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Ui/GameUiState.h"
 #include "Tables/ItemCode.h"
 
@@ -46,10 +48,6 @@ constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 
 // 0x5f70c7: the +4 of the models of windows 2 and 4.
 constexpr std::uint32_t StoneModelLevel = 0xf;
-// 0x5f7131 and 0x5f7150: the two models at (540, 298) and (540, 333).
-constexpr float ItemModelLeft = 540.0f;
-constexpr float ChipModelTop = 298.0f;
-constexpr float StoneModelTop = 333.0f;
 // 0x5e6d16: 0x558740(−1, −1), the free slots.
 constexpr Tables::ItemCode FreeSlot = Tables::SignedNoItem;
 constexpr std::int32_t AnyLevel = -1;
@@ -59,10 +57,9 @@ constexpr std::size_t InventoryFullText = 896;
 using Math::F32;
 using Math::Truncate;
 
-bool InBox(std::int32_t mouseX, std::int32_t mouseY, std::int32_t left, std::int32_t top, std::int32_t width,
-           std::int32_t height)
+bool InBox(std::int32_t mouseX, std::int32_t mouseY, const Ui::Rect& box)
 {
-    return mouseX >= left && mouseX < left + width && mouseY >= top && mouseY < top + height;
+    return mouseX >= box.x && mouseX < box.x + box.width && mouseY >= box.y && mouseY < box.y + box.height;
 }
 
 Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
@@ -89,13 +86,9 @@ Core::Expected<Protocol::Events::SerialPieces, std::string> SerialPiecesOf(const
 }
 
 // 0x5e6cb8..0x5e7248: the serial number entry's confirm button, at (ftol(0x1c2 + 35), ftol(corner + 290)), 120 × 22.
-Result StepTheSerialNumber(const Ui::GameUiContext& context)
+Result StepTheSerialNumber(const Ui::GameUiContext& context, const Ui::OpenWindowZones& zones)
 {
-    const std::int32_t left =
-        Truncate(F32(static_cast<double>(Chip::WindowLeft) + static_cast<double>(Chip::SerialShift)));
-    const std::int32_t top =
-        Truncate(F32(static_cast<double>(context.world.Hud().inventoryY) + static_cast<double>(Chip::ConfirmStepTop)));
-    if (!InBox(context.mouseX, context.mouseY, left, top, Chip::ButtonWidth, Chip::ChipButtonHeight) ||
+    if (!InBox(context.mouseX, context.mouseY, ConfirmBox(zones, context.world.Hud().inventoryY)) ||
         !context.world.Mouse().releasedClick)
         return {};
     if (CountInventoryItems(context.world.Inventory(), FreeSlot, AnyLevel) == 0)
@@ -129,12 +122,11 @@ void ForgetTheMoneyField(Kernel::WorldState& world)
 }
 
 // 0x5e7255..0x5e74c6: the close button.
-Result StepTheCloseButton(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+Result StepTheCloseButton(const Ui::GameUiContext& context, const Ui::OpenWindowZones& zones, Ui::PanelRegistry& panels)
 {
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (!InBox(context.mouseX, context.mouseY, context.world.Hud().inventoryX + Chip::CloseLeft,
-               context.world.Hud().inventoryY + Chip::CloseTop, Chip::CloseSize, Chip::CloseSize) ||
-        !mouse.pendingClick)
+    const Ui::Point inventory{context.world.Hud().inventoryX, context.world.Hud().inventoryY};
+    if (!InBox(context.mouseX, context.mouseY, CloseBox(zones, inventory)) || !mouse.pendingClick)
         return {};
     mouse.pendingClick = false;
     mouse.updateTime = 0;
@@ -181,21 +173,20 @@ void CloseTheSerialEntry(Kernel::WorldState& world)
     world.SerialEntry() = false;
 }
 
-Core::Expected<void, std::string> StepTheEventChipWindow(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+Core::Expected<void, std::string> StepTheEventChipWindow(const Ui::GameUiContext& context, const EventsState& events,
+                                                         Ui::PanelRegistry& panels)
 {
     const std::int32_t window = context.world.Panels().field78abb00;
     if (window == 0)
         return {};
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (InBox(context.mouseX, context.mouseY, Chip::WindowLeft, Chip::WindowTop, Chip::WindowRight - Chip::WindowLeft,
-              Chip::WindowBottom - Chip::WindowTop))
+    const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(EventWindowLayer::Chips)];
+    if (InBox(context.mouseX, context.mouseY, ChipWindowBox(zones)))
         context.world.GameUi().mouseOnUi = 1;
     if (window == MutoNumberWindow)
     {
         // 0x5e6594..0x5e6864.
-        if (InBox(context.mouseX, context.mouseY, Chip::ButtonLeft, Chip::MutoButtonTop, Chip::ButtonWidth,
-                  Chip::MutoButtonHeight) &&
-            mouse.releasedClick)
+        if (InBox(context.mouseX, context.mouseY, ChipButtonBox(zones, window)) && mouse.releasedClick)
         {
             if (auto sent = Chat::SendRaw(context.chat, Protocol::Events::WriteMutoNumberRequest(), "0x5e67a0");
                 !sent.HasValue())
@@ -206,9 +197,7 @@ Core::Expected<void, std::string> StepTheEventChipWindow(const Ui::GameUiContext
     else if (window != SerialNumberWindow)
     {
         // 0x5e687b..0x5e6c94: with 2 the stone; with 1 or any other, the Rena.
-        if (InBox(context.mouseX, context.mouseY, Chip::ButtonLeft, Chip::ChipButtonTop, Chip::ButtonWidth,
-                  Chip::ChipButtonHeight) &&
-            mouse.releasedClick)
+        if (InBox(context.mouseX, context.mouseY, ChipButtonBox(zones, window)) && mouse.releasedClick)
         {
             mouse.releasedClick = false;
             const std::int32_t level = window == StoneChipWindow ? Chip::StoneLevel : 0;
@@ -224,29 +213,36 @@ Core::Expected<void, std::string> StepTheEventChipWindow(const Ui::GameUiContext
             }
         }
     }
-    else if (auto serial = StepTheSerialNumber(context); !serial.HasValue())
+    else if (auto serial = StepTheSerialNumber(context, zones); !serial.HasValue())
         return serial;
-    if (auto closed = StepTheCloseButton(context, panels); !closed.HasValue())
+    if (auto closed = StepTheCloseButton(context, zones, panels); !closed.HasValue())
         return closed;
     // 0x5e74cc..0x5e74d8.
     mouse.releasedClick = false;
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& context, const EventsState& events,
-                                                         const Tables::TablesState& tables)
+// The document shows the view at its point of the frame; from then on its zones answer. The batch is left as the ported
+// window left it: white, in alpha.
+Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& context, const EventsState& events)
 {
     if (context.world.Panels().field78abb00 == 0)
         return {};
     EventChipView view;
-    if (auto filled = FillTheChips(context, events, tables, view); !filled.HasValue())
+    if (auto filled = FillTheChips(context, events, view); !filled.HasValue())
         return filled;
-    if (!ShowTheViews(events.windowPorts, EventWindowLayer::Chips, {.chips = &view}))
-        DrawTheChips(context, view);
+    if (ShowTheViews(events.windowPorts, EventWindowLayer::Chips, {.chips = &view}))
+        events.windowZones[static_cast<std::size_t>(EventWindowLayer::Chips)].Drawn();
+    context.sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f});
+    // The ported EDIT left the alpha test off, and the close button's help, drawn after it, put it back.
+    if (view.field && !view.closeHelp.shown)
+        context.sprites.SetBlendWithoutAlphaTest();
+    else
+        context.sprites.SetBlend(Render::BlendMode::Alpha);
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheEventChipItems(Ui::GameHudContext& context)
+Core::Expected<void, std::string> DrawTheEventChipItems(Ui::GameHudContext& context, const EventsState& events)
 {
     const std::int32_t window = context.world.Panels().field78abb00;
     Tables::ItemCode type{Chip::ChipItem};
@@ -258,14 +254,19 @@ Core::Expected<void, std::string> DrawTheEventChipItems(Ui::GameHudContext& cont
     auto box = Items::ItemSizeOf(context, type, "0x5f70e7");
     if (!box.HasValue())
         return Core::Unexpected(std::move(box).Error());
-    box.Value().x = ItemModelLeft;
+    const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(EventWindowLayer::Chips)];
+    const auto draw = [&context, &zones, &box, type, level](int item)
+    {
+        const Ui::Point place = ChipItemPlace(zones, item);
+        box.Value().x = static_cast<float>(place.x);
+        box.Value().y = static_cast<float>(place.y);
+        return Items::DrawUiItem(context, box.Value(), type, level, 0, 0, false);
+    };
     if (window != MutoNumberWindow)
     {
-        box.Value().y = ChipModelTop;
-        if (auto drawn = Items::DrawUiItem(context, box.Value(), type, level, 0, 0, false); !drawn.HasValue())
+        if (auto drawn = draw(0); !drawn.HasValue())
             return drawn;
     }
-    box.Value().y = StoneModelTop;
-    return Items::DrawUiItem(context, box.Value(), type, level, 0, 0, false);
+    return draw(1);
 }
 } // namespace Client::Events

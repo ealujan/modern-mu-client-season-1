@@ -32,9 +32,6 @@ Events::EventWindowPorts EventPortsOf(GameFrame& frame, GameGui::EventWindows& w
 {
     auto show = [&frame, &windows](EventWindowLayer layer, const Events::EventWindowViews& views)
     {
-        // The chips' window has no document: the game draws it.
-        if (layer == EventWindowLayer::Chips)
-            return false;
         const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
         const Render::CanvasTransform canvas = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right);
         windows.Show(layer, views, canvas);
@@ -44,7 +41,6 @@ Events::EventWindowPorts EventPortsOf(GameFrame& frame, GameGui::EventWindows& w
             windows.Draw(layer, canvas, frame.canvas->gui);
             frame.canvas->flushGui();
         }
-        return true;
     };
     return Events::EventWindowPorts{.show = std::move(show)};
 }

@@ -1,5 +1,7 @@
 #include "Network/Xor32Packet.h"
 #include "Events/EventChipWindow.h"
+#include "Events/EventWindowFill.h"
+#include "Events/EventWindowView.h"
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
@@ -96,32 +98,6 @@ std::map<std::size_t, std::string> ChipTexts()
     return texts;
 }
 
-struct DrawnQuad
-{
-    std::uint16_t slot = 0;
-    Color color{};
-    float x = 0.0f;
-    float top = 0.0f;
-};
-
-std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (!command.texture || command.texture == Client::Tests::TextMarkerSlot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const Client::Render::SpriteVertex& first = vertices[command.firstVertex + quad * 6];
-            quads.push_back(
-                DrawnQuad{.slot = command.texture->value, .color = first.color, .x = first.x, .top = 480.0f - first.y});
-        }
-    }
-    return quads;
-}
-
 // How many rand() there are from `from` to `to` (up to 100000).
 std::uint32_t DrawsBetween(CrtRandom from, std::uint32_t to)
 {
@@ -133,12 +109,6 @@ std::uint32_t DrawsBetween(CrtRandom from, std::uint32_t to)
     }
     ADD_FAILURE() << "más de 100.000 rand()";
     return 0;
-}
-
-// The x of 0x623690 with the fake measure (6 columns per letter) in 640 × 480.
-int Centered(int x, std::string_view text)
-{
-    return x - static_cast<int>(text.size()) * Client::Tests::RecordingTextDrawer::LetterWidth / 2;
 }
 
 std::vector<std::byte> Decoded(const Client::Protocol::Outgoing& packet)
@@ -183,7 +153,8 @@ protected:
         return world->States();
     }
 
-    Client::Core::Expected<void, std::string> Draw(Client::Ui::Point mouse, bool withNames = true)
+    // The window's view as its turn of stage 18 fills it.
+    Client::Events::EventChipView Fill(Client::Ui::Point mouse, bool withNames = true)
     {
         Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = world->Hero();
@@ -200,6 +171,7 @@ protected:
                                .texts = &texts,
                                .worldClock = worldClock,
                                .mouse = mouse};
+        context.tables = &runtime.tables;
         // 0x7681eb8 (CL9 milestone 2): NPC 236 in record 7 of the table, with a made-up name.
         Client::Monsters::NpcName& record = runtime.tables.npcNames[7];
         record = {};
@@ -208,7 +180,10 @@ protected:
             record.type = 236;
             std::ranges::copy(InventedNpc, record.name.begin());
         }
-        return Client::Events::DrawTheEventChipWindow(context, runtime.events, runtime.tables);
+        Client::Events::EventChipView view;
+        const auto filled = Client::Events::FillTheChips(context, runtime.events, view);
+        EXPECT_TRUE(filled.HasValue()) << filled.Error();
+        return view;
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
@@ -226,7 +201,7 @@ protected:
                                     .chat = &chat,
                                     .texts = &texts};
         Client::Ui::PanelRegistry panels(*world, random);
-        return Client::Events::StepTheEventChipWindow(context, panels);
+        return Client::Events::StepTheEventChipWindow(context, world->States().events, panels);
     }
 
     // The rand() state after 0x65cae0(0x4000000, 0) with the current panels.
@@ -560,32 +535,29 @@ TEST(EventChipEditTest, TheEditFilterTakesDigitsAndLetters)
     EXPECT_EQ(edit.text.Value(), "AB12CD34EF56");
 }
 
-// ----- The drawing (0x5f6550).
+// ----- The view (0x5f6550): what the window's document shows. Where each thing stands, in which font and colour and
+// over which art is the document's, compared with the recorded drawing in test_season1_events.
 
 // 0x5f65df: the title is NPC 236 of the NpcName(%s).txt table (0x54ebb0). Without a record of that type, 0x54ebb0
 // gives NULL and 0x554180 does not draw the title, like the quests' (0x41be9e): the window goes on the same, without
 // stopping. In Lorencia and Devias.
-TEST_F(EventChipWindowTest, WithoutTheNpcInTheTableTheTitleIsNotDrawn)
+TEST_F(EventChipWindowTest, WithoutTheNpcInTheTableThereIsNoTitle)
 {
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
         Reset(map);
         world->Panels().field78abb00 = Client::Events::RenaChipWindow;
-        const auto drawn = Draw({0, 0}, false);
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        const auto& lines = text.texts;
-        ASSERT_FALSE(lines.empty());
-        EXPECT_EQ(lines[0].text, "registrar rena");
-        for (const auto& line : lines)
-            EXPECT_NE(line.text, InventedNpc);
+        const Client::Events::EventChipView view = Fill({0, 0}, false);
+        EXPECT_EQ(view.title, "");
+        EXPECT_EQ(view.buttonText, "registrar rena");
     }
 }
 
-// With 1: the corner at (0x1c2, 0), the background, the title, button 0xf0 at (485, 231) in white with text 243 in
-// bold (there are Renas), the close button, the four texts 700..703 from y 100 in steps of 15, label 245 and "x2" of
-// the two level 0 Renas, 246 and "x7" of 0x78abb04. No rand(). In Lorencia and Devias.
-TEST_F(EventChipWindowTest, TheRenaWindowDrawsItsCounts)
+// With 1: the corner at (0x1c2, 0), the title, text 243 on a button that is free (there are Renas), the four texts
+// 700..703, label 245 with "x2" of the two level 0 Renas and 246 with "x7" of 0x78abb04. No rand(). In Lorencia and
+// Devias.
+TEST_F(EventChipWindowTest, TheRenaWindowShowsItsCounts)
 {
     for (const std::int32_t map : {0, 2})
     {
@@ -597,108 +569,62 @@ TEST_F(EventChipWindowTest, TheRenaWindowDrawsItsCounts)
         world->Panels().field78abb00 = Client::Events::RenaChipWindow;
         world->Panels().field78abb04 = 7;
         const std::uint32_t before = random.State();
-        const auto drawn = Draw({0, 0});
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        const Client::Events::EventChipView view = Fill({0, 0});
         EXPECT_EQ(random.State(), before);
         EXPECT_EQ(world->Hud().inventoryX, 0x1c2);
         EXPECT_EQ(world->Hud().inventoryY, 0);
-
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        ASSERT_EQ(quads.size(), 4u);
-        EXPECT_EQ(quads[0].slot, 0x104);
-        EXPECT_FLOAT_EQ(quads[0].x, 450.0f);
-        EXPECT_EQ(quads[1].slot, 0x105);
-        EXPECT_EQ(quads[2].slot, 0xf0);
-        EXPECT_FLOAT_EQ(quads[2].x, 485.0f);
-        EXPECT_FLOAT_EQ(quads[2].top, 231.0f);
-        EXPECT_FLOAT_EQ(quads[2].color.red, 1.0f);
-        EXPECT_EQ(quads[3].slot, 0x118);
-        EXPECT_FLOAT_EQ(quads[3].x, 475.0f);
-        EXPECT_FLOAT_EQ(quads[3].top, 395.0f);
-
-        const auto& lines = text.texts;
-        ASSERT_EQ(lines.size(), 10u);
-        EXPECT_EQ(lines[0].text, InventedNpc);
-        EXPECT_EQ(lines[0].x, 0x1c2 + 0x23);
-        EXPECT_EQ(lines[0].y, 0xc);
-        EXPECT_EQ(lines[1].text, "registrar rena");
-        EXPECT_EQ(lines[1].x, Centered(0x221, "registrar rena"));
-        EXPECT_EQ(lines[1].y, 0xec);
-        EXPECT_EQ(lines[1].style.font, FontKind::Bold);
-        EXPECT_EQ(lines[1].style.colors.text, PackedColor{0xffd2e6ffu});
-        for (std::size_t line = 0; line < 4; ++line)
-        {
-            SCOPED_TRACE(line);
-            const std::string expected = "rena " + std::to_string(line);
-            EXPECT_EQ(lines[2 + line].text, expected);
-            EXPECT_EQ(lines[2 + line].x, Centered(0x1c2 + 95, expected));
-            EXPECT_EQ(lines[2 + line].y, 100 + 15 * static_cast<int>(line));
-            EXPECT_EQ(lines[2 + line].style.font, FontKind::Normal);
-        }
-        EXPECT_EQ(lines[6].text, "renas");
-        EXPECT_EQ(lines[6].x, 0x1e5);
-        EXPECT_EQ(lines[6].y, 0x122);
-        EXPECT_EQ(lines[6].style.font, FontKind::Bold);
-        EXPECT_EQ(lines[7].text, "x2");
-        EXPECT_EQ(lines[7].x, 0x230);
-        EXPECT_EQ(lines[7].y, 300);
-        EXPECT_EQ(lines[7].style.font, FontKind::BigBold);
-        EXPECT_EQ(lines[7].style.colors.text, PackedColor{0xff0096d4u});
-        EXPECT_EQ(lines[8].text, "registradas");
-        EXPECT_EQ(lines[8].y, 0x145);
-        EXPECT_EQ(lines[8].style.colors.text, PackedColor{0xffd2e6ffu});
-        EXPECT_EQ(lines[9].text, "x7");
-        EXPECT_EQ(lines[9].y, 335);
+        EXPECT_EQ(view.x, 0x1c2);
+        EXPECT_EQ(view.y, 0);
+        EXPECT_EQ(view.type, "rena");
+        EXPECT_EQ(view.title, InventedNpc);
+        EXPECT_EQ(view.button, "normal");
+        EXPECT_EQ(view.buttonText, "registrar rena");
+        EXPECT_EQ(view.texts,
+                  (std::vector<std::string>{"rena 0", "rena 1", "rena 2", "rena 3", "renas", "registradas"}));
+        EXPECT_EQ(view.counts, (std::array<std::string, 2>{"x2", "x7"}));
+        EXPECT_FALSE(view.field.has_value());
     }
 }
 
-// With 2 and no level 1 stones: the button in gray (0.4) and its text 818 in the normal font, and "x0".
-TEST_F(EventChipWindowTest, TheStoneWindowWithoutStonesIsGrey)
+// With 2 and no level 1 stones: the button says so, with text 818, and "x0".
+TEST_F(EventChipWindowTest, TheStoneWindowWithoutStonesSaysSo)
 {
     PutItem(3, 0x1c15, 0);
     world->Panels().field78abb00 = Client::Events::StoneChipWindow;
-    ASSERT_TRUE(Draw({0, 0}).HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-    ASSERT_GE(quads.size(), 3u);
-    EXPECT_FLOAT_EQ(quads[2].color.red, 0.4f);
-    ASSERT_GE(text.texts.size(), 8u);
-    EXPECT_EQ(text.texts[1].text, "registrar piedra");
-    EXPECT_EQ(text.texts[1].style.font, FontKind::Normal);
-    EXPECT_EQ(text.texts[2].text, "piedra 0");
-    EXPECT_EQ(text.texts[6].text, "piedras");
-    EXPECT_EQ(text.texts[7].text, "x0");
+    const Client::Events::EventChipView view = Fill({0, 0});
+    EXPECT_EQ(view.type, "piedra");
+    EXPECT_EQ(view.button, "sin-fichas");
+    EXPECT_EQ(view.buttonText, "registrar piedra");
+    ASSERT_EQ(view.texts.size(), 6u);
+    EXPECT_EQ(view.texts[0], "piedra 0");
+    EXPECT_EQ(view.texts[4], "piedras");
+    EXPECT_EQ(view.counts[0], "x0");
 }
 
-// With the button pressed (0x7d366d4) under the mouse and the release (0x7d366ec), the drawing clears the click and the
-// left button.
+// With the button pressed (0x7d366d4) under the mouse and the release (0x7d366ec), the window's turn clears the click
+// and the left button.
 TEST_F(EventChipWindowTest, ThePressedButtonTakesTheClick)
 {
     world->Panels().field78abb00 = Client::Events::MutoNumberWindow;
     world->Mouse().pendingClick = true;
     world->Mouse().releasedClick = true;
     world->Mouse().leftHeld = true;
-    ASSERT_TRUE(Draw({0x1e5, 0xdc}).HasValue());
+    EXPECT_EQ(Fill({0x1e5, 0xdc}).button, "apretado");
     EXPECT_FALSE(world->Mouse().pendingClick);
     EXPECT_FALSE(world->Mouse().leftHeld);
-    const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-    bool pressed = false;
-    for (const DrawnQuad& quad : quads)
-        pressed = pressed || (quad.slot == 0xf0 && quad.top == 220.0f && quad.color.red == 0.4f);
-    EXPECT_TRUE(pressed);
 }
 
-// With 3: texts 893, 916, 917 (in 0xff67bfdf) and 894 (in bold) above the entry, frame 0x10f, the EDIT of [0x5763504]
-// reconfigured (filter 2, background 0, limit 12, 150 × 14 at (495, 265)) with the focus, button 895 40 lower, texts
-// 891, 892, 897 and 898 from y 70 and, with the 9D result, its shadow and itself in bold 0x104 lower. No counts.
-TEST_F(EventChipWindowTest, TheSerialWindowDrawsTheEntry)
+// With 3: texts 893, 916, 917 and 894 above the entry, the EDIT of [0x5763504] reconfigured (filter 2, background 0,
+// limit 12, 150 x 14 at (495, 265)) with the focus, button 895, texts 891, 892, 897 and 898 and the 9D result. No
+// counts.
+TEST_F(EventChipWindowTest, TheSerialWindowShowsTheEntry)
 {
     world->Panels().field78abb00 = Client::Events::SerialNumberWindow;
     const std::string_view result = "R3SULT0";
     for (std::size_t at = 0; at < result.size(); ++at)
         States().events.serial[at] = static_cast<std::byte>(result[at]);
     const std::uint32_t before = random.State();
-    const auto drawn = Draw({0, 0});
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    const Client::Events::EventChipView view = Fill({0, 0});
     EXPECT_EQ(random.State(), before);
     const Client::Ui::OldEdit& edit = world->ChatInput().dialogEdit;
     EXPECT_EQ(world->ChatInput().focus, Client::Ui::ChatFocus::Dialog);
@@ -710,62 +636,27 @@ TEST_F(EventChipWindowTest, TheSerialWindowDrawsTheEntry)
     EXPECT_EQ(edit.base.width, 150);
     EXPECT_EQ(edit.base.height, 14);
 
-    std::vector<std::string> said;
-    for (const Client::Tests::RecordedText& line : text.texts)
-        said.push_back(line.text);
-    const std::vector<std::string> expected{std::string(InventedNpc),
-                                            "serie a",
-                                            "serie c",
-                                            "serie d",
-                                            "serie b",
-                                            "confirmar",
-                                            "historia 0",
-                                            "historia 1",
-                                            "historia 2",
-                                            "historia 3",
-                                            "R3SULT0",
-                                            "R3SULT0"};
-    ASSERT_EQ(said, expected);
-    const auto& lines = text.texts;
-    EXPECT_EQ(lines[1].x, Centered(541, "serie a"));
-    EXPECT_EQ(lines[1].y, 250 - 0x28);
-    EXPECT_EQ(lines[2].y, 250 - 0xf);
-    EXPECT_EQ(lines[2].style.colors.text, PackedColor{0xff67bfdfu});
-    EXPECT_EQ(lines[3].y, 250 - 5);
-    EXPECT_EQ(lines[4].y, 250 - 0x19);
-    EXPECT_EQ(lines[4].style.font, FontKind::Bold);
-    EXPECT_EQ(lines[5].x, Centered(545, "confirmar"));
-    EXPECT_EQ(lines[5].y, 295);
-    EXPECT_EQ(lines[6].x, Centered(545, "historia 0"));
-    EXPECT_EQ(lines[6].y, 70);
-    EXPECT_EQ(lines[9].y, 70 + 45);
-    EXPECT_EQ(lines[10].x, Centered(546, "R3SULT0"));
-    EXPECT_EQ(lines[10].y, 70 + 0x104 + 1);
-    EXPECT_EQ(lines[10].style.font, FontKind::Bold);
-    EXPECT_EQ(lines[11].y, 70 + 0x104);
-    EXPECT_EQ(lines[11].style.colors.text, PackedColor{0xff67d2ffu});
-
-    bool frame = false;
-    for (const DrawnQuad& quad : QuadsOf(sprites))
-        frame = frame || (quad.slot == 0x10f && quad.x == 488.0f && quad.top == 260.0f);
-    EXPECT_TRUE(frame);
+    EXPECT_EQ(view.type, "serie");
+    EXPECT_EQ(view.title, InventedNpc);
+    EXPECT_EQ(view.serialTexts, (std::array<std::string, 4>{"serie a", "serie c", "serie d", "serie b"}));
+    EXPECT_TRUE(view.field.has_value());
+    EXPECT_EQ(view.confirm, "normal");
+    EXPECT_EQ(view.confirmText, "confirmar");
+    EXPECT_EQ(view.texts, (std::vector<std::string>{"historia 0", "historia 1", "historia 2", "historia 3"}));
+    EXPECT_EQ(view.result, "R3SULT0");
+    EXPECT_EQ(view.counts, (std::array<std::string, 2>{}));
 }
 
-// With 4: button 903 at y 220 (text at 0xe1), texts 900, 706, 901 and 902 from y 70 and the two counts without labels.
-TEST_F(EventChipWindowTest, TheMutoWindowDrawsItsButton)
+// With 4: button 903, texts 900, 706, 901 and 902 and the two counts without labels.
+TEST_F(EventChipWindowTest, TheMutoWindowShowsItsButton)
 {
     world->Panels().field78abb00 = Client::Events::MutoNumberWindow;
     world->Panels().field78abb04 = 3;
-    ASSERT_TRUE(Draw({0, 0}).HasValue());
-    std::vector<std::string> said;
-    for (const Client::Tests::RecordedText& line : text.texts)
-        said.push_back(line.text);
-    const std::vector<std::string> expected{
-        std::string(InventedNpc), "pedir numero", "muto a", "muto b", "muto c", "muto d", "x0", "x3"};
-    ASSERT_EQ(said, expected);
-    EXPECT_EQ(text.texts[1].y, 0xe1);
-    EXPECT_EQ(text.texts[2].y, 70);
-    EXPECT_EQ(text.texts[6].y, 300);
-    EXPECT_EQ(text.texts[7].y, 335);
+    const Client::Events::EventChipView view = Fill({0, 0});
+    EXPECT_EQ(view.type, "muto");
+    EXPECT_EQ(view.title, InventedNpc);
+    EXPECT_EQ(view.buttonText, "pedir numero");
+    EXPECT_EQ(view.texts, (std::vector<std::string>{"muto a", "muto b", "muto c", "muto d"}));
+    EXPECT_EQ(view.counts, (std::array<std::string, 2>{"x0", "x3"}));
 }
 } // namespace

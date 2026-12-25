@@ -802,8 +802,6 @@ game/WorldObjects/EventMapObjectFrame.cpp	385	game/WorldObjects	game/WorldObject
 game/WorldObjects/EventMapObjectFrame.h	54	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
 game/Events/EventNpcWindows.cpp	310	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventNpcWindows.h	83	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
-game/Events/EventWindowDrawing.cpp	241	game/Events	game/Events	high	the ported drawing of the event NPC windows and the chips' window from their views (events Task 3)
-game/Events/EventWindowDrawing.h	15	game/Events	game/Events	high	the ported drawing of the event NPC windows and the chips' window from their views (events Task 3)
 game/Events/EventWindowFill.cpp	632	game/Events	game/Events	high	what the event NPC windows and the chips' window read and write of the game, into their views (events Task 3)
 game/Events/EventWindowFill.h	45	game/Events	game/Events	high	the event windows' fills (events Task 3)
 game/Events/EventWindowPlaces.h	113	game/Events	game/Events	high	the numbers of the event NPC windows and the chips' window (events Task 4)

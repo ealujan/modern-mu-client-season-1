@@ -1,0 +1,95 @@
+<rml>
+<head>
+    <link type="text/rcss" href="eventos.rcss"/>
+</head>
+<body data-model="eventos" class="fichas">
+<!-- 0x5f6550: the chips' window, in the order it draws: the window's back, the title, the serial number entry or the
+     type's button, the close button and its help, the type's texts, the 9D result and the counts. A button's kind tints
+     its art and its text. -->
+<div id="window" mu-zone="ventana">
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+    <mu-text id="title" font="normal" text-color="fff0ff96" background="00000000" box="120" mode="alpha"
+             data-if="title != ''" data-attr-text="title"/>
+    <!-- 0x5f6872..0x5f6b47: the serial number entry: 893, 916, 917 and 894, the frame, the EDIT and the confirm button. -->
+    <div data-if="type == 'serie'">
+        <div data-for="line : serialTexts">
+            <div>
+                <mu-text class="serial" mode="alpha" background="00000000" align="center" data-attr-row="it_index"
+                         data-attr-font="it_index == 3 ? 'bold' : 'normal'"
+                         data-attr-text-color="it_index == 0 ? 'ffd2e6ff' : 'ff67bfdf'" data-attr-text="line"/>
+            </div>
+        </div>
+        <mu-img id="serial-frame" src="Data/Interface/Item_Money.jpg" mode="alpha" uv="0 0 0.8828125 0.5625"/>
+        <mu-edit id="serial-field" data-if="fieldShown" mode="alpha" text-color="ffffffff" background="00000000"
+                 data-attr-text="fieldText" data-attr-masked="fieldMasked" data-attr-multiline="fieldMultiline"
+                 data-attr-first-column="fieldFirstColumn" data-attr-caret-row="fieldCaretRow"
+                 data-attr-caret-column="fieldCaretColumn" data-attr-selection-start="fieldSelectionStart"
+                 data-attr-selection-end="fieldSelectionEnd" data-attr-black-under="fieldBlackUnder"
+                 data-attr-row-height="fieldRowHeight" data-attr-visible-lines="fieldVisibleLines"
+                 data-attr-line-count="fieldLineCount" data-attr-measure-font="fieldMeasureFont"/>
+        <!-- The EDIT leaves the alpha test off: what draws after it goes without it, until the close button's help
+             puts it back. -->
+        <div id="confirm" mu-zone="confirmar">
+            <mu-img class="art" src="Data/Interface/Message_box.jpg" mode="alpha-notest" uv="0 0 0.83203125 1"
+                    data-attr-kind="confirm"/>
+            <mu-text class="label" font="normal" mode="alpha-notest" background="00000000" align="center"
+                     data-attr-kind="confirm" data-attr-text-color="confirm == 'encima' ? 'ff697370' : 'fff0ff96'"
+                     data-attr-text="confirmText"/>
+        </div>
+    </div>
+    <!-- 0x5f6646..0x5f6865: window 4's button, or the others' except 3. -->
+    <div data-if="type == 'muto'">
+        <div id="muto-button" mu-zone="boton">
+            <mu-img class="art" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"
+                    data-attr-kind="button"/>
+            <mu-text class="label" font="normal" text-color="ffd2e6ff" background="00000000" mode="alpha" align="center"
+                     data-if="buttonText != ''" data-attr-kind="button" data-attr-text="buttonText"/>
+        </div>
+    </div>
+    <div data-if="type != 'muto' &amp;&amp; type != 'serie'">
+        <div id="chip-button" mu-zone="boton">
+            <mu-img class="art" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"
+                    data-attr-kind="button"/>
+            <mu-text class="label" text-color="ffd2e6ff" background="00000000" mode="alpha" align="center"
+                     data-if="buttonText != ''" data-attr-kind="button"
+                     data-attr-font="button == 'normal' ? 'bold' : 'normal'" data-attr-text="buttonText"/>
+        </div>
+    </div>
+    <div id="close" mu-zone="cerrar">
+        <mu-img class="art" src="Data/Interface/exit_01.jpg" mode="alpha" uv="0 0 0.75 0.75"
+                data-attr-mode="type == 'serie' ? 'alpha-notest' : 'alpha'"/>
+    </div>
+    <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+    <!-- 0x5f6c6c..0x5f6eb0: the type's texts, and the 9D result over its black shadow, gray or white. -->
+    <div data-for="line : texts">
+        <div>
+            <mu-text class="type-text" font="normal" text-color="ffd2e6ff" background="00000000" mode="alpha"
+                     align="center" data-if="line != ''" data-attr-text="line" data-attr-mode="type == 'serie' &amp;&amp; !closeHelpShown ? 'alpha-notest' : 'alpha'"
+                     data-style-top="((type == 'serie' || type == 'muto' ? 70 : 100) + 15 * it_index) + 'dp'"/>
+        </div>
+    </div>
+    <div data-if="result != ''">
+        <mu-text id="result-shadow" font="bold" text-color="ffd2e6ff" background="00000000" mode="alpha"
+                 align="center" data-attr-text="result"
+                 data-attr-mode="type == 'serie' &amp;&amp; !closeHelpShown ? 'alpha-notest' : 'alpha'"/>
+        <mu-text id="result" font="bold" text-color="ff67d2ff" background="00000000" mode="alpha" align="center"
+                 data-attr-kind="resultKind" data-attr-text="result"
+                 data-attr-mode="type == 'serie' &amp;&amp; !closeHelpShown ? 'alpha-notest' : 'alpha'"/>
+    </div>
+    <!-- 0x5f6ec8..0x5f7047: each label and its count. -->
+    <div data-for="item : counts">
+        <!-- The items read `item` one element below their data-for. -->
+        <div class="count" data-attr-row="it_index">
+            <mu-text class="count-label" font="bold" text-color="ffd2e6ff" background="00000000" mode="alpha"
+                     data-if="item.label != ''" data-attr-text="item.label"/>
+            <mu-text class="count-value" font="bigbold" text-color="ff0096d4" background="00000000" mode="alpha"
+                     data-if="item.value != ''" data-attr-type="type" data-attr-text="item.value"/>
+        </div>
+    </div>
+    <!-- 0x5f70a0: where the game's two 3D items stand, as places only. -->
+    <div class="item" id="item-0" mu-zone="objeto" mu-zone-index="0"></div>
+    <div class="item" id="item-1" mu-zone="objeto" mu-zone-index="1"></div>
+</div>
+</body>
+</rml>

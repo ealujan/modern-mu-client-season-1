@@ -254,17 +254,25 @@ Result DecodeAndMeasureCentered(Ui::GameHudContext& context, std::size_t index, 
     return {};
 }
 
+bool MouseInBox(const Ui::GameHudContext& context, const Ui::Rect& box)
+{
+    return MouseInArea(context, static_cast<float>(box.x), static_cast<float>(box.y), static_cast<float>(box.width),
+                       static_cast<float>(box.height));
+}
+
+const Ui::OpenWindowZones& ChipZones(const EventsState& events)
+{
+    return events.windowZones[static_cast<std::size_t>(EventWindowLayer::Chips)];
+}
+
 // 0x5f6646..0x5f6865: window 4's button, or the others' except 3.
-Result FillTheTopButton(Ui::GameHudContext& context, std::int32_t window, std::int32_t items, EventChipView& view)
+Result FillTheTopButton(Ui::GameHudContext& context, const EventsState& events, std::int32_t window, std::int32_t items,
+                        EventChipView& view)
 {
     const bool click = context.world.Mouse().pendingClick;
     const bool muto = window == MutoNumberWindow;
-    const auto top = static_cast<float>(muto ? Chip::MutoButtonTop : Chip::ChipButtonTop);
-    const auto height = static_cast<float>(muto ? Chip::MutoButtonHeight : Chip::ChipButtonHeight);
     view.button = "normal";
-    if (MouseInArea(context, static_cast<float>(Chip::ButtonLeft), top, static_cast<float>(Chip::ButtonWidth),
-                    height) &&
-        click)
+    if (MouseInBox(context, ChipButtonBox(ChipZones(events), window)) && click)
     {
         PressTheButton(context);
         view.button = "apretado";
@@ -310,11 +318,10 @@ void FillTheSerialField(Ui::GameHudContext& context, std::int32_t left, std::int
 }
 
 // 0x5f6a43..0x5f6b47: the confirm button, 40 lower.
-Result FillTheConfirmButton(Ui::GameHudContext& context, float left, float top, EventChipView& view)
+Result FillTheConfirmButton(Ui::GameHudContext& context, const EventsState& events, EventChipView& view)
 {
     view.confirm = "normal";
-    if (MouseInArea(context, left, top, static_cast<float>(Chip::ButtonWidth),
-                    static_cast<float>(Chip::ChipButtonHeight)))
+    if (MouseInBox(context, ConfirmBox(ChipZones(events), context.hud.inventoryY)))
     {
         if (context.world.Mouse().pendingClick)
         {
@@ -331,10 +338,10 @@ Result FillTheConfirmButton(Ui::GameHudContext& context, float left, float top, 
 }
 
 // 0x5f6872..0x5f6b47: the serial number entry, with x = 450 + 35 and y = the corner + 250.
-Result FillTheSerialEntry(Ui::GameHudContext& context, EventChipView& view)
+Result FillTheSerialEntry(Ui::GameHudContext& context, const EventsState& events, EventChipView& view)
 {
     const float left = F32(static_cast<double>(Chip::SerialLeft) + static_cast<double>(Chip::SerialShift));
-    float top = F32(static_cast<double>(context.hud.inventoryY) + static_cast<double>(Chip::SerialTop));
+    const float top = F32(static_cast<double>(context.hud.inventoryY) + static_cast<double>(Chip::SerialTop));
     // 893; 916 and 917 in 0xff67bfdf; 894 in bold.
     for (std::size_t line = 0; line < SerialTexts.size(); ++line)
     {
@@ -350,8 +357,7 @@ Result FillTheSerialEntry(Ui::GameHudContext& context, EventChipView& view)
     // 0x5f6918: the frame's 0x6c8e5c, 0xfff0ff96.
     context.hud.textColors = TitleColors;
     FillTheSerialField(context, Truncate(left), Truncate(top), view);
-    top = F32(static_cast<double>(top) + static_cast<double>(Chip::ConfirmBelow));
-    return FillTheConfirmButton(context, left, top, view);
+    return FillTheConfirmButton(context, events, view);
 }
 
 // 0x5f65df: 0x554180 with 0x54ebb0(0xec), the name of NPC 236 in the NpcName(%s).txt table (0x7681eb8, loaded by
@@ -359,10 +365,8 @@ Result FillTheSerialEntry(Ui::GameHudContext& context, EventChipView& view)
 // measures lstrlen(NULL), 0 characters, like the quests' title (0x41be9e).
 void FillTheTitle(Ui::GameHudContext& context, const Tables::TablesState& tables, EventChipView& view)
 {
-    view.titleFont = context.hud.dcFont;
     context.hud.textColors = TitleColors;
     const std::optional<std::string> title = Monsters::NpcNameOf(tables.npcNames, TitleNpc);
-    view.titled = title.has_value();
     if (!title)
     {
         Drawing::KeepTheMeasure(context, {}, 0);
@@ -373,11 +377,9 @@ void FillTheTitle(Ui::GameHudContext& context, const Tables::TablesState& tables
 }
 
 // 0x5f6b4c..0x5f6c66: the close button's help, with the mouse over it; then the normal font and 0xffd2e6ff over 0.
-Result FillTheCloseHelp(Ui::GameHudContext& context, EventChipView& view)
+Result FillTheCloseHelp(Ui::GameHudContext& context, const EventsState& events, EventChipView& view)
 {
-    const float left = F32(static_cast<double>(context.hud.inventoryX) + static_cast<double>(Chip::CloseLeft));
-    const float top = F32(static_cast<double>(context.hud.inventoryY) + static_cast<double>(Chip::CloseTop));
-    if (Drawing::MouseInSquare(context, left, top, static_cast<float>(Chip::CloseSize)))
+    if (MouseInBox(context, CloseBox(ChipZones(events), {context.hud.inventoryX, context.hud.inventoryY})))
     {
         if (auto help = DecodeInto(context, CloseHelpText, "0x5f6c25", view.closeHelp.text); !help.HasValue())
             return Core::Unexpected(std::move(help).Error());
@@ -510,6 +512,53 @@ Ui::Rect EventRowBox(const Ui::OpenWindowZones& zones, EventWindowLayer layer, s
     return Ui::ZoneOr(zones, square ? "cuadro" : "puente", static_cast<int>(row), original);
 }
 
+Ui::Rect ChipWindowBox(const Ui::OpenWindowZones& zones)
+{
+    return Ui::ZoneOr(zones, "ventana", -1,
+                      Ui::Rect{.x = Chip::WindowLeft,
+                               .y = Chip::WindowTop,
+                               .width = Chip::WindowRight - Chip::WindowLeft,
+                               .height = Chip::WindowBottom - Chip::WindowTop});
+}
+
+Ui::Rect ChipButtonBox(const Ui::OpenWindowZones& zones, std::int32_t window)
+{
+    const bool muto = window == MutoNumberWindow;
+    return Ui::ZoneOr(zones, "boton", -1,
+                      Ui::Rect{.x = Chip::ButtonLeft,
+                               .y = muto ? Chip::MutoButtonTop : Chip::ChipButtonTop,
+                               .width = Chip::ButtonWidth,
+                               .height = muto ? Chip::MutoButtonHeight : Chip::ChipButtonHeight});
+}
+
+Ui::Rect ConfirmBox(const Ui::OpenWindowZones& zones, std::int32_t inventoryY)
+{
+    // 0x5e6cb8: at (ftol(0x1c2 + 35), ftol(corner + 290)), 120 x 22.
+    const float left = F32(static_cast<double>(Chip::SerialLeft) + static_cast<double>(Chip::SerialShift));
+    const float top = F32(static_cast<double>(inventoryY) + static_cast<double>(Chip::ConfirmStepTop));
+    return Ui::ZoneOr(
+        zones, "confirmar", -1,
+        Ui::Rect{
+            .x = Truncate(left), .y = Truncate(top), .width = Chip::ButtonWidth, .height = Chip::ChipButtonHeight});
+}
+
+Ui::Rect CloseBox(const Ui::OpenWindowZones& zones, Ui::Point inventory)
+{
+    return Ui::ZoneOr(zones, "cerrar", -1,
+                      Ui::Rect{.x = inventory.x + Chip::CloseLeft,
+                               .y = inventory.y + Chip::CloseTop,
+                               .width = Chip::CloseSize,
+                               .height = Chip::CloseSize});
+}
+
+Ui::Point ChipItemPlace(const Ui::OpenWindowZones& zones, int item)
+{
+    const Ui::Rect box = Ui::ZoneOr(
+        zones, "objeto", item,
+        Ui::Rect{.x = Chip::ItemLeft, .y = Chip::ItemTops.at(static_cast<std::size_t>(item)), .width = 0, .height = 0});
+    return {box.x, box.y};
+}
+
 // 0x5f5916..0x5f5de6.
 Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, EventNpcView& view)
 {
@@ -588,26 +637,27 @@ Result FillTheBloodCastle(Ui::GameHudContext& context, const EventsState& events
 }
 
 // 0x5f6550.
-Result FillTheChips(Ui::GameHudContext& context, const EventsState& events, const Tables::TablesState& tables,
-                    EventChipView& view)
+Result FillTheChips(Ui::GameHudContext& context, const EventsState& events, EventChipView& view)
 {
     view = {};
+    if (context.tables == nullptr)
+        return Core::Unexpected(std::string("0x5f65df: el título de la ventana necesita las tablas de nombres"));
     const std::int32_t window = context.world.Panels().field78abb00;
     context.hud.inventoryX = Chip::WindowLeft;
     context.hud.inventoryY = Chip::WindowTop;
     view.x = Chip::WindowLeft;
     view.y = Chip::WindowTop;
     view.type = TypeOf(window);
-    FillTheTitle(context, tables, view);
+    FillTheTitle(context, *context.tables, view);
     // 0x5f6609..0x5f661b: the count of 0x1c15, level 1 with window 2.
     const std::int32_t items = CountInventoryItems(context.world.Inventory(), Chip::ChipItem,
                                                    window == StoneChipWindow ? Chip::StoneLevel : 0);
     context.hud.textColors = BodyColors;
-    if (auto button = window == SerialNumberWindow ? FillTheSerialEntry(context, view)
-                                                   : FillTheTopButton(context, window, items, view);
+    if (auto button = window == SerialNumberWindow ? FillTheSerialEntry(context, events, view)
+                                                   : FillTheTopButton(context, events, window, items, view);
         !button.HasValue())
         return button;
-    if (auto help = FillTheCloseHelp(context, view); !help.HasValue())
+    if (auto help = FillTheCloseHelp(context, events, view); !help.HasValue())
         return help;
     if (auto texts = FillTheTypeTexts(context, events, window, view); !texts.HasValue())
         return texts;
@@ -615,12 +665,5 @@ Result FillTheChips(Ui::GameHudContext& context, const EventsState& events, cons
         return first;
     context.hud.textColors = BodyColors;
     return FillTheCount(context, window, 1, context.world.Panels().field78abb04, view);
-}
-
-Result FillTheChips(Ui::GameHudContext& context, EventsState& events, EventChipView& view)
-{
-    if (context.tables == nullptr)
-        return Core::Unexpected(std::string("0x5f65df: el título de la ventana necesita las tablas de nombres"));
-    return FillTheChips(context, events, *context.tables, view);
 }
 } // namespace Client::Events
