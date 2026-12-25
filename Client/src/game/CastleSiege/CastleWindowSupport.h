@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Protocol/Outgoing.h"
 #include "CastleSiege/CastleReceiveContext.h"
+#include "GameApi.h"
 #include "Ui/PanelDialog.h"
 
 #include <cstddef>
@@ -63,7 +64,7 @@ PopupAt(const Ui::GameUiContext& context, Chat::ChatRuntime& chat, std::initiali
                                                              std::uint32_t address);
 [[nodiscard]] CastleSender SenderOf(const Ui::GameUiContext& context);
 void ConsumeClick(Kernel::WorldState& world);
-[[nodiscard]] std::uint32_t CountMarks(Kernel::WorldState& world, Crt::CrtRandom& random, std::uint8_t& depth);
+[[nodiscard]] GAME_API std::uint32_t CountMarks(Kernel::WorldState& world, Crt::CrtRandom& random, std::uint8_t& depth);
 [[nodiscard]] std::int32_t FirstMark(Kernel::WorldState& world, Crt::CrtRandom& random, std::uint8_t& depth);
 [[nodiscard]] bool HeroCanRegister(Kernel::WorldState& world, Crt::CrtRandom& random);
 [[nodiscard]] Core::Expected<std::pair<std::string_view, std::string_view>, std::string>

@@ -6,6 +6,7 @@
 #include "Kernel/CastleTaxes.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
+#include "Ui/WindowZones.h"
 #include "CastleSiege/SiegeBattleUiState.h"
 #include "CastleSiege/SiegePanelState.h"
 
@@ -187,6 +188,8 @@ struct HuntZoneWindow
     Ui::OldButton enter = CastleButton(-313, 50, 18);
 };
 
+struct CastlePorts;
+
 struct CastleSiegeState
 {
     CastleData data{};
@@ -205,5 +208,8 @@ struct CastleSiegeState
     // (0x4e04e0) and 0x4e05f0 releases it; the 0x14 clears +4..+6 or +0x1f..+0x21 (0x4ca799..0x4ca7cd).
     std::optional<std::array<std::uint8_t, 0x36>> castleSiegeInfo{};
     Kernel::CastleTaxes taxes{};
+    // The documents' ports and zones (registration, Senior and hunt); without ports, the ported drawing draws.
+    const CastlePorts* windowPorts = nullptr;
+    std::array<Ui::OpenWindowZones, 3> windowZones{};
 };
 } // namespace Client::CastleSiege
