@@ -5,7 +5,8 @@ The guide to changing a window, in Spanish, is [`../../README.md`](../../README.
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for
-the window and `inventario-numeros.rml` for the numbers over its items; the character window is `personaje.rml`; the pet
+the window and `inventario-numeros.rml` for the numbers over its items; the numbers of the other grids (the shop, the
+vault, the trade and the rest) are `grillas-numeros.rml`; the character window is `personaje.rml`; the pet
 window is `mascota.rml` and the raven's label `mascota-cuervo.rml`; the quest window with its button is `misiones.rml`;
 the party is three, `grupo.rml` for the open window, `grupo-lista.rml` for its list when closed and `grupo-vida.rml` for
 the life bars over the heads; the commands window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score

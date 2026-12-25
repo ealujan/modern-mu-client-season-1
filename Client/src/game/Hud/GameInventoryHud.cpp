@@ -619,7 +619,7 @@ void LeaveTheBatchAsTheNumbersLeftIt(const InventoryView& view, Render::SpriteBa
 }
 
 // 0x5f7840's inventory grid: the corner the frame holds (another window may have overwritten it) plus the grid's place,
-// and the numbers over the items, which the documents may show before the ported drawing.
+// and the numbers over the items, which the documents show.
 void ShowTheInventoryNumbers(Ui::GameHudContext& context, const InventoryPorts* ports)
 {
     const Kernel::LayoutBox& grid = context.hud.inventoryLayout.grid;

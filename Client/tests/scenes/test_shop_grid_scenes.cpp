@@ -40,8 +40,9 @@
 #include <utility>
 #include <vector>
 
-// The grids of the shop family's windows, recorded before anything moves (shop Task 1): the numbers' quads and what
-// they leave (stage 28), the 3D items' places (stage 27), and the presses on each grid with what they send.
+// The grids of the shop family's windows, recorded before anything moves (shop Task 1): what the numbers leave (stage
+// 28; their quads are the gui and pixel tests'), the 3D items' places (stage 27), and the presses on each grid with
+// what they send.
 namespace
 {
 using Client::Input::Key;
@@ -72,8 +73,8 @@ constexpr std::string_view HandOffHeader =
     "shop Task 1: the batch at stage 28. \"in <state>\" and \"out <state>\" are the drawing's entry and exit in the\n"
     "recording's scene; \"in frame <window>\" and \"out frame <window>\" the ones of a real GuiScene frame: the batch\n"
     "when the inventory's numbers document draws at stage 28 (the inventory holds a sword, which has no number, so\n"
-    "nothing has changed the color yet) and what stage 28, run again over the frame's world from that batch, returns\n"
-    "with: the frame's next GUI point is the bar's, which has set its own color by then.";
+    "nothing has changed the color yet) and the batch when the grids' numbers document draws, at the frame's next GUI\n"
+    "point.";
 constexpr std::string_view AfterHeader =
     "shop Task 1: per grid state and size, what stage 28 leaves: rand(), the DC's colors, font and last measure, the\n"
     "corners, the mouse, mixPrice, the texts in hex and what the inventory's numbers view holds.";
