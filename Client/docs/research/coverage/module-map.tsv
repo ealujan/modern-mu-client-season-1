@@ -682,7 +682,7 @@ game/CastleSiege/CastleHuntReceive.cpp	67	game/CastleSiege	game/CastleSiege	high
 game/CastleSiege/CastleRegistrationFill.cpp	254	game/CastleSiege	game/CastleSiege	high	what the castle registration window reads and writes of the game, into its view (events Task 7)
 game/CastleSiege/CastleSeniorAnswers.cpp	224	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSeniorAnswers.h	53	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleSeniorDrawing.cpp	378	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleSeniorFill.cpp	378	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSiegeAttack.cpp	72	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSiegeAttack.h	23	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/Actors/CastleSiegeBlessing.cpp	52	game/Actors	game/Actors	high	the castle's blessing over a character, part of the characters' drawing; the caller decides the map and the war (AR4.5 design: with the characters)

@@ -18,6 +18,7 @@
 #include "Render/Text/TextCache.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/TextTable.h"
+#include "Ui/Widget.h"
 #include "Ui/GameHudContext.h"
 #include "support/CastleScenes.h"
 #include "support/FakeGlyphRasterizer.h"
@@ -27,6 +28,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <array>
 #include <format>
@@ -36,13 +38,15 @@
 #include <string_view>
 #include <vector>
 
-// The registration and hunting ground windows as views (events Task 7): what their fills read and write of the game.
-// The ported drawing from those views is pinned by the recordings of data/castle/ (test_castle_scenes.cpp).
+// The registration, hunting ground and Senior windows as views (events Tasks 7 and 8): what their fills read and write
+// of the game. The ported drawing from those views is pinned by the recordings of data/castle/
+// (test_castle_scenes.cpp).
 namespace
 {
 using Client::CastleSiege::CastleButtonId;
 using Client::CastleSiege::CastleHuntView;
 using Client::CastleSiege::CastleRegistrationView;
+using Client::CastleSiege::CastleSeniorView;
 using Client::Render::Text::FontKind;
 using Client::Tests::CastleScene;
 using Client::Tests::CastleState;
@@ -116,6 +120,25 @@ protected:
         EXPECT_TRUE(filled.HasValue()) << filled.Error();
         EXPECT_TRUE(frame.sprites.Vertices().empty());
         return view;
+    }
+
+    CastleSeniorView Senior(FillFrame& frame, Client::Ui::Point mouse = {})
+    {
+        frame.context.mouse = mouse;
+        CastleSeniorView view;
+        const auto filled = Client::CastleSiege::CastleDraw::FillTheSenior(
+            frame.context, Castle().senior, Castle().data, MutableWorld().Panels().delegated.castleSiegeListMode, view);
+        EXPECT_TRUE(filled.HasValue()) << filled.Error();
+        EXPECT_TRUE(frame.sprites.Vertices().empty());
+        return view;
+    }
+
+    CastleSeniorView Senior(std::string_view state, Client::Ui::Point mouse = {})
+    {
+        Clear();
+        Open(state);
+        FillFrame frame(MutableWorld(), *m_data->text);
+        return Senior(frame, mouse);
     }
 };
 
@@ -378,7 +401,13 @@ TEST_F(CastleViewsTest, EachTextOfTheWindowsHasItsFont)
         {"caza-3", "BBNNNNNBNNNNNNN"},
         {"caza-1-con-zen", "BBBBB"},
         {"caza-1-cerrada", "BBBBBB"},
-        {"caza-2", "BBB"}};
+        {"caza-2", "BBB"},
+        {"senior-puerta-1", "BBBBBBNNNNNBNN"},
+        {"senior-puerta-1-muerta", "BBBBBBN"},
+        {"senior-estatua-1", "BBBBBBNNNNNNNBNNN"},
+        {"senior-impuestos-1", "BBBBBBNNNNNNBBBBBBBNBBB"},
+        {"senior-mezcla", "BBBBBNNNBBBBBBB"},
+        {"senior-mezcla-sin-maestro", "BBBBBB"}};
     for (const auto& [state, expected] : fonts)
     {
         SCOPED_TRACE(state);
@@ -434,6 +463,266 @@ TEST_F(CastleViewsTest, TheListSaysWhichRowItShowsFirst)
     EXPECT_NE(shown.front(), shown.back());
 }
 
+// Each NPC's bars: the life level's width (6 a level and 6), the life's part of it, and the two levels' widths.
+TEST_F(CastleViewsTest, EachNpcsBarsAreTheirExactWidths)
+{
+    const CastleSeniorView gates = Senior("senior-puerta-1");
+    ASSERT_EQ(gates.npcs.size(), 6u);
+    // CastleNpcs: life level i % 4, defense (i + 1) % 4 and (i + 1) / 7 of its life.
+    constexpr std::array<float, 6> GateFull{6, 12, 18, 24, 6, 12};
+    constexpr std::array<std::int32_t, 6> GateMaximum{500000, 800000, 1500000, 3000000, 500000, 800000};
+    constexpr std::array<float, 6> GateDefense{12, 18, 24, 6, 12, 18};
+    for (std::size_t i = 0; i < gates.npcs.size(); ++i)
+    {
+        SCOPED_TRACE(i);
+        const Client::CastleSiege::CastleNpcView& npc = gates.npcs[i];
+        EXPECT_TRUE(npc.shown);
+        EXPECT_TRUE(npc.alive);
+        EXPECT_FALSE(npc.statue);
+        EXPECT_EQ(npc.chosen, i == 0);
+        EXPECT_EQ(npc.full, GateFull[i]);
+        const std::int32_t life = GateMaximum[i] / 7 * static_cast<std::int32_t>(i + 1);
+        EXPECT_EQ(npc.life, Client::CastleSiege::NpcLifeBarWidth(life, GateMaximum[i], GateFull[i]));
+        EXPECT_EQ(npc.defense, GateDefense[i]);
+        EXPECT_EQ(npc.recovery, 0.0f);
+    }
+    const CastleSeniorView statues = Senior("senior-estatua-2");
+    ASSERT_EQ(statues.npcs.size(), 4u);
+    constexpr std::array<std::int32_t, 4> StatueMaximum{400000, 750000, 1300000, 2500000};
+    constexpr std::array<float, 4> Levels{12, 18, 24, 6};
+    for (std::size_t i = 0; i < statues.npcs.size(); ++i)
+    {
+        SCOPED_TRACE(i);
+        const Client::CastleSiege::CastleNpcView& npc = statues.npcs[i];
+        EXPECT_TRUE(npc.statue);
+        EXPECT_EQ(npc.chosen, i == 1);
+        const float full = 6.0f * static_cast<float>(i + 1);
+        EXPECT_EQ(npc.full, full);
+        const std::int32_t life = StatueMaximum[i] / 5 * static_cast<std::int32_t>(i + 1);
+        EXPECT_EQ(npc.life, Client::CastleSiege::NpcLifeBarWidth(life, StatueMaximum[i], full));
+        EXPECT_EQ(npc.defense, Levels[i]);
+        EXPECT_EQ(npc.recovery, Levels[i]);
+    }
+}
+
+TEST_F(CastleViewsTest, ADeadGateShowsOnlyItsBuyButton)
+{
+    const CastleSeniorView view = Senior("senior-puerta-1-muerta");
+    ASSERT_EQ(view.npcs.size(), 6u);
+    EXPECT_TRUE(view.npcs[0].shown);
+    EXPECT_FALSE(view.npcs[0].alive);
+    EXPECT_TRUE(view.npcs[0].chosen);
+    EXPECT_EQ(view.npcs[0].full, 0.0f);
+    EXPECT_EQ(view.npcs[0].life, 0.0f);
+    EXPECT_EQ(Slots(view.lines), (Words{"titulo"}));
+    EXPECT_TRUE(view.buttons[0].shown);
+    EXPECT_EQ(view.buttons[0].id, CastleButtonId::NpcAct);
+    EXPECT_EQ(view.buttons[0].font, FontKind::Normal);
+    EXPECT_EQ(view.buttons[0].look.top, 253);
+    for (std::size_t button = 1; button < view.buttons.size(); ++button)
+        EXPECT_FALSE(view.buttons[button].shown) << button;
+}
+
+// 0x668230: the chaos tax's up arrow is at (607, 87).
+TEST_F(CastleViewsTest, ATaxArrowChangesTheTaxAndSpendsTheReleaseInTheFill)
+{
+    Clear();
+    Open("senior-impuestos-1");
+    Castle().data.SetU32(Client::CastleSiege::ChaosTaxAt, 2);
+    MutableWorld().Mouse().pendingClick = true;
+    MutableWorld().Mouse().releasedClick = false;
+    FillFrame held(MutableWorld(), *m_data->text);
+    CastleSeniorView view = Senior(held, {608, 88});
+    EXPECT_EQ(view.arrows, (std::array<std::string, 4>{"apretada", "normal", "normal", "normal"}));
+    EXPECT_EQ(Castle().data.U32(Client::CastleSiege::ChaosTaxAt), 2u);
+
+    MutableWorld().Mouse().releasedClick = true;
+    FillFrame released(MutableWorld(), *m_data->text);
+    view = Senior(released, {608, 88});
+    EXPECT_EQ(Castle().data.U32(Client::CastleSiege::ChaosTaxAt), 3u);
+    EXPECT_FALSE(MutableWorld().Mouse().releasedClick);
+    // The line after the arrows reads the tax they left.
+    ASSERT_GT(view.lines.size(), 1u);
+    EXPECT_EQ(view.lines[1].slot, "impuesto-caos");
+    EXPECT_NE(view.lines[1].text.text.find('3'), std::string::npos) << view.lines[1].text.text;
+    EXPECT_EQ(released.random.State(), Seed);
+}
+
+// The chaos tax's two arrows share the row y = 99: one release there moves only the first.
+TEST_F(CastleViewsTest, OneReleaseMovesOneArrow)
+{
+    Clear();
+    Open("senior-impuestos-1");
+    MutableWorld().Mouse().pendingClick = true;
+    MutableWorld().Mouse().releasedClick = true;
+    FillFrame frame(MutableWorld(), *m_data->text);
+    const CastleSeniorView view = Senior(frame, {610, 99});
+    EXPECT_EQ(view.arrows, (std::array<std::string, 4>{"apretada", "apretada", "normal", "normal"}));
+    EXPECT_EQ(Castle().data.U32(Client::CastleSiege::ChaosTaxAt), 2u);
+    EXPECT_EQ(Castle().data.U32(Client::CastleSiege::StoreTaxAt), 1u);
+}
+
+TEST_F(CastleViewsTest, TheCraftPageReadsTheGridOfTheChaosBox)
+{
+    CastleSeniorView view = Senior("a-mano-senior-mezcla-con-items");
+    EXPECT_EQ(view.x, 257);
+    EXPECT_EQ(view.page, "mezcla");
+    ASSERT_EQ(view.cells.size(), 32u);
+    // Items in cells 0 (no warning) and 9 (the mouse's).
+    Words expected(32, "libre");
+    expected[0] = "ocupada-normal";
+    expected[9] = "encima";
+    EXPECT_EQ(view.cells, expected);
+
+    // Each warning's tint, and one without a kind keeps the previous cell's.
+    auto& grid = MutableWorld().NpcGrids().chaosBox;
+    grid[0].warning = 1;
+    grid[1].warning = 3;
+    grid[2].warning = 2;
+    grid[9].warning = 200;
+    grid[10].warning = 200;
+    grid[10].id = 0x1c15;
+    grid[8].warning = 4;
+    FillFrame frame(MutableWorld(), *m_data->text);
+    view = Senior(frame);
+    ASSERT_EQ(view.cells.size(), 32u);
+    EXPECT_EQ(view.cells[0], "ocupada");
+    EXPECT_EQ(view.cells[1], "libre-rechazada");
+    EXPECT_EQ(view.cells[2], "libre-encima");
+    EXPECT_EQ(view.cells[8], "libre-joya");
+    EXPECT_EQ(view.cells[9], "ocupada-joya");
+    EXPECT_EQ(view.cells[10], "ocupada-joya");
+    EXPECT_EQ(view.cells[11], "libre");
+}
+
+TEST_F(CastleViewsTest, TheFourthTabsHeightFollowsTheThird)
+{
+    EXPECT_FALSE(Senior("senior-puerta-1").fourthTabTall);
+    EXPECT_TRUE(Senior("senior-impuestos-1").fourthTabTall);
+    EXPECT_FALSE(Senior("senior-mezcla").fourthTabTall);
+}
+
+struct SeniorPage
+{
+    std::string_view state;
+    std::string_view page;
+    std::int32_t x = 450;
+    Words tabs;
+    Words slots;
+    Words kinds;
+    // left - x and top of each line.
+    std::vector<std::pair<std::int32_t, std::int32_t>> places;
+    std::array<bool, 7> buttons{};
+};
+
+std::vector<SeniorPage> SeniorPages()
+{
+    const Words open{"elegida", "normal", "normal", "normal"};
+    return {{"senior-puerta-1",
+             "puertas",
+             450,
+             open,
+             {"titulo", "vida", "defensa", "mejora", "mejora-vida", "mejora-defensa"},
+             {"titulo", "normal", "normal", "titulo", "normal", "normal"},
+             {{0, 71}, {0, 253}, {0, 267}, {0, 324}, {30, 348}, {30, 366}},
+             {true, true, true}},
+            {"senior-estatua-1",
+             "estatuas",
+             450,
+             {"normal", "elegida", "normal", "normal"},
+             {"titulo", "vida", "defensa", "recuperacion", "mejora", "mejora-vida", "mejora-defensa",
+              "mejora-recuperacion"},
+             {"titulo", "normal", "normal", "normal", "titulo", "normal", "normal", "normal"},
+             {{0, 71}, {0, 253}, {0, 267}, {0, 281}, {0, 332}, {30, 349}, {30, 366}, {30, 383}},
+             {true, true, true, true}},
+            {"senior-impuestos-1",
+             "impuestos",
+             450,
+             {"normal", "normal", "elegida", "normal"},
+             {"titulo", "impuesto-caos", "impuesto-tienda", "nota-1", "nota-2", "nota-3", "explicacion-1",
+              "explicacion-2", "explicacion-3", "explicacion-4", "explicacion-5", "explicacion-6", "dinero", "retiro-1",
+              "retiro-2", "retiro-3"},
+             {"titulo", "normal", "normal", "normal", "normal", "normal", "rosa", "rosa", "rosa", "rosa", "rosa",
+              "rosa", "titulo", "rosa", "rosa", "rosa"},
+             {{30, 72},
+              {0, 95},
+              {0, 120},
+              {20, 140},
+              {26, 153},
+              {26, 166},
+              {15, 201},
+              {15, 213},
+              {15, 225},
+              {15, 237},
+              {15, 249},
+              {15, 261},
+              {0, 301},
+              {15, 347},
+              {15, 359},
+              {15, 371}},
+             {false, false, false, false, true, true}},
+            {"senior-mezcla",
+             "mezcla",
+             257,
+             {"normal", "normal", "normal", "elegida"},
+             {"nota-1", "nota-2", "nota-3", "aviso-1", "aviso-2", "aviso-3", "aviso-4", "aviso-5", "aviso-6"},
+             {"normal", "normal", "normal", "negro", "negro", "negro", "negro", "negro", "negro"},
+             {{0, 72}, {0, 84}, {0, 96}, {0, 202}, {0, 214}, {0, 226}, {0, 238}, {0, 250}, {0, 262}},
+             {false, false, false, false, false, false, true}},
+            {"senior-mezcla-sin-maestro",
+             "sin-permiso",
+             257,
+             {"normal", "normal", "prohibida", "elegida"},
+             {"sin-permiso"},
+             {"rosa"},
+             {{0, 72}},
+             {}}};
+}
+
+// What a document will bind (events Task 10): every field of each page.
+TEST_F(CastleViewsTest, EachSeniorPageHasItsFields)
+{
+    constexpr std::array<CastleButtonId, 7> Ids{CastleButtonId::NpcAct,         CastleButtonId::UpgradeLife,
+                                                CastleButtonId::UpgradeDefense, CastleButtonId::UpgradeRecovery,
+                                                CastleButtonId::ApplyTaxes,     CastleButtonId::TakeMoney,
+                                                CastleButtonId::Craft};
+    for (const SeniorPage& page : SeniorPages())
+    {
+        SCOPED_TRACE(page.state);
+        const CastleSeniorView view = Senior(page.state);
+        EXPECT_EQ(view.x, page.x);
+        EXPECT_EQ(Castle().senior.x, page.x);
+        EXPECT_EQ(Castle().senior.right, page.x + 320);
+        EXPECT_TRUE(view.title.boxed);
+        EXPECT_FALSE(view.title.text.empty());
+        EXPECT_EQ(view.page, page.page);
+        for (std::size_t tab = 0; tab < view.tabs.size(); ++tab)
+        {
+            EXPECT_EQ(view.tabs[tab].kind, page.tabs[tab]) << tab;
+            EXPECT_TRUE(view.tabs[tab].label.boxed) << tab;
+            EXPECT_FALSE(view.tabs[tab].label.text.empty()) << tab;
+        }
+        EXPECT_EQ(Slots(view.lines), page.slots);
+        EXPECT_EQ(Kinds(view.lines), page.kinds);
+        std::vector<std::pair<std::int32_t, std::int32_t>> places;
+        for (const Client::CastleSiege::CastleTextView& line : view.lines)
+            places.emplace_back(line.left - view.x, line.top);
+        EXPECT_EQ(places, page.places);
+        for (std::size_t button = 0; button < view.buttons.size(); ++button)
+        {
+            EXPECT_EQ(view.buttons[button].id, Ids[button]) << button;
+            EXPECT_EQ(view.buttons[button].shown, page.buttons[button]) << button;
+        }
+        EXPECT_EQ(view.npcs.size(), page.page == "puertas" ? 6u : page.page == "estatuas" ? 4u : 0u);
+        EXPECT_EQ(view.cells.size(), page.page == "mezcla" ? 32u : 0u);
+        EXPECT_EQ(view.arrows, (std::array<std::string, 4>{"normal", "normal", "normal", "normal"}));
+        EXPECT_FALSE(view.closeHelp.shown);
+    }
+    const CastleSeniorView help = Senior("senior-mezcla-ayuda-de-cerrar", {294, 407});
+    EXPECT_TRUE(help.closeHelp.shown);
+    EXPECT_FALSE(help.closeHelp.text.empty());
+}
+
 // With ports, each window's view goes to them once and nothing else is drawn; without a `show`, the game draws it.
 TEST_F(CastleViewsTest, ThePortsTakeTheViews)
 {
@@ -442,13 +731,15 @@ TEST_F(CastleViewsTest, ThePortsTakeTheViews)
     ports.show = [&shown](Client::CastleSiege::CastleLayer layer, const Client::CastleSiege::CastleViews& views)
     {
         EXPECT_EQ(views.registration != nullptr, layer == Client::CastleSiege::CastleLayer::Registration);
+        EXPECT_EQ(views.senior != nullptr, layer == Client::CastleSiege::CastleLayer::Senior);
         EXPECT_EQ(views.hunt != nullptr, layer == Client::CastleSiege::CastleLayer::Hunt);
         shown.push_back(layer);
     };
     const Client::CastleSiege::CastlePorts none;
     using Client::CastleSiege::CastleLayer;
     for (const auto& [state, layer] :
-         {std::pair{"registro-1-estado", CastleLayer::Registration}, std::pair{"caza-2", CastleLayer::Hunt}})
+         {std::pair{"registro-1-estado", CastleLayer::Registration}, std::pair{"senior-puerta-1", CastleLayer::Senior},
+          std::pair{"caza-2", CastleLayer::Hunt}})
     {
         SCOPED_TRACE(state);
         for (const Client::CastleSiege::CastlePorts* given : {static_cast<const decltype(ports)*>(&ports), &none})
@@ -471,20 +762,26 @@ TEST_F(CastleViewsTest, ThePortsTakeTheViews)
 // A failed fill draws nothing and keeps the writes made before it: the window's box.
 TEST_F(CastleViewsTest, AFailedFillDrawsNothing)
 {
-    for (const auto& [state, title] : {std::pair{"registro-1-estado", 0x7726f38u}, std::pair{"caza-2", 0x773202cu}})
+    for (const auto& [state, title] : {std::pair{"registro-1-estado", 0x7726f38u},
+                                       std::pair{"senior-puerta-1", 0x77316ccu}, std::pair{"caza-2", 0x773202cu}})
     {
         SCOPED_TRACE(state);
         Clear();
         Open(state);
         Castle().registration.x = 0;
         Castle().huntZone.x = 0;
+        Castle().senior.x = 0;
         FillFrame frame(MutableWorld(), *m_data->text);
         frame.context.texts = nullptr;
         const auto done = Client::CastleSiege::DrawTheCastleWindows(frame.context, Castle());
         ASSERT_FALSE(done.HasValue());
         const std::string text = std::to_string(Client::CastleSiege::CastleUi::TextId(title));
         EXPECT_NE(done.Error().find(text), std::string::npos) << done.Error();
-        EXPECT_EQ(state == std::string_view("caza-2") ? Castle().huntZone.x : Castle().registration.x, 450);
+        const std::string_view name = state;
+        EXPECT_EQ(name == "caza-2"            ? Castle().huntZone.x
+                  : name == "senior-puerta-1" ? Castle().senior.x
+                                              : Castle().registration.x,
+                  450);
         EXPECT_TRUE(frame.sprites.Vertices().empty());
     }
 }

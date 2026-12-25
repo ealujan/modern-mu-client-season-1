@@ -20,32 +20,6 @@
 
 namespace Client::CastleSiege::CastleDraw
 {
-void Center(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
-            std::int32_t width = 190);
-[[nodiscard]] Core::Expected<void, std::string> Text(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
-                                                     std::uint32_t address, std::int32_t width = 190);
-template <typename... Args>
-[[nodiscard]] Core::Expected<void, std::string> FormattedWidth(Ui::GameHudContext& context, std::int32_t x,
-                                                               std::int32_t y, std::int32_t width,
-                                                               std::uint32_t address, Args... args)
-{
-    auto text = CastleUi::Text(context.texts, address);
-    if (!text.HasValue())
-        return Core::Unexpected(std::move(text).Error());
-    Center(context, x, y, Crt::Sprintf(text.Value(), args...), width);
-    return {};
-}
-template <typename... Args>
-[[nodiscard]] Core::Expected<void, std::string> Formatted(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
-                                                          std::uint32_t address, Args... args)
-{
-    return FormattedWidth(context, x, y, 190, address, args...);
-}
-[[nodiscard]] Core::Expected<void, std::string> Button(Ui::GameHudContext& context, Ui::OldButton& button,
-                                                       std::int32_t x, std::int32_t y, std::uint32_t label,
-                                                       std::int32_t state);
-[[nodiscard]] Core::Expected<void, std::string> Back(Ui::GameHudContext& context, std::int32_t x, std::uint32_t title);
-[[nodiscard]] Core::Expected<void, std::string> Close(Ui::GameHudContext& context, std::int32_t x);
 // The fills: what the draw reads and writes of the game, in its order and with its rand(), into the view; they draw
 // nothing. A failed fill keeps the writes made before it.
 
@@ -75,14 +49,14 @@ template <typename... Args>
                                                          Ui::BoxedText& view);
 [[nodiscard]] Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, std::int32_t x,
                                                           Ui::HelpView& help);
-// 0x64d860 and 0x64a060.
+// 0x64d860, 0x64a060 and 0x6694c0.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 FillTheRegistration(Ui::GameHudContext& context, SiegeRegistrationWindow& window, CastleRegistrationView& view);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheHunt(Ui::GameHudContext& context,
                                                                      HuntZoneWindow& window, CastleHuntView& view);
-[[nodiscard]] Core::Expected<void, std::string> Senior(Ui::GameHudContext& context,
-                                                       CastleSiege::CastleSeniorWindow& window,
-                                                       CastleSiege::CastleData& data, std::int32_t tab);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheSenior(Ui::GameHudContext& context,
+                                                                       CastleSeniorWindow& window, CastleData& data,
+                                                                       std::int32_t tab, CastleSeniorView& view);
 // The list's frame, its headers (the lines of slot "cabecera") and the rows it shows.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheGuildList(Ui::GameHudContext& context,
                                                                           SiegeRegistrationWindow& window,
