@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
-#include "Core/Windows1252BestFit.h"
 #include "Math/X87.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/PackedColor.h"
@@ -14,7 +13,6 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/TooltipFrame.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/HudState.h"
 #include "Ui/GameHudContext.h"
@@ -24,7 +22,6 @@
 #include <cstdint>
 #include <format>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -51,43 +48,6 @@ constexpr std::int32_t RightAlignedMode = 3;
 Render::Text::FontKind FontOf(std::int32_t bold)
 {
     return bold != 0 ? Render::Text::FontKind::Bold : Render::Text::FontKind::Normal;
-}
-
-// glColor3f of the switch at 0x5af368 (the table at 0x5af4f4); with a color above 10, whatever is there.
-void SetLineColor(Render::SpriteBatch& sprites, std::int32_t color)
-{
-    const auto rgb = [&sprites](float red, float green, float blue)
-    { sprites.SetColor(Color{red, green, blue, 1.0f}); };
-    switch (color)
-    {
-    case TooltipWhite:
-    case TooltipWhiteOnBlue:
-    case TooltipWhiteOnRed:
-    case TooltipWhiteOnTeal:
-    case TooltipGreenOnRed:
-        rgb(1.0f, 1.0f, 1.0f);
-        return;
-    case TooltipBlue:
-        rgb(0.5f, 0.7f, 1.0f);
-        return;
-    case TooltipRed:
-        rgb(1.0f, 0.2f, 0.1f);
-        return;
-    case TooltipGold:
-        rgb(1.0f, 0.8f, 0.1f);
-        return;
-    case TooltipGreen:
-        rgb(0.1f, 1.0f, 0.5f);
-        return;
-    case TooltipPurple:
-        rgb(1.0f, 0.1f, 1.0f);
-        return;
-    case TooltipGray:
-        rgb(0.4f, 0.4f, 0.4f);
-        return;
-    default:
-        return;
-    }
 }
 
 // 0x5af3d7..0x5af42c: the text at −1 (0x5af359) and the background of colors 5, 7, 8 and 9.
@@ -128,21 +88,6 @@ Columns ColumnsOf(std::int32_t mode, std::int32_t cx, std::int32_t boxPixels)
         return {.first = -placed.textColumn, .count = placed.width};
     }
     return {.first = cx - boxPixels, .count = boxPixels};
-}
-
-// 0x465950(x, y, text, box, 0, mode, 0, 0x280) → 0x467060: a box of `boxPixels` columns starting at _ftol(x · rx),
-// with the background (0x6c8e64) over all of it (ITextDrawer::DrawColumns, like the inventory title, Q-C710). Returns
-// how far it moves down: cy / ry, half if it starts with '\n'.
-double DrawLine(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
-                std::int32_t boxPixels, std::int32_t mode)
-{
-    const Core::PixelSize screen = context.sprites.Screen();
-    const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, text);
-    const Render::Text::TextStyle style{.font = context.hud.dcFont, .colors = context.hud.textColors};
-    const Columns columns = ColumnsOf(mode, extent.width, boxPixels);
-    context.text.DrawColumns(x, y, text, style, columns.first, columns.count);
-    const double rows = static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(screen));
-    return !text.empty() && text.front() == '\n' ? rows / 2.0 : rows;
 }
 
 struct TooltipMeasure
@@ -233,41 +178,15 @@ float Below(float y, double down)
     return static_cast<float>(static_cast<double>(y) + down * static_cast<double>(LineAdvance));
 }
 
-// 0x5af2e0..0x5af4c5: the lines.
-void DrawTheLines(Ui::GameHudContext& context, const BoxPlace& box, std::int32_t count, std::int32_t mode)
-{
-    const TooltipLines& lines = context.hud.tooltip;
-    const auto textX = static_cast<float>(box.left + 1);
-    auto textY = static_cast<float>(box.top);
-    for (std::int32_t i = 0; i < count; ++i)
-    {
-        const auto line = static_cast<std::size_t>(i);
-        const std::string& text = lines.text[line];
-        context.hud.dcFont = FontOf(lines.bold[line]);
-        double down = 0.0;
-        if (IsGap(text))
-        {
-            down = GapRows(context, text);
-        }
-        else
-        {
-            const std::int32_t color = lines.colors[line];
-            SetLineColor(context.sprites, color);
-            context.hud.textColors = LineColors(color);
-            down = DrawLine(context, Truncate(static_cast<double>(textX)), Truncate(static_cast<double>(textY)), text,
-                            box.boxPixels, mode);
-        }
-        textY = Below(textY, down);
-    }
-}
-
 // The kind of 0x5af090's color; with one above 10, the line above's, as glColor3f stays.
 Ui::TooltipKind KindOf(std::int32_t color, Ui::TooltipKind above)
 {
     return color >= TooltipWhite && color <= TooltipGray ? static_cast<Ui::TooltipKind>(color) : above;
 }
 
-// DrawTheLines without drawing: each drawn line's place into the view, leaving the DC as it leaves it.
+// 0x5af2e0..0x5af4c5: the lines, each drawn one's place into the view and the DC as 0x5af090 leaves it. Each is
+// 0x465950(x, y, text, box, 0, mode, 0, 0x280) → 0x467060: a box of `boxPixels` columns starting at _ftol(x · rx),
+// which moves down cy / ry.
 void FillTheLines(Ui::GameHudContext& context, const BoxPlace& box, std::int32_t count, std::int32_t mode,
                   std::vector<Ui::TooltipLineView>& out)
 {
@@ -309,29 +228,6 @@ void FillTheLines(Ui::GameHudContext& context, const BoxPlace& box, std::int32_t
     }
 }
 
-// A line of the view, drawn as DrawTheLines draws the game's.
-void DrawTheViewLine(Ui::GameHudContext& context, const Ui::TooltipLineView& line)
-{
-    const auto color = static_cast<std::int32_t>(line.kind);
-    SetLineColor(context.sprites, color);
-    const Render::Text::TextStyle style{.font = FontOf(line.bold ? 1 : 0), .colors = LineColors(color)};
-    context.text.DrawColumns(line.left, line.top, Core::EncodeWindows1252Xp(line.text).value_or(std::string()), style,
-                             line.firstColumn, line.columns);
-}
-
-void DrawTheView(Ui::GameHudContext& context, const Ui::TooltipView& view)
-{
-    context.sprites.SetBlend(BlendMode::Alpha);
-    if (view.framed)
-        Render::DrawTooltipFrame(context.sprites, view.left, view.top, view.width, view.height);
-    for (const Ui::TooltipLineView& line : view.lines)
-        DrawTheViewLine(context, line);
-    // The cells are frameless boxes of their own in the original: each sets its blend again.
-    context.sprites.SetBlend(BlendMode::Alpha);
-    for (const Ui::TooltipLineView& cell : view.cells)
-        DrawTheViewLine(context, cell);
-}
-
 Core::Expected<void, std::string> CheckTheBox(std::int32_t count, std::int32_t textMode)
 {
     if (textMode != LeftAlignedMode && textMode != CenteredMode && textMode != RightAlignedMode)
@@ -349,23 +245,6 @@ void LeaveTheBatch(Render::SpriteBatch& sprites)
     sprites.SetBlend(BlendMode::Opaque);
 }
 } // namespace
-
-Core::Expected<void, std::string> DrawTheTooltipBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
-                                                    std::int32_t count, std::int32_t widthOverride,
-                                                    std::int32_t textMode, std::int32_t frame)
-{
-    if (auto checked = CheckTheBox(count, textMode); !checked.HasValue())
-        return checked;
-    Render::SpriteBatch& sprites = context.sprites;
-    const TooltipMeasure measure = MeasureTheLines(context, count);
-    const BoxPlace box = PlaceTheBox(sprites.Screen(), measure, x, y, widthOverride);
-    sprites.SetBlend(BlendMode::Alpha);
-    if (frame == 1)
-        Render::DrawTooltipFrame(sprites, box.left, box.top, box.width, box.height);
-    DrawTheLines(context, box, measure.count, textMode);
-    LeaveTheBatch(sprites);
-    return {};
-}
 
 Core::Expected<Ui::TooltipView, std::string> FillTheTooltip(Ui::GameHudContext& context, const TooltipBox& box)
 {
@@ -387,8 +266,9 @@ Core::Expected<Ui::TooltipView, std::string> FillTheTooltip(Ui::GameHudContext& 
 void ShowTheTooltip(Ui::GameHudContext& context, const Ui::TooltipView& view)
 {
     const Ui::TooltipPorts* ports = context.tooltips;
-    if (ports == nullptr || !ports->show || !ports->show(view, context.sprites.ActiveCanvas()))
-        DrawTheView(context, view);
+    // The port's answer is for its own tests: there is no other drawing to fall back to.
+    if (ports != nullptr && ports->show)
+        static_cast<void>(ports->show(view, context.sprites.ActiveCanvas()));
     LeaveTheBatch(context.sprites);
 }
 

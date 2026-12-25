@@ -219,6 +219,9 @@ DialogNextQuad DialogCursorQuadOf(DialogScene& scene);
 // label's byte. A real frame's test sets it in its world the same way.
 void PrepareTheNextPiece(Kernel::WorldState& world, DialogPiece piece);
 
+// What DialogNextQuadOf says when the next piece is a tooltip's box, which its document draws: no quad of the batch.
+inline constexpr const char* NextQuadIsABox = "nextquad=box";
+
 // Call it after DialogAfterLine, which reads the world before it changes.
 DialogNextQuad DialogNextQuadOf(DialogScene& scene, const DialogState& state);
 

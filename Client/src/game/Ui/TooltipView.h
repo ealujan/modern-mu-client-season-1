@@ -8,7 +8,7 @@
 #include <vector>
 
 // The box of a tooltip or of a help (0x5af090) as a view (interface step 6, family 6): Tooltips::FillTheTooltip
-// measures and places it from the game's lines, and a season1 document or the ported drawing draws it.
+// measures and places it from the game's lines, and a season1 document draws it.
 namespace Client::Ui
 {
 // Which piece fills the box. The documents read the word: objeto, reparar, mascota, habilidad, orden, estado, conjunto,

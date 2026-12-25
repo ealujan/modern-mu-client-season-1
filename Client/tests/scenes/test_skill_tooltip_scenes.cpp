@@ -12,7 +12,6 @@
 #include "Player/ItemSetState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
-#include "Render/TextureSlot.h"
 #include "Scenes/GameScene.h"
 #include "Session/SessionContexts.h"
 #include "Tooltips/GameTooltips.h"
@@ -24,7 +23,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/LinesInPieces.h"
-#include "support/InventoryScenes.h"
+#include "support/KeptViews.h"
 #include "support/SkillTooltipScenes.h"
 #include "support/SkinDocuments.h"
 #include "support/TooltipDocuments.h"
@@ -63,66 +62,20 @@ std::filesystem::path DataOf(std::string_view name)
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "tooltips" / name;
 }
 
-constexpr std::string_view QuadsHeader =
-    "tooltips Task 4, Step 1: the quads of each state of support/SkillTooltipScenes.h at 1024 x 768 and 1920 x 1080,\n"
-    "as today's code draws them with 0x5af090 (no document), with the batch's hand-off after each. For the states of\n"
-    "the HUD (estado-*, asedio-*) they are only the vertices the tooltip adds to it, and the hand-off is the HUD's.";
-
-constexpr std::string_view AfterHeader =
-    "tooltips Task 4, Step 1: per skill, order, status and set state and size, what the piece left besides its quads\n"
-    "(support/TooltipScenes.h, AfterLine): the DC, the flags, the lines' next and halves, the access counts, the\n"
-    "rand(), the packets and each drawn text's bytes (hex) in draw order (the whole HUD's for estado-* and asedio-*).";
-
-std::vector<TooltipDrawn> Everywhere()
-{
-    std::vector<TooltipDrawn> drawn;
-    for (const TooltipState& state : Client::Tests::SkillTooltipStates())
-    {
-        SCOPED_TRACE(state.name);
-        for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
-            drawn.push_back(Client::Tests::DrawnSkillTooltip(state, screen));
-    }
-    return drawn;
-}
-
-TEST(SkillTooltipStatesTest, TheRecordedSkillTooltipsAreTodays)
-{
-    std::vector<RecordedCase> quads;
-    std::vector<std::string> after;
-    for (const TooltipDrawn& one : Everywhere())
-    {
-        quads.push_back(one.quads);
-        after.push_back(one.after);
-    }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("skills-quads.txt"), quads, QuadsHeader))
-        ADD_FAILURE() << differ;
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("skills-after.txt"), after, AfterHeader))
-        ADD_FAILURE() << differ;
-}
-
-// Lesson 13: two states draw something different unless one says it repeats the other.
+// Lesson 13: two recorded states drew something different unless one says it repeats the other.
 TEST(SkillTooltipStatesTest, NoTwoStatesAreTwins)
 {
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("skills-quads.txt"));
     const auto states = Client::Tests::SkillTooltipStates();
-    const std::vector<TooltipDrawn> drawn = Everywhere();
-    const std::size_t sizes = Client::Tests::TooltipScreens.size();
-    const auto looksAlike = [&drawn](std::size_t one, std::size_t other)
-    {
-        for (std::size_t size = 0; size < sizes; ++size)
-        {
-            if (drawn[one * sizes + size].quads.vertices != drawn[other * sizes + size].quads.vertices)
-                return false;
-        }
-        return true;
-    };
     for (std::size_t one = 0; one < states.size(); ++one)
     {
         // The two that draw no box draw the same nothing.
-        if (drawn[one * sizes].quads.vertices.empty())
+        if (Client::Tests::CaseOf(recorded, states[one].name, Client::Tests::TooltipScreens[0]).vertices.empty())
             continue;
         for (std::size_t other = one + 1; other < states.size(); ++other)
         {
-            EXPECT_EQ(looksAlike(one, other), states[other].sameAs == states[one].name)
+            EXPECT_EQ(Client::Tests::DrawnAlike(recorded, states[one].name, states[other].name),
+                      states[other].sameAs == states[one].name)
                 << states[one].name << " and " << states[other].name;
         }
     }
@@ -136,11 +89,12 @@ TEST(SkillTooltipStatesTest, TheStatesCoverTheKinds)
     for (const TooltipState& state : Client::Tests::SkillTooltipStates())
     {
         SCOPED_TRACE(state.name);
-        EXPECT_EQ(Client::Tests::DrawnSkillTooltip(state, {1024, 768}).quads.vertices.empty(),
-                  drawNothing.contains(state.name));
+        Client::Tests::KeptViews kept;
         Client::Tests::TooltipScene scene({1024, 768});
+        scene.context.tooltips = &kept.ports;
         state.prepare(scene);
         state.draw(scene);
+        EXPECT_EQ(kept.views.empty(), drawNothing.contains(state.name));
         if (drawNothing.contains(state.name))
             continue;
         const Client::Tooltips::TooltipLines& lines = scene.world.Hud().tooltip;
@@ -548,7 +502,7 @@ const TooltipState& StateNamed(std::string_view name)
     return *found;
 }
 
-// The batch's state at the last quad before the box of the HUD state `name`, and the lines the box left.
+// The batch's state where the box of the HUD state `name` is shown, and the lines the box left.
 struct BeforeTheBox
 {
     BatchHandOff in;
@@ -558,35 +512,21 @@ struct BeforeTheBox
 BeforeTheBox ReadBeforeTheBox(std::string_view name, Client::Core::PixelSize screen)
 {
     const TooltipState& state = StateNamed(name);
-    const auto run = [&](bool away, Client::Tests::TooltipScene& scene)
-    {
-        state.prepare(scene);
-        if (away)
-            scene.context.mouse = Client::Tests::AwayFromTheIcons;
-        const Ui::HudCanvasScope scope(scene.context, scene.canvas);
-        state.draw(scene);
-        return Client::Tests::VerticesOf(scene.sprites, [&scene](std::optional<Client::Render::TextureSlot> slot)
-                                         { return Client::Tests::InventoryTextureName(scene.store, slot); });
-    };
-    Client::Tests::TooltipScene over(screen);
-    Client::Tests::TooltipScene away(screen);
-    const auto with = run(false, over);
-    const auto without = run(true, away);
-    std::size_t before = 0;
-    while (before < without.size() && with[before] == without[before])
-        ++before;
-    BeforeTheBox result{.in = {}, .lines = over.world.Hud().tooltip};
-    EXPECT_EQ(with.size(), over.sprites.Vertices().size());
-    for (const Client::Render::DrawCommand& command : over.sprites.Commands())
-    {
-        if (before > command.firstVertex && before <= command.firstVertex + command.vertexCount)
-        {
-            result.in = BatchHandOff{.color = over.sprites.Vertices()[before - 1].color,
-                                     .blend = command.blend,
-                                     .alphaTest = command.alphaTest,
-                                     .texture = command.texture.has_value()};
-        }
-    }
+    Client::Tests::TooltipScene scene(screen);
+    state.prepare(scene);
+    BeforeTheBox result{};
+    int shown = 0;
+    const Ui::TooltipPorts ports{.show = [&](const Ui::TooltipView&, const Client::Render::CanvasTransform&)
+                                 {
+                                     result.in = Client::Tests::HandOffOf(scene.sprites);
+                                     ++shown;
+                                     return true;
+                                 }};
+    scene.context.tooltips = &ports;
+    const Ui::HudCanvasScope scope(scene.context, scene.canvas);
+    state.draw(scene);
+    EXPECT_EQ(shown, 1) << name;
+    result.lines = scene.world.Hud().tooltip;
     return result;
 }
 
@@ -841,15 +781,6 @@ TooltipDrawn DrawnWithTheDocuments(Client::Tests::TooltipHost& host, const Toolt
                                             });
 }
 
-const RecordedCase& RecordedOf(const std::vector<RecordedCase>& recorded, std::string_view name,
-                               Client::Core::PixelSize screen)
-{
-    const auto found = std::ranges::find_if(recorded, [&](const RecordedCase& one)
-                                            { return one.name == name && one.screen == screen; });
-    EXPECT_NE(found, recorded.end()) << name;
-    return *found;
-}
-
 TEST(SkillTooltipDocumentsTest, TheDocumentsDrawTheRecordedSkillTooltips)
 {
     const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("skills-quads.txt"));
@@ -861,8 +792,9 @@ TEST(SkillTooltipDocumentsTest, TheDocumentsDrawTheRecordedSkillTooltips)
         {
             SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
             const TooltipDrawn drawn = DrawnWithTheDocuments(host, state, screen);
-            EXPECT_TRUE(drawn.quads.vertices.empty()) << "the ported drawing drew the box";
-            Client::Tests::ExpectTheSameVertices(host.drawn, RecordedOf(recorded, state.name, screen).vertices);
+            EXPECT_TRUE(drawn.quads.vertices.empty()) << "a box outside the documents";
+            Client::Tests::ExpectTheSameVertices(host.drawn,
+                                                 Client::Tests::CaseOf(recorded, state.name, screen).vertices);
         }
         Client::Tests::ExpectNoWarning(host.documents.sink);
     }
@@ -882,7 +814,7 @@ TEST(SkillTooltipDocumentsTest, TheNextPortedPieceGetsTheSameState)
         for (const TooltipState& state : Client::Tests::SkillTooltipStates())
         {
             SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
-            const RecordedCase& quads = RecordedOf(recorded, state.name, screen);
+            const RecordedCase& quads = Client::Tests::CaseOf(recorded, state.name, screen);
             const TooltipDrawn drawn = DrawnWithTheDocuments(host, state, screen, !quads.vertices.empty());
             EXPECT_EQ(drawn.quads.handOff, quads.handOff);
             const std::string start = std::format("{} {}x{} ", state.name, screen.width, screen.height);
@@ -910,7 +842,7 @@ TEST(SkillTooltipDocumentsTest, TheStatusHelpStaysOnLeftTop)
     static_cast<void>(DrawnWithTheDocuments(host, StateNamed("estado-cc"), Screen));
     EXPECT_EQ(canvases, std::vector<Canvas>{Canvas::LeftTop});
     const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("skills-quads.txt"));
-    Client::Tests::ExpectTheSameVertices(host.drawn, RecordedOf(recorded, "estado-cc", Screen).vertices);
+    Client::Tests::ExpectTheSameVertices(host.drawn, Client::Tests::CaseOf(recorded, "estado-cc", Screen).vertices);
 }
 
 // Whether the GUI drew `text` since the point `from`.

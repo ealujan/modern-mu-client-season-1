@@ -84,13 +84,13 @@ inline std::vector<DrawnVertex> TooltipVertices(const Render::GuiDrawList& list,
 
 struct TooltipHost
 {
-    explicit TooltipHost(Core::PixelSize screen, std::span<const GameGui::TooltipDocument> open = AllTooltipDocuments,
-                         const Gui::ISkinFiles* files = nullptr, const std::string& skin = "season1")
+    explicit TooltipHost(Core::PixelSize screen, const Gui::ISkinFiles* files = nullptr,
+                         const std::string& skin = "season1")
         : documents(screen, TooltipLettersFor, files, skin)
     {
         if (documents.host == nullptr)
             return;
-        auto opened = GameGui::TooltipWindows::Open(*documents.host, open);
+        auto opened = GameGui::TooltipWindows::Open(*documents.host);
         if (!opened.HasValue())
         {
             ADD_FAILURE() << opened.Error();
@@ -103,8 +103,9 @@ struct TooltipHost
     // left for the next, as the scene's port flushes it: the list holds the last box.
     Ui::TooltipPorts ports{.show = [this](const Ui::TooltipView& view, const Render::CanvasTransform& canvas)
                            {
-                               if (windows == nullptr || !windows->Show(view, canvas))
+                               if (windows == nullptr)
                                    return false;
+                               windows->Show(view, canvas);
                                documents.list.ClearCommands();
                                windows->Draw(view.source, canvas, documents.list);
                                // Copied now: the document's next show releases these meshes.
@@ -152,7 +153,7 @@ inline std::vector<DrawnVertex> DrawnByTheDocuments(TooltipHost& host, const Too
                                                 scene.context.tooltips = &host.ports;
                                                 draw(scene);
                                             });
-    EXPECT_TRUE(drawn.quads.vertices.empty()) << "the ported drawing drew the box";
+    EXPECT_TRUE(drawn.quads.vertices.empty()) << "a box outside the documents";
     return host.drawn;
 }
 

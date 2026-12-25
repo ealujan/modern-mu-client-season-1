@@ -60,7 +60,6 @@
 #include <cstdint>
 #include <format>
 #include <memory>
-#include <span>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -510,11 +509,6 @@ std::optional<std::string> GameScene::Failure() const
 const std::optional<Terrain::TerrainPickingSegment>& GameScene::MouseRay() const
 {
     return m_frame->mouseRay;
-}
-
-Core::Expected<void, std::string> GameScene::OpenTheTooltips(std::span<const GameGui::TooltipDocument> documents)
-{
-    return Scenes::OpenTheTooltips(*m_frame, documents);
 }
 
 const Ui::TooltipPorts& GameScene::TooltipPort() const

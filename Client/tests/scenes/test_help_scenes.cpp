@@ -3,6 +3,7 @@
 #include "Ui/TooltipView.h"
 #include "Input/Key.h"
 #include "Items/HudItems.h"
+#include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Protocol/Messenger/Letters.h"
 #include "Render/CanvasTransform.h"
@@ -21,6 +22,7 @@
 #include "support/GuiScenes.h"
 #include "support/HelpScenes.h"
 #include "support/InventoryScenes.h"
+#include "support/KeptViews.h"
 #include "support/ItemTooltipScenes.h"
 #include "support/LinesInPieces.h"
 #include "support/TooltipDocuments.h"
@@ -67,19 +69,6 @@ std::filesystem::path DataOf(std::string_view name)
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "tooltips" / name;
 }
-
-constexpr std::string_view QuadsHeader =
-    "tooltips Task 7, Step 1: the quads of each state of support/HelpScenes.h at 1024 x 768 and 1920 x 1080 (the item\n"
-    "help also at 640, 800, 1280 and 2560 wide), as the stage \"overlays\" drew F1's helps and the item help and\n"
-    "DrawTheLetterPortrait the portrait with its icon and help, with 0x5af090 (no document), with the batch's "
-    "hand-off\n"
-    "after each.";
-
-constexpr std::string_view AfterHeader =
-    "tooltips Task 7, Step 1: per help state and size, what the piece left besides its quads\n"
-    "(support/TooltipScenes.h, AfterLine, with each drawn text's bytes in hex in draw order), then the item help's "
-    "item\n"
-    "and table (its item and the FNV-1a of its rows) and the set's label byte (support/HelpScenes.h, HelpTableOf).";
 
 constexpr std::string_view PressesHeader =
     "tooltips Task 7, Step 3: each frame of the presses that show and hide the helps (test_help_scenes.cpp) at\n"
@@ -131,56 +120,17 @@ std::string WithoutTexts(const std::string& line)
     return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
 }
 
-TooltipDrawn Drawn(const HelpCase& one)
-{
-    std::string table;
-    TooltipDrawn drawn = Client::Tests::DrawnTooltip(one.state, one.screen,
-                                                     [&](Client::Tests::TooltipScene& scene)
-                                                     {
-                                                         one.state.draw(scene);
-                                                         table = Client::Tests::HelpTableOf(scene.world);
-                                                     });
-    drawn.after += " " + table;
-    return drawn;
-}
-
-TEST(HelpStatesTest, TheRecordedHelpsAreTodays)
-{
-    std::vector<RecordedCase> quads;
-    std::vector<std::string> after;
-    for (const HelpCase& one : Cases())
-    {
-        SCOPED_TRACE(one.state.name);
-        const TooltipDrawn drawn = Drawn(one);
-        quads.push_back(drawn.quads);
-        after.push_back(drawn.after);
-    }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("helps-quads.txt"), quads, QuadsHeader))
-        ADD_FAILURE() << differ;
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("helps-after.txt"), after, AfterHeader))
-        ADD_FAILURE() << differ;
-}
-
-// Lesson 13: two states draw something different, unless one says it repeats the other (then it draws the same).
+// Lesson 13: two recorded states drew something different, unless one says it repeats the other (then the same).
 TEST(HelpStatesTest, NoTwoStatesAreTwins)
 {
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("helps-quads.txt"));
     const auto states = Client::Tests::HelpStates();
-    std::vector<std::vector<Client::Tests::DrawnVertex>> drawn;
-    for (const TooltipState& state : states)
-    {
-        SCOPED_TRACE(state.name);
-        for (const PixelSize screen : Client::Tests::TooltipScreens)
-            drawn.push_back(Drawn({state, screen}).quads.vertices);
-    }
-    const std::size_t sizes = Client::Tests::TooltipScreens.size();
     for (std::size_t one = 0; one < states.size(); ++one)
     {
         for (std::size_t other = one + 1; other < states.size(); ++other)
         {
-            bool alike = true;
-            for (std::size_t size = 0; size < sizes; ++size)
-                alike = alike && drawn[one * sizes + size] == drawn[other * sizes + size];
-            EXPECT_EQ(alike, states[other].sameAs == states[one].name)
+            EXPECT_EQ(Client::Tests::DrawnAlike(recorded, states[one].name, states[other].name),
+                      states[other].sameAs == states[one].name)
                 << states[one].name << " and " << states[other].name;
         }
     }
@@ -194,10 +144,12 @@ TEST(HelpStatesTest, TheStatesCoverTheHelps)
     for (const TooltipState& state : Client::Tests::HelpStates())
     {
         SCOPED_TRACE(state.name);
+        Client::Tests::KeptViews kept;
         Client::Tests::TooltipScene scene({1024, 768});
+        scene.context.tooltips = &kept.ports;
         state.prepare(scene);
         state.draw(scene);
-        EXPECT_EQ(scene.sprites.Vertices().empty(), state.name == "ayuda-alas-sin-ayuda");
+        EXPECT_EQ(kept.views.empty(), state.name == "ayuda-alas-sin-ayuda");
         modes.insert(scene.world.Panels().overlayMode);
         if (scene.world.Panels().overlayMode != Ui::ItemHelpMode)
             continue;
@@ -474,7 +426,7 @@ TEST(HelpDocumentTest, TheDocumentDrawsTheRecordedHelps)
         {
             const DocumentDrawn drawn = DrawnByTheDocument(host, one);
             for (const std::string& texture : drawn.sprites)
-                EXPECT_FALSE(texture.empty() || texture.starts_with("text ")) << "the ported drawing drew the box";
+                EXPECT_FALSE(texture.empty() || texture.starts_with("text ")) << "a box outside the documents";
             Client::Tests::ExpectTheSameVertices(drawn.vertices, recorded.vertices);
         });
 }

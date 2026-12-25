@@ -3,7 +3,11 @@
 #include "support/GuiParity.h"
 
 #include <cstddef>
+#include <filesystem>
 #include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace Client::Tests
 {
