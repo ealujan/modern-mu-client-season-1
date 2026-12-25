@@ -72,8 +72,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <fstream>
-#include <ios>
 #include <map>
 #include <optional>
 #include <string>
@@ -102,21 +100,6 @@ constexpr std::size_t BoxAndQuestionPlays = 280;
 std::filesystem::path DialogData(std::string_view name)
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "dialogs" / name;
-}
-
-// The lines of after.txt by "name pieces WxH".
-std::vector<std::string> RecordedAfterLines()
-{
-    std::ifstream file(DialogData("after.txt"), std::ios::binary);
-    std::vector<std::string> lines;
-    for (std::string line; std::getline(file, line);)
-    {
-        if (!line.empty() && line.back() == '\r')
-            line.pop_back();
-        if (!line.empty() && line.front() != '#')
-            lines.push_back(std::move(line));
-    }
-    return lines;
 }
 
 std::string RecordedAfterLine(const std::vector<std::string>& lines, const std::string& start)
@@ -181,7 +164,7 @@ protected:
 // what follows it in the frame reads them.
 TEST_F(DialogViewsTest, TheFillLeavesWhatTheDrawLeft)
 {
-    const std::vector<std::string> after = RecordedAfterLines();
+    const std::vector<std::string> after = Client::Tests::RecordedAfterLines(DialogData("after.txt"));
     std::size_t played = 0;
     std::vector<const DialogState*> states = NoticeStates();
     const std::vector<const DialogState*> boxes = Client::Tests::BoxAndQuestionStates(m_data);
@@ -2890,7 +2873,7 @@ void ExpectTheTexts(const std::vector<std::string>& recorded, const std::vector<
 // Lesson 16: the bytes of every text the ported drawing wrote (after.txt, in draw order) are the view's.
 TEST_F(DialogViewsTest, TheViewsHoldTheRecordedTexts)
 {
-    const std::vector<std::string> after = RecordedAfterLines();
+    const std::vector<std::string> after = Client::Tests::RecordedAfterLines(DialogData("after.txt"));
     std::size_t played = 0;
     for (const DialogState& state : Client::Tests::DialogStates())
     {

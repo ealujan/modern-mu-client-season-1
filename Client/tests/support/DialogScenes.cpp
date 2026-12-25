@@ -44,6 +44,7 @@
 #include "support/ItemSetFiles.h"
 
 #include <bit>
+#include <filesystem>
 #include <functional>
 #include <utility>
 #include <cstdint>
@@ -164,6 +165,13 @@ void RunTheCursorStage(DialogScene& scene)
 }
 } // namespace
 
+std::vector<std::string> RecordedAfterLines(const std::filesystem::path& path)
+{
+    std::vector<std::string> lines = ReadLines(path);
+    std::erase_if(lines, [](const std::string& line) { return line.empty(); });
+    return lines;
+}
+
 void DialogScene::Open(const DialogState& state)
 {
     // The batch a real frame hands each piece (lesson 17): the dialogs get what the window list leaves (white, opaque)
@@ -195,7 +203,10 @@ void DialogScene::Open(const DialogState& state)
     // One set of documents draws many scenes' dialogs, each on its own world, where the openings count from 0: two
     // dialogs must not pass for one, or the second would be lit on the boxes the first was left with.
     static std::uint32_t scenesOpened = 0;
-    world.Dialogs().openings += ++scenesOpened * 0x10000U;
+    const std::uint32_t apart = ++scenesOpened * 0x10000U;
+    world.Dialogs().openings += apart;
+    world.Panels().delegated.panelDialog.openings += apart;
+    world.Panels().moveOpenings += apart;
     mouse = setup.mouse;
     arrowHeld = setup.arrowHeld;
     tick = setup.tick;
