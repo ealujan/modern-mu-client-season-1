@@ -26,6 +26,7 @@
 #include "scenes/test_game_t16_support.h"
 #include "support/CodedLetters.h"
 #include "support/DocumentBar.h"
+#include "support/EventMaps.h"
 #include "support/FakeSocket.h"
 #include "support/GuiParity.h"
 
@@ -129,11 +130,17 @@ void GuiScene::SetUp()
     SceneTest::SetUp();
     if (HasFatalFailure())
         return;
+    if (const std::optional<EntryMap> entry = StartsIn())
+    {
+        Teleport(entry->map, entry->x, entry->y, entry->gate);
+        ASSERT_FALSE(m_pollFailure.has_value()) << *m_pollFailure;
+    }
     ASSERT_NO_FATAL_FAILURE(EnterTheGame());
     for (int step = 0; step < SettlingSteps; ++step)
         Step();
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    HideTheSiegePanel();
+    if (HidesTheSiegePanel())
+        HideTheSiegePanel();
     TheWorld();
     static_cast<void>(Sent());
     m_texts = m_target.Texts().size();
