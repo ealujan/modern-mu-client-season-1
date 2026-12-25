@@ -1,7 +1,11 @@
 #include "support/CursorScenes.h"
 
+#include "Audio/SoundId.h"
 #include "Core/PixelSize.h"
+#include "Crt/CrtRandom.h"
+#include "Hud/GameHud.h"
 #include "Hud/MapBanner.h"
+#include "Hud/ModuleStates.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Kernel/WorldState.h"
@@ -11,19 +15,26 @@
 #include "Network/Packet.h"
 #include "Ui/Widget.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Frame/SceneCanvas.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Scenes/GameScene.h"
+#include "Session/SessionContexts.h"
+#include "Ui/CursorDrawing.h"
+#include "Ui/CursorView.h"
+#include "Ui/GameCursor.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "support/Bytes.h"
 #include "support/FrontEndScenes.h"
 #include "support/FrontEndScripts.h"
 #include "support/GuiParity.h"
+#include "support/GameHudContexts.h"
 #include "support/GuiScenes.h"
 #include "support/RecordingFrameTarget.h"
+#include "support/RecordingTextDrawer.h"
 #include "support/TemporaryFolder.h"
 #include "support/ViewportPackets.h"
 
@@ -310,6 +321,32 @@ public:
     void Advance(std::chrono::milliseconds time)
     {
         m_clock.Advance(time);
+    }
+
+    // The view and, over a batch left additive and grey, what ShowTheGameCursor leaves: the HUD's context as the
+    // frame just drawn built it.
+    void ShowTheCursorOfTheLastFrame(DrawnFrame& drawn)
+    {
+        Render::SpriteBatch sprites;
+        sprites.Begin(Screen());
+        sprites.SetBlend(Render::BlendMode::Additive);
+        sprites.SetColor(Render::Color{0.5f, 0.5f, 0.5f, 0.5f});
+        Crt::CrtRandom random;
+        std::optional<Audio::SoundId> sound;
+        RecordingTextDrawer text(sprites);
+        Ui::GameHudContext context = HudContextOf(*m_world, random, sound, sprites, text);
+        context.mouse = Ui::MouseInReferenceUnits(m_input, Screen());
+        context.leftDown = m_input.MouseMessages().leftDown;
+        context.controlDown = m_input.IsDown(Input::Key::Ctrl);
+        context.worldClock =
+            static_cast<float>(std::chrono::duration<double, std::milli>(m_target.frames.back().clock).count());
+        const Ui::CursorPorts ports{.show = [&drawn](const Ui::CursorView& view) { drawn.view = view; }};
+        Hud::ModuleStates states = Session::HudModuleStatesOf(*m_world);
+        states.cursor = &ports;
+        const auto shown = Hud::ShowTheGameCursor(context, states);
+        EXPECT_TRUE(shown.HasValue()) << shown.Error();
+        EXPECT_TRUE(sprites.Vertices().empty()) << "with a port, nothing is drawn";
+        drawn.shown = HandOffOf(sprites);
     }
 
     // A draw with no step's checks: a frame whose scene fails.
@@ -766,6 +803,7 @@ DrawnFrame DrawnFrontEndState(const CursorState& state, Core::PixelSize screen)
     DrawnFrame drawn;
     drawn.after = scene.FrameLine(state.name);
     drawn.pieces.push_back(FrontEndCursorOf(scene, std::format("{}/cursor-1", state.name)));
+    drawn.view = Ui::FrontEndCursorOf(scene.TheInput(), screen);
     return drawn;
 }
 
@@ -948,8 +986,29 @@ DrawnFrame DrawnCursorState(const CursorState& state, Core::PixelSize screen)
     drawn.pieces = scene.Pieces(state.name);
     for (std::size_t index = 0; index < drawn.pieces.size(); ++index)
         drawn.pieces[index].drawn.name = std::format("{}/cursor-{}", state.name, index + 1);
+    scene.ShowTheCursorOfTheLastFrame(drawn);
     scene.Stop();
     return drawn;
+}
+
+std::vector<DrawnVertex> VerticesOfTheView(const Ui::CursorView& view, Core::PixelSize screen)
+{
+    RecordingFrameTarget target(screen);
+    Render::Frame::SceneCanvas& canvas = target.BeginFrame(Core::Duration{});
+    canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+    canvas.sprites.SetColor(Render::Color{});
+    Ui::DrawCursorView(view, canvas.sprites);
+    canvas.flushSprites();
+    target.Present();
+    std::vector<DrawnVertex> vertices;
+    for (const FrameEvent& event : target.frames.back().events)
+    {
+        if (event.kind != FrameEvent::Kind::Quad || !event.texture)
+            continue;
+        const std::vector<DrawnVertex> quad = VerticesOfTheQuad(event, std::format("slot {:x}", event.texture->value));
+        vertices.insert(vertices.end(), quad.begin(), quad.end());
+    }
+    return vertices;
 }
 
 DrawnFrame DrawnBannerState(const CursorState& state, Core::PixelSize screen)

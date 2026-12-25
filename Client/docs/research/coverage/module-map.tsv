@@ -780,6 +780,9 @@ game/Events/EventDrawing.cpp	606	game/Events	game/Events	high	Devil Square/Blood
 game/Events/EventDrawing.h	40	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventsState.h	35	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle event state held by the session
 game/Events/EventMapObject.h	36	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
+game/Ui/CursorDrawing.cpp	73	game/Ui	game/Ui	high	the ported drawing of the cursor view, until season1's document replaces it (over the world Task 6)
+game/Ui/CursorDrawing.h	19	game/Ui	game/Ui	high	the ported drawing of the cursor view, until season1's document replaces it (over the world Task 6)
+game/Ui/CursorView.h	58	game/Ui	game/Ui	high	the game cursor as plain data and the port to its document (over the world Task 6)
 game/Ui/DialogRows.cpp	52	game/Ui	game/Ui	high	the dialogs family: a text of 0x62db60 as a row of the view
 game/Ui/DialogRows.h	31	game/Ui	game/Ui	high	the dialogs family: a text of 0x62db60 as a row of the view
 game/Ui/DialogView.h	245	game/Ui	game/Ui	high	the dialog model that the game fills and season1 documents show
@@ -897,6 +900,7 @@ game/Assets/ModelTable.cpp	91	game/Assets	game/Assets	high	one record per model 
 game/Assets/ModelTable.h	68	game/Assets	game/Assets	high	one record per model slot and the table GameModels, WorldModels and the selection share (AR4.1)
 game/Hud/GameMoveWindow.cpp	363	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
 game/Hud/GameMoveWindow.h	53	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
+game/Hud/MapBannerView.h	29	game/Hud	game/Hud	high	the map name banner as plain data and the port to its document (over the world Task 6)
 game/Hud/MoveWindowView.h	52	game/Hud	game/Hud	high	the dialogs family: the /move window as a view
 game/Movement/GameMovement.cpp	907	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/GameMovement.h	114	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)

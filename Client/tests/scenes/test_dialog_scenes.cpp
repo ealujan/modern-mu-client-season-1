@@ -111,7 +111,7 @@ constexpr std::string_view HandOffHeader =
     "  open;\n"
     "- the dialog's item (0x6376dc): \"in\" is what the cursor (0x6376d7), the stage right before, leaves: the "
     "harness\n"
-    "  runs Hud::DrawTheGameCursor and drops its quad; a real frame shows it at the item pass's flushSprites (the "
+    "  runs Hud::ShowTheGameCursor and drops its quad; a real frame shows it at the item pass's flushSprites (the "
     "pass\n"
     "  starts with it). \"out\" is read at the flushModels that ends the pass, inside the item's own draw. A kind "
     "that\n"
