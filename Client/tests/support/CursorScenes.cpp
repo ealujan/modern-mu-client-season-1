@@ -73,8 +73,8 @@ constexpr std::uint8_t NpcType = 253;
 // A screen point for each of the two screens, found by sweeping the mouse over the scene and reading the targets.
 struct Spot
 {
-    glm::vec2 wide{};
-    glm::vec2 small{};
+    glm::vec2 full{};
+    glm::vec2 xga{};
 };
 
 constexpr Spot Ground{{800.0f, 450.0f}, {400.0f, 300.0f}};
@@ -244,7 +244,7 @@ public:
     // The mouse there for a frame: the pick reads the position of the frame before.
     void Point(const Spot& spot)
     {
-        Point(Screen().width == 1920 ? spot.wide : spot.small);
+        Point(Screen().width == 1920 ? spot.full : spot.xga);
         Frames(1);
     }
     void PointOn(glm::vec2 reference, Render::Canvas canvas)
