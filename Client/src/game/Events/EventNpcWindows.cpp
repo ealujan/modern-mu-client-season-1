@@ -2,13 +2,11 @@
 
 #include "Tables/ItemCode.h"
 #include "Core/Expected.h"
-#include "Math/X87.h"
 #include "Protocol/Events/Events.h"
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Events/EventChipWindow.h"
-#include "Events/EventWindowDrawing.h"
 #include "Events/EventWindowFill.h"
 #include "Events/EventWindowPlaces.h"
 #include "Events/EventWindowView.h"
@@ -26,6 +24,11 @@
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
 #include "Ui/GameUiState.h"
+#include "Ui/WindowZones.h"
+#include "Ui/Widget.h"
+#include "Kernel/WindowLayouts.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Protocol/Session/Logout.h"
 #include "Events/EventsTexts.h"
 
@@ -48,10 +51,6 @@ namespace Codes = Tables::ItemCodes;
 using Result = Core::Expected<void, std::string>;
 namespace Npc = EventNpcPlaces;
 
-// 0x5e598c and 0x5e6082: the step checks x between 285 (0x6ba458) and 425 (0x6ba634), without the corner.
-constexpr double StepLeft = 285.0;
-constexpr double StepRight = 425.0;
-
 // 0x5e5ab2, 0x5e5ae5 and 0x5e5b1d: too high, too low and no invitation; 0x5e6138: no cloak.
 constexpr std::size_t TooHighText = Texts::UnderestimatingYourselfText;
 constexpr std::size_t TooLowText = Texts::WantToDieSlowlyText;
@@ -68,7 +67,6 @@ constexpr std::int32_t BridgePlaceBias = 0xc;
 constexpr std::int32_t LastBridge = 7;
 constexpr std::int32_t LastBridgeSecondCloak = 6;
 
-using Math::F32;
 using Npc::LevelRange;
 
 bool SecondClass(std::uint8_t characterClass)
@@ -93,11 +91,36 @@ Result MessageBoxOf(const Ui::GameUiContext& context, std::size_t index, std::st
     return {};
 }
 
-bool InRow(const Ui::GameUiContext& context, double top, float height)
+bool InRow(const Ui::GameUiContext& context, const Ui::Rect& row)
 {
-    const auto x = static_cast<double>(static_cast<float>(context.mouseX));
-    const auto y = static_cast<double>(context.mouseY);
-    return StepLeft <= x && x < StepRight && top <= y && y < top + static_cast<double>(height);
+    return row.x <= context.mouseX && context.mouseX < row.x + row.width && row.y <= context.mouseY &&
+           context.mouseY < row.y + row.height;
+}
+
+void WriteTheCorner(const Ui::GameUiContext& context, const Kernel::LayoutBox& window)
+{
+    context.world.GameUi().npcWindowX = window.left;
+    context.world.GameUi().npcWindowY = window.top;
+}
+
+// The document shows the view at its point of the frame; from then on its zones answer and its window gives the corner.
+// The batch is left as the ported window left it: white and opaque.
+void ShowTheNpcWindow(Ui::GameHudContext& context, const EventsState& events, EventWindowLayer layer,
+                      const EventNpcView& view, Kernel::LayoutBox& window)
+{
+    if (ShowTheViews(events.windowPorts, layer, {.npc = &view}))
+    {
+        const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(layer)];
+        zones.Drawn();
+        const Ui::Rect box =
+            Ui::ZoneOr(zones, "ventana", -1,
+                       Ui::Rect{.x = window.left, .y = window.top, .width = window.width, .height = window.height});
+        window = {.left = box.x, .top = box.y, .width = box.width, .height = box.height};
+        context.world.GameUi().npcWindowX = window.left;
+        context.world.GameUi().npcWindowY = window.top;
+    }
+    context.sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f});
+    context.sprites.SetBlend(Render::BlendMode::Opaque);
 }
 
 // 0x5e5978..0x5e5f2c.
@@ -106,12 +129,12 @@ Result StepTheDevilSquareWindow(const Ui::GameUiContext& context, const EventsSt
     if (!context.world.Mouse().pendingClick)
         return {};
     std::optional<std::size_t> chosen;
-    double top = static_cast<double>(F32(Npc::SquareTop));
+    // 0x5e598c and 0x5e6082: the original's x goes from 285 to 425 without the corner.
+    const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(EventWindowLayer::DevilSquare)];
     for (std::size_t square = 0; square < Npc::SquareCount && !chosen; ++square)
     {
-        if (InRow(context, top, Npc::SquareHeight))
+        if (InRow(context, EventRowBox(zones, EventWindowLayer::DevilSquare, square)))
             chosen = square;
-        top += Npc::SquareStep;
     }
     if (!chosen)
         return {};
@@ -143,12 +166,12 @@ Result StepTheDevilSquareWindow(const Ui::GameUiContext& context, const EventsSt
 }
 
 // 0x5e5f2e..0x5e650d.
-Result StepTheBloodCastleWindow(const Ui::GameUiContext& context)
+Result StepTheBloodCastleWindow(const Ui::GameUiContext& context, const EventsState& events)
 {
     if (!context.world.Mouse().pendingClick)
         return {};
     std::optional<std::int32_t> chosen;
-    float top = F32(Npc::BridgeTop);
+    const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(EventWindowLayer::BloodCastle)];
     for (std::size_t bridge = 0; bridge < Npc::BridgeCount; ++bridge)
     {
         // 0x5e5f61..0x5e6080: each bridge opens and closes the own record for its level before checking the mouse.
@@ -163,12 +186,11 @@ Result StepTheBloodCastleWindow(const Ui::GameUiContext& context)
             if (level > levels[1] || level < levels[0])
                 open = false;
         }
-        if (open && InRow(context, static_cast<double>(top), Npc::BridgeHeight))
+        if (open && InRow(context, EventRowBox(zones, EventWindowLayer::BloodCastle, bridge)))
         {
             chosen = static_cast<std::int32_t>(bridge) + 1;
             break;
         }
-        top = F32(static_cast<double>(top) + Npc::BridgeStep);
     }
     if (!chosen)
         return {};
@@ -224,37 +246,36 @@ std::int32_t FindInventoryItem(const Kernel::OwnInventory& inventory, Tables::It
 Result DrawTheEventNpcWindow(Ui::GameHudContext& context, EventsState& events, Ui::PanelRegistry& panels)
 {
     EventNpcView view;
+    Kernel::NpcWindowLayouts& layouts = context.world.GameUi().npcLayouts;
     if (panels.IsOpen(Ui::EventNpcPanel))
     {
         if (auto filled = FillTheDevilSquare(context, events, view); !filled.HasValue())
             return filled;
-        if (!ShowTheViews(events.windowPorts, EventWindowLayer::DevilSquare, {.npc = &view}))
-            DrawTheDevilSquare(context, view);
+        ShowTheNpcWindow(context, events, EventWindowLayer::DevilSquare, view, layouts.devilSquare.window);
         return {};
     }
     if (!panels.IsOpen(Ui::SecondEventNpcPanel))
         return {};
-    if (auto filled = FillTheBloodCastle(context, view); !filled.HasValue())
+    if (auto filled = FillTheBloodCastle(context, events, view); !filled.HasValue())
         return filled;
-    if (!ShowTheViews(events.windowPorts, EventWindowLayer::BloodCastle, {.npc = &view}))
-        DrawTheBloodCastle(context, view);
+    ShowTheNpcWindow(context, events, EventWindowLayer::BloodCastle, view, layouts.bloodCastle.window);
     return {};
 }
 
 Result StepTheEventNpcWindow(const Ui::GameUiContext& context, const EventsState& events, Ui::PanelRegistry& panels)
 {
+    const Kernel::NpcWindowLayouts& layouts = context.world.GameUi().npcLayouts;
     if (panels.IsOpen(Ui::EventNpcPanel))
     {
-        context.world.GameUi().npcWindowX = Npc::WindowLeft;
-        context.world.GameUi().npcWindowY = Npc::WindowTop;
+        WriteTheCorner(context, layouts.devilSquare.window);
         return StepTheDevilSquareWindow(context, events, panels);
     }
     if (!panels.IsOpen(Ui::SecondEventNpcPanel))
         return {};
-    context.world.GameUi().npcWindowX = Npc::WindowLeft;
-    context.world.GameUi().npcWindowY = Npc::WindowTop;
-    return StepTheBloodCastleWindow(context);
+    WriteTheCorner(context, layouts.bloodCastle.window);
+    return StepTheBloodCastleWindow(context, events);
 }
+
 EventNpcPanels::EventNpcPanels(EventsState& events, const Tables::TablesState& tables,
                                std::function<void(Protocol::Outgoing)> send)
     : m_events(events), m_tables(tables), m_send(std::move(send))
@@ -263,6 +284,10 @@ EventNpcPanels::EventNpcPanels(EventsState& events, const Tables::TablesState& t
 
 Core::Expected<bool, std::string> EventNpcPanels::Closing(Ui::PanelId id, bool /*aux*/)
 {
+    // Opened again, the window keeps the original's rectangles until its first draw.
+    const EventWindowLayer layer =
+        id == Ui::EventNpcPanel ? EventWindowLayer::DevilSquare : EventWindowLayer::BloodCastle;
+    m_events.windowZones[static_cast<std::size_t>(layer)].Opened();
     if (!m_send)
         return Core::Unexpected(
             std::format("0x657ab0({:#x}): cerrar el NPC de evento manda el C1 03 31 sin el cable", id));

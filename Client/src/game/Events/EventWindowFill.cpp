@@ -30,6 +30,9 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/WindowZones.h"
+#include "Ui/Widget.h"
+#include "Kernel/WindowLayouts.h"
 #include "Core/Expected.h"
 #include "Events/EventWindowView.h"
 
@@ -134,9 +137,11 @@ bool MouseInArea(const Ui::GameHudContext& context, float left, float top, float
 }
 
 // A row's button under the mouse, without an item on the cursor (0x7879fbc).
-bool RowHovered(const Ui::GameHudContext& context, float left, float top, float height)
+bool RowHovered(const Ui::GameHudContext& context, const Ui::Rect& row)
 {
-    return MouseInArea(context, left, top, Npc::ButtonWidth, height) && context.world.Cursor().count == 0;
+    return MouseInArea(context, static_cast<float>(row.x), static_cast<float>(row.y), static_cast<float>(row.width),
+                       static_cast<float>(row.height)) &&
+           context.world.Cursor().count == 0;
 }
 
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
@@ -219,10 +224,11 @@ Result FillTheNpcTitle(Ui::GameHudContext& context, std::size_t index, std::stri
     return {};
 }
 
-void WriteTheNpcCorner(Ui::GameHudContext& context)
+// 0x78aba28 and 0x78aba2c, from where the window's layout stands it.
+void WriteTheNpcCorner(Ui::GameHudContext& context, const Kernel::LayoutBox& window)
 {
-    context.world.GameUi().npcWindowX = Npc::WindowLeft;
-    context.world.GameUi().npcWindowY = Npc::WindowTop;
+    context.world.GameUi().npcWindowX = window.left;
+    context.world.GameUi().npcWindowY = window.top;
 }
 
 void AddTheStory(Ui::GameHudContext& context, EventNpcView& view, std::string_view bytes)
@@ -495,18 +501,32 @@ std::string_view TypeOf(std::int32_t window)
 }
 } // namespace
 
+Ui::Rect EventRowBox(const Ui::OpenWindowZones& zones, EventWindowLayer layer, std::size_t row)
+{
+    const bool square = layer == EventWindowLayer::DevilSquare;
+    const double first = square ? Npc::SquareTop : Npc::BridgeTop;
+    const double step = square ? Npc::SquareStep : Npc::BridgeStep;
+    const float height = square ? Npc::SquareHeight : Npc::BridgeHeight;
+    const Ui::Rect original{
+        .x = Npc::WindowLeft + static_cast<int>(Npc::ButtonLeft),
+        .y = Npc::WindowTop + static_cast<int>(first + step * static_cast<double>(row)),
+        .width = static_cast<int>(Npc::ButtonWidth),
+        .height = static_cast<int>(height),
+    };
+    return Ui::ZoneOr(zones, square ? "cuadro" : "puente", static_cast<int>(row), original);
+}
+
 // 0x5f5916..0x5f5de6.
 Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, EventNpcView& view)
 {
     view = {};
-    WriteTheNpcCorner(context);
+    WriteTheNpcCorner(context, context.world.GameUi().npcLayouts.devilSquare.window);
     context.hud.textColors = DevilSquareColors;
-    const float left = F32(static_cast<double>(Npc::WindowLeft) + Npc::ButtonLeft);
     Drawing::SelectFont(context, FontKind::Bold);
-    float top = F32(static_cast<double>(Npc::WindowTop) + Npc::SquareTop);
+    const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(EventWindowLayer::DevilSquare)];
     for (std::size_t square = 0; square < Npc::SquareCount; ++square)
     {
-        const bool hovered = RowHovered(context, left, top, Npc::SquareHeight);
+        const bool hovered = RowHovered(context, EventRowBox(zones, EventWindowLayer::DevilSquare, square));
         // 0x5f5a3f..0x5f5b2a: the table's levels and, with the own record open, those of class 3 or 4.
         LevelRange levels = SquareLevels[square];
         {
@@ -520,7 +540,6 @@ Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, Even
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         AddTheRow(context, view, hovered ? "encima" : "normal", text.Value(), Npc::SquareBox);
-        top = F32(static_cast<double>(top) + Npc::SquareStep);
     }
     if (auto title = FillTheNpcTitle(context, DevilSquareTitle, "0x5f5d52", view); !title.HasValue())
         return title;
@@ -536,14 +555,13 @@ Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, Even
 }
 
 // 0x5f5e01..0x5f653f.
-Result FillTheBloodCastle(Ui::GameHudContext& context, EventNpcView& view)
+Result FillTheBloodCastle(Ui::GameHudContext& context, const EventsState& events, EventNpcView& view)
 {
     view = {};
-    WriteTheNpcCorner(context);
+    WriteTheNpcCorner(context, context.world.GameUi().npcLayouts.bloodCastle.window);
     context.hud.textColors = BloodCastleColors;
-    const float left = F32(static_cast<double>(Npc::WindowLeft) + Npc::ButtonLeft);
-    float top = F32(static_cast<double>(Npc::WindowTop) + Npc::BridgeTop);
     Drawing::SelectFont(context, FontKind::Bold);
+    const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(EventWindowLayer::BloodCastle)];
     for (std::size_t bridge = 0; bridge < Npc::BridgeCount; ++bridge)
     {
         // 0x5f5e68..0x5f5e98: the table by the hero's class (+0x1d4), and the own record's level (+0xe).
@@ -557,15 +575,13 @@ Result FillTheBloodCastle(Ui::GameHudContext& context, EventNpcView& view)
             if (level > levels[1] || level < levels[0])
                 open = false;
         }
-        const std::string_view kind = !open                                               ? "cerrada"
-                                      : RowHovered(context, left, top, Npc::BridgeHeight) ? "encima"
-                                                                                          : "normal";
+        const Ui::Rect row = EventRowBox(zones, EventWindowLayer::BloodCastle, bridge);
+        const std::string_view kind = !open ? "cerrada" : RowHovered(context, row) ? "encima" : "normal";
         auto text =
             ButtonText(context, BridgeText, OpenBridgeText, static_cast<std::int32_t>(bridge) + 1, levels, "0x5f63e5");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         AddTheRow(context, view, kind, text.Value(), Npc::TitleBox);
-        top = F32(static_cast<double>(top) + Npc::BridgeStep);
     }
     if (auto title = FillTheNpcTitle(context, BloodCastleTitle, "0x5f649d", view); !title.HasValue())
         return title;

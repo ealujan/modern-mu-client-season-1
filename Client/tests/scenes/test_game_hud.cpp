@@ -2350,12 +2350,13 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // Without the character window's 8 quads and 17 texts (478 and 118 before): its document draws it (character Task
     // 7). The rand() of its checks is the same. Without the pet window's 12 quads and 5 texts (470 and 101 before):
     // its documents draw them (character Task 8). Without the quest window's 5 quads and 2 texts (458 and 96 before):
-    // its document draws it (character Task 9).
-    EXPECT_EQ(QuadsOf(sprites).size(), 453u);
-    EXPECT_EQ(text.texts.size(), 94u);
+    // its document draws it (character Task 9). Without the Devil Square window's 8 quads and 13 texts (453 and 94
+    // before): its document draws it (events Task 4). The rand() of its checks is the same.
+    EXPECT_EQ(QuadsOf(sprites).size(), 445u);
+    EXPECT_EQ(text.texts.size(), 81u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
     EXPECT_EQ(random.State(), 0xaa1ad89cu);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0x44da2179d1939338ull);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0xf3f5ecaa6fa9dc5cull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.

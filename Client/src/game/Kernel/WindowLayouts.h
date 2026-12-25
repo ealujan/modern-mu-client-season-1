@@ -131,6 +131,24 @@ struct ChatLogLayout
     friend bool operator==(const ChatLogLayout&, const ChatLogLayout&) = default;
 };
 
+// An event NPC's window (0x5f58f0): `window` in screen units, the corner its draw and its step write to 0x78aba28 and
+// the UI's box. Its document gives it (zone `ventana`); the rows it clicks are the zones themselves.
+struct EventNpcLayout
+{
+    LayoutBox window{260, 0, 190, 433};
+
+    friend bool operator==(const EventNpcLayout&, const EventNpcLayout&) = default;
+};
+
+// The windows that stand at the right-hand NPC corner (0x78aba28 and 0x78aba2c), each with its own places.
+struct NpcWindowLayouts
+{
+    EventNpcLayout devilSquare;
+    EventNpcLayout bloodCastle;
+
+    friend bool operator==(const NpcWindowLayouts&, const NpcWindowLayouts&) = default;
+};
+
 // The character window (0x5ee2e0, its step 0x5e4510): `window` in screen units (the corner its draw writes, and the
 // UI's box), the rest from its corner.
 struct CharacterLayout

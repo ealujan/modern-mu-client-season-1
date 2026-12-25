@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "support/RecordingTextDrawer.h"
 #include "Ui/GameText.h"
@@ -214,9 +215,10 @@ protected:
             return TextsOf(view);
         }
         EventNpcView view;
-        const auto filled = MutableWorld().Panels().eventNpcKind == 0
-                                ? Client::Events::FillTheDevilSquare(frame.context, events, view)
-                                : Client::Events::FillTheBloodCastle(frame.context, view);
+        const auto filled =
+            MutableWorld().Panels().eventNpcKind == 0
+                ? Client::Events::FillTheDevilSquare(frame.context, events, view)
+                : Client::Events::FillTheBloodCastle(frame.context, MutableWorld().States().events, view);
         EXPECT_TRUE(filled.HasValue()) << filled.Error();
         return TextsOf(view);
     }
@@ -412,13 +414,13 @@ TEST_F(EventWindowViewTest, TheRowsSayHowTheyLook)
     frame.context.texts = &*m_data->text;
     frame.context.mouse = {355, 185};
     EventNpcView view;
-    ASSERT_TRUE(Client::Events::FillTheBloodCastle(frame.context, view).HasValue());
+    ASSERT_TRUE(Client::Events::FillTheBloodCastle(frame.context, MutableWorld().States().events, view).HasValue());
     ASSERT_EQ(view.rows.size(), 7u);
     EXPECT_EQ(view.rows[0].kind, "encima");
     EXPECT_EQ(view.rows[1].kind, "cerrada");
     EXPECT_TRUE(view.rows[0].text.boxed);
     frame.context.mouse = {0, 0};
-    ASSERT_TRUE(Client::Events::FillTheBloodCastle(frame.context, view).HasValue());
+    ASSERT_TRUE(Client::Events::FillTheBloodCastle(frame.context, MutableWorld().States().events, view).HasValue());
     ASSERT_EQ(view.rows.size(), 7u);
     EXPECT_EQ(view.rows[0].kind, "normal");
 }
@@ -508,7 +510,7 @@ TEST_F(EventWindowViewTest, AFailedFillDrawsNothing)
     EXPECT_TRUE(frame.sprites.Vertices().empty());
 }
 
-// With ports, each window's views go to them, under its layer, and nothing else is drawn.
+// With ports, each window's views go to them, under its layer, and nothing else is drawn when they take them.
 TEST_F(EventWindowViewTest, ThePortsTakeTheViews)
 {
     std::vector<std::pair<EventWindowLayer, bool>> shown;
@@ -516,6 +518,7 @@ TEST_F(EventWindowViewTest, ThePortsTakeTheViews)
                                  {
                                      const bool npc = views.npc != nullptr && views.chips == nullptr;
                                      shown.emplace_back(layer, npc);
+                                     return true;
                                  }};
     const std::array<std::pair<std::vector<std::byte>, EventWindowLayer>, 3> windows{
         {{Packets::NpcTalk(TalkDevilSquare), EventWindowLayer::DevilSquare},
@@ -533,15 +536,19 @@ TEST_F(EventWindowViewTest, ThePortsTakeTheViews)
     }
 }
 
-// Ports with nothing to take a view leave it to the drawing.
-TEST_F(EventWindowViewTest, PortsWithoutShowAreNoPorts)
+// Ports with nothing to take a view, or that have no document for it, leave the chips' window to its drawing.
+TEST_F(EventWindowViewTest, PortsThatTakeNothingLeaveTheChipsToTheirDrawing)
 {
-    const EventWindowPorts ports{};
-    Clear();
-    Packet(Packets::NpcTalk(TalkDevilSquare));
-    FillFrame frame(MutableWorld());
-    ASSERT_TRUE(Draw(frame, &ports).HasValue());
-    EXPECT_FALSE(frame.sprites.Vertices().empty());
+    const std::array<EventWindowPorts, 2> ports{
+        {{}, {.show = [](EventWindowLayer, const EventWindowViews&) { return false; }}}};
+    for (const EventWindowPorts& none : ports)
+    {
+        Clear();
+        Packet(Packets::ChipWindow(0, 0, {0xffff, 0xffff, 0xffff}));
+        FillFrame frame(MutableWorld());
+        ASSERT_TRUE(Draw(frame, &none).HasValue());
+        EXPECT_FALSE(frame.sprites.Vertices().empty());
+    }
 }
 
 // ------------------------------------------------------------------------------------------------------------------

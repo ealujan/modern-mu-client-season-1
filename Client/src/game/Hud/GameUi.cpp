@@ -1466,9 +1466,16 @@ void NoteTheMouseOverTheWindows(const Ui::GameUiContext& context, Ui::PanelRegis
         InRect(context, world.Hud().tradeX, world.Hud().tradeY, world.Hud().tradeX + 0xbe, world.Hud().tradeY + 0x1b1))
         world.GameUi().mouseOnUi = 1;
     // 0x5e4e76..0x5e4ed0: with one of the event NPCs' windows, the mouse over its corner (0x78aba28, set by its step
-    // and its draw) belongs to the UI.
-    if (panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel))
-        overTheNpcWindow();
+    // and its draw) belongs to the UI, as far as their layouts say.
+    const auto overTheEventWindow = [&context, &world, npcX, npcY](const Kernel::EventNpcLayout& window)
+    {
+        if (InRect(context, npcX, npcY, npcX + window.window.width, npcY + window.window.height))
+            world.GameUi().mouseOnUi = 1;
+    };
+    if (panels.IsOpen(Ui::EventNpcPanel))
+        overTheEventWindow(world.GameUi().npcLayouts.devilSquare);
+    if (panels.IsOpen(Ui::SecondEventNpcPanel))
+        overTheEventWindow(world.GameUi().npcLayouts.bloodCastle);
     // 0x5e4ed7..0x5e4f31: the mouse over the personal shops window (0xbe × 0x1b1 from 0x78aba58 and 0x78aba5c).
     const Kernel::PersonalShopState& shops = world.PersonalShop();
     if ((panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel)) &&

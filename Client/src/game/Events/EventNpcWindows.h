@@ -11,8 +11,8 @@
 #include <string>
 
 // CL9 milestone 11, phase 2: the event NPC windows (06 § Las ventanas de los NPC de evento), Devil Square's (panel
-// 0x1000) and Blood Castle's (0x4000), with the corner at (0x104, 0) to the right of the inventory. The drawing is
-// *static*, with no GL trace (what the VM has to confirm is in 08, P-C294).
+// 0x1000) and Blood Castle's (0x4000), with the corner at (0x104, 0) to the right of the inventory unless their skin
+// moves it. Their documents draw them; the original's drawing was *static*, with no GL trace (08, P-C294).
 namespace Client::Kernel
 {
 struct OwnInventory;
@@ -69,6 +69,7 @@ public:
     EventNpcPanels(EventsState& events, const Tables::TablesState& tables,
                    std::function<void(Protocol::Outgoing)> send);
 
+    // Sends the close; the window opened again keeps the original's boxes until its document draws it.
     [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
     [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
                                                          Ui::PanelRegistry& panels) override;

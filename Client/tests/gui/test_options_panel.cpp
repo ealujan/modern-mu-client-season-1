@@ -1,6 +1,7 @@
 #include "Gui/ChatWindows.h"
 #include "Gui/DialogPanelFields.h"
 #include "Gui/DialogWindows.h"
+#include "Gui/EventWindows.h"
 #include "Gui/MoveFields.h"
 #include "Gui/OptionsPanel.h"
 
@@ -998,6 +999,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     DialogModel dialogs;
     PanelDialogModel panels;
     MoveModel move;
+    EventModel events;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -1009,7 +1011,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 39> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 40> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1050,7 +1052,8 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {heroNotices.Model(), {}, {}, HeroNoticesContractNotes},
                                                 {slides.Model(), {}, {}, SlidesContractNotes},
                                                 {bubbles.Model(), {}, {}, BubblesContractNotes},
-                                                {shopSigns.Model(), {}, {}, ShopSignsContractNotes}}};
+                                                {shopSigns.Model(), {}, {}, ShopSignsContractNotes},
+                                                {events.Model(), {}, {}, EventContractNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

@@ -1,0 +1,55 @@
+/*
+ * season1's event NPC windows (plaza-del-diablo.rml and castillo-de-sangre.rml, on the Right canvas): one dp is a
+ * reference unit, and every place and size is the ported drawing's own number, from the window's corner. The documents
+ * take no input: the game keeps every press, and reads the places it lights and clicks from the zones (mu-zone):
+ * `ventana` (the corner, width and height) and each row, `cuadro` (Devil Square, 0 to 5) or `puente` (Blood Castle, 0
+ * to 6).
+ *
+ * The kinds are words the model gives, each with its tint here: a row is `normal`, `encima` (the mouse is over it) or,
+ * a bridge the hero's level does not open, `cerrada`.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+
+/* Each row's button and its text's corner in it. */
+.row { left: 25dp; width: 140dp; }
+.art { left: 0dp; top: 0dp; width: 140dp; }
+.plaza .row, .plaza .art { height: 35dp; }
+.castillo .row, .castillo .art { height: 30dp; }
+.label { top: 12dp; }
+.plaza .label { left: 12dp; }
+.castillo .label { left: 10dp; }
+.row[row="0"] { top: 187dp; }
+.row[row="1"] { top: 227dp; }
+.row[row="2"] { top: 267dp; }
+.row[row="3"] { top: 307dp; }
+.row[row="4"] { top: 347dp; }
+.row[row="5"] { top: 387dp; }
+.castillo .row[row="0"] { top: 170dp; }
+.castillo .row[row="1"] { top: 205dp; }
+.castillo .row[row="2"] { top: 240dp; }
+.castillo .row[row="3"] { top: 275dp; }
+.castillo .row[row="4"] { top: 310dp; }
+.castillo .row[row="5"] { top: 345dp; }
+.castillo .row[row="6"] { top: 380dp; }
+
+#title { left: 35dp; top: 12dp; }
+.story { left: 30dp; }
+
+.plaza [kind="normal"] { mu-tint: 0.9 0.8 0.7 1; }
+.castillo [kind="normal"] { mu-tint: 0.7 0.7 0.9 1; }
+[kind="encima"] { mu-tint: 1 1 1 1; }
+[kind="cerrada"] { mu-tint: 0.4 0.4 0.5 1; }
