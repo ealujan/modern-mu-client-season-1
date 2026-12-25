@@ -18,12 +18,12 @@ rena-sin-fichas-apretado 1024x768 after rand=5eed0b8f angles 43870000 c1200000 0
 rena-sin-fichas-apretado 1920x1080 origin 3fd5e46a befd320a c3480000
 rena-sin-fichas-apretado 1920x1080 origin 3fd5e46a bf3f2344 c3480000
 rena-sin-fichas-apretado 1920x1080 after rand=5eed0b8f angles 43870000 c1200000 00000000
-rena-sin-fichas-soltado 1024x768 origin 3fd61960 befb5570 c3480000
-rena-sin-fichas-soltado 1024x768 origin 3fd61960 bf3ed3d5 c3480000
-rena-sin-fichas-soltado 1024x768 after rand=5eed0b8f angles 43870000 c1200000 00000000
-rena-sin-fichas-soltado 1920x1080 origin 3fd5e46a befd320a c3480000
-rena-sin-fichas-soltado 1920x1080 origin 3fd5e46a bf3f2344 c3480000
-rena-sin-fichas-soltado 1920x1080 after rand=5eed0b8f angles 43870000 c1200000 00000000
+a-mano-rena-sin-fichas-soltado 1024x768 origin 3fd61960 befb5570 c3480000
+a-mano-rena-sin-fichas-soltado 1024x768 origin 3fd61960 bf3ed3d5 c3480000
+a-mano-rena-sin-fichas-soltado 1024x768 after rand=5eed0b8f angles 43870000 c1200000 00000000
+a-mano-rena-sin-fichas-soltado 1920x1080 origin 3fd5e46a befd320a c3480000
+a-mano-rena-sin-fichas-soltado 1920x1080 origin 3fd5e46a bf3f2344 c3480000
+a-mano-rena-sin-fichas-soltado 1920x1080 after rand=5eed0b8f angles 43870000 c1200000 00000000
 rena-3-fichas 1024x768 origin 3fd61960 befb5570 c3480000
 rena-3-fichas 1024x768 origin 3fd61960 bf3ed3d5 c3480000
 rena-3-fichas 1024x768 after rand=5eed0b8f angles 43870000 c1200000 00000000
@@ -42,12 +42,12 @@ rena-3-fichas-apretado 1024x768 after rand=5eed0b8f angles 43870000 c1200000 000
 rena-3-fichas-apretado 1920x1080 origin 3fd5e46a befd320a c3480000
 rena-3-fichas-apretado 1920x1080 origin 3fd5e46a bf3f2344 c3480000
 rena-3-fichas-apretado 1920x1080 after rand=5eed0b8f angles 43870000 c1200000 00000000
-rena-3-fichas-soltado 1024x768 origin 3fd61960 befb5570 c3480000
-rena-3-fichas-soltado 1024x768 origin 3fd61960 bf3ed3d5 c3480000
-rena-3-fichas-soltado 1024x768 after rand=5eed0b8f angles 43870000 c1200000 00000000
-rena-3-fichas-soltado 1920x1080 origin 3fd5e46a befd320a c3480000
-rena-3-fichas-soltado 1920x1080 origin 3fd5e46a bf3f2344 c3480000
-rena-3-fichas-soltado 1920x1080 after rand=5eed0b8f angles 43870000 c1200000 00000000
+a-mano-rena-3-fichas-soltado 1024x768 origin 3fd61960 befb5570 c3480000
+a-mano-rena-3-fichas-soltado 1024x768 origin 3fd61960 bf3ed3d5 c3480000
+a-mano-rena-3-fichas-soltado 1024x768 after rand=5eed0b8f angles 43870000 c1200000 00000000
+a-mano-rena-3-fichas-soltado 1920x1080 origin 3fd5e46a befd320a c3480000
+a-mano-rena-3-fichas-soltado 1920x1080 origin 3fd5e46a bf3f2344 c3480000
+a-mano-rena-3-fichas-soltado 1920x1080 after rand=5eed0b8f angles 43870000 c1200000 00000000
 piedra-sin-fichas 1024x768 origin 3fd3c59f bf094d7d c3480000
 piedra-sin-fichas 1024x768 origin 3fd3c59f bf094d7d c3480000
 piedra-sin-fichas 1024x768 origin 3fd3c59f bf4a769b c3480000
@@ -78,16 +78,16 @@ piedra-sin-fichas-apretado 1920x1080 origin 3fd43cc5 bf095abb c3480000
 piedra-sin-fichas-apretado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
 piedra-sin-fichas-apretado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
 piedra-sin-fichas-apretado 1920x1080 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
-piedra-sin-fichas-soltado 1024x768 origin 3fd3c59f bf094d7d c3480000
-piedra-sin-fichas-soltado 1024x768 origin 3fd3c59f bf094d7d c3480000
-piedra-sin-fichas-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
-piedra-sin-fichas-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
-piedra-sin-fichas-soltado 1024x768 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
-piedra-sin-fichas-soltado 1920x1080 origin 3fd43cc5 bf095abb c3480000
-piedra-sin-fichas-soltado 1920x1080 origin 3fd43cc5 bf095abb c3480000
-piedra-sin-fichas-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
-piedra-sin-fichas-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
-piedra-sin-fichas-soltado 1920x1080 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
+a-mano-piedra-sin-fichas-soltado 1024x768 origin 3fd3c59f bf094d7d c3480000
+a-mano-piedra-sin-fichas-soltado 1024x768 origin 3fd3c59f bf094d7d c3480000
+a-mano-piedra-sin-fichas-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
+a-mano-piedra-sin-fichas-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
+a-mano-piedra-sin-fichas-soltado 1024x768 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
+a-mano-piedra-sin-fichas-soltado 1920x1080 origin 3fd43cc5 bf095abb c3480000
+a-mano-piedra-sin-fichas-soltado 1920x1080 origin 3fd43cc5 bf095abb c3480000
+a-mano-piedra-sin-fichas-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
+a-mano-piedra-sin-fichas-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
+a-mano-piedra-sin-fichas-soltado 1920x1080 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
 piedra-2-fichas 1024x768 origin 3fd3c59f bf094d7d c3480000
 piedra-2-fichas 1024x768 origin 3fd3c59f bf094d7d c3480000
 piedra-2-fichas 1024x768 origin 3fd3c59f bf4a769b c3480000
@@ -118,16 +118,16 @@ piedra-2-fichas-apretado 1920x1080 origin 3fd43cc5 bf095abb c3480000
 piedra-2-fichas-apretado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
 piedra-2-fichas-apretado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
 piedra-2-fichas-apretado 1920x1080 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
-piedra-2-fichas-soltado 1024x768 origin 3fd3c59f bf094d7d c3480000
-piedra-2-fichas-soltado 1024x768 origin 3fd3c59f bf094d7d c3480000
-piedra-2-fichas-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
-piedra-2-fichas-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
-piedra-2-fichas-soltado 1024x768 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
-piedra-2-fichas-soltado 1920x1080 origin 3fd43cc5 bf095abb c3480000
-piedra-2-fichas-soltado 1920x1080 origin 3fd43cc5 bf095abb c3480000
-piedra-2-fichas-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
-piedra-2-fichas-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
-piedra-2-fichas-soltado 1920x1080 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
+a-mano-piedra-2-fichas-soltado 1024x768 origin 3fd3c59f bf094d7d c3480000
+a-mano-piedra-2-fichas-soltado 1024x768 origin 3fd3c59f bf094d7d c3480000
+a-mano-piedra-2-fichas-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
+a-mano-piedra-2-fichas-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
+a-mano-piedra-2-fichas-soltado 1024x768 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
+a-mano-piedra-2-fichas-soltado 1920x1080 origin 3fd43cc5 bf095abb c3480000
+a-mano-piedra-2-fichas-soltado 1920x1080 origin 3fd43cc5 bf095abb c3480000
+a-mano-piedra-2-fichas-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
+a-mano-piedra-2-fichas-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
+a-mano-piedra-2-fichas-soltado 1920x1080 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
 muto 1024x768 origin 3fd3c59f bf4a769b c3480000
 muto 1024x768 origin 3fd3c59f bf4a769b c3480000
 muto 1024x768 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
@@ -146,12 +146,12 @@ muto-apretado 1024x768 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
 muto-apretado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
 muto-apretado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
 muto-apretado 1920x1080 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
-muto-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
-muto-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
-muto-soltado 1024x768 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
-muto-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
-muto-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
-muto-soltado 1920x1080 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
+a-mano-muto-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
+a-mano-muto-soltado 1024x768 origin 3fd3c59f bf4a769b c3480000
+a-mano-muto-soltado 1024x768 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
+a-mano-muto-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
+a-mano-muto-soltado 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
+a-mano-muto-soltado 1920x1080 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
 tipo-5 1024x768 origin 3fdb55d2 bf2b0bec c3480000
 tipo-5 1024x768 origin 3fdb55d2 bf6c350a c3480000
 tipo-5 1024x768 after rand=5eed0b8f angles 43340000 43870000 41700000
@@ -170,24 +170,24 @@ tipo-5-apretado 1024x768 after rand=5eed0b8f angles 43340000 43870000 41700000
 tipo-5-apretado 1920x1080 origin 3fdbaf2f bf2b477f c3480000
 tipo-5-apretado 1920x1080 origin 3fdbaf2f bf6bd1bf c3480000
 tipo-5-apretado 1920x1080 after rand=5eed0b8f angles 43340000 43870000 41700000
-tipo-5-soltado 1024x768 origin 3fdb55d2 bf2b0bec c3480000
-tipo-5-soltado 1024x768 origin 3fdb55d2 bf6c350a c3480000
-tipo-5-soltado 1024x768 after rand=5eed0b8f angles 43340000 43870000 41700000
-tipo-5-soltado 1920x1080 origin 3fdbaf2f bf2b477f c3480000
-tipo-5-soltado 1920x1080 origin 3fdbaf2f bf6bd1bf c3480000
-tipo-5-soltado 1920x1080 after rand=5eed0b8f angles 43340000 43870000 41700000
+a-mano-tipo-5-soltado 1024x768 origin 3fdb55d2 bf2b0bec c3480000
+a-mano-tipo-5-soltado 1024x768 origin 3fdb55d2 bf6c350a c3480000
+a-mano-tipo-5-soltado 1024x768 after rand=5eed0b8f angles 43340000 43870000 41700000
+a-mano-tipo-5-soltado 1920x1080 origin 3fdbaf2f bf2b477f c3480000
+a-mano-tipo-5-soltado 1920x1080 origin 3fdbaf2f bf6bd1bf c3480000
+a-mano-tipo-5-soltado 1920x1080 after rand=5eed0b8f angles 43340000 43870000 41700000
 muto-con-numeros 1024x768 origin 3fd3c59f bf4a769b c3480000
 muto-con-numeros 1024x768 origin 3fd3c59f bf4a769b c3480000
 muto-con-numeros 1024x768 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
 muto-con-numeros 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
 muto-con-numeros 1920x1080 origin 3fd43cc5 bf4ab8cb c3480000
 muto-con-numeros 1920x1080 after rand=5eed0b8f angles c2b40000 c1a00000 c1a00000
-rena-sin-titulo 1024x768 origin 3fd61960 befb5570 c3480000
-rena-sin-titulo 1024x768 origin 3fd61960 bf3ed3d5 c3480000
-rena-sin-titulo 1024x768 after rand=5eed0b8f angles 43870000 c1200000 00000000
-rena-sin-titulo 1920x1080 origin 3fd5e46a befd320a c3480000
-rena-sin-titulo 1920x1080 origin 3fd5e46a bf3f2344 c3480000
-rena-sin-titulo 1920x1080 after rand=5eed0b8f angles 43870000 c1200000 00000000
+a-mano-rena-sin-titulo 1024x768 origin 3fd61960 befb5570 c3480000
+a-mano-rena-sin-titulo 1024x768 origin 3fd61960 bf3ed3d5 c3480000
+a-mano-rena-sin-titulo 1024x768 after rand=5eed0b8f angles 43870000 c1200000 00000000
+a-mano-rena-sin-titulo 1920x1080 origin 3fd5e46a befd320a c3480000
+a-mano-rena-sin-titulo 1920x1080 origin 3fd5e46a bf3f2344 c3480000
+a-mano-rena-sin-titulo 1920x1080 after rand=5eed0b8f angles 43870000 c1200000 00000000
 rena-ayuda-de-cerrar 1024x768 origin 3fd61960 befb5570 c3480000
 rena-ayuda-de-cerrar 1024x768 origin 3fd61960 bf3ed3d5 c3480000
 rena-ayuda-de-cerrar 1024x768 after rand=5eed0b8f angles 43870000 c1200000 00000000

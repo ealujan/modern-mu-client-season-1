@@ -9,6 +9,7 @@
 #include "Crt/CrtRandom.h"
 #include "Events/EventChipWindow.h"
 #include "Events/EventsState.h"
+#include "FrontEnd/SelectionInventory.h"
 #include "Input/Key.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/ActorState.h"
@@ -186,6 +187,10 @@ void EventScene::Clear()
     world.Dialogs() = Ui::DialogState{};
     world.DialogBox() = Ui::DialogBoxState{};
     world.Cursor().count = 0;
+    // The game reaches its windows through the character selection, which leaves the NPC grids empty: a chaos box
+    // that only was constructed counts as full and the inventory does not close. A rand() of its own, not the scene's.
+    Crt::CrtRandom selection;
+    FrontEnd::ClearSelectionInventory(world, world.States().chaosMix, selection);
     world.Inventory().ClearForInventoryReply();
     world.Mouse().pendingClick = false;
     world.Mouse().releasedClick = false;
@@ -397,8 +402,8 @@ void AddTheDevilSquare(std::vector<EventState>& states)
         const Ui::Point mouse{355, 187 + 40 * static_cast<std::int32_t>(row) + 17};
         states.push_back(Npc(std::format("plaza-encima-fila-{}", Rows[row]), TalkDevilSquare, DarkKnight, 100, mouse));
     }
-    states.push_back(
-        Npc("plaza-fila-1-con-item-en-el-cursor", TalkDevilSquare, DarkKnight, 100, {355, 204}, 1, "plaza-caballero"));
+    states.push_back(Npc("a-mano-plaza-fila-1-con-item-en-el-cursor", TalkDevilSquare, DarkKnight, 100, {355, 204}, 1,
+                         "plaza-caballero"));
 }
 
 void AddTheBloodCastle(std::vector<EventState>& states)
@@ -426,7 +431,7 @@ void AddTheTopButton(std::vector<EventState>& states, const std::string& name, C
     setup.pressed = true;
     states.push_back(Chips(name + "-apretado", setup, grey ? name : std::string()));
     setup.released = true;
-    states.push_back(Chips(name + "-soltado", setup, name + "-apretado"));
+    states.push_back(Chips("a-mano-" + name + "-soltado", setup, name + "-apretado"));
 }
 
 void AddTheChips(std::vector<EventState>& states)
@@ -449,7 +454,7 @@ void AddTheChips(std::vector<EventState>& states)
                           scene.Packet(Packets::MutoNumbers({12, 34, 56}));
                       },
                       .sameAs = "muto"});
-    states.push_back({.name = "rena-sin-titulo",
+    states.push_back({.name = "a-mano-rena-sin-titulo",
                       .open = [](GuiScene& base)
                       {
                           EventScene& scene = Of(base);
@@ -465,7 +470,8 @@ void AddTheSerial(std::vector<EventState>& states)
     constexpr std::string_view Letters = "ABC123DEF456";
     const Ui::Point confirm{545, 301};
     states.push_back(Serial("serie-vacia", {}));
-    // No caret shows past the last letter: the text cache draws no column beyond the text.
+    // No caret shows past the last letter: its column falls at the text's width + 4 and the bitmap is that + 3 wide
+    // (engine/Render/EditRows.cpp, PlaceCaret).
     states.push_back(Serial("serie-vacia-sin-cursor", {.draws = 12}, "serie-vacia"));
     states.push_back(Serial("serie-12-letras", {.typed = Letters}));
     states.push_back(Serial("serie-13-letras", {.typed = "ABC123DEF456Z"}, "serie-12-letras"));
