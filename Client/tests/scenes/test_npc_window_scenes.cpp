@@ -472,6 +472,16 @@ ScenePress Click(const LayoutBox& box, int corner, std::string note)
     return On(Gesture::Left, x, y, std::move(note));
 }
 
+// What the window had before the press that comes right after its packet: nothing; one draw since the packet; an
+// earlier opening, drawn and closed; or only the inventory, drawn and closed.
+enum class Before
+{
+    Nothing,
+    Draw,
+    Reopening,
+    TheInventory
+};
+
 class NpcPressTest : public Client::Tests::ShopGuiScene, public ::testing::WithParamInterface<Window>
 {
 protected:
@@ -706,17 +716,34 @@ protected:
         Do(Away());
     }
 
-    // The step right after the packet, before any draw: it reads the corner of the last draw, (0, 0) (Q-C650).
-    Lines FirstStep(std::string_view name, ShopPiece piece, int x, int y, bool drawn)
+    // Draws the window (or the inventory alone) and closes what it opened, as the game closes it.
+    void DrawAndClose(ShopPiece piece, Before before)
+    {
+        if (before == Before::Reopening)
+            OpenByPacket(piece);
+        else
+            m_world->Panels().inventory = 1;
+        Run("earlier");
+        Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
+        const auto closed = panels.CloseAll();
+        ASSERT_TRUE(closed.HasValue()) << closed.Error();
+        static_cast<void>(Sent());
+        Run("closed");
+    }
+
+    // The step right after the packet, before any draw: it reads the corner of the last draw (Q-C650).
+    Lines FirstStep(std::string_view name, ShopPiece piece, int x, int y, Before before = Before::Nothing)
     {
         Begin(std::format("primer-paso-{}", name));
+        if (before == Before::Reopening || before == Before::TheInventory)
+            DrawAndClose(piece, before);
         OpenByPacket(piece);
         if (piece == ShopPiece::Shop)
         {
             m_world->Panels().field78abb09 = 1;
             TheShopItems();
         }
-        if (drawn)
+        if (before == Before::Draw)
             Run("opened");
         MoveTo(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f, Canvas::Right);
         Lines lines;
@@ -735,16 +762,22 @@ protected:
     void ShopFirstSteps()
     {
         // The buy button at (37, 377) from the corner (0, 0), and at (297, 377) where it is seen.
-        const Lines atZero = FirstStep("tienda-en-la-esquina", ShopPiece::Shop, 37, 377, false);
+        const Lines atZero = FirstStep("tienda-en-la-esquina", ShopPiece::Shop, 37, 377);
         EXPECT_TRUE(Has(atZero, " repair=1,2 "));
         EXPECT_FALSE(Walked(atZero));
-        const Lines seen = FirstStep("tienda-donde-se-ve", ShopPiece::Shop, 297, 377, false);
+        const Lines seen = FirstStep("tienda-donde-se-ve", ShopPiece::Shop, 297, 377);
         EXPECT_TRUE(Has(seen, " repair=0,0 "));
         EXPECT_TRUE(Walked(seen));
         EXPECT_EQ(SentCount(seen, CloseShopPacket), 1u);
-        const Lines later = FirstStep("tienda-tras-dibujar", ShopPiece::Shop, 37, 377, true);
+        const Lines later = FirstStep("tienda-tras-dibujar", ShopPiece::Shop, 37, 377, Before::Draw);
         EXPECT_TRUE(Has(later, " repair=0,0 "));
         EXPECT_TRUE(Walked(later));
+        const Lines reopened = FirstStep("tienda-reabierta", ShopPiece::Shop, 297, 377, Before::Reopening);
+        EXPECT_TRUE(Has(reopened, " repair=1,2 "));
+        EXPECT_FALSE(Walked(reopened));
+        const Lines reopenedMiss = FirstStep("tienda-reabierta-fuera", ShopPiece::Shop, 37, 377, Before::Reopening);
+        EXPECT_TRUE(Has(reopenedMiss, " repair=0,0 "));
+        EXPECT_TRUE(Walked(reopenedMiss));
     }
 
     // --- the vault ---
@@ -834,7 +867,8 @@ protected:
         const Lines lockedDeposit = AnswerTheZen("depositar-bloqueado", layout.deposit, "500", true);
         EXPECT_EQ(SentCount(lockedDeposit, MoneyPacket), 1u);
 
-        // The box's OK, at (0x11c to 0x162, 0x62 to 0x77) on the Hud canvas, and Esc do nothing.
+        // Where the generic OK would be, at (0x11c to 0x162, 0x62 to 0x77) on the Hud canvas (dialog 0x73 draws its
+        // frame without the button), and Esc do nothing.
         Begin("zen ok-y-escape");
         OpenTheVault();
         Do(Click(layout.deposit, WindowCornerX, "open"));
@@ -864,16 +898,19 @@ protected:
         for (const auto& [name, x, y] : {std::tuple<std::string_view, int, int>{"baul-en-26-390", 26, 390},
                                          std::tuple<std::string_view, int, int>{"baul-en-el-boton", 36, 400}})
         {
-            const Lines lines = FirstStep(name, ShopPiece::Vault, x, y, false);
+            const Lines lines = FirstStep(name, ShopPiece::Vault, x, y);
             EXPECT_TRUE(Has(lines, " dialog=115 ")) << name;
             EXPECT_FALSE(Walked(lines)) << name;
         }
-        const Lines seen = FirstStep("baul-donde-se-ve", ShopPiece::Vault, 298, 402, false);
+        const Lines seen = FirstStep("baul-donde-se-ve", ShopPiece::Vault, 298, 402);
         EXPECT_TRUE(Has(seen, " dialog=0 "));
         EXPECT_TRUE(Walked(seen));
         EXPECT_EQ(SentCount(seen, CloseVaultPacket), 1u);
-        const Lines later = FirstStep("baul-tras-dibujar", ShopPiece::Vault, 36, 400, true);
+        const Lines later = FirstStep("baul-tras-dibujar", ShopPiece::Vault, 36, 400, Before::Draw);
         EXPECT_TRUE(Has(later, " dialog=0 "));
+        const Lines reopened = FirstStep("baul-reabierto", ShopPiece::Vault, 298, 402, Before::Reopening);
+        EXPECT_TRUE(Has(reopened, " dialog=115 "));
+        EXPECT_FALSE(Walked(reopened));
     }
 
     // --- window 0x2000 ---
@@ -976,12 +1013,22 @@ protected:
     void AgreementFirstSteps()
     {
         // The window writes the inventory's corner at its draw: before it, the checkbox is counted from (0, 0).
-        const Lines atZero = FirstStep("acuerdo-en-la-esquina", ShopPiece::Agreement, 33, 248, false);
+        const Lines atZero = FirstStep("acuerdo-en-la-esquina", ShopPiece::Agreement, 33, 248);
         EXPECT_TRUE(Has(atZero, " agreed=1 "));
-        const Lines seen = FirstStep("acuerdo-donde-se-ve", ShopPiece::Agreement, 483, 248, false);
+        const Lines seen = FirstStep("acuerdo-donde-se-ve", ShopPiece::Agreement, 483, 248);
         EXPECT_TRUE(Has(seen, " agreed=0 "));
-        const Lines later = FirstStep("acuerdo-tras-dibujar", ShopPiece::Agreement, 483, 248, true);
+        const Lines later = FirstStep("acuerdo-tras-dibujar", ShopPiece::Agreement, 483, 248, Before::Draw);
         EXPECT_TRUE(Has(later, " agreed=1 "));
+        // The inventory's corner stays from whichever of the two drew it last.
+        for (const auto& [name, before] :
+             {std::pair<std::string_view, Before>{"acuerdo-reabierto", Before::Reopening},
+              std::pair<std::string_view, Before>{"acuerdo-tras-el-inventario", Before::TheInventory}})
+        {
+            const Lines ticked = FirstStep(name, ShopPiece::Agreement, 483, 248, before);
+            EXPECT_TRUE(Has(ticked, " agreed=1 ")) << name;
+            const Lines missed = FirstStep(std::format("{}-fuera", name), ShopPiece::Agreement, 33, 248, before);
+            EXPECT_TRUE(Has(missed, " agreed=0 ")) << name;
+        }
     }
 
     Lines m_lines;

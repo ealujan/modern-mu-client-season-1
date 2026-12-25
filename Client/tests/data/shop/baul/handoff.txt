@@ -208,6 +208,22 @@ layer 1920x1080 in baul-titulo-acentuado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out baul-titulo-acentuado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in baul-nivel-55
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out baul-nivel-55
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in baul-nivel-55
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out baul-nivel-55
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in baul-nivel-173
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out baul-nivel-173
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in baul-nivel-173
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out baul-nivel-173
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame baul
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out frame baul

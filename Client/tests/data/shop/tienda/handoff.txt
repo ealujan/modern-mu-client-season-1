@@ -168,6 +168,14 @@ layer 1920x1080 in tienda-titulo-acentuado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out tienda-titulo-acentuado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tienda-reparando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tienda-reparando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-reparando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-reparando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame tienda
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out frame tienda
