@@ -683,7 +683,7 @@ constexpr Box LifeFill{22.0f, 444.5f, 196.0f, 454.0f};
 constexpr Box ManaFill{22.0f, 460.0f, 196.0f, 469.5f};
 constexpr Box AgFill{350.0f, 460.25f, 460.0f, 469.75f};
 // The dp the frame's ring and gems cover: a fill above 0 is that long before it grows.
-constexpr float RingCovers = 10.0f;
+constexpr float RingCovers = 12.0f;
 constexpr float GemsCover = 4.0f;
 
 // Where a fill at `fraction` of its maximum ends, `covered` dp of it under the frame.
@@ -914,33 +914,46 @@ TEST_F(ExampleGaugesTest, WithoutAMaximumThereIsNoFillNorEdge)
     ExpectNoProblem(m_documents->sink);
 }
 
-// The boxes of every piece drawn, in order: what two views share when only a picture changes.
-std::vector<std::array<float, 4>> BoxesOf(const Tests::SkinDocuments& documents)
+// Every piece drawn but the life's two fills, in order: its picture and its box.
+std::vector<std::pair<int, std::array<float, 4>>> AllButTheLifesFill(const Tests::SkinDocuments& documents)
 {
-    std::vector<std::array<float, 4>> boxes;
+    const auto healthy = ExampleArtOf(ExampleRoot() / "relleno-vida.png");
+    const auto poisoned = ExampleArtOf(ExampleRoot() / "relleno-veneno.png");
+    std::vector<std::pair<int, std::array<float, 4>>> pieces;
     for (const Tests::GuiPiece& piece : Tests::PiecesOf(documents.list))
     {
         if (piece.vertices.empty())
             continue;
+        const auto texture = piece.command.texture ? documents.store.Find(*piece.command.texture) : std::nullopt;
+        if (texture && (IsThePicture(texture->texture, *healthy) || IsThePicture(texture->texture, *poisoned)))
+            continue;
         const Box box = PieceOn(piece, Tests::HudOf(Xga), Xga).box;
-        boxes.push_back({box.left, box.top, box.right, box.bottom});
+        const int picture = piece.command.texture ? static_cast<int>(piece.command.texture->value) : -1;
+        pieces.push_back({picture, {box.left, box.top, box.right, box.bottom}});
     }
-    return boxes;
+    return pieces;
 }
 
 TEST_F(ExampleGaugesTest, PoisonSwapsTheLifesFillAndNothingElse)
 {
-    Hud::BarView view = GaugesAt(m_view, 1, 2, false);
-    Draw(view);
-    const std::vector<std::array<float, 4>> healthy = BoxesOf(*m_documents);
+    for (const int halves : {0, 1, 2})
+    {
+        SCOPED_TRACE(halves);
+        const float fraction = static_cast<float>(halves) / 2.0f;
+        Hud::BarView view = GaugesAt(m_view, halves, 2, false);
+        Draw(view);
+        const auto healthy = AllButTheLifesFill(*m_documents);
+        ExpectTheFill("relleno-vida.png", LifeFill, RingCovers, fraction);
+        ExpectTheFill("relleno-veneno.png", LifeFill, RingCovers, 0.0f);
 
-    view.poisoned = true;
-    Draw(view);
+        view.poisoned = true;
+        Draw(view);
 
-    EXPECT_EQ(BoxesOf(*m_documents), healthy);
-    ExpectTheFill("relleno-vida.png", LifeFill, RingCovers, 0.0f);
-    ExpectTheFill("relleno-veneno.png", LifeFill, RingCovers, 0.5f);
-    ExpectTheFill("relleno-mana.png", ManaFill, RingCovers, 0.5f);
+        EXPECT_EQ(AllButTheLifesFill(*m_documents), healthy);
+        ExpectTheFill("relleno-vida.png", LifeFill, RingCovers, 0.0f);
+        ExpectTheFill("relleno-veneno.png", LifeFill, RingCovers, fraction);
+        ExpectTheFill("relleno-mana.png", ManaFill, RingCovers, fraction);
+    }
     ExpectNoProblem(m_documents->sink);
 }
 
@@ -1027,6 +1040,35 @@ TEST(ExampleGaugeArtTest, ThePiecesHoldFourPixelsAUnitAndTheOldOnesAreGone)
     }
     for (const std::string_view old : {"marcas.png", "marcas-ag.png", "marco.png", "marco-ag.png"})
         EXPECT_FALSE(std::filesystem::exists(ExampleRoot() / old)) << old;
+}
+
+// The red, green and blue of a row's first texel.
+int LightOfRow(const Data::Textures::Texture& picture, int row)
+{
+    const std::size_t at = static_cast<std::size_t>(row * picture.width) * 4;
+    return picture.pixels[at] + picture.pixels[at + 1] + picture.pixels[at + 2];
+}
+
+// The rail above a fill shades its first dp, over which the thin shine comes out; a fill is stretched to its value, so
+// its columns are all the same.
+TEST(ExampleGaugeArtTest, TheFillsAreShadedUnderTheRail)
+{
+    for (const std::string_view file : {"relleno-vida.png", "relleno-veneno.png", "relleno-mana.png", "relleno-ag.png"})
+    {
+        SCOPED_TRACE(file);
+        const auto png = ExampleArtOf(ExampleRoot() / file);
+        ASSERT_TRUE(png.has_value());
+        int brightest = 0;
+        for (int row = 0; row < png->height; ++row)
+            brightest = std::max(brightest, LightOfRow(*png, row));
+        EXPECT_LT(LightOfRow(*png, 3), brightest / 2);
+        const std::size_t width = static_cast<std::size_t>(png->width) * 4;
+        for (std::size_t at = 0; at < png->pixels.size(); ++at)
+        {
+            const std::size_t first = (at / width * width) + (at % 4);
+            ASSERT_EQ(png->pixels[at], png->pixels[first]) << at;
+        }
+    }
 }
 
 // The four menu icons: 11 x 11 in the middle of their discs, each a picture of its own.
