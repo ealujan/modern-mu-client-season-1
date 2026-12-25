@@ -75,9 +75,8 @@ constexpr Render::PackedColor RedText{0xff003cffu};
 // 0x5a785f..0x5a78b8: the rival search, from entry 0 to 1998 (EDI < 0x78a597d).
 constexpr std::size_t RivalSearched = Kernel::GuildTableSize - 1;
 
-// 0x6576a0: Message_box1 (0xfb) and Message_box2 (0xfc) of 0x61ccb0, 213 wide at x = 214, with the UVs (0, 0,
-// 0.83203125, 0.625) and glColor4f(1, 1, 1, 0.8); the edges of 5 (0x6b87f8) and the rows of 40 (0x6b8bf4) for every 40
-// of (height − 10); the rest, (rest · 0.025 (0x6ba1fc)) · 40 high with dv = (rest · 0.025) · 0.625 (0x6baad0).
+// 0x6576a0: the box's rows of 40 (0x6b8bf4) for every 40 of (height − 10), and the rest, (rest · 0.025 (0x6ba1fc)) ·
+// 40 high with dv = (rest · 0.025) · 0.625 (0x6baad0).
 constexpr float BoxRow = 40.0f;
 constexpr std::int32_t BoxRowStep = 40;
 constexpr std::int32_t BoxMargin = 10;

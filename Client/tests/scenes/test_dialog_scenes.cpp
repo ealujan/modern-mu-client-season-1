@@ -17,6 +17,15 @@
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/OldControls.h"
+#include "Ui/DialogView.h"
+#include "Ui/GameHudContext.h"
+#include "Ui/UiCanvas.h"
+#include "Hud/Dialogs/GameDialogDrawing.h"
+#include "Hud/Dialogs/GameDialogFill.h"
+#include "Hud/ModuleStates.h"
+#include "Session/SessionContexts.h"
+#include "Session/RuntimeStates.h"
+#include <glm/ext/vector_float2.hpp>
 #include "Ui/GameDialogs.h"
 #include "support/TemporaryFolder.h"
 #include "support/DialogPressScripts.h"
@@ -86,12 +95,6 @@ std::filesystem::path DialogData(std::string_view name)
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "dialogs" / name;
 }
 
-constexpr std::string_view QuadsHeader =
-    "dialogs Task 1: the quads of each state of support/DialogScenes.h (the Esc menu and the notices, the boxes and\n"
-    "the questions, the mix, the panels' dialog and the /move window) at 1024 x 768 and 1920 x 1080 (the /move\n"
-    "window's design widths at their own screens) on the canvas of its stage (Hud), as the ported drawing at\n"
-    "ca8a9f39 made them, with the batch's hand-off after each.";
-
 constexpr std::string_view HandOffHeader =
     "dialogs Task 1 (lesson 17, R15): the batch around each case of quads.txt: \"in\", the batch when the piece "
     "starts\n"
@@ -119,16 +122,6 @@ constexpr std::string_view HandOffHeader =
     "that\n"
     "  draws no item has no pass: its \"in\" and \"out\" are the same, and the cursor's quad goes out with them.";
 
-constexpr std::string_view AfterHeader =
-    "dialogs Task 1: per state and size, what the ported drawing at ca8a9f39 left besides its quads: the rand() state\n"
-    "after it, the dialogs' globals (0x7d3a10c and 0x7d3a110, the buttons, the page, 0x6c932e, the panels' dialog, "
-    "the\n"
-    "EDITs and their draw counters, the click the frame still holds, the bundle list's frame, the overlay mode), the\n"
-    "last text measure (0x77f31b8, 0x77f31bc), the DC's font and text colors, the bytes of each text it drew (hex, in\n"
-    "draw order), whether the draw stopped and the first quad of the piece that follows it in the frame (the "
-    "tooltips,\n"
-    "the Crywolf notice, the set label or the cursor), drawn by that piece's own function on what the batch was left.";
-
 constexpr std::string_view ItemsHeader =
     "dialogs Task 1: where the dialog's 3D item stands in each state of the item's piece, at both sizes: the origin "
     "of\n"
@@ -136,6 +129,52 @@ constexpr std::string_view ItemsHeader =
 
 // 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2.
 constexpr std::array<std::uint16_t, 5> DialogArtSlots{0xf0, 0xf1, 0xf2, 0xf3, 0xf4};
+
+// The art of a piece's quads: a text's and a flat quad's left out.
+std::vector<Client::Tests::DrawnVertex> ArtOf(const std::vector<Client::Tests::DrawnVertex>& vertices)
+{
+    std::vector<Client::Tests::DrawnVertex> art;
+    std::ranges::copy_if(vertices, std::back_inserter(art), [](const Client::Tests::DrawnVertex& vertex)
+                         { return vertex.texture.find('\\') != std::string::npos; });
+    return art;
+}
+
+// quads.txt: what the deleted ported drawing drew for a state on a screen; the documents draw it
+// (test_season1_dialogs.cpp).
+const std::vector<Client::Tests::DrawnVertex>& RecordedQuads(std::string_view name, Client::Core::PixelSize screen)
+{
+    static const std::vector<RecordedCase> Recorded = Client::Tests::ReadRecordedCases(DialogData("quads.txt"));
+    const auto found = std::ranges::find_if(Recorded, [&](const RecordedCase& entry)
+                                            { return entry.name == name && entry.screen == screen; });
+    static const std::vector<Client::Tests::DrawnVertex> None;
+    EXPECT_NE(found, Recorded.end()) << name << " was not recorded";
+    return found == Recorded.end() ? None : found->vertices;
+}
+
+// The lines of after.txt.
+std::vector<std::string> RecordedAfter()
+{
+    std::ifstream file(DialogData("after.txt"), std::ios::binary);
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(file, line);)
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (!line.empty() && line.front() != '#')
+            lines.push_back(std::move(line));
+    }
+    return lines;
+}
+
+// An after line without the texts the piece drew: the documents write them, and test_dialog_views.cpp holds their
+// bytes (TheViewsHoldTheRecordedTexts).
+std::string WithoutTexts(std::string line)
+{
+    const std::size_t from = line.find(" | texts=");
+    if (from == std::string::npos)
+        return line;
+    return line.erase(from, line.find(" | ", from + 3) - from);
+}
 
 class DialogScenesTest : public Client::Tests::GoldenDataTest
 {
@@ -210,52 +249,45 @@ protected:
 
     Client::Tables::GameData m_data;
 
-    // `name` drawn by the ported drawing on one scene and by the documents on another: the same vertices.
-    void ExpectTheDocumentsDrawTheHarness(Client::Tests::DialogDocuments& windows, std::string_view name)
+    // The open dialog of `name` drawn by the documents at `windows.screen`: the art of its recording at 1024 x 768,
+    // moved to the screen's HUD canvas.
+    void ExpectTheDocumentsFollowTheCanvas(Client::Tests::DialogDocuments& windows, std::string_view name,
+                                           const Client::Render::CanvasTransform& recordedOn)
     {
+        constexpr Client::Core::PixelSize Recorded{1024, 768};
         const auto found = std::ranges::find_if(Client::Tests::DialogStates(),
                                                 [name](const DialogState& state) { return state.name == name; });
         ASSERT_NE(found, Client::Tests::DialogStates().end()) << name;
-        DialogScene ported(m_data);
-        ported.sprites.Begin(windows.screen);
-        ported.Open(*found);
-        ASSERT_TRUE(Client::Tests::DrawTheDialogPiece(ported, *found).HasValue());
         DialogScene shown(m_data);
         shown.sprites.Begin(windows.screen);
         shown.Open(*found);
         windows.documents.list.ClearCommands();
         ASSERT_TRUE(windows.Draw(shown).HasValue());
         const Client::Tests::BarArt art(m_dataRoot, DialogArtSlots);
-        Client::Tests::ExpectTheSameVertices(
-            Client::Tests::GuiVertices(windows.documents.list, windows.documents.store, art),
-            Client::Tests::VerticesOf(ported.sprites, [&ported](std::optional<Client::Render::TextureSlot> slot)
-                                      { return Client::Tests::DialogTextureName(ported.store, slot); }));
+        const std::vector<Client::Tests::DrawnVertex> drawn =
+            ArtOf(Client::Tests::GuiVertices(windows.documents.list, windows.documents.store, art));
+        const std::vector<Client::Tests::DrawnVertex> recorded = ArtOf(RecordedQuads(name, Recorded));
+        ASSERT_FALSE(recorded.empty());
+        ASSERT_EQ(drawn.size(), recorded.size());
+        const auto canvas = Client::Render::ScreenLayout::For(windows.screen).Transform(Client::Render::Canvas::Hud);
+        const glm::vec2 origin = canvas.ToReference({0.0f, 0.0f});
+        const glm::vec2 step = canvas.ToReference({1.0f, 1.0f}) - origin;
+        for (std::size_t at = 0; at < drawn.size(); ++at)
+        {
+            SCOPED_TRACE(std::format("vertex {}", at));
+            const auto x = std::bit_cast<float>(recorded[at].bits[0]);
+            const auto y = static_cast<float>(Recorded.height) - std::bit_cast<float>(recorded[at].bits[1]);
+            const glm::vec2 moved = (recordedOn.ToReference({x, y}) - origin) / step;
+            EXPECT_NEAR(std::bit_cast<float>(drawn[at].bits[0]), moved.x, 0.01f);
+            EXPECT_NEAR(static_cast<float>(windows.screen.height) - std::bit_cast<float>(drawn[at].bits[1]), moved.y,
+                        0.01f);
+            EXPECT_EQ(drawn[at].bits[2], recorded[at].bits[2]);
+            EXPECT_EQ(drawn[at].bits[3], recorded[at].bits[3]);
+            EXPECT_EQ(drawn[at].color, recorded[at].color);
+            EXPECT_EQ(drawn[at].texture, recorded[at].texture);
+        }
     }
 };
-
-// Every state at its sizes draws the quads and leaves the batch as recorded before the dialogs move.
-TEST_F(DialogScenesTest, TheRecordedDialogQuadsAreTodays)
-{
-    std::vector<RecordedCase> drawn;
-    for (Played& played : PlayEverything())
-        drawn.push_back(std::move(played.quads));
-    if (Client::Tests::RecordingGuiData())
-    {
-        Client::Tests::WriteRecordedCases(DialogData("quads.txt"), drawn, QuadsHeader);
-        Client::Tests::FailBecauseRecorded(DialogData("quads.txt"));
-        return;
-    }
-    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DialogData("quads.txt"));
-    ASSERT_EQ(quads.size(), drawn.size());
-    for (std::size_t index = 0; index < drawn.size(); ++index)
-    {
-        SCOPED_TRACE(
-            std::format("{} on {} x {}", drawn[index].name, drawn[index].screen.width, drawn[index].screen.height));
-        EXPECT_EQ(quads[index].name, drawn[index].name);
-        Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
-        EXPECT_EQ(drawn[index].handOff, quads[index].handOff);
-    }
-}
 
 // The documents lie where the ported drawing did after a resize and at another interface size (dialogs Task 4).
 TEST_F(DialogScenesTest, TheDialogsFollowTheInterfaceSize)
@@ -264,6 +296,8 @@ TEST_F(DialogScenesTest, TheDialogsFollowTheInterfaceSize)
     constexpr Client::Core::PixelSize Hd900{1600, 900};
     constexpr std::string_view States[] = {"menu-row-1-hovered", "ok-70-hovered", "party-invitation",
                                            "money-mark-1-typed"};
+    // The canvas the recording was made on, before any interface size.
+    const auto recordedOn = Client::Render::ScreenLayout::For(Xga).Transform(Client::Render::Canvas::Hud);
     for (const int percent : {100, 150})
     {
         const Client::Tests::ScopedInterfaceScale scale(percent);
@@ -274,7 +308,7 @@ TEST_F(DialogScenesTest, TheDialogsFollowTheInterfaceSize)
         for (const std::string_view name : States)
         {
             SCOPED_TRACE(std::format("{} at {} %", name, percent));
-            ExpectTheDocumentsDrawTheHarness(windows, name);
+            ExpectTheDocumentsFollowTheCanvas(windows, name, recordedOn);
         }
     }
 }
@@ -292,11 +326,11 @@ TEST_F(DialogScenesTest, TheBatchIsHandedOverAsRecorded)
 // Every state at its sizes leaves the rand(), the dialogs' globals, the measure and the DC as the ported drawing did.
 TEST_F(DialogScenesTest, TheDialogsLeaveTheRandTheGlobalsAndTheDcAsTheyWere)
 {
-    std::vector<std::string> lines;
-    for (Played& played : PlayEverything())
-        lines.push_back(std::move(played.after));
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DialogData("after.txt"), lines, AfterHeader))
-        ADD_FAILURE() << differ;
+    const std::vector<std::string> recorded = RecordedAfter();
+    const std::vector<Played> played = PlayEverything();
+    ASSERT_EQ(played.size(), recorded.size());
+    for (std::size_t index = 0; index < played.size(); ++index)
+        EXPECT_EQ(WithoutTexts(played[index].after), WithoutTexts(recorded[index]));
 }
 
 // The dialog's 3D item stands where the ported code put it: the same origins in the same order, the same rand() and
@@ -340,9 +374,7 @@ TEST_F(DialogScenesTest, EveryHoveredPressedOrLitStateDiffersFromItsPlainTwin)
         EXPECT_EQ(Client::Tests::DialogScreensOf(*twin), Client::Tests::DialogScreensOf(state)) << state.name;
         for (const Client::Core::PixelSize screen : Client::Tests::DialogScreensOf(state))
         {
-            const Played lit = Play(state, screen);
-            const Played plain = Play(*twin, screen);
-            EXPECT_NE(lit.quads.vertices, plain.quads.vertices)
+            EXPECT_NE(RecordedQuads(state.name, screen), RecordedQuads(twin->name, screen))
                 << state.name << " draws what " << state.twin << " draws on " << screen.width << " x " << screen.height;
             ++checked;
         }
@@ -421,45 +453,47 @@ TEST_F(DialogScenesTest, TheWarningsHoveredStatesHaveTheMouseInsideTheButton)
     EXPECT_GE(checked, 18u);
 }
 
-// The event boxes are opened by the 0x93 packet (R13): the OK button the packet writes is drawn and the results it
-// copies are in the rows; 0xa9's and 0xaa's rows are in the recording (their Text.bmd records are made, because the
-// data's are empty).
-TEST_F(DialogScenesTest, TheEventBoxesAndTheNoticeRowsAreRecorded)
+// The event boxes are opened by the 0x93 packet (R13): the OK button the packet writes is in the view and the results
+// it copies are in the rows; 0xa9's and 0xaa's rows are in it too (their Text.bmd records are made, because the data's
+// are empty).
+TEST_F(DialogScenesTest, TheEventBoxesAndTheNoticeRowsAreInTheView)
 {
     struct PlayedState
     {
         std::unique_ptr<DialogScene> scene;
-        std::string after;
+        Client::Ui::DialogView view;
     };
-    static constexpr Client::Core::PixelSize Screen{1024, 768};
     const auto played = [this](std::string_view name, PlayedState& result)
     {
         const auto found = std::ranges::find_if(Client::Tests::DialogStates(),
                                                 [name](const DialogState& state) { return state.name == name; });
         ASSERT_NE(found, Client::Tests::DialogStates().end()) << name;
         result.scene = std::make_unique<DialogScene>(m_data);
-        result.scene->sprites.Begin(Screen);
+        result.scene->sprites.Begin(Client::Core::PixelSize{1024, 768});
         result.scene->Open(*found);
-        const auto drawn = Client::Tests::DrawTheDialogPiece(*result.scene, *found);
-        EXPECT_TRUE(drawn.HasValue()) << name;
-        result.after = Client::Tests::DialogAfterLine(*result.scene, *found, Screen, drawn);
+        Client::Ui::DialogPorts ports;
+        ports.show = [&result](const Client::Ui::DialogView& view) { result.view = view; };
+        Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(*result.scene);
+        const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+        Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(result.scene->world);
+        states.dialogs = &ports;
+        EXPECT_TRUE(Client::Hud::Dialogs::DrawTheGameDialogs(context, states).HasValue()) << name;
     };
-    const auto okButtonQuads = [](const DialogScene& scene)
+    const auto okButtons = [](const Client::Ui::DialogView& view)
     {
-        const auto quads =
-            Client::Tests::VerticesOf(scene.sprites, [&scene](std::optional<Client::Render::TextureSlot> slot)
-                                      { return Client::Tests::DialogTextureName(scene.store, slot); });
-        return std::ranges::count_if(quads, [](const Client::Tests::DrawnVertex& vertex)
-                                     { return vertex.texture.find("\\ok") != std::string::npos; });
+        return std::ranges::count_if(view.buttons, [](const Client::Ui::DialogButtonView& button)
+                                     { return button.art == "aceptar"; });
     };
     PlayedState devil;
     ASSERT_NO_FATAL_FAILURE(played("event-8b-devil-square", devil));
     EXPECT_EQ(devil.scene->world.Dialogs().current, 0x8b);
     EXPECT_EQ(devil.scene->world.DialogBox().buttons[0].y, 0x104);
     EXPECT_GT(devil.scene->world.DialogBox().buttons[0].state, 0);
-    EXPECT_GT(okButtonQuads(*devil.scene), 0);
+    EXPECT_EQ(okButtons(devil.view), 1);
     // The own record (the first) goes in the last row; the ranking's names are drawn.
-    EXPECT_NE(devil.after.find("d1616e64fa"), std::string::npos);
+    EXPECT_TRUE(std::ranges::any_of(devil.view.rows, [](const Client::Ui::DialogRowView& row)
+                                    { return row.text.find("\xc3\x91"
+                                                           "and\xc3\xba") != std::string::npos; }));
     PlayedState blood;
     ASSERT_NO_FATAL_FAILURE(played("event-97-blood-castle-won", blood));
     EXPECT_EQ(blood.scene->world.Dialogs().current, 0x97);
@@ -469,12 +503,12 @@ TEST_F(DialogScenesTest, TheEventBoxesAndTheNoticeRowsAreRecorded)
     EXPECT_EQ(chaosWon.scene->world.Dialogs().current, 0x9b);
     PlayedState chaosLost;
     ASSERT_NO_FATAL_FAILURE(played("event-9b-chaos-castle-lost", chaosLost));
-    EXPECT_GT(okButtonQuads(*chaosLost.scene), 0);
+    EXPECT_EQ(okButtons(chaosLost.view), 1);
     for (const std::string_view name : {"question-a9-kind-0", "question-aa"})
     {
         PlayedState notice;
         ASSERT_NO_FATAL_FAILURE(played(name, notice));
-        EXPECT_EQ(notice.after.find("texts=-"), std::string::npos) << name;
+        EXPECT_FALSE(notice.view.rows.empty()) << name;
     }
 }
 
@@ -486,14 +520,20 @@ TEST_F(DialogScenesTest, StatesThatAreByteIdenticalSayTheyAre)
     const auto withoutName = [](const std::string& line, const DialogState& state)
     { return line.substr(state.name.size() + 1); };
     std::map<std::string, std::vector<const DialogState*>> groups;
+    // The recorded line of each case by "name piece WxH ": what it left, with the texts it drew.
+    std::map<std::string, std::string> recorded;
+    for (const std::string& line : RecordedAfter())
+        recorded.emplace(line.substr(0, line.find(" rand=")), line);
     for (const DialogState& state : Client::Tests::DialogStates())
     {
         std::string key;
         for (const Client::Core::PixelSize screen : Client::Tests::DialogScreensOf(state))
         {
             const Played played = Play(state, screen);
-            key += KeyOf(played.quads.vertices);
-            key += withoutName(played.handOff, state) + withoutName(played.after, state);
+            key += KeyOf(RecordedQuads(state.name, screen));
+            const std::string start = played.after.substr(0, played.after.find(" rand="));
+            ASSERT_TRUE(recorded.contains(start)) << start;
+            key += withoutName(played.handOff, state) + withoutName(recorded.at(start), state);
             // The dialog's item is the item piece's drawing: its lines (items.txt) tell two states apart too.
             for (const std::string& line : played.items)
                 key += line.starts_with("case ") ? line.substr(std::string_view("case ").size() + state.name.size())
@@ -539,102 +579,36 @@ TEST_F(DialogScenesTest, TheCaretBlinksAndTheArrowsSpendTheClickAsRecorded)
         EXPECT_NE(found, Client::Tests::DialogStates().end()) << name;
         return Play(*found, Client::Core::PixelSize{1024, 768}).after;
     };
-    const auto quadsOf = [this](std::string name)
+    const auto caretOf = [this](std::string name)
     {
         const auto found = std::ranges::find_if(Client::Tests::DialogStates(),
                                                 [&name](const DialogState& state) { return state.name == name; });
         EXPECT_NE(found, Client::Tests::DialogStates().end()) << name;
-        return Play(*found, Client::Core::PixelSize{1024, 768}).quads.vertices;
+        DialogScene scene(m_data);
+        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+        scene.Open(*found);
+        Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
+        const Client::Ui::HudCanvasScope canvas(context, Client::Render::Canvas::Hud);
+        Client::Ui::DialogView view;
+        const Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(scene.world);
+        EXPECT_TRUE(Client::Hud::Dialogs::FillTheOpenDialog(context, states, view).HasValue()) << name;
+        EXPECT_TRUE(view.fieldShown) << name;
+        return view.field.caretColumn;
     };
     for (const std::string_view pair : {"number-7d-typed-caret", "number-95-typed-caret", "money-typed-caret"})
     {
-        const auto on = quadsOf(std::format("{}-on", pair));
-        const auto off = quadsOf(std::format("{}-off", pair));
-        // The caret is one more quad in the on half.
-        EXPECT_GT(on.size(), off.size()) << pair;
+        EXPECT_GE(caretOf(std::format("{}-on", pair)), 0) << pair;
+        EXPECT_EQ(caretOf(std::format("{}-off", pair)), -1) << pair;
     }
     EXPECT_NE(afterOf("paged-middle-left-pressed").find("click=0"), std::string::npos);
     EXPECT_NE(afterOf("paged-first-left-pressed-at-the-limit").find("click=1"), std::string::npos);
     EXPECT_NE(afterOf("paged-middle-left-hovered").find("click=0"), std::string::npos);
 }
 
-// Ruling R5: the bytes of each drawn text are in the recording, because the fake letters hold only their lengths: two
-// states whose texts are as long as each other still differ in after.txt.
-TEST_F(DialogScenesTest, TheDrawnTextsAreRecordedByTheirBytes)
-{
-    const auto afterOf = [this](std::string_view name)
-    {
-        const auto found = std::ranges::find_if(Client::Tests::DialogStates(),
-                                                [name](const DialogState& state) { return state.name == name; });
-        EXPECT_NE(found, Client::Tests::DialogStates().end()) << name;
-        return Play(*found, Client::Core::PixelSize{1024, 768}).after;
-    };
-    const std::string korean = afterOf("ok-90");
-    const std::string disconnect = afterOf("ok-70");
-    EXPECT_NE(korean.find("texts="), std::string::npos);
-    // 0x90's fixed Korean line is not 0x70's text, though both draw one text of the same length.
-    EXPECT_NE(korean.substr(korean.find("texts=")), disconnect.substr(disconnect.find("texts=")));
-    // The inviter's name is Windows-1252 bytes: N with a tilde is 0xd1.
-    EXPECT_NE(afterOf("party-invitation").find("d1616e64fa"), std::string::npos);
-}
-
-// What a real frame hands the dialogs (lesson 3) and what it gets back (lesson 17): the art quads of each piece, in the
-// frame of a game scene as Main makes it, are the quads the harness draws, with the same blend, alpha test and colors,
+// What a real frame hands the dialogs (lesson 3) and what it gets back (lesson 17): the documents' art of each piece,
+// in the frame of a game scene as Main makes it, is the recording's,
 // the batch the dialogs, the panels' dialog and /move start from is read at a seam of the frame, and the first quad of
 // the piece that comes next is the one the harness draws after its piece.
-struct ArtQuad
-{
-    std::uint16_t slot = 0;
-    Client::Render::BlendMode blend = Client::Render::BlendMode::Alpha;
-    bool alphaTest = true;
-    std::array<Client::Render::SpriteVertex, 6> vertices{};
-};
-
-// A text's slot is one the text cache hands out; the real frame holds its texts as texts, not as quads.
-bool IsArt(const std::optional<Client::Render::TextureSlot>& texture)
-{
-    return !texture.has_value() || texture->value < Client::Render::FirstTextTextureSlot.value ||
-           texture->value >= Client::Render::FirstTextTextureSlot.value + Client::Render::TextTextureSlotCount;
-}
-
-// The batch's vertices of art (a text's and a flat quad's left out), their texture empty.
-std::vector<Client::Tests::DrawnVertex> ArtVerticesOf(const Client::Render::SpriteBatch& batch)
-{
-    const auto nameOf = [](std::optional<Client::Render::TextureSlot> slot)
-    { return std::string(slot.has_value() && IsArt(slot) ? "art" : ""); };
-    std::vector<Client::Tests::DrawnVertex> art;
-    for (Client::Tests::DrawnVertex vertex : Client::Tests::VerticesOf(batch, nameOf))
-    {
-        if (vertex.texture.empty())
-            continue;
-        vertex.texture.clear();
-        art.push_back(std::move(vertex));
-    }
-    return art;
-}
-
-ArtQuad ArtQuadOf(const std::optional<Client::Render::TextureSlot>& texture, Client::Render::BlendMode blend,
-                  bool alphaTest, const Client::Render::SpriteVertex* vertices)
-{
-    ArtQuad quad{
-        .slot = texture.has_value() ? texture->value : std::uint16_t{0}, .blend = blend, .alphaTest = alphaTest};
-    std::copy_n(vertices, 6, quad.vertices.begin());
-    return quad;
-}
-
-std::vector<ArtQuad> ArtQuadsOfTheBatch(const Client::Render::SpriteBatch& batch)
-{
-    std::vector<ArtQuad> quads;
-    for (const Client::Render::DrawCommand& command : batch.Commands())
-    {
-        if (!IsArt(command.texture))
-            continue;
-        for (std::size_t first = command.firstVertex; first < command.firstVertex + command.vertexCount; first += 6)
-            quads.push_back(ArtQuadOf(command.texture, command.blend, command.alphaTest, &batch.Vertices()[first]));
-    }
-    return quads;
-}
-
 bool SameVertices(const std::array<Client::Render::SpriteVertex, 6>& left,
                   const std::array<Client::Render::SpriteVertex, 6>& right)
 {
@@ -868,38 +842,6 @@ protected:
         return opened;
     }
 
-    static void ExpectTheSameArtQuads(const std::vector<ArtQuad>& real, const std::vector<ArtQuad>& recorded)
-    {
-        ASSERT_FALSE(recorded.empty());
-        ASSERT_EQ(real.size(), recorded.size());
-        for (std::size_t quad = 0; quad < real.size(); ++quad)
-        {
-            SCOPED_TRACE(std::format("quad {}", quad));
-            EXPECT_EQ(real[quad].slot, recorded[quad].slot);
-            EXPECT_EQ(real[quad].blend, recorded[quad].blend);
-            EXPECT_EQ(real[quad].alphaTest, recorded[quad].alphaTest);
-            EXPECT_TRUE(SameVertices(real[quad].vertices, recorded[quad].vertices));
-        }
-    }
-
-    // Whether the dialog of `world` is drawn by a document: the Esc menu, the notices, the boxes, the questions, the
-    // mix, the panels' dialog and /move.
-    static bool DrawnByADocument(const DialogScene& scene, const DialogState& state)
-    {
-        static const auto Documented = [&scene]
-        {
-            auto states = Client::Tests::MenuAndNoticeStates(scene.data);
-            const auto more = Client::Tests::BoxAndQuestionDocumentStates(scene.data);
-            states.insert(states.end(), more.begin(), more.end());
-            const auto mix = Client::Tests::MixDocumentStates(scene.data);
-            states.insert(states.end(), mix.begin(), mix.end());
-            return states;
-        }();
-        if (state.piece == DialogPiece::PanelDialog || state.piece == DialogPiece::Move)
-            return true;
-        return state.piece == DialogPiece::Dialogs && std::ranges::find(Documented, &state) != Documented.end();
-    }
-
     // A document's piece in the real frame: the GUI's draws the frame without the dialog lacks hold, in order, the art
     // vertices of the ported quads.
     static void ExpectTheSameArtInTheDocuments(const Opened& with, const Opened& without,
@@ -1011,8 +953,10 @@ protected:
         DialogItemsRig rig;
         ASSERT_TRUE(Client::Tests::DrawTheDialogPiece(harness, *found, &rig).HasValue());
         const Client::Tests::BatchHandOff harnessOut = Client::Tests::HandOffOf(harness.sprites);
-        const std::vector<ArtQuad> recorded = ArtQuadsOfTheBatch(harness.sprites);
-        const std::vector<Client::Tests::DrawnVertex> artVertices = ArtVerticesOf(harness.sprites);
+        // The documents' art, as GuiScene keeps it: the textures named "art".
+        std::vector<Client::Tests::DrawnVertex> artVertices = ArtOf(RecordedQuads(name, Screen()));
+        for (Client::Tests::DrawnVertex& vertex : artVertices)
+            vertex.texture.clear();
         static_cast<void>(Client::Tests::DialogAfterLine(harness, *found, Screen(), {}));
         const Client::Tests::DialogNextQuad harnessNext = Client::Tests::DialogNextQuadOf(harness, *found);
 
@@ -1022,27 +966,15 @@ protected:
             found->piece == DialogPiece::Move ? Client::Render::Canvas::Left : Client::Render::Canvas::Hud;
         const Opened with = FrameOf(data, &*found, std::nullopt, false, canvas, &mouse);
         const Opened without = FrameOf(data, nullptr, mouse, false, canvas);
-        std::vector<ArtQuad> real;
-        for (const Client::Tests::FrameEvent& event : EventsBetween(with.events, without.events))
+        // The item is 3D and draws no art of its own (the real frame's art is its dialog's, the dialogs' piece).
+        if (found->piece != DialogPiece::Item)
         {
-            if (event.kind == Client::Tests::FrameEvent::Kind::Quad && IsArt(event.texture))
-                real.push_back(ArtQuadOf(event.texture, event.blend, event.alphaTest, event.vertices.data()));
-        }
-        // The item is 3D and draws no art quad of its own (the real frame's quads are its dialog's, the dialogs'
-        // piece).
-        if (DrawnByADocument(harness, *found))
-        {
-            EXPECT_TRUE(real.empty()) << "the ported dialog is drawn beside its document";
             // Both sides empty would compare equal: only /move has no art.
             if (found->piece != DialogPiece::Move)
             {
                 ASSERT_FALSE(artVertices.empty()) << "nothing was recorded";
             }
             ExpectTheSameArtInTheDocuments(with, without, artVertices);
-        }
-        else if (found->piece != DialogPiece::Item)
-        {
-            ExpectTheSameArtQuads(real, recorded);
         }
 
         ExpectTheBatchAround(*found, {harnessIn, harnessOut, !rig.TriangleOrigins().empty()}, with, data, mouse,
