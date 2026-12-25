@@ -1,6 +1,8 @@
 #include "support/CursorScenes.h"
 
 #include "Core/PixelSize.h"
+#include "Crt/CrtRandom.h"
+#include "FrontEnd/SelectionInventory.h"
 #include "Hud/MapBanner.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
@@ -417,6 +419,15 @@ public:
         piece.drawn.handOff = m_seams[before].handOff;
         piece.inSeen = piece.outSeen = true;
         return piece;
+    }
+
+protected:
+    // The character selection empties the grids, and a new world's chaos box looks full (its ids are 0): with it the
+    // inventory does not close. The rand() is a scratch one, so the scene's stays where it was.
+    void TheWorld() override
+    {
+        Crt::CrtRandom scratch;
+        FrontEnd::ClearSelectionInventory(*m_world, m_world->States().chaosMix, scratch);
     }
 
 private:
