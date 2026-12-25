@@ -18,7 +18,6 @@
 #include "Kernel/SceneId.h"
 #include "Terrain/TerrainPickingSegment.h"
 
-#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
