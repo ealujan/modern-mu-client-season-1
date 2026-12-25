@@ -472,6 +472,20 @@ std::vector<SkinPiece> PiecesOfTheGames(const Tests::SkinDocuments& documents)
                       { return texture.sampling.filter == Data::Textures::Filter::Nearest; });
 }
 
+// The draw order of the plain colour quad that fills `box`, none without one.
+std::optional<std::size_t> PlainQuadAt(const Tests::SkinDocuments& documents, const Box& box, float tolerance)
+{
+    const Render::CanvasTransform hud = Tests::HudOf(Xga);
+    const std::vector<Tests::GuiPiece> drawn = Tests::PiecesOf(documents.list);
+    for (std::size_t order = 0; order < drawn.size(); ++order)
+    {
+        const Tests::GuiPiece& piece = drawn[order];
+        if (!piece.command.texture && !piece.vertices.empty() && AreNear(PieceOn(piece, hud, Xga).box, box, tolerance))
+            return order;
+    }
+    return std::nullopt;
+}
+
 // The atlas's cell in the icons' three places.
 void ExpectTheCells(const std::vector<SkinPiece>& icons, const SkillAtlas& atlas)
 {
@@ -548,6 +562,49 @@ TEST_F(ExampleBarTest, ANumberedSkillHasAShadeUnderItsNumber)
         EXPECT_LT(icons[place].order, shade.order);
         EXPECT_TRUE(std::ranges::any_of(letters, [&shade](const SkinPiece& text)
                                         { return text.order > shade.order && Overlap(text.box, shade.box); }));
+    }
+    ExpectNoProblem(documents.sink);
+}
+
+// `view` with its three skills unusable and halfway through their delay.
+Hud::BarView Waiting(Hud::BarView view)
+{
+    for (Hud::BarSkill* skill : {&view.skill, &view.skillList.front(), &view.ravenOrders.front()})
+    {
+        skill->unusable = true;
+        skill->delay = 0.5f;
+    }
+    return view;
+}
+
+// The lower halves of the icons' places, which a delay of a half still covers.
+constexpr std::array<Box, 3> DelayPlaces{
+    {{310.0f, 462.0f, 330.0f, 476.0f}, {310.0f, 388.0f, 330.0f, 402.0f}, {326.0f, 348.0f, 346.0f, 362.0f}}};
+
+// The shade lies on the painting and under what says whether the skill is ready: the red veil and the delay.
+TEST_F(ExampleBarTest, TheShadeDoesNotHideTheVeilNorTheDelay)
+{
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    const float pixel = 2.0f * HalfAPixelOn(Tests::HudOf(Xga));
+
+    DrawTheBar(documents, *windows, Waiting(WithThreeSkills(m_view, Hud::SkillArt, 0, true)), Xga);
+    const std::vector<SkinPiece> shades = PiecesOfTheSkins(documents, KeyShade);
+    const std::vector<SkinPiece> icons = PiecesOfTheSkins(documents, SkillAtlases.front().file);
+
+    ASSERT_EQ(shades.size(), ShadePlaces.size());
+    ASSERT_EQ(icons.size(), ShadePlaces.size());
+    for (std::size_t place = 0; place < shades.size(); ++place)
+    {
+        SCOPED_TRACE(place);
+        const auto veil = PlainQuadAt(documents, IconPlaces[place], pixel);
+        const auto delay = PlainQuadAt(documents, DelayPlaces[place], pixel);
+        ASSERT_TRUE(veil.has_value());
+        ASSERT_TRUE(delay.has_value());
+        EXPECT_LT(icons[place].order, shades[place].order);
+        EXPECT_LT(shades[place].order, *veil);
+        EXPECT_LT(shades[place].order, *delay);
     }
     ExpectNoProblem(documents.sink);
 }

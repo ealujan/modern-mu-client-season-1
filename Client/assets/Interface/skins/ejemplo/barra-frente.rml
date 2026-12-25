@@ -57,13 +57,13 @@
     <img class="placa" data-if="!skillChosen" src="celda.png"/>
     <img class="placa-elegida" data-if="skillChosen" src="celda-elegida.png"/>
     <mu-img class="dibujo" rect="0 0 80 112" data-if="skillArt == 'skill' || skillArt == 'skill2' || skillArt == 'command'"
-            data-attr-src="skillArt == 'skill' ? 'habilidades.png' : (skillArt == 'skill2' ? 'habilidades-2.png' : (skillArt == 'command' ? 'habilidades-ordenes.png' : ''))"
+            data-attr-src="skillArt == 'skill' ? 'habilidades.png' : (skillArt == 'skill2' ? 'habilidades-2.png' : 'habilidades-ordenes.png')"
             data-attr-cell="skillCell + ' 8 80 112'"
             data-attr-tint="skillUnusable ? '1 0.45 0.4 1' : (skillChosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <img class="sombra" data-if="skillNumbered" src="sombra-tecla.png"/>
     <div class="roja" data-if="skillUnusable"></div>
     <div class="demora" data-if="skillDelay != '0'" data-style-height="(skillDelay * 28) + 'dp'"
          data-style-top="(32 - skillDelay * 28) + 'dp'"></div>
-    <img class="sombra" data-if="skillNumbered" src="sombra-tecla.png"/>
     <div class="texto tecla-habilidad" data-if="skillNumbered">{{skillNumber}}</div>
     </div>
 </div>
@@ -75,13 +75,13 @@
     <img class="placa" data-if="!item.chosen" src="celda.png"/>
     <img class="placa-elegida" data-if="item.chosen" src="celda-elegida.png"/>
     <mu-img class="dibujo" rect="0 0 80 112" data-if="item.art == 'skill' || item.art == 'skill2' || item.art == 'command'"
-            data-attr-src="item.art == 'skill' ? 'habilidades.png' : (item.art == 'skill2' ? 'habilidades-2.png' : (item.art == 'command' ? 'habilidades-ordenes.png' : ''))"
+            data-attr-src="item.art == 'skill' ? 'habilidades.png' : (item.art == 'skill2' ? 'habilidades-2.png' : 'habilidades-ordenes.png')"
             data-attr-cell="item.cell + ' 8 80 112'"
             data-attr-tint="item.unusable ? '1 0.45 0.4 1' : (item.chosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <img class="sombra" data-if="item.numbered" src="sombra-tecla.png"/>
     <div class="roja" data-if="item.unusable"></div>
     <div class="demora" data-if="item.delay != '0'" data-style-height="(item.delay * 28) + 'dp'"
          data-style-top="(32 - item.delay * 28) + 'dp'"></div>
-    <img class="sombra" data-if="item.numbered" src="sombra-tecla.png"/>
     <div class="texto tecla-habilidad" data-if="item.numbered">{{item.number}}</div>
         </div>
     </div>
@@ -90,13 +90,13 @@
     <img class="placa" data-if="!item.chosen" src="celda.png"/>
     <img class="placa-elegida" data-if="item.chosen" src="celda-elegida.png"/>
     <mu-img class="dibujo" rect="0 0 80 112" data-if="item.art == 'skill' || item.art == 'skill2' || item.art == 'command'"
-            data-attr-src="item.art == 'skill' ? 'habilidades.png' : (item.art == 'skill2' ? 'habilidades-2.png' : (item.art == 'command' ? 'habilidades-ordenes.png' : ''))"
+            data-attr-src="item.art == 'skill' ? 'habilidades.png' : (item.art == 'skill2' ? 'habilidades-2.png' : 'habilidades-ordenes.png')"
             data-attr-cell="item.cell + ' 8 80 112'"
             data-attr-tint="item.unusable ? '1 0.45 0.4 1' : (item.chosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <img class="sombra" data-if="item.numbered" src="sombra-tecla.png"/>
     <div class="roja" data-if="item.unusable"></div>
     <div class="demora" data-if="item.delay != '0'" data-style-height="(item.delay * 28) + 'dp'"
          data-style-top="(32 - item.delay * 28) + 'dp'"></div>
-    <img class="sombra" data-if="item.numbered" src="sombra-tecla.png"/>
     <div class="texto tecla-habilidad" data-if="item.numbered">{{item.number}}</div>
         </div>
     </div>
