@@ -1,4 +1,5 @@
 #include "Events/EventWindowFill.h"
+#include "Events/EventWindowPlaces.h"
 
 #include "Core/Windows1252.h"
 #include "Crt/OriginalFormat.h"
@@ -89,14 +90,11 @@ constexpr Render::Text::TextColors WhiteText{.text = Render::PackedColor{0xfffff
 // ----- The chips' window.
 
 constexpr std::uint16_t TitleNpc = 0xec;
-// 0x5f710e..: the box a window's title measures in.
-constexpr std::uint32_t WindowTitleBox = 120;
 // 0x5f6994..0x5f69c8: the EDIT, 150 × 14 at (ftol(x) + 10, y + 15), with filter 2.
 constexpr std::int32_t SerialEditWidth = 0x96;
 constexpr std::int32_t SerialEditHeight = 0xe;
 constexpr std::int32_t SerialEditLeft = 0xa;
 constexpr std::int32_t SerialEditTop = 0xf;
-constexpr std::int32_t FifthWindow = 5;
 // 0x5f6dd4..0x5f6de7: sin(0x5767b88 · 0.01f) against 0.
 constexpr float BlinkRate = 0.01f;
 
@@ -148,8 +146,8 @@ Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& c
 }
 
 // A Text.bmd text into the view, and the bytes for the measure the draw takes of it.
-Core::Expected<std::string_view, std::string> Taken(const Ui::GameHudContext& context, std::size_t index,
-                                                    std::string_view where, std::string& view)
+Core::Expected<std::string_view, std::string> DecodeInto(const Ui::GameHudContext& context, std::size_t index,
+                                                         std::string_view where, std::string& view)
 {
     auto text = TextOf(context, index, where);
     if (text.HasValue())
@@ -158,7 +156,7 @@ Core::Expected<std::string_view, std::string> Taken(const Ui::GameHudContext& co
 }
 
 // 0x623690 without the drawing: the same measure.
-void MeasureTheCentered(Ui::GameHudContext& context, std::string_view bytes)
+void MeasureCentered(Ui::GameHudContext& context, std::string_view bytes)
 {
     Drawing::KeepTheMeasure(context, bytes, 0);
 }
@@ -212,7 +210,7 @@ void AddTheRow(Ui::GameHudContext& context, EventNpcView& view, std::string_view
 Result FillTheNpcTitle(Ui::GameHudContext& context, std::size_t index, std::string_view where, EventNpcView& view)
 {
     context.hud.textColors = NpcTitleColors;
-    auto title = Taken(context, index, where, view.title);
+    auto title = DecodeInto(context, index, where, view.title);
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     Drawing::KeepTheMeasure(context, title.Value(), Drawing::BoxWidth(context, Npc::TitleBox));
@@ -246,12 +244,13 @@ void PressTheButton(Ui::GameHudContext& context)
 }
 
 // A Text.bmd text centered where the draw centers it.
-Result FillACentered(Ui::GameHudContext& context, std::size_t index, std::string_view where, std::string& view)
+Result DecodeAndMeasureCentered(Ui::GameHudContext& context, std::size_t index, std::string_view where,
+                                std::string& view)
 {
-    auto text = Taken(context, index, where, view);
+    auto text = DecodeInto(context, index, where, view);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    MeasureTheCentered(context, text.Value());
+    MeasureCentered(context, text.Value());
     return {};
 }
 
@@ -277,11 +276,11 @@ Result FillTheTopButton(Ui::GameHudContext& context, std::int32_t window, std::i
         view.button = items > 0 ? "normal" : "sin-fichas";
     }
     if (muto)
-        return FillACentered(context, MutoButtonText, "0x5f6705", view.buttonText);
+        return DecodeAndMeasureCentered(context, MutoButtonText, "0x5f6705", view.buttonText);
     if (window != RenaChipWindow && window != StoneChipWindow)
         return {};
-    return FillACentered(context, window == RenaChipWindow ? RenaButtonText : StoneButtonText, "0x5f6853",
-                         view.buttonText);
+    return DecodeAndMeasureCentered(context, window == RenaChipWindow ? RenaButtonText : StoneButtonText, "0x5f6853",
+                                    view.buttonText);
 }
 
 // 0x5f696d..0x5f69e3: with 0x6c7b8c at 1, the EDIT of [0x5763504], reconfigured every frame.
@@ -328,7 +327,7 @@ Result FillTheConfirmButton(Ui::GameHudContext& context, float left, float top, 
             view.confirm = "encima";
         }
     }
-    return FillACentered(context, ConfirmText, "0x5f6b28", view.confirmText);
+    return DecodeAndMeasureCentered(context, ConfirmText, "0x5f6b28", view.confirmText);
 }
 
 // 0x5f6872..0x5f6b47: the serial number entry, with x = 450 + 35 and y = the corner + 250.
@@ -343,7 +342,8 @@ Result FillTheSerialEntry(Ui::GameHudContext& context, EventChipView& view)
             context.hud.textColors = SerialNoteColors;
         if (line == 3)
             Drawing::SelectFont(context, FontKind::Bold);
-        if (auto text = FillACentered(context, SerialTexts[line], "0x5f68a7", view.serialTexts[line]); !text.HasValue())
+        if (auto text = DecodeAndMeasureCentered(context, SerialTexts[line], "0x5f68a7", view.serialTexts[line]);
+            !text.HasValue())
             return text;
     }
     Drawing::SelectFont(context, FontKind::Normal);
@@ -369,7 +369,7 @@ void FillTheTitle(Ui::GameHudContext& context, const Tables::TablesState& tables
         return;
     }
     view.title = Core::DecodeWindows1252(*title);
-    Drawing::KeepTheMeasure(context, *title, Drawing::BoxWidth(context, WindowTitleBox));
+    Drawing::KeepTheTitleMeasure(context, *title);
 }
 
 // 0x5f6b4c..0x5f6c66: the close button's help, with the mouse over it; then the normal font and 0xffd2e6ff over 0.
@@ -379,7 +379,7 @@ Result FillTheCloseHelp(Ui::GameHudContext& context, EventChipView& view)
     const float top = F32(static_cast<double>(context.hud.inventoryY) + static_cast<double>(Chip::CloseTop));
     if (Drawing::MouseInSquare(context, left, top, static_cast<float>(Chip::CloseSize)))
     {
-        if (auto help = Taken(context, CloseHelpText, "0x5f6c25", view.closeHelp.text); !help.HasValue())
+        if (auto help = DecodeInto(context, CloseHelpText, "0x5f6c25", view.closeHelp.text); !help.HasValue())
             return Core::Unexpected(std::move(help).Error());
         view.closeHelp.shown = true;
         Drawing::LeaveTheCloseHelp(context);
@@ -404,11 +404,11 @@ void FillTheSerialResult(Ui::GameHudContext& context, const EventsState& events,
         return;
     view.result = Core::DecodeWindows1252(text);
     Drawing::SelectFont(context, FontKind::Bold);
-    MeasureTheCentered(context, text);
+    MeasureCentered(context, text);
     const double wave = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(BlinkRate));
     view.resultKind = wave < 0.0 ? "claro" : "apagado";
     context.hud.textColors = SerialResultColors;
-    MeasureTheCentered(context, text);
+    MeasureCentered(context, text);
     Drawing::SelectFont(context, FontKind::Normal);
     context.hud.textColors = TitleColors;
 }
@@ -440,7 +440,7 @@ Result FillTheTypeTexts(Ui::GameHudContext& context, const EventsState& events, 
     for (const std::size_t index : *texts)
     {
         std::string line;
-        if (auto text = FillACentered(context, index, "0x5f6cbf", line); !text.HasValue())
+        if (auto text = DecodeAndMeasureCentered(context, index, "0x5f6cbf", line); !text.HasValue())
             return text;
         view.texts.push_back(std::move(line));
     }
@@ -458,7 +458,7 @@ Result FillTheCount(Ui::GameHudContext& context, std::int32_t window, std::size_
     {
         const std::size_t label = (window == RenaChipWindow ? RenaLabels : StoneLabels)[count];
         std::string line;
-        auto text = Taken(context, label, "0x5f6ef9", line);
+        auto text = DecodeInto(context, label, "0x5f6ef9", line);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         Drawing::KeepTheMeasure(context, text.Value(), 0);

@@ -42,6 +42,8 @@ inline constexpr std::int32_t RenaChipWindow = 1;
 inline constexpr std::int32_t StoneChipWindow = 2;
 inline constexpr std::int32_t SerialNumberWindow = 3;
 inline constexpr std::int32_t MutoNumberWindow = 4;
+// The tables at 0x5f7078 and 0x5f708c: its counts stand 10 units higher, and its 3D item is type 0.
+inline constexpr std::int32_t FifthWindow = 5;
 
 // 0x4dd8ce..0x4dd920, 94 with type 2: the 0x40 bytes of 9D (0x78ab078) zeroed, 0x553570(0), the chat field closed
 // (0x6c8e68), the zen mode (0x77f3b6a), the typed zen (0x77f3b6c) and 0x78abacc at 0 (SocialState), the dialog field's

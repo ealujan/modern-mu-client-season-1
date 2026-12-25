@@ -1,7 +1,7 @@
 #include "Events/EventWindowDrawing.h"
 
 #include "Core/Windows1252BestFit.h"
-#include "Events/EventWindowFill.h"
+#include "Events/EventWindowPlaces.h"
 #include "Kernel/WorldState.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
@@ -161,7 +161,8 @@ void DrawTheSerialTexts(Ui::GameHudContext& context, const EventChipView& view, 
                  line == 3 ? FontKind::Bold : view.titleFont, line == 0 ? BodyColors : SerialNoteColors);
 }
 
-// 0x5f696d..0x5f69e3: the EDIT as its view holds it.
+// 0x5f696d..0x5f69e3: the EDIT, its text, scroll and selection its own; the view gives the font, the caret and the
+// black under it.
 void DrawTheSerialField(Ui::GameHudContext& context, const Ui::EditView& field)
 {
     // The drawing paints the text in the EDIT's own ink and reads nothing of the DC's.

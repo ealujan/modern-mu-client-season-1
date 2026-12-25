@@ -10,6 +10,7 @@
 #include "Events/EventChipWindow.h"
 #include "Events/EventWindowDrawing.h"
 #include "Events/EventWindowFill.h"
+#include "Events/EventWindowPlaces.h"
 #include "Events/EventWindowView.h"
 #include "Events/EventsState.h"
 #include "Chat/GameChat.h"
@@ -227,9 +228,7 @@ Result DrawTheEventNpcWindow(Ui::GameHudContext& context, EventsState& events, U
     {
         if (auto filled = FillTheDevilSquare(context, events, view); !filled.HasValue())
             return filled;
-        if (events.windowPorts != nullptr)
-            events.windowPorts->show(EventWindowLayer::DevilSquare, {.npc = &view});
-        else
+        if (!ShowTheViews(events.windowPorts, EventWindowLayer::DevilSquare, {.npc = &view}))
             DrawTheDevilSquare(context, view);
         return {};
     }
@@ -237,9 +236,7 @@ Result DrawTheEventNpcWindow(Ui::GameHudContext& context, EventsState& events, U
         return {};
     if (auto filled = FillTheBloodCastle(context, view); !filled.HasValue())
         return filled;
-    if (events.windowPorts != nullptr)
-        events.windowPorts->show(EventWindowLayer::BloodCastle, {.npc = &view});
-    else
+    if (!ShowTheViews(events.windowPorts, EventWindowLayer::BloodCastle, {.npc = &view}))
         DrawTheBloodCastle(context, view);
     return {};
 }

@@ -83,4 +83,14 @@ struct EventWindowPorts
 {
     std::function<void(EventWindowLayer layer, const EventWindowViews& views)> show;
 };
+
+// Hands the views of `layer` to the ports. False without them, and then the caller draws the views itself.
+[[nodiscard]] inline bool ShowTheViews(const EventWindowPorts* ports, EventWindowLayer layer,
+                                       const EventWindowViews& views)
+{
+    if (ports == nullptr || !ports->show)
+        return false;
+    ports->show(layer, views);
+    return true;
+}
 } // namespace Client::Events

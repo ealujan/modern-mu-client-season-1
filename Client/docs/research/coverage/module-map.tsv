@@ -777,8 +777,8 @@ game/Terrain/DynamicWorldLight.cpp	81	game/Terrain	game/Terrain	high	the terrain
 game/Terrain/DynamicWorldLight.h	44	game/Terrain	game/Terrain	high	the terrain's dynamic light table, kept across scenes (AR0.1 review)
 game/Actors/Emote.cpp	62	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/Emote.h	55	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
-game/Events/EventChipWindow.cpp	274	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
-game/Events/EventChipWindow.h	85	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
+game/Events/EventChipWindow.cpp	271	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
+game/Events/EventChipWindow.h	87	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventDrawing.cpp	606	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventDrawing.h	40	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventsState.h	35	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle event state held by the session
@@ -799,13 +799,14 @@ game/Ui/WindowZones.cpp	53	game/Ui	game/Ui	high	the windows' zones, and the noti
 game/Ui/WindowZones.h	41	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
 game/WorldObjects/EventMapObjectFrame.cpp	385	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
 game/WorldObjects/EventMapObjectFrame.h	54	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
-game/Events/EventNpcWindows.cpp	288	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
+game/Events/EventNpcWindows.cpp	285	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventNpcWindows.h	82	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
-game/Events/EventWindowDrawing.cpp	303	game/Events	game/Events	high	the ported drawing of the event NPC windows and the chips' window from their views (events Task 3)
+game/Events/EventWindowDrawing.cpp	304	game/Events	game/Events	high	the ported drawing of the event NPC windows and the chips' window from their views (events Task 3)
 game/Events/EventWindowDrawing.h	17	game/Events	game/Events	high	the ported drawing of the event NPC windows and the chips' window from their views (events Task 3)
-game/Events/EventWindowFill.cpp	616	game/Events	game/Events	high	what the event NPC windows and the chips' window read and write of the game, into their views (events Task 3)
-game/Events/EventWindowFill.h	159	game/Events	game/Events	high	the event windows' places and fills (events Task 3)
-game/Events/EventWindowView.h	86	game/Events	game/Events	high	the event NPC windows and the chips' window as plain data (events Task 3)
+game/Events/EventWindowFill.cpp	614	game/Events	game/Events	high	what the event NPC windows and the chips' window read and write of the game, into their views (events Task 3)
+game/Events/EventWindowFill.h	39	game/Events	game/Events	high	the event windows' fills (events Task 3)
+game/Events/EventWindowPlaces.h	124	game/Events	game/Events	high	the numbers of the event NPC windows and the chips' window (events Task 4)
+game/Events/EventWindowView.h	96	game/Events	game/Events	high	the event NPC windows and the chips' window as plain data (events Task 3)
 game/Events/In/EventPackets.cpp	1334	game/Events/In	game/Events/In	high	the event packets but Crywolf's (Devil Square, Blood Castle, Chaos Castle, chips, soccer), with their map objects
 game/Events/In/EventPackets.h	117	game/Events/In	game/Events/In	high	the event packets but Crywolf's (Devil Square, Blood Castle, Chaos Castle, chips, soccer), with their map objects
 game/Fauna/FaunaBirdHandlers.cpp	371	game/Fauna	game/Fauna	high	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)
