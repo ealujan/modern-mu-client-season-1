@@ -676,10 +676,10 @@ game/CastleSiege/CastleFlagImage.cpp	66	game/CastleSiege	game/CastleSiege	high	C
 game/CastleSiege/CastleFlagImage.h	16	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleFlagUpload.cpp	49	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleFlagUpload.h	16	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleGuildListDrawing.cpp	160	game/CastleSiege	game/CastleSiege	high	what the castle registration's guild list reads and writes of the game, into its view (events Task 7)
-game/CastleSiege/CastleHuntDrawing.cpp	204	game/CastleSiege	game/CastleSiege	high	what the hunting ground window reads and writes of the game, into its view (events Task 7)
+game/CastleSiege/CastleGuildListFill.cpp	160	game/CastleSiege	game/CastleSiege	high	what the castle registration's guild list reads and writes of the game, into its view (events Task 7)
+game/CastleSiege/CastleHuntFill.cpp	204	game/CastleSiege	game/CastleSiege	high	what the hunting ground window reads and writes of the game, into its view (events Task 7)
 game/CastleSiege/CastleHuntReceive.cpp	67	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleRegistrationDrawing.cpp	254	game/CastleSiege	game/CastleSiege	high	what the castle registration window reads and writes of the game, into its view (events Task 7)
+game/CastleSiege/CastleRegistrationFill.cpp	254	game/CastleSiege	game/CastleSiege	high	what the castle registration window reads and writes of the game, into its view (events Task 7)
 game/CastleSiege/CastleSeniorAnswers.cpp	224	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSeniorAnswers.h	53	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSeniorDrawing.cpp	378	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
