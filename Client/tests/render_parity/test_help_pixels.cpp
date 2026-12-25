@@ -1,4 +1,5 @@
 #include "Core/PixelSize.h"
+#include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/HelpScenes.h"
 #include "support/TooltipDocuments.h"
@@ -6,7 +7,6 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
 #include <functional>
 #include <vector>
 
@@ -20,8 +20,7 @@ namespace
 // The recorded boxes: without the quads of art, a portrait's icon.
 std::vector<RecordedCase> RecordedHelpBoxes()
 {
-    std::vector<RecordedCase> cases =
-        ReadRecordedCases(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "tooltips" / "helps-quads.txt");
+    std::vector<RecordedCase> cases = ReadRecordedCases(RecordedDataDir() / "tooltips" / "helps-quads.txt");
     for (RecordedCase& one : cases)
         std::erase_if(one.vertices, [](const DrawnVertex& vertex)
                       { return !vertex.texture.empty() && !vertex.texture.starts_with("text "); });

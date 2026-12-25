@@ -1,11 +1,11 @@
 #include "Core/PixelSize.h"
+#include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/ItemTooltipScenes.h"
 #include "support/TooltipDocuments.h"
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
 #include <vector>
 
 // The item's, repair's, pets' and sale's tooltips drawn by season1's document are the ported ones, pixel for pixel:
@@ -19,8 +19,7 @@ class ItemTooltipPixelsTest : public TooltipPixels
 protected:
     void ExpectTheTooltipsOn(Core::PixelSize screen)
     {
-        const std::vector<RecordedCase> ported =
-            ReadRecordedCases(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "tooltips" / "items-quads.txt");
+        const std::vector<RecordedCase> ported = ReadRecordedCases(RecordedDataDir() / "tooltips" / "items-quads.txt");
         ExpectTheSamePixels(screen, ItemTooltipStates(), ported, DrawTheStage);
     }
 };

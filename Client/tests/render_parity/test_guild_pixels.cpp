@@ -51,7 +51,7 @@ constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
 std::filesystem::path PortedData()
 {
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "guild" / "quads.txt";
+    return RecordedDataDir() / "guild" / "quads.txt";
 }
 
 Render::Color ColorOf(const std::array<std::uint32_t, 4>& bits)
