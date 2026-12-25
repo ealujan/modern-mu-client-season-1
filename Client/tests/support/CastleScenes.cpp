@@ -20,6 +20,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldState.h"
+#include "Scenes/GameScene.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/TextCacheDrawer.h"
@@ -112,7 +113,8 @@ std::string Hex(std::string_view text)
 
 std::string ButtonText(const Ui::OldButton& button)
 {
-    return std::format("{},{},{},{}", button.base.x, button.base.y, button.base.state, button.pressed);
+    return std::format("{},{},{}x{},{},{}", button.base.x, button.base.y, button.base.width, button.base.height,
+                       button.base.state, button.pressed);
 }
 
 std::string ListText(const Ui::OldList& list, const std::deque<CastleSiege::CastleGuildRow>& rows)
@@ -366,6 +368,11 @@ void CastleScene::TheWorld()
     }
 }
 
+Scenes::GameChatTables CastleScene::ChatTables()
+{
+    return {.setOptions = &m_data->itemSets->options, .itemSetTables = &*m_data->itemSets};
+}
+
 void CastleScene::Hold(Ui::Point point)
 {
     MoveTo(static_cast<float>(point.x) + 0.5f, static_cast<float>(point.y) + 0.5f, Render::Canvas::Right);
@@ -489,7 +496,15 @@ CastleDrawn CastleScene::DrawThePiece(Core::PixelSize screen)
 
 std::string CastleProbe(const GuiScene& scene)
 {
-    return std::format("open={:08x} {}", scene.OpenPanels(), StateText(scene.World()));
+    const Kernel::WorldState& world = scene.World();
+    std::string chaos;
+    for (std::size_t cell = 0; cell < world.NpcGrids().chaosBox.size(); ++cell)
+    {
+        if (world.NpcGrids().chaosBox[cell].id != Kernel::EmptyOwnItemId)
+            chaos += std::format("{}:{:04x},", cell, world.NpcGrids().chaosBox[cell].id);
+    }
+    return std::format("open={:08x} {} cursor={} chaos={}", scene.OpenPanels(), StateText(world), world.Cursor().count,
+                       chaos.empty() ? "-" : chaos);
 }
 
 namespace
@@ -687,7 +702,7 @@ void AddTheRegistrationMouse(std::vector<CastleState>& states)
     // In state 1 only the hero's guild rows are drawn, from the bottom of the list.
     Add(states, "registro-1-lista-40-fila",
         Clicked(Registering({.state = 1, .tab = 2, .registered = true, .guilds = 40}), {540, 345}));
-    Add(states, "registro-5-lista-40-flecha",
+    Add(states, "a-mano-registro-5-lista-40-flecha",
         [long5](CastleScene& scene)
         {
             long5(scene);
@@ -764,6 +779,8 @@ std::vector<SeniorButton> SeniorButtons()
             {"vida", {}, {589, 353}},
             {"defensa", {}, {589, 371}},
             {"estatua-reparar", {.tab = 1}, {544, 304}},
+            {"estatua-vida", {.tab = 1}, {589, 353}},
+            {"estatua-defensa", {.tab = 1}, {589, 371}},
             {"estatua-recuperacion", {.tab = 1}, {589, 389}},
             {"aplicar", {.tab = 2}, {544, 189}},
             {"retirar", {.tab = 2}, {544, 329}},
@@ -830,12 +847,12 @@ void AddTheSeniorTaxes(std::vector<CastleState>& states)
         Add(states, std::format("senior-impuestos-{}", tax), plain);
         for (std::size_t arrow = 0; arrow < TaxArrows.size(); ++arrow)
         {
-            Add(states, std::format("senior-impuestos-{}-flecha-{}", tax, arrow),
+            Add(states, std::format("a-mano-senior-impuestos-{}-flecha-{}", tax, arrow),
                 Arrow(plain, TaxArrows[arrow], false));
             // Releasing the arrow that would pass the end changes nothing.
             const bool stuck = tax == (arrow % 2 == 0 ? 3 : 0);
             const std::string same = stuck ? std::format("senior-impuestos-{}", tax) : std::string{};
-            Add(states, std::format("senior-impuestos-{}-flecha-{}-suelta", tax, arrow),
+            Add(states, std::format("a-mano-senior-impuestos-{}-flecha-{}-suelta", tax, arrow),
                 Arrow(plain, TaxArrows[arrow], true), same);
         }
     }
@@ -848,7 +865,7 @@ void AddTheSeniorRest(std::vector<CastleState>& states)
     Add(states, "senior-sin-maestro", Seniority({.post = 0}));
     Add(states, "senior-mezcla", Seniority({.tab = 3}));
     Add(states, "senior-mezcla-sin-maestro", Seniority({.tab = 3, .post = 0}));
-    Add(states, "senior-mezcla-con-items",
+    Add(states, "a-mano-senior-mezcla-con-items",
         [](CastleScene& scene)
         {
             Seniority({.tab = 3})(scene);
