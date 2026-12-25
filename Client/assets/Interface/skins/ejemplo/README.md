@@ -23,8 +23,10 @@ Los íconos de las habilidades de la barra también son de la piel, pintados en 
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
 `habilidades-2.png` (57 a 80, celda = número − 57) y `habilidades-ordenes.png` (las celdas 0 a 3 son las órdenes 120 a
 123, las cuatro del Cuervo Oscuro, y la 4 es la habilidad 76). El juego dibuja la 76 desde esa celda 4: su celda en
-`habilidades-2.png` no se ve. Una celda sin pintar es transparente. `sombra-tecla.png` es la sombra de la esquina donde
-va el número de la tecla.
+`habilidades-2.png` no se ve. Una celda sin pintar es transparente: quedan así las habilidades 25, 29, 37, 53, 54, 58,
+59, 75 y 77 a 80, que en `skill.bmd` no tienen nombre ni datos, y la 50, que es de un monstruo. Si el servidor mandara
+una, la barra dibuja su casillero sin ícono, con el número de la tecla si lo tiene. `sombra-tecla.png` es la sombra de la
+esquina donde va ese número.
 
 Para cambiar un ícono en tu piel, editá su celda en el PNG y dejale el tamaño. No corras
 `docs/superpowers/mockups/skin-ejemplo/atlas-habilidades.py` para eso: ese script arma de nuevo todas las celdas a
