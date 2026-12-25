@@ -48,12 +48,17 @@ private:
     std::uint32_t m_height;
 };
 
+// The most copies that wait in one staging buffer. SDL (3.4.8, Vulkan) gives every command buffer in flight a cache of
+// descriptor sets, sends one command buffer for each texture made, and never shrinks a cache that a frame has filled:
+// with no limit, the sets of a whole frame are kept once for each texture loaded in the busiest frame.
+inline constexpr std::size_t MaxCopiesPerBatch = 8;
+
 // Render/Gl/TextureTable's slots for SDL GPU. Textures go up through three persistent staging buffers of 4 MiB, used
-// in turn: the Loads fill one, SendPending (or the Load that finds it full) sends it with a fence and moves to the
-// next; a buffer is reused only after its fence signalled. A texture larger than a buffer goes up in bands of whole
-// rows. Rows are 256 bytes apart (Direct3D 12's pitch); an OZJ's RGB goes up as RGBA, since SDL GPU has no three-byte
-// format. Four samplers (nearest or linear, clamped or repeated) are shared by every texture. A slot holds a
-// shared_ptr, so a replaced texture lives while a queued draw still holds it.
+// in turn: the Loads fill one, SendPending (or the Load that finds it full, of bytes or of copies) sends it with a
+// fence and moves to the next; a buffer is reused only after its fence signalled. A texture larger than a buffer goes
+// up in bands of whole rows. Rows are 256 bytes apart (Direct3D 12's pitch); an OZJ's RGB goes up as RGBA, since SDL
+// GPU has no three-byte format. Four samplers (nearest or linear, clamped or repeated) are shared by every texture. A
+// slot holds a shared_ptr, so a replaced texture lives while a queued draw still holds it.
 class GPU_API GpuTextureTable final : public Render::ITextureStore
 {
 public:
@@ -66,8 +71,8 @@ public:
     // Waits for the copies in flight, then frees the buffers and the samplers.
     ~GpuTextureTable() override;
 
-    // Writes the textures' pixels into the staging buffer: they go up with the next SendPending (a full staging buffer
-    // goes up before the next one is filled).
+    // Writes the textures' pixels into the staging buffer: they go up with the next SendPending (a staging buffer with
+    // no room left, or with MaxCopiesPerBatch copies, goes up before the next one is filled).
     [[nodiscard]] Core::Expected<void, std::string>
     Load(std::span<const Data::Textures::LoadedTexture> textures) override;
     void Release(TextureSlot slot) override;
@@ -114,7 +119,8 @@ private:
     Upload(const std::string& what, const Data::Textures::Texture& texture, Data::Textures::Sampling sampling);
     [[nodiscard]] Core::Expected<std::shared_ptr<const GpuTexture>, std::string>
     CreateTexture(const std::string& what, const Data::Textures::Texture& texture, Data::Textures::Sampling sampling);
-    // A staging slot with room for `bytes`: the current one, or the next after sending the current one.
+    // A staging slot with room for one more copy of `bytes`: the current one, or the next after sending the current
+    // one.
     [[nodiscard]] Core::Expected<StagingSlot*, std::string> Reserve(const std::string& what, std::uint32_t bytes);
     [[nodiscard]] Core::Expected<void, std::string> Open(const std::string& what, StagingSlot& slot);
     // Sends the filled slot and moves to the next.
