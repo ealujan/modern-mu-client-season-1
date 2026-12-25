@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Kernel/WindowLayouts.h"
 
 #include <cstdint>
 #include <string>
@@ -41,11 +42,12 @@ inline constexpr std::int32_t KeypadEraseKey = 10;
 inline constexpr std::int32_t KeypadOkKey = 11;
 inline constexpr std::int32_t KeypadCancelKey = 12;
 
-// 0x5e7b50: the key under the mouse (0x7d3682c and 0x7d36828, integers): the eleven of 32 × 32 at
-// ((i % 5) · 40 + 0xdf, (i / 5) · 40 + 0x96), and the OK and cancel of 0x46 × 0x15 at (0x109 + 0x4e · j, 0xeb), with
-// the top and left edges inside. With none, −1. The key rows go every 40 from 0x96 and the drawing places them every
-// 38 from 0x9a (07, Q-C923).
-[[nodiscard]] GAME_API std::int32_t KeypadKeyAt(std::int32_t mouseX, std::int32_t mouseY);
+// 0x5e7b50: the key under the mouse (0x7d3682c and 0x7d36828, integers): the eleven and the OK and cancel where the
+// layout has them (by default, 32 × 32 at ((i % 5) · 40 + 0xdf, (i / 5) · 40 + 0x96) and 0x46 × 0x15 at
+// (0x109 + 0x4e · j, 0xeb)), with the top and left edges inside. With none, −1. The key rows go every 40 from 0x96 and
+// the drawing places them every 38 from 0x9a (07, Q-C923).
+[[nodiscard]] GAME_API std::int32_t KeypadKeyAt(const Kernel::KeypadLayout& layout, std::int32_t mouseX,
+                                                std::int32_t mouseY);
 
 // 0x5e7bf0, first in 0x5ee140: with the mode at 0, false and nothing else. Otherwise true: 0x5ee140 does not go on.
 // With the click and a key under the mouse, sound 0x19 and the key: a digit of 0x7879fc8 is appended to the typed ones

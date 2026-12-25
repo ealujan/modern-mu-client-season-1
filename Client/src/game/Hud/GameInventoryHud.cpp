@@ -40,6 +40,8 @@
 #include "Ui/ZenText.h"
 #include "Ui/GameText.h"
 #include "Ui/ItemMarks.h"
+#include "Ui/GridCells.h"
+#include "Kernel/WindowLayouts.h"
 #include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/ItemState.h"
@@ -179,12 +181,7 @@ void FillTheEquipment(Ui::GameHudContext& context, InventoryView& view, ItemMark
 // 0x5e3660's reads: each cell's kind (the same color in effect) and whether it holds an item.
 void FillTheCells(const Kernel::WorldState& world, InventoryView& view, ItemMark& inEffect)
 {
-    const auto& cells = world.Inventory().cells;
-    for (std::size_t index = 0; index < cells.size(); ++index)
-    {
-        inEffect = Ui::ItemMarkOf(cells[index], inEffect);
-        view.cells[index] = InventoryCell{.filled = cells[index].id != Kernel::EmptyOwnItemId, .mark = inEffect};
-    }
+    std::ranges::copy(Ui::GridCellsOf(world.Inventory().cells, inEffect), view.cells.begin());
 }
 
 // 0x5f23e1..0x5f2441 and 0x5f2441..0x5f27ef: the title, and the zen's label, amount and kind. The record is open
@@ -399,19 +396,28 @@ constexpr std::array<EquipmentPlace, 12> EquipmentOrder{{
     {.slot = 11},
 }};
 
-// The shop and warehouse grid (0x78a7070): 8 × 15 from the NPC window's corner plus 15 (0x6b87bc) and 50 (0x6b86b0),
-// with the fild, fadd and fstp.
+// The shop and warehouse grid (0x78a7070): 8 × 15.
 constexpr std::size_t NpcWindowGridColumns = 8;
 constexpr std::size_t NpcWindowGridRows = 15;
 
-float NpcGridLeft(const Ui::GameHudContext& context)
+// A grid's top left: the corner its window holds plus its box, with the fild, fadd and fstp. The trainer has no
+// corner: its box is on the screen.
+struct GridAt
 {
-    return F32(static_cast<double>(context.world.GameUi().npcWindowX) + 15.0);
+    float left = 0.0f;
+    float top = 0.0f;
+};
+
+GridAt AtTheCorner(std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
+{
+    return GridAt{.left = F32(static_cast<double>(x) + static_cast<double>(box.left)),
+                  .top = F32(static_cast<double>(y) + static_cast<double>(box.top))};
 }
 
-float NpcGridTop(const Ui::GameHudContext& context)
+// The grids of the NPC windows, from 0x78aba28's corner (0x6b87bc and 0x6b86b0 are their places).
+GridAt AtTheNpcCorner(const Ui::GameHudContext& context, const Kernel::LayoutBox& box)
 {
-    return F32(static_cast<double>(context.world.GameUi().npcWindowY) + 50.0);
+    return AtTheCorner(context.world.GameUi().npcWindowX, context.world.GameUi().npcWindowY, box);
 }
 
 // 0x5e3760(x, y, grid, columns, rows, 0): each top-left cell's item (+0x3c > 0), in the cell
@@ -500,25 +506,17 @@ void DrawTheGridCounts(Render::SpriteBatch& sprites, float x, float y, std::span
     DrawTheGridNumbersOf(counts, x, y, sprites);
 }
 
-// The chaos box grid (0x7d2d380): 8 × 4 from the NPC window's corner plus 15 (0x6b87bc) and 110 (0x6ba184), with the
-// fild, fadd and fstp.
+// The shop's and the warehouse's items, from the NPC window's corner.
+Core::Expected<void, std::string> DrawTheNpcWindowModels(Ui::GameHudContext& context, const Kernel::LayoutBox& box)
+{
+    const GridAt at = AtTheNpcCorner(context, box);
+    return DrawTheGridModels(context, at.left, at.top, context.world.NpcGrids().grid, NpcWindowGridColumns,
+                             NpcWindowGridRows);
+}
+
+// The chaos box grid (0x7d2d380): 8 × 4.
 constexpr std::size_t ChaosBoxGridColumns = 8;
 constexpr std::size_t ChaosBoxGridRows = 4;
-
-float ChaosBoxGridLeft(const Ui::GameHudContext& context)
-{
-    return F32(static_cast<double>(context.world.GameUi().npcWindowX) + 15.0);
-}
-
-float ChaosBoxGridTop(const Ui::GameHudContext& context)
-{
-    return F32(static_cast<double>(context.world.GameUi().npcWindowY) + 110.0);
-}
-
-// 0x44ad40(numbers): with 0x724580 at 3, 0x5e3760(275.0, 110.0, 0x723c80, 8, 4, numbers), the trainer's box at its
-// fixed place (0x44ad59 and 0x44ad5e).
-constexpr float TrainerBoxGridLeft = 275.0f;
-constexpr float TrainerBoxGridTop = 110.0f;
 
 Core::Expected<void, std::string> DrawTheInventoryModels(Ui::GameHudContext& context)
 {
@@ -561,13 +559,12 @@ Core::Expected<void, std::string> DrawTheTradeModels(Ui::GameHudContext& context
     // 0x5f76b4..0x5f7717: the other's grid (0x78a5a20) at the corner plus 15 and 70, and the own one (0x78a92a8) at
     // 270.
     const Kernel::TradeState& trade = world.Trade();
-    const float left = F32(static_cast<double>(context.hud.tradeX) + TradeGridLeft);
-    if (auto other = DrawTheGridModels(context, left, F32(static_cast<double>(context.hud.tradeY) + OtherGridTop),
-                                       trade.otherGrid, TradeColumns, TradeRows);
+    const GridAt theirs = AtTheCorner(context.hud.tradeX, context.hud.tradeY, context.hud.tradeLayout.otherGrid);
+    if (auto other = DrawTheGridModels(context, theirs.left, theirs.top, trade.otherGrid, TradeColumns, TradeRows);
         !other.HasValue())
         return other;
-    if (auto own = DrawTheGridModels(context, left, F32(static_cast<double>(context.hud.tradeY) + OwnGridTop),
-                                     trade.ownGrid, TradeColumns, TradeRows);
+    const GridAt mine = AtTheCorner(context.hud.tradeX, context.hud.tradeY, context.hud.tradeLayout.ownGrid);
+    if (auto own = DrawTheGridModels(context, mine.left, mine.top, trade.ownGrid, TradeColumns, TradeRows);
         !own.HasValue())
         return own;
     return {};
@@ -578,6 +575,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
 {
     Kernel::WorldState& world = context.world;
     const Ui::DelegatedPanels& delegated = world.Panels().delegated;
+    const Kernel::NpcWindowLayouts& layouts = world.GameUi().npcLayouts;
     if (panels.IsOpen(Ui::InventoryPanel))
     {
         if (auto inventory = DrawTheInventoryModels(context); !inventory.HasValue())
@@ -587,9 +585,7 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     // 0) from the corner their draw left (0x78aba28 and 0x78aba2c).
     if (panels.IsOpen(Ui::NpcShopPanel))
     {
-        if (auto shop = DrawTheGridModels(context, NpcGridLeft(context), NpcGridTop(context), world.NpcGrids().grid,
-                                          NpcWindowGridColumns, NpcWindowGridRows);
-            !shop.HasValue())
+        if (auto shop = DrawTheNpcWindowModels(context, layouts.shop.grid); !shop.HasValue())
             return shop;
     }
     if (panels.IsOpen(Ui::TradePanel))
@@ -599,18 +595,18 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
     }
     if (panels.IsOpen(Ui::WarehousePanel))
     {
-        if (auto warehouse = DrawTheGridModels(context, NpcGridLeft(context), NpcGridTop(context),
-                                               world.NpcGrids().grid, NpcWindowGridColumns, NpcWindowGridRows);
-            !warehouse.HasValue())
+        if (auto warehouse = DrawTheNpcWindowModels(context, layouts.vault.grid); !warehouse.HasValue())
             return warehouse;
     }
     // 0x5f77c6: the chaos box, 0x5e3760(x + 15, y + 110, 0x7d2d380, 8, 4, 0) from the corner its draw left.
-    if (panels.IsOpen(Ui::ChaosBoxPanel) ||
+    const bool chaosBoxOpen = panels.IsOpen(Ui::ChaosBoxPanel);
+    if (chaosBoxOpen ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && delegated.castleSiegeListMode == SiegeListWithInventory &&
          Ui::HeroCanCraftAtTheCastle(context.world)))
     {
-        if (auto chaos = DrawTheGridModels(context, ChaosBoxGridLeft(context), ChaosBoxGridTop(context),
-                                           world.NpcGrids().chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
+        const GridAt at = AtTheNpcCorner(context, Kernel::ChaosGridOf(layouts, chaosBoxOpen));
+        if (auto chaos = DrawTheGridModels(context, at.left, at.top, world.NpcGrids().chaosBox, ChaosBoxGridColumns,
+                                           ChaosBoxGridRows);
             !chaos.HasValue())
             return chaos;
     }
@@ -620,16 +616,19 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
         // 0x5f77f6..0x5f7821: the personal shops' grid (0x78ab0b8) at the corner (0x78aba58 and 0x78aba5c) plus 15 and
         // 110.
         const Kernel::PersonalShopState& shops = world.PersonalShop();
-        if (auto shop = DrawTheGridModels(context, F32(static_cast<double>(shops.windowX) + ShopGridLeft),
-                                          F32(static_cast<double>(shops.windowY) + ShopGridTop),
-                                          world.Inventory().secondCells, ShopColumns, ShopRows);
+        const GridAt at = AtTheCorner(shops.windowX, shops.windowY, shops.layout.grid);
+        if (auto shop =
+                DrawTheGridModels(context, at.left, at.top, world.Inventory().secondCells, ShopColumns, ShopRows);
             !shop.HasValue())
             return shop;
     }
-    // 0x5f782b: 0x44ad40(0).
+    // 0x5f782b: 0x44ad40(0), with 0x724580 at 3 the trainer's box.
     if (delegated.trainer == TrainerWithBox)
-        return DrawTheGridModels(context, TrainerBoxGridLeft, TrainerBoxGridTop, world.NpcGrids().trainerBox,
-                                 ChaosBoxGridColumns, ChaosBoxGridRows);
+    {
+        const GridAt at = AtTheCorner(0, 0, layouts.trainer.grid);
+        return DrawTheGridModels(context, at.left, at.top, world.NpcGrids().trainerBox, ChaosBoxGridColumns,
+                                 ChaosBoxGridRows);
+    }
     return {};
 }
 
@@ -657,6 +656,55 @@ void ShowTheInventoryNumbers(Ui::GameHudContext& context, const InventoryPorts* 
     if (ports != nullptr && ports->show)
         ports->show(InventoryLayer::Numbers, view);
 }
+
+void DrawTheNumbersAt(Ui::GameHudContext& context, const GridAt& at, std::span<const Kernel::ItemState> cells,
+                      std::size_t columns, std::size_t rows)
+{
+    DrawTheGridCounts(context.sprites, at.left, at.top, cells, columns, rows);
+}
+
+// 0x5f7840's grids but the inventory's, in its order.
+void DrawTheOtherGridNumbers(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
+{
+    Kernel::WorldState& world = context.world;
+    const Ui::DelegatedPanels& delegated = world.Panels().delegated;
+    const Kernel::NpcWindowLayouts& layouts = world.GameUi().npcLayouts;
+    // 0x5f7973 and 0x5f7a2e: the shop and the warehouse, 0x5e3760(x + 15, y + 50, 0x78a7070, 8, 15, 1).
+    if (panels.IsOpen(Ui::NpcShopPanel))
+        DrawTheNumbersAt(context, AtTheNpcCorner(context, layouts.shop.grid), world.NpcGrids().grid,
+                         NpcWindowGridColumns, NpcWindowGridRows);
+    if (panels.IsOpen(Ui::TradePanel))
+    {
+        // 0x5f798c..0x5f79f0: the trade's two grids, like their items.
+        const Kernel::TradeState& trade = world.Trade();
+        const Kernel::TradeLayout& boxes = context.hud.tradeLayout;
+        DrawTheNumbersAt(context, AtTheCorner(context.hud.tradeX, context.hud.tradeY, boxes.otherGrid), trade.otherGrid,
+                         TradeColumns, TradeRows);
+        DrawTheNumbersAt(context, AtTheCorner(context.hud.tradeX, context.hud.tradeY, boxes.ownGrid), trade.ownGrid,
+                         TradeColumns, TradeRows);
+    }
+    if (panels.IsOpen(Ui::WarehousePanel))
+        DrawTheNumbersAt(context, AtTheNpcCorner(context, layouts.vault.grid), world.NpcGrids().grid,
+                         NpcWindowGridColumns, NpcWindowGridRows);
+    // 0x5f7a9e: the chaos box, 0x5e3760(x + 15, y + 110, 0x7d2d380, 8, 4, 1).
+    const bool chaosBoxOpen = panels.IsOpen(Ui::ChaosBoxPanel);
+    if (chaosBoxOpen ||
+        (panels.IsOpen(Ui::CastleSiegeListPanel) && delegated.castleSiegeListMode == SiegeListWithInventory &&
+         Ui::HeroCanCraftAtTheCastle(context.world)))
+        DrawTheNumbersAt(context, AtTheNpcCorner(context, Kernel::ChaosGridOf(layouts, chaosBoxOpen)),
+                         world.NpcGrids().chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
+    if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
+    {
+        // 0x5f7ace..0x5f7af9: the personal shops' grid, like its items.
+        const Kernel::PersonalShopState& shops = world.PersonalShop();
+        DrawTheNumbersAt(context, AtTheCorner(shops.windowX, shops.windowY, shops.layout.grid),
+                         world.Inventory().secondCells, ShopColumns, ShopRows);
+    }
+    // 0x5f7b03: 0x44ad40(1).
+    if (delegated.trainer == TrainerWithBox)
+        DrawTheNumbersAt(context, AtTheCorner(0, 0, layouts.trainer.grid), world.NpcGrids().trainerBox,
+                         ChaosBoxGridColumns, ChaosBoxGridRows);
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
@@ -676,41 +724,7 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
     context.sprites.SetBlend(BlendMode::Alpha);
     if (panels.IsOpen(Ui::InventoryPanel))
         ShowTheInventoryNumbers(context, ports);
-    // 0x5f7973 and 0x5f7a2e: the shop and the warehouse, 0x5e3760(x + 15, y + 50, 0x78a7070, 8, 15, 1).
-    if (panels.IsOpen(Ui::NpcShopPanel))
-        DrawTheGridCounts(context.sprites, NpcGridLeft(context), NpcGridTop(context), world.NpcGrids().grid,
-                          NpcWindowGridColumns, NpcWindowGridRows);
-    if (panels.IsOpen(Ui::TradePanel))
-    {
-        // 0x5f798c..0x5f79f0: the trade's two grids, like their items.
-        const Kernel::TradeState& trade = world.Trade();
-        const float left = F32(static_cast<double>(context.hud.tradeX) + TradeGridLeft);
-        DrawTheGridCounts(context.sprites, left, F32(static_cast<double>(context.hud.tradeY) + OtherGridTop),
-                          trade.otherGrid, TradeColumns, TradeRows);
-        DrawTheGridCounts(context.sprites, left, F32(static_cast<double>(context.hud.tradeY) + OwnGridTop),
-                          trade.ownGrid, TradeColumns, TradeRows);
-    }
-    if (panels.IsOpen(Ui::WarehousePanel))
-        DrawTheGridCounts(context.sprites, NpcGridLeft(context), NpcGridTop(context), world.NpcGrids().grid,
-                          NpcWindowGridColumns, NpcWindowGridRows);
-    // 0x5f7a9e: the chaos box, 0x5e3760(x + 15, y + 110, 0x7d2d380, 8, 4, 1).
-    if (panels.IsOpen(Ui::ChaosBoxPanel) ||
-        (panels.IsOpen(Ui::CastleSiegeListPanel) && delegated.castleSiegeListMode == SiegeListWithInventory &&
-         Ui::HeroCanCraftAtTheCastle(context.world)))
-        DrawTheGridCounts(context.sprites, ChaosBoxGridLeft(context), ChaosBoxGridTop(context),
-                          world.NpcGrids().chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
-    if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
-    {
-        // 0x5f7ace..0x5f7af9: the personal shops' grid, like its items.
-        const Kernel::PersonalShopState& shops = world.PersonalShop();
-        DrawTheGridCounts(context.sprites, F32(static_cast<double>(shops.windowX) + ShopGridLeft),
-                          F32(static_cast<double>(shops.windowY) + ShopGridTop), world.Inventory().secondCells,
-                          ShopColumns, ShopRows);
-    }
-    // 0x5f7b03: 0x44ad40(1).
-    if (delegated.trainer == TrainerWithBox)
-        DrawTheGridCounts(context.sprites, TrainerBoxGridLeft, TrainerBoxGridTop, world.NpcGrids().trainerBox,
-                          ChaosBoxGridColumns, ChaosBoxGridRows);
+    DrawTheOtherGridNumbers(context, panels);
     return {};
 }
 

@@ -18,6 +18,8 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/TradeState.h"
+#include "Kernel/HudState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/DuelState.h"
 
 #include <algorithm>
@@ -31,12 +33,6 @@ namespace Client::Social
 {
 namespace
 {
-// 0x5ece12..0x5ed4c6: the foot buttons, 0x18 × 0x18 at y + 0x186.
-constexpr std::int32_t ButtonTop = 0x186;
-constexpr std::int32_t ButtonSize = 0x18;
-constexpr std::int32_t MoneyButtonLeft = 0x1a;
-constexpr std::int32_t OkButtonLeft = 0x61;
-constexpr std::int32_t CancelButtonLeft = 0x89;
 constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
 // 0x5ece66..0x5ece9a: the zen dialog and what it leaves.
 constexpr std::int32_t MoneyDialog = 0x73;
@@ -72,9 +68,10 @@ bool InRange(const Ui::GameUiContext& context, std::int32_t left, std::int32_t r
     return context.mouseX >= left && context.mouseX < right && context.mouseY >= top && context.mouseY < bottom;
 }
 
-bool OnTheButton(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, std::int32_t left)
+// 0x5ece12..0x5ed4c6: the foot buttons, from the window's corner.
+bool OnTheButton(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
 {
-    return InRange(context, x + left, x + left + ButtonSize, y + ButtonTop, y + ButtonTop + ButtonSize);
+    return InRange(context, x + box.left, x + box.left + box.width, y + box.top, y + box.top + box.height);
 }
 
 Core::Expected<void, std::string> SendInC3(const Ui::GameUiContext& context, Protocol::Outgoing outgoing,
@@ -152,17 +149,18 @@ Core::Expected<void, std::string> StepTheTradeWindow(const Ui::GameUiContext& co
     Kernel::TradeState& trade = context.world.Trade();
     const std::int32_t x = context.world.Hud().tradeX;
     const std::int32_t y = context.world.Hud().tradeY;
-    if (OnTheButton(context, x, y, MoneyButtonLeft) && context.world.Mouse().pendingClick)
+    const Kernel::TradeLayout& layout = context.world.Hud().tradeLayout;
+    if (OnTheButton(context, x, y, layout.money) && context.world.Mouse().pendingClick)
         PressTheMoneyButton(context);
     if (trade.okWait > 0 && context.world.Time().ReferenceStep()) // 0x5ecde0
         --trade.okWait;
-    if (trade.okWait == 0 && context.world.Cursor().count == 0 && OnTheButton(context, x, y, OkButtonLeft) &&
+    if (trade.okWait == 0 && context.world.Cursor().count == 0 && OnTheButton(context, x, y, layout.ok) &&
         context.world.Mouse().pendingClick)
     {
         if (auto pressed = PressTheOkButton(context); !pressed.HasValue())
             return pressed;
     }
-    if (OnTheButton(context, x, y, CancelButtonLeft) && context.world.Mouse().pendingClick)
+    if (OnTheButton(context, x, y, layout.close) && context.world.Mouse().pendingClick)
         return PressTheCancelButton(context);
     return {};
 }

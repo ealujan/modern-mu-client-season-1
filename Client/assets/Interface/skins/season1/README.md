@@ -100,8 +100,9 @@ and its numbers after them (`inventario-numeros.rml`, stage 28), on the right ca
 the window's size; the zones `grid` (the 8 x 8 cells), `equipment` (index = slot, 0 to 11), `close`, `repair`, `shop`
 and `setLabel` are the places its steps and helps read, from the corner. A skin that moves the grid moves its clicks,
 its 3D items and its numbers. The art of a cell or a slot takes the colour of its warning from the attribute `mark`, in
-words (`normal`, `gris`, `encima`, `rechazada`, `joya`, `gastada`, `muy-gastada`, `casi-rota`, `rota`) that the style
-sheet colours with `[mark=gastada] { mu-tint: ...; }`. The zen's amount is not coloured by the style sheet: its colour
+words (`normal`, `gris`, `encima`, `rechazada`, `joya`, `gastada`, `muy-gastada`, `casi-rota`, `rota`) that
+`celdas.rcss` colours with `[mark=gastada] { mu-tint: ...; }`; the same sheet places a grid's cells (8 columns, up to
+15 rows of 20), for every window with a grid. The zen's amount is not coloured by the style sheet: its colour
 is baked into the text's pixels, so the document picks it from `zenKind` (`poco`, `cien-mil`, `millon`, `diez-millones`)
 in `data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or
 four floats (`mu-tint: 0.8 0.7 0 1`) for the colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.
