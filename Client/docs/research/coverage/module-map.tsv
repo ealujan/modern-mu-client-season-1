@@ -666,16 +666,19 @@ game/CastleSiege/CastleBattleActors.cpp	146	game/CastleSiege	game/CastleSiege	me
 game/CastleSiege/CastleBattleActors.h	45	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Monsters (2 vs 1 own)
 game/CastleSiege/CastleBattleCommands.cpp	323	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleBattleCommands.h	14	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleViewDrawing.cpp	211	game/CastleSiege	game/CastleSiege	high	the ported drawing of the registration and hunting ground windows from their views (events Task 7)
+game/CastleSiege/CastleViewDrawing.h	16	game/CastleSiege	game/CastleSiege	high	the ported drawing of the registration and hunting ground windows from their views (events Task 7)
+game/CastleSiege/CastleWindowView.h	147	game/CastleSiege	game/CastleSiege	high	the castle's registration and hunting ground windows as plain data (events Task 7)
 game/CastleSiege/In/CastleBattleReceive.cpp	141	game/CastleSiege/In	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/In/CastleBattleReceive.h	24	game/CastleSiege/In	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleFlagImage.cpp	66	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleFlagImage.h	16	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleFlagUpload.cpp	49	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleFlagUpload.h	16	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleGuildListDrawing.cpp	158	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleHuntDrawing.cpp	154	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleGuildListDrawing.cpp	160	game/CastleSiege	game/CastleSiege	high	what the castle registration's guild list reads and writes of the game, into its view (events Task 7)
+game/CastleSiege/CastleHuntDrawing.cpp	204	game/CastleSiege	game/CastleSiege	high	what the hunting ground window reads and writes of the game, into its view (events Task 7)
 game/CastleSiege/CastleHuntReceive.cpp	67	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleRegistrationDrawing.cpp	220	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleRegistrationDrawing.cpp	254	game/CastleSiege	game/CastleSiege	high	what the castle registration window reads and writes of the game, into its view (events Task 7)
 game/CastleSiege/CastleSeniorAnswers.cpp	224	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSeniorAnswers.h	53	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSeniorDrawing.cpp	378	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
@@ -693,12 +696,12 @@ game/CastleSiege/In/CastleSiegeReceive.h	71	game/CastleSiege/In	game/CastleSiege
 game/CastleSiege/CastleWeaponEffects.cpp	175	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Actors (2 vs 1 own)
 game/CastleSiege/CastleWeaponEffects.h	31	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Actors (2 vs 1 own)
 game/CastleSiege/CastleWindowAnswers.cpp	83	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleWindowDrawing.cpp	119	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleWindowDrawing.h	48	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleWindowDrawing.cpp	242	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleWindowDrawing.h	91	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindowLifecycle.cpp	271	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindowSteps.cpp	551	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindowSupport.cpp	182	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleWindowSupport.h	78	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleWindowSupport.h	76	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindows.h	93	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/ChaosMix/ChaosBoxDrawing.cpp	456	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/ChaosBoxDrawing.h	26	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
@@ -1403,7 +1406,7 @@ game/CastleSiege/CastleBattleState.h	35	game/CastleSiege	game/CastleSiege	medium
 game/CastleSiege/CastleSeniorWindow.cpp	22	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/CastleSiege/CastleSeniorWindow.h	24	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/CastleSiege/CastleSiegeState.cpp	147	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
-game/CastleSiege/CastleSiegeState.h	206	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
+game/CastleSiege/CastleSiegeState.h	215	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/FrontEnd/CharacterBalloons.cpp	294	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/CharacterBalloons.h	122	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/Chat/ChatCommands.cpp	355	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
