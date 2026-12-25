@@ -83,3 +83,6 @@ target_compile_definitions(test_help_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${C
 # skills-after.txt, skills-handoff.txt and skills-presses.txt.
 target_compile_definitions(test_skill_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_character_view PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The shop family's recorded data (tests/data/shop/, shop Task 1): grids/quads.txt, handoff.txt, after.txt and items.txt
+# (the grids' numbers and 3D items at two sizes) and the grids' press scripts (grids/presses-*.txt).
+target_compile_definitions(test_shop_grid_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
