@@ -34,11 +34,26 @@ using Data::Textures::Wrap;
 constexpr std::uint16_t SlotSeven = 7;
 // 2048 × 2048 RGBA is 16 MiB: four staging slots' worth, so it goes up in bands.
 constexpr std::uint32_t BigSide = 2048;
-// Twenty small textures, loaded one by one between two frames.
-constexpr std::uint16_t FirstOfTwenty = 20;
-constexpr std::uint16_t Twenty = 20;
+// The first slot of the small textures that are loaded one by one between two frames.
+constexpr std::uint16_t FirstSmall = 20;
 constexpr int SmallSide = 4;
 constexpr std::size_t SmallBytes = std::size_t{SmallSide} * SmallSide * 4;
+
+std::vector<std::uint8_t> SmallPixels(std::uint16_t slot)
+{
+    return std::vector<std::uint8_t>(SmallBytes, static_cast<std::uint8_t>(slot));
+}
+
+LoadedTexture Rgba(std::uint16_t slot, int width, int height, std::vector<std::uint8_t> pixels, Sampling sampling = {})
+{
+    Texture texture{.width = width,
+                    .height = height,
+                    .textureWidth = width,
+                    .textureHeight = height,
+                    .format = PixelFormat::Rgba,
+                    .pixels = std::move(pixels)};
+    return LoadedTexture{.slot = slot, .sampling = sampling, .texture = std::move(texture)};
+}
 
 class GpuTextureTableTest : public Tests::GpuWindowTest
 {
@@ -77,6 +92,27 @@ protected:
         EXPECT_TRUE(sent.HasValue()) << (sent.HasValue() ? "" : sent.Error());
     }
 
+    // `count` textures of 4 × 4 from slot FirstSmall on, each in its own Load and filled with its slot's number.
+    void LoadSmall(std::size_t count)
+    {
+        for (std::size_t index = 0; index < count; ++index)
+        {
+            const auto slot = static_cast<std::uint16_t>(FirstSmall + index);
+            const std::array loaded{Rgba(slot, SmallSide, SmallSide, SmallPixels(slot))};
+            const Core::Expected<void, std::string> result = m_table->Load(loaded);
+            EXPECT_TRUE(result.HasValue()) << (result.HasValue() ? "" : result.Error());
+        }
+    }
+
+    void ExpectSmall(std::size_t count) const
+    {
+        for (std::size_t index = 0; index < count; ++index)
+        {
+            const auto slot = static_cast<std::uint16_t>(FirstSmall + index);
+            EXPECT_EQ(Download(m_table->Find(TextureSlot{slot})), SmallPixels(slot)) << "slot " << slot;
+        }
+    }
+
     [[nodiscard]] std::vector<std::uint8_t> Download(const std::shared_ptr<const GpuTexture>& texture) const
     {
         return Tests::DownloadTexture(m_device->Device(), texture->Binding().texture, texture->Width(),
@@ -86,17 +122,6 @@ protected:
     std::unique_ptr<GpuDevice> m_device;
     std::unique_ptr<GpuTextureTable> m_table;
 };
-
-LoadedTexture Rgba(std::uint16_t slot, int width, int height, std::vector<std::uint8_t> pixels, Sampling sampling = {})
-{
-    Texture texture{.width = width,
-                    .height = height,
-                    .textureWidth = width,
-                    .textureHeight = height,
-                    .format = PixelFormat::Rgba,
-                    .pixels = std::move(pixels)};
-    return LoadedTexture{.slot = slot, .sampling = sampling, .texture = std::move(texture)};
-}
 
 LoadedTexture SolidRgba(std::uint16_t slot, std::uint8_t value, Sampling sampling = {})
 {
@@ -268,20 +293,30 @@ TEST_F(GpuTextureTableTest, LoadsBetweenFramesGoUpTogether)
     }
     const std::uint64_t before = m_table->Submissions();
 
-    for (std::uint16_t slot = FirstOfTwenty; slot < FirstOfTwenty + Twenty; ++slot)
-    {
-        const std::array loaded{
-            Rgba(slot, SmallSide, SmallSide, std::vector<std::uint8_t>(SmallBytes, static_cast<std::uint8_t>(slot)))};
-        ASSERT_TRUE(m_table->Load(loaded).HasValue());
-    }
+    LoadSmall(MaxCopiesPerBatch);
     EXPECT_EQ(m_table->Submissions(), before);
     SendPending();
 
     EXPECT_EQ(m_table->Submissions(), before + 1);
-    EXPECT_EQ(Download(m_table->Find(TextureSlot{FirstOfTwenty})),
-              std::vector<std::uint8_t>(SmallBytes, FirstOfTwenty));
-    constexpr std::uint16_t Last = FirstOfTwenty + Twenty - 1;
-    EXPECT_EQ(Download(m_table->Find(TextureSlot{Last})), std::vector<std::uint8_t>(SmallBytes, Last));
+    ExpectSmall(MaxCopiesPerBatch);
+}
+
+// A frame that loads many textures (a map's names, a chat flood) keeps few of SDL's command buffers in flight.
+TEST_F(GpuTextureTableTest, AFullBatchGoesUpBeforeTheNextLoad)
+{
+    if (!OpenTable())
+    {
+        return;
+    }
+    const std::uint64_t before = m_table->Submissions();
+    constexpr std::size_t TwoBatchesAndOne = 2 * MaxCopiesPerBatch + 1;
+
+    LoadSmall(TwoBatchesAndOne);
+    EXPECT_EQ(m_table->Submissions(), before + 2);
+    SendPending();
+
+    EXPECT_EQ(m_table->Submissions(), before + 3);
+    ExpectSmall(TwoBatchesAndOne);
 }
 
 TEST_F(GpuTextureTableTest, SendPendingWithNothingSendsNothing)
