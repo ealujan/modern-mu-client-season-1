@@ -4,6 +4,7 @@
 #include "support/ParityPictures.h"
 #include "support/PortedPixels.h"
 #include "support/CharacterScenes.h"
+#include "support/GoldenDir.h"
 
 #include <gtest/gtest.h>
 
@@ -27,7 +28,7 @@ protected:
     {
         PortedPixelsTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
-        Load(MU_CLIENT_TEST_DATA_DIR "/character", CharacterArtSlots);
+        Load(RecordedDataDir() / "character", CharacterArtSlots);
     }
 
     void ExpectTheSamePixelsOn(Core::PixelSize screen)

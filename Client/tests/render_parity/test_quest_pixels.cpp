@@ -1,6 +1,7 @@
 #include "Core/PixelSize.h"
 #include "support/BarArt.h"
 #include "support/CharacterScenes.h"
+#include "support/GoldenDir.h"
 #include "support/ParityPictures.h"
 #include "support/PortedPixels.h"
 #include "support/QuestDocuments.h"
@@ -31,7 +32,7 @@ protected:
     {
         PortedPixelsTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
-        Load(MU_CLIENT_TEST_DATA_DIR "/quest", QuestArtSlots);
+        Load(RecordedDataDir() / "quest", QuestArtSlots);
     }
 
     // The states from `first`, every `step`.
