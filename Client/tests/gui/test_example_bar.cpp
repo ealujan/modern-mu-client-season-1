@@ -682,6 +682,15 @@ struct Placed
 constexpr Box LifeFill{22.0f, 444.5f, 196.0f, 454.0f};
 constexpr Box ManaFill{22.0f, 460.0f, 196.0f, 469.5f};
 constexpr Box AgFill{350.0f, 460.25f, 460.0f, 469.75f};
+// The dp the frame's ring and gems cover: a fill above 0 is that long before it grows.
+constexpr float RingCovers = 10.0f;
+constexpr float GemsCover = 4.0f;
+
+// Where a fill at `fraction` of its maximum ends, `covered` dp of it under the frame.
+float FillEnd(const Box& fill, float covered, float fraction)
+{
+    return fill.left + covered + (fill.Width() - covered) * fraction;
+}
 constexpr Placed LifeTrough{"barras-canal.png", {0.0f, 438.0f, 208.0f, 478.0f}};
 constexpr Placed AgTrough{"ag-canal.png", {340.0f, 455.0f, 470.0f, 475.0f}};
 constexpr Placed LifeFrame{"barras-marco.png", LifeTrough.box};
@@ -761,10 +770,10 @@ protected:
     }
 
     // The drawn widths of a fill: none, or a picture of `file` from the fill's left edge.
-    void ExpectTheFill(std::string_view file, const Box& fill, float fraction) const
+    void ExpectTheFill(std::string_view file, const Box& fill, float covered, float fraction) const
     {
         SCOPED_TRACE(file);
-        const Box expected{fill.left, fill.top, fill.left + fill.Width() * fraction, fill.bottom};
+        const Box expected{fill.left, fill.top, FillEnd(fill, covered, fraction), fill.bottom};
         std::vector<Box> drawn;
         for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, file))
         {
@@ -827,17 +836,55 @@ TEST_F(ExampleGaugesTest, TheFillsFollowTheirValuesAndTheEdgeSitsOnTheirEnd)
         const float fraction = static_cast<float>(halves) / 2.0f;
         Draw(GaugesAt(m_view, halves, 2, false));
 
-        ExpectTheFill("relleno-vida.png", LifeFill, fraction);
-        ExpectTheFill("relleno-mana.png", ManaFill, fraction);
-        ExpectTheFill("relleno-ag.png", AgFill, fraction);
+        ExpectTheFill("relleno-vida.png", LifeFill, RingCovers, fraction);
+        ExpectTheFill("relleno-mana.png", ManaFill, RingCovers, fraction);
+        ExpectTheFill("relleno-ag.png", AgFill, GemsCover, fraction);
         const std::vector<Box> edges = Edges();
         ASSERT_EQ(edges.size(), halves == 0 ? 0u : 3u);
         if (halves == 0)
             continue;
-        const std::array<Box, 3> fills{LifeFill, ManaFill, AgFill};
+        const std::array<std::pair<Box, float>, 3> fills{
+            {{LifeFill, RingCovers}, {ManaFill, RingCovers}, {AgFill, GemsCover}}};
         for (std::size_t gauge = 0; gauge < fills.size(); ++gauge)
         {
-            const Box expected = EdgeOf(fills[gauge], fills[gauge].left + fills[gauge].Width() * fraction);
+            const auto& [fill, covered] = fills[gauge];
+            const Box expected = EdgeOf(fill, FillEnd(fill, covered, fraction));
+            EXPECT_TRUE(AreNear(edges[gauge], expected, m_pixel)) << testing::PrintToString(edges[gauge]);
+        }
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+// The ring and the gems cover the start of the fills: what is left, however little, must show past them.
+TEST_F(ExampleGaugesTest, ALowGaugeStillShowsPastTheFramesEnd)
+{
+    Hud::BarView view = GaugesAt(m_view, 1, 1, false);
+    const std::array<std::array<int, 3>, 4> levels{
+        {{1, 1, 1},
+         {view.life.maximum / 20, view.mana.maximum / 20, view.agMaximum / 20},
+         {view.life.maximum / 2, view.mana.maximum / 2, view.agMaximum / 2},
+         {view.life.maximum, view.mana.maximum, view.agMaximum}}};
+    for (const auto& [life, mana, ag] : levels)
+    {
+        SCOPED_TRACE(life);
+        view.life.value = life;
+        view.mana.value = mana;
+        view.ag = ag;
+        Draw(view);
+
+        const std::array<std::pair<Placed, std::pair<float, float>>, 3> gauges{
+            {{{"relleno-vida.png", LifeFill},
+              {RingCovers, static_cast<float>(life) / static_cast<float>(view.life.maximum)}},
+             {{"relleno-mana.png", ManaFill},
+              {RingCovers, static_cast<float>(mana) / static_cast<float>(view.mana.maximum)}},
+             {{"relleno-ag.png", AgFill}, {GemsCover, static_cast<float>(ag) / static_cast<float>(view.agMaximum)}}}};
+        const std::vector<Box> edges = Edges();
+        ASSERT_EQ(edges.size(), gauges.size());
+        for (std::size_t gauge = 0; gauge < gauges.size(); ++gauge)
+        {
+            const auto& [fill, length] = gauges[gauge];
+            ExpectTheFill(fill.file, fill.box, length.first, length.second);
+            const Box expected = EdgeOf(fill.box, FillEnd(fill.box, length.first, length.second));
             EXPECT_TRUE(AreNear(edges[gauge], expected, m_pixel)) << testing::PrintToString(edges[gauge]);
         }
     }
@@ -846,14 +893,24 @@ TEST_F(ExampleGaugesTest, TheFillsFollowTheirValuesAndTheEdgeSitsOnTheirEnd)
 
 TEST_F(ExampleGaugesTest, WithoutAMaximumThereIsNoFillNorEdge)
 {
-    Draw(AtTheEdges(m_view));
-
-    for (const std::string_view file : {"relleno-vida.png", "relleno-mana.png", "relleno-ag.png"})
+    Hud::BarView view = AtTheEdges(m_view);
+    view.life.value = 1;
+    view.mana.value = 1;
+    view.ag = 1;
+    for (const bool poisoned : {false, true})
     {
-        for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, file))
-            EXPECT_TRUE(IsEmpty(piece.box)) << file;
+        SCOPED_TRACE(poisoned);
+        view.poisoned = poisoned;
+        Draw(view);
+
+        for (const std::string_view file :
+             {"relleno-vida.png", "relleno-veneno.png", "relleno-mana.png", "relleno-ag.png"})
+        {
+            for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, file))
+                EXPECT_TRUE(IsEmpty(piece.box)) << file;
+        }
+        EXPECT_TRUE(Edges().empty());
     }
-    EXPECT_TRUE(Edges().empty());
     ExpectNoProblem(m_documents->sink);
 }
 
@@ -881,9 +938,9 @@ TEST_F(ExampleGaugesTest, PoisonSwapsTheLifesFillAndNothingElse)
     Draw(view);
 
     EXPECT_EQ(BoxesOf(*m_documents), healthy);
-    ExpectTheFill("relleno-vida.png", LifeFill, 0.0f);
-    ExpectTheFill("relleno-veneno.png", LifeFill, 0.5f);
-    ExpectTheFill("relleno-mana.png", ManaFill, 0.5f);
+    ExpectTheFill("relleno-vida.png", LifeFill, RingCovers, 0.0f);
+    ExpectTheFill("relleno-veneno.png", LifeFill, RingCovers, 0.5f);
+    ExpectTheFill("relleno-mana.png", ManaFill, RingCovers, 0.5f);
     ExpectNoProblem(m_documents->sink);
 }
 
