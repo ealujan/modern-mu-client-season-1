@@ -1,0 +1,284 @@
+# shop Task 1: per grid state and size, the origins of the 3D triangles of stage 27, as bits, and the rand() and
+# the item angles after them.
+case tienda-llena 1024x768
+origin be82523b 3fa09307 c3480000
+origin bddf6863 3fa09307 c3480000
+origin 3d14f043 3fa09307 c3480000
+origin 3e3ed3d5 3fa251d8 c3480000
+origin 3e3ed3d5 3fa251d8 c3480000
+origin 3ea9e20c 3fa251d8 c3480000
+origin 3ea9e20c 3fa251d8 c3480000
+origin 3f46f8f9 3f640fe7 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case tienda-llena 1920x1080
+origin be82bc23 3fa01be1 c3480000
+origin bde11008 3fa01be1 c3480000
+origin 3d11a0f7 3fa01be1 c3480000
+origin 3e3ff717 3fa22d70 c3480000
+origin 3e3ff717 3fa22d70 c3480000
+origin 3eaa73ac 3fa22d70 c3480000
+origin 3eaa73ac 3fa22d70 c3480000
+origin 3f4695ae 3f638b82 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case tienda-vacia 1024x768
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case tienda-vacia 1920x1080
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case baul-llena 1024x768
+origin be82523b 3fa09307 c3480000
+origin bddf6863 3fa09307 c3480000
+origin 3d14f043 3fa09307 c3480000
+origin 3e3ed3d5 3fa251d8 c3480000
+origin 3e3ed3d5 3fa251d8 c3480000
+origin 3ea9e20c 3fa251d8 c3480000
+origin 3ea9e20c 3fa251d8 c3480000
+origin 3f46f8f9 3f640fe7 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case baul-llena 1920x1080
+origin be82bc23 3fa01be1 c3480000
+origin bde11008 3fa01be1 c3480000
+origin 3d11a0f7 3fa01be1 c3480000
+origin 3e3ff717 3fa22d70 c3480000
+origin 3e3ff717 3fa22d70 c3480000
+origin 3eaa73ac 3fa22d70 c3480000
+origin 3eaa73ac 3fa22d70 c3480000
+origin 3f4695ae 3f638b82 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case baul-vacia 1024x768
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case baul-vacia 1920x1080
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case comercio-propia-llena 1024x768
+origin be82523b beb0dd4f c3480000
+origin bddf6863 beb0dd4f c3480000
+origin 3d14f043 beb0dd4f c3480000
+origin 3e3ed3d5 bea9e20c c3480000
+origin 3e3ed3d5 bea9e20c c3480000
+origin 3ea9e20c bea9e20c c3480000
+origin 3ea9e20c bea9e20c c3480000
+origin 3f46f8f9 bf3584d1 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case comercio-propia-llena 1920x1080
+origin be82bc23 beb2b9e9 c3480000
+origin bde11008 beb2b9e9 c3480000
+origin 3d11a0f7 beb2b9e9 c3480000
+origin 3e3ff717 beaa73ac c3480000
+origin 3e3ff717 beaa73ac c3480000
+origin 3eaa73ac beaa73ac c3480000
+origin 3eaa73ac beaa73ac c3480000
+origin 3f4695ae bf360934 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case comercio-propia-vacia 1024x768
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case comercio-propia-vacia 1920x1080
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case comercio-otra-llena 1024x768
+origin be82523b 3f8df4ff c3480000
+origin bddf6863 3f8df4ff c3480000
+origin 3d14f043 3f8df4ff c3480000
+origin 3e3ed3d5 3f8fb3d0 c3480000
+origin 3e3ed3d5 3f8fb3d0 c3480000
+origin 3ea9e20c 3f8fb3d0 c3480000
+origin 3ea9e20c 3f8fb3d0 c3480000
+origin 3f46f8f9 3f3ed3d5 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case comercio-otra-llena 1920x1080
+origin be82bc23 3f8d7dd8 c3480000
+origin bde11008 3f8d7dd8 c3480000
+origin 3d11a0f7 3f8d7dd8 c3480000
+origin 3e3ff717 3f8f8f67 c3480000
+origin 3e3ff717 3f8f8f67 c3480000
+origin 3eaa73ac 3f8f8f67 c3480000
+origin 3eaa73ac 3f8f8f67 c3480000
+origin 3f4695ae 3f3e4f71 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case comercio-otra-vacia 1024x768
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case comercio-otra-vacia 1920x1080
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case caos-llena 1024x768
+origin be82523b 3f5171dd c3480000
+origin bddf6863 3f5171dd c3480000
+origin 3d14f043 3f5171dd c3480000
+origin 3e3ed3d5 3f54ef7f c3480000
+origin 3e3ed3d5 3f54ef7f c3480000
+origin 3ea9e20c 3f54ef7f c3480000
+origin 3ea9e20c 3f54ef7f c3480000
+origin 3f46f8f9 3ee8b768 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case caos-llena 1920x1080
+origin be82bc23 3f508390 c3480000
+origin bde11008 3f508390 c3480000
+origin 3d11a0f7 3f508390 c3480000
+origin 3e3ff717 3f54a6af c3480000
+origin 3e3ff717 3f54a6af c3480000
+origin 3eaa73ac 3f54a6af c3480000
+origin 3eaa73ac 3f54a6af c3480000
+origin 3f4695ae 3ee7aea0 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case caos-vacia 1024x768
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case caos-vacia 1920x1080
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case castillo-llena 1024x768
+origin be82523b 3f5171dd c3480000
+origin bddf6863 3f5171dd c3480000
+origin 3d14f043 3f5171dd c3480000
+origin 3e3ed3d5 3f54ef7f c3480000
+origin 3e3ed3d5 3f54ef7f c3480000
+origin 3ea9e20c 3f54ef7f c3480000
+origin 3ea9e20c 3f54ef7f c3480000
+origin 3f46f8f9 3ee8b768 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case castillo-llena 1920x1080
+origin be82bc23 3f508390 c3480000
+origin bde11008 3f508390 c3480000
+origin 3d11a0f7 3f508390 c3480000
+origin 3e3ff717 3f54a6af c3480000
+origin 3e3ff717 3f54a6af c3480000
+origin 3eaa73ac 3f54a6af c3480000
+origin 3eaa73ac 3f54a6af c3480000
+origin 3f4695ae 3ee7aea0 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case castillo-vacia 1024x768
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case castillo-vacia 1920x1080
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case entrenador-llena 1024x768
+origin be82523b 3f5171dd c3480000
+origin bddf6863 3f5171dd c3480000
+origin 3d14f043 3f5171dd c3480000
+origin 3e3ed3d5 3f54ef7f c3480000
+origin 3e3ed3d5 3f54ef7f c3480000
+origin 3ea9e20c 3f54ef7f c3480000
+origin 3ea9e20c 3f54ef7f c3480000
+origin 3f46f8f9 3ee8b768 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case entrenador-llena 1920x1080
+origin be82bc23 3f508390 c3480000
+origin bde11008 3f508390 c3480000
+origin 3d11a0f7 3f508390 c3480000
+origin 3e3ff717 3f54a6af c3480000
+origin 3e3ff717 3f54a6af c3480000
+origin 3eaa73ac 3f54a6af c3480000
+origin 3eaa73ac 3f54a6af c3480000
+origin 3f4695ae 3ee7aea0 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case entrenador-vacia 1024x768
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case entrenador-vacia 1920x1080
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case tienda-personal-llena 1024x768
+origin be82523b 3f5171dd c3480000
+origin bddf6863 3f5171dd c3480000
+origin 3d14f043 3f5171dd c3480000
+origin 3e3ed3d5 3f54ef7f c3480000
+origin 3e3ed3d5 3f54ef7f c3480000
+origin 3ea9e20c 3f54ef7f c3480000
+origin 3ea9e20c 3f54ef7f c3480000
+origin 3f46f8f9 3ee8b768 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case tienda-personal-llena 1920x1080
+origin be82bc23 3f508390 c3480000
+origin bde11008 3f508390 c3480000
+origin 3d11a0f7 3f508390 c3480000
+origin 3e3ff717 3f54a6af c3480000
+origin 3e3ff717 3f54a6af c3480000
+origin 3eaa73ac 3f54a6af c3480000
+origin 3eaa73ac 3f54a6af c3480000
+origin 3f4695ae 3ee7aea0 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case tienda-personal-vacia 1024x768
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case tienda-personal-vacia 1920x1080
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case otra-tienda-llena 1024x768
+origin be82523b 3f5171dd c3480000
+origin bddf6863 3f5171dd c3480000
+origin 3d14f043 3f5171dd c3480000
+origin 3e3ed3d5 3f54ef7f c3480000
+origin 3e3ed3d5 3f54ef7f c3480000
+origin 3ea9e20c 3f54ef7f c3480000
+origin 3ea9e20c 3f54ef7f c3480000
+origin 3f46f8f9 3ee8b768 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case otra-tienda-llena 1920x1080
+origin be82bc23 3f508390 c3480000
+origin bde11008 3f508390 c3480000
+origin 3d11a0f7 3f508390 c3480000
+origin 3e3ff717 3f54a6af c3480000
+origin 3e3ff717 3f54a6af c3480000
+origin 3eaa73ac 3f54a6af c3480000
+origin 3eaa73ac 3f54a6af c3480000
+origin 3f4695ae 3ee7aea0 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case otra-tienda-vacia 1024x768
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case otra-tienda-vacia 1920x1080
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case tienda-junto-al-inventario 1024x768
+origin 3f9048c0 3e278e4b c3480000
+origin 3fa37bb9 3d02523b c3480000
+origin 3fa37bb9 3d02523b c3480000
+origin be82523b 3fa09307 c3480000
+origin bddf6863 3fa09307 c3480000
+origin 3d14f043 3fa09307 c3480000
+origin 3e3ed3d5 3fa251d8 c3480000
+origin 3e3ed3d5 3fa251d8 c3480000
+origin 3ea9e20c 3fa251d8 c3480000
+origin 3ea9e20c 3fa251d8 c3480000
+origin 3f46f8f9 3f640fe7 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case tienda-junto-al-inventario 1920x1080
+origin 3f8ff951 3e257cbb c3480000
+origin 3fa3d516 3cee4d37 c3480000
+origin 3fa3d516 3cee4d37 c3480000
+origin be82bc23 3fa01be1 c3480000
+origin bde11008 3fa01be1 c3480000
+origin 3d11a0f7 3fa01be1 c3480000
+origin 3e3ff717 3fa22d70 c3480000
+origin 3e3ff717 3fa22d70 c3480000
+origin 3eaa73ac 3fa22d70 c3480000
+origin 3eaa73ac 3fa22d70 c3480000
+origin 3f4695ae 3f638b82 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case comercio-las-dos 1024x768
+origin be82523b 3f8df4ff c3480000
+origin bddf6863 3f8df4ff c3480000
+origin 3d14f043 3f8df4ff c3480000
+origin 3e3ed3d5 3f8fb3d0 c3480000
+origin 3e3ed3d5 3f8fb3d0 c3480000
+origin 3ea9e20c 3f8fb3d0 c3480000
+origin 3ea9e20c 3f8fb3d0 c3480000
+origin 3f46f8f9 3f3ed3d5 c3480000
+origin be82523b beb0dd4f c3480000
+origin bddf6863 beb0dd4f c3480000
+origin 3d14f043 beb0dd4f c3480000
+origin 3e3ed3d5 bea9e20c c3480000
+origin 3e3ed3d5 bea9e20c c3480000
+origin 3ea9e20c bea9e20c c3480000
+origin 3ea9e20c bea9e20c c3480000
+origin 3f46f8f9 bf3584d1 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case comercio-las-dos 1920x1080
+origin be82bc23 3f8d7dd8 c3480000
+origin bde11008 3f8d7dd8 c3480000
+origin 3d11a0f7 3f8d7dd8 c3480000
+origin 3e3ff717 3f8f8f67 c3480000
+origin 3e3ff717 3f8f8f67 c3480000
+origin 3eaa73ac 3f8f8f67 c3480000
+origin 3eaa73ac 3f8f8f67 c3480000
+origin 3f4695ae 3f3e4f71 c3480000
+origin be82bc23 beb2b9e9 c3480000
+origin bde11008 beb2b9e9 c3480000
+origin 3d11a0f7 beb2b9e9 c3480000
+origin 3e3ff717 beaa73ac c3480000
+origin 3e3ff717 beaa73ac c3480000
+origin 3eaa73ac beaa73ac c3480000
+origin 3eaa73ac beaa73ac c3480000
+origin 3f4695ae bf360934 c3480000
+after rand=9918aeb9 angles 43340000 43870000 41c80000
+case castillo-sin-oficio 1024x768
+after rand=9918aeb9 angles 00000000 00000000 00000000
+case castillo-sin-oficio 1920x1080
+after rand=9918aeb9 angles 00000000 00000000 00000000
