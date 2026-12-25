@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Tables/ItemCode.h"
+#include "Kernel/WindowLayouts.h"
 #include "Ui/PanelRegistry.h"
 #include "Protocol/Outgoing.h"
 
@@ -66,15 +67,17 @@ public:
     // Both kinds and the chips (0x78abb00) draw in the first one's turn.
     static constexpr Ui::PanelId Windows = Ui::EventNpcPanel;
 
-    EventNpcPanels(EventsState& events, std::function<void(Protocol::Outgoing)> send);
+    EventNpcPanels(EventsState& events, Kernel::NpcWindowLayouts& layouts,
+                   std::function<void(Protocol::Outgoing)> send);
 
-    // Sends the close; the window opened again keeps the original's boxes until its document draws it.
+    // Sends the close; the window opened again keeps the original's boxes and place until its document draws it.
     [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
     [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
                                                          Ui::PanelRegistry& panels) override;
 
 private:
     EventsState& m_events;
+    Kernel::NpcWindowLayouts& m_layouts;
     std::function<void(Protocol::Outgoing)> m_send;
 };
 

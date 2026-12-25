@@ -1,9 +1,11 @@
 #include "Core/PixelSize.h"
+#include "Gui/SkinFiles.h"
 #include "Events/EventWindowView.h"
 #include "support/BarArt.h"
 #include "support/EventDocuments.h"
 #include "support/EventScenes.h"
 #include "support/FileBytes.h"
+#include "support/FontRecord.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/PortedBar.h"
@@ -31,10 +33,12 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <format>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -193,6 +197,91 @@ TEST(Season1EventsTest, EachChipsStateDrawsAsThePortedWindowAt1024x768)
 TEST(Season1EventsTest, EachChipsStateDrawsAsThePortedWindowAt1920x1080)
 {
     ExpectTheChipStatesOn(FullHd);
+}
+
+// The fonts of the texts a window draws for `views`, on a host of its own: it asks each text's ink once.
+std::set<std::string> FontsOf(Events::EventWindowLayer layer, const Events::EventWindowViews& views)
+{
+    Tests::FontRecord fonts;
+    Tests::EventWindowsRig windows(Xga, nullptr, std::string(Gui::Season1Skin), fonts.Letters());
+    EXPECT_NE(windows.windows, nullptr);
+    if (windows.windows != nullptr)
+        windows.Ports().show(layer, views);
+    return fonts.Drawn();
+}
+
+// An NPC window with every text shown, each its own, so that each is told apart.
+Events::EventNpcView NpcViewOfEveryText()
+{
+    Events::EventNpcView view;
+    view.title = "title";
+    view.rows = {{.text = {.text = "first row"}, .kind = "normal"}, {.text = {.text = "lit row"}, .kind = "encima"}};
+    view.story = {"first line", "second line"};
+    return view;
+}
+
+// The chips' window of `type` with every text it shows, each its own.
+Events::EventChipView ChipViewOfEveryText(const std::string& type, const std::string& button)
+{
+    Events::EventChipView view;
+    view.x = 450;
+    view.type = type;
+    view.title = "title";
+    view.button = button;
+    view.buttonText = "button";
+    view.texts = {"story 0", "story 1", "story 2", "story 3", "label 0", "label 1"};
+    view.counts = {"count 0", "count 1"};
+    view.closeHelp = {.shown = true, .text = "close help"};
+    return view;
+}
+
+// The fonts every type of the chips' window shares: the title, the type's texts and the help in the normal font, the
+// labels in bold and the counts in the big one.
+std::set<std::string> ChipFonts(const std::set<std::string>& own)
+{
+    std::set<std::string> fonts{"normal: title",    "normal: story 0",    "normal: story 1", "normal: story 2",
+                                "normal: story 3",  "normal: close help", "bold: label 0",   "bold: label 1",
+                                "bigbold: count 0", "bigbold: count 1"};
+    fonts.insert(own.begin(), own.end());
+    return fonts;
+}
+
+// The fonts the ported drawing used (0x5f5916, 0x5f5e01): the fake letters and their measures are the same in every
+// font, so neither the vertices nor the pixels tell one.
+TEST(Season1EventsTest, EachTextHasThePortedWindowsFont)
+{
+    const Events::EventNpcView view = NpcViewOfEveryText();
+    for (const Events::EventWindowLayer layer :
+         {Events::EventWindowLayer::DevilSquare, Events::EventWindowLayer::BloodCastle})
+    {
+        SCOPED_TRACE(static_cast<int>(layer));
+        EXPECT_EQ(FontsOf(layer, {.npc = &view}),
+                  (std::set<std::string>{"bold: title", "bold: first row", "bold: lit row", "normal: first line",
+                                         "normal: second line"}));
+    }
+}
+
+// 0x5f6550: the types' buttons, the serial entry's texts and the 9D result.
+TEST(Season1EventsTest, EachChipsTextHasThePortedWindowsFont)
+{
+    for (const auto& [type, button, font] : {std::array<std::string, 3>{"rena", "normal", "bold"},
+                                             std::array<std::string, 3>{"rena", "sin-fichas", "normal"},
+                                             std::array<std::string, 3>{"piedra", "apretado", "normal"},
+                                             std::array<std::string, 3>{"muto", "normal", "normal"}})
+    {
+        SCOPED_TRACE(type + " " + button);
+        const Events::EventChipView view = ChipViewOfEveryText(type, button);
+        EXPECT_EQ(FontsOf(Events::EventWindowLayer::Chips, {.chips = &view}), ChipFonts({font + ": button"}));
+    }
+    Events::EventChipView serial = ChipViewOfEveryText("serie", "normal");
+    serial.serialTexts = {"entry 0", "entry 1", "entry 2", "entry 3"};
+    serial.confirm = "normal";
+    serial.confirmText = "confirm";
+    serial.result = "result";
+    serial.resultKind = "claro";
+    EXPECT_EQ(FontsOf(Events::EventWindowLayer::Chips, {.chips = &serial}),
+              ChipFonts({"normal: entry 0", "normal: entry 1", "normal: entry 2", "bold: entry 3", "normal: confirm",
+                         "bold: result"}));
 }
 
 // The document's mu-edit is the game's EDIT: its caret, its selection, with an arrow held and scrolled.

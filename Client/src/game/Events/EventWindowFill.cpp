@@ -218,13 +218,6 @@ Result FillTheNpcTitle(Ui::GameHudContext& context, std::size_t index, std::stri
     return {};
 }
 
-// 0x78aba28 and 0x78aba2c, from where the window's layout stands it.
-void WriteTheNpcCorner(Ui::GameHudContext& context, const Kernel::LayoutBox& window)
-{
-    context.world.GameUi().npcWindowX = window.left;
-    context.world.GameUi().npcWindowY = window.top;
-}
-
 void AddTheStory(Ui::GameHudContext& context, EventNpcView& view, std::string_view bytes)
 {
     view.story.push_back(Core::DecodeWindows1252(bytes));
@@ -497,6 +490,12 @@ std::string_view TypeOf(std::int32_t window)
 }
 } // namespace
 
+void WriteTheNpcCorner(Ui::GameUiState& ui, const Kernel::LayoutBox& window)
+{
+    ui.npcWindowX = window.left;
+    ui.npcWindowY = window.top;
+}
+
 Ui::Rect EventRowBox(const Ui::OpenWindowZones& zones, EventWindowLayer layer, std::size_t row)
 {
     const bool square = layer == EventWindowLayer::DevilSquare;
@@ -563,7 +562,7 @@ Ui::Point ChipItemPlace(const Ui::OpenWindowZones& zones, int item)
 Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, EventNpcView& view)
 {
     view = {};
-    WriteTheNpcCorner(context, context.world.GameUi().npcLayouts.devilSquare.window);
+    WriteTheNpcCorner(context.world.GameUi(), context.world.GameUi().npcLayouts.devilSquare.window);
     context.hud.textColors = DevilSquareColors;
     Drawing::SelectFont(context, FontKind::Bold);
     const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(EventWindowLayer::DevilSquare)];
@@ -601,7 +600,7 @@ Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, Even
 Result FillTheBloodCastle(Ui::GameHudContext& context, const EventsState& events, EventNpcView& view)
 {
     view = {};
-    WriteTheNpcCorner(context, context.world.GameUi().npcLayouts.bloodCastle.window);
+    WriteTheNpcCorner(context.world.GameUi(), context.world.GameUi().npcLayouts.bloodCastle.window);
     context.hud.textColors = BloodCastleColors;
     Drawing::SelectFont(context, FontKind::Bold);
     const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(EventWindowLayer::BloodCastle)];
