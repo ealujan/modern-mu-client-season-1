@@ -243,6 +243,8 @@ TEST_F(NpcWindowViewTest, EachStateFillsItsViewOfTheShop)
     expected["tienda-cursor-1"].selling = true;
     repairing("tienda-cursor-2").buying = false;
     repairing("tienda-modo-reparar").repairing = true;
+    repairing("tienda-reparando").buying = false;
+    expected["tienda-reparando"].repairing = true;
     repairing("tienda-ayuda-comprar").buyHelp = Help(231);
     repairing("tienda-clic-fuera-de-reparar-todo").buyHelp = Help(231);
     repairing("tienda-ayuda-vender").sellHelp = Help(232);
@@ -302,6 +304,8 @@ TEST_F(NpcWindowViewTest, EachStateFillsItsViewOfTheWarehouse)
     locked("baul-bloqueado-nivel-100").fee = "600";
     open("baul-nivel-400").fee = "6,400";
     locked("baul-bloqueado-nivel-400").fee = "7,200";
+    open("baul-nivel-55").fee = "120";
+    open("baul-nivel-173").fee = "1,100";
     open("baul-ayuda-depositar").deposit.help = Help(235);
     open("baul-ayuda-retirar").withdraw.help = Help(236);
     open("baul-ayuda-candado").lock.help = Help(242);

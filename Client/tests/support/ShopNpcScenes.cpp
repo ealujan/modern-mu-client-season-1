@@ -47,6 +47,9 @@ constexpr std::array<std::string_view, 2> CellArt{"Interface\\Item_box.jpg", "In
 constexpr std::string_view CellsPrefix = "cells ";
 constexpr std::string_view CellsSuffix = " cells=";
 
+// 0x122 is in no texture set: the terrain uploads it, so InventoryTextureName only knows its number.
+constexpr Render::TextureSlot AcceptBoxSlot{0x122};
+
 constexpr std::uint16_t Potion = 0x1c00;
 constexpr std::uint16_t Sword = 0x0001;
 
@@ -183,6 +186,13 @@ std::vector<PieceState> ShopStates()
     add("tienda-titulo-acentuado",
         Then(TheRepairShop,
              [](ShopScene& scene) { scene.ownTexts = TextsWith(scene.data, {{230, "Tienda de \xD1\x61nd\xFA"}}); }));
+    // What a player sees while repairing: every writer sets the cursor and the mode together.
+    add("tienda-reparando", Then(TheRepairShop,
+                                 [](ShopScene& scene)
+                                 {
+                                     scene.world.Panels().repairCursor = 2;
+                                     scene.world.Panels().repairMode = 1;
+                                 }));
     return states;
 }
 
@@ -243,6 +253,9 @@ std::vector<PieceState> VaultStates()
     add("baul-celdas", Then(TheVault, MarkTheCells));
     add("baul-titulo-acentuado",
         Then(TheVault, [](ShopScene& scene) { scene.ownTexts = TextsWith(scene.data, {{234, "Ba\xFAl"}}); }));
+    // Fees that the rounding changes: 121 is drawn as 120 and 1,197 as 1,100.
+    for (const std::uint16_t level : {std::uint16_t{55}, std::uint16_t{173}})
+        add(std::format("baul-nivel-{}", level), AtLevel(TheVault, level));
     return states;
 }
 
@@ -333,8 +346,12 @@ PieceDrawing DrawTheNpcPiece(ShopScene& scene, const PieceState& state)
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
     drawing.out = HandOffOf(scene.sprites);
-    drawing.vertices = VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot)
-                                  { return InventoryTextureName(scene.store, slot); });
+    drawing.vertices = VerticesOf(scene.sprites,
+                                  [&scene](std::optional<Render::TextureSlot> slot)
+                                  {
+                                      return slot == AcceptBoxSlot ? std::string("Interface\\accept_box01.jpg")
+                                                                   : InventoryTextureName(scene.store, slot);
+                                  });
     drawing.after = AfterOf(scene, "-");
     return drawing;
 }
