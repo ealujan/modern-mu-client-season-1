@@ -214,7 +214,7 @@ FillTheMemberRow(Ui::GameHudContext& context, const GuildWindowState& window, st
         auto text = TextOf(context, look->text, "0x46d2ca");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        shown.rankText = CenteredRun(context, text.Value(), StatusBox);
+        shown.rankText = Ui::WindowDrawing::CenteredText(context, text.Value(), StatusBox);
     }
     if (member.server != NoServer)
     {

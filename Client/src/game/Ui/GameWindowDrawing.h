@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Ui/BoxedText.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/Widget.h"
@@ -69,6 +70,10 @@ void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std:
 void DrawTextWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text);
 void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
                              std::int32_t box);
+
+// 0x5542f0(x, y, text, box, 2, 0) as a view (0x467060 in mode 2): the columns the text goes out in, centered in a box
+// of `box` pixels, by the DC's font; nothing is drawn. Empty and without a box, the text as it is.
+[[nodiscard]] Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box);
 
 // 0x554180(x, y, text, width, 0, ·): 0x467060 with mode 1 and a width, the box of that width from x
 // (0x467102..0x467119); if the text is wider, it shows from column cx − width. Leaves the measure clipped to the width,
