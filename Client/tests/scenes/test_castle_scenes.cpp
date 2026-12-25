@@ -454,8 +454,8 @@ void AddTheRegistrationTabEdges(std::vector<Stretch>& stretches)
          .sends = {"c103b4", "c103b4"}});
 }
 
-// The registered list's rows are 13 high and reach x 614. Its bar is drawn 13 units wide from x 616, and takes the
-// mouse to the edge of the list's own box (470 to 626): 626 drags, 627 does not.
+// The registered list's rows are 13 high and reach x 614. Its bar takes the mouse 13 units wide from x 616, to the edge
+// of the list's own box (470 to 626): 626 drags, 627 does not.
 void AddTheListEdges(std::vector<Stretch>& stretches)
 {
     const auto row = [](int x, int y, std::string_view selected)
@@ -636,8 +636,9 @@ void AddTheSeniorTabEdges(std::vector<Stretch>& stretches)
                          .acts = {at(625, 58, "tab=0 buttons"), at(624, 58, "tab=3 buttons")}});
 }
 
-// Unrecorded: the inventory is open only beside the craft tab, so on the first tab there is no item on the cursor or
-// in the chaos box (AddTheSeniorCraftRefusals records the refusal where the game reaches it).
+// Unrecorded, and played only so that the later rand() stays: the inventory is open only beside the craft tab, so on
+// the first tab there is no item on the cursor or in the chaos box (AddTheSeniorCraftRefusals records the refusal
+// where the game reaches it).
 void AddTheSeniorBusyTabs(std::vector<Stretch>& stretches)
 {
     const std::vector<Act> tabs{Click(525, 58, "second", "tab=0 buttons"), Click(565, 58, "third", "tab=0 buttons"),
@@ -645,7 +646,6 @@ void AddTheSeniorBusyTabs(std::vector<Stretch>& stretches)
     stretches.push_back({.name = "senior a-mano-item-en-el-cursor",
                          .from = "senior-puerta-1",
                          .acts = tabs,
-                         .sends = {"c10623", "c10623", "c10623"},
                          .extra = [](CastleScene& scene) { scene.MutableWorld().Cursor().count = 1; },
                          .unrecorded = true});
     stretches.push_back({.name = "senior a-mano-item-en-la-mezcla",

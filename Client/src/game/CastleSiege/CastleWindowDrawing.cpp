@@ -197,7 +197,7 @@ Core::Expected<void, std::string> DrawTheRegistrationWindow(Ui::GameHudContext& 
     CastleRegistrationView view;
     if (auto filled = CastleDraw::FillTheRegistration(context, castle.registration, view); !filled.HasValue())
         return filled;
-    if (castle.windowPorts != nullptr)
+    if (castle.windowPorts != nullptr && castle.windowPorts->show)
         castle.windowPorts->show(CastleLayer::Registration, {.registration = &view});
     else
         DrawTheRegistration(context, view);
@@ -211,7 +211,7 @@ Core::Expected<void, std::string> DrawTheHuntWindow(Ui::GameHudContext& context,
         return filled;
     if (view.mode.empty())
         return {};
-    if (castle.windowPorts != nullptr)
+    if (castle.windowPorts != nullptr && castle.windowPorts->show)
         castle.windowPorts->show(CastleLayer::Hunt, {.hunt = &view});
     else
         DrawTheHunt(context, view);

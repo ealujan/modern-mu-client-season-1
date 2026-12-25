@@ -78,6 +78,7 @@ Core::Expected<void, std::string> RegisterTheGuild(Ui::GameHudContext& context,
         return Core::Unexpected(std::move(names).Error());
     const std::string_view owner(reinterpret_cast<const char*>(window.ownerGuild.data()));
     const bool owns = !names.Value().first.empty() && !owner.empty() && names.Value().first == owner;
+    view.page = "inscripcion";
     return FillButton(context, window.button, CastleButtonId::Register, Left + 70, ContentTop + 10, 0x7726380,
                       owns ? CastleUi::Disabled : 0, view.button);
 }
@@ -131,7 +132,7 @@ Core::Expected<void, std::string>
 RegisterPage(Ui::GameHudContext& context, CastleSiege::SiegeRegistrationWindow& window, CastleRegistrationView& view)
 {
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
-    view.page = window.state == 1 ? "inscripcion" : "aviso";
+    view.page = "aviso";
     if (window.state == 1)
         return RegisterTheGuild(context, window, view);
     if (window.state == 3)
