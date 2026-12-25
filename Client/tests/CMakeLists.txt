@@ -84,6 +84,7 @@ target_link_libraries(EngineTestSupport PUBLIC Engine GTest::gtest)
 # vectors/jpeg, vectors/net, vectors/cloth y vectors/world55) están en el repo:
 # los tests los leen de acá. The GUI tests' documents (gui/data) too. La Data del original también (Client/assets/Data): es la carpeta
 # golden cuando MU_CLIENT_GOLDEN_DIR no está.
+cmake_path(SET mu_checkout_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 cmake_path(SET mu_repo_data_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../assets/Data")
 cmake_path(SET mu_repo_server_data_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../assets/ServerData")
 target_compile_definitions(EngineTestSupport PUBLIC
@@ -92,6 +93,7 @@ target_compile_definitions(EngineTestSupport PUBLIC
     MU_CLIENT_CLOTH_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vectors/cloth"
     MU_CLIENT_WORLD55_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vectors/world55"
     MU_CLIENT_GUI_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/gui/data"
+    MU_CLIENT_CHECKOUT_DIR="${mu_checkout_dir}"
     MU_CLIENT_REPO_DATA_DIR="${mu_repo_data_dir}"
     MU_CLIENT_REPO_SERVER_DATA_DIR="${mu_repo_server_data_dir}")
 mu_set_warnings(EngineTestSupport)
@@ -192,6 +194,9 @@ function(mu_add_test)
     if(MAT_LABEL)
         list(APPEND test_properties LABELS ${MAT_LABEL})
     endif()
+    if(MAT_LABEL STREQUAL "gl" OR MAT_LABEL STREQUAL "gpu")
+        set_property(GLOBAL APPEND PROPERTY MU_GRAPHICS_TESTS ${MAT_NAME})
+    endif()
     if(MU_CLIENT_GOLDEN_DIR)
         list(APPEND test_properties ENVIRONMENT "MU_CLIENT_GOLDEN_DIR=${MU_CLIENT_GOLDEN_DIR}")
     endif()
@@ -255,6 +260,18 @@ add_subdirectory(scenes)
 add_subdirectory(support)
 add_subdirectory(ui)
 add_subdirectory(world)
+
+# The tests that need a graphics card (labels gl and gpu): graphics_tests builds them, and graphics-tests-<config>.txt
+# lists their programs, one path a line, for Client/tools/windows/build.ps1 -GraphicsTests, which packages them to run
+# on a PC with a real card (CI's runners have none, so there they skip).
+get_property(mu_graphics_tests GLOBAL PROPERTY MU_GRAPHICS_TESTS)
+add_custom_target(graphics_tests)
+add_dependencies(graphics_tests ${mu_graphics_tests})
+set(mu_graphics_test_files "")
+foreach(graphics_test IN LISTS mu_graphics_tests)
+    string(APPEND mu_graphics_test_files "$<TARGET_FILE:${graphics_test}>\n")
+endforeach()
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/graphics-tests-$<CONFIG>.txt" CONTENT "${mu_graphics_test_files}")
 
 # Un test_*.cpp que no quedó en ningún ejecutable (en una subcarpeta, o en una carpeta sin su
 # CMakeLists.txt) no correría nunca y nadie lo notaría: el configure se corta y lo nombra.

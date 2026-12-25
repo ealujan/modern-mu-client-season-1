@@ -13,6 +13,7 @@
 #include "support/BarArt.h"
 #include "support/SkinDocuments.h"
 #include "support/BarScenes.h"
+#include "support/GoldenDir.h"
 #include "support/GuiPieces.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
@@ -50,7 +51,7 @@ constexpr std::array<Hud::BarLayer, 4> Layers{Hud::BarLayer::Fondo, Hud::BarLaye
 
 std::filesystem::path PortedData()
 {
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "ported-layers.txt";
+    return RecordedDataDir() / "bar" / "ported-layers.txt";
 }
 
 Render::Color ColorOf(const std::array<std::uint32_t, 4>& bits)
