@@ -211,6 +211,10 @@ movés la cruz, borrá la zona `npcClose` (o movela también). Tres cosas no cam
 - las doce cajas van arriba de la grilla, y las opciones del set, en los primeros 40 `dp`;
 - la grilla mide 160 × 160 `dp`: 8 × 8 celdas de 20.
 
+Los lugares de las celdas y los colores de sus marcas están en `celdas.rcss`. Si tu `inventario.rml` enlaza
+`../season1/inventario.rcss`, tiene que enlazar también `../season1/celdas.rcss`: sin esa hoja las celdas se quedan sin
+lugar y sin color, y no hay ningún aviso.
+
 El tamaño de un objeto en 3D lo pone el juego. Con una caja más chica, el objeto se sale: unas alas miden casi 90 `dp`.
 
 ## Medidas, letras y dibujos
