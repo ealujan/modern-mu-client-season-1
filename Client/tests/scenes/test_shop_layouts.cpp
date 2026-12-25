@@ -242,6 +242,9 @@ public:
     {
         OpenTheGrid(grid);
         Settle();
+        // The shop's document gives its layout at every frame; without its port, one moved by hand stays.
+        if (grid == ShopGrid::Shop)
+            m_world->States().npcWindows.ports.showShop = {};
     }
     void OpenThePiece(ShopPiece piece)
     {
