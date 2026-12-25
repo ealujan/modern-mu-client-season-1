@@ -1,5 +1,6 @@
 #include "Core/Expected.h"
 #include "Render/SpriteVertex.h"
+#include "Render/TextureSlot.h"
 #include "support/EventMaps.h"
 #include "support/EventScenes.h"
 
@@ -8,7 +9,6 @@
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "support/Bytes.h"
@@ -16,10 +16,10 @@
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/RecordingFrameTarget.h"
+#include "support/StageSeam.h"
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -66,19 +66,20 @@ constexpr std::string_view QuadsHeader =
 constexpr std::string_view HandOffHeader =
     "events Task 2: the batch at stage 18. \"in <state>\" and \"out <state>\" are the drawing's entry and exit in the\n"
     "recording's harness. \"in frame <state>\" and \"out frame <state>\" are a real GuiScene frame's, read at the\n"
-    "windows' turn of the panels' table.";
+    "windows' turn of the panels' table, and \"stage frame <state>\" when stage 18 returns. \"-con-pocion\" is a "
+    "frame\n"
+    "with a counted potion in the inventory, whose number is drawn before the window.";
 constexpr std::string_view AfterHeader =
     "events Task 2: per state and size, what the drawing leaves: rand(), both corners, the chips' globals, the Devil\n"
-    "Square levels, the serial result, the EDIT, the clicks, the DC, the box and each drawn text in hex. The \"next\"\n"
-    "lines are a real frame's: the first quad it draws after the window (its corners as bits, its texture, blend and\n"
-    "alpha test) and the texts from there to the batch's next flush.";
+    "Square levels, the serial result, the EDIT, the clicks, the DC, the box and each drawn text in hex.";
 constexpr std::string_view ItemsHeader =
     "events Task 2: per chips state and size, the origins of the 3D triangles of the two items of stage 27, as bits,\n"
     "and the rand() and the item angles after them.";
 constexpr std::string_view NpcPressesHeader =
     "events Task 2: each frame of the presses and replies on the Devil Square and Blood Castle windows at 1920 x 1080\n"
     "on the Right canvas (NpcScript in test_event_window_scenes.cpp): the state after the step, the rand() after the\n"
-    "draw with the texts it drew, the packets the GameServer got, and EventProbe.";
+    "draw with the texts it drew, the packets the GameServer got, the colour of each button's quad in the frame\n"
+    "(\"light\") and EventProbe.";
 constexpr std::string_view ChipPressesHeader =
     "events Task 2: the same for the chips' window and its serial number entry (ChipScript).";
 
@@ -136,6 +137,9 @@ const EventState& StateNamed(std::string_view name)
     return Client::Tests::EventStates().front();
 }
 
+// The healing potion, whose number shows from 2.
+constexpr std::uint16_t Potion = 0x1c01;
+
 constexpr std::array<std::string_view, 8> FrameStates{
     "plaza-caballero", "castillo-nivel-15", "rena-3-fichas",       "piedra-2-fichas", "muto",
     "tipo-5",          "serie-12-letras",   "serie-resultado-gris"};
@@ -168,89 +172,42 @@ protected:
         }
     }
 
-    // One real frame with `name`'s window: its hand-offs at the seam, and what the frame draws after it.
-    void PlayTheFrame(std::string_view name, Client::Core::PixelSize screen, Recording& recording)
+    // One real frame with `name`'s window: the batch when the windows' turn starts and returns, and when stage 18
+    // does. With `potion`, the inventory holds one whose number is drawn.
+    void PlayTheFrame(std::string_view name, Client::Core::PixelSize screen, Recording& recording, bool potion = false)
     {
         m_target.SetScreen(screen);
         m_gui->Resize(screen);
         TheWorld();
         StateNamed(name).open(*this);
+        if (potion)
+            Client::Tests::PutInventoryItem(MutableWorld(), 0, Potion, 1, 1, 3);
         MutableWorld().Mouse().pendingClick = false;
-        // With nothing else open the cursor is what comes next: the same point in every frame.
-        MoveTo(100.0f, 100.0f, Canvas::Right);
+        const auto canvas = Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
+        MoveToPixel(canvas.X(100.0f), canvas.Y(100.0f));
         Run("opened");
         const BatchHandOff entry = EntryOfTheOpenWindow();
         BatchHandOff in{};
         BatchHandOff out{};
-        std::array<Client::Render::SpriteVertex, 6> last{};
-        bool seen = false;
+        BatchHandOff stage{};
+        int seen = 0;
+        const auto read = [this, &seen](BatchHandOff& handOff)
         {
-            const WindowsSeam seam(
-                MutableWorld(),
-                [&]
-                {
-                    in = Client::Tests::HandOffOf(m_target.Sprites());
-                    seen = true;
-                },
-                [&]
-                {
-                    out = Client::Tests::HandOffOf(m_target.Sprites());
-                    const auto vertices = m_target.Sprites().Vertices();
-                    if (vertices.size() >= last.size())
-                        std::copy(vertices.end() - 6, vertices.end(), last.begin());
-                });
+            handOff = Client::Tests::HandOffOf(m_target.Sprites());
+            ++seen;
+        };
+        {
+            const WindowsSeam seam(MutableWorld(), [&] { read(in); }, [&] { read(out); });
+            const Client::Tests::StageSeam end(MutableWorld(), [&] { read(stage); });
             Run("real-frame");
         }
-        ASSERT_TRUE(seen) << name;
+        ASSERT_EQ(seen, 3) << name;
         // Lessons 3 and 17: the recorded states enter as a real frame does.
         EXPECT_EQ(in, entry) << name;
-        const std::string label(name);
+        const std::string label = std::string(name) + (potion ? "-con-pocion" : "");
         recording.handOffs.push_back({.name = "in frame " + label, .screen = screen, .handOff = in});
         recording.handOffs.push_back({.name = "out frame " + label, .screen = screen, .handOff = out});
-        recording.after.push_back(
-            std::format("next {} {}x{} {}", label, screen.width, screen.height, NextAfter(last, name)));
-    }
-
-    // The first quad the last frame draws after `last` (the window's last one), and the texts up to the next flush.
-    std::string NextAfter(const std::array<Client::Render::SpriteVertex, 6>& last, std::string_view name) const
-    {
-        const auto& events = m_target.frames.back().events;
-        const auto sameQuad = [&last](const Client::Tests::FrameEvent& event)
-        {
-            return std::ranges::equal(
-                event.vertices, last,
-                [](const Client::Render::SpriteVertex& left, const Client::Render::SpriteVertex& right)
-                { return left.x == right.x && left.y == right.y && left.u == right.u && left.v == right.v; });
-        };
-        auto found = std::ranges::find_if(events, sameQuad);
-        if (found == events.end())
-        {
-            ADD_FAILURE() << name << ": the window's last quad is not in the frame";
-            return "-";
-        }
-        std::string next = "quad=none";
-        std::string texts;
-        for (++found; found != events.end(); ++found)
-        {
-            using Kind = Client::Tests::FrameEvent::Kind;
-            if (found->kind == Kind::Flush && next != "quad=none")
-                break;
-            if (found->kind == Kind::Text)
-                texts += Client::Tests::Escaped(found->text.text) + "|";
-            if ((found->kind == Kind::Quad || found->kind == Kind::Text) && next == "quad=none")
-            {
-                next = "quad=";
-                for (const Client::Render::SpriteVertex& vertex : found->vertices)
-                    next += std::format("{:08x}.{:08x}.{:08x}.{:08x},", std::bit_cast<std::uint32_t>(vertex.x),
-                                        std::bit_cast<std::uint32_t>(vertex.y), std::bit_cast<std::uint32_t>(vertex.u),
-                                        std::bit_cast<std::uint32_t>(vertex.v));
-                next += std::format(" slot={} blend={} alphaTest={}",
-                                    found->texture ? std::to_string(found->texture->value) : std::string("-"),
-                                    static_cast<int>(found->blend), found->alphaTest);
-            }
-        }
-        EXPECT_NE(next, "quad=none") << name << ": nothing drawn after the window";
-        return next + " texts=" + (texts.empty() ? std::string("-") : texts);
+        recording.handOffs.push_back({.name = "stage frame " + label, .screen = screen, .handOff = stage});
     }
 };
 
@@ -264,6 +221,8 @@ TEST_F(EventRecordingTest, TheRecordedEventWindowsAreTodays)
         for (const Client::Core::PixelSize screen : Screens)
             ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
     }
+    for (const Client::Core::PixelSize screen : Screens)
+        ASSERT_NO_FATAL_FAILURE(PlayTheFrame("plaza-caballero", screen, recording, true));
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("quads.txt"), recording.quads, QuadsHeader))
         ADD_FAILURE() << differ;
     for (const std::string& differ :
@@ -350,6 +309,8 @@ struct Stretch
     bool box = false;
     // What the last frame's probe holds.
     std::string leaves{};
+    // The first act presses in the step right after the opener: no frame drawn before it.
+    bool atOnce = false;
 };
 
 // The .5 lands on its own unit at 2.25 pixels a unit.
@@ -444,19 +405,18 @@ void AddTheSquares(std::vector<Stretch>& stretches)
                          .setUp = NpcWindow(Talk, 131, Invitation, 2),
                          .acts = {Click(355, 244, "row-2")},
                          .sends = {"c1059001"}});
-    stretches.push_back({.name = "plaza nivel-alto",
-                         .setUp = NpcWindow(Talk, 400, Invitation),
-                         .acts = {first},
-                         .box = true,
-                         .leaves = "open=04001000"});
-    stretches.push_back({.name = "plaza nivel-bajo",
-                         .setUp = NpcWindow(Talk, 14, Invitation),
-                         .acts = {first},
-                         .box = true,
-                         .leaves = "open=04001000"});
+    for (const auto& [name, level] : {std::pair{"plaza nivel-alto", 400}, std::pair{"plaza nivel-bajo", 14}})
+    {
+        stretches.push_back({.name = name,
+                             .setUp = NpcWindow(Talk, static_cast<std::uint16_t>(level), Invitation),
+                             .acts = {first},
+                             .sends = {"c10331"},
+                             .box = true,
+                             .leaves = "open=00000000"});
+    }
     stretches.push_back(
         {.name = "plaza sin-invitacion", .setUp = NpcWindow(Talk, 15, 0), .acts = {first}, .box = true});
-    stretches.push_back({.name = "plaza con-item-en-el-cursor",
+    stretches.push_back({.name = "plaza a-mano-con-item-en-el-cursor",
                          .setUp =
                              [](EventScene& scene)
                          {
@@ -499,7 +459,7 @@ void AddTheBridges(std::vector<Stretch>& stretches)
                          .sends = {"c1059a07"}});
     stretches.push_back({.name = "castillo puente-cerrado", .setUp = NpcWindow(Talk, 400, Cloak, 1), .acts = {first}});
     stretches.push_back({.name = "castillo sin-capa", .setUp = NpcWindow(Talk, 15, 0), .acts = {first}, .box = true});
-    stretches.push_back({.name = "castillo con-item-en-el-cursor",
+    stretches.push_back({.name = "castillo a-mano-con-item-en-el-cursor",
                          .setUp =
                              [](EventScene& scene)
                          {
@@ -515,11 +475,52 @@ void AddTheBridges(std::vector<Stretch>& stretches)
                          .leaves = "open=04000000"});
 }
 
+// Presses before the window's first draw. The Devil Square's step reads the levels the last draw left: none, or
+// those of whoever opened it before.
+void AddTheFirstSteps(std::vector<Stretch>& stretches)
+{
+    constexpr std::uint8_t Square = 4;
+    constexpr std::uint8_t MagicGladiator = 3;
+    const Act row = Click(355, 204, "row-1");
+    stretches.push_back({.name = "plaza primer-paso",
+                         .setUp = NpcWindow(Square, 15, Invitation),
+                         .acts = {row},
+                         .sends = {"c10331"},
+                         .box = true,
+                         .leaves = "open=00000000",
+                         .atOnce = true});
+    stretches.push_back({.name = "plaza primer-paso-con-los-niveles-de-otro",
+                         .setUp =
+                             [](EventScene& scene)
+                         {
+                             scene.TheHero(MagicGladiator, 120);
+                             Client::Tests::PutInventoryItem(scene.MutableWorld(), 0, Invitation);
+                             scene.Packet(Packets::NpcTalk(Square));
+                             scene.Run("drawn");
+                             static_cast<void>(scene.Play(*Press(Key::Escape, "esc").press));
+                             scene.TheHero(DarkKnight, 120);
+                             scene.Packet(Packets::NpcTalk(Square));
+                         },
+                         .acts = {row},
+                         // 120 is inside the Dark Knight's 15 to 130, not the Magic Gladiator's 15 to 110.
+                         .sends = {"c10331"},
+                         .box = true,
+                         .leaves = "open=00000000",
+                         .atOnce = true});
+    stretches.push_back({.name = "castillo primer-paso",
+                         .setUp = NpcWindow(6, 15, Cloak, 1),
+                         .acts = {Click(355, 185, "row-1")},
+                         // With the mouse not yet on the UI, the held button also walks the hero.
+                         .sends = {"c1059a01", "c109d3"},
+                         .atOnce = true});
+}
+
 std::vector<Stretch> NpcScript()
 {
     std::vector<Stretch> stretches;
     AddTheSquares(stretches);
     AddTheBridges(stretches);
+    AddTheFirstSteps(stretches);
     return stretches;
 }
 
@@ -642,12 +643,29 @@ void AddTheSerialPresses(std::vector<Stretch>& stretches)
                          .sends = {"c1129d"}});
 }
 
+// Before the first draw the close button stands at the old corner (0, 0), not at the window's.
+void AddTheFirstChipSteps(std::vector<Stretch>& stretches)
+{
+    stretches.push_back({.name = "rena primer-paso-cerrar-en-su-sitio",
+                         .setUp = ChipsWindow(1, 0),
+                         .acts = {Click(487, 407, "out")},
+                         .leaves = "chips=1,",
+                         .atOnce = true});
+    stretches.push_back({.name = "rena primer-paso-cerrar-en-la-esquina-en-cero",
+                         .setUp = ChipsWindow(1, 0),
+                         .acts = {Click(37, 407, "in")},
+                         .sends = {"c10397"},
+                         .leaves = "chips=0,",
+                         .atOnce = true});
+}
+
 std::vector<Stretch> ChipScript()
 {
     std::vector<Stretch> stretches;
     AddTheChipButtons(stretches);
     AddTheChipEdges(stretches);
     AddTheSerialPresses(stretches);
+    AddTheFirstChipSteps(stretches);
     return stretches;
 }
 
@@ -672,31 +690,85 @@ std::vector<std::string> SentIn(const std::string& line)
     return packets;
 }
 
+// The buttons' texture in the ported drawing (0xf0): its colour is their light (hovered, closed or pressed).
+constexpr Client::Render::TextureSlot ButtonArt{0xf0};
+
 class EventPressesTest : public EventScene
 {
 protected:
+    // The colour of each button's quad in the last frame, and EventProbe.
+    [[nodiscard]] std::string LightAndState() const
+    {
+        std::string light;
+        for (const Client::Tests::FrameEvent& event : m_target.frames.back().events)
+        {
+            if (event.kind != Client::Tests::FrameEvent::Kind::Quad || event.texture != ButtonArt)
+                continue;
+            const Client::Render::Color& color = event.vertices.front().color;
+            light += std::format("{:08x}{:08x}{:08x},", std::bit_cast<std::uint32_t>(color.red),
+                                 std::bit_cast<std::uint32_t>(color.green), std::bit_cast<std::uint32_t>(color.blue));
+        }
+        return "light=" + (light.empty() ? std::string("-") : light) + " " + EventProbe(*this);
+    }
+
+    // The left button down and up with no frame for the mouse alone, so that nothing is drawn before the press.
+    std::vector<std::string> PressAtOnce(const ScenePress& press, const Client::Tests::Probe& probe)
+    {
+        MoveTo(press.reference.x, press.reference.y, press.canvas);
+        std::vector<std::string> lines;
+        Button(Client::Input::MouseButton::Left, true);
+        lines.push_back(FrameLine(press.note + " down", probe));
+        Button(Client::Input::MouseButton::Left, false);
+        lines.push_back(FrameLine(press.note + " up", probe));
+        return lines;
+    }
+
+    // Lesson 14: a press inside an edge ("-in", "in") sends its packet, one outside ("-out", "out") none.
+    static void CheckTheEdge(const std::string& stretch, const ScenePress& press, const std::vector<std::string>& lines)
+    {
+        const bool inside = press.note == "in" || press.note.ends_with("-in");
+        if (!inside && press.note != "out" && !press.note.ends_with("-out"))
+            return;
+        std::size_t sent = 0;
+        for (const std::string& line : lines)
+        {
+            for (const std::string& packet : SentIn(line))
+                sent += packet.starts_with("c10518") ? 0u : 1u;
+        }
+        EXPECT_EQ(sent, inside ? 1u : 0u) << stretch << " / " << press.note;
+    }
+
     // The stretch from a shut scene: its opener, a frame, its acts, and the mouse away for the step after them.
     std::vector<std::string> Play(const Stretch& stretch)
     {
-        const auto probe = [](const Client::Tests::GuiScene& scene) { return EventProbe(scene); };
+        const Client::Tests::Probe probe = [this](const Client::Tests::GuiScene& /*scene*/) { return LightAndState(); };
         Clear();
         Run("shut");
         stretch.setUp(*this);
         std::vector<std::string> lines{"== " + stretch.name};
-        lines.push_back(FrameLine("opened", probe));
-        std::vector<Act> acts{Away()};
+        std::vector<Act> acts;
+        if (!stretch.atOnce)
+        {
+            lines.push_back(FrameLine("opened", probe));
+            acts.push_back(Away());
+        }
         acts.insert(acts.end(), stretch.acts.begin(), stretch.acts.end());
         acts.push_back(Away());
+        bool atOnce = stretch.atOnce;
         for (const Act& act : acts)
         {
-            if (act.press)
+            if (!act.press)
             {
-                for (std::string& line : EventScene::Play(*act.press, probe))
-                    lines.push_back(std::move(line));
+                Packet(act.reply);
+                lines.push_back(FrameLine(act.note, probe));
                 continue;
             }
-            Packet(act.reply);
-            lines.push_back(FrameLine(act.note, probe));
+            std::vector<std::string> played =
+                atOnce ? PressAtOnce(*act.press, probe) : EventScene::Play(*act.press, probe);
+            atOnce = false;
+            CheckTheEdge(stretch.name, *act.press, played);
+            for (std::string& line : played)
+                lines.push_back(std::move(line));
         }
         return lines;
     }

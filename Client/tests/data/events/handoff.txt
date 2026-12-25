@@ -1,6 +1,7 @@
 # events Task 2: the batch at stage 18. "in <state>" and "out <state>" are the drawing's entry and exit in the
 # recording's harness. "in frame <state>" and "out frame <state>" are a real GuiScene frame's, read at the
-# windows' turn of the panels' table.
+# windows' turn of the panels' table, and "stage frame <state>" when stage 18 returns. "-con-pocion" is a frame
+# with a counted potion in the inventory, whose number is drawn before the window.
 layer 1024x768 in plaza-caballero
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out plaza-caballero
@@ -65,13 +66,13 @@ layer 1920x1080 in plaza-encima-fila-6
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out plaza-encima-fila-6
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 in plaza-fila-1-con-item-en-el-cursor
+layer 1024x768 in a-mano-plaza-fila-1-con-item-en-el-cursor
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 out plaza-fila-1-con-item-en-el-cursor
+layer 1024x768 out a-mano-plaza-fila-1-con-item-en-el-cursor
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 in plaza-fila-1-con-item-en-el-cursor
+layer 1920x1080 in a-mano-plaza-fila-1-con-item-en-el-cursor
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 out plaza-fila-1-con-item-en-el-cursor
+layer 1920x1080 out a-mano-plaza-fila-1-con-item-en-el-cursor
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in castillo-nivel-5-cerrados
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -169,13 +170,13 @@ layer 1920x1080 in rena-sin-fichas-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out rena-sin-fichas-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in rena-sin-fichas-soltado
+layer 1024x768 in a-mano-rena-sin-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out rena-sin-fichas-soltado
+layer 1024x768 out a-mano-rena-sin-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in rena-sin-fichas-soltado
+layer 1920x1080 in a-mano-rena-sin-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out rena-sin-fichas-soltado
+layer 1920x1080 out a-mano-rena-sin-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in rena-3-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -201,13 +202,13 @@ layer 1920x1080 in rena-3-fichas-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out rena-3-fichas-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in rena-3-fichas-soltado
+layer 1024x768 in a-mano-rena-3-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out rena-3-fichas-soltado
+layer 1024x768 out a-mano-rena-3-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in rena-3-fichas-soltado
+layer 1920x1080 in a-mano-rena-3-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out rena-3-fichas-soltado
+layer 1920x1080 out a-mano-rena-3-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in piedra-sin-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -233,13 +234,13 @@ layer 1920x1080 in piedra-sin-fichas-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out piedra-sin-fichas-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in piedra-sin-fichas-soltado
+layer 1024x768 in a-mano-piedra-sin-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out piedra-sin-fichas-soltado
+layer 1024x768 out a-mano-piedra-sin-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in piedra-sin-fichas-soltado
+layer 1920x1080 in a-mano-piedra-sin-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out piedra-sin-fichas-soltado
+layer 1920x1080 out a-mano-piedra-sin-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in piedra-2-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -265,13 +266,13 @@ layer 1920x1080 in piedra-2-fichas-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out piedra-2-fichas-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in piedra-2-fichas-soltado
+layer 1024x768 in a-mano-piedra-2-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out piedra-2-fichas-soltado
+layer 1024x768 out a-mano-piedra-2-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in piedra-2-fichas-soltado
+layer 1920x1080 in a-mano-piedra-2-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out piedra-2-fichas-soltado
+layer 1920x1080 out a-mano-piedra-2-fichas-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in muto
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -297,13 +298,13 @@ layer 1920x1080 in muto-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out muto-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in muto-soltado
+layer 1024x768 in a-mano-muto-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out muto-soltado
+layer 1024x768 out a-mano-muto-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in muto-soltado
+layer 1920x1080 in a-mano-muto-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out muto-soltado
+layer 1920x1080 out a-mano-muto-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in tipo-5
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -329,13 +330,13 @@ layer 1920x1080 in tipo-5-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out tipo-5-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in tipo-5-soltado
+layer 1024x768 in a-mano-tipo-5-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out tipo-5-soltado
+layer 1024x768 out a-mano-tipo-5-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in tipo-5-soltado
+layer 1920x1080 in a-mano-tipo-5-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out tipo-5-soltado
+layer 1920x1080 out a-mano-tipo-5-soltado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in muto-con-numeros
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -345,13 +346,13 @@ layer 1920x1080 in muto-con-numeros
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out muto-con-numeros
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in rena-sin-titulo
+layer 1024x768 in a-mano-rena-sin-titulo
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out rena-sin-titulo
+layer 1024x768 out a-mano-rena-sin-titulo
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in rena-sin-titulo
+layer 1920x1080 in a-mano-rena-sin-titulo
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out rena-sin-titulo
+layer 1920x1080 out a-mano-rena-sin-titulo
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in rena-ayuda-de-cerrar
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -469,63 +470,107 @@ layer 1024x768 in frame plaza-caballero
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out frame plaza-caballero
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 stage frame plaza-caballero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 in frame plaza-caballero
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out frame plaza-caballero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 stage frame plaza-caballero
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in frame castillo-nivel-15
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out frame castillo-nivel-15
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 stage frame castillo-nivel-15
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 in frame castillo-nivel-15
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out frame castillo-nivel-15
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 stage frame castillo-nivel-15
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in frame rena-3-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame rena-3-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 stage frame rena-3-fichas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 in frame rena-3-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame rena-3-fichas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 stage frame rena-3-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame piedra-2-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame piedra-2-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 stage frame piedra-2-fichas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 in frame piedra-2-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame piedra-2-fichas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 stage frame piedra-2-fichas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame muto
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame muto
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 stage frame muto
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 in frame muto
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame muto
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 stage frame muto
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame tipo-5
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame tipo-5
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 stage frame tipo-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 in frame tipo-5
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame tipo-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 stage frame tipo-5
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame serie-12-letras
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame serie-12-letras
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 stage frame serie-12-letras
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1920x1080 in frame serie-12-letras
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame serie-12-letras
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1920x1080 stage frame serie-12-letras
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1024x768 in frame serie-resultado-gris
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame serie-resultado-gris
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 stage frame serie-resultado-gris
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1920x1080 in frame serie-resultado-gris
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame serie-resultado-gris
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1920x1080 stage frame serie-resultado-gris
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 in frame plaza-caballero-con-pocion
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out frame plaza-caballero-con-pocion
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 stage frame plaza-caballero-con-pocion
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in frame plaza-caballero-con-pocion
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out frame plaza-caballero-con-pocion
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 stage frame plaza-caballero-con-pocion
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
