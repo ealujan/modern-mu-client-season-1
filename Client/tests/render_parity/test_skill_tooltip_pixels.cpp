@@ -1,4 +1,5 @@
 #include "Core/PixelSize.h"
+#include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/SkillTooltipScenes.h"
 #include "support/TooltipDocuments.h"
@@ -21,7 +22,7 @@ using Client::Tests::TooltipState;
 
 std::filesystem::path QuadsFile()
 {
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "tooltips" / "skills-quads.txt";
+    return Client::Tests::RecordedDataDir() / "tooltips" / "skills-quads.txt";
 }
 
 enum class Stage
