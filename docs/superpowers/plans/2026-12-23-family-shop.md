@@ -66,9 +66,9 @@ numbers as data.
   with 0x78aba28, which the trainer never writes. It stays.
 
 **The close button of the shop, the chaos box and the vault is the inventory's**, clicked 5 units to the right of its
-art. The art is at 20 (`Kernel/WindowLayouts.h`, `InventoryLayout::close`). The shop and the chaos box test the
-inventory's corner plus 25 (`NpcWindowSteps.cpp:67`, `:416-418`). The vault tests the NPC corner plus 215 (`:82`),
-which is the same place on the screen.
+art. The art is at 20 and the click at 25 (`Kernel/WindowLayouts.h`, `InventoryLayout::close` and `npcClose`). The three
+steps test the inventory's corner plus `npcClose` (`OnTheInventorysCross`, `Npc/NpcWindowSteps.cpp`); season1's zone
+of that name gives the box (85711412).
 
 **0x78aba28 has two more writers, both family 8's**: the event NPC windows, at the step
 (`Events/EventNpcWindows.cpp:466`, `:472`) and at the draw (`:224`, `:270`), and the castle's craft list, once, at its
@@ -93,9 +93,9 @@ Each call has a number so that it can be vetoed by its number.
 4. **The corner is written twice in a draw**: before the fill, from the layout of the last draw, and after `show`, from
    the layout that came back. In season1 both are the same. In another skin, the 3D items of the first frame then stand
    in the document's cells.
-5. **The clicks on "close" follow the inventory's art**, plus the 5 units: the shop's and the chaos box's read
-   `inventoryLayout.close`, and the vault's draw writes `vault.close` from it. Season1's numbers do not change. A skin
-   that moves the inventory's close moves the three clicks.
+5. **The clicks on "close" follow the inventory's `npcClose`**, as main already does (85711412): the shop's, the chaos
+   box's and the vault's steps read it, and no window layout has a close of its own for them. A skin that moves the
+   inventory's `npcClose` moves the three clicks.
 6. **Two zones for one button only where today's draw and step disagree**: the trainer's small close (the click starts
    at 393, the art and the help at 394, Q-C958) and the keypad's keys (Q-C923; the art stands inside or beside the
    click's box). Every other button uses one box for the click, the hover and the help: I compared the edges, and both
@@ -211,7 +211,8 @@ These are his. The plan goes on with my pick if he does not answer.
 2. **A press in the first step after an opening.** The step reads the last draw's corner, or (0, 0). On the Right
    canvas, with (0, 0): (10, 110) is on the UI (a press sends nothing and does not walk), (300, 150) walks. After a
    draw, or after another window that writes the same corner, it is the reverse. A walk closes the shop (`C1 03 31`),
-   the vault (`C1 03 82`) and the trade (`C1 03 3D`), not the other's shop. The NPC windows share one corner; the trade
+   the vault (`C1 03 82`), the trade (`C1 03 3D`) and the chaos box when it is empty (`C1 03 87`; with items it shows
+   the message and stays open), not the other's shop. The NPC windows share one corner; the trade
    and the personal shop have their own. The vault's and the trade's zen buttons are at (26, 390) from the corner. The
    chat log, out of its window (placement 0), keeps the step from the windows where it covers them: (10, 10) walks,
    and with placement 1 it is on the UI. Covered by the stretches `primer-paso-*` of Tasks 1, 4 and 8, and
@@ -333,8 +334,9 @@ std::string ShopProbe(const GuiScene& scene);
   - the craft list with a hero who cannot craft (no item, no number).
 - [ ] **Step 2: Write one script for each grid** with a shared `GridScript(const GridCase&)`, which computes its points
   from the grid's box. Each has these stretches:
-  - `primer-paso-…`: the packet opens the window and the next step has the mouse in the top left corner, for the shop,
-    the vault, the trade and the other's shop, with no earlier draw and after another NPC window;
+  - `primer-paso-…`: the packet opens the window and the next step has the mouse at (10, 110) or (300, 150) (Review
+    Focus 2), for the shop, the vault, the trade and the other's shop, with no earlier draw, after a draw and after an
+    earlier window that the game's own closing closed;
   - `encima`, on an item, on an empty cell, and one unit inside and outside each edge of the grid;
   - `levantar` and `dejar`, in the same grid, one cell to the right, in the inventory, from the inventory, on the
     window outside the grid, and on the ground;
@@ -391,7 +393,6 @@ struct VaultLayout
     LayoutBox deposit{26, 390, 24, 24};
     LayoutBox withdraw{76, 390, 24, 24};
     LayoutBox lock{126, 390, 24, 24};
-    LayoutBox close{215, 395, 24, 24}; // over the inventory's close: the vault's draw writes it from there
 };
 struct ChaosBoxLayout
 {
@@ -484,8 +485,8 @@ struct GridCell
   `GameUi().npcLayouts.keypad`.
 - The corners stay where they are, written where they are written: this task replaces only what is added to them, and
   the constants of the `window` boxes' corners stay in the draws until each lane's views task.
-- The shop's and the chaos box's close test `inventoryX + inventoryLayout.close.left + 5` and `inventoryY +
-  inventoryLayout.close.top`. The vault's tests the NPC corner plus `vault.close`.
+- The closes of the shop, the chaos box and the vault are not touched: their steps already test the inventory's corner
+  plus `inventoryLayout.npcClose`.
 
 - [ ] **Step 1: Write the failing tests.** `test_shop_layouts.cpp`, with the layouts moved in the state (no document):
   - `TheDefaultsAreTheOriginals`: every box against the numbers of § What is there today, `static_assert` where it fits.
@@ -542,9 +543,10 @@ struct GridNumbersPorts { std::function<void(const GridNumbersView& view)> show;
 
   `DrawTheGridNumbers(context, panels, const InventoryPorts* inventory, const GridNumbersPorts* others)`. Model
   `gridNumbers`, one list `numbers`, no zone. The view keeps the grids' order (`:677-713`) and its `IsOpen` calls.
-  `show` runs once, after the last grid, so its GUI point is stage 28's return: `out frame` of Task 1's
-  `handoff.txt`, which Task 1 reads by running stage 28 again, can be read there. The batch is left in Alpha, with
-  `NumberColor` if there is any number.
+  The batch is left (Alpha, and `NumberColor` if there is any number) **before** `show`, as `ShowTheInventoryNumbers`
+  does (`Hud/GameInventoryHud.cpp:656-658`): only then is the GUI point of `show` stage 28's return. `show` runs once,
+  after the last grid: `out frame` of Task 1's
+  `handoff.txt`, which Task 1 reads by running stage 28 again, can be read there.
 
 - [ ] **Step 1: Write the failing tests:** `EachStateDrawsAsThePortedNumbers` (every state of `grids/quads.txt`, both
   sizes), the pixel test for every state, `TheNumbersComeAfterTheInventorys`, `NoGridOpenShowsNothing`,
@@ -671,13 +673,14 @@ struct NpcWindowPorts
 
   `NpcWindowState::ports` is a `NpcWindowPorts`. The three `DrawThe…` keep their signatures. Each one: `IsOpen`; the
   corner from its layout's `window`; the fill, with its mouse tests on the layout; the port, or the temporary drawing
-  without it; the layout and the corner from what came back (call 4); the batch's hand-off. The vault's then writes
-  `vault.close`: the inventory's corner plus `inventoryLayout.close` plus 5, less the NPC corner.
+  without it; the layout and the corner from what came back (call 4); the batch's hand-off. No draw writes a close box
+  (call 5).
 
 - [ ] **Step 1: Write the failing tests** in `test_npc_window_views.cpp`, on every state of Task 4 and by field:
   `EachStateFillsItsView`, `TheFillSpendsTheSameRandoms`, `RepairAllSpendsTheClickInItsFill`,
   `AShopThatDoesNotRepairStopsAtTheSale`, `AMissingTextStopsWithItsAddress` (each text, with the address of today),
-  `ThePortsLayoutIsKept`, `TheCornerIsTheLayoutsBeforeAndAfter`, `TheVaultsCloseFollowsTheInventorys`,
+  `ThePortsLayoutIsKept`, `TheCornerIsTheLayoutsBeforeAndAfter`, `TheVaultsCloseFollowsTheInventorys`
+  (the step, with `npcClose` moved),
   `TheAgreementWritesTheInventorysCorner`, `TheFirstStepKeepsTheLastCorner` (Review Focus 2).
 - [ ] **Step 2: Run them and watch them fail.**
 - [ ] **Step 3: Split the three windows**, the shop first.
@@ -741,8 +744,8 @@ struct NpcWindowPorts
 **Interfaces:**
 - Consumes: Tasks 5 and 6.
 - Produces: `GameGui::VaultWindows` (model `vault`; zones `window`, `grid`, `deposit`, `withdraw`, `lock`) and
-  `GameGui::AgreementWindows` (model `agreement`; zones `window`, `checkbox`, `accept`, `back`, `close`). `vault.close`
-  is the game's and has no zone (call 5).
+  `GameGui::AgreementWindows` (model `agreement`; zones `window`, `checkbox`, `accept`, `back`, `close`). The vault's
+  close is the inventory's `npcClose` and has no zone here (call 5).
 
 - [ ] **Step 1: Write the failing tests**, the same as Task 6's for each document, and:
   `TheKeypadPressesTheLockOnceMore`, `TheMovedInventorysCloseMovesTheVaults` (`movida/inventario.rml`),
@@ -973,7 +976,8 @@ struct PersonalShopPorts
   - Keypad: modes 1 to 6; typed lengths 0, 1, 4 and 10; each key hovered and pressed (two in each row, and the erase
     key); OK and Cancel hovered; the mouse 4 units above the first row's art (lit, Q-C923).
 - [ ] **Step 2: Write the scripts.** Every button inside and outside each edge, and:
-  - chaos box: the mix with no price, without zen, without the level, without room, and accepted (the dialog, answered
+  - chaos box: `primer-paso-caos` (Review Focus 2), with the box empty (a walk sends `C1 03 87`) and with an item in it
+    (the message, still open); the mix with no price, without zen, without the level, without room, and accepted (the dialog, answered
     both ways); the close at the inventory's 25 to 48; the close with an item in the box (the message, still open);
   - trainer: both menu buttons; the third, empty place (the click is spent, nothing else); each recovery with and
     without zen (the `C1 05 34` with the price's low byte, Q-C948); the close at 393; the box's mix (0x0d and 0x0e) and
