@@ -183,7 +183,7 @@ TEST(GameTooltipsTest, TheBoxMeasuresFramesAndCentersEachLine)
     EXPECT_TRUE(tested.sprites.Vertices().empty());
 }
 
-// 0x5af0c5: the first empty line cuts the box; 0x5af3d7: 9 is green on red, and 5 has a blue background.
+// 0x5af0c5: the first empty line cuts the box; 0x5af3d7: 9 is green on blue, and 5 has a red background.
 TEST(GameTooltipsTest, AnEmptyLineEndsTheBoxAndSomeColorsCarryABackground)
 {
     using enum Client::Ui::TooltipKind;

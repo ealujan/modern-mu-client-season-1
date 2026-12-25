@@ -364,6 +364,8 @@ DocumentDrawn DrawnByTheDocument(Client::Tests::TooltipHost& host, const HelpCas
                                      takeTheSprites();
                                      host.drawn.clear();
                                      const bool taken = host.ports.show(view, on);
+                                     // Only what 0x5af090 leaves the batch with hands white on.
+                                     Client::Tests::Tint(*under);
                                      result.vertices.insert(result.vertices.end(), host.drawn.begin(),
                                                             host.drawn.end());
                                      ++result.shows;

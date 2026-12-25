@@ -1,4 +1,3 @@
-#include "support/KeptViews.h"
 #include "support/DialogScenes.h"
 
 #include "Actors/Drawing/GameItemRenderState.h"
@@ -25,6 +24,7 @@
 #include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteBatch.h"
+#include "Render/TooltipFrame.h"
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Session/SessionContexts.h"
@@ -376,11 +376,15 @@ DialogNextQuad FirstQuadOf(DialogScene& scene, const std::function<Core::Expecte
 
 DialogNextQuad DialogNextQuadOf(DialogScene& scene, const DialogState& state)
 {
-    KeptViews kept;
-    DialogNextQuad next = FirstQuadOf(scene, [&] { return DrawTheNextPiece(scene, state, kept.ports); });
-    if (!kept.views.empty())
-        next.text = NextQuadIsABox;
-    return next;
+    // A box's frame goes into the batch as the recording has it: what the dialogs leave shows in its place and size.
+    const Ui::TooltipPorts frames{.show = [&](const Ui::TooltipView& view, const Render::CanvasTransform&)
+                                  {
+                                      scene.sprites.SetBlend(Render::BlendMode::Alpha);
+                                      Render::DrawTooltipFrame(scene.sprites, view.left, view.top, view.width,
+                                                               view.height);
+                                      return true;
+                                  }};
+    return FirstQuadOf(scene, [&] { return DrawTheNextPiece(scene, state, frames); });
 }
 
 DialogNextQuad DialogCursorQuadOf(DialogScene& scene)
