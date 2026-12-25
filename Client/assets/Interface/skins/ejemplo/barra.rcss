@@ -50,8 +50,8 @@ div, img, mu-img {
 #casillero-2, #tecla-2 { left: 270dp; }
 #plinto { left: 304dp; top: 444dp; width: 32dp; height: 36dp; }
 .disco { top: 447dp; width: 22dp; height: 22dp; }
-/* The icons carry their gold, which image-color only darkens: a little at rest, not at all lit. */
-.icono { top: 452.5dp; width: 11dp; height: 11dp; image-color: #d2d2d2; }
+/* The icons carry their gold. image-color only darkens, so a lit icon is a lighter PNG of its own (menu-*-dorado). */
+.icono { top: 452.5dp; width: 11dp; height: 11dp; }
 #disco-grupo { left: 474dp; }
 #disco-personaje { left: 500dp; }
 #disco-inventario { left: 526dp; }
@@ -93,11 +93,11 @@ div, img, mu-img {
 .fila-mana { top: 459.75dp; }
 #etiqueta-ag { left: 357dp; top: 460dp; }
 #valores-ag { left: 362dp; top: 460dp; width: 90dp; text-align: right; }
-/* The hovered gauge's line, outside its fill's box. */
-.luz { left: 21.25dp; width: 174dp; height: 9.5dp; border: 0.75dp #f0d38a; }
-.luz.vida { top: 443.75dp; }
-.luz.mana { top: 459.25dp; }
-#luz-ag { left: 349.25dp; top: 459.5dp; width: 110dp; }
+/* The hovered gauge's line, outside its fill's box: brighter than the rail it lies on. */
+.luz { left: 21dp; width: 174dp; height: 9.5dp; border: 1dp #ffe9a8; }
+.luz.vida { top: 443.5dp; }
+.luz.mana { top: 459dp; }
+#luz-ag { left: 349dp; top: 459.25dp; width: 110dp; }
 
 /* The cell of the map the hero stands on. */
 #posicion { left: 344dp; top: 448dp; width: 7dp; height: 7dp; }
@@ -119,7 +119,6 @@ div, img, mu-img {
 #abierto-personaje { left: 495dp; }
 #abierto-inventario { left: 521dp; }
 #abierto-comandos { left: 547dp; }
-.icono.encendido { image-color: #ffffff; }
 #clan-abierto { left: 577dp; top: 454dp; width: 62dp; height: 28dp; }
 .nombre.dorado { color: #f0d38a; }
 

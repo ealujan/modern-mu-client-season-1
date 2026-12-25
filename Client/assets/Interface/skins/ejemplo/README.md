@@ -33,16 +33,18 @@ partir de las pinturas, que no están en el repositorio. Las pinturas las hizo u
 
 Las barras de vida, maná y AG se arman de atrás para adelante con `barras-canal.png` y `ag-canal.png`, el relleno de
 cada una (`relleno-vida.png`, `relleno-veneno.png`, `relleno-mana.png`, `relleno-ag.png`), `filo.png` pegado a la
-punta del relleno y encima `barras-marco.png` y `ag-marco.png`. El aro tapa los primeros 10 `dp` del relleno de vida y
+punta del relleno y encima `barras-marco.png` y `ag-marco.png`. El aro tapa los primeros 12 `dp` del relleno de vida y
 maná, y las garras 4 del de AG: por eso con un valor mayor que 0 el relleno ya cubre ese tramo y el valor reparte el
 resto (`barra-frente.rml`), así se ve aunque quede muy poco. Para cambiar una pieza, reemplazá su PNG a 4 píxeles por
-`dp` (las columnas de un relleno son todas iguales, porque se estira hasta el valor). Con el mouse encima, una línea
-de `barra.rcss` rodea el relleno, y `barras-adornos.png` y `ag-adornos.png` (el aro y las garras, recortados del
-marco) la tapan donde tapan al relleno: si cambiás un marco, cambiá también sus adornos.
+`dp` (las columnas de un relleno son todas iguales, porque se estira hasta el valor). La sombra que el riel de arriba
+echa sobre un relleno va pintada en sus filas (y en las de `filo.png`): un relleno tuyo la trae puesta. Con el mouse
+encima, una línea de `barra.rcss` rodea el relleno, y `barras-adornos.png` y `ag-adornos.png` (el aro y las garras,
+recortados del marco) la tapan donde tapan al relleno: si cambiás un marco, hacé de nuevo sus adornos con
+`python docs/superpowers/mockups/skin-ejemplo/barras.py <tu piel>` (Pillow y numpy).
 
 Los cuatro íconos del menú (`menu-grupo.png`, `menu-personaje.png`, `menu-inventario.png`, `menu-comandos.png`) son de
-11 × 11 `dp` y ya vienen en oro: `barra.rcss` los oscurece apenas en reposo y los deja como son con el mouse encima o
-con su ventana abierta.
+11 × 11 `dp` y ya vienen en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara
+(`menu-*-dorado.png`), que sale del mismo `barras.py`.
 
 Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras y los íconos del menú, los demás PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.

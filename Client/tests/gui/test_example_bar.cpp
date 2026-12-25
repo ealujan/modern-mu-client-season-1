@@ -26,6 +26,7 @@
 #include "support/SkinDocuments.h"
 
 #include <glm/common.hpp>
+#include <glm/vector_relational.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 
@@ -496,6 +497,36 @@ std::optional<std::size_t> PlainQuadAt(const Tests::SkinDocuments& documents, co
     return std::nullopt;
 }
 
+bool IsTheColor(const Render::GuiVertex& vertex, const glm::vec4& color)
+{
+    return glm::all(glm::lessThan(glm::abs(vertex.color - color), glm::vec4(1.0f / 255.0f)));
+}
+
+// Whether a triangle of an untextured piece covers `point`, in dp.
+bool IsUnderAPlainColour(const Tests::SkinDocuments& documents, const glm::vec2& point)
+{
+    const Render::CanvasTransform hud = Tests::HudOf(Xga);
+    const glm::vec2 at(hud.X(point.x), hud.Y(point.y));
+    const auto side = [](const glm::vec2& a, const glm::vec2& b, const glm::vec2& p)
+    { return ((b.x - a.x) * (p.y - a.y)) - ((b.y - a.y) * (p.x - a.x)); };
+    for (const Tests::GuiPiece& piece : Tests::PiecesOf(documents.list))
+    {
+        if (piece.command.texture)
+            continue;
+        for (std::size_t index = 0; index + 2 < piece.indices.size(); index += 3)
+        {
+            const auto corner = [&piece, index](std::size_t of)
+            { return piece.vertices[piece.indices[index + of]].position + piece.command.translation; };
+            const float first = side(corner(0), corner(1), at);
+            const float second = side(corner(1), corner(2), at);
+            const float third = side(corner(2), corner(0), at);
+            if ((first > 0.0f && second > 0.0f && third > 0.0f) || (first < 0.0f && second < 0.0f && third < 0.0f))
+                return true;
+        }
+    }
+    return false;
+}
+
 // The atlas's cell in the icons' three places.
 void ExpectTheCells(const std::vector<SkinPiece>& icons, const SkillAtlas& atlas)
 {
@@ -701,7 +732,9 @@ constexpr Placed AgEnds{"ag-adornos.png", AgTrough.box};
 constexpr std::string_view Edge = "filo.png";
 constexpr float EdgeWidth = 0.75f;
 // The hovered gauge's line, around the fill's whole box.
-constexpr float LineWidth = 0.75f;
+constexpr float LineWidth = 1.0f;
+// Its colour, #ffe9a8: brighter than the rail it lies on.
+constexpr glm::vec4 LineColor{1.0f, 233.0f / 255.0f, 168.0f / 255.0f, 1.0f};
 
 Box Around(const Box& box)
 {
@@ -972,7 +1005,7 @@ TEST_F(ExampleGaugesTest, AHoveredGaugeHasALineAroundItsFillsWholeBox)
     Draw(GaugesAt(m_view, 1, 2, false));
     for (const Hovered& gauge : gauges)
     {
-        EXPECT_FALSE(PlainQuadAt(*m_documents, Around(gauge.fill), m_pixel).has_value());
+        EXPECT_FALSE(PlainQuadAt(*m_documents, Around(gauge.fill), 2.0f * m_pixel).has_value());
         EXPECT_TRUE(OrdersAt(gauge.ends).empty());
     }
 
@@ -984,8 +1017,16 @@ TEST_F(ExampleGaugesTest, AHoveredGaugeHasALineAroundItsFillsWholeBox)
     for (const Hovered& gauge : gauges)
     {
         SCOPED_TRACE(testing::PrintToString(gauge.fill));
-        const auto line = PlainQuadAt(*m_documents, Around(gauge.fill), m_pixel);
+        // Twice the tolerance: RmlUi puts a box and its border on whole pixels, each edge on its own.
+        const auto line = PlainQuadAt(*m_documents, Around(gauge.fill), 2.0f * m_pixel);
         ASSERT_TRUE(line.has_value());
+        const std::vector<Tests::GuiPiece> pieces = Tests::PiecesOf(m_documents->list);
+        for (const Render::GuiVertex& vertex : pieces[*line].vertices)
+            EXPECT_TRUE(IsTheColor(vertex, LineColor));
+        // A little off the middle: a quad's two triangles meet on its diagonal.
+        const glm::vec2 inside((gauge.fill.left + gauge.fill.right) / 2.0f + 0.3f,
+                               (gauge.fill.top + gauge.fill.bottom) / 2.0f + 0.1f);
+        EXPECT_FALSE(IsUnderAPlainColour(*m_documents, inside));
         const std::size_t ends = OrderOf(gauge.ends);
         EXPECT_LT(OrderOf(gauge.frame), *line);
         EXPECT_LT(*line, ends);
@@ -1075,25 +1116,32 @@ TEST(ExampleGaugeArtTest, TheFillsAreShadedUnderTheRail)
 struct MenuIcon
 {
     std::string_view file;
+    std::string_view lit;
     Box box;
     bool Hud::BarView::*open = nullptr;
     Hud::BarHelp Hud::BarView::*help = nullptr;
 };
 
-const std::array<MenuIcon, 4> MenuIcons{
-    {{"menu-grupo.png", {479.5f, 452.5f, 490.5f, 463.5f}, &Hud::BarView::partyOpen, &Hud::BarView::partyHelp},
-     {"menu-personaje.png",
-      {505.5f, 452.5f, 516.5f, 463.5f},
-      &Hud::BarView::characterOpen,
-      &Hud::BarView::characterHelp},
-     {"menu-inventario.png",
-      {531.5f, 452.5f, 542.5f, 463.5f},
-      &Hud::BarView::inventoryOpen,
-      &Hud::BarView::inventoryHelp},
-     {"menu-comandos.png",
-      {557.5f, 452.5f, 568.5f, 463.5f},
-      &Hud::BarView::commandsOpen,
-      &Hud::BarView::commandsHelp}}};
+const std::array<MenuIcon, 4> MenuIcons{{{"menu-grupo.png",
+                                          "menu-grupo-dorado.png",
+                                          {479.5f, 452.5f, 490.5f, 463.5f},
+                                          &Hud::BarView::partyOpen,
+                                          &Hud::BarView::partyHelp},
+                                         {"menu-personaje.png",
+                                          "menu-personaje-dorado.png",
+                                          {505.5f, 452.5f, 516.5f, 463.5f},
+                                          &Hud::BarView::characterOpen,
+                                          &Hud::BarView::characterHelp},
+                                         {"menu-inventario.png",
+                                          "menu-inventario-dorado.png",
+                                          {531.5f, 452.5f, 542.5f, 463.5f},
+                                          &Hud::BarView::inventoryOpen,
+                                          &Hud::BarView::inventoryHelp},
+                                         {"menu-comandos.png",
+                                          "menu-comandos-dorado.png",
+                                          {557.5f, 452.5f, 568.5f, 463.5f},
+                                          &Hud::BarView::commandsOpen,
+                                          &Hud::BarView::commandsHelp}}};
 
 class ExampleMenuTest : public ExampleGaugesTest
 {
@@ -1110,38 +1158,38 @@ protected:
         return view;
     }
 
-    // The icon's pictures drawn, the lowest first: all at its place.
-    [[nodiscard]] std::vector<SkinPiece> Drawn(const MenuIcon& icon) const
+    // The pictures of `file` drawn, the lowest first: all at the icon's place.
+    [[nodiscard]] std::vector<SkinPiece> Drawn(const MenuIcon& icon, std::string_view file) const
     {
-        std::vector<SkinPiece> pieces = PiecesOfTheSkins(*m_documents, icon.file);
+        std::vector<SkinPiece> pieces = PiecesOfTheSkins(*m_documents, file);
         for (const SkinPiece& piece : pieces)
-            EXPECT_TRUE(AreNear(piece.box, icon.box, m_pixel)) << icon.file << testing::PrintToString(piece.box);
+            EXPECT_TRUE(AreNear(piece.box, icon.box, m_pixel)) << file << testing::PrintToString(piece.box);
         return pieces;
     }
 };
 
-// The PNGs carry their gold: untinted is the lit one.
+// The PNGs carry their gold: untinted is as painted.
 bool IsUntinted(const SkinPiece& piece)
 {
     return piece.color.r == 1.0f && piece.color.g == 1.0f && piece.color.b == 1.0f;
 }
 
-TEST_F(ExampleMenuTest, AtRestEachIconIsDrawnOnceAndALittleDarker)
+TEST_F(ExampleMenuTest, AtRestEachIconIsDrawnOnceAsPainted)
 {
     Draw(AtRest());
 
     for (const MenuIcon& icon : MenuIcons)
     {
         SCOPED_TRACE(icon.file);
-        const std::vector<SkinPiece> drawn = Drawn(icon);
+        const std::vector<SkinPiece> drawn = Drawn(icon, icon.file);
         ASSERT_EQ(drawn.size(), 1u);
-        EXPECT_LT(drawn.front().color.r, 1.0f);
-        EXPECT_GT(drawn.front().color.r, 0.7f);
+        EXPECT_TRUE(IsUntinted(drawn.front()));
+        EXPECT_TRUE(Drawn(icon, icon.lit).empty());
     }
     ExpectNoProblem(m_documents->sink);
 }
 
-TEST_F(ExampleMenuTest, AHoveredIconIsUntinted)
+TEST_F(ExampleMenuTest, AHoveredIconIsDrawnLit)
 {
     for (const MenuIcon& hovered : MenuIcons)
     {
@@ -1151,17 +1199,13 @@ TEST_F(ExampleMenuTest, AHoveredIconIsUntinted)
         Draw(view);
 
         for (const MenuIcon& icon : MenuIcons)
-        {
-            const std::vector<SkinPiece> drawn = Drawn(icon);
-            ASSERT_FALSE(drawn.empty()) << icon.file;
-            EXPECT_EQ(IsUntinted(drawn.back()), icon.file == hovered.file) << icon.file;
-        }
+            EXPECT_EQ(Drawn(icon, icon.lit).size(), icon.file == hovered.file ? 1u : 0u) << icon.lit;
     }
     ExpectNoProblem(m_documents->sink);
 }
 
 // The open window's ring lies between the two.
-TEST_F(ExampleMenuTest, AnOpenWindowsIconIsUntintedOverItsRing)
+TEST_F(ExampleMenuTest, AnOpenWindowsIconIsLitOverItsRing)
 {
     for (const MenuIcon& open : MenuIcons)
     {
@@ -1170,15 +1214,43 @@ TEST_F(ExampleMenuTest, AnOpenWindowsIconIsUntintedOverItsRing)
         view.*open.open = true;
         Draw(view);
 
-        const std::vector<SkinPiece> drawn = Drawn(open);
-        ASSERT_EQ(drawn.size(), 2u);
-        EXPECT_TRUE(IsUntinted(drawn.back()));
+        const std::vector<SkinPiece> resting = Drawn(open, open.file);
+        const std::vector<SkinPiece> lit = Drawn(open, open.lit);
         const std::vector<SkinPiece> rings = PiecesOfTheSkins(*m_documents, "disco-abierto.png");
+        ASSERT_EQ(resting.size(), 1u);
+        ASSERT_EQ(lit.size(), 1u);
         ASSERT_EQ(rings.size(), 1u);
-        EXPECT_LT(drawn.front().order, rings.front().order);
-        EXPECT_LT(rings.front().order, drawn.back().order);
+        EXPECT_LT(resting.front().order, rings.front().order);
+        EXPECT_LT(rings.front().order, lit.front().order);
     }
     ExpectNoProblem(m_documents->sink);
+}
+
+// The lit icon has the resting one's shape and is clearly lighter.
+TEST(ExampleMenuArtTest, TheLitIconsHaveTheSameShapeAndAreLighter)
+{
+    for (const MenuIcon& icon : MenuIcons)
+    {
+        SCOPED_TRACE(icon.lit);
+        const auto resting = ExampleArtOf(ExampleRoot() / icon.file);
+        const auto lit = ExampleArtOf(ExampleRoot() / icon.lit);
+        ASSERT_TRUE(resting.has_value());
+        ASSERT_TRUE(lit.has_value());
+        ASSERT_EQ(lit->pixels.size(), resting->pixels.size());
+        int gained = 0;
+        int painted = 0;
+        for (std::size_t at = 0; at < lit->pixels.size(); at += 4)
+        {
+            ASSERT_EQ(lit->pixels[at + 3], resting->pixels[at + 3]);
+            if (resting->pixels[at + 3] < 128)
+                continue;
+            gained += (lit->pixels[at] + lit->pixels[at + 1] + lit->pixels[at + 2]) -
+                      (resting->pixels[at] + resting->pixels[at + 1] + resting->pixels[at + 2]);
+            ++painted;
+        }
+        ASSERT_GT(painted, 0);
+        EXPECT_GT(gained / painted, 60);
+    }
 }
 
 TEST(ExampleMenuArtTest, TheIconsHoldFourPixelsAUnitAndTheOldOnesAreGone)
