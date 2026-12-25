@@ -8,7 +8,9 @@ description of what each skill does, and none of them traces the game's icons. T
 their atlases are.
 
 Each painting gets the common gold finish, the size of a cell (80 x 112, 4 pixels a dp) and its place, eight cells a
-row. A cell without a painting is transparent. The same input gives the same bytes.
+row. A cell without a painting is transparent, and its number is printed. Every cell is built again from the folder, so the
+script writes nothing when the folder has no painting or has a file that no cell is named for. The same input gives the
+same bytes.
 """
 
 import sys
@@ -73,6 +75,16 @@ def atlas(paintings, rows, names):
     return sheet
 
 
+def check(paintings):
+    """Stops before anything is written: a wrong folder or a wrong name would only leave empty cells."""
+    wanted = {name for _, _, names in ATLASES for name in names}
+    found = {path.name for path in paintings.iterdir() if not path.name.startswith(".")}
+    if unknown := sorted(found - wanted):
+        sys.exit(f"no cell is named {', '.join(unknown)}")
+    if not found:
+        sys.exit(f"no painting in {paintings}")
+
+
 def key_shade():
     """CSS radial-gradient(circle at 18% 82%, rgba(6,5,4,.92) 0 30%, rgba(6,5,4,0) 72%) in a box of 16 x 14 dp."""
     width, height = 64, 56
@@ -92,10 +104,11 @@ def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     paintings, skin = Path(sys.argv[1]), Path(sys.argv[2])
+    check(paintings)
     for file, rows, names in ATLASES:
         atlas(paintings, rows, names).save(skin / file, optimize=True)
-        painted = sum((paintings / name).is_file() for name in names)
-        print(f"{file}: {painted} of {len(names)} cells painted")
+        empty = [str(cell) for cell, name in enumerate(names) if not (paintings / name).is_file()]
+        print(f"{file}: {len(names) - len(empty)} of {len(names)} cells painted; empty: {', '.join(empty) or 'none'}")
     key_shade().save(skin / "sombra-tecla.png", optimize=True)
 
 

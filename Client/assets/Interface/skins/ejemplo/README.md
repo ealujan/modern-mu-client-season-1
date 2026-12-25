@@ -21,13 +21,17 @@ arriba de la última. Sus PNG salen de `export-mision.js` y `export-mascota.js`.
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
-`habilidades-2.png` (57 a 80, celda = número − 57) y `habilidades-ordenes.png` (las órdenes 120 a 123 en las celdas 0 a
-3 y la habilidad 76 en la 4). Una celda sin pintar es transparente. `sombra-tecla.png` es la sombra de la esquina donde
-va el número de la tecla. Tu piel puede cambiar esos dibujos si les dejás el tamaño. Los hace
-`docs/superpowers/mockups/skin-ejemplo/atlas-habilidades.py`; las pinturas las hizo un modelo de imágenes abierto
-(ver `LICENSE.txt`).
+`habilidades-2.png` (57 a 80, celda = número − 57) y `habilidades-ordenes.png` (las celdas 0 a 3 son las órdenes 120 a
+123, las cuatro del Cuervo Oscuro, y la 4 es la habilidad 76). El juego dibuja la 76 desde esa celda 4: su celda en
+`habilidades-2.png` no se ve. Una celda sin pintar es transparente. `sombra-tecla.png` es la sombra de la esquina donde
+va el número de la tecla.
 
-Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los PNG son dibujados para esta piel con
+Para cambiar un ícono en tu piel, editá su celda en el PNG y dejale el tamaño. No corras
+`docs/superpowers/mockups/skin-ejemplo/atlas-habilidades.py` para eso: ese script arma de nuevo todas las celdas a
+partir de las pinturas, que no están en el repositorio. Las pinturas las hizo un modelo de imágenes abierto (ver
+`LICENSE.txt`).
+
+Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los demás PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
 Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
 es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.
