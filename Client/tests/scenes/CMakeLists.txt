@@ -87,6 +87,8 @@ target_compile_definitions(test_character_view PRIVATE MU_CLIENT_TEST_DATA_DIR="
 # The event windows' recorded data (tests/data/events/, events Task 2): quads.txt, handoff.txt, after.txt, items.txt,
 # presses-npc.txt and presses-fichas.txt.
 target_compile_definitions(test_event_window_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The event windows' views (events Task 3) read the recorded texts of data/events/after.txt.
+target_compile_definitions(test_event_window_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 
 # The castle windows' recorded data (tests/data/castle/, events Task 6): quads.txt, handoff.txt, after.txt and the three
 # presses files.
