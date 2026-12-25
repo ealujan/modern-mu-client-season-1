@@ -1,6 +1,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
+#include "Crt/CrtRandom.h"
 #include "Crt/SprintfFormat.h"
 #include "Input/Key.h"
 #include "Kernel/WindowLayouts.h"
@@ -9,6 +10,7 @@
 #include "Npc/NpcWindowState.h"
 #include "Npc/NpcWindowViews.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Text/FontSet.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Session/RuntimeStates.h"
@@ -628,23 +630,74 @@ bool HasAQuadAt(const Client::Render::SpriteBatch& sprites, int left, int top)
                                });
 }
 
-// Without a port the window is drawn from its view, at its layout's places.
-TEST_F(NpcWindowViewTest, TheDrawingWithoutAPortFollowsTheLayout)
+// 0x5f4736..0x5f473d: closed, only the query of the protected byte (1 rand()); the corner stays as it was.
+TEST_F(NpcWindowViewTest, TheClosedShopOnlySpendsItsQuery)
 {
     ShopScene scene(m_data, Vga);
-    OpenTheShop(scene, true);
-    Client::Kernel::NpcWindowLayouts& layouts = scene.world.GameUi().npcLayouts;
-    layouts.shop.window = {100, 0, 190, 433};
-    layouts.shop.buy = {33, 341, 24, 24};
+    scene.world.GameUi().npcWindowX = 7;
+    Shown shown;
+    KeepTheViews(scene, shown);
+    Client::Crt::CrtRandom expected = scene.random;
+    static_cast<void>(expected.Next());
 
     DrawOnce(scene, ShopPiece::Shop);
 
-    EXPECT_TRUE(HasAQuadAt(scene.sprites, 100 + 33, 341));
-    EXPECT_TRUE(HasAQuadAt(scene.sprites, 100 + 15, 50));
-    EXPECT_FALSE(HasAQuadAt(scene.sprites, 260 + 25, 365));
+    EXPECT_EQ(scene.random.State(), expected.State());
+    EXPECT_EQ(shown.Count(), 0u);
+    EXPECT_TRUE(scene.sprites.Vertices().empty());
+    EXPECT_EQ(scene.world.GameUi().npcWindowX, 7);
+}
 
-    scene.sprites.Begin(Vga);
-    scene.world.Panels().npcShop = 0;
+// 0x5f4743..0x5f4a40: the corner (0x104, 0), the 120 cells, the title and the tax (sprintf with 0x78aba30) in the bold
+// font, buy released with 0x78abb27 at 0 and sell pressed. Without 0x78abb09, nothing more. Only the query's rand().
+TEST_F(NpcWindowViewTest, TheShopFillsItsCellsTitleTaxAndModes)
+{
+    ShopScene scene(m_data, Vga);
+    OpenTheShop(scene, false);
+    scene.world.States().castleSiege.taxes.shop = 3;
+    scene.world.NpcGrids().grid[8 + 3].id = 0x0c0e;
+    Shown shown;
+    KeepTheViews(scene, shown);
+    Client::Crt::CrtRandom expected = scene.random;
+    static_cast<void>(expected.Next());
+
+    DrawOnce(scene, ShopPiece::Shop);
+
+    EXPECT_EQ(scene.random.State(), expected.State());
+    EXPECT_EQ(scene.world.GameUi().npcWindowX, 0x104);
+    EXPECT_EQ(scene.world.GameUi().npcWindowY, 0);
+    EXPECT_EQ(scene.world.Hud().dcFont, Client::Render::Text::FontKind::Bold);
+    ASSERT_EQ(shown.shop.size(), 1u);
+    ShopView view = TheShop(false);
+    view.tax = Client::Core::DecodeWindows1252(Client::Crt::Sprintf(Bytes(Client::Tables::Texts::TaxRateText), 3));
+    view.cells[8 + 3].filled = true;
+    EXPECT_TRUE(shown.shop[0] == view);
+}
+
+// 0x5f4cc1: the price is unsigned (the DIV and the JCs), and over 10 million it is red.
+TEST_F(NpcWindowViewTest, ABigPriceIsUnsignedAndRed)
+{
+    ShopScene scene(m_data, Vga);
+    OpenTheShop(scene, true);
+    scene.world.Panels().repairMode = 1;
+    scene.world.States().npcWindows.repairAllPrice = -1;
+    Shown shown;
+    KeepTheViews(scene, shown);
+
+    DrawOnce(scene, ShopPiece::Shop);
+
+    ASSERT_EQ(shown.shop.size(), 1u);
+    EXPECT_TRUE(shown.shop[0].repairing);
+    EXPECT_EQ(shown.shop[0].price, "4,294,967,295");
+    EXPECT_EQ(shown.shop[0].priceKind, ZenKind::TenMillion);
+}
+
+// Without a port window 0x2000 is drawn from its view, at its layout's places (the shop has its document only).
+TEST_F(NpcWindowViewTest, TheAgreementWithoutAPortFollowsTheLayout)
+{
+    ShopScene scene(m_data, Vga);
+    Client::Kernel::NpcWindowLayouts& layouts = scene.world.GameUi().npcLayouts;
+    Client::Tests::EmptyTheShopGrids(scene.world);
     scene.world.Panels().panel2000 = 1;
     layouts.agreement.window = {300, 0, 190, 433};
     layouts.agreement.accept = {21, 333, 120, 24};
