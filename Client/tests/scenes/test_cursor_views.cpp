@@ -50,10 +50,10 @@ struct Expected
     std::int32_t talkFrame = 0;
 };
 
-constexpr std::array<Expected, 29> Kinds{{
+constexpr std::array<Expected, 31> Kinds{{
     {"normal", CursorKind::Normal},
     {"apretado", CursorKind::Pressed},
-    {"no-mover", CursorKind::DoNotMove},
+    {"a-mano-no-mover", CursorKind::DoNotMove},
     {"recoger", CursorKind::PickUp},
     {"hablar-0", CursorKind::Talk, 0},
     {"hablar-1", CursorKind::Talk, 1},
@@ -73,7 +73,9 @@ constexpr std::array<Expected, 29> Kinds{{
     {"reparar", CursorKind::Repair},
     {"reparar-girado", CursorKind::RepairTurned},
     {"reparar-derecho", CursorKind::RepairUpright},
-    {"dialogo-sobre-un-item", CursorKind::Normal},
+    {"dialogo", CursorKind::Normal},
+    {"dialogo-apretado", CursorKind::Normal},
+    {"teclado-sobre-un-item", CursorKind::Normal},
     {"esquina", CursorKind::Normal},
     {"ultimo-pixel", CursorKind::Normal},
     {"entrada-normal", CursorKind::Normal},

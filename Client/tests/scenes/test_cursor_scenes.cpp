@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <filesystem>
 #include <format>
 #include <span>
@@ -43,6 +44,11 @@ constexpr std::string_view HandOffHeader =
     "end\n"
     "for the last piece). \"-\": the frame has no seam there. The second cursor's out is what the next frame's first\n"
     "stage gets.";
+constexpr std::string_view BannerHandOffHeader =
+    "The batch the banner gets (\"in\") and leaves (\"out\"): color's four channels as bits, blend, alpha test and\n"
+    "texture, read at the frame's seams. \"out\" is what stage 20 (the bar) set, not what the banner leaves (white "
+    "and\n"
+    "Opaque): no seam stands between the two, and nothing can see the difference.";
 constexpr std::string_view AfterHeader =
     "Each state's recorded frame: GuiScene's line (the state after the step, the rand() after the draw\n"
     "with the texts it drew, the packets) and the family's probe.";
@@ -124,12 +130,13 @@ void ExpectNoDifference(const std::vector<std::string>& differ)
 }
 
 // The family's three files, their names ending in `suffix`.
-void CompareTheFamily(std::string_view family, std::string_view suffix, const std::vector<Drawn>& drawn)
+void CompareTheFamily(std::string_view family, std::string_view suffix, const std::vector<Drawn>& drawn,
+                      std::string_view handOffHeader = HandOffHeader)
 {
     const auto file = [family, suffix](std::string_view name)
     { return Data(family, std::format("{}{}.txt", name, suffix)); };
     ExpectNoDifference(CompareOrRecord(file("quads"), CasesOf(drawn), QuadsHeader));
-    ExpectNoDifference(CompareOrRecord(file("handoff"), HandOffsOf(drawn), HandOffHeader));
+    ExpectNoDifference(CompareOrRecord(file("handoff"), HandOffsOf(drawn), handOffHeader));
     ExpectNoDifference(CompareOrRecord(file("after"), AfterOf(drawn), AfterHeader));
 }
 
@@ -188,6 +195,14 @@ void TheTwoCursorsOfAFrameAreTheSame(const std::vector<Drawn>& drawn)
     }
 }
 
+// The dialog's item is drawn between the two cursors, and nothing else is.
+void OnlyTheDialogsDrawBetweenTheCursors(const std::vector<Drawn>& drawn)
+{
+    for (const Drawn& state : drawn)
+        EXPECT_EQ(state.frame.modelsBetween, state.state.starts_with("dialogo"))
+            << state.state << ' ' << state.screen.width;
+}
+
 struct Named
 {
     std::string_view state;
@@ -201,13 +216,20 @@ void ExpectTheLineToHold(const Drawn& drawn, std::string_view part)
         << drawn.state << ' ' << drawn.screen.width << " without " << part << ": " << drawn.frame.after;
 }
 
+// The line from the probe on: the step's half also names onUi and the panels, read before the draw.
+std::string_view ProbeHalf(std::string_view line)
+{
+    const std::size_t probe = line.find("| targets=");
+    return probe == std::string_view::npos ? std::string_view{} : line.substr(probe);
+}
+
 // What a state is named for, read from the probe: a state that lost its pick would record the plain cursor.
 void EachStateReachesWhatItIsNamedFor(const std::vector<Drawn>& drawn, PixelSize screen)
 {
     const std::vector<Named> named{
         {"normal", "slot 2", {"targets=-1,-1,-1,-1,", "onUi=0 dialog=0"}},
         {"apretado", "slot 3", {"targets=-1,-1,-1,-1,", "push=0"}},
-        {"no-mover", "slot a", {"push=1"}},
+        {"a-mano-no-mover", "slot a", {"push=1"}},
         {"recoger", "slot 5", {"targets=5,-1,-1,-1,"}},
         {"hablar-0", "slot 6", {"targets=-1,0,-1,-1,"}},
         {"apoyarse", "slot 8", {"targets=-1,-1,-1,20,"}},
@@ -215,14 +237,16 @@ void EachStateReachesWhatItIsNamedFor(const std::vector<Drawn>& drawn, PixelSize
         {"atacar", "slot 4", {"targets=-1,-1,0,-1,", "safe=0"}},
         {"atacar-asedio", "slot 68d", {"targets=-1,-1,0,-1,", "safe=0"}},
         {"elegido-no-atacable", "slot 2", {"targets=-1,-1,0,-1,", "safe=0"}},
-        {"elegido-sobre-la-ui", "slot 2", {",0,-1,", "onUi=1", "safe=0"}},
+        {"elegido-sobre-la-ui", "slot 2", {"targets=-1,-1,0,-1,", "onUi=1", "safe=0"}},
         {"elegido-en-zona-segura", "slot 2", {"targets=-1,-1,0,-1,", "safe=1"}},
         {"comandos", "slot 65a", {"targets=-1,-1,-1,-1,", "panels=00000200"}},
         {"comandos-con-elegido", "slot 65a", {"targets=-1,-1,0,-1,", "panels=00000200"}},
         {"reparar", "slot 7", {"repair=1", "targets=-1,-1,-1,-1,"}},
         {"reparar-girado", "slot 7", {"repair=2", "onUi=1"}},
         {"reparar-derecho", "slot 7", {"repair=2", "onUi=1"}},
-        {"dialogo-sobre-un-item", "slot 2", {"targets=-1,-1,-1,-1,", "onUi=1", "dialog=150 "}},
+        {"dialogo", "slot 2", {"targets=-1,-1,-1,-1,", "onUi=1", "dialog=150 "}},
+        {"dialogo-apretado", "slot 2", {"onUi=1", "dialog=150 "}},
+        {"teclado-sobre-un-item", "slot 2", {"targets=5,-1,-1,-1,", "onUi=0", "keypad=4 "}},
     };
     for (const Named& one : named)
     {
@@ -231,7 +255,8 @@ void EachStateReachesWhatItIsNamedFor(const std::vector<Drawn>& drawn, PixelSize
         ASSERT_FALSE(own->frame.pieces.empty()) << one.state;
         EXPECT_EQ(own->frame.pieces[0].drawn.vertices.front().texture, one.art) << one.state << ' ' << screen.width;
         for (const std::string_view part : one.probe)
-            ExpectTheLineToHold(*own, part);
+            EXPECT_NE(ProbeHalf(own->frame.after).find(part), std::string_view::npos)
+                << one.state << ' ' << screen.width << " without " << part << ": " << own->frame.after;
     }
 }
 
@@ -248,6 +273,7 @@ void EachBannerReachesWhatItIsNamedFor(const std::vector<Drawn>& drawn, PixelSiz
         {"cartel-otro-mapa", "", {"state=1 ", "map=2 "}},
         {"cartel-ilegible", "", {"state=1 ", "map=2 "}},
         {"cartel-sin-imagen", "", {"failure=0x65dcb3"}},
+        {"cartel-sesenta", "", {"state=1 ", "map=0 "}},
     };
     for (const Named& one : named)
     {
@@ -270,6 +296,7 @@ TEST_P(CursorScenesScreenTest, TheRecordedCursorsAreThePortedOnes)
     CompareTheFamily("cursor", std::format("-{}", screen.width), drawn);
     EachStateDiffersFromItsNeighbour(Client::Tests::CursorStates(), drawn, screen);
     TheTwoCursorsOfAFrameAreTheSame(drawn);
+    OnlyTheDialogsDrawBetweenTheCursors(drawn);
     EachStateReachesWhatItIsNamedFor(drawn, screen);
 }
 
@@ -280,7 +307,7 @@ INSTANTIATE_TEST_SUITE_P(Screens, CursorScenesScreenTest, ::testing::ValuesIn(Cu
 TEST(CursorScenesTest, TheRecordedBannersAreThePortedOnes)
 {
     const std::vector<Drawn> drawn = Banners();
-    CompareTheFamily("map-banner", "", drawn);
+    CompareTheFamily("map-banner", "", drawn, BannerHandOffHeader);
     for (const PixelSize screen : CursorScreens)
     {
         EachStateDiffersFromItsNeighbour(Client::Tests::BannerStates(), drawn, screen);
@@ -288,21 +315,30 @@ TEST(CursorScenesTest, TheRecordedBannersAreThePortedOnes)
     }
 }
 
-// The outcome each step of the game's script is named for.
+// What each step of the game's script leaves, by what the code does in that frame.
 void ExpectTheOutcomes(const std::vector<std::string>& lines)
 {
-    constexpr std::array<std::pair<std::string_view, std::string_view>, 12> Outcomes{{
-        {"ground down ", "| sent c1"},
+    constexpr std::array<std::pair<std::string_view, std::string_view>, 18> Outcomes{{
+        {"ground down ", "| sent c107d3"},
         {"monster move ", "targets=-1,-1,0,-1,"},
+        {"monster down ", "| sent c107d3"},
         {"npc move ", "targets=-1,0,-1,-1,"},
+        // Three cells away: it walks there first.
+        {"npc down ", "| sent c107d3"},
         {"item move ", "targets=5,-1,-1,-1,"},
-        {"chair move ", "targets=-1,-1,-1,38,"},
+        {"item down ", "| sent c108d3"},
+        {"lean move ", "targets=-1,-1,-1,20,"},
+        {"lean down ", "| sent c107d3"},
         {"inventory release ", "panels=04000000"},
-        {"repair up ", "repair=1"},
-        {"repair off move ", "repair=2"},
+        {"repair down ", "repair=1"},
+        // The worn sword's tooltip writes 2 while it is drawn; without an item under the mouse the draw writes 1 back.
+        {"repair over the item ", "repair=2"},
+        {"repair off move ", "repair=1"},
         {"repair off up ", "repair=0"},
         {"fruit up ", "dialog=150 "},
         {"dialog release ", "dialog=0 "},
+        // I closes the inventory: the grids are as the character selection leaves them.
+        {"closing release ", "panels=00000000"},
         {"commands move ", "cursor slot 65a@"},
     }};
     for (const auto& [label, part] : Outcomes)
@@ -310,8 +346,13 @@ void ExpectTheOutcomes(const std::vector<std::string>& lines)
         const auto line =
             std::ranges::find_if(lines, [label](const std::string& one) { return one.starts_with(label); });
         ASSERT_NE(line, lines.end()) << label;
-        EXPECT_NE(line->find(part), std::string::npos) << label << "without " << part << ": " << *line;
+        const std::string_view half = part.starts_with("| sent") ? std::string_view{*line} : ProbeHalf(*line);
+        EXPECT_NE(half.find(part), std::string_view::npos) << label << "without " << part << ": " << *line;
     }
+    // Leaning on the object once the walk arrives (C1 05 18).
+    EXPECT_TRUE(
+        std::ranges::any_of(lines, [](const std::string& one)
+                            { return one.starts_with("lean idle ") && one.find("c105180481") != std::string::npos; }));
 }
 
 TEST(CursorScenesTest, ThePressesDoWhatTheyDid)
