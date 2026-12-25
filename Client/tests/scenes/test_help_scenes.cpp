@@ -327,8 +327,8 @@ TEST(HelpViewTest, TheItemHelpIsOneView)
     EXPECT_TRUE(view.lines[0].bold);
     EXPECT_EQ(view.lines[1].text, "Short Sword");
 
-    // Level, minimum damage, "~", maximum damage, strength and agility: the level's and the three titled ones after
-    // the damage have a title, and each column its 14 rows.
+    // Level, minimum damage, "~", maximum damage, strength and agility, each with its 14 rows: the level's, the
+    // damage's, the strength's and the agility's columns have a title.
     constexpr std::size_t Rows = 14;
     std::vector<std::int32_t> lefts;
     std::size_t titles = 0;
@@ -347,10 +347,25 @@ TEST(HelpViewTest, TheItemHelpIsOneView)
     EXPECT_EQ(titles, 4u);
     EXPECT_EQ(rows, 6 * Rows);
     ASSERT_EQ(view.cells.size(), titles + rows);
-    EXPECT_EQ(view.cells[1].text, "+0");
-    EXPECT_EQ(view.cells[Rows].text, "+13");
+    // The first column: the level's title and its rows, each in the box's left.
+    std::vector<std::string> first{"Name, Min Dmg, Max Dmg, Strength, Agility"};
+    std::vector<Ui::TooltipKind> firstKinds{Ui::TooltipKind::Option};
+    std::vector<std::int32_t> firstLefts{1};
+    for (std::size_t level = 0; level < Rows; ++level)
+    {
+        first.push_back("+" + std::to_string(level));
+        firstKinds.push_back(Ui::TooltipKind::Normal);
+        firstLefts.push_back(13);
+    }
+    ASSERT_GT(view.cells.size(), Rows);
+    for (std::size_t i = 0; i <= Rows; ++i)
+    {
+        EXPECT_EQ(view.cells[i].text, first[i]) << i;
+        EXPECT_EQ(view.cells[i].kind, firstKinds[i]) << i;
+        EXPECT_EQ(view.cells[i].left, firstLefts[i]) << i;
+    }
     // Left to right.
-    EXPECT_TRUE(std::ranges::is_sorted(lefts, std::less_equal{}));
+    EXPECT_EQ(std::ranges::adjacent_find(lefts, std::greater_equal{}), lefts.end());
     EXPECT_EQ(lefts.size(), 6u);
 }
 
@@ -422,34 +437,40 @@ std::vector<RecordedCase> RecordedHelps()
     return Client::Tests::ReadRecordedCases(DataOf("helps-quads.txt"));
 }
 
+// Every case on season1's document, a screen at a time: one host a screen (RmlUi has one state per process), and no
+// warning on it. `check` gets the case's index in Cases().
 template <typename Check> void ForEachCaseOnTheDocument(Check check)
 {
     const std::vector<HelpCase> cases = Cases();
     const std::vector<RecordedCase> recorded = RecordedHelps();
     ASSERT_EQ(recorded.size(), cases.size());
-    // One host at a time (RmlUi has one state per process), made again for another screen.
-    std::unique_ptr<Client::Tests::TooltipHost> host;
-    PixelSize hosted{};
-    for (std::size_t i = 0; i < cases.size(); ++i)
+    std::vector<PixelSize> screens;
+    for (const HelpCase& one : cases)
     {
-        SCOPED_TRACE(std::format("{} at {}", cases[i].state.name, cases[i].screen.width));
-        ASSERT_EQ(recorded[i].name, cases[i].state.name);
-        ASSERT_EQ(recorded[i].screen, cases[i].screen);
-        if (host == nullptr || hosted != cases[i].screen)
+        if (std::ranges::find(screens, one.screen) == screens.end())
+            screens.push_back(one.screen);
+    }
+    for (const PixelSize screen : screens)
+    {
+        Client::Tests::TooltipHost host(screen);
+        ASSERT_NE(host.windows, nullptr);
+        for (std::size_t i = 0; i < cases.size(); ++i)
         {
-            host.reset();
-            hosted = cases[i].screen;
-            host = std::make_unique<Client::Tests::TooltipHost>(hosted);
+            if (cases[i].screen != screen)
+                continue;
+            SCOPED_TRACE(std::format("{} at {}", cases[i].state.name, screen.width));
+            ASSERT_EQ(recorded[i].name, cases[i].state.name);
+            ASSERT_EQ(recorded[i].screen, screen);
+            check(host, cases[i], recorded[i], i);
         }
-        ASSERT_NE(host->windows, nullptr);
-        check(*host, cases[i], recorded[i]);
+        Client::Tests::ExpectNoWarning(host.documents.sink);
     }
 }
 
 TEST(HelpDocumentTest, TheDocumentDrawsTheRecordedHelps)
 {
     ForEachCaseOnTheDocument(
-        [](Client::Tests::TooltipHost& host, const HelpCase& one, const RecordedCase& recorded)
+        [](Client::Tests::TooltipHost& host, const HelpCase& one, const RecordedCase& recorded, std::size_t)
         {
             const DocumentDrawn drawn = DrawnByTheDocument(host, one);
             for (const std::string& texture : drawn.sprites)
@@ -463,14 +484,13 @@ TEST(HelpDocumentTest, TheNextPortedPieceGetsTheSameState)
 {
     std::vector<std::string> after = Client::Tests::ReadLines(DataOf("helps-after.txt"));
     std::erase_if(after, [](const std::string& line) { return line.empty() || line.starts_with("#"); });
-    std::size_t next = 0;
     ForEachCaseOnTheDocument(
-        [&](Client::Tests::TooltipHost& host, const HelpCase& one, const RecordedCase& recorded)
+        [&](Client::Tests::TooltipHost& host, const HelpCase& one, const RecordedCase& recorded, std::size_t index)
         {
             const DocumentDrawn drawn = DrawnByTheDocument(host, one);
             EXPECT_EQ(drawn.drawn.quads.handOff, recorded.handOff);
-            ASSERT_LT(next, after.size());
-            EXPECT_EQ(WithoutTexts(drawn.drawn.after), WithoutTexts(after[next++]));
+            ASSERT_LT(index, after.size());
+            EXPECT_EQ(WithoutTexts(drawn.drawn.after), WithoutTexts(after[index]));
         });
 }
 
@@ -724,6 +744,35 @@ TEST_F(HelpScenesTest, ThePressesDoWhatTheyDid)
     for (const std::string& differ :
          Client::Tests::CompareOrRecord(path, Client::Tests::JoinedAsRecorded(path, m_played), PressesHeader))
         ADD_FAILURE() << differ;
+}
+
+// The scene opens the helps' document at Enter: F1's help and a letter's help of a real frame are its texts, in a GUI
+// point and not in the text drawer's.
+TEST_F(HelpScenesTest, TheSceneDrawsTheHelpsWithItsDocument)
+{
+    const auto expectOnTheDocument = [this](std::size_t text)
+    {
+        const std::string title = GameTexts({text}).front();
+        const std::size_t before = m_target.Texts().size();
+        m_guiPoints.clear();
+        Run("drawn");
+        for (std::size_t i = before; i < m_target.Texts().size(); ++i)
+            EXPECT_NE(Client::Core::DecodeWindows1252(m_target.Texts()[i].text), title);
+        EXPECT_TRUE(std::ranges::any_of(m_guiPoints, [&title](const auto& point)
+                                        { return std::ranges::count(point.texts, title) == 1; }))
+            << title;
+    };
+    F1("f1");
+    ASSERT_EQ(Mode(), Ui::FirstHelpMode);
+    expectOnTheDocument(120);
+    m_world->Panels().overlayMode = 0;
+    Server(LetterRowPacket(1, "Tordo", "Saludos"));
+    Server(LetterReadPacket(1, "Hola che"));
+    Stretch({{Gesture::Hover, Canvas::Hud, {320.0f, 100.0f}, {}, "letter"}});
+    const std::int32_t letter = NewestLetterWindow();
+    ASSERT_GE(letter, 0);
+    ExpectHelpButtonToggles(letter, 1, "help-on");
+    expectOnTheDocument(997);
 }
 
 // The GUI's point of the frame whose document shows `text`.

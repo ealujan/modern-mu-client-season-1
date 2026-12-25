@@ -16,6 +16,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/ItemTooltipScenes.h"
+#include "support/KeptViews.h"
 #include "support/LinesInPieces.h"
 #include "support/TooltipDocuments.h"
 #include "support/TooltipScenes.h"
@@ -30,7 +31,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <ios>
 #include <initializer_list>
 #include <optional>
 #include <set>
@@ -49,6 +49,7 @@ namespace Items = Client::Items;
 namespace Kernel = Client::Kernel;
 using Client::Render::Canvas;
 using Client::Tests::Gesture;
+using Client::Tests::KeptViews;
 using Client::Tests::RecordedCase;
 using Client::Tests::ScenePress;
 using Client::Tests::TooltipDrawn;
@@ -165,17 +166,6 @@ TEST(ItemTooltipStatesTest, TheStatesCoverTheKinds)
 
 // ------------------------------------------------------------------------------------------------------------------
 // The view (tooltips Task 3)
-
-// A port that keeps each view and takes it, so that nothing is drawn.
-struct KeptViews
-{
-    std::vector<Ui::TooltipView> views;
-    Ui::TooltipPorts ports{.show = [this](const Ui::TooltipView& view, const Client::Render::CanvasTransform&)
-                           {
-                               views.push_back(view);
-                               return true;
-                           }};
-};
 
 const TooltipState& StateNamed(std::string_view name)
 {
@@ -457,7 +447,7 @@ protected:
         {
             if (!line.starts_with(label))
                 continue;
-            // Without the separators, which may cut a name (OnlyCutMore).
+            // Without the separators, which may cut a name.
             std::erase(line, '|');
             return line;
         }
@@ -709,44 +699,6 @@ TEST_F(ItemTooltipScenesTest, TheHoveredItemsBoxIsTheDocuments)
         << name;
 }
 
-// The document leaves the batch as 0x5af090 did: in a real frame the messages' notice, drawn after the tooltips,
-// starts as after the ported box.
-TEST_F(ItemTooltipScenesTest, TheNextPortedPieceGetsTheSameState)
-{
-    constexpr std::string_view Notice = "Aviso del servidor";
-    constexpr std::size_t TextAt = 13;
-    std::vector<std::byte> packet(TextAt + Notice.size() + 1);
-    packet[0] = B(0xc1);
-    packet[1] = B(static_cast<std::uint32_t>(packet.size()));
-    packet[2] = B(0x0d);
-    std::ranges::transform(Notice, packet.begin() + TextAt, [](char letter) { return static_cast<std::byte>(letter); });
-    Server(packet, false);
-    m_world->Panels().inventory = 1;
-    MoveTo(GridLeft + 10.0f, GridTop + 10.0f, Canvas::Right);
-    Run("hovered");
-    const auto shows = [](std::string_view text)
-    { return [text](const GuiPoint& point) { return std::ranges::count(point.texts, text) == 1; }; };
-    const auto handOffAtTheNotice = [&]() -> std::optional<Client::Tests::BatchHandOff>
-    {
-        m_guiPoints.clear();
-        Run("drawn");
-        const auto found = std::ranges::find_if(m_guiPoints, shows(Notice));
-        if (found == m_guiPoints.end())
-            return std::nullopt;
-        return found->handOff;
-    };
-    const auto documents = handOffAtTheNotice();
-    const std::string name = m_world->Hud().tooltip.text[1];
-    ASSERT_TRUE(std::ranges::any_of(m_guiPoints, shows(name))) << name;
-    // With no document open, the ported box.
-    const auto closed = m_scene->OpenTheTooltips({});
-    ASSERT_TRUE(closed.HasValue()) << closed.Error();
-    const auto ported = handOffAtTheNotice();
-    ASSERT_FALSE(std::ranges::any_of(m_guiPoints, shows(name))) << name;
-    ASSERT_TRUE(documents.has_value() && ported.has_value());
-    EXPECT_EQ(*documents, *ported);
-}
-
 // The stage "tooltips" with the document, from the recorded "in", ends in the recorded "out".
 TEST(ItemTooltipDocumentTest, TheStageLeavesTheRecordedBatch)
 {
@@ -760,12 +712,49 @@ TEST(ItemTooltipDocumentTest, TheStageLeavesTheRecordedBatch)
     scene.sprites.SetBlend(in->handOff.blend);
     if (!in->handOff.alphaTest)
         scene.sprites.SetBlendWithoutAlphaTest();
+    Client::Tests::Tint(scene);
     Client::Tests::TheTooltipHero(scene);
     Client::Tests::InInventory(scene, {.type = Sword}, 0, 0);
     scene.context.tooltips = &host.ports;
     Client::Tests::DrawTheStage(scene);
     EXPECT_FALSE(host.drawn.empty());
     EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), out->handOff);
+}
+
+// For every state and size, what a ported piece after the box can read (the batch, the DC and the flags) is as the
+// ported box left it; only the box's texts no longer pass through the text drawer. A state that draws a box starts
+// from a tinted colour.
+TEST(ItemTooltipDocumentTest, TheNextPortedPieceGetsTheSameState)
+{
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("items-quads.txt"));
+    const std::vector<std::string> after = Client::Tests::ReadLines(DataOf("items-after.txt"));
+    const auto withoutTexts = [](const std::string& line) { return line.substr(0, line.find(" texts=")); };
+    for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
+    {
+        Client::Tests::TooltipHost host(screen);
+        ASSERT_NE(host.windows, nullptr);
+        for (const TooltipState& state : Client::Tests::ItemTooltipStates())
+        {
+            SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
+            const auto quads = std::ranges::find_if(recorded, [&](const RecordedCase& one)
+                                                    { return one.name == state.name && one.screen == screen; });
+            ASSERT_NE(quads, recorded.end());
+            const TooltipDrawn drawn = Client::Tests::DrawnTooltip(state, screen,
+                                                                   [&](Client::Tests::TooltipScene& scene)
+                                                                   {
+                                                                       if (!quads->vertices.empty())
+                                                                           Client::Tests::Tint(scene);
+                                                                       scene.context.tooltips = &host.ports;
+                                                                       state.draw(scene);
+                                                                   });
+            EXPECT_EQ(drawn.quads.handOff, quads->handOff);
+            const std::string start = std::format("{} {}x{} ", state.name, screen.width, screen.height);
+            const auto line =
+                std::ranges::find_if(after, [&start](const std::string& one) { return one.starts_with(start); });
+            ASSERT_NE(line, after.end());
+            EXPECT_EQ(withoutTexts(drawn.after), withoutTexts(*line));
+        }
+    }
 }
 
 // Every recorded state's box, drawn by the documents, vertex by vertex.

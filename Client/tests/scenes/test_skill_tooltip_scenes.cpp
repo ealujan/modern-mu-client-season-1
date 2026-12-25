@@ -649,7 +649,12 @@ TEST_F(SkillTooltipScenesTest, TheSkillTooltipsStartAndEndAsInARealFrame)
         LeftBy([&status](Client::Tests::TooltipScene& scene) { scene.world.Hud().tooltip = status.lines; },
                [](Client::Tests::TooltipScene& scene)
                {
-                   const auto drawn = Client::Tooltips::DrawTheTooltipBox(scene.context, 190, 0x1d, 7, 0, 2, 1);
+                   const auto drawn = Client::Tooltips::PutTheTooltip(
+                       scene.context, {.source = Ui::TooltipSource::Status,
+                                       .x = 190,
+                                       .y = 0x1d,
+                                       .count = 7,
+                                       .anchor = {.x = 190, .top = 0x1d, .bottom = 0x1d}});
                    EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
                },
                status.in, Canvas::LeftTop, screen);
@@ -821,13 +826,16 @@ TEST(SkillTooltipViewsTest, AStatusIconWithoutTextShowsTheOldLine)
 // The documents (tooltips Task 5)
 
 // `state` with `host`'s port: the box is the documents', in host.drawn, and the sprites get only what is around it.
+// With `tinted`, the state is drawn from a tinted colour.
 TooltipDrawn DrawnWithTheDocuments(Client::Tests::TooltipHost& host, const TooltipState& state,
-                                   Client::Core::PixelSize screen)
+                                   Client::Core::PixelSize screen, bool tinted = false)
 {
     host.drawn.clear();
     return Client::Tests::DrawnSkillTooltip(state, screen,
-                                            [&host, &state](Client::Tests::TooltipScene& scene)
+                                            [&host, &state, tinted](Client::Tests::TooltipScene& scene)
                                             {
+                                                if (tinted)
+                                                    Client::Tests::Tint(scene);
                                                 scene.context.tooltips = &host.ports;
                                                 state.draw(scene);
                                             });
@@ -874,8 +882,9 @@ TEST(SkillTooltipDocumentsTest, TheNextPortedPieceGetsTheSameState)
         for (const TooltipState& state : Client::Tests::SkillTooltipStates())
         {
             SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
-            const TooltipDrawn drawn = DrawnWithTheDocuments(host, state, screen);
-            EXPECT_EQ(drawn.quads.handOff, RecordedOf(recorded, state.name, screen).handOff);
+            const RecordedCase& quads = RecordedOf(recorded, state.name, screen);
+            const TooltipDrawn drawn = DrawnWithTheDocuments(host, state, screen, !quads.vertices.empty());
+            EXPECT_EQ(drawn.quads.handOff, quads.handOff);
             const std::string start = std::format("{} {}x{} ", state.name, screen.width, screen.height);
             const auto line =
                 std::ranges::find_if(after, [&start](const std::string& one) { return one.starts_with(start); });

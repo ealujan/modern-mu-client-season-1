@@ -275,6 +275,7 @@ TEST(TooltipBoxTest, ThePortTakesTheBox)
             Client::Tests::TheBoxAsToday(today);
         }
         const Ui::HudCanvasScope right(scene.context, Client::Render::Canvas::Right);
+        Client::Tests::Tint(scene);
         PutTheBox(scene);
         ASSERT_EQ(shown.size(), 1u);
         EXPECT_EQ(canvases[0], scene.sprites.ActiveCanvas());
@@ -346,6 +347,8 @@ TEST_F(TooltipSceneTest, TheSceneOpensAndClosesTheTooltips)
 {
     const Ui::TooltipPorts& port = m_scene->TooltipPort();
     ASSERT_TRUE(static_cast<bool>(port.show));
+    // After a frame's draw too: the frame's canvas is dropped with it.
+    Run("drawn");
     EXPECT_FALSE(Show(ViewOfRows(10, {"una"})));
     m_scene->Leave();
     EXPECT_FALSE(static_cast<bool>(m_scene->TooltipPort().show));

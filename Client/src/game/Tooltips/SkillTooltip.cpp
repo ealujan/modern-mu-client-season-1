@@ -220,8 +220,7 @@ Core::Expected<std::uint8_t, std::string> ReadTheEntryByte(Ui::GameHudContext& c
 }
 
 // The box above y, which is its anchor, with cy of the first character of line 0 (GetTextExtentPointA on the DC's font)
-// and the height
-// ((lines − halves) · cy + halves · cy / 2) / ry by _ftol.
+// and the height ((lines − halves) · cy + halves · cy / 2) / ry by _ftol.
 Core::Expected<void, std::string> DrawTheBoxAbove(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
                                                   std::int32_t count, std::int32_t halves, Ui::TooltipSource source,
                                                   std::string_view where)
