@@ -139,6 +139,11 @@ struct PieceDrawing
 // The piece drawn over the state: today only ShopPiece::Numbers (stage 28); the windows' tasks add theirs.
 [[nodiscard]] PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state);
 
+// Stage 28 over a world as a frame left it, from the batch a real frame enters it with (FrameColorAtTheNumbers): the
+// batch it returns with. A frame's next GUI point is the bar's, which has set its own color by then.
+[[nodiscard]] BatchHandOff TheGridsNumbersLeave(Kernel::WorldState& world, const Tables::GameData& tables,
+                                                Core::PixelSize screen);
+
 // Where stage 27 puts the grids' 3D items over the state: the origins' bits, and the rand() and angles after them.
 [[nodiscard]] std::vector<std::string> ItemsOfTheGrids(ShopScene& scene, const PieceState& state);
 
@@ -157,6 +162,9 @@ protected:
         return true;
     }
     void OpenByPacket(ShopPiece piece);
+    // The grid's window open as the server opens it (the own shop has no packet; the castle list's mode and the
+    // trainer's box are what a press writes).
+    void OpenTheGrid(ShopGrid grid);
 };
 
 // The open panels, the corners, the mouse, the cursor, the windows' fields and the items of every grid.

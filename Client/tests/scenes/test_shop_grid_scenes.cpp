@@ -10,7 +10,6 @@
 #include "Tables/GameData.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
-#include "support/Bytes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -30,6 +29,7 @@
 #include <map>
 #include <ostream>
 #include <span>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -70,7 +70,8 @@ constexpr std::string_view HandOffHeader =
     "shop Task 1: the batch at stage 28. \"in <state>\" and \"out <state>\" are the drawing's entry and exit in the\n"
     "recording's scene; \"in frame <window>\" and \"out frame <window>\" the ones of a real GuiScene frame: the batch\n"
     "when the inventory's numbers document draws at stage 28 (the inventory holds a sword, which has no number, so\n"
-    "nothing has changed the color yet) and when the next GUI point of the frame draws.";
+    "nothing has changed the color yet) and what stage 28, run again over the frame's world from that batch, returns\n"
+    "with: the frame's next GUI point is the bar's, which has set its own color by then.";
 constexpr std::string_view AfterHeader =
     "shop Task 1: per grid state and size, what stage 28 leaves: rand(), the DC's colors, font and last measure, the\n"
     "corners, the mouse, mixPrice, the texts in hex and what the inventory's numbers view holds.";
@@ -237,24 +238,28 @@ TEST_F(ShopGridRecordingTest, EveryStateDiffersFromItsTwin)
 class ShopFrameTest : public Client::Tests::ShopGuiScene
 {
 protected:
-    // The batch at stage 28 and at the next GUI point, in a frame with `piece`'s window and, in the inventory, a
-    // sword: an item with no number, so that the frame has its 3D pass and the numbers leave the color as it was.
-    void TheSeamsOf(ShopPiece piece, std::string_view name, std::vector<RecordedCase>& seams)
+    // The batch at stage 28's entry and return, in a frame with `grid`'s window, a potion in each of the family's
+    // grids and, in the inventory, a sword: an item with no number, so that the frame has its 3D pass and the
+    // inventory's numbers leave the color as it was.
+    void TheSeamsOf(ShopGrid grid, std::string_view name, std::vector<RecordedCase>& seams)
     {
         m_world->Panels() = Client::Ui::PanelState{};
-        OpenByPacket(piece);
+        Client::Tests::EmptyTheShopGrids(*m_world);
+        OpenTheGrid(grid);
         m_world->Dialogs().current = 0;
+        for (const GridPlace& place : Client::Tests::ShopGrids)
+            Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, place.grid), 0, 0x1c00, 1, 1, 5);
         Client::Tests::PutInventoryItem(*m_world, 0, 0x0001, 1, 2, 20);
         Run("opened");
         const std::size_t points = m_guiPoints.size();
         Run("real-frame");
         const std::size_t numbers = TheNumbersPointFrom(points);
-        ASSERT_LT(numbers + 1, m_guiPoints.size()) << name;
+        ASSERT_LT(numbers, m_guiPoints.size()) << name;
         seams.push_back(
             {.name = std::format("in frame {}", name), .screen = Screen(), .handOff = m_guiPoints[numbers].handOff});
         seams.push_back({.name = std::format("out frame {}", name),
                          .screen = Screen(),
-                         .handOff = m_guiPoints[numbers + 1].handOff});
+                         .handOff = Client::Tests::TheGridsNumbersLeave(*m_world, *m_data, Screen())});
     }
 
     // The frame's GUI point of the inventory's numbers: the first after its 3D items' pass.
@@ -282,11 +287,14 @@ protected:
 TEST_F(ShopFrameTest, TheHandOffsAreARealFrames)
 {
     std::vector<RecordedCase> seams;
-    ASSERT_NO_FATAL_FAILURE(TheSeamsOf(ShopPiece::Shop, "shop", seams));
-    ASSERT_NO_FATAL_FAILURE(TheSeamsOf(ShopPiece::Vault, "vault", seams));
-    ASSERT_NO_FATAL_FAILURE(TheSeamsOf(ShopPiece::ChaosBox, "chaos-box", seams));
-    ASSERT_NO_FATAL_FAILURE(TheSeamsOf(ShopPiece::Trade, "trade", seams));
-    ASSERT_NO_FATAL_FAILURE(TheSeamsOf(ShopPiece::PersonalShop, "other-shop", seams));
+    for (const GridPlace& place : Client::Tests::ShopGrids)
+    {
+        // The trade's two grids are one window.
+        if (place.grid != ShopGrid::TradeOther)
+        {
+            ASSERT_NO_FATAL_FAILURE(TheSeamsOf(place.grid, place.name, seams));
+        }
+    }
     CheckTheHandOffs(seams, true);
     ShopScene scene(*m_data, Screen());
     const BatchHandOff entry = Client::Tests::HandOffOf(scene.sprites);
@@ -334,7 +342,16 @@ struct Stretch
     std::int32_t mixState = 0;
     bool repairing = false;
     bool swords = false;
+    // Sends, SendsOnce, Drops: the first bytes of the packet, in hex.
+    std::string_view packet{};
 };
+
+// The packets the grids' presses send, by their first bytes.
+constexpr std::string_view MovePacket = "c10e24";
+constexpr std::string_view DropPacket = "c10623";
+constexpr std::string_view UsePacket = "c10626";
+constexpr std::string_view BuyPacket = "c10432";
+constexpr std::string_view SalePacket = "c10433";
 
 struct Spot
 {
@@ -369,11 +386,11 @@ Spot InventoryCell(int column, int row)
 constexpr int ItemColumn = 2;
 constexpr int ItemRow = 1;
 
-Stretch Of(std::string name, std::vector<ScenePress> presses, Expect expect)
+Stretch Of(std::string name, std::vector<ScenePress> presses, Expect expect, std::string_view packet = {})
 {
     presses.push_back(Away());
     presses.insert(presses.begin(), Away());
-    return {.name = std::move(name), .presses = std::move(presses), .expect = expect};
+    return {.name = std::move(name), .presses = std::move(presses), .expect = expect, .packet = packet};
 }
 
 // Over an item and an empty cell, and one unit inside and outside each edge of the grid, on its corner items.
@@ -396,37 +413,46 @@ void AddTheHovers(std::vector<Stretch>& stretches, const GridPlace& grid)
 }
 
 // A press on `from` and another on `to`.
-Stretch Carry(const GridPlace& grid, std::string_view name, Spot from, Spot to, Expect expect)
+Stretch Carry(const GridPlace& grid, std::string_view name, Spot from, Spot to, Expect expect,
+              std::string_view packet = {})
 {
     return Of(std::format("{} {}", grid.name, name), {On(Gesture::Left, from, "take"), On(Gesture::Left, to, "leave")},
-              expect);
+              expect, packet);
 }
 
 // Picking up in the grid and leaving in it, in the inventory, on the window and on the ground; and from the inventory.
 // The own shop puts an item back without a packet and asks a price for one of the inventory's; the trade drops nothing.
+// The two corners of a cell pin the drop's grid to the unit.
 void AddTheCarries(std::vector<Stretch>& stretches, const GridPlace& grid)
 {
     const Spot item = CellOf(grid, ItemColumn, ItemRow);
     const bool own = grid.grid == ShopGrid::OwnShop;
+    const Spot first{grid.left + 3 * CellUnits, grid.top + ItemRow * CellUnits};
+    const Spot last{first.x + CellUnits - 1, first.y + CellUnits - 1};
     stretches.push_back(Of(std::format("{} levantar", grid.name), {On(Gesture::Left, item, "take")}, Expect::Carries));
-    stretches.push_back(Carry(grid, "dejar-donde-estaba", item, item, own ? Expect::PutBack : Expect::Sends));
-    stretches.push_back(Carry(grid, "dejar-a-la-derecha", item, CellOf(grid, 3, ItemRow), Expect::Sends));
-    stretches.push_back(Carry(grid, "dejar-en-el-inventario", item, InventoryCell(5, 5), Expect::Sends));
+    stretches.push_back(
+        Carry(grid, "dejar-donde-estaba", item, item, own ? Expect::PutBack : Expect::Sends, MovePacket));
+    stretches.push_back(Carry(grid, "dejar-a-la-derecha", item, CellOf(grid, 3, ItemRow), Expect::Sends, MovePacket));
+    stretches.push_back(Carry(grid, "dejar-arriba-a-la-izquierda-de-la-celda", item, first, Expect::Sends, MovePacket));
+    stretches.push_back(Carry(grid, "dejar-abajo-a-la-derecha-de-la-celda", item, last, Expect::Sends, MovePacket));
+    stretches.push_back(Carry(grid, "dejar-en-el-inventario", item, InventoryCell(5, 5), Expect::Sends, MovePacket));
     stretches.push_back(Carry(grid, "dejar-desde-el-inventario", InventoryCell(2, 2), CellOf(grid, 4, 2),
-                              own ? Expect::Dialog : Expect::Sends));
+                              own ? Expect::Dialog : Expect::Sends, MovePacket));
     stretches.push_back(Carry(grid, "dejar-en-la-ventana", item, {grid.left + 60, grid.top - 20}, Expect::Silent));
     const bool drops = !own && grid.grid != ShopGrid::TradeOwn && grid.grid != ShopGrid::TrainerBox;
-    stretches.push_back(Carry(grid, "dejar-en-el-suelo", item, {100, 100}, drops ? Expect::Drops : Expect::Silent));
+    stretches.push_back(
+        Carry(grid, "dejar-en-el-suelo", item, {100, 100}, drops ? Expect::Drops : Expect::Silent, DropPacket));
 }
 
 // The right click on the grid's item and on the inventory's. The vault moves an item to the other side, but uses a
 // potion, so its stretches put swords; the chaos box and the craft list use the inventory's slot of the grid's cell.
-void AddTheRightClicks(std::vector<Stretch>& stretches, const GridPlace& grid, Expect onTheGrid, Expect onTheInventory)
+void AddTheRightClicks(std::vector<Stretch>& stretches, const GridPlace& grid, Expect onTheGrid, Expect onTheInventory,
+                       std::string_view packet = {})
 {
     for (Stretch stretch : {Of(std::format("{} clic-derecho", grid.name),
-                               {On(Gesture::Right, CellOf(grid, ItemColumn, ItemRow), "right")}, onTheGrid),
+                               {On(Gesture::Right, CellOf(grid, ItemColumn, ItemRow), "right")}, onTheGrid, packet),
                             Of(std::format("{} clic-derecho-en-el-inventario", grid.name),
-                               {On(Gesture::Right, InventoryCell(2, 2), "right")}, onTheInventory)})
+                               {On(Gesture::Right, InventoryCell(2, 2), "right")}, onTheInventory, packet)})
     {
         stretch.swords = grid.grid == ShopGrid::Vault;
         stretches.push_back(std::move(stretch));
@@ -434,32 +460,39 @@ void AddTheRightClicks(std::vector<Stretch>& stretches, const GridPlace& grid, E
 }
 
 // Buying, the lock after it, buying while repairing, and selling: inside and outside the sale's box, which goes from
-// (15, 50) to (195, 370) from the window's corner, wider and taller than the grid.
+// (15, 50) to (195, 370) from the window's corner, wider and taller than the grid. Its right edge is pressed at y 100,
+// above the inventory's grid, which would take the item first.
 void AddTheShopping(std::vector<Stretch>& stretches, const GridPlace& grid)
 {
     const Spot item = CellOf(grid, ItemColumn, ItemRow);
     const Spot mine = InventoryCell(2, 2);
-    stretches.push_back(Of("tienda comprar", {On(Gesture::Left, item, "buy")}, Expect::SendsOnce));
+    stretches.push_back(Of("tienda comprar", {On(Gesture::Left, item, "buy")}, Expect::SendsOnce, BuyPacket));
     stretches.push_back(Of("tienda comprar-otra-vez",
-                           {On(Gesture::Left, item, "buy"), On(Gesture::Left, item, "buy-again")}, Expect::SendsOnce));
+                           {On(Gesture::Left, item, "buy"), On(Gesture::Left, item, "buy-again")}, Expect::SendsOnce,
+                           BuyPacket));
     Stretch repairing = Of("tienda comprar-reparando", {On(Gesture::Left, item, "buy")}, Expect::Silent);
     repairing.repairing = true;
     stretches.push_back(std::move(repairing));
-    stretches.push_back(Carry(grid, "vender-en-la-grilla", mine, CellOf(grid, 4, 2), Expect::Sends));
-    stretches.push_back(Carry(grid, "vender-a-la-derecha-175", mine, {WindowCornerX + 175, 300}, Expect::Sends));
-    stretches.push_back(Carry(grid, "vender-a-la-derecha-194", mine, {WindowCornerX + 194, 300}, Expect::Sends));
-    stretches.push_back(Carry(grid, "vender-abajo-350", mine, {300, 350}, Expect::Sends));
-    stretches.push_back(Carry(grid, "vender-abajo-369", mine, {300, 369}, Expect::Sends));
-    stretches.push_back(Carry(grid, "vender-fuera-izquierda", mine, {WindowCornerX + 14, 300}, Expect::Silent));
-    stretches.push_back(Carry(grid, "vender-fuera-arriba", mine, {300, 49}, Expect::Silent));
-    stretches.push_back(Carry(grid, "vender-fuera-abajo", mine, {300, 370}, Expect::Silent));
+    const auto sell = [&stretches, &grid, mine](std::string_view name, Spot to, Expect expect)
+    { stretches.push_back(Carry(grid, name, mine, to, expect, SalePacket)); };
+    sell("vender-en-la-grilla", CellOf(grid, 4, 2), Expect::Sends);
+    sell("vender-a-la-izquierda-15", {WindowCornerX + 15, 300}, Expect::Sends);
+    sell("vender-arriba-50", {300, 50}, Expect::Sends);
+    sell("vender-a-la-derecha-175", {WindowCornerX + 175, 300}, Expect::Sends);
+    sell("vender-a-la-derecha-194", {WindowCornerX + 194, 100}, Expect::Sends);
+    sell("vender-abajo-350", {300, 350}, Expect::Sends);
+    sell("vender-abajo-369", {300, 369}, Expect::Sends);
+    sell("vender-fuera-izquierda", {WindowCornerX + 14, 300}, Expect::Silent);
+    sell("vender-fuera-arriba", {300, 49}, Expect::Silent);
+    sell("vender-fuera-derecha", {WindowCornerX + 195, 100}, Expect::Silent);
+    sell("vender-fuera-abajo", {300, 370}, Expect::Silent);
 }
 
 // The other's grid of the trade and another's shop only take the help, the buy and the inventory's own items.
 void AddTheOthersGrid(std::vector<Stretch>& stretches, const GridPlace& grid, Expect buys)
 {
     const Spot item = CellOf(grid, ItemColumn, ItemRow);
-    stretches.push_back(Of(std::format("{} comprar", grid.name), {On(Gesture::Left, item, "take")}, buys));
+    stretches.push_back(Of(std::format("{} comprar", grid.name), {On(Gesture::Left, item, "take")}, buys, BuyPacket));
     stretches.push_back(
         Carry(grid, "dejar-desde-el-inventario", InventoryCell(2, 2), CellOf(grid, 4, 2), Expect::Silent));
 }
@@ -474,7 +507,7 @@ void AddTheMixAsked(std::vector<Stretch>& stretches, const GridPlace& grid)
                             Of(std::format("{} levantar-con-mezcla", grid.name), {On(Gesture::Left, item, "take")},
                                box ? Expect::NotCarried : Expect::Carries),
                             Carry(grid, "dejar-con-mezcla", InventoryCell(2, 2), CellOf(grid, 4, 2),
-                                  box ? Expect::Silent : Expect::Sends)})
+                                  box ? Expect::Silent : Expect::Sends, MovePacket)})
     {
         stretch.mixState = 1;
         stretches.push_back(std::move(stretch));
@@ -489,7 +522,7 @@ std::vector<Stretch> GridScript(const GridPlace& grid)
     {
     case ShopGrid::Shop:
         AddTheShopping(stretches, grid);
-        AddTheRightClicks(stretches, grid, Expect::Silent, Expect::Sends);
+        AddTheRightClicks(stretches, grid, Expect::Silent, Expect::Sends, UsePacket);
         break;
     case ShopGrid::TradeOther:
         AddTheOthersGrid(stretches, grid, Expect::NotCarried);
@@ -501,7 +534,7 @@ std::vector<Stretch> GridScript(const GridPlace& grid)
         break;
     case ShopGrid::Vault:
         AddTheCarries(stretches, grid);
-        AddTheRightClicks(stretches, grid, Expect::Sends, Expect::Sends);
+        AddTheRightClicks(stretches, grid, Expect::Sends, Expect::Sends, MovePacket);
         break;
     case ShopGrid::TrainerBox:
         AddTheCarries(stretches, grid);
@@ -510,7 +543,12 @@ std::vector<Stretch> GridScript(const GridPlace& grid)
     case ShopGrid::ChaosBox:
     case ShopGrid::CastleCraft:
         AddTheCarries(stretches, grid);
-        AddTheRightClicks(stretches, grid, Expect::Sends, Expect::Sends);
+        AddTheRightClicks(stretches, grid, Expect::Sends, Expect::Sends, UsePacket);
+        break;
+    case ShopGrid::OwnShop:
+        // The right click on the grid's item opens the price's dialog, without a packet.
+        AddTheCarries(stretches, grid);
+        AddTheRightClicks(stretches, grid, Expect::Dialog, Expect::Silent);
         break;
     default:
         AddTheCarries(stretches, grid);
@@ -521,6 +559,57 @@ std::vector<Stretch> GridScript(const GridPlace& grid)
         AddTheMixAsked(stretches, grid);
     return stretches;
 }
+
+// A press around the step in which a packet's window reads the corner of the last draw (Q-C650).
+enum class Moment : std::uint8_t
+{
+    FirstStep,
+    Drawn,
+    AfterAnotherWindow,
+};
+
+enum class Press : std::uint8_t
+{
+    Stays,
+    Walks,
+    OpensTheZenDialog,
+};
+
+struct PressStep
+{
+    std::string_view name;
+    Moment when;
+    Spot spot;
+    bool onUi;
+    Press press;
+    std::int32_t placement = 0;
+};
+
+// A walk is a C1 xx D3; with it the client closes the shop (C1 03 31), the vault (C1 03 82) and the trade (C1 03 3D).
+constexpr std::string_view CloseShopPacket = "c10331";
+constexpr std::string_view CloseVaultPacket = "c10382";
+constexpr std::string_view CloseTradePacket = "c1033d";
+
+// (10, 110) is inside the window with its corner at (0, 0) and (300, 150) with it at (260, 0); neither is under the
+// chat log. (10, 10) is under the log while it is out of its window (placement 0), which keeps the step from the
+// windows: a matter of the log's precedence, not of the corner.
+constexpr Spot Left{10, 110};
+constexpr Spot Right{300, 150};
+constexpr Spot UnderTheLog{10, 10};
+constexpr std::array<PressStep, 8> Steps{{
+    {"bajo-el-registro", Moment::FirstStep, UnderTheLog, false, Press::Walks},
+    {"esquina-en-cero-dentro", Moment::FirstStep, Left, true, Press::Stays},
+    {"esquina-en-cero-fuera", Moment::FirstStep, Right, false, Press::Walks},
+    {"tras-dibujar-dentro", Moment::Drawn, Right, true, Press::Stays},
+    {"tras-dibujar-fuera", Moment::Drawn, Left, false, Press::Walks},
+    {"tras-otra-ventana-dentro", Moment::AfterAnotherWindow, Right, true, Press::Stays},
+    {"tras-otra-ventana-fuera", Moment::AfterAnotherWindow, Left, false, Press::Walks},
+    {"registro-en-su-ventana", Moment::FirstStep, UnderTheLog, true, Press::Stays, 1},
+}};
+constexpr std::array<PressStep, 2> ButtonSteps{{
+    {"en-el-boton", Moment::FirstStep, {36, 400}, true, Press::OpensTheZenDialog},
+    {"tras-otra-ventana-en-el-boton", Moment::AfterAnotherWindow, {36, 400}, false, Press::Walks},
+}};
 
 struct Script
 {
@@ -556,6 +645,7 @@ protected:
         ui.field5767954 = 0;
         ui.field78abb39 = 0;
         ui.automaticMove = false;
+        ui.chatModes.placement = 0;
         m_world->Mouse().pendingClick = false;
         m_world->Mouse().releasedClick = false;
         m_world->Mouse().leftHeld = false;
@@ -565,48 +655,6 @@ protected:
         m_world->Inventory().ClearForInventoryReply();
         Client::Tests::EmptyTheShopGrids(*m_world);
         static_cast<void>(Sent());
-    }
-
-    // The grid's window open as the server opens it (the own shop has no packet; the castle list's mode and the
-    // trainer's box are what a press writes).
-    void Open(ShopGrid grid)
-    {
-        switch (grid)
-        {
-        case ShopGrid::Shop:
-            OpenByPacket(ShopPiece::Shop);
-            break;
-        case ShopGrid::Vault:
-            OpenByPacket(ShopPiece::Vault);
-            break;
-        case ShopGrid::TradeOwn:
-        case ShopGrid::TradeOther:
-            OpenByPacket(ShopPiece::Trade);
-            break;
-        case ShopGrid::ChaosBox:
-            OpenByPacket(ShopPiece::ChaosBox);
-            break;
-        case ShopGrid::TrainerBox:
-            // The trainer's box and the craft list open with the inventory, whose step walks their grids.
-            OpenByPacket(ShopPiece::Trainer);
-            Client::Tests::OpenTheGridsWindow(*m_world, grid);
-            m_world->Panels().inventory = 1;
-            break;
-        case ShopGrid::CastleCraft:
-            Receive(Client::Tests::Bytes({0xc1, 0x08, 0x30, 12, 0, 0, 0, 0}));
-            Client::Tests::OpenTheGridsWindow(*m_world, grid);
-            m_world->Panels().inventory = 1;
-            // The corner the list's button leaves (0x104, 0).
-            m_world->GameUi().npcWindowX = WindowCornerX;
-            break;
-        case ShopGrid::OwnShop:
-            Client::Tests::OpenTheGridsWindow(*m_world, grid);
-            m_world->Panels().inventory = 1;
-            break;
-        case ShopGrid::OtherShop:
-            OpenByPacket(ShopPiece::PersonalShop);
-            break;
-        }
     }
 
     // A potion in each corner of the grid and one at (2, 1), and one in the inventory at (2, 2).
@@ -629,7 +677,7 @@ protected:
     std::vector<std::string> PlayedStretch(const GridPlace& grid, const Stretch& stretch)
     {
         Reset();
-        Open(grid.grid);
+        OpenTheGrid(grid.grid);
         m_world->Dialogs().current = 0;
         Run("opened");
         Fill(grid);
@@ -653,6 +701,30 @@ protected:
         return lines;
     }
 
+    // Whether the frame's line says the GameServer got a packet that starts with `packet`.
+    static bool SentIn(const std::string& line, std::string_view packet)
+    {
+        const std::size_t from = line.find("| sent ");
+        if (packet.empty() || from == std::string::npos)
+            return false;
+        const std::string sent = line.substr(from + 6, line.find(" |", from + 6) - from - 6);
+        return sent.find(std::format(" {}", packet)) != std::string::npos;
+    }
+
+    static bool WalkedIn(const std::string& line)
+    {
+        const std::size_t from = line.find("| sent ");
+        if (from == std::string::npos)
+            return false;
+        std::istringstream sent(line.substr(from + 6, line.find(" |", from + 6) - from - 6));
+        for (std::string packet; sent >> packet;)
+        {
+            if (packet.starts_with("c1") && packet.substr(4, 2) == "d3")
+                return true;
+        }
+        return false;
+    }
+
     static void ExpectIt(const Stretch& stretch, const std::string& before, const std::vector<std::string>& lines)
     {
         const auto frames = [&lines](std::string_view text)
@@ -660,6 +732,8 @@ protected:
             return std::ranges::count_if(lines, [text](const std::string& line)
                                          { return line.find(text) != std::string::npos; });
         };
+        const auto sending =
+            std::ranges::count_if(lines, [&stretch](const std::string& line) { return SentIn(line, stretch.packet); });
         const auto total = static_cast<std::ptrdiff_t>(lines.size()) - 1;
         const std::string cells = before.substr(before.find(" inv="));
         bool met = false;
@@ -678,10 +752,10 @@ protected:
             met = frames(" cursor=1:") == 0;
             break;
         case Expect::Sends:
-            met = frames("| sent c") > 0;
+            met = sending > 0;
             break;
         case Expect::SendsOnce:
-            met = frames("| sent c") == 1;
+            met = sending == 1 && frames("| sent c") == 1;
             break;
         case Expect::Silent:
             met = frames("| sent c") == 0;
@@ -690,7 +764,7 @@ protected:
             met = frames(" dialog=0 ") < total;
             break;
         case Expect::Drops:
-            met = frames("| sent c10623") == 1;
+            met = sending == 1;
             break;
         case Expect::PutBack:
             met = frames("| sent c") == 0 && lines.back().ends_with(cells) &&
@@ -700,30 +774,89 @@ protected:
         EXPECT_TRUE(met) << stretch.name << ": " << lines.back();
     }
 
-    // The step right after the packet opens the window, with the mouse in the top left corner or on the vault's button
-    // as the corner (0, 0) puts it. Only the button belongs to the UI in that step.
-    std::vector<std::string> FirstStep(const GridPlace& grid, std::string_view name, bool afterTheVault, Spot spot,
-                                       bool onUi)
+    [[nodiscard]] bool StillOpen(ShopGrid grid) const
+    {
+        const Client::Ui::PanelState& panels = m_world->Panels();
+        switch (grid)
+        {
+        case ShopGrid::Shop:
+            return panels.npcShop != 0;
+        case ShopGrid::Vault:
+            return panels.warehouse != 0;
+        case ShopGrid::TradeOwn:
+            return panels.trade != 0;
+        default:
+            return panels.personalShop != 0;
+        }
+    }
+
+    // The corner `grid`'s window keeps: its own for the trade and the other's shop, the NPC windows' for the others.
+    [[nodiscard]] int CornerOf(ShopGrid grid) const
+    {
+        if (grid == ShopGrid::TradeOwn)
+            return m_world->Hud().tradeX;
+        if (grid == ShopGrid::OtherShop)
+            return m_world->PersonalShop().windowX;
+        return m_world->GameUi().npcWindowX;
+    }
+
+    // A window that writes the same corner as `grid`'s, opened, drawn and closed.
+    void DrawAnEarlierWindow(ShopGrid grid)
+    {
+        ShopGrid earlier = grid;
+        if (grid == ShopGrid::Shop)
+            earlier = ShopGrid::Vault;
+        else if (grid == ShopGrid::Vault)
+            earlier = ShopGrid::Shop;
+        OpenTheGrid(earlier);
+        Run("earlier");
+        m_world->Panels() = Client::Ui::PanelState{};
+        m_world->Dialogs() = Client::Ui::DialogState{};
+        m_world->Trade() = Client::Kernel::TradeState{};
+        Run("closed");
+    }
+
+    // The window opened by its packet and the left button down and up on `step.spot`: in the step right after the
+    // packet, before any draw of the window, unless `step.when` draws it first.
+    std::vector<std::string> FirstStep(const GridPlace& grid, const PressStep& step)
     {
         Reset();
-        if (afterTheVault)
-        {
-            OpenByPacket(ShopPiece::Vault);
-            Run("vault");
-            m_world->Panels() = Client::Ui::PanelState{};
-            Run("closed");
-        }
-        // The packet opens the window at once: the frame that follows is its first step, before any draw of it, and the
-        // step reads the corner the last draw left. The button stays up: a button that goes down in that frame walks
-        // the hero before the windows are walked, and the walk closes the window.
-        Open(grid.grid);
-        MoveTo(static_cast<float>(spot.x) + 0.5f, static_cast<float>(spot.y) + 0.5f, Canvas::Right);
-        std::vector<std::string> lines{std::format("stretch {} primer-paso-{}", grid.name, name)};
-        lines.push_back(FrameLine("primer-paso", Probe()));
+        m_world->GameUi().chatModes.placement = step.placement;
+        Run("placed");
+        if (step.when == Moment::AfterAnotherWindow)
+            DrawAnEarlierWindow(grid.grid);
+        static_cast<void>(Sent());
+        OpenTheGrid(grid.grid);
+        if (step.when == Moment::Drawn)
+            Run("opened");
+        const std::string name = std::format("{} primer-paso-{}", grid.name, step.name);
+        EXPECT_EQ(CornerOf(grid.grid), step.when == Moment::FirstStep ? 0 : WindowCornerX) << name;
+        MoveTo(static_cast<float>(step.spot.x) + 0.5f, static_cast<float>(step.spot.y) + 0.5f, Canvas::Right);
+        std::vector<std::string> lines{std::format("stretch {}", name)};
+        Button(Client::Input::MouseButton::Left, true);
+        lines.push_back(FrameLine("primer-paso down", Probe()));
+        Button(Client::Input::MouseButton::Left, false);
+        lines.push_back(FrameLine("primer-paso up", Probe()));
         for (std::string& line : Play(Away(), Probe()))
             lines.push_back(std::move(line));
-        EXPECT_NE(lines[1].find(onUi ? " onUi=1 " : " onUi=0 "), std::string::npos) << lines[0] << ": " << lines[1];
+        ExpectTheStep(grid.grid, step, lines);
         return lines;
+    }
+
+    void ExpectTheStep(ShopGrid grid, const PressStep& step, const std::vector<std::string>& lines) const
+    {
+        const auto sent = [&lines](std::string_view packet)
+        { return std::ranges::any_of(lines, [packet](const std::string& line) { return SentIn(line, packet); }); };
+        const std::string_view name = lines.front();
+        EXPECT_NE(lines[1].find(step.onUi ? " onUi=1 " : " onUi=0 "), std::string::npos) << name << ": " << lines[1];
+        const bool walks = step.press == Press::Walks;
+        EXPECT_EQ(std::ranges::any_of(lines, &ShopGridPressTest::WalkedIn), walks) << name;
+        EXPECT_EQ(sent(CloseShopPacket), walks && grid == ShopGrid::Shop) << name;
+        EXPECT_EQ(sent(CloseVaultPacket), walks && grid == ShopGrid::Vault) << name;
+        EXPECT_EQ(sent(CloseTradePacket), walks && grid == ShopGrid::TradeOwn) << name;
+        // Walking closes the others, but not the other's shop.
+        EXPECT_EQ(StillOpen(grid), !walks || grid == ShopGrid::OtherShop) << name;
+        EXPECT_EQ(m_world->Dialogs().current, step.press == Press::OpensTheZenDialog ? 0x73 : 0) << name;
     }
 
     // The windows that open by packet, after the draw: their first step reads the corner of the last draw.
@@ -732,15 +865,18 @@ protected:
         if (grid.grid != ShopGrid::Shop && grid.grid != ShopGrid::Vault && grid.grid != ShopGrid::TradeOwn &&
             grid.grid != ShopGrid::OtherShop)
             return;
-        const auto add = [&played](std::vector<std::string> lines)
+        std::vector<PressStep> steps(Steps.begin(), Steps.end());
+        // The vault's deposit button and the trade's zen button, both at (26, 390) from the corner.
+        if (grid.grid == ShopGrid::Vault || grid.grid == ShopGrid::TradeOwn)
+            steps.insert(steps.end(), ButtonSteps.begin(), ButtonSteps.end());
+        for (const PressStep& step : steps)
         {
-            for (std::string& line : lines)
+            for (std::string& line : FirstStep(grid, step))
                 played.push_back(std::move(line));
-        };
-        add(FirstStep(grid, "sin-dibujo", false, {10, 10}, false));
-        add(FirstStep(grid, "tras-otra-ventana", true, {10, 10}, false));
-        if (grid.grid == ShopGrid::Vault)
-            add(FirstStep(grid, "en-el-boton", false, {36, 400}, true));
+            // The walk ends before the next one.
+            for (int frame = 0; step.press == Press::Walks && frame < 200; ++frame)
+                Run("walk");
+        }
     }
 };
 
@@ -750,12 +886,13 @@ TEST_P(ShopGridPressTest, ThePressesDoWhatTheyDid)
     for (const ShopGrid grid : GetParam().grids)
     {
         const GridPlace& place = Client::Tests::PlaceOfGrid(grid);
-        AddTheFirstSteps(place, played);
         for (const Stretch& stretch : GridScript(place))
         {
             for (std::string& line : PlayedStretch(place, stretch))
                 played.push_back(std::move(line));
         }
+        // Last: their walks move the hero.
+        AddTheFirstSteps(place, played);
     }
     const std::filesystem::path path = DataOf(std::format("presses-{}.txt", GetParam().file));
     for (const std::string& differ : Client::Tests::CompareOrRecord(path, played, PressesHeader))
