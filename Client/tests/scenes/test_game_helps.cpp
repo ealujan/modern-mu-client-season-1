@@ -109,7 +109,7 @@ TEST_F(GameHelpsTest, TheFirstHelpFillsTheTooltipLines)
     ASSERT_EQ(lines.next, 23);
     EXPECT_EQ(lines.text[0], "\n");
     EXPECT_EQ(lines.text[1], "Ayuda");
-    EXPECT_EQ(lines.colors[1], Client::Tooltips::TooltipBlue);
+    EXPECT_EQ(lines.colors[1], Client::Tooltips::TooltipOption);
     EXPECT_EQ(lines.bold[1], 1);
     EXPECT_EQ(lines.text[2], "\n");
     EXPECT_EQ(lines.text[3], "linea 121");
@@ -241,7 +241,7 @@ TEST_F(GameHelpsTest, ASpaceOnlyMovesDownAndAWidthSetsTheBox)
     Client::Tooltips::TooltipLines& lines = Hud().tooltip;
     lines.text[0] = " ";
     lines.text[1] = "dos";
-    lines.colors[1] = Client::Tooltips::TooltipGreen;
+    lines.colors[1] = Client::Tooltips::TooltipExcellent;
     lines.bold[1] = 1;
     lines.text[2].clear();
     lines.text[3] = "nunca";

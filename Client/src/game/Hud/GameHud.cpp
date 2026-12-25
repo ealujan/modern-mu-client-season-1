@@ -448,7 +448,7 @@ Core::Expected<std::int32_t, std::string> WriteTheStatusHelp(Frame& frame, std::
         }
         lines.text[0] = "\n";
         lines.text[1] = Crt::Sprintf("%s", std::string_view(name));
-        lines.colors[1] = Tooltips::TooltipBlue;
+        lines.colors[1] = Tooltips::TooltipOption;
         lines.bold[1] = 1;
         lines.text[2] = "\n";
         const auto write = [&](std::size_t line, std::size_t index) -> Core::Expected<void, std::string>

@@ -182,12 +182,12 @@ TEST(TooltipBoxTest, EachColourIsItsKind)
     using enum Ui::TooltipKind;
     TooltipScene scene(Screen640);
     std::vector<Client::Tests::BoxLine> lines;
-    for (std::int32_t color = 0; color <= Tooltips::TooltipGray; ++color)
+    for (std::int32_t color = 0; color <= Tooltips::TooltipOff; ++color)
         lines.push_back({"a line", color});
     lines.push_back({"gold", Tooltips::TooltipGold});
     // A gap lends nothing: the unknown colour keeps the kind of the drawn line above.
-    lines.push_back({"\n", Tooltips::TooltipRed});
-    lines.push_back({"unknown", Tooltips::TooltipGray + 1});
+    lines.push_back({"\n", Tooltips::TooltipMissing});
+    lines.push_back({"unknown", Tooltips::TooltipOff + 1});
     Client::Tests::PutLines(scene, lines);
     const Ui::TooltipView view = ViewOf(scene, BoxOf(scene));
     std::vector<Ui::TooltipKind> kinds;

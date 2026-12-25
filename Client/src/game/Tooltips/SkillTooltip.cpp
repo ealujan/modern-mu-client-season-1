@@ -254,7 +254,7 @@ Core::Expected<bool, std::string> DrawTheCommandTooltip(Ui::GameHudContext& cont
     std::int32_t count = 0;
     TooltipWriter lines(context.hud.tooltip, context.texts, count);
     lines.At("0x421c6d");
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Bold(1);
     lines.PrintText(CommandNameText + command);
     lines.Next();
@@ -305,7 +305,7 @@ Core::Expected<void, std::string> WriteTheName(SkillFrame& frame)
     lines.Print(NewLineFormat);
     lines.Next();
     lines.Print(TextFormat, name);
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Bold(1);
     lines.Next();
     lines.Print(NewLineFormat);
@@ -361,7 +361,7 @@ Core::Expected<void, std::string> WriteTheDamage(SkillFrame& frame)
     if (frame.skill == PetSkill)
     {
         lines.At("0x5b953a");
-        lines.Line(TooltipWhiteOnBlue, PetText);
+        lines.Line(TooltipWarning, PetText);
         return Checked(lines);
     }
     if (std::ranges::find(NoDamageSkills, frame.skill) != NoDamageSkills.end())
@@ -453,12 +453,12 @@ Core::Expected<void, std::string> WriteTheKnightLines(SkillFrame& frame)
     if (frame.skill == NotMountedSkill)
     {
         lines.At("0x5b99b0");
-        lines.Line(TooltipWhiteOnBlue, NotMountedText);
+        lines.Line(TooltipWarning, NotMountedText);
     }
     if (frame.hero.byte390 == ComboQuestDone && frame.own.level >= ComboLevel && IsComboSkill(frame.skill))
     {
         lines.At("0x5b9a12");
-        lines.Line(TooltipWhiteOnBlue, ComboText);
+        lines.Line(TooltipWarning, ComboText);
     }
     return Checked(lines);
 }
@@ -476,7 +476,7 @@ Core::Expected<void, std::string> WriteTheAttribute(SkillFrame& frame)
         return {};
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b9a73");
-    lines.Line(TooltipBlue, FirstAttributeText + attribute.Value());
+    lines.Line(TooltipOption, FirstAttributeText + attribute.Value());
     return Checked(lines);
 }
 
@@ -504,9 +504,9 @@ Core::Expected<void, std::string> WriteTheGiver(SkillFrame& frame, std::uint8_t 
                                             giver));
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b9ee6");
-    lines.Line(TooltipWhiteOnBlue, GiverText, std::string_view(name));
+    lines.Line(TooltipWarning, GiverText, std::string_view(name));
     lines.At("0x5b9f26");
-    lines.Line(TooltipWhiteOnBlue, GiverDelayText, static_cast<std::int32_t>(EntryByte(record, DamageByte)));
+    lines.Line(TooltipWarning, GiverDelayText, static_cast<std::int32_t>(EntryByte(record, DamageByte)));
     return Checked(lines);
 }
 
@@ -531,9 +531,9 @@ Core::Expected<void, std::string> WriteTheOrigin(SkillFrame& frame)
     {
         TooltipWriter& lines = frame.lines;
         lines.At("0x5ba164");
-        lines.Line(TooltipWhiteOnBlue, GuildWarText);
+        lines.Line(TooltipWarning, GuildWarText);
         lines.At("0x5ba1a5");
-        lines.Line(TooltipWhiteOnBlue, KillCountText, static_cast<std::int32_t>(EntryByte(record, KillCountByte)));
+        lines.Line(TooltipWarning, KillCountText, static_cast<std::int32_t>(EntryByte(record, KillCountByte)));
     }
     return Checked(frame.lines);
 }
@@ -546,14 +546,14 @@ Core::Expected<void, std::string> WriteTheTail(SkillFrame& frame)
     if (frame.heroClass == CharacterClass::DarkLord && frame.skill == PartySkill && frame.context.hud.partyCount <= 0)
     {
         lines.At("0x5ba403");
-        lines.Line(TooltipWhiteOnBlue, PartyText);
+        lines.Line(TooltipWarning, PartyText);
     }
     if (frame.skill == StatDamageSkill)
     {
         lines.At("0x5ba444");
-        lines.Line(TooltipWhiteOnBlue, FirstStatNoteText);
+        lines.Line(TooltipWarning, FirstStatNoteText);
         lines.At("0x5ba475");
-        lines.Line(TooltipWhiteOnBlue, SecondStatNoteText);
+        lines.Line(TooltipWarning, SecondStatNoteText);
     }
     lines.At("0x5ba4ba");
     lines.Print(NewLineFormat);

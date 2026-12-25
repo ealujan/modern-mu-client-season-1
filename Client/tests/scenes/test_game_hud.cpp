@@ -1821,7 +1821,7 @@ TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
 {
     Hero().flags78 = 0x10000;
     Client::Tooltips::TooltipLines& lines = world.Hud().tooltip;
-    lines.colors[3] = Client::Tooltips::TooltipWhiteOnRed;
+    lines.colors[3] = Client::Tooltips::TooltipNote;
     const CrtRandom before = random;
     mouse = {320, 300};
     ASSERT_TRUE(Hud().HasValue());
@@ -1848,7 +1848,7 @@ TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
     EXPECT_EQ(lines.text[0], "\n");
     ASSERT_FALSE(name.empty());
     EXPECT_EQ(lines.text[1], name);
-    EXPECT_EQ(lines.colors[1], Client::Tooltips::TooltipBlue);
+    EXPECT_EQ(lines.colors[1], Client::Tooltips::TooltipOption);
     EXPECT_EQ(lines.bold[1], 1);
     EXPECT_EQ(lines.text[2], "\n");
     const std::array<std::size_t, 3> texts{1638, 1639, 1472};
@@ -1858,7 +1858,7 @@ TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
         ASSERT_TRUE(help.has_value());
         EXPECT_EQ(lines.text[3 + i], Client::Crt::Sprintf(*help)) << i;
     }
-    EXPECT_EQ(lines.colors[3], Client::Tooltips::TooltipWhiteOnRed);
+    EXPECT_EQ(lines.colors[3], Client::Tooltips::TooltipNote);
     EXPECT_EQ(lines.colors[5], Client::Tooltips::TooltipWhite);
     EXPECT_EQ(lines.text[6], "\n");
     // The box: the name and the three texts.
@@ -1880,7 +1880,7 @@ TEST_F(GameHudTest, AStatusIconWithoutTextKeepsTheThirdLine)
     Hero().flags78 = 0x400;
     Client::Tooltips::TooltipLines& lines = world.Hud().tooltip;
     lines.text[3] = "previo";
-    lines.colors[3] = Client::Tooltips::TooltipRed;
+    lines.colors[3] = Client::Tooltips::TooltipMissing;
     mouse = {190, 10};
     const auto drawn = Hud();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
