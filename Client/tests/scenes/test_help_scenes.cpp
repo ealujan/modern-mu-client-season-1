@@ -512,6 +512,75 @@ TEST(HelpDocumentTest, TwoLettersShowTheirHelps)
     }
 }
 
+// Both pieces prepared on one scene, `first` drawn and then `second`, as the frame's stages do: the item's tooltips on
+// the right canvas and the helps on the HUD's, as each recording has them.
+TooltipState BothInAFrame(const TooltipState& item, const TooltipState& help, bool itemFirst)
+{
+    const auto on = [](Client::Tests::TooltipScene& scene, const TooltipState& state, Canvas canvas)
+    {
+        const Ui::HudCanvasScope scope(scene.context, canvas);
+        state.draw(scene);
+    };
+    return TooltipState{.name = help.name,
+                        .sameAs = {},
+                        .prepare =
+                            [item, help](Client::Tests::TooltipScene& scene)
+                        {
+                            // The item's hover is the last thing written.
+                            help.prepare(scene);
+                            item.prepare(scene);
+                        },
+                        .draw =
+                            [item, help, itemFirst, on](Client::Tests::TooltipScene& scene)
+                        {
+                            if (itemFirst)
+                                on(scene, item, Canvas::Right);
+                            on(scene, help, Canvas::Hud);
+                            if (!itemFirst)
+                                on(scene, item, Canvas::Right);
+                        }};
+}
+
+// Review focus 2: the item's tooltip and a help show in one frame, each with its own recorded box. The stage "tooltips"
+// runs before F1's help and after the letters' portraits.
+TEST(HelpDocumentTest, AnItemAndTheHelpShareAFrame)
+{
+    const auto items = Client::Tests::ItemTooltipStates();
+    const auto found = std::ranges::find(items, std::string_view("arma-mas-9"), &TooltipState::name);
+    ASSERT_NE(found, items.end());
+    const TooltipState item = *found;
+    const std::vector<RecordedCase> helps = RecordedHelps();
+    const std::vector<RecordedCase> boxes = Client::Tests::ReadRecordedCases(DataOf("items-quads.txt"));
+    const auto recorded = [](const std::vector<RecordedCase>& cases, std::string_view name, PixelSize screen)
+    {
+        const auto one = std::ranges::find_if(cases, [&](const RecordedCase& each)
+                                              { return each.name == name && each.screen == screen; });
+        EXPECT_NE(one, cases.end()) << name;
+        return one != cases.end() ? one->vertices : std::vector<Client::Tests::DrawnVertex>{};
+    };
+    for (const PixelSize screen : Client::Tests::TooltipScreens)
+    {
+        Client::Tests::TooltipHost host(screen);
+        ASSERT_NE(host.windows, nullptr);
+        for (const std::string_view name : {"f1-primera", "retrato-al-medio"})
+        {
+            SCOPED_TRACE(std::format("{} at {}", name, screen.width));
+            const TooltipState help = HelpStateNamed(name);
+            const bool itemFirst = name == "f1-primera";
+            const TooltipState both = BothInAFrame(item, help, itemFirst);
+            const DocumentDrawn drawn = DrawnByTheDocument(host, {both, screen});
+            EXPECT_EQ(drawn.shows, 2u);
+            std::vector<Client::Tests::DrawnVertex> expected =
+                itemFirst ? recorded(boxes, item.name, screen) : recorded(helps, name, screen);
+            const std::vector<Client::Tests::DrawnVertex> then =
+                itemFirst ? recorded(helps, name, screen) : recorded(boxes, item.name, screen);
+            expected.insert(expected.end(), then.begin(), then.end());
+            Client::Tests::ExpectTheSameVertices(drawn.vertices, expected);
+        }
+        Client::Tests::ExpectNoWarning(host.documents.sink);
+    }
+}
+
 // ------------------------------------------------------------------------------------------------------------------
 // The presses
 
@@ -773,6 +842,43 @@ TEST_F(HelpScenesTest, TheSceneDrawsTheHelpsWithItsDocument)
     ASSERT_GE(letter, 0);
     ExpectHelpButtonToggles(letter, 1, "help-on");
     expectOnTheDocument(997);
+}
+
+// The same in a real frame: the item under the mouse with F1's help, and with a letter's.
+TEST_F(HelpScenesTest, AnItemAndTheHelpShareARealFrame)
+{
+    const auto shownOnce = [this](const std::string& text)
+    {
+        return std::ranges::count_if(m_guiPoints,
+                                     [&text](const auto& point) { return std::ranges::count(point.texts, text) == 1; });
+    };
+    Client::Kernel::ItemState sword;
+    sword.id = Client::Tests::ShortSword;
+    sword.durability = 20;
+    Client::Tests::PutInCell(m_world->Inventory().cells, 0, 0, sword);
+    m_world->Panels().inventory = 1;
+    MoveTo(475.0f, 210.0f, Canvas::Right);
+    Run("hovered");
+    m_world->Panels().overlayMode = Ui::FirstHelpMode;
+    m_guiPoints.clear();
+    Run("drawn");
+    const std::string name = Name(Tables::ItemCode{Client::Tests::ShortSword});
+    EXPECT_EQ(shownOnce(name), 1);
+    EXPECT_EQ(shownOnce(GameTexts({120}).front()), 1);
+
+    m_world->Panels().overlayMode = 0;
+    Server(LetterRowPacket(1, "Tordo", "Saludos"));
+    Server(LetterReadPacket(1, "Hola che"));
+    Stretch({{Gesture::Hover, Canvas::Hud, {320.0f, 100.0f}, {}, "letter"}});
+    const std::int32_t letter = NewestLetterWindow();
+    ASSERT_GE(letter, 0);
+    ExpectHelpButtonToggles(letter, 1, "help-on");
+    MoveTo(475.0f, 210.0f, Canvas::Right);
+    Run("hovered");
+    m_guiPoints.clear();
+    Run("drawn");
+    EXPECT_EQ(shownOnce(name), 1);
+    EXPECT_EQ(shownOnce(GameTexts({997}).front()), 1);
 }
 
 // The GUI's point of the frame whose document shows `text`.
