@@ -1,6 +1,7 @@
 # events Task 6: the batch at stage 18. "in <state>" and "out <state>" are the drawing's entry and exit in the
 # recording's harness. "in frame <state>" and "out frame <state>" are a real GuiScene frame's, read when the
-# castle windows' turn of the panels' table starts and when it returns.
+# castle windows' turn of the panels' table starts and when it returns, and "stage frame <state>" when stage 18
+# returns.
 layer 1024x768 in registro--1-estado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out registro--1-estado
@@ -401,13 +402,13 @@ layer 1920x1080 in registro-1-lista-40-fila
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out registro-1-lista-40-fila
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 in registro-5-lista-40-flecha
+layer 1024x768 in a-mano-registro-5-lista-40-flecha
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out registro-5-lista-40-flecha
+layer 1024x768 out a-mano-registro-5-lista-40-flecha
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in registro-5-lista-40-flecha
+layer 1920x1080 in a-mano-registro-5-lista-40-flecha
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out registro-5-lista-40-flecha
+layer 1920x1080 out a-mano-registro-5-lista-40-flecha
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in registro-5-lista-40-encima
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -729,6 +730,38 @@ layer 1920x1080 in senior-estatua-reparar-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out senior-estatua-reparar-apretado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in senior-estatua-vida-encima
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out senior-estatua-vida-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in senior-estatua-vida-encima
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out senior-estatua-vida-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in senior-estatua-vida-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out senior-estatua-vida-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in senior-estatua-vida-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out senior-estatua-vida-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in senior-estatua-defensa-encima
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out senior-estatua-defensa-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in senior-estatua-defensa-encima
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out senior-estatua-defensa-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in senior-estatua-defensa-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out senior-estatua-defensa-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in senior-estatua-defensa-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out senior-estatua-defensa-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in senior-estatua-recuperacion-encima
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out senior-estatua-recuperacion-encima
@@ -801,69 +834,69 @@ layer 1920x1080 in senior-impuestos-0
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out senior-impuestos-0
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-0-flecha-0
+layer 1024x768 in a-mano-senior-impuestos-0-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-0-flecha-0
+layer 1024x768 out a-mano-senior-impuestos-0-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-0-flecha-0
+layer 1920x1080 in a-mano-senior-impuestos-0-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-0-flecha-0
+layer 1920x1080 out a-mano-senior-impuestos-0-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-0-flecha-0-suelta
+layer 1024x768 in a-mano-senior-impuestos-0-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-0-flecha-0-suelta
+layer 1024x768 out a-mano-senior-impuestos-0-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-0-flecha-0-suelta
+layer 1920x1080 in a-mano-senior-impuestos-0-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-0-flecha-0-suelta
+layer 1920x1080 out a-mano-senior-impuestos-0-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-0-flecha-1
+layer 1024x768 in a-mano-senior-impuestos-0-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-0-flecha-1
+layer 1024x768 out a-mano-senior-impuestos-0-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-0-flecha-1
+layer 1920x1080 in a-mano-senior-impuestos-0-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-0-flecha-1
+layer 1920x1080 out a-mano-senior-impuestos-0-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-0-flecha-1-suelta
+layer 1024x768 in a-mano-senior-impuestos-0-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-0-flecha-1-suelta
+layer 1024x768 out a-mano-senior-impuestos-0-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-0-flecha-1-suelta
+layer 1920x1080 in a-mano-senior-impuestos-0-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-0-flecha-1-suelta
+layer 1920x1080 out a-mano-senior-impuestos-0-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-0-flecha-2
+layer 1024x768 in a-mano-senior-impuestos-0-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-0-flecha-2
+layer 1024x768 out a-mano-senior-impuestos-0-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-0-flecha-2
+layer 1920x1080 in a-mano-senior-impuestos-0-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-0-flecha-2
+layer 1920x1080 out a-mano-senior-impuestos-0-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-0-flecha-2-suelta
+layer 1024x768 in a-mano-senior-impuestos-0-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-0-flecha-2-suelta
+layer 1024x768 out a-mano-senior-impuestos-0-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-0-flecha-2-suelta
+layer 1920x1080 in a-mano-senior-impuestos-0-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-0-flecha-2-suelta
+layer 1920x1080 out a-mano-senior-impuestos-0-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-0-flecha-3
+layer 1024x768 in a-mano-senior-impuestos-0-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-0-flecha-3
+layer 1024x768 out a-mano-senior-impuestos-0-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-0-flecha-3
+layer 1920x1080 in a-mano-senior-impuestos-0-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-0-flecha-3
+layer 1920x1080 out a-mano-senior-impuestos-0-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-0-flecha-3-suelta
+layer 1024x768 in a-mano-senior-impuestos-0-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-0-flecha-3-suelta
+layer 1024x768 out a-mano-senior-impuestos-0-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-0-flecha-3-suelta
+layer 1920x1080 in a-mano-senior-impuestos-0-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-0-flecha-3-suelta
+layer 1920x1080 out a-mano-senior-impuestos-0-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in senior-impuestos-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -873,69 +906,69 @@ layer 1920x1080 in senior-impuestos-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out senior-impuestos-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-1-flecha-0
+layer 1024x768 in a-mano-senior-impuestos-1-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-1-flecha-0
+layer 1024x768 out a-mano-senior-impuestos-1-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-1-flecha-0
+layer 1920x1080 in a-mano-senior-impuestos-1-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-1-flecha-0
+layer 1920x1080 out a-mano-senior-impuestos-1-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-1-flecha-0-suelta
+layer 1024x768 in a-mano-senior-impuestos-1-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-1-flecha-0-suelta
+layer 1024x768 out a-mano-senior-impuestos-1-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-1-flecha-0-suelta
+layer 1920x1080 in a-mano-senior-impuestos-1-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-1-flecha-0-suelta
+layer 1920x1080 out a-mano-senior-impuestos-1-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-1-flecha-1
+layer 1024x768 in a-mano-senior-impuestos-1-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-1-flecha-1
+layer 1024x768 out a-mano-senior-impuestos-1-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-1-flecha-1
+layer 1920x1080 in a-mano-senior-impuestos-1-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-1-flecha-1
+layer 1920x1080 out a-mano-senior-impuestos-1-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-1-flecha-1-suelta
+layer 1024x768 in a-mano-senior-impuestos-1-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-1-flecha-1-suelta
+layer 1024x768 out a-mano-senior-impuestos-1-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-1-flecha-1-suelta
+layer 1920x1080 in a-mano-senior-impuestos-1-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-1-flecha-1-suelta
+layer 1920x1080 out a-mano-senior-impuestos-1-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-1-flecha-2
+layer 1024x768 in a-mano-senior-impuestos-1-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-1-flecha-2
+layer 1024x768 out a-mano-senior-impuestos-1-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-1-flecha-2
+layer 1920x1080 in a-mano-senior-impuestos-1-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-1-flecha-2
+layer 1920x1080 out a-mano-senior-impuestos-1-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-1-flecha-2-suelta
+layer 1024x768 in a-mano-senior-impuestos-1-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-1-flecha-2-suelta
+layer 1024x768 out a-mano-senior-impuestos-1-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-1-flecha-2-suelta
+layer 1920x1080 in a-mano-senior-impuestos-1-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-1-flecha-2-suelta
+layer 1920x1080 out a-mano-senior-impuestos-1-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-1-flecha-3
+layer 1024x768 in a-mano-senior-impuestos-1-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-1-flecha-3
+layer 1024x768 out a-mano-senior-impuestos-1-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-1-flecha-3
+layer 1920x1080 in a-mano-senior-impuestos-1-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-1-flecha-3
+layer 1920x1080 out a-mano-senior-impuestos-1-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-1-flecha-3-suelta
+layer 1024x768 in a-mano-senior-impuestos-1-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-1-flecha-3-suelta
+layer 1024x768 out a-mano-senior-impuestos-1-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-1-flecha-3-suelta
+layer 1920x1080 in a-mano-senior-impuestos-1-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-1-flecha-3-suelta
+layer 1920x1080 out a-mano-senior-impuestos-1-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in senior-impuestos-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -945,69 +978,69 @@ layer 1920x1080 in senior-impuestos-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out senior-impuestos-3
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-3-flecha-0
+layer 1024x768 in a-mano-senior-impuestos-3-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-3-flecha-0
+layer 1024x768 out a-mano-senior-impuestos-3-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-3-flecha-0
+layer 1920x1080 in a-mano-senior-impuestos-3-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-3-flecha-0
+layer 1920x1080 out a-mano-senior-impuestos-3-flecha-0
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-3-flecha-0-suelta
+layer 1024x768 in a-mano-senior-impuestos-3-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-3-flecha-0-suelta
+layer 1024x768 out a-mano-senior-impuestos-3-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-3-flecha-0-suelta
+layer 1920x1080 in a-mano-senior-impuestos-3-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-3-flecha-0-suelta
+layer 1920x1080 out a-mano-senior-impuestos-3-flecha-0-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-3-flecha-1
+layer 1024x768 in a-mano-senior-impuestos-3-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-3-flecha-1
+layer 1024x768 out a-mano-senior-impuestos-3-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-3-flecha-1
+layer 1920x1080 in a-mano-senior-impuestos-3-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-3-flecha-1
+layer 1920x1080 out a-mano-senior-impuestos-3-flecha-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-3-flecha-1-suelta
+layer 1024x768 in a-mano-senior-impuestos-3-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-3-flecha-1-suelta
+layer 1024x768 out a-mano-senior-impuestos-3-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-3-flecha-1-suelta
+layer 1920x1080 in a-mano-senior-impuestos-3-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-3-flecha-1-suelta
+layer 1920x1080 out a-mano-senior-impuestos-3-flecha-1-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-3-flecha-2
+layer 1024x768 in a-mano-senior-impuestos-3-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-3-flecha-2
+layer 1024x768 out a-mano-senior-impuestos-3-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-3-flecha-2
+layer 1920x1080 in a-mano-senior-impuestos-3-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-3-flecha-2
+layer 1920x1080 out a-mano-senior-impuestos-3-flecha-2
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-3-flecha-2-suelta
+layer 1024x768 in a-mano-senior-impuestos-3-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-3-flecha-2-suelta
+layer 1024x768 out a-mano-senior-impuestos-3-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-3-flecha-2-suelta
+layer 1920x1080 in a-mano-senior-impuestos-3-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-3-flecha-2-suelta
+layer 1920x1080 out a-mano-senior-impuestos-3-flecha-2-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-3-flecha-3
+layer 1024x768 in a-mano-senior-impuestos-3-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-3-flecha-3
+layer 1024x768 out a-mano-senior-impuestos-3-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-3-flecha-3
+layer 1920x1080 in a-mano-senior-impuestos-3-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-3-flecha-3
+layer 1920x1080 out a-mano-senior-impuestos-3-flecha-3
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-impuestos-3-flecha-3-suelta
+layer 1024x768 in a-mano-senior-impuestos-3-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out senior-impuestos-3-flecha-3-suelta
+layer 1024x768 out a-mano-senior-impuestos-3-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in senior-impuestos-3-flecha-3-suelta
+layer 1920x1080 in a-mano-senior-impuestos-3-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out senior-impuestos-3-flecha-3-suelta
+layer 1920x1080 out a-mano-senior-impuestos-3-flecha-3-suelta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in senior-dinero-0
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -1049,13 +1082,13 @@ layer 1920x1080 in senior-mezcla-sin-maestro
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out senior-mezcla-sin-maestro
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in senior-mezcla-con-items
+layer 1024x768 in a-mano-senior-mezcla-con-items
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 out senior-mezcla-con-items
+layer 1024x768 out a-mano-senior-mezcla-con-items
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 in senior-mezcla-con-items
+layer 1920x1080 in a-mano-senior-mezcla-con-items
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 out senior-mezcla-con-items
+layer 1920x1080 out a-mano-senior-mezcla-con-items
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in senior-solapa-0-encima
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -1301,87 +1334,131 @@ layer 1024x768 in frame registro-1-registrar
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame registro-1-registrar
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 stage frame registro-1-registrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1920x1080 in frame registro-1-registrar
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame registro-1-registrar
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 stage frame registro-1-registrar
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in frame registro-5-lista-40
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame registro-5-lista-40
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 stage frame registro-5-lista-40
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1920x1080 in frame registro-5-lista-40
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame registro-5-lista-40
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 stage frame registro-5-lista-40
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame senior-puerta-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame senior-puerta-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 stage frame senior-puerta-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 in frame senior-puerta-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame senior-puerta-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 stage frame senior-puerta-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame senior-impuestos-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame senior-impuestos-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 stage frame senior-impuestos-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 in frame senior-impuestos-1
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame senior-impuestos-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 stage frame senior-impuestos-1
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame senior-mezcla
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame senior-mezcla
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 stage frame senior-mezcla
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 in frame senior-mezcla
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out frame senior-mezcla
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 stage frame senior-mezcla
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in frame caza-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame caza-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 stage frame caza-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 in frame caza-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame caza-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 stage frame caza-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in frame caza-1-con-zen
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame caza-1-con-zen
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 stage frame caza-1-con-zen
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 in frame caza-1-con-zen
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame caza-1-con-zen
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 stage frame caza-1-con-zen
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in frame registro-dialogo-de-rendirse
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame registro-dialogo-de-rendirse
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 stage frame registro-dialogo-de-rendirse
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1920x1080 in frame registro-dialogo-de-rendirse
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame registro-dialogo-de-rendirse
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 stage frame registro-dialogo-de-rendirse
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in frame senior-dialogo
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame senior-dialogo
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 stage frame senior-dialogo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 in frame senior-dialogo
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame senior-dialogo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 stage frame senior-dialogo
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in frame caza-dialogo
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame caza-dialogo
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 stage frame caza-dialogo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 in frame caza-dialogo
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame caza-dialogo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 stage frame caza-dialogo
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in frame registro-5-estado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame registro-5-estado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1024x768 stage frame registro-5-estado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
 layer 1920x1080 in frame registro-5-estado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out frame registro-5-estado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1
+layer 1920x1080 stage frame registro-5-estado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 0 1

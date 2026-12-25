@@ -5,6 +5,7 @@
 #include "Kernel/MouseState.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WorldState.h"
+#include "Scenes/GameScene.h"
 #include "Ui/GameUiState.h"
 #include "Ui/Widget.h"
 #include "support/GuiParity.h"
@@ -108,6 +109,8 @@ public:
 
 protected:
     void TheWorld() override;
+    // The set tables, which the tooltips of the craft tab's items read.
+    Scenes::GameChatTables ChatTables() override;
 
 private:
     bool m_held = false;

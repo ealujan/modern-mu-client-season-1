@@ -1,6 +1,6 @@
 #include "Core/Expected.h"
-#include "Render/SpriteVertex.h"
 #include "support/CastleScenes.h"
+#include "support/EventMaps.h"
 
 #include "CastleSiege/CastleSiegeState.h"
 #include "Kernel/OwnInventory.h"
@@ -8,7 +8,6 @@
 #include "Input/Key.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
@@ -18,13 +17,12 @@
 #include "support/GuildScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/RecordingFrameTarget.h"
+#include "support/StageSeam.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -70,12 +68,11 @@ constexpr std::string_view QuadsHeader =
 constexpr std::string_view HandOffHeader =
     "events Task 6: the batch at stage 18. \"in <state>\" and \"out <state>\" are the drawing's entry and exit in the\n"
     "recording's harness. \"in frame <state>\" and \"out frame <state>\" are a real GuiScene frame's, read when the\n"
-    "castle windows' turn of the panels' table starts and when it returns.";
+    "castle windows' turn of the panels' table starts and when it returns, and \"stage frame <state>\" when stage 18\n"
+    "returns.";
 constexpr std::string_view AfterHeader =
     "events Task 6: per state and size, what the drawing leaves: rand(), the three windows (boxes, buttons, taxes,\n"
-    "lists, fee), the panels' dialog, the clicks, the NPC corner, the DC, and each measured and drawn text in hex.\n"
-    "The \"next\" lines are a real frame's: the first quad it draws after the windows (its corners as bits, its\n"
-    "texture, blend and alpha test) and the texts from there to the batch's next flush.";
+    "lists, fee), the panels' dialog, the clicks, the NPC corner, the DC, and each measured and drawn text in hex.";
 constexpr std::string_view PressesHeader =
     "events Task 6: each frame of the presses and replies at 1920 x 1080 (test_castle_scenes.cpp): the state after\n"
     "the step, the rand() after the draw with the texts it drew, the packets the GameServer got, and CastleProbe.";
@@ -133,7 +130,7 @@ const CastleState& StateNamed(std::string_view name)
     return Client::Tests::CastleStates().front();
 }
 
-// A real frame's states: each window, and each with the panels' dialog open, which is what draws next.
+// A real frame's states: each window, and each with the panels' dialog open.
 constexpr std::array<std::string_view, 11> FrameStates{
     "registro-1-registrar", "registro-5-lista-40",
     "senior-puerta-1",      "senior-impuestos-1",
@@ -166,88 +163,39 @@ protected:
         }
     }
 
-    // One real frame with `name`'s window: its hand-offs at the seam, and what the frame draws after it.
+    // One real frame with `name`'s window: the batch when the windows' turn starts and returns, and when stage 18
+    // does.
     void PlayTheFrame(std::string_view name, Client::Core::PixelSize screen, Recording& recording)
     {
         m_target.SetScreen(screen);
         m_gui->Resize(screen);
         StateNamed(name).open(*this);
         MutableWorld().Mouse().pendingClick = false;
-        // With nothing else open the cursor is what comes next: the same point in every frame.
-        MoveTo(100.0f, 100.0f, Canvas::Right);
+        const auto canvas = Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
+        MoveToPixel(canvas.X(100.0f), canvas.Y(100.0f));
         Run("opened");
         const BatchHandOff entry = Entry();
         BatchHandOff in{};
         BatchHandOff out{};
-        std::array<Client::Render::SpriteVertex, 6> last{};
-        bool seen = false;
+        BatchHandOff stage{};
+        int seen = 0;
+        const auto read = [this, &seen](BatchHandOff& handOff)
         {
-            const CastleSeam seam(
-                MutableWorld(),
-                [&]
-                {
-                    in = Client::Tests::HandOffOf(m_target.Sprites());
-                    seen = true;
-                },
-                [&]
-                {
-                    out = Client::Tests::HandOffOf(m_target.Sprites());
-                    const auto vertices = m_target.Sprites().Vertices();
-                    if (vertices.size() >= last.size())
-                        std::copy(vertices.end() - 6, vertices.end(), last.begin());
-                });
+            handOff = Client::Tests::HandOffOf(m_target.Sprites());
+            ++seen;
+        };
+        {
+            const CastleSeam seam(MutableWorld(), [&] { read(in); }, [&] { read(out); });
+            const Client::Tests::StageSeam end(MutableWorld(), [&] { read(stage); });
             Run("real-frame");
         }
-        ASSERT_TRUE(seen) << name;
+        ASSERT_EQ(seen, 3) << name;
         // Lessons 3 and 17: the recorded states enter as a real frame does.
         EXPECT_EQ(in, entry) << name;
         const std::string label(name);
         recording.handOffs.push_back({.name = "in frame " + label, .screen = screen, .handOff = in});
         recording.handOffs.push_back({.name = "out frame " + label, .screen = screen, .handOff = out});
-        recording.after.push_back(
-            std::format("next {} {}x{} {}", label, screen.width, screen.height, NextAfter(last, name)));
-    }
-
-    // The first quad the last frame draws after `last` (the windows' last one), and the texts up to the next flush.
-    std::string NextAfter(const std::array<Client::Render::SpriteVertex, 6>& last, std::string_view name) const
-    {
-        const auto& events = m_target.frames.back().events;
-        const auto sameQuad = [&last](const Client::Tests::FrameEvent& event)
-        {
-            return std::ranges::equal(
-                event.vertices, last,
-                [](const Client::Render::SpriteVertex& left, const Client::Render::SpriteVertex& right)
-                { return left.x == right.x && left.y == right.y && left.u == right.u && left.v == right.v; });
-        };
-        auto found = std::ranges::find_if(events, sameQuad);
-        if (found == events.end())
-        {
-            ADD_FAILURE() << name << ": the window's last quad is not in the frame";
-            return "-";
-        }
-        std::string next = "quad=none";
-        std::string texts;
-        for (++found; found != events.end(); ++found)
-        {
-            using Kind = Client::Tests::FrameEvent::Kind;
-            if (found->kind == Kind::Flush && next != "quad=none")
-                break;
-            if (found->kind == Kind::Text)
-                texts += Client::Tests::Escaped(found->text.text) + "|";
-            if ((found->kind == Kind::Quad || found->kind == Kind::Text) && next == "quad=none")
-            {
-                next = "quad=";
-                for (const Client::Render::SpriteVertex& vertex : found->vertices)
-                    next += std::format("{:08x}.{:08x}.{:08x}.{:08x},", std::bit_cast<std::uint32_t>(vertex.x),
-                                        std::bit_cast<std::uint32_t>(vertex.y), std::bit_cast<std::uint32_t>(vertex.u),
-                                        std::bit_cast<std::uint32_t>(vertex.v));
-                next += std::format(" slot={} blend={} alphaTest={}",
-                                    found->texture ? std::to_string(found->texture->value) : std::string("-"),
-                                    static_cast<int>(found->blend), found->alphaTest);
-            }
-        }
-        EXPECT_NE(next, "quad=none") << name << ": nothing drawn after the windows";
-        return next + " texts=" + (texts.empty() ? std::string("-") : texts);
+        recording.handOffs.push_back({.name = "stage frame " + label, .screen = screen, .handOff = stage});
     }
 };
 
@@ -335,6 +283,10 @@ struct Stretch
     // What the GameServer gets, each packet by its start, in order; nothing else but the hero's idle action (0x18).
     std::vector<std::string> sends{};
     std::function<void(CastleScene&)> extra{};
+    // The first act presses in the step right after the opener: no frame drawn before it.
+    bool atOnce = false;
+    // The size the presses are made at; the state is opened at 1920 x 1080.
+    Client::Core::PixelSize screen{1920, 1080};
 };
 
 // The .5 lands on its own unit at 2.25 pixels a unit.
@@ -382,10 +334,10 @@ Act Wheel(float notches, std::string note, std::string then)
     return act;
 }
 
-Act Drag(int fromY, int toY, std::string note, std::string then)
+Act Drag(int fromY, int toY, std::string note, std::string then, int x = 620)
 {
-    Act act = On(Gesture::Drag, 620, fromY, std::move(note), std::move(then));
-    act.press->to = At(620, toY);
+    Act act = On(Gesture::Drag, x, fromY, std::move(note), std::move(then));
+    act.press->to = At(x, toY);
     return act;
 }
 
@@ -461,7 +413,8 @@ void AddTheRegistrationActions(std::vector<Stretch>& stretches)
                          .acts = {Click(492, 99, "first", "owner=7 ")}});
 }
 
-// PageUp and PageDown leave the lists where they are: their step asks for keys the old windows do not read.
+// PageUp and PageDown leave the lists where they are. The original's list step (0x64d090) reads both keys; the port's
+// OldWindowKeyEdge does not know them: a known difference, to be decided apart.
 void AddTheRegistrationLists(std::vector<Stretch>& stretches)
 {
     stretches.push_back(
@@ -486,12 +439,67 @@ void AddTheRegistrationLists(std::vector<Stretch>& stretches)
                          .sends = {"c10331"}});
 }
 
+// The tabs' left and right edges (x 465 + 54 per tab, 54 wide); their top and bottom are in the stretches above.
+void AddTheRegistrationTabEdges(std::vector<Stretch>& stretches)
+{
+    const auto at = [](int x, std::string_view tab) { return Click(x, 99, std::to_string(x), std::string(tab)); };
+    stretches.push_back(
+        {.name = "registro solapa-bordes",
+         .from = "registro-1-estado",
+         .acts = {at(519, "tab=1 state"), at(518, "tab=0 state"), at(519, "tab=1 state"), at(464, "tab=1 state"),
+                  at(465, "tab=0 state"), at(572, "tab=1 state"), at(573, "tab=2 state"), at(465, "tab=0 state"),
+                  at(627, "tab=0 state"), at(626, "tab=2 state")},
+         .sends = {"c103b4", "c103b4"}});
+}
+
+// The registered list's rows are 13 high and reach x 614; its bar is the 13 units from x 616.
+void AddTheListEdges(std::vector<Stretch>& stretches)
+{
+    const auto row = [](int x, int y, std::string_view selected)
+    { return Click(x, y, std::format("{},{}", x, y), std::string(selected)); };
+    stretches.push_back(
+        {.name = "registro lista-filas-bordes",
+         .from = "registro-5-lista-40",
+         .acts = {row(540, 177, "listed[36/40"), row(540, 176, "listed[37/40"), row(540, 189, "listed[36/40"),
+                  row(540, 190, "listed[35/40"), row(470, 181, "listed[36/40"), row(469, 190, "listed[36/40"),
+                  row(614, 190, "listed[35/40"), row(615, 181, "listed[35/40")}});
+    stretches.push_back(
+        {.name = "registro lista-barra-fuera",
+         .from = "registro-5-lista-40",
+         .acts = {Drag(140, 330, "left-of", "scroll=22", 615), Drag(140, 330, "right-of", "scroll=22", 629)}});
+    for (const auto& [name, x] : {std::pair{"izquierdo", 616}, std::pair{"derecho", 628}})
+    {
+        stretches.push_back({.name = std::format("registro lista-barra-borde-{}", name),
+                             .from = "registro-5-lista-40",
+                             .acts = {Drag(140, 330, "drag", "scroll=0 ", x)}});
+    }
+}
+
+// One unit outside each edge of a close box (24 square at y 395), then its first and its last unit, which close.
+void AddTheCloseEdges(std::vector<Stretch>& stretches, const std::string& name, std::string_view from, int x,
+                      const std::string& sent)
+{
+    stretches.push_back(
+        {.name = name + " cerrar-bordes",
+         .from = from,
+         .acts = {Click(x - 1, 407, "left-out"), Click(x + 24, 407, "right-out"), Click(x + 12, 394, "top-out"),
+                  Click(x + 12, 419, "bottom-out"), Click(x, 395, "first-in", "open=00000000")},
+         .sends = {sent}});
+    stretches.push_back({.name = name + " cerrar-ultima-esquina",
+                         .from = from,
+                         .acts = {Click(x + 23, 418, "last-in", "open=00000000")},
+                         .sends = {sent}});
+}
+
 std::vector<Stretch> RegistrationScript()
 {
     std::vector<Stretch> stretches;
     AddTheRegistrationTabs(stretches);
     AddTheRegistrationActions(stretches);
     AddTheRegistrationLists(stretches);
+    AddTheRegistrationTabEdges(stretches);
+    AddTheListEdges(stretches);
+    AddTheCloseEdges(stretches, "registro", "registro-1-estado", 475, "c10331");
     return stretches;
 }
 
@@ -517,9 +525,17 @@ void AddTheSeniorUpgrades(std::vector<Stretch>& stretches)
     add("senior vida", "senior-puerta-1", 589, 353, "owner=9 ", "c114b207",
         Packets::CastleUpgraded(GateType, 1, 3, 800000), "max=800000");
     add("senior defensa", "senior-puerta-1", 589, 371, "owner=10 ", "c114b207",
-        Packets::CastleUpgraded(GateType, 1, 1, 1), "gate[def=1 ");
+        Packets::CastleUpgraded(GateType, 1, 1, 2), "gate[def=2 ");
     add("senior estatua-recuperacion", "senior-estatua-1", 589, 389, "owner=14 ", "c114b207",
-        Packets::CastleUpgraded(StatueType, 1, 2, 1), "rec=1 max=400000");
+        Packets::CastleUpgraded(StatueType, 1, 2, 2), "rec=2 max=400000");
+    add("senior estatua-comprar", "senior-estatua-1-muerta", 544, 261, "owner=11 ", "c10cb205",
+        Packets::CastleBought(StatueType, 1), "alive=1] | hunt");
+    add("senior estatua-reparar", "senior-estatua-1", 544, 304, "owner=11 ", "c10cb206",
+        Packets::CastleRepaired(StatueType, 1, 400000, 400000), "max=400000 life=400000 alive=1] | hunt");
+    add("senior estatua-vida", "senior-estatua-1", 589, 353, "owner=12 ", "c114b207",
+        Packets::CastleUpgraded(StatueType, 1, 3, 750000), "max=750000");
+    add("senior estatua-defensa", "senior-estatua-1", 589, 371, "owner=13 ", "c114b207",
+        Packets::CastleUpgraded(StatueType, 1, 1, 2), "def=2 rec=1");
     stretches.push_back(
         {.name = "senior comprar-no",
          .from = "senior-puerta-1-muerta",
@@ -562,7 +578,7 @@ void AddTheSeniorTaxAndMoney(std::vector<Stretch>& stretches)
                                   Click(613, 93, "chaos-up", "taxes=2,1"), Click(544, 189, "apply", "owner=15 "),
                                   OnDialog(Client::Ui::PanelConfirmButton, "yes", "dialog=0 "),
                                   Reply(Packets::CastleTaxRate(1, 2), "chaos", "server=2,1"),
-                                  Reply(Packets::CastleTaxRate(2, 1), "store", "server=2,1")},
+                                  Reply(Packets::CastleTaxRate(2, 3), "store", "server=2,3")},
                          .sends = {"c109b20901", "c109b20902"}});
     stretches.push_back({.name = "senior retirar",
                          .from = "senior-impuestos-1",
@@ -598,6 +614,74 @@ void AddTheSeniorCraftAndClose(std::vector<Stretch>& stretches)
     }
 }
 
+// The tabs' edges: x 465 + 40 per tab, y 50 to 65. The draw's art starts two units higher and is taller.
+void AddTheSeniorTabEdges(std::vector<Stretch>& stretches)
+{
+    const auto at = [](int x, int y, std::string_view tab)
+    { return Click(x, y, std::format("{},{}", x, y), std::string(tab)); };
+    stretches.push_back(
+        {.name = "senior solapa-bordes",
+         .from = "senior-puerta-1",
+         .acts = {at(525, 49, "tab=0 buttons"), at(525, 66, "tab=0 buttons"), at(525, 50, "tab=1 buttons"),
+                  at(485, 58, "tab=0 buttons"), at(525, 65, "tab=1 buttons"), at(464, 58, "tab=1 buttons"),
+                  at(465, 58, "tab=0 buttons"), at(505, 58, "tab=1 buttons"), at(504, 58, "tab=0 buttons"),
+                  at(544, 58, "tab=1 buttons"), at(545, 58, "tab=2 buttons"), at(584, 58, "tab=2 buttons")}});
+    stretches.push_back(
+        {.name = "senior cuarta-solapa-izquierda", .from = "senior-puerta-1", .acts = {at(585, 58, "tab=3 buttons")}});
+    stretches.push_back({.name = "senior cuarta-solapa-derecha",
+                         .from = "senior-puerta-1",
+                         .acts = {at(625, 58, "tab=0 buttons"), at(624, 58, "tab=3 buttons")}});
+}
+
+// With an item on the cursor or in the chaos box the first three tabs refuse; the craft's opens.
+void AddTheSeniorBusyTabs(std::vector<Stretch>& stretches)
+{
+    const std::vector<Act> tabs{Click(525, 58, "second", "tab=0 buttons"), Click(565, 58, "third", "tab=0 buttons"),
+                                Click(605, 58, "fourth", "tab=3 buttons")};
+    // Set by hand, the cursor's count has no item behind it: the inventory's step still takes each click as a drop.
+    stretches.push_back({.name = "senior a-mano-item-en-el-cursor",
+                         .from = "senior-puerta-1",
+                         .acts = tabs,
+                         .sends = {"c10623", "c10623", "c10623"},
+                         .extra = [](CastleScene& scene) { scene.MutableWorld().Cursor().count = 1; }});
+    stretches.push_back({.name = "senior a-mano-item-en-la-mezcla",
+                         .from = "senior-puerta-1",
+                         .acts = tabs,
+                         .extra = [](CastleScene& scene) { scene.MutableWorld().NpcGrids().chaosBox[0].id = 0x1c15; }});
+    stretches.push_back({.name = "senior dejar-la-mezcla-sin-maestro",
+                         .from = "senior-mezcla-sin-maestro",
+                         .acts = {Click(292, 58, "first", "tab=0 buttons")}});
+}
+
+// The craft tab's grid, cells of 20 from (272, 112), beside the inventory's from (465, 200): the items' numbers and
+// models are drawn three units off, from (275, 110).
+void AddTheSeniorCraftItems(std::vector<Stretch>& stretches)
+{
+    stretches.push_back(
+        {.name = "senior mezcla-poner-item",
+         .from = "senior-mezcla",
+         .acts = {Click(475, 210, "pick", "cursor=1 "), Click(282, 122, "drop"), On(Gesture::Hover, 282, 122, "over")},
+         .sends = {"c10e24"},
+         .extra = [](CastleScene& scene) { Client::Tests::PutInventoryItem(scene.MutableWorld(), 0, 0x1c15); }});
+    stretches.push_back({.name = "senior a-mano-mezcla-encima-de-un-item",
+                         .from = "a-mano-senior-mezcla-con-items",
+                         .acts = {On(Gesture::Hover, 282, 122, "over", "chaos=0:1c15,")}});
+}
+
+// The arrows, 13 square from x 607 at y 87, 99, 112 and 124: each pair shares a row, which the upper one takes.
+void AddTheTaxArrowEdges(std::vector<Stretch>& stretches)
+{
+    const auto at = [](int x, int y, std::string_view taxes)
+    { return Click(x, y, std::format("{},{}", x, y), std::string(taxes)); };
+    stretches.push_back({.name = "senior impuestos-bordes",
+                         .from = "senior-impuestos-1",
+                         .acts = {at(613, 86, "taxes=1,1"), at(613, 87, "taxes=2,1"), at(613, 99, "taxes=3,1"),
+                                  at(613, 100, "taxes=2,1"), at(613, 111, "taxes=1,1"), at(606, 93, "taxes=1,1"),
+                                  at(607, 93, "taxes=2,1"), at(619, 93, "taxes=3,1"), at(620, 105, "taxes=3,1"),
+                                  at(613, 112, "taxes=3,2"), at(613, 124, "taxes=3,3"), at(613, 125, "taxes=3,2"),
+                                  at(613, 136, "taxes=3,1"), at(613, 137, "taxes=3,1")}});
+}
+
 std::vector<Stretch> SeniorScript()
 {
     std::vector<Stretch> stretches;
@@ -605,6 +689,12 @@ std::vector<Stretch> SeniorScript()
     AddTheSeniorChoices(stretches);
     AddTheSeniorTaxAndMoney(stretches);
     AddTheSeniorCraftAndClose(stretches);
+    AddTheSeniorTabEdges(stretches);
+    AddTheSeniorBusyTabs(stretches);
+    AddTheTaxArrowEdges(stretches);
+    AddTheSeniorCraftItems(stretches);
+    AddTheCloseEdges(stretches, "senior", "senior-puerta-1", 475, "c10387");
+    AddTheCloseEdges(stretches, "senior mezcla", "senior-mezcla", 282, "c10387");
     return stretches;
 }
 
@@ -620,7 +710,11 @@ void AddTheHuntEntries(std::vector<Stretch>& stretches)
              .acts = {Click(545, 104, "enter", "flags=1 "), OnDialog(Client::Ui::PanelOkButton, "ok", "dialog=0 ")}});
     }
     stretches.push_back(
-        {.name = "caza cerrada", .from = "caza-1-cerrada", .acts = {Click(545, 104, "enter", "dialog=0 ")}});
+        {.name = "caza cerrada",
+         .from = "caza-1-cerrada",
+         // The closed entry's button stands ten units lower; it looks disabled and still answers, with one line.
+         .acts = {Click(545, 104, "above", "dialog=0 "), Click(545, 114, "enter", "flags=1 "),
+                  OnDialog(Client::Ui::PanelOkButton, "ok", "dialog=0 ")}});
     stretches.push_back({.name = "caza entrar-modo-2",
                          .from = "caza-2",
                          .acts = {Click(545, 114, "enter", "open=00000000")},
@@ -654,11 +748,96 @@ void AddTheHuntMaster(std::vector<Stretch>& stretches)
                          .sends = {"c10331"}});
 }
 
+// The gate's checkbox, (470, 115) 150 x 24: each press inside asks for the change.
+void AddTheHuntCheckboxEdges(std::vector<Stretch>& stretches)
+{
+    const std::string gate = "c105b21f00";
+    stretches.push_back({.name = "caza casilla-bordes",
+                         .from = "caza-3",
+                         .acts = {Click(469, 127, "left-out"), Click(470, 127, "left-in"), Click(619, 127, "right-in"),
+                                  Click(620, 127, "right-out"), Click(480, 114, "top-out"), Click(480, 115, "top-in"),
+                                  Click(480, 138, "bottom-in"), Click(480, 139, "bottom-out")},
+                         .sends = {gate, gate, gate, gate}});
+}
+
+// The window opened by its packets and pressed before its first draw: the step still has the corner at (0, 0), so
+// the original's tabs and checkbox are 450 units left of where the window draws them.
+void AddTheFirstSteps(std::vector<Stretch>& stretches, Client::Core::PixelSize screen)
+{
+    const std::string size = std::format(" {}x{}", screen.width, screen.height);
+    const auto registration = [](CastleScene& scene)
+    {
+        scene.TheGuild(MasterStatus, "");
+        scene.Packet(Packets::CastleState({}));
+    };
+    const auto senior = [](CastleScene& scene)
+    {
+        scene.TheGuild(MasterStatus, "");
+        constexpr std::array<std::uint8_t, 1> ClosesWithChaos{1};
+        scene.Packet(Packets::NpcTalk(12, ClosesWithChaos));
+        scene.Packet(Client::Tests::CastleNpcs());
+        scene.Packet(Packets::CastleTaxInfo(1, 1, 123456));
+    };
+    const auto hunt = [](CastleScene& scene) { scene.Packet(Packets::HuntZone(3, true, 50000, 300000, 10000)); };
+    const auto add = [&](const std::string& name, std::function<void(CastleScene&)> opener, std::vector<Act> acts,
+                         std::vector<std::string> sends)
+    {
+        stretches.push_back({.name = name + size,
+                             .from = "",
+                             .acts = std::move(acts),
+                             .sends = std::move(sends),
+                             .extra = std::move(opener),
+                             .atOnce = true,
+                             .screen = screen});
+    };
+    // Where the window will draw, the step does not yet count the mouse as on the UI: the click walks the hero.
+    add("registro primer-paso-solapa-en-cero", registration, {Click(96, 99, "second", "tab=1 state")}, {"c104b203"});
+    add("registro primer-paso-solapa-dibujada", registration, {Click(546, 99, "early", "tab=0 state")},
+        {"c104b203", screen.width == 1920 ? "c109d3" : "c108d3", "c10331"});
+    add("senior primer-paso-solapa-en-cero", senior, {Click(75, 58, "second", "tab=1 buttons")},
+        {"c104b301", "c104b302", "c104b208"});
+    add("senior primer-paso-solapa-dibujada", senior, {Click(525, 58, "early", "tab=0 buttons")},
+        {"c104b301", "c104b302", "c104b208", "c108d3"});
+    add("caza primer-paso-casilla-en-cero", hunt, {Click(96, 127, "label")}, {"c105b21f00"});
+    add("caza primer-paso-casilla-dibujada", hunt, {Click(480, 127, "early")},
+        screen.width == 1920 ? std::vector<std::string>{} : std::vector<std::string>{"c108d3"});
+}
+
+// A press on each window once drawn, at 1024 x 768.
+void AddTheSmallScreenPresses(std::vector<Stretch>& stretches)
+{
+    const Client::Core::PixelSize small{1024, 768};
+    stretches.push_back({.name = "registro solapa 1024x768",
+                         .from = "registro-1-estado",
+                         .acts = {Click(546, 99, "second", "tab=1 state")},
+                         .screen = small});
+    stretches.push_back({.name = "senior solapa 1024x768",
+                         .from = "senior-puerta-1",
+                         .acts = {Click(525, 58, "second", "tab=1 buttons")},
+                         .screen = small});
+    stretches.push_back({.name = "caza casilla 1024x768",
+                         .from = "caza-3",
+                         .acts = {Click(480, 127, "label")},
+                         .sends = {"c105b21f00"},
+                         .screen = small});
+}
+
+std::vector<Stretch> FirstStepScript()
+{
+    std::vector<Stretch> stretches;
+    AddTheFirstSteps(stretches, {1920, 1080});
+    AddTheFirstSteps(stretches, {1024, 768});
+    AddTheSmallScreenPresses(stretches);
+    return stretches;
+}
+
 std::vector<Stretch> HuntScript()
 {
     std::vector<Stretch> stretches;
     AddTheHuntEntries(stretches);
     AddTheHuntMaster(stretches);
+    AddTheHuntCheckboxEdges(stretches);
+    AddTheCloseEdges(stretches, "caza", "caza-1-con-zen", 475, "c10331");
     return stretches;
 }
 
@@ -686,11 +865,39 @@ std::vector<std::string> SentIn(const std::string& line)
 class CastlePressesTest : public CastleScene
 {
 protected:
+    // A click or a hover at the stretch's size: a frame with the mouse there first, but none `atOnce`, so that
+    // nothing is drawn before the button goes down.
+    std::vector<std::string> PressAt(const ScenePress& press, Client::Core::PixelSize screen, bool atOnce,
+                                     const Client::Tests::Probe& probe)
+    {
+        const auto canvas = Client::Render::ScreenLayout::For(screen).Transform(press.canvas);
+        MoveToPixel(canvas.X(press.reference.x), canvas.Y(press.reference.y));
+        std::vector<std::string> lines;
+        if (!atOnce)
+            lines.push_back(FrameLine(press.note + " move", probe));
+        if (press.gesture == Gesture::Hover)
+        {
+            lines.push_back(FrameLine(press.note + " hover", probe));
+            return lines;
+        }
+        Button(Client::Input::MouseButton::Left, true);
+        lines.push_back(FrameLine(press.note + " down", probe));
+        Button(Client::Input::MouseButton::Left, false);
+        lines.push_back(FrameLine(press.note + " up", probe));
+        return lines;
+    }
+
     // The frames of one act: a press's, or the packet's one.
-    std::vector<std::string> Frames(const Act& act, const Client::Tests::Probe& probe)
+    std::vector<std::string> Frames(const Act& act, const Stretch& stretch, bool atOnce,
+                                    const Client::Tests::Probe& probe)
     {
         if (act.press)
+        {
+            // First steps and the small screen only hover and click.
+            if (stretch.atOnce || stretch.screen.width != 1920)
+                return PressAt(*act.press, stretch.screen, atOnce, probe);
             return CastleScene::Play(*act.press, probe);
+        }
         if (!act.dialogButton)
         {
             Packet(act.reply);
@@ -704,6 +911,31 @@ protected:
                                  probe);
     }
 
+    void Resize(Client::Core::PixelSize screen)
+    {
+        m_target.SetScreen(screen);
+        m_gui->Resize(screen);
+    }
+
+    // Lesson 14: a press inside an edge ("-in") sends its packet, one outside ("-out") none.
+    static void CheckTheEdge(const Stretch& stretch, const Act& act, const std::vector<std::string>& lines)
+    {
+        const bool inside = act.note.ends_with("-in");
+        if (!inside && !act.note.ends_with("-out"))
+            return;
+        std::size_t sent = 0;
+        for (const std::string& line : lines)
+        {
+            for (const std::string& packet : SentIn(line))
+                sent += packet.starts_with("c10518") ? 0u : 1u;
+        }
+        // The opener's own packet goes in the first press of a stretch at once.
+        if (!stretch.atOnce)
+        {
+            EXPECT_EQ(sent, inside ? 1u : 0u) << stretch.name << " / " << act.note;
+        }
+    }
+
     // The stretch from its state: a frame, its acts, and the mouse away for the step after them.
     std::vector<std::string> Play(const Stretch& stretch)
     {
@@ -712,29 +944,41 @@ protected:
             Clear();
         else
             StateNamed(stretch.from).open(*this);
+        // The step maps the mouse with the size of the last frame: one at the new size before the opener's packets.
+        Resize(stretch.screen);
+        if (stretch.atOnce)
+            Run("resized");
         if (stretch.extra)
             stretch.extra(*this);
         std::vector<std::string> lines{"== " + stretch.name};
-        // What the opener sent goes in this line, and is not the stretch's.
-        lines.push_back(FrameLine("opened", probe));
-        std::vector<Act> acts{Away()};
+        std::vector<Act> acts;
+        if (!stretch.atOnce)
+        {
+            // What the opener sent goes in this line, and is not the stretch's.
+            lines.push_back(FrameLine("opened", probe));
+            acts.push_back(Away());
+        }
         acts.insert(acts.end(), stretch.acts.begin(), stretch.acts.end());
         acts.push_back(Away());
+        bool atOnce = stretch.atOnce;
         for (const Act& act : acts)
         {
-            for (std::string& line : Frames(act, probe))
-                lines.push_back(std::move(line));
+            const std::vector<std::string> played = Frames(act, stretch, atOnce, probe);
+            atOnce = false;
+            CheckTheEdge(stretch, act, played);
+            lines.insert(lines.end(), played.begin(), played.end());
             // Lesson 14: the act did what it is named for.
             EXPECT_NE(lines.back().find(act.then), std::string::npos)
                 << stretch.name << " / " << act.note << " lacks " << act.then << ": " << lines.back();
         }
+        Resize({1920, 1080});
         return lines;
     }
 
     static void CheckWhatItSent(const Stretch& stretch, const std::vector<std::string>& lines)
     {
         std::vector<std::string> sent;
-        for (std::size_t line = 2; line < lines.size(); ++line)
+        for (std::size_t line = stretch.atOnce ? 1 : 2; line < lines.size(); ++line)
         {
             for (std::string& packet : SentIn(lines[line]))
             {
@@ -769,5 +1013,6 @@ TEST_F(CastlePressesTest, TheCastlePressesReplay)
     PlayTheStretches(RegistrationScript(), "presses-registro.txt");
     PlayTheStretches(SeniorScript(), "presses-senior.txt");
     PlayTheStretches(HuntScript(), "presses-caza.txt");
+    PlayTheStretches(FirstStepScript(), "presses-primer-paso.txt");
 }
 } // namespace
