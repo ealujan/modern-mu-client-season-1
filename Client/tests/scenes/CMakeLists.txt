@@ -83,3 +83,7 @@ target_compile_definitions(test_help_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${C
 # skills-after.txt, skills-handoff.txt and skills-presses.txt.
 target_compile_definitions(test_skill_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_character_view PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The event windows' recorded data (tests/data/events/, events Task 2): quads.txt, handoff.txt, after.txt, items.txt,
+# presses-npc.txt and presses-fichas.txt.
+target_compile_definitions(test_event_window_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

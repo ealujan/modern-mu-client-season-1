@@ -1,0 +1,751 @@
+#include "Core/Expected.h"
+#include "Render/SpriteVertex.h"
+#include "support/EventMaps.h"
+#include "support/EventScenes.h"
+
+#include "Core/PixelSize.h"
+#include "Input/Key.h"
+#include "Kernel/OwnInventory.h"
+#include "Kernel/WorldState.h"
+#include "Render/CanvasTransform.h"
+#include "Render/SpriteBatch.h"
+#include "Ui/GameHudContext.h"
+#include "Ui/PanelRegistry.h"
+#include "support/Bytes.h"
+#include "support/GuiParity.h"
+#include "support/GuiScenes.h"
+#include "support/InventoryScenes.h"
+#include "support/RecordingFrameTarget.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <format>
+#include <functional>
+#include <iterator>
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+// The event NPC windows and the chips' window, recorded before anything moves (events Task 2): their quads, hand-offs,
+// what they leave and their 3D items, and the presses on them with what they send.
+namespace
+{
+using Client::Input::Key;
+using Client::Render::Canvas;
+using Client::Tests::BatchHandOff;
+using Client::Tests::Bytes;
+using Client::Tests::DrawnVertex;
+using Client::Tests::EventDrawn;
+using Client::Tests::EventProbe;
+using Client::Tests::EventScene;
+using Client::Tests::EventState;
+using Client::Tests::Gesture;
+using Client::Tests::RecordedCase;
+using Client::Tests::ScenePress;
+namespace Packets = Client::Tests::Packets;
+
+constexpr std::array<Client::Core::PixelSize, 2> Screens{{{1024, 768}, {1920, 1080}}};
+
+std::filesystem::path DataOf(std::string_view name)
+{
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "events" / name;
+}
+
+constexpr std::string_view QuadsHeader =
+    "events Task 2: per state of the event NPC windows and the chips' window and size, the quads their ported drawing\n"
+    "of stage 18 draws (the texts are quads of the fake letters, named by their pixels) and the batch they leave.";
+constexpr std::string_view HandOffHeader =
+    "events Task 2: the batch at stage 18. \"in <state>\" and \"out <state>\" are the drawing's entry and exit in the\n"
+    "recording's harness. \"in frame <state>\" and \"out frame <state>\" are a real GuiScene frame's, read at the\n"
+    "windows' turn of the panels' table.";
+constexpr std::string_view AfterHeader =
+    "events Task 2: per state and size, what the drawing leaves: rand(), both corners, the chips' globals, the Devil\n"
+    "Square levels, the serial result, the EDIT, the clicks, the DC, the box and each drawn text in hex. The \"next\"\n"
+    "lines are a real frame's: the first quad it draws after the window (its corners as bits, its texture, blend and\n"
+    "alpha test) and the texts from there to the batch's next flush.";
+constexpr std::string_view ItemsHeader =
+    "events Task 2: per chips state and size, the origins of the 3D triangles of the two items of stage 27, as bits,\n"
+    "and the rand() and the item angles after them.";
+constexpr std::string_view NpcPressesHeader =
+    "events Task 2: each frame of the presses and replies on the Devil Square and Blood Castle windows at 1920 x 1080\n"
+    "on the Right canvas (NpcScript in test_event_window_scenes.cpp): the state after the step, the rand() after the\n"
+    "draw with the texts it drew, the packets the GameServer got, and EventProbe.";
+constexpr std::string_view ChipPressesHeader =
+    "events Task 2: the same for the chips' window and its serial number entry (ChipScript).";
+
+struct Recording
+{
+    std::vector<RecordedCase> quads;
+    std::vector<RecordedCase> handOffs;
+    std::vector<std::string> after;
+    std::vector<std::string> items;
+};
+
+// Stands in the event windows' turn of stage 18 in the world's panel table and tells the batch before and after.
+class WindowsSeam final : public Client::Ui::IPanel
+{
+public:
+    WindowsSeam(Client::Kernel::WorldState& world, std::function<void()> entered, std::function<void()> left)
+        : m_world(world), m_inner(world.PanelTable().WindowOf(Client::Ui::EventNpcPanel)),
+          m_entered(std::move(entered)), m_left(std::move(left))
+    {
+        m_world.PanelTable().RegisterTheWindows(Client::Ui::EventNpcPanel, *this);
+    }
+    ~WindowsSeam() override
+    {
+        m_world.PanelTable().RegisterTheWindows(Client::Ui::EventNpcPanel, *m_inner);
+    }
+    WindowsSeam(const WindowsSeam&) = delete;
+    WindowsSeam& operator=(const WindowsSeam&) = delete;
+    WindowsSeam(WindowsSeam&&) = delete;
+    WindowsSeam& operator=(WindowsSeam&&) = delete;
+
+    [[nodiscard]] Client::Core::Expected<void, std::string>
+    Draw(Client::Ui::PanelId window, Client::Ui::GameHudContext& context, Client::Ui::PanelRegistry& panels) override
+    {
+        m_entered();
+        auto drawn = m_inner->Draw(window, context, panels);
+        m_left();
+        return drawn;
+    }
+
+private:
+    Client::Kernel::WorldState& m_world;
+    Client::Ui::IPanel* m_inner;
+    std::function<void()> m_entered;
+    std::function<void()> m_left;
+};
+
+const EventState& StateNamed(std::string_view name)
+{
+    for (const EventState& state : Client::Tests::EventStates())
+    {
+        if (state.name == name)
+            return state;
+    }
+    ADD_FAILURE() << "no state " << name;
+    return Client::Tests::EventStates().front();
+}
+
+constexpr std::array<std::string_view, 8> FrameStates{
+    "plaza-caballero", "castillo-nivel-15", "rena-3-fichas",       "piedra-2-fichas", "muto",
+    "tipo-5",          "serie-12-letras",   "serie-resultado-gris"};
+
+class EventRecordingTest : public EventScene
+{
+protected:
+    void PlayTheStates(Recording& recording)
+    {
+        for (const EventState& state : Client::Tests::EventStates())
+        {
+            for (const Client::Core::PixelSize screen : Screens)
+            {
+                // The state with no title changes the table: each state starts with the client's.
+                TheWorld();
+                state.open(*this);
+                ASSERT_FALSE(HasFailure()) << state.name;
+                const BatchHandOff entry = EntryOfTheOpenWindow();
+                const EventDrawn drawn = DrawThePiece(screen);
+                recording.handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = entry});
+                recording.quads.push_back(
+                    {.name = state.name, .screen = screen, .vertices = drawn.vertices, .handOff = drawn.out});
+
+                recording.handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawn.out});
+                const std::string size = std::format("{} {}x{}", state.name, screen.width, screen.height);
+                recording.after.push_back(size + " " + drawn.after);
+                for (const std::string& line : drawn.items)
+                    recording.items.push_back(size + " " + line);
+            }
+        }
+    }
+
+    // One real frame with `name`'s window: its hand-offs at the seam, and what the frame draws after it.
+    void PlayTheFrame(std::string_view name, Client::Core::PixelSize screen, Recording& recording)
+    {
+        m_target.SetScreen(screen);
+        m_gui->Resize(screen);
+        TheWorld();
+        StateNamed(name).open(*this);
+        MutableWorld().Mouse().pendingClick = false;
+        // With nothing else open the cursor is what comes next: the same point in every frame.
+        MoveTo(100.0f, 100.0f, Canvas::Right);
+        Run("opened");
+        const BatchHandOff entry = EntryOfTheOpenWindow();
+        BatchHandOff in{};
+        BatchHandOff out{};
+        std::array<Client::Render::SpriteVertex, 6> last{};
+        bool seen = false;
+        {
+            const WindowsSeam seam(
+                MutableWorld(),
+                [&]
+                {
+                    in = Client::Tests::HandOffOf(m_target.Sprites());
+                    seen = true;
+                },
+                [&]
+                {
+                    out = Client::Tests::HandOffOf(m_target.Sprites());
+                    const auto vertices = m_target.Sprites().Vertices();
+                    if (vertices.size() >= last.size())
+                        std::copy(vertices.end() - 6, vertices.end(), last.begin());
+                });
+            Run("real-frame");
+        }
+        ASSERT_TRUE(seen) << name;
+        // Lessons 3 and 17: the recorded states enter as a real frame does.
+        EXPECT_EQ(in, entry) << name;
+        const std::string label(name);
+        recording.handOffs.push_back({.name = "in frame " + label, .screen = screen, .handOff = in});
+        recording.handOffs.push_back({.name = "out frame " + label, .screen = screen, .handOff = out});
+        recording.after.push_back(
+            std::format("next {} {}x{} {}", label, screen.width, screen.height, NextAfter(last, name)));
+    }
+
+    // The first quad the last frame draws after `last` (the window's last one), and the texts up to the next flush.
+    std::string NextAfter(const std::array<Client::Render::SpriteVertex, 6>& last, std::string_view name) const
+    {
+        const auto& events = m_target.frames.back().events;
+        const auto sameQuad = [&last](const Client::Tests::FrameEvent& event)
+        {
+            return std::ranges::equal(
+                event.vertices, last,
+                [](const Client::Render::SpriteVertex& left, const Client::Render::SpriteVertex& right)
+                { return left.x == right.x && left.y == right.y && left.u == right.u && left.v == right.v; });
+        };
+        auto found = std::ranges::find_if(events, sameQuad);
+        if (found == events.end())
+        {
+            ADD_FAILURE() << name << ": the window's last quad is not in the frame";
+            return "-";
+        }
+        std::string next = "quad=none";
+        std::string texts;
+        for (++found; found != events.end(); ++found)
+        {
+            using Kind = Client::Tests::FrameEvent::Kind;
+            if (found->kind == Kind::Flush && next != "quad=none")
+                break;
+            if (found->kind == Kind::Text)
+                texts += Client::Tests::Escaped(found->text.text) + "|";
+            if ((found->kind == Kind::Quad || found->kind == Kind::Text) && next == "quad=none")
+            {
+                next = "quad=";
+                for (const Client::Render::SpriteVertex& vertex : found->vertices)
+                    next += std::format("{:08x}.{:08x}.{:08x}.{:08x},", std::bit_cast<std::uint32_t>(vertex.x),
+                                        std::bit_cast<std::uint32_t>(vertex.y), std::bit_cast<std::uint32_t>(vertex.u),
+                                        std::bit_cast<std::uint32_t>(vertex.v));
+                next += std::format(" slot={} blend={} alphaTest={}",
+                                    found->texture ? std::to_string(found->texture->value) : std::string("-"),
+                                    static_cast<int>(found->blend), found->alphaTest);
+            }
+        }
+        EXPECT_NE(next, "quad=none") << name << ": nothing drawn after the window";
+        return next + " texts=" + (texts.empty() ? std::string("-") : texts);
+    }
+};
+
+// Every state's quads, hand-offs, leftovers and items are the recorded, and so are a real frame's at the windows' turn.
+TEST_F(EventRecordingTest, TheRecordedEventWindowsAreTodays)
+{
+    Recording recording;
+    ASSERT_NO_FATAL_FAILURE(PlayTheStates(recording));
+    for (const std::string_view name : FrameStates)
+    {
+        for (const Client::Core::PixelSize screen : Screens)
+            ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
+    }
+    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("quads.txt"), recording.quads, QuadsHeader))
+        ADD_FAILURE() << differ;
+    for (const std::string& differ :
+         Client::Tests::CompareOrRecord(DataOf("handoff.txt"), recording.handOffs, HandOffHeader))
+        ADD_FAILURE() << differ;
+    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), recording.after, AfterHeader))
+        ADD_FAILURE() << differ;
+    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("items.txt"), recording.items, ItemsHeader))
+        ADD_FAILURE() << differ;
+}
+
+// Lesson 13: two states look and leave the same only if one says it is the other's twin.
+TEST_F(EventRecordingTest, EveryStateDiffersFromItsTwin)
+{
+    std::map<std::string, std::string> looks;
+    std::map<std::string, std::string> sameAs;
+    for (const EventState& state : Client::Tests::EventStates())
+    {
+        std::string look;
+        for (const Client::Core::PixelSize screen : Screens)
+        {
+            TheWorld();
+            state.open(*this);
+            const EventDrawn drawn = DrawThePiece(screen);
+            for (const DrawnVertex& vertex : drawn.vertices)
+                look += std::format("{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{}", vertex.bits[0], vertex.bits[1],
+                                    vertex.color[0], vertex.color[1], vertex.color[2], vertex.color[3], vertex.texture);
+            for (const std::string& line : drawn.items)
+            {
+                // The rand() and the angles are not what an item looks like.
+                if (line.starts_with("origin "))
+                    look += line;
+            }
+            // The fake letters draw a text by its length only: its bytes tell it apart (ruling R5).
+            look += drawn.after.substr(drawn.after.find(" texts="));
+        }
+        EXPECT_TRUE(looks.emplace(state.name, look).second) << "two states named " << state.name;
+        sameAs.emplace(state.name, state.sameAs);
+    }
+    const auto rootOf = [&sameAs](const std::string& name)
+    {
+        std::string root = name;
+        while (!sameAs.at(root).empty())
+            root = sameAs.at(root);
+        return root;
+    };
+    for (auto first = looks.begin(); first != looks.end(); ++first)
+    {
+        const std::string root = rootOf(first->first);
+        EXPECT_EQ(first->second, looks.at(root)) << first->first << " is not " << root;
+        for (auto other = std::next(first); other != looks.end(); ++other)
+        {
+            if (root != rootOf(other->first))
+            {
+                EXPECT_NE(first->second, other->second) << "silent twins: " << first->first << " " << other->first;
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The presses
+
+constexpr std::uint16_t Invitation = 0x1c13;
+constexpr std::uint16_t Cloak = 0x1a12;
+constexpr std::uint16_t Rena = 0x1c15;
+
+// A press, or a packet of the server followed by its frame.
+struct Act
+{
+    std::optional<ScenePress> press{};
+    std::vector<std::byte> reply{};
+    std::string note{};
+};
+
+struct Stretch
+{
+    std::string name;
+    std::function<void(EventScene&)> setUp;
+    std::vector<Act> acts;
+    // What the GameServer gets, each packet by its start, in order; nothing else but the hero's idle action (0x18).
+    std::vector<std::string> sends{};
+    // Whether a box shows in some frame.
+    bool box = false;
+    // What the last frame's probe holds.
+    std::string leaves{};
+};
+
+// The .5 lands on its own unit at 2.25 pixels a unit.
+Act On(Gesture gesture, int x, int y, std::string note)
+{
+    return {.press = ScenePress{.gesture = gesture,
+                                .canvas = Canvas::Right,
+                                .reference = {static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f},
+                                .note = std::move(note)}};
+}
+
+Act Click(int x, int y, std::string note)
+{
+    return On(Gesture::Left, x, y, std::move(note));
+}
+
+Act Away()
+{
+    return On(Gesture::Hover, 100, 100, "away");
+}
+
+Act Press(Key key, std::string note)
+{
+    return {.press = ScenePress{.gesture = Gesture::Key, .canvas = Canvas::Right, .key = key, .note = std::move(note)}};
+}
+
+Act Type(std::string text, std::string note)
+{
+    return {.press = ScenePress{
+                .gesture = Gesture::Text, .canvas = Canvas::Right, .note = std::move(note), .text = std::move(text)}};
+}
+
+Act Reply(std::vector<std::byte> packet, std::string note)
+{
+    return {.reply = std::move(packet), .note = std::move(note)};
+}
+
+constexpr std::array<std::uint16_t, 6> SquareLevel{15, 131, 181, 231, 281, 331};
+constexpr std::array<std::uint16_t, 7> BridgeLevel{15, 81, 131, 181, 231, 281, 331};
+constexpr std::uint8_t DarkKnight = 1;
+
+// The window the talk opens for a Dark Knight of `level`, with an item in the first cell (0: none).
+std::function<void(EventScene&)> NpcWindow(std::uint8_t talk, std::uint16_t level, std::uint16_t item,
+                                           std::uint32_t itemLevel = 0)
+{
+    return [=](EventScene& scene)
+    {
+        scene.TheHero(DarkKnight, level);
+        if (item != 0)
+            Client::Tests::PutInventoryItem(scene.MutableWorld(), 0, item, 1, 1, 1, itemLevel);
+        scene.Packet(Packets::NpcTalk(talk));
+    };
+}
+
+// One unit inside and outside each edge of a row's button (x 285 to 425, its top and height).
+std::vector<Act> Edges(int top, int height)
+{
+    const int middle = top + height / 2;
+    return {Click(285, middle, "left-in"),
+            Click(284, middle, "left-out"),
+            Click(424, middle, "right-in"),
+            Click(425, middle, "right-out"),
+            Click(355, top, "top-in"),
+            Click(355, top - 1, "top-out"),
+            Click(355, top + height - 1, "bottom-in"),
+            Click(355, top + height, "bottom-out")};
+}
+
+void AddTheSquares(std::vector<Stretch>& stretches)
+{
+    constexpr std::uint8_t Talk = 4;
+    for (std::size_t row = 0; row < SquareLevel.size(); ++row)
+    {
+        const std::string sent = std::format("c10590{:02x}", row);
+        stretches.push_back({.name = std::format("plaza fila-{} bordes", row + 1),
+                             .setUp = NpcWindow(Talk, SquareLevel[row], Invitation),
+                             .acts = Edges(187 + 40 * static_cast<int>(row), 35),
+                             .sends = {sent, sent, sent, sent}});
+    }
+    const Act first = Click(355, 204, "row-1");
+    for (int result = 1; result <= 6; ++result)
+    {
+        stretches.push_back({.name = std::format("plaza respuesta-{}", result),
+                             .setUp = NpcWindow(Talk, 15, Invitation),
+                             .acts = {first, Reply(Bytes({0xc1, 4, 0x90, result}), "reply")},
+                             // The answer closes the window; only result 6 shows no box.
+                             .sends = {"c1059000", "c10331"},
+                             .box = result != 6,
+                             .leaves = "open=00000000"});
+    }
+    stretches.push_back({.name = "plaza invitacion-de-la-fila",
+                         .setUp = NpcWindow(Talk, 131, Invitation, 2),
+                         .acts = {Click(355, 244, "row-2")},
+                         .sends = {"c1059001"}});
+    stretches.push_back({.name = "plaza nivel-alto",
+                         .setUp = NpcWindow(Talk, 400, Invitation),
+                         .acts = {first},
+                         .box = true,
+                         .leaves = "open=04001000"});
+    stretches.push_back({.name = "plaza nivel-bajo",
+                         .setUp = NpcWindow(Talk, 14, Invitation),
+                         .acts = {first},
+                         .box = true,
+                         .leaves = "open=04001000"});
+    stretches.push_back(
+        {.name = "plaza sin-invitacion", .setUp = NpcWindow(Talk, 15, 0), .acts = {first}, .box = true});
+    stretches.push_back({.name = "plaza con-item-en-el-cursor",
+                         .setUp =
+                             [](EventScene& scene)
+                         {
+                             NpcWindow(Talk, 15, Invitation)(scene);
+                             scene.MutableWorld().Cursor().count = 1;
+                         },
+                         .acts = {first}});
+    stretches.push_back({.name = "plaza esc",
+                         .setUp = NpcWindow(Talk, 15, Invitation),
+                         .acts = {Press(Key::Escape, "esc"), first},
+                         // Then the click walks the hero.
+                         .sends = {"c10331", "c107d3"},
+                         .leaves = "open=00000000"});
+}
+
+void AddTheBridges(std::vector<Stretch>& stretches)
+{
+    constexpr std::uint8_t Talk = 6;
+    for (std::size_t row = 0; row < BridgeLevel.size(); ++row)
+    {
+        const std::string sent = std::format("c1059a{:02x}", row + 1);
+        stretches.push_back({.name = std::format("castillo puente-{} bordes", row + 1),
+                             .setUp = NpcWindow(Talk, BridgeLevel[row], Cloak, static_cast<std::uint32_t>(row + 1)),
+                             .acts = Edges(170 + 35 * static_cast<int>(row), 30),
+                             .sends = {sent, sent, sent, sent}});
+    }
+    const Act first = Click(355, 185, "row-1");
+    for (int result = 1; result <= 2; ++result)
+    {
+        stretches.push_back({.name = std::format("castillo respuesta-{}", result),
+                             .setUp = NpcWindow(Talk, 15, Cloak, 1),
+                             .acts = {first, Reply(Bytes({0xc1, 4, 0x9a, result}), "reply")},
+                             .sends = {"c1059a01", "c10331"},
+                             .box = true,
+                             .leaves = "open=00000000"});
+    }
+    stretches.push_back({.name = "castillo puente-7-con-la-capa-6",
+                         .setUp = NpcWindow(Talk, 331, Cloak, 6),
+                         .acts = {Click(355, 395, "row-7")},
+                         .sends = {"c1059a07"}});
+    stretches.push_back({.name = "castillo puente-cerrado", .setUp = NpcWindow(Talk, 400, Cloak, 1), .acts = {first}});
+    stretches.push_back({.name = "castillo sin-capa", .setUp = NpcWindow(Talk, 15, 0), .acts = {first}, .box = true});
+    stretches.push_back({.name = "castillo con-item-en-el-cursor",
+                         .setUp =
+                             [](EventScene& scene)
+                         {
+                             NpcWindow(Talk, 15, Cloak, 1)(scene);
+                             scene.MutableWorld().Cursor().count = 1;
+                         },
+                         .acts = {first}});
+    stretches.push_back({.name = "castillo esc",
+                         .setUp = NpcWindow(Talk, 15, Cloak, 1),
+                         .acts = {Press(Key::Escape, "esc"), first},
+                         // The inventory stays; the click walks the hero.
+                         .sends = {"c10331", "c107d3"},
+                         .leaves = "open=04000000"});
+}
+
+std::vector<Stretch> NpcScript()
+{
+    std::vector<Stretch> stretches;
+    AddTheSquares(stretches);
+    AddTheBridges(stretches);
+    return stretches;
+}
+
+// A chips' window as 94 opens it, with `items` of the Rena (window 2: of the stone) from the first cell.
+std::function<void(EventScene&)> ChipsWindow(std::uint8_t window, int items)
+{
+    return [=](EventScene& scene)
+    {
+        scene.TheHero(DarkKnight, 100);
+        for (int item = 0; item < items; ++item)
+            Client::Tests::PutInventoryItem(scene.MutableWorld(), static_cast<std::size_t>(item), Rena, 1, 1, 1,
+                                            window == 2 ? 1u : 0u);
+        scene.Packet(Packets::ChipWindow(static_cast<std::uint8_t>(window - 1), 0, {0xffff, 0xffff, 0xffff}));
+    };
+}
+
+void AddTheChipButtons(std::vector<Stretch>& stretches)
+{
+    const Act chip = Click(545, 242, "button");
+    stretches.push_back({.name = "muto numeros",
+                         .setUp = ChipsWindow(4, 0),
+                         .acts = {Click(545, 232, "button"), Reply(Packets::MutoNumbers({12, 34, 56}), "reply")},
+                         .sends = {"c1049801"},
+                         .leaves = "muto=12,34,56"});
+    stretches.push_back({.name = "rena registrar",
+                         .setUp = ChipsWindow(1, 1),
+                         .acts = {chip, Reply(Packets::ChipCount(3), "reply")},
+                         .sends = {"c105950000"},
+                         .leaves = "chips=1,3"});
+    stretches.push_back({.name = "piedra registrar",
+                         .setUp = ChipsWindow(2, 1),
+                         .acts = {chip, Reply(Packets::ChipCount(4), "reply")},
+                         .sends = {"c105950100"},
+                         .leaves = "chips=2,4"});
+    stretches.push_back({.name = "rena sin-fichas", .setUp = ChipsWindow(1, 0), .acts = {chip}});
+    Act held = On(Gesture::Held, 545, 242, "held");
+    held.press->frames = 5;
+    stretches.push_back(
+        {.name = "rena mantenido", .setUp = ChipsWindow(1, 1), .acts = {held}, .sends = {"c105950000"}});
+    for (const auto& [name, window] : {std::pair{"rena", 1}, std::pair{"serie", 3}})
+    {
+        stretches.push_back({.name = std::format("{} cerrar", name),
+                             .setUp = ChipsWindow(static_cast<std::uint8_t>(window), 1),
+                             .acts = {Click(487, 407, "close"), chip},
+                             .sends = {"c10397"},
+                             .leaves = "chips=0,"});
+    }
+}
+
+// One unit inside and outside each edge of a button of the chips' window, its corner and size as the step reads them.
+std::vector<Act> ButtonEdges(int left, int top, int width, int height)
+{
+    const int middle = left + width / 2;
+    const int half = top + height / 2;
+    return {Click(left, half, "left-in"),
+            Click(left - 1, half, "left-out"),
+            Click(left + width - 1, half, "right-in"),
+            Click(left + width, half, "right-out"),
+            Click(middle, top, "top-in"),
+            Click(middle, top - 1, "top-out"),
+            Click(middle, top + height - 1, "bottom-in"),
+            Click(middle, top + height, "bottom-out")};
+}
+
+void AddTheChipEdges(std::vector<Stretch>& stretches)
+{
+    const std::string rena = "c105950000";
+    const std::string muto = "c1049801";
+    const std::string serial = "c1129d";
+    stretches.push_back({.name = "muto bordes",
+                         .setUp = ChipsWindow(4, 0),
+                         .acts = ButtonEdges(485, 220, 120, 24),
+                         .sends = {muto, muto, muto, muto}});
+    stretches.push_back({.name = "rena bordes",
+                         .setUp = ChipsWindow(1, 1),
+                         .acts = ButtonEdges(485, 231, 120, 22),
+                         .sends = {rena, rena, rena, rena}});
+    stretches.push_back({.name = "serie bordes",
+                         .setUp = ChipsWindow(3, 0),
+                         .acts = ButtonEdges(485, 290, 120, 22),
+                         .sends = {serial, serial, serial, serial}});
+    // The close button (475 to 499, 395 to 419) closes on its first press: from outside each edge, then from inside.
+    constexpr std::array<std::array<int, 4>, 4> Close{
+        {{474, 407, 475, 407}, {499, 407, 498, 407}, {487, 394, 487, 395}, {487, 419, 487, 418}}};
+    constexpr std::array<std::string_view, 4> Edge{"izquierdo", "derecho", "arriba", "abajo"};
+    for (std::size_t edge = 0; edge < Close.size(); ++edge)
+    {
+        stretches.push_back(
+            {.name = std::format("rena cerrar-borde-{}", Edge[edge]),
+             .setUp = ChipsWindow(1, 0),
+             .acts = {Click(Close[edge][0], Close[edge][1], "out"), Click(Close[edge][2], Close[edge][3], "in")},
+             .sends = {"c10397"},
+             .leaves = "chips=0,"});
+    }
+}
+
+void AddTheSerialPresses(std::vector<Stretch>& stretches)
+{
+    const Act confirm = Click(545, 301, "confirm");
+    const Act letters = Type("ABC123DEF456Z", "type");
+    stretches.push_back({.name = "serie confirmar",
+                         .setUp = ChipsWindow(3, 0),
+                         .acts = {letters, confirm, Reply(Packets::SerialResult("premio 12"), "reply")},
+                         .sends = {"c1129d"},
+                         .box = true,
+                         .leaves = "serial=7072656d696f203132"});
+    stretches.push_back({.name = "serie inventario-lleno",
+                         .setUp =
+                             [](EventScene& scene)
+                         {
+                             ChipsWindow(3, 0)(scene);
+                             for (std::size_t cell = 0; cell < Client::Kernel::InventoryColumns * 8; ++cell)
+                                 Client::Tests::PutInventoryItem(scene.MutableWorld(), cell, Rena);
+                         },
+                         .acts = {letters, confirm},
+                         .box = true});
+    stretches.push_back({.name = "serie letras-que-el-filtro-no-toma",
+                         .setUp = ChipsWindow(3, 0),
+                         .acts = {Type("ab-_ !9", "type"), Press(Key::Left, "left"), confirm},
+                         .sends = {"c1129d"}});
+}
+
+std::vector<Stretch> ChipScript()
+{
+    std::vector<Stretch> stretches;
+    AddTheChipButtons(stretches);
+    AddTheChipEdges(stretches);
+    AddTheSerialPresses(stretches);
+    return stretches;
+}
+
+// The packets of a frame's line.
+std::vector<std::string> SentIn(const std::string& line)
+{
+    constexpr std::string_view Label = " | sent ";
+    std::vector<std::string> packets;
+    const std::size_t at = line.find(Label);
+    if (at == std::string::npos)
+        return packets;
+    const std::size_t first = at + Label.size();
+    std::string_view rest = std::string_view(line).substr(first, line.find(" | ", first) - first);
+    while (!rest.empty())
+    {
+        const std::size_t space = rest.find(' ');
+        const std::string_view word = rest.substr(0, space);
+        if (word != "-")
+            packets.emplace_back(word);
+        rest.remove_prefix(space == std::string_view::npos ? rest.size() : space + 1);
+    }
+    return packets;
+}
+
+class EventPressesTest : public EventScene
+{
+protected:
+    // The stretch from a shut scene: its opener, a frame, its acts, and the mouse away for the step after them.
+    std::vector<std::string> Play(const Stretch& stretch)
+    {
+        const auto probe = [](const Client::Tests::GuiScene& scene) { return EventProbe(scene); };
+        Clear();
+        Run("shut");
+        stretch.setUp(*this);
+        std::vector<std::string> lines{"== " + stretch.name};
+        lines.push_back(FrameLine("opened", probe));
+        std::vector<Act> acts{Away()};
+        acts.insert(acts.end(), stretch.acts.begin(), stretch.acts.end());
+        acts.push_back(Away());
+        for (const Act& act : acts)
+        {
+            if (act.press)
+            {
+                for (std::string& line : EventScene::Play(*act.press, probe))
+                    lines.push_back(std::move(line));
+                continue;
+            }
+            Packet(act.reply);
+            lines.push_back(FrameLine(act.note, probe));
+        }
+        return lines;
+    }
+
+    // Lesson 14: the stretch did what it is named for.
+    static void Check(const Stretch& stretch, const std::vector<std::string>& lines)
+    {
+        std::vector<std::string> sent;
+        bool box = false;
+        for (std::size_t line = 1; line < lines.size(); ++line)
+        {
+            for (std::string& packet : SentIn(lines[line]))
+            {
+                if (!packet.starts_with("c10518"))
+                    sent.push_back(std::move(packet));
+            }
+            box = box || !lines[line].ends_with(" box=0");
+        }
+        std::vector<std::string> starts;
+        for (std::size_t packet = 0; packet < sent.size(); ++packet)
+            starts.push_back(packet < stretch.sends.size() ? sent[packet].substr(0, stretch.sends[packet].size())
+                                                           : sent[packet]);
+        EXPECT_EQ(starts, stretch.sends) << stretch.name;
+        EXPECT_EQ(box, stretch.box) << stretch.name;
+        EXPECT_NE(lines.back().find(stretch.leaves), std::string::npos) << stretch.name << ": " << lines.back();
+    }
+
+    void PlayTheStretches(const std::vector<Stretch>& stretches, std::string_view file, std::string_view header)
+    {
+        std::vector<std::string> played;
+        for (const Stretch& stretch : stretches)
+        {
+            std::vector<std::string> lines = Play(stretch);
+            Check(stretch, lines);
+            for (std::string& line : lines)
+                played.push_back(std::move(line));
+        }
+        for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf(file), played, header))
+            ADD_FAILURE() << differ;
+    }
+};
+
+TEST_F(EventPressesTest, TheEventNpcWindowPressesReplay)
+{
+    PlayTheStretches(NpcScript(), "presses-npc.txt", NpcPressesHeader);
+}
+
+TEST_F(EventPressesTest, TheChipWindowPressesReplay)
+{
+    PlayTheStretches(ChipScript(), "presses-fichas.txt", ChipPressesHeader);
+}
+} // namespace
