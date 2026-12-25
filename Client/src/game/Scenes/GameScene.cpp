@@ -131,18 +131,20 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     return {};
 }
 
-// The HUD's documents and their ports, opened in this order; the first that fails stops the rest.
-constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 4> HudOpeners{
-    OpenTheBar, OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows};
+// The scene's documents and their ports, opened in this order; the first that fails stops the rest.
+constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 15> DocumentOpeners{
+    OpenTheBar,        OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows, OpenTheCharacter,
+    OpenThePet,        OpenTheQuests,    OpenTheParty,       OpenTheChat,       OpenTheMessages,
+    OpenTheHudNotices, OpenTheHeads,     OpenTheDialogs,     OpenTheGuild,      OpenTheOldWindows};
 
-Core::Expected<void, std::string> OpenTheHudDocuments(GameFrame& frame)
+Core::Expected<void, std::string> OpenTheDocuments(GameFrame& frame)
 {
-    for (const auto open : HudOpeners)
+    for (const auto open : DocumentOpeners)
     {
         if (auto opened = open(frame); !opened.HasValue())
             return opened;
     }
-    return {};
+    return OpenTheTooltips(frame);
 }
 } // namespace
 
@@ -203,31 +205,7 @@ Core::Expected<void, std::string> GameScene::Enter()
         return loaded;
     if (auto loaded = m_frame->sandTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
         return loaded;
-    if (auto opened = OpenTheHudDocuments(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheCharacter(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenThePet(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheQuests(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheParty(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheChat(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheMessages(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheHudNotices(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheHeads(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheDialogs(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheOldWindows(*m_frame); !opened.HasValue())
-        return opened;
-    return Scenes::OpenTheTooltips(*m_frame);
+    return OpenTheDocuments(*m_frame);
 }
 
 const Hud::BarPorts* BarPortsOf(const GameFrame& frame)
