@@ -27,22 +27,29 @@
     <mu-text id="line-7" class="line" font="bold" text-color="ffd2e6ff" align="center" mode="alpha"
              data-attr-text="line7"/>
     <!-- 0x5f7340: the box, ticked or not, and its words. -->
-    <mu-img id="checkbox" data-if="!accepted" src="Data/Interface/accept_box01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-img id="checkbox-ticked" data-if="accepted" src="Data/Interface/accept_box02.jpg" mode="alpha"
-            uv="0 0 0.75 0.75"/>
-    <mu-text id="acceptance" font="bold" mode="alpha" data-attr-text="acceptance"
-             data-attr-text-color="accepted ? 'ff0096d4' : 'ff67bfdf'"/>
-    <!-- 0x5f743a: back and then accept, which is grey until the box is ticked. -->
-    <mu-img id="back" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"/>
-    <mu-text id="back-label" text-color="ffd2e6ff" align="center" mode="alpha" data-attr-text="backLabel"/>
-    <mu-img id="accept" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"
-            data-attr-tint="accepted ? '1 1 1 1' : '0.5 0.5 0.5 1'"/>
-    <mu-text id="accept-label" text-color="ffd2e6ff" align="center" mode="alpha" data-attr-text="acceptLabel"
-             data-attr-tint="accepted ? '1 1 1 1' : '0.5 0.5 0.5 1'"/>
-    <!-- Where the game clicks, from the window's corner; nothing is drawn where it closes. -->
-    <div id="checkbox-zone" mu-zone="checkbox"></div>
-    <div id="accept-zone" mu-zone="accept"></div>
-    <div id="back-zone" mu-zone="back"></div>
+    <div id="checkbox">
+        <mu-img class="art" data-if="!accepted" src="Data/Interface/accept_box01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="accepted" src="Data/Interface/accept_box02.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-text class="words" font="bold" mode="alpha" data-attr-text="acceptance"
+                 data-attr-text-color="accepted ? 'ff0096d4' : 'ff67bfdf'"/>
+        <div id="checkbox-zone" mu-zone="checkbox"></div>
+    </div>
+    <!-- 0x5f743a: back and then accept, which is grey until the box is ticked. A button is one div: its art, its words
+         and its zone, which a skin moves with one rule. -->
+    <div id="back">
+        <mu-img class="art" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"/>
+        <mu-text class="words" text-color="ffd2e6ff" align="center" mode="alpha" data-attr-text="backLabel"/>
+        <div id="back-zone" mu-zone="back"></div>
+    </div>
+    <div id="accept">
+        <mu-img class="art" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"
+                data-attr-tint="accepted ? '1 1 1 1' : '0.5 0.5 0.5 1'"/>
+        <mu-text class="words" text-color="ffd2e6ff" align="center" mode="alpha" data-attr-text="acceptLabel"
+                 data-attr-tint="accepted ? '1 1 1 1' : '0.5 0.5 0.5 1'"/>
+        <div id="accept-zone" mu-zone="accept"></div>
+    </div>
+    <!-- Where it closes, with nothing drawn; each button above holds its own zone. -->
     <div id="close-zone" mu-zone="close"></div>
 </div>
 </body>

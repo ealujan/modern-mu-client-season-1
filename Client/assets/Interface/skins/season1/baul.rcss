@@ -36,12 +36,10 @@ mu-img, mu-text, mu-help, div {
 #fee-label { left: 50dp; top: 374dp; }
 #fee { left: 120dp; top: 374dp; }
 
-/* The buttons at the foot, 24 × 24, each with its help 13 above. */
-#deposit, #deposit-pressed, #deposit-zone { left: 26dp; top: 390dp; width: 24dp; height: 24dp; }
-#withdraw, #withdraw-pressed, #withdraw-zone { left: 76dp; top: 390dp; width: 24dp; height: 24dp; }
-#lock, #lock-locked, #lock-pressed, #lock-locked-pressed, #keypad-lock, #keypad-lock-locked, #lock-zone {
-    left: 126dp; top: 390dp; width: 24dp; height: 24dp;
-}
-#deposit-help { left: 26dp; top: 377dp; }
-#withdraw-help { left: 76dp; top: 377dp; }
-#lock-help { left: 126dp; top: 377dp; }
+/* The buttons at the foot, 24 × 24: one rule places each, with its art, its help 13 above and its zone. */
+#deposit, #withdraw, #lock { width: 24dp; height: 24dp; top: 390dp; }
+#deposit { left: 26dp; }
+#withdraw { left: 76dp; }
+#lock { left: 126dp; }
+.art, .pressed, #deposit-zone, #withdraw-zone, #lock-zone { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+.help { left: 0dp; top: -13dp; }

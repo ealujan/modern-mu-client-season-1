@@ -31,7 +31,9 @@ inline constexpr std::string_view NpcShopContractNotes =
     "the\n"
     "  buttons `buy`, `sell`, `repair` and `repair-all` count from it. A document without a zone keeps the original's "
     "box.\n"
-    "- The cross that closes the shop is the inventory's (`npcClose`).";
+    "- The cross that closes the shop is the inventory's (`npcClose`).\n"
+    "- `priceKind` is `poco` (under 100,000), `cien-mil`, `millon` or `diez-millones` (from 10,000,000).\n"
+    "- `buying` and `selling` say which button is not pressed; while repairing both are false.";
 
 // What the document shows: an Npc::ShopView with its kinds as words.
 struct NpcShopFields

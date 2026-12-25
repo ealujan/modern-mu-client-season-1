@@ -64,7 +64,7 @@ TEST_F(Season1VaultTest, TheDocumentsLayoutIsTheOriginals)
 // A skin moves a zone with a rule, and a zone it hides is as if its document lacked it: the original's box.
 TEST_F(Season1VaultTest, ASkinWithoutAZoneKeepsTheOriginalBox)
 {
-    const Kernel::VaultLayout moved = LayoutWith("baul", "#grid-zone { display: none; } #deposit-zone { left: 30dp; }");
+    const Kernel::VaultLayout moved = LayoutWith("baul", "#grid-zone { display: none; } #deposit-zone { left: 4dp; }");
     EXPECT_EQ(moved.grid, Kernel::VaultLayout{}.grid);
     EXPECT_EQ(moved.deposit, (Kernel::LayoutBox{30, 390, 24, 24}));
     // Without the window's own zone, the boxes count from the original's corner.
