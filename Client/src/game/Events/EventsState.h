@@ -1,7 +1,9 @@
 #pragma once
 
 #include "Events/EventMapObject.h"
+#include "Events/EventWindowView.h"
 #include "Kernel/BattleScores.h"
+#include "Ui/WindowZones.h"
 
 #include <array>
 #include <cstddef>
@@ -32,6 +34,10 @@ struct EventsState
     // (0x5f5a3f, with the Magic Gladiator and Dark Lord table by the own record's class) and read by its step when one
     // is chosen (0x5e5a8b, Q-C1336).
     std::array<std::array<std::int32_t, 2>, 6> devilSquareLevels{};
+    // The event windows' documents, without which their ported drawing draws, and each one's zones (in the order of
+    // EventWindowLayer).
+    const EventWindowPorts* windowPorts = nullptr;
+    std::array<Ui::OpenWindowZones, 3> windowZones{};
     std::int32_t storm = 0;
     Kernel::BattleScores battleScores{};
 };
