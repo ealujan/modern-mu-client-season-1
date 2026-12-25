@@ -1,4 +1,5 @@
 #include "Gui/NpcShopWindows.h"
+#include "Gui/SkinFiles.h"
 
 #include "Core/PixelSize.h"
 #include "Kernel/WindowLayouts.h"
@@ -18,13 +19,17 @@
 
 #include <gtest/gtest.h>
 
-#include <functional>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 // season1's shop document against the ported window (shop Task 6): shown the view of each recorded state and drawn, it
 // gives the quads the ported window gave, with the colors, the art and the blends (data/shop/tienda/quads.txt, recorded
@@ -154,13 +159,99 @@ TEST_F(Season1NpcShopTest, ASkinWithoutAZoneKeepsTheOriginalBox)
         return windows->Show(view, RightOf(FullHd));
     };
 
-    const Kernel::ShopLayout moved = shown("#grid-zone { display: none; } #buy-zone { left: 30dp; }");
+    const Kernel::ShopLayout moved = shown("#grid-zone { display: none; } #buy-zone { left: 5dp; }");
     EXPECT_EQ(moved.grid, Kernel::ShopLayout{}.grid);
     EXPECT_EQ(moved.buy, (Kernel::LayoutBox{30, 365, 24, 24}));
-    // Without the window's own zone, the boxes count from the original's corner.
-    const Kernel::ShopLayout windowless = shown("#window { left: 250dp; } #sell-zone { display: none; }");
-    EXPECT_EQ(windowless.window, (Kernel::LayoutBox{250, 0, 190, 433}));
-    EXPECT_EQ(windowless.sell, Kernel::ShopLayout{}.sell);
+    // A moved window, and a button without its zone.
+    const Kernel::ShopLayout elsewhere = shown("#window { left: 250dp; } #sell-zone { display: none; }");
+    EXPECT_EQ(elsewhere.window, (Kernel::LayoutBox{250, 0, 190, 433}));
+    EXPECT_EQ(elsewhere.sell, Kernel::ShopLayout{}.sell);
+}
+
+// season1's skin with a window that has no zone of its own.
+class NoWindowZone final : public Gui::ISkinFiles
+{
+public:
+    NoWindowZone()
+    {
+        m_files.Append("tienda.rcss", "#window { left: 250dp; }");
+    }
+
+    [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
+    {
+        std::optional<std::string> text = m_files.Read(path);
+        constexpr std::string_view Zone = " mu-zone=\"window\"";
+        if (text.has_value() && path.ends_with("tienda.rml"))
+        {
+            const std::size_t at = text->find(Zone);
+            EXPECT_NE(at, std::string::npos);
+            text->erase(at, Zone.size());
+        }
+        return text;
+    }
+    [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override
+    {
+        return m_files.Stamp(path);
+    }
+    [[nodiscard]] bool HasFolder(std::string_view path) const override
+    {
+        return m_files.HasFolder(path);
+    }
+
+private:
+    Tests::GuiSkins m_files;
+};
+
+// Without the window's own zone, the boxes count from the original's corner.
+TEST_F(Season1NpcShopTest, WithoutTheWindowsZoneTheBoxesCountFromTheOriginalCorner)
+{
+    const NoWindowZone skins;
+    Tests::SkinDocuments documents(FullHd, Tests::SkinDocuments::FakeLetters, &skins);
+    const auto windows = documents.OpenWindows<NpcShopWindows>();
+    ASSERT_NE(windows, nullptr);
+
+    const Kernel::ShopLayout layout = windows->Show(TheRepairShop(), RightOf(FullHd));
+
+    EXPECT_EQ(layout.window, Kernel::ShopLayout{}.window);
+    // The button, drawn at 275, is 15 units from the original's corner at 260.
+    EXPECT_EQ(layout.buy, (Kernel::LayoutBox{15, 365, 24, 24}));
+}
+
+// A button is one div: a rule on it moves its art, its help, its price and its click together.
+TEST_F(Season1NpcShopTest, OneRuleMovesAButtonWithItsArtItsHelpAndItsClick)
+{
+    Npc::ShopView view = TheRepairShop();
+    view.repairAllHelp = {.shown = true, .text = "ayuda"};
+    const auto drawn = [this, &view](std::string rule, Kernel::ShopLayout& layout)
+    {
+        Tests::GuiSkins skins;
+        skins.Append("tienda.rcss", std::move(rule));
+        Tests::SkinDocuments documents(FullHd, Tests::SkinDocuments::FakeLetters, &skins);
+        const auto windows = documents.OpenWindows<NpcShopWindows>();
+        EXPECT_NE(windows, nullptr);
+        layout = windows->Show(view, RightOf(FullHd));
+        documents.list.ClearCommands();
+        windows->Draw(RightOf(FullHd), documents.list);
+        return Tests::GuiVertices(documents.list, documents.store, *m_art);
+    };
+    Kernel::ShopLayout season1;
+    Kernel::ShopLayout moved;
+    const std::vector<Tests::DrawnVertex> here = drawn("", season1);
+    const std::vector<Tests::DrawnVertex> there = drawn("#repair-all { top: 335dp; }", moved);
+
+    EXPECT_EQ(moved.repairAll, (Kernel::LayoutBox{115, 335, 24, 24}));
+    ASSERT_EQ(here.size(), there.size());
+    std::map<std::string, std::size_t> movedQuads;
+    for (std::size_t at = 0; at < here.size(); at += 6)
+    {
+        if (here[at] != there[at])
+            ++movedQuads[here[at].texture];
+    }
+    // Its art, its price's background, the three texts (help, price's label, price) and five plain quads under them.
+    ASSERT_EQ(movedQuads.size(), 6u);
+    EXPECT_EQ(movedQuads[""], 5u);
+    EXPECT_EQ(movedQuads["Interface\\Item_Money.jpg"], 1u);
+    EXPECT_EQ(movedQuads["Interface\\repair_01.jpg"], 1u);
 }
 } // namespace
 } // namespace Client::GameGui

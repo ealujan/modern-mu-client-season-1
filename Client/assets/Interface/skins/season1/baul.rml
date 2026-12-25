@@ -30,32 +30,39 @@
     <mu-text id="fee-label" font="bold" text-color="ff0000ff" background="ff282828" mode="alpha"
              data-attr-text="feeLabel"/>
     <mu-text id="fee" font="bold" text-color="ff96dcff" background="ff282828" mode="alpha" data-attr-text="fee"/>
-    <!-- 0x5f56d5: deposit, withdraw and the lock, each pressed with the left button down over it, and its help. -->
-    <mu-img id="deposit" src="Data/Interface/Money_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-img id="deposit-pressed" data-if="depositPressed" src="Data/Interface/Money_02.jpg" mode="alpha"
-            uv="0 0 0.75 0.75"/>
-    <mu-help id="deposit-help" data-if="depositHelpShown" mode="alpha" data-attr-text="depositHelpText"/>
-    <mu-img id="withdraw" src="Data/Interface/Money_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-img id="withdraw-pressed" data-if="withdrawPressed" src="Data/Interface/Money_02.jpg" mode="alpha"
-            uv="0 0 0.75 0.75"/>
-    <mu-help id="withdraw-help" data-if="withdrawHelpShown" mode="alpha" data-attr-text="withdrawHelpText"/>
-    <mu-img id="lock" data-if="!locked" src="Data/Interface/lock_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-img id="lock-locked" data-if="locked" src="Data/Interface/lock_03.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-img id="lock-pressed" data-if="!locked && lockPressed" src="Data/Interface/lock_02.jpg" mode="alpha"
-            uv="0 0 0.75 0.75"/>
-    <mu-img id="lock-locked-pressed" data-if="locked && lockPressed" src="Data/Interface/lock_04.jpg" mode="alpha"
-            uv="0 0 0.75 0.75"/>
-    <mu-help id="lock-help" data-if="lockHelpShown" mode="alpha" data-attr-text="lockHelpText"/>
-    <!-- 0x5f5889: with the password keypad open, the lock pressed once more. -->
-    <mu-img id="keypad-lock" data-if="!locked && keypadOpen" src="Data/Interface/lock_02.jpg" mode="alpha"
-            uv="0 0 0.75 0.75"/>
-    <mu-img id="keypad-lock-locked" data-if="locked && keypadOpen" src="Data/Interface/lock_04.jpg" mode="alpha"
-            uv="0 0 0.75 0.75"/>
-    <!-- Where the game clicks and picks, from the window's corner. -->
+    <!-- 0x5f56d5: deposit, withdraw and the lock, each pressed with the left button down over it, and its help. A
+         button is one div: its art, its help and its zone, which a skin moves with one rule. -->
+    <div id="deposit">
+        <mu-img class="art" src="Data/Interface/Money_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="depositPressed" src="Data/Interface/Money_02.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="depositHelpShown" mode="alpha" data-attr-text="depositHelpText"/>
+        <div id="deposit-zone" mu-zone="deposit"></div>
+    </div>
+    <div id="withdraw">
+        <mu-img class="art" src="Data/Interface/Money_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="withdrawPressed" src="Data/Interface/Money_02.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="withdrawHelpShown" mode="alpha" data-attr-text="withdrawHelpText"/>
+        <div id="withdraw-zone" mu-zone="withdraw"></div>
+    </div>
+    <div id="lock">
+        <mu-img class="art" data-if="!locked" src="Data/Interface/lock_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="art" data-if="locked" src="Data/Interface/lock_03.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="!locked && lockPressed" src="Data/Interface/lock_02.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="locked && lockPressed" src="Data/Interface/lock_04.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="lockHelpShown" mode="alpha" data-attr-text="lockHelpText"/>
+        <!-- 0x5f5889: with the password keypad open, the lock pressed once more. -->
+        <mu-img class="pressed" data-if="!locked && keypadOpen" src="Data/Interface/lock_02.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="locked && keypadOpen" src="Data/Interface/lock_04.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <div id="lock-zone" mu-zone="lock"></div>
+    </div>
+    <!-- Where the game picks, from the window's corner; each button holds its own zone. -->
     <div id="grid-zone" mu-zone="grid"></div>
-    <div id="deposit-zone" mu-zone="deposit"></div>
-    <div id="withdraw-zone" mu-zone="withdraw"></div>
-    <div id="lock-zone" mu-zone="lock"></div>
 </div>
 </body>
 </rml>

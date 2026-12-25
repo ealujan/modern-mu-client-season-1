@@ -30,6 +30,7 @@
 #include "support/InventoryScenes.h"
 #include "support/ShopNpcScenes.h"
 #include "support/ShopScenes.h"
+#include "support/WindowPresses.h"
 
 #include <gtest/gtest.h>
 
@@ -57,20 +58,32 @@ using Client::Input::Key;
 using Client::Kernel::LayoutBox;
 using Client::Render::Canvas;
 using Client::Tests::AgreementBoxes;
+using Client::Tests::AnySent;
+using Client::Tests::Away;
 using Client::Tests::BatchHandOff;
+using Client::Tests::ClickOn;
+using Client::Tests::EdgesOf;
 using Client::Tests::Gesture;
+using Client::Tests::Has;
 using Client::Tests::InventoryCornerX;
 using Client::Tests::InventoryCross;
+using Client::Tests::Lines;
 using Client::Tests::PieceDrawing;
 using Client::Tests::PieceState;
+using Client::Tests::PressAt;
 using Client::Tests::RecordedCase;
 using Client::Tests::ScenePress;
+using Client::Tests::SentCount;
 using Client::Tests::ShopBoxes;
 using Client::Tests::ShopGrid;
 using Client::Tests::ShopPiece;
 using Client::Tests::ShopScene;
+using Client::Tests::Showed;
+using Client::Tests::Spot;
 using Client::Tests::VaultBoxes;
+using Client::Tests::Walked;
 using Client::Tests::WindowCornerX;
+using Client::Tests::WindowSeam;
 
 constexpr std::array<Client::Core::PixelSize, 2> Screens{{{1024, 768}, {1920, 1080}}};
 
@@ -252,60 +265,6 @@ TEST_F(NpcWindowRecordingTest, EveryStateDiffersFromItsTwin)
     }
 }
 
-using Lines = std::vector<std::string>;
-
-// Whether a frame drew `text`.
-bool Showed(const Lines& lines, const std::string& text)
-{
-    const std::string escaped = std::format("{}|", Client::Tests::Escaped(text));
-    return std::ranges::any_of(lines,
-                               [&escaped](const std::string& line)
-                               {
-                                   const std::size_t from = line.find(" texts=");
-                                   const std::size_t to = line.find("| sent", from);
-                                   return line.substr(from, to - from).find(escaped) != std::string::npos;
-                               });
-}
-
-// Stands in the window's turn of stage 18 in the world's panel table and tells the batch before and after.
-class WindowSeam final : public Client::Ui::IPanel
-{
-public:
-    WindowSeam(Client::Kernel::WorldState& world, Client::Ui::PanelId window, std::function<BatchHandOff()> read)
-        : m_world(world), m_window(window), m_inner(world.PanelTable().WindowOf(window)), m_read(std::move(read))
-    {
-        m_world.PanelTable().RegisterTheWindows(m_window, *this);
-    }
-    ~WindowSeam() override
-    {
-        m_world.PanelTable().RegisterTheWindows(m_window, *m_inner);
-    }
-    WindowSeam(const WindowSeam&) = delete;
-    WindowSeam& operator=(const WindowSeam&) = delete;
-    WindowSeam(WindowSeam&&) = delete;
-    WindowSeam& operator=(WindowSeam&&) = delete;
-
-    [[nodiscard]] Client::Core::Expected<void, std::string>
-    Draw(Client::Ui::PanelId window, Client::Ui::GameHudContext& context, Client::Ui::PanelRegistry& panels) override
-    {
-        in = m_read();
-        auto drawn = m_inner->Draw(window, context, panels);
-        out = m_read();
-        ++draws;
-        return drawn;
-    }
-
-    BatchHandOff in{};
-    BatchHandOff out{};
-    int draws = 0;
-
-private:
-    Client::Kernel::WorldState& m_world;
-    Client::Ui::PanelId m_window;
-    Client::Ui::IPanel* m_inner;
-    std::function<BatchHandOff()> m_read;
-};
-
 class ShopNpcFrameTest : public Client::Tests::ShopGuiScene
 {
 protected:
@@ -388,103 +347,6 @@ constexpr std::string_view BuyPacket = "c10432";
 constexpr std::string_view CloseShopPacket = "c10331";
 constexpr std::string_view CloseVaultPacket = "c10382";
 constexpr std::string_view MoneyPacket = "c10881";
-
-// The packets of a frame's line.
-std::string SentOf(const std::string& line)
-{
-    const std::size_t from = line.find("| sent");
-    return from == std::string::npos ? std::string() : line.substr(from + 6, line.find(" |", from + 6) - from - 6);
-}
-
-std::size_t SentCount(const Lines& lines, std::string_view packet)
-{
-    std::size_t count = 0;
-    for (const std::string& line : lines)
-    {
-        const std::string sent = SentOf(line);
-        for (std::size_t at = sent.find(std::format(" {}", packet)); at != std::string::npos;
-             at = sent.find(std::format(" {}", packet), at + 1))
-            ++count;
-    }
-    return count;
-}
-
-// A walk is a C1 xx D3.
-bool Walked(const Lines& lines)
-{
-    return std::ranges::any_of(lines,
-                               [](const std::string& line)
-                               {
-                                   const std::string sent = SentOf(line);
-                                   const std::size_t at = sent.find("d3");
-                                   return at != std::string::npos && at >= 5 && sent.compare(at - 5, 3, " c1") == 0;
-                               });
-}
-
-bool AnySent(const Lines& lines)
-{
-    return std::ranges::any_of(lines,
-                               [](const std::string& line) { return SentOf(line).find('c') != std::string::npos; });
-}
-
-bool Has(const Lines& lines, std::string_view text)
-{
-    return lines.back().find(text) != std::string::npos;
-}
-
-// The .5 lands on its own unit at 2.25 pixels a unit.
-ScenePress On(Gesture gesture, int x, int y, std::string note, Canvas canvas = Canvas::Right)
-{
-    // The point is part of the frame's line, so a press that moves shows in the recording.
-    return {gesture,
-            canvas,
-            {static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f},
-            Key{},
-            std::format("{}@{},{}", note, x, y)};
-}
-
-ScenePress Away()
-{
-    return On(Gesture::Hover, 100, 100, "away");
-}
-
-struct Spot
-{
-    std::string_view name;
-    int x = 0;
-    int y = 0;
-    bool inside = false;
-};
-
-// One unit inside and outside each edge of `box`, counted from the corner at (corner, 0).
-std::array<Spot, 8> EdgesOf(const LayoutBox& box, int corner)
-{
-    const int left = corner + box.left;
-    const int right = left + box.width;
-    const int top = box.top;
-    const int bottom = top + box.height;
-    const int x = left + box.width / 2;
-    const int y = top + box.height / 2;
-    return {{{"izquierda-dentro", left, y, true},
-             {"izquierda-fuera", left - 1, y, false},
-             {"derecha-dentro", right - 1, y, true},
-             {"derecha-fuera", right, y, false},
-             {"arriba-dentro", x, top, true},
-             {"arriba-fuera", x, top - 1, false},
-             {"abajo-dentro", x, bottom - 1, true},
-             {"abajo-fuera", x, bottom, false}}};
-}
-
-std::array<int, 2> MiddleOf(const LayoutBox& box, int corner)
-{
-    return {corner + box.left + box.width / 2, box.top + box.height / 2};
-}
-
-ScenePress Click(const LayoutBox& box, int corner, std::string note)
-{
-    const auto [x, y] = MiddleOf(box, corner);
-    return On(Gesture::Left, x, y, std::move(note));
-}
 
 // What the window had before the press that comes right after its packet: nothing; one draw since the packet; an
 // earlier opening, drawn and closed; or only the inventory, drawn and closed.
@@ -589,7 +451,7 @@ protected:
         open();
         for (const Spot& spot : EdgesOf(box, WindowCornerX))
         {
-            const Lines lines = Do(On(Gesture::Hover, spot.x, spot.y, std::string(spot.name)));
+            const Lines lines = Do(PressAt(Gesture::Hover, spot.x, spot.y, std::string(spot.name)));
             EXPECT_EQ(Showed(lines, help), spot.inside) << m_stretch << " " << spot.name;
         }
     }
@@ -605,7 +467,7 @@ protected:
         {
             if (spot.inside)
                 continue;
-            const Lines lines = Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
+            const Lines lines = Do(PressAt(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
             EXPECT_FALSE(acted(lines)) << m_stretch << " " << spot.name;
         }
         Do(Away());
@@ -615,7 +477,7 @@ protected:
                 continue;
             Begin(std::format("{} {}", name, spot.name));
             open();
-            const Lines lines = Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
+            const Lines lines = Do(PressAt(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
             EXPECT_TRUE(acted(lines)) << m_stretch;
             Do(Away());
         }
@@ -662,7 +524,7 @@ protected:
         open();
         for (const Spot& spot : EdgesOf(layout.sell, WindowCornerX))
         {
-            const Lines lines = Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
+            const Lines lines = Do(PressAt(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
             EXPECT_FALSE(AnySent(lines)) << spot.name;
             EXPECT_TRUE(Has(lines, " repair=0,0 ")) << spot.name;
         }
@@ -674,7 +536,7 @@ protected:
     {
         const ShopBoxes layout;
         const int x = WindowCornerX;
-        const auto item = On(Gesture::Left, x + 15 + 2 * 20 + 9, 50 + 20 + 9, "buy");
+        const auto item = PressAt(Gesture::Left, x + 15 + 2 * 20 + 9, 50 + 20 + 9, "buy");
 
         Begin("cursor-de-reparar");
         OpenTheRepairShop();
@@ -683,11 +545,11 @@ protected:
                                                                              {layout.repair, " repair=1,2 "},
                                                                              {layout.repair, " repair=0,0 "}}};
         for (const auto& [box, state] : presses)
-            EXPECT_TRUE(Has(Do(Click(box, x, "toggle")), state)) << state;
+            EXPECT_TRUE(Has(Do(ClickOn(box, x, "toggle")), state)) << state;
 
         Begin("reparar-todo");
         OpenTheRepairShop();
-        const Lines repaired = Do(Click(layout.repairAll, x, "repair-all"));
+        const Lines repaired = Do(ClickOn(layout.repairAll, x, "repair-all"));
         EXPECT_EQ(SentCount(repaired, RepairPacket), 1u);
         // The draw of that frame spends the click.
         EXPECT_TRUE(Has(repaired, " click=0 "));
@@ -696,7 +558,7 @@ protected:
 
         Begin("reparar-todo-mantenido");
         OpenTheRepairShop();
-        ScenePress held = Click(layout.repairAll, x, "held");
+        ScenePress held = ClickOn(layout.repairAll, x, "held");
         held.gesture = Gesture::Held;
         held.frames = 6;
         EXPECT_EQ(SentCount(Do(held), RepairPacket), 1u);
@@ -709,15 +571,15 @@ protected:
 
         Begin("compra-tras-el-cursor-de-reparar");
         OpenTheRepairShop();
-        Do(Click(layout.buy, x, "cursor-on"));
+        Do(ClickOn(layout.buy, x, "cursor-on"));
         EXPECT_FALSE(AnySent(Do(item)));
-        Do(Click(layout.buy, x, "cursor-off"));
+        Do(ClickOn(layout.buy, x, "cursor-off"));
         EXPECT_EQ(SentCount(Do(item), BuyPacket), 1u);
         Do(Away());
 
         Begin("compra-tras-reparar-todo");
         OpenTheRepairShop();
-        Do(Click(layout.repairAll, x, "repair-all"));
+        Do(ClickOn(layout.repairAll, x, "repair-all"));
         EXPECT_EQ(SentCount(Do(item), BuyPacket), 1u);
         Do(Away());
 
@@ -726,7 +588,7 @@ protected:
         TheShopItems();
         for (const LayoutBox& box : {layout.buy, layout.repair, layout.repairAll})
         {
-            const Lines lines = Do(Click(box, x, "nothing"));
+            const Lines lines = Do(ClickOn(box, x, "nothing"));
             EXPECT_FALSE(AnySent(lines));
             EXPECT_TRUE(Has(lines, " repair=0,0 "));
         }
@@ -847,7 +709,7 @@ protected:
             OpenTheLockedVault();
         else
             OpenTheVault();
-        Do(Click(button, WindowCornerX, "open"));
+        Do(ClickOn(button, WindowCornerX, "open"));
         if (!typed.empty())
         {
             ScenePress type = Away();
@@ -888,8 +750,8 @@ protected:
         // frame without the button), and Esc do nothing.
         Begin("zen ok-y-escape");
         OpenTheVault();
-        Do(Click(layout.deposit, WindowCornerX, "open"));
-        const Lines ok = Do(On(Gesture::Left, (0x11c + 0x162) / 2, (0x62 + 0x77) / 2, "ok", Canvas::Hud));
+        Do(ClickOn(layout.deposit, WindowCornerX, "open"));
+        const Lines ok = Do(PressAt(Gesture::Left, (0x11c + 0x162) / 2, (0x62 + 0x77) / 2, "ok", Canvas::Hud));
         EXPECT_TRUE(Has(ok, " dialog=115 "));
         ScenePress escape = Away();
         escape.gesture = Gesture::Key;
@@ -898,14 +760,14 @@ protected:
         const Lines escaped = Do(escape);
         EXPECT_TRUE(Has(escaped, " dialog=115 "));
         // With the box open, the window's cross.
-        Do(Click(InventoryCross, InventoryCornerX, "cross-under-the-box"));
+        Do(ClickOn(InventoryCross, InventoryCornerX, "cross-under-the-box"));
         Do(Away());
 
         Begin("teclado-abierto");
         OpenTheVault();
-        Do(Click(layout.lock, WindowCornerX, "lock"));
-        Do(Click(layout.deposit, WindowCornerX, "deposit-under-the-keypad"));
-        Do(Click(layout.lock, WindowCornerX, "lock-again"));
+        Do(ClickOn(layout.lock, WindowCornerX, "lock"));
+        Do(ClickOn(layout.deposit, WindowCornerX, "deposit-under-the-keypad"));
+        Do(ClickOn(layout.lock, WindowCornerX, "lock-again"));
         Do(Away());
     }
 
@@ -947,8 +809,8 @@ protected:
     ScenePress Answer(std::size_t index, std::string note) const
     {
         const Client::Ui::DialogButton& button = World().DialogBox().buttons[index];
-        return On(Gesture::Left, button.x + 0xd5 + button.width / 2, button.y + 0x64 + button.height / 2,
-                  std::move(note), Canvas::Hud);
+        return PressAt(Gesture::Left, button.x + 0xd5 + button.width / 2, button.y + 0x64 + button.height / 2,
+                       std::move(note), Canvas::Hud);
     }
 
     void AgreementPresses()
@@ -962,7 +824,7 @@ protected:
         {
             if (!spot.inside)
             {
-                EXPECT_TRUE(Has(Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name))), " agreed=0 "))
+                EXPECT_TRUE(Has(Do(PressAt(Gesture::Left, spot.x, spot.y, std::string(spot.name))), " agreed=0 "))
                     << spot.name;
             }
         }
@@ -971,7 +833,7 @@ protected:
         {
             if (!spot.inside)
                 continue;
-            EXPECT_TRUE(Has(Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name))), expected)) << spot.name;
+            EXPECT_TRUE(Has(Do(PressAt(Gesture::Left, spot.x, spot.y, std::string(spot.name))), expected)) << spot.name;
             expected = expected == " agreed=1 " ? " agreed=0 " : " agreed=1 ";
         }
         Do(Away());
@@ -980,7 +842,7 @@ protected:
         OpenTheAgreement();
         for (const Spot& spot : EdgesOf(layout.accept, x))
         {
-            const Lines lines = Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
+            const Lines lines = Do(PressAt(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
             EXPECT_TRUE(Has(lines, " dialog=0 ")) << spot.name;
             EXPECT_FALSE(AnySent(lines)) << spot.name;
         }
@@ -1007,8 +869,8 @@ protected:
         {
             Begin(answer == 0 ? "pregunta-si" : "pregunta-no");
             OpenTheAgreement();
-            Do(Click(layout.checkbox, InventoryCornerX, "tick"));
-            Do(Click(layout.accept, InventoryCornerX, "accept"));
+            Do(ClickOn(layout.checkbox, InventoryCornerX, "tick"));
+            Do(ClickOn(layout.accept, InventoryCornerX, "accept"));
             const Lines answered = Do(Answer(answer, answer == 0 ? "yes" : "no"));
             const Lines idle = Do(Away());
             EXPECT_TRUE(Has(idle, " dialog=0 ")) << answer;
@@ -1022,7 +884,7 @@ protected:
         const std::array<std::pair<int, bool>, 4> points{{{449, false}, {450, true}, {545, true}, {639, true}}};
         for (const auto& [left, onUi] : points)
         {
-            const Lines lines = Do(On(Gesture::Hover, left, 200, std::format("x-{}", left)));
+            const Lines lines = Do(PressAt(Gesture::Hover, left, 200, std::format("x-{}", left)));
             EXPECT_TRUE(Has(lines, onUi ? " onUi=1 " : " onUi=0 ")) << left;
         }
     }
@@ -1081,6 +943,15 @@ TEST_P(NpcPressTest, ThePressesDoWhatTheyDid)
 }
 
 INSTANTIATE_TEST_SUITE_P(Windows, NpcPressTest, ::testing::ValuesIn(Windows));
+
+// The 3D items' places, without the frame's other lines.
+std::vector<std::string> OriginsOf(std::vector<std::string> lines)
+{
+    std::erase_if(lines, [](const std::string& line) { return !line.starts_with("origin"); });
+    EXPECT_FALSE(lines.empty());
+    return lines;
+}
+
 // ------------------------------------------------------------------------------------------------------------------
 // The shop's document in the frame (shop Task 6)
 
@@ -1103,7 +974,7 @@ protected:
     // The left button down and up on (x, y) of the Right canvas; the packets of those two frames.
     Lines Press(int x, int y)
     {
-        Lines lines = Play(On(Gesture::Left, x, y, "press"));
+        Lines lines = Play(PressAt(Gesture::Left, x, y, "press"));
         const Lines away = Play(Away());
         lines.insert(lines.end(), away.begin(), away.end());
         return lines;
@@ -1137,6 +1008,7 @@ protected:
                                    world.world.Panels().npcShop = 1;
                                    world.world.GameUi().npcLayouts.shop = layout;
                                    world.world.GameUi().npcWindowX = layout.window.left;
+                                   world.world.GameUi().npcWindowY = layout.window.top;
                                    Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(world.world, ShopGrid::Shop),
                                                               PotionCell, 0x1c00, 1, 1, 3);
                                }};
@@ -1179,7 +1051,10 @@ TEST_F(MovedShopTest, AMovedShopMovesItsClicksItsItemsAndItsNumbers)
 
     // The 3D items stand where the places the skin gave put them, and the numbers 20 units left and 10 down of
     // season1's.
-    EXPECT_NE(ItemsAt(m_world->GameUi().npcLayouts.shop), ItemsAt({}));
+    Client::Kernel::ShopLayout corner;
+    corner.window = {240, 10, corner.window.width, corner.window.height};
+    EXPECT_EQ(OriginsOf(ItemsAt(m_world->GameUi().npcLayouts.shop)), OriginsOf(ItemsAt(corner)));
+    EXPECT_NE(OriginsOf(ItemsAt(corner)), OriginsOf(ItemsAt({})));
     const std::vector<Client::Hud::GridNumber> skins = NumbersNow();
     m_world->States().npcWindows.ports = {};
     m_world->GameUi().npcLayouts.shop = {};
@@ -1324,7 +1199,7 @@ protected:
     // The left button down and up on (x, y) of the Right canvas, with what each frame leaves.
     Lines ClickAt(int x, int y)
     {
-        Lines lines = Play(On(Gesture::Left, x, y, "press"), Client::Tests::ShopProbe);
+        Lines lines = Play(PressAt(Gesture::Left, x, y, "press"), Client::Tests::ShopProbe);
         const Lines away = Play(Away(), Client::Tests::ShopProbe);
         lines.insert(lines.end(), away.begin(), away.end());
         return lines;
@@ -1342,6 +1217,7 @@ protected:
                                    world.world.Panels().warehouse = 1;
                                    world.world.GameUi().npcLayouts.vault = layout;
                                    world.world.GameUi().npcWindowX = layout.window.left;
+                                   world.world.GameUi().npcWindowY = layout.window.top;
                                    PutThePotion(world.world);
                                }};
         return Client::Tests::ItemsOfTheGrids(scene, state);
@@ -1361,7 +1237,10 @@ TEST_F(MovedVaultTest, AMovedVaultMovesItsClicksItsItemsAndItsNumbers)
 
     EXPECT_TRUE(Has(ClickAt(WindowCornerX + 26 + 2, 402), " dialog=0 ")) << "where deposit was";
     const std::vector<Client::Hud::GridNumber> skins = NumbersNow();
-    EXPECT_NE(VaultItemsAt(moved), VaultItemsAt({}));
+    Client::Kernel::VaultLayout corner;
+    corner.window.top = 10;
+    EXPECT_EQ(OriginsOf(VaultItemsAt(moved)), OriginsOf(VaultItemsAt(corner)));
+    EXPECT_NE(OriginsOf(VaultItemsAt(corner)), OriginsOf(VaultItemsAt({})));
     EXPECT_TRUE(Has(ClickAt(WindowCornerX + 56 + 22, 402), " dialog=115 "));
 
     m_world->Dialogs() = Client::Ui::DialogState{};
@@ -1402,47 +1281,6 @@ TEST_F(MovedVaultTest, AMovedWindow2000MovesItsBoxAndItsAccept)
     EXPECT_TRUE(Has(ClickAt(InventoryCornerX + 33, 262), " agreed=1 "));
     EXPECT_TRUE(Has(ClickAt(InventoryCornerX + 95, 325), " dialog=0 ")) << "where accept was";
     EXPECT_TRUE(Has(ClickAt(InventoryCornerX + 95, 347), " dialog=152 "));
-}
-
-// The next ported piece gets the batch the ported window left, after its document too (handoff.txt's "out").
-class NextPieceTest : public ShopNpcFrameTest
-{
-protected:
-    template <typename Document, typename View, typename Layout>
-    void
-    ExpectTheRecordedHandOffsAfter(const Window& window,
-                                   std::function<std::optional<Layout>(const View&)> Client::Npc::NpcWindowPorts::*port)
-    {
-        std::map<std::string, BatchHandOff> recorded;
-        for (const RecordedCase& seam : HandOffsOfKind(window, false))
-            recorded.emplace(std::format("{}x{} {}", seam.screen.width, seam.screen.height, seam.name), seam.handOff);
-        auto opened = Document::Open(*m_gui);
-        ASSERT_TRUE(opened.HasValue()) << opened.Error();
-        const auto windows = std::move(opened).Value();
-        for (const PieceState& state : Client::Tests::NpcWindowStates(window.piece))
-        {
-            for (const Client::Core::PixelSize screen : Screens)
-            {
-                const std::string key = std::format("{}x{} out {}", screen.width, screen.height, state.name);
-                const Client::Render::CanvasTransform right =
-                    Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
-                ShopScene scene(*m_data, screen);
-                scene.world.States().npcWindows.ports.*port = [&](const View& view)
-                { return std::optional{windows->Show(view, right)}; };
-                const PieceDrawing drawing = Client::Tests::DrawThePiece(scene, state);
-                ASSERT_TRUE(recorded.contains(key)) << key;
-                EXPECT_EQ(drawing.out, recorded.at(key)) << key;
-            }
-        }
-    }
-};
-
-TEST_F(NextPieceTest, TheNextPortedPieceGetsTheSameState)
-{
-    ExpectTheRecordedHandOffsAfter<Client::GameGui::NpcShopWindows>(Windows[0], &Client::Npc::NpcWindowPorts::showShop);
-    ExpectTheRecordedHandOffsAfter<Client::GameGui::VaultWindows>(Windows[1], &Client::Npc::NpcWindowPorts::showVault);
-    ExpectTheRecordedHandOffsAfter<Client::GameGui::AgreementWindows>(Windows[2],
-                                                                      &Client::Npc::NpcWindowPorts::showAgreement);
 }
 
 } // namespace

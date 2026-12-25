@@ -31,18 +31,18 @@ mu-img, mu-text, mu-help, div {
 #title { left: 35dp; top: 8dp; }
 #tax { left: 35dp; top: 20dp; }
 
-/* The buttons at the foot, 24 × 24, each with its help 12 above. */
-#buy, #buy-pressed, #buy-zone { left: 25dp; top: 365dp; width: 24dp; height: 24dp; }
-#sell, #sell-pressed, #sell-zone { left: 55dp; top: 365dp; width: 24dp; height: 24dp; }
-#repair, #repair-on, #repair-zone { left: 85dp; top: 365dp; width: 24dp; height: 24dp; }
-#repair-all, #repair-all-pressed, #repair-all-zone { left: 115dp; top: 365dp; width: 24dp; height: 24dp; }
-#repair-all, #repair-all-pressed { mu-tint: 0.5 0.7 1 1; }
-#buy-help { left: 25dp; top: 353dp; }
-#sell-help { left: 55dp; top: 353dp; }
-#repair-help { left: 85dp; top: 353dp; }
-#repair-all-help { left: 115dp; top: 353dp; }
-
-/* The repair-all price: its background, 113 × 18, and its two texts. */
-#price-back { left: 55dp; top: 395dp; width: 113dp; height: 18dp; }
-#price-label { left: 20dp; top: 398dp; }
-#price { left: 65dp; top: 398dp; }
+/*
+ * The buttons at the foot, 24 × 24: one rule places each, with its art, its help 12 above and its zone. Repair all has
+ * its price too: its background, 113 × 18, and its two texts.
+ */
+#buy, #sell, #repair, #repair-all { width: 24dp; height: 24dp; top: 365dp; }
+#buy { left: 25dp; }
+#sell { left: 55dp; }
+#repair { left: 85dp; }
+#repair-all { left: 115dp; }
+.art, .pressed, #buy-zone, #sell-zone, #repair-zone, #repair-all-zone { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+.help { left: 0dp; top: -12dp; }
+#repair-all .art, #repair-all .pressed { mu-tint: 0.5 0.7 1 1; }
+#price-back { left: -60dp; top: 30dp; width: 113dp; height: 18dp; }
+#price-label { left: -95dp; top: 33dp; }
+#price { left: -50dp; top: 33dp; }

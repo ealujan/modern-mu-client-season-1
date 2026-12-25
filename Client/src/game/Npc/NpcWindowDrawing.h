@@ -7,9 +7,10 @@
 
 // The NPC windows' drawing (CL9 milestone 6, phase 3): the shop (0x5f4720), the warehouse (0x5f4e30) and window 0x2000,
 // with the GL state they leave and the text globals in HudState. Each one fills its view (Npc/NpcWindowViews.h) at its
-// layout's places and hands it to its port, which draws it. The 3D items and their grid's numbers come
-// later, in 0x5f7610 and 0x5f7840 (Hud/GameInventoryHud.h), from the corner this drawing leaves. The warehouse
-// password box is in Warehouse/WarehouseKeypad.h. Contract: 06 § "Los dibujos de las ventanas de los NPC".
+// layout's places and hands it to its port, which draws it; without a port the window is not drawn, only the state it
+// leaves. The 3D items and their grid's numbers come later, in 0x5f7610 and 0x5f7840 (Hud/GameInventoryHud.h), from the
+// corner this drawing leaves. The warehouse password box is in Warehouse/WarehouseKeypad.h. Contract: 06 § "Los dibujos
+// de las ventanas de los NPC".
 namespace Client::Ui
 {
 class PanelRegistry;

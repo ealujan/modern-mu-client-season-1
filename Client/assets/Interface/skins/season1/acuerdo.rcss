@@ -33,13 +33,15 @@ mu-img, mu-text, div {
 #line-6 { top: 170dp; }
 #line-7 { top: 190dp; }
 
-/* The box, 16 × 16, and its words. */
-#checkbox, #checkbox-ticked, #checkbox-zone { left: 25dp; top: 240dp; width: 16dp; height: 16dp; }
-#acceptance { left: 44dp; top: 245dp; }
+/* The box, 16 × 16, with its words: one rule places it and its zone. */
+#checkbox { left: 25dp; top: 240dp; width: 16dp; height: 16dp; }
+#checkbox .art, #checkbox .pressed, #checkbox-zone { left: 0dp; top: 0dp; width: 16dp; height: 16dp; }
+#checkbox .words { left: 19dp; top: 5dp; }
 
-/* The two buttons, 120 × 24, each with its label centered 5 down. */
-#accept, #accept-zone { left: 35dp; top: 320dp; width: 120dp; height: 24dp; }
-#back, #back-zone { left: 35dp; top: 350dp; width: 120dp; height: 24dp; }
-#accept-label { left: 95dp; top: 325dp; }
-#back-label { left: 95dp; top: 355dp; }
+/* The two buttons, 120 × 24, each with its label centered 5 down: one rule places each. */
+#accept, #back { left: 35dp; width: 120dp; height: 24dp; }
+#accept { top: 320dp; }
+#back { top: 350dp; }
+#accept .art, #back .art, #accept-zone, #back-zone { left: 0dp; top: 0dp; width: 120dp; height: 24dp; }
+#accept .words, #back .words { left: 60dp; top: 5dp; }
 #close-zone { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }

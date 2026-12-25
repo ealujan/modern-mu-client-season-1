@@ -41,7 +41,7 @@ TEST_F(Season1AgreementTest, TheDocumentsLayoutIsTheOriginals)
 TEST_F(Season1AgreementTest, ASkinWithoutAZoneKeepsTheOriginalBox)
 {
     const Kernel::AgreementLayout moved =
-        LayoutWith("acuerdo", "#checkbox-zone { display: none; } #accept-zone { left: 40dp; }");
+        LayoutWith("acuerdo", "#checkbox-zone { display: none; } #accept-zone { left: 5dp; }");
     EXPECT_EQ(moved.checkbox, Kernel::AgreementLayout{}.checkbox);
     EXPECT_EQ(moved.accept, (Kernel::LayoutBox{40, 320, 120, 24}));
     const Kernel::AgreementLayout windowless =

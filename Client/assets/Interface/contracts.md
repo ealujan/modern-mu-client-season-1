@@ -238,6 +238,8 @@ Notes:
 - `window` is the window's corner and size; `grid` (8 x 15 cells), `sell-area` (where a dropped item is sold) and the
   buttons `buy`, `sell`, `repair` and `repair-all` count from it. A document without a zone keeps the original's box.
 - The cross that closes the shop is the inventory's (`npcClose`).
+- `priceKind` is `poco` (under 100,000), `cien-mil`, `millon` or `diez-millones` (from 10,000,000).
+- `buying` and `selling` say which button is not pressed; while repairing both are false.
 
 ## vault
 

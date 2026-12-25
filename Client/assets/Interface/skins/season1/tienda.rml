@@ -23,37 +23,46 @@
              data-attr-text="title"/>
     <mu-text id="tax" font="bold" text-color="ffdcdcdc" background="ff141414" box="120" mode="alpha"
              data-attr-text="tax"/>
-    <!-- 0x5f486a: buy and sell, each pressed while the other mode is on, with its help above with the mouse over. -->
-    <mu-img id="buy" data-if="buying" src="Data/Interface/buy_02.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-img id="buy-pressed" data-if="!buying" src="Data/Interface/buy_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-help id="buy-help" data-if="buyHelpShown" mode="alpha" data-attr-text="buyHelpText"/>
-    <mu-img id="sell" data-if="selling" src="Data/Interface/sell_02.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-img id="sell-pressed" data-if="!selling" src="Data/Interface/sell_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-help id="sell-help" data-if="sellHelpShown" mode="alpha" data-attr-text="sellHelpText"/>
-    <!-- 0x5f4a39: only a shop that repairs: repair, repair all in light blue and its price over its background. -->
-    <mu-img id="repair" data-if="repairs && !repairing" src="Data/Interface/repair_01.jpg" mode="alpha"
-            uv="0 0 0.75 0.75"/>
-    <mu-img id="repair-on" data-if="repairs && repairing" src="Data/Interface/repair_02.jpg" mode="alpha"
-            uv="0 0 0.75 0.75"/>
-    <mu-help id="repair-help" data-if="repairs && repairHelpShown" mode="alpha" data-attr-text="repairHelpText"/>
-    <mu-img id="repair-all" data-if="repairs" src="Data/Interface/repair_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-img id="repair-all-pressed" data-if="repairs && repairAllPressed" src="Data/Interface/repair_02.jpg"
-            mode="alpha" uv="0 0 0.75 0.75"/>
-    <mu-help id="repair-all-help" data-if="repairs && repairAllHelpShown" mode="alpha"
-             data-attr-text="repairAllHelpText"/>
-    <mu-img id="price-back" data-if="repairs" src="Data/Interface/Item_Money.jpg" mode="alpha"
-            uv="0 0 0.8828125 0.5625"/>
-    <mu-text id="price-label" data-if="repairs" font="bold" text-color="ff96dcff" background="ff282828" mode="alpha"
-             data-attr-text="priceLabel"/>
-    <mu-text id="price" data-if="repairs" font="bold" background="ff282828" mode="alpha" data-attr-text="price"
-             data-attr-text-color="priceKind == 'poco' ? 'ff96dcff' : (priceKind == 'cien-mil' ? 'ff18c900' : (priceKind == 'millon' ? 'ff0096ff' : 'ff0000ff'))"/>
-    <!-- Where the game clicks, picks and sells, from the window's corner. -->
+    <!-- 0x5f486a: buy and sell, each pressed while its own mode is off (both while repairing), with its help above with
+         the mouse over. A button is one div: its art, its help and its zone, which a skin moves with one rule. -->
+    <div id="buy">
+        <mu-img class="art" data-if="buying" src="Data/Interface/buy_02.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="!buying" src="Data/Interface/buy_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="buyHelpShown" mode="alpha" data-attr-text="buyHelpText"/>
+        <div id="buy-zone" mu-zone="buy"></div>
+    </div>
+    <div id="sell">
+        <mu-img class="art" data-if="selling" src="Data/Interface/sell_02.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="!selling" src="Data/Interface/sell_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="sellHelpShown" mode="alpha" data-attr-text="sellHelpText"/>
+        <div id="sell-zone" mu-zone="sell"></div>
+    </div>
+    <!-- 0x5f4a39: only a shop that repairs: repair, and repair all in light blue with its price over its background. -->
+    <div id="repair">
+        <mu-img class="art" data-if="repairs && !repairing" src="Data/Interface/repair_01.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="repairs && repairing" src="Data/Interface/repair_02.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="repairs && repairHelpShown" mode="alpha" data-attr-text="repairHelpText"/>
+        <div id="repair-zone" mu-zone="repair"></div>
+    </div>
+    <div id="repair-all">
+        <mu-img class="art" data-if="repairs" src="Data/Interface/repair_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="repairs && repairAllPressed" src="Data/Interface/repair_02.jpg"
+                mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="repairs && repairAllHelpShown" mode="alpha"
+                 data-attr-text="repairAllHelpText"/>
+        <mu-img id="price-back" data-if="repairs" src="Data/Interface/Item_Money.jpg" mode="alpha"
+                uv="0 0 0.8828125 0.5625"/>
+        <mu-text id="price-label" data-if="repairs" font="bold" text-color="ff96dcff" background="ff282828" mode="alpha"
+                 data-attr-text="priceLabel"/>
+        <mu-text id="price" data-if="repairs" font="bold" background="ff282828" mode="alpha" data-attr-text="price"
+                 data-attr-text-color="priceKind == 'poco' ? 'ff96dcff' : (priceKind == 'cien-mil' ? 'ff18c900' : (priceKind == 'millon' ? 'ff0096ff' : 'ff0000ff'))"/>
+        <div id="repair-all-zone" mu-zone="repair-all"></div>
+    </div>
+    <!-- Where the game picks and sells, from the window's corner; each button holds its own zone. -->
     <div id="grid-zone" mu-zone="grid"></div>
     <div id="sell-area-zone" mu-zone="sell-area"></div>
-    <div id="buy-zone" mu-zone="buy"></div>
-    <div id="sell-zone" mu-zone="sell"></div>
-    <div id="repair-zone" mu-zone="repair"></div>
-    <div id="repair-all-zone" mu-zone="repair-all"></div>
 </div>
 </body>
 </rml>
