@@ -208,9 +208,14 @@ These are his. The plan goes on with my pick if he does not answer.
    the windows, the grid step, the window's step, the sale, the draw, the items and the numbers. One call more or less
    changes every later packet's padding. Covered by `after.txt` in Tasks 1, 4 and 8, and by the `rand()` column of
    every `presses-*.txt`, replayed in Tasks 2, 3, 5 to 7, 9 to 11 and 13 to 16.
-2. **A press in the first step after an opening.** The corner is the last draw's, or (0, 0): the mouse in the top left
-   corner belongs to the UI, and the vault's button is at (26, 390) of the screen for that step. Covered by the
-   stretches `primer-paso-*` of Tasks 1, 4 and 8, and `TheFirstStepKeepsTheLastCorner` in Tasks 5 and 9.
+2. **A press in the first step after an opening.** The step reads the last draw's corner, or (0, 0). On the Right
+   canvas, with (0, 0): (10, 110) is on the UI (a press sends nothing and does not walk), (300, 150) walks. After a
+   draw, or after another window that writes the same corner, it is the reverse. A walk closes the shop (`C1 03 31`),
+   the vault (`C1 03 82`) and the trade (`C1 03 3D`), not the other's shop. The NPC windows share one corner; the trade
+   and the personal shop have their own. The vault's and the trade's zen buttons are at (26, 390) from the corner. The
+   chat log, out of its window (placement 0), keeps the step from the windows where it covers them: (10, 10) walks,
+   and with placement 1 it is on the UI. Covered by the stretches `primer-paso-*` of Tasks 1, 4 and 8, and
+   `TheFirstStepKeepsTheLastCorner` in Tasks 5 and 9.
 3. **The spent click of "repair all".** The step sends C1 05 34 FF without spending the click, and the draw of the same
    frame spends it. If the fill loses that write, the click also reaches the next step. Covered by the stretch
    `reparar-todo` of Task 4 and `RepairAllSpendsTheClickInItsFill` in Task 5.
@@ -537,7 +542,9 @@ struct GridNumbersPorts { std::function<void(const GridNumbersView& view)> show;
 
   `DrawTheGridNumbers(context, panels, const InventoryPorts* inventory, const GridNumbersPorts* others)`. Model
   `gridNumbers`, one list `numbers`, no zone. The view keeps the grids' order (`:677-713`) and its `IsOpen` calls.
-  `show` runs once, after the last grid. The batch is left in Alpha, with `NumberColor` if there is any number.
+  `show` runs once, after the last grid, so its GUI point is stage 28's return: `out frame` of Task 1's
+  `handoff.txt`, which Task 1 reads by running stage 28 again, can be read there. The batch is left in Alpha, with
+  `NumberColor` if there is any number.
 
 - [ ] **Step 1: Write the failing tests:** `EachStateDrawsAsThePortedNumbers` (every state of `grids/quads.txt`, both
   sizes), the pixel test for every state, `TheNumbersComeAfterTheInventorys`, `NoGridOpenShowsNothing`,
@@ -580,10 +587,10 @@ struct GridNumbersPorts { std::function<void(const GridNumbersView& view)> show;
     button hovered, and pressed; the lock with the keypad open, and also hovered and pressed (three quads).
   - Window 0x2000: not accepted, accepted; it starts from Opaque and with the texture off, to show that it sets both.
 - [ ] **Step 2: Write the scripts.** Every button inside and outside each edge, and:
-  - shop: `primer-paso-tienda`; the repair cursor on and off; `reparar-todo` (the packet, then the click spent by the
+  - shop: `primer-paso-tienda` (Review Focus 2); the repair cursor on and off; `reparar-todo` (the packet, then the click spent by the
     draw, then an idle step); a purchase after a repair; the close at the inventory's 25 to 48 and one unit outside; a
     shop that does not repair ignores the three buttons;
-  - vault: `primer-paso-baul`, with the press at (26, 390); deposit and withdraw to dialog 0x73, answered with an amount
+  - vault: `primer-paso-baul` (Review Focus 2), with the button's press at (36, 400); deposit and withdraw to dialog 0x73, answered with an amount
     and with Cancel; the lock to the keypad, locked and unlocked; the close at 215 to 238;
   - window 0x2000: the box on and off; accept without and with it; the question's Yes (keypad mode 6) and No; back (the
     `C1 03 31`); the close that nothing draws.
@@ -671,7 +678,7 @@ struct NpcWindowPorts
   `EachStateFillsItsView`, `TheFillSpendsTheSameRandoms`, `RepairAllSpendsTheClickInItsFill`,
   `AShopThatDoesNotRepairStopsAtTheSale`, `AMissingTextStopsWithItsAddress` (each text, with the address of today),
   `ThePortsLayoutIsKept`, `TheCornerIsTheLayoutsBeforeAndAfter`, `TheVaultsCloseFollowsTheInventorys`,
-  `TheAgreementWritesTheInventorysCorner`, `TheFirstStepKeepsTheLastCorner`.
+  `TheAgreementWritesTheInventorysCorner`, `TheFirstStepKeepsTheLastCorner` (Review Focus 2).
 - [ ] **Step 2: Run them and watch them fail.**
 - [ ] **Step 3: Split the three windows**, the shop first.
 - [ ] **Step 4: Run Task 4's quads, hand-offs, `after.txt` and scripts through the temporary drawing.** No data changes.
@@ -774,11 +781,11 @@ struct NpcWindowPorts
     empty one; mode 0 (only the warning); the title of 36 bytes; the strip's height at 100 % and 150 %; the pulse at
     two clocks.
 - [ ] **Step 2: Write the scripts.** Every button inside and outside each edge, and:
-  - trade: `primer-paso-comercio`; zen to its dialog, answered; the OK, again (off), with the item on the cursor, while
+  - trade: `primer-paso-comercio` (Review Focus 2); with the own OK waiting, the close button's vertex colors (white); zen to its dialog, answered; the OK, again (off), with the item on the cursor, while
     it waits, and after a change (the warning, answered both ways); the other's OK, change and zen by packet; cancel;
   - own shop: open without a title (the title's dialog, answered), open with one, apply, close when closed (the click is
     spent, nothing is sent) and when open; the title's box; the price's dialog after a drop;
-  - other's shop: `primer-paso-otra-tienda`; the foot's places do nothing; a purchase with each answer.
+  - other's shop: `primer-paso-otra-tienda` (Review Focus 2); the foot's places do nothing; a purchase with each answer.
 - [ ] **Step 3: Record, read for twins, replay.** The same four tests as Task 4.
 - [ ] **Step 4: Merge Task 3 up and replay again, with no data changed.**
 - [ ] **Step 5: Checks and commit.** `test(client): the trade and the personal shop as they are today (shop Task 8)`.
@@ -873,7 +880,7 @@ struct PersonalShopPorts
   `TheFillSpendsTheSameRandoms`, `TheArrowAndThePulseAreTheX87s` (against the recorded quads at ten clocks),
   `EveryMatchingGuildIsListedAndUploaded`, `WithoutTheMarksTableItStopsWithItsAddress`,
   `TheSecondGridStartsFromTheFirstsMark`, `TheShopsNameFollowsItsMode`, `WithoutAScreenTheStripStops`,
-  `ThePersonalShopLeavesTheBlendOpaque`, `ThePortsLayoutIsKept`, `TheFirstStepKeepsTheLastCorner`.
+  `ThePersonalShopLeavesTheBlendOpaque`, `ThePortsLayoutIsKept`, `TheFirstStepKeepsTheLastCorner` (Review Focus 2).
 - [ ] **Step 2: Run them and watch them fail.**
 - [ ] **Step 3: Move the two windows to their files** (its own commit; nothing else changes in it), then split each.
 - [ ] **Step 4: Run Task 8's data through the temporary drawings.** No data changes. `test_game_trade_window.cpp` and
