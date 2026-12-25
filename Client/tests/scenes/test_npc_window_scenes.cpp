@@ -1,0 +1,1020 @@
+#include "Core/Expected.h"
+#include "Core/PixelSize.h"
+#include "Input/Key.h"
+#include "Kernel/MouseState.h"
+#include "Kernel/WarehouseLock.h"
+#include "Kernel/WindowLayouts.h"
+#include "Kernel/WorldState.h"
+#include "Npc/NpcWindowState.h"
+#include "Render/CanvasTransform.h"
+#include "Session/RuntimeStates.h"
+#include "Tables/GameData.h"
+#include "Tables/TextTable.h"
+#include "Tables/TextIndex.h"
+#include "Ui/ChatInput.h"
+#include "Ui/GameDialogs.h"
+#include "Ui/GameHudContext.h"
+#include "Ui/GameUiState.h"
+#include "Ui/PanelRegistry.h"
+#include "Ui/Widget.h"
+#include "support/GoldenDir.h"
+#include "support/GuiParity.h"
+#include "support/GuiScenes.h"
+#include "support/InventoryScenes.h"
+#include "support/ShopNpcScenes.h"
+#include "support/ShopScenes.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <filesystem>
+#include <format>
+#include <functional>
+#include <ostream>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+// The NPC shop, the vault and window 0x2000 as they are before they become documents (shop Task 4): the quads of each
+// state and what it leaves (data/shop/<window>/), and every button of each window pressed inside and outside each edge
+// with what it sends.
+namespace
+{
+using Client::Input::Key;
+using Client::Kernel::LayoutBox;
+using Client::Render::Canvas;
+using Client::Tests::AgreementBoxes;
+using Client::Tests::BatchHandOff;
+using Client::Tests::Gesture;
+using Client::Tests::InventoryCornerX;
+using Client::Tests::InventoryCross;
+using Client::Tests::PieceDrawing;
+using Client::Tests::PieceState;
+using Client::Tests::RecordedCase;
+using Client::Tests::ScenePress;
+using Client::Tests::ShopBoxes;
+using Client::Tests::ShopGrid;
+using Client::Tests::ShopPiece;
+using Client::Tests::ShopScene;
+using Client::Tests::VaultBoxes;
+using Client::Tests::WindowCornerX;
+
+constexpr std::array<Client::Core::PixelSize, 2> Screens{{{1024, 768}, {1920, 1080}}};
+
+struct Window
+{
+    std::string_view folder;
+    ShopPiece piece;
+    Client::Ui::PanelId panel;
+};
+
+constexpr std::array<Window, 3> Windows{{{"tienda", ShopPiece::Shop, Client::Ui::NpcShopPanel},
+                                         {"baul", ShopPiece::Vault, Client::Ui::WarehousePanel},
+                                         {"acuerdo", ShopPiece::Agreement, Client::Ui::Panel2000}}};
+
+void PrintTo(const Window& window, std::ostream* out)
+{
+    *out << window.folder;
+}
+
+std::filesystem::path DataOf(const Window& window, std::string_view name)
+{
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "shop" / window.folder / name;
+}
+
+constexpr std::string_view QuadsHeader =
+    "shop Task 4: per state and size, the quads the ported window draws at stage 18 and the batch it leaves. A case\n"
+    "named \"<state> cells=<other>\" also draws, after its first two quads, the case \"cells <other>\"\n"
+    "(support/ShopNpcScenes.h, NpcDrawingsOf).";
+constexpr std::string_view HandOffHeader =
+    "shop Task 4: the batch at the window's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
+    "recording's scene; \"in frame <name>\" and \"out frame <name>\" the ones of a real GuiScene frame.";
+constexpr std::string_view AfterHeader =
+    "shop Task 4: per state and size, what the draw leaves: rand(), the DC's colors, font and last measure, the\n"
+    "corners, the mouse (onUi, click, released, held), mixPrice and every drawn text's bytes in hex.";
+
+bool IsAFrameSeam(const RecordedCase& recorded)
+{
+    return recorded.name.starts_with("in frame ") || recorded.name.starts_with("out frame ");
+}
+
+// The cases of handoff.txt of one kind (the states' or the real frames'), so that each test writes its own.
+std::vector<RecordedCase> HandOffsOfKind(const Window& window, bool frames)
+{
+    const std::filesystem::path path = DataOf(window, "handoff.txt");
+    std::vector<RecordedCase> kept;
+    if (!std::filesystem::exists(path))
+        return kept;
+    for (RecordedCase& recorded : Client::Tests::ReadRecordedCases(path))
+    {
+        if (IsAFrameSeam(recorded) == frames)
+            kept.push_back(std::move(recorded));
+    }
+    return kept;
+}
+
+void CheckTheHandOffs(const Window& window, const std::vector<RecordedCase>& played, bool frames)
+{
+    if (Client::Tests::RecordingGuiData())
+    {
+        std::vector<RecordedCase> all = frames ? HandOffsOfKind(window, false) : played;
+        const std::vector<RecordedCase> others = frames ? played : HandOffsOfKind(window, true);
+        all.insert(all.end(), others.begin(), others.end());
+        Client::Tests::WriteRecordedCases(DataOf(window, "handoff.txt"), all, HandOffHeader);
+        Client::Tests::FailBecauseRecorded(DataOf(window, "handoff.txt"));
+        return;
+    }
+    const std::vector<RecordedCase> recorded = HandOffsOfKind(window, frames);
+    ASSERT_EQ(recorded.size(), played.size()) << window.folder;
+    for (std::size_t line = 0; line < recorded.size(); ++line)
+    {
+        EXPECT_EQ(recorded[line].name, played[line].name);
+        EXPECT_EQ(recorded[line].handOff, played[line].handOff) << recorded[line].name;
+    }
+}
+
+class NpcWindowRecordingTest : public Client::Tests::GoldenDataTest
+{
+protected:
+    void SetUp() override
+    {
+        GoldenDataTest::SetUp();
+        ASSERT_FALSE(HasFatalFailure());
+        auto loaded = Client::Tables::LoadGameData(m_dataRoot);
+        ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+        m_data = std::move(loaded).Value();
+    }
+
+    PieceDrawing Drawn(const PieceState& state, Client::Core::PixelSize screen)
+    {
+        ShopScene scene(m_data, screen);
+        return Client::Tests::DrawThePiece(scene, state);
+    }
+
+    Client::Tables::GameData m_data;
+};
+
+TEST_F(NpcWindowRecordingTest, TheWindowsAreTheRecorded)
+{
+    for (const Window& window : Windows)
+    {
+        std::vector<RecordedCase> drawn;
+        std::vector<RecordedCase> handOffs;
+        std::vector<std::string> after;
+        for (const PieceState& state : Client::Tests::NpcWindowStates(window.piece))
+        {
+            for (const Client::Core::PixelSize screen : Screens)
+            {
+                const PieceDrawing drawing = Drawn(state, screen);
+                drawn.push_back(
+                    {.name = state.name, .screen = screen, .vertices = drawing.vertices, .handOff = drawing.out});
+                handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = drawing.in});
+                handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawing.out});
+                after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
+            }
+        }
+        const std::filesystem::path quads = DataOf(window, "quads.txt");
+        for (const std::string& differ :
+             Client::Tests::CompareOrRecord(quads, Client::Tests::CompactedNpcDrawings(drawn), QuadsHeader))
+            ADD_FAILURE() << window.folder << ": " << differ;
+        for (const std::string& differ :
+             Client::Tests::CompareOrRecord(DataOf(window, "after.txt"), after, AfterHeader))
+            ADD_FAILURE() << differ;
+        CheckTheHandOffs(window, handOffs, false);
+        if (Client::Tests::RecordingGuiData())
+            continue;
+        // The reader the documents' tasks use gives every state whole.
+        const std::vector<RecordedCase> whole = Client::Tests::NpcDrawingsOf(quads);
+        ASSERT_EQ(whole.size(), drawn.size()) << window.folder;
+        for (std::size_t at = 0; at < whole.size(); ++at)
+        {
+            EXPECT_EQ(whole[at].name, drawn[at].name);
+            Client::Tests::ExpectTheSameVertices(whole[at].vertices, drawn[at].vertices);
+        }
+    }
+}
+
+// The texts' bytes in a drawing's line of after.txt.
+std::string TextsOf(const PieceDrawing& drawing)
+{
+    const std::size_t from = drawing.after.find(" texts=");
+    return drawing.after.substr(from, drawing.after.find(" counts=") - from);
+}
+
+// Lesson 13: two states draw the same only if one says it is the other's twin.
+TEST_F(NpcWindowRecordingTest, EveryStateDiffersFromItsTwin)
+{
+    for (const Window& window : Windows)
+    {
+        const std::vector<PieceState> states = Client::Tests::NpcWindowStates(window.piece);
+        std::vector<std::vector<PieceDrawing>> drawings;
+        for (const PieceState& state : states)
+            drawings.push_back({Drawn(state, Screens[0]), Drawn(state, Screens[1])});
+        const auto looksLike = [&drawings](std::size_t one, std::size_t other)
+        {
+            for (std::size_t size = 0; size < Screens.size(); ++size)
+            {
+                const PieceDrawing& first = drawings[one][size];
+                const PieceDrawing& second = drawings[other][size];
+                if (first.vertices != second.vertices || first.out != second.out || TextsOf(first) != TextsOf(second))
+                    return false;
+            }
+            return true;
+        };
+        const auto rootOf = [](const PieceState& state) { return state.sameAs.empty() ? state.name : state.sameAs; };
+        for (std::size_t one = 0; one < states.size(); ++one)
+        {
+            for (std::size_t other = one + 1; other < states.size(); ++other)
+            {
+                EXPECT_NE(states[one].name, states[other].name);
+                EXPECT_EQ(looksLike(one, other), rootOf(states[one]) == rootOf(states[other]))
+                    << states[one].name << " and " << states[other].name;
+            }
+        }
+    }
+}
+
+using Lines = std::vector<std::string>;
+
+// Whether a frame drew `text`.
+bool Showed(const Lines& lines, const std::string& text)
+{
+    const std::string escaped = std::format("{}|", Client::Tests::Escaped(text));
+    return std::ranges::any_of(lines,
+                               [&escaped](const std::string& line)
+                               {
+                                   const std::size_t from = line.find(" texts=");
+                                   const std::size_t to = line.find("| sent", from);
+                                   return line.substr(from, to - from).find(escaped) != std::string::npos;
+                               });
+}
+
+// Stands in the window's turn of stage 18 in the world's panel table and tells the batch before and after.
+class WindowSeam final : public Client::Ui::IPanel
+{
+public:
+    WindowSeam(Client::Kernel::WorldState& world, Client::Ui::PanelId window, std::function<BatchHandOff()> read)
+        : m_world(world), m_window(window), m_inner(world.PanelTable().WindowOf(window)), m_read(std::move(read))
+    {
+        m_world.PanelTable().RegisterTheWindows(m_window, *this);
+    }
+    ~WindowSeam() override
+    {
+        m_world.PanelTable().RegisterTheWindows(m_window, *m_inner);
+    }
+    WindowSeam(const WindowSeam&) = delete;
+    WindowSeam& operator=(const WindowSeam&) = delete;
+    WindowSeam(WindowSeam&&) = delete;
+    WindowSeam& operator=(WindowSeam&&) = delete;
+
+    [[nodiscard]] Client::Core::Expected<void, std::string>
+    Draw(Client::Ui::PanelId window, Client::Ui::GameHudContext& context, Client::Ui::PanelRegistry& panels) override
+    {
+        in = m_read();
+        auto drawn = m_inner->Draw(window, context, panels);
+        out = m_read();
+        ++draws;
+        return drawn;
+    }
+
+    BatchHandOff in{};
+    BatchHandOff out{};
+    int draws = 0;
+
+private:
+    Client::Kernel::WorldState& m_world;
+    Client::Ui::PanelId m_window;
+    Client::Ui::IPanel* m_inner;
+    std::function<BatchHandOff()> m_read;
+};
+
+class ShopNpcFrameTest : public Client::Tests::ShopGuiScene
+{
+protected:
+    // One real frame with the window open, `spot` under the mouse if it is not (0, 0).
+    void TheSeamsOf(const Window& window, const std::string& name, Client::Core::PixelSize screen,
+                    Client::Ui::Point spot, std::vector<RecordedCase>& seams)
+    {
+        OpenByPacket(window.piece);
+        if (spot != Client::Ui::Point{})
+            MoveTo(static_cast<float>(spot.x), static_cast<float>(spot.y), Canvas::Right);
+        Run("opened");
+        {
+            WindowSeam seam(*m_world, window.panel, [this] { return Client::Tests::HandOffOf(m_target.Sprites()); });
+            const std::string line = FrameLine("real-frame");
+            // The frame with a help draws it: the shop's text 231, the vault's 235.
+            if (spot != Client::Ui::Point{})
+            {
+                const std::size_t help = window.piece == ShopPiece::Shop ? 231 : 235;
+                EXPECT_TRUE(Showed({line}, std::string(Client::Tables::TextOr(*m_data->text, help)))) << name;
+            }
+            ASSERT_EQ(seam.draws, 1) << name;
+            seams.push_back({.name = "in frame " + name, .screen = screen, .handOff = seam.in});
+            seams.push_back({.name = "out frame " + name, .screen = screen, .handOff = seam.out});
+        }
+        Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
+        const auto closed = panels.CloseAll();
+        ASSERT_TRUE(closed.HasValue()) << closed.Error();
+        static_cast<void>(Sent());
+        Run("closed");
+    }
+};
+
+// Lessons 3 and 17: each recorded state enters the draw as a real frame does, and the real frames hand over what
+// handoff.txt says.
+TEST_F(ShopNpcFrameTest, TheHandOffsAreARealFrames)
+{
+    for (const Window& window : Windows)
+    {
+        std::vector<RecordedCase> seams;
+        const std::string name(window.folder);
+        for (const Client::Core::PixelSize screen : Screens)
+        {
+            m_target.SetScreen(screen);
+            m_gui->Resize(screen);
+            ASSERT_NO_FATAL_FAILURE(TheSeamsOf(window, name, screen, {}, seams));
+        }
+        // With a help drawn (the mouse on the first button), which only the shop and the vault have.
+        if (window.piece != ShopPiece::Agreement)
+        {
+            const Client::Ui::Point button = window.piece == ShopPiece::Shop
+                                                 ? Client::Ui::Point{WindowCornerX + 37, 377}
+                                                 : Client::Ui::Point{WindowCornerX + 38, 402};
+            ASSERT_NO_FATAL_FAILURE(TheSeamsOf(window, name + "-ayuda", Screens[1], button, seams));
+        }
+        CheckTheHandOffs(window, seams, true);
+        ShopScene scene(*m_data, Screens[1]);
+        Client::Tests::EnterAsAFrameDoes(scene, window.piece);
+        const BatchHandOff entry = Client::Tests::HandOffOf(scene.sprites);
+        for (const RecordedCase& seam : seams)
+        {
+            if (seam.name.starts_with("in "))
+            {
+                EXPECT_EQ(seam.handOff, entry) << seam.name << ": the states do not start as a frame does";
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The presses
+
+constexpr std::string_view PressesHeader =
+    "shop Task 4: each frame of the presses on the window (test_npc_window_scenes.cpp) at 1920 x 1080, on the Right\n"
+    "canvas (the dialog's buttons on the Hud canvas), recorded from the ported window: the state after the step, the\n"
+    "rand() after the draw with the texts it drew, the packets the GameServer got, ShopProbe and the windows' fields.";
+
+// The packets, by their first bytes.
+constexpr std::string_view RepairPacket = "c10534ff00";
+constexpr std::string_view BuyPacket = "c10432";
+constexpr std::string_view CloseShopPacket = "c10331";
+constexpr std::string_view CloseVaultPacket = "c10382";
+constexpr std::string_view MoneyPacket = "c10881";
+
+// The packets of a frame's line.
+std::string SentOf(const std::string& line)
+{
+    const std::size_t from = line.find("| sent");
+    return from == std::string::npos ? std::string() : line.substr(from + 6, line.find(" |", from + 6) - from - 6);
+}
+
+std::size_t SentCount(const Lines& lines, std::string_view packet)
+{
+    std::size_t count = 0;
+    for (const std::string& line : lines)
+    {
+        const std::string sent = SentOf(line);
+        for (std::size_t at = sent.find(std::format(" {}", packet)); at != std::string::npos;
+             at = sent.find(std::format(" {}", packet), at + 1))
+            ++count;
+    }
+    return count;
+}
+
+// A walk is a C1 xx D3.
+bool Walked(const Lines& lines)
+{
+    return std::ranges::any_of(lines,
+                               [](const std::string& line)
+                               {
+                                   const std::string sent = SentOf(line);
+                                   const std::size_t at = sent.find("d3");
+                                   return at != std::string::npos && at >= 5 && sent.compare(at - 5, 3, " c1") == 0;
+                               });
+}
+
+bool AnySent(const Lines& lines)
+{
+    return std::ranges::any_of(lines,
+                               [](const std::string& line) { return SentOf(line).find('c') != std::string::npos; });
+}
+
+bool Has(const Lines& lines, std::string_view text)
+{
+    return lines.back().find(text) != std::string::npos;
+}
+
+// The .5 lands on its own unit at 2.25 pixels a unit.
+ScenePress On(Gesture gesture, int x, int y, std::string note, Canvas canvas = Canvas::Right)
+{
+    // The point is part of the frame's line, so a press that moves shows in the recording.
+    return {gesture,
+            canvas,
+            {static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f},
+            Key{},
+            std::format("{}@{},{}", note, x, y)};
+}
+
+ScenePress Away()
+{
+    return On(Gesture::Hover, 100, 100, "away");
+}
+
+struct Spot
+{
+    std::string_view name;
+    int x = 0;
+    int y = 0;
+    bool inside = false;
+};
+
+// One unit inside and outside each edge of `box`, counted from the corner at (corner, 0).
+std::array<Spot, 8> EdgesOf(const LayoutBox& box, int corner)
+{
+    const int left = corner + box.left;
+    const int right = left + box.width;
+    const int top = box.top;
+    const int bottom = top + box.height;
+    const int x = left + box.width / 2;
+    const int y = top + box.height / 2;
+    return {{{"izquierda-dentro", left, y, true},
+             {"izquierda-fuera", left - 1, y, false},
+             {"derecha-dentro", right - 1, y, true},
+             {"derecha-fuera", right, y, false},
+             {"arriba-dentro", x, top, true},
+             {"arriba-fuera", x, top - 1, false},
+             {"abajo-dentro", x, bottom - 1, true},
+             {"abajo-fuera", x, bottom, false}}};
+}
+
+std::array<int, 2> MiddleOf(const LayoutBox& box, int corner)
+{
+    return {corner + box.left + box.width / 2, box.top + box.height / 2};
+}
+
+ScenePress Click(const LayoutBox& box, int corner, std::string note)
+{
+    const auto [x, y] = MiddleOf(box, corner);
+    return On(Gesture::Left, x, y, std::move(note));
+}
+
+class NpcPressTest : public Client::Tests::ShopGuiScene, public ::testing::WithParamInterface<Window>
+{
+protected:
+    // The world as a new session leaves it for the windows: nothing open, nothing held and no corner drawn yet.
+    void Reset()
+    {
+        for (int frame = 0; frame < 3; ++frame)
+            Run("settle");
+        m_world->Panels() = Client::Ui::PanelState{};
+        m_world->Dialogs() = Client::Ui::DialogState{};
+        m_world->Cursor() = Client::Kernel::CursorItem{};
+        m_world->Trade() = Client::Kernel::TradeState{};
+        m_world->WarehouseLock() = Client::Kernel::WarehouseLock{};
+        m_world->States().npcWindows = Client::Npc::NpcWindowState{};
+        Client::Ui::ResetTheTextBuffers(m_world->ChatInput(), false);
+        m_world->ChatInput().moneyField = 0;
+        m_world->ChatInput().typedMoney = 0;
+        m_world->OwnCharacter().zen = 1'000'000;
+        m_world->OwnCharacter().warehouseZen = 5'000;
+        Client::Ui::GameUiState& ui = m_world->GameUi();
+        ui.mouseOnUi = 0;
+        ui.capture = 0;
+        ui.chatOpen = false;
+        ui.npcWindowX = 0;
+        ui.npcWindowY = 0;
+        ui.field78abb20 = 0;
+        ui.rightClick = false;
+        ui.field5767954 = 0;
+        ui.field78abb39 = 0;
+        ui.automaticMove = false;
+        ui.chatModes.placement = 0;
+        m_world->Mouse().pendingClick = false;
+        m_world->Mouse().releasedClick = false;
+        m_world->Mouse().leftHeld = false;
+        m_world->Hud().inventoryX = 0;
+        m_world->Hud().inventoryY = 0;
+        m_world->Inventory().ClearForInventoryReply();
+        Client::Tests::EmptyTheShopGrids(*m_world);
+        static_cast<void>(Sent());
+    }
+
+    // What the windows keep that ShopProbe does not show.
+    [[nodiscard]] static Client::Tests::Probe Probe()
+    {
+        return [](const Client::Tests::GuiScene& scene)
+        {
+            const Client::Kernel::WorldState& world = scene.World();
+            const Client::Kernel::WarehouseLock& lock = world.WarehouseLock();
+            return std::format("{} repair-all={} locked={} money={},{},{} pending={},{},{} modal={}",
+                               Client::Tests::ShopProbe(scene), world.States().npcWindows.repairAllPrice, lock.locked,
+                               world.Trade().field78abacc, world.ChatInput().moneyField, world.ChatInput().typedMoney,
+                               lock.pendingMove.slot, lock.pendingMove.second, lock.pendingMove.third,
+                               world.Panels().field78abb00);
+        };
+    }
+
+    void Begin(std::string_view stretch)
+    {
+        Reset();
+        m_lines.push_back(std::format("stretch {}", stretch));
+        m_stretch = stretch;
+    }
+
+    void Open(ShopPiece piece)
+    {
+        OpenByPacket(piece);
+        Run("opened");
+    }
+
+    // The press's frames, kept for the recording and returned for the checks.
+    Lines Do(const ScenePress& press)
+    {
+        Lines lines = Play(press, Probe());
+        m_lines.insert(m_lines.end(), lines.begin(), lines.end());
+        return lines;
+    }
+
+    [[nodiscard]] std::string Text(std::size_t index) const
+    {
+        return std::string(Client::Tables::TextOr(*m_data->text, index));
+    }
+
+    // Every edge of the button's help: hovered inside, the help is drawn; outside, not.
+    void HoverTheEdges(std::string_view name, const LayoutBox& box, const std::string& help,
+                       const std::function<void()>& open)
+    {
+        Begin(std::format("{} ayuda", name));
+        open();
+        for (const Spot& spot : EdgesOf(box, WindowCornerX))
+        {
+            const Lines lines = Do(On(Gesture::Hover, spot.x, spot.y, std::string(spot.name)));
+            EXPECT_EQ(Showed(lines, help), spot.inside) << m_stretch << " " << spot.name;
+        }
+    }
+
+    // Every edge of a button: the four outside presses in one stretch, each inside one in its own. `acted` says whether
+    // the press did what the button does.
+    void PressTheEdges(std::string_view name, const LayoutBox& box, int corner, const std::function<void()>& open,
+                       const std::function<bool(const Lines&)>& acted)
+    {
+        Begin(std::format("{} fuera", name));
+        open();
+        for (const Spot& spot : EdgesOf(box, corner))
+        {
+            if (spot.inside)
+                continue;
+            const Lines lines = Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
+            EXPECT_FALSE(acted(lines)) << m_stretch << " " << spot.name;
+        }
+        Do(Away());
+        for (const Spot& spot : EdgesOf(box, corner))
+        {
+            if (!spot.inside)
+                continue;
+            Begin(std::format("{} {}", name, spot.name));
+            open();
+            const Lines lines = Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
+            EXPECT_TRUE(acted(lines)) << m_stretch;
+            Do(Away());
+        }
+    }
+
+    // --- the shop ---
+
+    // A shop that repairs, with a damaged sword to repair and a potion to buy.
+    void OpenTheRepairShop()
+    {
+        Open(ShopPiece::Shop);
+        m_world->Panels().field78abb09 = 1;
+        TheShopItems();
+    }
+
+    void TheShopItems()
+    {
+        Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::Shop), 8 + 2, 0x1c00, 1, 1, 1);
+        Client::Tests::PutInventoryItem(*m_world, 0, 0x0001, 1, 2, 1);
+    }
+
+    void ShopHelps()
+    {
+        const ShopBoxes layout;
+        const auto open = [this] { OpenTheRepairShop(); };
+        HoverTheEdges("comprar", layout.buy, Text(231), open);
+        HoverTheEdges("vender", layout.sell, Text(232), open);
+        HoverTheEdges("reparar", layout.repair, Text(Client::Tables::Texts::RepairText), open);
+        HoverTheEdges("reparar-todo", layout.repairAll, Text(237), open);
+    }
+
+    void ShopButtons()
+    {
+        const ShopBoxes layout;
+        const LayoutBox cross = InventoryCross;
+        const auto open = [this] { OpenTheRepairShop(); };
+        const auto cursorOn = [](const Lines& lines) { return Has(lines, " repair=1,2 "); };
+        PressTheEdges("comprar", layout.buy, WindowCornerX, open, cursorOn);
+        PressTheEdges("reparar", layout.repair, WindowCornerX, open, cursorOn);
+        PressTheEdges("reparar-todo", layout.repairAll, WindowCornerX, open,
+                      [](const Lines& lines) { return SentCount(lines, RepairPacket) == 1; });
+        // No step clicks the sell button: a press on it does nothing.
+        Begin("vender dentro-y-fuera");
+        open();
+        for (const Spot& spot : EdgesOf(layout.sell, WindowCornerX))
+        {
+            const Lines lines = Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
+            EXPECT_FALSE(AnySent(lines)) << spot.name;
+            EXPECT_TRUE(Has(lines, " repair=0,0 ")) << spot.name;
+        }
+        PressTheEdges("cerrar", cross, InventoryCornerX, open,
+                      [](const Lines& lines) { return SentCount(lines, CloseShopPacket) == 1; });
+    }
+
+    void ShopRepairs()
+    {
+        const ShopBoxes layout;
+        const int x = WindowCornerX;
+        const auto item = On(Gesture::Left, x + 15 + 2 * 20 + 9, 50 + 20 + 9, "buy");
+
+        Begin("cursor-de-reparar");
+        OpenTheRepairShop();
+        const std::array<std::pair<LayoutBox, std::string_view>, 4> presses{{{layout.buy, " repair=1,2 "},
+                                                                             {layout.buy, " repair=0,0 "},
+                                                                             {layout.repair, " repair=1,2 "},
+                                                                             {layout.repair, " repair=0,0 "}}};
+        for (const auto& [box, state] : presses)
+            EXPECT_TRUE(Has(Do(Click(box, x, "toggle")), state)) << state;
+
+        Begin("reparar-todo");
+        OpenTheRepairShop();
+        const Lines repaired = Do(Click(layout.repairAll, x, "repair-all"));
+        EXPECT_EQ(SentCount(repaired, RepairPacket), 1u);
+        // The draw of that frame spends the click.
+        EXPECT_TRUE(Has(repaired, " click=0 "));
+        const Lines idle = Do(Away());
+        EXPECT_FALSE(AnySent(idle));
+
+        Begin("reparar-todo-mantenido");
+        OpenTheRepairShop();
+        ScenePress held = Click(layout.repairAll, x, "held");
+        held.gesture = Gesture::Held;
+        held.frames = 6;
+        EXPECT_EQ(SentCount(Do(held), RepairPacket), 1u);
+        Do(Away());
+
+        Begin("compra");
+        OpenTheRepairShop();
+        EXPECT_EQ(SentCount(Do(item), BuyPacket), 1u);
+        Do(Away());
+
+        Begin("compra-tras-el-cursor-de-reparar");
+        OpenTheRepairShop();
+        Do(Click(layout.buy, x, "cursor-on"));
+        EXPECT_FALSE(AnySent(Do(item)));
+        Do(Click(layout.buy, x, "cursor-off"));
+        EXPECT_EQ(SentCount(Do(item), BuyPacket), 1u);
+        Do(Away());
+
+        Begin("compra-tras-reparar-todo");
+        OpenTheRepairShop();
+        Do(Click(layout.repairAll, x, "repair-all"));
+        EXPECT_EQ(SentCount(Do(item), BuyPacket), 1u);
+        Do(Away());
+
+        Begin("tienda-que-no-repara");
+        Open(ShopPiece::Shop);
+        TheShopItems();
+        for (const LayoutBox& box : {layout.buy, layout.repair, layout.repairAll})
+        {
+            const Lines lines = Do(Click(box, x, "nothing"));
+            EXPECT_FALSE(AnySent(lines));
+            EXPECT_TRUE(Has(lines, " repair=0,0 "));
+        }
+        Do(Away());
+    }
+
+    // The step right after the packet, before any draw: it reads the corner of the last draw, (0, 0) (Q-C650).
+    Lines FirstStep(std::string_view name, ShopPiece piece, int x, int y, bool drawn)
+    {
+        Begin(std::format("primer-paso-{}", name));
+        OpenByPacket(piece);
+        if (piece == ShopPiece::Shop)
+        {
+            m_world->Panels().field78abb09 = 1;
+            TheShopItems();
+        }
+        if (drawn)
+            Run("opened");
+        MoveTo(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f, Canvas::Right);
+        Lines lines;
+        Button(Client::Input::MouseButton::Left, true);
+        lines.push_back(FrameLine(std::format("primer-paso down@{},{}", x, y), Probe()));
+        Button(Client::Input::MouseButton::Left, false);
+        lines.push_back(FrameLine("primer-paso up", Probe()));
+        m_lines.insert(m_lines.end(), lines.begin(), lines.end());
+        Do(Away());
+        // A walk ends before the next stretch.
+        for (int frame = 0; Walked(lines) && frame < 200; ++frame)
+            Run("walk");
+        return lines;
+    }
+
+    void ShopFirstSteps()
+    {
+        // The buy button at (37, 377) from the corner (0, 0), and at (297, 377) where it is seen.
+        const Lines atZero = FirstStep("tienda-en-la-esquina", ShopPiece::Shop, 37, 377, false);
+        EXPECT_TRUE(Has(atZero, " repair=1,2 "));
+        EXPECT_FALSE(Walked(atZero));
+        const Lines seen = FirstStep("tienda-donde-se-ve", ShopPiece::Shop, 297, 377, false);
+        EXPECT_TRUE(Has(seen, " repair=0,0 "));
+        EXPECT_TRUE(Walked(seen));
+        EXPECT_EQ(SentCount(seen, CloseShopPacket), 1u);
+        const Lines later = FirstStep("tienda-tras-dibujar", ShopPiece::Shop, 37, 377, true);
+        EXPECT_TRUE(Has(later, " repair=0,0 "));
+        EXPECT_TRUE(Walked(later));
+    }
+
+    // --- the vault ---
+
+    void OpenTheVault()
+    {
+        Open(ShopPiece::Vault);
+    }
+
+    void OpenTheLockedVault()
+    {
+        Open(ShopPiece::Vault);
+        m_world->WarehouseLock().locked = 1;
+    }
+
+    void VaultHelps()
+    {
+        const VaultBoxes layout;
+        const auto open = [this] { OpenTheVault(); };
+        HoverTheEdges("depositar", layout.deposit, Text(235), open);
+        HoverTheEdges("retirar", layout.withdraw, Text(236), open);
+        HoverTheEdges("candado", layout.lock, Text(242), open);
+        HoverTheEdges("candado-bloqueado", layout.lock, Text(242), [this] { OpenTheLockedVault(); });
+    }
+
+    void VaultButtons()
+    {
+        const VaultBoxes layout;
+        const LayoutBox cross = InventoryCross;
+        const auto open = [this] { OpenTheVault(); };
+        PressTheEdges("depositar", layout.deposit, WindowCornerX, open,
+                      [](const Lines& lines) { return Has(lines, " dialog=115 ") && Has(lines, " money=0,"); });
+        PressTheEdges("retirar", layout.withdraw, WindowCornerX, open,
+                      [](const Lines& lines) { return Has(lines, " dialog=115 ") && Has(lines, " money=1,"); });
+        PressTheEdges("candado", layout.lock, WindowCornerX, open,
+                      [](const Lines& lines) { return Has(lines, " keypad=4 "); });
+        PressTheEdges(
+            "candado-bloqueado", layout.lock, WindowCornerX, [this] { OpenTheLockedVault(); },
+            [](const Lines& lines) { return Has(lines, " keypad=3 "); });
+        // The inventory's cross: at 215 to 238 from the vault's corner.
+        PressTheEdges("cerrar", cross, InventoryCornerX, open,
+                      [](const Lines& lines) { return SentCount(lines, CloseVaultPacket) == 1; });
+    }
+
+    // Dialog 0x73 opened by `button`, then `typed` and Enter; it has no cancel button, and only Enter answers it.
+    Lines AnswerTheZen(std::string_view name, const LayoutBox& button, const std::string& typed, bool locked = false)
+    {
+        Begin(std::format("zen {}", name));
+        if (locked)
+            OpenTheLockedVault();
+        else
+            OpenTheVault();
+        Do(Click(button, WindowCornerX, "open"));
+        if (!typed.empty())
+        {
+            ScenePress type = Away();
+            type.gesture = Gesture::Text;
+            type.text = typed;
+            type.note = "type";
+            Do(type);
+        }
+        ScenePress enter = Away();
+        enter.gesture = Gesture::Key;
+        enter.key = Key::Enter;
+        enter.note = "enter";
+        Lines lines = Do(enter);
+        const Lines idle = Do(Away());
+        lines.insert(lines.end(), idle.begin(), idle.end());
+        return lines;
+    }
+
+    void VaultDialogs()
+    {
+        const VaultBoxes layout;
+        const Lines deposit = AnswerTheZen("depositar", layout.deposit, "500");
+        EXPECT_EQ(SentCount(deposit, MoneyPacket), 1u);
+        EXPECT_TRUE(Has(deposit, " dialog=0 "));
+        const Lines withdraw = AnswerTheZen("retirar", layout.withdraw, "400");
+        EXPECT_EQ(SentCount(withdraw, MoneyPacket), 1u);
+        AnswerTheZen("depositar-sin-cantidad", layout.deposit, "");
+        AnswerTheZen("retirar-sin-cantidad", layout.withdraw, "");
+        AnswerTheZen("depositar-de-mas", layout.deposit, "2000000");
+        AnswerTheZen("retirar-de-mas", layout.withdraw, "6000");
+        const Lines waits = AnswerTheZen("retirar-bloqueado", layout.withdraw, "400", true);
+        EXPECT_EQ(SentCount(waits, MoneyPacket), 0u);
+        EXPECT_TRUE(Has(waits, " keypad=1 "));
+        const Lines lockedDeposit = AnswerTheZen("depositar-bloqueado", layout.deposit, "500", true);
+        EXPECT_EQ(SentCount(lockedDeposit, MoneyPacket), 1u);
+
+        // The box's OK, at (0x11c to 0x162, 0x62 to 0x77) on the Hud canvas, and Esc do nothing.
+        Begin("zen ok-y-escape");
+        OpenTheVault();
+        Do(Click(layout.deposit, WindowCornerX, "open"));
+        const Lines ok = Do(On(Gesture::Left, (0x11c + 0x162) / 2, (0x62 + 0x77) / 2, "ok", Canvas::Hud));
+        EXPECT_TRUE(Has(ok, " dialog=115 "));
+        ScenePress escape = Away();
+        escape.gesture = Gesture::Key;
+        escape.key = Key::Escape;
+        escape.note = "escape";
+        const Lines escaped = Do(escape);
+        EXPECT_TRUE(Has(escaped, " dialog=115 "));
+        // With the box open, the window's cross.
+        Do(Click(InventoryCross, InventoryCornerX, "cross-under-the-box"));
+        Do(Away());
+
+        Begin("teclado-abierto");
+        OpenTheVault();
+        Do(Click(layout.lock, WindowCornerX, "lock"));
+        Do(Click(layout.deposit, WindowCornerX, "deposit-under-the-keypad"));
+        Do(Click(layout.lock, WindowCornerX, "lock-again"));
+        Do(Away());
+    }
+
+    void VaultFirstSteps()
+    {
+        // The deposit button at (26, 390) from the corner (0, 0).
+        for (const auto& [name, x, y] : {std::tuple<std::string_view, int, int>{"baul-en-26-390", 26, 390},
+                                         std::tuple<std::string_view, int, int>{"baul-en-el-boton", 36, 400}})
+        {
+            const Lines lines = FirstStep(name, ShopPiece::Vault, x, y, false);
+            EXPECT_TRUE(Has(lines, " dialog=115 ")) << name;
+            EXPECT_FALSE(Walked(lines)) << name;
+        }
+        const Lines seen = FirstStep("baul-donde-se-ve", ShopPiece::Vault, 298, 402, false);
+        EXPECT_TRUE(Has(seen, " dialog=0 "));
+        EXPECT_TRUE(Walked(seen));
+        EXPECT_EQ(SentCount(seen, CloseVaultPacket), 1u);
+        const Lines later = FirstStep("baul-tras-dibujar", ShopPiece::Vault, 36, 400, true);
+        EXPECT_TRUE(Has(later, " dialog=0 "));
+    }
+
+    // --- window 0x2000 ---
+
+    void OpenTheAgreement()
+    {
+        Open(ShopPiece::Agreement);
+    }
+
+    void OpenTheAcceptedAgreement()
+    {
+        Open(ShopPiece::Agreement);
+        m_world->Panels().field78abb08 = 1;
+    }
+
+    // The question's button `index` (0 yes, 1 no): at (0xd5, 0x64) from where the box puts it.
+    ScenePress Answer(std::size_t index, std::string note) const
+    {
+        const Client::Ui::DialogButton& button = World().DialogBox().buttons[index];
+        return On(Gesture::Left, button.x + 0xd5 + button.width / 2, button.y + 0x64 + button.height / 2,
+                  std::move(note), Canvas::Hud);
+    }
+
+    void AgreementPresses()
+    {
+        const AgreementBoxes layout;
+        const int x = InventoryCornerX;
+
+        Begin("casilla");
+        OpenTheAgreement();
+        for (const Spot& spot : EdgesOf(layout.checkbox, x))
+        {
+            if (!spot.inside)
+            {
+                EXPECT_TRUE(Has(Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name))), " agreed=0 "))
+                    << spot.name;
+            }
+        }
+        std::string_view expected = " agreed=1 ";
+        for (const Spot& spot : EdgesOf(layout.checkbox, x))
+        {
+            if (!spot.inside)
+                continue;
+            EXPECT_TRUE(Has(Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name))), expected)) << spot.name;
+            expected = expected == " agreed=1 " ? " agreed=0 " : " agreed=1 ";
+        }
+        Do(Away());
+
+        Begin("aceptar-sin-marcar");
+        OpenTheAgreement();
+        for (const Spot& spot : EdgesOf(layout.accept, x))
+        {
+            const Lines lines = Do(On(Gesture::Left, spot.x, spot.y, std::string(spot.name)));
+            EXPECT_TRUE(Has(lines, " dialog=0 ")) << spot.name;
+            EXPECT_FALSE(AnySent(lines)) << spot.name;
+        }
+        Do(Away());
+
+        PressTheEdges(
+            "aceptar", layout.accept, x, [this] { OpenTheAcceptedAgreement(); },
+            [](const Lines& lines) { return Has(lines, " dialog=152 "); });
+        // Both send the C1 03 31; only the back button lets go of the held button.
+        const auto leaves = [](std::string_view held)
+        {
+            return [held](const Lines& lines)
+            { return SentCount(lines, CloseShopPacket) == 1 && lines[1].find(held) != std::string::npos; };
+        };
+        PressTheEdges("volver", layout.back, x, [this] { OpenTheAgreement(); }, leaves(" held=0 cursor="));
+        // The close that nothing draws.
+        PressTheEdges("cerrar", layout.close, x, [this] { OpenTheAgreement(); }, leaves(" held=1 cursor="));
+    }
+
+    void AgreementQuestions()
+    {
+        const AgreementBoxes layout;
+        for (const std::size_t answer : {std::size_t{0}, std::size_t{1}})
+        {
+            Begin(answer == 0 ? "pregunta-si" : "pregunta-no");
+            OpenTheAgreement();
+            Do(Click(layout.checkbox, InventoryCornerX, "tick"));
+            Do(Click(layout.accept, InventoryCornerX, "accept"));
+            const Lines answered = Do(Answer(answer, answer == 0 ? "yes" : "no"));
+            const Lines idle = Do(Away());
+            EXPECT_TRUE(Has(idle, " dialog=0 ")) << answer;
+            EXPECT_TRUE(Has(idle, answer == 0 ? " keypad=6 " : " keypad=0 ")) << answer;
+            EXPECT_TRUE(Has(idle, answer == 0 ? " agreed=1 " : " agreed=0 ")) << answer;
+        }
+
+        // What the mouse over the window makes the UI's: 190 units from 450.
+        Begin("encima-de-la-ventana");
+        OpenTheAgreement();
+        const std::array<std::pair<int, bool>, 4> points{{{449, false}, {450, true}, {545, true}, {639, true}}};
+        for (const auto& [left, onUi] : points)
+        {
+            const Lines lines = Do(On(Gesture::Hover, left, 200, std::format("x-{}", left)));
+            EXPECT_TRUE(Has(lines, onUi ? " onUi=1 " : " onUi=0 ")) << left;
+        }
+    }
+
+    void AgreementFirstSteps()
+    {
+        // The window writes the inventory's corner at its draw: before it, the checkbox is counted from (0, 0).
+        const Lines atZero = FirstStep("acuerdo-en-la-esquina", ShopPiece::Agreement, 33, 248, false);
+        EXPECT_TRUE(Has(atZero, " agreed=1 "));
+        const Lines seen = FirstStep("acuerdo-donde-se-ve", ShopPiece::Agreement, 483, 248, false);
+        EXPECT_TRUE(Has(seen, " agreed=0 "));
+        const Lines later = FirstStep("acuerdo-tras-dibujar", ShopPiece::Agreement, 483, 248, true);
+        EXPECT_TRUE(Has(later, " agreed=1 "));
+    }
+
+    Lines m_lines;
+    std::string m_stretch;
+};
+
+TEST_P(NpcPressTest, ThePressesDoWhatTheyDid)
+{
+    switch (GetParam().piece)
+    {
+    case ShopPiece::Shop:
+        ShopHelps();
+        ShopButtons();
+        ShopRepairs();
+        // Last: their walks move the hero.
+        ShopFirstSteps();
+        break;
+    case ShopPiece::Vault:
+        VaultHelps();
+        VaultButtons();
+        VaultDialogs();
+        VaultFirstSteps();
+        break;
+    default:
+        AgreementPresses();
+        AgreementQuestions();
+        AgreementFirstSteps();
+        break;
+    }
+    const std::filesystem::path path = DataOf(GetParam(), "presses.txt");
+    for (const std::string& differ : Client::Tests::CompareOrRecord(path, m_lines, PressesHeader))
+        ADD_FAILURE() << differ;
+}
+
+INSTANTIATE_TEST_SUITE_P(Windows, NpcPressTest, ::testing::ValuesIn(Windows));
+} // namespace
