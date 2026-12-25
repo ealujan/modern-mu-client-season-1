@@ -1,6 +1,4 @@
 #include "support/GuiScenes.h"
-
-#include "FrontEnd/SelectionInventory.h"
 #include "support/BarArt.h"
 
 #include "Assets/ArtSampling.h"
@@ -131,10 +129,6 @@ void GuiScene::SetUp()
     SceneTest::SetUp();
     if (HasFatalFailure())
         return;
-    // The character selection empties the grids (a new world's chaos box looks full: its ids are 0). The rand() is a
-    // scratch one, so the scene's stays where it was.
-    Crt::CrtRandom scratch;
-    FrontEnd::ClearSelectionInventory(*m_world, m_world->States().chaosMix, scratch);
     ASSERT_NO_FATAL_FAILURE(EnterTheGame());
     for (int step = 0; step < SettlingSteps; ++step)
         Step();
