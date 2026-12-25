@@ -1,0 +1,1055 @@
+#include "support/CursorScenes.h"
+
+#include "Core/PixelSize.h"
+#include "Hud/MapBanner.h"
+#include "Input/InputEvent.h"
+#include "Input/Key.h"
+#include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
+#include "Math/RoundedMath.h"
+#include "Math/X87.h"
+#include "Network/Packet.h"
+#include "Ui/Widget.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
+#include "Render/TextureSlot.h"
+#include "Scenes/GameScene.h"
+#include "Ui/GameUiState.h"
+#include "Ui/PanelRegistry.h"
+#include "support/Bytes.h"
+#include "support/FrontEndScenes.h"
+#include "support/FrontEndScripts.h"
+#include "support/GuiParity.h"
+#include "support/GuiScenes.h"
+#include "support/RecordingFrameTarget.h"
+#include "support/TemporaryFolder.h"
+#include "support/ViewportPackets.h"
+
+#include <glm/ext/vector_float2.hpp>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <functional>
+#include <ios>
+#include <optional>
+#include <ratio>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace Client::Tests
+{
+namespace
+{
+// The art of the cursors (Assets/TextureSets.h): Cursor, CursorPush, CursorAttack, CursorGet, CursorTalk,
+// CursorRepair, CursorLeanAgainst, CursorSitDown, CursorDontMove, CursorID and the siege's.
+constexpr std::array<std::uint32_t, 11> CursorSlots{2, 3, 4, 5, 6, 7, 8, 9, 0xa, 0x65a, 0x68d};
+constexpr std::uint32_t BannerSlot = 0x66a;
+
+// The frames that settle a teleport and a viewport packet before the mouse reads them.
+constexpr int TeleportFrames = 6;
+constexpr int ViewportFrames = 10;
+// The keys of the actors of the states.
+constexpr std::uint16_t MonsterKey = 0x0123;
+constexpr std::uint16_t PlayerKey = 0x0124;
+constexpr std::uint16_t NpcKey = 0x0125;
+constexpr std::uint8_t MonsterType = 3;
+constexpr std::uint8_t NpcType = 253;
+
+// A screen point for each of the two screens, found by sweeping the mouse over the scene and reading the targets.
+struct Spot
+{
+    glm::vec2 wide{};
+    glm::vec2 small{};
+};
+
+constexpr Spot Ground{{800.0f, 450.0f}, {400.0f, 300.0f}};
+// The town's actors stand at (138, 125), three cells east of the hero.
+constexpr Spot TownNpc{{1260.0f, 560.0f}, {720.0f, 400.0f}};
+constexpr Spot TownActor{{1240.0f, 580.0f}, {700.0f, 400.0f}};
+constexpr Spot TownItem{{1260.0f, 580.0f}, {720.0f, 400.0f}};
+// The same item with the inventory open.
+constexpr Spot TownItemByTheInventory{{1248.0f, 576.0f}, {703.0f, 404.0f}};
+// The field's and the siege's, three cells east of the hero too.
+constexpr Spot FieldMonster{{1240.0f, 600.0f}, {700.0f, 420.0f}};
+constexpr Spot FieldPlayer{{1240.0f, 580.0f}, {700.0f, 400.0f}};
+constexpr Spot SiegeMonster{{1200.0f, 620.0f}, {680.0f, 440.0f}};
+// Lorencia's objects of types 0x91 (from (124, 127)) and 0x85 (from (121, 111)).
+constexpr Spot SitObject{{640.0f, 740.0f}, {280.0f, 520.0f}};
+constexpr Spot LeanObject{{1040.0f, 440.0f}, {580.0f, 320.0f}};
+
+struct Cell
+{
+    std::uint8_t x = 0;
+    std::uint8_t y = 0;
+};
+constexpr Cell Field{175, 125};
+constexpr Cell FieldBeside{178, 125};
+constexpr Cell TownBeside{138, 125};
+constexpr Cell Siege{100, 100};
+constexpr Cell SiegeBeside{103, 100};
+constexpr Cell SitFrom{124, 127};
+constexpr Cell LeanFrom{121, 111};
+
+// The inventory's points (the Right canvas): its first cell and its repair button.
+constexpr glm::vec2 FirstCellPoint{475.0f, 210.0f};
+// The cell of slot 14.
+constexpr glm::vec2 FruitCellPoint{515.0f, 210.0f};
+constexpr glm::vec2 RepairButtonPoint{510.0f, 407.0f};
+// The bar's commands button and its AG gauge (the Hud canvas).
+constexpr glm::vec2 CommandsButtonPoint{32.0f, 443.0f};
+constexpr glm::vec2 OnTheBarPoint{558.0f, 455.0f};
+
+std::uint32_t Normal(std::uint32_t bits)
+{
+    return bits == 0x80000000u ? 0u : bits;
+}
+
+Render::GuiBlend BlendOf(const FrameEvent& event)
+{
+    switch (event.blend)
+    {
+    case Render::BlendMode::Alpha:
+        return event.alphaTest ? Render::GuiBlend::Alpha : Render::GuiBlend::AlphaNoTest;
+    case Render::BlendMode::Additive:
+        return Render::GuiBlend::Additive;
+    case Render::BlendMode::Opaque:
+        break;
+    }
+    return Render::GuiBlend::Opaque;
+}
+
+std::vector<DrawnVertex> VerticesOfTheQuad(const FrameEvent& event, const std::string& texture)
+{
+    std::vector<DrawnVertex> vertices;
+    for (const Render::SpriteVertex& vertex : event.vertices)
+    {
+        vertices.push_back({.bits = {Normal(Math::Bits(vertex.x)), Normal(Math::Bits(vertex.y)),
+                                     Normal(Math::Bits(vertex.u)), Normal(Math::Bits(vertex.v))},
+                            .color = {Math::Bits(vertex.color.red), Math::Bits(vertex.color.green),
+                                      Math::Bits(vertex.color.blue), Math::Bits(vertex.color.alpha)},
+                            .texture = texture,
+                            .blend = BlendOf(event)});
+    }
+    return vertices;
+}
+
+// A seam of the frame (a point where the batch can be read): how many of the piece's quads had been drawn, and the
+// batch there.
+struct Seam
+{
+    std::size_t quads = 0;
+    BatchHandOff handOff{};
+};
+
+// The game scene with the pieces' seams read at every flush and GUI point of its frames.
+class CursorScene final : public GuiScene
+{
+public:
+    Scenes::GameChatTables ChatTables() override
+    {
+        return Scenes::GameChatTables{.setOptions = &m_data->itemSets->options, .itemSetTables = &*m_data->itemSets};
+    }
+
+    explicit CursorScene(Core::PixelSize screen) : GuiScene(screen) {}
+    void TestBody() override {}
+    using GuiScene::Send;
+
+    // SetUp's steps with the failures of the running test.
+    bool Start()
+    {
+        SetUp();
+        if (::testing::Test::HasFatalFailure())
+            return false;
+        WatchTheSeams();
+        return true;
+    }
+    void Stop()
+    {
+        TearDown();
+    }
+
+    void Watch(std::span<const std::uint32_t> slots)
+    {
+        m_watched.assign(slots.begin(), slots.end());
+    }
+
+    // --- openers: the server's packets and the player's inputs ---
+    void Place(Cell cell, std::uint8_t map = 0)
+    {
+        Teleport(map, cell.x, cell.y);
+        Frames(TeleportFrames);
+    }
+    void Monster(Cell cell, std::uint16_t key = MonsterKey, std::uint8_t type = MonsterType)
+    {
+        const std::array<MonsterRecordBytes, 1> records{
+            {{.key = key, .typeLow = type, .x = cell.x, .y = cell.y, .targetX = cell.x, .targetY = cell.y}}};
+        Put(MonstersPacket(records));
+    }
+    void Npc(Cell cell)
+    {
+        Monster(cell, NpcKey, NpcType);
+    }
+    void Player(Cell cell)
+    {
+        const std::array<ViewportPlayerRecord, 1> records{
+            {{.key = PlayerKey, .x = cell.x, .y = cell.y, .name = "Otro", .targetX = cell.x, .targetY = cell.y}}};
+        Put(ViewportPlayersPacket(records));
+    }
+    void FloorItem(Cell cell)
+    {
+        Receive(Bytes({0xc2, 0x00, 0x10, 0x20, 1, 0x80, 0x05, cell.x, cell.y, 0x03, 0x00, 0x2c, 0, 0, 0, 0}));
+        Frames(ViewportFrames);
+    }
+    // F3 05: level 50, which the repair button asks for (0x5a4f34; the fruit asks for 10).
+    void Level()
+    {
+        Receive(Bytes({0xc1, 0x12, 0xf3, 0x05, 50, 0, 0, 0, 100, 0, 100, 0, 0, 0, 0, 0, 0, 0}));
+        EXPECT_EQ(World().OwnCharacter().level, 50);
+    }
+    // F3 10: the inventory's list with one item in its first cell (slot 12): the sword worn down, or the fruit
+    // (0x1a0f).
+    void Give(bool fruit)
+    {
+        const std::uint8_t type = fruit ? 0x0f : 0x00;
+        const std::uint8_t high = fruit ? 0xd0 : 0x00;
+        Receive(Bytes({0xc2, 0x00, 0x0e, 0xf3, 0x10, 0x01, 12, type, 0, 1, 0, 0, high, 0}));
+        Frames(2);
+    }
+    // The same list with both: the sword in the first cell and the fruit two cells to its right (slot 14).
+    void GiveBoth()
+    {
+        Receive(
+            Bytes({0xc2, 0x00, 0x16, 0xf3, 0x10, 0x02, 12, 0x00, 0, 1, 0, 0, 0x00, 0, 14, 0x0f, 0, 1, 0, 0, 0xd0, 0}));
+        Frames(2);
+    }
+    void Point(glm::vec2 pixel)
+    {
+        MoveToPixel(pixel.x, pixel.y);
+    }
+    // The mouse there for a frame: the pick reads the position of the frame before.
+    void Point(const Spot& spot)
+    {
+        Point(Screen().width == 1920 ? spot.wide : spot.small);
+        Frames(1);
+    }
+    void PointOn(glm::vec2 reference, Render::Canvas canvas)
+    {
+        MoveTo(reference.x, reference.y, canvas);
+    }
+    void Down(Input::MouseButton button = Input::MouseButton::Left)
+    {
+        Button(button, true);
+    }
+    void Up(Input::MouseButton button = Input::MouseButton::Left)
+    {
+        Button(button, false);
+    }
+    void Click(Input::MouseButton button = Input::MouseButton::Left)
+    {
+        Down(button);
+        Frames(1);
+        Up(button);
+        Frames(1);
+    }
+    void Press(Input::Key key)
+    {
+        Send({.kind = Input::InputEvent::Kind::KeyDown, .key = key});
+        Frames(1);
+        Send({.kind = Input::InputEvent::Kind::KeyUp, .key = key});
+        Frames(1);
+    }
+    void OpenTheInventory()
+    {
+        Point(Ground);
+        Press(Input::Key::I);
+    }
+    void ClickOn(glm::vec2 reference, Render::Canvas canvas, Input::MouseButton button = Input::MouseButton::Left)
+    {
+        PointOn(reference, canvas);
+        Frames(1);
+        Click(button);
+    }
+    void Frames(int count)
+    {
+        for (int frame = 0; frame < count; ++frame)
+            static_cast<void>(Frame("frame"));
+    }
+    // A frame's line, with its seams.
+    std::string Frame(std::string_view label)
+    {
+        m_seams.clear();
+        return FrameLine(label);
+    }
+    // The clock moved until the next draw's satisfies `wanted` (its milliseconds).
+    void AdvanceUntil(const std::function<bool(float)>& wanted)
+    {
+        for (int tries = 0; tries < 10000; ++tries)
+        {
+            const auto now = std::chrono::duration<double, std::milli>(m_clock.Now()).count();
+            if (wanted(static_cast<float>(now)))
+                return;
+            m_clock.Advance(std::chrono::milliseconds{1});
+        }
+        ADD_FAILURE() << "no clock satisfies the state";
+    }
+    void Advance(std::chrono::milliseconds time)
+    {
+        m_clock.Advance(time);
+    }
+
+    // A draw with no step's checks: a frame whose scene fails.
+    std::string FailedDraw()
+    {
+        Step();
+        Draw();
+        return m_scene->Failure().value_or("-");
+    }
+
+    Kernel::WorldState& MutableWorld()
+    {
+        return *m_world;
+    }
+    Render::ITextureStore& Textures()
+    {
+        return m_textures;
+    }
+    [[nodiscard]] Hud::MapBanner& Banner()
+    {
+        return m_world->Hud().mapBanner;
+    }
+
+    // The quads of the watched slots of the last frame, each a piece with the seams around it.
+    [[nodiscard]] std::vector<DrawnPiece> Pieces(std::string_view name) const
+    {
+        std::vector<DrawnPiece> pieces;
+        for (const FrameEvent& event : m_target.frames.back().events)
+        {
+            if (event.kind != FrameEvent::Kind::Quad || !IsWatched(event.texture))
+                continue;
+            DrawnPiece piece;
+            piece.drawn.name = std::string(name);
+            piece.drawn.screen = Screen();
+            piece.drawn.vertices = VerticesOfTheQuad(event, NameOfTheArt(*event.texture));
+            Fill(piece, pieces.size());
+            pieces.push_back(std::move(piece));
+        }
+        // Without a seam after it, a piece's batch is read at the frame's end: the last one's there is seen; an earlier
+        // one's is only what the end holds (the next piece sets the whole batch again), and stays unseen.
+        for (std::size_t index = 0; index < pieces.size(); ++index)
+        {
+            DrawnPiece& piece = pieces[index];
+            if (piece.outSeen)
+                continue;
+            piece.drawn.handOff = HandOffOf(m_target.Sprites());
+            piece.outSeen = index + 1 == pieces.size();
+        }
+        return pieces;
+    }
+    // The seams before the last frame's first watched quad.
+    [[nodiscard]] std::size_t SeamsBeforeTheQuad() const
+    {
+        return static_cast<std::size_t>(
+            std::ranges::count_if(m_seams, [](const Seam& seam) { return seam.quads == 0; }));
+    }
+    // A piece that drew nothing: the batch at the two seams where it stands, after `before` seams of the frame.
+    [[nodiscard]] DrawnPiece Silent(std::string_view name, std::size_t before) const
+    {
+        DrawnPiece piece;
+        piece.drawn.name = std::string(name);
+        piece.drawn.screen = Screen();
+        if (before == 0 || before >= m_seams.size())
+        {
+            ADD_FAILURE() << name << ": " << m_seams.size() << " seams, " << before << " before the piece";
+            return piece;
+        }
+        piece.in = m_seams[before - 1].handOff;
+        piece.drawn.handOff = m_seams[before].handOff;
+        piece.inSeen = piece.outSeen = true;
+        return piece;
+    }
+
+private:
+    [[nodiscard]] bool IsWatched(std::optional<Render::TextureSlot> slot) const
+    {
+        return slot && std::ranges::find(m_watched, slot->value) != m_watched.end();
+    }
+
+    // The banner's art is one slot with the map's image in it: named by its pixels too.
+    [[nodiscard]] std::string NameOfTheArt(Render::TextureSlot slot) const
+    {
+        if (slot.value != BannerSlot)
+            return std::format("slot {:x}", slot.value);
+        const auto loaded = m_textures.Find(slot);
+        if (!loaded)
+            return "banner-without-image";
+        std::uint32_t hash = 0x811c9dc5u;
+        for (const std::uint8_t byte : loaded->texture.pixels)
+            hash = (hash ^ byte) * 0x01000193u;
+        return std::format("banner-{:08x}", hash);
+    }
+
+    void Fill(DrawnPiece& piece, std::size_t index) const
+    {
+        for (const Seam& seam : m_seams)
+        {
+            if (seam.quads == index)
+            {
+                piece.in = seam.handOff;
+                piece.inSeen = true;
+            }
+            if (seam.quads == index + 1 && !piece.outSeen)
+            {
+                piece.drawn.handOff = seam.handOff;
+                piece.outSeen = true;
+            }
+        }
+    }
+
+    // The watched quads drawn so far in the frame: those already recorded before its last flush and those in the batch.
+    [[nodiscard]] std::size_t WatchedSoFar() const
+    {
+        std::size_t count = 0;
+        const auto& events = m_target.frames.back().events;
+        std::size_t flushed = 0;
+        for (std::size_t index = 0; index < events.size(); ++index)
+        {
+            if (events[index].kind == FrameEvent::Kind::Flush || events[index].kind == FrameEvent::Kind::Models)
+                flushed = index;
+        }
+        for (std::size_t index = 0; index < flushed; ++index)
+        {
+            if (events[index].kind == FrameEvent::Kind::Quad && IsWatched(events[index].texture))
+                ++count;
+        }
+        for (const Render::DrawCommand& command : m_target.Sprites().Commands())
+        {
+            if (IsWatched(command.texture))
+                count += command.vertexCount / 6;
+        }
+        return count;
+    }
+
+    void NoteASeam()
+    {
+        m_seams.push_back({WatchedSoFar(), HandOffOf(m_target.Sprites())});
+    }
+
+    void WatchTheSeams()
+    {
+        m_target.onFlush = [this](const Render::SpriteBatch&) { NoteASeam(); };
+        m_target.onFlushModels = [this](const Render::SpriteBatch&) { NoteASeam(); };
+        auto recorded = m_target.onGui;
+        m_target.onGui = [this, recorded](const Render::GuiDrawList& list)
+        {
+            NoteASeam();
+            recorded(list);
+        };
+    }
+
+    void Put(const Network::Packet& packet)
+    {
+        Receive(std::vector<std::byte>(packet.Bytes().begin(), packet.Bytes().end()));
+        Frames(ViewportFrames);
+    }
+
+    std::vector<std::uint32_t> m_watched;
+    std::vector<Seam> m_seams;
+};
+
+// --------------------------------------------------------------------------------------------------------------------
+// The game's cursor states.
+
+struct GameState
+{
+    std::string_view name;
+    void (*reach)(CursorScene& scene);
+};
+
+void AtTheGround(CursorScene& scene)
+{
+    scene.Point(Ground);
+}
+
+void Pressed(CursorScene& scene)
+{
+    scene.Point(Ground);
+    scene.Frames(1);
+    scene.Down();
+}
+
+// 0x2205 reads hud.pushCursor, which nothing in the client writes: set by hand.
+void DontMove(CursorScene& scene)
+{
+    scene.MutableWorld().Hud().pushCursor = 1;
+    Pressed(scene);
+}
+
+void OverAnItem(CursorScene& scene)
+{
+    scene.FloorItem(TownBeside);
+    scene.Point(TownItem);
+}
+
+template <int Index> void Talking(CursorScene& scene)
+{
+    scene.Npc(TownBeside);
+    scene.Point(TownNpc);
+    scene.Frames(1);
+    // ftol(T * 0.01) % 6, in the middle of its 100 ms.
+    scene.AdvanceUntil(
+        [](float now)
+        {
+            const auto frame = static_cast<std::int32_t>(static_cast<double>(now) * static_cast<double>(0.01f)) % 6;
+            return frame == Index && std::fmod(now, 100.0f) > 40.0f && std::fmod(now, 100.0f) < 60.0f;
+        });
+}
+
+void Leaning(CursorScene& scene)
+{
+    scene.Place(LeanFrom);
+    scene.Point(LeanObject);
+}
+
+void Sitting(CursorScene& scene)
+{
+    scene.Place(SitFrom);
+    scene.Point(SitObject);
+}
+
+void Attacking(CursorScene& scene)
+{
+    scene.Place(Field);
+    scene.Monster(FieldBeside);
+    scene.Point(FieldMonster);
+}
+
+void AttackingInTheSiege(CursorScene& scene)
+{
+    scene.Place(Siege, 30);
+    scene.Monster(SiegeBeside);
+    scene.Point(SiegeMonster);
+}
+
+void ChosenNotAttackable(CursorScene& scene)
+{
+    scene.Place(Field);
+    scene.Player(FieldBeside);
+    scene.Point(FieldPlayer);
+}
+
+// The monster attacked (auto attack keeps it chosen), then the mouse on the bar.
+void ChosenOverTheUi(CursorScene& scene)
+{
+    Attacking(scene);
+    scene.Frames(1);
+    scene.Click();
+    scene.Frames(4);
+    scene.PointOn(OnTheBarPoint, Render::Canvas::Hud);
+}
+
+// A monster, which would be attackable outside the safe zone.
+void ChosenInTheSafeZone(CursorScene& scene)
+{
+    scene.Monster(TownBeside);
+    scene.Point(TownActor);
+}
+
+void OpenTheCommands(CursorScene& scene)
+{
+    scene.ClickOn(CommandsButtonPoint, Render::Canvas::Hud);
+}
+
+void Commands(CursorScene& scene)
+{
+    scene.Place(Field);
+    OpenTheCommands(scene);
+    scene.Point(FieldPlayer);
+}
+
+void CommandsWithAChosen(CursorScene& scene)
+{
+    ChosenNotAttackable(scene);
+    scene.Frames(1);
+    OpenTheCommands(scene);
+    scene.Point(FieldPlayer);
+}
+
+void Repairing(CursorScene& scene)
+{
+    scene.Level();
+    scene.Give(false);
+    scene.OpenTheInventory();
+    scene.ClickOn(RepairButtonPoint, Render::Canvas::Right);
+    scene.Point(Ground);
+}
+
+// 0x5ac6d4: fsin(T * 0.02) <= 0 turns the hammer 45 degrees. Over the worn sword, whose tooltip sets the mode to 2.
+void RepairingOverAnItem(CursorScene& scene, bool turned)
+{
+    Repairing(scene);
+    scene.PointOn(FirstCellPoint, Render::Canvas::Right);
+    scene.Frames(2);
+    scene.AdvanceUntil(
+        [turned](float now)
+        {
+            const double turn = Math::RoundedSin(static_cast<double>(now) * static_cast<double>(0.02f));
+            return turned ? turn < -0.5 : turn > 0.5;
+        });
+}
+
+void RepairTurned(CursorScene& scene)
+{
+    RepairingOverAnItem(scene, true);
+}
+
+void RepairUpright(CursorScene& scene)
+{
+    RepairingOverAnItem(scene, false);
+}
+
+// The fruit's dialog (0x96), opened by a right click on it, with the mouse back over a floor item that it picked
+// before: the dialog puts the mouse on the UI everywhere (onUi=1), so the item is not picked and the cursor is plain.
+void DialogOverAnItem(CursorScene& scene)
+{
+    scene.FloorItem(TownBeside);
+    scene.Level();
+    scene.Give(true);
+    scene.OpenTheInventory();
+    scene.Point(TownItemByTheInventory);
+    EXPECT_EQ(scene.MutableWorld().SelectedTargets()[0], 5) << "the item under the mouse before the dialog";
+    scene.ClickOn(FirstCellPoint, Render::Canvas::Right, Input::MouseButton::Right);
+    scene.Point(TownItemByTheInventory);
+}
+
+void AtTheCorner(CursorScene& scene)
+{
+    scene.Point(glm::vec2{0.0f, 0.0f});
+}
+
+void AtTheLastPixel(CursorScene& scene)
+{
+    scene.Point(glm::vec2{static_cast<float>(scene.Screen().width - 1), static_cast<float>(scene.Screen().height - 1)});
+}
+
+constexpr std::array<GameState, 25> GameStates{{
+    {"normal", &AtTheGround},
+    {"apretado", &Pressed},
+    {"no-mover", &DontMove},
+    {"recoger", &OverAnItem},
+    {"hablar-0", &Talking<0>},
+    {"hablar-1", &Talking<1>},
+    {"hablar-2", &Talking<2>},
+    {"hablar-3", &Talking<3>},
+    {"hablar-4", &Talking<4>},
+    {"hablar-5", &Talking<5>},
+    {"apoyarse", &Leaning},
+    {"sentarse", &Sitting},
+    {"atacar", &Attacking},
+    {"atacar-asedio", &AttackingInTheSiege},
+    {"elegido-no-atacable", &ChosenNotAttackable},
+    {"elegido-sobre-la-ui", &ChosenOverTheUi},
+    {"elegido-en-zona-segura", &ChosenInTheSafeZone},
+    {"comandos", &Commands},
+    {"comandos-con-elegido", &CommandsWithAChosen},
+    {"reparar", &Repairing},
+    {"reparar-girado", &RepairTurned},
+    {"reparar-derecho", &RepairUpright},
+    {"dialogo-sobre-un-item", &DialogOverAnItem},
+    {"esquina", &AtTheCorner},
+    {"ultimo-pixel", &AtTheLastPixel},
+}};
+
+// Twins and repeats. The talk cursor's quarters: frames 1 and 5 are the same, and 2 and 4.
+constexpr std::array<CursorState, 29> States{{
+    {"normal"},
+    {"apretado", "normal"},
+    {"no-mover", "apretado"},
+    {"recoger", "normal"},
+    {"hablar-0", "normal"},
+    {"hablar-1", "hablar-0"},
+    {"hablar-2", "hablar-1"},
+    {"hablar-3", "hablar-2"},
+    {"hablar-4", "hablar-3", "hablar-2"},
+    {"hablar-5", "hablar-4", "hablar-1"},
+    {"apoyarse", "normal"},
+    {"sentarse", "apoyarse"},
+    {"atacar", "elegido-no-atacable"},
+    {"atacar-asedio", "atacar"},
+    {"elegido-no-atacable", "atacar"},
+    {"elegido-sobre-la-ui", "atacar"},
+    {"elegido-en-zona-segura", "atacar"},
+    {"comandos", "elegido-no-atacable"},
+    {"comandos-con-elegido", "elegido-no-atacable", "comandos"},
+    {"reparar", "normal"},
+    {"reparar-girado", "reparar"},
+    {"reparar-derecho", "reparar-girado"},
+    {"dialogo-sobre-un-item", "recoger"},
+    {"esquina", "normal"},
+    {"ultimo-pixel", "esquina"},
+    {"entrada-normal"},
+    {"entrada-apretado", "entrada-normal"},
+    {"seleccion-normal", "entrada-apretado", "entrada-normal"},
+    {"seleccion-apretado", "seleccion-normal", "entrada-apretado"},
+}};
+
+// --------------------------------------------------------------------------------------------------------------------
+// The front end's.
+
+// A point of the windows' area with nothing under it.
+constexpr Ui::Point FrontEndPoint{100, 100};
+
+void ReachTheFrontEnd(FrontEndScene& scene, bool login)
+{
+    scene.Start();
+    if (login)
+        AtTheFirstFrame(scene);
+    else
+        AtTheSelection(scene);
+}
+
+std::string CursorQuadsText(const std::vector<DrawnPiece>& pieces)
+{
+    std::string text;
+    for (const DrawnPiece& piece : pieces)
+    {
+        const DrawnVertex& first = piece.drawn.vertices.front();
+        text += std::format(" {}@{},{}", first.texture, std::bit_cast<float>(first.bits[0]),
+                            std::bit_cast<float>(first.bits[1]));
+    }
+    return pieces.empty() ? " -" : text;
+}
+
+// The last quad of the frame's 2D after the scene's end: the cursor's.
+DrawnPiece FrontEndCursorOf(FrontEndScene& scene, std::string_view name)
+{
+    const RecordedCase layer = scene.Layer(name);
+    DrawnPiece piece;
+    piece.drawn = {.name = std::string(name), .screen = layer.screen, .vertices = {}, .handOff = layer.handOff};
+    constexpr std::size_t QuadVertices = 6;
+    if (layer.vertices.size() < QuadVertices || !layer.vertices.back().texture.starts_with("slot "))
+    {
+        ADD_FAILURE() << name << ": the frame ends with no quad";
+        return piece;
+    }
+    piece.drawn.vertices.assign(layer.vertices.end() - QuadVertices, layer.vertices.end());
+    const std::optional<BatchHandOff> in = scene.HandOffAtTheLastSpriteFlush();
+    piece.in = in.value_or(BatchHandOff{});
+    piece.inSeen = in.has_value();
+    piece.outSeen = true;
+    return piece;
+}
+
+DrawnFrame DrawnFrontEndState(const CursorState& state, Core::PixelSize screen)
+{
+    const bool login = state.name.starts_with("entrada-");
+    FrontEndScene scene(login ? FrontEndScreen::Login : FrontEndScreen::Selection, screen);
+    ReachTheFrontEnd(scene, login);
+    scene.MoveTo(FrontEndPoint);
+    scene.Run("move");
+    if (state.name.ends_with("-apretado"))
+        scene.SendTheLeftButton(true);
+    DrawnFrame drawn;
+    drawn.after = scene.FrameLine(state.name);
+    drawn.pieces.push_back(FrontEndCursorOf(scene, std::format("{}/cursor-1", state.name)));
+    return drawn;
+}
+
+std::vector<std::string> PlayedFrontEnd(bool login)
+{
+    FrontEndScene scene(login ? FrontEndScreen::Login : FrontEndScreen::Selection, {1920, 1080});
+    ReachTheFrontEnd(scene, login);
+    std::vector<std::string> lines;
+    const auto frame = [&scene, &lines](std::string_view label)
+    {
+        std::string line = scene.FrameLine(label);
+        line += " | cursor" + CursorQuadsText({FrontEndCursorOf(scene, label)});
+        lines.push_back(std::move(line));
+    };
+    constexpr std::array<Ui::Point, 2> Points{{{100, 100}, {700, 400}}};
+    for (const Ui::Point point : Points)
+    {
+        scene.MoveTo(point);
+        frame("move");
+        scene.SendTheLeftButton(true);
+        frame("down");
+        scene.SendTheLeftButton(false);
+        frame("up");
+    }
+    frame("idle");
+    return lines;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The banner's states.
+
+constexpr std::array<CursorState, 9> Banners{{
+    {"cartel-primer-paso"},
+    {"cartel-apareciendo", "cartel-primer-paso"},
+    {"cartel-fijo", "cartel-apareciendo"},
+    {"cartel-yendose", "cartel-fijo"},
+    {"cartel-apagado", "cartel-yendose"},
+    {"cartel-450", "cartel-fijo"},
+    {"cartel-otro-mapa", "cartel-primer-paso"},
+    {"cartel-ilegible", "cartel-otro-mapa"},
+    {"cartel-sin-imagen", "cartel-ilegible"},
+}};
+
+// Frames of the fade by 0.015 a frame: in the middle of coming in, well past holding, in the middle of going out and
+// well past gone.
+constexpr int ComingFrames = 20;
+constexpr int HoldingFrames = 80;
+constexpr int GoingFrames = 20;
+constexpr int GoneFrames = 90;
+// Over the 5000 ms it holds (0x65dd20).
+constexpr std::chrono::milliseconds HoldPassed{5100};
+
+void Show(CursorScene& scene, std::uint8_t map)
+{
+    Hud::ShowTheMapBanner(scene.Banner(), Maps::MapId{map});
+}
+
+void HoldTheBanner(CursorScene& scene)
+{
+    Show(scene, 0);
+    scene.Frames(HoldingFrames);
+}
+
+void LetItGo(CursorScene& scene, int frames)
+{
+    HoldTheBanner(scene);
+    scene.Advance(HoldPassed);
+    scene.Frames(frames);
+}
+
+// An image of Devias that exists and does not read, through the frame's own upload from another data folder.
+void ShowAnUnreadableImage(CursorScene& scene)
+{
+    const TemporaryFolder folder("cursor-scenes-banner");
+    std::filesystem::create_directories(folder.Path() / "Interface");
+    std::ofstream(folder.Path() / "Interface" / "devias.OZT", std::ios::binary) << "not an image";
+    Show(scene, 2);
+    const auto uploaded = Hud::UploadTheMapBanner(scene.Banner(), folder.Path(), scene.Textures());
+    EXPECT_TRUE(uploaded.HasValue()) << uploaded.Error();
+    EXPECT_FALSE(scene.Banner().pendingImage.has_value());
+}
+
+std::string BannerText(CursorScene& scene)
+{
+    const Hud::MapBanner& banner = scene.Banner();
+    return std::format(" | banner state={} alpha={:08x} map={} elapsed={}", static_cast<int>(banner.state),
+                       Math::Bits(banner.alpha), banner.shownMap, banner.elapsed);
+}
+
+// The frame the state records, its line, and the banner's quad, or the batch where it stands when it draws none
+// (`before`: the seams that came before it in the frames that drew it).
+DrawnFrame RecordTheBanner(CursorScene& scene, std::string_view name, std::size_t before)
+{
+    DrawnFrame drawn;
+    drawn.after = scene.Frame(name) + BannerText(scene);
+    const std::string piece = std::format("{}/cartel", name);
+    drawn.pieces = scene.Pieces(piece);
+    if (drawn.pieces.empty())
+        drawn.pieces.push_back(scene.Silent(piece, before));
+    return drawn;
+}
+
+DrawnFrame TheBannerState(CursorScene& scene, std::string_view name)
+{
+    std::size_t before = 0;
+    if (name == "cartel-apareciendo")
+    {
+        Show(scene, 0);
+        scene.Frames(ComingFrames);
+    }
+    else if (name == "cartel-fijo")
+        HoldTheBanner(scene);
+    else if (name == "cartel-yendose")
+        LetItGo(scene, GoingFrames);
+    else if (name == "cartel-apagado")
+    {
+        HoldTheBanner(scene);
+        before = scene.SeamsBeforeTheQuad();
+        scene.Advance(HoldPassed);
+        scene.Frames(GoneFrames);
+    }
+    else if (name == "cartel-450")
+    {
+        scene.OpenTheInventory();
+        HoldTheBanner(scene);
+    }
+    else if (name == "cartel-otro-mapa")
+    {
+        HoldTheBanner(scene);
+        Show(scene, 2);
+    }
+    else if (name == "cartel-ilegible")
+    {
+        HoldTheBanner(scene);
+        ShowAnUnreadableImage(scene);
+    }
+    else
+        Show(scene, 0);
+    return RecordTheBanner(scene, name, before);
+}
+
+} // namespace
+
+std::span<const CursorState> CursorStates()
+{
+    return States;
+}
+
+std::span<const CursorState> BannerStates()
+{
+    return Banners;
+}
+
+std::string CursorProbe(const GuiScene& scene)
+{
+    const Kernel::WorldState& world = scene.World();
+    const auto& targets = const_cast<Kernel::WorldState&>(world).SelectedTargets();
+    return std::format("targets={},{},{},{},{} repair={} push={} onUi={} dialog={} keypad={} panels={:08x} safe={}",
+                       targets[0], targets[1], targets[2], targets[3], targets[4], world.Panels().repairMode,
+                       const_cast<Kernel::WorldState&>(world).Hud().pushCursor, world.GameUi().mouseOnUi,
+                       const_cast<Kernel::WorldState&>(world).Dialogs().current, world.GameUi().field78abb20,
+                       scene.OpenPanels(), world.Hero().safeZone);
+}
+
+DrawnFrame DrawnCursorState(const CursorState& state, Core::PixelSize screen)
+{
+    if (state.name.starts_with("entrada-") || state.name.starts_with("seleccion-"))
+        return DrawnFrontEndState(state, screen);
+    const auto game = std::ranges::find(GameStates, state.name, &GameState::name);
+    CursorScene scene(screen);
+    DrawnFrame drawn;
+    if (game == GameStates.end() || !scene.Start())
+    {
+        ADD_FAILURE() << "no game state " << state.name;
+        return drawn;
+    }
+    scene.Watch(CursorSlots);
+    game->reach(scene);
+    drawn.after = scene.Frame(state.name) + " | " + CursorProbe(scene);
+    drawn.pieces = scene.Pieces(state.name);
+    for (std::size_t index = 0; index < drawn.pieces.size(); ++index)
+        drawn.pieces[index].drawn.name = std::format("{}/cursor-{}", state.name, index + 1);
+    scene.Stop();
+    return drawn;
+}
+
+DrawnFrame DrawnBannerState(const CursorState& state, Core::PixelSize screen)
+{
+    CursorScene scene(screen);
+    if (!scene.Start())
+        return {};
+    constexpr std::array<std::uint32_t, 1> Watched{BannerSlot};
+    scene.Watch(Watched);
+    DrawnFrame drawn;
+    if (state.name == "cartel-sin-imagen")
+    {
+        // Map 5 has no image (0x65d080): the client stops.
+        Show(scene, 5);
+        drawn.after = std::format("{} failure={}", state.name, Escaped(scene.FailedDraw()));
+    }
+    else
+        drawn = TheBannerState(scene, state.name);
+    scene.Stop();
+    return drawn;
+}
+
+std::vector<std::string> PlayedGameScript()
+{
+    CursorScene scene({1920, 1080});
+    std::vector<std::string> lines;
+    if (!scene.Start())
+        return lines;
+    scene.Watch(CursorSlots);
+    const auto frame = [&scene, &lines](std::string_view label)
+    {
+        std::string line = scene.Frame(label) + " | " + CursorProbe(scene);
+        line += " | cursor" + CursorQuadsText(scene.Pieces(label));
+        lines.push_back(std::move(line));
+    };
+    const auto press = [&scene, &frame](std::string_view label, Input::MouseButton button = Input::MouseButton::Left)
+    {
+        frame(std::format("{} move", label));
+        scene.Down(button);
+        frame(std::format("{} down", label));
+        scene.Up(button);
+        frame(std::format("{} up", label));
+    };
+    const auto key = [&scene, &frame](std::string_view label, Input::Key pressed)
+    {
+        scene.Send({.kind = Input::InputEvent::Kind::KeyDown, .key = pressed});
+        frame(std::format("{} keys", label));
+        scene.Send({.kind = Input::InputEvent::Kind::KeyUp, .key = pressed});
+        frame(std::format("{} release", label));
+    };
+    scene.Level();
+    scene.GiveBoth();
+    scene.Point(Ground);
+    press("ground");
+    // The press walked the hero: back to where the town's points were found (a teleport empties the viewport).
+    scene.Place(Cell{135, 125});
+    scene.Monster(TownBeside);
+    scene.Point(TownActor);
+    frame("monster move");
+    scene.Place(Cell{135, 125});
+    scene.Npc(TownBeside);
+    scene.Point(TownNpc);
+    frame("npc move");
+    scene.Place(Cell{135, 125});
+    scene.FloorItem(TownBeside);
+    scene.Point(TownItem);
+    frame("item move");
+    scene.Place(SitFrom);
+    scene.Point(SitObject);
+    press("chair");
+    for (int step = 0; step < 3; ++step)
+        frame("chair idle");
+    scene.Place(Cell{135, 125});
+    key("inventory", Input::Key::I);
+    scene.PointOn(RepairButtonPoint, Render::Canvas::Right);
+    press("repair");
+    scene.PointOn(FirstCellPoint, Render::Canvas::Right);
+    frame("repair over the item");
+    scene.PointOn(RepairButtonPoint, Render::Canvas::Right);
+    press("repair off");
+    scene.PointOn(FruitCellPoint, Render::Canvas::Right);
+    press("fruit", Input::MouseButton::Right);
+    scene.Point(Ground);
+    frame("dialog move");
+    key("dialog", Input::Key::Escape);
+    scene.ClickOn(CommandsButtonPoint, Render::Canvas::Hud);
+    scene.Point(Ground);
+    frame("commands move");
+    frame("idle");
+    scene.Stop();
+    return lines;
+}
+
+std::vector<std::string> PlayedLoginScript()
+{
+    return PlayedFrontEnd(true);
+}
+
+std::vector<std::string> PlayedSelectionScript()
+{
+    return PlayedFrontEnd(false);
+}
+} // namespace Client::Tests

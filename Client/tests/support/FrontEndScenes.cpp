@@ -183,6 +183,7 @@ public:
         guiQuads.clear();
         handOffsAtTheModelFlushes.clear();
         handOffAtTheFirstGuiFlush.reset();
+        handOffAtTheLastSpriteFlush.reset();
         m_afterTheScene.clear();
         m_pieces.clear();
         m_mark.reset();
@@ -221,6 +222,8 @@ public:
     // What the sprites' batch held at the sprite flush right before the frame's first GUI list was drawn (cleared with
     // each frame): in the selection, the batch the balloons' document comes into.
     std::optional<BatchHandOff> handOffAtTheFirstGuiFlush;
+    // And at the last sprite flush of the frame.
+    std::optional<BatchHandOff> handOffAtTheLastSpriteFlush;
 
     // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
     // panel's, recorded with its own tests.
@@ -291,6 +294,7 @@ private:
     void FlushSprites()
     {
         m_handOffAtTheLastSpriteFlush = HandOffOf(m_sprites);
+        handOffAtTheLastSpriteFlush = m_handOffAtTheLastSpriteFlush;
         if (m_mark)
             TakeTheBatch();
         m_sprites.Restart();
@@ -853,6 +857,17 @@ RecordedCase FrontEndScene::Layer(std::string_view name)
     if (m_screen == FrontEndScreen::Loading || m_screen == FrontEndScreen::WorldLoading)
         layer.vertices = m_owned->target.guiArtQuads;
     return layer;
+}
+
+std::optional<BatchHandOff> FrontEndScene::HandOffAtTheLastSpriteFlush() const
+{
+    return m_owned->target.handOffAtTheLastSpriteFlush;
+}
+
+void FrontEndScene::SendTheLeftButton(bool down)
+{
+    Send({.kind = down ? Input::InputEvent::Kind::ButtonDown : Input::InputEvent::Kind::ButtonUp,
+          .button = Input::MouseButton::Left});
 }
 
 const std::vector<BatchHandOff>& FrontEndScene::HandOffsAtTheModelFlushes() const
