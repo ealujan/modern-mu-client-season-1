@@ -49,11 +49,11 @@ private:
 };
 
 // Render/Gl/TextureTable's slots for SDL GPU. Textures go up through three persistent staging buffers of 4 MiB, used
-// in turn: a Load fills one, sends it with a fence, and moves to the next; a buffer is reused only after its fence
-// signalled. A texture larger than a buffer goes up in bands of whole rows. Rows are 256 bytes apart (Direct3D 12's
-// pitch); an OZJ's RGB goes up as RGBA, since SDL GPU has no three-byte format. Four samplers (nearest or linear,
-// clamped or repeated) are shared by every texture. A slot holds a shared_ptr, so a replaced texture lives while a
-// queued draw still holds it.
+// in turn: the Loads fill one, SendPending (or the Load that finds it full) sends it with a fence and moves to the
+// next; a buffer is reused only after its fence signalled. A texture larger than a buffer goes up in bands of whole
+// rows. Rows are 256 bytes apart (Direct3D 12's pitch); an OZJ's RGB goes up as RGBA, since SDL GPU has no three-byte
+// format. Four samplers (nearest or linear, clamped or repeated) are shared by every texture. A slot holds a
+// shared_ptr, so a replaced texture lives while a queued draw still holds it.
 class GPU_API GpuTextureTable final : public Render::ITextureStore
 {
 public:
@@ -66,13 +66,22 @@ public:
     // Waits for the copies in flight, then frees the buffers and the samplers.
     ~GpuTextureTable() override;
 
+    // Writes the textures' pixels into the staging buffer: they go up with the next SendPending (a full staging buffer
+    // goes up before the next one is filled).
     [[nodiscard]] Core::Expected<void, std::string>
     Load(std::span<const Data::Textures::LoadedTexture> textures) override;
     void Release(TextureSlot slot) override;
     // Null for an empty slot.
     [[nodiscard]] std::shared_ptr<const GpuTexture> Find(TextureSlot slot) const;
-    // One white pixel: what an untextured draw binds, since the programs always declare their sampler.
+    // One white pixel: what an untextured draw binds, since the programs always declare their sampler. It went up when
+    // the table was made.
     [[nodiscard]] const std::shared_ptr<const GpuTexture>& White() const;
+    // The copies waiting in the current staging buffer go up in one command buffer, with one fence; nothing waiting
+    // sends nothing. Before a command buffer that draws with the textures: SDL starts each submission's commands before
+    // the next one's. The copies are dropped on a failure, which names what failed.
+    [[nodiscard]] Core::Expected<void, std::string> SendPending();
+    // The command buffers of copies sent so far.
+    [[nodiscard]] std::uint64_t Submissions() const;
 
 private:
     // A band of rows waiting in a staging buffer for its copy. Holds the texture, so that releasing its slot before the
@@ -120,5 +129,6 @@ private:
     std::size_t m_current = 0;
     std::vector<std::shared_ptr<const GpuTexture>> m_textures;
     std::shared_ptr<const GpuTexture> m_white;
+    std::uint64_t m_submissions = 0;
 };
 } // namespace Client::Render::Gpu
