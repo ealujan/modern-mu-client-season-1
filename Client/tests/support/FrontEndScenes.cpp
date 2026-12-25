@@ -1,4 +1,10 @@
 #include "support/FrontEndScenes.h"
+
+#include "Data/Models/Model.h"
+#include "Models/IModelLibrary.h"
+#include "Models/ModelId.h"
+#include "Models/Skeleton.h"
+#include "support/PlayerActors.h"
 #include "Assets/ArtSampling.h"
 #include "support/RecordingSink.h"
 #include "support/GuiScenes.h"
@@ -109,6 +115,45 @@ const Tables::GameData& TheGameData()
     return data;
 }
 
+// What a login with its world draws and steps: a triangle on a skeleton of many bones for any model, so that the
+// login's character, its arms and its effects find what they ask for. Nothing of it is looked at.
+class LoginBodies final : public Models::IModelLibrary
+{
+public:
+    LoginBodies()
+    {
+        constexpr std::size_t Bones = 64;
+        Models::SkeletonBone bone;
+        bone.actions.assign(PlayerActionCount, {Models::BoneKey{}});
+        m_skeleton.bones.assign(Bones, bone);
+        m_skeleton.actions.assign(PlayerActionCount, {.keyCount = 1});
+        Data::Models::Mesh mesh;
+        mesh.vertices = {{0, {0, 0, 0}}, {0, {1, 0, 0}}, {0, {0, 1, 0}}};
+        mesh.normals = {{0, {0, 0, 1}, 0}};
+        mesh.texCoords = {{0, 0}};
+        mesh.triangles = {{3, {0, 1, 2, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
+        m_triangle.meshes.push_back(mesh);
+    }
+
+    [[nodiscard]] const Data::Models::Model* Find(Models::ModelId /*model*/) const override
+    {
+        return &m_triangle;
+    }
+    [[nodiscard]] const Models::Skeleton* SkeletonOf(Models::ModelId /*model*/) const override
+    {
+        return &m_skeleton;
+    }
+    [[nodiscard]] std::span<const Render::TextureSlot> MeshTextures(Models::ModelId /*model*/) const override
+    {
+        return m_textures;
+    }
+
+private:
+    Models::Skeleton m_skeleton;
+    Data::Models::Model m_triangle;
+    std::array<Render::TextureSlot, 1> m_textures{Render::TextureSlot{0x300}};
+};
+
 // A text drawer that notes each text it draws and draws it into the batch through the text cache.
 class NotingTextDrawer final : public Render::Frame::ITextDrawer
 {
@@ -183,7 +228,6 @@ public:
         guiQuads.clear();
         handOffsAtTheModelFlushes.clear();
         handOffAtTheFirstGuiFlush.reset();
-        handOffAtTheLastSpriteFlush.reset();
         m_afterTheScene.clear();
         m_pieces.clear();
         m_mark.reset();
@@ -222,8 +266,6 @@ public:
     // What the sprites' batch held at the sprite flush right before the frame's first GUI list was drawn (cleared with
     // each frame): in the selection, the batch the balloons' document comes into.
     std::optional<BatchHandOff> handOffAtTheFirstGuiFlush;
-    // And at the last sprite flush of the frame.
-    std::optional<BatchHandOff> handOffAtTheLastSpriteFlush;
 
     // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
     // panel's, recorded with its own tests.
@@ -294,7 +336,6 @@ private:
     void FlushSprites()
     {
         m_handOffAtTheLastSpriteFlush = HandOffOf(m_sprites);
-        handOffAtTheLastSpriteFlush = m_handOffAtTheLastSpriteFlush;
         if (m_mark)
             TakeTheBatch();
         m_sprites.Restart();
@@ -476,12 +517,14 @@ struct FrontEndScene::Owned
 
     FrontEndTarget target;
     FrontEnd::SingleModelLibrary loginModels;
+    // A login with a world takes these instead.
+    LoginBodies loginBodies;
     TriangleModels selectionModels;
     LetterMeasure measure;
     std::optional<Scenes::LoginScene> login;
     std::optional<Scenes::CharacterSelectScene> selection;
     // The loading screens' own: the world they read and the scenes.
-    Kernel::WorldState loadingWorld;
+    Kernel::WorldState world;
     std::optional<Scenes::LoadingScene> loading;
     std::optional<Scenes::WorldLoadingScene> worldLoading;
     // The loading screens' set, whose slots name what their documents draw.
@@ -606,7 +649,7 @@ void FrontEndScene::Start()
                                                   .textures = m_textures,
                                                   .log = m_servers.log,
                                                   .cloth = &m_cloth,
-                                                  .world = &m_owned->loadingWorld,
+                                                  .world = &m_owned->world,
                                                   .gui = m_gui.get()};
         if (m_screen == FrontEndScreen::Loading)
             m_owned->scene = &m_owned->loading.emplace(loadingContext);
@@ -616,18 +659,22 @@ void FrontEndScene::Start()
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         return;
     }
-    const Scenes::SceneContext context{.dataRoot = m_folder.Path(),
+    // A login with a world loads the login's world, which the scene's own folder does not hold.
+    const bool loadsItsWorld = m_lendsTheWorld && m_screen == FrontEndScreen::Login;
+    const Scenes::SceneContext context{.dataRoot = loadsItsWorld ? RepoDataDir() : m_folder.Path(),
                                        .textures = m_textures,
                                        .log = m_servers.log,
                                        .clock = &m_servers.clock,
                                        .cloth = &m_cloth,
                                        .input = m_cursor ? &m_input : nullptr,
-                                       .world = nullptr,
+                                       .world = m_lendsTheWorld ? &m_owned->world : nullptr,
                                        .textMeasure = &m_owned->measure,
                                        .gui = m_gui.get()};
     if (m_screen == FrontEndScreen::Login)
     {
-        m_owned->login.emplace(context, m_data, m_owned->loginModels, &m_servers.session, "0.0.0", FixedSeed);
+        const Models::IModelLibrary& loginModels =
+            m_lendsTheWorld ? static_cast<const Models::IModelLibrary&>(m_owned->loginBodies) : m_owned->loginModels;
+        m_owned->login.emplace(context, m_data, loginModels, &m_servers.session, "0.0.0", FixedSeed);
         m_owned->scene = &*m_owned->login;
     }
     else
@@ -857,11 +904,6 @@ RecordedCase FrontEndScene::Layer(std::string_view name)
     if (m_screen == FrontEndScreen::Loading || m_screen == FrontEndScreen::WorldLoading)
         layer.vertices = m_owned->target.guiArtQuads;
     return layer;
-}
-
-std::optional<BatchHandOff> FrontEndScene::HandOffAtTheLastSpriteFlush() const
-{
-    return m_owned->target.handOffAtTheLastSpriteFlush;
 }
 
 void FrontEndScene::SendTheLeftButton(bool down)

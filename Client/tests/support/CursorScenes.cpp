@@ -8,6 +8,7 @@
 #include "Hud/ModuleStates.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
+#include "Kernel/LoopTiming.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Math/RoundedMath.h"
@@ -74,6 +75,8 @@ constexpr std::uint32_t BannerSlot = 0x66a;
 // The frames that settle a teleport and a viewport packet before the mouse reads them.
 constexpr int TeleportFrames = 6;
 constexpr int ViewportFrames = 10;
+// After a teleport, until the hero can walk.
+constexpr int SettleFrames = 20;
 // The keys of the actors of the states.
 constexpr std::uint16_t MonsterKey = 0x0123;
 constexpr std::uint16_t PlayerKey = 0x0124;
@@ -95,6 +98,8 @@ constexpr Spot TownActor{{1240.0f, 580.0f}, {700.0f, 400.0f}};
 constexpr Spot TownItem{{1260.0f, 580.0f}, {720.0f, 400.0f}};
 // The same item with the inventory open.
 constexpr Spot TownItemByTheInventory{{1248.0f, 576.0f}, {703.0f, 404.0f}};
+// The same item with the warehouse and the inventory open.
+constexpr Spot TownItemByTheWarehouse{{1248.0f, 576.0f}, {703.0f, 404.0f}};
 // The field's and the siege's, three cells east of the hero too.
 constexpr Spot FieldMonster{{1240.0f, 600.0f}, {700.0f, 420.0f}};
 constexpr Spot FieldPlayer{{1240.0f, 580.0f}, {700.0f, 400.0f}};
@@ -121,6 +126,8 @@ constexpr glm::vec2 FirstCellPoint{475.0f, 210.0f};
 // The cell of slot 14.
 constexpr glm::vec2 FruitCellPoint{515.0f, 210.0f};
 constexpr glm::vec2 RepairButtonPoint{510.0f, 407.0f};
+// The warehouse's keypad button (the Right canvas).
+constexpr glm::vec2 KeypadButtonPoint{398.0f, 402.0f};
 // The bar's commands button and its AG gauge (the Hud canvas).
 constexpr glm::vec2 CommandsButtonPoint{32.0f, 443.0f};
 constexpr glm::vec2 OnTheBarPoint{558.0f, 455.0f};
@@ -232,6 +239,12 @@ public:
         Receive(Bytes({0xc1, 0x12, 0xf3, 0x05, 50, 0, 0, 0, 100, 0, 100, 0, 0, 0, 0, 0, 0, 0}));
         EXPECT_EQ(World().OwnCharacter().level, 50);
     }
+    // C3 30 with 2: the warehouse opens (and the inventory with it).
+    void TheWarehouse()
+    {
+        Receive(Bytes({0xc1, 0x04, 0x30, 0x02}));
+        Frames(2);
+    }
     // F3 10: the inventory's list with one item in its first cell (slot 12): the sword worn down, or the fruit
     // (0x1a0f).
     void Give(bool fruit)
@@ -265,6 +278,11 @@ public:
     void Down(Input::MouseButton button = Input::MouseButton::Left)
     {
         Button(button, true);
+    }
+    // The raw button, which the cursor reads and a dialog's step leaves as it is.
+    [[nodiscard]] bool LeftButtonDown() const
+    {
+        return m_input.MouseMessages().leftDown;
     }
     void Up(Input::MouseButton button = Input::MouseButton::Left)
     {
@@ -300,11 +318,29 @@ public:
         for (int frame = 0; frame < count; ++frame)
             static_cast<void>(Frame("frame"));
     }
-    // A frame's line, with its seams.
-    std::string Frame(std::string_view label)
+    // A frame's line, with its seams; the probe is read after the frame.
+    std::string Frame(std::string_view label, const Probe& probe = {})
     {
         m_seams.clear();
-        return FrameLine(label);
+        return FrameLine(label, probe);
+    }
+    // The steps at 60 a second (ADR 0030): a drawn frame's amounts are 16/45 of the original's.
+    void RunAtSixty()
+    {
+        m_time = Kernel::StepTime(Kernel::StepRate::Sixty);
+    }
+    // Whether the 3D was flushed between the first and the second watched quad of the last frame.
+    [[nodiscard]] bool ModelsBetweenTheCursors() const
+    {
+        std::size_t quads = 0;
+        for (const FrameEvent& event : m_target.frames.back().events)
+        {
+            if (event.kind == FrameEvent::Kind::Quad && IsWatched(event.texture))
+                ++quads;
+            if (event.kind == FrameEvent::Kind::Models && quads == 1)
+                return true;
+        }
+        return false;
     }
     // The clock moved until the next draw's satisfies `wanted` (its milliseconds).
     void AdvanceUntil(const std::function<bool(float)>& wanted)
@@ -536,6 +572,16 @@ void DontMove(CursorScene& scene)
     Pressed(scene);
 }
 
+// The warehouse (C3 30 with 2) and its keypad button, then the mouse on a floor item: the keypad's step returns early
+// and leaves the mouse off the UI, so the item is picked.
+void KeypadOverAnItem(CursorScene& scene)
+{
+    scene.FloorItem(TownBeside);
+    scene.TheWarehouse();
+    scene.ClickOn(KeypadButtonPoint, Render::Canvas::Right);
+    scene.Point(TownItemByTheWarehouse);
+}
+
 void OverAnItem(CursorScene& scene)
 {
     scene.FloorItem(TownBeside);
@@ -659,9 +705,28 @@ void RepairUpright(CursorScene& scene)
     RepairingOverAnItem(scene, false);
 }
 
-// The fruit's dialog (0x96), opened by a right click on it, with the mouse back over a floor item that it picked
-// before: the dialog puts the mouse on the UI everywhere (onUi=1), so the item is not picked and the cursor is plain.
-void DialogOverAnItem(CursorScene& scene)
+// The fruit's dialog (0x96), opened by a right click on it.
+void OpenTheFruitsDialog(CursorScene& scene)
+{
+    scene.Level();
+    scene.Give(true);
+    scene.OpenTheInventory();
+    scene.ClickOn(FirstCellPoint, Render::Canvas::Right, Input::MouseButton::Right);
+}
+
+// The dialog with the left button held away from it: without the dialog the cursor would be the pressed one.
+void DialogHeld(CursorScene& scene)
+{
+    OpenTheFruitsDialog(scene);
+    scene.Point(Ground);
+    scene.Frames(1);
+    scene.Down();
+    EXPECT_TRUE(scene.LeftButtonDown());
+}
+
+// The dialog with the mouse back over a floor item that it picked before: the dialog puts the mouse on the UI
+// everywhere (onUi=1), so the item is not picked and the cursor is plain.
+void Dialog(CursorScene& scene)
 {
     scene.FloorItem(TownBeside);
     scene.Level();
@@ -683,10 +748,10 @@ void AtTheLastPixel(CursorScene& scene)
     scene.Point(glm::vec2{static_cast<float>(scene.Screen().width - 1), static_cast<float>(scene.Screen().height - 1)});
 }
 
-constexpr std::array<GameState, 25> GameStates{{
+constexpr std::array<GameState, 27> GameStates{{
     {"normal", &AtTheGround},
     {"apretado", &Pressed},
-    {"no-mover", &DontMove},
+    {"a-mano-no-mover", &DontMove},
     {"recoger", &OverAnItem},
     {"hablar-0", &Talking<0>},
     {"hablar-1", &Talking<1>},
@@ -706,16 +771,18 @@ constexpr std::array<GameState, 25> GameStates{{
     {"reparar", &Repairing},
     {"reparar-girado", &RepairTurned},
     {"reparar-derecho", &RepairUpright},
-    {"dialogo-sobre-un-item", &DialogOverAnItem},
+    {"dialogo", &Dialog},
+    {"dialogo-apretado", &DialogHeld},
+    {"teclado-sobre-un-item", &KeypadOverAnItem},
     {"esquina", &AtTheCorner},
     {"ultimo-pixel", &AtTheLastPixel},
 }};
 
 // Twins and repeats. The talk cursor's quarters: frames 1 and 5 are the same, and 2 and 4.
-constexpr std::array<CursorState, 29> States{{
+constexpr std::array<CursorState, 31> States{{
     {"normal"},
     {"apretado", "normal"},
-    {"no-mover", "apretado"},
+    {"a-mano-no-mover", "apretado"},
     {"recoger", "normal"},
     {"hablar-0", "normal"},
     {"hablar-1", "hablar-0"},
@@ -735,7 +802,9 @@ constexpr std::array<CursorState, 29> States{{
     {"reparar", "normal"},
     {"reparar-girado", "reparar"},
     {"reparar-derecho", "reparar-girado"},
-    {"dialogo-sobre-un-item", "recoger"},
+    {"dialogo", "recoger"},
+    {"dialogo-apretado", "apretado"},
+    {"teclado-sobre-un-item", "recoger"},
     {"esquina", "normal"},
     {"ultimo-pixel", "esquina"},
     {"entrada-normal"},
@@ -750,8 +819,10 @@ constexpr std::array<CursorState, 29> States{{
 // A point of the windows' area with nothing under it.
 constexpr Ui::Point FrontEndPoint{100, 100};
 
+// With the world and its messages, as the client makes the scene.
 void ReachTheFrontEnd(FrontEndScene& scene, bool login)
 {
+    scene.LendTheWorld();
     scene.Start();
     if (login)
         AtTheFirstFrame(scene);
@@ -771,8 +842,8 @@ std::string CursorQuadsText(const std::vector<DrawnPiece>& pieces)
     return pieces.empty() ? " -" : text;
 }
 
-// The last quad of the frame's 2D after the scene's end: the cursor's.
-DrawnPiece FrontEndCursorOf(FrontEndScene& scene, std::string_view name)
+// The last quad of the frame's 2D after the scene's end: the cursor's. `in`: the batch it got, where asked for.
+DrawnPiece FrontEndCursorOf(FrontEndScene& scene, std::string_view name, std::optional<BatchHandOff> in = {})
 {
     const RecordedCase layer = scene.Layer(name);
     DrawnPiece piece;
@@ -784,25 +855,38 @@ DrawnPiece FrontEndCursorOf(FrontEndScene& scene, std::string_view name)
         return piece;
     }
     piece.drawn.vertices.assign(layer.vertices.end() - QuadVertices, layer.vertices.end());
-    const std::optional<BatchHandOff> in = scene.HandOffAtTheLastSpriteFlush();
     piece.in = in.value_or(BatchHandOff{});
     piece.inSeen = in.has_value();
     piece.outSeen = true;
     return piece;
 }
 
-DrawnFrame DrawnFrontEndState(const CursorState& state, Core::PixelSize screen)
+// The state's frame on a scene of its own; its line.
+std::string FrameTheFrontEnd(FrontEndScene& scene, const CursorState& state)
 {
-    const bool login = state.name.starts_with("entrada-");
-    FrontEndScene scene(login ? FrontEndScreen::Login : FrontEndScreen::Selection, screen);
-    ReachTheFrontEnd(scene, login);
+    ReachTheFrontEnd(scene, state.name.starts_with("entrada-"));
     scene.MoveTo(FrontEndPoint);
     scene.Run("move");
     if (state.name.ends_with("-apretado"))
         scene.SendTheLeftButton(true);
+    return scene.FrameLine(state.name);
+}
+
+DrawnFrame DrawnFrontEndState(const CursorState& state, Core::PixelSize screen)
+{
+    const FrontEndScreen front = state.name.starts_with("entrada-") ? FrontEndScreen::Login : FrontEndScreen::Selection;
+    // The cursor's "in" is what the same frame ends with on a scene that draws no cursor.
+    BatchHandOff in{};
+    {
+        FrontEndScene without(front, screen);
+        without.WithoutTheCursor();
+        static_cast<void>(FrameTheFrontEnd(without, state));
+        in = without.Layer(state.name).handOff;
+    }
+    FrontEndScene scene(front, screen);
     DrawnFrame drawn;
-    drawn.after = scene.FrameLine(state.name);
-    drawn.pieces.push_back(FrontEndCursorOf(scene, std::format("{}/cursor-1", state.name)));
+    drawn.after = FrameTheFrontEnd(scene, state);
+    drawn.pieces.push_back(FrontEndCursorOf(scene, std::format("{}/cursor-1", state.name), in));
     drawn.view = Ui::FrontEndCursorOf(scene.TheInput(), screen);
     return drawn;
 }
@@ -835,7 +919,7 @@ std::vector<std::string> PlayedFrontEnd(bool login)
 // --------------------------------------------------------------------------------------------------------------------
 // The banner's states.
 
-constexpr std::array<CursorState, 9> Banners{{
+constexpr std::array<CursorState, 10> Banners{{
     {"cartel-primer-paso"},
     {"cartel-apareciendo", "cartel-primer-paso"},
     {"cartel-fijo", "cartel-apareciendo"},
@@ -843,8 +927,9 @@ constexpr std::array<CursorState, 9> Banners{{
     {"cartel-apagado", "cartel-yendose"},
     {"cartel-450", "cartel-fijo"},
     {"cartel-otro-mapa", "cartel-primer-paso"},
-    {"cartel-ilegible", "cartel-otro-mapa"},
+    {"cartel-ilegible", "cartel-otro-mapa", "cartel-primer-paso"},
     {"cartel-sin-imagen", "cartel-ilegible"},
+    {"cartel-sesenta", "cartel-apareciendo"},
 }};
 
 // Frames of the fade by 0.015 a frame: in the middle of coming in, well past holding, in the middle of going out and
@@ -898,7 +983,9 @@ std::string BannerText(CursorScene& scene)
 DrawnFrame RecordTheBanner(CursorScene& scene, std::string_view name, std::size_t before)
 {
     DrawnFrame drawn;
-    drawn.after = scene.Frame(name) + BannerText(scene);
+    // Two statements: the operands of + have no order, and the banner is read after its frame.
+    drawn.after = scene.Frame(name);
+    drawn.after += BannerText(scene);
     const std::string piece = std::format("{}/cartel", name);
     drawn.pieces = scene.Pieces(piece);
     if (drawn.pieces.empty())
@@ -911,6 +998,12 @@ DrawnFrame TheBannerState(CursorScene& scene, std::string_view name)
     std::size_t before = 0;
     if (name == "cartel-apareciendo")
     {
+        Show(scene, 0);
+        scene.Frames(ComingFrames);
+    }
+    else if (name == "cartel-sesenta")
+    {
+        scene.RunAtSixty();
         Show(scene, 0);
         scene.Frames(ComingFrames);
     }
@@ -982,8 +1075,9 @@ DrawnFrame DrawnCursorState(const CursorState& state, Core::PixelSize screen)
     }
     scene.Watch(CursorSlots);
     game->reach(scene);
-    drawn.after = scene.Frame(state.name) + " | " + CursorProbe(scene);
+    drawn.after = scene.Frame(state.name, &CursorProbe);
     drawn.pieces = scene.Pieces(state.name);
+    drawn.modelsBetween = scene.ModelsBetweenTheCursors();
     for (std::size_t index = 0; index < drawn.pieces.size(); ++index)
         drawn.pieces[index].drawn.name = std::format("{}/cursor-{}", state.name, index + 1);
     scene.ShowTheCursorOfTheLastFrame(drawn);
@@ -1040,7 +1134,7 @@ std::vector<std::string> PlayedGameScript()
     scene.Watch(CursorSlots);
     const auto frame = [&scene, &lines](std::string_view label)
     {
-        std::string line = scene.Frame(label) + " | " + CursorProbe(scene);
+        std::string line = scene.Frame(label, &CursorProbe);
         line += " | cursor" + CursorQuadsText(scene.Pieces(label));
         lines.push_back(std::move(line));
     };
@@ -1059,29 +1153,44 @@ std::vector<std::string> PlayedGameScript()
         scene.Send({.kind = Input::InputEvent::Kind::KeyUp, .key = pressed});
         frame(std::format("{} release", label));
     };
+    // Settled: the teleport hides the hero, and a walk asks for 0.7 of its alpha.
+    const auto place = [&scene](Cell cell)
+    {
+        scene.Place(cell);
+        scene.Frames(SettleFrames);
+    };
+    const auto idle = [&frame](std::string_view label, int frames)
+    {
+        for (int step = 0; step < frames; ++step)
+            frame(std::format("{} idle", label));
+    };
     scene.Level();
     scene.GiveBoth();
     scene.Point(Ground);
     press("ground");
-    // The press walked the hero: back to where the town's points were found (a teleport empties the viewport).
-    scene.Place(Cell{135, 125});
-    scene.Monster(TownBeside);
-    scene.Point(TownActor);
-    frame("monster move");
-    scene.Place(Cell{135, 125});
+    // The press walked the hero: back to where the points were found (a teleport empties the viewport).
+    place(Field);
+    scene.Monster(FieldBeside);
+    scene.Point(FieldMonster);
+    press("monster");
+    idle("monster", 3);
+    place(Cell{135, 125});
     scene.Npc(TownBeside);
     scene.Point(TownNpc);
-    frame("npc move");
-    scene.Place(Cell{135, 125});
+    press("npc");
+    idle("npc", 3);
+    place(Cell{135, 125});
     scene.FloorItem(TownBeside);
     scene.Point(TownItem);
-    frame("item move");
-    scene.Place(SitFrom);
-    scene.Point(SitObject);
-    press("chair");
-    for (int step = 0; step < 3; ++step)
-        frame("chair idle");
-    scene.Place(Cell{135, 125});
+    press("item");
+    idle("item", 3);
+    // Lorencia's chair of (124, 127) stands on a wall's cell (a word of 2 or more), where a click does nothing: the
+    // object pressed is the one to lean on.
+    place(LeanFrom);
+    scene.Point(LeanObject);
+    press("lean");
+    idle("lean", 8);
+    place(Cell{135, 125});
     key("inventory", Input::Key::I);
     scene.PointOn(RepairButtonPoint, Render::Canvas::Right);
     press("repair");
@@ -1094,6 +1203,7 @@ std::vector<std::string> PlayedGameScript()
     scene.Point(Ground);
     frame("dialog move");
     key("dialog", Input::Key::Escape);
+    key("closing", Input::Key::I);
     scene.ClickOn(CommandsButtonPoint, Render::Canvas::Hud);
     scene.Point(Ground);
     frame("commands move");
