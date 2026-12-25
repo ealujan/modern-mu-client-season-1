@@ -56,9 +56,11 @@ void EnterAsAFrameDoes(ShopScene& scene, ShopPiece piece);
 // answers no layout.
 [[nodiscard]] std::optional<Npc::ShopView> ShopViewOf(ShopScene& scene, const PieceState& state);
 
-// The drawings as quads.txt holds them: most states draw the same grid, so a case holds its vertices without the cells'
-// quads, and "cells <state>" cases hold each different grid once. A state's name ends in " cells=<state>" of the grid
-// it draws. NpcDrawingsOf puts them together again.
-[[nodiscard]] std::vector<RecordedCase> CompactedNpcDrawings(const std::vector<RecordedCase>& drawings);
+// The same with the warehouse's draw and window 0x2000's.
+[[nodiscard]] std::optional<Npc::VaultView> VaultViewOf(ShopScene& scene, const PieceState& state);
+[[nodiscard]] std::optional<Npc::AgreementView> AgreementViewOf(ShopScene& scene, const PieceState& state);
+
+// The drawings of quads.txt, which holds each different grid once: most states draw the same one, so a case holds its
+// vertices without the cells' quads, its name ends in " cells=<state>" and the case "cells <state>" holds them.
 [[nodiscard]] std::vector<RecordedCase> NpcDrawingsOf(const std::filesystem::path& path);
 } // namespace Client::Tests

@@ -117,9 +117,9 @@ Core::Expected<void, std::string> NpcPanels::Draw(Ui::PanelId window, Ui::GameHu
         return PetTrainer::DrawTheTrainer(context, m_states.items, m_states.taxes);
     case Ui::WarehousePanel:
         // 0x5f4e30, which starts with its IsOpen (no rand()).
-        return DrawTheWarehouse(context, panels, &m_states.npc.ports);
+        return DrawTheWarehouse(context, panels, m_states.npc.ports);
     case Ui::Panel2000:
-        return DrawThePanel2000(context, panels, &m_states.npc.ports);
+        return DrawThePanel2000(context, panels, m_states.npc.ports);
     default:
         return IPanel::Draw(window, context, panels);
     }

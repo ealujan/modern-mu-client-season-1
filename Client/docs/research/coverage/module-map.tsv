@@ -22,6 +22,8 @@ app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, th
 game/FrontEnd/LoadingViews.h	21	game/FrontEnd	game/FrontEnd	high	the loading screens' plain views, bound by their documents (front end Tasks 7 and 8)
 game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/FrontEnd/SelectionViews.h	85	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views (front end Tasks 5 and 6)
+game/Gui/AgreementWindows.cpp	86	game/Gui	game/Gui	high	the skin document of window 0x2000 over one model "agreement" (an Npc::AgreementView) (shop Task 7)
+game/Gui/AgreementWindows.h	78	game/Gui	game/Gui	high	the skin document of window 0x2000 over one model "agreement" (an Npc::AgreementView) (shop Task 7)
 game/Gui/DialogPanelFields.cpp	177	game/Gui	game/Gui	high	the panels' dialog as dialogo-paneles reads it
 game/Gui/DialogPanelFields.h	106	game/Gui	game/Gui	high	the panels' dialog as dialogo-paneles reads it
 game/Gui/DialogWindows.cpp	482	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja, dialogo-pregunta, dialogo-mezcla and dialogo-paneles (model "panels"), and mover (model "move") (a Ui::DialogView)
@@ -78,7 +80,7 @@ game/Scenes/FrameScript.h	55	game/Scenes	game/Scenes	high	scenes: the frame scri
 game/Scenes/GameDrawStages.cpp	266	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameDrawStages.h	20	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.cpp	81	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameFrame.h	185	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameFrame.h	189	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/LoginSceneGui.cpp	166	game/Scenes	game/Scenes	high	the login scene opens, shows and closes its documents (front end Task 4)
 game/Scenes/StageProfile.cpp	30	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/StageProfile.h	25	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
@@ -1151,11 +1153,9 @@ game/Monsters/NpcNames.cpp	57	game/Monsters	game/Monsters	medium	monster/NPC cre
 game/Monsters/NpcNames.h	40	game/Monsters	game/Monsters	medium	monster/NPC creation, kinds table, viewport 0x13/0x1F, attack step, sounds; include graph pulls to Inventory (3 vs 1 own
 game/Npc/NpcTalk.cpp	254	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6); include graph pulls to Hero (3 vs 1 own)
 game/Npc/NpcTalk.h	29	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6); include graph pulls to Hero (3 vs 1 own)
-game/Npc/NpcWindowDrawing.cpp	464	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6); include graph pulls to Hud (2 vs 1 own)
+game/Npc/NpcWindowDrawing.cpp	454	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6); include graph pulls to Hud (2 vs 1 own)
 game/Npc/NpcWindowDrawing.h	56	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6); include graph pulls to Hud (2 vs 1 own)
-game/Npc/NpcWindowViewDrawing.cpp	233	game/Npc	game/Npc	high	the warehouse and window 0x2000 drawn from their views, until their documents (shop Task 5)
-game/Npc/NpcWindowViewDrawing.h	18	game/Npc	game/Npc	high	the warehouse and window 0x2000 drawn from their views, until their documents (shop Task 5)
-game/Npc/NpcWindowViews.h	107	game/Npc	game/Npc	high	the shop, the warehouse and window 0x2000 as views and their drawing (shop Task 5)
+game/Npc/NpcWindowViews.h	107	game/Npc	game/Npc	high	the shop, the warehouse and window 0x2000 as views and their ports (shop Task 7)
 game/Npc/NpcWindowState.h	36	game/Npc	game/Npc	high	the NPC windows' own state: the shop's lock, the repair price and the warehouse's passwords (AR4.6)
 game/Npc/NpcWindowSteps.cpp	694	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
 game/Npc/NpcWindowSteps.h	81	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
@@ -1849,6 +1849,9 @@ game/Gui/LoginWindows.cpp	50	game/Gui	game/Gui	high	the login seven skin documen
 game/Gui/LoginWindows.h	34	game/Gui	game/Gui	high	the login seven skin documents, opened all or none (front end Task 4)
 game/Gui/MoveFields.cpp	109	game/Gui	game/Gui	high	the /move window as mover reads it
 game/Gui/MoveFields.h	83	game/Gui	game/Gui	high	the /move window as mover reads it
+game/Gui/NpcWindowFields.h	78	game/Gui	game/Gui	high	what the NPC windows' documents share: their helps, their cells and their zones' boxes (shop Task 7)
+game/Gui/VaultWindows.cpp	117	game/Gui	game/Gui	high	the skin document of the warehouse over one model "vault" (an Npc::VaultView) (shop Task 7)
+game/Gui/VaultWindows.h	105	game/Gui	game/Gui	high	the skin document of the warehouse over one model "vault" (an Npc::VaultView) (shop Task 7)
 game/Gui/ViewFields.h	163	game/Gui	game/Gui	high	the visitors that bind a family's view to its model and mark what changed (FieldBinder, FieldFiller, FieldList)
 game/Gui/KeepScreen.cpp	113	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends
 game/Gui/KeepScreen.h	89	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends
@@ -1866,7 +1869,7 @@ game/Hud/HeroNoticesBatch.cpp	47	game/Hud	game/Hud	high	the batch the status ico
 game/Hud/HeroNoticesBatch.h	16	game/Hud	game/Hud	high	the batch the status icons, the warnings and the macro time leave behind (chat Task 9)
 game/Gui/InventoryWindows.cpp	298	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/GridNumbersWindows.cpp	79	game/Gui	game/Gui	high	the skin document of the other grids' numbers over one model "gridNumbers" (a Hud::GridNumbersView) (shop Task 3)
-game/Gui/NpcShopWindows.cpp	157	game/Gui	game/Gui	high	the skin document of the NPC shop over one model "shop" (an Npc::ShopView) (shop Task 6)
+game/Gui/NpcShopWindows.cpp	122	game/Gui	game/Gui	high	the skin document of the NPC shop over one model "shop" (an Npc::ShopView) (shop Task 6)
 game/Gui/GridCellFields.h	30	game/Gui	game/Gui	high	a grid cell as the documents read it, shared by every window with a grid (shop Task 2)
 game/Gui/InventoryWindows.h	142	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/GridNumbersWindows.h	72	game/Gui	game/Gui	high	the skin document of the other grids' numbers over one model "gridNumbers" (a Hud::GridNumbersView) (shop Task 3)
@@ -1902,7 +1905,7 @@ game/Gui/HeroNoticeWindows.cpp	406	game/Gui	game/Gui	high	the notices' and the b
 game/Gui/HeroNoticeWindows.h	219	game/Gui	game/Gui	high	the notices' and the banner's season1 documents and their models (chat Task 9)
 game/Scenes/GameSceneInventory.cpp	73	game/Scenes	game/Scenes	high	scene 5: the inventory's documents opened at Enter, closed at Leave, with their ports for the HUD (inventory Task 4)
 game/Scenes/GameSceneGridNumbers.cpp	58	game/Scenes	game/Scenes	high	scene 5: the other grids' numbers' document opened at Enter, closed at Leave, with its port for the HUD (shop Task 3)
-game/Scenes/GameSceneNpcWindows.cpp	63	game/Scenes	game/Scenes	high	scene 5: the NPC windows' documents opened at Enter, closed at Leave, with their ports (shop Task 6)
+game/Scenes/GameSceneNpcWindows.cpp	80	game/Scenes	game/Scenes	high	scene 5: the NPC windows' documents opened at Enter, closed at Leave, with their ports (shop Task 6)
 game/Scenes/GameSceneCharacter.cpp	65	game/Scenes	game/Scenes	high	scene 5: the character window's document opened at Enter, closed at Leave, with its port for the HUD (character Task 7)
 game/Scenes/GameScenePet.cpp	69	game/Scenes	game/Scenes	high	scene 5: the pet window's and the raven label's documents opened at Enter, closed at Leave, with their port for the HUD (character Task 8)
 game/Scenes/GameSceneQuest.cpp	68	game/Scenes	game/Scenes	high	opens the quest window's document at Enter with its port for the HUD

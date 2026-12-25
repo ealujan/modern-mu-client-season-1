@@ -12,7 +12,6 @@
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
 #include "Npc/NpcWindowState.h"
-#include "Npc/NpcWindowViewDrawing.h"
 #include "Npc/NpcWindowViews.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -372,19 +371,14 @@ Core::Expected<void, std::string> FillTheAgreement(Ui::GameHudContext& context, 
     return FillTheText(context, AcceptText, "0x5f743a", view.acceptLabel);
 }
 
-// The view to its port, or drawn here without one; the layout is the one the port answers.
+// The view to its port, if it has one; the layout is the one the port answers.
 template <typename View, typename Layout>
-void Show(Ui::GameHudContext& context, const std::function<std::optional<Layout>(const View&)>& port,
-          void (*draw)(Ui::GameHudContext&, const View&, const Layout&), const View& view, Layout& layout)
+void Show(const std::function<std::optional<Layout>(const View&)>& port, const View& view, Layout& layout)
 {
     if (!port)
-    {
-        draw(context, view, layout);
-    }
-    else if (const std::optional<Layout> placed = port(view))
-    {
+        return;
+    if (const std::optional<Layout> placed = port(view))
         layout = *placed;
-    }
 }
 
 void WriteTheNpcCorner(Ui::GameUiState& ui, const Kernel::LayoutBox& window)
@@ -414,11 +408,7 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
     ShopView view;
     if (auto filled = FillTheShop(context, npc, taxes, layout, view); !filled.HasValue())
         return filled;
-    if (npc.ports.showShop)
-    {
-        if (const std::optional<Kernel::ShopLayout> placed = npc.ports.showShop(view))
-            layout = *placed;
-    }
+    Show(npc.ports.showShop, view, layout);
     WriteTheNpcCorner(ui, layout.window);
     LeaveTheBatch(context.sprites,
                   view.buyHelp.shown || view.sellHelp.shown || view.repairHelp.shown || view.repairAllHelp.shown);
@@ -426,7 +416,7 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
 }
 
 Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
-                                                   const NpcWindowPorts* ports)
+                                                   const NpcWindowPorts& ports)
 {
     if (!panels.IsOpen(Ui::WarehousePanel))
         return {};
@@ -436,14 +426,14 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
     VaultView view;
     if (auto filled = FillTheWarehouse(context, layout, view); !filled.HasValue())
         return filled;
-    Show(context, ports != nullptr ? ports->showVault : nullptr, &DrawTheVaultView, view, layout);
+    Show(ports.showVault, view, layout);
     WriteTheNpcCorner(ui, layout.window);
     LeaveTheBatch(context.sprites, view.deposit.help.shown || view.withdraw.help.shown || view.lock.help.shown);
     return {};
 }
 
 Core::Expected<void, std::string> DrawThePanel2000(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
-                                                   const NpcWindowPorts* ports)
+                                                   const NpcWindowPorts& ports)
 {
     if (!panels.IsOpen(Ui::Panel2000))
         return {};
@@ -454,7 +444,7 @@ Core::Expected<void, std::string> DrawThePanel2000(Ui::GameHudContext& context, 
     AgreementView view;
     if (auto filled = FillTheAgreement(context, view); !filled.HasValue())
         return filled;
-    Show(context, ports != nullptr ? ports->showAgreement : nullptr, &DrawTheAgreementView, view, layout);
+    Show(ports.showAgreement, view, layout);
     hud.inventoryX = layout.window.left;
     hud.inventoryY = layout.window.top;
     context.sprites.SetColor(White);

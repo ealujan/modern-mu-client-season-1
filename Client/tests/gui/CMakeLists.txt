@@ -59,3 +59,8 @@ target_compile_definitions(test_season1_grid_numbers PRIVATE MU_CLIENT_TEST_DATA
 # test_season1_npc_shop: the NPC shop's ported quads (data/shop/tienda/quads.txt), recorded before its drawing was
 # deleted (shop Task 6).
 target_compile_definitions(test_season1_npc_shop PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_vault and test_season1_agreement: the same with the warehouse's and window 0x2000's (data/shop/baul and
+# data/shop/acuerdo).
+foreach(npc_window_test test_season1_vault test_season1_agreement)
+    target_compile_definitions(${npc_window_test} PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+endforeach()

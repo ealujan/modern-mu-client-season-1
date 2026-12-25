@@ -1,0 +1,56 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/acuerdo.rcss"/>
+    <!-- This skin has the box and "accept" of window 0x2000 10 units lower than the game's; the rest is season1's. -->
+    <style>
+        body #checkbox, body #checkbox-ticked, body #checkbox-zone { top: 250dp; }
+        body #acceptance { top: 255dp; }
+        body #accept, body #accept-zone { top: 330dp; }
+        body #accept-label { top: 335dp; }
+    </style>
+</head>
+<body data-model="agreement">
+<!-- 18. 0x5f7180, from the window's corner: beside no inventory, so at the inventory's place. -->
+<div id="window" mu-zone="window">
+    <!-- 0x5ee220: the two backgrounds, and the line across them. -->
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+    <mu-img id="rule" src="Data/Interface/Trading_line.jpg" mode="alpha" uv="0 0 0.7421875 0.625"/>
+    <!-- 0x5f72d3: the eight instructions, centered. -->
+    <mu-text id="line-0" class="line" font="bold" text-color="ffd2e6ff" align="center" mode="alpha"
+             data-attr-text="line0"/>
+    <mu-text id="line-1" class="line" font="bold" text-color="ffd2e6ff" align="center" mode="alpha"
+             data-attr-text="line1"/>
+    <mu-text id="line-2" class="line" font="bold" text-color="ffd2e6ff" align="center" mode="alpha"
+             data-attr-text="line2"/>
+    <mu-text id="line-3" class="line" font="bold" text-color="ffd2e6ff" align="center" mode="alpha"
+             data-attr-text="line3"/>
+    <mu-text id="line-4" class="line" font="bold" text-color="ffd2e6ff" align="center" mode="alpha"
+             data-attr-text="line4"/>
+    <mu-text id="line-5" class="line" font="bold" text-color="ffd2e6ff" align="center" mode="alpha"
+             data-attr-text="line5"/>
+    <mu-text id="line-6" class="line" font="bold" text-color="ffd2e6ff" align="center" mode="alpha"
+             data-attr-text="line6"/>
+    <mu-text id="line-7" class="line" font="bold" text-color="ffd2e6ff" align="center" mode="alpha"
+             data-attr-text="line7"/>
+    <!-- 0x5f7340: the box, ticked or not, and its words. -->
+    <mu-img id="checkbox" data-if="!accepted" src="Data/Interface/accept_box01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+    <mu-img id="checkbox-ticked" data-if="accepted" src="Data/Interface/accept_box02.jpg" mode="alpha"
+            uv="0 0 0.75 0.75"/>
+    <mu-text id="acceptance" font="bold" mode="alpha" data-attr-text="acceptance"
+             data-attr-text-color="accepted ? 'ff0096d4' : 'ff67bfdf'"/>
+    <!-- 0x5f743a: back and then accept, which is grey until the box is ticked. -->
+    <mu-img id="back" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"/>
+    <mu-text id="back-label" text-color="ffd2e6ff" align="center" mode="alpha" data-attr-text="backLabel"/>
+    <mu-img id="accept" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"
+            data-attr-tint="accepted ? '1 1 1 1' : '0.5 0.5 0.5 1'"/>
+    <mu-text id="accept-label" text-color="ffd2e6ff" align="center" mode="alpha" data-attr-text="acceptLabel"
+             data-attr-tint="accepted ? '1 1 1 1' : '0.5 0.5 0.5 1'"/>
+    <!-- Where the game clicks, from the window's corner; nothing is drawn where it closes. -->
+    <div id="checkbox-zone" mu-zone="checkbox"></div>
+    <div id="accept-zone" mu-zone="accept"></div>
+    <div id="back-zone" mu-zone="back"></div>
+    <div id="close-zone" mu-zone="close"></div>
+</div>
+</body>
+</rml>

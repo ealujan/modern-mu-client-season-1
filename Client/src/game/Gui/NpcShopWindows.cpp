@@ -3,52 +3,32 @@
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
 #include "Gui/GridCellFields.h"
-#include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/InventoryWindows.h"
+#include "Gui/NpcWindowFields.h"
 #include "Gui/ViewFields.h"
-#include "Gui/ZoneBoxes.h"
 #include "Kernel/WindowLayouts.h"
 #include "Npc/NpcWindowViews.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "Ui/GridCells.h"
 #include "Ui/HelpView.h"
 
 #include <array>
 #include <memory>
-#include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace Client::GameGui
 {
 namespace
 {
-constexpr std::string_view WindowZone = "window";
-constexpr std::string_view GridZone = "grid";
-constexpr std::string_view SellAreaZone = "sell-area";
-constexpr std::string_view BuyZone = "buy";
-constexpr std::string_view SellZone = "sell";
-constexpr std::string_view RepairZone = "repair";
-constexpr std::string_view RepairAllZone = "repair-all";
-constexpr std::array<std::string_view, 7> ShopZones{WindowZone, GridZone,   SellAreaZone, BuyZone,
-                                                    SellZone,   RepairZone, RepairAllZone};
-
-struct HelpNames
-{
-    std::string_view shown;
-    std::string_view text;
-};
-
-template <typename Visit>
-void EachHelpField(const HelpNames& names, Ui::HelpView& shown, const Ui::HelpView& view, Visit& visit)
-{
-    visit(names.shown, shown.shown, view.shown);
-    visit(names.text, shown.text, view.text);
-}
+constexpr std::array<WindowZoneBox<Kernel::ShopLayout>, 6> ShopZones{{{"grid", &Kernel::ShopLayout::grid},
+                                                                      {"sell-area", &Kernel::ShopLayout::sellArea},
+                                                                      {"buy", &Kernel::ShopLayout::buy},
+                                                                      {"sell", &Kernel::ShopLayout::sell},
+                                                                      {"repair", &Kernel::ShopLayout::repair},
+                                                                      {"repair-all", &Kernel::ShopLayout::repairAll}}};
 
 template <typename Visit>
 void EachShopField(NpcShopFields& shown, const NpcShopFields& view, const GridCellRecords& cells, Visit& visit)
@@ -73,9 +53,7 @@ void EachShopField(NpcShopFields& shown, const NpcShopFields& view, const GridCe
 NpcShopFields FieldsOf(const Npc::ShopView& view)
 {
     NpcShopFields fields;
-    fields.cells.reserve(view.cells.size());
-    for (const Ui::GridCell& cell : view.cells)
-        fields.cells.push_back({.filled = cell.filled, .mark = std::string(KindOf(cell.mark))});
+    fields.cells = GridCellFieldsOf(view.cells);
     fields.title = view.title;
     fields.tax = view.tax;
     fields.buying = view.buying;
@@ -99,8 +77,7 @@ NpcShopModel::NpcShopModel()
     FieldBinder bind(m_model);
     const GridCellRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};
     EachShopField(m_shown, m_shown, cells, bind);
-    for (const std::string_view zone : ShopZones)
-        m_model.Zone(std::string(zone));
+    NameWindowZones(m_model, ShopZones);
 }
 
 Gui::GuiModel& NpcShopModel::Model()
@@ -134,19 +111,7 @@ Kernel::ShopLayout NpcShopWindows::Show(const Npc::ShopView& view, const Render:
     m_model.Fill(view);
     m_layers->Show(0, canvas);
     Kernel::ShopLayout layout;
-    if (const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(WindowZone))
-        layout.window = LayoutBoxOf(*window, 0, 0);
-    const auto read = [this, &layout](std::string_view zone, Kernel::LayoutBox& box)
-    {
-        if (const std::optional<Gui::GuiBox> found = m_layers->ZoneBox(zone))
-            box = LayoutBoxOf(*found, layout.window.left, layout.window.top);
-    };
-    read(GridZone, layout.grid);
-    read(SellAreaZone, layout.sellArea);
-    read(BuyZone, layout.buy);
-    read(SellZone, layout.sell);
-    read(RepairZone, layout.repair);
-    read(RepairAllZone, layout.repairAll);
+    ReadWindowZones(*m_layers, ShopZones, layout);
     return layout;
 }
 

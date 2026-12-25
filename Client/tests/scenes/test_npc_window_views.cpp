@@ -6,6 +6,7 @@
 #include "Input/Key.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
+#include "Models/LogicalAccess.h"
 #include "Npc/NpcWindowDrawing.h"
 #include "Npc/NpcWindowState.h"
 #include "Npc/NpcWindowViews.h"
@@ -32,9 +33,9 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
-#include <cmath>
+#include <cstdint>
+#include <tuple>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -131,8 +132,8 @@ Client::Core::Expected<void, std::string> Draw(ShopScene& scene, ShopPiece piece
         return Client::Npc::DrawTheNpcShop(context, panels, scene.world.States().npcWindows,
                                            scene.world.States().castleSiege.taxes);
     if (piece == ShopPiece::Vault)
-        return Client::Npc::DrawTheWarehouse(context, panels, &scene.world.States().npcWindows.ports);
-    return Client::Npc::DrawThePanel2000(context, panels, &scene.world.States().npcWindows.ports);
+        return Client::Npc::DrawTheWarehouse(context, panels, scene.world.States().npcWindows.ports);
+    return Client::Npc::DrawThePanel2000(context, panels, scene.world.States().npcWindows.ports);
 }
 
 void DrawOnce(ShopScene& scene, ShopPiece piece)
@@ -833,18 +834,6 @@ TEST_F(NpcWindowViewTest, TheClosedWindowsWriteNoCorner)
     EXPECT_EQ(scene.world.Hud().inventoryX, 11);
 }
 
-// Whether a quad drawn at one pixel a unit starts at (left, top).
-bool HasAQuadAt(const Client::Render::SpriteBatch& sprites, int left, int top)
-{
-    constexpr float Tolerance = 1e-3f;
-    return std::ranges::any_of(sprites.Vertices(),
-                               [&](const Client::Render::SpriteVertex& vertex)
-                               {
-                                   return std::abs(vertex.x - static_cast<float>(left)) < Tolerance &&
-                                          std::abs(vertex.y - static_cast<float>(Vga.height - top)) < Tolerance;
-                               });
-}
-
 // 0x5f4736..0x5f473d: closed, only the query of the protected byte (1 rand()); the corner stays as it was.
 TEST_F(NpcWindowViewTest, TheClosedShopOnlySpendsItsQuery)
 {
@@ -907,20 +896,148 @@ TEST_F(NpcWindowViewTest, ABigPriceIsUnsignedAndRed)
     EXPECT_EQ(shown.shop[0].priceKind, ZenKind::TenMillion);
 }
 
-// Without a port window 0x2000 is drawn from its view, at its layout's places (the shop has its document only).
-TEST_F(NpcWindowViewTest, TheAgreementWithoutAPortFollowsTheLayout)
+// 0x5f4e3f..0x5f4e48: the closed warehouse calls no port and draws no rand() (0x40 is an unprotected byte).
+TEST_F(NpcWindowViewTest, TheClosedWarehouseSpendsNothing)
 {
     ShopScene scene(m_data, Vga);
-    Client::Kernel::NpcWindowLayouts& layouts = scene.world.GameUi().npcLayouts;
+    scene.world.GameUi().npcWindowX = 7;
+    Shown shown;
+    KeepTheViews(scene, shown);
+    const Client::Crt::CrtRandom before = scene.random;
+
+    DrawOnce(scene, ShopPiece::Vault);
+
+    EXPECT_EQ(scene.random.State(), before.State());
+    EXPECT_EQ(shown.Count(), 0u);
+    EXPECT_TRUE(scene.sprites.Vertices().empty());
+    EXPECT_EQ(scene.world.GameUi().npcWindowX, 7);
+}
+
+// The warehouse open with its empty grid, the level and the stored zen.
+void OpenTheWarehouse(ShopScene& scene, std::uint16_t level, std::uint32_t zen)
+{
     Client::Tests::EmptyTheShopGrids(scene.world);
-    scene.world.Panels().panel2000 = 1;
-    layouts.agreement.window = {300, 0, 190, 433};
-    layouts.agreement.accept = {21, 333, 120, 24};
+    scene.world.Panels().warehouse = 1;
+    scene.world.OwnCharacter().level = level;
+    scene.world.OwnCharacter().warehouseZen = zen;
+}
 
-    DrawOnce(scene, ShopPiece::Agreement);
+VaultView TheVaultOf(ShopScene& scene)
+{
+    Shown shown;
+    KeepTheViews(scene, shown);
+    DrawOnce(scene, ShopPiece::Vault);
+    EXPECT_EQ(shown.vault.size(), 1u);
+    return shown.vault.empty() ? VaultView{} : shown.vault.back();
+}
 
-    EXPECT_TRUE(HasAQuadAt(scene.sprites, 300 + 21, 333));
-    EXPECT_FALSE(HasAQuadAt(scene.sprites, 485, 320));
+// 0x5f4e4e..0x5f58e6: the corner (0x104, 0), the stored zen in its color and the fee (60² · 0.04f = 144, rounded to
+// 140). The own record twice: 2 · 3848 rand().
+TEST_F(NpcWindowViewTest, TheWarehouseShowsItsZenAndItsFee)
+{
+    ShopScene scene(m_data, Vga);
+    OpenTheWarehouse(scene, 60, 1234567);
+    Client::Crt::CrtRandom expected = scene.random;
+    for (int call = 0; call < 2 * Client::Models::OwnRecordCloseRandoms; ++call)
+        static_cast<void>(expected.Next());
+
+    const VaultView view = TheVaultOf(scene);
+
+    EXPECT_EQ(scene.random.State(), expected.State());
+    EXPECT_EQ(scene.world.OwnRecordDepth(), 0);
+    EXPECT_EQ(scene.world.GameUi().npcWindowX, 0x104);
+    EXPECT_EQ(scene.world.GameUi().npcWindowY, 0);
+    EXPECT_EQ(view.zen, "1,234,567");
+    EXPECT_EQ(view.zenKind, ZenKind::Million);
+    EXPECT_EQ(view.fee, "140");
+}
+
+// 0x5f5457..0x5f55fc: _ftol(level² · 0.04f) plus 2 · level when locked; below 1 is 1, from 1000 it drops to the
+// hundred and from 100 to the ten.
+TEST_F(NpcWindowViewTest, TheWarehouseFeeRoundsByItsSize)
+{
+    for (const auto& [level, locked, fee] :
+         {std::tuple{std::uint16_t{3}, false, "1"}, std::tuple{std::uint16_t{3}, true, "6"},
+          std::tuple{std::uint16_t{30}, false, "36"}, std::tuple{std::uint16_t{60}, true, "260"},
+          std::tuple{std::uint16_t{170}, true, "1,400"}, std::tuple{std::uint16_t{200}, false, "1,600"},
+          std::tuple{std::uint16_t{400}, true, "7,200"}, std::tuple{std::uint16_t{46341}, false, "1"},
+          std::tuple{std::uint16_t{65535}, true, "125,800"}})
+    {
+        SCOPED_TRACE(std::format("{} {}", level, locked));
+        ShopScene scene(m_data, Vga);
+        OpenTheWarehouse(scene, level, 0);
+        scene.world.WarehouseLock().locked = locked ? 1 : 0;
+
+        EXPECT_EQ(TheVaultOf(scene).fee, fee);
+    }
+}
+
+// 0x5f4eec..0x5f4f6b: with the lock (0x6c932f), the title says text 241.
+TEST_F(NpcWindowViewTest, TheLockedWarehouseSaysSo)
+{
+    ShopScene scene(m_data, Vga);
+    OpenTheWarehouse(scene, 60, 5);
+    scene.world.WarehouseLock().locked = 1;
+
+    const VaultView view = TheVaultOf(scene);
+
+    EXPECT_TRUE(view.locked);
+    EXPECT_EQ(view.title, std::format("{} ({})", Text(234), Text(241)));
+}
+
+// 0x5f57ab..0x5f58c4: the mouse over a button shows its help, and with the left button down (0x7d36874) presses it; the
+// keypad open (0x78abb20) is told apart.
+TEST_F(NpcWindowViewTest, TheWarehouseButtonsPressAndShowTheirHelp)
+{
+    const auto at = [this](int x, int y, bool leftDown, bool keypad)
+    {
+        ShopScene scene(m_data, Vga);
+        OpenTheWarehouse(scene, 60, 5);
+        scene.mouse = {.x = x, .y = y};
+        scene.leftDown = leftDown;
+        scene.world.GameUi().field78abb20 = keypad ? 1 : 0;
+        return TheVaultOf(scene);
+    };
+
+    const VaultView pressed = at(260 + 0x4c, 390, true, false);
+    EXPECT_TRUE(pressed.withdraw.pressed);
+    ExpectTheSameHelp(pressed.withdraw.help, Help(236), "withdraw");
+    EXPECT_FALSE(pressed.deposit.pressed);
+    EXPECT_FALSE(pressed.lock.pressed);
+    EXPECT_FALSE(pressed.keypadOpen);
+    // Without the left button, only the help; outside (x + 24), nothing.
+    const VaultView hovered = at(260 + 0x1a + 23, 413, false, false);
+    EXPECT_FALSE(hovered.deposit.pressed);
+    ExpectTheSameHelp(hovered.deposit.help, Help(235), "deposit");
+    const VaultView outside = at(260 + 0x1a + 24, 413, true, false);
+    EXPECT_FALSE(outside.deposit.pressed);
+    EXPECT_FALSE(outside.deposit.help.shown);
+    EXPECT_TRUE(at(0, 0, false, true).keypadOpen);
+}
+
+// 0x5f7180: the inventory's corner, the acceptance and both buttons, ticked or not. No rand().
+TEST_F(NpcWindowViewTest, Window2000ShowsItsAcceptance)
+{
+    for (const bool accepted : {false, true})
+    {
+        ShopScene scene(m_data, Vga);
+        scene.world.Panels().panel2000 = 1;
+        scene.world.Panels().field78abb08 = accepted ? 1 : 0;
+        Shown shown;
+        KeepTheViews(scene, shown);
+        const Client::Crt::CrtRandom before = scene.random;
+
+        DrawOnce(scene, ShopPiece::Agreement);
+
+        EXPECT_EQ(scene.random.State(), before.State());
+        EXPECT_EQ(scene.world.Hud().inventoryX, 450);
+        EXPECT_EQ(scene.world.Hud().inventoryY, 0);
+        ASSERT_EQ(shown.agreement.size(), 1u);
+        EXPECT_EQ(shown.agreement[0].accepted, accepted);
+        EXPECT_EQ(shown.agreement[0].acceptance, Text(447));
+        EXPECT_EQ(shown.agreement[0].acceptLabel, Text(228));
+        EXPECT_EQ(shown.agreement[0].backLabel, Text(229));
+    }
 }
 
 class NpcWindowFrameViewTest : public Client::Tests::ShopGuiScene
