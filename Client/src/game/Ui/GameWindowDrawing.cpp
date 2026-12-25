@@ -1,7 +1,9 @@
+#include "Core/Windows1252.h"
 #include "Ui/GameWindowDrawing.h"
 
 #include "Core/PixelSize.h"
 #include "Kernel/HudState.h"
+#include "Ui/BoxedText.h"
 #include "Math/X87.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
@@ -193,6 +195,18 @@ void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::i
         context.text.DrawColumns(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors},
                                  -placed.textColumn, placed.width);
     }
+}
+
+Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box)
+{
+    Ui::BoxedText text{.text = Core::DecodeWindows1252(bytes)};
+    if (bytes.empty() && box == 0)
+        return text;
+    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, bytes, box);
+    text.boxed = true;
+    text.column = -placed.textColumn;
+    text.width = placed.width;
+    return text;
 }
 
 void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text, std::int32_t box)

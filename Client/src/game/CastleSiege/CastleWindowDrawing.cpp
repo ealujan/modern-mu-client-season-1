@@ -11,7 +11,6 @@
 #include "CastleSiege/CastleWindowDrawing.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Windows1252.h"
-#include "Render/Text/TextLayout.h"
 #include "Ui/BoxedText.h"
 #include "Ui/HelpView.h"
 #include "Ui/OldControlViews.h"
@@ -106,14 +105,7 @@ Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view bytes, std::in
     const auto box = Math::OriginalFtolLow(static_cast<double>(Render::RatioX(context.sprites.Screen())) *
                                            static_cast<double>(static_cast<float>(width)))
                          .value_or(0);
-    Ui::BoxedText text{.text = Core::DecodeWindows1252(bytes)};
-    if (bytes.empty() && box == 0)
-        return text;
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, bytes, box);
-    text.boxed = true;
-    text.column = -placed.textColumn;
-    text.width = placed.width;
-    return text;
+    return Ui::WindowDrawing::CenteredText(context, bytes, box);
 }
 
 void AddLine(Ui::GameHudContext& context, std::vector<CastleTextView>& lines, std::string_view slot, std::int32_t top,

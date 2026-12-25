@@ -17,7 +17,6 @@
 #include "Monsters/NpcNames.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/TablesState.h"
 #include "Tables/TextIndex.h"
@@ -201,12 +200,7 @@ void AddTheRow(Ui::GameHudContext& context, EventNpcView& view, std::string_view
                std::uint32_t design)
 {
     const std::int32_t box = Drawing::BoxWidth(context, design);
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, bytes, box);
-    view.rows.push_back({.text = {.text = Core::DecodeWindows1252(bytes),
-                                  .boxed = true,
-                                  .column = -placed.textColumn,
-                                  .width = placed.width},
-                         .kind = std::string(kind)});
+    view.rows.push_back({.text = Drawing::CenteredText(context, bytes, box), .kind = std::string(kind)});
     Drawing::KeepTheMeasure(context, bytes, box);
 }
 
