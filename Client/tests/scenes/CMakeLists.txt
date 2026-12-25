@@ -71,6 +71,8 @@ target_compile_definitions(test_character_family_scenes PRIVATE MU_CLIENT_TEST_D
 # The shop family's recorded data (tests/data/shop/): grids/ (shop Task 1) and tienda/, baul/ and acuerdo/ (shop Task 4:
 # quads.txt, handoff.txt, after.txt and presses.txt of the NPC shop, the vault and window 0x2000).
 target_compile_definitions(test_npc_window_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The same windows as fills of views (shop Task 5) replay after.txt and handoff.txt.
+target_compile_definitions(test_npc_window_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 
 # The tooltips' recorded data (tests/data/tooltips/, tooltips Task 1): box-quads.txt and box-after.txt (the box of
 # 0x5af090 at two sizes, before it had a view).

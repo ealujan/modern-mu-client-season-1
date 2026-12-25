@@ -11,6 +11,7 @@
 #include "ChaosMix/ChaosBoxDrawing.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Npc/NpcWindowDrawing.h"
+#include "Npc/NpcWindowState.h"
 #include "PetTrainer/PetTrainerDrawing.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Player/OwnDerivedStats.h"
@@ -116,9 +117,9 @@ Core::Expected<void, std::string> NpcPanels::Draw(Ui::PanelId window, Ui::GameHu
         return PetTrainer::DrawTheTrainer(context, m_states.items, m_states.taxes);
     case Ui::WarehousePanel:
         // 0x5f4e30, which starts with its IsOpen (no rand()).
-        return DrawTheWarehouse(context, panels);
+        return DrawTheWarehouse(context, panels, &m_states.npc.ports);
     case Ui::Panel2000:
-        return DrawThePanel2000(context, panels);
+        return DrawThePanel2000(context, panels, &m_states.npc.ports);
     default:
         return IPanel::Draw(window, context, panels);
     }

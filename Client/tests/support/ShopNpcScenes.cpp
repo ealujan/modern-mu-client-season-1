@@ -327,9 +327,9 @@ PieceDrawing DrawTheNpcPiece(ShopScene& scene, const PieceState& state)
             drawn = Npc::DrawTheNpcShop(context, panels, scene.world.States().npcWindows,
                                         scene.world.States().castleSiege.taxes);
         else if (state.piece == ShopPiece::Vault)
-            drawn = Npc::DrawTheWarehouse(context, panels);
+            drawn = Npc::DrawTheWarehouse(context, panels, &scene.world.States().npcWindows.ports);
         else
-            drawn = Npc::DrawThePanel2000(context, panels);
+            drawn = Npc::DrawThePanel2000(context, panels, &scene.world.States().npcWindows.ports);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
     drawing.out = HandOffOf(scene.sprites);
