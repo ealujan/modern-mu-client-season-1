@@ -24,12 +24,14 @@
 #include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteBatch.h"
+#include "Render/TooltipFrame.h"
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
 #include "Tables/ItemSetTables.h"
 #include "Tooltips/GameTooltips.h"
+#include "Ui/TooltipView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
@@ -303,9 +305,11 @@ namespace
 // banner is off, the bar's layers are documents, so it is the Crywolf interface's notice, step 21), the set label after
 // /move and the cursor after the dialog's item. Drawn by its own function on its own canvas after the world is given
 // what makes it draw something.
-Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const DialogState& state)
+Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const DialogState& state,
+                                                   const Ui::TooltipPorts& tooltips)
 {
     Ui::GameHudContext context = DialogContextOf(scene);
+    context.tooltips = &tooltips;
     const Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
     switch (state.piece)
     {
@@ -372,7 +376,14 @@ DialogNextQuad FirstQuadOf(DialogScene& scene, const std::function<Core::Expecte
 
 DialogNextQuad DialogNextQuadOf(DialogScene& scene, const DialogState& state)
 {
-    return FirstQuadOf(scene, [&] { return DrawTheNextPiece(scene, state); });
+    // A box's frame goes into the batch as the recording has it: what the dialogs leave shows in its place and size.
+    const Ui::TooltipPorts frames{.show = [&](const Ui::TooltipView& view, const Render::CanvasTransform&)
+                                  {
+                                      scene.sprites.SetBlend(Render::BlendMode::Alpha);
+                                      Render::DrawTooltipFrame(scene.sprites, view.left, view.top, view.width,
+                                                               view.height);
+                                  }};
+    return FirstQuadOf(scene, [&] { return DrawTheNextPiece(scene, state, frames); });
 }
 
 DialogNextQuad DialogCursorQuadOf(DialogScene& scene)

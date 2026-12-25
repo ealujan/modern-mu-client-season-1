@@ -265,6 +265,9 @@ eleven), which `ayudas.rcss` paints. The template puts the whole box inside `<di
 moves it with a rule in its sheet (`.ayuda-caja { left: 30dp; }`, only `left` and `top` in `dp`). `<mu-frame edge="r g b a" fill="r g b a">` is the box's frame: four edges of one unit around the element's `left`
 and `top` (rounded to whole units) and its exact `width` and `height`, and its background; without `edge` and `fill`,
 the original's black and 0.8 black. `mode` and `canvas` are those of the other elements.
+The game's drawing of these boxes is deleted; `test_item_tooltip_pixels`, `test_skill_tooltip_pixels` and
+`test_help_pixels` compare the documents with its recorded vertices, and the real client's captures showed 0 px of
+difference in 15 states, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
 
 The Esc menu and the notices (the dialogs' OKs, the yes/no questions, the number and money boxes) are two documents,
 `dialogo-menu.rml` and `dialogo-aviso.rml`, over one model `dialogs`, with `dialogo.rcss`; they are drawn at the point of

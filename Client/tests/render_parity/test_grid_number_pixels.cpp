@@ -3,6 +3,7 @@
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "support/BarArt.h"
+#include "support/GoldenDir.h"
 #include "support/ParityPictures.h"
 #include "support/PortedPixels.h"
 #include "support/ShopScenes.h"
@@ -32,7 +33,7 @@ protected:
     {
         PortedPixelsTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
-        Load(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "shop" / "grids", InventoryArtSlots);
+        Load(RecordedDataDir() / "shop" / "grids", InventoryArtSlots);
     }
 
     void ExpectTheSamePixelsOn(Core::PixelSize screen)

@@ -73,6 +73,7 @@ Client\tools\windows\build.cmd -Config Debug -Tests
 | `-Config Debug` | Debug instead of Release |
 | `-Tests` | builds every target and runs CTest; CI runs them in Debug |
 | `-Package` | `main.exe` and the DLLs it imports (in Release, the Visual C++ runtime's too), a `muret-client.ini` and `Client\assets\Data` in `build\package\<name>\`, and its zip; the interface's skins go inside `main.exe` (`MU_SKIN_FOLDER=OFF`) |
+| `-GraphicsTests` | the tests that need a graphics card (CTest's labels `gl` and `gpu`), with their DLLs and the folders of the repo they read, in a zip under `build\package\`: on a PC with a card, unzip it and run `run-graphics-tests.cmd -Data <Data folder>` |
 | `-NoData` | with `-Package`, no `Data`: `main.exe` then reads a `Data` folder beside it |
 | `-Clean` | deletes the build folder first |
 | `-Jobs <N>` | N compilations at once, if `cl` runs out of memory (C1060) |
@@ -85,8 +86,9 @@ the end the script prints how to run `main.exe` with the repo's `Data`, through 
 `.\Client\tools\windows\build.ps1` takes the same options when the execution policy lets scripts run.
 
 Without a Windows toolchain, Actions > Windows build > Run workflow
-([`windows-build.yml`](.github/workflows/windows-build.yml)) builds the chosen branch, `main` by default, and leaves
-the zip without `Data` as the run's artifact. Re-running an old run builds that run's commit again, not `main`.
+([`windows-build.yml`](.github/workflows/windows-build.yml)) builds the chosen branch, `main` by default, and leaves the
+zip without `Data` as the run's artifact, with the graphics tests' zip beside it. Re-running an old run builds that
+run's commit again, not `main`.
 
 ## Documentación
 

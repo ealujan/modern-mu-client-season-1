@@ -8,6 +8,7 @@
 #include "Tooltips/TooltipBox.h"
 #include "Tooltips/TooltipLines.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/TooltipView.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -33,7 +34,7 @@ struct FunctionHelpTexts
 };
 constexpr FunctionHelpTexts FirstHelpTexts{.title = 120, .first = 121, .last = 139};
 constexpr FunctionHelpTexts SecondHelpTexts{.title = 140, .first = 141, .last = 156};
-// 0x5af090(1, 1, count, 0, 2, 1).
+// 0x5af090(1, 1, count, 0, 2, 1): centred and framed.
 constexpr std::int32_t HelpCorner = 1;
 constexpr std::int32_t CenteredMode = 2;
 // 0x5b05bf..0x5b05ce: the title, with color 1 and bold.
@@ -77,6 +78,11 @@ Core::Expected<void, std::string> DrawTheFunctionHelp(Ui::GameHudContext& contex
     lines.text[next()] = std::string(LineBreak);
     // 0x5b0696 and 0x5b069d: 0x77f3b66 and the tooltip box, top left and framed.
     context.hud.durabilityWarning = 1;
-    return DrawTheTooltipBox(context, HelpCorner, HelpCorner, lines.next, 0, CenteredMode, 1);
+    return PutTheTooltip(context, {.source = Ui::TooltipSource::FunctionHelp,
+                                   .x = HelpCorner,
+                                   .y = HelpCorner,
+                                   .count = lines.next,
+                                   .mode = CenteredMode,
+                                   .anchor = {.x = HelpCorner, .top = HelpCorner, .bottom = HelpCorner}});
 }
 } // namespace Client::Tooltips
