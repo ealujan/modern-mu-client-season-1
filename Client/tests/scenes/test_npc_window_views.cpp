@@ -26,6 +26,7 @@
 #include "Ui/ZenText.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/FrontEndScenes.h"
 #include "support/ShopNpcScenes.h"
 #include "support/ShopScenes.h"
 
@@ -38,6 +39,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -215,6 +217,80 @@ protected:
     Client::Tables::GameData m_data;
 };
 
+void ExpectTheSameHelp(const HelpView& shown, const HelpView& expected, std::string_view field)
+{
+    EXPECT_EQ(shown.shown, expected.shown) << field;
+    EXPECT_EQ(shown.text, expected.text) << field;
+}
+
+void ExpectTheSameCells(const std::vector<Client::Ui::GridCell>& shown,
+                        const std::vector<Client::Ui::GridCell>& expected)
+{
+    ASSERT_EQ(shown.size(), expected.size()) << "cells";
+    for (std::size_t at = 0; at < shown.size(); ++at)
+    {
+        EXPECT_EQ(shown[at].filled, expected[at].filled) << "cells[" << at << "].filled";
+        EXPECT_EQ(static_cast<int>(shown[at].mark), static_cast<int>(expected[at].mark)) << "cells[" << at << "].mark";
+    }
+}
+
+// Field by field, so that a failure names the one that differs.
+void ExpectTheSameView(const ShopView& shown, const ShopView& expected)
+{
+    ExpectTheSameCells(shown.cells, expected.cells);
+    EXPECT_EQ(shown.title, expected.title);
+    EXPECT_EQ(shown.tax, expected.tax);
+    EXPECT_EQ(shown.buying, expected.buying);
+    EXPECT_EQ(shown.selling, expected.selling);
+    ExpectTheSameHelp(shown.buyHelp, expected.buyHelp, "buyHelp");
+    ExpectTheSameHelp(shown.sellHelp, expected.sellHelp, "sellHelp");
+    EXPECT_EQ(shown.repairs, expected.repairs);
+    EXPECT_EQ(shown.repairing, expected.repairing);
+    EXPECT_EQ(shown.repairAllPressed, expected.repairAllPressed);
+    ExpectTheSameHelp(shown.repairHelp, expected.repairHelp, "repairHelp");
+    ExpectTheSameHelp(shown.repairAllHelp, expected.repairAllHelp, "repairAllHelp");
+    EXPECT_EQ(shown.priceLabel, expected.priceLabel);
+    EXPECT_EQ(shown.price, expected.price);
+    EXPECT_EQ(static_cast<int>(shown.priceKind), static_cast<int>(expected.priceKind)) << "priceKind";
+    // A field added to the view and not compared above.
+    EXPECT_TRUE(shown == expected);
+}
+
+void ExpectTheSameButton(const Client::Npc::VaultButtonView& shown, const Client::Npc::VaultButtonView& expected,
+                         std::string_view field)
+{
+    EXPECT_EQ(shown.pressed, expected.pressed) << field;
+    ExpectTheSameHelp(shown.help, expected.help, field);
+}
+
+void ExpectTheSameView(const VaultView& shown, const VaultView& expected)
+{
+    ExpectTheSameCells(shown.cells, expected.cells);
+    EXPECT_EQ(shown.title, expected.title);
+    EXPECT_EQ(shown.locked, expected.locked);
+    EXPECT_EQ(shown.zenLabel, expected.zenLabel);
+    EXPECT_EQ(shown.zen, expected.zen);
+    EXPECT_EQ(static_cast<int>(shown.zenKind), static_cast<int>(expected.zenKind)) << "zenKind";
+    EXPECT_EQ(shown.feeLabel, expected.feeLabel);
+    EXPECT_EQ(shown.fee, expected.fee);
+    ExpectTheSameButton(shown.deposit, expected.deposit, "deposit");
+    ExpectTheSameButton(shown.withdraw, expected.withdraw, "withdraw");
+    ExpectTheSameButton(shown.lock, expected.lock, "lock");
+    EXPECT_EQ(shown.keypadOpen, expected.keypadOpen);
+    EXPECT_TRUE(shown == expected);
+}
+
+void ExpectTheSameView(const AgreementView& shown, const AgreementView& expected)
+{
+    for (std::size_t line = 0; line < shown.lines.size(); ++line)
+        EXPECT_EQ(shown.lines[line], expected.lines[line]) << "lines[" << line << "]";
+    EXPECT_EQ(shown.accepted, expected.accepted);
+    EXPECT_EQ(shown.acceptance, expected.acceptance);
+    EXPECT_EQ(shown.acceptLabel, expected.acceptLabel);
+    EXPECT_EQ(shown.backLabel, expected.backLabel);
+    EXPECT_TRUE(shown == expected);
+}
+
 // The cells MarkTheCells leaves (support/ShopNpcScenes.cpp): a cell of every mark from 0 and from 16, and a sword.
 std::vector<Client::Ui::GridCell> MarkedCells()
 {
@@ -282,7 +358,7 @@ TEST_F(NpcWindowViewTest, EachStateFillsItsViewOfTheShop)
         }
         ASSERT_EQ(shown.shop.size(), 1u);
         ASSERT_TRUE(expected.contains(name));
-        EXPECT_TRUE(shown.shop[0] == expected.at(name));
+        ExpectTheSameView(shown.shop[0], expected.at(name));
     }
     EXPECT_EQ(views.size(), expected.size() + 1);
 }
@@ -337,7 +413,7 @@ TEST_F(NpcWindowViewTest, EachStateFillsItsViewOfTheWarehouse)
         }
         ASSERT_EQ(shown.vault.size(), 1u);
         ASSERT_TRUE(expected.contains(name));
-        EXPECT_TRUE(shown.vault[0] == expected.at(name));
+        ExpectTheSameView(shown.vault[0], expected.at(name));
     }
     EXPECT_EQ(views.size(), expected.size() + 1);
 }
@@ -355,7 +431,9 @@ TEST_F(NpcWindowViewTest, EachStateFillsItsViewOfWindow2000)
     AgreementView accented = base;
     accented.lines[0] = "Atenci\xC3\xB3n, se\xC3\xB1or";
 
-    for (const auto& [name, shown] : ViewsOf(ShopPiece::Agreement))
+    const std::map<std::string, Shown> views = ViewsOf(ShopPiece::Agreement);
+
+    for (const auto& [name, shown] : views)
     {
         SCOPED_TRACE(name);
         if (name == "acuerdo-cerrado")
@@ -364,12 +442,10 @@ TEST_F(NpcWindowViewTest, EachStateFillsItsViewOfWindow2000)
             continue;
         }
         ASSERT_EQ(shown.agreement.size(), 1u);
-        const bool ticked = name.find("acepta") != std::string::npos && name != "acuerdo-encima-de-aceptar";
-        const AgreementView& expected = name == "acuerdo-texto-acentuado"               ? accented
-                                        : ticked || name == "acuerdo-encima-de-aceptar" ? accepted
-                                                                                        : base;
-        EXPECT_TRUE(shown.agreement[0] == expected);
+        const bool ticked = name.find("acepta") != std::string::npos;
+        ExpectTheSameView(shown.agreement[0], name == "acuerdo-texto-acentuado" ? accented : ticked ? accepted : base);
     }
+    EXPECT_EQ(views.size(), 7u);
 }
 
 // The lines of a recording, without its header.
@@ -474,8 +550,148 @@ TEST_F(NpcWindowViewTest, AShopThatDoesNotRepairStopsAtTheSale)
     DrawOnce(scene, ShopPiece::Shop);
 
     ASSERT_EQ(shown.shop.size(), 1u);
-    EXPECT_TRUE(shown.shop[0] == TheShop(false));
+    ExpectTheSameView(shown.shop[0], TheShop(false));
     EXPECT_TRUE(scene.world.Mouse().pendingClick);
+}
+
+// The seven buttons the fills test against the mouse, each moved in its layout: the new place is the button, the old
+// one is nothing.
+TEST_F(NpcWindowViewTest, TheFillsMouseTestsReadTheLayoutsBoxes)
+{
+    ShopLayout shop;
+    for (LayoutBox* box : {&shop.buy, &shop.sell, &shop.repair, &shop.repairAll})
+        box->top = 200;
+    VaultLayout vault;
+    for (LayoutBox* box : {&vault.deposit, &vault.withdraw, &vault.lock})
+        box->top = 200;
+    struct Case
+    {
+        std::string_view name;
+        ShopPiece piece;
+        LayoutBox moved;
+        LayoutBox old;
+        std::function<bool(const Shown&)> over;
+    };
+    const std::array<Case, 7> cases{{
+        {"buy", ShopPiece::Shop, shop.buy, ShopLayout{}.buy,
+         [](const Shown& shown) { return shown.shop.at(0).buyHelp.shown; }},
+        {"sell", ShopPiece::Shop, shop.sell, ShopLayout{}.sell,
+         [](const Shown& shown) { return shown.shop.at(0).sellHelp.shown; }},
+        {"repair", ShopPiece::Shop, shop.repair, ShopLayout{}.repair,
+         [](const Shown& shown) { return shown.shop.at(0).repairHelp.shown; }},
+        {"repairAll", ShopPiece::Shop, shop.repairAll, ShopLayout{}.repairAll,
+         [](const Shown& shown) { return shown.shop.at(0).repairAllHelp.shown && shown.shop.at(0).repairAllPressed; }},
+        {"deposit", ShopPiece::Vault, vault.deposit, VaultLayout{}.deposit,
+         [](const Shown& shown) { return shown.vault.at(0).deposit.help.shown && shown.vault.at(0).deposit.pressed; }},
+        {"withdraw", ShopPiece::Vault, vault.withdraw, VaultLayout{}.withdraw, [](const Shown& shown)
+         { return shown.vault.at(0).withdraw.help.shown && shown.vault.at(0).withdraw.pressed; }},
+        {"lock", ShopPiece::Vault, vault.lock, VaultLayout{}.lock,
+         [](const Shown& shown) { return shown.vault.at(0).lock.help.shown && shown.vault.at(0).lock.pressed; }},
+    }};
+    for (const Case& button : cases)
+    {
+        for (const bool atTheNewPlace : {true, false})
+        {
+            SCOPED_TRACE(std::format("{} {}", button.name, atTheNewPlace ? "moved" : "old"));
+            ShopScene scene(m_data, Vga);
+            OpenTheShop(scene, true);
+            scene.world.Panels().warehouse = 1;
+            scene.world.GameUi().npcLayouts.shop = shop;
+            scene.world.GameUi().npcLayouts.vault = vault;
+            PointAt(scene, atTheNewPlace ? button.moved : button.old);
+            scene.leftDown = true;
+            scene.world.Mouse().pendingClick = true;
+            Shown shown;
+            KeepTheViews(scene, shown);
+
+            DrawOnce(scene, button.piece);
+
+            EXPECT_EQ(button.over(shown), atTheNewPlace);
+            // Only "repair all" spends the click in its fill.
+            EXPECT_EQ(scene.world.Mouse().pendingClick, !(atTheNewPlace && button.name == "repairAll"));
+        }
+    }
+}
+
+// The texts the recordings hold in plain ASCII, with accents: each reaches its view in UTF-8.
+TEST_F(NpcWindowViewTest, TheFillsConvertTheirTextsToUtf8)
+{
+    ShopScene scene(m_data, Vga);
+    OpenTheShop(scene, true);
+    scene.world.Panels().warehouse = 1;
+    scene.ownTexts = Client::Tests::TextsWith(scene.data, {{Client::Tables::Texts::TaxRateText, "Alcab\xE1la %d"},
+                                                           {239, "Reparaci\xF3n"},
+                                                           {Client::Tables::Texts::ZenText, "Z\xE9n"},
+                                                           {266, "Cu\xF3ta"},
+                                                           {231, "Adquisici\xF3n"},
+                                                           {235, "Dep\xF3sito"}});
+    Shown shown;
+    KeepTheViews(scene, shown);
+
+    PointAt(scene, ShopLayout{}.buy);
+    DrawOnce(scene, ShopPiece::Shop);
+    PointAt(scene, VaultLayout{}.deposit);
+    DrawOnce(scene, ShopPiece::Vault);
+
+    ASSERT_EQ(shown.shop.size(), 1u);
+    ASSERT_EQ(shown.vault.size(), 1u);
+    EXPECT_EQ(shown.shop[0].tax, "Alcab\xC3\xA1la 0");
+    EXPECT_EQ(shown.shop[0].priceLabel, "Reparaci\xC3\xB3n");
+    EXPECT_EQ(shown.shop[0].buyHelp.text, "Adquisici\xC3\xB3n");
+    EXPECT_EQ(shown.vault[0].zenLabel, "Z\xC3\xA9n");
+    EXPECT_EQ(shown.vault[0].feeLabel, "Cu\xC3\xB3ta");
+    EXPECT_EQ(shown.vault[0].deposit.help.text, "Dep\xC3\xB3sito");
+}
+
+// A batch as no frame hands it over: a color, opaque, without alpha test or texture.
+void LeaveAnotherBatch(Client::Render::SpriteBatch& sprites)
+{
+    sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
+    sprites.SetBlend(Client::Render::BlendMode::Opaque);
+    sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
+    sprites.Restart();
+}
+
+// The batch each window leaves for the next piece, whatever it came in with: white; after a help, the blend it found
+// set again (with the texture); window 0x2000, Alpha.
+TEST_F(NpcWindowViewTest, TheWindowsLeaveWhiteAndTheirBlend)
+{
+    constexpr Client::Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
+    using Client::Render::BlendMode;
+    struct Case
+    {
+        ShopPiece piece;
+        std::optional<LayoutBox> pointed;
+        BatchHandOff left;
+    };
+    const BatchHandOff untouched{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = false};
+    const BatchHandOff helped{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = true};
+    const std::array<Case, 5> cases{{
+        {ShopPiece::Shop, std::nullopt, untouched},
+        {ShopPiece::Shop, ShopLayout{}.buy, helped},
+        {ShopPiece::Vault, std::nullopt, untouched},
+        {ShopPiece::Vault, VaultLayout{}.lock, helped},
+        {ShopPiece::Agreement,
+         std::nullopt,
+         {.color = White, .blend = BlendMode::Alpha, .alphaTest = true, .texture = true}},
+    }};
+    for (const Case& window : cases)
+    {
+        SCOPED_TRACE(std::format("piece {} help {}", static_cast<int>(window.piece), window.pointed.has_value()));
+        ShopScene scene(m_data, Vga);
+        OpenTheShop(scene, false);
+        scene.world.Panels().warehouse = 1;
+        scene.world.Panels().panel2000 = 1;
+        if (window.pointed.has_value())
+            PointAt(scene, *window.pointed);
+        Shown shown;
+        KeepTheViews(scene, shown);
+        LeaveAnotherBatch(scene.sprites);
+
+        DrawOnce(scene, window.piece);
+
+        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), window.left);
+    }
 }
 
 // Only a missing table lacks a text (it always has its 2048), so it is each window's first one that stops.
@@ -599,8 +815,7 @@ TEST_F(NpcWindowViewTest, TheAgreementWritesTheInventorysCorner)
     EXPECT_EQ(scene.world.GameUi().npcWindowX, 0);
 }
 
-// The step right after an opening reads the corner of the last draw (Q-C650): a closed window writes none.
-TEST_F(NpcWindowViewTest, TheFirstStepKeepsTheLastCorner)
+TEST_F(NpcWindowViewTest, TheClosedWindowsWriteNoCorner)
 {
     ShopScene scene(m_data, Vga);
     scene.world.GameUi().npcWindowX = 7;
@@ -671,7 +886,7 @@ TEST_F(NpcWindowViewTest, TheShopFillsItsCellsTitleTaxAndModes)
     ShopView view = TheShop(false);
     view.tax = Client::Core::DecodeWindows1252(Client::Crt::Sprintf(Bytes(Client::Tables::Texts::TaxRateText), 3));
     view.cells[8 + 3].filled = true;
-    EXPECT_TRUE(shown.shop[0] == view);
+    ExpectTheSameView(shown.shop[0], view);
 }
 
 // 0x5f4cc1: the price is unsigned (the DIV and the JCs), and over 10 million it is red.
@@ -720,7 +935,6 @@ TEST_F(NpcWindowFrameViewTest, TheVaultsCloseFollowsTheInventorys)
     Run("opened");
     Client::Kernel::InventoryLayout& inventory = m_world->Hud().inventoryLayout;
     inventory.npcClose.left = 90;
-    Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
     const VaultLayout before = m_world->GameUi().npcLayouts.vault;
     MoveTo(450.0f + 90.0f + 12.5f, 395.0f + 12.5f, Client::Render::Canvas::Right);
     static_cast<void>(Sent());
@@ -731,6 +945,32 @@ TEST_F(NpcWindowFrameViewTest, TheVaultsCloseFollowsTheInventorys)
 
     EXPECT_NE(pressed.find("c10382"), std::string::npos) << pressed;
     EXPECT_TRUE(m_world->GameUi().npcLayouts.vault == before);
+}
+
+// The step right after an opening reads the corner of the last draw (Q-C650): the shop drawn at (200, 0), closed and
+// opened again clicks "buy" from there before any draw.
+TEST_F(NpcWindowFrameViewTest, TheFirstStepKeepsTheLastCorner)
+{
+    m_world->States().npcWindows.ports.showShop = [](const ShopView&)
+    {
+        ShopLayout moved;
+        moved.window.left = 200;
+        return std::optional{moved};
+    };
+    OpenByPacket(ShopPiece::Shop);
+    Run("opened");
+    Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
+    ASSERT_TRUE(panels.CloseAll().HasValue());
+    Run("closed");
+    OpenByPacket(ShopPiece::Shop);
+    m_world->Panels().field78abb09 = 1;
+    MoveTo(200.0f + 25.0f + 12.5f, 365.0f + 12.5f, Client::Render::Canvas::Right);
+
+    Button(Client::Input::MouseButton::Left, true);
+    static_cast<void>(FrameLine("press"));
+    Button(Client::Input::MouseButton::Left, false);
+
+    EXPECT_EQ(m_world->Panels().repairMode, 1);
 }
 
 // The HUD's frame hands each window's view to its port.
