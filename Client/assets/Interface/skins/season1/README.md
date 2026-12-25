@@ -108,6 +108,10 @@ is baked into the text's pixels, so the document picks it from `zenKind` (`poco`
 in `data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or
 four floats (`mu-tint: 0.8 0.7 0 1`) for the colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.
 
+The numbers of every other grid (the shop's, the trade's, the vault's, the chaos box's, the personal shops' and the
+trainer's) are one document, `grillas-numeros.rml`, drawn after the inventory's at stage 28. It has no zone: its list
+`numbers` gives each number its `left` and `top` on the right canvas, so a moved grid moves its numbers.
+
 The login is seven documents, each on a model of its own and in area pixels (the bottom texts in the reference):
 `entrada.rml` (the account window, model `login`), `servidores.rml` (`servers`), `barra-entrada.rml` (`loginBar`),
 `creditos.rml` (`credits`), `menu.rml` (`menu`, the Esc window), `aviso.rml` (`notice`) and `entrada-textos.rml`

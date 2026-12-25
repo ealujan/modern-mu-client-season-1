@@ -1,0 +1,24 @@
+<rml>
+<head>
+    <style>
+        body { width: 640dp; height: 480dp; pointer-events: none; }
+        div, mu-number { position: absolute; display: block; }
+        .count { width: 20dp; height: 20dp; }
+        .count mu-number { left: 0dp; top: 0dp; }
+    </style>
+</head>
+<body data-model="gridNumbers">
+<!-- 28. 0x5f7840 for every grid but the inventory's (inventario-numeros.rml): the shop's, the trade's two, the vault's,
+     the chaos box's, the personal shops' and the trainer's, on the right canvas. The game gives each number its place
+     (the grid's corner and place, the cell, and 13 right of it, or 14 for a bundle), so a skin that moves a grid moves
+     its numbers. 9 × 10 for a potion, 7 × 8 for a jewel bundle, in the numbers' colour. -->
+<div data-for="item : numbers">
+    <div class="count" data-style-left="item.left + 'dp'" data-style-top="item.top + 'dp'">
+        <mu-number data-if="item.bundle" src="Data/Interface/FontTest.tga" size="7 8" mode="alpha"
+                   tint="1 0.9 0.7 1" data-attr-value="item.value"/>
+        <mu-number data-if="!item.bundle" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+                   tint="1 0.9 0.7 1" data-attr-value="item.value"/>
+    </div>
+</div>
+</body>
+</rml>

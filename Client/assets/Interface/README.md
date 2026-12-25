@@ -64,6 +64,7 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `keepScreen` | `mantener` | la pregunta después de cambiar la pantalla |
 | `bar` | `barra-fondo`, `barra-medidores`, `barra`, `barra-frente` | la barra de abajo |
 | `inventory` | `inventario`, `inventario-numeros` | el inventario |
+| `gridNumbers` | `grillas-numeros` | los números de las grillas de la tienda, el comercio, el baúl y las demás |
 | `character` | `personaje` | el personaje, con sus puntos |
 | `pet` | `mascota`, `mascota-cuervo` | la mascota y el cartel del cuervo |
 | `quest` | `misiones` | las misiones |

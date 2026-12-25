@@ -206,6 +206,10 @@ Camera::GameCameraInput& CameraInputState(GameFrame& frame);
 // (GameSceneInventory.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheInventory(GameFrame& frame);
 void CloseTheInventory(GameFrame& frame);
+// The document of the numbers of every grid but the inventory's and its port in RuntimeStates, opened at Enter and
+// closed at Leave (GameSceneGridNumbers.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheGridNumbers(GameFrame& frame);
+void CloseTheGridNumbers(GameFrame& frame);
 // The character window's document and its port in RuntimeStates, opened at Enter and closed at Leave
 // (GameSceneCharacter.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheCharacter(GameFrame& frame);

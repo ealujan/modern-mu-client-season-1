@@ -404,7 +404,7 @@ TEST_P(ShopMovedDrawingTest, AMovedGridMovesItsItemsAndItsNumbers)
     const auto numbers = [this, Screen](const PieceState& state)
     {
         ShopScene scene(m_data, Screen);
-        return Client::Tests::DrawThePiece(scene, state).vertices;
+        return Client::Tests::DrawThePiece(scene, state).numbers.numbers;
     };
 
     EXPECT_EQ(items(WithTheBoxMoved(grid)), items(WithTheCornerMoved(grid)));

@@ -1,4 +1,5 @@
 #include "Hud/GameInventoryHud.h"
+#include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
 #include "Core/Windows1252.h"
 #include "Kernel/WindowLayouts.h"
@@ -27,7 +28,6 @@
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
 #include "Ui/GameWindowDrawing.h"
-#include "Ui/HudPrimitives.h"
 #include "Kernel/IGuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Player/ItemSetOptionList.h"
@@ -481,31 +481,6 @@ std::vector<InventoryCount> CountsOfTheGrid(std::span<const Kernel::ItemState> c
     return counts;
 }
 
-// 0x5e3760 with 1: the numbers of an 8-wide grid whose top left cell is at (left, top), in the order of `counts`, in
-// (1, 0.9, 0.7): 7 × 8 at +14 for a bundle, 9 × 10 at +13 for a potion.
-void DrawTheGridNumbersOf(std::span<const InventoryCount> counts, float left, float top, Render::SpriteBatch& sprites)
-{
-    for (const InventoryCount& count : counts)
-    {
-        const float rowTop = F32(static_cast<double>(static_cast<float>(count.row * 20)) + static_cast<double>(top));
-        const float columnLeft =
-            F32(static_cast<double>(static_cast<float>(count.column * 20)) + static_cast<double>(left));
-        sprites.SetColor(NumberColor);
-        if (count.bundle)
-            Ui::DrawNumber(sprites, F32(static_cast<double>(columnLeft) + 14.0), rowTop, count.value, 7.0f, 8.0f);
-        else
-            Ui::DrawNumber(sprites, F32(static_cast<double>(columnLeft) + 13.0), rowTop, count.value, 9.0f, 10.0f);
-    }
-}
-
-// The other grids' numbers, drawn from (x, y) in the counts' order, in (1, 0.9, 0.7).
-void DrawTheGridCounts(Render::SpriteBatch& sprites, float x, float y, std::span<const Kernel::ItemState> cells,
-                       std::size_t columns, std::size_t rows)
-{
-    const std::vector<InventoryCount> counts = CountsOfTheGrid(cells, columns, rows);
-    DrawTheGridNumbersOf(counts, x, y, sprites);
-}
-
 // The shop's and the warehouse's items, from the NPC window's corner.
 Core::Expected<void, std::string> DrawTheNpcWindowModels(Ui::GameHudContext& context, const Kernel::LayoutBox& box)
 {
@@ -657,58 +632,80 @@ void ShowTheInventoryNumbers(Ui::GameHudContext& context, const InventoryPorts* 
         ports->show(InventoryLayer::Numbers, view);
 }
 
-void DrawTheNumbersAt(Ui::GameHudContext& context, const GridAt& at, std::span<const Kernel::ItemState> cells,
-                      std::size_t columns, std::size_t rows)
+// 0x5e3760 with 1: the numbers of an 8-wide grid whose top left cell is at `at`, in the order of CountsOfTheGrid: at
+// +14 for a bundle and at +13 for a potion. The corners and the places are whole units.
+void AddTheGridNumbers(GridNumbersView& view, const GridAt& at, std::span<const Kernel::ItemState> cells,
+                       std::size_t columns, std::size_t rows)
 {
-    DrawTheGridCounts(context.sprites, at.left, at.top, cells, columns, rows);
+    for (const InventoryCount& count : CountsOfTheGrid(cells, columns, rows))
+    {
+        view.numbers.push_back(
+            GridNumber{.left = static_cast<std::int32_t>(at.left) + count.column * 20 + (count.bundle ? 14 : 13),
+                       .top = static_cast<std::int32_t>(at.top) + count.row * 20,
+                       .value = count.value,
+                       .bundle = count.bundle});
+    }
 }
 
 // 0x5f7840's grids but the inventory's, in its order.
-void DrawTheOtherGridNumbers(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
+GridNumbersView TheOtherGridNumbers(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
 {
+    GridNumbersView view;
     Kernel::WorldState& world = context.world;
     const Ui::DelegatedPanels& delegated = world.Panels().delegated;
     const Kernel::NpcWindowLayouts& layouts = world.GameUi().npcLayouts;
     // 0x5f7973 and 0x5f7a2e: the shop and the warehouse, 0x5e3760(x + 15, y + 50, 0x78a7070, 8, 15, 1).
     if (panels.IsOpen(Ui::NpcShopPanel))
-        DrawTheNumbersAt(context, AtTheNpcCorner(context, layouts.shop.grid), world.NpcGrids().grid,
-                         NpcWindowGridColumns, NpcWindowGridRows);
+        AddTheGridNumbers(view, AtTheNpcCorner(context, layouts.shop.grid), world.NpcGrids().grid, NpcWindowGridColumns,
+                          NpcWindowGridRows);
     if (panels.IsOpen(Ui::TradePanel))
     {
         // 0x5f798c..0x5f79f0: the trade's two grids, like their items.
         const Kernel::TradeState& trade = world.Trade();
         const Kernel::TradeLayout& boxes = context.hud.tradeLayout;
-        DrawTheNumbersAt(context, AtTheCorner(context.hud.tradeX, context.hud.tradeY, boxes.otherGrid), trade.otherGrid,
-                         TradeColumns, TradeRows);
-        DrawTheNumbersAt(context, AtTheCorner(context.hud.tradeX, context.hud.tradeY, boxes.ownGrid), trade.ownGrid,
-                         TradeColumns, TradeRows);
+        AddTheGridNumbers(view, AtTheCorner(context.hud.tradeX, context.hud.tradeY, boxes.otherGrid), trade.otherGrid,
+                          TradeColumns, TradeRows);
+        AddTheGridNumbers(view, AtTheCorner(context.hud.tradeX, context.hud.tradeY, boxes.ownGrid), trade.ownGrid,
+                          TradeColumns, TradeRows);
     }
     if (panels.IsOpen(Ui::WarehousePanel))
-        DrawTheNumbersAt(context, AtTheNpcCorner(context, layouts.vault.grid), world.NpcGrids().grid,
-                         NpcWindowGridColumns, NpcWindowGridRows);
+        AddTheGridNumbers(view, AtTheNpcCorner(context, layouts.vault.grid), world.NpcGrids().grid,
+                          NpcWindowGridColumns, NpcWindowGridRows);
     // 0x5f7a9e: the chaos box, 0x5e3760(x + 15, y + 110, 0x7d2d380, 8, 4, 1).
     const bool chaosBoxOpen = panels.IsOpen(Ui::ChaosBoxPanel);
     if (chaosBoxOpen ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && delegated.castleSiegeListMode == SiegeListWithInventory &&
          Ui::HeroCanCraftAtTheCastle(context.world)))
-        DrawTheNumbersAt(context, AtTheNpcCorner(context, Kernel::ChaosGridOf(layouts, chaosBoxOpen)),
-                         world.NpcGrids().chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
+        AddTheGridNumbers(view, AtTheNpcCorner(context, Kernel::ChaosGridOf(layouts, chaosBoxOpen)),
+                          world.NpcGrids().chaosBox, ChaosBoxGridColumns, ChaosBoxGridRows);
     if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
     {
         // 0x5f7ace..0x5f7af9: the personal shops' grid, like its items.
         const Kernel::PersonalShopState& shops = world.PersonalShop();
-        DrawTheNumbersAt(context, AtTheCorner(shops.windowX, shops.windowY, shops.layout.grid),
-                         world.Inventory().secondCells, ShopColumns, ShopRows);
+        AddTheGridNumbers(view, AtTheCorner(shops.windowX, shops.windowY, shops.layout.grid),
+                          world.Inventory().secondCells, ShopColumns, ShopRows);
     }
     // 0x5f7b03: 0x44ad40(1).
     if (delegated.trainer == TrainerWithBox)
-        DrawTheNumbersAt(context, AtTheCorner(0, 0, layouts.trainer.grid), world.NpcGrids().trainerBox,
-                         ChaosBoxGridColumns, ChaosBoxGridRows);
+        AddTheGridNumbers(view, AtTheCorner(0, 0, layouts.trainer.grid), world.NpcGrids().trainerBox,
+                          ChaosBoxGridColumns, ChaosBoxGridRows);
+    return view;
+}
+
+// The ported digits left their color in the batch, which the next ported piece may take: the batch is left so before
+// the document is shown.
+void ShowTheOtherGridNumbers(Ui::GameHudContext& context, Ui::PanelRegistry& panels, const GridNumbersPorts* ports)
+{
+    const GridNumbersView view = TheOtherGridNumbers(context, panels);
+    if (!view.numbers.empty())
+        context.sprites.SetColor(NumberColor);
+    if (ports != nullptr && ports->show)
+        ports->show(view);
 }
 } // namespace
 
 Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
-                                                     const InventoryPorts* ports)
+                                                     const InventoryPorts* inventory, const GridNumbersPorts* others)
 {
     Kernel::WorldState& world = context.world;
     const Ui::DelegatedPanels& delegated = world.Panels().delegated;
@@ -723,8 +720,8 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
         return {};
     context.sprites.SetBlend(BlendMode::Alpha);
     if (panels.IsOpen(Ui::InventoryPanel))
-        ShowTheInventoryNumbers(context, ports);
-    DrawTheOtherGridNumbers(context, panels);
+        ShowTheInventoryNumbers(context, inventory);
+    ShowTheOtherGridNumbers(context, panels, others);
     return {};
 }
 
