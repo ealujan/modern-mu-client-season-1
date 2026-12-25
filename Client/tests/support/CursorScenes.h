@@ -14,7 +14,8 @@
 // What the cursor (in the game, the login and the selection) and the map's banner draw and leave (over the world Task
 // 5), recorded before they move to documents: data/cursor/ and data/map-banner/. Each state is reached as the game
 // reaches it (the server's packets, the mouse, the buttons and keys) on the real scenes, and read from the frame's
-// events, so the check outlives the ported drawing.
+// events. Those are the batch's quads: once the pieces are documents, the cursors of a press line must be read from
+// the GUI's flushes, against the same recording.
 namespace Client::Tests
 {
 // A recorded state: `twin` names a state that must draw something else, `sameAs` one that must draw the same quads.
@@ -47,13 +48,15 @@ struct DrawnFrame
 {
     std::vector<DrawnPiece> pieces;
     std::string after;
+    // Whether the 3D was drawn between the two cursors (the dialog's item).
+    bool modelsBetween = false;
 };
 
 [[nodiscard]] DrawnFrame DrawnCursorState(const CursorState& state, Core::PixelSize screen);
 [[nodiscard]] DrawnFrame DrawnBannerState(const CursorState& state, Core::PixelSize screen);
 
-// The five targets, 0x78abb08's repair mode, the push cursor's flag, the mouse on the UI, the dialog, the key pad and
-// the open panels. The rand() is the frame line's.
+// The five targets, 0x78abb08's repair mode, the push cursor's flag, the mouse on the UI, the dialog, the key pad, the
+// open panels and the safe zone. The rand() is the frame line's.
 [[nodiscard]] std::string CursorProbe(const GuiScene& scene);
 
 // A press script played with each frame's line followed by the probe and the cursors it drew.
