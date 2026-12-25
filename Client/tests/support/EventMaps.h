@@ -17,11 +17,56 @@ struct EntryMap
     std::uint8_t map = 0;
     std::uint8_t x = 125;
     std::uint8_t y = 135;
+    // Not 0: a 1C with gate 0 moves the hero without changing the map.
     std::uint8_t gate = 1;
 };
 
 namespace Packets
 {
+// A record of B3; the three bytes the client keeps without reading stay at 0.
+struct NpcRecordFields
+{
+    std::uint32_t type = 0;
+    std::uint32_t index = 0;
+    std::uint32_t defense = 0;
+    std::uint32_t recovery = 0;
+    std::uint32_t maxLife = 0;
+    std::uint32_t life = 0;
+    std::uint8_t alive = 0;
+};
+
+// A guild of B4, with a name of up to 8 bytes.
+struct SiegeGuildFields
+{
+    std::string_view name;
+    std::uint32_t marks = 0;
+    std::uint8_t first = 0;
+    std::uint8_t second = 0;
+};
+
+// A guild of B5, with a name of up to 8 bytes.
+struct RegisteredGuildFields
+{
+    std::uint8_t first = 0;
+    std::uint8_t second = 0;
+    std::string_view name;
+};
+
+// A point of B6.
+struct MinimapPointFields
+{
+    std::uint8_t x = 0;
+    std::uint8_t y = 0;
+};
+
+// A member of BB.
+struct MinimapMemberFields
+{
+    std::uint8_t index = 0;
+    std::uint8_t x = 0;
+    std::uint8_t y = 0;
+};
+
 // 30: the NPC's reply; `rates` follow the kind (the chaos box's, or the Senior's byte).
 [[nodiscard]] std::vector<std::byte> NpcTalk(std::uint8_t kind, std::span<const std::uint8_t> rates = {});
 // 92.
@@ -53,5 +98,15 @@ namespace Packets
                                               std::uint32_t step);
 // BD: `body` is what follows the subcode.
 [[nodiscard]] std::vector<std::byte> Crywolf(std::uint8_t subcode, std::span<const std::uint8_t> body);
+// B3, B4, B5 and B6 are lists behind a C2 header, with their count in a little-endian dword.
+[[nodiscard]] std::vector<std::byte> NpcList(std::uint8_t result, std::span<const NpcRecordFields> records);
+[[nodiscard]] std::vector<std::byte> SiegeGuildList(std::uint8_t result, std::span<const SiegeGuildFields> guilds);
+[[nodiscard]] std::vector<std::byte> RegisteredGuildList(std::uint8_t result,
+                                                         std::span<const RegisteredGuildFields> guilds);
+[[nodiscard]] std::vector<std::byte> MinimapPoints(std::span<const MinimapPointFields> points);
+// BB: up to 255 members.
+[[nodiscard]] std::vector<std::byte> MinimapMembers(std::span<const MinimapMemberFields> members);
+// B8 01.
+[[nodiscard]] std::vector<std::byte> KillCount(std::uint8_t value);
 } // namespace Packets
 } // namespace Client::Tests
