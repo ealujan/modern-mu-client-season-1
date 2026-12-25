@@ -8,7 +8,6 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/PackedColor.h"
 #include "Ui/DialogView.h"
@@ -28,7 +27,6 @@
 #include "support/SceneDataFiles.h"
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>

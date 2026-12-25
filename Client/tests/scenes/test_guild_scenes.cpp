@@ -8,6 +8,7 @@
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
+#include "Ui/DialogView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameUiState.h"

@@ -1,4 +1,3 @@
-#include "Render/TextureSlot.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Ui/GameDialogs.h"
@@ -63,7 +62,6 @@
 #include "support/RecordingTextDrawer.h"
 #include "Kernel/PersonalShopState.h"
 #include <initializer_list>
-#include <iterator>
 #include <memory>
 #include <tuple>
 #include <gtest/gtest.h>
@@ -96,7 +94,6 @@ namespace Dialogs = Client::Hud::Dialogs;
 constexpr std::size_t MixPlays = 74;
 // The panels' dialog's and /move's.
 constexpr std::size_t PanelPlays = 42;
-constexpr std::size_t MovePlays = 20;
 // The recorded plays of the menu's and the notices' states: each one on each of its screens.
 constexpr std::size_t RecordedPlays = 134;
 // The same for the boxes' and the questions' states.

@@ -17,7 +17,6 @@
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
 #include "Core/Windows1252.h"
-#include "Core/Windows1252BestFit.h"
 #include "Ui/DialogRows.h"
 #include "Ui/DialogView.h"
 #include "Ui/EditView.h"
