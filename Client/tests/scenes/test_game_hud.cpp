@@ -1257,9 +1257,9 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
     }
 }
 
-// 18. and 30. (CL9 milestone 6, phase 3): the shop (0x5f4720) through its port and the warehouse (0x5f4e30) with its
-// buttons, both at (0x104, 0), and the password box (0x5e9b10) with the bar and the delete key, with the Text.bmd
-// texts. In Lorencia, Devias and Noria.
+// 18. and 30. (CL9 milestone 6, phase 3): the shop (0x5f4720) and the warehouse (0x5f4e30) through their ports, both
+// at (0x104, 0), and the password box (0x5e9b10) with the bar and the delete key, with the Text.bmd texts. In
+// Lorencia, Devias and Noria.
 TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
 {
     const auto has = [](const std::vector<DrawnQuad>& quads, std::uint16_t slot, float x) {
@@ -1289,18 +1289,23 @@ TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Panels().warehouse = 1;
         world.GameUi().field78abb20 = 1;
+        int vaults = 0;
+        world.States().npcWindows.ports.showVault = [&vaults](const Client::Npc::VaultView&)
+        {
+            ++vaults;
+            return std::optional<Client::Kernel::VaultLayout>{};
+        };
         sprites.Begin(Screen640);
         const auto warehouse = Hud();
         ASSERT_TRUE(warehouse.HasValue()) << warehouse.Error();
+        EXPECT_EQ(vaults, 1);
         const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        EXPECT_TRUE(has(quads, 0x126, 260.0f + 0x7e));
-        EXPECT_TRUE(has(quads, 0x127, 260.0f + 0x7e));
         EXPECT_TRUE(has(quads, 0xfd, 294.0f));
         EXPECT_TRUE(has(quads, 0xfe, 223.0f));
     }
 }
 
-// 0x5f75ef→0x5f7180: the HUD writes the corner 450 and draws the acceptance of panel 2000.
+// 0x5f75ef→0x5f7180: the HUD writes the corner 450 and shows the acceptance of panel 2000 through its port.
 TEST_F(GameHudTest, TheHudDrawsThePanel2000ThroughItsWindowPass)
 {
     for (const std::int32_t map : {0, 2, 3})
@@ -1309,13 +1314,17 @@ TEST_F(GameHudTest, TheHudDrawsThePanel2000ThroughItsWindowPass)
         Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Panels().panel2000 = 1;
+        int agreements = 0;
+        world.States().npcWindows.ports.showAgreement = [&agreements](const Client::Npc::AgreementView&)
+        {
+            ++agreements;
+            return std::optional<Client::Kernel::AgreementLayout>{};
+        };
         sprites.Begin(Screen640);
         const auto drawn = Hud();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(world.Hud().inventoryX, 450);
-        const auto quads = QuadsOf(sprites);
-        EXPECT_TRUE(std::ranges::any_of(quads, [](const DrawnQuad& quad)
-                                        { return quad.slot == 0x122 && quad.first.x == 475.0f; }));
+        EXPECT_EQ(agreements, 1);
     }
 }
 
@@ -2353,11 +2362,26 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
         ++shops;
         return std::optional<Client::Kernel::ShopLayout>{};
     };
+    // So do the warehouse and window 0x2000.
+    int vaults = 0;
+    int agreements = 0;
+    world.States().npcWindows.ports.showVault = [&vaults](const Client::Npc::VaultView&)
+    {
+        ++vaults;
+        return std::optional<Client::Kernel::VaultLayout>{};
+    };
+    world.States().npcWindows.ports.showAgreement = [&agreements](const Client::Npc::AgreementView&)
+    {
+        ++agreements;
+        return std::optional<Client::Kernel::AgreementLayout>{};
+    };
     GameHudContext context = Context();
     context.chosenServer = std::uint16_t{1};
     const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(shops, 1);
+    EXPECT_EQ(vaults, 1);
+    EXPECT_EQ(agreements, 1);
     // Without the inventory window's 80 quads and 5 texts (632 and 152 before): its documents draw them (inventory Task
     // 4); and without the party window's and the commands' 61 quads (3 and 58, the texts' markers apart) and 20 texts
     // (552 and 147 before): their documents draw them (social Task 3); and without the guild's windows' 13 quads and 9
@@ -2366,12 +2390,13 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // 7). The rand() of its checks is the same. Without the pet window's 12 quads and 5 texts (470 and 101 before):
     // its documents draw them (character Task 8). Without the quest window's 5 quads and 2 texts (458 and 96 before):
     // its document draws it (character Task 9). Without the NPC shop's 124 quads and 2 texts (453 and 94 before): its
-    // document draws it (shop Task 6); the quads and texts left are the same.
-    EXPECT_EQ(QuadsOf(sprites).size(), 329u);
-    EXPECT_EQ(text.texts.size(), 92u);
+    // document draws it (shop Task 6). Without the warehouse's and window 0x2000's 132 quads and 16 texts (329 and 92
+    // before): their documents draw them (shop Task 7); the quads and texts left are the same.
+    EXPECT_EQ(QuadsOf(sprites).size(), 197u);
+    EXPECT_EQ(text.texts.size(), 76u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
     EXPECT_EQ(random.State(), 0xaa1ad89cu);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0x5eb8bffeec95511full);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0x596c693b62cfaddfull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.
