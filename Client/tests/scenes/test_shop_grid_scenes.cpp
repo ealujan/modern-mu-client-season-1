@@ -243,7 +243,6 @@ protected:
     // inventory's numbers leave the color as it was.
     void TheSeamsOf(ShopGrid grid, std::string_view name, std::vector<RecordedCase>& seams)
     {
-        m_world->Panels() = Client::Ui::PanelState{};
         Client::Tests::EmptyTheShopGrids(*m_world);
         OpenTheGrid(grid);
         m_world->Dialogs().current = 0;
@@ -260,6 +259,9 @@ protected:
         seams.push_back({.name = std::format("out frame {}", name),
                          .screen = Screen(),
                          .handOff = Client::Tests::TheGridsNumbersLeave(*m_world, *m_data, Screen())});
+        // A chaos box or a trainer's box with items does not close.
+        Client::Tests::EmptyTheShopGrids(*m_world);
+        CloseTheGrid(grid);
     }
 
     // The frame's GUI point of the inventory's numbers: the first after its 3D items' pass.
@@ -810,9 +812,7 @@ protected:
             earlier = ShopGrid::Shop;
         OpenTheGrid(earlier);
         Run("earlier");
-        m_world->Panels() = Client::Ui::PanelState{};
-        m_world->Dialogs() = Client::Ui::DialogState{};
-        m_world->Trade() = Client::Kernel::TradeState{};
+        CloseTheGrid(earlier);
         Run("closed");
     }
 
@@ -891,9 +891,10 @@ TEST_P(ShopGridPressTest, ThePressesDoWhatTheyDid)
             for (std::string& line : PlayedStretch(place, stretch))
                 played.push_back(std::move(line));
         }
-        // Last: their walks move the hero.
-        AddTheFirstSteps(place, played);
     }
+    // Last: their walks move the hero.
+    for (const ShopGrid grid : GetParam().grids)
+        AddTheFirstSteps(Client::Tests::PlaceOfGrid(grid), played);
     const std::filesystem::path path = DataOf(std::format("presses-{}.txt", GetParam().file));
     for (const std::string& differ : Client::Tests::CompareOrRecord(path, played, PressesHeader))
         ADD_FAILURE() << differ;

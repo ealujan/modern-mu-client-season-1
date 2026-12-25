@@ -234,6 +234,31 @@ std::string GridsText(const Kernel::WorldState& world)
         joined += std::format(" {}={}", grid.name, ItemsText(grid.cells));
     return joined;
 }
+
+Ui::PanelId PanelOfGrid(ShopGrid grid)
+{
+    switch (grid)
+    {
+    case ShopGrid::Shop:
+        return Ui::NpcShopPanel;
+    case ShopGrid::Vault:
+        return Ui::WarehousePanel;
+    case ShopGrid::TradeOwn:
+    case ShopGrid::TradeOther:
+        return Ui::TradePanel;
+    case ShopGrid::ChaosBox:
+        return Ui::ChaosBoxPanel;
+    case ShopGrid::CastleCraft:
+        return Ui::CastleSiegeListPanel;
+    case ShopGrid::TrainerBox:
+        return Ui::TrainerPanel;
+    case ShopGrid::OwnShop:
+        return Ui::PersonalShopPanel;
+    case ShopGrid::OtherShop:
+        return Ui::OtherShopPanel;
+    }
+    return 0;
+}
 } // namespace
 
 const GridPlace& PlaceOfGrid(ShopGrid grid)
@@ -430,7 +455,7 @@ std::vector<PieceState> GridStates()
             std::format("{}-vacia", place.name), [grid](ShopScene& scene) { TheGridsWindow(scene, grid); },
             TwinOfTheEmptyGrid(grid)));
     }
-    // The numbers' first check asks for the inventory before any other window: with it closed, one rand() less.
+    // The numbers' first check asks for the inventory before any other window: with it closed, one rand() more.
     states.push_back(GridState("tienda-sin-inventario",
                                [](ShopScene& scene)
                                {
@@ -545,6 +570,18 @@ void ShopGuiScene::OpenTheGrid(ShopGrid grid)
         OpenByPacket(ShopPiece::PersonalShop);
         break;
     }
+}
+
+void ShopGuiScene::CloseTheGrid(ShopGrid grid)
+{
+    Ui::PanelRegistry panels(*m_world, m_cloth->random);
+    for (const Ui::PanelId id : {PanelOfGrid(grid), Ui::InventoryPanel})
+    {
+        const auto closed = panels.Close(id);
+        EXPECT_TRUE(closed.HasValue()) << (closed.HasValue() ? "" : closed.Error());
+    }
+    EXPECT_EQ(OpenPanels(), 0u);
+    static_cast<void>(Sent());
 }
 
 std::string ShopProbe(const GuiScene& scene)
