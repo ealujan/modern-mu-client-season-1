@@ -266,9 +266,8 @@ Core::Expected<Ui::TooltipView, std::string> FillTheTooltip(Ui::GameHudContext& 
 void ShowTheTooltip(Ui::GameHudContext& context, const Ui::TooltipView& view)
 {
     const Ui::TooltipPorts* ports = context.tooltips;
-    // The port's answer is for its own tests: there is no other drawing to fall back to.
     if (ports != nullptr && ports->show)
-        static_cast<void>(ports->show(view, context.sprites.ActiveCanvas()));
+        ports->show(view, context.sprites.ActiveCanvas());
     LeaveTheBatch(context.sprites);
 }
 

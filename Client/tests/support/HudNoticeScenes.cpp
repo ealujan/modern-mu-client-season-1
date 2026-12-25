@@ -240,10 +240,7 @@ HudScene::HudScene(const Tables::GameData& tables, Core::PixelSize size) : scree
     world.States().chat.bubblePorts.show = [this](const Chat::BubblesView& view) { NoteTheBubbleTexts(tap, view); };
     shopSigns.show = [this](const PersonalShop::ShopSignsView& view) { NoteTheSignTexts(tap, view); };
     tooltips.show = [this](const Ui::TooltipView& view, const Render::CanvasTransform&)
-    {
-        NoteTheTooltipTexts(tap, view);
-        return true;
-    };
+    { NoteTheTooltipTexts(tap, view); };
 }
 
 Ui::GameHudContext HudScene::Context()

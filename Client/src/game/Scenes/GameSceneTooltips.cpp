@@ -21,13 +21,12 @@ Ui::TooltipPorts TooltipPortsOf(GameFrame& frame, GameGui::TooltipWindows& windo
     auto show = [&frame, &windows](const Ui::TooltipView& view, const Render::CanvasTransform& on)
     {
         if (frame.canvas == nullptr)
-            return false;
+            return;
         windows.Show(view, on);
         Render::Frame::SceneCanvas& canvas = *frame.canvas;
         canvas.flushSprites();
         windows.Draw(view.source, on, canvas.gui);
         canvas.flushGui();
-        return true;
     };
     return Ui::TooltipPorts{.show = std::move(show)};
 }

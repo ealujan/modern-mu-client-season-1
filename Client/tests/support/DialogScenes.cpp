@@ -382,7 +382,6 @@ DialogNextQuad DialogNextQuadOf(DialogScene& scene, const DialogState& state)
                                       scene.sprites.SetBlend(Render::BlendMode::Alpha);
                                       Render::DrawTooltipFrame(scene.sprites, view.left, view.top, view.width,
                                                                view.height);
-                                      return true;
                                   }};
     return FirstQuadOf(scene, [&] { return DrawTheNextPiece(scene, state, frames); });
 }

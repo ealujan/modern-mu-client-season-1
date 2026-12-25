@@ -177,10 +177,7 @@ std::vector<Ui::TooltipView> ViewsShown(const TooltipState& state, PixelSize scr
 {
     std::vector<Ui::TooltipView> shown;
     const Ui::TooltipPorts ports{.show = [&shown](const Ui::TooltipView& view, const Client::Render::CanvasTransform&)
-                                 {
-                                     shown.push_back(view);
-                                     return true;
-                                 }};
+                                 { shown.push_back(view); }};
     static_cast<void>(Client::Tests::DrawnTooltip(state, screen,
                                                   [&](Client::Tests::TooltipScene& scene)
                                                   {
@@ -363,13 +360,12 @@ DocumentDrawn DrawnByTheDocument(Client::Tests::TooltipHost& host, const HelpCas
                                  {
                                      takeTheSprites();
                                      host.drawn.clear();
-                                     const bool taken = host.ports.show(view, on);
+                                     host.ports.show(view, on);
                                      // Only what 0x5af090 leaves the batch with hands white on.
                                      Client::Tests::Tint(*under);
                                      result.vertices.insert(result.vertices.end(), host.drawn.begin(),
                                                             host.drawn.end());
                                      ++result.shows;
-                                     return taken;
                                  }};
     std::string table;
     result.drawn = Client::Tests::DrawnTooltip(one.state, one.screen,

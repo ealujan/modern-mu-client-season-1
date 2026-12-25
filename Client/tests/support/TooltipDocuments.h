@@ -104,7 +104,7 @@ struct TooltipHost
     Ui::TooltipPorts ports{.show = [this](const Ui::TooltipView& view, const Render::CanvasTransform& canvas)
                            {
                                if (windows == nullptr)
-                                   return false;
+                                   return;
                                windows->Show(view, canvas);
                                documents.list.ClearCommands();
                                windows->Draw(view.source, canvas, documents.list);
@@ -113,7 +113,6 @@ struct TooltipHost
                                pieces.insert(pieces.end(), shown.begin(), shown.end());
                                const std::vector<DrawnVertex> box = TooltipVertices(documents.list, documents.store);
                                drawn.insert(drawn.end(), box.begin(), box.end());
-                               return true;
                            }};
     SkinDocuments documents;
     std::unique_ptr<GameGui::TooltipWindows> windows;
