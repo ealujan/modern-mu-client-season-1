@@ -165,6 +165,8 @@ protected:
     // The grid's window open as the server opens it (the own shop has no packet; the castle list's mode and the
     // trainer's box are what a press writes).
     void OpenTheGrid(ShopGrid grid);
+    // The grid's window and then the inventory closed by the game's own closing; what that sends is dropped.
+    void CloseTheGrid(ShopGrid grid);
 };
 
 // The open panels, the corners, the mouse, the cursor, the windows' fields and the items of every grid.
