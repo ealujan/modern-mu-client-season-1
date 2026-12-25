@@ -101,7 +101,7 @@ protected:
         m_data = std::move(loaded).Value();
         m_art.emplace(m_dataRoot, DialogArtSlots);
         ASSERT_FALSE(HasFailure());
-        const std::filesystem::path quads = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "dialogs" / "quads.txt";
+        const std::filesystem::path quads = RecordedDataDir() / "dialogs" / "quads.txt";
         for (RecordedCase& recorded : ReadRecordedCases(quads))
         {
             std::string key = std::format("{}x{} {}", recorded.screen.width, recorded.screen.height, recorded.name);

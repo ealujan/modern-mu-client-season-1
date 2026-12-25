@@ -1,4 +1,7 @@
 #include "Core/PixelSize.h"
+#include "Gui/TooltipWindows.h"
+#include "Render/GuiDrawList.h"
+#include "Ui/TooltipView.h"
 #include "Gui/HeroNoticeWindows.h"
 #include "Hud/HeroNoticesView.h"
 #include "Render/CanvasTransform.h"
@@ -12,6 +15,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/HudNoticeDocuments.h"
+#include "support/TooltipDocuments.h"
 #include "support/HudNoticeScenes.h"
 #include "support/PortedSlides.h"
 #include "Ui/SlidesView.h"
@@ -35,7 +39,8 @@
 
 // season1's notice documents against the ported drawing (chat Task 9): each state of the status icons, the hero's
 // warnings, the macro time and the slide banner gives the quads, the hand-off and the writes that chat Task 2 recorded
-// before the drawing was deleted (data/hud-notices/). A status help's box is still the ported one, drawn in the batch.
+// before the drawing was deleted (data/hud-notices/). A status help's box is the tooltips' document, shown on the same
+// host: its quads are the recorded ones.
 namespace Client::GameGui
 {
 namespace
@@ -100,23 +105,47 @@ protected:
         return found != m_quads.end() ? found->second : None;
     }
 
-    void ExpectTheState(const HudState& state, Core::PixelSize screen, Tests::HudNoticeDocuments& notices)
+    // The status help's box as the tooltips' documents draw it, into `box`.
+    static void DrawTheBoxInto(Tests::HudScene& scene, Tests::HudNoticeDocuments& notices, TooltipWindows& tooltips,
+                               std::vector<DrawnVertex>& box)
+    {
+        scene.tooltips.show = [&](const Ui::TooltipView& view, const Render::CanvasTransform& on)
+        {
+            Tests::NoteTheTooltipTexts(scene.tap, view);
+            tooltips.Show(view, on);
+            // The host's list: a mesh is released into the list it was drawn with.
+            Render::GuiDrawList& list = notices.documents.list;
+            list.ClearCommands();
+            tooltips.Draw(view.source, on, list);
+            // The last frame's box, as the batch holds the last frame.
+            box = Tests::TooltipVertices(list, notices.documents.store);
+        };
+    }
+
+    void ExpectTheState(const HudState& state, Core::PixelSize screen, Tests::HudNoticeDocuments& notices,
+                        TooltipWindows& tooltips)
     {
         const std::string key = Key(screen, state.name);
         SCOPED_TRACE(key);
-        const DrawnHud one = Tests::DrawnHudState(state, screen, m_data, [this, &notices](Tests::HudScene& scene)
-                                                  { notices.Install(scene, *m_art); });
+        std::vector<DrawnVertex> box;
+        const DrawnHud one = Tests::DrawnHudState(state, screen, m_data,
+                                                  [&](Tests::HudScene& scene)
+                                                  {
+                                                      notices.Install(scene, *m_art);
+                                                      DrawTheBoxInto(scene, notices, tooltips, box);
+                                                  });
         const RecordedCase& recorded = Recorded(screen, state.name);
+        EXPECT_TRUE(one.drawn.vertices.empty());
         if (state.layer == HudLayer::StatusHelp)
         {
-            // The box in the batch, the icons in their document.
-            Tests::ExpectTheSameVertices(one.drawn.vertices, recorded.vertices);
+            // The box in the tooltips' document, the icons in theirs.
+            Tests::ExpectTheSameVertices(box, recorded.vertices);
             const std::string_view icons = state.percent == 100 ? "icons-all" : "icons-all-75";
             Tests::ExpectTheSameVerticesAsTheRecordedTexts(notices.drawn, Recorded(screen, icons).vertices);
         }
         else
         {
-            EXPECT_TRUE(one.drawn.vertices.empty());
+            EXPECT_TRUE(box.empty());
             Tests::ExpectTheSameVerticesAsTheRecordedTexts(notices.drawn, recorded.vertices);
         }
         EXPECT_EQ(one.drawn.handOff, recorded.handOff);
@@ -138,8 +167,10 @@ TEST_F(Season1HudNoticesTest, EachLayerDrawsAsThePortedNotices)
     {
         Tests::HudNoticeDocuments notices(screen);
         ASSERT_TRUE(notices.Opened());
+        const auto tooltips = notices.documents.OpenWindows<TooltipWindows>();
+        ASSERT_NE(tooltips, nullptr);
         for (const HudState& state : Tests::HudNoticeStates())
-            ExpectTheState(state, screen, notices);
+            ExpectTheState(state, screen, notices, *tooltips);
         Tests::ExpectNoWarning(notices.documents.sink);
     }
 }

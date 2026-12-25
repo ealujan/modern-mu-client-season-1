@@ -4,6 +4,7 @@
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "support/BarArt.h"
+#include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/NpcWindowDocuments.h"
 #include "support/ParityPictures.h"
@@ -49,7 +50,7 @@ class NpcWindowPixelsTest : public PortedPixelsTest
 protected:
     template <typename Document> void ExpectTheSamePixelsOn(Core::PixelSize screen)
     {
-        const std::filesystem::path folder = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "shop" / Document::Folder;
+        const std::filesystem::path folder = RecordedDataDir() / "shop" / Document::Folder;
         Load(folder, ShopArtSlots);
         ASSERT_FALSE(HasFailure());
         // The recording keeps each grid once: every case whole.

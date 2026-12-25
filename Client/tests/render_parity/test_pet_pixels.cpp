@@ -5,6 +5,7 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/PortedPixels.h"
 #include "support/CharacterScenes.h"
+#include "support/GoldenDir.h"
 
 #include <gtest/gtest.h>
 
@@ -28,7 +29,7 @@ protected:
     {
         PortedPixelsTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
-        Load(MU_CLIENT_TEST_DATA_DIR "/pet", PetArtSlots);
+        Load(RecordedDataDir() / "pet", PetArtSlots);
     }
 
     void ExpectTheSamePixelsOn(Core::PixelSize screen)

@@ -18,7 +18,7 @@ namespace Client::Tooltips
 // 0x5b0559..0x5b07ef: 0x620980 and the tooltip lines (HudState::tooltip) from 0, with 0x78abb30 as the count: "\n",
 // the title (text 120 or 140, with color 1 and bold), "\n", texts 121 to 139 or 141 to 156 (color 0, no bold) and
 // "\n"; the '\n' do not touch their color or their bold. 0x77f3b66 at 1 and 0x5af090(1, 1, count, 0, 2, 1)
-// (DrawTheTooltipBox): top left, framed. `mode` is 1 or 2. Without Text.bmd, or with a text of 100 bytes or more
+// (PutTheTooltip): top left, framed. `mode` is 1 or 2. Without Text.bmd, or with a text of 100 bytes or more
 // (Q-C613), it cuts.
 [[nodiscard]] Core::Expected<void, std::string> DrawTheFunctionHelp(Ui::GameHudContext& context, std::int32_t mode);
 

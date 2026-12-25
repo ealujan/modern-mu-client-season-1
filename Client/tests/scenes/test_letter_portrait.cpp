@@ -1,6 +1,8 @@
 #include "Models/IModelLibrary.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Messenger/LetterPortrait.h"
+#include "Ui/TooltipView.h"
+#include "support/KeptViews.h"
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -688,6 +690,7 @@ public:
                                                  .sprites = sprites,
                                                  .text = text,
                                                  .texts = &texts});
+        m_hud->tooltips = &kept.ports;
         Client::Messenger::LetterPortraitDraw draw{.hud = *m_hud, .batch = models};
         draw.flushSprites = [this]() { flushes.emplace_back("2d", models.Vertices().size()); };
         draw.flushModels = [this]() { flushes.emplace_back("3d", models.Vertices().size()); };
@@ -703,6 +706,7 @@ public:
 
     Client::Render::SpriteBatch sprites;
     Client::Tests::RecordingTextDrawer text{sprites};
+    Client::Tests::KeptViews kept;
     Client::Tables::TextTable texts =
         Client::Tests::MakeTextTable({{997, "Arrastrar gira"}, {998, "Rueda acerca"}, {999, "Clic vuelve"}});
     std::optional<Client::Audio::SoundId> sound;
@@ -914,7 +918,7 @@ TEST_F(LetterPortraitTest, TheWholePortraitDrawsTheModelAndThenItsHelp)
                 EXPECT_FLOAT_EQ(icon[0].top, 50.0f + 0x8d - 0x11);
                 EXPECT_FLOAT_EQ(icon[0].right, 117.0f);
                 EXPECT_FLOAT_EQ(icon[0].u, 1.0f);
-                EXPECT_TRUE(drawing.text.texts.empty());
+                EXPECT_TRUE(drawing.kept.views.empty());
                 continue;
             }
             EXPECT_FLOAT_EQ(icon[0].color.red, 0.6f);
@@ -923,7 +927,9 @@ TEST_F(LetterPortraitTest, TheWholePortraitDrawsTheModelAndThenItsHelp)
             EXPECT_FLOAT_EQ(icon[0].right, 117.0f);
             EXPECT_FLOAT_EQ(icon[0].u, 0.9375f);
             EXPECT_FLOAT_EQ(icon[0].v, 0.9375f);
-            const auto& texts = drawing.text.texts;
+            ASSERT_EQ(drawing.kept.views.size(), 1u);
+            EXPECT_EQ(drawing.kept.views[0].source, Client::Ui::TooltipSource::Portrait);
+            const std::vector<Client::Tests::ViewText> texts = Client::Tests::TextsOf(drawing.kept);
             ASSERT_EQ(texts.size(), 3u);
             EXPECT_EQ(texts[0].text, "Arrastrar gira");
             EXPECT_EQ(texts[1].text, "Rueda acerca");

@@ -35,6 +35,7 @@
 #include "Social/SocialState.h"
 #include "Tables/GameData.h"
 #include "Tooltips/TooltipLines.h"
+#include "Ui/TooltipView.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/SlideBanner.h"
 #include "Ui/SlidesView.h"
@@ -221,6 +222,15 @@ void NoteTheSignTexts(TextTap& tap, const PersonalShop::ShopSignsView& view)
     }
 }
 
+void NoteTheTooltipTexts(TextTap& tap, const Ui::TooltipView& view)
+{
+    for (const Ui::TooltipLineView& line : view.lines)
+    {
+        tap.Note('K', line.bold ? Render::Text::FontKind::Bold : Render::Text::FontKind::Normal,
+                 Core::EncodeWindows1252Xp(line.text).value_or(std::string()));
+    }
+}
+
 HudScene::HudScene(const Tables::GameData& tables, Core::PixelSize size) : screen(size), data(tables)
 {
     sprites.Begin(size);
@@ -229,6 +239,8 @@ HudScene::HudScene(const Tables::GameData& tables, Core::PixelSize size) : scree
     slides.show = [this](const Ui::SlidesView& view) { NoteTheSlideTexts(tap, view); };
     world.States().chat.bubblePorts.show = [this](const Chat::BubblesView& view) { NoteTheBubbleTexts(tap, view); };
     shopSigns.show = [this](const PersonalShop::ShopSignsView& view) { NoteTheSignTexts(tap, view); };
+    tooltips.show = [this](const Ui::TooltipView& view, const Render::CanvasTransform&)
+    { NoteTheTooltipTexts(tap, view); };
 }
 
 Ui::GameHudContext HudScene::Context()
@@ -240,6 +252,7 @@ Ui::GameHudContext HudScene::Context()
     context.mouse = mouse;
     context.projection = &projection;
     context.chosenServer = std::uint16_t{0};
+    context.tooltips = &tooltips;
     return context;
 }
 

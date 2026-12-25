@@ -52,6 +52,8 @@ target_compile_definitions(test_season1_messages PRIVATE MU_CLIENT_TEST_DATA_DIR
 target_compile_definitions(test_season1_heads PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_hud_notices reads the notices' recorded quads, hand-offs and afters (data/hud-notices).
 target_compile_definitions(test_season1_hud_notices PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# support/TooltipDocuments.h also holds the pixel fixture of render_parity, whose header names GL 1.x functions.
+target_compile_definitions(test_season1_hud_notices PRIVATE SDL_OPENGL_1_FUNCTION_TYPEDEFS)
 # test_season1_dialogs: the dialogs' ported quads (data/dialogs/quads.txt), which it reads (dialogs Task 4).
 target_compile_definitions(test_season1_dialogs PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_grid_numbers: the ported numbers of the shop family's grids (data/shop/grids/quads.txt, shop Task 1).
