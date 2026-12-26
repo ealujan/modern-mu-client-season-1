@@ -7,6 +7,7 @@
 #include "FrontEnd/LoadingViews.h"
 #include "FrontEnd/LoginViews.h"
 #include "FrontEnd/SelectionViews.h"
+#include "Gui/CastleDocuments.h"
 #include "Gui/BarWindows.h"
 #include "Gui/BubbleWindows.h"
 #include "Gui/CharacterWindows.h"
@@ -36,6 +37,7 @@
 #include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
 #include "Gui/TooltipWindows.h"
 #include "Gui/ViewFields.h"
+#include "Gui/CastleModel.h"
 #include "Platform/Resolution.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ScreenLayout.h"
@@ -338,6 +340,7 @@ struct WindowModel
     std::optional<DuelModel> duel;
     std::optional<GuildModel> guild;
     std::optional<EventModel> events;
+    std::optional<CastleModel> castle;
     std::optional<OldWindowsModel> oldWindows;
     std::optional<ChatLogModel> chatLog;
     std::optional<ChatInputModel> chatInput;
@@ -517,6 +520,12 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->events.emplace();
         return opened;
     }
+    if (std::ranges::find(CastleDocumentNames, window) != CastleDocumentNames.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(CastleModelName));
+        opened->castle.emplace();
+        return opened;
+    }
     if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
     {
         auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
@@ -577,6 +586,7 @@ inline std::vector<WindowSet> WindowSets()
     family(DuelDocuments);
     family(GuildDocuments);
     family(EventDocuments);
+    family(CastleDocumentNames);
     family(OldWindowDocumentNames);
     family(ChatLogDocuments);
     family(ChatInputDocuments);

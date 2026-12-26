@@ -11,7 +11,5 @@ struct GameHudContext;
 // from their views, at the point of the frame where their fills ran. It writes nothing of the game's but the 2D.
 namespace Client::CastleSiege
 {
-void DrawTheRegistration(Ui::GameHudContext& context, const CastleRegistrationView& view);
 void DrawTheSenior(Ui::GameHudContext& context, const CastleSeniorView& view);
-void DrawTheHunt(Ui::GameHudContext& context, const CastleHuntView& view);
 } // namespace Client::CastleSiege

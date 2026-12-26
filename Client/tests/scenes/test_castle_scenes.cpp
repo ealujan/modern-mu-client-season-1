@@ -209,6 +209,18 @@ TEST_F(CastleRecordingTest, TheRecordedCastleWindowsAreTodays)
         for (const Client::Core::PixelSize screen : Screens)
             ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
     }
+    // The registration's and the hunting ground's quads are their documents' (test_season1_castle): here they draw
+    // none, and only Senior's are compared.
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
+    ASSERT_EQ(recording.quads.size(), recorded.size());
+    for (std::size_t at = 0; at < recorded.size(); ++at)
+    {
+        RecordedCase& played = recording.quads[at];
+        if (played.name.find("senior") != std::string::npos)
+            continue;
+        EXPECT_TRUE(played.vertices.empty()) << played.name;
+        played.vertices = recorded[at].vertices;
+    }
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("quads.txt"), recording.quads, QuadsHeader))
         ADD_FAILURE() << differ;
     for (const std::string& differ :
@@ -223,6 +235,8 @@ TEST_F(CastleRecordingTest, EveryStateDiffersFromItsTwin)
 {
     std::map<std::string, std::string> looks;
     std::map<std::string, std::string> sameAs;
+    // What the two windows with a document look like is their recorded quads.
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
     for (const CastleState& state : Client::Tests::CastleStates())
     {
         std::string look;
@@ -230,7 +244,13 @@ TEST_F(CastleRecordingTest, EveryStateDiffersFromItsTwin)
         {
             state.open(*this);
             const CastleDrawn drawn = DrawThePiece(screen);
-            for (const DrawnVertex& vertex : drawn.vertices)
+            std::vector<DrawnVertex> vertices = drawn.vertices;
+            for (const RecordedCase& one : recorded)
+            {
+                if (state.name.find("senior") == std::string::npos && one.name == state.name && one.screen == screen)
+                    vertices = one.vertices;
+            }
+            for (const DrawnVertex& vertex : vertices)
                 look += std::format("{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{}{}", vertex.bits[0],
                                     vertex.bits[1], vertex.bits[2], vertex.bits[3], vertex.color[0], vertex.color[1],
                                     vertex.color[2], vertex.color[3], vertex.texture, static_cast<int>(vertex.blend));

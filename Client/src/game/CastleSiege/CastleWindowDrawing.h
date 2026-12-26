@@ -2,6 +2,7 @@
 
 #include "Ui/HelpView.h"
 #include "Ui/BoxedText.h"
+#include "Ui/Widget.h"
 #include "Core/Expected.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindowView.h"
@@ -23,6 +24,12 @@ namespace Client::CastleSiege::CastleDraw
 // The fills: what the draw reads and writes of the game, in its order and with its rand(), into the view; they draw
 // nothing. A failed fill keeps the writes made before it.
 
+// Where the layer's document, laid out with the view's page, puts the zone; `original` without one.
+[[nodiscard]] Ui::Rect Placed(const CastlePorts* ports, CastleLayer layer, const CastleViews& views,
+                              std::string_view zone, int index, Ui::Rect original);
+// Placed for a button: the game clicks it where the document puts it.
+void PlaceTheButton(const CastlePorts* ports, CastleLayer layer, const CastleViews& views, Ui::OldButton& button,
+                    CastleButtonId id, Ui::Point& at);
 // Center without the drawing: the columns the text goes out in, by the same measure.
 [[nodiscard]] Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view bytes, std::int32_t width = 190);
 // A boxed text of the page at (450, top), its kind by the font the DC holds.
@@ -47,13 +54,17 @@ template <typename... Args>
                                                            CastleButtonView& view);
 [[nodiscard]] Core::Expected<void, std::string> FillBack(Ui::GameHudContext& context, std::uint32_t title,
                                                          Ui::BoxedText& view);
-[[nodiscard]] Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, std::int32_t x,
+// The close button's help where the mouse is over the square.
+[[nodiscard]] Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, Ui::Rect button,
                                                           Ui::HelpView& help);
 // 0x64d860, 0x64a060 and 0x6694c0.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-FillTheRegistration(Ui::GameHudContext& context, SiegeRegistrationWindow& window, CastleRegistrationView& view);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheRegistration(Ui::GameHudContext& context,
+                                                                             SiegeRegistrationWindow& window,
+                                                                             CastleRegistrationView& view,
+                                                                             const CastlePorts* ports = nullptr);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheHunt(Ui::GameHudContext& context,
-                                                                     HuntZoneWindow& window, CastleHuntView& view);
+                                                                     HuntZoneWindow& window, CastleHuntView& view,
+                                                                     const CastlePorts* ports = nullptr);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheSenior(Ui::GameHudContext& context,
                                                                        CastleSeniorWindow& window, CastleData& data,
                                                                        std::int32_t tab, CastleSeniorView& view);

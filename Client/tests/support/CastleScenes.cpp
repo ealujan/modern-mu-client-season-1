@@ -1,3 +1,5 @@
+#include "Core/Windows1252BestFit.h"
+#include "CastleSiege/CastleWindowView.h"
 #include "support/CastleScenes.h"
 
 #include "Render/Text/IGlyphRasterizer.h"
@@ -240,6 +242,99 @@ private:
     Render::Frame::ITextDrawer& m_inner;
 };
 
+// The texts a window's document shows, as the drawing that is gone put them out, in its order: after.txt holds their
+// bytes, and the close help's measure.
+class TextsKept
+{
+public:
+    TextsKept(std::vector<std::string>& drawn, std::vector<std::string>& measured)
+        : m_drawn(drawn), m_measured(measured)
+    {
+    }
+
+    void Of(const CastleSiege::CastleRegistrationView& view)
+    {
+        Boxed(view.title);
+        Boxed(view.master);
+        Boxed(view.guild);
+        for (const CastleSiege::CastleTabView& tab : view.tabs)
+            Boxed(tab.label);
+        for (const CastleSiege::CastleTextView& line : view.lines)
+            Boxed(line.text);
+        if (view.list)
+        {
+            for (const CastleSiege::CastleGuildRowView& row : view.rows)
+            {
+                Text(row.name);
+                for (const CastleSiege::CastleColumnView& column : row.columns)
+                    Text(column.text);
+            }
+        }
+        Button(view.button);
+        Help(view.closeHelp);
+    }
+
+    void Of(const CastleSiege::CastleHuntView& view)
+    {
+        Boxed(view.title);
+        std::size_t line = 0;
+        if (view.mode == "administrador")
+        {
+            for (; line < view.lines.size() && view.lines[line].slot != "casilla"; ++line)
+                Boxed(view.lines[line].text);
+            Boxed(view.lines.at(line++).text);
+            Text(view.fee);
+            Boxed(view.lines.at(line++).text);
+            Text(view.edited);
+            Text(view.unit);
+            for (const std::size_t button : {1u, 2u, 0u})
+                Button(view.buttons[button]);
+        }
+        for (; line < view.lines.size(); ++line)
+            Boxed(view.lines[line].text);
+        Button(view.buttons[3]);
+        Help(view.closeHelp);
+    }
+
+private:
+    static std::string Bytes(const std::string& utf8)
+    {
+        return Core::EncodeWindows1252Xp(utf8).value_or(std::string());
+    }
+    void Put(const std::string& utf8)
+    {
+        const std::string bytes = Bytes(utf8);
+        m_drawn.push_back(bytes.empty() ? "-" : Hex(bytes));
+    }
+    void Text(const std::string& text)
+    {
+        if (!text.empty())
+            Put(text);
+    }
+    void Boxed(const Ui::BoxedText& text)
+    {
+        if (text.boxed)
+            Put(text.text);
+        else
+            Text(text.text);
+    }
+    void Button(const CastleSiege::CastleButtonView& button)
+    {
+        if (button.shown)
+            Text(button.look.label);
+    }
+    void Help(const Ui::HelpView& help)
+    {
+        if (!help.shown)
+            return;
+        m_measured.push_back(Hex(Bytes(help.text)));
+        Put(help.text);
+    }
+
+    std::vector<std::string>& m_drawn;
+    std::vector<std::string>& m_measured;
+};
+
 std::string Joined(const std::vector<std::string>& words)
 {
     std::string joined;
@@ -411,6 +506,8 @@ void CastleScene::Clear()
     castle.registration = {};
     castle.huntZone = {};
     castle.senior = {};
+    for (Ui::OpenWindowZones& zones : castle.windowZones)
+        zones.Opened();
     world.Cursor().count = 0;
     world.Inventory().ClearForInventoryReply();
     Run("cleared");
@@ -467,7 +564,7 @@ BatchHandOff CastleScene::Entry() const
             .texture = true};
 }
 
-CastleDrawn CastleScene::DrawThePiece(Core::PixelSize screen)
+CastleDrawn CastleScene::DrawThePiece(Core::PixelSize screen, const CastleSiege::CastlePorts* ports)
 {
     Kernel::WorldState& world = *m_world;
     Crt::CrtRandom random{Seed};
@@ -495,12 +592,28 @@ CastleDrawn CastleScene::DrawThePiece(Core::PixelSize screen)
     EXPECT_NE(windows, nullptr);
     if (windows == nullptr)
         return piece;
+    TextsKept texts(drawn.drawn, text.measured);
+    CastleSiege::CastlePorts kept;
+    kept.show = [&texts](CastleSiege::CastleLayer layer, const CastleSiege::CastleViews& views)
+    {
+        if (layer == CastleSiege::CastleLayer::Registration)
+            texts.Of(*views.registration);
+        else if (layer == CastleSiege::CastleLayer::Hunt)
+            texts.Of(*views.hunt);
+        else
+            return false;
+        return true;
+    };
+    CastleSiege::CastleSiegeState& castle = world.States().castleSiege;
+    const CastleSiege::CastlePorts* const games = castle.windowPorts;
+    castle.windowPorts = ports != nullptr ? ports : &kept;
     {
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         Ui::PanelRegistry panels(world, random);
         const auto done = windows->Draw(Ui::CastleSiegePanel, context, panels);
         EXPECT_TRUE(done.HasValue()) << done.Error();
     }
+    castle.windowPorts = games;
     const auto nameOf = [&store](std::optional<Render::TextureSlot> slot) { return InventoryTextureName(store, slot); };
     piece.vertices = VerticesOf(sprites, nameOf);
     piece.out = HandOffOf(sprites);

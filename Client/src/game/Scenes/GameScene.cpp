@@ -70,6 +70,14 @@ namespace Client::Scenes
 {
 namespace
 {
+// The documents of the event NPC windows and of the castle's.
+Core::Expected<void, std::string> OpenTheFamilyEightWindows(GameFrame& frame)
+{
+    if (auto opened = OpenTheEventWindows(frame); !opened.HasValue())
+        return opened;
+    return OpenTheCastleWindows(frame);
+}
+
 // 0x636838: the game camera's yaw on the first step, 0xc2340000.
 constexpr float EntryYaw = -45.0f;
 // 0x4b321c: the FD_CLOSE's message (0x76bd560, text 3).
@@ -158,6 +166,7 @@ GameScene::~GameScene()
     CloseTheDialogs(*m_frame);
     CloseTheGuild(*m_frame);
     CloseTheEventWindows(*m_frame);
+    CloseTheCastleWindows(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
 }
@@ -216,7 +225,7 @@ Core::Expected<void, std::string> GameScene::Enter()
         return opened;
     if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
         return opened;
-    if (auto opened = OpenTheEventWindows(*m_frame); !opened.HasValue())
+    if (auto opened = OpenTheFamilyEightWindows(*m_frame); !opened.HasValue())
         return opened;
     if (auto opened = OpenTheOldWindows(*m_frame); !opened.HasValue())
         return opened;
@@ -467,6 +476,7 @@ void GameScene::Leave()
     CloseTheDialogs(*m_frame);
     CloseTheGuild(*m_frame);
     CloseTheEventWindows(*m_frame);
+    CloseTheCastleWindows(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
     if (m_frame->context.states != nullptr)

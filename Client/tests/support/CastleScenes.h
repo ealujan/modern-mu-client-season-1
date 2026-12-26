@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CastleSiege/CastleWindowView.h"
 #include "Core/PixelSize.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/HudState.h"
@@ -99,8 +100,10 @@ public:
     void TheGuild(std::uint8_t status, std::string_view alliance);
     // The hero's zen: no castle packet sets it.
     void TheZen(std::uint32_t zen);
-    // The ported drawing of the open windows at their turn, on a batch of its own that starts as a frame's.
-    [[nodiscard]] CastleDrawn DrawThePiece(Core::PixelSize screen);
+    // The open windows' turn on a batch of its own that starts as a frame's. The views go to `ports`; without them, the
+    // registration's and the hunting ground's are taken as their documents would, keeping their texts, and Senior's
+    // is drawn.
+    [[nodiscard]] CastleDrawn DrawThePiece(Core::PixelSize screen, const CastleSiege::CastlePorts* ports = nullptr);
 
     // The batch a real frame holds when the castle windows' turn of stage 18 starts (CastleRecordingTest pins it):
     // the inventory beside the craft tab leaves it in alpha; with no inventory it is opaque.

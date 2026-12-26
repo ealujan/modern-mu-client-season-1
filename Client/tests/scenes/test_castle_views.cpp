@@ -384,32 +384,14 @@ TEST_F(CastleViewsTest, EachHuntModeHasItsSlotsKindsAndButtons)
     }
 }
 
-// The font of each text of a window, B or N in the order drawn: the fake letters cannot tell them apart.
+// The font of each text of Senior's window, B or N in the order drawn: the fake letters cannot tell them apart. The
+// other two windows' are their documents' (test_season1_castle).
 TEST_F(CastleViewsTest, EachTextOfTheWindowsHasItsFont)
 {
-    // The registration's title, two owners and three tabs.
-    const std::string head = "BBBBBB";
     const std::vector<std::pair<std::string_view, std::string>> fonts{
-        {"registro-1-estado", head + "NNNNNN"},
-        {"registro-1-registrar", head + "N"},
-        {"registro-3-1-marcas", head + "NNNN"},
-        {"registro-2-registrar", head + "N"},
-        {"registro-4-registrar", head + "BB"},
-        {"registro-8-registrar", head + "B"},
-        // The list tab's button: normal after a list, bold without one.
-        {"registro-5-lista-3", head + "BBB" + "NNN" + "NNN" + "NNN" + "N"},
-        {"registro-2-lista", head + "B"},
-        {"registro-8-lista", head + "BB"},
-        {"caza-3", "BBNNNNNBNNNNNNN"},
-        {"caza-1-con-zen", "BBBBB"},
-        {"caza-1-cerrada", "BBBBBB"},
-        {"caza-2", "BBB"},
-        {"senior-puerta-1", "BBBBBBNNNNNBNN"},
-        {"senior-puerta-1-muerta", "BBBBBBN"},
-        {"senior-estatua-1", "BBBBBBNNNNNNNBNNN"},
-        {"senior-impuestos-1", "BBBBBBNNNNNNBBBBBBBNBBB"},
-        {"senior-mezcla", "BBBBBNNNBBBBBBB"},
-        {"senior-mezcla-sin-maestro", "BBBBBB"}};
+        {"senior-puerta-1", "BBBBBBNNNNNBNN"},     {"senior-puerta-1-muerta", "BBBBBBN"},
+        {"senior-estatua-1", "BBBBBBNNNNNNNBNNN"}, {"senior-impuestos-1", "BBBBBBNNNNNNBBBBBBBNBBB"},
+        {"senior-mezcla", "BBBBBNNNBBBBBBB"},      {"senior-mezcla-sin-maestro", "BBBBBB"}};
     for (const auto& [state, expected] : fonts)
     {
         SCOPED_TRACE(state);
@@ -725,7 +707,8 @@ TEST_F(CastleViewsTest, EachSeniorPageHasItsFields)
     EXPECT_FALSE(help.closeHelp.text.empty());
 }
 
-// With ports, each window's view goes to them once and nothing else is drawn; without a `show`, the game draws it.
+// With ports, each window's view goes to them once and nothing else is drawn; without a `show`, only Senior's is
+// drawn by the game.
 TEST_F(CastleViewsTest, ThePortsTakeTheViews)
 {
     std::vector<Client::CastleSiege::CastleLayer> shown;
@@ -736,6 +719,7 @@ TEST_F(CastleViewsTest, ThePortsTakeTheViews)
         EXPECT_EQ(views.senior != nullptr, layer == Client::CastleSiege::CastleLayer::Senior);
         EXPECT_EQ(views.hunt != nullptr, layer == Client::CastleSiege::CastleLayer::Hunt);
         shown.push_back(layer);
+        return true;
     };
     const Client::CastleSiege::CastlePorts none;
     using Client::CastleSiege::CastleLayer;
@@ -756,7 +740,7 @@ TEST_F(CastleViewsTest, ThePortsTakeTheViews)
             ASSERT_TRUE(done.HasValue()) << done.Error();
             const bool taken = given == &ports;
             EXPECT_EQ(shown, taken ? std::vector<CastleLayer>{layer} : std::vector<CastleLayer>{});
-            EXPECT_EQ(frame.sprites.Vertices().empty(), taken);
+            EXPECT_EQ(frame.sprites.Vertices().empty(), taken || layer != CastleLayer::Senior);
         }
     }
 }

@@ -1740,3 +1740,58 @@ Notes:
 - `texts` are the type's four, `counts` each count with its label, `field`... `mu-edit`'s attributes.
 - The chips' `ventana` is what the game counts as the window's; `boton` (the type's button), `confirmar`,
   `cerrar` and `objeto` (0 and 1, where the 3D items stand, their size their own) are what it clicks and places.
+
+## castillo
+
+| Field | Kind |
+| --- | --- |
+| `page` | string |
+| `mode` | string |
+| `title` | string |
+| `titleColumns` | string |
+| `master` | string |
+| `masterColumns` | string |
+| `guild` | string |
+| `guildColumns` | string |
+| `tabs` | list of records (text, columns, kind) |
+| `lines` | list of records (text, columns, kind, slot) |
+| `headers` | list of records (text, left, top) |
+| `rows` | list of records (top, kind, color, name, nameLeft, bandLeft, bandWidth, first, firstLeft, second, secondLeft, third, thirdLeft) |
+| `listBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
+| `pageButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `allowed` | bool |
+| `fee` | string |
+| `edited` | string |
+| `unit` | string |
+| `editedLeft` | int |
+| `unitLeft` | int |
+| `commitButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `plusButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `minusButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `enterButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `closeMode` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+
+Zones:
+
+- `ventana`
+- `solapa`
+- `solapa-clic`
+- `boton`
+- `lista`
+- `casilla`
+- `casilla-clic`
+- `cerrar`
+
+Notes:
+
+- `page` is the registration's (`estado`, `inscripcion`, `marcas`, `aviso` or `lista`), `mode` the hunting
+  ground's (`administrador`, `visitante`, `cerrada` or `simple`).
+- A tab's `kind` is `elegida` or `normal`; a row's is `elegida`, `inscripta` or empty. A line's `kind` is its
+  color and font (`titulo`, `normal`, `nota`, `rosa`, `negro`, `alcanza` or `no-alcanza`) and `slot` its place.
+- `columns` are the game's measure of a text, as `mu-text` reads them; the headers, rows and `bar` are in the
+  canvas's units, inside the box of `lista`.
+- `ventana` is the window; `solapa` (0 to 2) the tabs' art and `solapa-clic` what the game clicks; `boton` the
+  buttons by their number (register 0, apply 8, more 9, less 10, enter 11); `lista` the guilds' list;
+  `casilla` the checkbox and `casilla-clic` what the game clicks; `cerrar` the close button.
