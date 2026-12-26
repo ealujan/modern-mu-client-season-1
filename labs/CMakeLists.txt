@@ -200,3 +200,6 @@ if(MU_BUILD_TESTS)
     mu_set_warnings(LabCl60Tests)
     gtest_discover_tests(LabCl60Tests TEST_PREFIX "LabCl60.")
 endif()
+
+# The Godot lab (labs/godot-mu/README.md): its exporter and the fake servers of its MuRet video.
+add_subdirectory(godot-mu)
