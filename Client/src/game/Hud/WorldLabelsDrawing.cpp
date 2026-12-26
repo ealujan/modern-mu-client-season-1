@@ -1,0 +1,95 @@
+#include "Hud/WorldLabelsDrawing.h"
+
+#include "Core/Windows1252BestFit.h"
+#include "Hud/WorldLabelsView.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
+#include "Render/Frame/ITextDrawer.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/TextLayout.h"
+#include "Render/Text/TextStyle.h"
+#include "Tooltips/FloorItemNames.h"
+#include "Ui/HudPrimitives.h"
+
+#include <optional>
+#include <string>
+#include <string_view>
+
+namespace Client::Hud
+{
+namespace
+{
+using Render::Text::FontKind;
+
+constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
+
+FontKind FontOf(bool bold)
+{
+    return bold ? FontKind::Bold : FontKind::Normal;
+}
+
+// The view's UTF-8 back in the bytes the fill decoded, which have every letter of the code page.
+std::string BytesOf(std::string_view utf8)
+{
+    return Core::EncodeWindows1252Xp(utf8).value_or(std::string());
+}
+
+// 0x554180 draws nothing for an empty text.
+void DrawLine(Render::Frame::ITextDrawer& text, int x, int y, const std::string& line,
+              const Render::Text::TextStyle& style)
+{
+    if (!line.empty())
+        text.Draw(x, y, line, style);
+}
+
+// 0x623690: the world texts' and the monster's colors, centered on `x`.
+void DrawCentered(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, int x, int y, std::string_view utf8,
+                  FontKind font)
+{
+    const std::string line = BytesOf(utf8);
+    const int left = Render::Text::CenteredAt(x, text.Measure(font, line), sprites.Screen());
+    DrawLine(text, left, y, line, {.font = font, .colors = WorldTextColors});
+}
+
+void DrawNames(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const WorldNamesView& view)
+{
+    const Render::Color left = sprites.CurrentColor();
+    if (view.monster.shown)
+    {
+        sprites.SetColor(White);
+        const Render::CanvasScope top(sprites, Render::Canvas::HudTop);
+        DrawCentered(sprites, text, view.monster.center, MonsterNameTop, view.monster.text, FontOf(view.monster.bold));
+    }
+    for (const Tooltips::FloorNameView& name : view.floor)
+    {
+        sprites.SetColor(Tooltips::FloorNameTint(name.kind));
+        DrawLine(text, name.left, name.top, BytesOf(name.text),
+                 {.font = FontOf(name.bold), .colors = Tooltips::FloorNameColors(name.kind)});
+    }
+    sprites.SetColor(left);
+}
+} // namespace
+
+WorldLabelPorts PortedWorldLabels(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text)
+{
+    return {.showTheTexts =
+                [&sprites, &text](const WorldTextsView& view)
+            {
+                for (const WorldTextView& each : view.texts)
+                    DrawCentered(sprites, text, each.x, each.y, each.text, FontKind::Bold);
+            },
+            .showTheNames = [&sprites, &text](const WorldNamesView& view) { DrawNames(sprites, text, view); },
+            .showTheLifeBars =
+                [&sprites](const LifeBarsView& view)
+            {
+                // Each gauge leaves what the fill left: the fill's color and no blend.
+                for (const LifeBarView& bar : view.bars)
+                {
+                    Ui::DrawGauge(sprites, bar.left, bar.top, LifeBarWidth, LifeBarHeight, static_cast<float>(bar.fill),
+                                  false, false);
+                }
+            }};
+}
+} // namespace Client::Hud

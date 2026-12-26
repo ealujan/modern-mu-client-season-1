@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Hud/WorldLabelsView.h"
 #include "Kernel/WorldState.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
@@ -82,10 +83,22 @@ struct DrawnLabels
     // The rand() of the layer, the queues before and after it, Alt, the targets, the world's width, what stopped the
     // draw, the log's errors and every text drawn, with its font and its bytes in hex.
     std::string after;
+    // What the layer's port was shown in the recorded frame, and how many times.
+    Hud::WorldTextsView texts;
+    Hud::WorldNamesView names;
+    Hud::LifeBarsView bars;
+    int shows = 0;
 };
 
-[[nodiscard]] DrawnLabels DrawnLabelState(const LabelState& state, Core::PixelSize screen,
-                                          const Tables::GameData& data);
+// Whether the frame has the labels' ports (the ported drawing's, which keep the views) or none.
+enum class LabelPorts : std::uint8_t
+{
+    Ported,
+    None,
+};
+
+[[nodiscard]] DrawnLabels DrawnLabelState(const LabelState& state, Core::PixelSize screen, const Tables::GameData& data,
+                                          LabelPorts ports = LabelPorts::Ported);
 
 // An item on the floor: its code, level and zen, at a cell. `bits` is the skill (0x80), the luck (4) and the option
 // (3); `excellent` and `ancient` are the packet's own bytes.

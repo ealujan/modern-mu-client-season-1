@@ -112,6 +112,31 @@ void ExpectNoDifference(const std::vector<std::string>& differ)
         ADD_FAILURE() << line;
 }
 
+bool Stopped(const Client::Tests::RecordedCase& one)
+{
+    return one.name == "piso-sin-nombre";
+}
+
+bool Stopped(const std::string& line)
+{
+    return line.starts_with("piso-sin-nombre");
+}
+
+// piso-sin-nombre stops, and a piece that stops shows nothing since it fills a view: its quads and texts in the
+// recordings are those of the code before, and test_world_label_views.cpp holds what it shows now.
+template <typename Played>
+void ExpectTheRecordedExceptTheStopped(std::string_view file, std::vector<Played> played, std::string_view header)
+{
+    if (Client::Tests::RecordingGuiData())
+    {
+        ExpectNoDifference(CompareOrRecord(Data(file), played, header));
+        return;
+    }
+    std::erase_if(played, [](const Played& one) { return Stopped(one); });
+    const auto notStopped = [](std::string_view name) { return !name.starts_with("piso-sin-nombre"); };
+    ExpectNoDifference(Client::Tests::DifferencesFromTheRecorded(Data(file), played, notStopped));
+}
+
 std::string NameOf(const Drawn& one)
 {
     return std::format("{} {}x{}", one.state.name, one.screen.width, one.screen.height);
@@ -132,9 +157,9 @@ TEST_F(WorldLabelScenesTest, TheRecordedLabelsAreThePortedOnes)
                                        Client::Tests::GlobalsText(one.labels.outGlobals)));
         after.push_back(std::format("{}: {}", NameOf(one), one.labels.after));
     }
-    ExpectNoDifference(CompareOrRecord(Data("quads.txt"), quads, QuadsHeader));
     ExpectNoDifference(CompareOrRecord(Data("handoff.txt"), handOffs, HandOffHeader));
-    ExpectNoDifference(CompareOrRecord(Data("after.txt"), after, AfterHeader));
+    ExpectTheRecordedExceptTheStopped("quads.txt", quads, QuadsHeader);
+    ExpectTheRecordedExceptTheStopped("after.txt", after, AfterHeader);
 }
 
 // The state whose quads a state's group draws.
@@ -251,7 +276,7 @@ TEST_F(WorldLabelScenesTest, EachStateReachesWhatItIsNamedFor)
         {"piso-mouse", {"alt=0/0 targets=0,"}},
         {"piso-alt-con-elegido", {"alt=1/1 targets=0,"}},
         {"piso-300-nombres", {"errors=1"}},
-        {"piso-sin-nombre", {"stopped=[0x5ba95b", "normal:"}},
+        {"piso-sin-nombre", {"stopped=[0x5ba95b", "texts[]"}},
         {"barras-tres", {"rand=+0", "queued=0/3 left=0/1"}},
     };
     for (const Holds& one : named)
@@ -268,8 +293,8 @@ TEST_F(WorldLabelScenesTest, EachStateReachesWhatItIsNamedFor)
     for (const Drawn& one : drawn)
     {
         const std::size_t quads = one.labels.drawn.vertices.size() / 6;
-        const bool nothing =
-            one.state.name == "texto-nada" || one.state.name == "texto-fuera" || one.state.name == "texto-menos-uno";
+        const bool nothing = one.state.name == "texto-nada" || one.state.name == "texto-fuera" ||
+                             one.state.name == "texto-menos-uno" || one.state.name == "piso-sin-nombre";
         EXPECT_EQ(quads == 0, nothing) << NameOf(one) << ": " << quads;
         if (one.state.name == "piso-300-nombres")
         {

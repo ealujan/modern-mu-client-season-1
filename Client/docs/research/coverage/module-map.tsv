@@ -901,6 +901,9 @@ game/Assets/ModelTable.h	68	game/Assets	game/Assets	high	one record per model sl
 game/Hud/GameMoveWindow.cpp	363	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
 game/Hud/GameMoveWindow.h	53	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
 game/Hud/MapBannerView.h	29	game/Hud	game/Hud	high	the map name banner as plain data and the port to its document (over the world Task 6)
+game/Hud/WorldLabelsView.h	91	game/Hud	game/Hud	high	the labels over the world as plain data and the ports to their documents (over the world Task 3)
+game/Hud/WorldLabelsDrawing.h	21	game/Hud	game/Hud	high	the ported drawing of the labels from their views (over the world Task 3; Task 4 deletes it)
+game/Hud/WorldLabelsDrawing.cpp	96	game/Hud	game/Hud	high	the ported drawing of the labels from their views (over the world Task 3; Task 4 deletes it)
 game/Hud/MoveWindowView.h	52	game/Hud	game/Hud	high	the dialogs family: the /move window as a view
 game/Movement/GameMovement.cpp	907	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/GameMovement.h	114	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)

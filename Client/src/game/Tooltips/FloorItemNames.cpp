@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Kernel/HudState.h"
 #include "Tables/ItemRecord.h"
 #include "Render/PackedColor.h"
@@ -52,17 +53,20 @@ using Render::Color;
 using Render::Text::FontKind;
 using Render::Text::TextColors;
 
-// 0x5ba790's glColor3f: gold for almost every case, the archangel weapons (0x5bb51f), the excellent ones (0x5bb489),
-// grey for level 0 and for 1 and 2, orange for 3 and 4, light blue for 5 and 6 or with options (0x5bb50e) and white
-// for the set (0x5bb55e).
-constexpr Color Gold{1.0f, 0.8f, 0.1f, 1.0f};
-constexpr Color Archangel{1.0f, 0.1f, 1.0f, 1.0f};
-constexpr Color Excellent{0.1f, 1.0f, 0.5f, 1.0f};
-constexpr Color LevelZero{0.7f, 0.7f, 0.7f, 1.0f};
-constexpr Color LowLevel{0.9f, 0.9f, 0.9f, 1.0f};
-constexpr Color MiddleLevel{1.0f, 0.5f, 0.2f, 1.0f};
-constexpr Color HighLevel{0.4f, 0.7f, 1.0f, 1.0f};
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
+// 0x5ba790's glColor3f, by FloorNameKind: white for the set (0x5bb55e), gold for almost every case, the archangel
+// weapons (0x5bb51f), the excellent ones (0x5bb489), grey for level 0 and for 1 and 2, orange for 3 and 4, light blue
+// for 5 and 6 or with options (0x5bb50e).
+constexpr std::array<Color, 9> Tints{{
+    {1.0f, 1.0f, 1.0f, 1.0f},
+    {1.0f, 0.8f, 0.1f, 1.0f},
+    {1.0f, 0.1f, 1.0f, 1.0f},
+    {0.1f, 1.0f, 0.5f, 1.0f},
+    {0.7f, 0.7f, 0.7f, 1.0f},
+    {0.9f, 0.9f, 0.9f, 1.0f},
+    {1.0f, 0.5f, 0.2f, 1.0f},
+    {0.4f, 0.7f, 1.0f, 1.0f},
+    {1.0f, 1.0f, 1.0f, 1.0f},
+}};
 // 0x5ba7bd..0x5ba7c7, 0x5bb585..0x5bb58f and 0x5bb89c..0x5bb8a6: 0x6c8e5c (text) and 0x6c8e64 (background).
 constexpr TextColors StartColors{.text = Render::PackedColor{0xffffffffu},
                                  .background = Render::PackedColor{0xff000000u}};
@@ -102,6 +106,8 @@ struct NameFrame
     Ui::GameHudContext& context;
     const Kernel::FloorItemState& item;
     std::int32_t level = 0;
+    // The kind of the last glColor3f of this name, if it makes one.
+    std::optional<FloorNameKind>& painted;
 };
 
 Core::Expected<std::string_view, std::string> TextOf(const NameFrame& frame, std::size_t index)
@@ -171,36 +177,37 @@ void Bold(const NameFrame& frame)
     frame.context.hud.dcFont = FontKind::Bold;
 }
 
-void Paint(const NameFrame& frame, Color color)
+void Paint(const NameFrame& frame, FloorNameKind kind)
 {
-    frame.context.sprites.SetColor(color);
+    frame.context.sprites.SetColor(FloorNameTint(kind));
+    frame.painted = kind;
 }
 
 // 0x5bb449..0x5bb52e.
-Color GenericColor(const NameFrame& frame)
+FloorNameKind GenericKind(const NameFrame& frame)
 {
     const Tables::ModelSlot model{frame.item.type};
     if (Tables::IsArchangelWeaponModel(model))
-        return Archangel;
+        return FloorNameKind::Archangel;
     if ((frame.item.excellent & ExcellentBits) != 0 &&
         (model < ItemModels::WingsOfSpirit || model > ItemModels::WingsOfDarkness) && model != ItemModels::CapeOfLord)
-        return Excellent;
+        return FloorNameKind::Excellent;
     if (model == ModelOf(ItemCodeOf(ItemGroup::Wings, 25)) || model == ItemModels::LostMap ||
         model == ItemModels::SymbolOfKundun || frame.level >= GoldLevel)
-        return Gold;
+        return FloorNameKind::Gold;
     if ((frame.item.value & OptionColorBits) != 0)
-        return HighLevel;
+        return FloorNameKind::HighLevel;
     if (frame.level == 0)
-        return LevelZero;
+        return FloorNameKind::LevelZero;
     if (frame.level < MiddleFirstLevel)
-        return LowLevel;
-    return frame.level < HighFirstLevel ? MiddleLevel : HighLevel;
+        return FloorNameKind::LowLevel;
+    return frame.level < HighFirstLevel ? FloorNameKind::MiddleLevel : FloorNameKind::HighLevel;
 }
 
 // 0x5bb52e..0x5bb72e: the color, the set (0x40cf30), the name with " +level" and the skill, option and luck texts.
 Name GenericName(const NameFrame& frame)
 {
-    Paint(frame, GenericColor(frame));
+    Paint(frame, GenericKind(frame));
     const auto set = Tooltips::ItemSetNameOf(frame.context, Tables::Word(CodeOf(frame)), frame.item.ancient);
     if (!set.HasValue())
         return Core::Unexpected(set.Error());
@@ -211,7 +218,7 @@ Name GenericName(const NameFrame& frame)
     if (set.Value())
     {
         // 0x5bb55e..0x5bb5dc: white, bold, 0xff00ff00 on 0xffc83c3c, and the name after the set's.
-        Paint(frame, White);
+        Paint(frame, FloorNameKind::SetItem);
         Bold(frame);
         frame.context.hud.textColors = SetColors;
         name = *set.Value() + name;
@@ -300,7 +307,7 @@ Name ComposeTheName(const NameFrame& frame)
     case Number(ItemModels::Zen):
     {
         // 0x5ba7db: zen, "%s %d" with the integer value (+8).
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         const auto name = ModelName(frame);
         if (!name.HasValue())
             return name;
@@ -316,7 +323,7 @@ Name ComposeTheName(const NameFrame& frame)
     {
         // 0x5bb7bc: the jewels, in bold.
         Bold(frame);
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         const auto name = ModelName(frame);
         if (!name.HasValue())
             return name;
@@ -327,7 +334,7 @@ Name ComposeTheName(const NameFrame& frame)
     {
         // 0x5ba875 and 0x5ba8b9: in bold, with the name of 0x1c0d (0x7758550 + 0x93444) or of 0x1c0e (+ 0x93498).
         Bold(frame);
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         const auto name =
             RecordNameOf(frame, model == ItemModels::JewelOfBlessPlus1 ? Codes::JewelOfBless : Codes::JewelOfSoul);
         if (!name.HasValue())
@@ -340,7 +347,7 @@ Name ComposeTheName(const NameFrame& frame)
     {
         // 0x5bb733: in bold; with a level (+8 & 0x78), " +level".
         Bold(frame);
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         const auto name = ModelName(frame);
         if (!name.HasValue())
             return name;
@@ -354,7 +361,7 @@ Name ComposeTheName(const NameFrame& frame)
     case Number(ItemModels::Fruit):
     {
         // 0x5ba9a3, the table at 0x5bb8b4: "%s %s" with the level's text and the name.
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         constexpr std::array<std::size_t, 5> Fruits{168, 169, 167, 166, 1900};
         if (level < 0 || static_cast<std::size_t>(level) >= Fruits.size())
             return Unwritten(frame, 0x5ba9c5);
@@ -363,7 +370,7 @@ Name ComposeTheName(const NameFrame& frame)
     case Number(ItemModels::Spirit):
     {
         // 0x5baaf2.
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         if (level == 0)
             return TextAndModelName(frame, 1187);
         if (level == 1)
@@ -371,13 +378,13 @@ Name ComposeTheName(const NameFrame& frame)
         return Unwritten(frame, 0x5bab17);
     }
     case Number(ItemModels::DarkLordSleeve):
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         return TextAsFormat(frame, 1235);
     case Number(ItemModels::MagicBox02):
         return TextAsFormat(frame, 105);
     case Number(ItemModels::MagicBox04):
         // 0x5babde.
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         if (level == 14)
             return TextAsFormat(frame, 1650);
         return TextAsFormat(frame, level == 15 ? 1651 : 106);
@@ -386,7 +393,7 @@ Name ComposeTheName(const NameFrame& frame)
         // 0x5bac43: with level 13, gold and "%s" with text 117 (0x5bb809).
         if (level != 13)
             return TextAsFormat(frame, 107);
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         const auto text = TextOf(frame, 117);
         if (!text.HasValue())
             return Core::Unexpected(text.Error());
@@ -407,22 +414,22 @@ Name ComposeTheName(const NameFrame& frame)
         return Crt::Sprintf("%s +%d", text.Value(), level - 7);
     }
     case Number(ItemModels::EventBloodCastle03):
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         return TextAsFormat(frame, 810);
     case Number(ItemModels::QuestItem3rd00):
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         return TextAsFormat(frame, 906);
     case Number(ItemModels::QuestItem3rd01):
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         return TextAsFormat(frame, 907);
     case Number(ItemModels::RingOfLordEvent00):
         // 0x5bad98.
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         if (level == 2)
             return TextAsFormat(frame, 928);
         return TextAsFormat(frame, level == 3 ? 929 : 922);
     case Number(ItemModels::MagicRing00):
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         return TextAsFormat(frame, 925);
     case Number(ItemModels::OrbOfSummoning):
         return ScrollName(frame);
@@ -442,29 +449,44 @@ Name ComposeTheName(const NameFrame& frame)
     // 0x5ba916 and 0x5bb33d: the luck box of level 7 and the 0x1e27 of level 3; with another level, like the others.
     if (model == ItemModels::BoxOfLuck && level == 7)
     {
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         return TextAsFormat(frame, 111);
     }
     if (model == ItemModels::Rena && level == 3)
     {
-        Paint(frame, Gold);
+        Paint(frame, FloorNameKind::Gold);
         return TextAsFormat(frame, 1290);
     }
     return GenericName(frame);
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheFloorItemName(Ui::GameHudContext& context, const Kernel::FloorItemState& item,
-                                                       bool atTheItem)
+Render::Color FloorNameTint(FloorNameKind kind)
+{
+    return Tints[static_cast<std::size_t>(kind)];
+}
+
+Render::Text::TextColors FloorNameColors(FloorNameKind kind)
+{
+    return kind == FloorNameKind::SetItem ? SetColors : StartColors;
+}
+
+Core::Expected<FloorNameView, std::string>
+FloorItemNameOf(Ui::GameHudContext& context, const Kernel::FloorItemState& item, bool atTheItem, FloorNameKind& inForce)
 {
     // 0x5ba7a7..0x5ba7c7: SelectObject with the normal font (0x5763554) and the colors.
     Kernel::HudState& hud = context.hud;
     hud.dcFont = FontKind::Normal;
     hud.textColors = StartColors;
-    const NameFrame frame{.context = context, .item = item, .level = Kernel::LevelOf(item.value)};
+    std::optional<FloorNameKind> painted;
+    const NameFrame frame{.context = context, .item = item, .level = Kernel::LevelOf(item.value), .painted = painted};
     const Name name = ComposeTheName(frame);
     if (!name.HasValue())
         return Core::Unexpected(name.Error());
+    // The set's glColor3f is white, which is what a later name without one takes, not the set's background.
+    const FloorNameKind kind = painted.value_or(inForce);
+    if (painted)
+        inForce = kind == FloorNameKind::SetItem ? FloorNameKind::White : kind;
     // 0x5bb811..0x5bb894: GetTextExtentPointA with the DC's font; half of cx, signed (CDQ, SUB and SAR), times 640 and
     // by W unsigned; 0x554180(x − that, y − 15, text, 0, 0, 3).
     const Core::PixelSize screen = context.sprites.Screen();
@@ -472,9 +494,13 @@ Core::Expected<void, std::string> DrawTheFloorItemName(Ui::GameHudContext& conte
     const std::int32_t x = atTheItem ? item.screenX : context.mouse.x;
     const std::int32_t y = atTheItem ? item.screenY : context.mouse.y;
     const std::uint32_t half = Render::ReferenceFromPixelsX(static_cast<std::uint32_t>(extent.width / 2), screen);
-    Ui::DrawHudLine(context.text, screen, hud, static_cast<std::int32_t>(static_cast<std::uint32_t>(x) - half),
-                    y - NameRise, name.Value());
+    Ui::NoteHudLine(context.text, screen, hud, name.Value());
+    FloorNameView view{.text = Core::DecodeWindows1252(name.Value()),
+                       .kind = kind,
+                       .bold = hud.dcFont == FontKind::Bold,
+                       .left = static_cast<std::int32_t>(static_cast<std::uint32_t>(x) - half),
+                       .top = y - NameRise};
     hud.textColors = EndColors;
-    return {};
+    return view;
 }
 } // namespace Client::Tooltips

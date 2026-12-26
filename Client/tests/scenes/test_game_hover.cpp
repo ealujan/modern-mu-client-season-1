@@ -1,4 +1,5 @@
 #include "Hud/GameHover.h"
+#include "Hud/WorldLabelsDrawing.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -99,7 +100,8 @@ protected:
                                  .altDown = altDown,
                                  .sprites = m_sprites,
                                  .text = m_text};
-        return Client::Hud::DrawTheHover(context);
+        const Client::Hud::WorldLabelPorts labels = Client::Hud::PortedWorldLabels(m_sprites, m_text);
+        return Client::Hud::ShowTheHover(context, &labels);
     }
 
     [[nodiscard]] Client::Chat::ChatBubbleTable& Bubbles()
