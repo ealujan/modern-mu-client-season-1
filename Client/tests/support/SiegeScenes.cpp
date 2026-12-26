@@ -1,5 +1,6 @@
 #include "CastleSiege/SiegeBattleUiState.h"
 #include "CastleSiege/SiegePanelState.h"
+#include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/MouseState.h"
@@ -138,6 +139,19 @@ struct Canvas2d
                           { return InventoryTextureName(store, slot); });
     }
 };
+// The skill bar asks for the tooltip through a plain function: what it was asked, with the batch it would draw on.
+std::string& TooltipAsked()
+{
+    static std::string asked;
+    return asked;
+}
+
+Core::Expected<void, std::string> KeepTheTooltip(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
+                                                 std::int32_t slot, std::int32_t skill)
+{
+    TooltipAsked() = std::format(" tooltip={},{},{},{} {}", x, y, slot, skill, HandOffText(HandOffOf(context.sprites)));
+    return {};
+}
 } // namespace
 
 namespace Packets
@@ -184,6 +198,9 @@ void SiegeScene::TheWorld()
     m_savedHud = m_world->Hud();
     m_savedHero = m_world->Hero();
     m_savedGuild = m_world->GuildDirectory();
+    m_savedSkillCount = m_world->OwnCharacter().byte6a;
+    for (std::size_t at = 0; at < m_savedSkills.size(); ++at)
+        m_savedSkills[at] = m_world->OwnCharacter().SkillAt(at).value_or(0);
 }
 
 void SiegeScene::Click(Ui::Point point, Render::Canvas canvas)
@@ -219,6 +236,10 @@ void SiegeScene::Clear()
     hero.byte372 = 0;
     hero.byte373 = 0xff;
     hero.skillIndex = m_savedHero.skillIndex;
+    hero.characterClass = m_savedHero.characterClass;
+    for (std::size_t at = 0; at < m_savedSkills.size(); ++at)
+        world.OwnCharacter().SetSkillAt(at, m_savedSkills[at]);
+    world.OwnCharacter().byte6a = m_savedSkillCount;
     inputs = {};
 }
 
@@ -238,6 +259,15 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     SiegeDrawn drawn;
     switch (piece)
     {
+    case SiegePiece::Skill:
+    {
+        TooltipAsked().clear();
+        const Ui::HudCanvasScope hud(context, Render::Canvas::Hud);
+        const auto done = CastleSiege::DrawTheBattleSkill(context, castle, KeepTheTooltip);
+        EXPECT_TRUE(done.HasValue()) << done.Error();
+        drawn.vertices = canvas.Vertices();
+        break;
+    }
     case SiegePiece::Controls:
     {
         // The weapon's window sets no blend before its background: the batch enters stage 18 opaque.
@@ -303,6 +333,8 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
         texts += text + ",";
     drawn.after = std::format("rand={:08x} {} texts={}", piece == SiegePiece::Holders ? 0 : canvas.random.State(),
                               StateText(world), texts.empty() ? "-" : texts);
+    if (piece == SiegePiece::Skill)
+        drawn.after += TooltipAsked();
     return drawn;
 }
 
@@ -520,6 +552,105 @@ void AddTheControls(std::vector<SiegeState>& states)
     add("a-mano-compuerta-abierta-encima", Gated({545, 350}, true));
     add("compuerta-ayuda-de-cerrar", Gated({487, 407}));
 }
+// ---- The battle skill's bar.
+constexpr std::uint8_t MasterPost = 0x80;
+constexpr std::uint8_t AssistantPost = 0x40;
+constexpr std::uint8_t BattleMasterPost = 0x20;
+
+struct Fighter
+{
+    std::uint8_t post = MasterPost;
+    // B2 19's side: 1 the defender (role 12), 2 to 4 the attackers (roles 6 to 8).
+    std::uint8_t side = 2;
+    std::uint8_t points = 200;
+    Ui::Point mouse{300, 300};
+};
+
+Setup Fighting(Fighter wanted)
+{
+    return [wanted](SiegeScene& scene)
+    {
+        Kernel::WorldState& world = scene.MutableWorld();
+        Kernel::ActorState& hero = world.Hero();
+        // By hand: the hero's post and guild, which the viewport's packets give, and the siege's skills in places 1 to
+        // 8 of the list, which the F3 11 gives.
+        hero.guildStatus = wanted.post;
+        hero.word1f2 = 3;
+        for (std::uint8_t at = 0; at < 8; ++at)
+            world.OwnCharacter().SetSkillAt(at + 1U, static_cast<std::uint8_t>(0x42 + at));
+        // And how many there are, without which the bar's step does nothing.
+        world.OwnCharacter().byte6a = 8;
+        scene.Packet(Packets::SiegeActive(true));
+        scene.Packet(Packets::SiegeSide(wanted.side));
+        Crt::CrtRandom random{Seed};
+        CastleSiege::InitializeTheBattleSkill(world, random);
+        scene.Packet(Packets::KillCount(wanted.points));
+        scene.inputs.mouse = wanted.mouse;
+    };
+}
+
+// The hero's skill, chosen by hand: the list's arrows change it in the steps (presses-skill.txt).
+Setup WithSkill(Setup setup, std::uint8_t skill)
+{
+    return [setup = std::move(setup), skill](SiegeScene& scene)
+    {
+        setup(scene);
+        scene.MutableWorld().Hero().byte371 = skill;
+    };
+}
+
+Setup Pressed(Setup setup, std::uint8_t arrow)
+{
+    return [setup = std::move(setup), arrow](SiegeScene& scene)
+    {
+        setup(scene);
+        scene.MutableWorld().States().castleSiege.siegeBattleUi.skillPressed = arrow;
+    };
+}
+
+void AddTheSkillBar(std::vector<SiegeState>& states)
+{
+    const auto add = [&states](std::string name, Setup setup, std::string sameAs = {})
+    { Add(states, SiegePiece::Skill, "skill-" + std::move(name), std::move(setup), std::move(sameAs)); };
+    add("sin-asedio", [](SiegeScene&) {});
+    add(
+        "sin-gremio",
+        [](SiegeScene& scene)
+        {
+            Fighting({})(scene);
+            scene.MutableWorld().Hero().guildStatus = 0;
+        },
+        "skill-sin-asedio");
+    const std::array<std::pair<std::string_view, std::uint8_t>, 3> posts{
+        {{"maestro", MasterPost}, {"asistente", AssistantPost}, {"batalla", BattleMasterPost}}};
+    for (std::uint8_t side = 1; side <= 4; ++side)
+    {
+        for (const auto& [post, status] : posts)
+        {
+            // The bar draws nothing of the role, and a master and an assistant start on the same skill.
+            const bool fighter = std::string_view(post) == "batalla";
+            const std::string root = fighter ? "skill-bando-1-batalla" : "skill-bando-1-maestro";
+            const std::string name = std::format("bando-{}-{}", side, post);
+            add(name, Fighting({.post = status, .side = side}), "skill-" + name == root ? std::string{} : root);
+        }
+    }
+    add("sin-puntos", Fighting({.points = 0}));
+    for (std::uint8_t skill = 0x43; skill <= 0x49; ++skill)
+    {
+        const std::string same = skill == 0x43 ? "skill-bando-1-batalla" : skill == 0x46 ? "skill-bando-1-maestro" : "";
+        add(std::format("habilidad-{}", skill), WithSkill(Fighting({}), skill), same);
+    }
+    for (std::uint8_t arrow = 1; arrow <= 2; ++arrow)
+    {
+        add(std::format("a-mano-flecha-{}", arrow), Pressed(Fighting({}), arrow));
+        add(std::format("a-mano-flecha-{}-sin-puntos", arrow), Pressed(Fighting({.points = 0}), arrow));
+    }
+    // The icon is x 25 to 43 and y 4 to 28; the help's box x 0 to 128 and y 10 to 42, both half open.
+    add("tooltip", Fighting({.mouse = {25, 4}}));
+    add("tooltip-y-ayuda", Fighting({.mouse = {30, 10}}));
+    add("ayuda", Fighting({.mouse = {100, 41}}));
+    add("fuera-de-la-ayuda", Fighting({.mouse = {100, 42}}), "skill-bando-1-maestro");
+}
 } // namespace
 
 std::span<const SiegeState> SiegeStates()
@@ -530,6 +661,7 @@ std::span<const SiegeState> SiegeStates()
         AddTheHolders(states);
         AddTheClock(states);
         AddTheControls(states);
+        AddTheSkillBar(states);
         return states;
     }();
     return States;
