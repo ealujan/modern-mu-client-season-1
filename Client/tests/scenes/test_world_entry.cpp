@@ -26,6 +26,7 @@
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
+#include "Models/ModelId.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Scenes/CharacterSelectScene.h"
@@ -36,6 +37,7 @@
 #include "Weather/GameLeaves.h"
 #include "Tables/GameData.h"
 #include "Tables/ModelSlot.h"
+#include "Assets/FaunaModels.h"
 #include "Assets/GameModels.h"
 #include "Scenes/GameScene.h"
 #include "Session/IWorldEntryPublisher.h"
@@ -87,6 +89,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -588,6 +591,69 @@ TEST_F(WorldEntryTest, AZeroStepFrameAfterTheEntryDrawsTheTerrainUpToTheObjects)
         objects.drops);
     EXPECT_EQ(tested.cameraInput.hero, tested.Hero().position);
     EXPECT_EQ(tested.cloth.random.State(), expected.State());
+    scene.Leave();
+}
+
+// 0x61a560 loads a map's objects once, and the NPCs of the packets after it take the slots after theirs. Loading the
+// objects again in the next frame would give the entry's NPCs' slots to the ones that come later: the barmaid (0x1cb)
+// would wear the blacksmith's texture (0x1ce).
+TEST_F(WorldEntryTest, TheNpcsOfTheEntryKeepTheirTexturesWhenAnotherArrivesAfterTheFrame)
+{
+    constexpr std::uint16_t Barmaid = 0x1cb;
+    constexpr Client::Models::ModelId BarmaidHead{0x1da};
+    constexpr std::uint16_t Blacksmith = 0x1ce;
+    // Before `tested`: its NPCs release their textures in this store when they go.
+    CompleteFrameResources frameResources;
+    Entry tested(m_dataRoot, Seed);
+    const Client::Tables::ItemSetTables sets = NoSets();
+    WorldEntryResources resources = tested.Resources();
+    resources.itemSetTables = &sets;
+    RecordingPublisher publisher;
+    const auto loadedFrame = frameResources.Load(m_dataRoot, tested.log);
+    ASSERT_TRUE(loadedFrame.HasValue()) << loadedFrame.Error();
+    Client::Scenes::GameScene scene(Client::Scenes::SceneContext{.dataRoot = m_dataRoot,
+                                                                 .textures = frameResources.textures,
+                                                                 .log = tested.log,
+                                                                 .cloth = &tested.cloth,
+                                                                 .camera = &tested.camera,
+                                                                 .cameraInput = &tested.cameraInput,
+                                                                 .world = &tested.world,
+                                                                 .states = &tested.states},
+                                    nullptr, &frameResources.models, &frameResources.data.items->table,
+                                    &frameResources.models.TextureSlots(), &*frameResources.data.gates,
+                                    &*frameResources.data.skills);
+    ASSERT_TRUE(scene.Enter().HasValue());
+    tested.world.DrawingEnabled() = true;
+    Client::Assets::FaunaModels& npcs = tested.states.assets.fauna;
+    // The first entry, and a second one to the same map.
+    for (const std::uint8_t direction : {std::uint8_t{0}, std::uint8_t{3}})
+    {
+        SCOPED_TRACE(static_cast<int>(direction));
+        auto reply = CableReply();
+        reply.direction = direction;
+        const auto entered = ApplyWorldEntry(reply, PlayerKey, resources, publisher);
+        ASSERT_TRUE(entered.HasValue()) << entered.Error();
+        auto context = npcs.LoadContextOf(m_dataRoot, tested.log);
+        ASSERT_TRUE(context.has_value());
+        ASSERT_TRUE(npcs.LoadNpc(Barmaid, *context).HasValue());
+        ASSERT_FALSE(npcs.MeshTextures(BarmaidHead).empty());
+        const Client::Render::TextureSlot slot = npcs.MeshTextures(BarmaidHead).front();
+        const auto own = frameResources.textures.Find(slot);
+        ASSERT_TRUE(own.has_value());
+
+        Client::Tests::RecordingFrameTarget target;
+        scene.PrepareFrame();
+        ASSERT_FALSE(scene.HoldsTheLastFrame());
+        scene.Render(target.BeginFrame({}));
+        ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
+        ASSERT_TRUE(npcs.LoadNpc(Blacksmith, *context).HasValue());
+
+        const auto now = frameResources.textures.Find(slot);
+        ASSERT_TRUE(now.has_value());
+        EXPECT_TRUE(Client::Tests::SameBytesWithoutValues(std::as_bytes(std::span(now->texture.pixels)),
+                                                          std::as_bytes(std::span(own->texture.pixels))))
+            << "slot " << slot.value;
+    }
     scene.Leave();
 }
 
